@@ -11,6 +11,7 @@ import pytest
 
 from ars_magica_manager import (
     commands,
+    handout_access,
     handouts,
     packs,
     record_links,
@@ -22,6 +23,8 @@ from ars_magica_manager import (
 from ars_magica_manager import handout_layout as layout
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.commands import facet_options
+from ars_magica_manager.forms import handouts as handout_forms
+from ars_magica_manager.forms import more
 from ars_magica_manager.forms.handouts import preview_handout
 from ars_magica_manager.markup import escape
 from ars_magica_manager.models import (
@@ -297,6 +300,9 @@ def test_add_writes_a_handout_with_its_stationery_text_finder_place_and_story():
         "found_by",
         "place",
         "story",
+        "about",
+        f"{handout_forms.GRANT}ana",
+        f"{handout_forms.GRANT}sg",
     ]
     assert fields["stationery"].value == VELLUM
     assert [v for _l, v in fields["found_by"].options] == ["aelfric"]
@@ -670,3 +676,256 @@ def test_a_players_seat_is_sent_no_handout_but_the_storyguides_is():
     ana = saga.players[0]
     assert seat_view(saga, viewing.viewer_for(ana, hosts=False)).handouts == []
     assert seat_view(saga, viewing.STORYGUIDE_VIEWER).handouts == saga.handouts
+
+
+# -- owner, Reads and Edits (ADR 0038) --
+
+
+def _people(saga: Saga) -> tuple[viewing.Viewer, viewing.Viewer, viewing.Viewer]:
+    """Ana and Bo (players) and Sue (a Storyguide-role Player), as they sit."""
+    saga.players.append(Player("bo", "Bo"))
+    ana, sue, bo = saga.players
+    return (viewing.viewer_for(ana), viewing.viewer_for(bo), viewing.viewer_for(sue))
+
+
+def test_a_handout_keeps_its_owner_grants_and_about_and_older_saves_load_empty():
+    saga = _saga()
+    saga.handouts = [
+        Handout(
+            "h",
+            owner="ana",
+            grants={"bo": handout_access.EDITS},
+            about="aelfric",
+        )
+    ]
+    again = Saga.from_dict(asdict(saga))
+    assert again.handouts == saga.handouts
+    data = asdict(saga)
+    for key in ("owner", "grants", "about"):
+        del data["handouts"][0][key]
+    older = Saga.from_dict(data).handouts[0]
+    assert (older.owner, older.grants, older.about) == ("", {}, "")
+
+
+def test_the_storyguides_handout_is_read_by_those_given_it_and_changed_by_editors():
+    saga = _saga()
+    ana, bo, sue = _people(saga)
+    letter = Handout("h", grants={"ana": handout_access.READS})
+    host = viewing.STORYGUIDE_VIEWER
+    assert handout_access.may_read(host, letter)
+    assert handout_access.may_edit(host, letter)
+    assert handout_access.may_share(host, letter)
+    assert handout_access.may_read(sue, letter)  # every storyguide reads it
+    assert handout_access.may_read(ana, letter)
+    assert not handout_access.may_edit(ana, letter)
+    assert not handout_access.may_read(bo, letter)
+    assert not handout_access.may_read(viewing.TABLE_VIEWER, letter)
+    letter.grants["bo"] = handout_access.EDITS
+    assert handout_access.may_edit(bo, letter)
+    assert not handout_access.may_share(bo, letter)
+
+
+def test_a_players_handout_is_theirs_to_share_and_the_storyguide_only_reads_it():
+    saga = _saga()
+    ana, bo, sue = _people(saga)
+    notes = Handout("h", owner="ana")
+    assert handout_access.may_share(ana, notes)
+    assert handout_access.may_edit(ana, notes)
+    assert not handout_access.may_read(bo, notes)
+    for storyguide in (viewing.STORYGUIDE_VIEWER, sue):
+        assert handout_access.may_read(storyguide, notes)
+        assert not handout_access.may_edit(storyguide, notes)
+        assert not handout_access.may_share(storyguide, notes)
+
+
+def test_a_grant_is_reads_or_edits_for_a_player_of_the_saga():
+    saga = _saga()
+    _people(saga)
+    ok = Handout("h", grants={"ana": "reads", "bo": "edits"})
+    assert handout_access.why_not_handout(saga, ok, owner="") is None
+    assert "Player" in (
+        handout_access.why_not_handout(
+            saga, Handout("h", grants={"zed": "reads"}), owner=""
+        )
+        or ""
+    )
+    assert handout_access.why_not_handout(
+        saga, Handout("h", grants={"ana": "owns"}), owner=""
+    )
+    # The owner is given nothing; a storyguide reads every Handout anyway.
+    assert handout_access.why_not_handout(
+        saga, Handout("h", owner="ana", grants={"ana": "reads"}), owner="ana"
+    )
+
+
+def test_a_handout_from_another_computer_keeps_the_apps_own_stationery_and_pictures():
+    saga = _saga()
+    _people(saga)
+    assert handout_access.why_not_handout(
+        saga, Handout("h", stationery="parchment"), owner=""
+    )
+    assert handout_access.why_not_handout(
+        saga, Handout("h", text="x" * 20_001), owner=""
+    )
+    known = Handout("h", pictures=[HandoutPicture(MAPS, "rhine.png")])
+    assert handout_access.why_not_handout(saga, known, owner="") is None
+    stray = Handout("h", pictures=[HandoutPicture(MAPS, "elsewhere.png")])
+    assert handout_access.why_not_handout(saga, stray, owner="")
+
+
+def test_a_handout_about_a_character_says_so_and_offers_the_troupe():
+    saga = _saga()
+    handout = _add(saga, about="aelfric")
+    assert handout.about == "aelfric"
+    assert ("Aelfric", "aelfric") in handouts.about_options(saga)
+    assert "About:" in handouts.detail(saga, handout)
+
+
+def test_an_export_or_pack_carries_the_storyguides_handouts_without_grants():
+    saga = _saga()
+    saga.handouts = [
+        Handout("sg", title="Letter", grants={"ana": "reads"}, about="aelfric"),
+        Handout("pl", title="Ana's notes", owner="ana", found_by_id="aelfric"),
+    ]
+    saga.handouts[0].found_by_id = "aelfric"
+    exported = transfer.export_saga_data(saga)["saga"]["handouts"]
+    assert [(h["id"], h["grants"], h["owner"]) for h in exported] == [("sg", {}, "")]
+    packed = packs.handouts_of(saga, [], saga.characters, [])
+    assert [(h.id, h.grants) for h in packed] == [("sg", {})]
+    assert saga.handouts[0].grants == {"ana": "reads"}  # the saga's own stays
+
+
+# -- Reads and Edits, from the host's window --
+
+
+def test_the_handout_form_asks_reads_or_edits_for_each_player():
+    saga = _saga()
+    _people(saga)
+    add = _ops(saga).add
+    assert add is not None
+    fields = _fields(add())
+    asked = {k: f for k, f in fields.items() if k.startswith(handout_forms.GRANT)}
+    assert [f.label for f in asked.values()] == ["Ana", "Sue", "Bo"]
+    ana = asked[f"{handout_forms.GRANT}ana"]
+    assert ana.options == [("Reads", "reads"), ("Edits", "edits")]
+    assert ana.allow_blank and ana.value is None
+    letter = _add(saga, **{f"{handout_forms.GRANT}ana": "reads"})
+    assert letter.grants == {"ana": "reads"}
+    edit = _ops(saga).edit
+    assert edit is not None
+    assert _fields(edit(0))[f"{handout_forms.GRANT}ana"].value == "reads"
+
+
+def test_the_handout_form_asks_no_grants_of_one_its_viewer_may_not_share():
+    saga = _saga()
+    _people(saga)
+    saga.handouts = [Handout("h", title="Ana's notes", owner="ana")]
+    # As a seat given Edits opens it: the form itself, past the list's rule.
+    step = handout_forms.handout_form(saga, saga.handouts[0])
+    assert not [k for k in _fields(step) if k.startswith(handout_forms.GRANT)]
+    _answer(step, {"text": "Read by the storyguide."})
+    assert saga.handouts[0].grants == {}
+
+
+def test_the_host_reads_a_players_handout_but_edits_or_deletes_it_only_as_owner():
+    saga = _saga()
+    _people(saga)
+    saga.handouts = [Handout("h", title="Ana's notes", owner="ana")]
+    ops = _ops(saga)
+    assert ops.edit is not None and ops.remove is not None
+    assert isinstance(ops.edit(0), commands.Refuse)
+    assert isinstance(ops.remove(0), commands.Refuse)
+    assert saga.handouts  # nothing taken out
+
+
+def test_at_the_table_view_a_new_handout_asks_no_grants(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga = _saga()
+    _people(saga)
+    monkeypatch.setattr(viewing, "current", lambda: viewing.TABLE_VIEWER)
+    add = _ops(saga).add
+    assert add is not None
+    assert not [k for k in _fields(add()) if k.startswith(handout_forms.GRANT)]
+
+
+def test_the_handout_form_refuses_grants_it_may_not_keep_before_saving():
+    saga = _saga()
+    _people(saga)
+    saga.handouts = [Handout("h", title="A letter")]
+    edit = _ops(saga).edit
+    assert edit is not None
+    step = edit(0)
+    # A Player since removed, say, from a stale form.
+    assert _problem(step, {f"{handout_forms.GRANT}ana": "owns"})
+    assert saga.handouts[0].grants == {}
+
+
+def test_a_player_taken_out_leaves_their_handouts_to_the_storyguide():
+    saga = _saga()
+    _people(saga)
+    ana = next(p for p in saga.players if p.id == "ana")
+    saga.handouts = [
+        Handout("mine", title="Ana's notes", owner="ana", grants={"sg": "reads"}),
+        Handout("given", title="A letter", grants={"ana": "edits", "sg": "reads"}),
+    ]
+    saga.players.remove(ana)
+    record_links.forget(saga, record_links.PLAYERS, ana)
+    assert [(h.owner, h.grants) for h in saga.handouts] == [
+        ("", {"sg": "reads"}),
+        ("", {"sg": "reads"}),
+    ]
+
+
+def test_a_character_taken_out_is_no_longer_what_a_handout_is_about():
+    saga = _saga()
+    saga.handouts = [Handout("h", title="A portrait", about="aelfric")]
+    gone = saga.character("aelfric")
+    assert gone is not None
+    saga.characters.remove(gone)
+    record_links.forget(saga, record_links.CHARACTERS, gone)
+    assert saga.handouts[0].about == ""
+
+
+def _shared_letter(saga: Saga) -> Handout:
+    _people(saga)
+    saga.handouts = [Handout("h", title="A letter", grants={"bo": "edits"})]
+    return saga.handouts[0]
+
+
+def test_share_sets_who_reads_the_chosen_handout():
+    saga = _saga()
+    letter = _shared_letter(saga)
+    step = handout_forms.share_handout(saga, 0)
+    fields = _fields(step)
+    assert set(fields) == {f"{handout_forms.GRANT}{p}" for p in ("ana", "sg", "bo")}
+    assert fields[f"{handout_forms.GRANT}bo"].value == "edits"
+    _answer(
+        step, {f"{handout_forms.GRANT}ana": "reads", f"{handout_forms.GRANT}bo": None}
+    )
+    assert letter.grants == {"ana": "reads"}
+
+
+def test_share_is_offered_on_a_handout_its_viewer_owns():
+    saga = _saga()
+    _shared_letter(saga)
+    saga.handouts.append(Handout("n", title="Ana's notes", owner="ana"))
+    assert handout_forms.offers_share(saga, 0)
+    assert not handout_forms.offers_share(saga, 1)  # Ana's to Share
+    assert not handout_forms.offers_share(saga, None)
+    assert isinstance(handout_forms.share_handout(saga, 1), commands.Refuse)
+    assert isinstance(handout_forms.share_handout(saga, None), commands.Refuse)
+
+
+def test_share_needs_another_player():
+    saga = _saga()
+    saga.players = []
+    saga.handouts = [Handout("h", title="A letter")]
+    assert isinstance(handout_forms.share_handout(saga, 0), commands.Refuse)
+
+
+def test_share_is_one_more_entry_on_the_handouts_list():
+    entry = more.REGISTRY["share_handout"]
+    assert entry.section == HANDOUTS_SECTION and not entry.on_page
+    assert entry.label == "Share"
+    assert "share_handout" not in viewing.STORYGUIDE_ONLY_ACTIONS

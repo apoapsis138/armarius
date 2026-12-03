@@ -135,8 +135,9 @@ class Handout:
     """A written Handout (handouts.py): a title, its Stationery, its text
     in the app's markup with the handout tags (handout_markup.py), the
     records it links, up to four pictures, who found it and where, and the
-    Story it belongs to. The storyguide's alone until it is Shown. The finder and the place
-    are kept by name too, once their records are deleted (record_links)."""
+    Story it belongs to. The finder and the place are kept by name too,
+    once their records are deleted (record_links). Who reads and changes
+    it is its owner's and grants' (handout_access, ADR 0038)."""
 
     id: str
     title: str = ""
@@ -156,6 +157,13 @@ class Handout:
     #: references.KINDS), each named in the text; resolved when the
     #: Handouts list's Preview draws it (a Shown copy carries words only).
     links: list[str] = field(default_factory=list)
+    #: Whose it is: "" for the storyguide's, else a Player's id.
+    owner: str = ""
+    #: What its owner gives each other Player, by Player id: "reads" or
+    #: "edits" (handout_access).
+    grants: dict[str, str] = field(default_factory=dict)
+    #: The character it is about, by id, if any.
+    about: str = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Handout:

@@ -2,7 +2,9 @@
 from the page of any character they play; any Player's for the
 storyguide, from that Player's row in Saga Management's Players. Choose a
 Handout, then, when it was shown more than once, which copy; its copy
-opens as a Show's does.
+opens as a Show's does. A player's own list starts with the Handouts they
+own and those Shared with them (handout_access.given_to), each read on
+its Stationery as it is now.
 
 A player's own list is as they arrange it (handout_arrangement.py):
 pinned first, under their own titles, filtered by folder, Session, kind
@@ -25,6 +27,7 @@ from typing import Any, Protocol
 from .. import (
     at_table,
     chronicle,
+    handout_access,
     handout_arrangement,
     handout_list,
     shows,
@@ -43,6 +46,7 @@ from ..commands import (
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Saga
+from . import handouts as handout_forms
 from . import show as show_forms
 
 TITLE = "Handouts"
@@ -139,6 +143,10 @@ FILTERS = (FOLDER, "Session", "Kind", "Story")
 OPEN, RENAME, PIN, MOVE = "open", "rename", "pin", "move"
 #: The list's first entry: search the words of the copies, on the host.
 SEARCH = "@search"
+#: A live Handout's value in the list: this, then its id.
+LIVE = "@handout:"
+#: Beside a Handout the player owns: who else reads it.
+STORYGUIDE_READS = "Yours. Your storyguide reads every Handout."
 _KINDS = {
     handout_list.RECORD: "Record",
     handout_list.PICTURE: "Picture",
@@ -299,6 +307,44 @@ def _arranged_choices(
     ]
 
 
+def _live_choices(saga: Saga, player_id: str) -> list[Choice]:
+    """The Handouts the player owns, then those Shared with them, as the
+    copy at hand holds them (a seat holds only those it may read):
+    handout_access.given_to."""
+    return [
+        Choice(
+            escape(
+                f"{h.title or '(untitled)'} "
+                f"({'yours' if h.owner == player_id else 'Shared with you'})"
+            ),
+            f"{LIVE}{h.id}",
+            detail=STORYGUIDE_READS if h.owner == player_id else "",
+            search=h.title,
+            facets=(
+                (FOLDER, ""),
+                ("Session", ""),
+                ("Kind", _KINDS[handout_list.WRITTEN]),
+                ("Story", _story_name(saga, h.story_id)),
+            ),
+        )
+        for h in handout_access.given_to(saga, player_id)
+    ]
+
+
+def _story_name(saga: Saga, story_id: str) -> str:
+    story = saga.neighbour(story_id) if story_id else None
+    return story.name if story is not None else "(no story)"
+
+
+def _reading(saga: Saga, handout_id: str) -> Command:
+    """A live Handout, read on its Stationery (handouts.preview_reading)."""
+    handout = next((h for h in saga.handouts if h.id == handout_id), None)
+    if handout is None:
+        return Refuse(TITLE, "That Handout is no longer there.")
+    title = escape(handout.title or "(untitled)")
+    return handout_forms.reading(saga, handout, title, HELP_ID)
+
+
 def _searching(reads: Reads, player_id: str, found: list[handout_list.Kept]) -> Form:
     """Search the words of the player's Handouts' copies, on the host; then
     the Handouts that hold them, as the list shows them."""
@@ -361,7 +407,6 @@ def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Comma
             kind=PickerKind.RECORD,
             picker="players_handouts",
         )
-    del saga
     kept = reads.arrangement(player_id)
     if isinstance(kept, str):
         return Refuse(TITLE, escape(kept))
@@ -370,18 +415,25 @@ def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Comma
     def chosen(value: str) -> Command:
         if value == SEARCH:
             return _searching(reads, player_id, found)
+        if value.startswith(LIVE):
+            return _reading(saga, value.removeprefix(LIVE))
         return arranging(reads, player_id, by_key[value])
 
-    return Choose(
-        TITLE,
-        lambda: (
+    def choices() -> list[Choice]:
+        shown = (
             [
                 Choice("Search their words...", SEARCH, action=True),
                 *_arranged_choices(reads, player_id, found),
             ]
             if found
             else []
-        ),
+        )
+        # The Handouts themselves first, then the copies Shows left.
+        return [*_live_choices(saga, player_id), *shown]
+
+    return Choose(
+        TITLE,
+        choices,
         chosen,
         empty="Nothing has been shown to you yet.",
         help_id=HELP_ID,

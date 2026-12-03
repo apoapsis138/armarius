@@ -21,7 +21,7 @@ from ars_magica_manager import (
 )
 from ars_magica_manager.forms import player_handouts
 from ars_magica_manager.handout_arrangement import Arrange
-from ars_magica_manager.models import Saga
+from ars_magica_manager.models import Handout, Saga
 from ars_magica_manager.remote import handing
 
 HOST = viewing.HOST
@@ -181,6 +181,46 @@ def _mine(saga: Saga, monkeypatch: pytest.MonkeyPatch) -> commands.Choose:
 
 def _choice(listed: commands.Choose, starts: str) -> commands.Choice:
     return next(c for c in listed.choices() if c.label.startswith(starts))
+
+
+def test_the_players_list_holds_the_handouts_they_own_or_are_given(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADR 0038: beside what was Shown, a player's list holds each Handout
+    of theirs and each Shared with them, theirs first; one neither theirs
+    nor Shared with them is not there. Choosing one opens it on its
+    Stationery."""
+    saga, _ = _two()
+    saga.handouts = [
+        Handout("given", title="The abbot's letter", grants={"ana": "reads"}),
+        Handout("hidden", title="The storyguide's notes"),
+        Handout("own", title="Ana's diary", owner="ana"),
+    ]
+
+    listed = _mine(saga, monkeypatch)
+
+    labels = [c.label for c in listed.choices()]
+    assert labels.index("Ana's diary (yours)") < labels.index(
+        "The abbot's letter (Shared with you)"
+    )
+    assert not [label for label in labels if "storyguide's notes" in label]
+    diary = _choice(listed, "Ana's diary")
+    assert "Your storyguide reads every Handout" in diary.detail
+    assert dict(diary.facets)["Kind"] == "Written"
+    opened = listed.apply(diary.value)
+    assert isinstance(opened, commands.Form) and opened.reading is not None
+
+
+def test_the_players_list_offers_live_handouts_with_nothing_shown_yet(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga, session, _book = _begun()
+    del session
+    saga.handouts = [Handout("own", title="Ana's diary", owner="ana")]
+    listed = _mine(saga, monkeypatch)
+    assert [c.label for c in listed.choices() if not c.action] == [
+        "Ana's diary (yours)"
+    ]
 
 
 def test_the_players_list_filters_by_folder_session_kind_and_story_and_searches_text(

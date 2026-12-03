@@ -11,6 +11,7 @@ import pytest
 from ars_magica_manager import (
     chronicle,
     fight_posts,
+    handout_sharing,
     references,
     scene_play,
     shows,
@@ -409,8 +410,13 @@ def test_every_kind_the_chronicle_writes_is_described_once() -> None:
         for name in re.findall(pattern, source)
     }
     # A Show is written beside its copy (shows.py), a Scene's moves by
-    # scene_play.py, a fight's by fight_posts.py.
-    for module in (shows.__file__, scene_play.__file__, fight_posts.__file__):
+    # scene_play.py, a fight's by fight_posts.py, a Share by handout_sharing.py.
+    for module in (
+        shows.__file__,
+        scene_play.__file__,
+        fight_posts.__file__,
+        handout_sharing.__file__,
+    ):
         elsewhere = Path(str(module)).read_text(encoding="utf-8")
         written |= {
             getattr(chronicle, name)

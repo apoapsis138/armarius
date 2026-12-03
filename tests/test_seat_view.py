@@ -21,6 +21,7 @@ from ars_magica_manager import players, stories, story_lines, transfer, viewing
 from ars_magica_manager.models import (
     Character,
     CovenantDiaryEntry,
+    Handout,
     Link,
     Neighbour,
     Saga,
@@ -192,6 +193,52 @@ def test_a_players_export_carries_their_seat_view():
     for text in (exported, one):
         leaked = [where for where, word in LEAKS.items() if word in text]
         assert not leaked, f"left in the export: {leaked}"
+
+
+def _with_handouts() -> tuple[Saga, viewing.Viewer]:
+    """hidden_saga with Bo too, and three Handouts: the storyguide's own,
+    one Shared with Anna (Reads) and Bo (Edits), and Anna's, Shared with Bo."""
+    saga = hidden_saga()
+    players.add(saga, {"name": "Bo", "passcode": "another long passcode"})
+    anna, bo = saga.players[-2].id, saga.players[-1].id
+    saga.handouts = [
+        Handout("secret", title="LEAK-HANDOUT"),
+        Handout("shared", title="Letter", grants={anna: "reads", bo: "edits"}),
+        Handout("mine", title="Notes", owner=anna, grants={bo: "reads"}),
+    ]
+    return saga, viewing.viewer_for(saga.players[-2], hosts=False)
+
+
+def test_a_seat_holds_only_the_handouts_its_player_reads():
+    saga, anna = _with_handouts()
+    assert anna.player is not None
+    bo = saga.players[-1].id
+    copy = seat_view(saga, anna)
+    assert [h.id for h in copy.handouts] == ["shared", "mine"]
+    # Of another's Handout, the grants are the reader's own; of their own, all.
+    assert copy.handouts[0].grants == {anna.player.id: "reads"}
+    assert copy.handouts[1].grants == {bo: "reads"}
+    assert "LEAK-HANDOUT" not in _text(copy)
+
+
+def test_a_shared_handout_names_no_record_its_reader_doesnt_know():
+    saga, anna = _with_handouts()
+    shared = saga.handouts[1]
+    shared.links = ["neighbours:grove", "neighbours:drachenfels"]
+    shared.found_by_id, shared.found_by = "spy", "The Spy"
+    shared.place_id, shared.place_name = "grove", "The LEAK-UNKNOWN Grove"
+    shared.story_id = "leak-tie"
+    shared.about = "spy"
+    (copy,) = [h for h in seat_view(saga, anna).handouts if h.id == "shared"]
+    assert copy.links == ["neighbours:drachenfels"]
+    assert (copy.found_by_id, copy.found_by, copy.place_id, copy.place_name) == (
+        "",
+        "",
+        "",
+        "",
+    )
+    assert (copy.story_id, copy.about) == ("", "")
+    assert shared.about == "spy"  # the host's stays whole
 
 
 def test_the_storyguide_gets_everything_but_the_passcode_hashes():

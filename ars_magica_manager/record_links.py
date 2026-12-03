@@ -850,6 +850,11 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             name_into="place_name",
         ),
         _f("story_id", NEIGHBOURS, noun=_of("Handout", "Handouts", "story")),
+        _f("about", CHARACTERS, noun=_of("Handout", "Handouts", "subject")),
+        # A Player taken out: their Handouts become the storyguide's (""),
+        # and those Shared with them are no longer.
+        _f("owner", PLAYERS, noun=_of("Handout", "Handouts", "owner")),
+        _f("grants", PLAYERS, noun=_of("Handout", "Handouts", "reader"), keys=True),
         _f(
             "links",
             *PAGED,

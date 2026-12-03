@@ -677,15 +677,19 @@ _Avoid_: Player mode, spoiler mode
 
 **Show**:
 To put a record, picture or Handout on chosen Players' screens as it is at that moment, without telling the troupe of it (that is Reveal). Only the Session's storyguide Shows; each Show leaves a Handout with each Player shown.
-_Avoid_: push, share
+_Avoid_: push, share (which gives Reads or Edits on a Handout)
 
 **Withdraw**:
 The storyguide's taking back of a Show: its Handout leaves the Players' Handouts, and the Chronicle keeps a line saying it was withdrawn.
 _Avoid_: unshow, recall, delete, Strike (which is for rolls)
 
 **Handout**:
-Something Shown to chosen Players that they keep: a letter, a picture, or a copy of a record as it stood when Shown. Each Player keeps theirs in their Handouts, arranged as they like.
-_Avoid_: prop, attachment, journal
+A page kept in the saga for the troupe to read: written by the storyguide or a Player, its owner, or made by Showing a record or picture. Its owner gives each Player **Reads** or **Edits**; the storyguide reads every one.
+_Avoid_: note, journal entry, prop, attachment
+
+**Reads** / **Edits**:
+What a Handout's owner gives a Player: to read it, or to read and change it. Giving them is to **Share** the Handout.
+_Avoid_: permission, access level, Limited
 
 **Stationery**:
 The look a Handout is drawn on (vellum, a sealed letter, a proclamation, a page).

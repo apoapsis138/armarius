@@ -1264,6 +1264,8 @@ Preview: turn on Virtual Tabletop in Settings.
 
 Every [Show](help:chronicle-shows) leaves a **Handout** with each Player shown: chosen Players, or, for a Show to the Table, every Player at that Session. A player's Handouts gather what was shown to them in every Session, newest first, so a letter or a map from last month is still at hand.
 
+**Yours and Shared with you.** A player's own list starts with the written Handouts they own, marked "yours", then those [Shared](help:handouts-sharing) with them. Each opens on its Stationery as it stands now, not as a copy. Your storyguide reads every Handout, yours too.
+
 - **Shown again,** the same record, picture or written Handout keeps one Handout, with a dated copy for each time; choose which to open. Each copy is the record or Handout as it stood when shown.
 - **A written Handout** opens on its Stationery, in the same window as its [Preview](help:handouts-written): its initial illuminated, its flourishes drawn and each picture in its place. A picture that couldn't be fetched is a box in its place.
 - **Withdrawn,** a Show leaves every list.
@@ -1527,11 +1529,11 @@ Deleting a Scene asks first, and takes it out of the planned Sessions it's loade
 ## Written Handouts
 <!-- help: tab-content-handouts -->
 
-The letters, proclamations and pages the players' characters find, written ahead of the Session. They're the storyguide's: players don't see one until you show it to them.
+The letters, proclamations and pages the players' characters find, written ahead of the Session. Each is a live page with an owner, the storyguide or a Player. Its owner [Shares](help:handouts-sharing) it, giving each Player **Reads** or **Edits**; a Player given neither isn't told it exists until it's shown to them. Every storyguide reads every Handout.
 
 They're in the saga's **Saga Content**, under **Handouts**, or, with the Virtual Tabletop preview on, in the saga page's [Chronicle](help:chronicle-chapter) chapter. Choose one to read it beside the list.
 
-**See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written)
+**See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written), [Sharing a Handout](help:handouts-sharing)
 
 ### Handouts
 <!-- help: section-handouts -->
@@ -1545,7 +1547,9 @@ The filter bar over the list searches the Handouts' titles, Stationery and who f
 With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows the chosen Handout to the Table or the Players you choose, through the [Show](help:chronicle-shows) form. Each Show gives its players a copy as the Handout stands then.
 **Preview** and **Show** sit beside Edit and Delete. Preview opens the Handout on its Stationery, in the same window a player's copy opens in; a picture this computer hasn't got is drawn as a box naming it.
 
-**See also:** [Writing a Handout](help:handouts-written)
+**Share** sets who reads the chosen Handout: see [Sharing a Handout](help:handouts-sharing). It's offered on a Handout you own.
+
+**See also:** [Writing a Handout](help:handouts-written), [Sharing a Handout](help:handouts-sharing)
 
 ### Writing a Handout
 <!-- help: handouts-written -->
@@ -1566,6 +1570,8 @@ With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows t
 - the records it **Links**, up to 20: any character, covenant, laboratory, familiar, Tribunal, neighbour or creature you may open. Linking one writes its name on a new line of the text if it isn't there, and its name must stay there. Wherever the text names it (past an illuminated initial's letter), Preview from the Handouts list draws a link for a reader who may open that record; anyone else reads the name as plain words. A copy Shown to the table carries the words alone. If a linked record is renamed, the Handout keeps the link; it draws again once the text uses the new name.
 - its **Pictures**, up to four: a map or portrait already in the saga, or **A new picture file…**, copied into the save folder's handouts folder
 - who it was **Found by**, **Where** (a Place), and the open **Story** it belongs to
+- the character it is **About**, if any
+- for each Player, **Reads**, **Edits** or nothing, as [Share](help:handouts-sharing) sets them, on a Handout you own
 
 Like everything the Chronicle carries, a Handout can't hold emoji or invisible characters. Deleting the character who found it, or the Place, keeps their name on the Handout. Deleting a linked record takes its link off; its name stays in the text as words.
 
@@ -1584,6 +1590,27 @@ The form's Preview draws linked names as plain words. Preview from the Handouts 
 On the night, [Show](help:chronicle-shows) it from the Handouts list. Each Show freezes a copy: what you change afterwards reaches only the next Show.
 
 **See also:** [Handouts](help:section-handouts), [Show](help:chronicle-shows), [A player's Handouts](help:handouts)
+
+### Sharing a Handout
+<!-- help: handouts-sharing -->
+
+A Handout's owner, the storyguide or the Player who wrote it, gives each other Player one of:
+
+- **Reads**: they read it as it stands now, whenever it changes
+- **Edits**: they read it and change its words too
+- nothing: they aren't told it exists
+
+Choose a Handout you own on the [Handouts](help:section-handouts) list and click **Share**, or set them at the foot of its [form](help:handouts-written). Only its owner Shares it, changes who reads it or deletes it; a Player given Edits changes the rest. Every storyguide reads every Handout anyway, but on the list changes and deletes only the storyguide's own; giving a Storyguide-role Player Edits lets them change a Player's.
+
+A player finds the Handouts they own, and those Shared with them, at the top of their own [Handouts](help:handouts) list, each read on its Stationery as it stands now.
+
+If a Player leaves the saga, the Handouts they wrote become the storyguide's, and those Shared with them are no longer.
+
+While a Session is under way, sharing a Handout with a Player who didn't read it before puts a line in the [Chronicle](help:chronicle), such as "The storyguide shares: The abbot's letter (with Ana)". Only the Players newly given it, its sharer and the storyguide read that line, and it isn't part of the evening's account.
+
+Two people changing one Handout at once: the later save wins where both changed the same place, and the one who saved later is told.
+
+**See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written), [A player's Handouts](help:handouts)
 
 # A Session's page
 <!-- help: session-page -->

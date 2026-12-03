@@ -1050,6 +1050,14 @@ def previews_handout(facts: ActionFacts, section: str) -> bool:
     )
 
 
+def shares_handout(facts: ActionFacts, section: str) -> bool:
+    """Share, on the chosen row of the Handouts list, when whoever sits at
+    this copy owns that Handout."""
+    return section == HANDOUTS_SECTION and handout_forms.offers_share(
+        facts.saga, facts.chosen_row(section)
+    )
+
+
 def sends_message(facts: ActionFacts, section: str) -> bool:
     """Message, on the Session Under way, for anyone at it."""
     session = _chosen_session(facts, section)

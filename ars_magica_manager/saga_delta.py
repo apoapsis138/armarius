@@ -28,7 +28,7 @@ import re
 from dataclasses import asdict, dataclass, fields
 from typing import Any
 
-from . import chronicle, storage, viewing
+from . import chronicle, handout_access, storage, viewing
 from .merge import merge
 from .models import Saga
 
@@ -159,6 +159,9 @@ def _refuse_others(
         if not _RECORD.match(place):
             _refuse_character_lines(saga, me, place, before, after)
             continue
+        if _key_of(place) == "handouts":
+            _refuse_handout(saga, me, place, after)
+            continue
         owner = _owner(saga, place)
         if owner and owner != me:
             raise DeltaRefused(f"{place} is another storyguide's.")
@@ -179,6 +182,22 @@ def _refuse_others(
         given = given if given in live else ""
         if given not in ("", me) and owner != me:
             raise DeltaRefused(f"Only {place}'s own storyguide hands it on.")
+
+
+def _refuse_handout(saga: Saga, me: str, place: str, after: dict[str, Any]) -> None:
+    """A Handout written, changed or deleted as handout_access allows the
+    storyguide `me`: a Player's only with Edits, and never Shared, deleted
+    or written in a Player's name (ADR 0038). What it was is the host's
+    own record, never the `before` the seat sent."""
+    found = _RECORD.match(place)
+    handout_id = found.group(2) if found else ""
+    host = next((h for h in saga.handouts if h.id == handout_id), None)
+    if host is None and place not in after:
+        return  # deleted here already: nothing to change
+    viewer = chronicle.viewer_of(saga, me)
+    why = handout_access.why_not_sent(saga, viewer, host, after.get(place))
+    if why is not None:
+        raise DeltaRefused(f"{place}: {why}")
 
 
 def _refuse_character_lines(

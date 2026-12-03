@@ -9,8 +9,8 @@ from chronicle_support import begun as _begun
 from chronicle_support import blind as _blind
 from chronicle_support import every_kind as _every_kind
 
-from ars_magica_manager import chronicle
-from ars_magica_manager.models import Saga, Session
+from ars_magica_manager import chronicle, handout_sharing, viewing
+from ars_magica_manager.models import Handout, Saga, Session
 from ars_magica_manager.remote import events
 
 
@@ -83,7 +83,8 @@ def test_each_kind_says_who_it_is_for() -> None:
     roll's number is for the storyguide, its line for the player rolled
     for, a Whisper or Show for those it is to, a Roll request for the
     player of each character offered it, a fight's Turn for whoever acts
-    for its unit, and anything else for no one."""
+    for its unit, a Handout Shared for those given it, and anything else
+    for no one."""
     saga, session, book = _begun()
     _every_kind(saga, session, book)
 
@@ -100,6 +101,7 @@ def test_each_kind_says_who_it_is_for() -> None:
         "message",
         "show",
         "turn",
+        "handout shared",
     ]
     assert kinds_for("ben") == ["message"]
 
@@ -230,3 +232,76 @@ def test_a_public_roll_does_not_call_attention() -> None:
     entry = chronicle.free_roll(book, saga, session, request, by="ana", rng=Faces(4))
 
     assert not chronicle.calls_attention(entry, HOST, session, saga)
+
+
+def _as(saga: Saga, who: str) -> viewing.Viewer:
+    """Who sits at the host's own copy: its storyguide, or a Player."""
+    if who == HOST:
+        return viewing.STORYGUIDE_VIEWER
+    return viewing.viewer_for(next(p for p in saga.players if p.id == who))
+
+
+def _share(saga: Saga, grants: dict[str, str], *, by: str) -> None:
+    handout_sharing.share(saga, saga.handouts[0], grants, viewer=_as(saga, by))
+
+
+def test_sharing_a_handout_tells_only_whoever_newly_reads_it() -> None:
+    """ADR 0038: a Share during a Session is a line for the Players given
+    it (and the storyguide), naming them; one who read it already isn't
+    told again, and no line is written when no one new reads it."""
+    saga, session, book = _begun()
+    saga.handouts = [Handout("letter", title="A letter", grants={"ben": "reads"})]
+    _share(saga, {"ana": "edits", "ben": "edits"}, by=HOST)
+    entry = book.entries[-1]
+
+    assert entry.kind == chronicle.HANDOUT_SHARED
+    assert chronicle.line(entry, {}) == "The storyguide shares: A letter (with Ana)"
+    assert chronicle.calls_attention(entry, "ana", session, saga)
+    assert not chronicle.sees(entry, "ben", session, saga)
+    assert saga.handouts[0].grants == {"ana": "edits", "ben": "edits"}
+    count = len(book.entries)
+    _share(saga, {"ana": "reads"}, by=HOST)
+    assert len(book.entries) == count
+
+
+def test_a_player_sharing_their_own_handout_is_named_and_sees_the_line() -> None:
+    saga, session, book = _begun()
+    saga.handouts = [Handout("notes", title="Notes", owner="ana")]
+    _share(saga, {"ben": "reads"}, by="ana")
+    entry = book.entries[-1]
+
+    assert chronicle.line(entry, {}) == "Ana shares: Notes (with Ben)"
+    assert chronicle.sees(entry, "ana", session, saga)
+    assert chronicle.calls_attention(entry, "ben", session, saga)
+
+
+def test_sharing_with_no_session_under_way_writes_no_line() -> None:
+    saga, session, _book = _begun()
+    chronicle.end(saga, session, by=HOST)
+    saga.handouts = [Handout("letter", title="A letter")]
+    _share(saga, {"ana": "reads"}, by=HOST)
+
+    assert saga.handouts[0].grants == {"ana": "reads"}
+    assert chronicle.read(saga, session).entries[-1].kind == chronicle.END
+
+
+def test_a_seats_copy_leaves_the_chronicle_to_the_host() -> None:
+    """At a seat the Share is only the Handout's change: the host, taking
+    it, tells the Chronicle (remote/changes.py)."""
+    saga, _session, book = _begun()
+    saga.handouts = [Handout("letter", title="A letter")]
+    count = len(book.entries)
+    seat = viewing.viewer_for(None, hosts=False)
+    handout_sharing.share(saga, saga.handouts[0], {"ana": "reads"}, viewer=seat)
+
+    assert saga.handouts[0].grants == {"ana": "reads"} and len(book.entries) == count
+
+
+def test_a_share_the_rule_refuses_changes_nothing() -> None:
+    saga, _session, book = _begun()
+    saga.handouts = [Handout("notes", title="Notes", owner="ana")]
+    count = len(book.entries)
+    for by, grants in (("ben", {"ben": "edits"}), ("ana", {"ana": "edits"})):
+        with pytest.raises(handout_sharing.ShareRefused):
+            _share(saga, grants, by=by)
+    assert saga.handouts[0].grants == {} and len(book.entries) == count

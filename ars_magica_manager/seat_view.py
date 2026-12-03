@@ -27,7 +27,16 @@ import copy
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from . import chronicle, evening, memberships, stories, viewing, world
+from . import (
+    chronicle,
+    evening,
+    handout_access,
+    memberships,
+    references,
+    stories,
+    viewing,
+    world,
+)
 from .models import Pin, Player, Saga
 from .place_events import diary as place_diary
 from .place_events import tables as place_tables
@@ -69,9 +78,9 @@ def seat_view(saga: Saga, viewer: viewing.Viewer) -> Saga:
         _hide_secrets(view, held)
         _hide_tables_and_targets(view, held)
         _hide_private(view, viewer)
+        _hide_handouts(view, viewer)
         _hide_unknown(view, viewer)
         _hide_scenes(view, viewer)
-        _hide_handouts(view, viewer)
     return view
 
 
@@ -86,10 +95,53 @@ def _hide_account_lines(view: Saga, viewer: viewing.Viewer) -> None:
 
 
 def _hide_handouts(view: Saga, viewer: viewing.Viewer) -> None:
-    """The written Handouts, the storyguide's until Shown, for anyone but a
-    storyguide: a player holds only the copies they were Shown."""
-    if not viewer.is_storyguide:
-        view.handouts = []
+    """The Handouts the reader doesn't read, gone (handout_access); of
+    another's, the grants but the reader's own; and in each, any record the
+    reader doesn't know of (a link, its finder, place, Story or who it is
+    about), names and all. Runs before _hide_unknown, while those records
+    are still there to ask about."""
+    me = viewer.player.id if viewer.player is not None else ""
+    view.handouts = handout_access.readable(viewer, view)
+    for handout in view.handouts:
+        if not handout_access.owns(viewer, handout):
+            handout.grants = {k: v for k, v in handout.grants.items() if k == me}
+        handout.links = [k for k in handout.links if _knows_key(view, viewer, k)]
+        if not _knows(view, viewer, view.character(handout.found_by_id)):
+            handout.found_by_id, handout.found_by = "", ""
+        if not _knows(view, viewer, view.neighbour(handout.place_id)):
+            handout.place_id, handout.place_name = "", ""
+        if not _knows_story(view, viewer, handout.story_id):
+            handout.story_id = ""
+        if not _knows(view, viewer, view.character(handout.about)):
+            handout.about = ""
+
+
+def _knows(view: Saga, viewer: viewing.Viewer, record: object) -> bool:
+    """Whether the reader may read `record`: None (none named, or gone) is
+    nothing to hide."""
+    return record is None or viewing.readable(viewer, record, view)
+
+
+def _knows_key(view: Saga, viewer: viewing.Viewer, kept: str) -> bool:
+    kind, _, record_id = kept.partition(":")
+    found = references.find(view, kind, record_id)
+    return found is not None and viewing.readable(viewer, found, view)
+
+
+def _knows_story(view: Saga, viewer: viewing.Viewer, story_id: str) -> bool:
+    """Whether the reader knows the Story `story_id` names: a story record,
+    or a line told before stories were records."""
+    if not story_id:
+        return True
+    story = view.neighbour(story_id)
+    if story is not None:
+        return viewing.readable(viewer, story, view)
+    return all(
+        viewing.diary_readable(view, entry, viewer)
+        for covenant in view.covenants
+        for entry in covenant.diary
+        if entry.id == story_id
+    )
 
 
 def _hide_scenes(view: Saga, viewer: viewing.Viewer) -> None:

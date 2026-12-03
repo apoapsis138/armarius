@@ -8,9 +8,9 @@ tags (handout_markup.py), the records it links (each named in its text,
 a link only for a reader who may open it: viewing.readable), up to four
 pictures, who found it and where, and the Story it belongs to. The
 pictures are files already in the saga (a map's, a portrait) or new ones
-copied into the handouts folder. Only the
-storyguide holds them (viewing.STORYGUIDE_ONLY, seat_view) until one is
-Shown.
+copied into the handouts folder. Each has an owner (the storyguide or a
+Player) who Shares it with others; who reads and changes it is
+handout_access's one rule (ADR 0038).
 
 Pattern: a record kind with its core Form and SectionOps
 (forms/handouts.py), its link fields one entry of the links list
@@ -299,6 +299,17 @@ def place_options(saga: Saga) -> list[tuple[str, str]]:
     return [(escape(p.name), p.id) for p in sites.all_places(saga)]
 
 
+def about_options(saga: Saga) -> list[tuple[str, str]]:
+    """The characters a Handout may be about, as (name, id)."""
+    return finder_options(saga)
+
+
+def about_name(saga: Saga, handout: Handout) -> str:
+    """The character it is about, or "" (none, or since gone)."""
+    found = saga.character(handout.about) if handout.about else None
+    return found.name if found is not None else ""
+
+
 def finder_name(saga: Saga, handout: Handout) -> str:
     """Who found it: the character, or the name kept once they're gone."""
     found = saga.character(handout.found_by_id) if handout.found_by_id else None
@@ -459,6 +470,9 @@ def detail(saga: Saga, handout: Handout | None) -> str:
     story = scenes.story_name(saga, handout.story_id)
     if story:
         lines.append(f"[$label]Story:[/] {escape(story)}")
+    about = about_name(saga, handout)
+    if about:
+        lines.append(f"[$label]About:[/] {escape(about)}")
     if handout.text.strip():
         lines += ["", text_markup(saga, handout)]
     return "\n".join(lines)
