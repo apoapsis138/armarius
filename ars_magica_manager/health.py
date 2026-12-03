@@ -6,14 +6,23 @@ from __future__ import annotations
 
 import copy
 import random
-from typing import Any
+from typing import Any, NamedTuple
 
+from . import entered_dice as entering
 from . import table_rolls
 from .commands import Command, Confirm, Form, Refuse
 from .form_spec import DialogField, pairs
 from .markup import a_or_an, escape
-from .models import Character, DiaryEntry, Disease, Saga, character_age
-from .rules import chirurgy, disease, harm, living, recovery
+from .models import (
+    Character,
+    DiaryEntry,
+    Disease,
+    FatigueLevel,
+    Saga,
+    Wounds,
+    character_age,
+)
+from .rules import chirurgy, dice, disease, harm, living, recovery
 from .seasons.character_effects import age_character
 
 HARM_TITLE = "Take Harm"
@@ -296,6 +305,33 @@ def _values(values: dict[str, Any]) -> dict[str, Any]:
     return found
 
 
+class State(NamedTuple):
+    """A character's wounds and Fatigue, as a roll found them."""
+
+    wounds: Wounds
+    fatigue_level: FatigueLevel
+    long_term_fatigue: int
+
+
+def _state(character: Character) -> State:
+    return State(
+        copy.deepcopy(character.wounds),
+        character.fatigue_level,
+        character.long_term_fatigue,
+    )
+
+
+def _restore(character: Character, state: State) -> None:
+    character.wounds = state.wounds
+    character.fatigue_level = state.fatigue_level
+    character.long_term_fatigue = state.long_term_fatigue
+
+
+def _marked_last(lines: list[str]) -> list[str]:
+    """`lines` with the last marked with who entered its dice, if anyone."""
+    return [*lines[:-1], table_rolls.marked(lines[-1])] if lines else []
+
+
 def take_harm_form(
     saga: Saga, character: Character | None, rng: random.Random | None = None
 ) -> Command:
@@ -303,51 +339,50 @@ def take_harm_form(
     and kept (with a Diary entry) when confirmed."""
     if character is None:
         return Refuse(HARM_TITLE, "Choose a character first.")
-    dice = rng or table_rolls.dice()
+    harmed_id = character.id
 
-    def apply(values: dict[str, Any]) -> Command:
-        kind = values["kind"]
-        before = (
-            copy.deepcopy(character.wounds),
-            character.fatigue_level,
-            character.long_term_fatigue,
-        )
-        done = harm.apply(saga, character, kind, _values(values), dice)
-        after = (character.wounds, character.fatigue_level, character.long_term_fatigue)
-        character.wounds, character.fatigue_level, character.long_term_fatigue = before
+    def build(on: Saga, source: random.Random) -> Form:
+        harmed = entering.found(on.character(harmed_id))
 
-        def keep() -> None:
-            character.wounds, character.fatigue_level, character.long_term_fatigue = (
-                after
-            )
-            character.diary.append(
-                DiaryEntry(
-                    saga.current_year,
-                    saga.current_season,
-                    f"{KIND_LABELS[kind].split(':')[0]}: "
-                    + (", ".join(w.title() for w in done.wounds) or "no wound"),
-                    "\n".join(done.lines),
+        def apply(values: dict[str, Any]) -> Command:
+            kind = values["kind"]
+            before = _state(harmed)
+            done = harm.apply(on, harmed, kind, _values(values), source)
+            after = _state(harmed)
+            _restore(harmed, before)
+            # Marked now: Keep comes after the roll is played.
+            noted = _marked_last(done.lines)
+
+            def keep() -> None:
+                _restore(harmed, after)
+                harmed.diary.append(
+                    DiaryEntry(
+                        on.current_year,
+                        on.current_season,
+                        f"{KIND_LABELS[kind].split(':')[0]}: "
+                        + (", ".join(w.title() for w in done.wounds) or "no wound"),
+                        "\n".join(noted),
+                    )
                 )
+
+            return Confirm(
+                "\n".join(escape(line) for line in done.lines),
+                keep,
+                yes_label="Keep",
+                title=HARM_TITLE,
+                roll_result=True,
             )
 
-        return Confirm(
-            "\n".join(escape(line) for line in done.lines),
-            keep,
-            yes_label="Keep",
-            title=HARM_TITLE,
-            roll_result=True,
-        )
-
-    return table_rolls.form(
-        Form(
-            f"{HARM_TITLE}: {escape(character.name)}",
-            lambda: harm_fields(saga),
+        return Form(
+            f"{HARM_TITLE}: {escape(harmed.name)}",
+            lambda: harm_fields(on),
             apply,
             save_label="Roll",
             help_id="take-harm",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=harmed_id, where=character.name
     )
 
 
@@ -502,15 +537,15 @@ def recovery_problem(
 
 
 def _first_aid(
-    saga: Saga, character: Character, chirurgeon: Character, dice: random.Random
+    saga: Saga, character: Character, chirurgeon: Character, rng: random.Random
 ) -> list[str]:
     found = recovery.states(character.wounds)
     worst = found[-1].severity if found else ""
     ease = recovery.TABLE[worst][2] if worst in recovery.TABLE else None
-    rolled, lines = chirurgy.first_aid(saga, character, chirurgeon, ease, found, dice)
+    rolled, lines = chirurgy.first_aid(saga, character, chirurgeon, ease, found, rng)
     recovery.set_states(character.wounds, found)
     if rolled is not None and rolled.botched:
-        lines += recovery.roll_now(saga, character, dice, worst_only=True)
+        lines += recovery.roll_now(saga, character, rng, worst_only=True)
     return lines
 
 
@@ -519,13 +554,13 @@ def _surgery(
     character: Character,
     chirurgeon: Character,
     values: dict[str, Any],
-    dice: random.Random,
+    rng: random.Random,
 ) -> list[str]:
     record = _record(character, str(values.get("disease") or ""))
     if record is None:
         return []
     done = chirurgy.surgery(
-        saga, character, chirurgeon, record, str(values.get("procedure")), dice
+        saga, character, chirurgeon, record, str(values.get("procedure")), rng
     )
     if done.wound == "fatigue":
         harm.lose_fatigue(character, long_term=False)
@@ -545,71 +580,91 @@ def recovery_form(
         return Refuse(RECOVERY_TITLE, "Choose a character first.")
     if not recovery.states(character.wounds) and not character.wounds.diseases:
         return Refuse(RECOVERY_TITLE, f"{character.name} has no wounds.")
-    dice = rng or random.Random()
+    patient_id = character.id
 
-    def apply(values: dict[str, Any]) -> Command:
-        before = (
-            copy.deepcopy(character.wounds),
-            character.fatigue_level,
-            character.long_term_fatigue,
-        )
-        character.wounds.aid = int(values.get("aid") or 0)
-        which = values.get("which") or "all"
-        chirurgeon = saga.character(values.get("chirurgeon"))
-        surgeon = None
-        if which == FIRST_AID and chirurgeon is not None:
-            title = "First aid"
-            lines = _first_aid(saga, character, chirurgeon, dice)
-        elif which == SURGERY and chirurgeon is not None:
-            title = "Surgery"
-            lines = _surgery(saga, character, chirurgeon, values, dice)
-        else:
-            title = "Recovery rolls"
-            if values.get("intervene") and chirurgeon is not None:
-                surgeon = chirurgy.Surgeon(
-                    chirurgeon, str(values.get("location") or "torso")
+    def build(on: Saga, source: random.Random) -> Form:
+        patient = entering.found(on.character(patient_id))
+
+        def apply(values: dict[str, Any]) -> Command:
+            before = _state(patient)
+            patient.wounds.aid = int(values.get("aid") or 0)
+            which = values.get("which") or "all"
+            chosen = _chirurgeon_id(values)
+            chirurgeon = entering.found(on.character(chosen)) if chosen else None
+            surgeon = None
+            if which == FIRST_AID and chirurgeon is not None:
+                title = "First aid"
+                dice.rolling(source, f"{chirurgeon.name}'s first aid")
+                lines = _first_aid(on, patient, chirurgeon, source)
+            elif which == SURGERY and chirurgeon is not None:
+                title = "Surgery"
+                dice.rolling(source, f"{chirurgeon.name}'s surgery")
+                lines = _surgery(on, patient, chirurgeon, values, source)
+            else:
+                title = "Recovery rolls"  # each die labelled as it is thrown
+                if values.get("intervene") and chirurgeon is not None:
+                    surgeon = chirurgy.Surgeon(
+                        chirurgeon, str(values.get("location") or "torso")
+                    )
+                lines = recovery.roll_now(
+                    on, patient, source, worst_only=which == "worst", surgeon=surgeon
+                ) + disease.roll_now(
+                    on, patient, living.living_conditions(on, patient), source
                 )
-            lines = recovery.roll_now(
-                saga, character, dice, worst_only=which == "worst", surgeon=surgeon
-            ) + disease.roll_now(
-                saga, character, living.living_conditions(saga, character), dice
-            )
-        after = (character.wounds, character.fatigue_level, character.long_term_fatigue)
-        character.wounds, character.fatigue_level, character.long_term_fatigue = before
+            after = _state(patient)
+            _restore(patient, before)
+            # Marked now: Keep comes after the roll is played.
+            noted = _marked_last(lines)
 
-        def keep() -> None:
-            character.wounds, character.fatigue_level, character.long_term_fatigue = (
-                after
-            )
-            kept = list(lines)
-            if surgeon is not None:
-                kept += _consequences(saga, character, surgeon, dice)
-            character.diary.append(
-                DiaryEntry(
-                    saga.current_year, saga.current_season, title, "\n".join(kept)
+            def keep() -> None:
+                _restore(patient, after)
+                kept = list(noted)
+                if surgeon is not None:
+                    kept += _consequences(on, patient, surgeon, source)
+                patient.diary.append(
+                    DiaryEntry(
+                        on.current_year, on.current_season, title, "\n".join(kept)
+                    )
                 )
+
+            return Confirm(
+                "\n".join(escape(line) for line in lines),
+                keep,
+                yes_label="Keep",
+                title=RECOVERY_TITLE,
+                roll_result=True,
             )
 
-        return Confirm(
-            "\n".join(escape(line) for line in lines),
-            keep,
-            yes_label="Keep",
-            title=RECOVERY_TITLE,
-            roll_result=True,
+        return table_rolls.off_the_table(
+            Form(
+                f"{RECOVERY_TITLE}: {escape(patient.name)}",
+                lambda: recovery_fields(patient, on),
+                apply,
+                validate=lambda values: recovery_problem(on, patient, values),
+                save_label="Roll",
+                help_id="recovery-roll",
+            )
         )
 
-    return Form(
-        f"{RECOVERY_TITLE}: {escape(character.name)}",
-        lambda: recovery_fields(character, saga),
-        apply,
-        validate=lambda values: recovery_problem(saga, character, values),
-        save_label="Roll",
-        help_id="recovery-roll",
+    return table_rolls.rolled(
+        saga,
+        build,
+        rng=rng,
+        character_id=patient_id,
+        where=character.name,
+        post=False,
+        also=lambda values: [_chirurgeon_id(values)],  # theirs to enter too
+        at_table=False,
     )
 
 
+def _chirurgeon_id(values: dict[str, Any]) -> str:
+    """The chirurgeon chosen, when what was chosen needs one; else ""."""
+    return str(values.get("chirurgeon") or "") if _needs_chirurgeon(values) else ""
+
+
 def _consequences(
-    saga: Saga, character: Character, surgeon: chirurgy.Surgeon, dice: random.Random
+    saga: Saga, character: Character, surgeon: chirurgy.Surgeon, rng: random.Random
 ) -> list[str]:
     """What the surgical interventions leave, once kept: the Aging Points
     due and the immediate Aging rolls (each written in the Diary)."""
@@ -626,6 +681,6 @@ def _consequences(
         if age is None:
             lines.append("An Aging roll is due: the character has no birth year.")
             continue
-        age_character(saga, character, age, dice, label="Aging (surgery)")
+        age_character(saga, character, age, rng, label="Aging (surgery)")
         lines.append("An Aging roll for the surgery, in the Diary.")
     return lines

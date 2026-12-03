@@ -12,6 +12,7 @@ import random
 from typing import Any
 
 from . import diaries, table_rolls
+from . import entered_dice as entering
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
@@ -89,24 +90,30 @@ def roll(
         saga.current_year,
         saga.current_season,
         f"{TITLE}: {who}",
-        " ".join([*lines, f"Rules: {SOURCE}."]),
+        " ".join([table_rolls.marked(" ".join(lines)), f"Rules: {SOURCE}."]),
         characters=[character],
     )
     return notes(*map(escape, lines))
 
 
-def melee_form(saga: Saga, character: Character | None) -> Command:
+def melee_form(
+    saga: Saga, character: Character | None, rng: random.Random | None = None
+) -> Command:
     if character is None:
         return Refuse(TITLE, "Choose a character first.")
-    return table_rolls.form(
-        Form(
-            f"{TITLE}: {escape(character.name)}",
-            lambda: fields(character),
-            lambda values: roll(saga, character, values, table_rolls.dice()),
-            live=live(character),
+    knight_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        knight = entering.found(on.character(knight_id))
+        return Form(
+            f"{TITLE}: {escape(knight.name)}",
+            lambda: fields(knight),
+            lambda values: roll(on, knight, values, source),
+            live=live(knight),
             save_label="Roll",
             help_id=HELP_ID,
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=knight_id, where=character.name
     )

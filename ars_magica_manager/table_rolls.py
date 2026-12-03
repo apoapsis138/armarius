@@ -657,16 +657,30 @@ REAL_PLAY_NEEDED_MORE = (
 
 
 def _why_not_enter(
-    saga: Saga, values: dict[str, Any], character_id: str, also: Sequence[str] = ()
+    saga: Saga,
+    values: dict[str, Any],
+    character_id: str,
+    also: Sequence[str] = (),
+    *,
+    at_table: bool = True,
 ) -> str | None:
     """Why the person here may not enter this roll's dice, asked before the
     first die: a roll they may not make at the table at all, for its
     character or for any other whose dice it draws (`also`), or a Blind
-    roll's, which are the storyguide's alone."""
+    roll's, which are the storyguide's alone. A roll never made at the
+    table (`at_table` False) asks only whose dice they are."""
     session = chronicle.under_way(saga)
     if session is None:
         return None
     who = chronicle.here()
+    if not at_table:
+        for each in (character_id, *also):
+            problem = table_rules.why_not_roll_for(
+                saga, session, who, each, chronicle.PUBLIC, for_no_one=True
+            )
+            if problem:
+                return problem
+        return None
     visibility = _visibility(saga, session, values, character_id)
     for each in (character_id, *also):
         problem = chronicle.why_not_form_roll(saga, session, each, visibility, who)
@@ -687,6 +701,7 @@ def rolled(
     where: str = "",
     post: bool = True,
     also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
+    at_table: bool = True,
 ) -> Form:
     """The rolling form `build` makes, with the Dice choice while the saga
     allows entered dice (ADR 0032, as amended). Roll for me plays it as
@@ -699,8 +714,10 @@ def rolled(
     that needs no die at all is played as Roll for me, unmarked. `also`
     names, from the values, the other characters whose dice it draws (a
     Certamen rival): the person entering must be one who may roll for
-    them too. A record gone (`entered_dice.Gone`) ends either way saying
-    so."""
+    them too. A roll never made at the table nor posted (`at_table` False:
+    Recovery, rolled abed) asks only that, not whether its character can
+    act or who sees it. A record gone (`entered_dice.Gone`) ends either way
+    saying so."""
 
     def made(source: random.Random) -> Form:
         built = build(saga, source)
@@ -729,7 +746,9 @@ def rolled(
             )
         except entering.Gone as gone:
             return notes(str(gone))
-        problem = _why_not_enter(saga, values, character_id, others(values))
+        problem = _why_not_enter(
+            saga, values, character_id, others(values), at_table=at_table
+        )
         if problem:
             return notes(problem)
         with _playing(entering.EnteringDice(faces)):
@@ -763,7 +782,9 @@ def rolled(
             return notes(str(gone))
         else:
             return for_me(rest)  # no die to enter
-        problem = _why_not_enter(saga, rest, character_id, others(rest))
+        problem = _why_not_enter(
+            saga, rest, character_id, others(rest), at_table=at_table
+        )
         if problem:
             return notes(problem)
         return play(rest, ())

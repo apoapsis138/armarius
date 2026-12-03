@@ -1000,6 +1000,11 @@ bonus to avoiding Twilight is part of the Twilight roll.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for each die in turn: the damage and Soak, or each
+Stamina check (see [Who rolls the dice](help:entered-dice)). The Diary
+marks the roll as entered.
+
 ## Recovery Roll
 <!-- help: recovery-roll -->
 
@@ -1073,6 +1078,12 @@ offers:
   You add the Flaw on Virtues & Flaws. The season's own healing rolls never
   intervene.
 
+While the saga allows entered dice, **Dice** offers I'll roll it, which
+asks for each die in turn, the chirurgeon's too (see [Who rolls the
+dice](help:entered-dice)). The Diary marks the rolls as entered. An Aging
+roll the surgery calls for is the app's, made when you Keep. Recovery Roll
+never goes to the Chronicle, even during a Session.
+
 ## Confidence for the Evening
 <!-- help: confidence-evening -->
 
@@ -1128,6 +1139,10 @@ this melee adds a botch die. The result names:
 A botch is an accident. Tick **With a company** for a company's single
 roll. Each roll is written in the Diary. The fight itself, and taking the
 ransom, are played out. Ransoms taken or left unpaid count on Tournament.
+
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for the stress die in a box (see [Who rolls the
+dice](help:entered-dice)). The Diary marks the roll as entered.
 
 Melee Event and Tournament are offered only while Lords of Men is among the
 saga's books in play, as is every action a supplement brings.
@@ -3653,6 +3668,12 @@ once it's held, what it does.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too. An argument over a folio or Trianoma's cipher asks for its
+stress die in a box (see [Who rolls the dice](help:entered-dice)), and
+the Diary marks the roll as entered. An award rolls no die, so it asks
+for none.
+
 **See also:** [Reputations](help:section-reputations),
 [Reputation Roll](help:reputation-roll)
 
@@ -3676,6 +3697,10 @@ higher (Houses of Hermes: Societates p. 53). The roll is kept in the
 Diary.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for the stress die in a box (see [Who rolls the
+dice](help:entered-dice)). The Diary marks the roll as entered.
 
 **See also:** [House Acclaim](help:house-acclaim)
 

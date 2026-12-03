@@ -22,6 +22,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
+from . import entered_dice as entering
 from . import sieges, table_rolls
 from .commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
 from .form_spec import DialogField
@@ -171,76 +172,71 @@ def _story_fields() -> list[DialogField]:
             "int",
             0,
             show_if=lambda v: v.get("story") == SPELL_RAISE,
-        ),
-        DialogField(
-            "die",
-            "Simple die",
-            "optint",
-            None,
-            show_if=lambda v: v.get("story") == SPELL_RAISE,
-            hint="Blank: rolled now.",
+            hint="Against 12 with a simple die (p. 116).",
         ),
     ]
 
 
 def supplies_story(saga: Saga, siege: Siege, rng: random.Random | None = None) -> Form:
-    rolling = rng or table_rolls.dice()
-
-    def apply(values: dict[str, Any]) -> list[str]:
-        story = values.get("story") or STORY_BLOCKADE
-        if story == STORY_BLOCKADE:
-            lower = rules.worse(siege.supplies)
-            if lower is None:
-                text = "The Supplies are Shoddy already: they can fall no further."
-            else:
-                siege.supplies = lower
-                text = f"A blockade: the Supplies fall to {lower}."
-        elif story == STORY_RELIEF:
-            higher = _better(siege.supplies)
-            if higher is None:
-                text = "The Supplies are Excellent already."
-            else:
-                siege.supplies = higher
-                text = f"A relief: the Supplies rise to {higher}."
-        elif story == SPELL_FLAG:
-            siege.flag_until = siege.days + 1
-            text = (
-                "Raise the Veronese Flag (CrIm 30, Sun): ten illusory men-at-arms "
-                "seem to hold the walls until sunset, so no wall looks undefended "
-                "(p. 116)."
-            )
-        elif story == SPELL_BREAD:
-            siege.bread_until = siege.days + rules.DAYS_PER_SEASON
-            text = (
-                f"Conjuration of Bread: +{BREAD_BONUS} to the supplies rolls of "
-                "the next season (p. 116)."
-            )
-        else:
-            typed = values.get("die")
-            die = typed if typed is not None else dice.simple_die(rolling)
-            total = (values.get("resist") or 0) + die
-            if total >= RAISE_EASE:
-                text = f"Raise the Siege: the commander resists ({total} against {RAISE_EASE})."
-            else:
-                text = (
-                    f"Raise the Siege: the commander fails to resist ({total} "
-                    f"against {RAISE_EASE}): until sunset they take the darkest "
-                    "view of the siege. Whether they lift it is the storyguide's "
-                    "call: record it in the siege's Ended (Edit)."
-                )
-        siege.events.append(rules_event(siege, text))
-        return notes(escape(text), *sieges.record_ending(saga, siege))
-
-    return table_rolls.form(
-        Form(
+    def build(on: Saga, source: random.Random) -> Form:
+        castle = on.sieges[entering.place(saga.sieges, siege)]
+        return Form(
             "A Supplies Story or Spell",
             _story_fields,
-            apply,
+            lambda values: _story(on, castle, values, source),
             help_id=HELP_ID,
-        ),
-        saga,
-        typed=("die",),
-    )
+        )
+
+    return table_rolls.rolled(saga, build, rng=rng, where=siege.name)
+
+
+def _story(
+    saga: Saga, siege: Siege, values: dict[str, Any], rolling: random.Random
+) -> list[str]:
+    """A supplies story or spell told of `siege`: only Raise the Siege
+    rolls."""
+    story = values.get("story") or STORY_BLOCKADE
+    if story == STORY_BLOCKADE:
+        lower = rules.worse(siege.supplies)
+        if lower is None:
+            text = "The Supplies are Shoddy already: they can fall no further."
+        else:
+            siege.supplies = lower
+            text = f"A blockade: the Supplies fall to {lower}."
+    elif story == STORY_RELIEF:
+        higher = _better(siege.supplies)
+        if higher is None:
+            text = "The Supplies are Excellent already."
+        else:
+            siege.supplies = higher
+            text = f"A relief: the Supplies rise to {higher}."
+    elif story == SPELL_FLAG:
+        siege.flag_until = siege.days + 1
+        text = (
+            "Raise the Veronese Flag (CrIm 30, Sun): ten illusory men-at-arms "
+            "seem to hold the walls until sunset, so no wall looks undefended "
+            "(p. 116)."
+        )
+    elif story == SPELL_BREAD:
+        siege.bread_until = siege.days + rules.DAYS_PER_SEASON
+        text = (
+            f"Conjuration of Bread: +{BREAD_BONUS} to the supplies rolls of "
+            "the next season (p. 116)."
+        )
+    else:
+        total = (values.get("resist") or 0) + dice.simple_die(rolling)
+        if total >= RAISE_EASE:
+            text = f"Raise the Siege: the commander resists ({total} against {RAISE_EASE})."
+        else:
+            text = (
+                f"Raise the Siege: the commander fails to resist ({total} "
+                f"against {RAISE_EASE}): until sunset they take the darkest "
+                "view of the siege. Whether they lift it is the storyguide's "
+                "call: record it in the siege's Ended (Edit)."
+            )
+    # Raise the Siege's total is its die's: entered, the record says by whom.
+    siege.events.append(rules_event(siege, table_rolls.marked(text)))
+    return notes(escape(text), *sieges.record_ending(saga, siege))
 
 
 def rules_event(siege: Siege, text: str) -> SiegeEvent:
@@ -252,27 +248,9 @@ def rules_event(siege: Siege, text: str) -> SiegeEvent:
 
 
 def run_stockade(saga: Saga, siege: Siege, rng: random.Random | None = None) -> Form:
-    dice_ = rng or table_rolls.dice()
-
-    def apply(values: dict[str, Any]) -> list[str]:
-        wanted = max(1, min(MOST_INTERVALS, values.get("intervals") or 1))
-        told: list[str] = []
-        played = 0
-        for _ in range(wanted):
-            if siege.ended:
-                break
-            rules.begin(siege)
-            lines = rules.pass_interval(siege, dice_, saga)
-            siege.events.append(
-                SiegeEvent(siege.days, rules.WAIT, "The stockade holds.", lines)
-            )
-            told += [line for line in lines if not line.startswith("Supplies roll")]
-            played += 1
-        told.insert(0, f"{played} interval(s) waited: day {siege.days}.")
-        return notes(*(escape(t) for t in told), *sieges.record_ending(saga, siege))
-
-    return table_rolls.form(
-        Form(
+    def build(on: Saga, source: random.Random) -> Form:
+        castle = on.sieges[entering.place(saga.sieges, siege)]
+        return Form(
             "Run the Stockade",
             lambda: [
                 DialogField(
@@ -280,16 +258,44 @@ def run_stockade(saga: Saga, siege: Siege, rng: random.Random | None = None) -> 
                     "Intervals to wait",
                     "int",
                     4,
-                    hint=f"The castle's interval is {rules.interval_days(siege)} days; "
-                    "each brings the supplies rolls due. It stops when the siege ends.",
+                    hint=f"The castle's interval is {rules.interval_days(castle)} "
+                    "days; each brings the supplies rolls due. It stops when the "
+                    "siege ends.",
                 )
             ],
-            apply,
+            lambda values: _wait(on, castle, values, source),
             save_label="Wait",
             help_id=HELP_ID,
-        ),
-        saga,
-    )
+        )
+
+    return table_rolls.rolled(saga, build, rng=rng, where=siege.name)
+
+
+def _supplies_roll(line: str) -> bool:
+    return line.startswith("Supplies roll")
+
+
+def _wait(
+    saga: Saga, siege: Siege, values: dict[str, Any], dice_: random.Random
+) -> list[str]:
+    """The intervals waited, each with the supplies rolls it brings; each
+    roll entered says by whom in the siege's record."""
+    wanted = max(1, min(MOST_INTERVALS, values.get("intervals") or 1))
+    told: list[str] = []
+    played = 0
+    for _ in range(wanted):
+        if siege.ended:
+            break
+        rules.begin(siege)
+        lines = rules.pass_interval(siege, dice_, saga)
+        kept = [table_rolls.marked(t) if _supplies_roll(t) else t for t in lines]
+        siege.events.append(
+            SiegeEvent(siege.days, rules.WAIT, "The stockade holds.", kept)
+        )
+        told += [line for line in lines if not _supplies_roll(line)]
+        played += 1
+    told.insert(0, f"{played} interval(s) waited: day {siege.days}.")
+    return notes(*(escape(t) for t in told), *sieges.record_ending(saga, siege))
 
 
 # -- the castle taken (p. 116) -------------------------------------------------

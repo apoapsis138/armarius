@@ -584,8 +584,14 @@ damage levels.
 
 A sally against the soldiers takes as many groups as you say (p. 115).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. A Supplies Story or Spell hides its die field then, and Run the Stockade posts the dice of the supplies rolls it makes; their totals
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Run the Stockade posts the dice of the supplies rolls it makes; their totals
 are in the siege's chronicle. See [Table rolls](help:table-rolls).
+
+The app rolls the dice. While the saga allows entered dice, **Dice**
+offers I'll roll it on A Supplies Story or Spell and Run the Stockade, at a
+Session too, which asks for each die in turn (see [Who rolls the
+dice](help:entered-dice)). The siege's chronicle marks the rolls as
+entered.
 
 ## Discipline, Morale and rallying
 <!-- help: group-morale -->
@@ -625,7 +631,11 @@ melee 9, routed and hotly pursued 12. It's +1 with casualties, or +3 at
 half or more. A routed group becomes disordered, and a disordered one
 steady.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Both hide their die field then, and the roll still goes in the fight's chronicle. A fight begun outside the Session, whose blows don't post, rolls them as before. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The roll still goes in the fight's chronicle. A fight begun outside the Session, whose blows don't post, rolls them as before. See [Table rolls](help:table-rolls).
+
+The app rolls the die. While the saga allows entered dice, **Dice** offers
+I'll roll it on both, at a Session too, which asks for the stress die in a
+box (see [Who rolls the dice](help:entered-dice)).
 
 A battle's army disordered or routed, by a failed rally after an event,
 carries that into the fight its next event is played as. Each of its
@@ -714,6 +724,13 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
 - a ship's **Stress Check** and **Ship Combat**, both captains' dice
 - **The Hunt**, every die of the day, and **Area Lore**, on a manor or on
   the road
+- a battle's **Raise Allies** and **Roll Deployment**; a fight's
+  **Morale and Discipline** and **Rally**; a siege's **Supplies Story or
+  Spell**, **Run the Stockade** and **Raise the Siege**
+- a tournament's **Melee Event**; **House Acclaim** and the **Reputation
+  Roll**
+- the sheet's **Roll** on a Personality Trait, a familiar's too; **Take
+  Harm** and **Recovery Roll**, each die named for whose roll it is
 - **Ars Fabulosa**, **A Faerie Bargain** and **An Offer to Faerie**;
   **Spirits and Names**, **Divination**, **Astrology**, **Dream Working**
   and **Hubris**; the Byzantine **Hermetic Letter**, **Invoke a Broken

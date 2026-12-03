@@ -203,12 +203,13 @@ def test_rolling_deployment_at_the_table_takes_the_hosts_die_and_posts(
     assert posted.body["lines"][0].startswith("Deployment Total:")
 
 
-def test_raising_allies_outside_a_session_keeps_its_typed_die() -> None:
+def test_raising_allies_outside_a_session_asks_no_typed_die() -> None:
+    """Its die is the app's, or entered through Dice (ADR 0032)."""
     saga, entry = _battle()
 
     form = battle_muster.raise_allies(saga, entry)
 
-    assert "die" in _keys(form)
+    assert "die" not in _keys(form)
     assert table_rolls.VISIBILITY not in _keys(form)
 
 
@@ -256,10 +257,10 @@ def test_a_morale_check_for_a_fight_begun_outside_the_session_posts_nothing(
 
     form = fight_morale.check_form(saga, fight)
     assert isinstance(form, Form)
-    told = form.apply({"group": group.id, "check": "morale", "die": 4})
+    told = form.apply({"group": group.id, "check": "morale"})
 
     assert table_rolls.VISIBILITY not in _keys(form)
-    assert "die" in _keys(form)
+    assert "die" not in _keys(form)
     assert not _form_rolls(book)
     assert told[0].startswith("Levies's Morale")
 

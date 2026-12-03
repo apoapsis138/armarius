@@ -14,6 +14,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
@@ -425,7 +426,7 @@ def record(
             saga.current_year,
             saga.current_season,
             name,
-            "\n".join([*lines, f"Rules: {source}"]),
+            "\n".join([*lines[:-1], table_rolls.marked(lines[-1]), f"Rules: {source}"]),
         )
     )
     return notes(*lines)
@@ -443,20 +444,22 @@ def acclaim_form(
             "House Acclaim is kept by magi of House Bonisagus (True Lineages "
             "p. 21) and House Flambeau (Societates p. 31).",
         )
-    chance = rng or table_rolls.dice()
-    magus = character
-    return table_rolls.form(
-        Form(
+    magus_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        magus = entering.found(on.character(magus_id))
+        return Form(
             f"{TITLE}: {escape(magus.name)}",
             lambda: acclaim_fields(magus),
-            lambda values: record(saga, magus, values, chance),
+            lambda values: record(on, magus, values, source),
             validate=_problem(magus),
             live=_live(magus),
             help_id=HELP,
             inspector=TITLE,
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=magus_id, where=character.name
     )
 
 
@@ -534,7 +537,7 @@ def record_roll(
             saga.current_year,
             saga.current_season,
             ROLL_TITLE,
-            f"{line}\nRules: {ac.HEARD_SOURCE}; {ac.LEAGUE_SOURCE}",
+            f"{table_rolls.marked(line)}\nRules: {ac.HEARD_SOURCE}; {ac.LEAGUE_SOURCE}",
         )
     )
     return notes(line)
@@ -549,20 +552,22 @@ def roll_form(
         return Refuse(ROLL_TITLE, "Choose a character first.")
     if not character.reputations:
         return Refuse(ROLL_TITLE, f"{escape(character.name)} has no Reputation yet.")
-    chance = rng or table_rolls.dice()
-    who = character
-    return table_rolls.form(
-        Form(
+    who_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(who_id))
+        return Form(
             f"{ROLL_TITLE}: {escape(who.name)}",
             lambda: roll_fields(who),
-            lambda values: record_roll(saga, who, values, chance),
+            lambda values: record_roll(on, who, values, source),
             live=lambda values: "\n".join(
                 f"{BULLET} {escape(line)}" for line in roll_lines(who, values)
             ),
             save_label="Roll",
             help_id=ROLL_HELP,
             inspector=ROLL_TITLE,
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=who_id, where=character.name
     )
