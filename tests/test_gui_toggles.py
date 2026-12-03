@@ -98,6 +98,7 @@ def test_a_labs_specialization_is_turned_off_and_on(app):
     window.open_laboratory(lab.id)
     page = window.page()
     assert isinstance(page, LaboratoryPage)
+    page.codex.open_chapter("Specializations")
     answering(window)
     section_buttons(page, "Art Specializations")["Turn Off/On"].click()
     saved = storage.load_saga(saga.id).laboratories[0]

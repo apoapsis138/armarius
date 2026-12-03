@@ -16,6 +16,7 @@ saga_overview.py), as the terminal's covenant sheet does.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from functools import partial
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -298,10 +299,11 @@ class CovenantPage(QWidget):
             )
         if covenant is not None and full:
             chapters.append(("Build", "covenant", lambda: self._build(covenant)))
+        # Each chapter is built when first on show (Codex.add).
         for name, concept, build in chapters:
-            self.codex.add(name, concept, build())
+            self.codex.add(name, concept, build)
         if covenant is not None and controls is not None:
-            self.codex.add("Manage", "manage", controls.chapter(p))
+            self.codex.add("Manage", "manage", partial(controls.chapter, p))
         outer.addWidget(self.codex, 1)
 
     def chapters(self) -> list[str]:

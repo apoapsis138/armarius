@@ -113,6 +113,7 @@ def test_clicking_a_fatigue_chip_sets_the_creatures_level(app):
     window, saga_id = _window()
     window.open_creature("aeolus")
     page = _page(window)
+    page.codex.open_chapter("Combat")
     assert list(section_buttons(page, "Health")) == ["Edit"]
     dazed = fatigue_chip(page, "Dazed")
     assert dazed.toolTip() == "Set Fatigue to Dazed"
@@ -135,6 +136,7 @@ def test_a_creature_that_never_tires_has_no_chips_to_click(app):
 def test_clicking_a_wound_box_adds_one_to_the_creature_and_its_minus_heals(app):
     window, saga_id = _window()
     window.open_creature("aeolus")
+    _page(window).codex.open_chapter("Combat")
     box = wound_box(_page(window), "Heavy")
     assert box.toolTip() == "Add a Heavy wound"
     answering(window)  # a Direct edit asks nothing
@@ -154,6 +156,7 @@ def test_clicking_incapacitating_and_dead_marks_and_clears_them(app):
     window, saga_id = _window()
     window.open_creature("aeolus")
     fatigue = _saved(saga_id).fatigue_level
+    _page(window).codex.open_chapter("Combat")
     box = wound_box(_page(window), "Incapacitating")
     assert box.toolTip() == "Mark as Incapacitated"
     asked = answering(window)  # Incapacitated asks nothing
@@ -190,6 +193,7 @@ def test_an_attack_is_added_and_the_chosen_power_deleted(app):
     window, saga_id = _window()
     window.open_creature("aeolus")
     answering(window, {"name": "Bite", "damage": "3"})
+    _page(window).codex.open_chapter("Combat")
     section_buttons(_page(window), "Combat")["Add"].click()
     assert [a.name for a in _saved(saga_id).attacks] == ["Kick", "Bite"]
     page = _page(window)

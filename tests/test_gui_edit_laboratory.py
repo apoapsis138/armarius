@@ -64,6 +64,7 @@ def test_editing_the_identity_and_the_characteristics(app):
 def test_a_specialization_source_is_added_edited_and_deleted(app):
     window, page = _open(_sample_saga_with_covenant())
     answering(window, {"specialization": "Terram", "points": "2", "source": "Cave"})
+    page.codex.open_chapter("Specializations")
     controls = section_buttons(page, "Specialization sources")
     assert not controls["Edit"].isEnabled()
     controls["Add"].click()
@@ -90,6 +91,7 @@ def test_adding_a_feature_takes_two_forms_and_a_confirmation(app):
         True,
         {"name": "Brass Cauldron", "point0": "Ignem"},
     )
+    page.codex.open_chapter("Specializations")
     section_buttons(page, "Features")["Add"].click()
     assert len(asked) == 3 and isinstance(asked[1], ConfirmDialog)
     assert asked[2].windowTitle() == "Add a Feature"
@@ -123,6 +125,7 @@ def test_raw_vis_and_an_arcane_connection(app):
     saga.laboratories[0].raw_vis = {"vim": 2}
     window, page = _open(saga)
     answering(window, {"art": "vim", "pawns": "3"})
+    page.codex.open_chapter("Stores")
     section_buttons(page, "Raw Vis")["Add"].click()
     assert _lab().raw_vis == {"vim": 5}
     asked = answering(window, True)
@@ -155,6 +158,7 @@ def test_a_magic_item_is_added_and_removed(app):
         {"effect": "lectern/e1", "installed": "item", "gives": "points"},
         {"specialization0": "Texts", "specialization_points0": "2"},
     )
+    page.codex.open_chapter("Specializations")
     section_buttons(page, "Magic Items")["Add"].click()
     [benefit] = _lab().item_benefits
     assert [(g.specialization, g.points) for g in benefit.specializations] == [

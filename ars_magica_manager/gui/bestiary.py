@@ -127,17 +127,21 @@ class CreaturePage(QWidget):
             "Description": self._description,
             "Secrets": lambda: secrets_chapter(saga, creature, p, run),
         }
+        # Each chapter is built when first on show (Codex.add).
         for name, concept in CHAPTERS:
             if name == "Secrets":
                 if secret_forms.shown(creature):
                     self.codex.add(
-                        secret_forms.tab_title(creature), concept, builders[name]()
+                        secret_forms.tab_title(creature), concept, builders[name]
                     )
                 continue
-            self.codex.add(name, concept, builders[name]())
+            self.codex.add(name, concept, builders[name])
         if controls is not None:
+            manage = controls
             self.codex.add(
-                "Manage", "manage", controls.chapter(p, display=[self.header.switch(p)])
+                "Manage",
+                "manage",
+                lambda: manage.chapter(p, display=[self.header.switch(p)]),
             )
         outer.addWidget(self.codex, 1)
         self.header.follow(self.codex)

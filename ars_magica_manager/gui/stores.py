@@ -67,7 +67,7 @@ class StorePage(QWidget):
         self.header = page_header(store.title, store.subtitle, p, store.icon)
         outer.addWidget(self.header)
         self.codex = Codex(p, page_summary.store(saga, store))
-        self.codex.add(store.heading, store.icon, self._chapter())
+        self.codex.add(store.heading, store.icon, self._chapter)
         outer.addWidget(self.codex, 1)
 
     def chapters(self) -> list[str]:
