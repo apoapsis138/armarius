@@ -26,7 +26,6 @@ from ...style.palettes import (
     FLAMBEAU,
     GUERNICUS,
     JERBITON,
-    LIGHT_AND_DARK,
     MERCERE,
     MERINITA,
     SCRIPTORUM,
@@ -36,6 +35,7 @@ from ...style.palettes import (
     Palette,
     for_mode,
     in_brightness,
+    theme_named,
     theme_of,
 )
 from . import families
@@ -71,8 +71,9 @@ class Theme:
     def own_dark(self) -> bool:
         """Whether its mood was designed dark: the brightness of its own
         palette, the one named as the theme (Scriptorum's is light)."""
-        own = (p for p in LIGHT_AND_DARK[self.name] if p.name == self.name)
-        return next(own).dark
+        found = theme_named(self.name)
+        assert found is not None, f"{self.name} has no palette of its name"
+        return found[1]
 
     def palette_for(self, dark: bool, in_creation: bool = False) -> Palette:
         """Its palette, light or `dark`, for a record In Play or (with

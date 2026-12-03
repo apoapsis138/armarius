@@ -201,8 +201,7 @@ from .themes import (
     Palette,
     liveries,
     remember_theme,
-    saved_dark,
-    saved_theme,
+    saved_choice,
     style_sheet,
 )
 from .title import TitleScreen
@@ -477,7 +476,7 @@ class MainWindow(QMainWindow):
         #: The theme the desktop is drawn in (liveries.THEMES), and whether
         #: in its dark palette: one switch for every theme (not a record's
         #: mode).
-        self.theme, self.dark = saved_theme(), saved_dark()
+        self.theme, self.dark = saved_choice()
         #: The palette the window is drawn in now.
         self._applied = self.theme.palette_for(self.dark)
         #: The Settings window, once opened.
@@ -2228,7 +2227,7 @@ class MainWindow(QMainWindow):
                 where,
                 character=isinstance(record, Character),
                 asks_copy=print_forms.offers_copy(self.saga),
-                dark=self.dark,
+                dark=lambda: self.dark,
             ),
             None,
         )
@@ -2554,16 +2553,19 @@ class MainWindow(QMainWindow):
     def crumb_names(self) -> list[str]:
         return [self._name(place) for place in self.trail]
 
-    def choose_theme(self, name: str, dark: bool | None = None) -> None:
-        """Draw the desktop in the theme called `name`, light or `dark`
-        (as it is when not given), and remember both; a name no theme has
-        changes nothing."""
+    def choose_theme(self, name: str, dark: bool) -> None:
+        """Draw the desktop in the theme called `name`, light or `dark`, and
+        remember both; a name no theme has changes nothing. A House with one
+        palette for both looks the same either way: its flip is kept and the
+        Settings samples redrawn, but the page is left as it is."""
         theme = liveries.named(name)
-        dark = self.dark if dark is None else dark
         if theme is None or (theme is self.theme and dark == self.dark):
             return
         self.theme, self.dark = theme, dark
         remember_theme(theme, dark)
+        if self.palette_ is self._applied:
+            self._redraw_settings()
+            return
         self._apply_theme()
         if self.trail:  # the pages' colours are drawn in
             self.go(self.trail)
@@ -2669,22 +2671,27 @@ class MainWindow(QMainWindow):
             and hosting_open.p != p
         ):
             self.open_hosting()  # drawn again in the new theme
-        settings_open = self._settings
-        if (
-            settings_open is not None
-            and shiboken6.isValid(settings_open)
-            and settings_open.isVisible()
-            and (settings_open.p != p or settings_open.dark != self.dark)
-        ):
-            # Drawn again in the new theme, where it was, its samples in
-            # the new brightness; a flip keeps the keyboard on the switch.
-            flipped = settings_open.dark != self.dark
-            settings_open.close()
-            self._show_settings(settings_open)
-            if flipped and self._settings is not None:
-                self._settings.brightness.focus_chosen()
+        self._redraw_settings()
         self._badge_gear()
         self.help.setIcon(pictures.icon("help", p["label"]))
         self.find_button.setIcon(magnifier_icon(p["label"]))
         self.view_button.setIcon(eye_icon(p["label"]))
         self.seat_button.setIcon(pictures.icon("players", p["label"]))
+
+    def _redraw_settings(self) -> None:
+        """An open Settings window drawn again where it was, when the theme
+        or the brightness changed since it was drawn: its samples in the
+        new brightness, and after a flip the keyboard still on the switch."""
+        shown = self._settings
+        if (
+            shown is None
+            or not shiboken6.isValid(shown)
+            or not shown.isVisible()
+            or (shown.p == self._applied and shown.dark == self.dark)
+        ):
+            return
+        flipped = shown.dark != self.dark
+        shown.close()
+        self._show_settings(shown)
+        if flipped and self._settings is not None:
+            self._settings.brightness.focus_chosen()

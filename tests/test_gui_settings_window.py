@@ -4,12 +4,14 @@ Motion."""
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 pytest.importorskip("PySide6")
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QKeyEvent, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox
 
@@ -19,7 +21,7 @@ from ars_magica_manager.gui.settings_window import SettingsWindow
 from ars_magica_manager.gui.style.liveries import GROUPS, THEMES
 from ars_magica_manager.gui.themes import SCRIPTORUM, SCRIPTORUM_DARK
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.style.palettes import TREMERE
+from ars_magica_manager.style.palettes import BONISAGUS, TREMERE
 
 
 @pytest.fixture(scope="module")
@@ -112,7 +114,7 @@ def test_the_light_or_dark_switch_is_one_tab_stop_the_arrows_flip() -> None:
     window.show()
     switch = window.brightness
     assert switch.accessibleName() == "Light or dark"
-    assert switch.light.isChecked() and not switch.dark.isChecked()
+    assert switch.light_button.isChecked() and not switch.dark_button.isChecked()
     assert switch.group.exclusive()
     # Right of the theme box, on its row.
     box = window.themes.geometry()
@@ -123,35 +125,35 @@ def test_the_light_or_dark_switch_is_one_tab_stop_the_arrows_flip() -> None:
     # window may be the active one.)
     window.themes.setFocus()
     QTest.keyClick(window.themes, Qt.Key.Key_Tab)
-    assert window.focusWidget() is switch.light
-    QTest.keyClick(switch.light, Qt.Key.Key_Right)
+    assert window.focusWidget() is switch.light_button
+    QTest.keyClick(switch.light_button, Qt.Key.Key_Right)
     assert chosen == [(SCRIPTORUM.name, True)]
-    assert switch.dark.isChecked() and window.focusWidget() is switch.dark
-    QTest.keyClick(switch.dark, Qt.Key.Key_Right)  # already Dark: nothing
+    assert switch.dark_button.isChecked() and window.focusWidget() is switch.dark_button
+    QTest.keyClick(switch.dark_button, Qt.Key.Key_Right)  # already Dark: nothing
     assert len(chosen) == 1
-    QTest.keyClick(switch.dark, Qt.Key.Key_Tab)
-    assert window.focusWidget() not in (switch.light, switch.dark)
-    switch.dark.setFocus()
-    QTest.keyClick(switch.dark, Qt.Key.Key_Left)
+    QTest.keyClick(switch.dark_button, Qt.Key.Key_Tab)
+    assert window.focusWidget() not in (switch.light_button, switch.dark_button)
+    switch.dark_button.setFocus()
+    QTest.keyClick(switch.dark_button, Qt.Key.Key_Left)
     assert chosen[-1] == (SCRIPTORUM.name, False)
     window.close()
 
 
+def _scriptorum_sample_paper(window: SettingsWindow) -> str:
+    """The paper colour of Scriptorum's sample in `window`'s list."""
+    at = window.names().index(SCRIPTORUM.name)
+    picture = window.themes.model().index(at, 0).data(Qt.ItemDataRole.DecorationRole)
+    assert isinstance(picture, QPixmap)
+    return picture.toImage().pixelColor(30, 60).name()
+
+
 @pytest.mark.usefixtures("app")
 def test_the_samples_are_drawn_in_the_brightness_shown() -> None:
-    def sample_paper(window: SettingsWindow) -> str:
-        at = window.names().index(SCRIPTORUM.name)
-        picture = (
-            window.themes.model().index(at, 0).data(Qt.ItemDataRole.DecorationRole)
-        )
-        assert isinstance(picture, QPixmap)
-        return picture.toImage().pixelColor(30, 60).name()
-
     light = SettingsWindow(SCRIPTORUM, THEMES[0], _ignore)
     dark = SettingsWindow(SCRIPTORUM_DARK, THEMES[0], _ignore, dark=True)
-    assert sample_paper(light) == SCRIPTORUM["background"].lower()
-    assert sample_paper(dark) == SCRIPTORUM_DARK["background"].lower()
-    assert dark.brightness.dark.isChecked()
+    assert _scriptorum_sample_paper(light) == SCRIPTORUM["background"].lower()
+    assert _scriptorum_sample_paper(dark) == SCRIPTORUM_DARK["background"].lower()
+    assert dark.brightness.dark_button.isChecked()
     light.close()
     dark.close()
 
@@ -199,31 +201,79 @@ def test_clicking_light_and_dark_redraws_the_app_and_remembers_it() -> None:
     window.open_settings()
     first = window._settings
     assert first is not None and len([n for n in first.names() if n]) == 14
-    first.brightness.dark.click()
+    first.brightness.dark_button.click()
     assert window.palette_ is SCRIPTORUM_DARK
     saved = settings.load_settings()
     assert saved["desktop_theme"] == SCRIPTORUM.name and saved["desktop_dark"] is True
     # Still open, drawn again dark, the keyboard on the switch.
     shown = window._settings
     assert shown is not None and shown is not first and shown.isVisible()
-    assert shown.p is SCRIPTORUM_DARK and shown.brightness.dark.isChecked()
-    assert shown.focusWidget() is shown.brightness.dark
+    assert shown.p is SCRIPTORUM_DARK and shown.brightness.dark_button.isChecked()
+    assert shown.focusWidget() is shown.brightness.dark_button
     assert shown.chosen() == SCRIPTORUM.name
+    assert _scriptorum_sample_paper(shown) == SCRIPTORUM_DARK["background"].lower()
     assert MainWindow(saga_ids=[]).palette_ is SCRIPTORUM_DARK
-    shown.brightness.light.click()
+    shown.brightness.light_button.click()
     assert window.palette_ is SCRIPTORUM
     assert settings.load_settings()["desktop_dark"] is False
     again = window._settings
-    assert again is not None and again.brightness.light.isChecked()
+    assert again is not None and again.brightness.light_button.isChecked()
     again.close()
+    window.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_flipping_a_house_with_one_palette_keeps_the_page_and_redraws_samples(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A House not yet paired looks the same either way: the flip is kept
+    and the samples redrawn, but the page on show is not drawn again (its
+    scroll and Inspector stay)."""
+    settings.update_settings(desktop_theme="Bonisagus", desktop_dark=False)
+    window = MainWindow(saga_ids=[])
+    window.trail = [SimpleNamespace(kind="saga")]  # type: ignore[list-item]
+    redrawn: list[object] = []
+    monkeypatch.setattr(window, "go", redrawn.append)
+    window.open_settings()
+    first = window._settings
+    assert first is not None
+    first.brightness.dark_button.click()
+    assert window.dark and settings.load_settings()["desktop_dark"] is True
+    assert window.palette_ is BONISAGUS and not redrawn
+    shown = window._settings
+    assert shown is not None and shown is not first
+    assert _scriptorum_sample_paper(shown) == SCRIPTORUM_DARK["background"].lower()
+    assert shown.focusWidget() is shown.brightness.dark_button
+    shown.close()
+    window.trail = []
+    window.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_the_switch_leaves_a_modified_or_held_arrow_alone() -> None:
+    chosen: list[tuple[str, bool]] = []
+    window = SettingsWindow(SCRIPTORUM, THEMES[0], lambda *p: chosen.append(p))
+    window.show()
+    light = window.brightness.light_button
+    QTest.keyClick(light, Qt.Key.Key_Right, Qt.KeyboardModifier.AltModifier)
+    QTest.keyClick(light, Qt.Key.Key_Right, Qt.KeyboardModifier.ControlModifier)
+    held = QKeyEvent(
+        QEvent.Type.KeyPress,
+        Qt.Key.Key_Right,
+        Qt.KeyboardModifier.NoModifier,
+        "",
+        autorep=True,
+    )
+    QApplication.sendEvent(light, held)
+    assert chosen == [] and light.isChecked()
     window.close()
 
 
 @pytest.mark.usefixtures("app")
 def test_an_unknown_theme_name_changes_nothing() -> None:
     window = MainWindow(saga_ids=[])
-    window.choose_theme("No Such Theme")
-    window.choose_theme(SCRIPTORUM.name + " Drafting")
+    window.choose_theme("No Such Theme", True)
+    window.choose_theme(SCRIPTORUM.name + " Drafting", True)
     window.choose_theme(SCRIPTORUM_DARK.name, True)
     assert window.palette_ is SCRIPTORUM
     window.close()

@@ -156,7 +156,7 @@ def _to_pdf(
             save=True,
         )
 
-    return print_forms.print_form(where, character=False, dark=saved_dark())
+    return print_forms.print_form(where, character=False, dark=saved_dark)
 
 
 def print_cast(saga: Saga, session: Session) -> Command:

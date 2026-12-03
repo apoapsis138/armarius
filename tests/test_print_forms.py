@@ -48,9 +48,20 @@ def test_the_theme_field_names_each_theme_once_and_reads_an_old_scriptorum_dark(
 
 def test_the_desktop_passes_its_brightness_with_the_options():
     chosen = []
-    pf.print_form(chosen.append, dark=True).apply({"theme": "Scriptorum"})
+    pf.print_form(chosen.append, dark=lambda: True).apply({"theme": "Scriptorum"})
     pf.print_form(chosen.append).apply({"theme": "Scriptorum"})
     assert [options.dark for options in chosen] == [True, False]
+
+
+def test_the_brightness_is_the_apps_when_the_options_are_chosen():
+    """Light | Dark flipped while the print options are open: the sheet
+    prints in the brightness the app has when Next is pressed."""
+    chosen = []
+    app = {"dark": False}
+    form = pf.print_form(chosen.append, dark=lambda: app["dark"])
+    app["dark"] = True
+    form.apply({"theme": "Scriptorum"})
+    assert chosen[0].dark is True
 
 
 def test_the_form_keeps_its_choices_for_next_time():

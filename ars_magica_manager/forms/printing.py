@@ -218,16 +218,17 @@ def print_form(
     *,
     character: bool = True,
     asks_copy: bool = False,
-    dark: bool = False,
+    dark: Callable[[], bool] = lambda: False,
 ) -> Form:
     """Print to PDF's options, starting from the last ones chosen, which it
     keeps (all but the copy); `then` gets the options and returns the next
     step (where to save the PDF). `asks_copy`: offers_copy's answer;
-    `dark`: whether the app is dark, which the desktop passes (a sheet on
-    the theme's paper prints in that brightness)."""
+    `dark`: whether the app is dark, which the desktop passes and which is
+    asked when the options are chosen (a sheet on the theme's paper prints
+    in that brightness, though it changed while the options were open)."""
 
     def apply(values: dict[str, Any]) -> Any:
-        options = options_from(values, asks_copy=asks_copy, dark=dark)
+        options = options_from(values, asks_copy=asks_copy, dark=dark())
         kept: dict[str, Any] = {"paper": options.paper}
         if character:
             kept["sheet"] = options.sheet

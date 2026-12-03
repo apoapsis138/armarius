@@ -250,8 +250,9 @@ class BrightnessSwitch(QWidget):
         row.setSpacing(XS)
         self.group = QButtonGroup(self)
         self.group.setExclusive(True)
-        self.light, self.dark = QPushButton("Light"), QPushButton("Dark")
-        for at, button in enumerate((self.light, self.dark)):
+        self.light_button = QPushButton("Light")
+        self.dark_button = QPushButton("Dark")
+        for at, button in enumerate((self.light_button, self.dark_button)):
             button.setCheckable(True)
             button.setAccessibleName(f"{button.text()} (light or dark)")
             button.installEventFilter(self)
@@ -275,7 +276,10 @@ class BrightnessSwitch(QWidget):
             self.flip(dark)
 
     def _show(self) -> None:
-        for button, on in ((self.light, not self._dark), (self.dark, self._dark)):
+        for button, on in (
+            (self.light_button, not self._dark),
+            (self.dark_button, self._dark),
+        ):
             light_chip(button, on, self.p["label"], self.p)
             # Only the one chosen takes Tab; the arrows reach the other.
             button.setFocusPolicy(
@@ -284,15 +288,22 @@ class BrightnessSwitch(QWidget):
 
     def focus_chosen(self) -> None:
         """Put the keyboard on the one chosen."""
-        (self.dark if self._dark else self.light).setFocus()
+        (self.dark_button if self._dark else self.light_button).setFocus()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if isinstance(event, QKeyEvent) and event.type() == QEvent.Type.KeyPress:
+        # A bare press only: a held arrow, or one with Alt or Ctrl, is left
+        # to the window (the keypad's arrows carry their own modifier).
+        if (
+            isinstance(event, QKeyEvent)
+            and event.type() == QEvent.Type.KeyPress
+            and not event.isAutoRepeat()
+            and not event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+        ):
             step = {Qt.Key.Key_Left: False, Qt.Key.Key_Right: True}.get(
                 Qt.Key(event.key())
             )
             if step is not None:
-                (self.dark if step else self.light).setFocus()
+                (self.dark_button if step else self.light_button).setFocus()
                 self.choose(step)
                 return True
         return super().eventFilter(watched, event)

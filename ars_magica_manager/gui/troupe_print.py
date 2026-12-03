@@ -45,5 +45,5 @@ def print_troupe(saga: Saga) -> Command:
         where,
         character=True,
         asks_copy=print_forms.offers_copy(saga),
-        dark=saved_dark(),
+        dark=saved_dark,
     )
