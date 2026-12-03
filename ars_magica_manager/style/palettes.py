@@ -935,9 +935,9 @@ LIGHT_AND_DARK: dict[str, tuple[Palette, Palette]] = {
 
 #: Each House palette's In Creation twin, light and dark, made from its own
 #: colours.
-for _pair in list(LIGHT_AND_DARK.values())[1:]:
-    for _house in _pair:
-        IN_CREATION[_house.name] = cooled(_house)
+for _house in HOUSES:
+    for _half in {p.name: p for p in LIGHT_AND_DARK[_house.name]}.values():
+        IN_CREATION[_half.name] = cooled(_half)
 
 #: The theme each palette belongs to, by the palette's name (In Play).
 _THEME_OF: dict[str, str] = {

@@ -96,6 +96,7 @@ from ars_magica_manager.style.palettes import (
     GUERNICUS_DARK,
     MERCERE_DARK,
     TREMERE,
+    theme_of,
 )
 
 
@@ -263,7 +264,7 @@ def test_the_switch_saved_wins_over_the_themes_own_brightness(app):
 
 @pytest.mark.parametrize("drawn", [BONISAGUS_DARK, GUERNICUS_DARK, MERCERE_DARK])
 def test_a_light_house_with_the_switch_on_dark_opens_in_its_dark_half(app, drawn):
-    theme = drawn.name.removesuffix(" Dark")
+    theme = theme_of(drawn)
     settings.update_settings(desktop_theme=theme, desktop_dark=True)
     window = MainWindow(saga_ids=[])
     assert window.theme.name == theme and window.palette_ is drawn
