@@ -1,0 +1,1 @@
+**Every die entered.** Who rolls the dice, in Saga Settings, is The app rolls, Entered dice allowed or Every die entered. Under Every die entered each roll asks for its dice: Advance Season's table opens at once, with Let the app roll the rest this time, and Free roll and `/roll` ask too. A change mid-Session is noted.

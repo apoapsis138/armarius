@@ -13,6 +13,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import table_rolls
 from ..commands import Form, Refuse, SectionOps, delete, notes
 from ..form_spec import DialogField, pairs
@@ -343,15 +344,6 @@ def _disguise_fields(character: Character) -> list[DialogField]:
             hint="They add a stress die (HoH:S p. 87).",
             show_if=_talks,
         ),
-        DialogField("die", "Stress die", "optint", None, hint="Blank: rolled."),
-        DialogField(
-            "their_die",
-            "Their stress die",
-            "optint",
-            None,
-            hint="Blank: rolled.",
-            show_if=_talks,
-        ),
     ]
 
 
@@ -397,41 +389,47 @@ def disguise_form(
     kept."""
     if not _covers_kept(character):
         return Refuse(DISGUISE_TITLE, "Add a deep cover first.")
-    dice_ = rng or table_rolls.dice()
+    character_id = character.id
 
-    def roll(typed: Any) -> int:
-        return (
-            typed if typed is not None else dice.stress_die(dice_, 1, saga=saga).value
-        )
+    def build(on: Saga, source: random.Random) -> Form:
+        who = entering.found(on.character(character_id))
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        if _talks(values):
-            own = int(hm.deceive_total(character).total) + roll(values.get("die"))
-            theirs = (values.get("against") or 0) + roll(values.get("their_die"))
+        def roll(label: str) -> int:
+            dice.rolling(source, label)
+            return dice.stress_die(source, 1, saga=on).value
+
+        def apply(values: dict[str, Any]) -> list[str]:
+            if _talks(values):
+                own = int(hm.deceive_total(who).total) + roll(
+                    f"{who.name}'s Presence + Guile"
+                )
+                theirs = (values.get("against") or 0) + roll(
+                    "Their Intelligence + Folk Ken"
+                )
+                return notes(
+                    f"Presence + Guile {own} against {theirs}"
+                    + (
+                        ": they are fooled."
+                        if own > theirs
+                        else ": they see through it."
+                    )
+                )
+            own = int(hm.disguise_total(who).total) + roll(f"{who.name}'s Disguise")
+            ease = _ease(who, values)
             return notes(
-                f"Presence + Guile {own} against {theirs}"
-                + (": they are fooled." if own > theirs else ": they see through it.")
+                f"Disguise {own} against {ease}"
+                + (": the disguise holds." if own >= ease else ": the disguise fails.")
             )
-        own = int(hm.disguise_total(character).total) + roll(values.get("die"))
-        ease = _ease(character, values)
-        return notes(
-            f"Disguise {own} against {ease}"
-            + (": the disguise holds." if own >= ease else ": the disguise fails.")
-        )
 
-    return table_rolls.form(
-        Form(
+        return Form(
             DISGUISE_TITLE,
-            lambda: _disguise_fields(character),
+            lambda: _disguise_fields(who),
             apply,
-            live=lambda values: _disguise_live(character, values),
+            live=lambda values: _disguise_live(who, values),
             save_label="Roll",
             help_id=DISGUISE_HELP,
-        ),
-        saga,
-        character_id=character.id,
-        typed=(
-            "die",
-            "their_die",
-        ),
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )

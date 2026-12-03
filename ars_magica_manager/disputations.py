@@ -7,6 +7,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
+from . import entered_dice as entering
 from . import table_rolls, viewing
 from .commands import Command, Confirm, Form, Refuse
 from .form_spec import DialogField, pairs
@@ -152,69 +153,79 @@ def disputatio_form(
         return Refuse(TITLE, "Choose a character first.")
     if len(saga.characters) < 2:
         return Refuse(TITLE, "A disputatio needs a second character to dispute with.")
-    dice = rng or table_rolls.dice()
 
-    def apply(values: dict[str, Any]) -> Command:
-        both = sides(saga, character, values)
-        assert both is not None
-        other = saga.character(values["against"])
-        assert other is not None
-        exchanges = int(values["exchanges"])
-        result = disputatio.run(both, exchanges, dice, int(values.get("ease") or 0))
-        checks = [
-            disputatio.over_exertion(side, result.exchanges, dice) for side in both
-        ]
-        kind = values.get("kind") or "deliberative"
-        winner = result.winner
-        if winner is None:
-            outcome = "A draw: neither side wins."
-        else:
-            outcome = (
-                f"{both[winner].name} wins, {result.lost[winner]} level(s) lost "
-                f"to {result.lost[1 - winner]}. "
-                + disputatio.reward(kind, both[winner].name, both[1 - winner].name)
-            )
-        tired = [
-            f"{side.name}: Stamina {total} against {result.exchanges}"
-            + (f", {lost} Long-Term Fatigue level(s) lost" if lost else ", no fatigue")
-            for side, (total, lost) in zip(both, checks, strict=True)
-        ]
-        people = _people(character, other, values)
-        details = "\n".join([*result.lines, outcome, *tired])
-
-        def keep() -> None:
-            for who, (_total, lost) in zip(people, checks, strict=True):
-                ended: list[str] = []
-                for _ in range(lost):
-                    harm.lose_fatigue(who, long_term=False, said=ended)
-                who.diary.append(
-                    DiaryEntry(
-                        saga.current_year,
-                        saga.current_season,
-                        f"Disputatio in {values['subject']} with "
-                        f"{(other if who is character else character).name}",
-                        "\n".join([details, *ended]),
-                    )
-                )
-
-        return Confirm(
-            "\n".join(escape(line) for line in [*result.lines, "", outcome, *tired]),
-            keep,
-            yes_label="Keep",
-            title=TITLE,
-            roll_result=True,
-        )
-
-    return table_rolls.form(
-        Form(
-            f"{TITLE}: {escape(character.name)}",
-            lambda: fields(saga, character),
-            apply,
+    def build(on: Saga, source: random.Random) -> Form:
+        disputer = entering.found(on.character(character.id))
+        return Form(
+            f"{TITLE}: {escape(disputer.name)}",
+            lambda: fields(on, disputer),
+            lambda values: _disputed(on, disputer, values, source),
             validate=problem,
-            live=lambda values: live(saga, character, values),
+            live=lambda values: live(on, disputer, values),
             save_label="Dispute",
             help_id="disputatio",
-        ),
+        )
+
+    return table_rolls.rolled(
         saga,
+        build,
+        rng=rng,
         character_id=character.id,
+        where=character.name,
+        # The other side's dice are drawn too (Art & Academe p. 104).
+        also=lambda values: [str(values.get("against") or "")],
+    )
+
+
+def _disputed(
+    saga: Saga, character: Character, values: dict[str, Any], dice: random.Random
+) -> Command:
+    """The disputatio rolled out, kept in both Diaries on Keep."""
+    other = entering.found(saga.character(values["against"]))
+    both = sides(saga, character, values)
+    assert both is not None
+    exchanges = int(values["exchanges"])
+    result = disputatio.run(both, exchanges, dice, int(values.get("ease") or 0))
+    checks = [disputatio.over_exertion(side, result.exchanges, dice) for side in both]
+    kind = values.get("kind") or "deliberative"
+    winner = result.winner
+    if winner is None:
+        outcome = "A draw: neither side wins."
+    else:
+        outcome = (
+            f"{both[winner].name} wins, {result.lost[winner]} level(s) lost "
+            f"to {result.lost[1 - winner]}. "
+            + disputatio.reward(kind, both[winner].name, both[1 - winner].name)
+        )
+    tired = [
+        f"{side.name}: Stamina {total} against {result.exchanges}"
+        + (f", {lost} Long-Term Fatigue level(s) lost" if lost else ", no fatigue")
+        for side, (total, lost) in zip(both, checks, strict=True)
+    ]
+    people = _people(character, other, values)
+    # Entered dice: the Diaries say who entered them. Marked now, while the
+    # roll is played: Keep comes after.
+    details = table_rolls.marked("\n".join([*result.lines, outcome, *tired]))
+
+    def keep() -> None:
+        for who, (_total, lost) in zip(people, checks, strict=True):
+            ended: list[str] = []
+            for _ in range(lost):
+                harm.lose_fatigue(who, long_term=False, said=ended)
+            who.diary.append(
+                DiaryEntry(
+                    saga.current_year,
+                    saga.current_season,
+                    f"Disputatio in {values['subject']} with "
+                    f"{(other if who is character else character).name}",
+                    "\n".join([details, *ended]),
+                )
+            )
+
+    return Confirm(
+        "\n".join(escape(line) for line in [*result.lines, "", outcome, *tired]),
+        keep,
+        yes_label="Keep",
+        title=TITLE,
+        roll_result=True,
     )

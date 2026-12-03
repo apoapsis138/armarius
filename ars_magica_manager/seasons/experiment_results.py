@@ -14,12 +14,14 @@ from __future__ import annotations
 import random
 from collections.abc import Sequence
 
+from .. import dice_text
 from .. import spells as spl
 from ..models import Character, Saga, Spell
 from ..rules import activities as rules
 from ..rules import dice, lab_seasons
 from ..rules import experiment as ex
 from ..rules import lab as lab_rules
+from . import chance
 from .lab_apply import take_discovery_move
 
 
@@ -148,9 +150,19 @@ def _extra_vis(
         )
         return
     chart.wasted = chart.failure = True
-    chart.failure_die = dice.simple_die(rng) % 10
+    # Its die (a 0 destroys a creation: lab_apply) comes from a question
+    # the season's dice table never saw: under Every die entered the app
+    # rolls it, and the line says so.
+    before = chance.counted(rng)
+    value = dice.simple_die(rng)
+    chart.failure_die = value % 10
     chart.results.append(
-        f"The work needs {need} more pawn(s) of {' or '.join(to_hand) or 'its Arts'} "
-        "vis, which can't be had or handled this season: a Complete Failure "
-        "(the season is wasted)."
+        chance.marked_since(
+            f"The work needs {need} more pawn(s) of "
+            f"{' or '.join(to_hand) or 'its Arts'} vis, which can't be had or "
+            "handled this season: a Complete Failure (the season is wasted). "
+            + dice_text.die_text(dice_text.simple(value)),
+            rng,
+            before,
+        )
     )

@@ -234,6 +234,17 @@ def test_the_lab_plan_form_offers_only_the_magus_s_own_options():
     )
 
 
+def test_lab_planning_has_no_typed_die_or_horoscope_die():
+    """Every lab roll is asked for at Advance Season, Roll for me or I'll
+    roll it: the plan keeps no die typed ahead."""
+    saga = _saga(_vf("vf_celestial_magic"))
+    magus, lab = saga.characters[0], saga.laboratories[0]
+    form = LabPlanForm(saga, magus, lab, "Spring", 1220, None)
+    assert not {"die", "horoscope_die"} & {f.key for f in form.fields()}
+    values = {"activity": lab_seasons.EXTRACT, "horoscope": 3, "horoscope_die": 7}
+    assert form.plan_of(values).horoscope_die is None
+
+
 def test_magical_memory_needs_no_copy_of_the_magus_s_own_lab_texts():
     magus = _saga(_vf("vf_magical_memory")).characters[0]
     own = Book("t", "Lab Text: Ward", "Lab Text", author_id="m")

@@ -17,9 +17,11 @@ the stage."""
 from __future__ import annotations
 
 import random
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
+from . import entered_dice as entering
+from . import table_rolls
 from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
@@ -579,6 +581,29 @@ def spend_season(
 # -- More: Warning Bell (a Burning City) ---------------------------------------
 
 
+def project_roll(
+    saga: Saga,
+    covenant: Covenant,
+    project: HermeticProject,
+    rng: random.Random | None,
+    form: Callable[[Saga, Covenant, HermeticProject, random.Random], Form],
+    also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
+) -> Form:
+    """`form(on, covenant, project, source)`, a project's roll (a tower's,
+    a menagerie's or a staged project's), on the one wrapper off the table:
+    rolled for them or with the dice entered, the covenant and its project
+    looked up afresh on the saga it is played on. A project's work is a
+    season's, never a scene's roll: it never posts. `also` names, from the
+    values, the characters whose dice it draws."""
+    covenant_id, project_id = covenant.id, project.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        found, works = entering.found(hp.covenant_project(on, covenant_id, project_id))
+        return form(on, found, works, source)
+
+    return table_rolls.away(saga, build, rng=rng, where=project.name, also=also)
+
+
 def _staged(covenant: Covenant, kind: str, title: str) -> HermeticProject | Refuse:
     project = hp.shown_project(covenant)
     if project is None or project.kind != kind:
@@ -594,8 +619,12 @@ def bell_form(
     project = _staged(covenant, BURNING_CITY, WARNING_BELL)
     if isinstance(project, Refuse):
         return project
-    chance = rng or random.Random()
+    return project_roll(saga, covenant, project, rng, _bell_on)
 
+
+def _bell_on(
+    saga: Saga, covenant: Covenant, project: HermeticProject, chance: random.Random
+) -> Form:
     def apply(_values: dict[str, Any]) -> list[str]:
         warning = sp.warning_bell(chance, saga)
         covenant.diary.append(
@@ -603,7 +632,7 @@ def bell_form(
                 saga.current_year,
                 saga.current_season,
                 f"{WARNING_BELL}: {project.name or project.kind}",
-                f"{warning.words()}\nRules: {sp.BELL_SOURCE}",
+                f"{table_rolls.marked(warning.words())}\nRules: {sp.BELL_SOURCE}",
             )
         )
         return notes(warning.words())
@@ -857,8 +886,12 @@ def aegis_form(
     project = _staged(covenant, INTANGIBLE_ASSASSIN, LOWER_AEGIS)
     if isinstance(project, Refuse):
         return project
-    chance = rng or random.Random()
+    return project_roll(saga, covenant, project, rng, _aegis_on)
 
+
+def _aegis_on(
+    saga: Saga, _covenant: Covenant, project: HermeticProject, chance: random.Random
+) -> Form:
     def apply(values: dict[str, Any]) -> list[str]:
         aegis = _aegis_level(saga, values)
         if aegis is None:
@@ -1069,8 +1102,19 @@ def death_form(
         return project
     if not _magi(saga, covenant):
         return Refuse(DEATH_ROLL, "No one of the covenant to roll for.")
-    chance = rng or random.Random()
+    return project_roll(
+        saga,
+        covenant,
+        project,
+        rng,
+        _death_on,
+        also=lambda values: [str(values.get("who") or "")],
+    )
 
+
+def _death_on(
+    saga: Saga, covenant: Covenant, project: HermeticProject, chance: random.Random
+) -> Form:
     def apply(values: dict[str, Any]) -> list[str]:
         character = saga.character(values.get("who"))
         if character is None:
@@ -1082,7 +1126,7 @@ def death_form(
                 saga.current_year,
                 saga.current_season,
                 f"{DEATH_ROLL}: {project.name or project.kind}",
-                "\n".join(plain) + f"\nRules: {sp.CORPSE_SOURCE}",
+                table_rolls.marked("\n".join(plain)) + f"\nRules: {sp.CORPSE_SOURCE}",
             )
         )
         stage = next(

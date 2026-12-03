@@ -32,7 +32,9 @@ def _form(who: str) -> tuple[commands.Form, list[chronicle.RollRequest]]:
     saga, session = _saga()
     sent: list[chronicle.RollRequest] = []
 
-    def submit(request: chronicle.RollRequest) -> str | None:
+    def submit(
+        request: chronicle.RollRequest, _faces: tuple[int, ...] = ()
+    ) -> str | None:
         sent.append(request)
         return None
 
@@ -132,6 +134,8 @@ def test_the_modifier_and_ease_factor_are_kept_to_what_a_seat_may_send(
 
 def test_a_refused_roll_says_why() -> None:
     saga, session = _saga()
-    form = free_roll.free_roll_form(saga, session, HOST, lambda _r: "The host is away.")
+    form = free_roll.free_roll_form(
+        saga, session, HOST, lambda _r, _faces=(): "The host is away."
+    )
 
     assert _answer(form, {}) == commands.notes("The host is away.")

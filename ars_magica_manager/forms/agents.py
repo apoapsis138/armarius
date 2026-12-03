@@ -13,13 +13,12 @@ import random
 from dataclasses import replace
 from typing import Any
 
-from .. import chronicle, diaries, dice_text, table_rolls
+from .. import diaries, dice_text, table_rolls
 from .. import entered_dice as entering
 from ..commands import Act, Command, Form, Refuse, SectionOps, delete, notes
 from ..form_spec import DialogField
 from ..markup import BULLET, escape, fit, plural
 from ..models import Agent, Character, Saga
-from ..recorded_dice import RecordingDice
 from ..rules import agents as ag
 from ..rules import dice, scores
 from ..rules.supplement_work import gift_penalty
@@ -578,6 +577,16 @@ def _chosen(character: Character, index: int, what: str) -> Agent | Refuse:
     return character.agents[index]
 
 
+def _held(
+    saga: Saga, on: Saga, character: Character, agent: Agent
+) -> tuple[Character, Agent]:
+    """`character` and their `agent` as they are in `on` (the saga, or the
+    trial's copy of it), each found where it is now (entered_dice.Gone if
+    either was deleted while the dice were entered)."""
+    lord = on.characters[entering.place(saga.characters, character)]
+    return lord, lord.agents[entering.place(character.agents, agent)]
+
+
 def impress(
     saga: Saga, character: Character, index: int, rng: random.Random | None = None
 ) -> Command:
@@ -588,68 +597,58 @@ def impress(
         return agent
     if not ag.can_impress(agent):
         return Refuse("Impress", f"{escape(agent.name)} is already impressed.")
-    total = _impress_terms(character)[0]
-
-    def roll_it(on: Saga, source: random.Random) -> dice.Roll:
-        dice.rolling(source, f"Impress {agent.name}")
-        return dice.Roll(total, dice.stress_die(source, saga=on), ag.IMPRESS_EASE)
-
-    def apply(source: random.Random | None = rng, entered: bool = False) -> list[str]:
-        title = f"Impress: {escape(agent.name)}"
-        try:
-            with table_rolls.drawing(
-                saga, title, character_id=character.id, own=source
-            ) as drawn:
-                roll = roll_it(saga, drawn.dice)
-                rolled = dice_text.dice_line(
-                    roll.die,
-                    _impress_dice_terms(character),
-                    roll.total,
-                    roll.ease_factor,
-                )
-                said = notes(
-                    f"Impress {escape(agent.name)}: "
-                    f"{escape(entering.marked(rolled, entered))}.",
-                    f"{escape(agent.name)} is impressed: Agency experience can "
-                    "now wear down their resistance."
-                    if roll.succeeded
-                    else "They're not impressed: try again in another story (LoM p. 24).",
-                )
-                drawn.lines = said
-        except (ValueError, table_rolls.DiceUnavailable) as problem:
-            return notes(escape(f"Nothing was rolled: {problem}"))
-        if roll.succeeded:
-            agent.impressed = True
-            if agent.resistance is None:
-                agent.resistance = ag.starting_resistance(agent)
-        return said
-
     shown = f"Impress: {escape(agent.name)}"
-    fields = table_rolls.dice_choice(saga)
-    if not fields:
-        return Act(apply, title=shown)
 
-    def entered_play(source: random.Random) -> list[str]:
-        # A Session begun while the dice were entered makes it a Table
-        # roll, whose dice are the host's: nothing is rolled here.
-        if chronicle.under_way(saga):
-            return notes(
-                "A Session is under way: its rolls are the host's. Impress "
-                f"{escape(agent.name)} again to roll at the table."
-            )
-        return apply(source, True)
+    def build(on: Saga, source: random.Random) -> Form:
+        lord, target = _held(saga, on, character, agent)
+        total = _impress_terms(lord)[0]
 
-    return Form(
-        shown,
-        lambda: fields,
-        lambda values: (
-            entering.entered(saga, agent.name, roll_it, entered_play)
-            if entering.chosen(values)
-            else apply()
-        ),
-        save_label="Roll",
-        help_id=AGENTS_SECTION,
+        def apply(_values: dict[str, Any]) -> list[str]:
+            try:
+                with table_rolls.drawing(
+                    on, shown, character_id=lord.id, own=source
+                ) as drawn:
+                    dice.rolling(drawn.dice, f"Impress {target.name}")
+                    roll = dice.Roll(
+                        total, dice.stress_die(drawn.dice, saga=on), ag.IMPRESS_EASE
+                    )
+                    rolled = dice_text.dice_line(
+                        roll.die,
+                        _impress_dice_terms(lord),
+                        roll.total,
+                        roll.ease_factor,
+                    )
+                    said = notes(
+                        f"Impress {escape(target.name)}: "
+                        f"{escape(table_rolls.marked(rolled))}.",
+                        f"{escape(target.name)} is impressed: Agency experience "
+                        "can now wear down their resistance."
+                        if roll.succeeded
+                        else "They're not impressed: try again in another story "
+                        "(LoM p. 24).",
+                    )
+                    drawn.lines = said
+            except (ValueError, table_rolls.DiceUnavailable) as problem:
+                return notes(escape(f"Nothing was rolled: {problem}"))
+            if roll.succeeded:
+                target.impressed = True
+                if target.resistance is None:
+                    target.resistance = ag.starting_resistance(target)
+            return said
+
+        return Form(shown, list, apply, save_label="Roll", help_id=AGENTS_SECTION)
+
+    form = table_rolls.rolled(
+        saga,
+        build,
+        rng=rng,
+        character_id=character.id,
+        where=agent.name,
+        posting=table_rolls.Posting.AS_BUILT,
     )
+    if not form.fields():
+        return Act(lambda: form.apply({}), title=shown)
+    return form
 
 
 def _spend_fields(character: Character, agent: Agent) -> list[DialogField]:
@@ -935,58 +934,40 @@ def set_task(
             "more before they take a task (LoM p. 24).",
         )
 
-    def persuade(
-        on: Saga, values: dict[str, Any], source: random.Random
-    ) -> dice.DieResult:
-        risk = _task_terms(character, agent, values)[2]
-        dice.rolling(source, f"{character.name}'s persuasion")
-        return _risk_die(on, risk, source)
+    def build(on: Saga, source: random.Random) -> Form:
+        lord, target = _held(saga, on, character, agent)
 
-    def run(
-        values: dict[str, Any], source: random.Random, entered: bool = False
-    ) -> list[str]:
-        task, _timeframe, _risk, ability, ease, total, _terms = _task_terms(
-            character, agent, values
-        )
-        recorded = RecordingDice(source)
-        die = persuade(saga, values, recorded)
-        roll = dice.Roll(total, die, ease)
-        shown = _die_shown(die)
-        what = (values.get("what") or "").strip()
-        return notes(
-            f"{escape(agent.name)}"
-            + (f", asked to {escape(what)}" if what else "")
-            + f": the die shows {shown}, + {total} ({ability}) = {roll.total} "
-            f"against {ease}.",
-            f"They take the task on ({ag.TASKS[task][0].lower()})."
-            if roll.succeeded
-            else "They refuse"
-            + (", and the botch costs them dearly." if die.botched else "."),
-            escape(entering.marked(recorded.said, True)) if entered else "",
-        )
+        def apply(values: dict[str, Any]) -> list[str]:
+            task, _timeframe, risk, ability, ease, total, _terms = _task_terms(
+                lord, target, values
+            )
+            dice.rolling(source, f"{lord.name}'s persuasion")
+            die = _risk_die(on, risk, source)
+            roll = dice.Roll(total, die, ease)
+            what = (values.get("what") or "").strip()
+            return notes(
+                f"{escape(target.name)}"
+                + (f", asked to {escape(what)}" if what else "")
+                + f": the die shows {_die_shown(die)}, + {total} ({ability}) = "
+                f"{roll.total} against {ease}.",
+                f"They take the task on ({ag.TASKS[task][0].lower()})."
+                if roll.succeeded
+                else "They refuse"
+                + (", and the botch costs them dearly." if die.botched else "."),
+            )
 
-    def apply(values: dict[str, Any]) -> Any:
-        if not entering.chosen(values):
-            return run(values, rng or table_rolls.dice())
-        return entering.entered(
-            saga,
-            agent.name,
-            lambda s, r: persuade(s, values, r),
-            lambda source: run(values, source, True),
-        )
-
-    return table_rolls.form(
-        Form(
-            f"Set a Task: {escape(agent.name)}",
-            lambda: [*task_fields(character, agent), *table_rolls.dice_choice(saga)],
+        return Form(
+            f"Set a Task: {escape(target.name)}",
+            lambda: task_fields(lord, target),
             apply,
-            live=task_live(character, agent),
+            live=task_live(lord, target),
             save_label="Roll",
             help_id=AGENTS_SECTION,
             inspector="The Task",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character.id, where=agent.name
     )
 
 
@@ -1133,71 +1114,57 @@ def resolve(
             return "The Ease Factor cannot be below 0."
         return None
 
-    def attempt(
-        on: Saga, values: dict[str, Any], source: random.Random
-    ) -> dice.DieResult:
-        dice.rolling(source, f"{agent.name}'s task")
-        return _risk_die(on, _resolve_terms(values)[3], source)
+    def build(on: Saga, source: random.Random) -> Form:
+        lord, target = _held(saga, on, character, agent)
 
-    def apply(values: dict[str, Any]) -> Any:
-        if not entering.chosen(values):
-            return run(values, rng or table_rolls.dice())
-        return entering.entered(
-            saga,
-            agent.name,
-            lambda s, r: attempt(s, values, r),
-            lambda source: run(values, source, True),
-        )
-
-    def run(
-        values: dict[str, Any], source: random.Random, entered: bool = False
-    ) -> list[str]:
-        total, ease, band, risk = _resolve_terms(values)
-        recorded = RecordingDice(source)
-        die = attempt(saga, values, recorded)
-        roll = dice.Roll(total, die, ease)
-        what = (values.get("what") or "").strip()
-        using = (values.get("using") or "").strip() or "Characteristic + Ability"
-        rolled = (
-            f"The die shows {_die_shown(die)}, + {total} ({using}) = "
-            f"{roll.total} against {ease}."
-        )
-        if roll.succeeded:
-            outcome = "They do it" + (f", by {roll.margin}." if roll.margin else ".")
-        elif die.botched:
-            outcome = (
-                "They botch: it goes badly wrong for them, and they risked "
-                f"{ag.RISK[risk][0].lower()}."
+        def apply(values: dict[str, Any]) -> list[str]:
+            total, ease, band, risk = _resolve_terms(values)
+            dice.rolling(source, f"{target.name}'s task")
+            die = _risk_die(on, risk, source)
+            roll = dice.Roll(total, die, ease)
+            what = (values.get("what") or "").strip()
+            using = (values.get("using") or "").strip() or "Characteristic + Ability"
+            rolled = (
+                f"The die shows {_die_shown(die)}, + {total} ({using}) = "
+                f"{roll.total} against {ease}."
             )
-        else:
-            outcome = f"They fail, by {-(roll.margin or 0)}."
-        diaries.write(
-            saga.current_year,
-            saga.current_season,
-            f"{agent.name}'s task" + (f": {what}" if what else ""),
-            f"{ag.TASK_BANDS[band][0]}. {rolled} {outcome}",
-            characters=[character],
-        )
-        return notes(
-            escape(agent.name) + (f", to {escape(what)}" if what else "") + ":",
-            # A no-break space keeps the Ease Factor with its word.
-            escape(rolled).replace(" against ", " against\u00a0"),
-            outcome,
-            f"Written in {escape(character.name)}'s Diary.",
-            escape(entering.marked(recorded.said, True)) if entered else "",
-        )
+            if roll.succeeded:
+                outcome = "They do it" + (
+                    f", by {roll.margin}." if roll.margin else "."
+                )
+            elif die.botched:
+                outcome = (
+                    "They botch: it goes badly wrong for them, and they risked "
+                    f"{ag.RISK[risk][0].lower()}."
+                )
+            else:
+                outcome = f"They fail, by {-(roll.margin or 0)}."
+            diaries.write(
+                on.current_year,
+                on.current_season,
+                f"{target.name}'s task" + (f": {what}" if what else ""),
+                table_rolls.marked(f"{ag.TASK_BANDS[band][0]}. {rolled} {outcome}"),
+                characters=[lord],
+            )
+            return notes(
+                escape(target.name) + (f", to {escape(what)}" if what else "") + ":",
+                # A no-break space keeps the Ease Factor with its word.
+                escape(rolled).replace(" against ", " against\u00a0"),
+                outcome,
+                f"Written in {escape(lord.name)}'s Diary.",
+            )
 
-    return table_rolls.form(
-        Form(
-            f"Resolve the Task: {escape(agent.name)}",
-            lambda: [*resolve_fields(agent), *table_rolls.dice_choice(saga)],
+        return Form(
+            f"Resolve the Task: {escape(target.name)}",
+            lambda: resolve_fields(target),
             apply,
             validate=validate,
-            live=resolve_live(agent),
+            live=resolve_live(target),
             save_label="Roll",
             help_id=RESOLVE_HELP,
             inspector="Their Roll",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character.id, where=agent.name
     )

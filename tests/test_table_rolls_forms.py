@@ -48,12 +48,13 @@ def _keys(form: Form) -> list[str]:
     return [f.key for f in form.fields() if shown(f, values)]
 
 
-def test_a_trait_roll_outside_a_session_keeps_its_typed_die() -> None:
+def test_a_trait_roll_outside_a_session_asks_no_typed_die() -> None:
+    """Its die is the app's, or entered through Dice (ADR 0032)."""
     saga, brave = _saga()
 
     form = trait_roll.roll_form(saga, brave)
 
-    assert "die" in _keys(form)
+    assert "die" not in _keys(form)
     assert table_rolls.VISIBILITY not in _keys(form)
 
 

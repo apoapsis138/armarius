@@ -441,6 +441,9 @@ class Saga:
     #: The optional rules the troupe has turned on (rules.options keys);
     #: an option not listed is off, its default.
     rule_options: dict[str, bool] = field(default_factory=dict)
+    #: Who rolls the dice (entered_dice: "app", "allowed" or "every"):
+    #: the app, either as each roll is chosen, or the person every time.
+    who_rolls: str = "app"
     #: The non-Hermetic traditions the troupe has turned off
     #: (tradition_catalog.json ids): every other one is offered while its
     #: book is in play, so a book put in play brings its traditions on.
@@ -645,13 +648,25 @@ class Saga:
         d["marriages"] = [Marriage.from_dict(m) for m in d.get("marriages") or []]
         d["maps"] = [AtlasMap.from_dict(m) for m in d.get("maps") or []]
         d["pins"] = [Pin.from_dict(pin) for pin in d.get("pins") or []]
-        # Older saves listed the traditions turned on, each off until
-        # turned on; they move to the default, every one on.
-        d.pop("traditions", None)
+        _older_settings(d)
         saga = cls(**known_fields(cls, d))
         _link_vis_store_locations(saga)
         _key_lab_text_access_by_author(saga)
         return saga
+
+
+def _older_settings(d: dict[str, Any]) -> None:
+    """Settings older saves kept another way. They listed the traditions
+    turned on, each off until turned on; they move to the default, every
+    one on. They had entered dice as an on/off optional rule: on is
+    Entered dice allowed, off The app rolls."""
+    d.pop("traditions", None)
+    rule_options = dict(d.get("rule_options") or {})
+    if "entered_dice_allowed" not in rule_options:
+        return
+    if rule_options.pop("entered_dice_allowed") and "who_rolls" not in d:
+        d["who_rolls"] = "allowed"
+    d["rule_options"] = rule_options
 
 
 def _tribunals_from_names(

@@ -14,9 +14,10 @@ import random
 from collections.abc import Callable
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import table_rolls
 from ..commands import Form, notes
-from ..dice_text import RolledOrTyped, dice_line, value_of
+from ..dice_text import dice_line, value_of
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Familiar, Saga
@@ -86,7 +87,6 @@ def fields(saga: Saga, bearer: Bearer) -> list[DialogField]:
             6,
             show_if=lambda v: v.get("kind") in (TRAIT, RESIST),
         ),
-        DialogField("die", "Stress die", "optint", None, hint="Blank: rolled."),
     ]
 
 
@@ -102,7 +102,7 @@ def _trait_score(bearer: Bearer, values: dict[str, Any]) -> tuple[str, int]:
 
 
 def _roll_trait(
-    saga: Saga, bearer: Bearer, values: dict[str, Any], die: RolledOrTyped
+    saga: Saga, bearer: Bearer, values: dict[str, Any], die: dice.DieResult
 ) -> str:
     name, score = _trait_score(bearer, values)
     cord = silver_cord(saga, bearer)
@@ -115,7 +115,7 @@ def _roll_trait(
 
 
 def _roll_resist(
-    saga: Saga, bearer: Bearer, values: dict[str, Any], die: RolledOrTyped
+    saga: Saga, bearer: Bearer, values: dict[str, Any], die: dice.DieResult
 ) -> str:
     own = values.get("score") or 0
     cord = silver_cord(saga, bearer)
@@ -128,7 +128,7 @@ def _roll_resist(
 
 
 def _roll_rescue(
-    saga: Saga, bearer: Bearer, _values: dict[str, Any], die: RolledOrTyped
+    saga: Saga, bearer: Bearer, _values: dict[str, Any], die: dice.DieResult
 ) -> str:
     cord = silver_cord(saga, bearer)
     total = cord + value_of(die)
@@ -139,7 +139,7 @@ def _roll_rescue(
 
 
 #: Each kind of roll and what it does with the die.
-ROLLS: dict[str, Callable[[Saga, Bearer, dict[str, Any], RolledOrTyped], str]] = {
+ROLLS: dict[str, Callable[[Saga, Bearer, dict[str, Any], dice.DieResult], str]] = {
     TRAIT: _roll_trait,
     RESIST: _roll_resist,
     RESCUE: _roll_rescue,
@@ -155,35 +155,43 @@ def live(saga: Saga, bearer: Bearer, values: dict[str, Any]) -> str:
     )
 
 
+def _bearer_on(on: Saga, saga: Saga, bearer: Bearer) -> Bearer:
+    """`bearer` looked up afresh on the saga the roll is played on."""
+    if isinstance(bearer, Familiar):
+        return on.familiars[entering.place(saga.familiars, bearer)]
+    return entering.found(on.character(bearer.id))
+
+
 def roll_form(saga: Saga, bearer: Bearer, rng: random.Random | None = None) -> Form:
-    dice_ = rng or table_rolls.dice()
+    def build(on: Saga, source: random.Random) -> Form:
+        who = _bearer_on(on, saga, bearer)
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        typed = values.get("die")
-        rolled = dice.stress_die(dice_, 1, saga=saga) if typed is None else None
-        if rolled is not None and rolled.botched:
+        def apply(values: dict[str, Any]) -> list[str]:
             kind = values.get("kind") or TRAIT
-            return notes(
-                escape(
-                    "A botch: the familiar's mind is overcome too."
-                    if kind == RESCUE
-                    else "A botch."
+            die = dice.stress_die(source, 1, saga=on)
+            if die.botched:
+                return notes(
+                    escape(
+                        "A botch: the familiar's mind is overcome too."
+                        if kind == RESCUE
+                        else "A botch."
+                    )
                 )
-            )
-        die: RolledOrTyped = typed if typed is not None else (rolled or 0)
-        kind = values.get("kind") or TRAIT
-        return notes(escape(ROLLS[kind](saga, bearer, values, die)))
+            return notes(escape(ROLLS[kind](on, who, values, die)))
 
-    return table_rolls.form(
-        Form(
-            f"{TITLE}: {escape(bearer.name or 'the familiar')}",
-            lambda: fields(saga, bearer),
+        return Form(
+            f"{TITLE}: {escape(who.name or 'the familiar')}",
+            lambda: fields(on, who),
             apply,
-            live=lambda values: live(saga, bearer, values),
+            live=lambda values: live(on, who, values),
             save_label="Roll",
             help_id=HELP_ID,
-        ),
+        )
+
+    return table_rolls.rolled(
         saga,
+        build,
+        rng=rng,
         character_id=bearer.id if isinstance(bearer, Character) else "",
-        typed=("die",),
+        where=bearer.name or "the familiar",
     )

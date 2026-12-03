@@ -420,6 +420,9 @@ def roll_now(
     lines: list[str] = []
     for state in chosen:
         bonus, crisis = state.bonus, wounds.crisis
+        dice.rolling(
+            rng, f"{character.name}'s Recovery roll, {state.severity.title()} wound"
+        )
         if state.severity == "incapacitating":
             rolled = roll_incapacitated(saga, character, state, rng)
         else:

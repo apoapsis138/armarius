@@ -7,12 +7,15 @@ import random
 from dataclasses import asdict
 
 import pytest
+from chronicle_support import Faces
 
 from ars_magica_manager import deeds, seasons
 from ars_magica_manager.actions import NodeKind
+from ars_magica_manager.commands import Form
 from ars_magica_manager.enchanted_devices import capacity_text, device_info_text
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import page as page_forms
+from ars_magica_manager.forms import tmre_alchemy as tmre_alchemy_forms
 from ars_magica_manager.models import (
     DIGEST_SPACES,
     Ability,
@@ -535,6 +538,19 @@ def test_the_great_elixir_s_test_makes_him_a_being_of_magic():
     assert (magus.magic_might, magus.alchemy.immortal_age) == (40, 20)
     # The sheet shows his Might where a Might would show.
     assert "40 (the Great Elixir)" in info_right_text(saga, magus)
+
+
+def test_the_great_elixir_form_rolls_its_simple_die():
+    saga = _alchemist()
+    magus = saga.characters[0]
+    magus.virtues_flaws += [_vf(alchemy.UNAGING), _vf(alchemy.GREAT_ELIXIR)]
+    form = tmre_alchemy_forms.great_elixir_form(saga, magus, Faces(3))
+    assert isinstance(form, Form)
+    assert "die" not in [f.key for f in form.fields()]
+    lines = form.apply({"grant_level": 80})
+    # Simple die 3 + Stamina 2 + Level 0 = 5 against 2 (age 20).
+    assert "Simple die 3 + 2 = 5 against Ease Factor 2" in lines[0]
+    assert magus.being_of_magic and "Simple die 3" in magus.diary[-1].details
 
 
 def test_a_being_of_magic_round_trips_and_bad_might_is_refused():

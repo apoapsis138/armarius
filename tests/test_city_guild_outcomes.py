@@ -328,7 +328,8 @@ def test_the_sale_form():
     values = {"goods": "8 shortswords", "standard": 200, "customer": sl.TYPICAL}
     assert form.validate is not None and form.live is not None
     assert form.validate({**values, "standard": 0})
-    assert form.validate({**values, "die": 11})
+    assert not form.validate(values)
+    assert "die" not in {f.key for f in form.fields()}
     # Presence 2 + Bargain 3 = 5: a die of 4 sells 10% over, 8 the most.
     live = form.live(values)
     assert "A die of 4 or more sells 10% over; 8 or more, the most" in live
@@ -339,12 +340,12 @@ def test_the_sale_form():
     assert lines[0] == "Sold 8 shortswords. Simple die 3: 8 against Ease Factor 9."
     assert sum("Simple die 3" in line for line in lines) == 1
     assert wulf.diary[-1].name == "Sold: 8 shortswords"
-    typed = form.apply({**values, "die": 7})
-    assert "40% over the standard price: 280 pence for 200." in typed
-    assert "Die 7 (entered): " in typed[0]
-    against = form.apply(
-        {**values, "customer": sl.IMPORTANT, "theirs": 12, "die": 4, "botched": True}
-    )
+    sevens = selling.sell_form(saga, wulf, Faces(7))
+    assert isinstance(sevens, Form)
+    assert "40% over the standard price: 280 pence for 200." in sevens.apply(values)
+    botch = selling.sell_form(saga, wulf, Faces(0, 0))
+    assert isinstance(botch, Form)
+    against = botch.apply({**values, "customer": sl.IMPORTANT, "theirs": 12})
     assert any("next to nothing" in line for line in against)
 
 

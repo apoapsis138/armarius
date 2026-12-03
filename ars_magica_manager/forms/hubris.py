@@ -11,6 +11,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
@@ -187,7 +188,11 @@ def record(
             saga.current_year,
             saga.current_season,
             name,
-            "\n".join([what if what not in (REFUSE, RESIST, WAGE) else name, *lines]),
+            table_rolls.marked(
+                "\n".join(
+                    [what if what not in (REFUSE, RESIST, WAGE) else name, *lines]
+                )
+            ),
         )
     )
     return notes(*lines)
@@ -206,16 +211,18 @@ def hubris_form(
             "Hubris comes with a Verditius's first Inner Mystery (the Flaw "
             "Hubris; DE p. 241).",
         )
-    chance = rng or table_rolls.dice()
-    magus = character
-    return table_rolls.form(
-        Form(
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        magus = entering.found(on.character(character_id))
+        return Form(
             f"{TITLE}: {escape(magus.name)}",
             lambda: hubris_fields(magus),
-            lambda values: record(saga, magus, values, chance),
+            lambda values: record(on, magus, values, source),
             live=_live(magus),
             help_id=HELP,
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )

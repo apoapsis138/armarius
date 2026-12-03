@@ -10,9 +10,10 @@ import random
 from collections.abc import Callable
 from typing import Any
 
+from . import entered_dice as entering
 from . import fight_posts, table_rolls
 from .commands import Form, Refuse, notes
-from .dice_text import RolledOrTyped, dice_line, value_of
+from .dice_text import dice_line, value_of
 from .form_spec import DialogField
 from .markup import escape
 from .models import Fight, FightEntry, FightGroup, Saga
@@ -122,7 +123,6 @@ def _check_fields(fight: Fight) -> list[DialogField]:
                 OTHER in (v.get("morale_cause"), v.get("discipline_cause"))
             ),
         ),
-        DialogField("die", "Stress die", "optint", None, hint="Blank: rolled."),
     ]
 
 
@@ -131,17 +131,6 @@ def _ease(values: dict[str, Any]) -> int:
     table = gm.MORALE_EASE if check == gm.MORALE else gm.DISCIPLINE_EASE
     cause = values.get(f"{check}_cause") or next(iter(table))
     return table.get(cause, values.get("ease") or 0)
-
-
-def _roll(saga: Saga, rng: random.Random, typed: Any) -> RolledOrTyped:
-    """The stress die rolled, or the one typed in."""
-    if typed is not None:
-        return int(typed)
-    return dice.stress_die(rng, 1, saga=saga)
-
-
-def _botched(die: RolledOrTyped) -> bool:
-    return not isinstance(die, int) and die.botched
 
 
 def check_form(
@@ -156,48 +145,47 @@ def check_form(
         )
     if not _groups(fight):
         return Refuse(CHECK_TITLE, "The fight has no group to check.")
-    dice_ = rng or table_rolls.dice()
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        group = _group(fight, values.get("group"))
-        if group is None:
-            return notes("That group is gone.")
-        unit = _unit(saga, fight, group)
-        check = values.get("check") or gm.MORALE
-        ease = _ease(values)
-        lead = leader_total(unit) if unit is not None else None
-        word = "Morale" if check == gm.MORALE else "Discipline"
-        if unit is None or lead is None:
-            held, text = False, f"{group.name} has no leader: its {word} check fails"
-        else:
-            trait = "Brave" if check == gm.MORALE else "Loyal"
-            bonus = trait_bonus(unit, trait)
-            die = _roll(saga, dice_, values.get("die"))
-            total = lead + bonus + value_of(die)
-            held = not _botched(die) and total >= ease
-            terms = [("Presence + Leadership", lead)] + (
-                [(trait, bonus)] if bonus else []
-            )
-            text = f"{group.name}'s {word}: {dice_line(die, terms, total, ease)}"
-        if held:
-            text += ". It holds."
-        else:
-            group.state = gm.after_failure(group, check)
-            text += f". It is {gm.state_of(group).label}."
-        fight.log.append(FightEntry(fight.round, text))
-        return notes(escape(text))
+    def build(on: Saga, fought: Fight, source: random.Random) -> Form:
+        def apply(values: dict[str, Any]) -> list[str]:
+            group = _group(fought, values.get("group"))
+            if group is None:
+                return notes("That group is gone.")
+            unit = _unit(on, fought, group)
+            check = values.get("check") or gm.MORALE
+            ease = _ease(values)
+            lead = leader_total(unit) if unit is not None else None
+            word = "Morale" if check == gm.MORALE else "Discipline"
+            if unit is None or lead is None:
+                held = False
+                text = f"{group.name} has no leader: its {word} check fails"
+            else:
+                trait = "Brave" if check == gm.MORALE else "Loyal"
+                bonus = trait_bonus(unit, trait)
+                die = dice.stress_die(source, 1, saga=on)
+                total = lead + bonus + value_of(die)
+                held = not die.botched and total >= ease
+                terms = [("Presence + Leadership", lead)] + (
+                    [(trait, bonus)] if bonus else []
+                )
+                text = f"{group.name}'s {word}: {dice_line(die, terms, total, ease)}"
+            if held:
+                text += ". It holds."
+            else:
+                group.state = gm.after_failure(group, check)
+                text += f". It is {gm.state_of(group).label}."
+            fought.log.append(FightEntry(fought.round, table_rolls.marked(text)))
+            return notes(escape(text))
 
-    return _at_its_table(
-        saga,
-        fight,
-        Form(
+        return Form(
             CHECK_TITLE,
-            lambda: _check_fields(fight),
+            lambda: _check_fields(fought),
             apply,
             save_label="Roll",
             help_id=HELP_ID,
-        ),
-    )
+        )
+
+    return _rolled(saga, fight, build, rng)
 
 
 def _casualties(unit: fight_rules.Unit) -> int:
@@ -214,39 +202,54 @@ def rally_form(
     groups = _groups(fight, rallying=True)
     if not groups:
         return Refuse(RALLY_TITLE, "No group is disordered or routed.")
-    dice_ = rng or table_rolls.dice()
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        group = _group(fight, values.get("group"))
-        if group is None:
-            return notes("That group is gone.")
-        unit = _unit(saga, fight, group)
-        lead = leader_total(unit) if unit is not None else None
-        if unit is None or lead is None:
-            return notes(escape(f"{group.name} has no leader standing to rally it."))
-        situation = values.get("situation") or next(iter(gm.RALLY_EASE))
-        ease = gm.rally_ease(situation, _casualties(unit), len(unit.fighters))
-        die = _roll(saga, dice_, values.get("die"))
-        total = lead + value_of(die)
-        rolled = dice_line(die, [("Presence + Leadership", lead)], total, ease)
-        text = f"Rallying {group.name}: {rolled}"
-        if not _botched(die) and total >= ease:
-            group.state = gm.after_rally(group)
-            text += f". It is {gm.state_of(group).label}."
-        else:
-            text += ". It doesn't rally."
-        fight.log.append(FightEntry(fight.round, text))
-        return notes(escape(text))
+    def build(on: Saga, fought: Fight, source: random.Random) -> Form:
+        def apply(values: dict[str, Any]) -> list[str]:
+            group = _group(fought, values.get("group"))
+            if group is None:
+                return notes("That group is gone.")
+            unit = _unit(on, fought, group)
+            lead = leader_total(unit) if unit is not None else None
+            if unit is None or lead is None:
+                return notes(
+                    escape(f"{group.name} has no leader standing to rally it.")
+                )
+            situation = values.get("situation") or next(iter(gm.RALLY_EASE))
+            ease = gm.rally_ease(situation, _casualties(unit), len(unit.fighters))
+            die = dice.stress_die(source, 1, saga=on)
+            total = lead + value_of(die)
+            rolled = dice_line(die, [("Presence + Leadership", lead)], total, ease)
+            text = f"Rallying {group.name}: {rolled}"
+            if not die.botched and total >= ease:
+                group.state = gm.after_rally(group)
+                text += f". It is {gm.state_of(group).label}."
+            else:
+                text += ". It doesn't rally."
+            fought.log.append(FightEntry(fought.round, table_rolls.marked(text)))
+            return notes(escape(text))
 
-    return _at_its_table(saga, fight, _rally(groups, apply))
+        return _rally(groups, apply)
+
+    return _rolled(saga, fight, build, rng)
 
 
-def _at_its_table(saga: Saga, fight: Fight, inner: Form) -> Form:
-    """`inner`, a Table roll while `fight`'s blows post (it belongs to the
-    Session under way); otherwise rolled as outside a Session."""
-    if fight_posts.posts(saga, fight):
-        return table_rolls.form(inner, saga, typed=("die",))
-    return table_rolls.off_the_table(inner)
+#: How a morale form builds itself against a saga and its fight there.
+Build = Callable[[Saga, Fight, random.Random], Form]
+
+
+def _rolled(saga: Saga, fight: Fight, build: Build, rng: random.Random | None) -> Form:
+    """The form `build` makes on the one wrapper (table_rolls.rolled), its
+    fight looked up afresh on the saga it is played on: a Table roll while
+    `fight`'s blows post (it belongs to the Session under way); otherwise
+    rolled as outside a Session, its dice under its result."""
+    posts = fight_posts.posts(saga, fight)
+
+    def made(on: Saga, source: random.Random) -> Form:
+        inner = build(on, on.fights[entering.place(saga.fights, fight)], source)
+        return inner if posts else table_rolls.off_the_table(inner)
+
+    posting = table_rolls.Posting.TABLE if posts else table_rolls.Posting.AS_BUILT
+    return table_rolls.rolled(saga, made, rng=rng, posting=posting)
 
 
 def _rally(
@@ -265,7 +268,6 @@ def _rally(
                 options=[(f"{s} ({e})", s) for s, e in gm.RALLY_EASE.items()],
                 hint="+1 with casualties, +3 at half or more (worked out).",
             ),
-            DialogField("die", "Stress die", "optint", None, hint="Blank: rolled."),
         ],
         apply,
         save_label="Rally",

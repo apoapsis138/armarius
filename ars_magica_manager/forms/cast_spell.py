@@ -280,9 +280,6 @@ def fields(
             realm,
             options=[(r, r) for r in realms.aura_realms(saga, realm)],
         ),
-        # While a Session is under way the roll is a Table roll, its dice
-        # the host's.
-        *table_rolls.dice_choice(saga),
     ]
 
 
@@ -408,24 +405,19 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> rules.Cast:
 
 
 def cast(
-    saga: Saga,
-    values: dict[str, Any],
-    rng: random.Random | None = None,
-    *,
-    entered: bool = False,
+    saga: Saga, values: dict[str, Any], rng: random.Random | None = None
 ) -> list[str] | Then:
     """Cast the spell: roll it, take the caster's Fatigue, and settle its
     effects on a character of the saga (cast_posts): at a Session, kept on
     the roll, landed or waiting for the storyguide; elsewhere, landed, or
     ticked first in Spell Effects (CONFIRM_SPELL_EFFECTS). A typed
-    target's are only said. `entered`: its dice were entered by hand."""
-    magus = saga.character(values.get("caster"))
-    assert magus is not None
+    target's are only said. A botch's Warping rolls from the same dice."""
+    magus = entering.found(saga.character(values.get("caster")))
     rng = rng or table_rolls.dice()
     done = _roll(saga, values, rng)
     if done.fatigue:
         spell_effects.apply(spell_effects.Harm(fatigue=done.fatigue), magus)
-    working = entering.marked("; ".join(done.lines), entered)
+    working = "; ".join(done.lines)
     said = done.said
     if done.fatigue:
         levels = (
@@ -486,50 +478,38 @@ def cast(
     return table_rolls.Posted(notes(escape(said), escape(working)), kept, unless_kept)
 
 
-def _cast_entered(saga: Saga, values: dict[str, Any]) -> Any:
-    """Cast with the dice the person enters, one at a time."""
-
-    def play(source: random.Random) -> list[str] | Then:
-        if chronicle.under_way(saga):  # begun while the dice were entered
-            return notes(
-                "A Session is under way: its rolls are the host's. Cast the "
-                "spell again to roll at the table."
-            )
-        return cast(saga, values, source, entered=True)
-
-    magus = saga.character(values.get("caster"))
-    who = magus.name if magus is not None else TITLE
-    return entering.entered(
-        saga, who, lambda on, source: _roll(on, values, source), play
-    )
-
-
-def _form(saga: Saga, caster: Character, spell_id: str | None) -> Form:
+def _form(
+    on: Saga, caster: Character, source: random.Random, spell_id: str | None
+) -> Form:
     return Form(
         TITLE,
-        lambda: fields(saga, caster, spell_id=spell_id),
-        lambda values: (
-            _cast_entered(saga, values)
-            if entering.chosen(values)
-            else cast(saga, values)
-        ),
-        validate=lambda values: problem(saga, values),
-        live=lambda values: live(saga, values),
+        lambda: fields(on, on.character(caster.id) or caster, spell_id=spell_id),
+        lambda values: cast(on, values, source),
+        validate=lambda values: problem(on, values),
+        live=lambda values: live(on, values),
         save_label="Cast",
         help_id=HELP_ID,
     )
 
 
 def cast_form(saga: Saga, caster: Character, *, spell_id: str | None = None) -> Form:
-    return table_rolls.form(_form(saga, caster, spell_id), saga, character_id=caster.id)
+    return table_rolls.rolled(
+        saga,
+        lambda on, source: _form(on, caster, source, spell_id),
+        character_id=caster.id,
+        where=caster.name,
+    )
 
 
 def spell_form(saga: Saga, caster: Character, spell_id: str) -> Form:
     """Cast from a Known Spells row: `caster` casts `spell_id`, both
     settled and not shown, so only what's left to decide shows."""
     fixed = {"caster": caster.id, "how": FORMULAIC, spell_key(caster): spell_id}
-    return table_rolls.form(
-        settled(_form(saga, caster, spell_id), fixed), saga, character_id=caster.id
+    return table_rolls.rolled(
+        saga,
+        lambda on, source: settled(_form(on, caster, source, spell_id), fixed),
+        character_id=caster.id,
+        where=caster.name,
     )
 
 

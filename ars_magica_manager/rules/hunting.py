@@ -468,9 +468,13 @@ def _roll(
     saga: Saga | None,
     *,
     stress: bool,
+    label: str = "",
 ) -> dice.Roll:
     """A roll on a stress die only where the book names one; every
-    unlabelled roll is simple."""
+    unlabelled roll is simple. `label` names the roll for a person
+    entering its die ("Bero keeps up")."""
+    if label:
+        dice.rolling(rng, label)
     return dice.roll(rng, modifiers, ease_factor=ease, stress=stress, saga=saga)
 
 
@@ -511,12 +515,18 @@ def quest(
             TRACK_EASE,
             saga,
             stress=False,
+            label=f"{man.name} tracks",
         )
         if not track.succeeded:
             done.lines.append(f"{man.name} finds no fit beast ({said(track)}).")
             continue
         quiet = _roll(
-            rng, man.presence + man.animal_handling, QUIET_EASE, saga, stress=False
+            rng,
+            man.presence + man.animal_handling,
+            QUIET_EASE,
+            saga,
+            stress=False,
+            label=f"{man.name} keeps the lymer quiet",
         )
         if not quiet.succeeded:
             done.lines.append(
@@ -524,7 +534,14 @@ def quest(
                 f"lymer gives tongue and it is startled away ({said(quiet)})."
             )
             continue
-        judge = _roll(rng, man.intelligence + man.hunt, JUDGE_EASE, saga, stress=False)
+        judge = _roll(
+            rng,
+            man.intelligence + man.hunt,
+            JUDGE_EASE,
+            saga,
+            stress=False,
+            label=f"{man.name} judges the beast",
+        )
         done.found = True
         done.judged = done.judged or bool(judge.succeeded)
         done.lines.append(
@@ -538,7 +555,12 @@ def quest(
     if done.found:
         for guest in guests:
             read = _roll(
-                rng, guest.perception + guest.hunt, ASSEMBLY_EASE, saga, stress=False
+                rng,
+                guest.perception + guest.hunt,
+                ASSEMBLY_EASE,
+                saga,
+                stress=False,
+                label=f"{guest.name} reads the droppings",
             )
             if read.succeeded:
                 done.read = True
@@ -578,7 +600,14 @@ def _keep_up(
     """Each hunter still riding keeps the hounds in sight, or falls behind
     (thrown, on a botch)."""
     for hunter in list(riding):
-        keep = _roll(rng, hunter.dexterity + hunter.ride, RIDE_EASE, saga, stress=True)
+        keep = _roll(
+            rng,
+            hunter.dexterity + hunter.ride,
+            RIDE_EASE,
+            saga,
+            stress=True,
+            label=f"Hour {round_}: {hunter.name} keeps up",
+        )
         if keep.succeeded:
             continue
         riding.remove(hunter)
@@ -593,42 +622,75 @@ def _keep_up(
 
 
 def _relay(
-    relay: Sequence[Huntsman], evasion: int, rng: random.Random, saga: Saga | None
+    relay: Sequence[Huntsman],
+    evasion: int,
+    rng: random.Random,
+    saga: Saga | None,
+    round_: int,
 ) -> tuple[bool, bool]:
     """The relay's round: whether fresh dogs join the pack, and whether a
     huntsman's Area Lore cuts the Terrain Bonus (once a round at most)."""
     fresh = cut = False
     for man in relay:
         placed = _roll(
-            rng, man.intelligence + man.hunt + RELAY_BONUS, evasion, saga, stress=True
+            rng,
+            man.intelligence + man.hunt + RELAY_BONUS,
+            evasion,
+            saga,
+            stress=True,
+            label=f"Hour {round_}: {man.name} places the relay",
         )
         if not placed.succeeded:
             continue
         fresh = True
         if not cut:
             ground = _roll(
-                rng, man.intelligence + man.area_lore, evasion, saga, stress=True
+                rng,
+                man.intelligence + man.area_lore,
+                evasion,
+                saga,
+                stress=True,
+                label=f"Hour {round_}: {man.name} cuts the ground for the relay",
             )
             cut = bool(ground.succeeded)
     return fresh, cut
 
 
 def _saddle_sore(
-    done: Chase, riding: Sequence[Hunter], rng: random.Random, saga: Saga | None
+    done: Chase,
+    riding: Sequence[Hunter],
+    rng: random.Random,
+    saga: Saga | None,
+    round_: int,
 ) -> None:
     """Every third round, each hunter riding keeps his strength or loses a
     Long-Term Fatigue level."""
     for hunter in riding:
         held = _roll(
-            rng, hunter.stamina + hunter.ride, RIDE_STAMINA_EASE, saga, stress=False
+            rng,
+            hunter.stamina + hunter.ride,
+            RIDE_STAMINA_EASE,
+            saga,
+            stress=False,
+            label=f"Hour {round_}: {hunter.name} keeps their strength",
         )
         if not held.succeeded:
             done.long_term[hunter.name] = done.long_term.get(hunter.name, 0) + 1
 
 
-def _tires(tiring: int, rng: random.Random, saga: Saga | None) -> bool:
-    """Whether a beast loses a Fatigue level this round."""
-    return not _roll(rng, tiring, TIRING_EASE, saga, stress=False).succeeded
+def _tires(
+    tiring: int, rng: random.Random, saga: Saga | None, who: str, round_: int
+) -> bool:
+    """Whether a beast (`who`, "the hounds") loses a Fatigue level this
+    round."""
+    return not _roll(
+        rng,
+        tiring,
+        TIRING_EASE,
+        saga,
+        stress=False,
+        label=f"Hour {round_}: do {who} tire?",
+    ).succeeded
 
 
 def _ending(done: Chase, quarry: Quarry, hounds_spent: bool) -> str:
@@ -676,6 +738,7 @@ def chase(
             None,
             saga,
             stress=True,
+            label=f"Hour {round_}: the hounds' Pursuit",
         ).total
         evasion = _roll(
             rng,
@@ -683,10 +746,18 @@ def chase(
             None,
             saga,
             stress=True,
+            label=f"Hour {round_}: the {quarry.name.lower()}'s Evasion",
         ).total
-        fresh, relay_cut = _relay(relay, evasion, rng, saga)
+        fresh, relay_cut = _relay(relay, evasion, rng, saga, round_)
         hunters_cut = any(
-            _roll(rng, h.perception + h.area_lore, evasion, saga, stress=True).succeeded
+            _roll(
+                rng,
+                h.perception + h.area_lore,
+                evasion,
+                saga,
+                stress=True,
+                label=f"Hour {round_}: {h.name} cuts the ground riding",
+            ).succeeded
             for h in riding
         )
         if pursuit != evasion:
@@ -706,10 +777,16 @@ def chase(
             + (f" ({'; '.join(said_more)})" if said_more else "")
             + "."
         )
-        hounds_lost = 0 if fresh else hounds_lost + _tires(hound.tiring, rng, saga)
-        prey_lost += _tires(quarry.tiring, rng, saga)
+        hounds_lost = (
+            0
+            if fresh
+            else hounds_lost + _tires(hound.tiring, rng, saga, "the hounds", round_)
+        )
+        prey_lost += _tires(
+            quarry.tiring, rng, saga, f"the {quarry.name.lower()}", round_
+        )
         if round_ % RIDE_STAMINA_EVERY == 0:
-            _saddle_sore(done, riding, rng, saga)
+            _saddle_sore(done, riding, rng, saga, round_)
         # Four rounds won is the book's ending; a prey spent past its last
         # Fatigue level is the app's gap-fill for a case the book leaves open.
         done.cornered = done.hounds_won >= ROUNDS_TO_WIN or spent(
@@ -921,18 +998,33 @@ def hawk(
     loyal: int = 0,
     trained: bool = False,
     saga: Saga | None = None,
+    hawker: str = "The hawker",
 ) -> Hawking:
     """Fly the bird at the prey: the hawker's roll (a simple die: the book
     names none) on p. 58's table, then the bird's strikes. At 21+ it goes
     on attacking after the first, miss or hit, with no limit in the book;
     the app stops it on a kill or, by its own limit, after MOST_STRIKES."""
-    roll = _roll(rng, modifiers, None, saga, stress=False)
+    roll = _roll(
+        rng,
+        modifiers,
+        None,
+        saga,
+        stress=False,
+        label=f"{hawker}'s Presence + Animal Handling",
+    )
     done = Hawking(total=roll.total)
     done.result = flight(roll.total)
     shown = "a botch" if roll.die.botched else str(roll.total)
     done.lines.append(f"Presence + Animal Handling: {shown}. {done.result.words}")
     if done.result.loyalty_check:
-        check = _roll(rng, loyal, LOYALTY_EASE, saga, stress=False)
+        check = _roll(
+            rng,
+            loyal,
+            LOYALTY_EASE,
+            saga,
+            stress=False,
+            label=f"The {bird.name.lower()}'s Loyalty check",
+        )
         done.lost = not check.succeeded
         done.lines.append(
             f"Loyalty check {said(check)}: "
@@ -950,9 +1042,21 @@ def hawk(
     strikes = MOST_STRIKES if done.result.again else 1
     for strike in range(1, strikes + 1):
         attack = _roll(
-            rng, bird.attack + done.result.bonus, None, saga, stress=True
+            rng,
+            bird.attack + done.result.bonus,
+            None,
+            saga,
+            stress=True,
+            label=f"Strike {strike}: the {bird.name.lower()}'s Attack",
         ).total
-        defense = _roll(rng, prey.defense, None, saga, stress=True).total
+        defense = _roll(
+            rng,
+            prey.defense,
+            None,
+            saga,
+            stress=True,
+            label=f"Strike {strike}: the {prey.name.lower()}'s Defense",
+        ).total
         if not combat.hits(attack, defense):
             done.lines.append(
                 f"Strike {strike}: Attack {attack} against Defense {defense}: a miss."
@@ -1052,9 +1156,16 @@ def area_lore_roll(
     *,
     where: str = AT_HOME,
     saga: Saga | None = None,
+    label: str = "",
 ) -> dice.Roll:
     """Intelligence + Area Lore (simple die, the app's reading) against the
-    table's Ease Factor, 3 off for one seeking away from his own ground."""
+    table's Ease Factor, 3 off for one seeking away from their own ground;
+    `label` names the roll for a person entering its die."""
     return _roll(
-        rng, intelligence + score + away_penalty(where), ease, saga, stress=False
+        rng,
+        intelligence + score + away_penalty(where),
+        ease,
+        saga,
+        stress=False,
+        label=label,
     )

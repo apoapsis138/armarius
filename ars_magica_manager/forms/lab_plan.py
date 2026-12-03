@@ -840,12 +840,12 @@ class LabPlanForm:
 
     def _other_work_fields(self) -> list[DialogField]:
         """The rest of the lab work: binding a familiar and its powers,
-        taming a creature, moving the lab, a die, and where vis comes from."""
+        taming a creature, moving the lab, and where vis comes from."""
         return [
             *self._binding_fields(),
             *self._power_vis_fields(),
             *self._taming_and_moving_fields(),
-            *self._die_and_vis_fields(),
+            *self._vis_place_fields(),
         ]
 
     def _binding_fields(self) -> list[DialogField]:
@@ -975,22 +975,11 @@ class LabPlanForm:
             ),
         ]
 
-    def _die_and_vis_fields(self) -> list[DialogField]:
-        """A typed die, and where extracted vis goes or spent vis comes
-        from."""
+    def _vis_place_fields(self) -> list[DialogField]:
+        """Where extracted vis goes or spent vis comes from."""
         plan = self.existing
         vis_place = plan.vis_from if plan and plan.vis_from else "laboratory"
         return [
-            DialogField(
-                "die",
-                "Die",
-                "optint",
-                plan.die if plan else None,
-                placeholder="Rolled",
-                show_if=_doing(es.INVESTIGATE, *ls.ROLLED),
-                hint="Blank: rolled when the season is played; a die entered "
-                "is used for one roll.",
-            ),
             DialogField(
                 "vis_to",
                 "Vis goes to",
@@ -1589,16 +1578,8 @@ class LabPlanForm:
                     plan.horoscope if plan else 0,
                     show_if=_chosen,
                     hint=f"The bonus sought: stress die + Intelligence + {ability} "
-                    "against three times it. Planetary Magic: enchanting a device "
-                    "only.",
-                ),
-                DialogField(
-                    "horoscope_die",
-                    "Horoscope die",
-                    "optint",
-                    plan.horoscope_die if plan else None,
-                    placeholder="Rolled",
-                    show_if=lambda v: _chosen(v) and bool(v.get("horoscope")),
+                    "against three times it, rolled when the season is played. "
+                    "Planetary Magic: enchanting a device only.",
                 ),
             ]
         forms = lab_virtues.extraction_forms(magus)
@@ -1652,9 +1633,6 @@ class LabPlanForm:
             cycle_penalty=bool(values.get("cycle_penalty")),
             condition=bool(values.get("condition")),
             horoscope=max(0, min(values.get("horoscope") or 0, 5)),
-            horoscope_die=values.get("horoscope_die")
-            if values.get("horoscope")
-            else None,
             details=values.get("details") or "",
             assistant_ids=[values["assistant"]] if values.get("assistant") else [],
             vis_from=self._vis_from(activity, values),
@@ -1790,7 +1768,6 @@ class LabPlanForm:
                     "bronze_cord": v.get("bronze_cord") or 0,
                 },
             ),
-            ((es.INVESTIGATE, *ls.ROLLED), lambda v: {"die": v.get("die")}),
             ((lab_seasons.FIX_AC,), lambda v: {"connection_id": v.get("connection")}),
         )
 

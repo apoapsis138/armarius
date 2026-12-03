@@ -620,9 +620,6 @@ def fields(
             technique_vis,
             show_if=known_shown,
         ),
-        # While a Session is under way the roll is a Table roll, its dice
-        # the host's.
-        *table_rolls.dice_choice(saga),
     ]
 
 
@@ -946,21 +943,17 @@ def _sentence(text: str) -> str:
 
 
 def cast(
-    saga: Saga,
-    values: dict[str, Any],
-    rng: random.Random | None = None,
-    *,
-    entered: bool = False,
+    saga: Saga, values: dict[str, Any], rng: random.Random | None = None
 ) -> list[str]:
     """Cast the Ritual: pay its vis, roll it, take its Fatigue and any
-    wound, and write it in the caster's Diary. `entered`: its dice were
-    entered by hand. At a Session its Aegis is kept on the roll
+    wound, and write it in the caster's Diary, marked when its dice were
+    entered. At a Session its Aegis is kept on the roll
     (ritual_posts): raised at once by one who may change the covenant at
     the host, else waiting for the storyguide's Confirm; the Diary is
     written once the roll is kept."""
     choice = _chosen(saga, values)
-    magus, spell = choice.magus, choice.spell
-    assert magus is not None and spell is not None
+    magus, spell = entering.found(choice.magus), choice.spell
+    assert spell is not None
     covenant = saga.covenant(values.get(AEGIS_COVENANT))
     if (
         ritual_effects.is_aegis(spell)
@@ -988,7 +981,7 @@ def cast(
     cast_as = f"{magus.name}: {spell.name} ({spl.shorthand(spell)})"
     if choice.tablet is not None:
         cast_as += " from a Casting Tablet"
-    vigil_words = _vigil_words(chosen_vigil, rolls, spell, entered)
+    vigil_words = _vigil_words(chosen_vigil, rolls, spell)
     if chosen_vigil is not None:
         cast_as += " through a Wizard's Vigil"
     done = rolls.ritual
@@ -999,6 +992,8 @@ def cast(
                 *ended,
             ]
         )
+        # Entered dice: the whole line ends with who entered them.
+        line = table_rolls.marked(line)
         _write_diary(saga, spell, line, members, [])
         return notes(escape(line))
     vis.pay(_pool(saga, magus, values), paid)
@@ -1007,7 +1002,7 @@ def cast(
         cast_as,
         done,
         _against(spell, chosen_vigil),
-        entering.marked(f"Casting Score {done.score}, {die_text(done.die)}", entered),
+        f"Casting Score {done.score}, {die_text(done.die)}",
         rituals.vis_text(paid),
         tired,
     )
@@ -1032,6 +1027,8 @@ def cast(
             did = ritual_effects.apply(ritual)
         line += f" {did.text}" if did.text else ""
     line = " ".join([line, *ended])
+    # Entered dice: the whole line, the Diary's too, ends with who entered them.
+    line = table_rolls.marked(line)
 
     def write_diary() -> None:
         _write_diary(saga, spell, line, members, list(did.covenants))
@@ -1071,14 +1068,12 @@ def _aegis_at_table(
     return waits, table_rolls.Posted([], kept)
 
 
-def _vigil_words(
-    chosen: _Vigil | None, rolls: _Rolled, spell: Spell, entered: bool
-) -> str:
+def _vigil_words(chosen: _Vigil | None, rolls: _Rolled, spell: Spell) -> str:
     """The Vigils' rolls and what they reach, for the line ("" alone)."""
     if chosen is None:
         return ""
     reached = vigil_rules.effective_level(rolls.vigils, spell)
-    each = entering.marked("; ".join(_vigil_text(v) for v in rolls.vigils), entered)
+    each = "; ".join(_vigil_text(v) for v in rolls.vigils)
     return (
         f" {each}. The Vigils reach {reached} of the "
         f"{vigil_rules.needed(spell.level or 0)} "
@@ -1172,24 +1167,6 @@ def _participants(
     return found
 
 
-def _cast_entered(saga: Saga, values: dict[str, Any]) -> Any:
-    """Cast with the dice the person enters, one at a time."""
-
-    def play(source: random.Random) -> list[str]:
-        if chronicle.under_way(saga):  # begun while the dice were entered
-            return notes(
-                "A Session is under way: its rolls are the host's. Cast the "
-                "Ritual again to roll at the table."
-            )
-        return cast(saga, values, source, entered=True)
-
-    magus = saga.character(values.get("caster"))
-    who = magus.name if magus is not None else TITLE
-    return entering.entered(
-        saga, who, lambda on, source: _roll(on, values, source), play
-    )
-
-
 def cast_form(
     saga: Saga,
     caster: Character,
@@ -1200,32 +1177,35 @@ def cast_form(
 ) -> Form:
     """Cast a Ritual, starting on `caster` and `spell_id`; `aegis_on`: the
     Aegis of the Hearth on that covenant (fields)."""
-    return table_rolls.form(
-        _form(saga, caster, vis_from, spell_id, aegis_on),
+    return table_rolls.rolled(
         saga,
+        lambda on, source: _form(on, caster, source, vis_from, spell_id, aegis_on),
         character_id=caster.id,
+        where=caster.name,
     )
 
 
 def _form(
-    saga: Saga,
+    on: Saga,
     caster: Character,
+    source: random.Random,
     vis_from: str,
     spell_id: str | None,
     aegis_on: Covenant | None = None,
 ) -> Form:
+    covenant = on.covenant(aegis_on.id) if aegis_on is not None else None
     return Form(
         TITLE,
         lambda: fields(
-            saga, caster, vis_from=vis_from, spell_id=spell_id, aegis_on=aegis_on
+            on,
+            on.character(caster.id) or caster,
+            vis_from=vis_from,
+            spell_id=spell_id,
+            aegis_on=covenant,
         ),
-        lambda values: (
-            _cast_entered(saga, values)
-            if entering.chosen(values)
-            else cast(saga, values)
-        ),
-        validate=lambda values: problem(saga, values),
-        live=lambda values: live(saga, values),
+        lambda values: cast(on, values, source),
+        validate=lambda values: problem(on, values),
+        live=lambda values: live(on, values),
         save_label="Cast",
         help_id=HELP_ID,
     )
@@ -1236,8 +1216,14 @@ def spell_form(saga: Saga, caster: Character, spell_id: str) -> Form:
     they know, all three settled and not shown, so only what's left to
     decide shows. No Casting Tablet: the header's Cast a Ritual has those."""
     fixed = {"caster": caster.id, "cast_from": KNOWN, spell_key(caster): spell_id}
-    form = settled(_form(saga, caster, vis.CHARACTER, spell_id), fixed)
-    return table_rolls.form(form, saga, character_id=caster.id)
+    return table_rolls.rolled(
+        saga,
+        lambda on, source: settled(
+            _form(on, caster, source, vis.CHARACTER, spell_id), fixed
+        ),
+        character_id=caster.id,
+        where=caster.name,
+    )
 
 
 def step(page: Page) -> Command:

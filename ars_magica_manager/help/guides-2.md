@@ -52,7 +52,7 @@ A Virtue or Flaw made under House Rules is text only, so adjust its effect by ha
 <!-- help: guide-advancement-planning -->
 
 1. **Open Plan Season.** On the character's sheet, choose **Planning** in the rail and click **Plan** (or **Edit**) in the [This Season](help:section-char-season) section. [Plan Season](help:plan-season) opens for the current season. A covenant's [Seasons](help:tab-cov-seasons) chapter opens the same form for anyone in its Magi or Companions list.
-2. **Choose the activity.** Choose the **Activity**, then fill in what it asks. That may be **Experience in**, a **Book**, a **Teacher / master**, a **Source Quality**, **Vis from**, a **Stress die** (left empty, it's rolled) or **Months lost (0-3)**.
+2. **Choose the activity.** Choose the **Activity**, then fill in what it asks. That may be **Experience in**, a **Book**, a **Teacher / master**, a **Source Quality**, **Vis from** or **Months lost (0-3)**. Any die it needs is rolled when the season is advanced (see [The season's dice](help:advance-season-dice)).
 3. **Check the line above Save.** It shows what each subject gains, or why Save refuses the plan (see [The line above Save](help:plan-season-preview)).
 4. **Save.** Choose **Save**. The This Season section now shows the plan and what it'll give.
 

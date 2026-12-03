@@ -10,9 +10,11 @@ rules.polemic's."""
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from typing import Any
 
-from .. import town_charter
+from .. import entered_dice as entering
+from .. import table_rolls, town_charter
 from ..commands import Command, Form, Refuse
 from ..form_spec import DialogField, pairs
 from ..markup import escape
@@ -97,6 +99,48 @@ def _notary_options(saga: Saga, england: bool) -> list[tuple[str, str]]:
 def _entry(neighbour: Neighbour, row: int | None) -> CharterLord | None:
     lords = town_charter.charter_lords(neighbour)
     return lords[row] if row is not None and 0 <= row < len(lords) else None
+
+
+def _charter_on(saga: Saga, charter: Neighbour) -> Neighbour:
+    """`charter` looked up afresh on `saga`: a town in its Neighbours, or a
+    covenant's own charter (town_charter.charter_of); Gone if deleted."""
+    town = saga.neighbour(charter.id)
+    if town is None:
+        town = next(
+            (
+                town_charter.charter_of(c)
+                for c in saga.covenants
+                if town_charter.charter_of(c).id == charter.id
+            ),
+            None,
+        )
+    return entering.found(town)
+
+
+def _away(
+    saga: Saga,
+    charter: Neighbour,
+    row: int | None,
+    rng: random.Random | None,
+    form: Callable[[Saga, Neighbour, CharterLord, random.Random], Form],
+    roller_key: str,
+) -> Form:
+    """`form(on, charter, entry, source)` on the one wrapper: rolled for
+    them or with the dice entered, by one who may roll for the notary (the
+    character the field `roller_key` names). A season with the law books is
+    no scene's roll: it never posts."""
+
+    def build(on: Saga, source: random.Random) -> Form:
+        found = _charter_on(on, charter)
+        return form(on, found, entering.found(_entry(found, row)), source)
+
+    return table_rolls.away(
+        saga,
+        build,
+        rng=rng,
+        where=charter.name,
+        also=lambda v: [str(v.get(roller_key) or "")],
+    )
 
 
 def _refused(
@@ -199,29 +243,31 @@ def draft_form(
     entry = _entry(neighbour, row)
     if refused is not None or entry is None:
         return refused or Refuse(DRAFT_TITLE, "Choose a charter lord first.")
-    chance = rng or random.Random()
-    found = entry
 
-    def apply(values: dict[str, Any]) -> str:
-        botch = rules.draft_botch_dice(1 + max(0, values.get("helpers") or 0))
-        return draft(
-            saga, neighbour, found, values, dice.stress_die(chance, botch, saga=saga)
+    def made(
+        on: Saga, charter: Neighbour, found: CharterLord, source: random.Random
+    ) -> Form:
+        def apply(values: dict[str, Any]) -> list[str]:
+            botch = rules.draft_botch_dice(1 + max(0, values.get("helpers") or 0))
+            die = dice.stress_die(source, botch, saga=on)
+            return [draft(on, charter, found, values, die)]
+
+        return Form(
+            f"{DRAFT_TITLE}: Charter Strength",
+            lambda: draft_fields(on, charter, found),
+            apply,
+            validate=lambda values: (
+                "Other notaries are 0 or more."
+                if (values.get("helpers") or 0) < 0
+                else None
+            ),
+            live=lambda values: draft_live(on, values),
+            save_label="Roll",
+            help_id=DRAFT_HELP,
+            inspector="Charter Strength",
         )
 
-    return Form(
-        f"{DRAFT_TITLE}: Charter Strength",
-        lambda: draft_fields(saga, neighbour, found),
-        apply,
-        validate=lambda values: (
-            "Other notaries are 0 or more."
-            if (values.get("helpers") or 0) < 0
-            else None
-        ),
-        live=lambda values: draft_live(saga, values),
-        save_label="Roll",
-        help_id=DRAFT_HELP,
-        inspector="Charter Strength",
-    )
+    return _away(saga, neighbour, row, rng, made, "notary")
 
 
 # -- Seek a Loophole --
@@ -335,7 +381,9 @@ def seek(
     if not rules.finds_loophole(total, strength):
         return escape(f"{total} against {strength}: no loophole this season.")
     whose = "the lord's" if side == SUBORDINATE else f"{neighbour.name}'s"
-    entry["loophole"] = f"{when}: {name} found grounds against {whose} provisions"
+    entry["loophole"] = table_rolls.marked(
+        f"{when}: {name} found grounds against {whose} provisions"
+    )
     return escape(
         f"{total} against {strength}: a loophole. {name} has legal grounds to "
         f"break one or more of {whose} provisions."
@@ -350,26 +398,29 @@ def loophole_form(
     entry = _entry(neighbour, row)
     if refused is not None or entry is None:
         return refused or Refuse(LOOPHOLE_TITLE, "Choose a charter lord first.")
-    chance = rng or random.Random()
-    found = entry
 
-    def problem(values: dict[str, Any]) -> str | None:
-        if _against(found, values.get("side") or SUBORDINATE) is None:
-            return (
-                "The other side's Charter Strength isn't drafted yet: Draft the "
-                "Charter first, or type it on the lord."
-            )
-        return None
+    def made(
+        on: Saga, charter: Neighbour, found: CharterLord, source: random.Random
+    ) -> Form:
+        def problem(values: dict[str, Any]) -> str | None:
+            if _against(found, values.get("side") or SUBORDINATE) is None:
+                return (
+                    "The other side's Charter Strength isn't drafted yet: Draft the "
+                    "Charter first, or type it on the lord."
+                )
+            return None
 
-    return Form(
-        LOOPHOLE_TITLE,
-        lambda: loophole_fields(saga, neighbour, found),
-        lambda values: seek(
-            saga, neighbour, found, values, dice.stress_die(chance, saga=saga)
-        ),
-        validate=problem,
-        live=lambda values: loophole_live(saga, neighbour, found, values),
-        save_label="Roll",
-        help_id=LOOPHOLE_HELP,
-        inspector="The Fine Print",
-    )
+        return Form(
+            LOOPHOLE_TITLE,
+            lambda: loophole_fields(on, charter, found),
+            lambda values: [
+                seek(on, charter, found, values, dice.stress_die(source, saga=on))
+            ],
+            validate=problem,
+            live=lambda values: loophole_live(on, charter, found, values),
+            save_label="Roll",
+            help_id=LOOPHOLE_HELP,
+            inspector="The Fine Print",
+        )
+
+    return _away(saga, neighbour, row, rng, made, "who")

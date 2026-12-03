@@ -14,6 +14,7 @@ import pytest
 from ars_magica_manager import (
     battle_muster,
     chronicle,
+    entered_dice,
     fight_morale,
     siege_actions,
     sieges,
@@ -203,12 +204,13 @@ def test_rolling_deployment_at_the_table_takes_the_hosts_die_and_posts(
     assert posted.body["lines"][0].startswith("Deployment Total:")
 
 
-def test_raising_allies_outside_a_session_keeps_its_typed_die() -> None:
+def test_raising_allies_outside_a_session_asks_no_typed_die() -> None:
+    """Its die is the app's, or entered through Dice (ADR 0032)."""
     saga, entry = _battle()
 
     form = battle_muster.raise_allies(saga, entry)
 
-    assert "die" in _keys(form)
+    assert "die" not in _keys(form)
     assert table_rolls.VISIBILITY not in _keys(form)
 
 
@@ -256,10 +258,10 @@ def test_a_morale_check_for_a_fight_begun_outside_the_session_posts_nothing(
 
     form = fight_morale.check_form(saga, fight)
     assert isinstance(form, Form)
-    told = form.apply({"group": group.id, "check": "morale", "die": 4})
+    told = form.apply({"group": group.id, "check": "morale"})
 
     assert table_rolls.VISIBILITY not in _keys(form)
-    assert "die" in _keys(form)
+    assert "die" not in _keys(form)
     assert not _form_rolls(book)
     assert told[0].startswith("Levies's Morale")
 
@@ -332,20 +334,21 @@ def test_running_the_stockade_at_the_table_posts_its_supplies_rolls(
     assert told[0].endswith(f"day {siege.days}.")
 
 
-def test_the_next_siege_event_at_the_table_posts_and_hides_entered_dice(
+def test_the_next_siege_event_at_the_table_posts_and_offers_entered_dice(
     host_rolls: Any,
 ) -> None:
     saga, siege = _siege()
-    saga.rule_options[options.ENTERED_DICE_ALLOWED] = True
+    saga.who_rolls = entered_dice.ALLOWED
     _held(siege)
     book = _begin(saga)
     host_rolls(5)
 
     form = sieges.next_event(saga, siege)
     assert isinstance(form, Form)
+    assert "dice" in _keys(form)
     form.apply(_public({"event": siege_rules.WAIT}))
 
-    posted = _posted(book, form, typed="dice")
+    posted = _posted(book, form)
     assert posted.body["character_name"] == ""
     assert posted.body["lines"][0] == "The stockade holds."
     assert siege.events[0].day == 0
@@ -353,7 +356,7 @@ def test_the_next_siege_event_at_the_table_posts_and_hides_entered_dice(
 
 def test_the_next_siege_event_outside_a_session_still_offers_entered_dice() -> None:
     saga, siege = _siege()
-    saga.rule_options[options.ENTERED_DICE_ALLOWED] = True
+    saga.who_rolls = entered_dice.ALLOWED
 
     form = sieges.next_event(saga, siege)
     assert isinstance(form, Form)

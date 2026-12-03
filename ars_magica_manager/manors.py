@@ -61,7 +61,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, Required, TypedDict, cast
 
-from . import lords, place_events
+from . import entered_dice as entering
+from . import lords, place_events, table_rolls
 from .armies import title
 from .commands import Command, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
@@ -1116,11 +1117,35 @@ def winter_roll(
     listed = establishments(holder)
     if index >= len(listed):
         return Refuse(WINTER_ROLL, "Choose kennels, mews or stables first.")
-    entry = listed[index]
 
+    def build(on: Saga, source: random.Random) -> Form:
+        found = establishments(holder_on(on, holder))
+        entry = entering.found(found[index] if index < len(found) else None)
+        return _winter_on(on, entry, source)
+
+    # A year's husbandry, never a scene's roll: it never posts, and only
+    # one who may roll for the one who runs it rolls at a Session.
+    return table_rolls.away(
+        saga,
+        build,
+        rng=rng,
+        where=holder.name,
+        also=lambda values: [str(values.get("who") or "")],
+    )
+
+
+def holder_on(on: Saga, holder: Neighbour) -> Neighbour:
+    """`holder` (a lord, or a covenant's manors) as `on` holds it: Gone if
+    it was deleted while dice were entered."""
+    if is_covenant(holder):
+        return manors_of(entering.found(on.covenant(holder.id)))
+    return entering.found(on.neighbour(holder.id))
+
+
+def _winter_on(saga: Saga, entry: Establishment, source: random.Random) -> Form:
     def apply(values: dict[str, Any]) -> list[str]:
         h = husbandry(saga, entry, values)
-        die = dice.stress_die(rng or random.Random(), saga=saga)
+        die = dice.stress_die(source, saga=saga)
         roll = dice.Roll(h.total, die, WINTER_EASE)
         shown = "a botch" if die.botched else str(die.value)
         before = quality_now(entry)
@@ -1139,7 +1164,7 @@ def winter_roll(
                 f"Poorly run: down to {quality_now(entry)} until a later success; "
                 "its maintenance is unchanged."
             )
-        entry["roll"] = (
+        entry["roll"] = table_rolls.marked(
             f"{saga.current_season} {saga.current_year}: {h.who}, die {shown} + "
             f"{h.total} = {roll.total} against {WINTER_EASE}"
             + (": a catastrophe" if die.botched else "")

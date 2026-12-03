@@ -20,7 +20,17 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from . import at_table, chronicle, references, scene_play, shows, table_rules
+from . import (
+    at_table,
+    chronicle,
+    entered_dice,
+    references,
+    scene_play,
+    shows,
+    table_rolls,
+    table_rules,
+)
+from .commands import Form, notes
 from .models import Saga, Session
 
 PREFIX = "/"
@@ -43,12 +53,14 @@ class At:
 @dataclass(frozen=True)
 class Done:
     """What a line did: refused (the reason, said under the line, with
-    nothing sent), else sent, a new Speaking as chosen (`speaker`), or a
-    form for the front-end to open (`opens`: REQUEST, SHOW or SCENE)."""
+    nothing sent), else sent, a new Speaking as chosen (`speaker`), a
+    form for the front-end to open (`opens`: REQUEST, SHOW or SCENE), or a
+    step for it to run (`then`: a `/roll` whose die is to be entered)."""
 
     refused: str | None = None
     speaker: str | None = None
     opens: str | None = None
+    then: Form | None = None
 
 
 def anyone(_at: At) -> str | None:
@@ -353,14 +365,41 @@ def _rolled(at: At, rest: str) -> chronicle.RollRequest | chronicle.DiceRequest 
     return chronicle.why_not_roll(at.saga, at.session, request, at.who) or request
 
 
+def _other_dice_prompt(at: At, request: chronicle.DiceRequest) -> Form:
+    """Ask for other dice's faces under Every die entered, then roll them
+    at the host with those faces."""
+    title = request.for_what or chronicle.dice_expression(
+        request.count, request.sides, request.modifier
+    )
+
+    def then(faces: tuple[int, ...]) -> Any:
+        refused = at.table.roll_dice(request, faces)
+        return notes(refused) if refused else []
+
+    return entered_dice.other_dice_prompt(
+        title[:1].upper() + title[1:], request.count, request.sides, then
+    )
+
+
 def _roll(at: At, rest: str, links: tuple[references.Ref, ...]) -> Done:
+    """A Free roll or other dice, as `_rolled` reads the line. Under Every
+    die entered each asks for its dice (`then`); under Entered dice allowed
+    a typed line is rolled by the app, having no Dice choice to make."""
     found = _rolled(at, rest)
     if isinstance(found, str):
         return Done(found)
     if _named(rest, links):
         return Done("A roll can't link a record: say it to the Table instead.")
+    every = entered_dice.every(at.saga)
     if isinstance(found, chronicle.DiceRequest):
+        if every:
+            return Done(then=_other_dice_prompt(at, found))
         return Done(at.table.roll_dice(found))
+    if every:
+        asked = table_rolls.entered_roll(at.saga, found, at.table.roll)
+        if isinstance(asked, Form):
+            return Done(then=asked)
+        return Done(" ".join(asked) or None)
     return Done(at.table.roll(found))
 
 

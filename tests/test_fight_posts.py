@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from chronicle_support import HOST, begun
 
-from ars_magica_manager import chronicle, fights, scene_play
+from ars_magica_manager import chronicle, entered_dice, fights, scene_play
 from ars_magica_manager.commands import Act, Form, Question, drive
 from ars_magica_manager.entered_dice import ENTER
 from ars_magica_manager.models import (
@@ -35,7 +35,6 @@ from ars_magica_manager.models import (
     Session,
 )
 from ars_magica_manager.rules import fight as rules
-from ars_magica_manager.rules import options
 
 
 def _fight(saga: Saga) -> Fight:
@@ -319,7 +318,7 @@ def test_entered_dice_try_the_blow_in_the_scenes_aura(
 ) -> None:
     saga, session, book = begun()
     fight = _fight(saga)
-    saga.rule_options = {options.ENTERED_DICE_ALLOWED: True}
+    saga.who_rolls = entered_dice.ALLOWED
     _in_the_ford(saga, session, book)
     auras: list[int] = []
     play = rules.play

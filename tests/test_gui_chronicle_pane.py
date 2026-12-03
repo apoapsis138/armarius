@@ -328,6 +328,20 @@ def test_free_roll_runs_the_cores_form() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_the_free_roll_button_offers_the_dice_choice_as_the_saga_says() -> None:
+    pane, saga, *_rest, ran = _pane()
+    for setting, offered in (("app", False), ("allowed", True), ("every", False)):
+        saga.who_rolls = setting
+        ran.clear()
+
+        pane.roll_button.click()
+
+        form = ran[0]
+        assert isinstance(form, commands.Form)
+        assert ("dice" in {f.key for f in form.fields()}) is offered
+
+
+@pytest.mark.usefixtures("app")
 def test_begin_session_opens_the_pane_in_the_saga_window() -> None:
     virtual_tabletop.set_on(True)
     saga = _saga()
@@ -868,10 +882,12 @@ def test_lone_botch_dice_draw_no_die_and_loose_faces_stay_out_of_the_line() -> N
         character_id="aelfric",
         visibility=chronicle.PUBLIC,
         faces=[4, 0, 7],
-        whole_dice=[
-            {"stress": False, "faces": [], "botch_faces": [4, 0]},
-            {"face": 7},
-        ],
+        thrown=chronicle.Thrown(
+            [
+                {"stress": False, "faces": [], "botch_faces": [4, 0]},
+                {"face": 7},
+            ]
+        ),
         lines=["Something goes wrong."],
         by=HOST,
     )
@@ -894,10 +910,12 @@ def test_a_form_rolls_whole_dice_show_their_doublings_and_botch_dice() -> None:
         character_id="aelfric",
         visibility=chronicle.PUBLIC,
         faces=[1, 4, 0, 0],
-        whole_dice=[
-            {"stress": True, "faces": [1, 4], "botch_faces": []},
-            {"stress": True, "faces": [0], "botch_faces": [0]},
-        ],
+        thrown=chronicle.Thrown(
+            [
+                {"stress": True, "faces": [1, 4], "botch_faces": []},
+                {"stress": True, "faces": [0], "botch_faces": [0]},
+            ]
+        ),
         lines=["The quarry gets away."],
         by=HOST,
     )
@@ -913,6 +931,48 @@ def test_a_form_rolls_whole_dice_show_their_doublings_and_botch_dice() -> None:
     assert _text(card, "dice-line") == (
         "Stress die 1, 4 → 4 × 2 = 8; Stress die 0; 1 botch die 0: botch, 1 zero"
     )
+
+
+@pytest.mark.usefixtures("app")
+def test_a_form_roll_s_entered_dice_are_marked_on_its_dice_line() -> None:
+    pane, saga, session, book, _ran = _pane()
+
+    chronicle.form_roll(
+        book,
+        saga,
+        session,
+        form="Defend",
+        character_id="aelfric",
+        visibility=chronicle.PUBLIC,
+        faces=[5],
+        thrown=chronicle.Thrown(
+            [{"stress": True, "faces": [5], "botch_faces": []}], entered_by="Ana"
+        ),
+        lines=["Rules: Defence."],
+        by=HOST,
+    )
+
+    card = pane.card_list()[-1]
+    assert _text(card, "dice-line") == "Stress die 5 (entered by Ana)"
+    assert _text(card, "result") == "Rules: Defence."
+
+
+@pytest.mark.usefixtures("app")
+def test_other_dice_entered_are_marked_on_their_dice_line() -> None:
+    pane, saga, session, book, _ran = _pane()
+
+    chronicle.dice_roll(
+        book,
+        saga,
+        session,
+        chronicle.DiceRequest(2, 6),
+        by=HOST,
+        faces=(6, 2),
+        entered_by="Ana",
+    )
+
+    card = pane.card_list()[-1]
+    assert _text(card, "dice-line") == "2d6: 6, 2 (entered by Ana)"
 
 
 @pytest.mark.usefixtures("app")
@@ -979,6 +1039,26 @@ def test_other_dice_typed_on_the_line_are_a_card_of_their_faces_and_total(
     assert card.findChildren(Die) == []  # a d10 drawn for a d6 would mislead
     assert quiet[-1] == "tock"
     assert pane.line.toPlainText() == ""
+
+
+@pytest.mark.usefixtures("app")
+def test_under_every_die_entered_a_typed_roll_asks_for_its_die() -> None:
+    pane, saga, _session, book, ran = _pane()
+    saga.who_rolls = "every"
+    before = len(book.entries)
+
+    _send(pane, "/roll +3 for the wall")
+
+    assert len(book.entries) == before
+    (prompt,) = ran
+    assert isinstance(prompt, commands.Form) and prompt.title == "The wall"
+    assert pane.line.toPlainText() == ""
+    prompt.apply({"face": 6, "again_1": None})
+    entry = book.entries[-1]
+    assert entry.body["total"] == 9
+    assert "= 9 (entered by the storyguide)" in pane.lines()[-1]
+    card = pane.card_list()[-1]
+    assert _text(card, "entered") == "(entered by the storyguide)"
 
 
 @pytest.mark.usefixtures("app")

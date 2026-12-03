@@ -84,6 +84,16 @@ def test_the_players_are_the_hosts() -> None:
         fold(host, *saga_delta(seat, now))
 
 
+def test_who_rolls_the_dice_is_the_hosts() -> None:
+    host = hidden_saga()
+    seat = asdict(host)
+    now = copy.deepcopy(seat)
+    now["who_rolls"] = "every"
+    with pytest.raises(DeltaRefused, match="who rolls the dice"):
+        fold(host, *saga_delta(seat, now))
+    assert host.who_rolls == "app"
+
+
 def test_a_place_the_saga_hasnt_is_refused() -> None:
     with pytest.raises(DeltaRefused):
         fold(hidden_saga(), {}, {"no_such_field": 1})

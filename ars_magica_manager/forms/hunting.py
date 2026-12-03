@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import bestiary_book, diaries, manors, table_rolls
+from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, ListEditor
 from ..markup import BULLET, escape, plural
@@ -620,6 +621,7 @@ def _find_spot(
         hr.FREE_GOODS.ease,
         rng,
         saga=ground.saga,
+        label=f"{best.name}'s Area Lore: a hunting spot",
     )
     if roll.succeeded:
         return True, f"{best.name} knows where game is to be had ({hr.said(roll)})."
@@ -657,6 +659,7 @@ def _fly(
         loyal=_int(values.get("loyal")),
         trained=bool(values.get("trained")),
         saga=ground.saga,
+        hawker=who,
     )
     lines.append(f"{who} flies the {bird.name.lower()} at a {prey.name.lower()}.")
     lines += flown.lines
@@ -729,7 +732,9 @@ def hunt(
     saga = ground.saga
     done = hunt_outcome(ground, values, rng or table_rolls.dice())
     note = str(values.get("note") or "")
-    text = f"{ground.place}: " + " ".join(done.lines) + (f" {note}" if note else "")
+    text = table_rolls.marked(
+        f"{ground.place}: " + " ".join(done.lines) + (f" {note}" if note else "")
+    )
     people = _characters(
         saga, [*(values.get("hunters") or []), *(values.get("huntsmen") or [])]
     )
@@ -759,20 +764,89 @@ def hunt(
     return notes(f"{done.title}.", *done.lines, *(escape(line) for line in ended))
 
 
-def _hunt_form(ground: Ground, rng: random.Random | None) -> Form:
-    return table_rolls.form(
-        Form(
-            f"{HUNT_TITLE}: {escape(ground.where)}",
-            lambda: hunt_fields(ground),
-            lambda values: hunt(ground, values, rng),
-            validate=hunt_problem(ground),
-            live=hunt_live(ground),
-            save_label="Hunt",
-            help_id=_help(ground),
-            inspector="The Hunt",
-        ),
-        ground.saga,
+def _ground_on(ground: Ground, on: Saga) -> Ground:
+    """`ground` as `on` holds it (the trial's copy, or the saga itself):
+    Gone if its holder, manor or covenant was deleted while dice were
+    entered. A covenant's manors are held through its own record."""
+    saga = ground.saga
+    covenant = (
+        on.covenants[entering.place(saga.covenants, ground.covenant)]
+        if ground.covenant is not None
+        else None
     )
+    holder = ground.holder
+    if holder is not None:
+        holder = (
+            manors.manors_of(entering.found(covenant))
+            if manors.is_covenant(holder)
+            else on.neighbours[entering.place(saga.neighbours, holder)]
+        )
+    manor = ground.manor
+    if manor is not None and ground.holder is not None and holder is not None:
+        at = entering.place(manors.manor_list(ground.holder), manor)
+        manor = manors.manor_list(holder)[at]
+    return Ground(on, holder, manor, covenant)
+
+
+def _party(ground: Ground) -> Callable[[dict[str, Any]], list[str]]:
+    """The ids of every character the hunt draws dice for: the hunters and
+    huntsmen, and the hawker when hawking or seeking a spot on the road,
+    the only rolls a hawker's dice go to."""
+
+    def named(values: dict[str, Any]) -> list[str]:
+        flies = _hawking(values) or ground.on_journey
+        hawker = [values["hawker"]] if flies and values.get("hawker") else []
+        return [
+            *(values.get("hunters") or []),
+            *(values.get("huntsmen") or []),
+            *hawker,
+        ]
+
+    return named
+
+
+def _all_here(on: Saga, ids: list[str]) -> None:
+    """Gone if any character named was deleted while dice were entered."""
+    for each in ids:
+        entering.found(on.character(each))
+
+
+def _rolled(
+    ground: Ground,
+    make: Callable[[Ground, random.Random], Form],
+    rng: random.Random | None,
+    party: Callable[[dict[str, Any]], list[str]],
+) -> Form:
+    """A hunting form on the one wrapper: `make` builds it on the ground
+    as the saga it plays on holds it; `party` names, from its values, the
+    characters whose dice it draws."""
+
+    def build(on: Saga, source: random.Random) -> Form:
+        return make(_ground_on(ground, on), source)
+
+    return table_rolls.rolled(
+        ground.saga, build, rng=rng, where=ground.where, also=party
+    )
+
+
+def _hunt_form(ground: Ground, rng: random.Random | None) -> Form:
+    def make(here: Ground, source: random.Random) -> Form:
+        def apply(values: dict[str, Any]) -> list[str]:
+            _all_here(here.saga, _party(here)(values))
+            return hunt(here, values, source)
+
+        return Form(
+            f"{HUNT_TITLE}: {escape(here.where)}",
+            lambda: hunt_fields(here),
+            apply,
+            validate=hunt_problem(here),
+            live=hunt_live(here),
+            save_label="Hunt",
+            help_id=_help(here),
+            inspector="The Hunt",
+        )
+
+    return _rolled(ground, make, rng, _party(ground))
 
 
 def hunt_on_manor(
@@ -912,10 +986,11 @@ def seek(
         rng or table_rolls.dice(),
         where=values.get("away") or hr.AT_HOME,
         saga=saga,
+        label=f"{who.name}'s Area Lore",
     )
     what = str(values.get("what") or "") or words
     found = bool(roll.succeeded)
-    text = (
+    text = table_rolls.marked(
         f"{ground.place}, looking for {what}: "
         + ("they know where, or whom to ask" if found else "they don't know")
         + f" ({hr.said(roll)})."
@@ -930,20 +1005,29 @@ def seek(
     return notes(f"{who.name}: {text}")
 
 
+def _asked(values: dict[str, Any]) -> list[str]:
+    """The one Area Lore asks, whose die it throws."""
+    return [values["who"]] if values.get("who") else []
+
+
 def _lore_form(ground: Ground, rng: random.Random | None) -> Form:
-    return table_rolls.form(
-        Form(
-            f"{AREA_LORE_TITLE}: {escape(ground.where)}",
-            lambda: lore_fields(ground),
-            lambda values: seek(ground, values, rng),
+    def make(here: Ground, source: random.Random) -> Form:
+        def apply(values: dict[str, Any]) -> list[str]:
+            _all_here(here.saga, _asked(values))
+            return seek(here, values, source)
+
+        return Form(
+            f"{AREA_LORE_TITLE}: {escape(here.where)}",
+            lambda: lore_fields(here),
+            apply,
             validate=lore_problem,
-            live=lore_live(ground),
+            live=lore_live(here),
             save_label="Roll",
-            help_id=_help(ground),
+            help_id=_help(here),
             inspector="Area Lore",
-        ),
-        ground.saga,
-    )
+        )
+
+    return _rolled(ground, make, rng, _asked)
 
 
 def area_lore_on_manor(

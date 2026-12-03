@@ -372,10 +372,14 @@ def _open_device(
     # Celestial Magic: a sound Laboratory Horoscope takes its bonus off too.
     starry, starry_note = tmre_divination.horoscope_opening(magus, plan)
     pawns = max(1, pawns - starry) if starry else pawns
-    if pawns + sum(runes.values()) > limit:
+    # Planned, a horoscope still to roll may count on succeeding; its die,
+    # rolled as the season is played, decides.
+    hoped = tmre_divination.horoscope_hoped(magus, plan)
+    at_best = max(1, pawns - hoped) if hoped else pawns
+    if at_best + sum(runes.values()) > limit:
         kind = "" if runes else "Vim "
         return [
-            f"Opening {device.name} takes {pawns + sum(runes.values())} pawns of "
+            f"Opening {device.name} takes {at_best + sum(runes.values())} pawns of "
             f"{kind}vis; {magus.name} can handle {limit} in a season "
             f"({verditius.vis_limit_text(magus)})."
         ], None

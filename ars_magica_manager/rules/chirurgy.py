@@ -391,6 +391,7 @@ def intervene(
     """A surgical intervention on a wound of `severity` whose Recovery roll
     failed: "success", "failure" or "botch", and the words for it. The
     consequence is kept on the surgeon."""
+    dice.rolling(rng, f"{surgeon.character.name}'s surgical intervention")
     rolled = _roll(
         saga,
         patient,

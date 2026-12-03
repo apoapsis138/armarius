@@ -253,10 +253,21 @@ def _saga(*characters: Character) -> Saga:
     return Saga(id="s", name="S", characters=list(characters))
 
 
+class Faces(random.Random):
+    """A d10 that shows the faces given, in order (then 5s)."""
+
+    def __init__(self, *faces: int) -> None:
+        super().__init__(0)
+        self.faces = list(faces)
+
+    def randrange(self, *_args: object, **_kwargs: object) -> int:  # type: ignore[override]
+        return self.faces.pop(0) if self.faces else 5
+
+
 def test_the_dream_working_form_casts_and_rolls():
     morphea = _morphea()
     saga = _saga(morphea)
-    form = forms.dream_form(saga, morphea)
+    form = forms.dream_form(saga, morphea, Faces(8))
     assert isinstance(form, Form) and form.live and form.validate
     values = {
         "roll": forms.SPELL,
@@ -268,7 +279,7 @@ def test_the_dream_working_form_casts_and_rolls():
     live = form.live(values)
     assert "Casting Score [b]32[/]" in live and "Imaginem (for Ignem)" in live
     assert "Magic Resistance in the dream [b]35[/]" in live
-    lines = form.apply({**values, "die": 8})
+    lines = form.apply(values)
     assert "Casting Total 20 (no Fatigue lost in a dream)." in lines
     assert morphea.diary[-1].name.startswith("Dream: a Spontaneous Creo Ignem")
     assert form.validate({**values, "aura": 11})
@@ -281,12 +292,13 @@ def test_the_dream_working_form_casts_a_known_spell():
     saga = _saga(morphea)
     saga.spells = [spell]
     morphea.spells_known = [KnownSpell("sp1", mastery_score=1)]
-    form = forms.dream_form(saga, morphea)
+    # A 0 on the stress die, and no 0 on its botch dice.
+    form = forms.dream_form(saga, morphea, Faces(0, 4, 4, 4))
     assert isinstance(form, Form) and form.live
     values = {"roll": forms.SPELL, "spell": "sp1"}
     assert "against level [b]20[/]" in form.live(values)
     # Creo 10 + Imaginem 20 + Stamina 2 + Mastery 1 = 33.
-    assert "Casting Total 33: cast." in form.apply({**values, "die": 0})
+    assert "Casting Total 33: cast." in form.apply(values)
 
 
 def test_the_dream_working_form_for_the_dreamer_and_wounds():
@@ -294,20 +306,20 @@ def test_the_dream_working_form_for_the_dreamer_and_wounds():
     ivan = Character(id="p", name="Ivan", type="grog")
     ivan.characteristics = Characteristics(perception=2, intelligence=1)
     saga = _saga(morphea, ivan)
-    form = forms.dream_form(saga, morphea)
+    form = forms.dream_form(saga, morphea, Faces(7, 9, 4, 3, 4))
     assert isinstance(form, Form) and form.live and form.validate
     aware = {"roll": forms.AWARE, "dreamer": "p"}
     assert "against [b]9[/]" in form.live(aware)
-    assert "Ivan notices the travelers" in form.apply({**aware, "die": 7})[1]
+    assert "Ivan notices the travelers" in form.apply(aware)[1]
     reshape = {"roll": forms.RESHAPE, "dreamer": "p", "magus_power": False}
-    said = form.apply({**reshape, "die": 9})[1]
+    said = form.apply(reshape)[1]
     assert "10 against 9" in said and "magnitude: 10" in said
     wound = {"roll": forms.WOUND, "wound": "medium", "earlier_medium": 1}
     assert "against [b]6[/]" in form.live(wound)
-    assert "stay in the dream" in form.apply({**wound, "die": 4})[1]
-    assert "wakes them" in form.apply({**wound, "die": 3})[1]
+    assert "stay in the dream" in form.apply(wound)[1]
+    assert "wakes them" in form.apply(wound)[1]
     shaken = {"roll": forms.DISTURBED, "disturbance": "Knocked down"}
-    assert "they wake" in form.apply({**shaken, "die": 4})[1]
+    assert "they wake" in form.apply(shaken)[1]
     assert form.validate({**wound, "earlier_light": -1})
 
 
@@ -320,10 +332,10 @@ def test_the_dreamer_is_chosen_and_a_magus_dreamer_counts_his_power():
     saga = _saga(morphea, ivan)
     fields = {f.key: f for f in forms.dream_fields(saga, morphea)}
     assert fields["dreamer"].value is None and fields["magus_power"].value is False
-    form = forms.dream_form(saga, morphea)
+    form = forms.dream_form(saga, morphea, Faces(5, 5))
     assert isinstance(form, Form)
-    grog = form.apply({"roll": forms.RESHAPE, "dreamer": "p", "die": 5})[1]
-    own = form.apply({"roll": forms.RESHAPE, "dreamer": morphea.id, "die": 5})[1]
+    grog = form.apply({"roll": forms.RESHAPE, "dreamer": "p"})[1]
+    own = form.apply({"roll": forms.RESHAPE, "dreamer": morphea.id})[1]
     assert "6 against 9" in grog
     assert "against 9" in own and "6 against 9" not in own
 

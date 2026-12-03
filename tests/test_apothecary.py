@@ -6,6 +6,7 @@ import random
 from dataclasses import asdict, replace
 
 import pytest
+from chronicle_support import Faces
 
 from ars_magica_manager import deeds, seasons
 from ars_magica_manager.actions import NodeKind
@@ -276,20 +277,22 @@ def test_preserving_and_searching():
 def test_the_ligature_form():
     scholar = _martin(**{"Medicine": 3, "Profession: Apothecary": 1})
     saga = _saga(scholar)
-    form = forms.ligature_form(saga, scholar)
+    # A 1 then a 5: 10; then a 0 and a botching 0; then a 2.
+    form = forms.ligature_form(saga, scholar, Faces(1, 5, 0, 0, 2))
     assert isinstance(form, Form) and form.live and form.validate
+    assert "die" not in [f.key for f in form.fields()]
     values = {"ability": "Medicine", "purpose": "Hugh's surgery", "own_store": True}
     assert form.validate({**values, "purpose": ""})
     assert "a stress die + [b]5[/]" in form.live(values)
     # Int 2 + Medicine 3 + 10 = 15: +2.
-    lines = form.apply({**values, "die": 10})
+    lines = form.apply(values)
     assert "15: +2 to the roll it was made for." in lines
     assert scholar.labor_points == -1
     assert scholar.diary[-1].name == "Ligature: Hugh's surgery"
-    botch = form.apply({**values, "die": 0, "botched": True, "own_store": False})
+    botch = form.apply({**values, "own_store": False})
     assert any("Botched, unknown to them" in line for line in botch)
     assert scholar.labor_points == -1
-    assert "below 9" in form.apply({**values, "die": 1, "own_store": False})[1]
+    assert "below 9" in form.apply({**values, "own_store": False})[1]
     nobody = Character(id="n", name="Nobody", type="companion")
     assert isinstance(forms.ligature_form(saga, nobody), Refuse)
 
@@ -297,40 +300,26 @@ def test_the_ligature_form():
 def test_the_store_form():
     apothecary = _martin(**{"Profession: Apothecary": 3, "Leadership": 1})
     saga = _saga(apothecary)
-    form = forms.store_form(saga, apothecary)
+    form = forms.store_form(saga, apothecary, Faces(1, 4, 0))
     assert isinstance(form, Form) and form.live and form.validate
+    assert not {"die", "botched", "simple_die"} & {f.key for f in form.fields()}
     search = {"roll": forms.SEARCH, "ingredient": "henbane", "assistants": 2}
     assert "at most 1 assistants" in str(form.validate(search))
     search["assistants"] = 1
     assert form.validate(search) is None
     # Per 1 + Profession 3 = 4, against 9 - 1 = 8.
     assert "against [b]8[/]" in form.live(search)
-    found = form.apply({**search, "die": 7})
-    assert "11 against 8: 4 Labor Points' worth" in found[1]
-    assert found[0] == "Searching for henbane. Die 7 (entered)."
+    # The die said in the one dice line's words (STORY-2348).
+    found = form.apply(search)
+    assert found[0] == "Searching for henbane. Stress die 1, 4 → 4 × 2 = 8."
+    assert "12 against 8: 5 Labor Points' worth" in found[1]
     assert apothecary.diary[-1].name == "Searched for: henbane"
     preserve = {"roll": forms.PRESERVE, "ingredient": "a dragon's scale"}
     preserve["duration"] = "Decades"
-    assert form.validate({**preserve, "simple_die": 11})
     # Dex 1 + Profession 3 + 10 = 14 against 15: keeps years.
-    kept = form.apply({**preserve, "simple_die": 10})
+    kept = form.apply(preserve)
     assert "14 against 15: it keeps only years." in kept[1]
     assert isinstance(forms.store_form(saga, _martin()), Refuse)
-    # A rolled die is said in the one dice line's words (STORY-2348).
-    import random as _random
-
-    class _Faces(_random.Random):
-        def __init__(self, *faces: int) -> None:
-            super().__init__(0)
-            self.faces = list(faces)
-
-        def randrange(self, *_a: object, **_k: object) -> int:  # type: ignore[override]
-            return self.faces.pop(0)
-
-    rolled = forms.store_form(saga, apothecary, _Faces(1, 4))
-    assert isinstance(rolled, Form)
-    said = rolled.apply(search)
-    assert said[0] == "Searching for henbane. Stress die 1, 4 → 4 × 2 = 8."
 
 
 def test_more_offers_the_ligature_and_the_store():

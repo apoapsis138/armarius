@@ -6,8 +6,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import medallions, ruling_templates
-from ..commands import Act, Form
+from .. import chronicle, entered_dice, medallions, ruling_templates
+from ..commands import Act, Form, notes
 from ..form_spec import DialogField
 from ..models import Saga
 from ..rules import options as rule_options
@@ -33,8 +33,53 @@ def _setter(saga: Saga, key: str) -> Any:
     return lambda values: setattr(saga, key, values[key])
 
 
+#: The setting changed, but its Chronicle line couldn't be written.
+TABLE_NOT_TOLD = (
+    "Who rolls the dice changed, but the Chronicle couldn't be saved: tell "
+    "the table yourself."
+)
+
+
+def _who_rolls(saga: Saga, values: dict[str, Any]) -> list[str]:
+    """Who rolls the dice, as chosen; while a Session is under way, the
+    host tells the table in its Chronicle."""
+    before = entered_dice.setting(saga)
+    saga.who_rolls = str(values[sss.WHO_ROLLS])
+    session = chronicle.under_way(saga)
+    now = entered_dice.setting(saga)
+    if session is None or now == before:
+        return []
+    label = {value: label for label, value in entered_dice.SETTINGS}[now]
+    try:
+        chronicle.read(saga, session).add(
+            chronicle.WHO_ROLLS,
+            chronicle.here(),
+            chronicle.table(),
+            {"setting": label},
+        )
+    except ValueError, OSError:
+        return notes(TABLE_NOT_TOLD)
+    return []
+
+
 def choice_form(saga: Saga, key: str) -> Form:
     """The form that changes a setting chosen from a list."""
+    if key == sss.WHO_ROLLS:
+        return Form(
+            "Who Rolls the Dice",
+            lambda: [
+                DialogField(
+                    key,
+                    "Who rolls",
+                    "select",
+                    entered_dice.setting(saga),
+                    options=entered_dice.SETTINGS,
+                    hint="Changing it while a Session is under way tells the "
+                    "table in the Chronicle.",
+                )
+            ],
+            lambda values: _who_rolls(saga, values),
+        )
     if key == sss.RULING_TEMPLATES:
         return Form(
             "Ruling Templates",

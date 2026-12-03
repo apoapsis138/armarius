@@ -46,6 +46,7 @@ from ..rules import vf_change as vf_change_rules
 from ..rules import warping as warping_rules
 from ..tables import Table
 from ..world import takes_part_in_play
+from . import chance
 from .animal_aging import season_aging
 from .character_effects import (
     _add_xp,
@@ -88,13 +89,26 @@ def resolve(saga: Saga, rng: random.Random | None = None) -> list[rules.Outcome]
     worked: list[rules.Outcome] = []
     for plan in due_plans(saga):
         recorded = RecordingDice(rng)
-        found = rules.outcomes(saga, [plan], recorded)
-        said = dice_text.whole_dice_text(recorded.dice)
+        before = chance.counted(rng)
+        with chance.rolling(rng, _roll_label(saga, plan)):
+            found = rules.outcomes(saga, [plan], recorded)
+        said = chance.marked_since(
+            dice_text.whole_dice_text(recorded.dice), rng, before
+        )
         for outcome in found:
             if said:
                 outcome.notes.append(said)
         worked += found
     return worked
+
+
+def _roll_label(saga: Saga, plan: SeasonPlan) -> str:
+    """Whose season's roll a plan's dice are, and for what ("Terrena's
+    Study from vis")."""
+    character = saga.character(plan.character_id)
+    activity = rules.ACTIVITIES.get(plan.activity)
+    what = activity.label if activity is not None else plan.activity
+    return f"{character.name}'s {what}" if character is not None else what
 
 
 def _seek_insight(
@@ -189,7 +203,7 @@ def _apply_warping(
     saga: Saga, character: Character, outcome: rules.Outcome, effect: rules.Warp
 ) -> None:
     """A botch's Warping Points, with the Twilight check at two or more."""
-    gain_warping(saga, character, effect.points, random.Random(), aura=effect.aura)
+    gain_warping(saga, character, effect.points, chance.source(), aura=effect.aura)
 
 
 def _apply_agency(character: Character, outcome: rules.Outcome) -> None:
@@ -613,11 +627,26 @@ def finish_season(
     saves it). Work that runs until done has its seasons worked out again
     once its season is applied (`lost`: the plans whose season was lost to
     an interruption)."""
-    new_year = saga.current_season == SEASONS[-1]
     record = make_record(saga, worked)
     if backup is not None:
         # Every season, planned or not, so any advance can be undone.
         backup(saga)
+    # A rule deep in the season that is handed no dice (a lab botch's
+    # Twilight) takes the season's own (chance.source).
+    with chance.playing(rng):
+        return _play_out(saga, worked, secured, rng, record, lost, gathered)
+
+
+def _play_out(
+    saga: Saga,
+    worked: Sequence[rules.Outcome],
+    secured: dict[str, bool],
+    rng: random.Random,
+    record: SeasonRecord,
+    lost: Sequence[SeasonPlan],
+    gathered: Collection[str],
+) -> Advanced:
+    new_year = saga.current_season == SEASONS[-1]
     # Philosophic Alchemy's digestions, at the Lab Totals the season began with.
     record.lines += apply_digestions(saga, worked)
     applied = apply(saga, worked)

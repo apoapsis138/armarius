@@ -723,11 +723,22 @@ def sphere_outcome(rolled: dice.Roll, what: str) -> str:
 # -- Celestial Magic's Laboratory Horoscope opening a device ----------------
 
 
+def horoscope_hoped(magus: Character, plan: SeasonPlan) -> int:
+    """The pawns a Laboratory Horoscope not yet rolled would take off if it
+    succeeds (p. 49): what a planned opening may count on until its die is
+    rolled as the season is played."""
+    if plan.horoscope_die is not None or not lab_virtues.has(
+        magus, lab_virtues.CELESTIAL
+    ):
+        return 0
+    return max(0, min(plan.horoscope, BONUS_MAX))
+
+
 def horoscope_opening(magus: Character, plan: SeasonPlan) -> tuple[int, str]:
     """The pawns a Celestial magus's Laboratory Horoscope takes off opening
     an invested device (at least one is still paid), and what to say of it
-    (p. 49). Only a horoscope whose die is typed on the plan counts; one
-    rolled as the season is played can't change the vis already set."""
+    (p. 49). The die is rolled as the season is played, before the vis is
+    worked out; until then, a preview says what a sound one would take."""
     wanted = max(0, min(plan.horoscope, BONUS_MAX))
     if not wanted or not lab_virtues.has(magus, lab_virtues.CELESTIAL):
         return 0, ""
@@ -735,7 +746,8 @@ def horoscope_opening(magus: Character, plan: SeasonPlan) -> tuple[int, str]:
     if plan.horoscope_die is None:
         return 0, (
             f"Celestial Magic: a Laboratory Horoscope +{wanted} would take {wanted} "
-            "off the pawns; type its die on the plan to count it (TMRE p. 49)."
+            "off the pawns if it succeeds, rolled when the season is played "
+            "(TMRE p. 49)."
         )
     if plan.horoscope_die + astronomy_total(magus) >= needed:
         return wanted, (

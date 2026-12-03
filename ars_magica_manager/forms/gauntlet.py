@@ -9,7 +9,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from .. import sourcebooks
+from .. import sourcebooks, table_rolls
 from .. import spells as spl
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
@@ -142,7 +142,7 @@ def take_gauntlet(
             "\n".join(
                 [
                     *([f"The test: {test}."] if test else []),
-                    *lines,
+                    table_rolls.marked("\n".join(lines)),
                     f"Rules: {gt.SOURCE}",
                 ]
             ),
@@ -162,18 +162,21 @@ def gauntlet_form(
         return Refuse(
             GAUNTLET_TITLE, "Only an apprentice (Social Status) faces the Gauntlet."
         )
-    chance = rng or random.Random()
-    who = character
-    return Form(
-        f"{GAUNTLET_TITLE}: {escape(who.name)}",
-        lambda: gauntlet_fields(who),
-        lambda values: take_gauntlet(saga, who, values, chance),
-        validate=lambda values: gauntlet_problem(saga, who, values),
-        live=lambda values: _bullets(gauntlet_lines(saga, who, values)),
-        save_label="Record",
-        help_id=GAUNTLET_HELP,
-        inspector="The Gauntlet",
-    )
+
+    def build(on: Saga, who: Character, source: random.Random) -> Form:
+        return Form(
+            f"{GAUNTLET_TITLE}: {escape(who.name)}",
+            lambda: gauntlet_fields(who),
+            lambda values: take_gauntlet(on, who, values, source),
+            validate=lambda values: gauntlet_problem(on, who, values),
+            live=lambda values: _bullets(gauntlet_lines(on, who, values)),
+            save_label="Record",
+            help_id=GAUNTLET_HELP,
+            inspector="The Gauntlet",
+        )
+
+    # The Gauntlet is a season's trial, not a scene's roll: it never posts.
+    return table_rolls.away_for(saga, character, rng, build)
 
 
 # ---------------------------------------------------------------------------

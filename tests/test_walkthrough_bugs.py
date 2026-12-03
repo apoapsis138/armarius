@@ -355,6 +355,7 @@ def test_a_familiar_bound_by_lab_work_gains_the_bond_when_it_is_played():
 
 
 def test_a_folk_witch_casts_a_power_and_the_diary_keeps_it():
+    from ars_magica_manager.entered_dice import EnteringDice
     from ars_magica_manager.forms import hedge_cast
     from ars_magica_manager.rules import hedge_casting as hc
 
@@ -365,10 +366,10 @@ def test_a_folk_witch_casts_a_power_and_the_diary_keeps_it():
     fields = {f.key: f for f in hedge_cast.fields(saga, grete)}
     values = {key: f.value for key, f in fields.items()}
     assert "Healing" in dict(fields["casting"].options).values()
-    values |= {"casting": "Healing", "level": 5, "die": 7}
+    values |= {"casting": "Healing", "level": 5}
     assert hedge_cast.problem(grete, values) is None
-    told = hedge_cast.cast(saga, grete, values, random.Random(1))
-    assert "Healing" in told[0] and "Die 7 (entered)" in told[0]
+    told = hedge_cast.cast(saga, grete, values, EnteringDice((7,)))
+    assert "Healing" in told[0] and "Stress die 7" in told[0]
     assert grete.diary[-1].name == "Cast: Healing"
 
 
@@ -702,11 +703,12 @@ def _battle_saga():
 
 def test_allies_join_by_the_allied_troops_table():
     from ars_magica_manager import battle_muster as bm
+    from tests.test_chronicle import Faces
 
     saga, fight = _battle_saga()
-    form = bm.raise_allies(saga, fight)
+    form = bm.raise_allies(saga, fight, Faces(4))
     # 2 + 4 + 3 = 9, + die 4 = 13: Equal, as many again as his 40 core groups.
-    form.apply({"side": "0", "commander": "k", "affinity": 3, "core": 40, "die": 4})
+    form.apply({"side": "0", "commander": "k", "affinity": 3, "core": 40})
     assert fight.sides[0].groups == 50 and fight.sides[0].mix == {"allies": 40}
 
 
@@ -852,11 +854,13 @@ def test_allies_are_lost_after_the_sides_own_groups():
 def test_raise_the_siege_only_darkens_the_commanders_view():
     from ars_magica_manager import siege_actions as sa
     from ars_magica_manager.models import Siege
+    from tests.test_chronicle import Faces
 
     siege = Siege("The Siege", castle="Burg", besieger="Baron Eckhart")
     saga = Saga(id="s", name="S", sieges=[siege])
-    told = sa.supplies_story(saga, siege).apply(
-        {"story": sa.SPELL_RAISE, "resist": 3, "die": 2}
+    # Resist 3 + a simple die of 2 = 5 against 12 (LoM p. 116).
+    told = sa.supplies_story(saga, siege, Faces(2)).apply(
+        {"story": sa.SPELL_RAISE, "resist": 3}
     )
     assert not siege.ended
     assert "until sunset" in told[0]

@@ -662,7 +662,10 @@ def roll_now(
 ) -> list[str]:
     """One Recovery roll for each disease now."""
     wounds = character.wounds
-    lines = [roll(saga, character, d, living, rng) for d in wounds.diseases]
+    lines: list[str] = []
+    for each in wounds.diseases:
+        dice.rolling(rng, f"{character.name}'s Recovery roll, {each.name}")
+        lines.append(roll(saga, character, each, living, rng))
     wounds.diseases = [d for d in wounds.diseases if d.level]
     return lines
 

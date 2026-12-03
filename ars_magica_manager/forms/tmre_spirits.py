@@ -9,6 +9,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import scene_aura, table_rolls
 from ..arts import FORMS, TECHNIQUES
 from ..commands import Command, Form, Refuse, notes
@@ -724,20 +725,22 @@ def spirits_form(
         return Refuse(
             TITLE, "Only a magus with a Mystery of spirit magic or theurgy works this."
         )
-    chance = rng or table_rolls.dice()
-    magus = character
-    return table_rolls.form(
-        Form(
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        magus = entering.found(on.character(character_id))
+        return Form(
             f"{TITLE}: {escape(magus.name)}",
-            lambda: spirits_fields(saga, magus),
-            lambda values: roll(saga, magus, values, chance),
+            lambda: spirits_fields(on, magus),
+            lambda values: roll(on, magus, values, source),
             validate=problem,
             live=_live(magus),
             save_label="Roll",
             cancel_label="Close",
             help_id=HELP_ID,
             inspector="The Spirits' Totals",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )

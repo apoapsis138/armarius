@@ -5,6 +5,7 @@ import random
 import pytest
 
 from ars_magica_manager.models import Saga
+from ars_magica_manager.recorded_dice import DrawnDice
 from ars_magica_manager.rules import dice
 
 
@@ -19,7 +20,7 @@ class Scripted(random.Random):
         return self.faces.pop(0)
 
 
-class Asked(random.Random):
+class Asked(DrawnDice):
     """A source that notes each randrange it is asked and why."""
 
     def __init__(self, face: int) -> None:
@@ -28,8 +29,8 @@ class Asked(random.Random):
         self.asked: list[tuple[object, ...]] = []
         self.why: list[str] = []
 
-    def throwing(self, why: str) -> None:
-        self.why.append(why)
+    def throwing(self, throw: dice.Throw) -> None:
+        self.why.append(throw.why)
 
     def randrange(self, *args, **kwargs):  # type: ignore[override]
         self.asked.append(args)

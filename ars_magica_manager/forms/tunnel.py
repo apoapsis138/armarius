@@ -14,6 +14,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import dice_text, table_rolls
+from .. import entered_dice as entering
 from ..catalog import find_spell
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
@@ -297,6 +298,7 @@ def cast(
     bonus, _ = _bonus(saga, magus, values)
     found = _score(saga, magus, known, spell)
     score = int(found.total)
+    dice.rolling(rng, spell.name)
     die = dice.stress_die(rng, saga=saga)
     resistance, whose = _resistance(saga, values, "Vim")
     if die.botched:
@@ -328,18 +330,21 @@ def tunnel_form(
     rolls the tunnel once, and nothing is kept."""
     if not offers(saga, magus):
         return Refuse(OPEN_TUNNEL, f"{escape(magus.name)} knows no tunnel spell.")
-    chance = rng or table_rolls.dice()
-    return table_rolls.form(
-        Form(
-            f"{OPEN_TUNNEL}: {escape(magus.name)}",
-            lambda: tunnel_fields(saga, magus),
-            lambda values: cast(saga, magus, values, chance),
-            live=tunnel_live(saga, magus),
+    magus_id = magus.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        caster = entering.found(on.character(magus_id))
+        return Form(
+            f"{OPEN_TUNNEL}: {escape(caster.name)}",
+            lambda: tunnel_fields(on, caster),
+            lambda values: cast(on, caster, values, source),
+            live=tunnel_live(on, caster),
             save_label="Cast",
             cancel_label="Close",
             inspector="Wizard's War",
             help_id=HELP_ID,
-        ),
-        saga,
-        character_id=magus.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=magus_id, where=magus.name
     )

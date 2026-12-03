@@ -5,14 +5,17 @@ The rules are rules.merchants'."""
 
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import dice_text, table_rolls
+from . import entered_dice as entering
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
 from .models import Character, DiaryEntry, Investment, Saga, ScoredTrait
-from .rules import confidence
+from .rules import confidence, dice
 from .rules import merchants as mr
 from .rules import supplement_work as sw
 from .rules.aging import CHARACTERISTICS
@@ -319,15 +322,6 @@ def invest_fields(character: Character) -> list[DialogField]:
             show_if=_kind_is(mr.LEGAL),
         ),
         DialogField(
-            "die",
-            "Die",
-            "int",
-            0,
-            show_if=_kind_is(mr.BOOM, mr.PARTY),
-            hint="The stress die rolled at the table.",
-        ),
-        DialogField("botched", "Botched", "check", False, show_if=_kind_is(mr.BOOM)),
-        DialogField(
             "party_trait",
             "Characteristic",
             "select",
@@ -378,6 +372,8 @@ class Outcome:
     #: A Reputation and the experience it gains.
     reputation: tuple[str, int] | None = None
     problem: str = ""
+    #: What it gives waits on a die not yet rolled (the form's preview).
+    waits: bool = False
 
 
 def _surplus(character: Character, cost: int) -> str:
@@ -389,8 +385,33 @@ def _surplus(character: Character, cost: int) -> str:
     return ""
 
 
-def outcome(saga: Saga, character: Character, values: dict[str, Any]) -> Outcome:
-    """What the investment the form describes would do."""
+#: A die as an investment's roll takes it: its value, whether it botched,
+#: and the one dice line's words for it.
+Rolled = tuple[int, bool, str]
+
+
+def _roll(saga: Saga, kind: str, rng: random.Random) -> Rolled | None:
+    """The die an investment rolls, or None for one that rolls none:
+    foreseeing a boom is a stress roll that can botch (City & Guild pp.
+    111-112); a lavish party, no stressful moment, a simple die (p. 129;
+    DE p. 7)."""
+    if kind == mr.BOOM:
+        found = dice.stress_die(rng, 1, saga=saga)
+        return found.value, found.botched, dice_text.die_text(found)
+    if kind == mr.PARTY:
+        die = dice.simple_die(rng)
+        return die, False, dice_text.die_text(dice_text.simple(die))
+    return None
+
+
+def outcome(
+    saga: Saga,
+    character: Character,
+    values: dict[str, Any],
+    die: Rolled | None = None,
+) -> Outcome:
+    """What the investment the form describes would do, with its die once
+    rolled (`die`; before then, what it waits on)."""
     kind = str(values.get("kind") or mr.MONEY)
     name = str(values.get("name") or "").strip()
     year = saga.current_year
@@ -403,7 +424,7 @@ def outcome(saga: Saga, character: Character, values: dict[str, Any]) -> Outcome
         season, how = 0, ""
     points = max(0, int(values.get("lp") or 0))
     found = _BUILDERS[kind](
-        _Ask(saga, character, values, kind, name, year, wm, season, how, points)
+        _Ask(saga, character, values, kind, name, year, wm, season, how, points, die)
     )
     if not found.problem and found.labor < 0:
         found.problem = _surplus(character, -found.labor)
@@ -422,6 +443,7 @@ class _Ask:
     season: int
     how: str
     points: int
+    die: Rolled | None = None
 
 
 def _money(ask: _Ask) -> Outcome:
@@ -597,14 +619,34 @@ def _boom(ask: _Ask) -> Outcome:
     c = ask.character
     if ask.points < 1:
         return Outcome(problem="Set aside at least 1 Labor Point.")
-    die = int(ask.values.get("die") or 0)
-    total = c.characteristics.intelligence + mr.area_lore(c) + die
-    back, what = mr.boom_return(total, ask.points, bool(ask.values.get("botched")))
+    base = c.characteristics.intelligence + mr.area_lore(c)
+    if ask.die is None:
+        # Refused before the die is drawn if the worst it can lose is more
+        # than they hold.
+        worst = ask.points - mr.boom_return(mr.BOOM_LOSS, ask.points, False)[0]
+        if short := _surplus(c, worst):
+            return Outcome(problem=short)
+        return Outcome(
+            [
+                f"Intelligence + Area Lore {base:+d} + a stress die: "
+                f"{mr.BOOM_PREPARED} or more, two seasons back for each one set "
+                f"aside; {mr.BOOM_EARLY} to {mr.BOOM_PREPARED - 1}, a season and "
+                f"a half; {mr.BOOM_LOSS + 1} to {mr.BOOM_EARLY - 1}, no "
+                f"advantage; {mr.BOOM_LOSS} or less, 2 of every 10 lost; a botch "
+                "destroys the business (pp. 111-112)."
+            ],
+            waits=True,
+        )
+    value, botched, said = ask.die
+    total = base + value
+    back, what = mr.boom_return(total, ask.points, botched)
     return Outcome(
         [
-            f"Intelligence + Area Lore + die = {total}. {what} {ask.points} set "
-            f"aside, {back} back (pp. 111-112). Use it when the troupe's boom "
-            "comes."
+            table_rolls.marked(
+                f"Intelligence + Area Lore + {said} = {total}. {what} "
+                f"{ask.points} set aside, {back} back (pp. 111-112). Use it when "
+                "the troupe's boom comes."
+            )
         ],
         labor=back - ask.points,
     )
@@ -666,20 +708,35 @@ def _party(ask: _Ask) -> Outcome:
     trait = str(values.get("party_trait") or "presence")
     theme = str(values.get("theme") or "")
     intrigue = ability_level(c, "Intrigue")
+    counted = min(pounds, max(0, intrigue))
+    added = (
+        f"{trait.title()} + {theme or 'the theme'} + {counted} pound(s) counted "
+        f"(at most Intrigue {intrigue})"
+    )
+    if ask.die is None:
+        return Outcome(
+            [
+                f"A simple die + {added}: the benefits of a Favor for each 5, "
+                "rounded up (p. 129)."
+            ],
+            silver=-pounds,
+            waits=True,
+        )
+    value, _, said = ask.die
     total = mr.party_total(
-        int(values.get("die") or 0),
+        value,
         getattr(c.characteristics, trait, 0),
         ability_level(c, theme) if theme else 0,
         pounds,
         intrigue,
     )
     owed = mr.favors(total, mr.PARTY_PER_FAVOR)
-    counted = min(pounds, max(0, intrigue))
     return Outcome(
         [
-            f"Die + {trait.title()} + {theme or 'the theme'} + {counted} pound(s) "
-            f"counted (at most Intrigue {intrigue}) = {total}: the benefits of "
-            f"{owed} Favor(s), one for each 5 rounded up (p. 129)."
+            table_rolls.marked(
+                f"{said} + {added} = {total}: the benefits of {owed} Favor(s), "
+                "one for each 5 rounded up (p. 129)."
+            )
         ],
         silver=-pounds,
     )
@@ -709,11 +766,12 @@ def invest_live(saga: Saga, character: Character) -> Any:
         if found.problem:
             return escape(found.problem)
         after = character.labor_points + found.labor
-        return escape(
-            " ".join(
-                [*found.lines, f"Labor Points {character.labor_points} -> {after}."]
-            )
+        points = (
+            []
+            if found.waits
+            else [f"Labor Points {character.labor_points} -> {after}."]
         )
+        return escape(" ".join([*found.lines, *points]))
 
     return live
 
@@ -733,9 +791,13 @@ def _grow(character: Character, name: str, xp: int) -> str:
 
 
 def apply_investment(
-    saga: Saga, character: Character, values: dict[str, Any]
+    saga: Saga, character: Character, values: dict[str, Any], rng: random.Random
 ) -> list[str]:
+    kind = str(values.get("kind") or mr.MONEY)
     found = outcome(saga, character, values)
+    if found.problem:  # checked before its die is drawn
+        return notes(escape(found.problem))
+    found = outcome(saga, character, values, _roll(saga, kind, rng))
     lines = list(found.lines)
     _set_band(character, values)
     character.labor_points += found.labor
@@ -747,19 +809,32 @@ def apply_investment(
     if found.reputation is not None:
         lines.append(_grow(character, *found.reputation))
     lines.append(f"Labor Points now {character.labor_points}.")
-    kind = mr.INVESTMENT_BY_KEY[str(values.get("kind") or mr.MONEY)]
-    _diary(saga, character, kind.label, lines)
+    _diary(saga, character, mr.INVESTMENT_BY_KEY[kind].label, lines)
     return notes(*lines)
 
 
-def invest_form(saga: Saga, character: Character | None) -> Command:
+def invest_form(
+    saga: Saga, character: Character | None, rng: random.Random | None = None
+) -> Command:
+    """Invest Time or Money, on the one wrapper: a boom foreseen or a party
+    thrown rolls its die for them or takes the one they enter; an
+    investment is a season's business, never a scene's roll, so it never
+    posts."""
     if character is None:
         return Refuse(INVEST_TITLE, "Choose a character first.")
-    return Form(
-        f"{INVEST_TITLE}: {escape(character.name)}",
-        lambda: invest_fields(character),
-        lambda values: apply_investment(saga, character, values),
-        validate=lambda values: outcome(saga, character, values).problem or None,
-        live=invest_live(saga, character),
-        help_id="merchant-investment",
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        investor = entering.found(on.character(character_id))
+        return Form(
+            f"{INVEST_TITLE}: {escape(investor.name)}",
+            lambda: invest_fields(investor),
+            lambda values: apply_investment(on, investor, values, source),
+            validate=lambda values: outcome(on, investor, values).problem or None,
+            live=invest_live(on, investor),
+            help_id="merchant-investment",
+        )
+
+    return table_rolls.away(
+        saga, build, rng=rng, character_id=character_id, where=character.name
     )

@@ -383,6 +383,7 @@ def _places(saga: Saga, year: int, rng: random.Random) -> list[Proposal]:
                     ],
                 )
             )
+        dice.rolling(rng, f"{place.name}'s aura")
         reckoned = aura_change.year(saga, place, year, rng)
         if reckoned is not None:
             changes: list[Change] = [
@@ -454,6 +455,7 @@ def _fairs(saga: Saga, year: int, rng: random.Random) -> list[Proposal]:
             covenant = saga.covenant(fair.get("covenant_id"))
             if covenant is None:
                 continue
+            dice.rolling(rng, f"{town.name} fair: {covenant.name}")
             die = dice.stress_die(rng, saga=saga)
             effect = towns.effect_of(die)
             before = towns.fair_income(fair)

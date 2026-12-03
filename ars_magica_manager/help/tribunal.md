@@ -515,6 +515,11 @@ counts toward the Argument Total, and Reputations are gained:
   reaching the Tribunal, the House or the Order.
 - No one gains it twice from the same text.
 
+While the saga allows entered dice, **Dice** offers I'll roll it, at a
+Session too, which asks for the die in a box (see
+[Who rolls the dice](help:entered-dice)). At a Session, only someone who
+may roll for the circulator types it.
+
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
 ## Meeting
@@ -872,6 +877,11 @@ they're exempt. That's everything but lab notes and the records. Untick
 **They read what's found this season** to search without reading. The
 loan then covers no season until one is paid. A magus with no credit left
 can't read, so Contribute first.
+
+With the saga's Entered dice allowed on, **Dice** offers **I'll roll it**,
+to type the dice rolled on the table. At a Session, only someone who may
+roll for the magus can search. A season in the stacks is no scene's roll,
+so it never goes to the Chronicle.
 
 ## Contribute to the Great Library
 <!-- help: great-library-contribute -->
