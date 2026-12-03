@@ -15,6 +15,7 @@ each verb asks `why_not_roll_for` and adds only what is its own."""
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 
 from . import sessions, viewing
 from .models import Character, Combatant, Creature, Fight, Player, Saga, Session
@@ -167,6 +168,34 @@ def acts_for(saga: Saga, session: Session, fight: Fight, unit_id: str) -> str:
 def here_tonight(saga: Saga, session: Session) -> list[Player]:
     """The saga's Players coming to `session`."""
     return [p for p in saga.players if p.id in session.coming]
+
+
+class AtTable(StrEnum):
+    """How a Player coming to a Session is at its table, in its own words:
+    their Remote seat connected now, a device given a seat but not
+    connected, or no device with a seat (they sit at the host's table)."""
+
+    SEAT_CONNECTED = "seat connected"
+    SEAT_NOT_CONNECTED = "seat not connected"
+    NO_SEAT = "no seat"
+
+
+def at_the_table(
+    saga: Saga, session: Session, seated: set[str], connected: set[str]
+) -> list[tuple[str, AtTable]]:
+    """Each Player coming to `session`, by name, and how they are at its
+    table: `seated` are the Players with a device given a Remote seat,
+    `connected` those whose seat is connected now (by id)."""
+    return [
+        (p.name, _how_at_table(p.id, seated, connected))
+        for p in here_tonight(saga, session)
+    ]
+
+
+def _how_at_table(player_id: str, seated: set[str], connected: set[str]) -> AtTable:
+    if player_id in connected:
+        return AtTable.SEAT_CONNECTED
+    return AtTable.SEAT_NOT_CONNECTED if player_id in seated else AtTable.NO_SEAT
 
 
 def _acts_for_fighter(

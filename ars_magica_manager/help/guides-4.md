@@ -411,7 +411,7 @@ The app on your computer listens to **this computer only**, on port 8790 unless 
 4. **Issue Invites.** **Issue Invite** to each player and send it by chat or email (see [Issue Invite](help:issue-invite)).
 5. **Check the words on the call.** Each player pastes the Invite into **Join a Saga** on their title page or Sagas shelf, and checks your six words. They read you their device's three words.
 6. **Approve.** If the three words match your screen, **Approve** the device under Requests.
-7. **Keep it running.** Keep your computer awake and the tunnel running while people play.
+7. **Keep it running.** Keep your computer awake and the tunnel running while people play. With the Virtual Tabletop preview on, [Begin Session](help:chronicle) lists each Player coming and whether their seat is connected, and offers **Host now** if you forgot to host.
 8. **Stop.** Click **Stop Hosting** in the Host for Players window. Closing the app asks first, as it ends every player's connection.
 
 The players' side is in [Join a Saga](help:join-game), and what they can expect of you in [What a host can and can't see or do](help:what-a-host-sees).
