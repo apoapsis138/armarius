@@ -220,27 +220,25 @@ PAPER_DEPTH = {False: 1.26, True: 1.2}
 #: The colours words and helper text are written in: rust-coloured words,
 #: labels and grey hints.
 WORDS = ("text-accent", "label", "dim")
-#: The colour of the marks that carry meaning (Mastery stars, pips, wound
-#: boxes, gauge fills, map pins, focus and hover borders): the accent, made
-#: to stand out where the gilt alone would not.
-MARK = "mark"
 #: The contrast each readable colour keeps on every ground: words at
-#: READABLE, marks at VISIBLE (WCAG 2.2 AA, Success Criterion 1.4.11,
+#: READABLE, and `mark`, the colour of the marks that carry meaning
+#: (Mastery stars, pips, wound boxes, gauge fills, map pins, focus and
+#: hover borders), at VISIBLE (WCAG 2.2 AA, Success Criterion 1.4.11,
 #: Non-text Contrast), each plus FLOOR_MARGIN.
 FLOORS = {
     **{key: READABLE + FLOOR_MARGIN for key in WORDS},
-    MARK: VISIBLE + FLOOR_MARGIN,
+    "mark": VISIBLE + FLOOR_MARGIN,
 }
 
 
-def _grounds(p: Palette) -> tuple[str, ...]:
-    """Every ground words sit on in `p`, as drawn over the page's darkest
-    patch (lightest, on a dark page): the page, a card (over the page or a
-    panel), a panel, a selected row's fill, and a chosen and a hovered
-    row's wash at its strongest, over the page and over a card."""
-    colours = p.colours
+def _grounds(colours: dict[str, str], dark: bool) -> tuple[str, ...]:
+    """Every ground words sit on in a palette of `colours`, as drawn over
+    the page's darkest patch (lightest, on a `dark` page): the page, a card
+    (over the page or a panel), a panel, a selected row's fill, and a
+    chosen and a hovered row's wash at its strongest, over the page and
+    over a card."""
     page, panel = colours["background"], colours["panel"]
-    paper = _stepped(page, (page,), PAPER_DEPTH[p.dark], lighter=p.dark)
+    paper = _stepped(page, (page,), PAPER_DEPTH[dark], lighter=dark)
     card = mixed(paper, colours["surface"], CARD_OPACITY / 255)
     card_on_panel = mixed(panel, colours["surface"], CARD_OPACITY / 255)
     washes = (
@@ -251,21 +249,29 @@ def _grounds(p: Palette) -> tuple[str, ...]:
     return (paper, card, panel, card_on_panel, colours["selection"], *washes)
 
 
-def readable(p: Palette) -> Palette:
-    """`p` with each of its WORDS, and its MARK (which starts from its
-    accent), that falls short of its floor (FLOORS) on any ground moved in
-    lightness, in its own hue, just far enough to stand it on all of them:
-    darker on a light page, lighter on a dark one. A colour that already
-    reads is left as it was chosen, and the accent itself never moves."""
-    grounds = _grounds(p)
-    chosen = {**{key: p[key] for key in WORDS}, MARK: p["accent"]}
+def _readable_colours(colours: dict[str, str], dark: bool) -> dict[str, str]:
+    """`colours` with each of its WORDS, and its `mark` (which starts from
+    its accent), that falls short of its floor (FLOORS) on any ground moved
+    in lightness, in its own hue, just far enough to stand it on all of
+    them: darker on a light page, lighter on a `dark` one. A colour that
+    already reads is left as it was chosen, and the accent itself never
+    moves."""
+    grounds = _grounds(colours, dark)
+    chosen = {**{key: colours[key] for key in WORDS}, "mark": colours["accent"]}
     moved = {
-        key: _stepped(colour, grounds, FLOORS[key], lighter=p.dark)
+        key: _stepped(colour, grounds, FLOORS[key], lighter=dark)
         for key, colour in chosen.items()
     }
-    if all(p.colours.get(key) == colour for key, colour in moved.items()):
+    return {**colours, **moved}
+
+
+def readable(p: Palette) -> Palette:
+    """`p` with its words and helper text made readable, and its mark
+    visible, on every ground (_readable_colours)."""
+    colours = _readable_colours(p.colours, p.dark)
+    if colours == p.colours:
         return p
-    return Palette(p.name, p.dark, {**p.colours, **moved}, ruled=p.ruled)
+    return Palette(p.name, p.dark, colours, ruled=p.ruled)
 
 
 def words_on(fill: str, p: Palette) -> str:
@@ -493,7 +499,7 @@ def house(name: str, base: Palette, colours: dict[str, str]) -> Palette:
         before = contrast(base[key], base["background"])
         wanted = max(min(before, 7.0), HEADROOM if key in TEXT else 0.0)
         merged[key] = retuned(base[key], ground, wanted)
-    return readable(Palette(name, base.dark, merged))
+    return Palette(name, base.dark, _readable_colours(merged, base.dark))
 
 
 #: The colours a draft's page changes: its skin, rules and the inks of its
@@ -526,7 +532,9 @@ def cooled(p: Palette) -> Palette:
         # Halfway round to the cool hue, the shorter way, and half as rich.
         turn = ((_COOL_HUE - h + 0.5) % 1.0) - 0.5
         colours[key] = _from_hls((h + turn * 0.6) % 1.0, lightness, s * 0.45)
-    return readable(Palette(f"{p.name} Drafting", p.dark, colours, ruled=True))
+    return Palette(
+        f"{p.name} Drafting", p.dark, _readable_colours(colours, p.dark), ruled=True
+    )
 
 
 #: House Bonisagus: the theorists' and Trianoma's House, keepers of the

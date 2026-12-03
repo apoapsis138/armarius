@@ -175,7 +175,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_help.py",
         "test_gui_sheet.py",
     ),
-    "ars_magica_manager/gui/choices.py": ("test_gui_sheet.py",),
+    "ars_magica_manager/gui/choices.py": ("test_gui_sheet.py", "test_gui_states.py"),
     # The sheets' header: its own tests, and the sheets that draw it or its
     # cards.
     "ars_magica_manager/gui/sheet_header.py": (
@@ -289,9 +289,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
                 "atlas",
                 "character_sheet",
                 "conflicts",
-                "figures",
                 "hall",
-                "saga_content",
                 "season_panel",
                 "title",
                 "updates",
@@ -301,7 +299,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         ),
         ("test_gui_mark_colour.py",),
     ),
-    # The pages that draw a solid badge, and the words on it.
+    # The pages that also draw a solid badge, and the words on it.
     **dict.fromkeys(
         (f"ars_magica_manager/gui/{name}.py" for name in ("figures", "saga_content")),
         ("test_gui_mark_colour.py", "test_gui_badge_words.py"),
