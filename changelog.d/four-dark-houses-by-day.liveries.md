@@ -1,0 +1,1 @@
+**Tremere, Criamon, Merinita and Verditius by day.** With the switch on Light, these four Houses are drawn in their own light colours: Tremere's war room on pale limestone, Criamon's cave mouth in sunlit sandstone, Merinita's wood at midday on birch, Verditius's workshop on ash and clay. Each keeps its texture and mark, and prints in these colours on plain white.

@@ -21,7 +21,7 @@ from ars_magica_manager.gui.settings_window import SettingsWindow
 from ars_magica_manager.gui.style.liveries import GROUPS, THEMES
 from ars_magica_manager.gui.themes import SCRIPTORUM, SCRIPTORUM_DARK
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.style.palettes import JERBITON, TREMERE
+from ars_magica_manager.style.palettes import JERBITON, TREMERE, TREMERE_LIGHT
 
 
 @pytest.fixture(scope="module")
@@ -184,13 +184,14 @@ def test_choosing_a_theme_applies_it_at_once_and_remembers_it() -> None:
     first = window._settings
     assert first is not None
     first.pick(TREMERE.name)
-    assert window.palette_ is TREMERE
+    # The switch stays light, so Tremere comes in its light half.
+    assert window.palette_ is TREMERE_LIGHT
     assert settings.load_settings()["desktop_theme"] == TREMERE.name
     # Still open, drawn again in the new theme with it chosen.
     shown = window._settings
     assert shown is not None and shown is not first and shown.isVisible()
-    assert shown.p is TREMERE and shown.chosen() == TREMERE.name
-    assert MainWindow(saga_ids=[]).palette_ is TREMERE
+    assert shown.p is TREMERE_LIGHT and shown.chosen() == TREMERE.name
+    assert MainWindow(saga_ids=[]).palette_ is TREMERE_LIGHT
     shown.close()
     window.close()
 

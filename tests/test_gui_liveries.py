@@ -53,11 +53,7 @@ def _pages() -> list[tuple[liveries.Theme, pal.Palette]]:
 #: The Houses whose other brightness is not drawn yet: their own palette
 #: stands for both. Each House's new half takes it off this list.
 NOT_YET_PAIRED = {
-    "Tremere",
     "Bjornaer",
-    "Criamon",
-    "Merinita",
-    "Verditius",
     "Ex Miscellanea",
     "Flambeau",
     "Jerbiton",
@@ -141,6 +137,69 @@ def test_text_stands_out_on_every_themes_paper() -> None:
             if ratio < pal.READABLE:
                 failing.append(f"{p.name} {key} {ratio:.2f}")
     assert not failing, failing
+
+
+#: The Houses whose light half is drawn from their dark mood.
+DRAWN_BY_DAY = ("Tremere", "Criamon", "Merinita", "Verditius")
+
+
+@pytest.mark.parametrize("house", DRAWN_BY_DAY)
+def test_a_light_halfs_chosen_row_is_darker_than_its_card(house: str) -> None:
+    """A chosen row's fill is told from a card's and the page's by
+    lightness, not by its tint alone, In Play and In Creation."""
+    theme = liveries.named(house)
+    assert theme is not None
+    for p in (theme.palette_for(False), theme.palette_for(False, in_creation=True)):
+        assert pal.luminance(p["selection"]) < pal.luminance(p["surface"]), p.name
+        assert pal.contrast(p["selection"], p["surface"]) >= 1.08, p.name
+        assert pal.contrast(p["selection"], p["background"]) >= 1.15, p.name
+
+
+@pytest.mark.parametrize("house", DRAWN_BY_DAY)
+def test_a_light_half_gilds_paints_and_opens_as_its_house_does(house: str) -> None:
+    """The House's metal, illumination pigments and opening card are one
+    set for both brightnesses."""
+    theme = liveries.named(house)
+    assert theme is not None
+    own = theme.palette
+    for p in theme.palettes:
+        assert pal.metal(p) == pal.metal(own), p.name
+        assert pal.pigments(p) == pal.pigments(own), p.name
+        assert pal.opening_card(p) == pal.opening_card(own), p.name
+
+
+def _marks(theme: liveries.Theme, p: pal.Palette) -> tuple[int, int]:
+    """How many sampled pixels of `theme`'s texture on `p`'s plain page
+    show darker and lighter than the page."""
+    image = QImage(256, 256, QImage.Format.Format_RGB32)
+    image.fill(QColor(p["background"]))
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    theme.look.texture(painter, p, 1.0)
+    painter.end()
+    darker = lighter = 0
+    for x in range(0, 256, 2):
+        for y in range(0, 256, 2):
+            colour = image.pixelColor(x, y).name()
+            if pal.contrast(colour, p["background"]) > 1.04:
+                if pal.luminance(colour) < pal.luminance(p["background"]):
+                    darker += 1
+                else:
+                    lighter += 1
+    return darker, lighter
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("house", DRAWN_BY_DAY)
+def test_a_dark_houses_texture_shows_on_its_light_page_in_shade(house: str) -> None:
+    """Flagstones, loops, leaves and dents are pale marks on the dark page
+    and dark ones on the light page, so the texture shows in either."""
+    theme = liveries.named(house)
+    assert theme is not None
+    darker, lighter = _marks(theme, theme.palette_for(False))
+    assert darker > 100 and lighter == 0, (darker, lighter)
+    darker, lighter = _marks(theme, theme.palette_for(True))
+    assert lighter > 100 and darker == 0, (darker, lighter)
 
 
 class _Blots(families.Bonisagus):
@@ -277,6 +336,10 @@ def test_tytalus_violet_and_green_part_by_lightness_for_red_green_blindness() ->
         pal.FLAMBEAU,
         pal.JERBITON,
         pal.DIEDNE,
+        pal.TREMERE_LIGHT,
+        pal.CRIAMON_LIGHT,
+        pal.MERINITA_LIGHT,
+        pal.VERDITIUS_LIGHT,
     ],
 )
 def test_a_houses_heading_and_accent_part_by_lightness_for_red_green_blindness(
@@ -304,7 +367,6 @@ def test_a_houses_heading_and_accent_part_by_lightness_for_red_green_blindness(
 
 def test_a_house_whose_accent_is_not_gold_gilds_in_its_own_metal() -> None:
     gold = {colour for _stop, colour in pal.BURNISH}
-    houses = {p.name: p for p in pal.HOUSES}
     for name in (
         "Tytalus",
         "Guernicus",
@@ -318,8 +380,10 @@ def test_a_house_whose_accent_is_not_gold_gilds_in_its_own_metal() -> None:
         "Jerbiton",
         "Diedne",
     ):
-        for p in (houses[name], pal.IN_CREATION[name]):
-            assert not gold & {colour for _stop, colour in pal.metal(p)}, name
+        theme = liveries.named(name)
+        assert theme is not None
+        for p in theme.palettes:
+            assert not gold & {colour for _stop, colour in pal.metal(p)}, p.name
     assert pal.metal(pal.SCRIPTORUM) is pal.BURNISH
     assert pal.metal(pal.BONISAGUS) is pal.BURNISH
 

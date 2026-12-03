@@ -322,6 +322,16 @@ def test_on_plain_white_a_sheet_prints_in_its_themes_light_palette():
             assert not pr.printed_palette(theme, textured=False, dark=dark).dark
 
 
+def test_on_plain_white_a_dark_house_prints_in_its_own_light_half():
+    for house in ("Tremere", "Criamon", "Merinita", "Verditius"):
+        for dark in (False, True):
+            printed = pr.printed_palette(house, textured=False, dark=dark)
+            assert printed.name == f"{house} Light"
+        assert pr.printed_palette(house, textured=True, dark=False).name == (
+            f"{house} Light"
+        )
+
+
 def test_the_print_themes_name_each_theme_once():
     assert pr.THEME_NAMES[0] == "Scriptorum"
     assert len(pr.THEME_NAMES) == len(set(pr.THEME_NAMES)) == 14
