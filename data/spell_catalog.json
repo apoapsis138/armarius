@@ -78,7 +78,13 @@
       "ritual": true,
       "source": "DE",
       "page": "316",
-      "description": "This spell looks much like a ritualistic \"laying on of hands\" seen in many churches. You kneel and press your hands to the wound while reciting a quiet incantation. The spell cures one Light Wound suffered by the animal.\n\nAsaron of Flambeau believes his mission in life is to repopulate the world so there will be more to kill, and thus spends seasons healing animals and people throughout Europe. In his version of this spell, a black patch in the shape of a tongue of fire is left where the wound was. A symbolic flame is seen in almost all of Asaron's spells, making it his wizard's sigil.\n\n(Base level 15, +1 Touch)"
+      "description": "This spell looks much like a ritualistic \"laying on of hands\" seen in many churches. You kneel and press your hands to the wound while reciting a quiet incantation. The spell cures one Light Wound suffered by the animal.\n\nAsaron of Flambeau believes his mission in life is to repopulate the world so there will be more to kill, and thus spends seasons healing animals and people throughout Europe. In his version of this spell, a black patch in the shape of a tongue of fire is left where the wound was. A symbolic flame is seen in almost all of Asaron's spells, making it his wizard's sigil.\n\n(Base level 15, +1 Touch)",
+      "effects": [
+        {
+          "kind": "healing",
+          "wound": "light"
+        }
+      ]
     },
     {
       "id": "spell_true_rest_of_the_injured_brute",
@@ -94,7 +100,13 @@
       "base_level": 4,
       "source": "DE",
       "page": "316",
-      "description": "The injured target gets a +9 bonus to all Recovery rolls made while the spell is in effect.\n\n(Base 4, +1 Touch, +3 Moon)"
+      "description": "The injured target gets a +9 bonus to all Recovery rolls made while the spell is in effect.\n\n(Base 4, +1 Touch, +3 Moon)",
+      "effects": [
+        {
+          "kind": "healing",
+          "amount": 9
+        }
+      ]
     },
     {
       "id": "spell_worm_of_the_soil",
@@ -1045,7 +1057,19 @@
       "base_level": 15,
       "source": "DE",
       "page": "318",
-      "description": "Turns a horse into a ferocious magical mount. Its coat becomes a deep black and its eyes a fiery red, its teeth transform into fangs, its hooves become razor-sharp, and it occasionally breathes steam from its mouth — the horse seems a creature from Hell itself. All its Attack rolls get a +5 bonus. The horse tolerates a magus rider. When the spell wears off, the horse must make a Stamina stress roll against an Ease Factor of 9 or die from shock.\n\n(Base 15, +1 Touch, +2 Sun, +1 size)"
+      "description": "Turns a horse into a ferocious magical mount. Its coat becomes a deep black and its eyes a fiery red, its teeth transform into fangs, its hooves become razor-sharp, and it occasionally breathes steam from its mouth — the horse seems a creature from Hell itself. All its Attack rolls get a +5 bonus. The horse tolerates a magus rider. When the spell wears off, the horse must make a Stamina stress roll against an Ease Factor of 9 or die from shock.\n\n(Base 15, +1 Touch, +2 Sun, +1 size)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Steed of Vengeance",
+          "modifiers": [
+            {
+              "applies_to": "combat_attack",
+              "amount": 5
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_the_griffin_reborn",
@@ -1093,7 +1117,19 @@
       "base_level": 15,
       "source": "MoH",
       "page": "12",
-      "description": "Alexander uses this ability to plate friendly animals, including his grogs when transformed, in chitinous armor. These plates are enormous versions of the armor that protect scorpions. This grants +3 Soak. (Base 15, +2 Voice, +1 Diameter, +2 Group)"
+      "description": "Alexander uses this ability to plate friendly animals, including his grogs when transformed, in chitinous armor. These plates are enormous versions of the armor that protect scorpions. This grants +3 Soak. (Base 15, +2 Voice, +1 Diameter, +2 Group)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Scales of the Scorpions",
+          "modifiers": [
+            {
+              "applies_to": "soak",
+              "amount": 3
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_steed_of_vesuvius",
@@ -1225,7 +1261,13 @@
       "base_level": 4,
       "source": "ToME",
       "page": "13",
-      "description": "This spell causes an animal of up to Size +1 to lose one Fatigue level.\n\n(Base 4, +2 Voice)"
+      "description": "This spell causes an animal of up to Size +1 to lose one Fatigue level.\n\n(Base 4, +2 Voice)",
+      "effects": [
+        {
+          "kind": "fatigue",
+          "amount": 1
+        }
+      ]
     },
     {
       "id": "spell_unmake_this_cloth",
@@ -1325,7 +1367,13 @@
       "base_level": 4,
       "source": "ToME",
       "page": "13",
-      "description": "This spell causes an animal of up to Size +6 to lose one Fatigue level.\n\n(Base 4, +2 Voice, +2 Size)"
+      "description": "This spell causes an animal of up to Size +6 to lose one Fatigue level.\n\n(Base 4, +2 Voice, +2 Size)",
+      "effects": [
+        {
+          "kind": "fatigue",
+          "amount": 1
+        }
+      ]
     },
     {
       "id": "spell_cripple_the_howling_wolf",
@@ -1536,7 +1584,27 @@
       "base_level": 1,
       "source": "MoH",
       "page": "100",
-      "description": "The targets' clothes seek out and bind themselves to the nearest other object, moving or not. If the members of a group are standing sufficiently close, this spell binds them together. The magic lasts just long enough for the clothes to bind themselves into knots, and then dissipates allowing the targets to free themselves by undoing or cutting the knotted cloth.\n\nWhile all of a target's surface clothing will writhe and seek out something to bind to, there is no guarantee that all of it can. If the clothes are close-fitting, or there is not enough slack in the garment, the cloth will simply flail for a moment and then fall dormant. If there is sufficient cloth but there is nothing within its reach, the target may still become bound up as his clothes wrap and tie themselves around his limbs. Affected targets suffer a –3 penalty to all subsequent rolls for physical actions, but can free themselves by either dedicating a round to cutting or tearing the clothing, or by spending two rounds working to untie the knots.\n\nStoryguides may wish to give other options to particularly large, strong, or dexterous characters. Until members of the target group have freed themselves, successive castings of this spell have no further effect.\n\n(Base 1, +2 Voice, +2 Group)"
+      "description": "The targets' clothes seek out and bind themselves to the nearest other object, moving or not. If the members of a group are standing sufficiently close, this spell binds them together. The magic lasts just long enough for the clothes to bind themselves into knots, and then dissipates allowing the targets to free themselves by undoing or cutting the knotted cloth.\n\nWhile all of a target's surface clothing will writhe and seek out something to bind to, there is no guarantee that all of it can. If the clothes are close-fitting, or there is not enough slack in the garment, the cloth will simply flail for a moment and then fall dormant. If there is sufficient cloth but there is nothing within its reach, the target may still become bound up as his clothes wrap and tie themselves around his limbs. Affected targets suffer a –3 penalty to all subsequent rolls for physical actions, but can free themselves by either dedicating a round to cutting or tearing the clothing, or by spending two rounds working to untie the knots.\n\nStoryguides may wish to give other options to particularly large, strong, or dexterous characters. Until members of the target group have freed themselves, successive castings of this spell have no further effect.\n\n(Base 1, +2 Voice, +2 Group)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Bound Fast",
+          "modifiers": [
+            {
+              "applies_to": "combat_initiative",
+              "amount": -3
+            },
+            {
+              "applies_to": "combat_attack",
+              "amount": -3
+            },
+            {
+              "applies_to": "combat_defense",
+              "amount": -3
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_circle_of_beast_warding",
@@ -2205,7 +2273,13 @@
       "base_level": 3,
       "source": "HoH:S",
       "page": "35",
-      "description": "Creates a foot-long, sharp icicle and hurls it at a target. The icicle always hits, provided it penetrates Magic Resistance. It inflicts +5 damage (partly because of its sharp point). After impact, the icicle shatters to tiny fragments, which promptly disappear.\n\n(Base 3, +2 Voice, +1 Rego requisite)"
+      "description": "Creates a foot-long, sharp icicle and hurls it at a target. The icicle always hits, provided it penetrates Magic Resistance. It inflicts +5 damage (partly because of its sharp point). After impact, the icicle shatters to tiny fragments, which promptly disappear.\n\n(Base 3, +2 Voice, +1 Rego requisite)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 5
+        }
+      ]
     },
     {
       "id": "spell_creeping_oil",
@@ -2255,7 +2329,13 @@
       "base_level": 10,
       "source": "DE",
       "page": "321",
-      "description": "A 3-foot-diameter jet of water sprays from your outstretched arms towards your target. The target of this gusher of water takes +10 damage and must make a Strength + Size stress roll against an Ease Factor of 9 or be sent flying back.\n\nMarbaid of Flambeau's wizard's sigil is connected to his obsession with blood. In his version of the spell the target is hit by a gush of blood, and the stains do not go away until sunrise/sunset. This does not require a requisite, as it is a purely cosmetic effect.\n\n(Base 10, +2 Voice)"
+      "description": "A 3-foot-diameter jet of water sprays from your outstretched arms towards your target. The target of this gusher of water takes +10 damage and must make a Strength + Size stress roll against an Ease Factor of 9 or be sent flying back.\n\nMarbaid of Flambeau's wizard's sigil is connected to his obsession with blood. In his version of the spell the target is hit by a gush of blood, and the stains do not go away until sunrise/sunset. This does not require a requisite, as it is a purely cosmetic effect.\n\n(Base 10, +2 Voice)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 10
+        }
+      ]
     },
     {
       "id": "spell_alchemist_s_revenge",
@@ -2271,7 +2351,13 @@
       "base_level": 15,
       "source": "HoH:S",
       "page": "35",
-      "description": "Splashes a target with acid, inflicting +15 damage if it penetrates Magic Resistance. At the storyguide's option, the acid may damage the target's equipment. (Base 15, +2 Voice)"
+      "description": "Splashes a target with acid, inflicting +15 damage if it penetrates Magic Resistance. At the storyguide's option, the acid may damage the target's equipment. (Base 15, +2 Voice)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 15
+        }
+      ]
     },
     {
       "id": "spell_rarefy_the_crude_water",
@@ -3587,7 +3673,13 @@
       "base_level": 5,
       "source": "DE",
       "page": "327",
-      "description": "A lightning bolt shoots forth from your outstretched hand in the direction you are pointing, doing +30 damage to a single target it hits. There must be nothing between you and the target. Those near the target must make Size stress rolls against an Ease Factor of 6 to remain standing.\n\n(Base 5, +2 Voice, +4 unnatural)"
+      "description": "A lightning bolt shoots forth from your outstretched hand in the direction you are pointing, doing +30 damage to a single target it hits. There must be nothing between you and the target. Those near the target must make Size stress rolls against an Ease Factor of 6 to remain standing.\n\n(Base 5, +2 Voice, +4 unnatural)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 30
+        }
+      ]
     },
     {
       "id": "spell_breath_of_the_open_sky",
@@ -3768,7 +3860,13 @@
       "base_level": 4,
       "source": "DE",
       "page": "328",
-      "description": "Transforms a wind into an abrasive medium that tears and claws at everything in its path. Soft materials like leaves and cloth are shredded, and people take +4 damage from innumerable bloody cuts and abrasions. This spell cannot be cast if there is not a breeze of some sort blowing, thus making it difficult to use effectively indoors. The caster is not affected by the spell, even if the wind is blowing directly at him.\n\nIn Ossium of Bjornaer's version of this spell a strange keening can be heard in the air as it cuts through targets. Ossium's wizard's sigil manifests by making many of his spells eerie or frightening.\n\n(Base 4, +2 Voice, +1 Diam, +1 Rego requisite (additional effect: protect the caster))"
+      "description": "Transforms a wind into an abrasive medium that tears and claws at everything in its path. Soft materials like leaves and cloth are shredded, and people take +4 damage from innumerable bloody cuts and abrasions. This spell cannot be cast if there is not a breeze of some sort blowing, thus making it difficult to use effectively indoors. The caster is not affected by the spell, even if the wind is blowing directly at him.\n\nIn Ossium of Bjornaer's version of this spell a strange keening can be heard in the air as it cuts through targets. Ossium's wizard's sigil manifests by making many of his spells eerie or frightening.\n\n(Base 4, +2 Voice, +1 Diam, +1 Rego requisite (additional effect: protect the caster))",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 4
+        }
+      ]
     },
     {
       "id": "spell_curse_of_the_evil_humors",
@@ -4243,7 +4341,13 @@
       "base_level": 5,
       "source": "TtA",
       "page": "153",
-      "description": "Targets receive a +12 bonus to Recovery Rolls as long as they stay within the circle, and thus need to stay there for the entire recovery time.\n\n(Base 5; +1 Touch +2 Ring)"
+      "description": "Targets receive a +12 bonus to Recovery Rolls as long as they stay within the circle, and thus need to stay there for the entire recovery time.\n\n(Base 5; +1 Touch +2 Ring)",
+      "effects": [
+        {
+          "kind": "healing",
+          "amount": 12
+        }
+      ]
     },
     {
       "id": "spell_conjure_the_colossus",
@@ -4339,7 +4443,13 @@
       "base_level": 4,
       "source": "DE",
       "page": "332",
-      "description": "The target gains a +9 bonus to Recovery rolls, as long as he has been under the influence of this spell for the whole of the recovery interval. The recovery interval is counted from the time that the spell is cast; any previous time is ignored.\n\n(Base 4, +1 Touch, +3 Moon)"
+      "description": "The target gains a +9 bonus to Recovery rolls, as long as he has been under the influence of this spell for the whole of the recovery interval. The recovery interval is counted from the time that the spell is cast; any previous time is ignored.\n\n(Base 4, +1 Touch, +3 Moon)",
+      "effects": [
+        {
+          "kind": "healing",
+          "amount": 9
+        }
+      ]
     },
     {
       "id": "spell_the_chirurgeon_s_healing_touch",
@@ -4355,7 +4465,13 @@
       "base_level": 15,
       "source": "DE",
       "page": "332",
-      "description": "This spell heals a single Light Wound suffered by the person touched. This spell does not heal damage from poison or disease.\n\n(Base 15, +1 Touch)"
+      "description": "This spell heals a single Light Wound suffered by the person touched. This spell does not heal damage from poison or disease.\n\n(Base 15, +1 Touch)",
+      "effects": [
+        {
+          "kind": "healing",
+          "wound": "light"
+        }
+      ]
     },
     {
       "id": "spell_the_soothing_balm_of_telesphorus",
@@ -4676,7 +4792,13 @@
       "base_level": 15,
       "source": "MoH",
       "page": "21",
-      "description": "All targets within the room gain a +18 bonus to Recovery rolls to recover from injuries or diseases, as long as they have been under the influence of this spell for the whole of the recovery interval. The recovery interval is counted from the time that the spell is cast or from the time the subject enters the room — whichever is later. Any previous time is ignored. This spell was invented by Aurulentus as a proof of concept. It is no longer used, as it is too expensive in terms of vis and causes Warping. Instead, an Enchanted Item has been made with similar effects (see New Items: Bed of Rapid Convalescence).\n\n(Base 15, +1 Touch, +4 Year, +2 Room)"
+      "description": "All targets within the room gain a +18 bonus to Recovery rolls to recover from injuries or diseases, as long as they have been under the influence of this spell for the whole of the recovery interval. The recovery interval is counted from the time that the spell is cast or from the time the subject enters the room — whichever is later. Any previous time is ignored. This spell was invented by Aurulentus as a proof of concept. It is no longer used, as it is too expensive in terms of vis and causes Warping. Instead, an Enchanted Item has been made with similar effects (see New Items: Bed of Rapid Convalescence).\n\n(Base 15, +1 Touch, +4 Year, +2 Room)",
+      "effects": [
+        {
+          "kind": "healing",
+          "amount": 18
+        }
+      ]
     },
     {
       "id": "spell_conjure_the_walking_dead",
@@ -5523,7 +5645,19 @@
       "base_level": 3,
       "source": "MoH",
       "page": "49",
-      "description": "Adds +3 to the caster's normal Size, turning him into a veritable giant. The caster's clothing, armor, and weapons are also increased in size in proportion. Characteristics are not affected by the size change, but the caster's wound ranges change accordingly: at Size +3, the caster's wounds have eight-point increments (1–8 points for a Light Wound, 9–16 for a Medium Wound, and so forth). Casting requisites of Animal, Herbam, and Terram are usually required to affect all the target's equipment. A size modifier is required for this spell since the final size is ten times the mass of a base target for Corpus.\n\n(Base 3, +1 Diameter, +1 size, +1 to increase equipment as well)"
+      "description": "Adds +3 to the caster's normal Size, turning him into a veritable giant. The caster's clothing, armor, and weapons are also increased in size in proportion. Characteristics are not affected by the size change, but the caster's wound ranges change accordingly: at Size +3, the caster's wounds have eight-point increments (1–8 points for a Light Wound, 9–16 for a Medium Wound, and so forth). Casting requisites of Animal, Herbam, and Terram are usually required to affect all the target's equipment. A size modifier is required for this spell since the final size is ten times the mass of a base target for Corpus.\n\n(Base 3, +1 Diameter, +1 size, +1 to increase equipment as well)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Stature of the Giants of Eld",
+          "modifiers": [
+            {
+              "applies_to": "size",
+              "amount": 3
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_avalanche_of_flesh_and_steel",
@@ -5675,7 +5809,23 @@
       "base_level": 3,
       "source": "HP",
       "page": "86",
-      "description": "The caster molds the target's face into a horrific and ugly visage. The destruction of the character's features cripples his senses and makes others unable to understand his speech. It is obvious to all who see the character that he has been cursed by some magical effect.\n\nThe target has a –3 penalty to all speech (including spellcasting) due to his malformed mouth, and a –3 penalty to sight, smell, and hearing based rolls.\n\n(Base 3, +1 Touch, +2 Sun, +1 Part, +1 Perdo requisite)"
+      "description": "The caster molds the target's face into a horrific and ugly visage. The destruction of the character's features cripples his senses and makes others unable to understand his speech. It is obvious to all who see the character that he has been cursed by some magical effect.\n\nThe target has a –3 penalty to all speech (including spellcasting) due to his malformed mouth, and a –3 penalty to sight, smell, and hearing based rolls.\n\n(Base 3, +1 Touch, +2 Sun, +1 Part, +1 Perdo requisite)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Face of Molded Clay",
+          "modifiers": [
+            {
+              "applies_to": "casting_total",
+              "amount": -3
+            },
+            {
+              "applies_to": "spontaneous_total",
+              "amount": -3
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_high_tree_or_small_boulder",
@@ -5707,7 +5857,19 @@
       "base_level": 10,
       "source": "TCI",
       "page": "67",
-      "description": "Special: Requires Holy Magic\n\nMakes the body more resistant to damage, granting +5 to Soak. No visible effect occurs on the Holy Magus, for this is the armor of righteousness. The spell lasts until the next Sunday, but has no effect at all if cast on the Sabbath.\n\n(Base 10; General Transcendence/Purity, +2 Sabbath)"
+      "description": "Special: Requires Holy Magic\n\nMakes the body more resistant to damage, granting +5 to Soak. No visible effect occurs on the Holy Magus, for this is the armor of righteousness. The spell lasts until the next Sunday, but has no effect at all if cast on the Sabbath.\n\n(Base 10; General Transcendence/Purity, +2 Sabbath)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "The Whole Armor of God",
+          "modifiers": [
+            {
+              "applies_to": "soak",
+              "amount": 5
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_spirit_of_the_bull_of_minos",
@@ -5777,7 +5939,19 @@
       "base_level": 15,
       "source": "DE",
       "page": "334",
-      "description": "Your flesh becomes resistant to physical damage. You get +3 to your Soak. Your flesh is tough and insensitive; any rolls that involve a sensitive touch (such as for picking a lock) are at –1.\n\n(Base 15, +2 Sun)"
+      "description": "Your flesh becomes resistant to physical damage. You get +3 to your Soak. Your flesh is tough and insensitive; any rolls that involve a sensitive touch (such as for picking a lock) are at –1.\n\n(Base 15, +2 Sun)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Gift of the Bear's Fortitude",
+          "modifiers": [
+            {
+              "applies_to": "soak",
+              "amount": 3
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_shape_of_the_woodland_prowler",
@@ -5845,7 +6019,19 @@
       "base_level": 3,
       "source": "MoH",
       "page": "49",
-      "description": "Adds +3 to the Size of a standard group of men. The targets' clothing, armor, and weapons are also increased in size in proportion. This has no impact on their characteristics, but increases their wound ranges accordingly. Ten individuals up to Size +1 can be affected, and at Size +3, their wounds have eight-point increments (1–8 points for a Light Wound, 9–16 for a Medium Wound, and so forth). Casting requisites of Animal, Herbam, and Terram are usually required to affect all the targets' equipment.\n\n(Base 3, +1 Touch, +1 Diameter, +2 Group, +1 size, +1 to increase equipment as well)"
+      "description": "Adds +3 to the Size of a standard group of men. The targets' clothing, armor, and weapons are also increased in size in proportion. This has no impact on their characteristics, but increases their wound ranges accordingly. Ten individuals up to Size +1 can be affected, and at Size +3, their wounds have eight-point increments (1–8 points for a Light Wound, 9–16 for a Medium Wound, and so forth). Casting requisites of Animal, Herbam, and Terram are usually required to affect all the targets' equipment.\n\n(Base 3, +1 Touch, +1 Diameter, +2 Group, +1 size, +1 to increase equipment as well)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Turb of Giants",
+          "modifiers": [
+            {
+              "applies_to": "size",
+              "amount": 3
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_cloak_of_black_feathers",
@@ -6113,7 +6299,23 @@
       "base_level": 20,
       "source": "LoH",
       "page": "105",
-      "description": "The caster's body from the hips down is transformed into the tail of a large fish, keeping the same approximate size. The caster also develops gills on his throat allowing him to breathe water but inhibiting his ability to speak, imposing a –3 modifier on all rolls to communicate verbally and a –5 to spell casting totals, as if the character were speaking quietly. While in this form, the caster can move at full speed underwater and does not suffer any penalties due to pressure.\n\n(Base 20, +2 Sun, +1 Part, +1 complexity, requisite free)"
+      "description": "The caster's body from the hips down is transformed into the tail of a large fish, keeping the same approximate size. The caster also develops gills on his throat allowing him to breathe water but inhibiting his ability to speak, imposing a –3 modifier on all rolls to communicate verbally and a –5 to spell casting totals, as if the character were speaking quietly. While in this form, the caster can move at full speed underwater and does not suffer any penalties due to pressure.\n\n(Base 20, +2 Sun, +1 Part, +1 complexity, requisite free)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Shape of the Siren",
+          "modifiers": [
+            {
+              "applies_to": "casting_total",
+              "amount": -5
+            },
+            {
+              "applies_to": "spontaneous_total",
+              "amount": -5
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_the_lurker_in_the_rushes",
@@ -6220,7 +6422,19 @@
       "base_level": 15,
       "source": "TME",
       "page": "78",
-      "description": "Adds +3 to the Soak score of all humans on the island, for the rest of the day or night. The spell makes the flesh of the targets tough and insensitive, so they suffer a –1 penalty on all dice rolls requiring sensitive touch. * Remember to add further magnitudes to increase Boundary size.\n\n(Base 15, +1 Touch, +2 Sun, +4 Bound)"
+      "description": "Adds +3 to the Soak score of all humans on the island, for the rest of the day or night. The spell makes the flesh of the targets tough and insensitive, so they suffer a –1 penalty on all dice rolls requiring sensitive touch. * Remember to add further magnitudes to increase Boundary size.\n\n(Base 15, +1 Touch, +2 Sun, +4 Bound)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Defense of the Realm",
+          "modifiers": [
+            {
+              "applies_to": "soak",
+              "amount": 3
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_alteration_of_the_birth_horoscope",
@@ -6392,7 +6606,13 @@
       "base_level": 5,
       "source": "HP",
       "page": "85",
-      "description": "This spell opens a bloody wound on the target, which serves as a Light Wound.\n\n(Base 5, +1 Touch)"
+      "description": "This spell opens a bloody wound on the target, which serves as a Light Wound.\n\n(Base 5, +1 Touch)",
+      "effects": [
+        {
+          "kind": "wound",
+          "wound": "light"
+        }
+      ]
     },
     {
       "id": "spell_close_the_black_gate",
@@ -6456,7 +6676,13 @@
       "base_level": 5,
       "source": "DE",
       "page": "335",
-      "description": "When casting this spell, you point at the victim and a large wound opens on his or her body. The wound is not a deep one, but it bleeds profusely. This is only a Light Wound, but it looks bad.\n\n(Base 5, +2 Voice)"
+      "description": "When casting this spell, you point at the victim and a large wound opens on his or her body. The wound is not a deep one, but it bleeds profusely. This is only a Light Wound, but it looks bad.\n\n(Base 5, +2 Voice)",
+      "effects": [
+        {
+          "kind": "wound",
+          "wound": "light"
+        }
+      ]
     },
     {
       "id": "spell_traitor_s_coin",
@@ -6488,7 +6714,13 @@
       "base_level": 15,
       "source": "HP",
       "page": "86",
-      "description": "This spell inflicts a Heavy Wound on the target.\n\n(Base 15, +1 Touch)"
+      "description": "This spell inflicts a Heavy Wound on the target.\n\n(Base 15, +1 Touch)",
+      "effects": [
+        {
+          "kind": "wound",
+          "wound": "heavy"
+        }
+      ]
     },
     {
       "id": "spell_inner_darkness_unleashed",
@@ -6504,7 +6736,13 @@
       "base_level": 5,
       "source": "MoH",
       "page": "132",
-      "description": "The effect of this spell is similar to The Wound That Weeps (Ars Magica Fifth Edition, page 133), though its cosmetic component and modified Range make it appear somewhat differently.\n\nA wound opens on the body of the affected target, releasing black, oozing liquid similar to oil or tar. As it flows, the black substance is gradually replaced by the victim's normal blood flow, effectively creating a Light Wound.\n\n(Base 5, +3 Sight, free cosmetic effect)"
+      "description": "The effect of this spell is similar to The Wound That Weeps (Ars Magica Fifth Edition, page 133), though its cosmetic component and modified Range make it appear somewhat differently.\n\nA wound opens on the body of the affected target, releasing black, oozing liquid similar to oil or tar. As it flows, the black substance is gradually replaced by the victim's normal blood flow, effectively creating a Light Wound.\n\n(Base 5, +3 Sight, free cosmetic effect)",
+      "effects": [
+        {
+          "kind": "wound",
+          "wound": "light"
+        }
+      ]
     },
     {
       "id": "spell_invocation_of_weariness",
@@ -6520,7 +6758,13 @@
       "base_level": 10,
       "source": "DE",
       "page": "336",
-      "description": "The target loses a Fatigue level. The phrases used with this spell are usually singsong melodies, which lull the victim into drowsiness.\n\n(Base 10, +2 Voice)"
+      "description": "The target loses a Fatigue level. The phrases used with this spell are usually singsong melodies, which lull the victim into drowsiness.\n\n(Base 10, +2 Voice)",
+      "effects": [
+        {
+          "kind": "fatigue",
+          "amount": 1
+        }
+      ]
     },
     {
       "id": "spell_kiss_of_aging",
@@ -6584,7 +6828,13 @@
       "base_level": 20,
       "source": "DE",
       "page": "336",
-      "description": "This spell inflicts leprosy on the target, which causes a person's flesh to rot off in a matter of weeks — a truly hideous sight. Much of the target's flesh literally hangs from his or her frame, and there is a pungent rotting smell about him at all times. The target takes an Incapacitating Wound from the disease, and must roll as normal to recover. The target also loses a point of Stamina by the time the disease ends. If the victim somehow survives this curse, he is shunned by mundane communities. If the victim succeeds in a Stamina roll against an Ease Factor of 6 when the spell is cast, he shakes off the disease, although he still feels unwell for a few days, and may have problems if an astute doctor realizes he is leprous.\n\n(Base 20, +1 Touch)"
+      "description": "This spell inflicts leprosy on the target, which causes a person's flesh to rot off in a matter of weeks — a truly hideous sight. Much of the target's flesh literally hangs from his or her frame, and there is a pungent rotting smell about him at all times. The target takes an Incapacitating Wound from the disease, and must roll as normal to recover. The target also loses a point of Stamina by the time the disease ends. If the victim somehow survives this curse, he is shunned by mundane communities. If the victim succeeds in a Stamina roll against an Ease Factor of 6 when the spell is cast, he shakes off the disease, although he still feels unwell for a few days, and may have problems if an astute doctor realizes he is leprous.\n\n(Base 20, +1 Touch)",
+      "effects": [
+        {
+          "kind": "wound",
+          "wound": "incapacitating"
+        }
+      ]
     },
     {
       "id": "spell_grip_of_the_choking_hand",
@@ -6616,7 +6866,13 @@
       "base_level": 10,
       "source": "ToME",
       "page": "13",
-      "description": "This spell causes a target of up to Size +2 to lose one Fatigue level.\n\n(Base 10, +2 Voice, +1 Size)"
+      "description": "This spell causes a target of up to Size +2 to lose one Fatigue level.\n\n(Base 10, +2 Voice, +1 Size)",
+      "effects": [
+        {
+          "kind": "fatigue",
+          "amount": 1
+        }
+      ]
     },
     {
       "id": "spell_the_wound_that_wails",
@@ -6632,7 +6888,13 @@
       "base_level": 15,
       "source": "ToME",
       "page": "13",
-      "description": "This spell causes a Heavy Wound in a target.\n\n(Base 15, +2 Voice)"
+      "description": "This spell causes a Heavy Wound in a target.\n\n(Base 15, +2 Voice)",
+      "effects": [
+        {
+          "kind": "wound",
+          "wound": "heavy"
+        }
+      ]
     },
     {
       "id": "spell_trap_for_the_thief_in_the_night",
@@ -6650,7 +6912,13 @@
       "base_level": 10,
       "source": "AM",
       "page": "45",
-      "description": "Special: Requires ability to use Event duration\n\nInflicts a Medium Wound on any person who meets the definition of the target determined at the time of casting and who comes within the range of the casting point.\n\n(Base 10, +2 Voice, +1 Event [Mom])\n\nNote: This spell is listed as a possible laboratory project that may be produced from Insights gained from researching Defixio Magic."
+      "description": "Special: Requires ability to use Event duration\n\nInflicts a Medium Wound on any person who meets the definition of the target determined at the time of casting and who comes within the range of the casting point.\n\n(Base 10, +2 Voice, +1 Event [Mom])\n\nNote: This spell is listed as a possible laboratory project that may be produced from Insights gained from researching Defixio Magic.",
+      "effects": [
+        {
+          "kind": "wound",
+          "wound": "medium"
+        }
+      ]
     },
     {
       "id": "spell_circle_of_lethargy",
@@ -6682,7 +6950,13 @@
       "base_level": 20,
       "source": "GotF",
       "page": "60",
-      "description": "Inflicts an Incapacitating wound to one target.\n\n(Base 20, +2 Voice)"
+      "description": "Inflicts an Incapacitating wound to one target.\n\n(Base 20, +2 Voice)",
+      "effects": [
+        {
+          "kind": "wound",
+          "wound": "incapacitating"
+        }
+      ]
     },
     {
       "id": "spell_incantation_of_the_milky_eyes",
@@ -6746,7 +7020,13 @@
       "base_level": 15,
       "source": "ToP",
       "page": "120",
-      "description": "Acting through an Arcane Connection, this spell immediate causes the target to suffer a Heavy Wound. (Base 15, +4 Arcane Connection)"
+      "description": "Acting through an Arcane Connection, this spell immediate causes the target to suffer a Heavy Wound. (Base 15, +4 Arcane Connection)",
+      "effects": [
+        {
+          "kind": "wound",
+          "wound": "heavy"
+        }
+      ]
     },
     {
       "id": "spell_burn_his_eyes_out",
@@ -6842,7 +7122,23 @@
       "base_level": 2,
       "source": "HP",
       "page": "84",
-      "description": "The target stutters and slurs. Communication rolls made for the target are at –3, and he has a –6 penalty to spoken spellcasting (and an additional botch die). (Base 2, +1 Touch, +2 Sun)"
+      "description": "The target stutters and slurs. Communication rolls made for the target are at –3, and he has a –6 penalty to spoken spellcasting (and an additional botch die). (Base 2, +1 Touch, +2 Sun)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Befuddled Speaker",
+          "modifiers": [
+            {
+              "applies_to": "casting_total",
+              "amount": -6
+            },
+            {
+              "applies_to": "spontaneous_total",
+              "amount": -6
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_curse_of_the_baby_s_bladder",
@@ -6874,7 +7170,23 @@
       "base_level": 2,
       "source": "DE",
       "page": "337",
-      "description": "Causes the target to stutter and slur words. Communication rolls are at –3. Spoken spells are at –6 to the spellcasting roll, and there is an extra botch die.\n\n(Base 2, +2 Voice, +1 Conc)"
+      "description": "Causes the target to stutter and slur words. Communication rolls are at –3. Spoken spells are at –6 to the spellcasting roll, and there is an extra botch die.\n\n(Base 2, +2 Voice, +1 Conc)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Unruly Tongue",
+          "modifiers": [
+            {
+              "applies_to": "casting_total",
+              "amount": -6
+            },
+            {
+              "applies_to": "spontaneous_total",
+              "amount": -6
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_spasms_of_the_uncontrolled_hand",
@@ -6970,7 +7282,35 @@
       "base_level": 4,
       "source": "DE",
       "page": "337",
-      "description": "Your target shakes vigorously from side to side without falling. Those affected get –3 on rolls requiring physical movement, and –1 to most other rolls.\n\n(Base 4, +2 Voice, +1 Conc)"
+      "description": "Your target shakes vigorously from side to side without falling. Those affected get –3 on rolls requiring physical movement, and –1 to most other rolls.\n\n(Base 4, +2 Voice, +1 Conc)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Quivering Manacles",
+          "modifiers": [
+            {
+              "applies_to": "combat_initiative",
+              "amount": -3
+            },
+            {
+              "applies_to": "combat_attack",
+              "amount": -3
+            },
+            {
+              "applies_to": "combat_defense",
+              "amount": -3
+            },
+            {
+              "applies_to": "casting_total",
+              "amount": -1
+            },
+            {
+              "applies_to": "spontaneous_total",
+              "amount": -1
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_endurance_of_the_berserkers",
@@ -9995,7 +10335,13 @@
       "base_level": 4,
       "source": "HP",
       "page": "84",
-      "description": "The caster's fingers burn the target, leaving a brand in the shape of the caster's hand. The target takes +5 damage. Note that if this spell is not cast through an Intangible Tunnel, the caster will receive damage too. (Base 4, +1 Touch)"
+      "description": "The caster's fingers burn the target, leaving a brand in the shape of the caster's hand. The target takes +5 damage. Note that if this spell is not cast through an Intangible Tunnel, the caster will receive damage too. (Base 4, +1 Touch)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 5
+        }
+      ]
     },
     {
       "id": "spell_heat_of_the_searing_forge",
@@ -10171,7 +10517,13 @@
       "base_level": 10,
       "source": "DE",
       "page": "344",
-      "description": "A 2-foot, thick, spear-shaped jet of fire flies from your palms, doing +15 damage to the individual it hits.\n\n(Base 10, +2 Voice)"
+      "description": "A 2-foot, thick, spear-shaped jet of fire flies from your palms, doing +15 damage to the individual it hits.\n\n(Base 10, +2 Voice)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 15
+        }
+      ]
     },
     {
       "id": "spell_arc_of_fiery_ribbons",
@@ -10187,7 +10539,13 @@
       "base_level": 5,
       "source": "DE",
       "page": "344",
-      "description": "A dozen multi-hued ribbons of flame leap from your hands and fly out as far as your voice carries, covering a 60-degree arc. All those in the arc take +10 damage.\n\n(Base 5, +2 Voice, +2 Group)"
+      "description": "A dozen multi-hued ribbons of flame leap from your hands and fly out as far as your voice carries, covering a 60-degree arc. All those in the arc take +10 damage.\n\n(Base 5, +2 Voice, +2 Group)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 10
+        }
+      ]
     },
     {
       "id": "spell_coat_of_flame",
@@ -10269,7 +10627,13 @@
       "base_level": 25,
       "source": "DE",
       "page": "344",
-      "description": "A ball of flame shoots from your hand to strike a single target, doing +30 damage.\n\nMarius of Tremere's version of the spell causes the ball to make a loud bang when it hits the target. His sigil is a gaudiness in his spells.\n\n(Base 25, +2 Voice; the ball appearing to shoot from your hand is a cosmetic effect)"
+      "description": "A ball of flame shoots from your hand to strike a single target, doing +30 damage.\n\nMarius of Tremere's version of the spell causes the ball to make a loud bang when it hits the target. His sigil is a gaudiness in his spells.\n\n(Base 25, +2 Voice; the ball appearing to shoot from your hand is a cosmetic effect)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 30
+        }
+      ]
     },
     {
       "id": "spell_circle_of_encompassing_flame",
@@ -10335,7 +10699,13 @@
       "base_level": 25,
       "source": "Cal",
       "page": "66",
-      "description": "An enormous burst of fire launches from Pitsdim's fingers, burning each member of a group for +30 damage, and blinding those who see it as with Flash of the Scarlet Flames.\n\n(Base 25, +2 Voice, +2 Group, +1 additional effect)"
+      "description": "An enormous burst of fire launches from Pitsdim's fingers, burning each member of a group for +30 damage, and blinding those who see it as with Flash of the Scarlet Flames.\n\n(Base 25, +2 Voice, +2 Group, +1 additional effect)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 30
+        }
+      ]
     },
     {
       "id": "spell_dive_of_the_dying_phoenix",
@@ -10351,7 +10721,13 @@
       "base_level": 25,
       "source": "Cal",
       "page": "66",
-      "description": "A small, flaming bird speeds from the caster to any target within sight and explodes on impact in a tremendous blast of flame, causing +30 damage and setting the target on fire as with Coat of Flame, though there is no Rego requisite to keep the flames from spreading.\n\n(Base 25, +3 Sight, +1 Concentration, +1 flashy effect)"
+      "description": "A small, flaming bird speeds from the caster to any target within sight and explodes on impact in a tremendous blast of flame, causing +30 damage and setting the target on fire as with Coat of Flame, though there is no Rego requisite to keep the flames from spreading.\n\n(Base 25, +3 Sight, +1 Concentration, +1 flashy effect)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 30
+        }
+      ]
     },
     {
       "id": "spell_last_flight_of_the_phoenix",
@@ -10545,7 +10921,35 @@
       "base_level": 2,
       "source": "DE",
       "page": "345",
-      "description": "Turns a fire into a swarm of fireballs, each the size of a large insect, that fly and harass at your command. Their burning touch gives one person within range both a –3 penalty on all rolls and two extra botch dice, but they do not cause actual damage.\n\n(Base 2, +2 Voice, +1 Conc, +1 Rego requisite)"
+      "description": "Turns a fire into a swarm of fireballs, each the size of a large insect, that fly and harass at your command. Their burning touch gives one person within range both a –3 penalty on all rolls and two extra botch dice, but they do not cause actual damage.\n\n(Base 2, +2 Voice, +1 Conc, +1 Rego requisite)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Hornet Fire",
+          "modifiers": [
+            {
+              "applies_to": "combat_initiative",
+              "amount": -3
+            },
+            {
+              "applies_to": "combat_attack",
+              "amount": -3
+            },
+            {
+              "applies_to": "combat_defense",
+              "amount": -3
+            },
+            {
+              "applies_to": "casting_total",
+              "amount": -3
+            },
+            {
+              "applies_to": "spontaneous_total",
+              "amount": -3
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_show_of_the_flames_and_smoke",
@@ -10751,7 +11155,13 @@
       "base_level": 4,
       "source": "HP",
       "page": "84",
-      "description": "The target shivers like an unwanted baby left alone in a cold and frosty dell, losing a Fatigue level. Repeated casting of this spell can cause the character to eventually become unconscious; this usually takes 5 castings. Mastering this spell with the Multiple Casting mastery can reduce the time that this takes. Once the target is unconscious, additional castings of the spell increase the length of time that the target naturally remains unconscious (see Ars Magica Fifth Edition, page 179)\n\nIf the target is unconscious at either sunrise or sunset, then his Parma Magica will go down.\n\n(Base 4, +1 Touch)"
+      "description": "The target shivers like an unwanted baby left alone in a cold and frosty dell, losing a Fatigue level. Repeated casting of this spell can cause the character to eventually become unconscious; this usually takes 5 castings. Mastering this spell with the Multiple Casting mastery can reduce the time that this takes. Once the target is unconscious, additional castings of the spell increase the length of time that the target naturally remains unconscious (see Ars Magica Fifth Edition, page 179)\n\nIf the target is unconscious at either sunrise or sunset, then his Parma Magica will go down.\n\n(Base 4, +1 Touch)",
+      "effects": [
+        {
+          "kind": "fatigue",
+          "amount": 1
+        }
+      ]
     },
     {
       "id": "spell_chill_touch_of_exposure_peig_2",
@@ -10767,7 +11177,13 @@
       "base_level": 4,
       "source": "TtA",
       "page": "79",
-      "description": "The target shivers like an unwanted baby left alone in a cold and frosty dell. The target loses a Fatigue level. Repeated casting of this spell can cause the character to eventually become unconscious; this usually takes 5 castings (see Ars Magica Fifth Edition, page 178). Ariane has learned this spell to cast down an Intangible Tunnel.\n\n(Base 4, +1 Touch)"
+      "description": "The target shivers like an unwanted baby left alone in a cold and frosty dell. The target loses a Fatigue level. Repeated casting of this spell can cause the character to eventually become unconscious; this usually takes 5 castings (see Ars Magica Fifth Edition, page 178). Ariane has learned this spell to cast down an Intangible Tunnel.\n\n(Base 4, +1 Touch)",
+      "effects": [
+        {
+          "kind": "fatigue",
+          "amount": 1
+        }
+      ]
     },
     {
       "id": "spell_closing_the_campfire",
@@ -10831,7 +11247,13 @@
       "base_level": 4,
       "source": "DE",
       "page": "346",
-      "description": "Causes the target to feel a chill and lose body heat. The target loses a Fatigue level.\n\n(Base 4, +2 Voice)"
+      "description": "Causes the target to feel a chill and lose body heat. The target loses a Fatigue level.\n\n(Base 4, +2 Voice)",
+      "effects": [
+        {
+          "kind": "fatigue",
+          "amount": 1
+        }
+      ]
     },
     {
       "id": "spell_a_place_of_recuperation",
@@ -10991,7 +11413,13 @@
       "base_level": 4,
       "source": "DE",
       "page": "346",
-      "description": "Cools the air within ten paces of the target, leaving it slightly below freezing. All nonliving things are chilled thoroughly, not just on the surface. All living things (except you, if you cast with a Rego requisite) lose one Fatigue level. House fires become as small as campfires, bonfires become as small as torch fires, and campfires and smaller fires go out.\n\n(Base 4, +2 Voice, +1 Part, +2 size)"
+      "description": "Cools the air within ten paces of the target, leaving it slightly below freezing. All nonliving things are chilled thoroughly, not just on the surface. All living things (except you, if you cast with a Rego requisite) lose one Fatigue level. House fires become as small as campfires, bonfires become as small as torch fires, and campfires and smaller fires go out.\n\n(Base 4, +2 Voice, +1 Part, +2 size)",
+      "effects": [
+        {
+          "kind": "fatigue",
+          "amount": 1
+        }
+      ]
     },
     {
       "id": "spell_well_without_light",
@@ -11103,7 +11531,13 @@
       "base_level": 3,
       "source": "DE",
       "page": "347",
-      "description": "Causes a bonfire to make a leap of up to 10 paces in any direction, where it catches if there is fuel, or burns out if there is none. Make a Targeting roll to hit a target; the flames do +10 damage.\n\n(Base 3, +2 Voice, +1 size)"
+      "description": "Causes a bonfire to make a leap of up to 10 paces in any direction, where it catches if there is fuel, or burns out if there is none. Make a Targeting roll to hit a target; the flames do +10 damage.\n\n(Base 3, +2 Voice, +1 size)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 10
+        }
+      ]
     },
     {
       "id": "spell_ward_against_flame",
@@ -13797,7 +14231,23 @@
       "ritual": true,
       "source": "ML",
       "page": "99",
-      "description": "This ritual cast from the porch of a consecrated temple of Mercury (see Consecration of Mercury's House), on a group of up to 100 characters, gives the characters a +1 bonus to Attack and Defense rolls and allows the characters to fight together in trained groups, assuming that there are sufficient officers available to lead the groups.\n\nCharacters who are already affected by this ritual do not gain additional benefit from subsequent castings. (Base Effect, non-Hermetic)"
+      "description": "This ritual cast from the porch of a consecrated temple of Mercury (see Consecration of Mercury's House), on a group of up to 100 characters, gives the characters a +1 bonus to Attack and Defense rolls and allows the characters to fight together in trained groups, assuming that there are sufficient officers available to lead the groups.\n\nCharacters who are already affected by this ritual do not gain additional benefit from subsequent castings. (Base Effect, non-Hermetic)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Raising the Auxiliaries",
+          "modifiers": [
+            {
+              "applies_to": "combat_attack",
+              "amount": 1
+            },
+            {
+              "applies_to": "combat_defense",
+              "amount": 1
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_the_irresistible_pressgang",
@@ -17185,7 +17635,13 @@
       "base_level": 3,
       "source": "DE",
       "page": "360",
-      "description": "The spell transforms a stone into a 10-inch crystal dart that rises from the ground at your feet, floats into the air, and speeds off like an arrow at a target that is within Voice range. It does +5 damage (because of the sharp edges of the crystal as much as its speed), and always hits its target, although it must Penetrate Magic Resistance to have any real effect.\n\n(Base 3, +2 Voice, +1 Rego requisite)"
+      "description": "The spell transforms a stone into a 10-inch crystal dart that rises from the ground at your feet, floats into the air, and speeds off like an arrow at a target that is within Voice range. It does +5 damage (because of the sharp edges of the crystal as much as its speed), and always hits its target, although it must Penetrate Magic Resistance to have any real effect.\n\n(Base 3, +2 Voice, +1 Rego requisite)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 5
+        }
+      ]
     },
     {
       "id": "spell_conjure_the_ocean_s_breath",
@@ -17955,7 +18411,13 @@
       "base_level": 5,
       "source": "DE",
       "page": "363",
-      "description": "Hurl a stone (of a size that could be thrown with a mundane sling) at a target within range. Unlike Wielding the Invisible Sling, this spell hurls the stone as a projectile. An aiming roll is required to hit the intended target, but if it succeeds, Magic Resistance offers no protection. The stone inflicts +5 damage on impact and has a range increment of 20 paces.\n\n(Base 5, +1 Touch)"
+      "description": "Hurl a stone (of a size that could be thrown with a mundane sling) at a target within range. Unlike Wielding the Invisible Sling, this spell hurls the stone as a projectile. An aiming roll is required to hit the intended target, but if it succeeds, Magic Resistance offers no protection. The stone inflicts +5 damage on impact and has a range increment of 20 paces.\n\n(Base 5, +1 Touch)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 5
+        }
+      ]
     },
     {
       "id": "spell_the_forgiving_earth",
@@ -19201,7 +19663,23 @@
       "ritual": true,
       "source": "ML",
       "page": "99",
-      "description": "This ritual may only be cast in a consecrated temple dedicated to Mercury (see Consecration of Mercury's House).\n\nThe target gains +3 to all Casting and Laboratory totals for the duration of the spell. If a character is already affected by this ritual, successive casting have no effect except to reset the duration.\n\n(Base Effect, non-Hermetic)"
+      "description": "This ritual may only be cast in a consecrated temple dedicated to Mercury (see Consecration of Mercury's House).\n\nThe target gains +3 to all Casting and Laboratory totals for the duration of the spell. If a character is already affected by this ritual, successive casting have no effect except to reset the duration.\n\n(Base Effect, non-Hermetic)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Blessing of Mercury",
+          "modifiers": [
+            {
+              "applies_to": "casting_total",
+              "amount": 3
+            },
+            {
+              "applies_to": "spontaneous_total",
+              "amount": 3
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_the_enigma_s_gift",
@@ -20692,7 +21170,23 @@
       "ritual": false,
       "source": "HP",
       "page": "86",
-      "description": "The target feels The Gift becoming dull and moribund. Reduce all the Casting Totals of the target by 10. (Base effect, +1 Touch, +1 Diameter)"
+      "description": "The target feels The Gift becoming dull and moribund. Reduce all the Casting Totals of the target by 10. (Base effect, +1 Touch, +1 Diameter)",
+      "effects": [
+        {
+          "kind": "condition",
+          "condition": "Paralysis of The Gift",
+          "modifiers": [
+            {
+              "applies_to": "casting_total",
+              "amount": -10
+            },
+            {
+              "applies_to": "spontaneous_total",
+              "amount": -10
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "spell_revoke_the_protection_of_bonisagus_pevi_2",
@@ -21311,7 +21805,13 @@
       "base_level": 5,
       "source": "DI",
       "page": "40",
-      "description": "Creates an amount of aether with the density of earth that travels 50 paces in an arc during the round in which the spell is cast. If this aether is aimed at an individual, a Perception + Finesse roll is made against the target's Defense roll. If successful, the target takes +30 damage.\n\n(Base 5, +4 for density of stone, +2 Voice)"
+      "description": "Creates an amount of aether with the density of earth that travels 50 paces in an arc during the round in which the spell is cast. If this aether is aimed at an individual, a Perception + Finesse roll is made against the target's Defense roll. If successful, the target takes +30 damage.\n\n(Base 5, +4 for density of stone, +2 Voice)",
+      "effects": [
+        {
+          "kind": "damage",
+          "amount": 30
+        }
+      ]
     },
     {
       "id": "spell_the_unseen_barrier",
