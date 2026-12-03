@@ -55,10 +55,7 @@ def _pages() -> list[tuple[liveries.Theme, pal.Palette]]:
 NOT_YET_PAIRED = {
     "Bjornaer",
     "Ex Miscellanea",
-    "Flambeau",
     "Jerbiton",
-    "Tytalus",
-    "Diedne",
 }
 
 #: The Houses whose heading and accent were drawn closer than LIGHTNESS_APART
@@ -140,7 +137,15 @@ def test_text_stands_out_on_every_themes_paper() -> None:
 
 
 #: The Houses whose light half is drawn from their dark mood.
-DRAWN_BY_DAY = ("Tremere", "Criamon", "Merinita", "Verditius")
+DRAWN_BY_DAY = (
+    "Tremere",
+    "Criamon",
+    "Merinita",
+    "Verditius",
+    "Flambeau",
+    "Tytalus",
+    "Diedne",
+)
 
 
 @pytest.mark.parametrize("house", DRAWN_BY_DAY)
@@ -192,14 +197,51 @@ def _marks(theme: liveries.Theme, p: pal.Palette) -> tuple[int, int]:
 @pytest.mark.usefixtures("app")
 @pytest.mark.parametrize("house", DRAWN_BY_DAY)
 def test_a_dark_houses_texture_shows_on_its_light_page_in_shade(house: str) -> None:
-    """Flagstones, loops, leaves and dents are pale marks on the dark page
-    and dark ones on the light page, so the texture shows in either."""
+    """Flagstones, loops, leaves, dents, rain, scorch and scraped script are
+    pale marks on the dark page and dark ones on the light page, so the
+    texture shows in either. Flambeau's scorch is dark on both: by night
+    it glows under it."""
     theme = liveries.named(house)
     assert theme is not None
     darker, lighter = _marks(theme, theme.palette_for(False))
     assert darker > 100 and lighter == 0, (darker, lighter)
     darker, lighter = _marks(theme, theme.palette_for(True))
-    assert lighter > 100 and darker == 0, (darker, lighter)
+    assert lighter > 100, (darker, lighter)
+    assert darker == 0 or house == "Flambeau", (darker, lighter)
+
+
+def _edges(look: families.Look, p: pal.Palette) -> QImage:
+    """`p`'s plain page painted with only `look`'s shade toward its edges."""
+    image = QImage(480, 320, QImage.Format.Format_RGB32)
+    image.fill(QColor(p["background"]))
+    painter = QPainter(image)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    look.paint_edges(painter, QRectF(0, 0, 480, 320), p)
+    painter.end()
+    return image
+
+
+@pytest.mark.usefixtures("app")
+def test_flambeau_by_day_is_charred_at_its_edges_and_clean_inside() -> None:
+    """The pale parchment has been near the fire: along every edge it is
+    charred dark, browning inward, while the middle, where text sits, is
+    as any page's. By night the edges shade as any House's do."""
+    flambeau = liveries.named("Flambeau")
+    assert flambeau is not None
+    light = flambeau.palette_for(False)
+    image = _edges(flambeau.look, light)
+    plain = _edges(families.Look(), light)
+    middle = image.pixelColor(240, 160).name()
+    assert pal.contrast(middle, plain.pixelColor(240, 160).name()) < 1.02
+    for x, y in ((240, 1), (240, 318), (1, 160), (478, 160)):
+        edge = image.pixelColor(x, y).name()
+        assert pal.contrast(edge, light["background"]) >= 2.0, (x, y, edge)
+        assert pal.luminance(edge) < pal.luminance(plain.pixelColor(x, y).name())
+    # Past the margin's text line the scorch has gone.
+    inside = image.pixelColor(240, families.MARGIN).name()
+    assert pal.contrast(inside, plain.pixelColor(240, families.MARGIN).name()) < 1.1
+    dark = flambeau.palette_for(True)
+    assert _edges(flambeau.look, dark) == _edges(families.Look(), dark)
 
 
 class _Blots(families.Bonisagus):
@@ -316,11 +358,12 @@ def test_tytalus_violet_and_green_part_by_lightness_for_red_green_blindness() ->
         (0.114503, 0.786281, 0.099216),
         (-0.003882, -0.048116, 1.051998),
     )
-    p = pal.TYTALUS
-    for matrix in (deuteranopia, protanopia):
-        violet = _simulated_luminance(p["heading"], matrix)
-        green = _simulated_luminance(p["accent"], matrix)
-        assert (violet + 0.05) / (green + 0.05) >= 3.0
+    for p in (pal.TYTALUS, pal.TYTALUS_LIGHT):
+        for matrix in (deuteranopia, protanopia):
+            lights = sorted(
+                _simulated_luminance(p[key], matrix) for key in ("heading", "accent")
+            )
+            assert (lights[1] + 0.05) / (lights[0] + 0.05) >= 3.0, p.name
 
 
 @pytest.mark.parametrize(
@@ -340,6 +383,8 @@ def test_tytalus_violet_and_green_part_by_lightness_for_red_green_blindness() ->
         pal.CRIAMON_LIGHT,
         pal.MERINITA_LIGHT,
         pal.VERDITIUS_LIGHT,
+        pal.FLAMBEAU_LIGHT,
+        pal.DIEDNE_LIGHT,
     ],
 )
 def test_a_houses_heading_and_accent_part_by_lightness_for_red_green_blindness(

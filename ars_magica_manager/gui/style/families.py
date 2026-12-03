@@ -37,6 +37,7 @@ from PySide6.QtGui import (
     QFont,
     QFontMetricsF,
     QImage,
+    QLinearGradient,
     QPainter,
     QPainterPath,
     QPen,
@@ -1086,9 +1087,10 @@ class QuarteredInitials(Look):
 
 
 class Tytalus(QuarteredInitials, Societas):
-    """House Tytalus: Fudarus's storm-slate sky, the sea mist rolling over
-    it in banks and fine rain driven slantwise through it: weather in the
-    page itself, the conflict the House grows by."""
+    """House Tytalus: Fudarus's storm-slate sky, or the sea-washed slate
+    after the storm, the sea mist rolling over it in banks and fine rain
+    driven slantwise through it: weather in the page itself, the conflict
+    the House grows by."""
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(17)
@@ -1109,9 +1111,7 @@ class Tytalus(QuarteredInitials, Societas):
         for _ in range(110):
             x, y = chance.uniform(0, TILE), chance.uniform(0, TILE)
             length = chance.uniform(18, 60)
-            pen = QPen(
-                shade(p["paper-sheen"], round(chance.randint(8, 16) * strength)), 0.6
-            )
+            pen = QPen(shade(grain(p), round(chance.randint(8, 16) * strength)), 0.6)
 
             def rain(
                 at_painter: QPainter,
@@ -1889,7 +1889,8 @@ def _flame(
 class Flambeau(QuarteredInitials, Societas):
     """House Flambeau: a page that has been through the fire, scorched in
     soft dark blots with the heat still in it: a dull ember glow under the
-    scorch and a few live embers caught in its grain. Flames in place of
+    scorch and a few live embers caught in its grain; by day, pale
+    parchment smudged with soot and charred at its edges. Flames in place of
     the family's lozenges, and a name's initial quartered crimson and flame
     as a knight's shield."""
 
@@ -1930,6 +1931,55 @@ class Flambeau(QuarteredInitials, Societas):
 
         _wrapped_marks(painter, chance, 7, heat)
         _wrapped_marks(painter, chance, 16, scorch)
+
+    def paint_edges(self, painter: QPainter, rect: QRectF, p: Palette) -> None:
+        """By day the fire has caught the parchment's edges: charred along
+        each, unevenly, browning inward and gone before the margin's
+        text. By night the page shades as any does."""
+        super().paint_edges(painter, rect, p)
+        if p.dark:
+            return
+        chance = random.Random(round(rect.width()) * 7919 + round(rect.height()))
+        painter.save()
+        painter.setClipRect(rect)
+        painter.setPen(Qt.PenStyle.NoPen)
+        left, top, right, bottom = rect.left(), rect.top(), rect.right(), rect.bottom()
+        char, brown = p["shadow"], p["heading"]
+        for start, end, inward in (
+            (QPointF(left, top), QPointF(right, top), QPointF(0, 1)),
+            (QPointF(right, top), QPointF(right, bottom), QPointF(-1, 0)),
+            (QPointF(right, bottom), QPointF(left, bottom), QPointF(0, -1)),
+            (QPointF(left, bottom), QPointF(left, top), QPointF(1, 0)),
+        ):
+            # The burnt rim: charred at the very edge, browning inward.
+            rim = QLinearGradient(start, start + inward * 9)
+            rim.setColorAt(0, shade(char, 150))
+            rim.setColorAt(0.4, shade(brown, 70))
+            rim.setColorAt(1, shade(brown, 0))
+            band = QRectF(start, end + inward * 9).normalized()
+            painter.fillRect(band, QBrush(rim))
+            # Where the flame bit deeper: burns of every size, unevenly
+            # spaced, each long along the edge.
+            length = math.hypot(*(end - start).toTuple())
+            along = (end - start) / max(length, 1.0)
+            run = chance.uniform(0, 30)
+            while run < length:
+                reach = chance.uniform(5, 18)
+                at = start + along * run
+                burn = QRadialGradient(at, reach)
+                burn.setColorAt(0, shade(char, chance.randint(90, 160)))
+                burn.setColorAt(0.45, shade(brown, chance.randint(40, 70)))
+                burn.setColorAt(1, shade(brown, 0))
+                painter.save()
+                painter.translate(at)
+                painter.rotate(math.degrees(math.atan2(along.y(), along.x())))
+                painter.scale(chance.uniform(1.6, 3.2), 1.0)
+                painter.translate(-at)
+                painter.setBrush(QBrush(burn))
+                painter.drawEllipse(at, reach, reach)
+                painter.restore()
+                run += chance.uniform(12, 60)
+        painter.restore()
 
     def corner_piece(
         self, painter: QPainter, x: float, y: float, sx: int, sy: int, p: Palette
@@ -2215,7 +2265,8 @@ class Diedne(Look):
     worn and scraped (its rules, the headpiece's band, its frames and the
     Inspector's broken off in places, two of its corner pieces gone), on a
     palimpsest. Older writing in an invented hand was scraped off the
-    vellum and shows through as the ghost of a text, its lines falling
+    vellum and shows through as the ghost of a text (pale by the covered
+    lamp, grey in daylight), its lines falling
     across the page and faded where the knife went over them, the skin
     fine-scratched by the knife: the House erased from the Order's records
     and showing through anyway. Headings in Uncial Antiqua, initials plain,
@@ -2232,7 +2283,7 @@ class Diedne(Look):
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(2253)
-        ink = p["paper-sheen"]
+        ink = grain(p)
         # Where the knife scraped hardest the old text is all but gone:
         # waves whose periods divide the tile, so they meet from tile to
         # tile.

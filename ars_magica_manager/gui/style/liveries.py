@@ -183,7 +183,7 @@ THEMES: tuple[Theme, ...] = (
         FLAMBEAU.name,
         SOCIETATES,
         families.Flambeau(house_mark("flambeau")),
-        "Embers and scorch, flame and crimson, the hourglass",
+        "Embers by night, scorched parchment by day, the hourglass",
     ),
     Theme(
         JERBITON.name,
@@ -195,13 +195,13 @@ THEMES: tuple[Theme, ...] = (
         TYTALUS.name,
         SOCIETATES,
         families.Tytalus(house_mark("tytalus")),
-        "Storm and sea mist, the spira, violet set against green",
+        "Storm or its clearing, the spira, violet set against green",
     ),
     Theme(
         DIEDNE.name,
         RENOUNCED,
         families.Diedne(DRAWN / "diedne.svg"),
-        "A palimpsest by a covered lamp, ash and oak-gall",
+        "A palimpsest by a covered lamp or daylight, ash and oak-gall",
     ),
 )
 

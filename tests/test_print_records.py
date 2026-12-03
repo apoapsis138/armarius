@@ -323,7 +323,15 @@ def test_on_plain_white_a_sheet_prints_in_its_themes_light_palette():
 
 
 def test_on_plain_white_a_dark_house_prints_in_its_own_light_half():
-    for house in ("Tremere", "Criamon", "Merinita", "Verditius"):
+    for house in (
+        "Tremere",
+        "Criamon",
+        "Merinita",
+        "Verditius",
+        "Flambeau",
+        "Tytalus",
+        "Diedne",
+    ):
         for dark in (False, True):
             printed = pr.printed_palette(house, textured=False, dark=dark)
             assert printed.name == f"{house} Light"

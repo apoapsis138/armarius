@@ -564,6 +564,32 @@ TYTALUS = house(
     },
 )
 
+#: Tytalus by day: Fudarus after the storm. A pale sea-washed slate page,
+#: deep amethyst headings and a lighter verdigris, the claimants still
+#: opposed in lightness: the violet now far darker than the green.
+TYTALUS_LIGHT = house(
+    "Tytalus Light",
+    SCRIPTORUM,
+    {
+        "background": "#E3E9E8",
+        "surface": "#D8E0DF",
+        "panel": "#C6D0D0",
+        "foreground": "#1A2023",
+        "primary": "#4B2C7A",
+        "accent": "#5FA88A",
+        "heading": "#4B2C7A",
+        "label": "#4A5459",
+        "rule": "#B2BEBE",
+        "dim": "#56616A",
+        "text-accent": "#245C47",
+        "selection": "#C4C9D8",
+        "paper-fleck": "#33404A",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#0C1216",
+        "button-shadow": "#9CA6A8",
+    },
+)
+
 #: House Guernicus: the Order's judges, a true lineage, "the law above the
 #: will"; Guernicus an earth wizard, the House's roots in Rome (DE pp.
 #: 14-15; Houses of Hermes: True Lineages pp. 35-36, the scales of justice
@@ -941,6 +967,32 @@ FLAMBEAU = house(
     },
 )
 
+#: Flambeau by day: a pale parchment that has been near the fire,
+#: scorched at its edges and smudged with soot. Burnt-orange headings and
+#: a lighter crimson, the burnt orange far darker than the crimson.
+FLAMBEAU_LIGHT = house(
+    "Flambeau Light",
+    SCRIPTORUM,
+    {
+        "background": "#F3E7D4",
+        "surface": "#EBDCC4",
+        "panel": "#DFCAA8",
+        "foreground": "#2A1C16",
+        "primary": "#74340A",
+        "accent": "#DE8070",
+        "heading": "#74340A",
+        "label": "#5E4A3E",
+        "rule": "#D2BC9A",
+        "dim": "#6A5546",
+        "text-accent": "#962E20",
+        "selection": "#DDC7A8",
+        "paper-fleck": "#3A2418",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#1E0C04",
+        "button-shadow": "#ACA08E",
+    },
+)
+
 #: House Jerbiton: the arts and the mundane world, custodians of a magical
 #: culture from the cities of the Eastern Empire (DE p. 15; Houses of
 #: Hermes: Societates p. 39, a pennant flown from a tower, often marked
@@ -1001,6 +1053,32 @@ DIEDNE = house(
     },
 )
 
+#: Diedne by day: the palimpsest in daylight. Scraped pale vellum, a
+#: little greyer than Scriptorum's, charcoal-ash headings and a lighter
+#: oak-gall brown, the charcoal far darker than the brown.
+DIEDNE_LIGHT = house(
+    "Diedne Light",
+    SCRIPTORUM,
+    {
+        "background": "#EDE9DF",
+        "surface": "#E3DED1",
+        "panel": "#D4CEBE",
+        "foreground": "#221F19",
+        "primary": "#363A35",
+        "accent": "#B89A70",
+        "heading": "#363A35",
+        "label": "#57524A",
+        "rule": "#C8C1B0",
+        "dim": "#645E54",
+        "text-accent": "#6B5232",
+        "selection": "#D9D2C2",
+        "paper-fleck": "#3A342A",
+        "paper-sheen": "#FFFFFF",
+        "shadow": "#14100A",
+        "button-shadow": "#A9A396",
+    },
+)
+
 #: The stones set at Verditius's frame corners beside the family's rings:
 #: a sapphire's light facet and its deep, apart from the copper and gold
 #: in lightness.
@@ -1043,6 +1121,9 @@ LIGHT_AND_DARK: dict[str, tuple[Palette, Palette]] = {
     CRIAMON.name: (CRIAMON_LIGHT, CRIAMON),
     MERINITA.name: (MERINITA_LIGHT, MERINITA),
     VERDITIUS.name: (VERDITIUS_LIGHT, VERDITIUS),
+    FLAMBEAU.name: (FLAMBEAU_LIGHT, FLAMBEAU),
+    TYTALUS.name: (TYTALUS_LIGHT, TYTALUS),
+    DIEDNE.name: (DIEDNE_LIGHT, DIEDNE),
 }
 
 #: Each House palette's In Creation twin, light or dark, made from its own
