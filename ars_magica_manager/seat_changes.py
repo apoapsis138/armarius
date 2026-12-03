@@ -27,9 +27,9 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from . import players, storage, viewing, world
+from . import handout_access, players, storage, viewing, world
 from .merge import merge
-from .models import CovenantDiaryEntry, Link, Player, Saga, known_fields
+from .models import CovenantDiaryEntry, Handout, Link, Player, Saga, known_fields
 from .seat_view import looking_as, seat_view
 
 #: The saga lists a Player may change a record of (players.guard_changes
@@ -107,11 +107,15 @@ def apply_change(
         visible, overlaps = (
             merge(before, after, host_seen) if host_seen else (after, [])
         )
-        result = (
-            _with_hidden(kind, visible, host_full, saga, reader)
-            if host_full is not None
-            else visible
-        )
+        if host_full is None:
+            result = visible
+        elif kind == "handouts":
+            assert host_seen is not None  # refused above otherwise
+            result = _handout_with_hidden(visible, host_full, host_seen)
+        else:
+            result = _with_hidden(kind, visible, host_full, saga, reader)
+    if kind == "handouts":
+        _check_handout(saga, player, host_full, result)
     changed = dict(full)
     changed[kind] = _replaced(full[kind], kind, key, result)
     kept, refused = players.guard_changes(player, full, changed)
@@ -188,6 +192,65 @@ def _with_hidden(
             for b in record.get("breakthroughs", [])
         ]
     return record
+
+
+#: A Handout's fields seat_view blanks where they name a record the reader
+#: doesn't know of, each with the name kept beside it.
+_HANDOUT_NAMED = (
+    ("found_by_id", "found_by"),
+    ("place_id", "place_name"),
+    ("story_id",),
+    ("about",),
+)
+
+
+def _handout_with_hidden(
+    visible: Record, host_full: Record, host_seen: Record
+) -> Record:
+    """A Handout as the Player left it, with what their seat never held put
+    back: the grants of others, the links to records they don't know of,
+    and a finder, place, Story or character blanked from them that they
+    left as it was."""
+    record = dict(visible)
+    grants = visible.get("grants")
+    if isinstance(grants, dict):
+        others = {
+            k: v
+            for k, v in (host_full.get("grants") or {}).items()
+            if k not in (host_seen.get("grants") or {})
+        }
+        record["grants"] = {**others, **grants}
+    links = visible.get("links")
+    if isinstance(links, list):
+        seen = host_seen.get("links") or []
+        hidden = [k for k in host_full.get("links") or [] if k not in seen]
+        record["links"] = [*links, *(k for k in hidden if k not in links)]
+    for fields in _HANDOUT_NAMED:
+        blanked = any(host_seen.get(f) != host_full.get(f) for f in fields)
+        if blanked and all(visible.get(f) == host_seen.get(f) for f in fields):
+            record |= {f: host_full.get(f) for f in fields}
+    return record
+
+
+def _check_handout(
+    saga: Saga, player: Player, host_full: Record | None, result: Record | None
+) -> None:
+    """Refuse a Handout change `player` may not make (handout_access, asked
+    of whoever they sit as, so a Storyguide-role Player too), one that
+    isn't a Handout the app keeps, or a new one past their most."""
+    viewer = viewing.viewer_for(player)
+    # The host's own record is the saga's; the Player's, from another
+    # computer, has its shape checked before it is built.
+    before = Handout.from_dict(host_full) if host_full is not None else None
+    why = handout_access.why_not_sent(saga, viewer, before, result)
+    if why == handout_access.UNREADABLE:
+        raise ChangeRefused(why, field="handouts")
+    if why is None and before is None and result is not None:
+        owned = sum(1 for h in saga.handouts if h.owner == player.id)
+        if owned >= handout_access.MOST_OWNED:
+            why = f"A Player keeps at most {handout_access.MOST_OWNED} Handouts."
+    if why is not None:
+        raise ChangeRefused(why)
 
 
 def _link_readable(saga: Saga, link: Record, reader: viewing.Viewer) -> bool:

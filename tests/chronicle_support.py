@@ -52,7 +52,8 @@ def every_kind(saga: Saga, session: Session, book: chronicle.Chronicle) -> None:
     character with its Ease Factor kept and her Blind answer (and its
     line), a Strike, a Confidence spend, an
     outcome, a Message to the Table, Whispers each way, a Show to Ana and
-    its withdrawal, a Scene set and ended, and the end."""
+    its withdrawal, a Scene set and ended, a fight, a Handout Shared with
+    Ana, and the end."""
     blind(saga, session, book)
     rolled = chronicle.RollRequest(character_id="aelfric", visibility=chronicle.PRIVATE)
     chronicle.free_roll(book, saga, session, rolled, by="ana", rng=Faces(3))
@@ -165,6 +166,14 @@ def every_kind(saga: Saga, session: Session, book: chronicle.Chronicle) -> None:
     book.add(chronicle.TURN, HOST, chronicle.chosen("ana"), turn)
     over = {"fight_id": "f", "fight": "Fray", "text": "Ours win."}
     book.add(chronicle.FIGHT_ENDED, HOST, chronicle.table(), over)
+    shared = {
+        "handout": "letter",
+        "title": "A letter",
+        "by_name": "",
+        "to": ["ana"],
+        "to_names": ["Ana"],
+    }
+    book.add(chronicle.HANDOUT_SHARED, HOST, chronicle.chosen("ana"), shared)
     chronicle.end(saga, session, by=HOST)
 
 

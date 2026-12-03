@@ -14,10 +14,10 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any, cast
 
-from . import record_links, sessions, storage
+from . import handout_access, record_links, sessions, storage, viewing
 from .markup import escape, fit
 from .models import (
     Background,
@@ -353,6 +353,7 @@ OWN_RECORDS = frozenset(
         "season_plans",
         "teach_requests",
         "lab_projects",
+        "handouts",
     }
 )
 
@@ -422,8 +423,12 @@ def guard_changes(
             r.get("student_id") in mine | steward_of or r.get("teacher_id") in mine
         ),
         "lab_projects": lambda r: r.get("character_id") in mine,
+        # A new Handout is its writer's, and only its owner deletes it.
+        "handouts": lambda r: r.get("owner") == player.id,
     }
     assert set(owner_of) == OWN_RECORDS  # one list, kept here
+    # A Handout is changed by its owner or a Player given Edits too.
+    change_of = {"handouts": _handout_change(player)}
     kept = dict(after)
     refused: list[str] = []
     for key in [*before, *(k for k in after if k not in before)]:
@@ -435,7 +440,9 @@ def guard_changes(
             kept[key] = old
             refused.append(key)
         else:
-            kept[key] = _guard_records(key, old or [], new or [], may, refused)
+            kept[key] = _guard_records(
+                key, old or [], new or [], may, refused, change_of.get(key)
+            )
     if "characters" in kept:
         kept["characters"] = _same_players(
             before.get("characters") or [], kept["characters"], refused
@@ -484,12 +491,39 @@ def _same_players(
     return kept
 
 
+#: Whether a record (plain data) may become another.
+MayChange = Callable[[dict[str, Any], dict[str, Any]], bool]
+
+
+def _handout_change(player: Player) -> MayChange:
+    """Whether `player` may turn one Handout (plain data) into another, by
+    handout_access's rule."""
+    viewer = viewing.viewer_for(player)
+
+    def may_change(before: dict[str, Any], after: dict[str, Any]) -> bool:
+        was, now = (
+            handout_access.handout_from(before),
+            handout_access.handout_from(after),
+        )
+        if was is None or now is None:
+            return False
+        return handout_access.why_not_change(viewer, was, now) is None
+
+    return may_change
+
+
 def _guard_records(
-    key: str, old: list, new: list, may: Any, refused: list[str]
+    key: str,
+    old: list,
+    new: list,
+    may: Any,
+    refused: list[str],
+    may_change: MayChange | None = None,
 ) -> list:
     """`new` records with each change to one `may` refuses undone: a record
     is the player's to change while it is theirs before and after (a lab
-    can't be handed to another's magus)."""
+    can't be handed to another's magus), unless `may_change` (given the
+    record before and after) says otherwise."""
     key_of = _key_of(key)
     old_by_id = {key_of(r): r for r in old}
     kept = []
@@ -500,7 +534,11 @@ def _guard_records(
                 kept.append(record)
             else:
                 refused.append(f"{key}[{key_of(record)}]")
-        elif record == before or (may(before) and may(record)):
+        elif record == before or (
+            may_change(before, record)
+            if may_change is not None
+            else may(before) and may(record)
+        ):
             kept.append(record)
         else:
             kept.append(before)

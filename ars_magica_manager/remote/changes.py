@@ -25,7 +25,7 @@ import zlib
 from dataclasses import dataclass, field
 from typing import Any, cast
 
-from .. import players, storage
+from .. import handout_sharing, players, storage
 from ..models import Saga
 from ..saga_delta import DeltaRefused, fold
 from ..seat_changes import CHANGEABLE, ChangeRefused, apply_change
@@ -131,6 +131,8 @@ class SeatChanges:
         # this process's own reader, which isn't the listener's to use.
         storage.save_saga(applied.saga, storage.Saver(player.name))
         self._note(audit.RECORD_CHANGED, session, record)
+        if kind == "handouts":
+            _tell_chronicle(saga, applied.saga, by=player.id)
         return applied.overlaps
 
     def take_saga(self, session: Session, packed: bytes) -> list[str]:
@@ -169,7 +171,18 @@ class SeatChanges:
             session,
             SAGA,
         )
+        _tell_chronicle(saga, folded.saga, by=player.id)
         return folded.overlaps
+
+
+def _tell_chronicle(was: Saga, now: Saga, *, by: str) -> None:
+    """The Chronicle's lines for Handouts a saved change Shared. The save
+    stands whatever happens here: a Chronicle that can't be written (a
+    full disk) or has just closed loses only its line."""
+    try:
+        handout_sharing.told_of_changes(was, now, by=by)
+    except OSError, ValueError:
+        pass
 
 
 def _saved(overlaps: list[str]) -> Reply:

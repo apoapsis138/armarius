@@ -34,7 +34,7 @@ from ars_magica_manager import handout_layout as layout
 from ars_magica_manager import handouts
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.commands import Form, Go, search_prompt
-from ars_magica_manager.forms.handouts import handout_form, preview_handout
+from ars_magica_manager.forms.handouts import GRANT, handout_form, preview_handout
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.filter_bar import FilterBar
 from ars_magica_manager.gui.forms import FieldsDialog, reply, step_dialog
@@ -59,6 +59,7 @@ from ars_magica_manager.models import (
     Covenant,
     CovenantDiaryEntry,
     Handout,
+    Player,
     Saga,
 )
 from ars_magica_manager.references import Ref
@@ -393,6 +394,54 @@ def test_the_handout_form_s_preview_button_draws_it_unsaved(
     assert [b.kind for b in shown.blocks] == ["heading", "initial"]
     assert window.windowTitle() == "Of the tower (A proclamation)"
     assert (saga.handouts[1].text, saga.handouts[1].stationery) == ("", "vellum")
+
+
+def _row_buttons(page: SagaContentPage) -> dict[str, QPushButton]:
+    """The Handouts list's buttons, by their words (Add's row)."""
+    (add,) = [
+        b for b in page.findChildren(QPushButton) if b.text().strip() == "Add a Handout"
+    ]
+    row = add.parentWidget()
+    assert row is not None
+    return {b.text().strip(): b for b in row.findChildren(QPushButton)}
+
+
+def test_share_and_the_handout_form_set_reads_and_edits(app: QApplication) -> None:
+    """Choose a Handout and click Share: give Ana Reads, and save. Then
+    click Edit: the form holds Ana's Reads; give Bo Edits, and save."""
+    saga = _saga()
+    saga.players = [Player("ana", "Ana"), Player("bo", "Bo")]
+    forms_opened: list[tuple[Form, FieldsDialog]] = []
+
+    def run(command: object) -> None:
+        assert isinstance(command, Form)
+        dialog = step_dialog(command, SCRIPTORUM, None)
+        assert isinstance(dialog, FieldsDialog)
+        forms_opened.append((command, dialog))
+
+    page = SagaContentPage(saga, SCRIPTORUM, run)
+    page.codex.open_chapter("Handouts")
+    (table,) = [
+        v
+        for v in page.findChildren(QTableView)
+        if v.model().headerData(1, Qt.Orientation.Horizontal) == "Stationery"
+    ]
+    table.selectRow(0)
+    _clicked(_row_buttons(page)["Share"])
+    form, dialog = forms_opened.pop()
+    dialog.set_value(f"{GRANT}ana", "reads")
+    dialog.try_save()
+    form.apply(reply(form, dialog))
+    assert saga.handouts[0].grants == {"ana": "reads"}
+
+    _clicked(_row_buttons(page)["Edit"])
+    form, dialog = forms_opened.pop()
+    dialog.set_value(f"{GRANT}bo", "edits")
+    dialog.try_save()
+    saved = reply(form, dialog)
+    assert saved[f"{GRANT}ana"] == "reads"  # as Share left it
+    form.apply(saved)
+    assert saga.handouts[0].grants == {"ana": "reads", "bo": "edits"}
 
 
 def test_links_are_put_in_the_words_alone_longest_name_first() -> None:

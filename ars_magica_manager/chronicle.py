@@ -1716,6 +1716,16 @@ def show_line(body: dict[str, Any]) -> str:
 #: A Show taken back (shows.withdraw): its copy is opened no more.
 WITHDRAWN = "withdrawn"
 
+#: A Handout Shared during a Session (handout_sharing.py, ADR 0038).
+HANDOUT_SHARED = "handout shared"
+
+
+def handout_shared_line(body: dict[str, Any]) -> str:
+    """A Share's line: who Shared which Handout, with whom."""
+    who = str(body.get("by_name") or "") or "The storyguide"
+    names = ", ".join(str(n) for n in body.get("to_names", []))
+    return f"{who} shares: {body['title']} (with {names})"
+
 
 # -- Scenes --
 
@@ -2044,6 +2054,18 @@ class ShowBody(TypedDict):
 class WithdrawnBody(TypedDict):
     withdraws: int
     title: str
+
+
+class HandoutSharedBody(TypedDict):
+    """A Handout Shared (handout_sharing.py): the Handout by id and title,
+    who Shared it by name ("": the storyguide), and with whom; `to`, their
+    Player ids, stays at the host."""
+
+    handout: str
+    title: str
+    by_name: str
+    to: NotRequired[list[str]]
+    to_names: list[str]
 
 
 class SceneSetBody(TypedDict):
@@ -2485,6 +2507,19 @@ KINDS: dict[str, Kind] = {
             for_whom=_no_one,
             held_back=(),
             body=WithdrawnBody,
+            account=_no_account,
+        ),
+        # A Handout Shared: a note for those newly given it, naming them;
+        # their Player ids stay here, as a Show's do (ADR 0031, 0038).
+        Kind(
+            HANDOUT_SHARED,
+            handout_shared_line,
+            # The sharer's name and the Players' come from the saga.
+            typed=("title",),
+            for_whom=_whispered_to,
+            held_back=("to",),
+            body=HandoutSharedBody,
+            # Between some at the table, as a Whisper is: not the evening's.
             account=_no_account,
         ),
         # A Scene's banner and its end: words from the saga, and the place

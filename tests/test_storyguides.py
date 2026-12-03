@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 import json
+from collections.abc import Callable
 from dataclasses import asdict
 
 import pytest
@@ -25,7 +26,7 @@ from ars_magica_manager import (
 from ars_magica_manager.commands import Confirm, Form, Refuse
 from ars_magica_manager.forms import saga_content as saga_forms
 from ars_magica_manager.forms import secrets as secret_forms
-from ars_magica_manager.models import Neighbour, Player, Saga, Secret
+from ars_magica_manager.models import Handout, Neighbour, Player, Saga, Secret
 from ars_magica_manager.remote import audit
 from ars_magica_manager.remote.audit import AuditLog, audit_path
 from ars_magica_manager.saga_delta import DeltaRefused, fold, saga_delta
@@ -350,6 +351,92 @@ def test_a_save_takes_a_record_for_its_storyguide_but_never_for_another():
         fold(saga, *_changed(saga, viewer, take(bruno.id)), by=anna.id)
     folded = fold(saga, *_changed(saga, viewer, take(anna.id)), by=anna.id)
     assert folded.saga.neighbours[index].storyguide_id == anna.id
+
+
+def _players_notes() -> tuple[Saga, Player, Player]:
+    """_troupe with Cy, a Player, whose notes are Shared with Anna (Reads)."""
+    saga, anna, _bruno = _troupe()
+    cy = players.add(saga, {"name": "Cy", "passcode": "a long enough passcode"})
+    saga.handouts = [
+        Handout("notes", title="Cy's notes", owner=cy.id, grants={anna.id: "reads"})
+    ]
+    return saga, anna, cy
+
+
+def _handout(change: Callable[[dict], object]) -> Callable[[dict], None]:
+    """A change to the saga's first Handout, as `_changed` takes one."""
+
+    def changed(now: dict) -> None:
+        change(now["handouts"][0])
+
+    return changed
+
+
+def test_a_storyguides_save_changes_a_players_handout_only_with_edits():
+    saga, anna, _cy = _players_notes()
+    viewer = viewing.viewer_for(anna)
+    retitle = _handout(lambda h: h.update(title="Anna's now"))
+    with pytest.raises(DeltaRefused):
+        fold(saga, *_changed(saga, viewer, retitle), by=anna.id)
+    saga.handouts[0].grants[anna.id] = "edits"
+    folded = fold(saga, *_changed(saga, viewer, retitle), by=anna.id)
+    assert folded.saga.handouts[0].title == "Anna's now"
+    assert folded.saga.handouts[0].grants == {anna.id: "edits"}
+
+
+def test_a_storyguides_save_never_shares_or_deletes_a_players_handout():
+    saga, anna, cy = _players_notes()
+    saga.handouts[0].grants[anna.id] = "edits"
+    viewer = viewing.viewer_for(anna)
+    share = _handout(lambda h: h["grants"].update({anna.id: "reads"}))
+    with pytest.raises(DeltaRefused):
+        fold(saga, *_changed(saga, viewer, share), by=anna.id)
+    with pytest.raises(DeltaRefused):
+        fold(
+            saga,
+            *_changed(saga, viewer, lambda now: now["handouts"].clear()),
+            by=anna.id,
+        )
+
+    def write_for_cy(now: dict) -> None:
+        now["handouts"].append(asdict(Handout("forged", owner=cy.id)))
+
+    with pytest.raises(DeltaRefused):
+        fold(saga, *_changed(saga, viewer, write_for_cy), by=anna.id)
+
+
+def test_a_storyguides_save_is_judged_by_the_hosts_handout_not_the_one_sent():
+    # A `before` saying the storyguide owns Cy's notes changes nothing.
+    saga, anna, _cy = _players_notes()
+    forged = asdict(saga.handouts[0]) | {"owner": ""}
+    place = "handouts[notes]"
+    for after in ({place: forged | {"text": "Anna's now"}}, {}):
+        with pytest.raises(DeltaRefused):
+            fold(saga, {place: forged}, after, by=anna.id)
+    assert saga.handouts[0].owner and saga.handouts[0].text == ""
+
+
+def test_a_storyguides_save_keeps_a_handout_the_app_can_keep():
+    saga, anna, _cy = _players_notes()
+    saga.handouts.append(Handout("letter", title="A letter"))
+    strays = _handout_at(1, lambda h: h["grants"].update({"nobody": "owns"}))
+    with pytest.raises(DeltaRefused, match="Player"):
+        fold(saga, *_changed(saga, viewing.viewer_for(anna), strays), by=anna.id)
+
+
+def _handout_at(index: int, change: Callable[[dict], object]) -> Callable[[dict], None]:
+    def changed(now: dict) -> None:
+        change(now["handouts"][index])
+
+    return changed
+
+
+def test_a_storyguides_save_of_a_handout_of_the_wrong_shape_is_refused():
+    saga, anna, _cy = _players_notes()
+    saga.handouts[0].grants[anna.id] = "edits"
+    broken = _handout(lambda h: h.update(grants=["not", "grants"]))
+    with pytest.raises(DeltaRefused, match="can read"):
+        fold(saga, *_changed(saga, viewing.viewer_for(anna), broken), by=anna.id)
 
 
 # -- the switch, logged --

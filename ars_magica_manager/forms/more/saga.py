@@ -50,6 +50,7 @@ from .rules import (
     reads_player_handouts,
     sends_message,
     sets_scene,
+    shares_handout,
     shows_at_session,
     shows_handout,
     starts_fight,
@@ -192,6 +193,20 @@ ENTRIES: tuple[MoreAction, ...] = (
         section=HANDOUTS_SECTION,
         on_page=False,
         in_section=previews_handout,
+    ),
+    # Share a Handout its viewer owns: Reads or Edits for each Player
+    # (forms/handouts.py).
+    MoreAction(
+        "share_handout",
+        "h",
+        "Share",
+        step=lambda page: handout_forms.share_handout(
+            page.saga, page.chosen_row(HANDOUTS_SECTION)
+        ),
+        refresh=changes(HANDOUTS_SECTION),
+        section=HANDOUTS_SECTION,
+        on_page=False,
+        in_section=shares_handout,
     ),
     # Set and end a Scene loaded into the Session (forms/scene_verbs.py).
     MoreAction(

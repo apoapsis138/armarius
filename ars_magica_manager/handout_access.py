@@ -1,0 +1,164 @@
+"""Who may read, change and Share a Handout (ADR 0038): one rule, asked by
+the host's own window, by seat_view (what a seat is sent), by the host's
+check of a seat's change (players.guard_changes) and by its fold of a
+storyguide's whole-saga save (saga_delta).
+
+A Handout's owner is the storyguide ("") or a Player. Its owner changes
+it, Shares it (gives each other Player Reads or Edits) and deletes it; a
+Player given Edits changes it too; whoever is given Reads or Edits reads
+it, and so does every storyguide. No one else is told it exists.
+
+Pattern: Protection Proxy, reduced to a few plain functions every reader
+and writer goes through."""
+
+from __future__ import annotations
+
+from typing import Any, cast
+
+from . import handouts, shapes, viewing
+from .models import STATIONERY, Handout, Saga
+
+#: What a Handout's owner gives a Player: to read it, or to read and change it.
+READS, EDITS = "reads", "edits"
+GRANTS: tuple[str, ...] = (READS, EDITS)
+#: The most Handouts one Player may own.
+MOST_OWNED = 100
+
+
+def owns(viewer: viewing.Viewer, handout: Handout) -> bool:
+    """Whether `handout` is `viewer`'s: the storyguide's for any storyguide,
+    a Player's for that Player."""
+    if not handout.owner:
+        return viewer.is_storyguide
+    return viewer.player is not None and viewer.player.id == handout.owner
+
+
+def _grant(viewer: viewing.Viewer, handout: Handout) -> str:
+    return handout.grants.get(viewer.player.id, "") if viewer.player else ""
+
+
+def may_read(viewer: viewing.Viewer, handout: Handout) -> bool:
+    """Whether `viewer` reads `handout`: any storyguide, its owner, or a
+    Player given Reads or Edits."""
+    return (
+        viewer.is_storyguide or owns(viewer, handout) or bool(_grant(viewer, handout))
+    )
+
+
+def may_edit(viewer: viewing.Viewer, handout: Handout) -> bool:
+    """Whether `viewer` changes `handout`: its owner, or a Player given Edits."""
+    return owns(viewer, handout) or _grant(viewer, handout) == EDITS
+
+
+def may_share(viewer: viewing.Viewer, handout: Handout) -> bool:
+    """Whether `viewer` changes who reads `handout`, or deletes it: its owner."""
+    return owns(viewer, handout)
+
+
+def why_not_change(
+    viewer: viewing.Viewer, before: Handout | None, after: Handout | None
+) -> str | None:
+    """Why `viewer` may not turn `before` into `after` (None: written new,
+    or deleted), or None: a new one must be their own, only its owner
+    deletes it or changes its grants, only its owner or an editor changes
+    the rest, and no one hands it to another owner."""
+    if before is None:
+        if after is None or not owns(viewer, after):
+            return "A new Handout is its writer's own."
+        return None
+    if after is None:
+        return (
+            None if may_share(viewer, before) else "Only its owner deletes a Handout."
+        )
+    if after.owner != before.owner:
+        return "A Handout's owner can't be changed."
+    if after.grants != before.grants and not may_share(viewer, before):
+        return "Only its owner Shares a Handout."
+    if after != before and not may_edit(viewer, before):
+        return "Only its owner, or a Player given Edits, changes a Handout."
+    return None
+
+
+def handout_from(data: object) -> Handout | None:
+    """A Handout from plain data another computer sent, its shape checked
+    before it is built (shapes.check_raw); None for data that isn't one."""
+    try:
+        shapes.check_raw(data, Handout, strict=True)
+    except ValueError:
+        return None
+    return Handout.from_dict(cast(dict[str, Any], data))
+
+
+def readable(viewer: viewing.Viewer, saga: Saga) -> list[Handout]:
+    """The Handouts of `saga` that `viewer` reads, in order."""
+    return [h for h in saga.handouts if may_read(viewer, h)]
+
+
+def given_to(saga: Saga, player_id: str) -> list[Handout]:
+    """Player `player_id`'s own Handouts, then those Shared with them, in
+    the saga's order: their list's (every storyguide reads the rest, but
+    a list of a player's own holds only what is theirs or given them)."""
+    if not player_id:
+        return []
+    own = [h for h in saga.handouts if h.owner == player_id]
+    given = [h for h in saga.handouts if h.owner != player_id and player_id in h.grants]
+    return [*own, *given]
+
+
+def why_not_sent(
+    saga: Saga, viewer: viewing.Viewer, before: Handout | None, sent: object
+) -> str | None:
+    """Why `viewer` may not turn `saga`'s own `before` (None: written new)
+    into `sent`, plain data another computer sent (None: deleted), or None:
+    it must be a Handout the app reads, a change handout_access allows, and
+    one the app can keep (why_not_handout). `before` is always the host's,
+    never what the other computer says it was."""
+    after = handout_from(sent) if sent is not None else None
+    if sent is not None and after is None:
+        return UNREADABLE
+    why = why_not_change(viewer, before, after)
+    if why is None and after is not None:
+        owner = before.owner if before is not None else after.owner
+        why = why_not_handout(saga, after, owner=owner, kept=before)
+    return why
+
+
+#: Why plain data from another computer isn't taken as a Handout.
+UNREADABLE = "That isn't a Handout this app can read."
+
+
+def why_not_handout(
+    saga: Saga, handout: Handout, *, owner: str, kept: Handout | None = None
+) -> str | None:
+    """Why `handout`, as another computer sent it, can't be kept, or None:
+    it must be `owner`'s, its grants each Reads or Edits for another Player
+    of the saga, its Stationery one of the app's, its text as any Handout's
+    (handouts.why_not), its pictures ones the saga already has, and what it
+    is about one of the saga's characters. What it `kept` from the saga's
+    own record stands, though a Player, character or picture it names has
+    since gone."""
+    if handout.owner != owner:
+        return "A Handout's owner can't be changed."
+    players = {p.id for p in saga.players}
+    held = kept.grants if kept is not None else {}
+    for player_id, grant in handout.grants.items():
+        if held.get(player_id) == grant:
+            continue
+        if player_id not in players:
+            return "A Handout is Shared only with a Player of the saga."
+        if player_id == owner:
+            return "A Handout's owner isn't given Reads or Edits: it is theirs."
+        if grant not in GRANTS:
+            return "A Handout gives a Player Reads or Edits."
+    if handout.stationery not in STATIONERY:
+        return "That isn't a Stationery the app has."
+    if len(handout.links) > handouts.MOST_LINKS:
+        return f"A Handout links at most {handouts.MOST_LINKS} records."
+    about_kept = kept is not None and handout.about == kept.about
+    if handout.about and not about_kept and saga.character(handout.about) is None:
+        return "A Handout is about a character of the saga."
+    known = {ref for _, _, ref in handouts.picture_choices(saga)}
+    known |= {handouts.picture_ref(p) for p in (kept.pictures if kept else [])}
+    if any(handouts.picture_ref(p) not in known for p in handout.pictures):
+        return "A Handout's pictures are ones the saga already has."
+    return handouts.why_not(handout.title, handout.text, len(handout.pictures))

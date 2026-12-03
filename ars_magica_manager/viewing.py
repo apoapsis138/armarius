@@ -394,8 +394,9 @@ STORYGUIDE_ONLY: frozenset[str] = frozenset(
         "section-scenes",
         "tab-session-scenes",
         "section-session-scenes",
-        # The written Handouts (handouts.py): the storyguide's until one is
-        # Shown, when the player holds that Show's own copy.
+        # The written Handouts' list (handouts.py), the storyguide's: a
+        # player reads theirs and those Shared with them from their own
+        # Handouts list (forms/player_handouts.py), and each Show's copy.
         "tab-content-handouts",
         "section-handouts",
     }

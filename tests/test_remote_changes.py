@@ -14,8 +14,8 @@ import pytest_asyncio
 from test_remote_records import Hosted
 from test_seat_view import hidden_saga
 
-from ars_magica_manager import players, storage
-from ars_magica_manager.models import Character, Secret
+from ars_magica_manager import chronicle, handout_sharing, players, storage, viewing
+from ars_magica_manager.models import Character, Handout, Secret, Session
 from ars_magica_manager.remote import audit
 from ars_magica_manager.remote.audit import AuditLog, audit_path
 from ars_magica_manager.remote.changes import (
@@ -165,6 +165,72 @@ async def test_a_record_of_the_wrong_shape_is_refused_not_crashed_on(
         assert (await client.request("ping")).type == "pong"  # still talking
     finally:
         await client.close()
+
+
+async def test_a_seat_shares_its_own_handout_and_the_chronicle_tells_its_reader() -> (
+    None
+):
+    """ADR 0038: a Handout a seat writes Shared with Bo during a Session is
+    saved as theirs, and the Chronicle tells Bo; a change to it that isn't
+    theirs to make is refused."""
+    saga = hidden_saga()
+    bo = players.add(saga, {"name": "Bo", "passcode": "another long passcode"})
+    session = Session("evening")
+    saga.sessions = [session]
+    chronicle.forget_open()
+    chronicle.path_of(saga, session).unlink(missing_ok=True)
+    chronicle.begin(saga, session, by=viewing.HOST)
+    hosted = Hosted(saga)
+    hosted.port = await hosted.host.start()
+    client = await hosted.signed_in()
+    try:
+        mine = asdict(
+            Handout(
+                "diary", title="Diary", owner=hosted.anna.id, grants={bo.id: "reads"}
+            )
+        )
+        await client.send_change("handouts", "diary", None, mine)
+        with pytest.raises(ChangeNotSaved):
+            forged = asdict(Handout("forged", title="Forged", owner=bo.id))
+            await client.send_change("handouts", "forged", None, forged)
+    finally:
+        await client.close()
+        await hosted.host.stop()
+    saved = storage.load_saga(saga.id)
+    assert [(h.id, h.owner) for h in saved.handouts] == [("diary", hosted.anna.id)]
+    told = chronicle.read(saved, saved.sessions[0]).entries[-1]
+    assert chronicle.line(told, {}) == "Anna shares: Diary (with Bo)"
+    assert chronicle.calls_attention(told, bo.id, saved.sessions[0], saved)
+
+
+async def test_a_seats_handout_save_stands_when_the_chronicle_cant_be_told(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The Chronicle line comes after the save: a Chronicle that can't be
+    written (a full disk, a Session just ended) doesn't turn a saved
+    change into one the seat is told failed."""
+    saga = hidden_saga()
+    bo = players.add(saga, {"name": "Bo", "passcode": "another long passcode"})
+
+    def unwritable(*_: object, **__: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(handout_sharing, "told_of_changes", unwritable)
+    hosted = Hosted(saga)
+    hosted.port = await hosted.host.start()
+    client = await hosted.signed_in()
+    try:
+        mine = asdict(
+            Handout(
+                "diary", title="Diary", owner=hosted.anna.id, grants={bo.id: "reads"}
+            )
+        )
+        await client.send_change("handouts", "diary", None, mine)
+    finally:
+        await client.close()
+        await hosted.host.stop()
+    saved = storage.load_saga(saga.id)
+    assert [h.id for h in saved.handouts] == ["diary"]
 
 
 def test_a_change_too_large_unpacked_is_refused() -> None:

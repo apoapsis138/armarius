@@ -534,12 +534,14 @@ def export_saga_data(saga: Saga) -> dict[str, Any]:
         "from_saga": saga.name,
         "links": {kind: {} for kind in LINKED_KINDS},
         # Players (names, passcode hashes) stay in the saga: an export carries
-        # the saga's records, never who may sign in to it.
+        # the saga's records, never who may sign in to it, so no Player's
+        # Handout nor who was given one (ADR 0038).
         "saga": asdict(
             replace(
                 saga,
                 players=[],
                 tribunals=[replace(t, meeting=None) for t in saga.tribunals],
+                handouts=[replace(h, grants={}) for h in saga.handouts if not h.owner],
             )
         ),
     }

@@ -1,6 +1,6 @@
 """The written Handouts list: a table under the filter bar (page_lists: a
 search, and the Story each belongs to), with Add, Edit and Delete, and
-Preview and Show on the chosen row. Saga Content's Handouts chapter shows
+Preview, Share and Show on the chosen row. Saga Content's Handouts chapter shows
 it, or, with the Virtual Tabletop preview on, the saga page's Chronicle
 chapter."""
 
@@ -94,6 +94,15 @@ def _fill(
             ),
         )
     ]
+    # Share (the registry's share_handout), on a Handout its viewer owns.
+    more.append(
+        (
+            "Share",
+            "lab_text",
+            lambda row: handout_forms.share_handout(saga, row),
+            lambda row: handout_forms.offers_share(saga, row),
+        )
+    )
     if virtual_tabletop.on():
         more.append(
             (
