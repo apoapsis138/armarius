@@ -2555,17 +2555,12 @@ class MainWindow(QMainWindow):
 
     def choose_theme(self, name: str, dark: bool) -> None:
         """Draw the desktop in the theme called `name`, light or `dark`, and
-        remember both; a name no theme has changes nothing. A House with one
-        palette for both looks the same either way: its flip is kept and the
-        Settings samples redrawn, but the page is left as it is."""
+        remember both; a name no theme has changes nothing."""
         theme = liveries.named(name)
         if theme is None or (theme is self.theme and dark == self.dark):
             return
         self.theme, self.dark = theme, dark
         remember_theme(theme, dark)
-        if self.palette_ is self._applied:
-            self._redraw_settings()
-            return
         self._apply_theme()
         if self.trail:  # the pages' colours are drawn in
             self.go(self.trail)

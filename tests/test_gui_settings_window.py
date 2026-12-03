@@ -4,8 +4,6 @@ Motion."""
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 import pytest
 
 pytest.importorskip("PySide6")
@@ -21,7 +19,7 @@ from ars_magica_manager.gui.settings_window import SettingsWindow
 from ars_magica_manager.gui.style.liveries import GROUPS, THEMES
 from ars_magica_manager.gui.themes import SCRIPTORUM, SCRIPTORUM_DARK
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.style.palettes import JERBITON, TREMERE, TREMERE_LIGHT
+from ars_magica_manager.style.palettes import TREMERE, TREMERE_LIGHT
 
 
 @pytest.fixture(scope="module")
@@ -220,33 +218,6 @@ def test_clicking_light_and_dark_redraws_the_app_and_remembers_it() -> None:
     again = window._settings
     assert again is not None and again.brightness.light_button.isChecked()
     again.close()
-    window.close()
-
-
-@pytest.mark.usefixtures("app")
-def test_flipping_a_house_with_one_palette_keeps_the_page_and_redraws_samples(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A House not yet paired looks the same either way: the flip is kept
-    and the samples redrawn, but the page on show is not drawn again (its
-    scroll and Inspector stay)."""
-    settings.update_settings(desktop_theme="Jerbiton", desktop_dark=False)
-    window = MainWindow(saga_ids=[])
-    window.trail = [SimpleNamespace(kind="saga")]  # type: ignore[list-item]
-    redrawn: list[object] = []
-    monkeypatch.setattr(window, "go", redrawn.append)
-    window.open_settings()
-    first = window._settings
-    assert first is not None
-    first.brightness.dark_button.click()
-    assert window.dark and settings.load_settings()["desktop_dark"] is True
-    assert window.palette_ is JERBITON and not redrawn
-    shown = window._settings
-    assert shown is not None and shown is not first
-    assert _scriptorum_sample_paper(shown) == SCRIPTORUM_DARK["background"].lower()
-    assert shown.focusWidget() is shown.brightness.dark_button
-    shown.close()
-    window.trail = []
     window.close()
 
 

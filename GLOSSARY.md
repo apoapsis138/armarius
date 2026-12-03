@@ -761,8 +761,7 @@ _Avoid_: House type, category, lineage
 
 **House theme**:
 A theme for one House, built on its House family's form, in the House's
-own colours, mark and texture, in its own mood and the other brightness
-(a House whose other half is not drawn yet uses its own palette for both).
+own colours, mark and texture, in its own mood and the other brightness.
 _Avoid_: House skin, House palette
 
 **Window**:
