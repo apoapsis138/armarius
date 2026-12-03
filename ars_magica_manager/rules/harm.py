@@ -59,6 +59,7 @@ from . import (
     penetration,
     recovery,
     serious_damage,
+    virtue_states,
 )
 
 SOURCE = (
@@ -371,13 +372,21 @@ def _debilitation(source: str) -> Callable[..., Harmed]:
     return apply
 
 
-def lose_fatigue(character: Character, long_term: bool) -> bool:
+def lose_fatigue(
+    character: Character, long_term: bool, said: list[str] | None = None
+) -> bool:
     """One Fatigue level more; whether the character was already
-    unconscious."""
+    unconscious. Unconscious ends the Ríastradh, its line added to `said`
+    (where the caller's own lines go) when one is given."""
     at = FATIGUE_LEVELS.index(character.fatigue_level)
-    if at >= len(FATIGUE_LEVELS) - 1:
+    out = at >= len(FATIGUE_LEVELS) - 1
+    if not out:
+        character.fatigue_level = FATIGUE_LEVELS[at + 1]
+    ended = virtue_states.end_at_unconscious(character)
+    if said is not None:
+        said += ended
+    if out:
         return True
-    character.fatigue_level = FATIGUE_LEVELS[at + 1]
     if long_term:
         character.long_term_fatigue = min(
             character.long_term_fatigue + 1, len(FATIGUE_LEVELS) - 1
@@ -403,7 +412,8 @@ def deprivation(
         if resisted:
             done.lines.append(f"Period {period}: {result} against {ease}, holds out.")
             continue
-        if lose_fatigue(character, long_term):
+        ended: list[str] = []
+        if lose_fatigue(character, long_term, ended):
             recovery.add_wound(character.wounds, worsening, "deprivation")
             done.wounds.append(worsening)
             done.lines.append(
@@ -419,6 +429,7 @@ def deprivation(
                 f"{'a long-term' if long_term else 'a'} Fatigue level "
                 f"({character.fatigue_level.title()})."
             )
+        done.lines += ended
     return done
 
 
@@ -492,13 +503,15 @@ def catch_disease(
             return done
     if die.botched and found.avoidable:
         done.lines.append("Botched: caught a stage worse.")
+    ended: list[str] = []
     for _ in range(found.fatigue):
-        lose_fatigue(character, long_term=True)
+        lose_fatigue(character, long_term=True, said=ended)
     if found.fatigue:
         done.lines.append(
             f"{found.fatigue} long-term Fatigue levels lost, regained only when "
             f"{found.name} abates."
         )
+    done.lines += ended
     character.wounds.diseases.append(caught)
     done.wounds.append(caught.level.lower())
     done.lines.append(disease.describe(caught))

@@ -678,7 +678,8 @@ def venerate_form(
         roll = dice.Roll(
             total, dice.stress_die(_rng(rng), saga=saga), tc.EMERGENCY_EASE
         )
-        already_out = harm.lose_fatigue(character, long_term=False)
+        ended: list[str] = []
+        already_out = harm.lose_fatigue(character, long_term=False, said=ended)
         rolled = dice_line(
             roll.die, [("Modifier", total)], roll.total, roll.ease_factor
         )
@@ -688,6 +689,7 @@ def venerate_form(
             f"+{bonus} to invoking {relic.get('saint') or 'its saint'}."
             if roll.succeeded
             else "The veneration fails: no bonus.",
+            *ended,
         ]
         return notes(*map(escape, lines))
 

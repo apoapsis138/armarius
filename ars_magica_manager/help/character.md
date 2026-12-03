@@ -2232,7 +2232,7 @@ A Condition comes from a spell's effects landing in a fight (see [Spell effects]
 
 Three Virtues put the character in a state that holds for a while, and the state is a Condition. **Enter or Leave a State**, beside Health's buttons, enters it, and again leaves it. With two such Virtues, it asks which. While the state holds, the penalties it ignores don't count on the sheet or on any roll:
 
-- **The Ríastradh** (The Contested Isle p. 121): in the warp-spasm, Fatigue penalties are ignored until the character falls Unconscious. Wound penalties still count.
+- **The Ríastradh** (The Contested Isle p. 121): in the warp-spasm, Fatigue penalties are ignored until the character falls Unconscious. Wound penalties still count. Losing Fatigue down to Unconscious ends it, whatever took the Fatigue (a fight, a spell, a Ritual, a season's work or the Health chips), and the app says so where it reports what happened. Wounds alone don't end it, Incapacitated included, and nor does magic that knocks them out without taking Fatigue: use **Enter or Leave a State** for that. Taking the Fatigue back doesn't bring it back.
 - **Dream Magic** (The Mysteries Revised Edition p. 106): while their spirit walks a dream, a dream traveller loses no Fatigue and takes no Fatigue penalty. Their real wounds stay with the body, so the body's wound penalties don't count either; only dream wounds take from their totals there, as [Dream Working](help:dream-working) keeps them.
 - **The Living Ghost** (The Mysteries Revised Edition p. 74): in their Ghostly Body, they ignore both Fatigue and wound penalties.
 

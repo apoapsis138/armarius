@@ -737,7 +737,8 @@ def cast(
     paid = _paid(saga, choice, values)
     done = _roll(saga, values, rng or table_rolls.dice())
     vis.pay(_pool(saga, magus, values), paid)
-    tired = rituals.cost_text(rituals.take_cost(magus, done.fatigue))
+    ended: list[str] = []
+    tired = rituals.cost_text(rituals.take_cost(magus, done.fatigue, ended))
     if warped := rituals.take_warping(magus, done.warping):
         tired += f"; {warped}"
     spent = rituals.vis_text(paid)
@@ -782,6 +783,7 @@ def cast(
         else:
             did = ritual_effects.apply(ritual)
         line += f" {did.text}" if did.text else ""
+    line = " ".join([line, *ended])
 
     def write_diary() -> None:
         diaries.write(

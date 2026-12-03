@@ -463,10 +463,11 @@ def set_out(
     text = journey_text(saga, values, journey)
     season, year = saga.current_season, saga.current_year
     diaries.write(year, season, "Travel", text, characters=travellers)
+    ended: list[str] = []
     if journey.fatigue is not None:
         for traveller in travellers:
             for _ in range(journey.fatigue.levels_lost):
-                if harm.lose_fatigue(traveller, long_term=True):
+                if harm.lose_fatigue(traveller, long_term=True, said=ended):
                     break
     _start, end = _ends(saga, values)
     at, when = tr.arrival(season, year, journey.days[1])
@@ -484,6 +485,7 @@ def set_out(
     return notes(
         f"{escape(names)} set{'s' if one else ''} out. {escape(text)}",
         f"Arriving {at} {when}: on Ahead.",
+        *(escape(line) for line in ended),
     )
 
 

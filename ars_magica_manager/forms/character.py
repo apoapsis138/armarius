@@ -14,7 +14,7 @@ from collections.abc import Callable, Collection, Sequence
 from dataclasses import replace
 from typing import Any
 
-from .. import catalog, creation, faith, seasons, sourcebooks, storage
+from .. import catalog, creation, faith, health_edits, seasons, sourcebooks, storage
 from .. import players as pl
 from .. import possessions as pos
 from .. import sheet_text as st
@@ -670,8 +670,8 @@ def description_edits(
     def set_wounds(result: dict[str, Any]) -> None:
         c.wounds = apply_wounds(c.wounds, result)
 
-    def set_fatigue(result: dict[str, Any]) -> None:
-        c.fatigue_level = result["level"]
+    def set_fatigue(result: dict[str, Any]) -> list[str] | None:
+        return health_edits.fatigue_to(c, result["level"])
 
     def set_hermetic(result: dict[str, Any]) -> None:
         c.hermetic = HermeticBackground(**result)

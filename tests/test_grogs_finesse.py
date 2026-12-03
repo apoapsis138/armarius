@@ -351,3 +351,14 @@ def test_the_calculator_rolls_without_keeping_anything():
     assert said and "against 3" in said[0]
     assert magus.diary == []
     assert isinstance(craft_forms.craft_form(saga, saga.character("g")), Refuse)
+
+
+def test_a_flogging_that_knocks_out_the_riastradh_says_it_ends():
+    from support import RIASTRADH_ENDS, in_the_riastradh
+
+    saga = _saga()
+    hugo = in_the_riastradh(_grog(saga), "dazed")
+    said = _give(saga, kind=gd.FLOGGING, blows=1)
+    assert any(RIASTRADH_ENDS in line for line in said)
+    assert RIASTRADH_ENDS in hugo.diary[-1].details
+    assert not hugo.conditions

@@ -318,7 +318,8 @@ def ars_roll(
     target = _target(character, values)
     bonus = _bonus(character, values)
     base = _ars_total(saga, character, values)
-    harm.lose_fatigue(character, long_term=False)
+    ended: list[str] = []
+    harm.lose_fatigue(character, long_term=False, said=ended)
     lines: list[str] = []
     if power == fd.DISMISSING and values.get("deflect"):
         quick = dice.roll(
@@ -357,7 +358,7 @@ def ars_roll(
             trait, xp, character.aging.warping_score, limited=False
         )
         lines.append(fd.experience_line(trait, xp, change))
-    lines.append(f"A Fatigue level spent: they're {character.fatigue_level}.")
+    lines += [f"A Fatigue level spent: they're {character.fatigue_level}.", *ended]
     if power == fd.SUMMONING:
         lines.append(
             "When the summoning ends, record whether a bargain was struck "
@@ -802,7 +803,8 @@ def offer_roll(
         botch_dice=_offer_botch_dice(character),
         saga=saga,
     )
-    harm.lose_fatigue(character, long_term=True)
+    ended: list[str] = []
+    harm.lose_fatigue(character, long_term=True, said=ended)
     asked = str(values.get("change_text") or "").strip()
     lines = [
         f"Asked: {asked} ({offer.change}; {offer.promise}; a {threat} threat).",
@@ -816,6 +818,7 @@ def offer_roll(
         ),
         f"{plural(fd.offer_fable_cost(offer), 'fable point')} and a Long-Term "
         f"Fatigue level spent: they're {character.fatigue_level}.",
+        *ended,
     ]
     _diary(saga, character, OFFER_TITLE, lines)
     return notes(*lines)

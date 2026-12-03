@@ -21,8 +21,8 @@ from ..arts import FORMS, TECHNIQUES
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
 from ..markup import escape
-from ..models import FATIGUE_LEVELS, Character, Saga
-from ..rules import certamen
+from ..models import Character, Saga
+from ..rules import certamen, harm
 from ..rules import certamen_duel as cd
 
 TITLE = "Certamen"
@@ -147,14 +147,13 @@ def live(saga: Saga, magus: Character) -> Any:
     return inspect
 
 
-def _take(magus: Character, lost: int, spent: dict[str, int], take: bool) -> None:
-    if take and lost:
-        magus.fatigue_level = FATIGUE_LEVELS[
-            min(
-                len(FATIGUE_LEVELS) - 1,
-                FATIGUE_LEVELS.index(magus.fatigue_level) + lost,
-            )
-        ]
+def _take(
+    magus: Character, lost: int, spent: dict[str, int], take: bool, said: list[str]
+) -> None:
+    """Take the Fatigue `magus` lost (when `take`), adding to `said` any
+    line it ends with, and the vis they spent."""
+    for _ in range(lost if take else 0):
+        harm.lose_fatigue(magus, long_term=False, said=said)
     for art, pawns in spent.items():
         key = art.lower()
         magus.raw_vis[key] = max(0, magus.raw_vis.get(key, 0) - pawns)
@@ -178,8 +177,9 @@ def duel(
         rng,
     )
     take = bool(values.get("take_fatigue"))
-    _take(magus, played.fatigue_lost[0], played.vis_spent[0], take)
-    _take(rival, played.fatigue_lost[1], played.vis_spent[1], take)
+    ended: list[str] = []
+    _take(magus, played.fatigue_lost[0], played.vis_spent[0], take, ended)
+    _take(rival, played.fatigue_lost[1], played.vis_spent[1], take, ended)
     result = (
         f"{played.winner.name} wins: {played.how}."
         if played.winner is not None
@@ -194,12 +194,13 @@ def duel(
             [
                 *([f"Stakes: {stakes}."] if stakes else []),
                 result,
+                *ended,
                 f"Rules: {cd.SOURCE}.",
             ]
         ),
         characters=[magus, rival],
     )
-    return notes(*map(escape, [*played.lines, result]))
+    return notes(*map(escape, [*played.lines, result, *ended]))
 
 
 def duel_form(saga: Saga, magus: Character | None) -> Command:

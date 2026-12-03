@@ -6,13 +6,23 @@ from __future__ import annotations
 
 import copy
 import random
+from dataclasses import dataclass
 from typing import Any
 
 from . import table_rolls
 from .commands import Command, Confirm, Form, Refuse
 from .form_spec import DialogField, pairs
 from .markup import a_or_an, escape
-from .models import Character, DiaryEntry, Disease, Saga, character_age
+from .models import (
+    Character,
+    Condition,
+    DiaryEntry,
+    Disease,
+    FatigueLevel,
+    Saga,
+    Wounds,
+    character_age,
+)
 from .rules import chirurgy, disease, harm, living, recovery
 from .seasons.character_effects import age_character
 
@@ -296,6 +306,34 @@ def _values(values: dict[str, Any]) -> dict[str, Any]:
     return found
 
 
+@dataclass(frozen=True)
+class _Health:
+    """What a rolled harm or recovery may change, put back until Keep:
+    the wounds, Fatigue, and the Conditions (Unconscious ends the
+    Ríastradh)."""
+
+    wounds: Wounds
+    fatigue_level: FatigueLevel
+    long_term_fatigue: int
+    conditions: list[Condition]
+
+
+def _health(character: Character) -> _Health:
+    return _Health(
+        copy.deepcopy(character.wounds),
+        character.fatigue_level,
+        character.long_term_fatigue,
+        list(character.conditions),
+    )
+
+
+def _restore(character: Character, health: _Health) -> None:
+    character.wounds = copy.deepcopy(health.wounds)
+    character.fatigue_level = health.fatigue_level
+    character.long_term_fatigue = health.long_term_fatigue
+    character.conditions = list(health.conditions)
+
+
 def take_harm_form(
     saga: Saga, character: Character | None, rng: random.Random | None = None
 ) -> Command:
@@ -307,19 +345,13 @@ def take_harm_form(
 
     def apply(values: dict[str, Any]) -> Command:
         kind = values["kind"]
-        before = (
-            copy.deepcopy(character.wounds),
-            character.fatigue_level,
-            character.long_term_fatigue,
-        )
+        before = _health(character)
         done = harm.apply(saga, character, kind, _values(values), dice)
-        after = (character.wounds, character.fatigue_level, character.long_term_fatigue)
-        character.wounds, character.fatigue_level, character.long_term_fatigue = before
+        after = _health(character)
+        _restore(character, before)
 
         def keep() -> None:
-            character.wounds, character.fatigue_level, character.long_term_fatigue = (
-                after
-            )
+            _restore(character, after)
             character.diary.append(
                 DiaryEntry(
                     saga.current_year,
@@ -528,9 +560,10 @@ def _surgery(
         saga, character, chirurgeon, record, str(values.get("procedure")), dice
     )
     if done.wound == "fatigue":
-        harm.lose_fatigue(character, long_term=False)
-    else:
-        recovery.add_wound(character.wounds, done.wound)
+        ended: list[str] = []
+        harm.lose_fatigue(character, long_term=False, said=ended)
+        return [*done.lines, *ended]
+    recovery.add_wound(character.wounds, done.wound)
     return done.lines
 
 
@@ -548,11 +581,7 @@ def recovery_form(
     dice = rng or random.Random()
 
     def apply(values: dict[str, Any]) -> Command:
-        before = (
-            copy.deepcopy(character.wounds),
-            character.fatigue_level,
-            character.long_term_fatigue,
-        )
+        before = _health(character)
         character.wounds.aid = int(values.get("aid") or 0)
         which = values.get("which") or "all"
         chirurgeon = saga.character(values.get("chirurgeon"))
@@ -574,13 +603,11 @@ def recovery_form(
             ) + disease.roll_now(
                 saga, character, living.living_conditions(saga, character), dice
             )
-        after = (character.wounds, character.fatigue_level, character.long_term_fatigue)
-        character.wounds, character.fatigue_level, character.long_term_fatigue = before
+        after = _health(character)
+        _restore(character, before)
 
         def keep() -> None:
-            character.wounds, character.fatigue_level, character.long_term_fatigue = (
-                after
-            )
+            _restore(character, after)
             kept = list(lines)
             if surgeon is not None:
                 kept += _consequences(saga, character, surgeon, dice)

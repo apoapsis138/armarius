@@ -41,7 +41,12 @@ from ars_magica_manager.models import (
     SpellEffect,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import options, spell_effects
+from ars_magica_manager.rules import (
+    battle_transformation,
+    options,
+    spell_effects,
+    virtue_states,
+)
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 
@@ -845,3 +850,91 @@ def test_a_spontaneous_spell_needs_a_level():
     assert cast_spell.problem(saga, values) == (
         "A spontaneous spell's level is 1 or more."
     )
+
+
+def _raging(character: Character) -> Character:
+    """`character` in the Ríastradh, at Dazed: a level from Unconscious."""
+    character.virtues_flaws.append(VirtueFlawInstance(battle_transformation.RIASTRADH))
+    virtue_states.enter(character, battle_transformation.RIASTRADH)
+    character.fatigue_level = "dazed"
+    return character
+
+
+def test_a_spell_that_knocks_out_ends_the_target_s_riastradh():
+    saga, magus, grog = _saga()
+    _confirming(saga, False)
+    _raging(grog)
+    said = " ".join(cast_spell.cast(saga, _tiring(saga, magus), _Dice(4)))
+    assert grog.fatigue_level == "unconscious"
+    assert "Bertrand's Ríastradh ends (Unconscious)." in said
+    assert grog.conditions == []
+
+
+def test_confirmed_effects_that_knock_out_end_the_riastradh():
+    saga, magus, grog = _saga()
+    _confirming(saga, True)
+    _raging(grog)
+    then = cast_spell.cast(saga, _tiring(saga, magus), _Dice(4))
+    assert isinstance(then, Then) and isinstance(then.step, Form)
+    said = then.step.apply({f.key: f.value for f in then.step.fields()})
+    assert said == [
+        "Bertrand loses 1 Fatigue level. Bertrand's Ríastradh ends (Unconscious)."
+    ]
+    assert grog.conditions == []
+
+
+def test_a_caster_spent_to_unconscious_leaves_their_riastradh():
+    saga, magus, _grog = _saga()
+    _raging(magus)
+    magus.arts["creo"] = ArtScore(xp=art_xp(2))  # short: a Fatigue level
+    said = " ".join(cast_spell.cast(saga, _values(saga, magus), _Dice(2)))
+    assert magus.fatigue_level == "unconscious"
+    assert "Flambeau's Ríastradh ends (Unconscious)." in said
+    assert virtue_states.holding(magus, battle_transformation.RIASTRADH) is None
+
+
+def test_striking_the_spell_gives_the_fatigue_back_but_not_the_riastradh(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga()
+    _confirming(saga, False)
+    _raging(grog)
+    book = _session(saga, monkeypatch, 4)
+    entry = _cast_at_table(saga, magus)
+    assert "Bertrand's Ríastradh ends (Unconscious)." in chronicle.line(entry, {})
+    _strike(book, saga, entry)
+    assert grog.fatigue_level == "dazed"
+    assert grog.conditions == []
+
+
+def test_a_roll_the_chronicle_refuses_gives_back_the_riastradh_with_the_fatigue(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga()
+    _confirming(saga, False)
+    _raging(grog)
+    _session(saga, monkeypatch, 4)
+    monkeypatch.setattr(table_rolls.HostRoll, "finish", lambda *a, **k: "Refused.")
+    form = cast_spell.cast_form(saga, magus)
+    values = {f.key: f.value for f in form.fields()}
+    values |= {cast_spell.spell_key(magus): "tire", "target": "g"}
+    form.apply(values | {table_rolls.VISIBILITY: chronicle.PUBLIC})
+    assert grog.fatigue_level == "dazed"
+    assert virtue_states.holding(grog, battle_transformation.RIASTRADH) is not None
+
+
+def test_confirmed_effects_the_chronicle_refuses_keep_the_riastradh(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga()
+    _confirming(saga, True)
+    _raging(grog)
+    book = _session(saga, monkeypatch, 4)
+    entry = _cast_at_table(saga, magus)
+    confirm = cast_posts.confirm_effects(saga, book, entry.number)
+    assert isinstance(confirm, Form)
+    monkeypatch.setattr(cast_posts, "_post", lambda *a, **k: "Refused.")
+    said = confirm.apply({f.key: f.value for f in confirm.fields()})
+    assert "They haven't landed: Confirm them again." in said
+    assert grog.fatigue_level == "dazed"
+    assert virtue_states.holding(grog, battle_transformation.RIASTRADH) is not None
