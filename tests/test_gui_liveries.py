@@ -19,8 +19,9 @@ from PySide6.QtGui import (
     QImage,
     QPainter,
     QPainterPath,
+    QRegion,
 )
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 
 from ars_magica_manager import artwork
 from ars_magica_manager.gui import pictures
@@ -731,12 +732,61 @@ def test_every_societas_house_illuminates_its_initials(
     assert isinstance(pieces.initial_letter("L", p, 30), pieces.PaintedInitial)
 
 
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("letter", ["L", "M", "Q", "J"])
+def test_a_passages_illuminated_initial_is_drawn_whole(letter: str) -> None:
+    """A passage's illuminated initial is given room for its whole square
+    ground, gold rim and ink line, however far the letter reaches above or
+    below its line: nothing of it is cut at the widget's edges."""
+    p = pal.JERBITON
+    initial = pieces.initial_letter(letter, p, 30)
+    assert isinstance(initial, pieces.PaintedInitial)
+    width, height = initial.width(), initial.height()
+    image = QImage(width, height, QImage.Format.Format_ARGB32)
+    image.fill(0)
+    # Its own painting only, not the window's background behind it.
+    initial.render(image, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)
+    edges = [(x, y) for x in range(width) for y in (0, height - 1)] + [
+        (x, y) for y in range(height) for x in (0, width - 1)
+    ]
+    cut = [xy for xy in edges if image.pixelColor(*xy).alpha() > 0]
+    assert not cut, (letter, width, height, cut[:5])
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("name", ["Lucretia", "Quintus", "Julia"])
+def test_a_names_illuminated_initial_is_drawn_whole(name: str) -> None:
+    """A name whose initial is illuminated asks for room for the initial's
+    whole square ground: at the size it asks for, nothing of it is cut at
+    the top or bottom."""
+    widget = pieces.display_name(name, pal.EX_MISCELLANEA)
+    widget.resize(widget.sizeHint())
+    width, height = widget.width(), widget.height()
+    image = QImage(width, height, QImage.Format.Format_ARGB32)
+    image.fill(0)
+    widget.render(image, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)
+    cut = [
+        (x, y)
+        for x in range(width)
+        for y in (0, height - 1)
+        if image.pixelColor(x, y).alpha() > 0
+    ]
+    assert not cut, (name, width, height, cut[:5])
+
+
+@pytest.mark.usefixtures("app")
 def test_a_familys_houses_paint_their_initials_alike() -> None:
-    """Within each House family every House paints a name's initial the
-    same way, so the family's headings match from House to House."""
+    """Within each House family every House paints a name's initial, and
+    a passage's, the same way, so the family's headings match from House
+    to House."""
     for group in (liveries.TRUE_LINEAGES, liveries.MYSTERY_CULTS, liveries.SOCIETATES):
         ways = {
-            (type(t.look).paint_initial, type(t.look).initial_advance)
+            (
+                type(t.look).paint_initial,
+                type(t.look).initial_advance,
+                type(t.look).initial_box,
+                t.look.paints_passage_initials,
+            )
             for t in liveries.THEMES
             if t.group == group
         }

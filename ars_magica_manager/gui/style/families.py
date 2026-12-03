@@ -9,9 +9,9 @@ chapter on the House's sign between the family's rules (`tail_flank`).
 Scriptorum's own look is the base class and paints as the app always
 has. A House family (True Lineage, Mystery Cult, Societas) gives its
 Houses one form: the frame, its corners, the rules under headings, the
-headpiece, the rules flanking the sign, the heading type and the initials. A House theme is a family's subclass that adds only its
-texture, and is given its colours (a Palette, data in style.palettes) and
-its mark.
+headpiece, the rules flanking the sign, the heading type and the
+initials. A House theme is a family's subclass that adds only its texture,
+and is given its colours (a Palette, data in style.palettes) and its mark.
 
 Everything is drawn here in code: rules, squares, rings and chevrons, and
 a texture from a seeded random, so it is the same every time.
@@ -365,6 +365,9 @@ class Look:
     heading_ink = "foreground"
     #: Whether the form's own pieces (its frame) are drawn on the window.
     frames_window = False
+    #: Whether a passage opens on its initial painted as a name's is
+    #: (paint_initial), not on a plain letter in the display face.
+    paints_passage_initials = False
     #: Whether the House's sign is drawn in ink on a light tile (and so is
     #: watermarked as drawn, less the tile's frame), not cut through a
     #: dark one.
@@ -426,6 +429,18 @@ class Look:
         line before the rest of the name: the letter's own advance, as
         its edge lies on its outline."""
         return QFontMetricsF(font).horizontalAdvance(letter)
+
+    def initial_box(self, letter: str, font: QFont) -> QRectF:
+        """What paint_initial's `letter` in `font` covers, its line
+        starting at the origin: the letter's advance, from the font's
+        ascent to its descent."""
+        metrics = QFontMetricsF(font)
+        return QRectF(
+            0,
+            -metrics.ascent(),
+            self.initial_advance(letter, font),
+            metrics.ascent() + metrics.descent(),
+        )
 
     # -- the steps -----------------------------------------------------------
 
@@ -897,6 +912,7 @@ class Societas(Look):
     always_small_caps = True
     heading_ink = "heading"
     frames_window = True
+    paints_passage_initials = True
     #: The palette keys the pennants are dyed in, in turn.
     livery: tuple[str, ...] = ("heading", "accent")
 
@@ -912,6 +928,9 @@ class Societas(Look):
 
     def initial_advance(self, letter: str, font: QFont) -> float:
         return illumination.quartered_advance(letter, font)
+
+    def initial_box(self, letter: str, font: QFont) -> QRectF:
+        return illumination.quartered_bounds(letter, font)
 
     def frame(self, painter: QPainter, rect: QRectF, p: Palette) -> None:
         cut = 10.0
