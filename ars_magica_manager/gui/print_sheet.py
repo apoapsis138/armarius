@@ -146,8 +146,9 @@ SIGIL_OPACITY = 0.07
 
 class Sheet:
     """Draws one Document onto a PDF, in a theme (by name, style.palettes):
-    its colours, paper and House mark. On plain white a dark theme prints
-    its light twin's colours (print_records.printed_palette)."""
+    its colours, paper and House mark. On the theme's paper it is drawn in
+    the app's brightness (`options.dark`), on plain white in the theme's
+    light palette (print_records.printed_palette)."""
 
     def __init__(
         self,
@@ -158,7 +159,7 @@ class Sheet:
         writer: QPdfWriter | None = None,
     ) -> None:
         self.doc = doc
-        self.p = printed_palette(theme, options.textured)
+        self.p = printed_palette(theme, options.textured, options.dark)
         found = liveries.named(theme)
         look = found.look if found is not None else liveries.SCRIPTORUM_LOOK
         #: The House's mark, or None (Scriptorum has none).

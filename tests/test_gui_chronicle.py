@@ -57,7 +57,10 @@ def test_the_settings_window_turns_the_preview_on_and_off() -> None:
     """The page on show is drawn again, to show or hide what it gates."""
     redrawn: list[bool] = []
     window = SettingsWindow(
-        SCRIPTORUM, THEMES[0], lambda _name: None, redraw=lambda: redrawn.append(True)
+        SCRIPTORUM,
+        THEMES[0],
+        lambda _name, _dark: None,
+        redraw=lambda: redrawn.append(True),
     )
     assert not window.virtual_tabletop.isChecked()
 

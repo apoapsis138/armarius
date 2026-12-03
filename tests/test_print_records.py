@@ -298,16 +298,34 @@ def test_each_prints_in_its_houses_colours_or_scriptorum():
     assert pr.theme_for(saga, magus, "No Such Theme") == "Scriptorum"
 
 
-def test_a_dark_theme_on_plain_white_prints_its_light_twin():
-    assert (
-        pr.printed_palette("Scriptorum Dark", textured=True).name == "Scriptorum Dark"
+def test_on_the_themes_paper_a_sheet_prints_in_the_brightness_passed():
+    assert pr.printed_palette("Scriptorum", textured=True, dark=True).name == (
+        "Scriptorum Dark"
     )
-    assert pr.printed_palette("Scriptorum Dark", textured=False).name == "Scriptorum"
-    # A dark House with no light twin yet: Scriptorum's colours.
-    assert pr.printed_palette("Criamon", textured=False).name == "Scriptorum"
-    assert pr.printed_palette("Criamon", textured=True).name == "Criamon"
-    # A light theme keeps its colours on white.
-    assert pr.printed_palette("Bonisagus", textured=False).name == "Bonisagus"
+    assert pr.printed_palette("Scriptorum", textured=True, dark=False).name == (
+        "Scriptorum"
+    )
+    assert pr.printed_palette("Criamon", textured=True, dark=True).name == "Criamon"
+
+
+def test_on_plain_white_a_sheet_prints_in_its_themes_light_palette():
+    for dark in (False, True):
+        assert pr.printed_palette("Scriptorum", textured=False, dark=dark).name == (
+            "Scriptorum"
+        )
+        assert pr.printed_palette("Bonisagus", textured=False, dark=dark).name == (
+            "Bonisagus"
+        )
+        # Every theme's light palette, never pale ink on white: a House with
+        # no light half yet prints in Scriptorum's.
+        for theme in pr.THEME_NAMES:
+            assert not pr.printed_palette(theme, textured=False, dark=dark).dark
+
+
+def test_the_print_themes_name_each_theme_once():
+    assert pr.THEME_NAMES[0] == "Scriptorum"
+    assert len(pr.THEME_NAMES) == len(set(pr.THEME_NAMES)) == 14
+    assert "Scriptorum Dark" not in pr.THEME_NAMES
 
 
 def test_a_player_prints_the_troupe_in_player_copies_only():

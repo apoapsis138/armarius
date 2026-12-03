@@ -15,6 +15,7 @@ from ..commands import ChooseFile, Command
 from ..forms import printing as print_forms
 from ..models import Saga
 from . import print_sheet
+from .themes import saved_dark
 
 
 def print_troupe(saga: Saga) -> Command:
@@ -41,5 +42,8 @@ def print_troupe(saga: Saga) -> Command:
         )
 
     return print_forms.print_form(
-        where, character=True, asks_copy=print_forms.offers_copy(saga)
+        where,
+        character=True,
+        asks_copy=print_forms.offers_copy(saga),
+        dark=saved_dark(),
     )

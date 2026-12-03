@@ -26,6 +26,7 @@ from ..style.palettes import (
     for_mode,
     murex,
     opening_card,
+    theme_named,
     wash_style,
 )
 from .style import liveries
@@ -63,17 +64,38 @@ __all__ = [
 #: The settings key the desktop's theme is remembered under, by its name
 #: (not "theme", which older versions kept for the terminal app).
 THEME = "desktop_theme"
+#: The settings key for whether the desktop is drawn dark (not "mode",
+#: which is a record's In Creation or In Play).
+DARK = "desktop_dark"
+
+
+def _saved() -> tuple[str, bool] | None:
+    """The theme saved last and its palette's brightness, reading an old
+    "Scriptorum Dark" as Scriptorum, dark; None when none is."""
+    return theme_named(settings.load_settings().get(THEME))
 
 
 def saved_theme() -> Theme:
     """The theme chosen last on this computer (liveries.THEMES);
     Scriptorum when none was, or the one saved is no longer offered."""
-    name = settings.load_settings().get(THEME)
-    found = liveries.named(name if isinstance(name, str) else None)
-    # A drafting twin's name is never saved; only a theme's own.
-    return found if found is not None and found.name == name else THEMES[0]
+    found = _saved()
+    theme = liveries.named(found[0]) if found is not None else None
+    return theme if theme is not None else THEMES[0]
 
 
-def remember_theme(theme: Theme) -> None:
-    """Keep `theme` as the theme the desktop opens in, by its name."""
-    settings.update_settings(**{THEME: theme.name})
+def saved_dark() -> bool:
+    """Whether the desktop was drawn dark last: as chosen, or for a
+    settings file from before the choice, the brightness of the palette
+    saved then (light on a fresh install)."""
+    saved = settings.load_settings()
+    dark = saved.get(DARK)
+    if isinstance(dark, bool):
+        return dark
+    found = _saved()
+    return found[1] if found is not None else False
+
+
+def remember_theme(theme: Theme, dark: bool) -> None:
+    """Keep `theme`, by its name, and the brightness `dark` as the ones
+    the desktop opens in."""
+    settings.update_settings(**{THEME: theme.name, DARK: dark})

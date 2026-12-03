@@ -42,7 +42,7 @@ from .editing import (
     verb_buttons,
 )
 from .menus import ICONS
-from .themes import Palette
+from .themes import Palette, saved_dark
 from .widgets import cells_table, edit_button
 
 Inspect = Callable[[str, str, str], None]
@@ -156,7 +156,7 @@ def _to_pdf(
             save=True,
         )
 
-    return print_forms.print_form(where, character=False)
+    return print_forms.print_form(where, character=False, dark=saved_dark())
 
 
 def print_cast(saga: Saga, session: Session) -> Command:

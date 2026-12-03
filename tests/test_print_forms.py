@@ -35,6 +35,24 @@ def test_the_theme_is_kept_and_an_unknown_one_falls_back():
     assert pf.saved_options().theme == pl.HOUSE_COLOURS
 
 
+def test_the_theme_field_names_each_theme_once_and_reads_an_old_scriptorum_dark():
+    (field,) = [f for f in pf.print_fields(pl.DEFAULT_OPTIONS) if f.key == "theme"]
+    values = [value for _label, value in field.options]
+    assert values[0] == pl.HOUSE_COLOURS
+    assert len(values[1:]) == len(set(values[1:])) == 14
+    assert "Scriptorum Dark" not in values
+    # A print theme saved before Scriptorum had both brightnesses.
+    settings.update_settings(print_options={"theme": "Scriptorum Dark"})
+    assert pf.saved_options().theme == "Scriptorum"
+
+
+def test_the_desktop_passes_its_brightness_with_the_options():
+    chosen = []
+    pf.print_form(chosen.append, dark=True).apply({"theme": "Scriptorum"})
+    pf.print_form(chosen.append).apply({"theme": "Scriptorum"})
+    assert [options.dark for options in chosen] == [True, False]
+
+
 def test_the_form_keeps_its_choices_for_next_time():
     chosen = []
     form = pf.print_form(chosen.append)
