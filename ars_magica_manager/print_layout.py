@@ -772,7 +772,7 @@ def combat_blocks(character: Character, *, play: bool = False) -> list[Block]:
         totals = combat.combat_totals(character, weapon)
         weapons.append(
             WeaponRow(
-                weapon.name,
+                combat.row_label(weapon),
                 total(totals.initiative),
                 total(totals.attack),
                 total(totals.defence),

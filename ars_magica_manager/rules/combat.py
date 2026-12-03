@@ -51,7 +51,7 @@ and only the tests call it.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from .. import catalog
 from ..models import Character, Possession
@@ -81,7 +81,9 @@ VIRTUES_SOURCE = (
 )
 MOUNTED_SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Mounted Combat, p. 397; "
-    "Lords of Men, Chapter Nine: Optional Combat Rules, Mounted Combat, pp. 126-128"
+    "Lords of Men, Chapter Nine: Optional Combat Rules, Mounted Combat, pp. 126-128; "
+    "a lance from horseback a Single Weapon, on foot a Long Spear: Ars Magica "
+    "Definitive Edition, Chapter Eleven: Equipment, pp. 400-401; Errata p. 65"
 )
 #: The most Ride adds to a mounted character's Attack and Defence.
 MOUNTED_MAX = 3
@@ -166,6 +168,14 @@ def _on_foot(weapon: Possession) -> Possession:
         weapon_defense=spear.defense or 0,
         weapon_damage=spear.damage,
     )
+
+
+def row_label(weapon: Possession) -> str:
+    """The weapon's name on its Combat totals row; the lance's row is the
+    lance on foot, so it says so (DE p. 401; Errata p. 65)."""
+    if _on_foot(weapon) is not weapon:
+        return f"{weapon.name} (on foot, as Long Spear)"
+    return weapon.name
 
 
 def weapon_ability(weapon: Possession) -> str | None:
@@ -459,12 +469,18 @@ def missile_defence(character: Character, weapon: Possession) -> Breakdown:
 class Mounted:
     """A rider's totals on a trained warhorse: Ride (at most +3) added to
     Attack and Defence; charging adds the Combat Ability to Attack again
-    (melee only), and the horse spends the Fatigue level."""
+    (melee only), and the horse spends the Fatigue level. Initiative and
+    Damage are the weapon's as fought from horseback (a lance as a Single
+    Weapon, with the shield)."""
 
     ride: int
+    initiative: int
     attack: int | None
     defence: int
+    damage: int | None
     charge: int | None
+    #: The shield fought with in the saddle; not part of the figures.
+    shield: Possession | None = field(default=None, compare=False)
 
 
 def mounted(character: Character, weapon: Possession) -> Mounted | None:
@@ -486,7 +502,15 @@ def mounted(character: Character, weapon: Possession) -> Mounted | None:
     charge = None
     if attack is not None and melee and ability:
         charge = attack + sum(ability_score(character, ability))
-    return Mounted(ride, attack, int(totals.defence.total) + ride, charge)
+    return Mounted(
+        ride=ride,
+        initiative=int(totals.initiative.total),
+        attack=attack,
+        defence=int(totals.defence.total) + ride,
+        damage=None if totals.damage is None else int(totals.damage.total),
+        charge=charge,
+        shield=totals.shield,
+    )
 
 
 def counted_text(totals: CombatTotals) -> str:

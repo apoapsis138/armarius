@@ -161,8 +161,13 @@ def test_mounted_totals_add_ride_up_to_three_and_a_charge():
     assert combat.mounted(fighter, BLUDGEON) is None  # no Ride
     fighter.abilities.append(Ability("Ride", xp=ability_xp(5)))
     riding = combat.mounted(fighter, BLUDGEON)
-    assert riding == combat.Mounted(ride=3, attack=8 + 3, defence=5 + 3, charge=11 + 4)
+    assert riding == combat.Mounted(
+        ride=3, initiative=1, attack=8 + 3, defence=5 + 3, damage=3 + 2, charge=11 + 4
+    )
     sling = _weapon("weapon_sling", "Sling", weapon_attack=1)
     assert combat.mounted(fighter, sling).charge is None  # no missile charge
     text = sheet_text.combat_text(fighter, BLUDGEON)
-    assert "Mounted (Ride +3): Attack +11   Defence +8; charging, Attack +15" in text
+    assert (
+        "Mounted (Ride +3): Initiative +1   Attack +11   Defence +8   Damage +5; "
+        "charging, Attack +15" in text
+    )

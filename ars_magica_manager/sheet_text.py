@@ -500,32 +500,34 @@ def wounds_text(w: Wounds, *, with_soak: bool = False) -> str:
 def combat_text(character: Character, weapon: Possession) -> str:
     """A weapon's combat totals for the character, before the die."""
     totals = combat.combat_totals(character, weapon)
+    riding = combat.mounted(character, weapon)
 
-    def show(breakdown: Breakdown | None) -> str:
-        if breakdown is None:
+    def show(value: Breakdown | int | None) -> str:
+        if value is None:
             return "n/a"
-        return f"{int(breakdown.total):+d}"
+        return f"{int(value if isinstance(value, int) else value.total):+d}"
 
     with_shield = (
         f" (with {escape(totals.shield.name)})" if totals.shield is not None else ""
     )
+    label = combat.row_label(weapon)
     lines = [
         f"[b]Combat totals[/]{with_shield} (add a stress die):",
-        f"Initiative {show(totals.initiative)}   Attack {show(totals.attack)}   "
+        (f"{escape(label)}: " if label != weapon.name else "")
+        + f"Initiative {show(totals.initiative)}   Attack {show(totals.attack)}   "
         f"Defence {show(totals.defence)}   Damage {show(totals.damage)}",
         f"Soak {int(derived.soak(character).total):+d}   Defence against missiles "
         f"{show(totals.missile_defence)} (only a shield counts)",
     ]
-    least = combat.minimum_strength(weapon)
     strength = character.characteristics.strength
-    for item, need in (
-        (weapon, least),
-        *(
-            ((totals.shield, combat.minimum_strength(totals.shield)),)
-            if totals.shield is not None
-            else ()
-        ),
-    ):
+    # A lance takes its shield only in the saddle, so the Mounted line's
+    # shield is checked too.
+    checked = [weapon]
+    for shield in (totals.shield, riding.shield if riding else None):
+        if shield is not None and shield not in checked:
+            checked.append(shield)
+    for item in checked:
+        need = combat.minimum_strength(item)
         if need is not None and strength < need:
             lines.append(
                 problem(
@@ -557,7 +559,6 @@ def combat_text(character: Character, weapon: Possession) -> str:
         lines.append(
             "[dim]Shoddy: destroyed the first time it fails a stress check.[/]"
         )
-    riding = combat.mounted(character, weapon)
     if riding is not None:
         charge = (
             f"; charging, Attack {riding.charge:+d} (the horse spends the "
@@ -565,15 +566,19 @@ def combat_text(character: Character, weapon: Possession) -> str:
             if riding.charge is not None
             else ""
         )
-        attack = "n/a" if riding.attack is None else f"{riding.attack:+d}"
+        rider_shield = (
+            f", with {escape(riding.shield.name)}" if riding.shield is not None else ""
+        )
         lines.append(
-            f"Mounted (Ride +{riding.ride}): Attack {attack}   Defence "
-            f"{riding.defence:+d}{charge}."
+            f"Mounted (Ride +{riding.ride}{rider_shield}): Initiative "
+            f"{riding.initiative:+d}   Attack {show(riding.attack)}   Defence "
+            f"{riding.defence:+d}   Damage {show(riding.damage)}{charge}."
         )
     if weapon.gear_id == combat.LANCE:
         lines.append(
-            "[dim]A lance is wielded from horseback: on foot these totals are a "
-            "Long Spear's.[/]"
+            "[dim]A lance is wielded from horseback, as a Single Weapon with a "
+            "shield; on foot it is wielded two-handed as a Long Spear (DE p. "
+            "401).[/]"
         )
     counted = combat.counted_text(totals)
     if counted:
