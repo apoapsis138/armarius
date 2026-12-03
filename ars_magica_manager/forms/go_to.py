@@ -35,8 +35,9 @@ def _facts(saga: Saga, record: Any) -> list[Fact]:
         return connections.facts(saga, record)
     if not isinstance(record, Neighbour):
         return []
-    # Its header no longer names what links to it and its stories (they
-    # are cards on its Overview), so they are added here.
+    # A neighbour's page names the records linking to it and its stories
+    # as cards on its Overview, not in its header facts, so Go To adds
+    # them to the header's.
     return (
         region_sheet.neighbour_facts(saga, record)
         + neighbours.worked_out(saga, record)
