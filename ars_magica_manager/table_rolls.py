@@ -310,6 +310,7 @@ class HostRoll:
         by: str,
         source: random.Random | None = None,
         book: chronicle.Chronicle | None = None,
+        entered_by: str = "",
     ) -> None:
         problem = chronicle.why_not_form_roll(
             saga, session, opening.character_id, opening.visibility, by
@@ -318,6 +319,8 @@ class HostRoll:
             raise ValueError(problem)
         self.saga, self.session, self.opening, self.by = saga, session, opening, by
         self._book = book
+        #: Who typed the faces `source` gives, when someone did.
+        self.entered_by = entered_by
         self._dice = RecordingDice(source if source is not None else host_source())
         self.ended = False
         #: The number of the entry written (0: none yet).
@@ -350,10 +353,10 @@ class HostRoll:
             character_id=self.opening.character_id,
             visibility=self.opening.visibility,
             faces=self._dice.faces,
-            whole_dice=self._dice.dice,
             lines=lines,
             by=self.by,
             cancelled=cancelled,
+            thrown=chronicle.Thrown(self._dice.dice, self.entered_by),
             kept=kept,
         )
         self.number = entry.number
@@ -373,7 +376,7 @@ class HostRoll:
         if self.ended:
             return
         try:
-            self._write(_chronicled([]), cancelled=True)
+            self._write([], cancelled=True)
         except OSError, ValueError:
             pass  # the form's own failure is what the user is told
 
@@ -385,18 +388,26 @@ def _open(saga: Saga, session: Session, opening: Opening, who: str) -> FormRoll:
     seat = at_table.seat()
     if seat is not None:
         return seat.open_form_roll(opening)
-    return HostRoll(saga, session, opening, by=who, source=_entered())
+    entered = _entered()
+    return HostRoll(
+        saga,
+        session,
+        opening,
+        by=who,
+        source=entered,
+        entered_by=entering.enterer() if entered is not None else "",
+    )
 
 
 def _chronicled(lines: list[str]) -> list[str]:
     """A roll's lines as the Chronicle keeps them: with entered dice, the
-    mark once, at the end of the whole line."""
+    form's own marks taken out, since the entry keeps who entered them
+    apart and marks its dice with it (chronicle.form_roll_line)."""
     mark = _mark()
     if not mark:
         return lines
-    kept = [line.replace(f" {mark}", "") for line in lines]
-    kept = [line for line in kept if line]
-    return [*kept[:-1], _ending(kept[-1], mark)] if kept else [mark]
+    kept = [line.replace(f" {mark}", "").replace(mark, "") for line in lines]
+    return [line for line in kept if line]
 
 
 class Drawing:
@@ -668,6 +679,18 @@ REAL_PLAY_NEEDED_MORE = (
     "did before then may have changed the record: check it before you roll "
     "again."
 )
+#: The roll takes fewer dice than were entered for it (the saga changed
+#: while they were asked for), checked before it plays; the host's table
+#: says it of a Free roll's faces too.
+FACES_CHANGED = (
+    "The roll changed while its dice were entered, and takes other dice "
+    "now: nothing was rolled. Make the roll again."
+)
+#: The real play took fewer dice than its trial (they should draw alike).
+FACES_LEFT_OVER = (
+    "The roll took fewer dice than were entered for it: the last faces "
+    "weren't used. Check the result."
+)
 
 
 class Posting(Enum):
@@ -722,13 +745,16 @@ def _why_not_roll(
 
 def _trial(
     saga: Saga, build: Build, values: dict[str, Any], faces: tuple[int, ...]
-) -> None:
+) -> int:
     """Play the form `build` makes on a deep copy of the saga with the faces
-    entered so far: NeedDie when it needs another."""
+    entered so far: NeedDie when it needs another, else how many of the
+    faces it left unused."""
     tried = {k: v for k, v in values.items() if k != VISIBILITY}
     posts = chronicle.under_way(saga) is not None  # never at a seat: no choice
-    with _playing(entering.EnteringDice(faces), trying=True, posts=posts):
+    source = entering.EnteringDice(faces)
+    with _playing(source, trying=True, posts=posts):
         build(copy.deepcopy(saga), dice()).apply(tried)
+    return source.unused()
 
 
 def _first_need(
@@ -839,17 +865,28 @@ def rolled(
     @_unless_gone
     def play(values: dict[str, Any], faces: tuple[int, ...]) -> Any:
         try:
-            _trial(saga, build, values, faces)
+            unused = _trial(saga, build, values, faces)
         except entering.NeedDie as need:
             return asked(values, faces, need)
+        if unused == len(faces):
+            # It needs no die now (its record gone, its plan changed): it
+            # is made as a roll needing none is, unmarked.
+            return for_me(values, draws=False)
+        if unused:
+            return notes(FACES_CHANGED)
         if problem := why_not(values):
             return notes(problem)
-        with _playing(entering.EnteringDice(faces)):
+        source = entering.EnteringDice(faces)
+        with _playing(source):
             real = made(dice())
             try:
-                return real.apply(values)
+                result = real.apply(values)
             except entering.NeedDie:
                 return notes(REAL_PLAY_NEEDED_MORE)
+        if source.unused() and isinstance(result, list):
+            shown: list[str] = result
+            return [*shown, FACES_LEFT_OVER]
+        return result
 
     @_unless_gone
     def apply(values: dict[str, Any]) -> Any:

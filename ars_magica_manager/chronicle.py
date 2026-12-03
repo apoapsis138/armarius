@@ -40,7 +40,7 @@ import json
 import os
 import random
 import secrets
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, NotRequired, Protocol, TypedDict
@@ -870,6 +870,20 @@ def why_not_form_roll(
     return table_rules.why_not_act(character) if character is not None else None
 
 
+@dataclass(frozen=True)
+class Thrown:
+    """What a form's roll knows of its dice beyond the faces: the same
+    faces as whole dice (when known) and who typed them in (when someone
+    did)."""
+
+    whole: list[dict[str, Any]] | None = None
+    entered_by: str = ""
+
+
+#: A form's roll whose faces are all that is known of its dice.
+FACES_ONLY = Thrown()
+
+
 def form_roll(
     book: Chronicle,
     saga: Saga,
@@ -882,27 +896,28 @@ def form_roll(
     lines: list[str],
     by: str,
     cancelled: bool = False,
-    whole_dice: list[dict[str, Any]] | None = None,
+    thrown: Thrown = FACES_ONLY,
     kept: FormRollKept | None = None,
 ) -> Entry:
     """Write a Table roll made from a form: the form's name, the
-    character, every face the host drew for it in order (and `whole_dice`, the
-    same faces as whole dice, when they are known), and the form's own
-    result lines, word for word, with what else it `kept` (a spell's
-    effects). A form cancelled after drawing is written all the same, with
-    no result (its `lines` only who entered its dice, if they were), so
-    nobody re-rolls by cancelling."""
+    character, every face the host drew for it in order (and what is
+    `thrown`: the whole dice, who typed them in), and the form's own result
+    lines, word for word, with what else it `kept` (a spell's effects). A
+    form cancelled after drawing is written all the same, with no result,
+    so nobody re-rolls by cancelling."""
     problem = why_not_form_roll(saga, session, character_id, visibility, by)
     if problem:
         raise ValueError(problem)
+    whole = thrown.whole
     body: dict[str, Any] = {
         "form": form,
         "character_id": character_id,
         "character_name": _character_name(saga, character_id),
         "faces": list(faces),
-        **({"dice": [dict(d) for d in whole_dice]} if whole_dice is not None else {}),
+        **({"dice": [dict(d) for d in whole]} if whole is not None else {}),
         "lines": list(lines),
         "cancelled": cancelled,
+        **({"entered_by": thrown.entered_by} if thrown.entered_by else {}),
         **({} if cancelled or kept is None else dict(kept)),
     }
     return _write_roll(
@@ -921,15 +936,19 @@ def form_roll(
 
 def form_roll_line(body: dict[str, Any]) -> str:
     """A form's Table roll as a line: the form, the character, the dice
-    and the form's own result."""
+    (marked with who entered them, when someone did) and the form's own
+    result."""
     who = f", {body['character_name']}" if body.get("character_name") else ""
     kept = body.get("dice")
     if isinstance(kept, list):
         shown = dice_text.dice_text(kept)
     else:  # written before whole dice were kept
         shown = "dice " + " ".join(str(face) for face in body["faces"])
+    if body.get("entered_by"):
+        shown += " " + dice_text.entered_mark(str(body["entered_by"]))
     said = " ".join(str(line) for line in body.get("lines", []))
     if body.get("cancelled"):
+        # A roll kept before who entered it had its own field: the mark.
         entered = f" {said}" if said else ""
         return f"{body['form']}{who}: {shown}; drawn, then cancelled{entered}."
     return f"{body['form']}{who}: {shown}; {said}".rstrip("; ")
@@ -971,6 +990,20 @@ def dice_out_of_range(request: DiceRequest) -> str | None:
     return None
 
 
+def other_faces_problem(request: DiceRequest, faces: Sequence[int]) -> str | None:
+    """Why `faces` can't be what `request`'s dice showed (None when they
+    can): one face for each die, each 1 to its sides, as read."""
+    if len(faces) != request.count:
+        return (
+            f"The roll takes {request.count} dice, but {len(faces)} faces "
+            "were entered: nothing was rolled."
+        )
+    for face in faces:
+        if not 1 <= face <= request.sides:
+            return f"A d{request.sides}'s face is 1 to {request.sides}: one is {face}."
+    return None
+
+
 def why_not_dice(
     saga: Saga, session: Session, request: DiceRequest, who: str
 ) -> str | None:
@@ -999,24 +1032,33 @@ def dice_roll(
     *,
     by: str,
     rng: random.Random | None = None,
+    faces: Sequence[int] = (),
+    entered_by: str = "",
 ) -> Entry:
     """Roll `request` once at the host, each die from its source, and
-    write it, seen as any roll is."""
-    problem = why_not_dice(saga, session, request, by)
+    write it, seen as any roll is. With `faces` (one for each die, as read)
+    nothing is drawn, and `entered_by` (who typed them) marks the line."""
+    problem = why_not_dice(saga, session, request, by) or (
+        other_faces_problem(request, faces) if faces else None
+    )
     if problem:
         raise ValueError(problem)
-    source = rng or secrets.SystemRandom()
-    faces = [dice.die(source, request.sides) for _ in range(request.count)]
+    if faces:
+        drawn = list(faces)
+    else:
+        source = rng or secrets.SystemRandom()
+        drawn = [dice.die(source, request.sides) for _ in range(request.count)]
     body = {
         "count": request.count,
         "sides": request.sides,
-        "faces": faces,
+        "faces": drawn,
         "modifier": request.modifier,
-        "total": sum(faces) + request.modifier,
+        "total": sum(drawn) + request.modifier,
         "for": request.for_what,
         "character_id": request.character_id,
         "character_name": _character_name(saga, request.character_id),
         "author_name": name_at(saga, session, by),
+        **({"entered_by": entered_by} if entered_by else {}),
     }
     return _write_roll(
         book,
@@ -1049,6 +1091,8 @@ def dice_roll_line(body: dict[str, Any]) -> str:
     expression = dice_expression(
         int(body["count"]), int(body["sides"]), int(body["modifier"])
     )
+    if body.get("entered_by"):
+        said += " " + dice_text.entered_mark(str(body["entered_by"]))
     return f"{who[:1].upper()}{who[1:]}{what}: {expression}: {said}"
 
 
@@ -1988,6 +2032,8 @@ class FormRollBody(TypedDict):
     dice: NotRequired[list[dict[str, Any]]]
     lines: NotRequired[list[str]]
     cancelled: NotRequired[bool]
+    #: Who typed its faces in, when someone did (its dice line's mark).
+    entered_by: NotRequired[str]
     #: A spell cast at the table (forms.cast_spell): the character its
     #: effects are for, and the effects, waiting for the storyguide or
     #: landed at once (FormRollKept).
@@ -2041,7 +2087,8 @@ class AegisBody(TypedDict):
 
 
 #: Other tabletops' dice (`dice_roll`): the dice, every face, the total;
-#: `author_name` is the roller's, `character_name` whom they rolled as.
+#: `author_name` is the roller's, `character_name` whom they rolled as;
+#: `entered_by` names who typed its faces, when someone did.
 DiceRollBody = TypedDict(
     "DiceRollBody",
     {
@@ -2054,6 +2101,7 @@ DiceRollBody = TypedDict(
         "character_id": str,
         "character_name": str,
         "author_name": str,
+        "entered_by": NotRequired[str],
     },
 )
 

@@ -67,7 +67,12 @@ class Table(Protocol):
         the order thrown (the host's alone)."""
         ...
 
-    def roll_dice(self, request: chronicle.DiceRequest) -> str | None: ...
+    def roll_dice(
+        self, request: chronicle.DiceRequest, faces: tuple[int, ...] = ()
+    ) -> str | None:
+        """Other dice; with `faces`, the faces a person read off them, one
+        for each die (the host's alone)."""
+        ...
 
     def spend(self, number: int, points: int) -> str | None: ...
 

@@ -213,9 +213,12 @@ def test_entered_dice_at_the_table_go_to_the_chronicle_marked(
     drive(table_rolls.rolled(saga, _build), table)
     [entry] = _form_rolls(book)
     assert entry.body["faces"] == [5]
-    assert chronicle.form_roll_line(entry.body).endswith("(entered by the storyguide)")
-    # The mark ends the last line kept, not a line of its own.
-    assert entry.body["lines"] == ["Bero rolled 5. (entered by the storyguide)"]
+    # Who entered the dice is kept apart, and marks the dice, not the result.
+    assert entry.body["entered_by"] == "the storyguide"
+    assert entry.body["lines"] == ["Bero rolled 5."]
+    assert chronicle.form_roll_line(entry.body) == (
+        "Defend: Stress die 5 (entered by the storyguide); Bero rolled 5."
+    )
     assert saga.name == "rolled 5 with 0 botches"
 
 
@@ -415,8 +418,9 @@ def test_entered_dice_drawn_then_cancelled_are_marked_in_the_chronicle(
         drive(table_rolls.rolled(saga, build), table)
     [entry] = _form_rolls(book)
     assert entry.body["faces"] == [5]
-    assert chronicle.form_roll_line(entry.body).endswith(
-        "drawn, then cancelled (entered by the storyguide)."
+    assert entry.body["lines"] == []
+    assert chronicle.form_roll_line(entry.body) == (
+        "Defend: Stress die 5 (entered by the storyguide); drawn, then cancelled."
     )
 
 
@@ -437,6 +441,50 @@ def test_a_real_play_needing_a_die_its_trial_didn_t_says_what_it_left() -> None:
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
     said = " ".join(outcome.end)
     assert "may have changed" in said
+
+
+def test_faces_a_changed_roll_no_longer_takes_are_refused_before_it_plays() -> None:
+    """The saga changed while the dice were entered and the roll now takes
+    fewer: nothing is rolled, as the host's table refuses such faces."""
+    saga = _saga()
+
+    def build(on: Saga, source: random.Random) -> Form:
+        def apply(_values: dict[str, Any]) -> list[str]:
+            dice.simple_die(source)
+            if on.name == "S":
+                dice.simple_die(source)
+            on.name = "rolled"
+            return notes("done")
+
+        return Form("Defend", list, apply, save_label="Roll")
+
+    class Changing(_Table):
+        def __call__(self, question: Question) -> Any:
+            if len(self.asked) == 1:
+                saga.name = "changed"  # before the second face is given
+            return super().__call__(question)
+
+    outcome = drive(table_rolls.rolled(saga, build), Changing({"face": 5}, {"face": 6}))
+    assert isinstance(outcome, Finished)
+    assert outcome.end == [table_rolls.FACES_CHANGED]
+    assert saga.name == "changed"
+
+
+def test_a_real_play_leaving_faces_unused_says_so() -> None:
+    saga = _saga()
+
+    def build(on: Saga, source: random.Random) -> Form:
+        def apply(_values: dict[str, Any]) -> list[str]:
+            dice.simple_die(source)
+            if on is not saga:  # the trial draws one more than the real play
+                dice.simple_die(source)
+            return notes("done")
+
+        return Form("Defend", list, apply, save_label="Roll")
+
+    outcome = drive(table_rolls.rolled(saga, build), _Table({"face": 5}, {"face": 6}))
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert outcome.end[-1] == table_rolls.FACES_LEFT_OVER
 
 
 class _Seat:

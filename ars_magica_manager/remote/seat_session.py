@@ -635,7 +635,11 @@ class SeatTable:
             return SEAT_FACES
         return self.seat.roll(request)
 
-    def roll_dice(self, request: chronicle.DiceRequest) -> str | None:
+    def roll_dice(
+        self, request: chronicle.DiceRequest, faces: tuple[int, ...] = ()
+    ) -> str | None:
+        if faces:
+            return SEAT_FACES
         return self.seat.roll_dice(request)
 
     def spend(self, number: int, points: int) -> str | None:

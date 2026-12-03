@@ -192,6 +192,15 @@ def test_the_question_is_asked_only_while_entered_dice_are_allowed():
     assert off.current_season == "Summer"
 
 
+def test_a_season_that_throws_no_dice_asks_nothing_of_them():
+    saga = _vis_saga()
+    saga.season_plans = []
+    seen: list[commands.Question] = []
+    commands.drive(advance.play_season(saga), _answering(_every(), seen))
+    assert QUESTION not in _questions(seen)
+    assert saga.current_season == "Summer"
+
+
 def test_the_app_rolls_them_plays_the_season_as_before():
     saga = _vis_saga()
 
@@ -410,6 +419,53 @@ def test_a_die_whose_kind_hangs_on_an_unknown_die_waits_for_a_further_table():
     assert [row.why for row in rows] == ["Terrena's roll: stress die"]
 
 
+def test_a_die_typed_but_never_thrown_in_the_real_play_is_told():
+    """The real play threw fewer dice under a roll than the copy did: a
+    later die would have taken another's faces, so the play says so."""
+    faces = season_dice.Faces(random.Random(1))
+    first = season_dice.Row(("Terrena's roll", 0), dice_rules.SIMPLE)
+    second = season_dice.Row(("Terrena's roll", 1), dice_rules.SIMPLE)
+    faces.give(first, [4])
+    faces.give(second, [5])
+    dice = season_dice.SeasonDice(faces)
+    dice.rolling("Terrena's roll")
+    dice.throwing(dice_rules.Throw(dice_rules.SIMPLE))
+    assert dice.randrange(10) == 4
+    assert dice.astray() == ["Terrena's roll"]
+
+
+def test_a_die_the_copy_never_threw_is_told_too():
+    faces = season_dice.Faces(random.Random(1))
+    faces.give(season_dice.Row(("Terrena's roll", 0), dice_rules.SIMPLE), [4])
+    dice = season_dice.SeasonDice(faces)
+    dice.rolling("Terrena's roll")
+    for _ in range(2):
+        dice.throwing(dice_rules.Throw(dice_rules.SIMPLE))
+        dice.randrange(10)
+    assert dice.astray() == ["Terrena's roll"]
+
+
+def test_a_season_whose_dice_went_astray_says_so_when_played(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    """A choice made between the copy's play and the real one (an
+    experiment's results, the world's review) changed which dice were
+    thrown: the season says which rolls to check."""
+    saga = _vis_saga()
+    resolve = seasons.resolve
+
+    def resolved(on: Saga, rng: random.Random | None = None) -> list[Any]:
+        # The real play (on the saga itself) skips the study the copy rolled.
+        return [] if on is saga and rng is not None else resolve(on, rng)
+
+    monkeypatch.setattr(seasons, "resolve", resolved)
+    finished = commands.drive(advance.play_season(saga), _answering(_every()))
+    played = getattr(finished, "end", None)
+    assert isinstance(played, advance.Played)
+    assert "Study from vis" in played.message
+    assert "check" in played.message
+
+
 def test_a_season_with_no_rolls_left_is_played_on_one_copy_not_two():
     played: list[random.Random] = []
     faces = season_dice.Faces(random.Random(1))
@@ -491,6 +547,48 @@ def test_the_rest_handed_to_the_app_is_marked_apart_from_the_dice_entered():
     assert "Aging Total 13" in diary
     dice_line = next(line for line in diary.splitlines() if "Simple die 7" in line)
     assert dice_line.endswith(f"{MARK} {APP_MARK}")
+
+
+def test_let_the_app_roll_the_rest_keeps_the_faces_typed_on_its_table():
+    """The 8 typed beside the tick stays (an Aging Total of 13, a Crisis:
+    DE p. 391); only the Crisis die it brings goes to the app."""
+    saga = _aging_saga()
+    saga.who_rolls = entered_dice.EVERY_DIE
+    seen: list[commands.Question] = []
+
+    def table(values: dict[str, Any], rows: list[str]) -> dict[str, Any]:
+        return _app_rest(_entered_by_hand(8)(values, rows), rows)
+
+    commands.drive(advance.play_season(saga, rng=_Sevens), _answering(table, seen))
+    assert len(_tables(seen)) == 1
+    diary = _magus_diary(saga)
+    assert "Aging Total 13" in diary
+    dice_line = next(line for line in diary.splitlines() if "Simple die 7" in line)
+    assert dice_line.endswith(f"{MARK} {APP_MARK}")
+
+
+def _every_table() -> commands.Form:
+    saga = _aging_saga()
+    saga.who_rolls = entered_dice.EVERY_DIE
+    seen: list[commands.Question] = []
+
+    def stop(values: dict[str, Any], _rows: list[str]) -> Any:
+        return commands.CANCELLED
+
+    commands.drive(advance.play_season(saga, rng=_Sevens), _answering(stop, seen))
+    [table] = [q for q in seen if isinstance(q, commands.Form) and _tables([q])]
+    return table
+
+
+def test_every_die_s_boxes_stay_while_the_rest_goes_to_the_app():
+    table = _every_table()
+    face = next(f for f in table.fields() if f.key == "face_0")
+    assert face.show_if is None or face.show_if({season_dice.APP_REST: True})
+    assert table.validate is not None
+    # Unticked, every face shown is needed; ticked, an empty one is the app's.
+    assert table.validate({"face_0": None}) is not None
+    assert table.validate({"face_0": None, season_dice.APP_REST: True}) is None
+    assert table.validate({"face_0": 4}) is None
 
 
 # -- Plan Season's die box is gone --

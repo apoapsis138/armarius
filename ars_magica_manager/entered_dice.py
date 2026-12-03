@@ -8,7 +8,8 @@ plays the roll again from the start with the faces so far; the rules work
 out doublings and botches from the faces as they always do (rules.dice;
 DE pp. 7-8).
 
-Only d10s are asked for. A draw that is no die anyone throws (a tie
+A rule's dice are d10s; other dice (`/roll 3d6`) are asked for face by
+face (`other_dice_prompt`). A draw that is no die anyone throws (a tie
 broken by chance) is settled at once, the same way every time.
 
 Pattern: Strategy. A rule takes any source of chance; this one asks a
@@ -236,14 +237,16 @@ def entered(
     return play(EnteringDice(faces))
 
 
-def _box(key: str, label: str, hint: str = "", **shown: Any) -> DialogField:
+def _box(
+    key: str, label: str, hint: str = "", required: bool = True, **shown: Any
+) -> DialogField:
     """A box for one d10's face as read: a whole number, 0 to 9."""
     return DialogField(
         key,
         escape(label[:1].upper() + label[1:]),
         "optint",
         None,
-        required=True,
+        required=required,
         hint=hint,
         **shown,
     )
@@ -295,6 +298,7 @@ def die_boxes(
     botch_dice: int,
     key: Callable[[str], str],
     shown: Callable[[dict[str, Any]], bool] | None = None,
+    required: bool = True,
 ) -> list[DialogField]:
     """The growing boxes for one whole die whose first throw is `part`
     (rules.dice), face by face as read (0 to 9): a box for that throw,
@@ -302,7 +306,9 @@ def die_boxes(
     call for (DE p. 7): after a stress die's 1, the next throw; after its
     first 0, `botch_dice` botch dice (none: the 0 is just 0). `key` names
     each box's field from its own name ("face", "again_1", "botch_1"), so
-    one form can hold several dice; `shown`, if given, must hold too."""
+    one form can hold several dice; `shown`, if given, must hold too.
+    Not `required`, a box may be left empty (the form's own check says
+    when it may)."""
     grows = part in (dice_rules.STRESS, dice_rules.AGAIN)
     botches = botch_dice if part == dice_rules.STRESS else 0
 
@@ -319,6 +325,7 @@ def die_boxes(
             key("face"),
             part,
             f"{escape(where)}: the face your d10 shows, 0 to 9, as you read it.",
+            required,
             **({"show_if": also} if shown is not None else {}),
         )
     ]
@@ -327,6 +334,7 @@ def die_boxes(
             _box(
                 key(f"again_{i}"),
                 dice_rules.AGAIN,
+                required=required,
                 show_if=lambda values, i=i: ones(values, i),
             )
             for i in range(1, AGAIN_BOXES + 1)
@@ -335,6 +343,7 @@ def die_boxes(
         _box(
             key(f"botch_{i}"),
             dice_rules.botch_why(i, botches),
+            required=required,
             show_if=lambda values: also(values) and values.get(key("face")) == 0,
         )
         for i in range(1, botches + 1)
@@ -348,16 +357,56 @@ def die_faces(
     botch_dice: int,
     key: Callable[[str], str],
 ) -> tuple[int, ...]:
-    """The faces typed into `die_boxes`' boxes, in the order thrown."""
+    """The faces typed into `die_boxes`' boxes, in the order thrown, up to
+    the first box left empty (the dice after it are the app's)."""
     botches = botch_dice if part == dice_rules.STRESS else 0
+    if values.get(key("face")) is None:
+        return ()
     found = [int(values[key("face")])]
     for i in range(1, AGAIN_BOXES + 1):
         if found[-1] != 1 or values.get(key(f"again_{i}")) is None:
             break
         found.append(int(values[key(f"again_{i}")]))
     if found[0] == 0:
-        found += [int(values[key(f"botch_{i}")]) for i in range(1, botches + 1)]
+        for i in range(1, botches + 1):
+            if values.get(key(f"botch_{i}")) is None:
+                break
+            found.append(int(values[key(f"botch_{i}")]))
     return tuple(found)
+
+
+def other_dice_prompt(
+    title: str, count: int, sides: int, then: Callable[[tuple[int, ...]], Any]
+) -> Form:
+    """Ask for `count` other dice of `sides` sides (`/roll 3d6`), a box
+    for each face as read, 1 to `sides`; `then` gets the faces in order."""
+    boxes = [
+        DialogField(
+            f"face_{i}",
+            f"Die {i}" if count > 1 else "Face",
+            "optint",
+            None,
+            required=True,
+            hint=f"The face your d{sides} shows, 1 to {sides}." if i == 1 else "",
+        )
+        for i in range(1, count + 1)
+    ]
+
+    def problem(values: dict[str, Any]) -> str | None:
+        for spec in boxes:
+            face = values.get(spec.key)
+            if isinstance(face, int) and not 1 <= face <= sides:
+                return f"A d{sides}'s face is 1 to {sides}: {spec.label} is {face}."
+        return None
+
+    return Form(
+        escape(title),
+        lambda: boxes,
+        lambda values: then(tuple(int(values[b.key]) for b in boxes)),
+        validate=problem,
+        save_label="Enter",
+        help_id="entered-dice",
+    )
 
 
 def roll_prompt(

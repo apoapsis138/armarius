@@ -811,6 +811,7 @@ def _finish(
             f" {character.name} survived a disease Crisis: place the Aging "
             "Point (on Aging & Warping, or asked before the next season)."
         )
+    message += season_dice.astray_note(rng())
     said = " ".join((escape(message), *moved, *lapsing))
     if backup is not None:
         # The saga just after the advance, beside the backup from before
