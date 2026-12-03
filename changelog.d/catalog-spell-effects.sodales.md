@@ -1,0 +1,1 @@
+**Catalog spells carry their effects.** 50 published spells now do what their text says when they land: set damage such as Pilum of Fire's +15, named wounds, Fatigue, healing, and lasting Conditions on Soak, Size, combat or Casting Totals. Help's Spell effects page says which spells carry effects and why others don't.
