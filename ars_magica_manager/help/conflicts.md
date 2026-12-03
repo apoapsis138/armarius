@@ -737,6 +737,9 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
   Oath**, **Make Greek Fire** and **Venerate an Icon**; and the mystic
   paths' **Monistic Revelation**, **Invoke God's Aid** and **Font of
   Knowledge**
+- rolls made away from the scene, which never go to the Chronicle: **Make
+  a Ligature**, **Apothecary's Store**, a boom or a party in **Invest Time
+  or Money**, and **Test the Great Elixir**
 
 **Advance Season** asks once for the whole season instead: "Enter any
 dice this season?", then a table of the season's rolls, each Roll for me

@@ -2,6 +2,7 @@
 Guild pp. 37-40, Errata p. 56), the merchants' investments (pp. 110-130),
 and wealth a covenant makes by magic (Covenants pp. 57-58, 65)."""
 
+import random
 from dataclasses import replace
 
 import pytest
@@ -47,6 +48,17 @@ def _merchant(*virtues: str, saga_year: int = 1220) -> tuple[Saga, Character]:
 
 
 WORK = {"ability": "Profession: Merchant"}
+
+
+class _Faces(random.Random):
+    """A d10 showing the given faces in turn."""
+
+    def __init__(self, *faces: int) -> None:
+        super().__init__(0)
+        self.faces = list(faces)
+
+    def randrange(self, *_a: object, **_k: object) -> int:  # type: ignore[override]
+        return self.faces.pop(0)
 
 
 # -- money ---------------------------------------------------------------
@@ -212,9 +224,25 @@ def test_a_boom_foreseen_by_intelligence_and_area_lore():
     assert "destroyed" in mr.boom_return(25, 20, True)[1]
     saga, marco = _merchant()
     marco.labor_points = 20
-    found = labor.outcome(saga, marco, {"kind": "boom", "lp": 20, "die": 10})
+    # The app rolls the stress die: a 1, then a 5, doubled to 10.
+    form = labor.invest_form(saga, marco, _Faces(1, 5))
+    assert isinstance(form, Form) and form.live is not None
+    assert not {"die", "botched"} & {f.key for f in form.fields()}
+    boom = {"kind": "boom", "lp": 20}
+    assert "Intelligence + Area Lore +5 + a stress die" in form.live(boom)
+    lines = form.apply(boom)
     # Intelligence 1 + Area Lore 4 + 10 = 15.
-    assert found.labor == 10 and "= 15" in found.lines[0]
+    assert "= 15" in lines[0] and marco.labor_points == 30
+    assert "1, 5" in marco.diary[-1].details
+
+
+def test_a_botched_boom_destroys_the_business():
+    saga, marco = _merchant()
+    marco.labor_points = 20
+    form = labor.invest_form(saga, marco, _Faces(0, 0))
+    assert isinstance(form, Form)
+    lines = form.apply({"kind": "boom", "lp": 20})
+    assert "destroyed" in lines[0] and marco.labor_points == 20
 
 
 def test_legal_action_and_the_richer_merchants_investments():
@@ -233,9 +261,10 @@ def test_legal_action_and_the_richer_merchants_investments():
 def test_a_capos_lavish_party_spends_silver_for_favors():
     saga, capo = _merchant("vf_capo")
     capo.silver = 10
-    form = labor.invest_form(saga, capo)
+    # A party is no stressful roll: a simple die, here a 5 (DE p. 7).
+    form = labor.invest_form(saga, capo, _Faces(5))
     assert isinstance(form, Form) and form.validate is not None
-    party = {"kind": "party", "die": 5, "party_trait": "communication"}
+    party = {"kind": "party", "party_trait": "communication"}
     party |= {"theme": "Carousing", "pounds": 6}
     assert form.validate({**party, "pounds": 11}) == "Marco has 10 pounds of silver."
     # 5 + 2 + 2 + 3 (pounds, at most Intrigue 3) = 12: three Favors.

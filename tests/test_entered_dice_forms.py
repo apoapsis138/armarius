@@ -22,6 +22,7 @@ from ars_magica_manager import (
     disputations,
     fight_morale,
     health,
+    labor,
     manors,
     melee_events,
     mystic_paths,
@@ -66,6 +67,7 @@ from ars_magica_manager.forms import (
     lacuna,
     season_dice,
     ships,
+    tmre_alchemy,
     tmre_divination,
     tmre_dreams,
     tmre_spirits,
@@ -128,16 +130,19 @@ from ars_magica_manager.rules import galdor as galdor_rules
 from ars_magica_manager.rules import mysticism as mysticism_rules
 from ars_magica_manager.rules import selling as selling_rules
 from ars_magica_manager.rules import siege as siege_rules
+from ars_magica_manager.rules import tmre_alchemy as alchemy_rules
 from ars_magica_manager.rules import tmre_spirits as spirit_rules
 from ars_magica_manager.rules.activities import VIS_STUDY
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 from tests import test_acclaim as acclaim_tests
 from tests import test_faerie_dealings as faerie_tests
 from tests import test_hunting as hunting_tests
+from tests import test_labor_merchants as labor_tests
 from tests import test_mystic_paths as mystic_tests
 from tests import test_ships as ship_tests
 from tests import test_table_rolls_fights as fight_tests
 from tests import test_theban_customs as theban_tests
+from tests import test_tmre_alchemy as alchemy_tests
 from tests import test_tmre_divination as divination_tests
 from tests import test_tmre_dreams as dream_tests
 from tests import test_tmre_spirits as spirit_tests
@@ -1155,7 +1160,7 @@ def _font(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _opened(command, ability="Magic Lore", uses=1)
 
 
-# -- the sweep (STORY-2710): rolls a person starts that roll off the table --
+# -- rolls a person starts that roll off the table --
 
 
 def _apothecary_saga() -> Saga:
@@ -1181,6 +1186,40 @@ def _search_store(saga: Saga) -> tuple[Command, dict[str, Any]]:
 def _preserve(saga: Saga) -> tuple[Command, dict[str, Any]]:
     command = apothecary.store_form(saga, saga.characters[0])
     return _opened(command, roll=apothecary.PRESERVE, ingredient="a scale")
+
+
+def _capo_saga() -> Saga:
+    """Marco, a capo with Labor Points and silver (City & Guild pp. 111, 129)."""
+    saga, capo = labor_tests._merchant("vf_capo")
+    capo.labor_points, capo.silver = 20, 10
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _boom(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = labor.invest_form(saga, saga.characters[0])
+    return _opened(command, kind="boom", lp=20)
+
+
+def _party(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = labor.invest_form(saga, saga.characters[0])
+    return _opened(command, kind="party", theme="Carousing", pounds=3)
+
+
+def _elixir_saga() -> Saga:
+    """Parella, 20, with Unaging and the Great Elixir (TMRE p. 44)."""
+    saga = alchemy_tests._alchemist()
+    saga.characters[0].virtues_flaws += [
+        VirtueFlawInstance(alchemy_rules.UNAGING),
+        VirtueFlawInstance(alchemy_rules.GREAT_ELIXIR),
+    ]
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _great_elixir(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = tmre_alchemy.great_elixir_form(saga, saga.characters[0])
+    return _opened(command, grant_level=80)
 
 
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
@@ -1263,6 +1302,9 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "make a ligature": (_apothecary_saga, _ligature),
     "search for an ingredient": (_apothecary_saga, _search_store),
     "preserve an ingredient": (_apothecary_saga, _preserve),
+    "foresee a boom": (_capo_saga, _boom),
+    "throw a lavish party": (_capo_saga, _party),
+    "test the great elixir": (_elixir_saga, _great_elixir),
 }
 
 

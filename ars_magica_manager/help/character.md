@@ -1245,6 +1245,11 @@ up to a year ahead.
 
 The roll and its result go in the maker's Diary.
 
+The app rolls the die. While the saga allows entered dice, **Dice** offers
+I'll roll it, which asks for each die in turn (see
+[Who rolls the dice](help:entered-dice)). A ligature is made away from the
+scene, so its roll never goes to the Chronicle.
+
 ## Apothecary's Store
 <!-- help: apothecary-store -->
 
@@ -1277,6 +1282,11 @@ Each is written in the apothecary's Diary.
   against how long it must keep. Weeks are 3, months 6, seasons 9, years
   12, decades 15 and indefinitely 18. A plant or animal Arcane Connection
   kept longer than it lasts lasts a category longer.
+
+The app rolls the die. While the saga allows entered dice, **Dice** offers
+I'll roll it, which asks for each die in turn (see
+[Who rolls the dice](help:entered-dice)). Neither roll goes to the
+Chronicle.
 
 Medicinals come in four degrees, and the fourth destroys tissue and is a
 poison. Only a simple poison, a Light Wound resisted at 6 or less, is made
@@ -1347,14 +1357,11 @@ the Lesser Elixir.
 
 **Test the Great Elixir** is in the Aging section.
 
-It asks for:
+It asks for **Grant Might's level**: the level of the Grant Might effect
+invested in this potion. It gives Magic Might of half (level - 20), so a
+level 80 effect gives 30.
 
-- **Grant Might's level**: the level of the Grant Might effect invested in
-  this potion. It gives Magic Might of half (level - 20), so a level 80
-  effect gives 30.
-- **Die**: a simple die, or blank for the app to roll it.
-
-The roll is the die + Stamina + their Lesser Elixir Level + 1 for each
+The roll is a simple die + Stamina + their Lesser Elixir Level + 1 for each
 earlier attempt, at most their Magic Theory. The Ease Factor is their age
 / 10, rounded up. The inspector shows the bonus, the Ease Factor and the
 Might as you type.
@@ -1364,6 +1371,11 @@ Magic Might, shown on their record beside their Size. From then on they
 make no aging rolls and gain no Warping. A failure means this potion's
 effects didn't work for them. A new dose of the Lesser Elixir and new
 effects make the next potion, which adds 1 more to the roll.
+
+The app rolls the die. While the saga allows entered dice, **Dice** offers
+I'll roll it, which asks for the die (see
+[Who rolls the dice](help:entered-dice)). The potion is drunk away from the
+scene, so the roll never goes to the Chronicle.
 
 Once immortal, they may test a better potion to raise their Might. The
 Ease Factor stays at the age they transformed, the earlier attempts count
@@ -2159,15 +2171,17 @@ Anyone who works for Labor Points can **put money into the business**. The pound
 - **Introduction agent.** Two seasons' worth put in, three back in Winter two years on. The junior merchant owes the trader a Favor until then. Spend the season introducing them.
 - **Marriage broker.** Two seasons' worth are lost. In return come an experience point in the Reputation named, Social Contacts in the couple's class for three years (unless the trader arranges another), and Favors from the couple or their parents.
 - **Legal action** (p. 114). Half a season's worth a suit. Type the representative's Intelligence + Civil or Canon Law + die, and the opponent's. A true suit adds 3, a false one takes 3, an outlandish one 6. Winning, add or take 1 from one of the loser's Reputations. Losing may bring a poor Reputation, and either result may bring the Enemy Flaw.
-- **Foreseeing a boom** (pp. 111-112), when the troupe's boom comes. Type Intelligence + Area Lore + the die. 18 or more gives back two seasons' Labor Points for each set aside, 15 to 17 one and a half, and 7 to 14 nothing gained. 6 or less loses 2 of every 10, and a botch destroys the business.
+- **Foreseeing a boom** (pp. 111-112), when the troupe's boom comes. It rolls Intelligence + Area Lore + a stress die. 18 or more gives back two seasons' Labor Points for each set aside, 15 to 17 one and a half, and 7 to 14 nothing gained. 6 or less loses 2 of every 10, and a botch destroys the business.
 
 Each kind of merchant has investments of its own, also open to the richer kinds:
 
 - A local carrier's **season smuggling**, (Intelligence + Intrigue) x the Wealth Multiplier (p. 117), or **sponsoring smugglers**, a season's worth each Winter beside their own work.
 - A factor's **change of government**, (Communication + Intrigue) x the Wealth Multiplier and a minor political figure's Favor (p. 122). Or **young talent**, (Communication + Leadership) x the Wealth Multiplier and a Favor for each 10, rounded up (p. 128).
-- A capo's **lavish party**, die + a Characteristic + the theme's Ability + a point a pound spent, at most their Intrigue. It gives a Favor for each 5, rounded up (p. 129), and the pounds come from their silver.
+- A capo's **lavish party**, a simple die (a party is no stressful moment, DE p. 7) + a Characteristic + the theme's Ability + a point a pound spent, at most their Intrigue. It gives a Favor for each 5, rounded up (p. 129), and the pounds come from their silver.
 
 Investments that are time, not points, take a season, so plan it as a Merchant venture. Each is written in the Diary. An investment costing more than the character's Labor Points is refused.
+
+The app rolls a boom's or a party's die. While the saga allows entered dice, **Dice** offers I'll roll it, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). An investment is a season's business, so it never goes to the Chronicle.
 
 ## Command the Beast
 <!-- help: command-beast -->

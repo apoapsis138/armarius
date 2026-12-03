@@ -125,6 +125,7 @@ NOT_TABLE: frozenset[str] = frozenset(
         "forms.worksheet",
         "hermetic_projects",
         "hibernia_meeting",
+        "labor",
         "manors",
         "menagerie",
         "rules.activities",

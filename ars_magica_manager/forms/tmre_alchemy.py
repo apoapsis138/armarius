@@ -10,6 +10,8 @@ import random
 from collections.abc import Callable
 from typing import Any
 
+from .. import dice_text, table_rolls
+from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import BULLET, escape
@@ -314,23 +316,12 @@ def great_fields(character: Character) -> list[DialogField]:
             hint="The level of the Grant Might effect invested in this potion: "
             "Magic Might is half of (level - 20) (TMRE p. 44).",
         ),
-        DialogField(
-            "die",
-            "Die",
-            "optint",
-            None,
-            placeholder="(blank: the app rolls it)",
-            hint="A simple die.",
-        ),
     ]
 
 
 def _great_validate(values: dict[str, Any]) -> str | None:
     if int(values.get("grant_level") or 0) < 0:
         return "A level can't be below 0."
-    die = values.get("die")
-    if die is not None and not 1 <= int(die) <= 10:
-        return "A simple die shows 1 to 10."
     return None
 
 
@@ -367,18 +358,23 @@ def record_great(
     values: dict[str, Any],
     rng: random.Random,
 ) -> list[str]:
-    """Roll (or take) the die, apply the test, and write it in the Diary."""
-    typed = values.get("die")
-    die = int(typed) if typed is not None else dice.simple_die(rng)
+    """Roll the die, apply the test, and write it in the Diary."""
+    die = dice.simple_die(rng)
     level = max(0, int(values.get("grant_level") or 0))
     test = alchemy.great_test(character, age, die, level)
     outcome = alchemy.drink_great_elixir(character, age, test)
+    said = dice_text.die_text(dice_text.simple(die))
     text = (
-        f"Die {die} + {test.total - die} = {test.total} against Ease Factor "
+        f"{said} + {test.total - die} = {test.total} against Ease Factor "
         f"{test.ease} (Grant Might level {level}). {outcome}"
     )
     character.diary.append(
-        DiaryEntry(saga.current_year, saga.current_season, "The Great Elixir", text)
+        DiaryEntry(
+            saga.current_year,
+            saga.current_season,
+            "The Great Elixir",
+            table_rolls.marked(text),
+        )
     )
     return notes(escape(text))
 
@@ -398,14 +394,30 @@ def great_elixir_form(
             GREAT_TITLE,
             f"Set {escape(character.name)}'s Year Born: the Ease Factor is by age.",
         )
-    magus, dice_ = character, rng or random.Random()
-    return Form(
-        f"{GREAT_TITLE}: {escape(magus.name)}",
-        lambda: great_fields(magus),
-        lambda values: record_great(saga, magus, age, values, dice_),
-        validate=_great_validate,
-        live=_great_live(magus, age),
-        save_label="Roll",
-        help_id=GREAT_HELP,
-        inspector="The Great Elixir",
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        magus = entering.found(on.character(character_id))
+        return table_rolls.off_the_table(
+            Form(
+                f"{GREAT_TITLE}: {escape(magus.name)}",
+                lambda: great_fields(magus),
+                lambda values: record_great(on, magus, age, values, source),
+                validate=_great_validate,
+                live=_great_live(magus, age),
+                save_label="Roll",
+                help_id=GREAT_HELP,
+                inspector="The Great Elixir",
+            )
+        )
+
+    # Drunk in the laboratory, never in a scene: it never posts.
+    return table_rolls.rolled(
+        saga,
+        build,
+        rng=rng,
+        character_id=character_id,
+        where=character.name,
+        post=False,
+        at_table=False,
     )
