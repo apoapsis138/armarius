@@ -586,6 +586,7 @@ class KindChapters:
             p,
             nouns=entry.nouns,
             more=more,
+            part=entry.section_id,
         )
         # The commands that need no row go after Add, Edit and Delete.
         ops = self.ops[entry.section_id]
@@ -609,7 +610,7 @@ class KindChapters:
                     p,
                 ),
             )
-        return section(title, p, *widgets, buttons=buttons)
+        return section(title, p, *widgets, buttons=buttons, part=entry.section_id)
 
     def _ledger(
         self, entry: KindList, keys: Sequence[int | None], chooser: Chooser

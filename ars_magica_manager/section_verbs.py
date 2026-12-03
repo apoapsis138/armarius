@@ -491,7 +491,7 @@ def ops_of(saga: Saga, record: object) -> dict[str, SectionOps]:
         return table
     return {
         section: ops
-        if section == seat.PLANS_PART and seat.may_plan(saga, record)
+        if seat.may_change_part(saga, record, section)
         else replace(ops, add=None, edit=None, remove=None)
         for section, ops in table.items()
     }

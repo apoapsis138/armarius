@@ -1,0 +1,1 @@
+**Players invite into the Aegis as their own magus.** A player who plays a participating magus of a covenant's Aegis has Invite and Revoke on its Hermetic Works without covenant rights, at the host's window or from a Remote seat; the host checks and saves each. A seat no longer sees invitations of characters its player doesn't know of.

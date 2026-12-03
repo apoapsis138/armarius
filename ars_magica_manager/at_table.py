@@ -25,7 +25,7 @@ from . import chronicle, handout_arrangement, references
 from .models import Session
 
 if TYPE_CHECKING:
-    from . import fight_turns
+    from . import aegis_invites, fight_turns
 
 
 @dataclass(frozen=True)
@@ -114,6 +114,13 @@ class Table(Protocol):
         """Take the fight's turn `call` names, from its action card: the
         host plays it with every die and posts the blow and the next turn
         (whoever acts for the unit, or the storyguide, alone)."""
+        ...
+
+    def aegis(self, call: aegis_invites.AegisCall) -> str | None:
+        """Invite someone into a covenant's Aegis, or revoke an
+        invitation, as a participating magus whoever sits here plays,
+        without the right to change the covenant: the host checks and makes
+        it (aegis_invites.at_host). None once saved, else why not."""
         ...
 
     def held(self) -> chronicle.HasEntries | None:

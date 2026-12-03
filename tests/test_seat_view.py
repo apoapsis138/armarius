@@ -19,6 +19,7 @@ from test_core_boundary import FRONT_ENDS, PACKAGE, UI_LIBRARIES
 
 from ars_magica_manager import players, stories, story_lines, transfer, viewing
 from ars_magica_manager.models import (
+    AegisInvitation,
     Character,
     CovenantDiaryEntry,
     Handout,
@@ -48,6 +49,9 @@ LEAKS = {
     "a season record's line of an unknown place's upkeep": "LEAK-UPKEEP",
     # A tie names its story by id, made from the story's name.
     "a revealed Secret's tie to an unknown story": "leak-tie",
+    # An Aegis invitation names characters by id.
+    "an Aegis invitation of an unknown character": "leak-invited",
+    "the unknown giver of a known guest's token": "leak-giver",
 }
 
 
@@ -106,6 +110,15 @@ def hidden_saga() -> Saga:
             ],
         )
     )
+    for hidden in ("leak-invited", "leak-giver"):
+        saga.characters.append(
+            Character(id=hidden, name="Someone Hidden", type="magus", known=False)
+        )
+    known = saga.characters[0].id
+    saga.covenants[0].aegis_invited += [
+        AegisInvitation("leak-invited", known),
+        AegisInvitation(known, "leak-giver"),
+    ]
     players.add(saga, {"name": "Anna", "passcode": "a long enough passcode"})
     return saga
 

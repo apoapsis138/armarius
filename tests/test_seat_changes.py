@@ -57,6 +57,57 @@ def test_a_covenant_change_keeps_its_hidden_diary_lines_and_secrets():
     )
 
 
+def _aegis_up(saga: Saga) -> None:
+    covenant = saga.covenants[0]
+    covenant.aegis_of_the_hearth = 20
+    covenant.aegis_participant_ids = ["leak-giver"]
+
+
+def test_a_covenant_change_keeps_the_aegis_invitations_it_never_saw():
+    saga, anna = _saga()
+    anna.covenant_rights = True
+    _aegis_up(saga)
+    covenant = saga.covenants[0]
+    host = list(covenant.aegis_invited)
+    before = _seen(saga, anna, "covenants", covenant.id)
+    known = saga.characters[0].id
+    assert before["aegis_invited"] == [{"character_id": known, "giver_id": ""}]
+    after = {**before, "name": "Keep Renamed"}
+    done = apply_change(saga, anna, "covenants", covenant.id, before, after)
+    assert sorted(done.saga.covenants[0].aegis_invited, key=str) == sorted(
+        host, key=str
+    )
+
+
+def test_ending_the_aegis_from_a_seat_brings_back_no_hidden_invitation():
+    saga, anna = _saga()
+    anna.covenant_rights = True
+    _aegis_up(saga)
+    covenant = saga.covenants[0]
+    before = _seen(saga, anna, "covenants", covenant.id)
+    after = {
+        **before,
+        "aegis_of_the_hearth": 0,
+        "aegis_participant_ids": [],
+        "aegis_invited": [],
+    }
+    done = apply_change(saga, anna, "covenants", covenant.id, before, after)
+    assert done.saga.covenants[0].aegis_invited == []
+
+
+def test_a_hidden_giver_who_no_longer_takes_part_is_not_brought_back():
+    saga, anna = _saga()
+    anna.covenant_rights = True
+    _aegis_up(saga)
+    covenant = saga.covenants[0]
+    known = saga.characters[0].id
+    before = _seen(saga, anna, "covenants", covenant.id)
+    after = {**before, "aegis_participant_ids": [known]}
+    done = apply_change(saga, anna, "covenants", covenant.id, before, after)
+    mine = [i for i in done.saga.covenants[0].aegis_invited if i.character_id == known]
+    assert [i.giver_id for i in mine] == [""]
+
+
 def test_secrets_sent_by_a_player_are_ignored():
     saga, anna = _saga()
     before = _seen(saga, anna, "characters", saga.characters[0].id)

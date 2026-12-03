@@ -24,13 +24,14 @@ players.guard_changes, on the hosted saga's three-way merge.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Any
 
 from . import handout_access, players, storage, viewing, world
 from .merge import merge
 from .models import CovenantDiaryEntry, Handout, Link, Player, Saga, known_fields
-from .seat_view import looking_as, seat_view
+from .seat_view import knows_character, looking_as, seat_view
 
 #: The saga lists a Player may change a record of (players.guard_changes
 #: says which records of them): their own records' lists and the shared
@@ -179,6 +180,11 @@ def _with_hidden(
                 if not _diary_line_readable(saga, line, reader)
             ]
             record["diary"] = [*record.get("diary", []), *hidden_lines]
+            record["aegis_invited"] = _invited_with_hidden(
+                record,
+                host_full.get("aegis_invited", []),
+                lambda found: knows_character(saga, reader, found),
+            )
     if kind == "characters":
         targets = {
             b.get("name"): b.get("target")
@@ -270,6 +276,31 @@ def _check_handout(
         why = handout_access.why_not_more(saga, player.id)
     if why is not None:
         raise ChangeRefused(why)
+
+
+def _invited_with_hidden(
+    covenant: Record, host: list[Record], knows: Callable[[str], bool]
+) -> list[Record]:
+    """A covenant's Aegis invitations as the Player left them, with those
+    of someone they don't know of put back, and each giver seat_view
+    blanked from them who still takes part, as Edit Aegis keeps them
+    (hermetic_works.apply_aegis). An Aegis they ended gets none back."""
+    visible: list[Record] = covenant.get("aegis_invited", [])
+    if not covenant.get("aegis_of_the_hearth"):
+        return visible
+    took_part = set(covenant.get("aegis_participant_ids") or [])
+    givers = {
+        i.get("character_id"): i.get("giver_id")
+        for i in host
+        if i.get("giver_id") in took_part and not knows(i["giver_id"])
+    }
+    kept = [
+        {**i, "giver_id": givers[i.get("character_id")]}
+        if not i.get("giver_id") and i.get("character_id") in givers
+        else i
+        for i in visible
+    ]
+    return [*kept, *(i for i in host if not knows(i.get("character_id", "")))]
 
 
 def _link_readable(saga: Saga, link: Record, reader: viewing.Viewer) -> bool:
