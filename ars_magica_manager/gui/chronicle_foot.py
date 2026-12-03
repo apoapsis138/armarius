@@ -255,8 +255,9 @@ class ChronicleFoot(QWidget):
         self.draw_die()
 
     def icon_ink(self) -> str:
-        """The colour the die is drawn in: dim while you may not roll."""
-        return self.p["label"] if self.may_roll else self.p["dim"]
+        """The colour the die is drawn in: the faint disabled ink while you
+        may not roll, as a switched-off control."""
+        return self.p["label"] if self.may_roll else self.p["disabled"]
 
     def draw_die(self) -> None:
         """Draw the die in its ink, and its ▾ always in full ink, since its

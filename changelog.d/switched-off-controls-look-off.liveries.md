@@ -1,0 +1,1 @@
+**Switched-off controls look switched off.** A drop-down, check box, text field or spin box that can't be changed is now drawn faint, as a disabled button is, so it no longer looks like one you can use, and the die beside Speaking as is faint while you may not roll. Grey hints stay readable.

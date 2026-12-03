@@ -13,21 +13,29 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
+    QCheckBox,
+    QComboBox,
     QDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
+    QPlainTextEdit,
     QPushButton,
+    QRadioButton,
+    QSpinBox,
     QWidget,
 )
 from support import everything_saga
 
 from ars_magica_manager import ahead, players, saga_content, seat, storage
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.choices import choice_ink
 from ars_magica_manager.gui.filter_bar import FilterBar
 from ars_magica_manager.gui.style.pieces import TIER_BADGE, heading_ink, tier_badge
 from ars_magica_manager.gui.style.sheet import style_sheet
@@ -363,6 +371,59 @@ def test_a_disabled_edit_button_is_faint_words_and_icon(
     assert _strongest(dead, p) <= pal.FAINT + 0.2
     for page in pages:
         page.close()
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize(
+    "p", [pal.SCRIPTORUM, pal.SCRIPTORUM_DARK], ids=["light", "dark"]
+)
+def test_a_switched_off_drop_downs_choice_is_in_the_disabled_ink(p: Palette) -> None:
+    """A drop-down that can't be changed shows its choice in the faint ink
+    of a disabled button, not the helper text's grey."""
+    combo = QComboBox()
+    combo.addItem("Hermetic Magic")
+    assert choice_ink(combo, p) == p["foreground"]
+    combo.setObjectName("quiet")
+    assert choice_ink(combo, p) == p["label"]
+    combo.setEnabled(False)
+    assert choice_ink(combo, p) == p["disabled"]
+
+
+@pytest.mark.parametrize("theme", [0, 1])
+def test_a_switched_off_input_writes_in_the_disabled_ink(
+    app: QApplication, theme: int
+) -> None:
+    """A check box, radio button, line, text box or spin box that can't be
+    changed writes its words in the disabled ink (and a check box's square
+    is drawn in it), and in the foreground while it can."""
+    p = PALETTES[theme]
+    app.setStyleSheet(style_sheet(p, fonts.SERIF))
+    makers = (
+        lambda: QCheckBox("Check for updates"),
+        lambda: QRadioButton("Light"),
+        lambda: QLineEdit("Words"),
+        lambda: QPlainTextEdit("Words"),
+        QSpinBox,
+    )
+    for make in makers:
+        live, dead = make(), make()
+        dead.setEnabled(False)
+        pages = [_on_paper(live, p), _on_paper(dead, p)]
+        for widget, group, ink in (
+            (live, QPalette.ColorGroup.Active, p["foreground"]),
+            (dead, QPalette.ColorGroup.Disabled, p["disabled"]),
+        ):
+            for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text):
+                drawn = widget.palette().color(group, role).name().upper()
+                assert drawn == ink.upper(), (type(widget).__name__, role, drawn)
+        for page in pages:
+            page.close()
+    box = QCheckBox("Check for updates")
+    box.setEnabled(False)
+    page = _on_paper(box, p)
+    # The square's edge is no stronger than the faint ink either.
+    assert _strongest(box, p) <= pal.FAINT + 0.2
+    page.close()
 
 
 def test_a_dialogs_disabled_default_button_is_faint_too(app: QApplication) -> None:
