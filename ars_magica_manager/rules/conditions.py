@@ -74,6 +74,39 @@ def end(holder: Character | Combatant, condition_id: str) -> Condition | None:
     return found
 
 
+def refresh(holder: Character | Combatant, made: Condition) -> Condition | None:
+    """Put `made` on `holder`: in place of the Condition its spell already
+    left there (the same spell and name), so a spell cast again starts its
+    Condition anew rather than stacking it; else beside the rest. The one
+    replaced, None for none. A Virtue's state is never replaced."""
+    old = next(
+        (
+            c
+            for c in holder.conditions
+            if made.spell_id
+            and c.spell_id == made.spell_id
+            and c.name == made.name
+            and not c.virtue_id
+        ),
+        None,
+    )
+    if old is None:
+        holder.conditions.append(made)
+    else:
+        holder.conditions[holder.conditions.index(old)] = made
+    return old
+
+
+def swap(holder: Character | Combatant, condition_id: str, back: Condition) -> None:
+    """Put `back` in place of the Condition `condition_id` on `holder`, if
+    it still holds (one ended since stays ended)."""
+    at = next(
+        (i for i, c in enumerate(holder.conditions) if c.id == condition_id), None
+    )
+    if at is not None:
+        holder.conditions[at] = back
+
+
 def _holders(saga: Saga, fight: Fight) -> Iterator[Character | Combatant]:
     """Whoever bears each combatant's state: its sheet, else itself."""
     for side in fight.sides:

@@ -401,10 +401,15 @@ does nothing if it doesn't penetrate.
   20 rounds of the fight (DE p. 304), or when the fight is won or
   restarted; the storyguide ends the rest. On a sheet that's End in its
   [Conditions](help:section-char-conditions) section; on a typed fighter,
-  untick the Condition in **Edit Combatant**. A Virtue's state, such as
-  the Ríastradh, is a Condition too, which its player enters and leaves
-  with **Enter or Leave a State** (see
-  [Virtues in a state](help:virtue-states)).
+  untick the Condition in **Edit Combatant**. Cast again on the same
+  target, a spell refreshes the Condition it left, starting it anew,
+  rather than adding a second; a different spell's Condition still adds
+  to it. Striking the second casting gives the first one back, if the
+  Condition still holds and the first casting wasn't struck too. The
+  books give no general rule on a spell cast twice; this follows spells
+  that say so for themselves. A Virtue's state, such as the Ríastradh, is
+  a Condition too, which its player enters and leaves with **Enter or
+  Leave a State** (see [Virtues in a state](help:virtue-states)).
 
 **Which catalog spells carry effects.** Each is read from the spell's own
 text, so check one against the source and page the spell shows. They are

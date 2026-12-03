@@ -386,6 +386,67 @@ def test_a_condition_lands_and_a_strike_ends_it(holder):
     assert holder.conditions == []
 
 
+def _bear(round_: int) -> Condition:
+    return Condition(
+        "Bear's Fortitude",
+        spell_id="bear",
+        modifiers=[Modifier("soak", amount=3)],
+        round=round_,
+    )
+
+
+def test_a_repeat_casting_refreshes_its_condition(holder):
+    stone = Condition("Stone skin", spell_id="stone")
+    holder.conditions = [_bear(1), stone]
+    first = holder.conditions[0]
+    applied = spell_effects.apply(Harm(condition=_bear(5)), holder)
+    assert [(c.name, c.round) for c in holder.conditions] == [
+        ("Bear's Fortitude", 5),
+        ("Stone skin", 0),
+    ]
+    spell_effects.undo(applied, holder)
+    assert holder.conditions == [first, stone]
+
+
+def test_two_spells_conditions_stack(holder):
+    holder.conditions = [Condition("Stone skin", spell_id="stone")]
+    spell_effects.apply(Harm(condition=_bear(1)), holder)
+    assert [c.name for c in holder.conditions] == ["Stone skin", "Bear's Fortitude"]
+
+
+def test_a_spell_leaves_a_virtue_s_state_alone(holder):
+    rage = Condition("Bear's Fortitude", spell_id="bear", virtue_id="riastradh")
+    holder.conditions = [rage]
+    spell_effects.apply(Harm(condition=_bear(1)), holder)
+    assert holder.conditions[0] is rage
+    assert len(holder.conditions) == 2
+
+
+def test_undoing_a_casting_refreshed_since_gives_nothing_back(holder):
+    a = spell_effects.apply(Harm(condition=_bear(1)), holder)
+    b = spell_effects.apply(Harm(condition=_bear(2)), holder)
+    spell_effects.apply(Harm(condition=_bear(3)), holder)
+    spell_effects.undo(b, holder)
+    spell_effects.undo(a, holder)
+    assert [c.round for c in holder.conditions] == [3]
+
+
+def test_undoing_a_refresh_that_has_ended_gives_nothing_back(holder):
+    spell_effects.apply(Harm(condition=_bear(1)), holder)
+    again = spell_effects.apply(Harm(condition=_bear(2)), holder)
+    holder.conditions = []  # ended by the storyguide, or lapsed
+    spell_effects.undo(again, holder)
+    assert holder.conditions == []
+
+
+def test_undoing_a_refresh_whose_first_casting_was_struck_ends_it(holder):
+    first = spell_effects.apply(Harm(condition=_bear(1)), holder)
+    again = spell_effects.apply(Harm(condition=_bear(2)), holder)
+    spell_effects.undo(first, holder)
+    spell_effects.undo(again, holder, {first["condition"]})
+    assert holder.conditions == []
+
+
 # -- applying and undoing, on a character and on a typed combatant --
 
 

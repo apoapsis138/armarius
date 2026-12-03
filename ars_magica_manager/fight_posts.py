@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from typing import Any, cast
 
 from . import at_table, chronicle, scene_play, table_rules, viewing
@@ -304,7 +304,7 @@ def kept_harm(harm: spell_effects.Harm) -> chronicle.PendingHarm:
     if harm.aid:
         kept["aid"] = harm.aid
     if harm.condition is not None:
-        kept["condition"] = cast(chronicle.ConditionBody, asdict(harm.condition))
+        kept["condition"] = spell_effects.record(harm.condition)
     return kept
 
 
@@ -397,11 +397,29 @@ def post_effects(
     return None
 
 
+def struck_conditions(book: chronicle.Chronicle) -> set[str]:
+    """The ids of the Conditions left by spells whose rolls were struck:
+    a later casting's undo doesn't give one of them back."""
+    struck = chronicle.voided(book)
+    ids: set[str] = set()
+    for entry in book.entries:
+        roll = (
+            entry.body.get("roll")
+            if entry.kind == chronicle.SPELL_EFFECTS
+            else entry.number
+        )
+        if roll in struck:
+            ids.update(a.get("condition", "") for a in entry.body.get("applied") or [])
+    ids.discard("")
+    return ids
+
+
 def undo_struck(saga: Saga, book: chronicle.Chronicle, number: int) -> list[str]:
     """Take back what a struck blow's spell effects changed: those it
     landed at once and those the storyguide confirmed on it. A note when
     the fight they ended stays over (its end and Diary lines stand)."""
     over: list[str] = []
+    gone = struck_conditions(book)
     for entry in book.entries:
         landed = (entry.kind == chronicle.BLOW and entry.number == number) or (
             entry.kind == chronicle.SPELL_EFFECTS and entry.body["roll"] == number
@@ -414,10 +432,11 @@ def undo_struck(saga: Saga, book: chronicle.Chronicle, number: int) -> list[str]
         )
         if fight is None:
             continue
-        for each in entry.body["applied"]:
+        # Last first, so a Condition refreshed within the roll unwinds.
+        for each in reversed(entry.body["applied"]):
             fighter = rules.fighter_of(saga, fight, each["combatant"])
             if fighter is not None:
-                spell_effects.undo(each, fighter.bearer())
+                spell_effects.undo(each, fighter.bearer(), gone)
         if fight.over and fight.name not in over:
             over.append(fight.name)
     return [f"{name} is still over: Restart it to fight again." for name in over]
