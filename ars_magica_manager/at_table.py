@@ -1,10 +1,11 @@
 """What can be done at the table, as one interface: while a Session is
-under way, roll, spend Confidence, answer a Roll request, send a Message,
-open a form's roll, Show something and open a Show's copy, set and end a
-Scene; and at any time, read a played Session's Chronicle. The host's own
-window does each in its Chronicle (host_table.HostTable); a Remote seat
-asks its host (seat_session's SeatTable). The pane, the sheet's Roll and
-the Table roll forms take a Table and never ask which one they have.
+under way, roll (and roll other dice), spend Confidence, answer a Roll
+request, send a Message, open a form's roll, Show something and open a
+Show's copy, set and end a Scene; and at any time, read a played
+Session's Chronicle. The host's own window does each in its Chronicle
+(host_table.HostTable); a Remote seat asks its host (seat_session's
+SeatTable). The pane, the sheet's Roll and the Table roll forms take a
+Table and never ask which one they have.
 
 At a Remote seat the window hands its seat's Table here (`use_seat`)
 while a game is joined, for the forms opened from a sheet or the
@@ -54,6 +55,8 @@ class Table(Protocol):
     or couldn't be saved or sent)."""
 
     def roll(self, request: chronicle.RollRequest) -> str | None: ...
+
+    def roll_dice(self, request: chronicle.DiceRequest) -> str | None: ...
 
     def spend(self, number: int, points: int) -> str | None: ...
 

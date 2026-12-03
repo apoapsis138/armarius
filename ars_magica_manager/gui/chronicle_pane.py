@@ -825,10 +825,7 @@ def roll_card(
         card.column.addWidget(made)
     card.column.addWidget(DiceRow(body, p, reason is not None, strike, spend))
     card.column.addWidget(_outcome(body, p, reason is not None))
-    if reason is not None:
-        why = text(f"Struck: {reason}", p["label"], serif(HINT, italic=True), wrap=True)
-        why.setObjectName("reason")
-        card.column.addWidget(why)
+    _say_struck(card, reason, p)
     return card
 
 
@@ -896,16 +893,102 @@ def form_roll_card(
         shown = text(said, p["dim"] if quiet else p["label"], serif(HINT), wrap=True)
         shown.setObjectName("result")
         card.column.addWidget(shown)
+    _say_struck(card, reason, p)
+    return card
+
+
+def dice_card(
+    entry: chronicle.Entry,
+    line: str,
+    p: Palette,
+    who_rolled: str,
+    reason: str | None,
+    strike: Callable[[], None] | None,
+) -> Card:
+    """Other tabletops' dice (`/roll 3d6+2`): who rolled, what for, the
+    dice and each face as words (not drawn: the app's die is a d10), and
+    the total; `reason` when it was struck."""
+    body = entry.body
+    card = Card(line, p)
+    quiet = reason is not None
+    top = QHBoxLayout()
+    top.setSpacing(S)
+    who = str(body.get("character_name") or body.get("author_name") or "")
+    name = text(
+        who or "The storyguide",
+        p["dim"] if quiet else heading_ink(p),
+        heading_font(VALUE, p, caps=True),
+    )
+    name.setObjectName("who")
+    top.addWidget(name)
+    if who_rolled:
+        player = text(who_rolled, p["dim"], serif(HINT, italic=True))
+        player.setObjectName("player")
+        top.addWidget(player, 0, Qt.AlignmentFlag.AlignBottom)
+    top.addStretch(1)
+    _mark_visibility(top, entry, p)
+    card.column.addLayout(top)
+    if body.get("for"):
+        ink = p["dim"] if quiet else p["foreground"]
+        what = text(str(body["for"]), ink, serif(VALUE, italic=True), wrap=True)
+        what.setObjectName("what")
+        card.column.addWidget(what)
+    row = QHBoxLayout()
+    row.setSpacing(S)
+    modifier = _whole(body, "modifier")
+    terms = chronicle.dice_terms(_wholes(body, "faces"), modifier)
+    expression = chronicle.dice_expression(
+        _whole(body, "count"), _whole(body, "sides"), modifier
+    )
+    dice = text(
+        f"{expression}: {', '.join(terms)}",
+        p["dim"] if quiet else p["label"],
+        serif(HINT),
+        wrap=True,
+    )
+    dice.setObjectName("dice-line")
+    row.addWidget(dice, 1, Qt.AlignmentFlag.AlignVCenter)
+    if strike is not None and not quiet:
+        mark = margin_mark(
+            "strike",
+            "Strike",
+            "Strike this roll from the count, with a reason",
+            p,
+            p["text-error"],
+        )
+        mark.clicked.connect(lambda _checked=False: strike())
+        row.addWidget(mark, 0, Qt.AlignmentFlag.AlignBottom)
+    card.column.addLayout(row)
+    ink = p["dim"] if quiet else p["foreground"]
+    card.column.addWidget(_total(_whole(body, "total"), ink, quiet))
+    _say_struck(card, reason, p)
+    return card
+
+
+def _say_struck(card: Card, reason: str | None, p: Palette) -> None:
+    """Why a roll was struck, at the foot of its card (none: not struck)."""
     if reason is not None:
         why = text(f"Struck: {reason}", p["label"], serif(HINT, italic=True), wrap=True)
         why.setObjectName("reason")
         card.column.addWidget(why)
-    return card
 
 
 def _list(body: dict[str, object], key: str) -> list[object]:
     found = body.get(key)
     return list(found) if isinstance(found, list) else []
+
+
+def _total(total: int, ink: str, struck: bool) -> QLabel:
+    """A roll's total, set largest; struck through once struck."""
+    font = number_font(20)
+    font.setStrikeOut(struck)
+    shown = text(str(total), ink, font)
+    shown.setObjectName("total")
+    if struck:
+        # Struck through as rich text: the label's style sheet sets its font.
+        shown.setTextFormat(Qt.TextFormat.RichText)
+        shown.setText(f"<s>{total}</s>")
+    return shown
 
 
 def _outcome(body: dict[str, object], p: Palette, struck: bool) -> QWidget:
@@ -917,14 +1000,7 @@ def _outcome(body: dict[str, object], p: Palette, struck: bool) -> QWidget:
     row.setSpacing(S)
     botches = _whole(body, "botches")
     ink = p["dim"] if struck else (p["text-error"] if botches else p["foreground"])
-    font = number_font(20)
-    font.setStrikeOut(struck)
-    total = text(str(_whole(body, "total")), ink, font)
-    total.setObjectName("total")
-    if struck:
-        # Struck through as rich text: the label's style sheet sets its font.
-        total.setTextFormat(Qt.TextFormat.RichText)
-        total.setText(f"<s>{_whole(body, 'total')}</s>")
+    total = _total(_whole(body, "total"), ink, struck)
     row.addWidget(total, 0, Qt.AlignmentFlag.AlignVCenter)
     modifier = _whole(body, "modifier")
     sign = "+" if modifier >= 0 else "−"
@@ -1642,8 +1718,9 @@ class ChroniclePane(QWidget):
         line = chronicle.line(entry, struck)
         number = entry.number
         strike = (lambda: self.strike_roll(number)) if self._strikes() else None
-        if shown == chronicle.FORM_ROLL_CARD:
-            card = form_roll_card(
+        if shown in (chronicle.FORM_ROLL_CARD, chronicle.DICE_CARD):
+            drawn = form_roll_card if shown == chronicle.FORM_ROLL_CARD else dice_card
+            card = drawn(
                 entry,
                 line,
                 self.p,
