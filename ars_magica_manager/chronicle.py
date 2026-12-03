@@ -904,6 +904,129 @@ def form_roll_line(body: dict[str, Any]) -> str:
     return f"{body['form']}{who}: {shown}; {said}".rstrip("; ")
 
 
+# -- other tabletops' dice --
+
+#: Other dice than Ars Magica's (`/roll 3d6+2`): never from a sheet.
+DICE_ROLL = "dice_roll"
+
+#: The most dice one dice roll throws, and the fewest and most sides.
+MOST_DICE = 20
+FEWEST_SIDES = 2
+MOST_SIDES = 100
+
+
+@dataclass(frozen=True)
+class DiceRequest:
+    """Other dice, as data: how many, of how many sides, the modifier,
+    what for, the character rolled as (none: out of character) and who
+    may see it. Faces and total are the host's to draw."""
+
+    count: int = 1
+    sides: int = 100
+    modifier: int = 0
+    for_what: str = ""
+    character_id: str = ""
+    visibility: str = PUBLIC
+
+
+def dice_out_of_range(request: DiceRequest) -> str | None:
+    """Why `request`'s numbers can't be rolled, or None when they can."""
+    if not 1 <= request.count <= MOST_DICE:
+        return f"Dice: from 1 to {MOST_DICE}."
+    if not FEWEST_SIDES <= request.sides <= MOST_SIDES:
+        return f"Sides: from {FEWEST_SIDES} to {MOST_SIDES}."
+    if not -MOST_MODIFIER <= request.modifier <= MOST_MODIFIER:
+        return f"Modifier: from -{MOST_MODIFIER} to +{MOST_MODIFIER}."
+    return None
+
+
+def why_not_dice(
+    saga: Saga, session: Session, request: DiceRequest, who: str
+) -> str | None:
+    """Why `who` may not roll `request` at `session`, or None: the numbers
+    in bounds, the words as anyone's, and the who-may rule every roll
+    shares (anyone rolls out of character; a character as Free roll)."""
+    problem = dice_out_of_range(request) or typed_problem(
+        DICE_ROLL, {"for": request.for_what}
+    )
+    if problem:
+        return problem
+    problem = table_rules.why_not_roll_for(
+        saga,
+        session,
+        who,
+        request.character_id,
+        request.visibility,
+        for_no_one=True,
+    )
+    if problem:
+        return problem
+    character = _character(saga, request.character_id)
+    return table_rules.why_not_act(character) if character is not None else None
+
+
+def dice_roll(
+    book: Chronicle,
+    saga: Saga,
+    session: Session,
+    request: DiceRequest,
+    *,
+    by: str,
+    rng: random.Random | None = None,
+) -> Entry:
+    """Roll `request` once at the host, each die from its source, and
+    write it, seen as any roll is."""
+    problem = why_not_dice(saga, session, request, by)
+    if problem:
+        raise ValueError(problem)
+    source = rng or secrets.SystemRandom()
+    faces = [dice.die(source, request.sides) for _ in range(request.count)]
+    body = {
+        "count": request.count,
+        "sides": request.sides,
+        "faces": faces,
+        "modifier": request.modifier,
+        "total": sum(faces) + request.modifier,
+        "for": request.for_what,
+        "character_id": request.character_id,
+        "character_name": _character_name(saga, request.character_id),
+        "author_name": name_at(saga, session, by),
+    }
+    return _write_roll(
+        book,
+        saga,
+        session,
+        DICE_ROLL,
+        body,
+        visibility=request.visibility,
+        character_id=request.character_id,
+        for_what=request.for_what,
+        by=by,
+        player=None,
+    )
+
+
+def dice_expression(count: int, sides: int, modifier: int) -> str:
+    """Dice as the notation writes them: "3d6+2", "1d100"."""
+    return f"{count}d{sides}" + (f"{modifier:+d}" if modifier else "")
+
+
+def dice_roll_line(body: dict[str, Any]) -> str:
+    """A dice roll as a line: who, what for, the dice, each face, and the
+    total where there is more than one term."""
+    who = str(body["character_name"] or body["author_name"])
+    what = f" ({body['for']})" if body["for"] else ""
+    modifier = int(body["modifier"])
+    terms = [str(face) for face in body["faces"]]
+    if modifier:
+        terms.append(f"{modifier:+d}")
+    said = ", ".join(terms)
+    if len(terms) > 1:
+        said += f" = {body['total']}"
+    expression = dice_expression(int(body["count"]), int(body["sides"]), modifier)
+    return f"{who[:1].upper()}{who[1:]}{what}: {expression}: {said}"
+
+
 def strike(
     book: Chronicle,
     session: Session,
@@ -1786,6 +1909,24 @@ class FormRollBody(TypedDict):
     cancelled: NotRequired[bool]
 
 
+#: Other tabletops' dice (`dice_roll`): the dice, every face, the total;
+#: `author_name` is the roller's, `character_name` whom they rolled as.
+DiceRollBody = TypedDict(
+    "DiceRollBody",
+    {
+        "count": int,
+        "sides": int,
+        "faces": list[int],
+        "modifier": int,
+        "total": int,
+        "for": str,
+        "character_id": str,
+        "character_name": str,
+        "author_name": str,
+    },
+)
+
+
 #: A Blind roll's line for its player (`_write_roll`).
 RolledBody = TypedDict(
     "RolledBody",
@@ -1946,13 +2087,14 @@ class FightEndedBody(TypedDict):
 # -- the kinds of entry --
 
 #: How an entry is drawn as a card (each front-end keeps its own look):
-#: a note (its line alone), a roll, a form's roll, a Roll request with its
-#: answers gathered, a Message, a Show (which opens its copy), a Scene's
-#: banner, or nothing (it amends another's card).
+#: a note (its line alone), a roll, a form's roll, other dice, a Roll
+#: request with its answers gathered, a Message, a Show (which opens its
+#: copy), a Scene's banner, or nothing (it amends another's card).
 (
     NOTE,
     ROLL_CARD,
     FORM_ROLL_CARD,
+    DICE_CARD,
     REQUEST_CARD,
     MESSAGE_CARD,
     SHOW_CARD,
@@ -1962,6 +2104,7 @@ class FightEndedBody(TypedDict):
     "note",
     "roll",
     "form_roll",
+    "dice",
     "request",
     "message",
     "show",
@@ -2139,6 +2282,18 @@ KINDS: dict[str, Kind] = {
             for_whom=_blind_number,
             held_back=(),
             body=FormRollBody,
+            account=_as_read,
+        ),
+        Kind(
+            DICE_ROLL,
+            dice_roll_line,
+            typed=("for",),
+            strikable=True,
+            card=DICE_CARD,
+            sounds=True,
+            for_whom=_blind_number,
+            held_back=(),
+            body=DiceRollBody,
             account=_as_read,
         ),
         # Its "for" copies its roll's, already checked; kept typed all the same.

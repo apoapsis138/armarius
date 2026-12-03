@@ -23,7 +23,10 @@ rolls it once (chronicle.free_roll), for a character its Player plays
 tonight, working the sheet's terms out from the saga. `confidence` spends
 Confidence on a roll already made (chronicle.spend_confidence), and
 `answer` answers a Roll request for a character the seat's Player rolls
-for (chronicle.answer). All count toward the seat's ROLLS_PER_MINUTE.
+for (chronicle.answer). `dice` (protocol 4) rolls other tabletops' dice,
+`/roll 3d6+2` on the Chronicle line: how many, how many sides and the
+modifier, the host drawing the faces (chronicle.dice_roll). All count
+toward the seat's ROLLS_PER_MINUTE.
 
 A seat sends a Message with `say` (protocol 4): its words, those it
 Whispers to (none: the Table) and the records it links ("kind:id:name",
@@ -306,6 +309,24 @@ def _roll(
     return chronicle.free_roll(book, saga, under_way, _request_of(body), by=by)
 
 
+def _dice(
+    book: chronicle.Chronicle,
+    saga: Saga,
+    under_way: models.Session,
+    by: str,
+    body: Body,
+) -> chronicle.Entry:
+    request = chronicle.DiceRequest(
+        int(body["count"]),
+        int(body["sides"]),
+        int(body["modifier"]),
+        for_what=str(body.get("for", "")),
+        character_id=str(body.get("character_id", "")),
+        visibility=str(body["visibility"]),
+    )
+    return chronicle.dice_roll(book, saga, under_way, request, by=by)
+
+
 def _confidence(
     book: chronicle.Chronicle,
     saga: Saga,
@@ -532,6 +553,7 @@ def event_specs(
         )
 
     roll = rolling(_roll, "The roll couldn't be saved.")
+    dice = rolling(_dice, "The roll couldn't be saved.")
     confidence = rolling(_confidence, "The Chronicle couldn't be saved.")
     answer = rolling(_answer, "The roll couldn't be saved.")
 
@@ -566,6 +588,22 @@ def event_specs(
                 "aura_regio": Field(bool, required=False),
             },
             roll,
+        ),
+        MessageSpec(
+            # Other tabletops' dice: what to roll, never a face (the host
+            # draws them, ADR 0018); chronicle.why_not_dice checks again.
+            "dice",
+            {
+                "count": Field(int, low=1, high=chronicle.MOST_DICE),
+                "sides": Field(
+                    int, low=chronicle.FEWEST_SIDES, high=chronicle.MOST_SIDES
+                ),
+                "modifier": Field(int, low=-99, high=99),
+                "for": Field(str, max_length=120, required=False),
+                "character_id": Field(str, max_length=64, required=False),
+                "visibility": Field(str, max_length=16),
+            },
+            dice,
         ),
         MessageSpec(
             "confidence",

@@ -59,6 +59,16 @@ def _d10(rng: random.Random, why: str) -> int:
     return rng.randrange(10)
 
 
+def die(rng: random.Random, sides: int) -> int:
+    """One die of `sides` sides, 1 to `sides`, drawn as a d10 is: one
+    randrange from the source, told first what is thrown ("d6"). Other
+    tabletops' dice (a d6, a d100), not Ars Magica's own."""
+    listener = getattr(rng, "throwing", None)
+    if callable(listener):
+        listener(f"d{sides}")
+    return rng.randrange(sides) + 1
+
+
 def rolling(rng: random.Random, label: str) -> None:
     """Tell `rng`, if it listens, which roll the next dice are for
     ("Bero's Defence")."""

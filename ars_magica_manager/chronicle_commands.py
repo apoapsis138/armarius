@@ -15,6 +15,7 @@ rest of the line to what it did."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from typing import Any
@@ -200,44 +201,125 @@ def _signed(word: str) -> int | None:
     return None if number is None else -number if word[0] == "-" else number
 
 
-def _roll_values(words: list[str]) -> dict[str, Any] | None:
-    """The RollRequest fields a `/roll` line's words ask for, each given at
-    most once; None when they can't be read."""
+#: One word of a `/roll` line read as (the field it sets, its value),
+#: taking any number after it from the words left; None for a word that
+#: isn't one of its own.
+Reader = Callable[[str, list[str]], "tuple[str, object] | None"]
+
+
+def _values(words: list[str], read: Reader) -> dict[str, Any] | None:
+    """The fields a `/roll` line's words ask for, each given at most once:
+    `for` and the rest of the line, who sees it, and what `read` reads;
+    None when they can't be read."""
     values: dict[str, Any] = {}
-
-    def given(key: str, value: object) -> bool:
-        if key in values:
-            return False
-        values[key] = value
-        return True
-
     rest = list(words)
     while rest:
         word = rest.pop(0).casefold()
         if word == "for":
-            if not rest or not given("for_what", " ".join(rest)):
-                return None
-            break
-        if word in _DIE:
-            ok = given("stress", _DIE[word])
+            found = ("for_what", " ".join(rest)) if rest else None
+            rest = []
         elif word in table_rules.VISIBILITIES:
-            ok = given("visibility", word)
-        elif word in _NUMBERED:
-            number = _whole(rest.pop(0)) if rest else None
-            ok = number is not None and given(_NUMBERED[word], number)
+            found = ("visibility", word)
         else:
-            number = _signed(word)
-            ok = number is not None and given("modifier", number)
-        if not ok:
+            found = read(word, rest)
+        if found is None or found[0] in values:
             return None
+        values[found[0]] = found[1]
     return values
 
 
-def _rolled(at: At, rest: str) -> chronicle.RollRequest | str:
-    """The Free roll a `/roll` line asks for, for whoever `at` speaks as,
-    or why it can't be made: a player rolls for a character, the Session's
-    storyguide for no one when speaking as themselves or a creature."""
-    values = _roll_values(rest.split())
+def _ars_word(word: str, rest: list[str]) -> tuple[str, object] | None:
+    """An Ars Magica roll's word: the die, a number of botch dice or an
+    Ease Factor, or the modifier."""
+    if word in _DIE:
+        return "stress", _DIE[word]
+    if word in _NUMBERED:
+        number = _whole(rest.pop(0)) if rest else None
+        return None if number is None else (_NUMBERED[word], number)
+    number = _signed(word)
+    return None if number is None else ("modifier", number)
+
+
+def _roll_values(words: list[str]) -> dict[str, Any] | None:
+    """The RollRequest fields a `/roll` line's words ask for, each given at
+    most once; None when they can't be read."""
+    return _values(words, _ars_word)
+
+
+# -- /roll 3d6+2: other dice --
+#
+# Interpreter: the notation other tabletops use, [N]dX[+M|-M] with d% for
+# d100, read by one regular expression into the terms the core rolls.
+
+WRITE_DICE = "Write other dice as NdX+M: 3d6+2, d100 or d%."
+_DICE = re.compile(
+    rf"([0-9]{{0,{_DIGITS}}})d([0-9]{{1,{_DIGITS}}}|%)([+-][0-9]{{1,{_DIGITS}}})?",
+    re.ASCII,
+)
+
+
+def _dice_word(word: str, _rest: list[str]) -> tuple[str, object] | None:
+    """Dice as the notation writes them: (count, sides, modifier)."""
+    found = _DICE.fullmatch(word)
+    if found is None:
+        return None
+    count, sides, modifier = found.groups()
+    return "dice", (
+        int(count or 1),
+        100 if sides == "%" else int(sides),
+        int(modifier or 0),
+    )
+
+
+def _like_dice(word: str) -> bool:
+    """Whether `word` starts as dice do ("3d", "d", "²d6"): it is read as
+    dice, or refused with their form, never as a Free roll's word."""
+    count, d, _sides = word.partition("d")
+    return bool(d) and (not count or count.isnumeric())
+
+
+def _asks_dice(words: list[str]) -> bool:
+    """Whether a `/roll` line asks for other dice: a word before any `for`
+    starts as dice do."""
+    for word in words:
+        word = word.casefold()
+        if word == "for":
+            return False
+        if _like_dice(word):
+            return True
+    return False
+
+
+def _diced(at: At, words: list[str]) -> chronicle.DiceRequest | str:
+    """The dice a `/roll 3d6+2` line asks for, as whoever `at` speaks as (a
+    character, else themselves), or why they can't be rolled."""
+    values = _values(words, _dice_word)
+    if values is None or "dice" not in values:
+        return WRITE_DICE
+    count, sides, modifier = values.pop("dice")
+    characters = {c.id for c in at.saga.characters}
+    request = replace(
+        chronicle.DiceRequest(
+            count,
+            sides,
+            modifier,
+            character_id=at.speaker if at.speaker in characters else "",
+            visibility=table_rules.default_visibility(at.saga, at.session, at.who),
+        ),
+        **values,
+    )
+    return chronicle.why_not_dice(at.saga, at.session, request, at.who) or request
+
+
+def _rolled(at: At, rest: str) -> chronicle.RollRequest | chronicle.DiceRequest | str:
+    """What a `/roll` line asks for, or why it can't be made: other dice
+    (`_diced`) or a Free roll, for whoever `at` speaks as; a player rolls a
+    Free roll for a character, the Session's storyguide for no one when
+    speaking as themselves or a creature."""
+    words = rest.split()
+    if _asks_dice(words):
+        return _diced(at, words)
+    values = _roll_values(words)
     if values is None:
         return _WRITE_ROLL
     leads = at.who == table_rules.storyguide_of(at.session, at.saga)
@@ -264,6 +346,8 @@ def _roll(at: At, rest: str, links: tuple[references.Ref, ...]) -> Done:
         return Done(found)
     if _named(rest, links):
         return Done("A roll can't link a record: say it to the Table instead.")
+    if isinstance(found, chronicle.DiceRequest):
+        return Done(at.table.roll_dice(found))
     return Done(at.table.roll(found))
 
 
@@ -341,7 +425,8 @@ COMMANDS: dict[str, ChronicleCommand] = {
             "roll",
             ROLL_USAGE,
             "A Free roll for whoever you speak as: a stress die, +0 and one "
-            "botch die unless you say. It never changes a sheet.",
+            "botch die unless you say. Or other dice, as yourself too: "
+            "/roll 3d6+2, d100 or d%. It never changes a sheet.",
             _roll,
             _roll_audience,
         ),

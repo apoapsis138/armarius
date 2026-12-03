@@ -602,6 +602,142 @@ def test_a_roll_that_cant_be_made_is_refused_and_rolls_nothing(
     assert table.rolled == []
 
 
+@pytest.mark.parametrize(
+    ("line", "asked"),
+    [
+        ("/roll d%", chronicle.DiceRequest(1, 100)),
+        ("/roll 1d100", chronicle.DiceRequest(1, 100)),
+        ("/roll D100", chronicle.DiceRequest(1, 100)),
+        ("/roll 3d6+2", chronicle.DiceRequest(3, 6, 2)),
+        ("/roll 2d10-1", chronicle.DiceRequest(2, 10, -1)),
+        ("/roll 20d100+99", chronicle.DiceRequest(20, 100, 99)),
+        (
+            "/roll d6 private for which road",
+            chronicle.DiceRequest(
+                1, 6, for_what="which road", visibility=table_rules.PRIVATE
+            ),
+        ),
+        ("/roll public 1d2", chronicle.DiceRequest(1, 2)),
+    ],
+)
+def test_other_dice_are_rolled_by_anyone_out_of_character(
+    line: str, asked: chronicle.DiceRequest
+) -> None:
+    at, table, _hosted = _line("Anna")
+
+    assert chronicle_commands.run_line(at, line) == chronicle_commands.Done()
+
+    assert table.diced == [asked]
+    assert (table.rolled, table.said) == ([], [])
+
+
+def test_other_dice_are_rolled_as_the_speaking_as_character() -> None:
+    at, table, _hosted = _line("Anna", speaker="aelfric")
+
+    chronicle_commands.run_line(at, "/roll 3d6")
+
+    assert table.diced == [chronicle.DiceRequest(3, 6, character_id="aelfric")]
+
+
+def test_the_storyguides_other_dice_are_blind_unless_they_say() -> None:
+    at, table, _hosted = _line("host", speaker="the-wolf")
+
+    chronicle_commands.run_line(at, "/roll d6")
+
+    assert table.diced == [chronicle.DiceRequest(1, 6, visibility=table_rules.BLIND)]
+
+
+_WRITE_DICE = chronicle_commands.WRITE_DICE
+
+
+@pytest.mark.parametrize(
+    ("line", "why"),
+    [
+        ("/roll 0d6", "Dice: from 1 to 20."),
+        ("/roll 21d6", "Dice: from 1 to 20."),
+        ("/roll d1", "Sides: from 2 to 100."),
+        ("/roll d101", "Sides: from 2 to 100."),
+        ("/roll d6+100", "Modifier: from -99 to +99."),
+        ("/roll blind d6", "Only the Session's storyguide rolls Blind."),
+        ("/roll d", _WRITE_DICE),
+        ("/roll 3d", _WRITE_DICE),
+        ("/roll d6+", _WRITE_DICE),
+        ("/roll d6x", _WRITE_DICE),
+        ("/roll d6 d8", _WRITE_DICE),
+        ("/roll d6 +2", _WRITE_DICE),
+        ("/roll stress d6", _WRITE_DICE),
+        ("/roll d6 ef 9", _WRITE_DICE),
+        ("/roll ²d6", _WRITE_DICE),
+        ("/roll d" + "9" * 5000, _WRITE_DICE),
+        ("/roll 99999d6", _WRITE_DICE),
+        ("/roll d6 for", _WRITE_DICE),
+    ],
+)
+def test_other_dice_that_cant_be_rolled_are_refused_and_roll_nothing(
+    line: str, why: str
+) -> None:
+    at, table, _hosted = _line("Anna")
+
+    assert chronicle_commands.run_line(at, line) == chronicle_commands.Done(why)
+    assert (table.diced, table.rolled) == ([], [])
+
+
+def test_the_line_says_who_will_see_other_dice() -> None:
+    at, _table, _hosted = _line("Anna")
+
+    assert chronicle_commands.audience(at, "/roll 3d6 private") == (
+        "To: you and the storyguide (a Private roll)"
+    )
+    assert chronicle_commands.audience(at, "/roll 3d") == (
+        f"To: {_WRITE_DICE.removesuffix('.')}"
+    )
+
+
+def test_other_dice_keep_no_link() -> None:
+    at, table, _hosted = _line("Anna")
+
+    assert chronicle_commands.run_line(
+        at, "/roll d6 for St Gall", (ST_GALL,)
+    ) == chronicle_commands.Done(
+        "A roll can't link a record: say it to the Table instead."
+    )
+    assert table.diced == []
+
+
+@pytest.mark.parametrize("where", ["host", "seat"])
+async def test_other_dice_typed_in_the_line_are_rolled_at_the_host(
+    hosted: Table, where: str
+) -> None:
+    table, seat = await _table(hosted, where)
+    at = chronicle_commands.At(
+        hosted.saga, hosted.saga.sessions[0], hosted.id_of("Anna"), table
+    )
+    try:
+        done = await asyncio.to_thread(
+            chronicle_commands.run_line, at, "/roll 3d6+2 private for the road"
+        )
+    finally:
+        if seat is not None:
+            await asyncio.to_thread(seat.close)
+
+    assert done == chronicle_commands.Done()
+    book = chronicle.read(hosted.saga, hosted.saga.sessions[0])
+    book.refresh()
+    entry = book.entries[-1]
+    assert entry.kind == chronicle.DICE_ROLL
+    assert entry.author == hosted.id_of("Anna")
+    assert (entry.body["count"], entry.body["sides"], entry.body["modifier"]) == (
+        3,
+        6,
+        2,
+    )
+    assert len(entry.body["faces"]) == 3
+    assert all(1 <= face <= 6 for face in entry.body["faces"])
+    assert entry.body["total"] == sum(entry.body["faces"]) + 2
+    assert (entry.body["for"], entry.body["author_name"]) == ("the road", "Anna")
+    assert entry.audience.to == chronicle.CHOSEN
+
+
 def test_a_roll_the_table_refuses_is_said_under_the_line() -> None:
     at, table, _hosted = _line("Anna", speaker="aelfric")
     table.refuse = "Aelfric is dead."
