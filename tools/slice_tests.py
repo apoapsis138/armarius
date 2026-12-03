@@ -281,8 +281,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_gui_mark_colour.py",
         "test_gui_badge_words.py",
     ),
-    # The marks that carry meaning, drawn in the mark colour, and the words
-    # on a badge filled in it.
+    # The marks that carry meaning, drawn in the mark colour.
     **dict.fromkeys(
         (
             f"ars_magica_manager/gui/{name}.py"
@@ -300,6 +299,11 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
                 "style/ornaments",
             )
         ),
+        ("test_gui_mark_colour.py",),
+    ),
+    # The pages that draw a solid badge, and the words on it.
+    **dict.fromkeys(
+        (f"ars_magica_manager/gui/{name}.py" for name in ("figures", "saga_content")),
         ("test_gui_mark_colour.py", "test_gui_badge_words.py"),
     ),
     # The frame every window wears: the frame tests, and the forms on it.

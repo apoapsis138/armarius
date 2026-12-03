@@ -42,6 +42,11 @@ def app() -> QApplication:
     return application
 
 
+def test_the_page_colour_does_not_read_on_the_fill() -> None:
+    """So each test below draws words that must leave the page colour."""
+    assert pal.contrast(P["background"], FILL) < FLOOR
+
+
 def _drawn(label: QLabel) -> tuple[str, str]:
     """The (words, fill) colours `label`'s style sheet draws it in."""
     sheet = label.styleSheet()
@@ -92,7 +97,9 @@ def test_the_core_books_abbreviation_reads_on_its_badge() -> None:
     assert marked
     for card in marked:
         [label] = [
-            label for label in card.findChildren(QLabel) if FILL in label.styleSheet()
+            label
+            for label in card.findChildren(QLabel)
+            if f"background:{FILL}" in label.styleSheet()
         ]
         _reads_on_its_fill(label)
 
