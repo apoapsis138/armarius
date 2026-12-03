@@ -16,6 +16,7 @@ from typing import Any
 from ars_magica_manager import commands, seasons
 from ars_magica_manager.entered_dice import ENTER, ROLL
 from ars_magica_manager.forms import advance, season_dice
+from ars_magica_manager.forms import church as church_forms
 from ars_magica_manager.forms import season as season_forms
 from ars_magica_manager.models import (
     Ability,
@@ -39,12 +40,13 @@ from ars_magica_manager.rules import (
 from ars_magica_manager.rules import dice as dice_rules
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
-#: The four activities whose plan had its own Stress die box.
+#: The activities whose plan had its own Stress die box.
 TYPED = (
     rules.VIS_STUDY,
     apprentice_seasons.SEARCH,
     experiment.INTEGRATE,
     "search_lacuna",
+    church_forms.ORDINATION,
 )
 ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
 QUESTION = "Enter any dice this season?"
@@ -59,7 +61,7 @@ class _Sevens(random.Random):
         return FACE
 
 
-def _vis_saga(**rule_options: object) -> Saga:
+def _vis_saga(**rule_options: bool) -> Saga:
     """Terrena studies Creo from her own vis this Spring."""
     magus = Character(id="m", name="Terrena", type="magus", covenant_id="c")
     magus.arts = {"creo": ArtScore(xp=art_xp(10))}
@@ -440,7 +442,47 @@ def test_a_saved_plan_s_typed_die_is_dropped_on_load():
     assert lab.die == 7  # a lab plan's Die (Lab Planning) stays
 
 
-def test_the_dropped_dice_are_the_four_activities_rules_ids():
+def _ordination_saga() -> Saga:
+    """Leandro, a Doorkeeper, sits the Lector's examination this Spring:
+    Intelligence + Church Lore + a stress die (The Church p. 34)."""
+    clerk = Character(id="c", name="Leandro", type="companion")
+    clerk.characteristics = Characteristics(intelligence=1)
+    clerk.abilities = [Ability("Organization Lore: Church", xp=ability_xp(2))]
+    clerk.church.grade = "Doorkeeper"
+    saga = Saga(id="s", name="S", characters=[clerk], rule_options=dict(ALLOWED))
+    saga.season_plans = [
+        SeasonPlan(
+            "c",
+            1220,
+            "Spring",
+            church_forms.ORDINATION,
+            [XpAllocation("ability:Organization Lore: Church")],
+            title="Lector",
+        )
+    ]
+    return saga
+
+
+def test_the_ordination_plan_has_no_die_box_of_its_own():
+    saga = _ordination_saga()
+    clerk, plan = saga.characters[0], saga.season_plans[0]
+    keys = [f.key for f in season_forms.season_plan_fields(saga, clerk, plan)]
+    assert "ordination_grade" in keys and "ordination_die" not in keys
+    [(_, read)] = church_forms.READS
+    assert "die" not in read({"ordination_grade": "Lector"})
+
+
+def test_the_examination_s_die_is_asked_in_advance_season_s_table():
+    saga = _ordination_saga()
+    seen: list[commands.Question] = []
+    commands.drive(advance.play_season(saga), _answering(_every(), seen))
+    assert _tables(seen) == [["Leandro's Ordination: stress die"]]
+    [examined] = saga.characters[0].church.ordinations
+    assert examined.die == FACE
+    assert MARK in _magus_diary(saga)
+
+
+def test_the_dropped_dice_are_the_activities_rules_ids():
     from ars_magica_manager.models import seasons as season_models
 
     assert season_models._DIE_ENTERED_AT_ADVANCE == frozenset(TYPED)

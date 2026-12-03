@@ -1,0 +1,1 @@
+**Your own dice for the faiths and the schools.** Invoking saints and baraka, Holy and Infernal Influence, Confidence through Sin, exorcism, petitions, Disputatio and Circulate a Text offer I'll roll it, at a Session too. An Ordination plan loses its die box, and a die typed there is dropped on load: Advance Season's dice table asks for it.

@@ -20,6 +20,7 @@ import random
 from typing import Any
 
 from . import churches, diaries, sourcebooks, table_rolls
+from . import entered_dice as entering
 from . import theban_customs as byzantine
 from .commands import Command, Form, Refuse, notes
 from .dice_text import dice_line, invocation_line
@@ -86,10 +87,6 @@ def _yazata_problem(values: dict[str, Any], threat: bool) -> str | None:
     if not values.get("pure"):
         return "Invoking a yazata needs ritual purity: the Nahn rite."
     return None
-
-
-def _rng(rng: random.Random | None) -> random.Random:
-    return rng or table_rolls.dice()
 
 
 def _number(value: Any) -> int:
@@ -527,45 +524,55 @@ def invoke_form(
     if character is None:
         return Refuse(INVOKE, "Choose a character first.")
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        name = _saint_name(values)
-        found, _ = _petition(saga, character, values)
-        rolled = dv.invoke(found.total, _rng(rng))
-        lines = [f"{invocation_line(rolled.die, found.total, rolled.ease_die)}."]
-        power = sr.POWERS.get(str(values.get("power") or ""))
-        if rolled.heard:
-            asked = f": {power.name}" if power is not None else ""
-            lines.append(f"{name} hears them and works a miracle{asked}.")
-            if dv.devoted(character, name) and the_church(saga):
-                lines.append(
-                    "Witnessing it is worth 5 to 10 Devotion Points (The "
-                    "Church p. 14): Devotion Points."
-                )
-            title = f"Miracle of {name}"
-        else:
-            lines.append(f"{name} does not answer; they may ask again tomorrow.")
-            title = f"Invoked {name}"
-        if not values.get("yazata"):
-            dv.note_answer(
-                character, name, rolled.heard, saga.current_season, saga.current_year
-            )
-        _diary(saga, character, title, " ".join(lines))
-        return notes(*map(escape, lines))
-
-    return table_rolls.form(
-        Form(
-            f"{INVOKE}: {escape(character.name)}",
-            lambda: invoke_fields(saga, character),
-            apply,
+    def build(on: Saga, source: random.Random) -> Form:
+        petitioner = entering.found(on.character(character.id))
+        return Form(
+            f"{INVOKE}: {escape(petitioner.name)}",
+            lambda: invoke_fields(on, petitioner),
+            lambda values: _invoked(on, petitioner, values, source),
             validate=_invoke_problem,
-            live=invoke_live(saga, character),
+            live=invoke_live(on, petitioner),
             save_label="Pray",
             help_id=HELP_ID,
             inspector="The Invocation",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character.id, where=character.name
     )
+
+
+def _invoked(
+    saga: Saga, character: Character, values: dict[str, Any], rng: random.Random
+) -> list[str]:
+    """The invocation rolled: heard or not, written in the Diary."""
+    name = _saint_name(values)
+    found, _ = _petition(saga, character, values)
+    rolled = dv.invoke(found.total, rng, character.name)
+    lines = [
+        table_rolls.marked(
+            f"{invocation_line(rolled.die, found.total, rolled.ease_die)}."
+        )
+    ]
+    power = sr.POWERS.get(str(values.get("power") or ""))
+    if rolled.heard:
+        asked = f": {power.name}" if power is not None else ""
+        lines.append(f"{name} hears them and works a miracle{asked}.")
+        if dv.devoted(character, name) and the_church(saga):
+            lines.append(
+                "Witnessing it is worth 5 to 10 Devotion Points (The "
+                "Church p. 14): Devotion Points."
+            )
+        title = f"Miracle of {name}"
+    else:
+        lines.append(f"{name} does not answer; they may ask again tomorrow.")
+        title = f"Invoked {name}"
+    if not values.get("yazata"):
+        dv.note_answer(
+            character, name, rolled.heard, saga.current_season, saga.current_year
+        )
+    _diary(saga, character, title, " ".join(lines))
+    return notes(*map(escape, lines))
 
 
 # -- Threaten a Saint --
@@ -692,38 +699,46 @@ def threaten_form(
             "be threatened (RoP: The Divine p. 87).",
         )
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        name = _saint_name(values)
-        total, _, ease = _threat(saga, character, values)
-        spent = _number(values.get("confidence"))
-        character.background.confidence_points -= max(0, spent)
-        roll = dice.Roll(total, dice.stress_die(_rng(rng), saga=saga), ease)
-        outcome = dv.threat_outcome(roll)
-        lines = [
-            f"{dice_line(roll.die, [('Modifier', total)], roll.total, ease)}.",
-            dv.THREAT_OUTCOMES[outcome],
-        ]
-        power = sr.POWERS.get(str(values.get("power") or ""))
-        if outcome == dv.THREAT_GRANTED and power is not None:
-            lines.append(f"{name} works {power.name}.")
-        dv.clear_refusal(character, name)
-        _diary(saga, character, f"Threatened {name}", " ".join(lines))
-        return notes(*map(escape, lines))
-
-    return table_rolls.form(
-        Form(
-            f"{THREATEN}: {escape(character.name)}",
-            lambda: threaten_fields(saga, character),
-            apply,
-            validate=_threat_problem(character),
-            live=threaten_live(saga, character),
+    def build(on: Saga, source: random.Random) -> Form:
+        threatener = entering.found(on.character(character.id))
+        return Form(
+            f"{THREATEN}: {escape(threatener.name)}",
+            lambda: threaten_fields(on, threatener),
+            lambda values: _threatened(on, threatener, values, source),
+            validate=_threat_problem(threatener),
+            live=threaten_live(on, threatener),
             save_label="Threaten",
             help_id=HELP_ID,
             inspector="The Threat",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character.id, where=character.name
     )
+
+
+def _threatened(
+    saga: Saga, character: Character, values: dict[str, Any], rng: random.Random
+) -> list[str]:
+    """The threat rolled: its outcome and the Confidence spent, in the Diary."""
+    name = _saint_name(values)
+    total, _, ease = _threat(saga, character, values)
+    spent = _number(values.get("confidence"))
+    character.background.confidence_points -= max(0, spent)
+    roll = dice.Roll(total, dice.stress_die(rng, saga=saga), ease)
+    outcome = dv.threat_outcome(roll)
+    lines = [
+        table_rolls.marked(
+            f"{dice_line(roll.die, [('Modifier', total)], roll.total, ease)}."
+        ),
+        dv.THREAT_OUTCOMES[outcome],
+    ]
+    power = sr.POWERS.get(str(values.get("power") or ""))
+    if outcome == dv.THREAT_GRANTED and power is not None:
+        lines.append(f"{name} works {power.name}.")
+    dv.clear_refusal(character, name)
+    _diary(saga, character, f"Threatened {name}", " ".join(lines))
+    return notes(*map(escape, lines))
 
 
 # -- Devotion Points --

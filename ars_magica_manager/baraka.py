@@ -12,6 +12,7 @@ import random
 from typing import Any
 
 from . import diaries, table_rolls
+from . import entered_dice as entering
 from .commands import Command, Form, Refuse, notes
 from .dice_text import invocation_line
 from .form_spec import DialogField
@@ -192,36 +193,46 @@ def baraka_form(
     if character is None:
         return Refuse(INVOKE, "Choose a character first.")
 
-    def apply(values: dict[str, Any]) -> list[str]:
-        forbear = bk.FORBEARS[str(values["forbear"])]
-        found = _asking(character, values)
-        rolled = bk.ask(found.total, rng or table_rolls.dice())
-        lines = [f"{invocation_line(rolled.die, found.total, rolled.ease_die)}."]
-        power = sr.POWERS.get(str(values.get("power") or ""))
-        if rolled.heard:
-            asked = f": {power.name}" if power is not None else ""
-            lines.append(f"The baraka of {forbear.name} aids them{asked}.")
-            title = f"Baraka of {forbear.name}"
-        else:
-            lines.append("No blessing comes; they may ask again another day.")
-            title = f"Sought the baraka of {forbear.name}"
-        _diary(saga, character, title, " ".join(lines))
-        return notes(*map(escape, lines))
-
-    return table_rolls.form(
-        Form(
-            f"{INVOKE}: {escape(character.name)}",
-            lambda: baraka_fields(character),
-            apply,
+    def build(on: Saga, source: random.Random) -> Form:
+        seeker = entering.found(on.character(character.id))
+        return Form(
+            f"{INVOKE}: {escape(seeker.name)}",
+            lambda: baraka_fields(seeker),
+            lambda values: _sought(on, seeker, values, source),
             validate=_problem,
-            live=baraka_live(character),
+            live=baraka_live(seeker),
             save_label="Pray",
             help_id=HELP_ID,
             inspector="The Baraka",
-        ),
-        saga,
-        character_id=character.id,
+        )
+
+    return table_rolls.rolled(
+        saga, build, rng=rng, character_id=character.id, where=character.name
     )
+
+
+def _sought(
+    saga: Saga, character: Character, values: dict[str, Any], rng: random.Random
+) -> list[str]:
+    """The blessing asked: given or not, written in the Diary."""
+    forbear = bk.FORBEARS[str(values["forbear"])]
+    found = _asking(character, values)
+    rolled = bk.ask(found.total, rng, character.name)
+    lines = [
+        table_rolls.marked(
+            f"{invocation_line(rolled.die, found.total, rolled.ease_die)}."
+        )
+    ]
+    power = sr.POWERS.get(str(values.get("power") or ""))
+    if rolled.heard:
+        asked = f": {power.name}" if power is not None else ""
+        lines.append(f"The baraka of {forbear.name} aids them{asked}.")
+        title = f"Baraka of {forbear.name}"
+    else:
+        lines.append("No blessing comes; they may ask again another day.")
+        title = f"Sought the baraka of {forbear.name}"
+    _diary(saga, character, title, " ".join(lines))
+    return notes(*map(escape, lines))
 
 
 # -- the Hajj (p. 108) --

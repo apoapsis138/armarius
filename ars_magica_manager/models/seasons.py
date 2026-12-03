@@ -366,9 +366,16 @@ class SeasonPlan:
 
 #: The activities whose stress die is entered at Advance Season, never kept
 #: in the plan (vis study, the apprentice search, integrating an insight,
-#: the lacuna search). The ids are the rules' (a test checks them).
+#: the lacuna search, the ordination examination). The ids are the rules'
+#: (a test checks them).
 _DIE_ENTERED_AT_ADVANCE = frozenset(
-    ("vis_study", "search_apprentice", "integrate_insight", "search_lacuna")
+    (
+        "vis_study",
+        "search_apprentice",
+        "integrate_insight",
+        "search_lacuna",
+        "ordination",
+    )
 )
 
 

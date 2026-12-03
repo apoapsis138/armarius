@@ -240,9 +240,11 @@ def _statement(
         return ""
     defender = 1 - attacker
     a, d = sides[attacker], sides[defender]
+    dice.rolling(rng, f"{a.name}'s statement, question {number}")
     attack = a.attack + _modifier(a, lost[attacker], number) + _roll(rng)
     if ease and attack < ease:
         return f"{a.name} {attack}: short of {ease}, unanswered."
+    dice.rolling(rng, f"{d.name}'s reply, question {number}")
     defence = d.defence + _modifier(d, lost[defender], number) + _roll(rng)
     if attack <= defence:
         return f"{a.name} {attack}, {d.name} answers {defence}."
@@ -261,6 +263,7 @@ def over_exertion(
     """The over-exertion check afterwards: (its total, Long-Term Fatigue
     levels lost). Stamina + stress die against the exchanges; a failure
     loses one level, a botch one more for each 0 on the botch dice."""
+    dice.rolling(rng, f"{side.name}'s Stamina after the disputatio")
     die = dice.stress_die(rng)
     total = side.stamina + die.value
     if die.botched:
