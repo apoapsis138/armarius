@@ -15,6 +15,7 @@ from ars_magica_manager import (
     shows,
     table_rolls,
 )
+from ars_magica_manager.models import Session
 
 
 class FakeTable:
@@ -24,10 +25,14 @@ class FakeTable:
         *,
         refuse: str | None = None,
         held: chronicle.HasEntries | None = None,
+        played: chronicle.HasEntries | None = None,
     ) -> None:
         self.opener = opener
         self.refuse = refuse
         self._held = held
+        self._played = played
+        #: The ids of the played Sessions read.
+        self.read_played: list[str] = []
         self.rolled: list[chronicle.RollRequest] = []
         self.spent: list[tuple[int, int]] = []
         self.answered: list[tuple[int, str, bool]] = []
@@ -119,3 +124,9 @@ class FakeTable:
 
     def held(self) -> chronicle.HasEntries | None:
         return self._held
+
+    def played(self, session: Session) -> chronicle.HasEntries | str:
+        self.read_played.append(session.id)
+        if self.refuse:
+            return self.refuse
+        return self._played if self._played is not None else chronicle.SeatChronicle()

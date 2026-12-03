@@ -1,0 +1,1 @@
+**Past Sessions at a seat.** A Remote seat reads any played Session's Chronicle from Sessions or the Session's page, with no Session under way: the host sends what that player may see of it, as on the evening itself.

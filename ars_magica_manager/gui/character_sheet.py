@@ -2400,7 +2400,11 @@ def _spell_model(rows: Sequence[cs.SpellRow], p: Palette) -> QStandardItemModel:
             row.level if row.level is not None else -1, Qt.ItemDataRole.DisplayRole
         )
         if row.level is None:
-            level.setText("Gen")
+            # A General spell known at no level: set from Edit.
+            level.setText(row.level_text)
+            level.setForeground(QBrush(QColor(p["dim"])))
+            if row.level_text:
+                level.setToolTip("A General spell known at no level: Edit sets it")
         mastery = _item("★" * row.mastery if row.mastery else "")
         mastery.setForeground(QBrush(QColor(p["accent"])))
         mastery.setToolTip(f"Mastery {row.mastery}")

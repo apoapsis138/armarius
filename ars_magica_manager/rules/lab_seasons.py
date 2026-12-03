@@ -60,6 +60,7 @@ from . import (
     enchantment,
     experiment,
     familiar_seasons,
+    general_spells,
     house_magic,
     lab,
     lab_stats,
@@ -729,9 +730,7 @@ def _taught(
         if spell.level is None:
             # A General spell is taught at the level the teacher knows it
             # (DE p. 313); one known at no level has none to teach.
-            return [
-                f"{teacher.name} knows {spell.name} at no recorded level: set it first."
-            ], None
+            return [general_spells.not_set_reason(spell.name, teacher.name)], None
         if needed := _mystery_needed(magus, spell):
             return [needed], None
         technique, form = requisite_arts(magus, spell)

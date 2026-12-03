@@ -1193,7 +1193,7 @@ A Session's record of everything said and rolled while it's under way. Each line
 
 The [Chronicle pane](help:chronicle-pane) shows it as it happens, on the host's computer and at each seat, and makes [Free rolls](help:free-roll).
 
-**Begin Session** puts a planned Session under way and opens its Chronicle. **End Session** marks it Played, as ticking Played does, ends the [Scene](help:scenes-play) playing, closes its Chronicle, and keeps [the evening](help:session-evening) on the Session. The Chronicle is still read from the Session's row afterwards, but nothing more is added. Only the Session's storyguide begins or ends it, and only one Session of a saga is under way at a time. From Begin Session on, Played is End Session's: the Session's Edit shows it but doesn't change it. End Session isn't **End of Session** on a character's More, which gives Confidence Points for an evening of play.
+**Begin Session** puts a planned Session under way and opens its Chronicle. **End Session** marks it Played, as ticking Played does, ends the [Scene](help:scenes-play) playing, closes its Chronicle, and keeps [the evening](help:session-evening) on the Session. The Chronicle is still read from the Session's row afterwards, at the host and at [each Remote seat](help:chronicle-seats), but nothing more is added. Only the Session's storyguide begins or ends it, and only one Session of a saga is under way at a time. From Begin Session on, Played is End Session's: the Session's Edit shows it but doesn't change it. End Session isn't **End of Session** on a character's More, which gives Confidence Points for an evening of play.
 
 Who sees each roll:
 

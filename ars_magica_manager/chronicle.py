@@ -419,6 +419,22 @@ def has_chronicle(saga: Saga, session: Session) -> bool:
         return False
 
 
+#: Why a played Session's Chronicle isn't read (played_session).
+UNDER_WAY_NOTE = "That Session is under way: its Chronicle is in the pane."
+NO_CHRONICLE_NOTE = "That Session has no Chronicle to read."
+
+
+def played_session(saga: Saga, session_id: str) -> Session | str:
+    """Session `session_id`, played and ended with a Chronicle to read
+    back, or why not: the one under way is read as it is played."""
+    session = sessions.find(saga, session_id)
+    if session is not None and session.under_way:
+        return UNDER_WAY_NOTE
+    if session is None or not has_chronicle(saga, session):
+        return NO_CHRONICLE_NOTE
+    return session
+
+
 # -- Begin and End Session --
 
 BEGIN = "begin"
@@ -2366,7 +2382,7 @@ def checked(entry: Entry) -> Entry:
     return replace(entry, kind=DAMAGED, body={})
 
 
-def text(entries: list[Entry], book: Chronicle) -> str:
+def text(entries: list[Entry], book: HasEntries) -> str:
     """`entries` (as one reader sees them), a line each, as markup."""
     if not entries:
         return "Nothing yet."

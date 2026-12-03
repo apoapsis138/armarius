@@ -50,6 +50,7 @@ from ..rules import (
     equipment,
     experiment,
     faerie_sympathy,
+    general_spells,
     hermetic_law,
     medicine,
     penetration,
@@ -612,6 +613,14 @@ class SpellRow:
     mastery: int
     #: "Own" for a spell they invented, "Shared" once it is the saga's.
     invented: str = ""
+
+    @property
+    def level_text(self) -> str:
+        """Its level as the table shows it: a General spell known at no
+        level is marked so, to be set from Edit (DE pp. 313-314)."""
+        if self.level is not None:
+            return str(self.level)
+        return "" if self.arts == "?" else general_spells.LEVEL_NOT_SET
 
 
 def spell_table(saga: Saga, character: Character) -> list[SpellRow]:

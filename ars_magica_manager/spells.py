@@ -9,7 +9,7 @@ Range/Duration/Target notation the rulebook and the Grand Grimoire use.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import catalog, experiment_text, sourcebooks, storage
@@ -27,7 +27,7 @@ from .models import (
     Saga,
     Spell,
 )
-from .rules import mythic_locations, spell_levels
+from .rules import general_spells, mythic_locations, spell_levels
 from .rules.rounding import round_up
 
 # ------------------------------------------------------------ where they live
@@ -627,6 +627,46 @@ def add_invented_spell(
     )
     magus.invented_spells.append(spell)
     return spell
+
+
+def own_copy(saga: Saga, magus: Character, model: Spell, source: str) -> Spell:
+    """A new spell of `magus`'s own, as `model` is, from `source`: the one
+    factory for a character's own version of a spell (a General spell's
+    version at a level, a clean copy of a flawed invention)."""
+    spell = add_invented_spell(saga, magus, model.name, model.technique, model.form)
+    for attribute in (
+        "level",
+        "description",
+        "range",
+        "duration",
+        "target",
+        "ritual",
+        "base_level",
+    ):
+        setattr(spell, attribute, getattr(model, attribute))
+    spell.requisites = list(model.requisites)
+    spell.source = source
+    return spell
+
+
+def set_known_level(
+    saga: Saga, character: Character, known: KnownSpell, level: int
+) -> KnownSpell:
+    """A General spell `character` knows at no level, known at `level`:
+    their own version, "<spell> (<level>)" with its source kept, and the
+    known spell pointing to it with its Mastery (DE pp. 313-314)."""
+    spell = catalog.find_spell(saga, known.spell_id)
+    if spell is None or spell.level is not None:
+        raise ValueError(f"{known.spell_id} is not a General spell at no level")
+    model = replace(
+        spell, name=general_spells.version_name(spell.name, level), level=level
+    )
+    version = own_copy(saga, character, model, spell.source)
+    # Unlike an invention's clean copy, the version keeps the General
+    # spell's page and any effects it carries.
+    version.page = spell.page
+    version.experimental_effects = [replace(e) for e in spell.experimental_effects]
+    return replace(known, spell_id=version.id)
 
 
 def shareable_spells(magus: Character) -> list[Spell]:

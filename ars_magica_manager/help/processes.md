@@ -92,9 +92,9 @@ The Activity list offers what this character may do. Activities marked "magi" ar
   - Write a tractatus on an Art, an Ability or a spell's Mastery (DE p. 379). An author writes at most half their Ability score, or a fifth of their Art score, rounded up, in tractatus on it. Only their originals count toward that, not copies or translations of them.
   - Copy a book. A book on the Arts or Parma Magica needs Magic Theory 1, and one on a Supernatural Ability needs that Ability or a Realm Lore at 1. Otherwise the copy is corrupt (DE p. 381).
   - Translate a book.
-  - Copy Lab Texts, or Casting Tablets.
+  - Copy Lab Texts, or Casting Tablets. One of a General spell needs a level of its own: until it has one, copying or rewriting it says to set its level first.
   - Edit a florilegium. It binds the tractatus on one subject you can get at, as many as you could write on it, from a collection twice that size. Each adds +1 Quality, or +2 for an authority (Ability 10 or Art 35) from a collection five times the size. Editing at all needs Ability 6 or Art 20.
-  - Write Casting Tablets (magi) of a spell they've mastered. A season writes Latin x 20 levels, as many tablets as that holds.
+  - Write Casting Tablets (magi) of a spell they've mastered. A season writes Latin x 20 levels, as many tablets as that holds. A General spell known at no level needs its level set first, on Known Spells.
   - Rewrite Lab Texts for general use (magi).
   - Teach Lab Text abbreviations (magi).
 - **Apprentices and research (magi):** Search for an apprentice, Open an apprentice's Arts, Teach a Hermetic Virtue and Seek an insight.
@@ -1310,6 +1310,7 @@ The preview is turned on in the host's Settings, on the computer the storyguide 
 - The seat opens a second connection, used only for the Chronicle, beside the one it reads and saves the saga on. Each entry comes down it within about a second.
 - The host sends a seat only what its player may see. A Private roll of someone else's, or a Blind roll's number, never leaves the host's computer for that seat. It isn't sent and hidden; it isn't sent at all.
 - A seat keeps the Chronicle in memory only. Nothing of it is written on the player's computer. Reconnecting, or starting the app again, it's sent again from the last entry it holds, or from the start.
+- A played Session's Chronicle is read at a seat too, with no Session under way: choose it in Sessions, or open its page, and click **Chronicle**. The host sends what that seat's player may see of it, with the same filter as the evening itself, at most 30 a minute. A Session ticked Played without being begun has no Chronicle. [The evening](help:session-evening) of a Session ended at the table shows on its page, at a seat as at the host.
 - A roll from a seat says what to roll, never the number. The host rolls it, for a character the player plays tonight or a shared grog they Steward that no one plays tonight, at most 30 a minute.
 - A Message from a seat names who it's spoken as by the character alone; the host checks the player may speak as them and writes the name from its own saga.
 - The Chronicle line's [commands](help:chronicle-commands) work at a seat as at the host: `/roll` sends what to roll, as **Roll** does, and the host checks it. `/request` opens on the host's computer only.

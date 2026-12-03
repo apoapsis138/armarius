@@ -1,14 +1,15 @@
-"""What can be done at the table while a Session is under way, as one
-interface: roll, spend Confidence, answer a Roll request, send a Message,
-open a form's roll, Show something and open a Show's copy, set and end
-a Scene, and take a fight's turn. The host's own window does each in its Chronicle
+"""What can be done at the table, as one interface: while a Session is
+under way, roll, spend Confidence, answer a Roll request, send a Message,
+open a form's roll, Show something and open a Show's copy, set and end a
+Scene, and take a fight's turn; and at any time, read a played Session's
+Chronicle. The host's own window does each in its Chronicle
 (host_table.HostTable); a Remote seat asks its host (seat_session's
 SeatTable). The pane, the sheet's Roll and the Table roll forms take a
 Table and never ask which one they have.
 
 At a Remote seat the window hands its seat's Table here (`use_seat`)
-while the seat's Chronicle pane is attached, for the forms opened from a
-sheet, which have no pane to ask.
+while a game is joined, for the forms opened from a sheet or the
+Sessions list, which have no pane to ask.
 
 Pattern: Remote Proxy, as the saga store (ADR 0011): one interface, an
 adapter at the host and one at a seat."""
@@ -20,6 +21,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from . import chronicle, handout_arrangement, handout_list, references, shows
+from .models import Session
 
 if TYPE_CHECKING:
     from . import fight_turns
@@ -128,6 +130,11 @@ class Table(Protocol):
         """The Chronicle as this copy holds it (None: it can't be read)."""
         ...
 
+    def played(self, session: Session) -> chronicle.HasEntries | str:
+        """A played Session's Chronicle, to read through chronicle.Reader
+        (at a seat, only what its Player may see), or why not."""
+        ...
+
 
 _seat: Table | None = None
 
@@ -140,6 +147,6 @@ def use_seat(table: Table | None) -> None:
 
 
 def seat() -> Table | None:
-    """The Remote seat's Table, while its pane is attached; None on the
+    """The Remote seat's Table, while a game is joined; None on the
     host's own computer."""
     return _seat
