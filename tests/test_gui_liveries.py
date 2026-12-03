@@ -412,20 +412,16 @@ def test_tremere_by_days_rust_reads_on_its_stone(in_creation: bool) -> None:
     on the page, a card, a panel and a chosen row, and `accent` as a mark on
     the page and a card, In Play and In Creation."""
     p = pal.for_mode(pal.TREMERE_LIGHT, in_creation)
-    short = [
-        f"{key} on {ground}: {pal.contrast(p[key], p[ground]):.2f}"
-        for key, grounds, ratio in (
-            (
-                "text-accent",
-                ("background", "surface", "panel", "selection"),
-                pal.READABLE,
-            ),
-            ("accent", ("background", "surface"), pal.VISIBLE),
-        )
-        for ground in grounds
-        if pal.contrast(p[key], p[ground]) < ratio
-    ]
-    assert not short, short
+    failing = []
+    for ground in ("background", "surface", "panel", "selection"):
+        ratio = pal.contrast(p["text-accent"], p[ground])
+        if ratio < pal.READABLE:
+            failing.append(f"text-accent on {ground}: {ratio:.2f}")
+    for ground in ("background", "surface"):
+        ratio = pal.contrast(p["accent"], p[ground])
+        if ratio < pal.VISIBLE:
+            failing.append(f"accent on {ground}: {ratio:.2f}")
+    assert not failing, failing
 
 
 def test_each_house_theme_has_its_own_cooled_and_ruled_twin() -> None:
