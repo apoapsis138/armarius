@@ -149,14 +149,16 @@ def _link_cards(
     read, as cards in Link order, each once (gone and self links passed
     over); `lead`'s first, marked."""
     cards: list[Card] = []
-    seen: list[Any] = []
+    # Records are told apart by being themselves (as card_link_ops tells
+    # a card's twins), never by comparing their fields.
+    seen: set[int] = set()
     for at, link in enumerate(record.links):
         target = world.link_target(saga, link)
-        if target is None or target is record or target in seen:
+        if target is None or target is record or id(target) in seen:
             continue
         if not viewing.reads(target):
             continue
-        seen.append(target)
+        seen.add(id(target))
         card = _card(target, link.note, describe, at)
         if lead is not None and target is lead:
             card = replace(card, role=LEAD)
@@ -195,10 +197,10 @@ def _back_row(
     """`found` (each record with its Link's note) as a row of cards, each
     record once; no row with none."""
     cards: list[Card] = []
-    seen: list[Any] = []
+    seen: set[int] = set()
     for record, note in found:
-        if record not in seen:
-            seen.append(record)
+        if id(record) not in seen:
+            seen.add(id(record))
             cards.append(_card(record, note, describe, None))
     if not cards:
         return []

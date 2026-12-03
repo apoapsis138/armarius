@@ -274,6 +274,26 @@ def test_deleting_a_card_takes_every_link_to_its_record_off() -> None:
     assert asked.question == "Delete the link to Archbishop of Cologne?"
 
 
+def test_editing_a_card_linked_twice_leaves_its_record_one_link() -> None:
+    saga = everything_saga()
+    crown = _crown(saga)
+    crown.links = [
+        Link("neighbours", "soest", "ally"),
+        Link("neighbours", "cologne"),
+        Link("neighbours", "soest", "debt"),
+    ]
+    ops = _card_ops(saga, crown)
+    assert ops.edit is not None
+    form = ops.edit(0)
+    assert isinstance(form, Form)
+    form.apply({"target_id": "soest", "note": "Ally and debtor"})
+    # The edited Link stands for its twins: the card is one Link again.
+    assert [(k.target_id, k.note) for k in crown.links] == [
+        ("soest", "Ally and debtor"),
+        ("cologne", ""),
+    ]
+
+
 def test_the_tied_lines_hint_leaves_out_the_story_s_own_secrets() -> None:
     saga = everything_saga()
     crown = _crown(saga)

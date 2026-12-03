@@ -6,6 +6,8 @@ short facts only, and Standing holds its Attitude and Favours."""
 
 from __future__ import annotations
 
+import copy
+
 from support import everything_saga
 
 from ars_magica_manager import lords, neighbours, overviews, viewing
@@ -122,6 +124,19 @@ def test_the_records_linking_to_it_and_its_stories_are_rows_of_their_own() -> No
     ]
     # Neither has verbs of its own.
     assert rows["Linked from"].section == rows["In stories"].section == ""
+
+
+def test_two_records_alike_in_every_field_are_two_cards() -> None:
+    saga = everything_saga()
+    coven = _neighbour(saga, "coven")
+    keep = saga.covenant("cov1")
+    assert keep is not None
+    keep.links.append(Link("neighbours", "coven"))
+    # A record is told from another by being itself, not by its fields
+    # (as the Links verbs tell a card's twins).
+    saga.covenants.append(copy.deepcopy(keep))
+    rows = _rows(_overview(saga, coven))
+    assert [c.name for c in rows["Linked from"].cards] == ["Keep", "Keep"]
 
 
 def test_a_player_sees_cards_only_for_records_they_may_read() -> None:
