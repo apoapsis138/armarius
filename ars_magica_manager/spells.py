@@ -689,6 +689,19 @@ def invention(saga: Saga, magus: Character, spell_id: str) -> str:
     return ""
 
 
+#: What a known spell's details say of one the magus invented.
+SHARED = "Invented, and shared with the saga."
+NOT_YET_SHARED = "Invented, not yet shared with the saga (Edit shares it)."
+
+
+def invention_line(saga: Saga, magus: Character, spell_id: str) -> str:
+    """The line a known spell's details give for one `magus` invented:
+    shared with the saga, or not yet; "" for any other spell."""
+    return {"Shared": SHARED, "Own": NOT_YET_SHARED}.get(
+        invention(saga, magus, spell_id), ""
+    )
+
+
 def share_invented_spell(saga: Saga, magus: Character, spell: Spell) -> None:
     """Make an invented spell freely available: it moves from the magus's own
     spells to the saga's, keeping its id (so the magus still knows it and

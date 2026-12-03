@@ -46,6 +46,7 @@ from ..rules import (
 )
 from ..rules import table_cast as rules
 from .page import Page
+from .settled import settled
 from .spell_start import chosen_known_spell, start_spell
 
 TITLE = cast_posts.SPELL_ROLL
@@ -482,23 +483,32 @@ def _cast_entered(saga: Saga, values: dict[str, Any]) -> Any:
     )
 
 
-def cast_form(saga: Saga, caster: Character, *, spell_id: str | None = None) -> Form:
-    return table_rolls.form(
-        Form(
-            TITLE,
-            lambda: fields(saga, caster, spell_id=spell_id),
-            lambda values: (
-                _cast_entered(saga, values)
-                if entering.chosen(values)
-                else cast(saga, values)
-            ),
-            validate=lambda values: problem(saga, values),
-            live=lambda values: live(saga, values),
-            save_label="Cast",
-            help_id=HELP_ID,
+def _form(saga: Saga, caster: Character, spell_id: str | None) -> Form:
+    return Form(
+        TITLE,
+        lambda: fields(saga, caster, spell_id=spell_id),
+        lambda values: (
+            _cast_entered(saga, values)
+            if entering.chosen(values)
+            else cast(saga, values)
         ),
-        saga,
-        character_id=caster.id,
+        validate=lambda values: problem(saga, values),
+        live=lambda values: live(saga, values),
+        save_label="Cast",
+        help_id=HELP_ID,
+    )
+
+
+def cast_form(saga: Saga, caster: Character, *, spell_id: str | None = None) -> Form:
+    return table_rolls.form(_form(saga, caster, spell_id), saga, character_id=caster.id)
+
+
+def spell_form(saga: Saga, caster: Character, spell_id: str) -> Form:
+    """Cast from a Known Spells row: `caster` casts `spell_id`, both
+    settled and not shown, so only what's left to decide shows."""
+    fixed = {"caster": caster.id, "how": FORMULAIC, spell_key(caster): spell_id}
+    return table_rolls.form(
+        settled(_form(saga, caster, spell_id), fixed), saga, character_id=caster.id
     )
 
 

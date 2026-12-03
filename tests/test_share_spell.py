@@ -5,6 +5,7 @@ from __future__ import annotations
 from ars_magica_manager import catalog
 from ars_magica_manager import spells as spl
 from ars_magica_manager.models import Book, Character, Covenant, KnownSpell, Saga
+from ars_magica_manager.sheets import character as cs
 
 
 def _saga() -> tuple[Saga, Character]:
@@ -56,3 +57,15 @@ def test_the_shared_tick_shares_it_and_then_stays():
     assert isinstance(again, commands.Form)
     keys = {f.key: f for f in again.fields()}
     assert "shared" not in keys and keys["_shared"].kind == "info"
+
+
+def test_the_inspector_says_whether_an_invented_spell_is_shared_yet():
+    saga, magus = _saga()
+    assert spl.NOT_YET_SHARED in cs.known_spell_info_text(saga, magus, 0)
+    spl.share_invented_spell(saga, magus, magus.invented_spells[0])
+    shown = cs.known_spell_info_text(saga, magus, 0)
+    assert spl.SHARED in shown and spl.NOT_YET_SHARED not in shown
+    # A spell from the books says neither.
+    saga.spells[0].source = "ArM5 p. 150"
+    shown = cs.known_spell_info_text(saga, magus, 0)
+    assert spl.SHARED not in shown and spl.NOT_YET_SHARED not in shown

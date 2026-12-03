@@ -194,6 +194,40 @@ def test_a_chosen_ritual_leaves_it_on_the_first_spell():
     assert fields[cast_spell.spell_key(magus)].value == "bolt"
 
 
+def _opening(form: Form) -> dict[str, Any]:
+    """The form's fields as it opens, by key, with their starting values."""
+    return {f.key: f.value for f in form.fields()}
+
+
+def test_from_a_row_the_caster_and_spell_are_settled_and_not_shown():
+    saga, magus, _grog = _saga()
+    form = cast_spell.spell_form(saga, magus, "tire")
+    shown = _opening(form)
+    assert not {"caster", "how", cast_spell.spell_key(magus)} & set(shown)
+    assert {"target", "aura", "aura_realm"} <= set(shown)
+    full = _values(saga, magus) | {cast_spell.spell_key(magus): "tire"}
+    assert form.validate is not None and form.validate(shown) is None
+    assert form.live is not None
+    assert form.live(shown) == cast_spell.live(saga, full)
+
+
+def test_from_a_row_it_casts_as_the_full_form_does(monkeypatch: Any):
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(cast_spell.table_rolls, "dice", lambda: _Dice(4))
+    form = cast_spell.spell_form(saga, magus, "bolt")
+    said = " ".join(str(line) for line in form.apply(_opening(form)))
+    assert "Flambeau casts Pilum of Fire: 27 against level 20." in said
+
+
+def test_from_a_row_a_spell_that_can_t_be_cast_says_why():
+    saga, magus, _grog = _saga()
+    saga.spells.append(Spell("wards", "Wards", "Rego", "Vim", level=None))
+    magus.spells_known.append(KnownSpell("wards"))
+    form = cast_spell.spell_form(saga, magus, "wards")
+    assert form.validate is not None
+    assert "level" in (form.validate(_opening(form)) or "")
+
+
 # -- Formulaic -----------------------------------------------------------------
 
 
