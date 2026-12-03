@@ -30,6 +30,7 @@ from ..builder import (
     titled,
     vf_ability,
     vf_art,
+    vf_deficient_technique,
     vf_focus,
     vf_puissant,
 )
@@ -55,10 +56,6 @@ def _gild_trained(gild: str) -> tuple[str, dict[str, str]]:
 
 def _deficient_form(form: str) -> tuple[str, dict[str, str]]:
     return ("Deficient Form", {"form": form})
-
-
-def _deficient_technique(art: str) -> tuple[str, dict[str, str]]:
-    return ("Deficient Technique", {"art": art})
 
 
 FERRA: StatBlock = {
@@ -222,7 +219,7 @@ BALIANA: StatBlock = {
         vf_puissant("Intrigue"),
         "Skilled Parens",
         "Well-Traveled",
-        _deficient_technique("Muto"),
+        vf_deficient_technique("Muto"),
         "Proud (Major)",
         _deficient_form("Terram"),
         ("Deleterious Circumstances", {"detail": "when submerged"}),
@@ -300,7 +297,7 @@ TIBERIUS: StatBlock = {
         "Self-Confident",
         "Warrior",
         "Black Sheep",
-        _deficient_technique("Intellego"),
+        vf_deficient_technique("Intellego"),
         "Short-Ranged Magic",
         _deficient_form("Ignem"),
     ],
@@ -391,7 +388,7 @@ FREKI: StatBlock = {
         ("Special Circumstances", {"circumstance": "when in wolf form"}),
         "Study Bonus",
         "Unbound Tongue",
-        _deficient_technique("Creo"),
+        vf_deficient_technique("Creo"),
         "Tormenting Master",
         ("Driven (Minor)", {"detail": "surpass her master"}),
         ("Higher Purpose (Minor)", {"detail": "teach shapeshifters the right way"}),
@@ -473,7 +470,7 @@ JULIA: StatBlock = {
         vf_puissant("Charm"),
         "Social Contacts",
         "Temporal Influence",
-        _deficient_technique("Intellego"),
+        vf_deficient_technique("Intellego"),
         "Difficult Longevity Ritual",
         "Ambitious (Minor)",
         "Avaricious (Minor)",

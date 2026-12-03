@@ -37,9 +37,18 @@ class VirtueFlawInstance:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> VirtueFlawInstance:
         """An instance as saved, a retired catalog id read as the entry
-        that replaced it."""
+        that replaced it, and a parameter some packs once saved under the
+        wrong key read under the key its entry declares."""
         d = known_fields(cls, data)
-        d["vf_id"] = RETIRED_VF_IDS.get(d["vf_id"], d["vf_id"])
+        vf_id = d["vf_id"] = RETIRED_VF_IDS.get(d["vf_id"], d["vf_id"])
+        renamed = RENAMED_PARAMS.get(vf_id, {}) if isinstance(vf_id, str) else {}
+        if renamed and isinstance(d.get("params"), dict):
+            params = dict(d["params"])
+            for old, new in renamed.items():
+                if old in params:
+                    params.setdefault(new, params[old])
+                    del params[old]
+            d["params"] = params
         return cls(**d)
 
 
@@ -47,6 +56,13 @@ class VirtueFlawInstance:
 #: supplement's that the Definitive Edition prints under its own name
 #: (The Church's Brother-Priest is the DE's Brother Chaplain, DE p. 73).
 RETIRED_VF_IDS: dict[str, str] = {"vf_brother_priest": "vf_brother_chaplain"}
+
+#: Parameter keys packs once wrote wrongly, by entry id: old key to the
+#: declared one. Through the Aegis's magi saved their Deficient Technique
+#: under `art`, so it halved nothing (DE p. 125).
+RENAMED_PARAMS: dict[str, dict[str, str]] = {
+    "vf_deficient_technique": {"art": "technique"},
+}
 
 
 def new_instance_id() -> str:

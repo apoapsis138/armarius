@@ -71,6 +71,9 @@
               "year_founded": 927,
               "aegis_of_the_hearth": 0,
               "aegis_penetration": 0,
+              "aegis_cast_year": null,
+              "aegis_cast_season": "",
+              "aegis_participant_ids": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Winter",
@@ -2497,6 +2500,9 @@
               "year_founded": null,
               "aegis_of_the_hearth": 0,
               "aegis_penetration": 0,
+              "aegis_cast_year": null,
+              "aegis_cast_season": "",
+              "aegis_participant_ids": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "",
@@ -4971,7 +4977,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_summon_the_airy_spirit_of_aquam",
@@ -4989,7 +4996,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_master_the_airy_spirit_of_auram",
@@ -5007,7 +5015,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_summon_the_airy_spirit_of_auram",
@@ -5025,7 +5034,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_master_the_airy_spirit_of_ignem",
@@ -5043,7 +5053,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_summon_the_airy_spirit_of_ignem",
@@ -5061,7 +5072,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_reveal_the_lingering_spirit",
@@ -5079,7 +5091,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_master_the_airy_spirit_of_terram",
@@ -5097,7 +5110,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_summon_the_airy_spirit_of_terram",
@@ -5115,7 +5129,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -5678,7 +5693,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Muto"
+                    "technique": "Muto"
                   },
                   "id": "",
                   "temporary": false,
@@ -5926,7 +5941,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_sense_of_faerie_power",
@@ -5944,7 +5960,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -6547,7 +6564,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -7168,7 +7186,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -18580,6 +18599,9 @@
               "year_founded": 1209,
               "aegis_of_the_hearth": 0,
               "aegis_penetration": 0,
+              "aegis_cast_year": null,
+              "aegis_cast_season": "",
+              "aegis_participant_ids": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Spring",
@@ -22108,7 +22130,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_sense_of_faerie_power",
@@ -22126,7 +22149,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_sense_of_infernal_power",
@@ -22144,7 +22168,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -22930,7 +22955,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_the_wound_that_weeps",
@@ -22948,7 +22974,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_the_withering_eye",
@@ -22966,7 +22993,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -24017,7 +24045,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Muto"
+                    "technique": "Muto"
                   },
                   "id": "",
                   "temporary": false,
@@ -24154,7 +24182,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -24770,7 +24799,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -31539,6 +31569,9 @@
               "year_founded": 1164,
               "aegis_of_the_hearth": 0,
               "aegis_penetration": 0,
+              "aegis_cast_year": null,
+              "aegis_cast_season": "",
+              "aegis_participant_ids": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Summer",
@@ -34790,7 +34823,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Perdo"
+                    "technique": "Perdo"
                   },
                   "id": "",
                   "temporary": false,
@@ -35079,7 +35112,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_piercing_the_magical_veil",
@@ -35097,7 +35131,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -35997,7 +36032,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -36985,7 +37021,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -37523,7 +37560,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Perdo"
+                    "technique": "Perdo"
                   },
                   "id": "",
                   "temporary": false,
@@ -38441,7 +38478,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_the_shrouded_glen",
@@ -38459,7 +38497,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -39305,7 +39344,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_circle_of_protection_against_demons",
@@ -39323,7 +39363,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -51240,6 +51281,9 @@
               "year_founded": 865,
               "aegis_of_the_hearth": 0,
               "aegis_penetration": 0,
+              "aegis_cast_year": null,
+              "aegis_cast_season": "",
+              "aegis_participant_ids": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Spring",
@@ -55354,7 +55398,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -55878,7 +55923,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Muto"
+                    "technique": "Muto"
                   },
                   "id": "",
                   "temporary": false,
@@ -56583,7 +56628,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Creo"
+                    "technique": "Creo"
                   },
                   "id": "",
                   "temporary": false,
@@ -56731,7 +56776,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_scent_of_active_magics",
@@ -56749,7 +56795,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -57316,7 +57363,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Intellego"
+                    "technique": "Intellego"
                   },
                   "id": "",
                   "temporary": false,
@@ -57493,7 +57540,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -58040,7 +58088,7 @@
                 {
                   "vf_id": "vf_deficient_technique",
                   "params": {
-                    "art": "Intellego"
+                    "technique": "Intellego"
                   },
                   "id": "",
                   "temporary": false,
@@ -58214,7 +58262,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_confusion_of_the_numbed_will",
@@ -58232,7 +58281,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_mentem",
@@ -58250,7 +58300,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -65975,6 +66026,9 @@
               "year_founded": 990,
               "aegis_of_the_hearth": 40,
               "aegis_penetration": 0,
+              "aegis_cast_year": null,
+              "aegis_cast_season": "",
+              "aegis_participant_ids": [],
               "living_conditions_magi": null,
               "living_conditions_mundane": null,
               "covenant_season": "Autumn",
@@ -71571,7 +71625,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_end_of_the_titans",
@@ -71589,7 +71644,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_faerie_bane",
@@ -71607,7 +71663,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_animal",
@@ -71625,7 +71682,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_aquam",
@@ -71643,7 +71701,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_auram",
@@ -71661,7 +71720,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_corpus",
@@ -71679,7 +71739,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_herbam",
@@ -71697,7 +71758,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_ignem",
@@ -71715,7 +71777,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_imaginem",
@@ -71733,7 +71796,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_mentem",
@@ -71751,7 +71815,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_terram",
@@ -71769,7 +71834,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_unraveling_the_fabric_of_vim",
@@ -71787,7 +71853,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -72627,7 +72694,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_piercing_the_magic_veil",
@@ -72645,7 +72713,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_the_spell_persists",
@@ -72663,7 +72732,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -73488,7 +73558,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_bind_wound_size_1",
@@ -73506,7 +73577,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_preternatural_growth_and_shrinking_personal_size_1",
@@ -73524,7 +73596,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_gift_of_the_frog_s_legs_size_1",
@@ -73542,7 +73615,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_end_of_the_titans",
@@ -73560,7 +73634,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_faerie_bane",
@@ -73578,7 +73653,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -74285,7 +74361,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
@@ -75090,7 +75167,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_faerie_bane",
@@ -75108,7 +75186,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_personal_ward_against_demons",
@@ -75126,7 +75205,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_personal_ward_against_faeries",
@@ -75144,7 +75224,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 },
                 {
                   "id": "spell_personal_ward_against_magic_creatures",
@@ -75162,7 +75243,8 @@
                   "source": "TtA",
                   "page": "",
                   "experimental_effects": [],
-                  "details_missing": false
+                  "details_missing": false,
+                  "effects": []
                 }
               ],
               "inventory": [],
