@@ -13,11 +13,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import neighbours, places, tied_lines, viewing, world
+from .. import neighbours, places, shows, tied_lines, viewing, world
 from ..commands import Confirm, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape
-from ..models import CovenantDiaryEntry, Saga, Secret
+from ..models import CovenantDiaryEntry, Player, Saga, Secret
 from ..revealing import REVEALED, set_revealed
 from . import secrets
 
@@ -86,8 +86,43 @@ def reveal(saga: Saga, record: Any) -> Confirm | Refuse:
     )
 
 
-def conceal(saga: Saga, record: Any) -> Confirm | Refuse:
-    """Hide from the Players: unknown again, after asking."""
+#: The tick in Hide from the Players' form when Players hold the record
+#: as a Handout.
+WITHDRAW = "withdraw"
+
+
+def _conceal_question(record: Any) -> str:
+    return (
+        f"Hide {escape(record.name)} from the players? It is left out of "
+        "everything they read until you reveal it, and the Diary line its "
+        "reveal wrote is taken out."
+    )
+
+
+def _conceal_fields(record: Any, holders: list[Player]) -> list[DialogField]:
+    return [
+        DialogField(
+            "_who",
+            "",
+            "info",
+            f"{_conceal_question(record)} Shown, it is held as a Handout by "
+            f"{escape(', '.join(p.name for p in holders))}.",
+        ),
+        DialogField(
+            WITHDRAW,
+            "Withdraw their Handouts too",
+            "check",
+            True,
+            hint="Ticked, they no longer read it. Left unticked, they read "
+            "it as they did.",
+        ),
+    ]
+
+
+def conceal(saga: Saga, record: Any) -> Confirm | Form | Refuse:
+    """Hide from the Players: unknown again, after asking. When Players
+    hold the record as a Handout a Show made, a form names them and offers
+    to withdraw those Handouts too (ticked)."""
     if not viewing.can_be_unknown(record):
         return Refuse(CONCEAL_TITLE, "The troupe's own records are always known.")
     if not record.known:
@@ -95,17 +130,28 @@ def conceal(saga: Saga, record: Any) -> Confirm | Refuse:
             CONCEAL_TITLE, f"The players don't know of {escape(record.name)} yet."
         )
 
-    def apply() -> list[str]:
+    def hide() -> list[str]:
         set_known(saga, record, False)
         return notes(f"{escape(record.name)} is hidden from the players.")
 
-    return Confirm(
-        f"Hide {escape(record.name)} from the players? It is left out of "
-        "everything they read until you reveal it, and the Diary line its "
-        "reveal wrote is taken out.",
+    holders = shows.holders(saga, record)
+    if not holders:
+        return Confirm(
+            _conceal_question(record), hide, yes_label="Hide", title=CONCEAL_TITLE
+        )
+
+    def apply(values: dict[str, Any]) -> list[str]:
+        if values.get(WITHDRAW):
+            # Only those the form named: one given Reads since keeps them.
+            shows.take_back_made_of(saga, record, [p.id for p in holders])
+        return hide()
+
+    return Form(
+        CONCEAL_TITLE,
+        lambda: _conceal_fields(record, holders),
         apply,
-        yes_label="Hide",
-        title=CONCEAL_TITLE,
+        save_label="Hide",
+        help_id="player-view",
     )
 
 
