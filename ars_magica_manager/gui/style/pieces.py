@@ -275,7 +275,8 @@ def initial_letter(letter: str, p: Palette, size: float) -> QWidget:
 #: How much larger a name's initial is than the rest of it.
 INITIAL_SCALE = 34 / PAGE_TITLE.size
 
-#: The side of a record header's portrait or symbol in its compact form.
+#: The width of a record header's portrait or symbol in its compact form
+#: (a portrait's frame is 4:5, a symbol square).
 COMPACT_PICTURE = 48
 
 

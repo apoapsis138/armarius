@@ -1,0 +1,1 @@
+**A botched spell warps its caster.** When Cast a Spell botches, the caster gains a Warping Point for each zero on the botch dice, and two or more (one for a Twilight Prone magus) roll for Wizard's Twilight straight away, with the Diary keeping both. No more typing them in by hand.

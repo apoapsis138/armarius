@@ -3,7 +3,7 @@ a creature's): the Characteristic cards, and the grid the header is laid
 out on so that it lines up with the Codex below.
 
 The header has two tracks: over the rail the portrait (or a symbol in its
-frame), the height of the whole header; past it, to the header's right
+frame), the largest 4:5 the track holds (Frame.fit); past it, to the header's right
 edge, the name and state, with the bookmark at the row's end (and, on a
 familiar's or a creature's, the cards' Characteristics button before it),
 and the cards under them, running over the chapter and the inspector both.
@@ -36,6 +36,7 @@ from PySide6.QtCore import (
     QRect,
     QRectF,
     QSize,
+    QSizeF,
     Qt,
     QTimer,
     Signal,
@@ -588,9 +589,9 @@ ROW_GAP = S
 class HeaderGrid(QLayout):
     """The header's two tracks (see the module's docstring). Its four
     places are filled once with `place`; `set_rail` gives the width of the
-    left track, and the cards take the rest. `compact`, the portrait is
-    COMPACT_PICTURE square at the track's top left, not the track's
-    height."""
+    left track, and the cards take the rest. The portrait is the largest
+    4:5 its track holds (Frame.fit); in the compact header (`compact`)
+    that track is only COMPACT_PICTURE wide."""
 
     PLACES = ("portrait", "info", "cards", "side")
 
@@ -730,13 +731,11 @@ class HeaderGrid(QLayout):
         start = self._info_start(width)
         end = x + width - PAGE_MARGIN
         side = self._size("side", False).width()
-        portrait = (
-            QRect(x, y, COMPACT_PICTURE, COMPACT_PICTURE)
-            if self.compact
-            else QRect(x, y, start - FOOT_GAP, height)
+        track = QRect(
+            x, y, COMPACT_PICTURE if self.compact else start - FOOT_GAP, height
         )
         placed = {
-            "portrait": portrait,
+            "portrait": Frame.fit(track),
             "info": QRect(x + start + PAGE_MARGIN, y, self._info_width(width), top),
             "cards": QRect(
                 x + left + PAGE_MARGIN,
@@ -751,12 +750,39 @@ class HeaderGrid(QLayout):
 
 
 class Frame(QWidget):
-    """A gilt frame filling the header's track over the rail: a picture,
-    cropped to fill it, or else a symbol in its middle."""
+    """The portrait frame over a record header's rail: gilt, always 4:5
+    (the largest that fits its track, fit), holding a picture cropped to
+    fill it with a face kept (crop), or else a symbol in its middle. A
+    page given a picture later takes this frame, not a copy of it."""
 
+    #: Its shape, width to height.
+    SHAPE = (4, 5)
     #: The least it is drawn at, and its symbol's size.
-    LEAST = QSize(120, 80)
+    LEAST = QSize(120, 150)
     SYMBOL = 96
+
+    @classmethod
+    def fit(cls, track: QRect) -> QRect:
+        """The largest 4:5 in `track` (its height rounded to the pixel), at
+        the track's top and centred across it."""
+        across, down = cls.SHAPE
+        width = min(track.width(), track.height() * across // down)
+        height = min(track.height(), round(width * down / across))
+        left = track.x() + (track.width() - width) // 2
+        return QRect(left, track.y(), width, height)
+
+    @staticmethod
+    def crop(picture: QSize, frame: QSizeF) -> QRectF:
+        """The part of a `picture` that fills a `frame` that size: a wide
+        picture's middle, a tall one's top (where a face is). Nothing, for
+        a frame squeezed to nothing."""
+        if frame.isEmpty() or picture.isEmpty():
+            return QRectF()
+        aspect = frame.width() / frame.height()
+        if picture.width() > picture.height() * aspect:
+            width = picture.height() * aspect
+            return QRectF((picture.width() - width) / 2, 0, width, picture.height())
+        return QRectF(0, 0, picture.width(), picture.width() / aspect)
 
     def __init__(
         self, p: Palette, symbol: QPixmap, picture: QPixmap | None = None
@@ -776,8 +802,10 @@ class Frame(QWidget):
         )
 
     def set_compact(self, compact: bool) -> None:
-        """COMPACT_PICTURE square in the compact header, else at least LEAST."""
-        least = QSize(COMPACT_PICTURE, COMPACT_PICTURE) if compact else self.LEAST
+        """COMPACT_PICTURE wide in the compact header, else at least LEAST;
+        4:5 either way."""
+        small = self.fit(QRect(0, 0, COMPACT_PICTURE, COMPACT_PICTURE * 2)).size()
+        least = small if compact else self.LEAST
         self.setMinimumSize(least)
         self.updateGeometry()
 
@@ -812,13 +840,8 @@ class Frame(QWidget):
         painter.drawRoundedRect(outer, 4, 4)
         if self.has_picture():
             # Fill the frame, cropping what overhangs it.
-            picture = self.picture
-            scale = max(
-                inner.width() / picture.width(), inner.height() / picture.height()
-            )
-            w, h = inner.width() / scale, inner.height() / scale
-            source = QRectF((picture.width() - w) / 2, (picture.height() - h) / 2, w, h)
-            painter.drawPixmap(inner, picture, source)
+            source = self.crop(self.picture.size(), inner.size())
+            painter.drawPixmap(inner, self.picture, source)
         else:
             painter.drawPixmap(self.symbol_place(inner).toRect(), self.symbol)
         painter.setPen(QPen(QColor(self.p["heading"]), 1))
@@ -898,7 +921,7 @@ class SheetHeader(QWidget):
     `info` row and the cards' `side` in their places, the cards laid out
     as chosen (`lay`), following the Codex under it once told to. The
     window chooses its form (set_compact): compact, the `title` (the name
-    in `info`) takes one row, the portrait is COMPACT_PICTURE square, any
+    in `info`) takes one row, the portrait is COMPACT_PICTURE wide, any
     seal (a familiar's Might) is smaller and the cards sit in one row
     whatever was chosen."""
 

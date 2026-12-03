@@ -98,6 +98,25 @@ def test_comprehending_twilight_shortens_it():
     assert person.aging.twilight_until == ""
 
 
+def test_a_twilight_prone_magus_risks_twilight_on_one_point_from_a_botch():
+    # Twilight Prone: a single magical botch calls for Twilight (DE p. 148).
+    saga = _saga()
+    person = saga.characters[0]
+    person.virtues_flaws = [VirtueFlawInstance("vf_twilight_prone")]
+    notes = seasons.gain_warping(saga, person, 1, _Dice(9, 0), magical_botch=True)
+    assert notes[-2] == "The magus regains control in two minutes."
+    other = _saga()
+    plain = seasons.gain_warping(
+        other, other.characters[0], 1, _Dice(9, 0), magical_botch=True
+    )
+    assert "regains control" not in " ".join(plain)
+    # One point that isn't a botch doesn't, even for them.
+    again = _saga()
+    again.characters[0].virtues_flaws = [VirtueFlawInstance("vf_twilight_prone")]
+    calm = seasons.gain_warping(again, again.characters[0], 1, _Dice(9, 0))
+    assert "regains control" not in " ".join(calm)
+
+
 def test_the_vim_form_bonus_helps_avoid_twilight():
     saga = _saga()
     person = saga.characters[0]

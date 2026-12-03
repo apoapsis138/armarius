@@ -259,6 +259,48 @@ def _cast_ritual(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return cast_ritual.cast_form(saga, magus), values
 
 
+def _vigil_member(id_: str, name: str, art: int) -> Character:
+    return Character(
+        id=id_,
+        name=name,
+        type="magus",
+        covenant_id="c",
+        characteristics=Characteristics(stamina=1),
+        arts={"muto": ArtScore(xp=art_xp(art)), "vim": ArtScore(xp=art_xp(art))},
+        spells_known=[KnownSpell("vigil")],
+    )
+
+
+def _vigil_saga(kara_art: int = 10) -> Saga:
+    """Terrena's Stone Wall (30) through a Wizard's Vigil (30) that she,
+    Bero and Kara cast: each Vigil cast adds 20 of the 60 it needs."""
+    saga = _magus_saga()
+    magus = saga.characters[0]
+    magus.arts |= {"muto": ArtScore(xp=art_xp(10)), "vim": ArtScore(xp=art_xp(10))}
+    magus.spells_known.append(KnownSpell("vigil"))
+    saga.spells.append(Spell("vigil", "Wizard's Vigil (30)", "Muto", "Vim", level=30))
+    saga.characters += [
+        _vigil_member("b", "Bero", 10),
+        _vigil_member("k", "Kara", kara_art),
+    ]
+    return saga
+
+
+def _short_vigil_saga() -> Saga:
+    """Kara's Vigil falls short with any face, so no Ritual is rolled."""
+    return _vigil_saga(kara_art=0)
+
+
+def _cast_through_a_vigil(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command, values = _cast_ritual(saga)
+    return command, values | {
+        cast_ritual.VIGIL: True,
+        cast_ritual.CASTER_CASTS: True,
+        cast_ritual.vigil_key("b"): cast_ritual.CASTS,
+        cast_ritual.vigil_key("k"): cast_ritual.CASTS,
+    }
+
+
 def _row_cast_spell(saga: Saga) -> tuple[Command, dict[str, Any]]:
     magus = saga.characters[0]
     form = cast_spell.spell_form(saga, magus, "bolt")
@@ -1469,6 +1511,8 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a ritual": (_magus_saga, _cast_ritual),
     "cast a spell from its row": (_magus_saga, _row_cast_spell),
     "cast a ritual from its row": (_magus_saga, _row_cast_ritual),
+    "cast a ritual through a wizard's vigil": (_vigil_saga, _cast_through_a_vigil),
+    "a wizard's vigil that falls short": (_short_vigil_saga, _cast_through_a_vigil),
     "impress": (_lord_saga, _impress),
     "set a task": (_lord_saga, _set_task),
     "resolve the task": (_lord_saga, _resolve),
@@ -1701,6 +1745,35 @@ def test_a_record_a_roll_keeps_is_marked_when_its_dice_were_entered(
     drive(_form(command), _entering(values))
     kept = [v for _, v in _flat(dataclasses.asdict(saga)) if isinstance(v, str)]
     assert any(MARK in v for v in kept)
+
+
+@pytest.mark.parametrize(
+    ("name", "said"),
+    [
+        ("cast a ritual through a wizard's vigil", "Wizard's Vigil is cast"),
+        ("a wizard's vigil that falls short", "So no Ritual is rolled"),
+    ],
+)
+def test_a_vigil_s_dice_are_entered_with_the_ritual_s(name: str, said: str) -> None:
+    """Each member's Vigil asks its own box, and the line, marked once,
+    says what the Vigils reached (DE pp. 369-370)."""
+    make, opened = FORMS[name]
+    saga = make()
+    command, values = opened(saga)
+    asked: list[str] = []
+    entering = _entering(values)
+
+    def ask(question: Question) -> Any:
+        if isinstance(question, Form) and "face" in [f.key for f in question.fields()]:
+            asked.append(question.title)
+        return entering(question)
+
+    outcome = drive(_form(command), ask)
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    line = " ".join(outcome.end)
+    assert "The Vigils reach" in line and said in line
+    assert line.count(MARK) == 1 and line.endswith(f"{MARK}")
+    assert sum("Vigil" in title for title in asked) == 3
 
 
 @pytest.mark.parametrize("opened", [_cast_spell, _cast_ritual])

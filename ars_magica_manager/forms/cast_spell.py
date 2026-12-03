@@ -6,8 +6,9 @@ Resistance, Soak, Size and Defence are typed. The aura starts on the
 playing Scene's (scene_aura), else where the caster is. The rules are
 rules.table_cast's: the Casting Total, then Penetration against Magic
 Resistance or, for an aimed spell, the aim against Defence, then the
-spell's effects where it lands. The caster's Fatigue is taken at once;
-the effects on a character are cast_posts'.
+spell's effects where it lands. The caster's Fatigue, and a botch's
+Warping (seasons.gain_warping, which rolls any Twilight), are taken at
+once; the effects on a character are cast_posts'.
 
 While a Session is under way it is a Table roll (table_rolls.form): the
 host draws its dice and keeps it in the Chronicle, with the effects, and
@@ -26,6 +27,7 @@ from .. import (
     catalog,
     chronicle,
     scene_aura,
+    seasons,
     seat,
     table_rolls,
 )
@@ -409,9 +411,10 @@ def cast(
     effects on a character of the saga (cast_posts): at a Session, kept on
     the roll, landed or waiting for the storyguide; elsewhere, landed, or
     ticked first in Spell Effects (CONFIRM_SPELL_EFFECTS). A typed
-    target's are only said."""
+    target's are only said. A botch's Warping rolls from the same dice."""
     magus = entering.found(saga.character(values.get("caster")))
-    done = _roll(saga, values, rng or table_rolls.dice())
+    rng = rng or table_rolls.dice()
+    done = _roll(saga, values, rng)
     if done.fatigue:
         spell_effects.apply(spell_effects.Harm(fatigue=done.fatigue), magus)
     working = "; ".join(done.lines)
@@ -422,6 +425,24 @@ def cast(
         )
         said += f" {magus.name} spends {levels}."
         said = " ".join([said, *virtue_states.end_at_unconscious(magus)])
+    if zeros := done.botch_zeros:
+        # A botched spell: a Warping Point a zero (DE p. 228), and Twilight
+        # at two, or one for a Twilight Prone magus (DE p. 148).
+        gained = f"{zeros} Warping Point{'s' if zeros != 1 else ''}"
+        said = " ".join(
+            [
+                said,
+                *seasons.gain_warping(
+                    saga,
+                    magus,
+                    zeros,
+                    rng,
+                    aura=_aura(values)[0],
+                    magical_botch=True,
+                    lines=[f"{magus.name} gains {gained} from the botch."],
+                ),
+            ]
+        )
     target = saga.character(values.get("target")) if done.harms else None
     if target is None:
         return notes(escape(said), escape(working))
