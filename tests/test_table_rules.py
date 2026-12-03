@@ -96,6 +96,18 @@ def test_only_the_storyguide_is_offered_blind_and_rolls_blind_unless_told() -> N
     assert table_rules.default_visibility(saga, session, "ana") == PUBLIC
 
 
+def test_the_storyguide_rolls_public_for_a_character_they_play_tonight() -> None:
+    """Solo: the storyguide plays Gus tonight, so Gus's rolls start Public;
+    a character they don't play, or none, still starts Blind."""
+    saga = _saga()
+    session = saga.sessions[0]
+    session.castings.append(Casting(player_id=HOST, character_id="gus"))
+    assert table_rules.default_visibility(saga, session, HOST, "gus") == PUBLIC
+    assert table_rules.default_visibility(saga, session, HOST, "aelfric") == BLIND
+    assert table_rules.default_visibility(saga, session, HOST) == BLIND
+    assert table_rules.default_visibility(saga, session, "ana", "aelfric") == PUBLIC
+
+
 def test_every_rolling_form_starts_at_the_same_default() -> None:
     """The Free roll form used to start the storyguide's roll Public."""
     saga = _saga()
@@ -104,6 +116,18 @@ def test_every_rolling_form_starts_at_the_same_default() -> None:
         form = free_roll.free_roll_form(saga, session, who, lambda _request: None)
         field = next(f for f in form.fields() if f.key == "visibility")
         assert field.value == expected
+    # The storyguide's form opens on no one, so Blind, even with a cast;
+    # choosing a character they play tonight suggests Public, and choosing
+    # any other suggests Blind again.
+    session.castings = [Casting(player_id=HOST, character_id="aelfric")]
+    form = free_roll.free_roll_form(saga, session, HOST, lambda _request: None)
+    character = next(f for f in form.fields() if f.key == "character_id")
+    visibility = next(f for f in form.fields() if f.key == "visibility")
+    assert character.value == "" and visibility.value == BLIND
+    assert character.fills is not None
+    assert character.fills({"character_id": "aelfric"}) == {"visibility": PUBLIC}
+    assert character.fills({"character_id": "gus"}) == {"visibility": BLIND}
+    assert character.fills({"character_id": ""}) == {"visibility": BLIND}
 
 
 def test_a_form_roll_keeps_to_the_same_rule() -> None:

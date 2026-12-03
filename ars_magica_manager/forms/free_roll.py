@@ -200,12 +200,19 @@ def free_roll_form(saga: Saga, session: Session, who: str, submit: Submit) -> Fo
                 "select",
                 characters[0][1] if characters else "",
                 options=characters,
+                fills=lambda values: {
+                    "visibility": table_rules.default_visibility(
+                        saga, session, who, values.get("character_id") or ""
+                    )
+                },
             ),
             DialogField(
                 "visibility",
                 "Who sees it",
                 "select",
-                table_rules.default_visibility(saga, session, who),
+                table_rules.default_visibility(
+                    saga, session, who, characters[0][1] if characters else ""
+                ),
                 options=visibility_options(saga, session, who),
             ),
         ]

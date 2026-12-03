@@ -50,6 +50,7 @@ from .models import (
     SeasonRecordLine,
     Tribunal,
 )
+from .models import saga as saga_records
 from .models import (
     secret_words as words_of,
 )
@@ -125,9 +126,9 @@ def viewer_for(
 
 # -- whose record it is --
 
-#: A record's storyguide when the host runs it: never a Player's id, which
-#: is a slug of their name (storage.slugify).
-HOST = "@host"
+#: A record's storyguide when the host runs it (models.saga.HOST, kept
+#: with the records so sessions.py can read a Solo cast).
+HOST = saga_records.HOST
 #: A storyguide's seat that doesn't say which storyguide sits there.
 UNNAMED = "@storyguide"
 

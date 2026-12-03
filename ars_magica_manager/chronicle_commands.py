@@ -306,13 +306,16 @@ def _diced(at: At, words: list[str]) -> chronicle.DiceRequest | str:
     if values is None or "dice" not in values:
         return WRITE_DICE
     count, sides, modifier = values.pop("dice")
+    character = _character_spoken(at)
     request = replace(
         chronicle.DiceRequest(
             count,
             sides,
             modifier,
-            character_id=_character_spoken(at),
-            visibility=table_rules.default_visibility(at.saga, at.session, at.who),
+            character_id=character,
+            visibility=table_rules.default_visibility(
+                at.saga, at.session, at.who, character
+            ),
         ),
         **values,
     )
@@ -339,7 +342,9 @@ def _rolled(at: At, rest: str) -> chronicle.RollRequest | chronicle.DiceRequest 
     request = replace(
         chronicle.RollRequest(
             character_id=character,
-            visibility=table_rules.default_visibility(at.saga, at.session, at.who),
+            visibility=table_rules.default_visibility(
+                at.saga, at.session, at.who, character
+            ),
         ),
         **values,
     )

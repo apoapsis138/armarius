@@ -57,11 +57,18 @@ class Player:
         return cls(**known_fields(cls, data))
 
 
+#: A record's storyguide when the host runs it: never a Player's id, which
+#: is a slug of their name (storage.slugify). A Solo Session's Casting
+#: names it as the player when the host plays that character.
+HOST = "@host"
+
+
 @dataclass
 class Casting:
-    """Who played whom at a Session: a Player and the character they played
-    that evening, with both names as they were written, so a played
-    Session still reads right after either is renamed or deleted."""
+    """Who played whom at a Session: a Player (or HOST, the storyguide
+    playing in a Solo saga) and the character they played that evening,
+    with both names as they were written, so a played Session still reads
+    right after either is renamed or deleted."""
 
     player_id: str
     character_id: str

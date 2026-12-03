@@ -2009,7 +2009,9 @@ Friday's game is set: Ana and Bruno are coming, Clara is away.
    Session may span seasons.
 2. **Check who plays whom.** **Next** shows Who Played Whom, filled in
    from who usually plays each character. A character two coming
-   Players share is left for you: pick who plays it tonight.
+   Players share is left for you: pick who plays it tonight. Playing
+   solo, **Next** shows Who You Play Tonight instead: tick your
+   characters for the evening, and your rolls for them start Public.
 3. **Look at Needs You.** An open story about a character only Clara
    plays is named there as **Away**: keep it for another evening.
    The Troupe shows the Session as Next Session.
