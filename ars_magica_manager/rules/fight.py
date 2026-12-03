@@ -156,6 +156,9 @@ class Figures:
     missile: bool = False
     #: The Defence its carried shield adds (in missile_defence).
     shield_defence: int = 0
+    #: The 1 a Single Weapon specialty naming that shield adds (in
+    #: missile_defence; DE p. 171).
+    shield_specialty: int = 0
     #: Its weapon is a Greek Fire siphon, whose fire splashes round shields.
     splashes: bool = False
 
@@ -288,6 +291,7 @@ class Fighter:
                 bare_damage=c.characteristics.strength,
                 missile=ability in MISSILE_ABILITIES or combat.is_missile(weapon),
                 shield_defence=combat.shield_defence(c),
+                shield_specialty=totals.shield_specialty,
                 splashes=weapon.gear_id == combat.GREEK_FIRE_SIPHON,
             )
         typed = self.combatant
@@ -786,12 +790,15 @@ def _invisible_terms(
 
 def _splash(chances: Odds, mine: Figures, theirs: Figures) -> None:
     """Greek Fire splashes round a shield: the shield's Defence comes off
-    the target's Defence and adds to his Soak (The Sundered Eagle p. 47)."""
+    the target's Defence and adds to his Soak (The Sundered Eagle p. 47).
+    A specialty naming the shield comes off with it, and adds nothing to
+    Soak."""
     splash = theirs.shield_defence if mine.splashes and mine.missile else 0
     if not splash:
         return
+    lost = splash + theirs.shield_specialty
     chances.defence.append(
-        Term("Shield", -splash, f"Greek Fire splashes round the shield: -{splash}")
+        Term("Shield", -lost, f"Greek Fire splashes round the shield: -{lost}")
     )
     chances.soak.append(
         Term(

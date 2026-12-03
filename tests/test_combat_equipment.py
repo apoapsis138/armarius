@@ -196,11 +196,13 @@ def test_taming_points_last_only_over_consecutive_seasons():
     assert supplement_work.beast_might(2) == 5
 
 
-def test_any_one_handed_weapon_takes_a_shield():
-    # DE p. 393; a great weapon and a bow need both hands.
+def test_only_a_single_weapon_takes_a_shield():
+    # DE p. 171: Single Weapon is fought with a shield; a Brawl dagger and a
+    # bow are not.
     dagger = _weapon("weapon_dagger", "Dagger")
     bow = _weapon("weapon_long_bow", "Long Bow")
-    assert combat.takes_shield(dagger) and not combat.takes_shield(bow)
+    assert combat.takes_shield(SWORD)
+    assert not combat.takes_shield(dagger) and not combat.takes_shield(bow)
 
 
 def test_the_mounted_attack_bonus_is_for_melee_only():
