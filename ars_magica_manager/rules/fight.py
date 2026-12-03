@@ -2210,6 +2210,7 @@ def _lands(
             pending=harms,
         )
     applied = [spell_effects.apply(harm, victim.bearer()) for harm in harms]
+    told = spell_effects.retold(told, victim.name, harms, applied)
     lines.append(told)
     return Played(
         f"{odds_.name} strikes {victim.name}: {told}.",

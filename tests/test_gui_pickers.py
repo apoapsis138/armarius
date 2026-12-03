@@ -123,6 +123,34 @@ def test_a_magus_s_own_spell_ticks_armour_doesnt_count_on_its_damage(app):
     assert saved.effects == [SpellEffect("damage", amount=20, no_armour=True)]
 
 
+def test_a_magus_s_own_healing_spell_ticks_the_wounds_it_heals(app):
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    own = Spell(
+        id="inv-cure",
+        name="Cleansing Touch",
+        technique="Creo",
+        form="Corpus",
+        level=20,
+    )
+    magus.invented_spells.append(own)
+    magus.spells_known.insert(0, KnownSpell(spell_id=own.id))
+    window = _window(saga)
+    window.show_character(magus.id)
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    page.open_chapter("Hermetic Magic")
+    page.spell_view.selectRow(0)
+    answering(
+        window,
+        {spell_effects.KEY: list_add},
+        {"kind": "healing", "wound": "light", "heals_poison": True},
+    )
+    section_buttons(page, "Known Spells")["Edit"].click()
+    saved = storage.load_saga(saga.id).characters[0].invented_spells[-1]
+    assert saved.effects == [SpellEffect("healing", wound="light", sources=["poison"])]
+
+
 def test_a_lab_texts_spell_is_chosen_from_a_searchable_list(app):
     saga = _sample_saga_with_covenant()
     window = _window(saga)

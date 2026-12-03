@@ -294,6 +294,76 @@ def test_undoing_a_heal_gives_back_the_wound_as_it_was(holder):
     )
 
 
+def test_a_healing_effect_loads_the_wound_sources_it_heals():
+    loaded = SpellEffect.from_dict(
+        {"kind": "healing", "wound": "light", "sources": ["injury", "deprivation"]}
+    )
+    assert loaded == SpellEffect(
+        "healing", wound="light", sources=["injury", "deprivation"]
+    )
+    assert SpellEffect.from_dict({"kind": "healing", "wound": "light"}).sources == []
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"kind": "healing", "wound": "light", "sources": ["fire"]},
+        {"kind": "healing", "wound": "light", "sources": "injury"},
+        {"kind": "healing", "wound": "light", "sources": ["injury", "injury"]},
+        {"kind": "healing", "amount": 9, "sources": ["injury"]},
+        {"kind": "damage", "amount": 5, "sources": ["injury"]},
+    ],
+)
+def test_wound_sources_are_checked_at_load(data):
+    with pytest.raises(ValueError):
+        SpellEffect.from_dict(data)
+
+
+def test_healing_names_its_sources_in_what_it_does():
+    found = spell_effects.resolve(
+        [SpellEffect("healing", wound="light", sources=["poison", "disease"])],
+        landing(),
+    )
+    assert found == [
+        Harm(
+            heal="light",
+            sources=("poison", "disease"),
+            text="is healed of a Light Wound or less from poison or disease",
+        )
+    ]
+
+
+def test_healing_heals_only_a_wound_of_its_sources(holder):
+    holder.wounds.light = 2
+    holder.wounds.states = [
+        WoundState("light", source="injury"),
+        WoundState("light", source="disease"),
+    ]
+    applied = spell_effects.apply(
+        Harm(heal="light", sources=("poison", "disease")), holder
+    )
+    assert applied["healed"] == "light"
+    assert recovery.states(holder.wounds) == [WoundState("light", source="injury")]
+    spell_effects.undo(applied, holder)
+    assert holder.wounds.light == 2
+
+
+def test_healing_with_no_wound_of_its_sources_heals_nothing(holder):
+    holder.wounds.light = 1
+    holder.wounds.states = [WoundState("light", source="disease")]
+    applied = spell_effects.apply(Harm(heal="light", sources=("injury",)), holder)
+    assert applied == {"wound": "", "fatigue": 0}
+    assert holder.wounds.light == 1
+
+
+def test_healing_that_names_no_source_heals_a_wound_from_any(holder):
+    holder.wounds.light = 1
+    holder.wounds.states = [WoundState("light", source="poison")]
+    applied = spell_effects.apply(Harm(heal="light"), holder)
+    assert applied["healed"] == "light"
+    assert holder.wounds.light == 0
+
+
 def test_striking_aid_leaves_a_later_better_bonus(holder):
     holder.wounds.aid = 3
     first = spell_effects.apply(Harm(aid=9), holder)
@@ -442,6 +512,32 @@ def cast_scene(
         rule_options=options.normalized({options.CONFIRM_SPELL_EFFECTS: confirm}),
     )
     return saga, fight
+
+
+MENDS = Spell(
+    "mends",
+    "Mending Touch",
+    "Perdo",
+    "Corpus",
+    level=15,
+    effects=[SpellEffect("healing", wound="light", sources=["injury"])],
+)
+
+
+def test_healing_that_finds_no_wound_it_reaches_says_so():
+    harm = spell_effects.worded(Harm(heal="light", sources=("injury",)))
+    assert spell_effects.told(harm, {"wound": "", "fatigue": 0}) == (
+        "has no Light Wound or less from injury to heal"
+    )
+    healed: spell_effects.Applied = {"wound": "", "fatigue": 0, "healed": "light"}
+    assert spell_effects.told(harm, healed) == harm.text
+
+
+def test_a_spell_that_heals_nothing_says_so_when_it_lands():
+    brigand = Combatant("Brigand", id="brigand")
+    played = cast_at(brigand, MENDS, confirm=False)
+    assert "Brigand has no Light Wound or less from injury to heal" in played.text
+    assert "is healed" not in played.text
 
 
 def test_a_spell_that_penetrates_offers_its_effects_to_the_storyguide():

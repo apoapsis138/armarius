@@ -114,7 +114,12 @@ def test_a_spell_the_storyguide_judges_carries_no_effects(spell_id: str) -> None
         ),
         (
             "spell_the_chirurgeon_s_healing_touch",
-            [SpellEffect("healing", wound="light")],
+            [SpellEffect("healing", wound="light", sources=["injury", "deprivation"])],
+            ("DE", "332"),
+        ),
+        (
+            "spell_gentle_touch_of_the_purified_body",
+            [SpellEffect("healing", wound="light", sources=["disease", "poison"])],
             ("DE", "332"),
         ),
         (
