@@ -5,6 +5,7 @@ for the troupe to choose the subjects and Arts of."""
 from __future__ import annotations
 
 from . import books as bk
+from . import record_links
 from .models import Covenant, Possession, Saga, new_instance_id
 from .rules.base_covenants import (
     ABILITY_SUMMA,
@@ -44,10 +45,12 @@ def apply(saga: Saga, covenant: Covenant, base: BaseCovenant) -> None:
     its books and vis as placeholders (any placeholders an earlier template
     left unfilled are removed first; what the user chose stays)."""
     books, vis = placeholders(saga, covenant)
+    # Whatever named a placeholder goes with it, as with a Delete.
     for book in books:
-        saga.books.remove(book)
+        bk.delete(saga, book)
     for possession in vis:
         covenant.possessions.remove(possession)
+    record_links.forget(saga, record_links.POSSESSIONS, *vis)
     covenant.base_covenant = base.key
     covenant.power_level = base.power_level
     covenant.build_points_budget = base.build_points

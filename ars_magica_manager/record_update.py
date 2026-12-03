@@ -23,7 +23,7 @@ from dataclasses import asdict, dataclass, field, fields, is_dataclass, replace
 from typing import Any
 
 from . import books as bk
-from . import catalog, transfer
+from . import catalog, record_links, transfer
 from .models import Book, Character, Covenant, EnchantedDevice, Familiar, Saga
 
 #: Each kind's links to where it sits in the saga, kept from this saga.
@@ -344,6 +344,7 @@ def apply(saga: Saga, plan: UpdatePlan) -> None:
     """Make the update (the caller saves the saga). The record stays the
     same object, so whatever holds it sees the change."""
     record, imported = plan.record, plan.imported
+    owned = list(getattr(record, "possessions", []))
     for f in fields(record):
         setattr(record, f.name, getattr(plan.incoming, f.name))
     saga.familiars = [f for f in saga.familiars if f not in plan.familiars]
@@ -354,6 +355,18 @@ def apply(saga: Saga, plan: UpdatePlan) -> None:
     saga.familiars += imported.familiars
     saga.books += imported.books
     saga.enchanted_devices += imported.devices
+    # What came back under its own id keeps what names it; one gone, or
+    # back under another id, goes from whatever named it (record_links).
+    for kind, held, back in (
+        (record_links.FAMILIARS, plan.familiars, imported.familiars),
+        (record_links.BOOKS, plan.books, imported.books),
+    ):
+        kept = {r.id for r in back}
+        record_links.forget(saga, kind, *(r for r in held if r.id not in kept))
+    kept = {p.id for p in getattr(record, "possessions", [])}
+    record_links.forget(
+        saga, record_links.POSSESSIONS, *(p for p in owned if p.id not in kept)
+    )
     saga.codices += imported.codices
     saga.spells += imported.spells
     saga.custom_virtues_flaws += imported.custom.get("custom_virtues_flaws", [])
