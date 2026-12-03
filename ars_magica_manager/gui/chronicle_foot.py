@@ -238,7 +238,7 @@ class ChronicleFoot(QWidget):
         # Reading order, said outright: Speaking as, the die, the line.
         QWidget.setTabOrder(self.speaking_as, self.die)
         QWidget.setTabOrder(self.die, self.line)
-        #: Whether whoever sits here may roll: the die is drawn dim if not.
+        #: Whether whoever sits here may roll: the die is drawn faint if not.
         self.may_roll = True
         self.set_palette(p)
 

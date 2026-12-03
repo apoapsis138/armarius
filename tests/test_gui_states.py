@@ -6,6 +6,7 @@ setting's value is drawn as a form's dropdown, under its title."""
 from __future__ import annotations
 
 import os
+from collections.abc import Callable, Generator
 
 import pytest
 
@@ -389,15 +390,25 @@ def test_a_switched_off_drop_downs_choice_is_in_the_disabled_ink(p: Palette) -> 
     assert choice_ink(combo, p) == p["disabled"]
 
 
-@pytest.mark.parametrize("theme", [0, 1])
+@pytest.fixture
+def sheet(app: QApplication) -> Generator[Callable[[Palette], None]]:
+    """Sets the app's style sheet for one palette, and puts back the one
+    it had afterwards."""
+    before = app.styleSheet()
+    yield lambda p: app.setStyleSheet(style_sheet(p, fonts.SERIF))
+    app.setStyleSheet(before)
+
+
+@pytest.mark.parametrize(
+    "p", [pal.SCRIPTORUM, pal.SCRIPTORUM_DARK], ids=["light", "dark"]
+)
 def test_a_switched_off_input_writes_in_the_disabled_ink(
-    app: QApplication, theme: int
+    sheet: Callable[[Palette], None], p: Palette
 ) -> None:
     """A check box, radio button, line, text box or spin box that can't be
-    changed writes its words in the disabled ink (and a check box's square
-    is drawn in it), and in the foreground while it can."""
-    p = PALETTES[theme]
-    app.setStyleSheet(style_sheet(p, fonts.SERIF))
+    changed writes its words in the disabled ink, and in the foreground
+    while it can."""
+    sheet(p)
     makers = (
         lambda: QCheckBox("Check for updates"),
         lambda: QRadioButton("Light"),
@@ -409,21 +420,35 @@ def test_a_switched_off_input_writes_in_the_disabled_ink(
         live, dead = make(), make()
         dead.setEnabled(False)
         pages = [_on_paper(live, p), _on_paper(dead, p)]
-        for widget, group, ink in (
-            (live, QPalette.ColorGroup.Active, p["foreground"]),
-            (dead, QPalette.ColorGroup.Disabled, p["disabled"]),
-        ):
-            for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text):
-                drawn = widget.palette().color(group, role).name().upper()
-                assert drawn == ink.upper(), (type(widget).__name__, role, drawn)
-        for page in pages:
-            page.close()
+        try:
+            for widget, group, ink in (
+                (live, QPalette.ColorGroup.Active, p["foreground"]),
+                (dead, QPalette.ColorGroup.Disabled, p["disabled"]),
+            ):
+                for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text):
+                    drawn = widget.palette().color(group, role).name().upper()
+                    assert drawn == ink.upper(), (type(widget).__name__, role, drawn)
+        finally:
+            for page in pages:
+                page.close()
+
+
+@pytest.mark.parametrize(
+    "p", [pal.SCRIPTORUM, pal.SCRIPTORUM_DARK], ids=["light", "dark"]
+)
+def test_a_switched_off_check_box_is_faint_square_and_all(
+    sheet: Callable[[Palette], None], p: Palette
+) -> None:
+    """Nothing a switched-off check box draws, its square's edge included,
+    stands out more than the faint ink."""
+    sheet(p)
     box = QCheckBox("Check for updates")
     box.setEnabled(False)
     page = _on_paper(box, p)
-    # The square's edge is no stronger than the faint ink either.
-    assert _strongest(box, p) <= pal.FAINT + 0.2
-    page.close()
+    try:
+        assert _strongest(box, p) <= pal.FAINT + 0.2
+    finally:
+        page.close()
 
 
 def test_a_dialogs_disabled_default_button_is_faint_too(app: QApplication) -> None:
