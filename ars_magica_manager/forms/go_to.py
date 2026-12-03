@@ -35,13 +35,11 @@ def _facts(saga: Saga, record: Any) -> list[Fact]:
         return connections.facts(saga, record)
     if not isinstance(record, Neighbour):
         return []
-    facts = region_sheet.neighbour_facts(saga, record)
-    worked_out = neighbours.kind_of(record).facts
-    if worked_out is not None:
-        facts += worked_out(saga, record)
-    # What links to it and its stories: cards on its Overview.
+    # Its header no longer names what links to it and its stories (they
+    # are cards on its Overview), so they are added here.
     return (
-        facts
+        region_sheet.neighbour_facts(saga, record)
+        + neighbours.worked_out(saga, record)
         + connections.linked_from(saga, record)
         + connections.in_stories(saga, record)
     )
@@ -110,7 +108,12 @@ def go_to(saga: Saga, record: Any) -> Command:
 def open_link(saga: Saga, record: Any, row: int) -> Command:
     """A Links row's Open: the record it points at."""
     links = getattr(record, "links", [])
-    found = link_ref(saga, links[row]) if row < len(links) else None
+    return open_ref(link_ref(saga, links[row]) if row < len(links) else None)
+
+
+def open_ref(found: Ref | None) -> Command:
+    """Open: the record `found` names; refused for a link to nothing a
+    page shows (a book, a possession)."""
     if found is None:
         return Refuse("Open", "That link points at nothing a page shows.")
     return Act(lambda: Go(found))

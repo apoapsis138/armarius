@@ -25,7 +25,8 @@ from PySide6.QtGui import QMouseEvent, QResizeEvent
 from PySide6.QtWidgets import QBoxLayout, QGridLayout, QVBoxLayout, QWidget
 
 from .. import artwork, overviews
-from ..commands import Act, Command, Go, Refuse, SectionOps
+from ..commands import SectionOps
+from ..forms import go_to
 from ..forms import world as world_forms
 from ..models import Neighbour, Saga
 from .character_sheet import favours_section
@@ -66,24 +67,30 @@ class RecordCard(ClickableCard):
         card_title(
             self, card.name, kind, p, symbol_label(artwork.icon(card.concept), p)
         )
-        if card.note:
-            note = text(card.note, p["foreground"], serif(HINT), wrap=True)
-            note.setTextFormat(Qt.TextFormat.PlainText)
-            self.column.addWidget(note)
+        _add_note(self, card.note, p)
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         event.accept()
         self.opened()
 
 
+def _add_note(frame: ClickableCard, note: str, p: Palette) -> None:
+    """The note on a card's Link, under the card's title; none without."""
+    if note:
+        line = text(note, p["foreground"], serif(HINT), wrap=True)
+        line.setTextFormat(Qt.TextFormat.PlainText)
+        frame.column.addWidget(line)
+
+
 class _Overview(QWidget):
     """The chapter's body, laid out anew when it crosses NARROW_BELOW."""
 
     def __init__(
-        self, box: QBoxLayout, facts: QWidget, grids: list[QGridLayout]
+        self, box: QBoxLayout, facts: QWidget | None, grids: list[QGridLayout]
     ) -> None:
-        """`box` holds the facts box and the Summary; `facts` is the box's
-        fact grid; `grids` hold the rows' cards."""
+        """`box` holds the facts box (if any) and the Summary; `facts` is
+        the box's fact grid (None with no box); `grids` hold the rows'
+        cards."""
         super().__init__()
         self.box, self.facts, self.grids = box, facts, grids
         self.narrow: bool | None = None
@@ -100,7 +107,7 @@ class _Overview(QWidget):
         )
         # The facts one under another beside the Summary; across the
         # chapter above it.
-        facts = self.facts.layout()
+        facts = self.facts.layout() if self.facts is not None else None
         if isinstance(facts, QGridLayout):
             _reflow(facts, FACTS_ACROSS if narrow else 1)
         across = NARROW_ACROSS if narrow else CARDS_ACROSS
@@ -198,6 +205,7 @@ def _back_row(
         story = saga.neighbour(target.id) if row.stories else None
         if story is not None:
             frame = story_card(saga, story, p, lambda _id, t=target: follow(t))
+            _add_note(frame, card.note, p)
         else:
             frame = RecordCard(card, p)
             frame.clicked = lambda t=target: follow(t)
@@ -232,7 +240,7 @@ def _row(
         (
             "Open",
             "open",
-            lambda i: _open(cards[i]),
+            lambda i: go_to.open_ref(cards[i].target),
             lambda i: cards[i].target is not None,
         )
     ]
@@ -242,14 +250,6 @@ def _row(
         return section(row.title, p, hint_line(row.empty, p), buttons=buttons), None
     holder, grid = _grid(drawn)
     return section(row.title, p, holder, buttons=buttons), grid
-
-
-def _open(card: overviews.Card) -> Command:
-    """Open: the chosen card's record."""
-    target = card.target
-    if target is None:
-        return Refuse("Open", "That link points at nothing a page shows.")
-    return Act(lambda: Go(target))
 
 
 def overview_chapter(
@@ -283,14 +283,15 @@ def overview_chapter(
     if overview.arms:
         column.addWidget(arms_section(record, p, page.run))
     column.addStretch(1)
-    grid = fact_grid(overview.facts, p, 1, follow=follower(page.run))
     top = QWidget()
     box = QBoxLayout(QBoxLayout.Direction.RightToLeft, top)
     box.setContentsMargins(0, 0, 0, 0)
     box.setSpacing(M)
     # A kind that works nothing out, and offers nothing to do there, has
     # no box beside its Summary.
+    grid: QWidget | None = None
     if overview.facts or facts_edits:
+        grid = fact_grid(overview.facts, p, 1, follow=follower(page.run))
         facts = section(overview.facts_title, p, grid, edits=facts_edits)
         box.addWidget(facts, 2, Qt.AlignmentFlag.AlignTop)
     box.addWidget(summary, 3)

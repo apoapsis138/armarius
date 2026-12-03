@@ -100,8 +100,15 @@ def default_overview(saga: Saga, neighbour: Neighbour) -> overviews.Overview:
         neighbour,
         describe,
         kind.tab.title if kind.tab is not None else kind.name,
-        kind.facts(saga, neighbour) if kind.facts is not None else [],
+        worked_out(saga, neighbour),
     )
+
+
+def worked_out(saga: Saga, neighbour: Neighbour) -> list[Fact]:
+    """What `neighbour`'s kind works out (a lord's Fief, a place's Regio);
+    nothing for a kind that works nothing out."""
+    facts = kind_of(neighbour).facts
+    return facts(saga, neighbour) if facts is not None else []
 
 
 @dataclass(frozen=True)

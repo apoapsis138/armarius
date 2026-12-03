@@ -189,8 +189,8 @@ def _links(saga: Saga, record: Neighbour, describe: Describe) -> CardRow:
     )
 
 
-def _pointing_back(
-    title: str, found: list[tuple[Any, str]], describe: Describe, *, tales: bool
+def _back_row(
+    title: str, found: list[tuple[Any, str]], describe: Describe, *, stories: bool
 ) -> list[CardRow]:
     """`found` (each record with its Link's note) as a row of cards, each
     record once; no row with none."""
@@ -202,16 +202,16 @@ def _pointing_back(
             cards.append(_card(record, note, describe, None))
     if not cards:
         return []
-    return [CardRow(title, tuple(cards), "", "", stories=tales)]
+    return [CardRow(title, tuple(cards), "", "", stories=stories)]
 
 
-def _linked_back(saga: Saga, record: Neighbour, describe: Describe) -> list[CardRow]:
+def _back_rows(saga: Saga, record: Neighbour, describe: Describe) -> list[CardRow]:
     """The records whose Links include `record`, then the stories that
     Involve it, each a row only when there are any."""
-    return _pointing_back(
-        "Linked from", connections.linking(saga, record), describe, tales=False
-    ) + _pointing_back(
-        "In stories", connections.stories_in(saga, record), describe, tales=True
+    return _back_row(
+        "Linked from", connections.linking(saga, record), describe, stories=False
+    ) + _back_row(
+        "In stories", connections.stories_in(saga, record), describe, stories=True
     )
 
 
@@ -282,7 +282,7 @@ def _overview(
         facts_title=facts_title,
         facts=facts,
         latest=latest,
-        rows=[first, *_linked_back(saga, record, describe)],
+        rows=[first, *_back_rows(saga, record, describe)],
         hints=hints or [],
         favours=favours,
         arms=arms.bears_arms(record),

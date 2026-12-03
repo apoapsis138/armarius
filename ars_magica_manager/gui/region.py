@@ -1,8 +1,9 @@
 """The desktop's page for a neighbour (the saga page's Region chapter
-lists them as cards: pages.region_chapter): its facts and summary over
-its attitude toward each player covenant, the favours owed and its
-links. What it says comes from sheets/region.py; its buttons run
-forms/neighbour.py."""
+lists them as cards: pages.region_chapter): its Overview (gui/overview.py:
+its Summary, what its kind works out and its links as cards), then its
+kind's chapters of lists, then Standing (its attitude toward each player
+covenant and the favours owed). What it says comes from sheets/region.py;
+its buttons run forms/neighbour.py."""
 
 from __future__ import annotations
 
@@ -180,13 +181,13 @@ class NeighbourPage(QWidget):
         # drawn.
         if kind.tab is not None and kind.tab.parts():
             self.codex.add(
-                kind.tab.title, kind.tab.icon or kind.key, self._kind_chapter(kind.tab)
+                kind.tab.title, kind.tab.icon or kind.key, self.kinds.chapter(kind.tab)
             )
         shown = [
             m for m in kind.more if m.shows(neighbour) and viewing.reads(part=m.tab_id)
         ]
         for more in (m for m in shown if not m.after_standing):
-            self.codex.add(more.title, more.icon or kind.key, self._kind_chapter(more))
+            self.codex.add(more.title, more.icon or kind.key, self.kinds.chapter(more))
         standing = neighbours.standing_title(kind)
         if standing is not None:
             self.codex.add(standing, "region", self._standing())
@@ -200,7 +201,7 @@ class NeighbourPage(QWidget):
                     tied_lines_chapter(saga, found, viewer, p, run),
                 )
         for more in (m for m in shown if m.after_standing):
-            self.codex.add(more.title, more.icon or kind.key, self._kind_chapter(more))
+            self.codex.add(more.title, more.icon or kind.key, self.kinds.chapter(more))
         if secret_forms.shown(neighbour):
             self.codex.add(
                 secret_forms.tab_title(neighbour),
@@ -221,10 +222,6 @@ class NeighbourPage(QWidget):
 
     def _edit(self) -> None:
         self.run(neighbour_forms.edit_neighbour_form(self.saga, self.neighbour))
-
-    def _kind_chapter(self, tab: KindTab) -> QWidget:
-        """One of the kind's chapters: its lists."""
-        return self.kinds.chapter(tab)
 
     def _facts_edits(self) -> dict[str, Callable[[], None]]:
         """The edits beside the Overview's facts: a Faerie place's Cross the
@@ -376,9 +373,9 @@ class KindChapters:
         self.saga, self.n, self.p, self.run = saga, n, p, run
         self.ops, self.codex = ops, codex
 
-    def chapter(self, tab: KindTab, head: Sequence[QWidget] = ()) -> QWidget:
-        """`head`, then the tab's lists and blocks in order."""
-        shown: list[QWidget] = list(head)
+    def chapter(self, tab: KindTab) -> QWidget:
+        """The tab's lists and blocks in order."""
+        shown: list[QWidget] = []
         for entry in tab.parts():
             if isinstance(entry, KindBlock):
                 shown.append(self._block(entry))

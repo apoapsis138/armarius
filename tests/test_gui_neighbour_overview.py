@@ -221,6 +221,26 @@ def test_a_story_it_is_in_opens_with_a_click(app: QApplication) -> None:
     assert window.crumb_names()[-1] == "The Hollow Crown"
 
 
+def test_a_story_it_is_in_shows_the_note_on_its_link(app: QApplication) -> None:
+    window = _window(_coven_saga(), "coven")
+    assert "the culprits" in _texts(_card(_page(window), "The Hollow Crown"))
+
+
+def test_a_double_click_on_a_link_s_card_opens_its_record(app: QApplication) -> None:
+    window = _window(_coven_saga(), "coven")
+    QTest.mouseDClick(_card(_page(window), "Soest"), Qt.MouseButton.LeftButton)
+    assert window.crumb_names()[-1] == "Soest"
+
+
+def test_a_place_opens_on_its_overview_with_its_regio(app: QApplication) -> None:
+    saga = everything_saga()
+    place = saga.neighbour("siebengebirge")
+    assert place is not None
+    page = NeighbourPage(saga, place, PALETTES[0])
+    assert page.chapters()[0] == "Overview"
+    assert {"Summary", "Regio", "Links"} <= set(_texts(page.codex.chapter(0)))
+
+
 def test_rows_pointing_back_have_no_verbs(app: QApplication) -> None:
     saga = _coven_saga()
     coven = saga.neighbour("coven")

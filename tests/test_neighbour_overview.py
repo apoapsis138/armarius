@@ -9,6 +9,7 @@ from __future__ import annotations
 from support import everything_saga
 
 from ars_magica_manager import lords, neighbours, overviews, viewing
+from ars_magica_manager.commands import Act, Go, Refuse
 from ars_magica_manager.forms import go_to
 from ars_magica_manager.models import Link, Neighbour, Saga
 from ars_magica_manager.overviews import Overview
@@ -159,6 +160,20 @@ def test_the_header_keeps_short_facts_not_linked_from_nor_in_stories() -> None:
     # Go To still names them: the page does, on its Overview.
     named = {label for label, _ in go_to.targets(saga, coven)}
     assert {"Linked from", "In stories"} <= named
+
+
+def test_a_card_s_open_goes_to_its_record_and_refuses_a_book() -> None:
+    soest = Ref("neighbours", "soest", "Soest")
+    opened = go_to.open_ref(soest)
+    assert isinstance(opened, Act)
+    assert opened.apply() == Go(soest)
+    assert isinstance(go_to.open_ref(None), Refuse)
+
+
+def test_what_a_lord_s_kind_works_out_is_its_fief() -> None:
+    saga = everything_saga()
+    gottfried = _neighbour(saga, "gottfried")
+    assert neighbours.worked_out(saga, gottfried) == lords.facts(saga, gottfried)
 
 
 def test_every_neighbour_but_a_story_has_standing() -> None:
