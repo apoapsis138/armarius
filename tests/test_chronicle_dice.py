@@ -68,6 +68,25 @@ def test_dice_out_of_bounds_are_refused(asked: dict[str, int], why: str) -> None
     assert [e.kind for e in book.entries] == [chronicle.BEGIN]
 
 
+def test_words_longer_than_a_seat_may_send_are_refused_by_the_rule() -> None:
+    saga, session, _book = begun()
+    long = chronicle.DiceRequest(for_what="x" * (chronicle.FOR_LIMIT + 1))
+    free = chronicle.RollRequest(for_what="x" * (chronicle.FOR_LIMIT + 1))
+
+    assert chronicle.why_not_dice(saga, session, long, HOST) == chronicle.FOR_TOO_LONG
+    assert chronicle.why_not_roll(saga, session, free, HOST) == chronicle.FOR_TOO_LONG
+
+
+def test_a_character_who_cant_act_still_rolls_other_dice_as_a_free_roll_does() -> None:
+    saga, session, _book = begun()
+    aelfric = saga.character("aelfric")
+    assert aelfric is not None
+    aelfric.fatigue_level = "unconscious"
+    asked = chronicle.DiceRequest(character_id="aelfric")
+
+    assert chronicle.why_not_dice(saga, session, asked, "ana") is None
+
+
 def test_a_player_rolls_as_themselves_or_their_own_character_only() -> None:
     saga, session, _book = begun()
     theirs = chronicle.DiceRequest(character_id="aelfric")

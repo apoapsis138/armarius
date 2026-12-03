@@ -825,10 +825,7 @@ def roll_card(
         card.column.addWidget(made)
     card.column.addWidget(DiceRow(body, p, reason is not None, strike, spend))
     card.column.addWidget(_outcome(body, p, reason is not None))
-    if reason is not None:
-        why = text(f"Struck: {reason}", p["label"], serif(HINT, italic=True), wrap=True)
-        why.setObjectName("reason")
-        card.column.addWidget(why)
+    _say_struck(card, reason, p)
     return card
 
 
@@ -896,10 +893,7 @@ def form_roll_card(
         shown = text(said, p["dim"] if quiet else p["label"], serif(HINT), wrap=True)
         shown.setObjectName("result")
         card.column.addWidget(shown)
-    if reason is not None:
-        why = text(f"Struck: {reason}", p["label"], serif(HINT, italic=True), wrap=True)
-        why.setObjectName("reason")
-        card.column.addWidget(why)
+    _say_struck(card, reason, p)
     return card
 
 
@@ -942,9 +936,7 @@ def dice_card(
     row = QHBoxLayout()
     row.setSpacing(S)
     modifier = _whole(body, "modifier")
-    terms = [str(face) for face in _wholes(body, "faces")]
-    if modifier:
-        terms.append(f"{modifier:+d}")
+    terms = chronicle.dice_terms(_wholes(body, "faces"), modifier)
     expression = chronicle.dice_expression(
         _whole(body, "count"), _whole(body, "sides"), modifier
     )
@@ -969,11 +961,16 @@ def dice_card(
     card.column.addLayout(row)
     ink = p["dim"] if quiet else p["foreground"]
     card.column.addWidget(_total(_whole(body, "total"), ink, quiet))
+    _say_struck(card, reason, p)
+    return card
+
+
+def _say_struck(card: Card, reason: str | None, p: Palette) -> None:
+    """Why a roll was struck, at the foot of its card (none: not struck)."""
     if reason is not None:
         why = text(f"Struck: {reason}", p["label"], serif(HINT, italic=True), wrap=True)
         why.setObjectName("reason")
         card.column.addWidget(why)
-    return card
 
 
 def _list(body: dict[str, object], key: str) -> list[object]:

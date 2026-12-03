@@ -251,7 +251,10 @@ def _roll_values(words: list[str]) -> dict[str, Any] | None:
 # Interpreter: the notation other tabletops use, [N]dX[+M|-M] with d% for
 # d100, read by one regular expression into the terms the core rolls.
 
-WRITE_DICE = "Write other dice as NdX+M: 3d6+2, d100 or d%."
+WRITE_DICE = (
+    "Write other dice as NdX+M (3d6+2, d100 or d%), then public, private or "
+    "blind, and for what, each once."
+)
 _DICE = re.compile(
     rf"([0-9]{{0,{_DIGITS}}})d([0-9]{{1,{_DIGITS}}}|%)([+-][0-9]{{1,{_DIGITS}}})?",
     re.ASCII,
@@ -290,6 +293,12 @@ def _asks_dice(words: list[str]) -> bool:
     return False
 
 
+def _character_spoken(at: At) -> str:
+    """The saga character `at` speaks as, or "" (themselves, or a Bestiary
+    creature, whose rolls are the storyguide's own)."""
+    return at.speaker if at.saga.character(at.speaker) is not None else ""
+
+
 def _diced(at: At, words: list[str]) -> chronicle.DiceRequest | str:
     """The dice a `/roll 3d6+2` line asks for, as whoever `at` speaks as (a
     character, else themselves), or why they can't be rolled."""
@@ -297,13 +306,12 @@ def _diced(at: At, words: list[str]) -> chronicle.DiceRequest | str:
     if values is None or "dice" not in values:
         return WRITE_DICE
     count, sides, modifier = values.pop("dice")
-    characters = {c.id for c in at.saga.characters}
     request = replace(
         chronicle.DiceRequest(
             count,
             sides,
             modifier,
-            character_id=at.speaker if at.speaker in characters else "",
+            character_id=_character_spoken(at),
             visibility=table_rules.default_visibility(at.saga, at.session, at.who),
         ),
         **values,
@@ -323,7 +331,7 @@ def _rolled(at: At, rest: str) -> chronicle.RollRequest | chronicle.DiceRequest 
     if values is None:
         return _WRITE_ROLL
     leads = at.who == table_rules.storyguide_of(at.session, at.saga)
-    character = at.speaker if at.speaker in {c.id for c in at.saga.characters} else ""
+    character = _character_spoken(at)
     if not character and not leads:
         return "Choose a character in Speaking as to roll for."
     if values.get("stress") is False and "botch_dice" in values:

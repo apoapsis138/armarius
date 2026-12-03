@@ -576,7 +576,7 @@ def event_specs(
                 "modifier": Field(int, low=-99, high=99),
                 "botch_dice": Field(int, low=0, high=10),
                 "ease_factor": Field(int, low=0, high=99, required=False),
-                "for": Field(str, max_length=120, required=False),
+                "for": Field(str, max_length=chronicle.FOR_LIMIT, required=False),
                 "character_id": Field(str, max_length=64, required=False),
                 "visibility": Field(str, max_length=16),
                 "characteristic": Field(str, max_length=16, required=False),
@@ -598,8 +598,10 @@ def event_specs(
                 "sides": Field(
                     int, low=chronicle.FEWEST_SIDES, high=chronicle.MOST_SIDES
                 ),
-                "modifier": Field(int, low=-99, high=99),
-                "for": Field(str, max_length=120, required=False),
+                "modifier": Field(
+                    int, low=-chronicle.MOST_MODIFIER, high=chronicle.MOST_MODIFIER
+                ),
+                "for": Field(str, max_length=chronicle.FOR_LIMIT, required=False),
                 "character_id": Field(str, max_length=64, required=False),
                 "visibility": Field(str, max_length=16),
             },

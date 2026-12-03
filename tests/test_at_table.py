@@ -671,6 +671,8 @@ _WRITE_DICE = chronicle_commands.WRITE_DICE
         ("/roll d" + "9" * 5000, _WRITE_DICE),
         ("/roll 99999d6", _WRITE_DICE),
         ("/roll d6 for", _WRITE_DICE),
+        # Refused here with a reason, before a seat's host would refuse it.
+        ("/roll d6 for " + "x" * 121, chronicle.FOR_TOO_LONG),
     ],
 )
 def test_other_dice_that_cant_be_rolled_are_refused_and_roll_nothing(

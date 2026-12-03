@@ -561,6 +561,17 @@ MOST_BOTCH_DICE = 10
 #: Remote seat may send them).
 MOST_MODIFIER = 99
 MOST_EASE_FACTOR = 99
+#: The most a roll's For may say (as a Remote seat may send it), and why
+#: longer is refused.
+FOR_LIMIT = 120
+FOR_TOO_LONG = f"For: at most {FOR_LIMIT} characters."
+
+
+def _for_problem(kind: str, for_what: str) -> str | None:
+    """Why a roll of `kind` may not say it is `for_what`, or None."""
+    if len(for_what) > FOR_LIMIT:
+        return FOR_TOO_LONG
+    return typed_problem(kind, {"for": for_what})
 
 
 def out_of_range(request: RollRequest) -> str | None:
@@ -678,7 +689,7 @@ def why_not_roll(
     numbers = out_of_range(request)
     if numbers:
         return numbers
-    words = typed_problem(ROLL, {"for": request.for_what})
+    words = _for_problem(ROLL, request.for_what)
     if words:
         return words
     problem = table_rules.why_not_roll_for(
@@ -945,13 +956,12 @@ def why_not_dice(
 ) -> str | None:
     """Why `who` may not roll `request` at `session`, or None: the numbers
     in bounds, the words as anyone's, and the who-may rule every roll
-    shares (anyone rolls out of character; a character as Free roll)."""
-    problem = dice_out_of_range(request) or typed_problem(
-        DICE_ROLL, {"for": request.for_what}
-    )
+    shares (anyone rolls out of character; a character as Free roll, and,
+    as there, whatever state the character is in)."""
+    problem = dice_out_of_range(request) or _for_problem(DICE_ROLL, request.for_what)
     if problem:
         return problem
-    problem = table_rules.why_not_roll_for(
+    return table_rules.why_not_roll_for(
         saga,
         session,
         who,
@@ -959,10 +969,6 @@ def why_not_dice(
         request.visibility,
         for_no_one=True,
     )
-    if problem:
-        return problem
-    character = _character(saga, request.character_id)
-    return table_rules.why_not_act(character) if character is not None else None
 
 
 def dice_roll(
@@ -1016,15 +1022,19 @@ def dice_roll_line(body: dict[str, Any]) -> str:
     total where there is more than one term."""
     who = str(body["character_name"] or body["author_name"])
     what = f" ({body['for']})" if body["for"] else ""
-    modifier = int(body["modifier"])
-    terms = [str(face) for face in body["faces"]]
-    if modifier:
-        terms.append(f"{modifier:+d}")
+    terms = dice_terms(body["faces"], int(body["modifier"]))
     said = ", ".join(terms)
     if len(terms) > 1:
         said += f" = {body['total']}"
-    expression = dice_expression(int(body["count"]), int(body["sides"]), modifier)
+    expression = dice_expression(
+        int(body["count"]), int(body["sides"]), int(body["modifier"])
+    )
     return f"{who[:1].upper()}{who[1:]}{what}: {expression}: {said}"
+
+
+def dice_terms(faces: list[int], modifier: int) -> list[str]:
+    """A dice roll's terms as read: each face, then the modifier if any."""
+    return [str(face) for face in faces] + ([f"{modifier:+d}"] if modifier else [])
 
 
 def strike(
