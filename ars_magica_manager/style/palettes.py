@@ -705,6 +705,33 @@ BJORNAER = house(
     },
 )
 
+#: Bjornaer at night: a bear's pelt by night (Birna, "she-bear", Houses of
+#: Hermes: Mystery Cults p. 7). A dark umber fur-brown page, pale pine
+#: headings and a deep ochre, the pine now far lighter than the ochre; the
+#: page is fur, not leaf, so it never passes for Merinita's wood.
+BJORNAER_DARK = house(
+    "Bjornaer Dark",
+    SCRIPTORUM_DARK,
+    {
+        "background": "#1B140F",
+        "surface": "#231B15",
+        "panel": "#2D241C",
+        "foreground": "#DED5C8",
+        "primary": "#AFCDB8",
+        "accent": "#805628",
+        "heading": "#AFCDB8",
+        "label": "#A89B8C",
+        "rule": "#3C3027",
+        "dim": "#998C7D",
+        "text-accent": "#DFB684",
+        "selection": "#1F2A22",
+        "paper-fleck": "#000000",
+        "paper-sheen": "#C2B29C",
+        "shadow": "#000000",
+        "button-shadow": "#3C3027",
+    },
+)
+
 #: House Merinita: the House of faeries, as strange as what it studies,
 #: turned to Arcadia by Quendalon (DE p. 16; Houses of Hermes: Mystery
 #: Cults p. 75, an oak within a circle; the Founder a white-haired woman
@@ -792,6 +819,34 @@ EX_MISCELLANEA = house(
     },
 )
 
+#: Ex Miscellanea at night: the lake at dusk. A dark slate-water page,
+#: pale mist headings and the lichen ochre darker, the mist now far lighter
+#: than the ochre.
+EX_MISCELLANEA_DARK = house(
+    "Ex Miscellanea Dark",
+    SCRIPTORUM_DARK,
+    {
+        "background": "#12181B",
+        "surface": "#192125",
+        "panel": "#222B30",
+        "foreground": "#D8DBD6",
+        "primary": "#BFCBD8",
+        "accent": "#7A6431",
+        "heading": "#BFCBD8",
+        "label": "#9DA5A8",
+        "rule": "#2F393E",
+        "dim": "#8F979A",
+        "text-accent": "#D2BC86",
+        "selection": "#1E2833",
+        "paper-fleck": "#000000",
+        # Dim: the mist drifts over the whole page, and a bright one would
+        # wash the text out where it lies thickest.
+        "paper-sheen": "#303A40",
+        "shadow": "#000000",
+        "button-shadow": "#2F393E",
+    },
+)
+
 #: The traditions gathered in Ex Miscellanea, one muted colour each, for
 #: its pennants: moss, madder, woad, ochre, heather and stone, apart in
 #: lightness as well as hue.
@@ -863,6 +918,32 @@ JERBITON = house(
     },
 )
 
+#: Jerbiton at night: a Byzantine hall by candle. A dark porphyry page,
+#: pale lilac headings and the mosaic teal deeper, the lilac now far
+#: lighter than the teal.
+JERBITON_DARK = house(
+    "Jerbiton Dark",
+    SCRIPTORUM_DARK,
+    {
+        "background": "#1A1218",
+        "surface": "#22181F",
+        "panel": "#2C2029",
+        "foreground": "#E0D6DA",
+        "primary": "#E0BCD9",
+        "accent": "#2C6B66",
+        "heading": "#E0BCD9",
+        "label": "#ACA0A8",
+        "rule": "#3C2D38",
+        "dim": "#9D919A",
+        "text-accent": "#8CCFC9",
+        "selection": "#2E1F2B",
+        "paper-fleck": "#000000",
+        "paper-sheen": "#C8B4C0",
+        "shadow": "#000000",
+        "button-shadow": "#3C2D38",
+    },
+)
+
 #: House Diedne: the pagan House, Renounced and destroyed in the Schism
 #: War, its leaders perhaps waiting in a regio (DE p. 12); its symbol
 #: struck from the records (Houses of Hermes, 3rd edition, p. 137) and
@@ -931,6 +1012,9 @@ LIGHT_AND_DARK: dict[str, tuple[Palette, Palette]] = {
     BONISAGUS.name: (BONISAGUS, BONISAGUS_DARK),
     GUERNICUS.name: (GUERNICUS, GUERNICUS_DARK),
     MERCERE.name: (MERCERE, MERCERE_DARK),
+    BJORNAER.name: (BJORNAER, BJORNAER_DARK),
+    EX_MISCELLANEA.name: (EX_MISCELLANEA, EX_MISCELLANEA_DARK),
+    JERBITON.name: (JERBITON, JERBITON_DARK),
 }
 
 #: Each House palette's In Creation twin, light and dark, made from its own

@@ -54,13 +54,10 @@ def _pages() -> list[tuple[liveries.Theme, pal.Palette]]:
 #: stands for both. Each House's new half takes it off this list.
 NOT_YET_PAIRED = {
     "Tremere",
-    "Bjornaer",
     "Criamon",
     "Merinita",
     "Verditius",
-    "Ex Miscellanea",
     "Flambeau",
-    "Jerbiton",
     "Tytalus",
     "Diedne",
 }
