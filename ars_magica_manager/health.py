@@ -500,8 +500,8 @@ def recovery_fields(
             "Magical aid to every Recovery roll",
             "int",
             character.wounds.aid,
-            hint="A Zenodochium's +9, Purification of the Festering Wound; kept "
-            "until changed.",
+            hint="A Zenodochium's +9; kept until changed. A healing spell's "
+            "aid is a Condition instead.",
         )
     )
     return fields

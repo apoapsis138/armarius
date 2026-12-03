@@ -13,7 +13,7 @@ import pytest
 
 from ars_magica_manager import fights, players, seat, section_verbs
 from ars_magica_manager.actions import SECTION_VERBS
-from ars_magica_manager.commands import Choose, Confirm, Form
+from ars_magica_manager.commands import Choose, Confirm, Form, Refuse
 from ars_magica_manager.forms import condition as condition_forms
 from ars_magica_manager.models import (
     Character,
@@ -277,19 +277,56 @@ def test_the_section_lists_each_condition_with_its_spell_and_duration():
     assert "Attack total in combat -3" in condition_forms.info(hugo, 0)
 
 
-def test_end_takes_the_condition_off_and_has_no_add_or_edit():
+def test_end_takes_the_condition_off_and_there_is_no_add():
     saga = Saga(id="s", name="S")
     hugo = Character(id="h", name="Hugo", type="grog", conditions=[_clumsy()])
     saga.characters = [hugo]
     ops = section_verbs.ops_of(saga, hugo)[CONDITIONS_SECTION]
-    assert ops.add is None and ops.edit is None and ops.remove is not None
+    assert ops.add is None and ops.remove is not None
     assert ops.rows() == ["Clumsy"]
     step = ops.remove(0)
     assert isinstance(step, Confirm)
     assert step.yes_label == "End" and "End Clumsy?" in step.question
     step.apply()
     assert hugo.conditions == []
-    assert SECTION_VERBS[CONDITIONS_SECTION] == frozenset({"remove"})
+    assert SECTION_VERBS[CONDITIONS_SECTION] == frozenset({"edit", "remove"})
+
+
+def _aid() -> Condition:
+    return Condition(
+        "Magical aid",
+        spell_id="purification",
+        spell_name="Purification of the Festering Wounds",
+        modifiers=[Modifier(conditions.MAGICAL_AID, amount=9)],
+        duration="Moon",
+    )
+
+
+def test_edit_keeps_a_spells_aid_up_past_its_duration():
+    """A spell cast again and again keeps its aid up all season (DE p. 406):
+    the storyguide ticks Kept up, and the aid counts on every roll."""
+    saga = Saga(id="s", name="S")
+    hugo = Character(id="h", name="Hugo", type="grog", conditions=[_aid()])
+    saga.characters = [hugo]
+    ops = section_verbs.ops_of(saga, hugo)[CONDITIONS_SECTION]
+    assert ops.edit is not None
+    form = ops.edit(0)
+    assert isinstance(form, Form)
+    assert [f.key for f in form.fields()] == ["kept_up"]
+    form.apply({"kept_up": True})
+    assert hugo.conditions[0].kept_up
+    assert "Kept up" in condition_forms.info(hugo, 0)
+    form.apply({"kept_up": False})
+    assert not hugo.conditions[0].kept_up
+
+
+def test_only_a_spells_aid_can_be_kept_up():
+    saga = Saga(id="s", name="S")
+    hugo = Character(id="h", name="Hugo", type="grog", conditions=[_clumsy()])
+    saga.characters = [hugo]
+    edit = section_verbs.ops_of(saga, hugo)[CONDITIONS_SECTION].edit
+    assert edit is not None
+    assert isinstance(edit(0), Refuse)
 
 
 def test_only_the_storyguide_ends_a_condition():
@@ -301,7 +338,8 @@ def test_only_the_storyguide_ends_a_condition():
     hugo.background.player_ids = ["p"]  # Hugo is Ada's own character
     seat.sign_in(saga, player)
     try:
-        assert section_verbs.ops_of(saga, hugo)[CONDITIONS_SECTION].remove is None
+        ops = section_verbs.ops_of(saga, hugo)[CONDITIONS_SECTION]
+        assert ops.remove is None and ops.edit is None
     finally:
         seat.sign_out()
     assert section_verbs.ops_of(saga, hugo)[CONDITIONS_SECTION].remove is not None

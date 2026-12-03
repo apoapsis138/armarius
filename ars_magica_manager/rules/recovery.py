@@ -37,7 +37,17 @@ from dataclasses import dataclass, field
 
 from .. import catalog
 from ..models import Character, Saga, Wounds, WoundState, without_one
-from . import aura_kinds, chirurgy, derived, dice, disease, effects, lab_stats, realms
+from . import (
+    aura_kinds,
+    chirurgy,
+    conditions,
+    derived,
+    dice,
+    disease,
+    effects,
+    lab_stats,
+    realms,
+)
 from .breakdown import Breakdown, Line
 from .lab import ability_score
 from .scores import character_source
@@ -66,6 +76,7 @@ INCAPACITATED_RECOVERS = 9
 WEEKS = 13  # in a season
 MONTH_WEEKS = (4, 8, 13)  # when a Medium wound rolls within a season
 DAYS = 91
+HALF_DAY = disease.HALF_DAY  # between an Incapacitating wound's rolls
 
 
 def medic_ability(source: str) -> str:
@@ -172,8 +183,24 @@ def _infernal_aura(saga: Saga | None, character: Character) -> int:
     return aura if realm == "Infernal" else 0
 
 
-def total(saga: Saga | None, character: Character, state: WoundState) -> Breakdown:
-    """The Recovery Total for one wound, before the stress die."""
+def interval_days(severity: str) -> float:
+    """The days between a wound's Recovery rolls: half a day for an
+    Incapacitating one's twice-daily rolls."""
+    if severity in TABLE:
+        return disease.INTERVAL_DAYS[TABLE[severity][0]]
+    return HALF_DAY
+
+
+def total(
+    saga: Saga | None,
+    character: Character,
+    state: WoundState,
+    *,
+    days: float | None = None,
+) -> Breakdown:
+    """The Recovery Total for one wound, before the stress die, for a roll
+    whose interval ends `days` from its start (its own interval for
+    None), which says which spells' magical aid lasts it out."""
     lines = [Line("Stamina", amount=character.characteristics.stamina, source=SOURCE)]
     ability = medic_ability(state.source)
     name, score = medic(saga, character, ability)
@@ -188,8 +215,9 @@ def total(saga: Saga | None, character: Character, state: WoundState) -> Breakdo
         lines.append(Line(f"{ability} ({name})", amount=score, source=SOURCE))
     if state.bonus:
         lines.append(Line("Stable rolls", amount=state.bonus, source=SOURCE))
-    if character.wounds.aid:
-        lines.append(Line("Magical aid", amount=character.wounds.aid, source=SOURCE))
+    lines += conditions.aid_lines(
+        character, interval_days(state.severity) if days is None else days
+    )
     if saga is not None:
         lab = saga.laboratory(character.assigned_lab_id)
         if lab is not None:
@@ -257,11 +285,13 @@ def roll_wound(
     rng: random.Random,
     *,
     can_improve: bool = True,
+    days: float | None = None,
 ) -> Roll:
     """One Recovery roll for a Light, Medium or Heavy wound, applied to
     `state` (its severity and bonus). `can_improve` False is the roll for
-    doing more than the wounds allow: it can only stay or worsen."""
-    base = int(total(saga, character, state).total)
+    doing more than the wounds allow: it can only stay or worsen. `days`
+    as for `total`."""
+    base = int(total(saga, character, state, days=days).total)
     die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
     value = 0 if die.botched else die.value
     result = base + value
@@ -288,11 +318,16 @@ def roll_wound(
 
 
 def roll_incapacitated(
-    saga: Saga | None, character: Character, state: WoundState, rng: random.Random
+    saga: Saga | None,
+    character: Character,
+    state: WoundState,
+    rng: random.Random,
+    *,
+    days: float | None = None,
 ) -> Roll:
     """One of the twice-daily rolls for an Incapacitating wound, with the
-    cumulative -1 kept on the character's wounds."""
-    base = int(total(saga, character, state).total) - character.wounds.crisis
+    cumulative -1 kept on the character's wounds; `days` as for `total`."""
+    base = int(total(saga, character, state, days=days).total) - character.wounds.crisis
     die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
     result = base + (0 if die.botched else die.value)
     if result <= INCAPACITATED_DIES:
@@ -324,7 +359,8 @@ def season_text(character: Character, played: Season) -> str:
 
 def season(saga: Saga | None, character: Character, rng: random.Random) -> Season:
     """Play out a season's Recovery rolls for every wound (DE p. 405), and
-    rest away the Fatigue."""
+    rest away the Fatigue. A spell's magical aid counts on each roll whose
+    interval, from the season's start, its Duration lasts through."""
     character.fatigue_level = "fresh"
     character.long_term_fatigue = 0
     wounds = character.wounds
@@ -335,8 +371,10 @@ def season(saga: Saga | None, character: Character, rng: random.Random) -> Seaso
     for state in found:
         if state.severity != "incapacitating":
             continue
-        for _ in range(2 * DAYS):
-            rolled = roll_incapacitated(saga, character, state, rng)
+        for index in range(2 * DAYS):
+            rolled = roll_incapacitated(
+                saga, character, state, rng, days=(index + 1) * HALF_DAY
+            )
             if rolled.after != "incapacitating":
                 played.rolls.append(f"Incapacitated: {rolled.text}")
                 break
@@ -354,7 +392,9 @@ def season(saga: Saga | None, character: Character, rng: random.Random) -> Seaso
                 or (state.severity == "heavy" and week == WEEKS)
             )
             if due:
-                rolled = roll_wound(saga, character, state, rng)
+                rolled = roll_wound(
+                    saga, character, state, rng, days=week * disease.DAYS_A_WEEK
+                )
                 played.rolls.append(f"Week {week}: {rolled.text}")
         found = [s for s in found if s.severity != "healed"]
     set_states(wounds, found)

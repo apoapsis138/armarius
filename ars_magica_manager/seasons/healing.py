@@ -1,13 +1,14 @@
 """The season's healing: every wounded character's Recovery rolls, their
 bruises' residual wounds, and Fatigue rested away (rules.recovery,
-rules.harm), each written in the Diary."""
+rules.harm), then the Conditions the season's end outlasts ended
+(rules.conditions.season_end), each written in the Diary."""
 
 from __future__ import annotations
 
 import random
 
-from ..models import DiaryEntry, Saga, SeasonRecordLine
-from ..rules import disease, harm, recovery
+from ..models import Character, DiaryEntry, Saga, SeasonRecordLine
+from ..rules import conditions, disease, harm, recovery
 from ..rules import living as living_rules
 from ..world import takes_part_in_play
 
@@ -18,6 +19,7 @@ def season_healing(saga: Saga, rng: random.Random) -> list[SeasonRecordLine]:
     lines: list[SeasonRecordLine] = []
     for character in saga.characters:
         if not takes_part_in_play(character) or character.wounds.dead:
+            conditions.season_end(character)
             continue
         bruised = harm.heal_bruises(character)
         had = bool(recovery.states(character.wounds))
@@ -30,35 +32,33 @@ def season_healing(saga: Saga, rng: random.Random) -> list[SeasonRecordLine]:
             if died_of_disease
             else recovery.season(saga, character, rng)
         )
-        if not had and not bruised and not sick:
+        ended = conditions.season_end(character)
+        healing = had or bruised or sick
+        if not healing and not ended:
             continue
         tail = [] if died_of_disease else [recovery.season_text(character, played)]
-        details = "\n".join([*bruised, *illness, *tail]).strip()
-        left = recovery.states(character.wounds)
-        summary = (
-            "died of disease"
-            if died_of_disease
-            else "died of their wounds"
-            if played.died
-            else ", ".join(
-                [
-                    *(
-                        f"{sum(s.severity == sev for s in left)} {sev.title()}"
-                        for sev in recovery.SEVERITIES
-                        if any(s.severity == sev for s in left)
-                    ),
-                    *(f"{d.name} ({d.level})" for d in character.wounds.diseases),
-                ]
-            )
-            or "healed"
-        )
+        details = "\n".join(
+            line for line in [*bruised, *illness, *tail, *ended] if line
+        ).strip()
+        if not healing:
+            summary = "Conditions end"
+        elif died_of_disease:
+            summary = "died of disease"
+        elif played.died:
+            summary = "died of their wounds"
+        else:
+            summary = _left(character)
+        rules = [
+            *([recovery.SOURCE] if healing else []),
+            *([disease.SOURCE] if sick else []),
+            *([conditions.AID_SOURCE] if ended else []),
+        ]
         character.diary.append(
             DiaryEntry(
                 year=saga.current_year,
                 season=saga.current_season,
                 name=f"Recovery: {summary}",
-                details=f"{details}\nRule: {recovery.SOURCE}"
-                + (f"; {disease.SOURCE}" if sick else ""),
+                details=f"{details}\nRule: {'; '.join(rules)}",
                 activity="Recovery",
             )
         )
@@ -73,3 +73,22 @@ def season_healing(saga: Saga, rng: random.Random) -> list[SeasonRecordLine]:
             )
         )
     return lines
+
+
+def _left(character: Character) -> str:
+    """What the season's healing leaves: the wounds by level and the
+    diseases, or "healed"."""
+    left = recovery.states(character.wounds)
+    return (
+        ", ".join(
+            [
+                *(
+                    f"{sum(s.severity == sev for s in left)} {sev.title()}"
+                    for sev in recovery.SEVERITIES
+                    if any(s.severity == sev for s in left)
+                ),
+                *(f"{d.name} ({d.level})" for d in character.wounds.diseases),
+            ]
+        )
+        or "healed"
+    )

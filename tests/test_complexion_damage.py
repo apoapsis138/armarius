@@ -252,10 +252,15 @@ def test_a_daily_disease_rolls_seven_times_a_week(monkeypatch):
     patient.wounds.diseases = [record]
     rolled: list[Disease] = []
 
-    def counting(saga, character, d, living, rng):
+    seen: list[float | None] = []
+
+    def counting(saga, character, d, living, rng, *, days=None):
         rolled.append(d)
+        seen.append(days)
         return "held"
 
     monkeypatch.setattr(disease, "roll", counting)
     disease.season(_saga(patient), patient, 0, Dice())
     assert len(rolled) == disease.WEEKS * disease.DAYS_A_WEEK
+    # Each day's roll is that day's: what a spell's aid must last through.
+    assert seen == list(range(1, disease.DAYS + 1))

@@ -1024,9 +1024,11 @@ Edition p. 405). The rolls go into the Diary.
 **Recovery Roll** rolls once for each wound now, or for the worst one
 only. That's the roll for doing more than the wounds allow, which can only
 hold or worsen. It also sets the **magical aid** every Recovery roll adds,
-such as a Zenodochium's +9 (Against the Dark p. 98) or a Purification of
-the Festering Wound. It rolls each disease once too. Keep applies the
-rolls.
+such as a Zenodochium's +9 (Against the Dark p. 98). A healing spell's aid,
+such as Purification of the Festering Wounds, is a Condition instead,
+counted on the rolls its Duration lasts through (see
+[Conditions](help:section-char-conditions)). Only the better of the two
+counts. It rolls each disease once too. Keep applies the rolls.
 
 With the **Art & Academe medicine** rule option, Recovery Roll also
 offers:
@@ -2225,7 +2227,9 @@ The named states on the character, such as Slowed or Stone-skinned. Each lists t
 
 A Condition comes from a spell's effects landing in a fight (see [Spell effects](help:spell-effects)), or from a Virtue's state. One with Diameter Duration ends by itself after 20 rounds of the fight it began in (DE p. 304), or sooner when that fight is won or restarted. The rest last until the storyguide ends them, or the player leaves a Virtue's state.
 
-**End** takes off the row last clicked, when its Duration runs out or the storyguide says so. Only the storyguide has it: a player sees their character's Conditions but can't end them.
+A healing spell's **Magical aid** adds its bonus to each Recovery roll its Duration lasts through, as the spell must hold for the whole interval (DE p. 406). Cast once, it counts from the season's start: a Sun one on the first of an Incapacitating wound's or a Crisis's twice-daily rolls, a Moon one on a Light wound's first two weekly rolls, a Ring or Year one on every roll. A Recovery Roll made by hand counts it when its Duration outlasts that roll's interval, and First Aid counts any that holds. At the season's end a Sun or Moon Condition from a spell ends, and a Year one ends after four seasons.
+
+**End** takes off the row last clicked, when its Duration runs out or the storyguide says so. **Edit** on a Magical aid ticks **Kept up**, for a caster who renews the spell before it ends: it then counts on every Recovery roll and stays past the season until ended. Only the storyguide has them: a player sees their character's Conditions but can't change them.
 
 ### Virtues in a state
 <!-- help: virtue-states -->

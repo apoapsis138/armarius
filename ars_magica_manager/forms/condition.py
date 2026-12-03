@@ -1,14 +1,18 @@
 """The Conditions on a character (models.Condition, ADR 0002): the
-Conditions section's rows and details, and its one verb, End, which takes a
-Condition off before its Duration runs out. The sheet draws them; a
+Conditions section's rows and details, and its verbs: End, which takes a
+Condition off before its Duration runs out, and Edit, which keeps a
+spell's aid to Recovery up past it. The sheet draws them; a
 Condition comes from a spell landing (rules.spell_effects), or from a
 Virtue's state the player enters and leaves (forms.virtue_states).
 """
 
 from __future__ import annotations
 
+from typing import Any
+
 from .. import seat, viewing
-from ..commands import Confirm, SectionOps
+from ..commands import Confirm, Form, Refuse, SectionOps
+from ..form_spec import DialogField
 from ..markup import escape
 from ..models import DIAMETER, Character, Condition
 from ..rules import conditions
@@ -83,6 +87,15 @@ def info(character: Character, index: int | None) -> str:
     if began:
         lines.append(f"Began: {escape(began)}.")
     lines += [escape(m) for m in _modifiers(c)]
+    if c.kept_up:
+        lines.append(
+            "Kept up: its spell is cast again before it ends, so it counts on "
+            "every Recovery roll until the storyguide ends it or unticks this "
+            "with Edit."
+        )
+    elif c.seasons_held:
+        held = "season" if c.seasons_held == 1 else "seasons"
+        lines.append(f"Held {c.seasons_held} {held} of {conditions.YEAR_SEASONS}.")
     if c.duration == DIAMETER:
         lines.append(
             f"[dim]Ends by itself after {conditions.DIAMETER_ROUNDS} rounds "
@@ -91,10 +104,44 @@ def info(character: Character, index: int | None) -> str:
     return "\n".join(lines)
 
 
+KEPT_UP = "kept_up"
+
+
+def _is_magical_aid(condition: Condition) -> bool:
+    return any(m.applies_to == conditions.MAGICAL_AID for m in condition.modifiers)
+
+
 def ops(character: Character) -> SectionOps:
-    """End on the Conditions section, for the storyguide alone; a row is
-    the Condition's index. There is no Add or Edit: a Condition comes from
-    a spell, or a Virtue's state (forms.virtue_states)."""
+    """Edit and End on the Conditions section, for the storyguide alone; a
+    row is the Condition's index. There is no Add: a Condition comes from
+    a spell, or a Virtue's state (forms.virtue_states). Edit only ticks
+    Kept up on a spell's aid to Recovery, which a caster renews all season
+    (DE p. 406)."""
+
+    def edit(index: int) -> Form | Refuse:
+        held = character.conditions[index]
+        if not _is_magical_aid(held):
+            return Refuse(
+                "Edit a Condition",
+                "Only a spell's aid to Recovery can be kept up; a Condition "
+                "otherwise holds until its Duration ends or it is ended.",
+            )
+
+        def apply(values: dict[str, Any]) -> None:
+            held.kept_up = bool(values.get(KEPT_UP))
+
+        return Form(
+            escape(conditions.name(held)),
+            lambda: [
+                DialogField(
+                    KEPT_UP,
+                    "Kept up (its spell cast again before it ends)",
+                    "check",
+                    held.kept_up,
+                )
+            ],
+            apply,
+        )
 
     def end(index: int) -> Confirm:
         held = character.conditions[index]
@@ -106,6 +153,7 @@ def ops(character: Character) -> SectionOps:
 
     storyguide = seat.runs_the_saga(viewing.current().player)
     return SectionOps(
+        edit=edit if storyguide else None,
         remove=end if storyguide else None,
         rows=lambda: [conditions.name(c) for c in character.conditions],
     )

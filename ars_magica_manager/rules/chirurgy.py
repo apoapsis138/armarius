@@ -37,7 +37,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from ..models import Character, Disease, Saga, WoundState
-from . import dice, disease
+from . import conditions, dice, disease
 from .breakdown import Breakdown, Line
 from .lab import ability_score
 
@@ -189,11 +189,10 @@ def first_aid_total(
 ) -> Breakdown:
     """The First Aid roll's total before the die."""
     found = _roll_total(saga, patient, chirurgeon, FIRST_AID, FIRST_AID_SOURCE)
-    if patient.wounds.aid:
-        found.lines.append(
-            Line("Magical aid", amount=patient.wounds.aid, source=FIRST_AID_SOURCE)
-        )
-        found.total += patient.wounds.aid
+    # A roll made now: every spell's aid holding now counts.
+    for line in conditions.aid_lines(patient, 0, FIRST_AID_SOURCE):
+        found.lines.append(line)
+        found.total += line.amount or 0
     return found
 
 
