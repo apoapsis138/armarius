@@ -332,6 +332,12 @@ def _chapter_topic(kind: str, chapter: str) -> str | None:
     )
 
 
+def _codex_of(page: QWidget | None) -> Codex | None:
+    """The chapters of `page`, if it is a record's page that has them."""
+    codex = getattr(page, "codex", None)
+    return codex if isinstance(codex, Codex) else None
+
+
 def _first_input(dialog: QDialog) -> QWidget | None:
     """The widget a step's typing starts in: a form's first field, a
     list's search, a question's Cancel."""
@@ -467,6 +473,9 @@ class MainWindow(QMainWindow):
     _jumped_from: list[Place] | None = None
     #: The switcher dropped from the last crumb, while it is open.
     switcher: SwitcherPanel | None = None
+    #: The chapter on show when switching to a sibling (switch_to), for
+    #: the sibling to open at if it has one.
+    _switched_to: str | None = None
 
     def __init__(self, saga_ids: list[str] | None = None) -> None:
         super().__init__()
@@ -1590,20 +1599,16 @@ class MainWindow(QMainWindow):
         if place == here:
             return
         chapter = self._chapter_on_show()
-        before = self._chapters.get(place)
-        if chapter is not None:
-            self._chapters[place] = chapter
-        self.go([*self.trail[:-1], place])
-        codex = getattr(self.page(), "codex", None)
-        if chapter is None or codex is None or chapter in codex.chapters():
+        if chapter is None:
+            self.go([*self.trail[:-1], place])
             return
-        # They have no such chapter: back to where they were last left.
-        if before is None:
-            self._chapters.pop(place, None)
-        else:
-            self._chapters[place] = before
-            if before in codex.chapters():
-                codex.open_chapter(before)
+        # The chapter on show; one they have no such chapter opens where it
+        # was last left instead (_reopen_chapter), the only one built.
+        self._switched_to = chapter
+        try:
+            self.go([*self.trail[:-1], place])
+        finally:
+            self._switched_to = None
 
     def _chapter_on_show(self) -> str | None:
         """The name of the chapter the page on show is at, if it has
@@ -2007,8 +2012,8 @@ class MainWindow(QMainWindow):
         # else the one the page was left at, else the first.
         if not self._open_spot(page):
             self._reopen_chapter(trail[-1], page)
-        codex = getattr(page, "codex", None)
-        if isinstance(codex, Codex):
+        codex = _codex_of(page)
+        if codex is not None:
             codex.settle()
         self._show(page, turned)
         self._draw_trail()
@@ -2480,8 +2485,8 @@ class MainWindow(QMainWindow):
     def _open_spot(self, page: QWidget) -> bool:
         """Turn `page` to the chapter of the row Find asked for, and
         choose the row (Codex.choose_row); whether it did."""
-        codex = getattr(page, "codex", None)
-        if self._spot is None or not isinstance(codex, Codex):
+        codex = _codex_of(page)
+        if self._spot is None or codex is None:
             return False
         chapter, spot = self._spot
         if chapter not in codex.chapters():
@@ -2491,11 +2496,17 @@ class MainWindow(QMainWindow):
         return True
 
     def _reopen_chapter(self, place: Place, page: QWidget) -> None:
-        """Turn `page`, before it is shown, to the chapter it was left at."""
-        codex = getattr(page, "codex", None)
-        name = self._chapters.get(place)
-        if codex is not None and name in codex.chapters():
-            codex.open_chapter(name)
+        """Turn `page`, before it is shown, to the chapter a switch from
+        a sibling was on (switch_to), if it has it, else the one it was
+        left at."""
+        codex = _codex_of(page)
+        if codex is None:
+            return
+        for name in (self._switched_to, self._chapters.get(place)):
+            if name is not None and name in codex.chapters():
+                codex.open_chapter(name)
+                self._chapters[place] = name
+                return
 
     def _saga_page(self, saga: Saga, p: Palette) -> SagaPage:
         """The saga's own page, every card and button wired to the window."""

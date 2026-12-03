@@ -23,6 +23,7 @@ from ars_magica_manager.gui.region import NeighbourPage
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.widgets import Codex
 from ars_magica_manager.gui.window import MainWindow
+from ars_magica_manager.models import Character
 from ars_magica_manager.page_summary import Summary
 
 
@@ -99,6 +100,40 @@ def test_a_chapter_is_built_on_its_first_turn_and_only_once(
     assert isinstance(shown, QLabel) and shown.text() == "People"
 
 
+def test_a_chapter_that_fails_to_build_is_tried_again_on_the_next_turn(
+    app: QApplication,
+) -> None:
+    built: list[str] = []
+    tries = iter((RuntimeError("stale data"), None))
+
+    def flaky() -> QWidget:
+        failed = next(tries)
+        if failed is not None:
+            raise failed
+        built.append("Diary")
+        return QLabel("Diary")
+
+    codex = _codex(built, ("Overview",))
+    codex.add("Diary", "season", flaky)
+    codex.settle()
+    with pytest.raises(RuntimeError):
+        codex.chapter(1)
+    shown = codex.chapter(1)
+    assert isinstance(shown, QLabel) and shown.text() == "Diary"
+
+
+def test_the_chapter_on_show_built_before_the_page_settles_stays_on_show(
+    app: QApplication,
+) -> None:
+    """Find reading the chapter on show of a page not yet settled sees the
+    chapter itself, and the page shows it."""
+    built: list[str] = []
+    codex = _codex(built, ("Overview", "Diary", "People"))
+    codex.rail.setCurrentRow(1)
+    chapter = codex.chapter(1)
+    assert codex.pages.currentWidget() is chapter
+
+
 def test_a_chapter_asked_for_before_the_page_shows_is_built_then(
     app: QApplication,
 ) -> None:
@@ -171,6 +206,40 @@ def test_an_edit_reopens_the_chapter_it_was_on_alone(app: QApplication) -> None:
     assert _on_show(again) == "Diary"
     assert hasattr(again, "calendar")
     assert not hasattr(again, "spell_view") and not hasattr(again, "ability_table")
+
+
+def test_switching_to_a_character_without_the_chapter_builds_one_chapter(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """From a magus's Hermetic Magic to a companion, who has none: the
+    companion opens where they were last left, and only that is built."""
+    saga = _sample_saga_with_covenant()
+    saga.characters.append(
+        Character(id="comp1", name="Alys", type="companion", covenant_id="cov1")
+    )
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.show_character("comp1")
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    page.open_chapter("Diary")
+    window.show_character("char1")
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    page.open_chapter("Hermetic Magic")
+    described: list[str] = []
+    real = CharacterSheet._description
+
+    def counting(sheet: CharacterSheet) -> QWidget:
+        described.append(sheet.character.id)
+        return real(sheet)
+
+    monkeypatch.setattr(CharacterSheet, "_description", counting)
+    window.switch_to("comp1")
+    again = window.page()
+    assert isinstance(again, CharacterSheet) and again.character.id == "comp1"
+    assert _on_show(again) == "Diary"
+    assert described == []  # the first chapter, never on show
 
 
 def test_find_reaches_a_spell_in_a_chapter_not_yet_built(app: QApplication) -> None:
