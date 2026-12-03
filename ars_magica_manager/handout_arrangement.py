@@ -16,6 +16,7 @@ import json
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
+from typing import Protocol
 
 from . import handout_list, shapes, shows
 from .files import held_lock, write_atomic
@@ -35,7 +36,8 @@ FILE_CAP = 512 * 1024
 
 @dataclass
 class Place:
-    """Where a player keeps one Handout (by handout_list.Kept.key): its
+    """Where a player keeps one Handout (by its key in their list, a
+    written Handout's by its id: handout_list.written_key): its
     folder ("": none), their own title ("": the one it was shown under),
     and whether it is pinned."""
 
@@ -72,11 +74,22 @@ class Arrange:
     folder: str | None = None
 
 
+class Listed(Protocol):
+    """What a player's list holds: a Show's copies (handout_list.Kept) or
+    a Handout itself, each with its key and the title it came with."""
+
+    @property
+    def key(self) -> str: ...
+
+    @property
+    def title(self) -> str: ...
+
+
 @dataclass(frozen=True)
-class Arranged:
+class Arranged[T: Listed]:
     """A Handout as its player's list shows it."""
 
-    kept: handout_list.Kept
+    kept: T
     title: str
     folder: str
     pinned: bool
@@ -138,6 +151,14 @@ def why_not_words(call: Arrange) -> str | None:
     return None
 
 
+def listed_keys(saga: Saga, player_id: str) -> set[str]:
+    """What Player `player_id`'s list holds, by key: their Shows' copies,
+    and the Handouts they own or are given (handout_list.given_to)."""
+    shown = {k.key for k in handout_list.of_player(saga, player_id)}
+    live = handout_list.given_to(saga, player_id)
+    return shown | {handout_list.written_key(h.id) for h in live}
+
+
 def _why_not(call: Arrange, shown: set[str]) -> str | None:
     if call.key not in shown:
         return "That Handout isn't in your list."
@@ -169,8 +190,7 @@ def arrange(saga: Saga, player_id: str, call: Arrange, *, by: str) -> str | None
         return NOT_YOURS
     if not shapes.is_plain_id(player_id):
         return NO_FILE
-    shown = {k.key for k in handout_list.of_player(saga, player_id)}
-    problem = _why_not(call, shown)
+    problem = _why_not(call, listed_keys(saga, player_id))
     if problem:
         return problem
     path = path_of(saga.id, player_id)
@@ -194,8 +214,8 @@ def arrangement_of(saga_id: str, player_id: str, reader: str) -> Arrangement | s
     return load(saga_id, player_id)
 
 
-def arranged(found: Sequence[handout_list.Kept], kept: Arrangement) -> list[Arranged]:
-    """`found` (newest first) as their player keeps them: those in no
+def arranged[T: Listed](found: Sequence[T], kept: Arrangement) -> list[Arranged[T]]:
+    """`found` (in its order) as their player keeps them: those in no
     folder first, then each folder in the order made, pinned first within
     each, each under their own title. A list headed by folder then heads
     each folder once."""

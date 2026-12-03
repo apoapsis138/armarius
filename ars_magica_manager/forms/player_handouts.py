@@ -2,18 +2,21 @@
 from the page of any character they play; any Player's for the
 storyguide, from that Player's row in Saga Management's Players. Choose a
 Handout, then, when it was shown more than once, which copy; its copy
-opens as a Show's does. A player's own list starts with the Handouts they
-own and those Shared with them (handout_access.given_to), each read on
-its Stationery as it is now.
+opens as a Show's does. A player's own list starts with Write a Handout,
+then holds the Handouts they own and those Shared with them
+(handout_list.given_to), each read on its Stationery as it is now, and
+Edited, Shared or deleted as handout_access lets them.
 
 A player's own list is as they arrange it (handout_arrangement.py):
-pinned first, under their own titles, filtered by folder, Session, kind
-and Story, searched by title and the copies' words; choosing a Handout
-offers Open, Rename, Pin or Unpin and Move to folder. The storyguide reads
-another's list as shown, never their arrangement.
+pinned first, under their own titles, filtered by folder, Session, kind,
+Story, the character it is about and its owner, searched by title and
+words; choosing a Handout offers Open, what they may change, Rename, Pin
+or Unpin and Move to folder. The storyguide reads another's list as
+shown, never their arrangement.
 
 Where the list comes from: a Remote seat asks its host (Remote Proxy), the
-host's own copy works it out from its Chronicles.
+host's own copy works it out from its Chronicles; the Handouts themselves
+are the copy's own saga, which a seat changes by saving it.
 
 Pattern: Command steps (Choose, then a Form or the copy), with the
 Choose's own filters (facets), the same on both front-ends; whose list
@@ -22,7 +25,9 @@ handout_list.readable, handout_arrangement.readable)."""
 
 from __future__ import annotations
 
-from typing import Any, Protocol
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any, NamedTuple, Protocol
 
 from .. import (
     at_table,
@@ -30,9 +35,12 @@ from .. import (
     handout_access,
     handout_arrangement,
     handout_list,
+    players,
     shows,
+    viewing,
     virtual_tabletop,
 )
+from .. import handout_markup as hm
 from ..commands import (
     Choice,
     Choose,
@@ -44,8 +52,10 @@ from ..commands import (
     notes,
 )
 from ..form_spec import DialogField
+from ..handouts import about_name as handouts_about
+from ..handouts import find as find_handout
 from ..markup import escape
-from ..models import Character, Saga
+from ..models import Character, Handout, Saga
 from . import handouts as handout_forms
 from . import show as show_forms
 
@@ -137,21 +147,52 @@ def _copies(reads: Reads, kept: handout_list.Kept) -> Command:
 #: sheet's Open Handouts), which a Handout's menu drops from.
 MINE = "my_handouts"
 #: What a player's own list filters by (Choice.facets), and heads it.
-FOLDER = "Folder"
-FILTERS = (FOLDER, "Session", "Kind", "Story")
+FOLDER, SESSION, KIND, STORY = "Folder", "Session", "Kind", "Story"
+ABOUT, OWNER = "About", "Owner"
+FILTERS = (FOLDER, SESSION, KIND, STORY, ABOUT, OWNER)
 #: What to do with one of the player's own Handouts.
 OPEN, RENAME, PIN, MOVE = "open", "rename", "pin", "move"
-#: The list's first entry: search the words of the copies, on the host.
+#: What its owner, or a Player given Edits, does with a Handout itself.
+EDIT, SHARE, DELETE = "edit", "share", "delete"
+#: The list's first entry: write a Handout of their own.
+WRITE = "@write"
+#: Then: search the words of the copies, on the host.
 SEARCH = "@search"
 #: A live Handout's value in the list: this, then its id.
 LIVE = "@handout:"
 #: Beside a Handout the player owns: who else reads it.
 STORYGUIDE_READS = "Yours. Your storyguide reads every Handout."
+#: The About and Owner filters' words: about no character; the reader's
+#: own; the storyguide's (a Show's copy is the storyguide's too).
+NO_ONE, YOU, YOUR_STORYGUIDE = "(no one)", "You", "Your storyguide"
 _KINDS = {
     handout_list.RECORD: "Record",
     handout_list.PICTURE: "Picture",
     handout_list.WRITTEN: "Written",
 }
+
+
+@dataclass(frozen=True)
+class Live:
+    """A Handout itself in a player's list (not a Show's copy), as their
+    arrangement names it (handout_arrangement.Listed)."""
+
+    handout: Handout
+
+    @property
+    def key(self) -> str:
+        return handout_list.written_key(self.handout.id)
+
+    @property
+    def title(self) -> str:
+        return self.handout.title or "(untitled)"
+
+
+class Step(NamedTuple):
+    """A step on a Handout's menu: its words, and what it opens."""
+
+    label: str
+    opens: Callable[[], Any]
 
 
 def _label(title: str, kept: handout_list.Kept) -> str:
@@ -164,16 +205,71 @@ def _label(title: str, kept: handout_list.Kept) -> str:
     )
 
 
-def _facets(shown: handout_arrangement.Arranged) -> tuple[tuple[str, str], ...]:
-    """A Handout's filter values. In no folder, its Folder is "": it is
-    listed first, under no heading. The Session is the host's name for it
-    (a seat holds only tonight's)."""
-    newest = shown.kept.copies[0]
+def _facets(
+    saga: Saga, player_id: str, kept: handout_list.Kept, folder: str
+) -> tuple[tuple[str, str], ...]:
+    """A Show's copies' filter values. In no folder, its Folder is "": it
+    is listed first, under no heading. The Session is the host's name for
+    it (a seat holds only tonight's). A copy of a written Handout is about
+    whom that Handout is about, and whoever's it is; any other copy, or
+    one whose Handout has gone, is about no one, and the storyguide's."""
+    newest = kept.copies[0]
+    written = (
+        find_handout(saga, kept.key.removeprefix(handout_list.written_key("")))
+        if kept.kind == handout_list.WRITTEN
+        else None
+    )
     return (
-        ("Folder", shown.folder),
-        ("Session", newest.session),
-        ("Kind", _KINDS.get(shown.kept.kind, "")),
-        ("Story", newest.story or "(no story)"),
+        (FOLDER, folder),
+        (SESSION, newest.session),
+        (KIND, _KINDS.get(kept.kind, "")),
+        (STORY, newest.story or "(no story)"),
+        *(
+            _whose(saga, player_id, written)
+            if written is not None
+            else ((ABOUT, NO_ONE), (OWNER, YOUR_STORYGUIDE))
+        ),
+    )
+
+
+def _whose(saga: Saga, player_id: str, handout: Handout) -> tuple[tuple[str, str], ...]:
+    """A written Handout's About and Owner, as Player `player_id`'s list
+    names them."""
+    return (
+        (ABOUT, handouts_about(saga, handout) or NO_ONE),
+        (OWNER, _owner_name(saga, player_id, handout)),
+    )
+
+
+def _owner_name(saga: Saga, player_id: str, handout: Handout) -> str:
+    """Whose `handout` is, as Player `player_id`'s list names it."""
+    if handout.owner == player_id:
+        return YOU
+    if not handout.owner:
+        return YOUR_STORYGUIDE
+    owner = players.player_by_id(saga, handout.owner)
+    return owner.name if owner is not None else "(a Player)"
+
+
+def _live_choice(
+    saga: Saga, player_id: str, handout: Handout, title: str, folder: str
+) -> Choice:
+    """A Handout itself, under the player's `title` for it, valued LIVE
+    and its id; searched by its words too, which the copy at hand holds."""
+    yours = handout.owner == player_id
+    whose = "yours" if yours else "Shared with you"
+    return Choice(
+        escape(f"{title} ({whose})"),
+        f"{LIVE}{handout.id}",
+        detail=STORYGUIDE_READS if yours else "",
+        search=f"{title} {hm.plain(handout.text, len(handout.pictures))}",
+        facets=(
+            (FOLDER, folder),
+            (SESSION, ""),
+            (KIND, _KINDS[handout_list.WRITTEN]),
+            (STORY, _story_name(saga, handout.story_id)),
+            *_whose(saga, player_id, handout),
+        ),
     )
 
 
@@ -183,9 +279,9 @@ def _search(kept: handout_list.Kept) -> str:
     return " ".join(c.title for c in kept.copies)
 
 
-def _current(
-    reads: Reads, player_id: str, kept: handout_list.Kept
-) -> handout_arrangement.Arranged:
+def _current[T: handout_arrangement.Listed](
+    reads: Reads, player_id: str, kept: T
+) -> handout_arrangement.Arranged[T]:
     """`kept` as its player keeps it now, read afresh."""
     found = reads.arrangement(player_id)
     if isinstance(found, str):
@@ -195,8 +291,52 @@ def _current(
 
 
 def arranging(reads: Reads, player_id: str, kept: handout_list.Kept) -> Command:
-    """One of the player's own Handouts: open it, or rename, pin or file
-    it, each step reading its arrangement afresh."""
+    """One of the player's Shows' copies: open it, or rename, pin or file
+    it."""
+    return _arranging(
+        reads,
+        player_id,
+        kept,
+        {OPEN: Step("Open", lambda: _copies(reads, kept))},
+        "the title it was shown under",
+    )
+
+
+def _live_menu(reads: Reads, saga: Saga, player_id: str, handout_id: str) -> Command:
+    """A Handout itself: open it; Edit it (its owner, or a Player given
+    Edits); Share or delete it (its owner); rename, pin or file it. Each
+    step finds it afresh, the saga having perhaps been read again since."""
+    handout = find_handout(saga, handout_id)
+    if handout is None:
+        return Refuse(TITLE, GONE)
+
+    def on_it(step: Callable[[Saga, Handout], Command]) -> Callable[[], Command]:
+        def opens() -> Command:
+            now = find_handout(saga, handout_id)
+            return Refuse(TITLE, GONE) if now is None else step(saga, now)
+
+        return opens
+
+    viewer = viewing.current()
+    first = {OPEN: Step("Open", on_it(_reading))}
+    if handout_access.may_edit(viewer, handout):
+        first[EDIT] = Step("Edit", on_it(handout_forms.edit_handout))
+    if handout_access.may_share(viewer, handout):
+        first[SHARE] = Step("Share", on_it(handout_forms.share_form))
+        first[DELETE] = Step("Delete", on_it(handout_forms.remove_handout))
+    return _arranging(reads, player_id, Live(handout), first, "its own title")
+
+
+def _arranging(
+    reads: Reads,
+    player_id: str,
+    kept: handout_arrangement.Listed,
+    first: dict[str, Step],
+    restored: str,
+) -> Command:
+    """One of the player's Handouts: the `first` steps, then rename (a
+    blank title puts back the `restored` one), pin or file it, each step
+    reading its arrangement afresh."""
     key = kept.key
 
     def change(call: handout_arrangement.Arrange) -> list[str]:
@@ -221,7 +361,7 @@ def arranging(reads: Reads, player_id: str, kept: handout_list.Kept) -> Command:
                     "Title",
                     "text",
                     _current(reads, player_id, kept).title,
-                    hint="Yours alone; blank puts back the title it was shown under.",
+                    hint=f"Yours alone; blank puts back {restored}.",
                 )
             ],
             lambda values: change(renamed(values)),
@@ -264,12 +404,17 @@ def arranging(reads: Reads, player_id: str, kept: handout_list.Kept) -> Command:
         pinned = _current(reads, player_id, kept).pinned
         return change(handout_arrangement.Arrange(key, pinned=not pinned))
 
-    steps = {OPEN: lambda: _copies(reads, kept), RENAME: rename, PIN: pin, MOVE: move}
+    steps: dict[str, Callable[[], Any]] = {
+        **{step: s.opens for step, s in first.items()},
+        RENAME: rename,
+        PIN: pin,
+        MOVE: move,
+    }
 
     def words() -> list[Choice]:
         pinned = _current(reads, player_id, kept).pinned
         said = {
-            OPEN: "Open",
+            **{step: s.label for step, s in first.items()},
             RENAME: "Rename",
             PIN: "Unpin" if pinned else "Pin",
             MOVE: "Move to folder",
@@ -289,46 +434,38 @@ def arranging(reads: Reads, player_id: str, kept: handout_list.Kept) -> Command:
 
 
 def _arranged_choices(
-    reads: Reads, player_id: str, found: list[handout_list.Kept]
+    reads: Reads,
+    saga: Saga,
+    player_id: str,
+    found: list[handout_list.Kept],
+    live: list[Handout] | None = None,
 ) -> list[Choice]:
     """The player's Handouts as they keep them now, read afresh each time
-    the list is drawn, each valued by its key."""
+    the list is drawn: the `live` Handouts themselves (theirs first, as
+    handout_list.given_to has them), then the Shows' copies `found`,
+    each place in the order the arrangement keeps."""
     kept = reads.arrangement(player_id)
     if isinstance(kept, str):
         kept = handout_arrangement.Arrangement()
+    listed: list[Live | handout_list.Kept] = [*map(Live, live or []), *found]
     return [
-        Choice(
-            escape(_label(s.title, s.kept)),
-            s.kept.key,
-            search=_search(s.kept),
-            facets=_facets(s),
-        )
-        for s in handout_arrangement.arranged(found, kept)
+        _live_choice(saga, player_id, s.kept.handout, s.title, s.folder)
+        if isinstance(s.kept, Live)
+        else _copy_choice(saga, player_id, s.kept, s.title, s.folder)
+        for s in handout_arrangement.arranged(listed, kept)
     ]
 
 
-def _live_choices(saga: Saga, player_id: str) -> list[Choice]:
-    """The Handouts the player owns, then those Shared with them, as the
-    copy at hand holds them (a seat holds only those it may read):
-    handout_access.given_to."""
-    return [
-        Choice(
-            escape(
-                f"{h.title or '(untitled)'} "
-                f"({'yours' if h.owner == player_id else 'Shared with you'})"
-            ),
-            f"{LIVE}{h.id}",
-            detail=STORYGUIDE_READS if h.owner == player_id else "",
-            search=h.title,
-            facets=(
-                (FOLDER, ""),
-                ("Session", ""),
-                ("Kind", _KINDS[handout_list.WRITTEN]),
-                ("Story", _story_name(saga, h.story_id)),
-            ),
-        )
-        for h in handout_access.given_to(saga, player_id)
-    ]
+def _copy_choice(
+    saga: Saga, player_id: str, kept: handout_list.Kept, title: str, folder: str
+) -> Choice:
+    """A Show's copies, under the player's `title`, valued by their key."""
+    return Choice(
+        escape(_label(title, kept)),
+        kept.key,
+        search=_search(kept),
+        facets=_facets(saga, player_id, kept, folder),
+    )
 
 
 def _story_name(saga: Saga, story_id: str) -> str:
@@ -336,31 +473,39 @@ def _story_name(saga: Saga, story_id: str) -> str:
     return story.name if story is not None else "(no story)"
 
 
-def _reading(saga: Saga, handout_id: str) -> Command:
+#: Why a Handout chosen from the list can't be opened.
+GONE = "That Handout is no longer there."
+
+
+def _reading(saga: Saga, handout: Handout) -> Command:
     """A live Handout, read on its Stationery (handouts.preview_reading)."""
-    handout = next((h for h in saga.handouts if h.id == handout_id), None)
-    if handout is None:
-        return Refuse(TITLE, "That Handout is no longer there.")
     title = escape(handout.title or "(untitled)")
     return handout_forms.reading(saga, handout, title, HELP_ID)
 
 
-def _searching(reads: Reads, player_id: str, found: list[handout_list.Kept]) -> Form:
-    """Search the words of the player's Handouts' copies, on the host; then
-    the Handouts that hold them, as the list shows them."""
-    by_key = {k.key: k for k in found}
+def _searching(
+    reads: Reads, saga: Saga, player_id: str, found: list[handout_list.Kept]
+) -> Form:
+    """Search the words of the player's Handouts' copies, on the host, and
+    of the Handouts themselves, in the copy at hand; then the Handouts that
+    hold them, as the list shows them."""
 
     def results(values: dict[str, Any]) -> Command:
         words = str(values.get("words") or "").strip()
-        keys = reads.search_handouts(player_id, words)
+        keys = reads.search_handouts(player_id, words) if found else set()
         if isinstance(keys, str):
             return Refuse(TITLE, escape(keys))
         titled = {k.key for k in found if has_words(_search(k), words)}
         hits = [k for k in found if k.key in keys | titled]
+        live = [
+            h
+            for h in handout_list.given_to(saga, player_id)
+            if has_words(f"{h.title} {hm.plain(h.text, len(h.pictures))}", words)
+        ]
         return Choose(
             f"{TITLE} holding {escape(words)}",
-            lambda: _arranged_choices(reads, player_id, hits),
-            lambda key: arranging(reads, player_id, by_key[key]),
+            lambda: _arranged_choices(reads, saga, player_id, hits, live),
+            _chosen(reads, saga, player_id, found),
             empty="None of your Handouts holds those words.",
             help_id=HELP_ID,
             filters=FILTERS,
@@ -377,13 +522,31 @@ def _searching(reads: Reads, player_id: str, found: list[handout_list.Kept]) -> 
                 "Words",
                 "text",
                 "",
-                hint="Each word must be in a Handout's title or its copy's text.",
+                hint="Each word must be in a Handout's title or its text.",
             )
         ],
         results,
         save_label="Search",
         help_id=HELP_ID,
     )
+
+
+def _chosen(
+    reads: Reads, saga: Saga, player_id: str, found: list[handout_list.Kept]
+) -> Callable[[str], Command]:
+    """What choosing from the player's own list (or its search) opens."""
+    by_key = {k.key: k for k in found}
+
+    def chosen(value: str) -> Command:
+        if value == WRITE:
+            return handout_forms.write_handout(saga)
+        if value == SEARCH:
+            return _searching(reads, saga, player_id, found)
+        if value.startswith(LIVE):
+            return _live_menu(reads, saga, player_id, value.removeprefix(LIVE))
+        return arranging(reads, player_id, by_key[value])
+
+    return chosen
 
 
 def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Command:
@@ -410,32 +573,31 @@ def handouts(reads: Reads, saga: Saga, player_id: str, whose: str = "") -> Comma
     kept = reads.arrangement(player_id)
     if isinstance(kept, str):
         return Refuse(TITLE, escape(kept))
-    by_key = {k.key: k for k in found}
-
-    def chosen(value: str) -> Command:
-        if value == SEARCH:
-            return _searching(reads, player_id, found)
-        if value.startswith(LIVE):
-            return _reading(saga, value.removeprefix(LIVE))
-        return arranging(reads, player_id, by_key[value])
+    # A Storyguide-role Player writes the storyguide's, which this list
+    # doesn't hold: they write from Saga Content's Handouts.
+    writes = handout_access.new_owner(viewing.current()) == player_id
 
     def choices() -> list[Choice]:
-        shown = (
-            [
-                Choice("Search their words...", SEARCH, action=True),
-                *_arranged_choices(reads, player_id, found),
-            ]
-            if found
-            else []
-        )
-        # The Handouts themselves first, then the copies Shows left.
-        return [*_live_choices(saga, player_id), *shown]
+        live = handout_list.given_to(saga, player_id)
+        return [
+            *(
+                [Choice(f"{handout_forms.WRITE_TITLE}...", WRITE, action=True)]
+                if writes
+                else []
+            ),
+            *(
+                [Choice("Search their words...", SEARCH, action=True)]
+                if found or live
+                else []
+            ),
+            *_arranged_choices(reads, saga, player_id, found, live),
+        ]
 
     return Choose(
         TITLE,
         choices,
-        chosen,
-        empty="Nothing has been shown to you yet.",
+        _chosen(reads, saga, player_id, found),
+        empty="Nothing has been shown or Shared with you yet.",
         help_id=HELP_ID,
         filters=FILTERS,
         headings=FOLDER,
