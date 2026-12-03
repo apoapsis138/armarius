@@ -780,8 +780,13 @@ class _ListField(QWidget):
     def choose(self, row: int) -> None:
         self.list.setCurrentRow(row)
 
+    def _entry(self, item: Any) -> Any:
+        if self.editor.entry_given_values is None:
+            return self.editor.entry(item)
+        return form_spec.list_entry(self.editor, item, self.form._as_they_stand())
+
     def add(self) -> None:
-        answered, result = self.form.run(self.editor.entry(None))
+        answered, result = self.form.run(self._entry(None))
         if answered and isinstance(result, Picked):
             self._set([*self.value, result.value], len(self.value))
 
@@ -789,7 +794,7 @@ class _ListField(QWidget):
         row = self._chosen()
         if row is None:
             return
-        answered, result = self.form.run(self.editor.entry(self.value[row]))
+        answered, result = self.form.run(self._entry(self.value[row]))
         if answered and isinstance(result, Picked):
             items = list(self.value)
             items[row] = result.value
@@ -904,7 +909,8 @@ class ChooseDialog(FormWindow):
         self, step: Choose | None, choices: list[Choice], memory: PickerMemory | None
     ) -> None:
         """List the entries on opening, under the filters this picker had
-        last (the window's `memory`), or none."""
+        last (the window's `memory`) with what the step starts on over
+        them (Choose.starts_on), or none."""
         #: The window's memory of each picker's filters, which this one
         #: opens with and keeps its own in under its id
         #: (commands.PickerMemory); none for a picker that declares no id.
@@ -913,8 +919,11 @@ class ChooseDialog(FormWindow):
         #: they change from these, so opening a picker that offers less of
         #: its catalog (a value let go) forgets nothing.
         self._had: dict[str, Any] = {}
-        if step is not None and self.memory is not None:
-            kept = self.memory.get(step.picker)
+        starts_on = step.starts_on if step is not None else {}
+        if step is not None and (self.memory is not None or starts_on):
+            kept = self.memory.get(step.picker) if self.memory is not None else None
+            if starts_on:
+                kept = {**(kept if isinstance(kept, dict) else {}), **starts_on}
             had = restored(self.filters, kept, choices, self.not_offered)
             # A value only Show everything offers waits for it
             # (commands.Waiting).

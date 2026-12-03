@@ -6,7 +6,12 @@ from __future__ import annotations
 from typing import Any
 
 from ars_magica_manager.commands import Form
-from ars_magica_manager.form_spec import DialogField, first_choice
+from ars_magica_manager.form_spec import (
+    DialogField,
+    ListEditor,
+    first_choice,
+    list_entry,
+)
 from ars_magica_manager.forms.settled import settled
 
 
@@ -30,6 +35,40 @@ def _form(seen: list[dict[str, Any]]) -> Form:
         ],
         lambda _values: None,
     )
+
+
+def test_a_list_entry_that_reads_the_values_sees_the_settled_ones():
+    seen: list[dict[str, Any]] = []
+
+    def entry(item: Any, values: dict[str, Any]) -> Any:
+        seen.append(values)
+        return item
+
+    form = settled(
+        Form(
+            "Study",
+            lambda: [
+                DialogField("art", "Art", "text", "Ignem"),
+                DialogField(
+                    "helpers",
+                    "Helpers",
+                    "picker",
+                    [],
+                    items=ListEditor(
+                        str,
+                        lambda item: entry(item, {}),
+                        entry_given_values=entry,
+                    ),
+                ),
+            ],
+            lambda _values: None,
+        ),
+        {"art": "Creo"},
+    )
+    (helpers,) = form.fields()
+    assert helpers.items is not None
+    list_entry(helpers.items, None, {"helpers": []})
+    assert seen == [{"helpers": [], "art": "Creo"}]
 
 
 def test_a_settled_field_is_not_shown():

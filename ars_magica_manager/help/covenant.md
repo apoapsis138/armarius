@@ -1294,6 +1294,8 @@ date and participants for you.
 **Edit Aegis** sets them by hand, for an Aegis cast before the saga began
 or a correction. It writes nothing in the Diary. Give both the season and
 the year it was cast, or neither: an Aegis with no date never lapses.
+Its **Participants** picker opens on this covenant's own, and on those
+in the Scene while one plays; clear either filter to pick anyone.
 Its **Invited** picker sets who has been invited since, each keeping who
 gave their token while that magus still took part; anyone added here has no
 giver, and someone who took part can't be invited too.

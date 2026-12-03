@@ -778,9 +778,12 @@ the Diary note for the storyguide to run (DE p. 263).
 
 **The Aegis of the Hearth.** Casting the Aegis also asks for the
 **Covenant** it protects, the caster's to start, and **Who takes part**
-besides the caster. When it's cast, the covenant's Aegis becomes the
-spell's level and its Penetration the Casting Total less the level plus the
-caster's Penetration, or less the level alone from a tablet. The date and
+besides the caster. Its picker opens on those of the **Covenant** chosen
+and, while a Scene plays, on those **In this Scene**; clear either filter to
+pick anyone, since anyone may take part (DE p. 371). When it's cast, the
+covenant's Aegis becomes the spell's level and its Penetration the Casting
+Total less the level plus the caster's Penetration, or less the level alone
+from a tablet. The date and
 those who took part, its natives, are kept with it, and the covenant's
 Diary has the line too (DE pp. 370-371). A new casting replaces all of
 them, at a higher level or not (errata p. 32). A failure or a botch leaves

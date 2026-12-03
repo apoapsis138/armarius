@@ -1,0 +1,1 @@
+**Who takes part in an Aegis.** The Aegis' Who Takes Part picker, in Cast a Ritual and Edit Aegis, now filters by Covenant and, while a Scene plays, by those In this Scene. It opens on the covenant being protected and, when any of its own are there, on those present; clear either to pick anyone.
