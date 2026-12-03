@@ -51,7 +51,7 @@ from ars_magica_manager.gui.chronicle_pane import (
 from ars_magica_manager.gui.style.liveries import THEMES, Theme
 from ars_magica_manager.gui.style.sheet import style_sheet
 from ars_magica_manager.gui.style.tokens import VALUE, XL
-from ars_magica_manager.gui.themes import SCRIPTORUM
+from ars_magica_manager.gui.themes import PALETTES, SCRIPTORUM, Palette
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
     Ability,
@@ -1399,6 +1399,30 @@ def test_the_line_is_set_as_a_messages_words_are() -> None:
     assert pane.line.font().family() == fonts.SERIF
     assert pane.line.font().pointSizeF() == VALUE.size
     assert pane.line.placeholderText() == "Say something, or type / for commands"
+
+
+@pytest.mark.parametrize("p", PALETTES[:2], ids=["light", "dark"])
+def test_speaking_as_opens_its_list_on_the_themes_paper(
+    app: QApplication, p: Palette
+) -> None:
+    before = app.styleSheet()
+    app.setStyleSheet(style_sheet(p, fonts.SERIF))
+    pane, *_rest = _messages_pane("ana")
+    box = pane.speaking_as
+    try:
+        _active(pane)
+        box.showPopup()
+        QApplication.processEvents()
+        view = box.view()
+        assert view.isVisible()
+        image = view.viewport().grab().toImage()
+        paper = image.pixelColor(image.width() - 3, image.height() - 3)
+        assert paper.alpha() == 255
+        assert paper.name() == QColor(p["surface"]).name()
+    finally:
+        box.hidePopup()
+        pane.window().close()
+        app.setStyleSheet(before)
 
 
 @pytest.mark.usefixtures("app")
