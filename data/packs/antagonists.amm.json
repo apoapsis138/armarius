@@ -24584,7 +24584,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "beak"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -24592,7 +24594,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "beak"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -26790,7 +26794,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Cleansing Flame"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -26798,7 +26804,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Sign of Peace"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -26806,7 +26814,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Scale of Truth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27036,7 +27046,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Taste of Memory"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27044,7 +27056,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Taste of Memory"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27052,7 +27066,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Gift of Blood"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27060,7 +27076,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Gift of the Stigmata"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27068,7 +27086,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Gift of the Stigmata"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27076,7 +27096,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Gift of the Stigmata"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27741,7 +27763,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Allure and Eidolon"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27749,7 +27773,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Extend Glamour and Guide"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27757,7 +27783,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Hound and Limited Enthrallment"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27765,7 +27793,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Travel Through Mirrors"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28495,7 +28525,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Damaging Effect"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28503,7 +28535,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Flight"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28511,7 +28545,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Shift Human Shapes"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28892,7 +28928,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Damaging Effect"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28900,7 +28938,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Flight and Shift Human Shapes"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -29947,7 +29987,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Conjuration of the Indubitable Cold"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -29955,7 +29997,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Spreading a Mantle of Ice"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -30338,7 +30382,9 @@
         "virtues_flaws": [
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Gripping Fear and Loss of Sense of Direction"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -30370,7 +30416,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Invisibility"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -30395,7 +30443,7 @@
           {
             "vf_id": "vf_personal_power_quality",
             "params": {
-              "power": "Shift Human Shape"
+              "power": "Shift Human Shapes"
             },
             "id": "",
             "temporary": false,
@@ -31978,7 +32026,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "fangs"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -37429,7 +37479,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "beak"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -37437,7 +37489,9 @@
           },
           {
             "vf_id": "vf_improved_defense",
-            "params": {},
+            "params": {
+              "weapon": "beak"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,

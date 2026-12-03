@@ -8,11 +8,13 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Iterator
 from functools import cache
+from pathlib import Path
 from typing import Any
 
 import pytest
 
 from ars_magica_manager import catalog, packs
+from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.models import (
     Character,
     Creature,
@@ -55,17 +57,21 @@ def _declared(data: dict[str, Any]) -> dict[str, set[str]]:
     return declared
 
 
+def _shipped() -> list[Path]:
+    """The shipped packs, the saga starters and the tutorials."""
+    return [
+        *sorted(packs.SHIPPED_DIR.glob("*.amm.json")),
+        *sorted(packs.STARTERS_DIR.glob("*.json")),
+        *sorted(TUTORIALS_DIR.glob("*.json")),
+    ]
+
+
 @cache
 def _undeclared() -> dict[tuple[str, str], set[str]]:
     """Each undeclared (entry, key) pair the shipped packs give, with the
     packs that give it."""
     found: dict[tuple[str, str], set[str]] = {}
-    shipped = [
-        *sorted(packs.SHIPPED_DIR.glob("*.amm.json")),
-        *sorted(packs.STARTERS_DIR.glob("*.json")),
-        *sorted(TUTORIALS_DIR.glob("*.json")),
-    ]
-    for path in shipped:
+    for path in _shipped():
         data = json.loads(path.read_text(encoding="utf-8"))
         declared = _declared(data)
         for d in _dicts(data):
@@ -80,6 +86,120 @@ def _undeclared() -> dict[tuple[str, str], set[str]]:
 def test_every_shipped_pack_gives_only_declared_parameters() -> None:
     wrong = _undeclared()
     assert not wrong, "\n".join(f"{p}: {sorted(n)}" for p, n in sorted(wrong.items()))
+
+
+# The Choices a book's stat block leaves unnamed or ambiguous, keyed
+# (file, holder's name, vf_id, Choice), with the page that shows it; every
+# other required Choice is named.
+_BOOK_LEAVES_BLANK: dict[tuple[str, str, str, str], str] = {
+    ("06_the_mystery_cults.json", "Hartmut of Criamon", "vf_side_effect", "effect"): (
+        "Definitive Edition p. 38: the Criamon template names no Side Effect"
+    ),
+    (
+        "africa.amm.json",
+        "Jurfaret",
+        "vf_protection",
+        "protector",
+    ): "Mythic Africa p. 38",
+    (
+        "antagonists.amm.json",
+        "The Queen of Gold and Glass",
+        "vf_personal_power_quality",
+        "power",
+    ): "Antagonists p. 122",
+    (
+        "cradle.amm.json",
+        "Ighraq al-Siq, the Drowning Flood of the Gorge",
+        "vf_greater_power_quality",
+        "power",
+    ): "The Cradle and the Crescent p. 130",
+    ("cradle.amm.json", "The Simurgh", "vf_traditional_ward", "ward"): (
+        "The Cradle and the Crescent p. 154"
+    ),
+    ("legends_of_hermes.amm.json", "Richard Strabo", "vf_gild_trained", "gild"): (
+        "Legends of Hermes pp. 80-81"
+    ),
+    ("legends_of_hermes.amm.json", "Richard Strabo", "vf_social_contacts", "group"): (
+        "Legends of Hermes pp. 80-81"
+    ),
+    ("legends_of_hermes.amm.json", "Tempestas", "vf_slow_power", "power"): (
+        "Legends of Hermes p. 58"
+    ),
+    (
+        "legends_of_hermes.amm.json",
+        "The Faerie Conciatta",
+        "vf_focus_power_quality",
+        "focus",
+    ): "Legends of Hermes p. 39",
+    (
+        "legends_of_hermes.amm.json",
+        "The Faerie Conciatta",
+        "vf_greater_power_quality",
+        "power",
+    ): "Legends of Hermes p. 39",
+    ("provence.amm.json", "Marie of Merinita", "vf_faerie_blood", "blood"): (
+        "Faith and Flame p. 69: Faerie Blood of no named kind"
+    ),
+    ("provence.amm.json", "Oriande la Fée", "vf_greater_power_quality", "power"): (
+        "Faith and Flame p. 57"
+    ),
+    ("provence.amm.json", "Oriande la Fée", "vf_lesser_power_quality", "power"): (
+        "Faith and Flame p. 57"
+    ),
+    ("provence.amm.json", "Oriande la Fée", "vf_personal_power_quality", "power"): (
+        "Faith and Flame p. 57"
+    ),
+    (
+        "provence.amm.json",
+        "The Adulteration of Flambeau",
+        "vf_greater_power_quality",
+        "power",
+    ): "Faith and Flame pp. 140-141: nine Greater Powers for four Qualities",
+    (
+        "provence.amm.json",
+        "The Spirit of Tolosa",
+        "vf_greater_power_quality",
+        "power",
+    ): "Faith and Flame p. 37",
+    ("provence.amm.json", "The Spirit of Tolosa", "vf_ritual_power_quality", "power"): (
+        "Faith and Flame p. 37"
+    ),
+    ("through_the_aegis.amm.json", "Hypatia", "vf_greater_power_quality", "power"): (
+        "Through the Aegis pp. 45-46"
+    ),
+    ("through_the_aegis.amm.json", "Hypatia", "vf_lesser_power_quality", "power"): (
+        "Through the Aegis pp. 45-46"
+    ),
+}
+
+
+def test_every_shipped_pack_names_each_choice_its_entries_need() -> None:
+    # A Choice that may be left blank (OPTIONAL_PARAMS) may be; any other
+    # is printed in the book's stat block, so the pack names it, unless the
+    # book leaves it out (_BOOK_LEAVES_BLANK).
+    # Each blank, with how many holders of that name leave it.
+    blank: dict[tuple[str, str, str, str], set[int]] = {}
+    for path in _shipped():
+        data = json.loads(path.read_text(encoding="utf-8"))
+        declared = _declared(data)
+        for holder in _dicts(data):
+            for vf in holder.get("virtues_flaws") or []:
+                if not isinstance(vf, dict):
+                    continue
+                vf_id = str(vf.get("vf_id"))
+                required = declared.get(vf_id, set()) - set(
+                    virtue_forms.OPTIONAL_PARAMS
+                )
+                for key in required:
+                    if not (vf.get("params") or {}).get(key):
+                        found = (path.name, str(holder.get("name")), vf_id, key)
+                        blank.setdefault(found, set()).add(id(holder))
+    unnamed = set(blank) - set(_BOOK_LEAVES_BLANK)
+    assert not unnamed, "\n".join(" | ".join(b) for b in sorted(unnamed))
+    named_now = set(_BOOK_LEAVES_BLANK) - set(blank)
+    assert not named_now, f"named now, so off the list: {sorted(named_now)}"
+    shared = sorted(b for b in _BOOK_LEAVES_BLANK if len(blank[b]) > 1)
+    assert not shared, f"listed once but left blank by several holders: {shared}"
 
 
 def test_a_deficient_technique_saved_under_art_loads_as_its_technique() -> None:

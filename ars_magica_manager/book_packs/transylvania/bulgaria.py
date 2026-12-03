@@ -2167,7 +2167,11 @@ PROFILES: dict[str, Profile] = {
             "Code of Hermes": 5,
             "Intrigue": 3,
         },
-        virtues=["Social Contacts", "Ambitious (Minor)", "Compassionate (Minor)"],
+        virtues=[
+            ("Social Contacts", {"group": "the magi and oppida of the Tribunal"}),
+            "Ambitious (Minor)",
+            "Compassionate (Minor)",
+        ],
         native=ITALIAN,
     ),
     "terencia": P(

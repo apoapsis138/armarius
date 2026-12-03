@@ -225,7 +225,7 @@ def build(rhine: Rhine) -> None:
                 ("Minor Magical Focus", {"focus": "deception"}),
                 "Quiet Magic",
                 "Self-Confident",
-                "Social Contacts",
+                ("Social Contacts", {"group": "Lübeck's important persons"}),
                 "Subtle Magic",
                 "Dark Secret",
                 "Lecherous (Major)",

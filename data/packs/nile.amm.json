@@ -15036,7 +15036,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Lord of the Incorporeal"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15044,7 +15046,9 @@
           },
           {
             "vf_id": "vf_focus_power_quality",
-            "params": {},
+            "params": {
+              "focus": "Lord of the Incorporeal"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15052,7 +15056,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Chariot of the Winds"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15060,7 +15066,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Restore the Faded Tapestry of Youth"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -15166,7 +15174,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "The Dungeon Master"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16744,7 +16754,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Ease the Labor of Ten Miners"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -16812,7 +16824,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Gold-Miner's Keen Eye"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -21999,7 +22013,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Gaze of Death"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22055,7 +22071,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Noxious Breath"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -22063,7 +22081,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Paralyzing Stench"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -25268,7 +25288,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Calm the Lowing Herd"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -25822,7 +25844,9 @@
         "virtues_flaws": [
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Chilling Howl and Damaging Effect"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -25830,7 +25854,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Decapitate"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -25862,7 +25888,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "2 knives"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -25870,7 +25898,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "bite"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -26790,7 +26820,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -26798,7 +26830,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "fist"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -26814,7 +26848,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Thief after death"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -26822,7 +26858,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Strangler"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -26830,7 +26868,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Possess statue"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27065,7 +27105,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "axe and large shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27073,7 +27115,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "axe and large shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27081,7 +27125,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "axe and large shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27089,7 +27135,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "axe and large shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27097,7 +27145,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "axe and large shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27105,7 +27155,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "axe and large shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27113,7 +27165,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "axe and large shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27121,7 +27175,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "axe and large shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27129,7 +27185,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Possess statue"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27137,7 +27195,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Possess statue"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27433,7 +27493,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "mace and shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27441,7 +27503,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "mace and shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27449,7 +27513,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "mace and shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27457,7 +27523,9 @@
           },
           {
             "vf_id": "vf_improved_damage_quality",
-            "params": {},
+            "params": {
+              "weapon": "mace and shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27465,7 +27533,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "mace and shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27473,7 +27543,9 @@
           },
           {
             "vf_id": "vf_improved_initiative_quality",
-            "params": {},
+            "params": {
+              "weapon": "mace and shield"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -27742,7 +27814,7 @@
           {
             "vf_id": "vf_personal_power_quality",
             "params": {
-              "power": "Soundless Motion"
+              "power": "Silent Motion"
             },
             "id": "",
             "temporary": false,
@@ -28460,7 +28532,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Enthralling Sound"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28468,7 +28542,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Enthralling Sound"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28476,7 +28552,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Skin of Man or Beast"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28951,7 +29029,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Corrosive Odor"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28959,7 +29039,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Fiery Breath"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28967,7 +29049,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Fiery Breath"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28975,7 +29059,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Lantern Gaze"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28983,7 +29069,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Flight"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -28991,7 +29079,9 @@
           },
           {
             "vf_id": "vf_personal_power_quality",
-            "params": {},
+            "params": {
+              "power": "Flight"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -29629,7 +29719,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Invisibility of the Standing Elephant"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,

@@ -509,8 +509,8 @@ _NIGHTWING_VIRTUES: list[str | tuple[str, dict[str, str]]] = [
     "Weak Characteristics",
     "Improved Abilities",
     "Improved Abilities",
-    "Improved Defense",
-    "Improved Defense",
+    # Antagonists p. 69: the beak is its one attack.
+    *[("Improved Defense", {"weapon": "beak"})] * 2,
     ("Minor Virtue", {"virtue": "Premonitions"}),
     ("Minor Virtue", {"virtue": "Second Sight"}),
     "Susceptible to Deprivation (Minor)",

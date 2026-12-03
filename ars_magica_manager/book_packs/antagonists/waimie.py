@@ -103,7 +103,8 @@ AGES = (
         9,
         -7,
         [
-            "Improved Initiative",
+            # Until she can constrict, her fangs are her one attack (p. 142).
+            ("Improved Initiative", {"weapon": "fangs"}),
             *_times(BETTER, 3),
             vf_minor("Puissant Stealth"),
             vf_minor("Sharp Eyes"),

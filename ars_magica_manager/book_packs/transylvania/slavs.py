@@ -1439,7 +1439,7 @@ PROFILES: dict[str, Profile] = {
         },
         virtues=[
             vf_art("Affinity with {art}", "imaginem"),
-            "Social Contacts",
+            ("Social Contacts", {"group": "the Redcap families of House Mercere"}),
             "Dutybound",
             "Fragile Constitution",
         ],
@@ -1480,7 +1480,7 @@ PROFILES: dict[str, Profile] = {
         },
         virtues=[
             vf_art("Affinity with {art}", "mentem"),
-            "Social Contacts",
+            ("Social Contacts", {"group": "spies and informants"}),
             "Hermetic Prestige",
             "Twilight Prone",
         ],

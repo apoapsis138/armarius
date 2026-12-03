@@ -41700,7 +41700,9 @@
           },
           {
             "vf_id": "vf_social_contacts",
-            "params": {},
+            "params": {
+              "group": "the hedge wizards of Connacht"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -45150,7 +45152,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Break the Hex"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -45158,7 +45162,9 @@
           },
           {
             "vf_id": "vf_greater_power_quality",
-            "params": {},
+            "params": {
+              "power": "Ward the Rider"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -45200,7 +45206,9 @@
           },
           {
             "vf_id": "vf_lesser_power_quality",
-            "params": {},
+            "params": {
+              "power": "Born in the Saddle"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -45557,7 +45565,9 @@
           },
           {
             "vf_id": "vf_ritual_power_quality",
-            "params": {},
+            "params": {
+              "power": "Death Curse"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -45575,7 +45585,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "grapple"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -45583,7 +45595,9 @@
           },
           {
             "vf_id": "vf_improved_attack",
-            "params": {},
+            "params": {
+              "weapon": "grapple"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -45885,7 +45899,9 @@
           },
           {
             "vf_id": "vf_greater_power",
-            "params": {},
+            "params": {
+              "power": "Deluge of Rushing and Dashing"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -45893,7 +45909,9 @@
           },
           {
             "vf_id": "vf_greater_power",
-            "params": {},
+            "params": {
+              "power": "Drowned Standing and Guide"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -45901,7 +45919,9 @@
           },
           {
             "vf_id": "vf_lesser_power",
-            "params": {},
+            "params": {
+              "power": "Allure"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -45909,7 +45929,9 @@
           },
           {
             "vf_id": "vf_lesser_power",
-            "params": {},
+            "params": {
+              "power": "Appear Human"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -45969,7 +45991,9 @@
           },
           {
             "vf_id": "vf_reduced_damage",
-            "params": {},
+            "params": {
+              "weapon": "hooves"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -46270,7 +46294,9 @@
           },
           {
             "vf_id": "vf_greater_power",
-            "params": {},
+            "params": {
+              "power": "Bursting the Heart Vessel"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -46318,7 +46344,9 @@
           },
           {
             "vf_id": "vf_lesser_power",
-            "params": {},
+            "params": {
+              "power": "Create the Dead Host"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -46326,7 +46354,9 @@
           },
           {
             "vf_id": "vf_lesser_power",
-            "params": {},
+            "params": {
+              "power": "Summon the Curtains of Donn"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -46334,7 +46364,9 @@
           },
           {
             "vf_id": "vf_personal_power",
-            "params": {},
+            "params": {
+              "power": "Transform into Animal"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -46682,7 +46714,9 @@
           },
           {
             "vf_id": "vf_personal_power",
-            "params": {},
+            "params": {
+              "power": "Flight and Invisibility"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -46891,7 +46925,9 @@
           },
           {
             "vf_id": "vf_greater_power",
-            "params": {},
+            "params": {
+              "power": "Removal of a Thousand Cares"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -46923,7 +46959,9 @@
           },
           {
             "vf_id": "vf_lesser_power",
-            "params": {},
+            "params": {
+              "power": "Speech of the Deer"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -46931,7 +46969,9 @@
           },
           {
             "vf_id": "vf_personal_power",
-            "params": {},
+            "params": {
+              "power": "Speed of the Deer"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,
@@ -47263,7 +47303,9 @@
           },
           {
             "vf_id": "vf_greater_power",
-            "params": {},
+            "params": {
+              "power": "The Master's Agreement and Trust of the Master's Servant"
+            },
             "id": "",
             "temporary": false,
             "ends_year": null,

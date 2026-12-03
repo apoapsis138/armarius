@@ -119,14 +119,14 @@ def _dragons(transylvania: Transylvania) -> None:
         block={
             "characteristics": characteristics(0, 0, -2, -5, 2, 4, 1, -2),
             "virtues_flaws": [
-                "Greater Infernal Power",
-                "Greater Infernal Power",
+                ("Greater Infernal Power", {"power": "Claws as Sharp as Satan's"}),
+                ("Greater Infernal Power", {"power": "February's Frosty Bite"}),
                 vf_great("Stamina"),
-                "Lesser Infernal Power",
+                ("Lesser Infernal Power", {"power": "Flight of the Raven"}),
                 "Tough",
                 # Among the Major Flaws (Against the Dark p. 105).
                 "Greedy (Major)",
-                "Horrifying Appearance",
+                ("Horrifying Appearance", {"deformity": "eight heads"}),
                 (
                     "Demonic Weakness",
                     {"weakness": "Abhorrent material: Serbian spruce"},
@@ -213,11 +213,21 @@ def _dragons(transylvania: Transylvania) -> None:
                 "Tough",
                 "Blind",
                 *["Gigantic"] * 3,
-                *["Greater Power"] * 3,
-                "Improved Attack",
-                "Improved Initiative",
+                # p. 107: four powers for three Greater Powers; the two
+                # smallest share one.
+                ("Greater Power", {"power": "Assuming the Horse-chestnut"}),
+                ("Greater Power", {"power": "The Captive Encased in Bark"}),
+                (
+                    "Greater Power",
+                    {
+                        "power": "The Field Made Fallow and "
+                        "Inquiry of the Leafy Sentinel"
+                    },
+                ),
+                ("Improved Attack", {"weapon": "bite"}),
+                ("Improved Initiative", {"weapon": "bite"}),
                 "Improved Powers",
-                *["Personal Power"] * 3,
+                *[("Personal Power", {"power": "The Beast with Five Heads"})] * 3,
                 "Gift of Speech",
             ],
             "abilities": [
@@ -388,8 +398,12 @@ def _giants(transylvania: Transylvania) -> None:
             "characteristics": characteristics(2, 2, -3, -3, 7, 3, 3, -6),
             "virtues_flaws": [
                 "Negative Reaction",
-                "Greater Power",
-                "Greater Power",
+                # p. 113: three powers for two Greater Powers.
+                ("Greater Power", {"power": "Rousing the Castle's Curiosity"}),
+                (
+                    "Greater Power",
+                    {"power": "Flee like a Bird and The Shock of Consequence"},
+                ),
                 "Huge",
                 "Huge",
                 "Humanoid Faerie",
@@ -467,11 +481,11 @@ def _giants(transylvania: Transylvania) -> None:
             "characteristics": characteristics(2, 0, -3, -1, 1, 2, 1, 3),
             "virtues_flaws": [
                 "Monstrous Appearance",
-                "Greater Power",
+                ("Greater Power", {"power": "Assume the Shape of the Spinning Wheel"}),
                 "Faerie Speech",
                 "Humanoid Faerie",
                 "Large",
-                "Lesser Power",
+                ("Lesser Power", {"power": "A Mother's Fury"}),
                 "Incognizant",
                 vf_ward("edelweiss"),
                 "Slow Might Recovery",
@@ -767,7 +781,7 @@ def _vampires(transylvania: Transylvania) -> None:
                 "Feast of the Dead",
                 ("Focus Power", {"focus": "Ghost Touch"}),
                 _power("Eidolon"),
-                _power("Vampiric Touch (Sap the Life)"),
+                _power("Sap the Life"),
                 "Second Sight",
                 "Intangible Flesh",
                 "Freshly Sprung",
@@ -846,7 +860,11 @@ def _vampires(transylvania: Transylvania) -> None:
                 "Feast of the Dead",
                 "Hybrid Form",
                 "Increased Faerie Might (Minor)",
-                "Lesser Power",
+                # p. 119: one Lesser Power for both (10 and 15 levels).
+                (
+                    "Lesser Power",
+                    {"power": "Calm the Sheep of the Field and Sap the Life"},
+                ),
                 "Monstrous Appearance",
                 "Clumsy",
                 "Incognizant",
@@ -949,7 +967,7 @@ def _vampires(transylvania: Transylvania) -> None:
             "virtues_flaws": [
                 *["Huge"] * 4,
                 "Feast of the Dead",
-                "Lesser Power",
+                ("Lesser Power", {"power": "Sap the Life"}),
                 "Passes for Human",
                 "Freshly Sprung",
                 "Freshly Sprung",
@@ -1347,13 +1365,11 @@ _SILEXA_VIRTUES: list[Any] = [
     "Wilderness Sense",
     "Infamous",
     ("Personal Power", {"power": "Hands of the Magical Animal"}),
-    "Improved Damage",
-    "Improved Damage",
-    "Improved Defense",
-    "Improved Defense",
+    *[("Improved Damage", {"weapon": "teeth"})] * 2,
+    *[("Improved Defense", {"weapon": "teeth"})] * 2,
     "Improved Fatigue",
     "Improved Fatigue",
-    "Improved Initiative",
+    ("Improved Initiative", {"weapon": "teeth"}),
     "Improved Soak",
     "Improved Soak",
 ]
