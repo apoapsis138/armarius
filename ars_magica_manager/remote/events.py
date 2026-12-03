@@ -40,6 +40,12 @@ entry with the faces it drew itself. `form_cancel`, or the connection
 closing first, writes the dice drawn as cancelled. Dice count toward the
 seat's DICE_PER_MINUTE.
 
+A seat reads a played Session's Chronicle with `played_session` (protocol
+4), on its request connection: the host answers with the frames that
+Session's Player may see, the same as `chronicle` frames, in parts
+(records.in_parts), or `chronicle_refused` with why (under way, or no
+Chronicle). Reads count toward PAST_PER_MINUTE.
+
 Pattern: Observer. The host's loop for an events connection watches the
 Chronicle file and tells the seat of each entry new to it.
 """
@@ -55,6 +61,7 @@ from .. import chronicle, models, references, shapes, storage, table_rolls
 from ..models import Saga
 from .limits import RateLimiter
 from .protocol import Body, Field, MessageSpec, Reply, Session
+from .records import in_parts
 
 #: The reply that turns a connection into an events connection.
 EVENTS = "events"
@@ -82,6 +89,13 @@ MAX_BODY = chronicle.ENTRY_LIMIT
 #: An entry too large to send whole: the seat shows it as one it can't
 #: show, rather than a body cut short.
 TOO_LARGE = "too-large"
+
+#: Played Sessions one seat may read in a minute: each reads a whole file.
+PAST_PER_MINUTE = 30
+#: The most a played Session's entries may be, sent to a seat.
+PAST_CAP = 20 * 1024 * 1024
+#: Why a seat is refused a played Session's Chronicle it may otherwise read.
+TOO_LONG = "That Session's Chronicle is too long to send."
 
 #: Where an events connection stands: the Session it is being sent, and
 #: the last entry of it sent ("" and 0: nothing yet).
@@ -448,10 +462,57 @@ def _message_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSpec
     ]
 
 
+def played(saga: Saga, player_id: str, session_id: str) -> list[Reply] | str:
+    """Played Session `session_id`'s entries as `player_id`'s seat is sent
+    them (frames, as the events connection sends; `feed` filters and
+    stamps them), or why not."""
+    session = chronicle.played_session(saga, session_id)
+    if isinstance(session, str):
+        return session
+    found = chronicle.feed(saga, player_id, session.id, 0)
+    if found is None or found.session_id != session.id:
+        return chronicle.NO_CHRONICLE_NOTE
+    return [frame(session.id, e) for e in found.entries]
+
+
+def _past_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSpec]:
+    """`played_session`: a played Session's Chronicle, for a seat to read
+    (protocol 4), as its Player may see it."""
+    reads = RateLimiter(PAST_PER_MINUTE, 60.0, clock)
+
+    def played_session(session: Session, body: Body) -> Reply:
+        if not reads.allow(session.device_id or session.player_id):
+            return Reply(
+                "chronicle_refused",
+                {"why": "Too many Chronicles asked for: wait a minute."},
+            )
+        try:
+            saga = storage.load_saga(saga_id)
+            found = played(saga, session.player_id, str(body["session"]))
+        except OSError, ValueError:
+            return Reply(
+                "chronicle_refused", {"why": "The saga can't be read just now."}
+            )
+        if isinstance(found, str):
+            return Reply("chronicle_refused", {"why": found})
+        blob = json.dumps([f.body for f in found], ensure_ascii=False).encode()
+        if len(blob) > PAST_CAP:
+            return Reply("chronicle_refused", {"why": TOO_LONG})
+        return in_parts("played_session", blob, {"session": str(body["session"])})
+
+    return [
+        MessageSpec(
+            "played_session",
+            {"session": Field(str, max_length=64)},
+            played_session,
+        )
+    ]
+
+
 def event_specs(
     saga_id: str, clock: Callable[[], float] = time.monotonic
 ) -> list[MessageSpec]:
-    """`events_since` and `roll`, for a signed-in seat."""
+    """`events_since`, `played_session` and `roll`, for a signed-in seat."""
     rolls = RateLimiter(ROLLS_PER_MINUTE, 60.0, clock)
 
     def events_since(_session: Session, body: Body) -> Reply:
@@ -477,6 +538,7 @@ def event_specs(
     return [
         *_form_roll_specs(saga_id, clock),
         *_message_specs(saga_id, clock),
+        *_past_specs(saga_id, clock),
         MessageSpec(
             "events_since",
             {

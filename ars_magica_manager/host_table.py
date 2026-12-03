@@ -184,12 +184,23 @@ class HostTable:
         except OSError, ValueError:
             return None
 
+    def played(self, session: Session) -> chronicle.HasEntries | str:
+        found = chronicle.played_session(self.saga, session.id)
+        if isinstance(found, str):
+            return found
+        try:
+            return chronicle.read(self.saga, found)
+        except OSError:
+            return "That Session's Chronicle can't be read just now."
+        except ValueError as problem:
+            return str(problem)
+
 
 def here(
     saga: Saga, session: Session, who: str, copier: shows.Copier | None = None
 ) -> Table:
-    """The table as this copy acts at it: the Remote seat's, while one is
-    attached, else the host's own Chronicle by `who` (Shows' copies made
+    """The table as this copy acts at it: the Remote seat's, while a game
+    is joined, else the host's own Chronicle by `who` (Shows' copies made
     by `copier`)."""
     seat = at_table.seat()
     return seat if seat is not None else HostTable(saga, session, who, copier)

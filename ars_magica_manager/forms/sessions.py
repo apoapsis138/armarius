@@ -19,8 +19,10 @@ from __future__ import annotations
 from typing import Any
 
 from .. import (
+    at_table,
     cast_sheet,
     chronicle,
+    host_table,
     recap,
     scene_play,
     story_aftermath,
@@ -460,14 +462,35 @@ def end_session(saga: Saga, session: Session) -> Confirm | Refuse:
     )
 
 
-def read_chronicle(saga: Saga, session: Session) -> Form:
-    """`session`'s Chronicle, as whoever is looking may see it, to read."""
-    book = chronicle.read(saga, session)
-    words = chronicle.text(
-        chronicle.for_reader(book, chronicle.here(), session, saga), book
-    )
+def has_chronicle_here(saga: Saga, session: Session) -> bool:
+    """Whether `session` has a Chronicle this copy can read: at a Remote
+    seat, which keeps no Chronicle files, one under way or played and its
+    account kept (only a Session begun and ended keeps one); elsewhere,
+    one on file."""
+    if at_table.seat() is not None:
+        return session.under_way or session.account_kept
+    return chronicle.has_chronicle(saga, session)
+
+
+def read_chronicle(saga: Saga, session: Session) -> Form | Refuse:
+    """`session`'s Chronicle, as whoever is looking may see it, to read: at
+    a seat, asked of the host (at_table.Table.played), or why it can't be."""
+    title = f"Chronicle: {escape(ss.when(session))}"
+    who = chronicle.here()
+    table = host_table.here(saga, session, who)
+    if not session.under_way:
+        book = table.played(session)
+    else:
+        book = table.held()
+        if isinstance(book, chronicle.SeatChronicle) and book.session_id != session.id:
+            book = chronicle.SeatChronicle()  # still the last Session's, at a seat
+    if book is None:
+        return Refuse(title, "The Chronicle can't be read just now.")
+    if isinstance(book, str):
+        return Refuse(title, escape(book))
+    words = chronicle.text(chronicle.Reader(book, who, session, saga).entries(), book)
     return Form(
-        f"Chronicle: {escape(ss.when(session))}",
+        title,
         lambda: [DialogField("_chronicle", "", "info", words)],
         lambda _values: None,
         save_label="Close",
