@@ -183,6 +183,7 @@ from .widgets import (
     XP_FROM,
     ClickableCard,
     Codex,
+    FlowBlock,
     Pips,
     Symbol,
     TallRows,
@@ -909,7 +910,8 @@ class CharacterSheet(QWidget):
         confidence.addStretch(1)
         row.addLayout(confidence)
         row.addSpacing(10)
-        row.addWidget(Dial(cs.warping_dial(c), "Warping", p["text-warning"], p))
+        warping = Dial(cs.warping_dial(c), "Warping", p["text-warning"], p)
+        row.addWidget(warping)
         row.addWidget(Dial(cs.decrepitude_dial(c), "Decrepitude", p["text-error"], p))
         status = QVBoxLayout()
         status.setSpacing(XS)
@@ -917,19 +919,26 @@ class CharacterSheet(QWidget):
             status.addWidget(pill(STATUS, words, p[TONES[tone]], p))
         status.addStretch(1)
         row.addLayout(status)
+        # The buttons in a block that wraps onto further lines where the
+        # row is short of room, so the portrait over the rail keeps its
+        # width (sheet_header.HeaderGrid); never taller than the dials, so
+        # the header is never taller for it.
+        buttons = FlowBlock(tallest=warping.minimumHeight())
         mode = self.controls.mode(p) if self.controls is not None else None
         if mode is not None:
-            row.addWidget(mode, 0, Qt.AlignmentFlag.AlignTop)
+            buttons.flow.addWidget(mode)
         self.sanctum_button = self._sanctum_button()
         if self.sanctum_button is not None:
-            row.addWidget(self.sanctum_button, 0, Qt.AlignmentFlag.AlignTop)
+            buttons.flow.addWidget(self.sanctum_button)
         self.info_edit = changing_button(
             "Edit",
             p,
             lambda: self.run(cf.character_info_form(self.saga, c)),
         )
         self.info_edit.setToolTip("Edit Character Info")
-        row.addWidget(self.info_edit, 0, Qt.AlignmentFlag.AlignTop)
+        buttons.flow.addWidget(self.info_edit)
+        buttons.flow.addWidget(self._characteristics_edit())
+        row.addWidget(buttons, 0, Qt.AlignmentFlag.AlignTop)
         return box
 
     def _sanctum_button(self) -> QPushButton | None:
@@ -952,10 +961,10 @@ class CharacterSheet(QWidget):
         )
         return button
 
-    def _characteristics_side(self) -> QWidget:
-        """At the end of the name's row: the cards' Characteristics button
-        (their form), only while the character is In Creation (In Play the
-        cards are edited one at a time), and the bookmark."""
+    def _characteristics_edit(self) -> QPushButton:
+        """The cards' Characteristics button (their form), after Edit, only
+        while the character is In Creation (In Play the cards are edited
+        one at a time)."""
         self.characteristics_edit = changing_button(
             "Characteristics",
             self.p,
@@ -964,9 +973,12 @@ class CharacterSheet(QWidget):
         self.characteristics_edit.setToolTip("Edit Characteristics")
         if not self.character.in_creation:
             self.characteristics_edit.hide()
+        return self.characteristics_edit
+
+    def _characteristics_side(self) -> QWidget:
+        """At the end of the name's row: the bookmark."""
         return characteristics_side(
-            self.characteristics_edit,
-            self.controls.bookmark(self.p) if self.controls else None,
+            None, self.controls.bookmark(self.p) if self.controls else None
         )
 
     # Chapters

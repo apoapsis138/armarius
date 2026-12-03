@@ -14,14 +14,14 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QPoint
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QTextDocument
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 from sagas import _sample_saga_with_covenant
 from support import everything_saga
 
 from ars_magica_manager import familiars as fam
-from ars_magica_manager import settings
+from ars_magica_manager import seat, settings
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.bestiary import CreaturePage
 from ars_magica_manager.gui.bookmark import Ribbon
@@ -177,9 +177,52 @@ def _shown_edits(page: Page) -> list[QPushButton]:
 
 
 @pytest.mark.parametrize("in_creation", [True, False])
-def test_a_characters_edit_beside_the_cards_shows_only_in_creation(app, in_creation):
+def test_a_characters_characteristics_follows_edit_only_in_creation(
+    app: object, in_creation: bool
+):
+    """A character's Characteristics sits in the name row's buttons, after
+    Edit, not by the bookmark; In Play it is hidden."""
     sheet = _shown_sheet(in_creation=in_creation)
-    assert len(_shown_edits(sheet)) == (1 if in_creation else 0)
+    assert _shown_edits(sheet) == []
+    button = sheet.characteristics_edit
+    assert button.isVisible() == in_creation
+    assert button in _placed(sheet, "info").findChildren(QPushButton)
+    if in_creation:
+        assert _x(sheet, button) > _x(sheet, sheet.info_edit)
+
+
+def test_a_read_only_seat_has_no_characteristics_button(
+    app: object, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(seat, "read_only", lambda part="": True)
+    sheet = _shown_sheet(in_creation=True)
+    assert not sheet.characteristics_edit.isVisible()
+
+
+def test_tab_goes_through_the_name_rows_buttons_in_order(app: object):
+    """Toggle, Sanctum, Edit, Characteristics: the order they read in."""
+    sheet = _shown_sheet(in_creation=True)
+    block = sheet.characteristics_edit.parentWidget()
+    assert block is not None
+    buttons = [
+        w
+        for w in block.findChildren(QWidget)
+        if w.isVisible() and w.focusPolicy() & Qt.FocusPolicy.TabFocus
+    ]
+    order: list[QWidget] = []
+    widget: QWidget | None = buttons[0]
+    while widget is not None and len(order) < len(buttons):
+        if widget in buttons:
+            order.append(widget)
+        widget = widget.nextInFocusChain()
+    # The toggle's own buttons first, then the rest.
+    toggle = buttons[: len(buttons) - 3]
+    assert toggle and order[: len(toggle)] == toggle
+    assert order[-3:] == [
+        sheet.sanctum_button,
+        sheet.info_edit,
+        sheet.characteristics_edit,
+    ]
 
 
 def test_a_familiars_and_a_creatures_edit_beside_the_cards_always_show(app):
@@ -264,9 +307,10 @@ def test_the_cards_start_wherever_the_rails_edge_is(app):
 
 
 def test_a_long_name_keeps_its_row_clear_of_edit_and_the_bookmark(app):
-    """The name's row is never squeezed under its least width by Edit and
-    the bookmark at its end: on a narrow window or with a long name it
-    runs on over the portrait's track, and nothing in it is cut off."""
+    """The name's row, its buttons included, is never squeezed under its
+    least width by the bookmark at its end: on a narrow window or with a
+    long name it runs on over the portrait's track, and nothing in it is
+    cut off."""
     sheet = _shown_sheet(
         in_creation=True, name="Bartholomaeus Constantinus of the Northern Marches"
     )
@@ -298,6 +342,103 @@ def test_a_layout_is_laid_out_even_when_the_settings_cannot_be_kept(app, monkeyp
     _chips(sheet)["One row"].click()
     _settle()
     assert _card_rows(sheet) == 1
+
+
+def _themed_sheet(theme: str, in_creation: bool) -> CharacterSheet:
+    """Leandro of Bonisagus's sheet in `theme` (light), in a window shown
+    at the app's own size, 1400 by 900."""
+    window = MainWindow(saga_ids=[])
+    window.choose_theme(theme, False)
+    saga = _sample_saga_with_covenant()
+    saga.characters[0].in_creation = in_creation
+    saga.characters[0].name = "Leandro of Bonisagus"
+    window.load(saga)
+    window.show_character(saga.characters[0].id)
+    window.resize(1400, 900)
+    window.show()
+    _settle()
+    sheet = window.sheet_area.findChild(CharacterSheet)
+    assert sheet is not None
+    sheet.window_ = window  # keep the window alive with the sheet
+    return sheet
+
+
+#: Scriptorum, the app's own; Bonisagus, a True Lineage House; and
+#: Flambeau, whose display face sets the widest name.
+WIDE_THEMES = ["Scriptorum", "Bonisagus", "Flambeau"]
+
+
+@pytest.mark.parametrize("in_creation", [False, True])
+@pytest.mark.parametrize("theme", WIDE_THEMES)
+def test_the_portrait_keeps_the_rails_width_at_the_apps_own_size(
+    app: object, theme: str, in_creation: bool
+):
+    """At 1400 by 900 the name's row makes room for the portrait, not the
+    portrait for the row: the frame is the rail's whole track."""
+    sheet = _themed_sheet(theme, in_creation)
+    assert sheet.window_.width() == 1400
+    assert sheet.portrait.width() == sheet.codex.pages.x() - FOOT_GAP
+
+
+@pytest.mark.parametrize("theme", WIDE_THEMES)
+def test_every_full_header_fits_a_1536_wide_screen(app: object, theme: str):
+    """A 1920 by 1080 laptop at 125% is 1536 by 864, tall enough for the
+    full header: the page In Creation, its widest, still fits it."""
+    sheet = _themed_sheet(theme, in_creation=True)
+    assert not sheet.header.compact
+    assert sheet.window_.minimumSizeHint().width() <= 1536
+
+
+def test_the_portrait_is_never_narrower_than_120(app: object):
+    """However narrow the window, the frame is no strip: 120 wide at least,
+    the whole header's height."""
+    sheet = _themed_sheet("Flambeau", in_creation=True)
+    sheet.window_.resize(400, 900)
+    _settle()
+    assert sheet.portrait.width() >= 120
+
+
+def test_at_its_least_width_the_header_is_no_taller(app: object):
+    """At the window's least width the buttons wrap to fit within the row,
+    and the header is no taller than with them on one line."""
+    sheet = _themed_sheet("Flambeau", in_creation=True)
+    sheet.window_.resize(2000, 900)
+    _settle()
+    tall = sheet.header.height()
+    sheet.window_.resize(400, 900)
+    _settle()
+    block = sheet.characteristics_edit.parentWidget()
+    assert block is not None
+    assert block.height() > block.sizeHint().height()  # wrapped
+    assert sheet.header.height() == tall
+    side = _placed(sheet, "side")
+    assert _x(sheet, sheet.characteristics_edit) < _x(sheet, side)
+
+
+def _button_lines(sheet: CharacterSheet) -> int:
+    """How many lines the name row's buttons sit on."""
+    buttons = [sheet.info_edit, sheet.characteristics_edit]
+    return len({button.mapTo(sheet, QPoint(0, 0)).y() for button in buttons})
+
+
+def test_the_buttons_wrap_within_the_rows_height_when_the_window_narrows(
+    app: object,
+):
+    """Wide, the buttons sit on one line; narrowed, they wrap onto another
+    within the row's height, so the header is no taller, and the bookmark
+    still ends the row."""
+    sheet = _themed_sheet("Scriptorum", in_creation=True)
+    sheet.window_.resize(1800, 900)
+    _settle()
+    assert _button_lines(sheet) == 1
+    tall = sheet.header.height()
+    sheet.window_.resize(1400, 900)
+    _settle()
+    assert _button_lines(sheet) == 2
+    assert sheet.header.height() == tall
+    side = _placed(sheet, "side")
+    for button in (sheet.info_edit, sheet.characteristics_edit):
+        assert _x(sheet, button) + button.width() < _x(sheet, side)
 
 
 def test_the_portrait_fills_the_track_over_the_rail(app):
