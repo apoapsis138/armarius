@@ -1080,6 +1080,11 @@ The panel also says what opening her for enchantment takes (pp. 66-67):
   pawns, or all of them.
 - the Magic Theory to handle that in a season.
 
+With the saga's Entered dice allowed on, **Dice** offers **I'll roll it**,
+to type the craft magic's or the ritual's die rolled on the table. At a
+Session, only someone who may roll for the builder can build. A ship's
+building is no scene's roll, so it never goes to the Chronicle.
+
 The Diary records how she was built.
 
 ### Properties and Land
@@ -1351,6 +1356,12 @@ four more, a magnitude larger 40, two larger 400.
   Conjuring the Great Tower makes a Magic aura of 1 where there was none.
   Heights adds +1 to the year's aura modifier.
 
+With the saga's Entered dice allowed on, **Dice** on Stress Check and
+Conjure Levels offers **I'll roll it**, to type the dice rolled on the
+table. At a Session, only someone who may roll for the caster can conjure.
+Neither goes to the Chronicle: a building's check and a season's ritual
+are no scene's roll.
+
 Cast keeps it in the works.
 
 ### Works
@@ -1518,6 +1529,11 @@ result in its note. A young of one magical parent is magical only
 exceptionally (HP p. 134), so it's added with no Might. Edit corrects a
 breeding as kept.
 
+With the saga's Entered dice allowed on, **Dice** offers **I'll roll it**,
+to type every die of the breeding rolled on the table. At a Session, only
+someone who may roll for the lead handler can breed. A season's breeding
+is no scene's roll, so it never goes to the Chronicle.
+
 ### The staged project
 <!-- help: section-cov-staged -->
 
@@ -1600,6 +1616,12 @@ isn't rebuilt. Their Qualities, Abilities and Powers are bought again by
 hand, as a magic creature's (Realms of Power: Magic). A living corpse
 doesn't age, Warp or fall into Final Twilight, can't be Incapacitated
 and does no lab work (p. 114).
+
+With the saga's Entered dice allowed on, **Dice** on Warning Bell, Lower
+an Aegis and Death Roll offers **I'll roll it**, to type the dice rolled
+on the table. At a Session, only someone who may roll for the magus who
+dies can make a Death Roll. None of them goes to the Chronicle: a
+project's roll is no scene's.
 
 ### Stages
 <!-- help: section-cov-staged-stages -->

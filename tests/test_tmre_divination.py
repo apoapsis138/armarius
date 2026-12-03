@@ -28,7 +28,13 @@ from ars_magica_manager.models import (
     SeasonPlan,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import creation_access, dice, enchant_seasons
+from ars_magica_manager.rules import (
+    activities,
+    creation_access,
+    dice,
+    enchant_seasons,
+    verditius,
+)
 from ars_magica_manager.rules import penetration as pen
 from ars_magica_manager.rules import tmre_divination as td
 from ars_magica_manager.rules.season_work import REGISTRY
@@ -286,6 +292,73 @@ def test_opening_a_device_pays_less_with_a_sound_horoscope():
     assert not found and work is not None
     assert work.vis_cost["Vim"] == 4
     assert any("Celestial Magic" in n for n in work.notes)
+
+
+def test_a_horoscope_rolled_as_the_season_is_played_pays_less_too():
+    """The horoscope's die is rolled (or entered) when the season is played,
+    before the vis is worked out, so a sound one takes its bonus off the
+    opening there too (TMRE p. 49)."""
+    magus = _augur("vf_celestial_magic")
+    saga = _saga(magus)
+    saga.enchanted_devices.append(
+        EnchantedDevice(
+            "d",
+            "Sphere",
+            INVESTED,
+            holder_kind="character",
+            holder_id="m",
+            maker_id="m",
+            capacity_override=6,
+        )
+    )
+    plan = SeasonPlan(
+        "m",
+        1220,
+        "Spring",
+        enchant_seasons.OPEN,
+        [],
+        lab_id="lab",
+        device_id="d",
+        horoscope=2,
+    )
+    magus.assigned_lab_id = "lab"
+    saga.laboratories[0].owner_id = "m"
+    # Die 8 + Intelligence 3 + Astronomy 4 = 15, against 6.
+    played = activities.outcome(magus, plan, saga, Faces(8))
+    assert played.lab_work is not None
+    assert played.lab_work.vis_cost["Vim"] == 4
+
+
+def test_a_horoscope_still_to_roll_lets_the_season_be_planned_within_the_limit():
+    """Planned, the horoscope's die isn't rolled yet: an opening a sound
+    one would bring within what the magus can handle isn't refused for it
+    (TMRE p. 49); the die decides when the season is played."""
+    magus = _augur("vf_celestial_magic")
+    saga = _saga(magus)
+    limit = verditius.enchanting_vis_limit(magus)
+    saga.enchanted_devices.append(
+        EnchantedDevice(
+            "d",
+            "Sphere",
+            INVESTED,
+            holder_kind="character",
+            holder_id="m",
+            maker_id="m",
+            capacity_override=limit + 2,
+        )
+    )
+    plan = SeasonPlan(
+        "m", 1220, "Spring", enchant_seasons.OPEN, [], device_id="d", horoscope=2
+    )
+    found, _ = enchant_seasons.work(
+        saga, magus, plan, saga.laboratories[0], lambda *args: args[-1]
+    )
+    assert found == []
+    plan.horoscope = 1  # still one pawn over, whatever the die
+    found, _ = enchant_seasons.work(
+        saga, magus, plan, saga.laboratories[0], lambda *args: args[-1]
+    )
+    assert found and "can handle" in found[0]
 
 
 # -- creation and the More forms --------------------------------------------------

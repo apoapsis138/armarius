@@ -737,6 +737,14 @@ offer **Roll for me** or **I'll roll it** under **Dice**:
   Oath**, **Make Greek Fire** and **Venerate an Icon**; and the mystic
   paths' **Monistic Revelation**, **Invoke God's Aid** and **Font of
   Knowledge**
+- rolls made away from the scene, which never go to the Chronicle: **Make
+  a Ligature**, **Apothecary's Store**, a boom or a party in **Invest Time
+  or Money**, **Test the Great Elixir**, **An Artist's Career**, **A
+  Scholar's Career**, a rolled **Gauntlet**, **Draft the Charter** and
+  **Seek a Loophole**; a tower's **Stress Check** and **Conjure Levels**,
+  **Breed a Pair**, **Warning Bell**, **Lower an Aegis** and **Death
+  Roll**; the **Winter Roll**, a fair's **Roll Income**, **Build a Ship**
+  and **Search the Great Library**
 
 **Advance Season** asks once for the whole season instead: "Enter any
 dice this season?", then a table of the season's rolls, each Roll for me
@@ -772,5 +780,7 @@ in the Chronicle, and the Diary.
 **At a Session.** I'll roll it is offered while a Session is Under way too:
 the roll goes to the Chronicle with your faces, marked. A **Blind** roll's
 dice are the storyguide's alone to type, so a player is told to choose
-Roll for me or ask the storyguide. At a Remote seat the choice isn't
-offered yet: a seat's rolls are the host's.
+Roll for me or ask the storyguide. A roll with another side's dice (a
+Certamen rival, the other disputant, both captains) is made, either way,
+only by someone who may roll for every side. At a Remote seat the choice
+isn't offered yet: a seat's rolls are the host's.

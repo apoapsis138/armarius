@@ -131,8 +131,9 @@ class SeasonPlan:
     taught_spell_ids: list[str] = field(default_factory=list)
     #: Vis study: whose raw vis is used ("character" or "laboratory").
     vis_from: str = ""
-    #: Vis study: the stress die as rolled at the table (None: the app
-    #: rolls it when the season is applied).
+    #: A rolling season's die, fixed by the caller (None, as every saved
+    #: plan has it: rolled or entered when the season is applied; never
+    #: loaded from a saved plan).
     die: int | None = None
     #: Lab work: the laboratory it is done in. A plan with a
     #: laboratory is made on the lab's Planning tab.
@@ -171,8 +172,9 @@ class SeasonPlan:
     #: Lab work's Virtue options (rules.lab_virtues): Potent Magic's field,
     #: Cyclic Magic's good time covering the season or its bad time
     #: touching it, Environmental Magic Condition holding; a Laboratory
-    #: Horoscope's bonus (+1 to +5, 0: none) and its stress die as rolled
-    #: at the table (None: rolled when the season is applied).
+    #: Horoscope's bonus (+1 to +5, 0: none) and its stress die once rolled
+    #: (None: rolled or entered when the season is applied; never loaded
+    #: from a saved plan).
     potent: bool = False
     cycle_bonus: bool = False
     cycle_penalty: bool = False
@@ -357,26 +359,11 @@ class SeasonPlan:
         if old and not d.get("conversions"):
             d["conversions"] = [str(old)]
         d["conversions"] = [str(v) for v in d.get("conversions") or [] if v]
-        if d.get("activity") in _DIE_ENTERED_AT_ADVANCE:
-            # Its stress die is entered at Advance Season: a saved one is
-            # dropped.
-            d.pop("die", None)
+        # Every die is rolled or entered at Advance Season: one typed into
+        # an older plan is dropped.
+        d.pop("die", None)
+        d.pop("horoscope_die", None)
         return cls(**known_fields(cls, d))
-
-
-#: The activities whose stress die is entered at Advance Season, never kept
-#: in the plan (vis study, the apprentice search, integrating an insight,
-#: the lacuna search, the ordination examination). The ids are the rules'
-#: (a test checks them).
-_DIE_ENTERED_AT_ADVANCE = frozenset(
-    (
-        "vis_study",
-        "search_apprentice",
-        "integrate_insight",
-        "search_lacuna",
-        "ordination",
-    )
-)
 
 
 def _stirpes(raw: object) -> dict[str, int]:

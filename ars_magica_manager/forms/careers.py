@@ -10,9 +10,11 @@ pages are rules.artistry's (pp. 123-135) and rules.scholarship's (pp.
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from typing import Any
 
-from .. import diaries
+from .. import diaries, table_rolls
+from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape
@@ -340,10 +342,29 @@ def apply_artist(
         saga.current_year,
         saga.current_season,
         name,
-        " ".join([*lines, f"Rules: {artistry.SOURCE}."]),
+        f"{table_rolls.marked(' '.join(lines))} Rules: {artistry.SOURCE}.",
         characters=[character],
     )
     return notes(*map(escape, lines), f"Written in {escape(character.name)}'s Diary.")
+
+
+def _between_seasons(
+    saga: Saga,
+    character: Character,
+    rng: random.Random | None,
+    form: Callable[[Saga, Character, random.Random], Form],
+) -> Form:
+    """`form(on, character, source)` on the one wrapper: rolled for them or
+    with the dice entered, never posted (a career's roll is made between
+    seasons, never in a scene)."""
+    character_id = character.id
+
+    def build(on: Saga, source: random.Random) -> Form:
+        return form(on, entering.found(on.character(character_id)), source)
+
+    return table_rolls.away(
+        saga, build, rng=rng, character_id=character_id, where=character.name
+    )
 
 
 def artist_form(
@@ -356,15 +377,20 @@ def artist_form(
             ARTIST_TITLE,
             f"{escape(character.name)} has no Craft or Profession to make art with.",
         )
-    return Form(
-        f"{ARTIST_TITLE}: {escape(character.name)}",
-        lambda: artist_fields(character),
-        lambda values: apply_artist(saga, character, values, rng or random.Random()),
-        validate=_artist_validate,
-        live=artist_live(character),
-        save_label="Roll",
-        help_id=ARTIST_HELP,
-        inspector="The Artist",
+    return _between_seasons(
+        saga,
+        character,
+        rng,
+        lambda on, artist, source: Form(
+            f"{ARTIST_TITLE}: {escape(artist.name)}",
+            lambda: artist_fields(artist),
+            lambda values: apply_artist(on, artist, values, source),
+            validate=_artist_validate,
+            live=artist_live(artist),
+            save_label="Roll",
+            help_id=ARTIST_HELP,
+            inspector="The Artist",
+        ),
     )
 
 
@@ -561,7 +587,7 @@ def apply_scholar(
         saga.current_year,
         saga.current_season,
         name,
-        " ".join([*lines, f"Rules: {scholarship.SOURCE}."]),
+        f"{table_rolls.marked(' '.join(lines))} Rules: {scholarship.SOURCE}.",
         characters=[character],
     )
     return notes(*map(escape, lines), f"Written in {escape(character.name)}'s Diary.")
@@ -572,13 +598,18 @@ def scholar_form(
 ) -> Command:
     if character is None:
         return Refuse(SCHOLAR_TITLE, "Choose a character first.")
-    return Form(
-        f"{SCHOLAR_TITLE}: {escape(character.name)}",
-        lambda: scholar_fields(character),
-        lambda values: apply_scholar(saga, character, values, rng or random.Random()),
-        validate=_scholar_validate,
-        live=scholar_live(character),
-        save_label="Roll",
-        help_id=SCHOLAR_HELP,
-        inspector="The Scholar",
+    return _between_seasons(
+        saga,
+        character,
+        rng,
+        lambda on, scholar, source: Form(
+            f"{SCHOLAR_TITLE}: {escape(scholar.name)}",
+            lambda: scholar_fields(scholar),
+            lambda values: apply_scholar(on, scholar, values, source),
+            validate=_scholar_validate,
+            live=scholar_live(scholar),
+            save_label="Roll",
+            help_id=SCHOLAR_HELP,
+            inspector="The Scholar",
+        ),
     )

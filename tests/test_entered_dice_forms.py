@@ -22,16 +22,22 @@ from ars_magica_manager import (
     disputations,
     fight_morale,
     health,
+    hermetic_projects,
+    labor,
     manors,
     melee_events,
+    menagerie,
     mystic_paths,
     selling,
     siege_actions,
     sieges,
+    staged_projects,
     table_rolls,
     table_rules,
     theban_customs,
+    town_charter,
     town_court,
+    towns,
     viewing,
 )
 from ars_magica_manager.commands import (
@@ -49,14 +55,18 @@ from ars_magica_manager.entered_dice import ENTER, ROLL
 from ars_magica_manager.forms import (
     acclaim,
     advance,
+    apothecary,
     beast,
+    careers,
     cast_ritual,
     cast_spell,
     certamen_duel,
+    charter_strength,
     covers,
     craft_magic,
     faerie_dealings,
     galdor,
+    gauntlet,
     goetic,
     hedge_cast,
     holy_influence,
@@ -64,7 +74,9 @@ from ars_magica_manager.forms import (
     hunting,
     lacuna,
     season_dice,
+    ship_build,
     ships,
+    tmre_alchemy,
     tmre_divination,
     tmre_dreams,
     tmre_spirits,
@@ -113,35 +125,57 @@ from ars_magica_manager.models import (
     Wounds,
     XpAllocation,
 )
+from ars_magica_manager.models.hermetic_projects import (
+    BURNING_CITY,
+    INTANGIBLE_ASSASSIN,
+    LIVING_CORPSE,
+)
 from ars_magica_manager.rules import acclaim as acclaim_rules
 from ars_magica_manager.rules import devotion as saints
 from ars_magica_manager.rules import disease as disease_rules
 from ars_magica_manager.rules import (
     divine_state,
+    great_library,
     group_morale,
     harm,
     options,
+    ship_building,
     spell_effects,
 )
 from ars_magica_manager.rules import galdor as galdor_rules
+from ars_magica_manager.rules import gauntlet as gauntlet_rules
 from ars_magica_manager.rules import mysticism as mysticism_rules
 from ars_magica_manager.rules import selling as selling_rules
 from ars_magica_manager.rules import siege as siege_rules
+from ars_magica_manager.rules import staged_projects as staged_rules
+from ars_magica_manager.rules import tmre_alchemy as alchemy_rules
 from ars_magica_manager.rules import tmre_spirits as spirit_rules
 from ars_magica_manager.rules.activities import VIS_STUDY
 from ars_magica_manager.rules.xp import ability_xp, art_xp
+from ars_magica_manager.tribunal_packages import rhine_library
 from tests import test_acclaim as acclaim_tests
 from tests import test_faerie_dealings as faerie_tests
+from tests import test_gauntlet as gauntlet_tests
+from tests import test_great_library as library_tests
+from tests import test_hermetic_projects as tower_tests
 from tests import test_hunting as hunting_tests
+from tests import test_labor_merchants as labor_tests
+from tests import test_manors as manors_tests
+from tests import test_menagerie as menagerie_tests
 from tests import test_mystic_paths as mystic_tests
+from tests import test_polemic as polemic_tests
+from tests import test_scholars as scholar_tests
 from tests import test_ships as ship_tests
+from tests import test_staged_projects as staged_tests
 from tests import test_table_rolls_fights as fight_tests
 from tests import test_theban_customs as theban_tests
+from tests import test_tmre_alchemy as alchemy_tests
 from tests import test_tmre_divination as divination_tests
 from tests import test_tmre_dreams as dream_tests
 from tests import test_tmre_spirits as spirit_tests
 from tests import test_turbulence as turbulence_tests
 from tests import test_verditius_2 as verditius_tests
+from tests.support import everything_saga
 from tests.test_chronicle import Faces
 
 ALLOWED = {options.ENTERED_DICE_ALLOWED: True}
@@ -1154,6 +1188,264 @@ def _font(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _opened(command, ability="Magic Lore", uses=1)
 
 
+# -- rolls a person starts that roll off the table --
+
+
+def _apothecary_saga() -> Saga:
+    martin = Character(id="m", name="Martin", type="companion")
+    martin.characteristics = Characteristics(intelligence=2, perception=1)
+    martin.abilities = [
+        Ability("Medicine", xp=ability_xp(3)),
+        Ability("Profession: Apothecary", xp=ability_xp(3)),
+    ]
+    return Saga(id="s", name="S", characters=[martin], rule_options=dict(ALLOWED))
+
+
+def _ligature(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = apothecary.ligature_form(saga, saga.characters[0])
+    return _opened(command, ability="Medicine", purpose="Hugh's surgery")
+
+
+def _search_store(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = apothecary.store_form(saga, saga.characters[0])
+    return _opened(command, roll=apothecary.SEARCH, ingredient="henbane")
+
+
+def _preserve(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = apothecary.store_form(saga, saga.characters[0])
+    return _opened(command, roll=apothecary.PRESERVE, ingredient="a scale")
+
+
+def _capo_saga() -> Saga:
+    """Marco, a capo with Labor Points and silver (City & Guild pp. 111, 129)."""
+    saga, capo = labor_tests._merchant("vf_capo")
+    capo.labor_points, capo.silver = 20, 10
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _boom(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = labor.invest_form(saga, saga.characters[0])
+    return _opened(command, kind="boom", lp=20)
+
+
+def _party(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = labor.invest_form(saga, saga.characters[0])
+    return _opened(command, kind="party", theme="Carousing", pounds=3)
+
+
+def _elixir_saga() -> Saga:
+    """Parella, 20, with Unaging and the Great Elixir (TMRE p. 44)."""
+    saga = alchemy_tests._alchemist()
+    saga.characters[0].virtues_flaws += [
+        VirtueFlawInstance(alchemy_rules.UNAGING),
+        VirtueFlawInstance(alchemy_rules.GREAT_ELIXIR),
+    ]
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _great_elixir(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = tmre_alchemy.great_elixir_form(saga, saga.characters[0])
+    return _opened(command, grant_level=80)
+
+
+def _career_saga() -> Saga:
+    """Brogo the Dwarf (A&A p. 122) and Julian, a scholar."""
+    saga = scholar_tests._saga(scholar_tests._brogo(), scholar_tests._scholar())
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _artist(saga: Saga, **values: Any) -> tuple[Command, dict[str, Any]]:
+    command = careers.artist_form(saga, saga.character("b"))
+    return _opened(command, craft="Profession: Trouvère", **values)
+
+
+def _seek_sponsor(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _artist(saga, roll=careers.SPONSOR, kind="benefactor")
+
+
+def _perform(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _artist(saga, roll=careers.PERFORM, quality=12)
+
+
+def _keep_sponsor(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _artist(saga, roll=careers.KEEP)
+
+
+def _seek_a_place(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = careers.scholar_form(saga, saga.character("j"))
+    return _opened(command, roll=careers.ENTRY, school="rural_parish", ability="Charm")
+
+
+def _gauntlet_saga() -> Saga:
+    saga = gauntlet_tests._saga()
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _gauntlet(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = gauntlet.gauntlet_form(saga, saga.character("a"))
+    return _opened(command, method=gauntlet_rules.ROLLED, ability="Magic Theory")
+
+
+def _charter_saga() -> Saga:
+    """Freiburg's charter with Duke Berthold, the lord's side at 14 (TME p. 36)."""
+    saga, town = polemic_tests._town()
+    town_charter.charter_lords(town)[0]["superior_strength"] = 14
+    saga.rule_options.update(ALLOWED)
+    return saga
+
+
+def _draft(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = charter_strength.draft_form(saga, saga.neighbours[0], 0)
+    return _opened(command)
+
+
+def _loophole(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = charter_strength.loophole_form(saga, saga.neighbours[0], 0)
+    return _opened(command)
+
+
+def _covenant_charter_saga() -> Saga:
+    """A covenant's own charter (town_charter.charter_of, an Adapter)."""
+    saga = _charter_saga()
+    town = saga.neighbours.pop()
+    covenant = Covenant(id="c", saga_id=saga.id, name="Durenmar")
+    covenant.charter = town.details
+    saga.covenants.append(covenant)
+    return saga
+
+
+def _draft_covenant_charter(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    charter = town_charter.charter_of(saga.covenants[0])
+    return _opened(charter_strength.draft_form(saga, charter, 0))
+
+
+def _tower_saga() -> Saga:
+    """The Schattenbach Spire (Hermetic Projects pp. 36-41)."""
+    saga = tower_tests.tower_saga()
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _tower_stress(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _opened(hermetic_projects.stress_form(saga, saga.covenants[0]))
+
+
+def _conjure_levels(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _opened(hermetic_projects.conjure_form(saga, saga.covenants[0]))
+
+
+def _menagerie_saga() -> Saga:
+    """A menagerie with a buck and a doe (Hermetic Projects pp. 140-142)."""
+    saga = menagerie_tests.menagerie_saga()
+    saga.rule_options = dict(ALLOWED)
+    return saga
+
+
+def _breed(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = menagerie.breed_form(saga, saga.covenants[0])
+    return _opened(
+        command, aim=menagerie_tests.BEST, sire="bock", dam="geiss", handler="ol"
+    )
+
+
+def _burning_city() -> Saga:
+    """Vulcan's Hearth, a Burning City (Hermetic Projects pp. 16-17)."""
+    return _allowed(staged_tests.saga(BURNING_CITY))
+
+
+def _bell(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _opened(staged_projects.bell_form(saga, saga.covenants[0]))
+
+
+def _assassin() -> Saga:
+    """An Intangible Assassin (Hermetic Projects pp. 94-95)."""
+    return _allowed(staged_tests.saga(INTANGIBLE_ASSASSIN))
+
+
+def _keystone(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = staged_projects.aegis_form(saga, saga.covenants[0])
+    return _opened(command, spell=staged_rules.KEYSTONE, level=10, penetration=40)
+
+
+def _living_corpse() -> Saga:
+    """A Living Corpse (Hermetic Projects pp. 108-111), its stages given
+    fixed ids so the two sagas compared match."""
+    saga = _allowed(staged_tests.saga(LIVING_CORPSE))
+    for number, stage in enumerate(saga.covenants[0].hermetic_projects[0].stages):
+        stage.id = f"stage-{number}"
+    return saga
+
+
+def _death_roll(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = staged_projects.death_form(saga, saga.covenants[0])
+    return _opened(command, who="magus", option="chart", days=2)
+
+
+def _stables_saga() -> Saga:
+    """Count Dieter's stables, run by Ulrich (Lords of Men pp. 60-61)."""
+    saga = _allowed(manors_tests._saga())
+    saga.neighbours[0].details["establishments"] = [
+        {"kind": "Stables", "quality": "Excellent", "lowered": 1}
+    ]
+    return saga
+
+
+def _winter_roll(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = manors.winter_roll(saga, saga.neighbours[0], 0)
+    return _opened(command, who="ulrich", ability="profession")
+
+
+def _fair_saga() -> Saga:
+    """Soest's fair, which a covenant trades at."""
+    return _allowed(everything_saga())
+
+
+def _fair_income(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    soest = saga.neighbour("soest")
+    assert soest is not None
+    return _opened(towns.roll_fair(saga, soest, 0))
+
+
+def _shipyard_saga() -> Saga:
+    """A magus of Oculus who raises a ship by ritual (HP pp. 62-67)."""
+    covenant = Covenant(id="c", saga_id="s", name="Oculus")
+    magus = Character(id="w", name="Marcus", type="magus", covenant_id="c")
+    magus.characteristics = Characteristics(intelligence=3)
+    magus.abilities = [Ability("Finesse", xp=ability_xp(5))]
+    return _allowed(Saga(id="s", name="S", characters=[magus], covenants=[covenant]))
+
+
+def _build_a_ship(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = ship_build.build_form(saga, saga.covenants[0])
+    return _opened(
+        command,
+        name="The Hermes",
+        ship_type="buss",
+        method=ship_building.CREO_RITUAL,
+        builder="w",
+    )
+
+
+def _library_saga() -> Saga:
+    """The Great Library at Durenmar (Guardians of the Forests pp. 55-57)."""
+    return _allowed(library_tests._saga()[0])
+
+
+def _search_the_library(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    tribunal = saga.tribunal("rhine")
+    assert tribunal is not None
+    return _opened(
+        rhine_library.search_form(saga, tribunal),
+        magus="corvinus",
+        sought=great_library.TRACTATUS,
+        subject="Vim",
+    )
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -1231,6 +1523,30 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "monistic revelation": (_mystic_saga, _revelation),
     "invoke god's aid": (_mystic_saga, _gods_aid),
     "font of knowledge": (_mystic_saga, _font),
+    "make a ligature": (_apothecary_saga, _ligature),
+    "search for an ingredient": (_apothecary_saga, _search_store),
+    "preserve an ingredient": (_apothecary_saga, _preserve),
+    "foresee a boom": (_capo_saga, _boom),
+    "throw a lavish party": (_capo_saga, _party),
+    "test the great elixir": (_elixir_saga, _great_elixir),
+    "seek a sponsor": (_career_saga, _seek_sponsor),
+    "perform in trying conditions": (_career_saga, _perform),
+    "keep a sponsor": (_career_saga, _keep_sponsor),
+    "seek a place at a school": (_career_saga, _seek_a_place),
+    "the gauntlet, rolled": (_gauntlet_saga, _gauntlet),
+    "draft the charter": (_charter_saga, _draft),
+    "draft a covenant's own charter": (_covenant_charter_saga, _draft_covenant_charter),
+    "seek a loophole": (_charter_saga, _loophole),
+    "a tower's stress check": (_tower_saga, _tower_stress),
+    "conjure a tower's levels": (_tower_saga, _conjure_levels),
+    "breed a pair": (_menagerie_saga, _breed),
+    "ring the warning bell": (_burning_city, _bell),
+    "lower an aegis with the keystone": (_assassin, _keystone),
+    "a magus's death roll": (_living_corpse, _death_roll),
+    "the winter roll": (_stables_saga, _winter_roll),
+    "roll a fair's income": (_fair_saga, _fair_income),
+    "build a ship by ritual": (_shipyard_saga, _build_a_ship),
+    "search the great library": (_library_saga, _search_the_library),
 }
 
 
@@ -1339,6 +1655,32 @@ def test_faces_entered_play_as_the_same_faces_rolled(
         assert isinstance(outcome.end, list)
         said = " ".join(outcome.end)
     assert said.count(MARK) == 1
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "a tower's stress check",
+        "conjure a tower's levels",
+        "breed a pair",
+        "seek a loophole",
+        "roll a fair's income",
+        "search the great library",
+    ],
+)
+def test_a_record_a_roll_keeps_is_marked_when_its_dice_were_entered(
+    name: str,
+) -> None:
+    """What the roll writes to the saga (a project's work, a fair's last
+    income, a loophole found) says who entered its dice, as a Diary does."""
+    make, opened = FORMS[name]
+    saga = make()
+    if name == "seek a loophole":  # one found: the lord's side at 1
+        town_charter.charter_lords(saga.neighbours[0])[0]["superior_strength"] = 1
+    command, values = opened(saga)
+    drive(_form(command), _entering(values))
+    kept = [v for _, v in _flat(dataclasses.asdict(saga)) if isinstance(v, str)]
+    assert any(MARK in v for v in kept)
 
 
 @pytest.mark.parametrize("opened", [_cast_spell, _cast_ritual])

@@ -6,11 +6,10 @@ calls for, nothing changes.
 
 A Table roll form makes two small changes and no other: it takes its
 source of chance from `dice()` instead of building `random.Random()`, and
-it hands its Form to `form`, naming its typed-die fields. While a Session
-is Under way `form` adds who sees the roll (Public, Private, or Blind for
-the storyguide alone; the storyguide starts at Blind, a player at
-Public), hides the typed-die fields (the host rolls), and on Save draws
-the form's dice for it:
+it hands its Form to `form` (through `rolled`, which offers entered dice).
+While a Session is Under way `form` adds who sees the roll (Public,
+Private, or Blind for the storyguide alone; the storyguide starts at
+Blind, a player at Public), and on Save draws the form's dice for it:
 
 - On the host's own copy, from a `RecordingDice` over the host's
   `secrets.SystemRandom`, keeping every face, then writes the roll.
@@ -125,6 +124,7 @@ NOT_TABLE: frozenset[str] = frozenset(
         "forms.worksheet",
         "hermetic_projects",
         "hibernia_meeting",
+        "labor",
         "manors",
         "menagerie",
         "rules.activities",
@@ -473,10 +473,6 @@ def _visibility(
     )
 
 
-def _never(_values: dict[str, Any]) -> bool:
-    return False
-
-
 class Posted(list[str]):
     """A form's notes, and what its roll keeps besides them in the
     Chronicle (`kept`: a spell's effects, waiting or landed, for the
@@ -562,13 +558,11 @@ def form(
     saga: Saga,
     *,
     character_id: str = "",
-    typed: Sequence[str] = (),
 ) -> Form:
     """`inner`, a Table roll form, as the table rolls it: outside a
     Session, unchanged but for its dice line under its result (`with_dice`);
-    while one is Under way, with that line, who sees the roll, its
-    typed-die fields (the keys `typed`) hidden, and its roll written to
-    the Chronicle when it is saved."""
+    while one is Under way, with that line, who sees the roll, and its
+    roll written to the Chronicle when it is saved."""
     session = chronicle.under_way(saga)
     if session is None:
         return off_the_table(inner)
@@ -577,12 +571,8 @@ def form(
     name = plain(inner.title)
 
     def fields() -> list[DialogField]:
-        found = [
-            dataclasses.replace(f, show_if=_never) if f.key in typed else f
-            for f in inner.fields()
-        ]
         return [
-            *found,
+            *inner.fields(),
             DialogField(
                 VISIBILITY,
                 "Who sees the roll",
@@ -656,6 +646,36 @@ REAL_PLAY_NEEDED_MORE = (
 )
 
 
+def _why_not_roll(
+    saga: Saga,
+    values: dict[str, Any],
+    character_id: str,
+    each: Sequence[str],
+    *,
+    at_table: bool = True,
+) -> str | None:
+    """Why the person here may not draw the dice of every character in
+    `each` while a Session is Under way: a roll they may not make at the
+    table for one of them. A roll never made at the table (`at_table`
+    False) asks only whose dice they are."""
+    session = chronicle.under_way(saga)
+    if session is None:
+        return None
+    who = chronicle.here()
+    visibility = _visibility(saga, session, values, character_id)
+    for one in each:
+        problem = (
+            chronicle.why_not_form_roll(saga, session, one, visibility, who)
+            if at_table
+            else table_rules.why_not_roll_for(
+                saga, session, who, one, chronicle.PUBLIC, for_no_one=True
+            )
+        )
+        if problem:
+            return problem
+    return None
+
+
 def _why_not_enter(
     saga: Saga,
     values: dict[str, Any],
@@ -669,26 +689,40 @@ def _why_not_enter(
     character or for any other whose dice it draws (`also`), or a Blind
     roll's, which are the storyguide's alone. A roll never made at the
     table (`at_table` False) asks only whose dice they are."""
+    problem = _why_not_roll(
+        saga, values, character_id, (character_id, *also), at_table=at_table
+    )
     session = chronicle.under_way(saga)
-    if session is None:
-        return None
-    who = chronicle.here()
-    if not at_table:
-        for each in (character_id, *also):
-            problem = table_rules.why_not_roll_for(
-                saga, session, who, each, chronicle.PUBLIC, for_no_one=True
-            )
-            if problem:
-                return problem
-        return None
+    if problem or session is None or not at_table:
+        return problem
     visibility = _visibility(saga, session, values, character_id)
-    for each in (character_id, *also):
-        problem = chronicle.why_not_form_roll(saga, session, each, visibility, who)
-        if problem:
-            return problem
-    if visibility == chronicle.BLIND and who != chronicle.storyguide_of(session, saga):
+    if visibility == chronicle.BLIND and chronicle.here() != chronicle.storyguide_of(
+        session, saga
+    ):
         return BLIND_IS_THE_STORYGUIDE_S
     return None
+
+
+def _trial(
+    saga: Saga, build: Build, values: dict[str, Any], faces: tuple[int, ...]
+) -> None:
+    """Play the form `build` makes on a deep copy of the saga with the faces
+    entered so far: NeedDie when it needs another."""
+    tried = {k: v for k, v in values.items() if k != VISIBILITY}
+    posts = chronicle.under_way(saga) is not None  # never at a seat: no choice
+    with _playing(entering.EnteringDice(faces), trying=True, posts=posts):
+        build(copy.deepcopy(saga), dice()).apply(tried)
+
+
+def _draws(saga: Saga, build: Build, values: dict[str, Any]) -> bool:
+    """Whether playing the form `build` makes draws a die (a trial on a copy)."""
+    try:
+        _trial(saga, build, values, ())
+    except entering.NeedDie:
+        return True
+    except entering.Gone:
+        return False
+    return False
 
 
 def rolled(
@@ -697,7 +731,6 @@ def rolled(
     *,
     rng: random.Random | None = None,
     character_id: str = "",
-    typed: Sequence[str] = (),
     where: str = "",
     post: bool = True,
     also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
@@ -713,29 +746,49 @@ def rolled(
     leaves the saga, the Chronicle and every Diary as they were. A roll
     that needs no die at all is played as Roll for me, unmarked. `also`
     names, from the values, the other characters whose dice it draws (a
-    Certamen rival): the person entering must be one who may roll for
-    them too. A roll never made at the table nor posted (`at_table` False:
+    Certamen rival): at a Session the person rolling, either way, must be
+    one who may roll for them too. A roll never made at the table nor posted (`at_table` False:
     Recovery, rolled abed) asks only that, not whether its character can
     act or who sees it. A record gone (`entered_dice.Gone`) ends either way
     saying so."""
 
     def made(source: random.Random) -> Form:
         built = build(saga, source)
-        return (
-            form(built, saga, character_id=character_id, typed=typed) if post else built
-        )
+        return form(built, saga, character_id=character_id) if post else built
 
     outer = made(rng if rng is not None else dice())
-    choice = entering.dice_fields(saga)
-    if not choice:
-        return outer
-    title = plain(outer.title)
+
+    def others(values: dict[str, Any]) -> Sequence[str]:
+        return [c for c in also(values) if c] if also is not None else ()
 
     def trial(values: dict[str, Any], faces: tuple[int, ...]) -> None:
-        tried = {k: v for k, v in values.items() if k != VISIBILITY}
-        posts = chronicle.under_way(saga) is not None  # never at a seat: no choice
-        with _playing(entering.EnteringDice(faces), trying=True, posts=posts):
-            build(copy.deepcopy(saga), dice()).apply(tried)
+        _trial(saga, build, values, faces)
+
+    def for_me(values: dict[str, Any]) -> Any:
+        # A posted roll asks of its own character at its first die (`form`);
+        # one never posted asks here, only if it draws one.
+        mine = (
+            (character_id,)
+            if character_id
+            and not post
+            and chronicle.under_way(saga) is not None
+            and _draws(saga, build, values)
+            else ()
+        )
+        problem = _why_not_roll(
+            saga, values, character_id, (*mine, *others(values)), at_table=at_table
+        )
+        if problem:
+            return notes(problem)
+        try:
+            return outer.apply(values)
+        except entering.Gone as gone:
+            return notes(str(gone))
+
+    choice = entering.dice_fields(saga)
+    if not choice:
+        return dataclasses.replace(outer, apply=for_me)
+    title = plain(outer.title)
 
     def play(values: dict[str, Any], faces: tuple[int, ...]) -> Any:
         try:
@@ -761,15 +814,6 @@ def rolled(
             except entering.NeedDie:
                 return notes(REAL_PLAY_NEEDED_MORE)
 
-    def others(values: dict[str, Any]) -> Sequence[str]:
-        return [c for c in also(values) if c] if also is not None else ()
-
-    def for_me(values: dict[str, Any]) -> Any:
-        try:
-            return outer.apply(values)
-        except entering.Gone as gone:
-            return notes(str(gone))
-
     def apply(values: dict[str, Any]) -> Any:
         rest = {k: v for k, v in values.items() if k != "dice"}
         if not entering.chosen(values):
@@ -791,4 +835,29 @@ def rolled(
 
     return dataclasses.replace(
         outer, fields=lambda: [*outer.fields(), *choice], apply=apply
+    )
+
+
+def away(
+    saga: Saga,
+    build: Build,
+    *,
+    rng: random.Random | None = None,
+    character_id: str = "",
+    where: str = "",
+    also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
+) -> Form:
+    """A roll a person starts away from any scene (a season's business, a
+    workshop, a laboratory), on the one wrapper (`rolled`): rolled for them
+    or entered, its dice line under its result (`off_the_table`), never
+    posted and never asking who sees it."""
+    return rolled(
+        saga,
+        lambda on, source: off_the_table(build(on, source)),
+        rng=rng,
+        character_id=character_id,
+        where=where,
+        post=False,
+        also=also,
+        at_table=False,
     )

@@ -23,6 +23,7 @@ from typing import Any
 
 from . import menagerie as men
 from . import staged_projects as staged
+from . import table_rolls
 from .commands import Act, Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
@@ -1106,10 +1107,16 @@ def stress_form(
         return Refuse(STRESS_CHECK, "Begin a project first.")
     if not hp.stands(project):
         return Refuse(STRESS_CHECK, "Nothing of the tower is built yet.")
+    # A building's check, not a character's in a scene: it never posts.
+    return staged.project_roll(saga, covenant, project, rng, _stress_on)
 
+
+def _stress_on(
+    saga: Saga, covenant: Covenant, project: HermeticProject, source: random.Random
+) -> Form:
     def apply(values: dict[str, Any]) -> list[str]:
         check = _check(saga, project, values)
-        die = dice.stress_die(rng or random.Random(), saga=saga)
+        die = dice.stress_die(source, saga=saga)
         roll = dice.Roll(check.total, die, hp.STRESS_EASE)
         lost = hp.stress_damage(bool(roll.succeeded), die.botches)
         outcome = BOTCHED if die.botched else HELD if roll.succeeded else DAMAGED
@@ -1129,7 +1136,7 @@ def stress_form(
                 year=values.get("year") or saga.current_year,
                 outcome=outcome,
                 damage=lost,
-                details=details,
+                details=table_rolls.marked(details),
             )
         )
         result = (
@@ -1315,7 +1322,21 @@ def conjure_form(
         return Refuse(CONJURE_LEVELS, "Begin a project first.")
     if not _casters(saga, covenant):
         return Refuse(CONJURE_LEVELS, "No magus of the covenant to cast it.")
+    # A season's ritual, never a scene's roll: it never posts, and only one
+    # who may roll for the caster casts it at a Session.
+    return staged.project_roll(
+        saga,
+        covenant,
+        project,
+        rng,
+        _conjure_on,
+        also=lambda values: [str(values.get("caster") or "")],
+    )
 
+
+def _conjure_on(
+    saga: Saga, covenant: Covenant, project: HermeticProject, source: random.Random
+) -> Form:
     def apply(values: dict[str, Any]) -> list[str]:
         ritual = _ritual(values)
         caster = saga.character(values.get("caster"))
@@ -1323,7 +1344,7 @@ def conjure_form(
             return ["Choose who casts it."]
         failed = hp.failed_finesse(project)
         botch = hp.ritual_botch_dice(ritual, failed)
-        die = dice.stress_die(rng or random.Random(), botch, saga=saga)
+        die = dice.stress_die(source, botch, saga=saga)
         roll = dice.Roll(hp.finesse_score(caster), die, ritual.ease)
         quality = STANDARD if roll.succeeded else SHODDY
         season = values.get("season") or saga.current_season
@@ -1358,7 +1379,7 @@ def conjure_form(
                 levels=ritual.levels,
                 quality=quality,
                 who=caster.id,
-                details=details,
+                details=table_rolls.marked(details),
                 note=" ".join(part for part in (botched, tether) if part),
             )
         )

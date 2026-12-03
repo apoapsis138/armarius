@@ -14,7 +14,14 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager import at_table, chronicle, entered_dice, table_rolls, viewing
+from ars_magica_manager import (
+    at_table,
+    chronicle,
+    entered_dice,
+    table_rolls,
+    table_rules,
+    viewing,
+)
 from ars_magica_manager.commands import (
     CANCELLED,
     Finished,
@@ -266,6 +273,68 @@ def test_a_roll_drawing_another_s_dice_is_theirs_to_enter_too(
     assert table.asked == []
     assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
     assert saga.name == "S"
+
+
+@pytest.mark.parametrize("entered", [True, False], ids=["allowed", "app-rolls"])
+def test_roll_for_me_drawing_another_s_dice_is_theirs_to_roll_too(
+    session: tuple[Saga, chronicle.Chronicle], entered: bool
+) -> None:
+    """Roll for me at a Session asks of the other side (`also`) what it
+    asks of the roll's own character: a player can't draw the dice of a
+    Disputatio's other disputant whom someone else plays."""
+    saga, book = session
+    if not entered:
+        saga.rule_options = {}
+    ann = Player("ann", "Ann", "player")
+    saga.players = [ann]  # Ann doesn't play Bero tonight
+    viewing.use(viewing.Viewer(viewing.PLAYER, ann))
+    try:
+        form = table_rolls.rolled(saga, _build, also=lambda _values: ["bero"])
+        told = form.apply({"dice": ROLL, table_rolls.VISIBILITY: chronicle.PUBLIC})
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert told == [table_rules.NOT_YOURS_TO_ROLL]
+    assert saga.name == "S"
+    assert _form_rolls(book) == []
+
+
+@pytest.mark.parametrize("entered", [True, False], ids=["allowed", "app-rolls"])
+def test_roll_for_me_away_from_the_scene_is_theirs_to_roll_too(
+    session: tuple[Saga, chronicle.Chronicle], entered: bool
+) -> None:
+    """Roll for me on a roll made away from any scene asks of its own
+    character what I'll roll it asks: a player can't roll a career for a
+    character someone else plays tonight."""
+    saga, _ = session
+    if not entered:
+        saga.rule_options = {}
+    ann = Player("ann", "Ann", "player")
+    saga.players = [ann]  # Ann doesn't play Bero tonight
+    viewing.use(viewing.Viewer(viewing.PLAYER, ann))
+    try:
+        form = table_rolls.away(saga, _build, character_id="bero")
+        told = form.apply({"dice": ROLL})
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert told == [table_rules.NOT_YOURS_TO_ROLL]
+    assert saga.name == "S"
+
+
+def test_a_roll_made_away_from_the_scene_shows_its_dice_and_never_posts(
+    session: tuple[Saga, chronicle.Chronicle],
+) -> None:
+    """A roll a person starts away from any scene (a season's business, a
+    workshop): no Who sees it, its dice under its result, the Chronicle
+    untouched, entered or rolled for them."""
+    saga, book = session
+    form = table_rolls.away(saga, _build, character_id="bero", where="Bero")
+    assert [f.key for f in form.fields()] == ["dice"]
+    table = _Table({"face": 5})
+    outcome = drive(form, table)
+    assert isinstance(outcome, Finished)
+    assert outcome.end == ["Bero rolled 5.", "Stress die 5 (entered by the storyguide)"]
+    assert table.asked == ["Bero's Defence"]
+    assert _form_rolls(book) == []
 
 
 def _rolls_nothing(on: Saga, _source: random.Random) -> Form:

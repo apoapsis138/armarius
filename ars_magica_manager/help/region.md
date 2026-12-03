@@ -678,6 +678,11 @@ Falconer or Master of Kennels may stand in for Animal Handling.
 - A botch is a catastrophe, such as a fire, disease among the animals,
   theft, or a story to resolve (pp. 60-61).
 
+With the saga's Entered dice allowed on, **Dice** offers **I'll roll it**,
+to type the die rolled on the table. At a Session, only someone who may
+roll for the one who runs it can roll. A year's husbandry is no scene's
+roll, so it never goes to the Chronicle.
+
 Add, edit or delete an establishment.
 
 ### Household
@@ -1152,12 +1157,16 @@ ships, or another, also serves.
 
 A season's work by one side's notaries (Transforming Mythic Europe p. 36). The principal notary's Intelligence + Civil and Canon Law + a stress die is that side's Charter Strength. Tick **In England** for an English charter: its notaries use Common Law instead, and only it. The tick is kept on the lord, whose form has it too. There are 3 botch dice, one fewer for each notary beyond the first. A botch leaves the strength at 0, no legal defence.
 
+The app rolls the die. While the saga allows entered dice, **Dice** offers I'll roll it, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). At a Session, only someone who may roll for the principal notary can. A season with the law books is no scene's roll, so it never goes to the Chronicle.
+
 ## Seek a Loophole
 <!-- help: seek-loophole -->
 
 A season examining the charter and its legal texts, then Intelligence + Civil and Canon Law + a stress die against the other side's Charter Strength (Transforming Mythic Europe p. 36). For a charter in England it's Common Law, and only it. Higher finds a loophole: legal grounds to break one or more of its provisions, noted on the lord. The other side's strength must be drafted, or typed, first.
 
 The book gives the search no botch dice, so the app rolls one. A botch is a total of 0, and something goes wrong as the storyguide decides (DE p. 7). It might be a false loophole the searcher believes in, or the other side learning of the search.
+
+The app rolls the die, or **Dice** offers I'll roll it as for Draft the Charter, for someone who may roll for the searcher. It never goes to the Chronicle.
 
 # A town
 <!-- help: tab-nb-town -->
@@ -1418,8 +1427,10 @@ A stress die picks the Income Modification:
 - 10 to 19: Expansion, x1.2
 - 20 or more: a Boom, x1.5
 
-Keep records the new income and the roll. Add, edit or delete a fair or
-market.
+Roll keeps the new income and the roll; Edit corrects them. With the
+saga's Entered dice allowed on, **Dice** offers **I'll roll it**, to type
+the die rolled on the table. A year's trade is no scene's roll, so it
+never goes to the Chronicle. Add, edit or delete a fair or market.
 
 # A church
 <!-- help: tab-nb-church -->
