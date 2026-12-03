@@ -14,6 +14,7 @@ from .common import (
     ExperimentalEffect,
     FatigueLevel,
     Handedness,
+    Modifier,
     Secret,
     experimental_effects,
     known_fields,
@@ -701,6 +702,40 @@ class ConstantEffect:
         return cls(**known_fields(cls, d))
 
 
+#: The Duration a Condition ends by itself in: twenty rounds of the fight
+#: it began in (DE p. 304).
+DIAMETER = "Diameter"
+
+
+@dataclass
+class Condition:
+    """A named state a spell leaves on whoever it lands on, holding
+    `modifiers` for the spell's Duration (ADR 0002): they count on every
+    total they apply to until it ends. It keeps the spell that left it (by
+    id and name) and when it began: the fight and round, the Session and
+    the date. A Diameter Condition ends after twenty rounds of its fight;
+    the storyguide ends any other."""
+
+    name: str
+    spell_id: str = ""
+    spell_name: str = ""
+    modifiers: list[Modifier] = field(default_factory=list)
+    duration: str = ""
+    fight_id: str = ""
+    round: int = 0
+    session_id: str = ""
+    date: str = ""
+    id: str = field(default_factory=new_instance_id)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Condition:
+        d = dict(data)
+        d["modifiers"] = [
+            Modifier(**known_fields(Modifier, m)) for m in d.get("modifiers") or []
+        ]
+        return cls(**known_fields(cls, d))
+
+
 #: A deep cover built in a community, or a persona of the Persona Ability
 #: (Houses of Hermes: Societates pp. 87-89).
 COVER, PERSONA_KIND = "cover", "persona"
@@ -1065,6 +1100,8 @@ class Character:
     #: Supernatural effects on the character all the time (Warping each
     #: year).
     constant_effects: list[ConstantEffect] = field(default_factory=list)
+    #: The states spells have left on the character, while they hold.
+    conditions: list[Condition] = field(default_factory=list)
     #: Deep covers and personae (Houses of Hermes: Societates pp. 87-89).
     covers: list[DeepCover] = field(default_factory=list)
     #: The seasons spent campaigning with an army ("1220 Summer"), for the
@@ -1314,6 +1351,7 @@ class Character:
         d.update(
             agents=[Agent.from_dict(a) for a in d.get("agents", [])],
             discipline=[Discipline.from_dict(x) for x in d.get("discipline", [])],
+            conditions=[Condition.from_dict(x) for x in d.get("conditions") or []],
         )
         if d.get("alchemy") is not None:
             d["alchemy"] = Alchemy.from_dict(d["alchemy"])

@@ -971,6 +971,11 @@ NOT_RECORD_LINKS: set[tuple[str, str]] = {
     ("LabItemBenefit", "device_id"),
     ("LabItemBenefit", "effect_id"),
     ("Digestion", "device_id"),
+    # Where a Condition came from and began: history kept with it. A
+    # Diameter Condition whose fight is deleted waits for the storyguide.
+    ("Condition", "spell_id"),
+    ("Condition", "fight_id"),
+    ("Condition", "session_id"),
 }
 
 _ID_LIKE = re.compile(r"(_id|_ids|_ref)$")

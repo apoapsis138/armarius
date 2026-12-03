@@ -40,6 +40,7 @@ from .forms import ahead as ahead_forms
 from .forms import character as character_forms
 from .forms import charter as charter_forms
 from .forms import church as church_forms
+from .forms import condition as condition_forms
 from .forms import constant_effect as constant_forms
 from .forms import covenant as covenant_forms
 from .forms import covenant_history, notes_goals
@@ -89,6 +90,7 @@ from .sections import (
     BOOKS_SECTION,
     CHAR_AHEAD_SECTION,
     CHARACTER_VF_SIDES,
+    CONDITIONS_SECTION,
     CONSTANT_EFFECTS_SECTION,
     COV_AHEAD_SECTION,
     COVERS_SECTION,
@@ -193,6 +195,7 @@ def character_ops(saga: Saga, character: Character) -> dict[str, SectionOps]:
     table.update(notes_goals.ops(saga, character))
     table.update(world_forms.standing_ops(saga, character))
     table[CONSTANT_EFFECTS_SECTION] = constant_forms.ops(saga, character)
+    table[CONDITIONS_SECTION] = condition_forms.ops(character)
     table[COVERS_SECTION] = cover_forms.ops(character)
     table[POWERS_SECTION] = power_forms.ops(character)
     table[AGENTS_SECTION] = agent_forms.ops(character)

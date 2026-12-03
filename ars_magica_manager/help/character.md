@@ -2131,6 +2131,15 @@ Don't list these here:
 **Add**, **Edit** and **Delete** act on the row last clicked.
 **The Effect** at the foot of its form says what it will give.
 
+## Conditions
+<!-- help: section-char-conditions -->
+
+The named states spells have left on the character, such as Slowed or Stone-skinned. Each lists the spell that left it, its Duration and what it changes. While it holds, those changes count on every total they touch: Initiative, Attack, Defense, Damage, Soak, Size and the Casting Total. The section shows only while the character has one.
+
+A Condition comes only from a spell's effects landing in a fight (see [Spell effects](help:spell-effects)). One with Diameter Duration ends by itself after 20 rounds of the fight it began in (DE p. 304), or sooner when that fight is won or restarted. The rest last until the storyguide ends them.
+
+**End** takes off the row last clicked, when its Duration runs out or the storyguide says so. Only the storyguide has it: a player sees their character's Conditions but can't end them.
+
 ## Place Aging Points
 <!-- help: aging-due -->
 

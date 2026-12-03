@@ -1,0 +1,103 @@
+"""Conditions: the named states spells leave on whoever they land on, each
+holding Modifiers for the spell's Duration (ADR 0002). While one holds,
+its Modifiers count on every total that collects the holder's effects: a
+Condition is one more effect source beside the Virtues and Flaws. A
+Diameter Condition ends by itself after twenty rounds of the fight it
+began in, or when that fight ends or begins again; the storyguide ends
+any other."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
+from dataclasses import dataclass
+
+from ..models import (
+    CHARACTER_FIGHTER,
+    DIAMETER,
+    Character,
+    Combatant,
+    Condition,
+    Fight,
+    Modifier,
+    Saga,
+    VirtueFlawInstance,
+)
+from . import effects
+
+SOURCE = (
+    "Ars Magica Definitive Edition, Chapter Ten: Hermetic Magic, Durations, "
+    "p. 304 (Diameter: about twenty combat rounds)"
+)
+#: The rounds a Diameter Condition holds in its fight (DE p. 304).
+DIAMETER_ROUNDS = 20
+#: The `kind` a Condition's effects carry in a breakdown.
+KIND = "condition"
+
+
+@dataclass(frozen=True)
+class _Entry:
+    """A Condition as the effect lookup sees a catalog entry."""
+
+    id: str
+    name: str
+    modifiers: list[Modifier]
+    type: str = "Condition"
+
+
+def source(conditions: Sequence[Condition]) -> effects.EffectSource:
+    """The Conditions on a holder as a source for the shared effect lookup:
+    each is an instance of itself."""
+    return effects.EffectSource(
+        KIND,
+        [VirtueFlawInstance(vf_id=c.id) for c in conditions],
+        {c.id: _Entry(c.id, c.name, c.modifiers) for c in conditions},
+    )
+
+
+def amount(conditions: Sequence[Condition], applies_to: str) -> int:
+    """What the Conditions add to one total of a typed fighter or creature,
+    whose figures are written down rather than worked out."""
+    return int(effects.amount_total(effects.collect([source(conditions)], applies_to)))
+
+
+def name(condition: Condition) -> str:
+    """The Condition's name, or a stand-in when it has none."""
+    return condition.name or "(unnamed)"
+
+
+def end(holder: Character | Combatant, condition_id: str) -> Condition | None:
+    """End the Condition `condition_id` on `holder`; the one ended, or None
+    when it holds no such Condition."""
+    found = next((c for c in holder.conditions if c.id == condition_id), None)
+    if found is not None:
+        holder.conditions.remove(found)
+    return found
+
+
+def _holders(saga: Saga, fight: Fight) -> Iterator[Character | Combatant]:
+    """Whoever bears each combatant's state: its sheet, else itself."""
+    for side in fight.sides:
+        for combatant in side.combatants:
+            character = (
+                saga.character(combatant.ref_id)
+                if combatant.kind == CHARACTER_FIGHTER
+                else None
+            )
+            yield character if character is not None else combatant
+
+
+def lapse(saga: Saga, fight: Fight, *, every: bool = False) -> list[str]:
+    """End every Diameter Condition begun in `fight` that has held for
+    twenty rounds of it (with `every`, all of them: the fight is over or
+    begins again); a line for each."""
+    lines: list[str] = []
+    for holder in _holders(saga, fight):
+        for condition in list(holder.conditions):
+            if (
+                condition.duration == DIAMETER
+                and condition.fight_id == fight.id
+                and (every or fight.round - condition.round >= DIAMETER_ROUNDS)
+            ):
+                holder.conditions.remove(condition)
+                lines.append(f"{holder.name}'s {condition.name} ends (Diameter).")
+    return lines

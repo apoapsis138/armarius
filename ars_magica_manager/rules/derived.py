@@ -30,7 +30,7 @@ from . import armour as armour_rules
 from . import divine_state, effects
 from .breakdown import Breakdown, Line
 from .rounding import round_up
-from .scores import character_source
+from .scores import character_source, sources
 
 #: The Magic Resistance the Divine gives the ordained and anointed, by
 #: office; their wives share their husbands' (DE p. 420; Commanding Aura,
@@ -79,7 +79,7 @@ WOUND_BANDS: tuple[str, ...] = ("Light", "Medium", "Heavy", "Incapacitating")
 
 def size(character: Character) -> Breakdown:
     """The character's Size: the typed base plus Size Virtues and Flaws."""
-    found = effects.collect([character_source(character.virtues_flaws)], "size")
+    found = effects.collect(sources(character), "size")
     return effects.combine(
         character.background.size,
         found,
@@ -243,9 +243,9 @@ def soak(character: Character) -> Breakdown:
                 Line("Primitive Equipment (armour)", amount=-1, source="character")
             )
             total -= 1
-    for effect in effects.collect([character_source(character.virtues_flaws)], "soak"):
+    for effect in effects.collect(sources(character), "soak"):
         amount = effect.amount or 0
-        lines.append(Line(effect.name, amount=amount, source="character"))
+        lines.append(Line(effect.name, amount=amount, source=effect.kind))
         total += amount
     if any(vf.vf_id == "vf_guardian_angel" for vf in character.virtues_flaws):
         # The angel's +5, while the character does God's will (DE p. 84).

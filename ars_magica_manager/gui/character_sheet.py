@@ -80,6 +80,7 @@ from ..commands import Choice, Command, Form, SectionOps
 from ..forms import agents as agent_forms
 from ..forms import character as cf
 from ..forms import church as church_forms
+from ..forms import condition as condition_forms
 from ..forms import constant_effect as constant_forms
 from ..forms import covers as cover_forms
 from ..forms import criamon as criamon_forms
@@ -112,12 +113,13 @@ from ..rules import activities as season_rules
 from ..rules import agents as agent_rules
 from ..rules import aging as aging_rules
 from ..rules import characteristics as characteristic_rules
+from ..rules import conditions, enchantment, faiths, hybrid_magic, library, sigils
 from ..rules import criamon as criamon_rules
-from ..rules import enchantment, faiths, hybrid_magic, library, sigils
 from ..sections import (
     AGENTS_SECTION,
     CANON_SECTION,
     CHAR_AHEAD_SECTION,
+    CONDITIONS_SECTION,
     CONSTANT_EFFECTS_SECTION,
     COVERS_SECTION,
     NOTES_SECTION,
@@ -1037,6 +1039,8 @@ class CharacterSheet(QWidget):
             parts += relations(saga, c, p, self.run, links=False)
         parts += self._biography_sections(forms)
         parts += self._health_sections(forms)
+        if c.conditions:
+            parts.append(self._conditions())
         parts.append(self._constant_effects())
         if cover_forms.shown(c):
             parts.append(self._covers())
@@ -1226,6 +1230,37 @@ class CharacterSheet(QWidget):
             ],
         )
         widget.setObjectName(COVERS_SECTION)
+        return widget
+
+    def _conditions(self) -> QWidget:
+        """The Conditions spells have left on the character, each ended by
+        the storyguide or its Duration (ADR 0002)."""
+        p, c = self.p, self.character
+        chooser = Chooser()
+        chooser.listeners.append(
+            lambda index: (
+                self.inspect(
+                    conditions.name(c.conditions[index]),
+                    c.conditions[index].duration,
+                    condition_forms.info(c, index),
+                )
+                if index is not None and index < len(c.conditions)
+                else None
+            )
+        )
+        widget = section(
+            condition_forms.title(c),
+            p,
+            table_view(condition_forms.table(c), p, chooser.choose),
+            buttons=verb_buttons(
+                self._table()[CONDITIONS_SECTION],
+                chooser,
+                self.run,
+                p,
+                nouns=("Add", "Edit", "End"),
+            ),
+        )
+        widget.setObjectName(CONDITIONS_SECTION)
         return widget
 
     def _constant_effects(self) -> QWidget:

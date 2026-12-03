@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, cast
 
-from .character import Wounds
+from .character import Condition, Wounds
 from .common import FatigueLevel, known_fields
 from .traits import new_instance_id
 
@@ -67,12 +67,16 @@ class Combatant:
     weapon_after_invisible: bool = False
     #: Why it no longer fights ("Disengaged", "Fled"); "" while it does.
     out: str = ""
+    #: The states spells have left on a typed fighter or creature, while
+    #: they hold; a character's are on its sheet.
+    conditions: list[Condition] = field(default_factory=list)
     id: str = field(default_factory=new_instance_id)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Combatant:
         d = dict(data)
         d["wounds"] = Wounds.from_dict(d.get("wounds") or {})
+        d["conditions"] = [Condition.from_dict(x) for x in d.get("conditions") or []]
         return cls(**known_fields(cls, d))
 
 

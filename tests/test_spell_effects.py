@@ -11,14 +11,17 @@ from ars_magica_manager.models import (
     ArtScore,
     Character,
     Combatant,
+    Condition,
     Fight,
     FightSide,
+    Modifier,
     Saga,
     Spell,
     SpellEffect,
+    WoundState,
 )
 from ars_magica_manager.rules import fight as rules
-from ars_magica_manager.rules import options, spell_effects
+from ars_magica_manager.rules import options, recovery, spell_effects
 from ars_magica_manager.rules.spell_effects import Harm, Landing
 
 
@@ -63,6 +66,13 @@ def test_a_spell_loads_its_effects():
         {"kind": "fatigue", "amount": True},
         {"kind": "damage", "amount": 10, "no_soak": "yes"},
         {"kind": "wound", "wound": 3},
+        {"kind": "healing"},
+        {"kind": "healing", "wound": "dead"},
+        {"kind": "healing", "wound": "light", "amount": 3},
+        {"kind": "healing", "amount": -1},
+        {"kind": "condition"},
+        {"kind": "condition", "condition": 5},
+        {"kind": "condition", "condition": "Slow", "modifiers": [{"applies_to": "x"}]},
     ],
 )
 def test_a_malformed_effect_fails_at_load(data):
@@ -73,7 +83,9 @@ def test_a_malformed_effect_fails_at_load(data):
 # -- resolving: the dice, before anything lands --
 
 
-def landing(*, soak: int = 3, bonus: int = 0, size: int = 0) -> Landing:
+def landing(
+    *, soak: int = 3, bonus: int = 0, size: int = 0, leaves: Condition | None = None
+) -> Landing:
     """A landing whose every stress die shows 5, its rolls kept."""
     rolled: list[str] = []
 
@@ -90,6 +102,7 @@ def landing(*, soak: int = 3, bonus: int = 0, size: int = 0) -> Landing:
         form_bonus=lambda form: bonus if form == "Ignem" else 0,
         roll=roll,
         lines=rolled,
+        leaves=leaves or Condition(""),
     )
 
 
@@ -136,7 +149,137 @@ def test_a_named_wound_and_fatigue_need_no_dice():
 
 
 def test_every_kind_has_its_resolver():
-    assert set(spell_effects.RESOLVERS) == {"damage", "wound", "fatigue"}
+    assert set(spell_effects.RESOLVERS) == {
+        "damage",
+        "wound",
+        "fatigue",
+        "healing",
+        "condition",
+    }
+
+
+SLOW = SpellEffect(
+    "condition",
+    condition="Slowed",
+    modifiers=[Modifier("combat_initiative", amount=-5)],
+)
+
+
+def test_healing_and_a_condition_load():
+    loaded = [
+        SpellEffect.from_dict({"kind": "healing", "wound": "medium"}),
+        SpellEffect.from_dict({"kind": "healing", "amount": 9}),
+        SpellEffect.from_dict(
+            {
+                "kind": "condition",
+                "condition": "Slowed",
+                "modifiers": [{"applies_to": "combat_initiative", "amount": -5}],
+            }
+        ),
+    ]
+    assert loaded == [
+        SpellEffect("healing", wound="medium"),
+        SpellEffect("healing", amount=9),
+        SLOW,
+    ]
+
+
+def test_healing_and_a_condition_need_no_dice():
+    land = landing(leaves=Condition("", spell_id="slow", duration="Diameter", round=2))
+    found = spell_effects.resolve(
+        [
+            SpellEffect("healing", wound="medium"),
+            SpellEffect("healing", amount=9),
+            SLOW,
+        ],
+        land,
+    )
+    assert land.lines == []
+    assert found[0] == Harm(heal="medium", text="is healed of a Medium Wound or less")
+    assert found[1] == Harm(aid=9, text="gets +9 to Recovery rolls")
+    made = found[2].condition
+    assert made is not None and found[2].text == "is Slowed"
+    assert (made.name, made.spell_id, made.duration, made.round) == (
+        "Slowed",
+        "slow",
+        "Diameter",
+        2,
+    )
+    assert made.modifiers == SLOW.modifiers
+
+
+def test_a_healing_spell_heals_its_wound_or_the_worst_lesser_one(holder):
+    holder.wounds.light, holder.wounds.heavy = 2, 1
+    # Medium heals a Light Wound when there is no Medium one (DE p. 331).
+    applied = spell_effects.apply(Harm(heal="medium"), holder)
+    assert (holder.wounds.light, holder.wounds.heavy) == (1, 1)
+    spell_effects.undo(applied, holder)
+    assert holder.wounds.light == 2
+    healed = spell_effects.apply(Harm(heal="incapacitating"), holder)
+    assert holder.wounds.heavy == 0
+    spell_effects.undo(healed, holder)
+    assert holder.wounds.heavy == 1
+
+
+def test_healing_with_nothing_to_heal_changes_nothing(holder):
+    holder.wounds.heavy = 1
+    applied = spell_effects.apply(Harm(heal="light"), holder)
+    assert applied == {"wound": "", "fatigue": 0}
+    assert holder.wounds.heavy == 1
+
+
+def test_aid_to_recovery_takes_the_better_and_undoes(holder):
+    holder.wounds.aid = 3
+    applied = spell_effects.apply(Harm(aid=9), holder)
+    assert holder.wounds.aid == 9
+    spell_effects.undo(applied, holder)
+    assert holder.wounds.aid == 3
+    holder.wounds.aid = 12
+    assert spell_effects.apply(Harm(aid=9), holder) == {"wound": "", "fatigue": 0}
+    assert holder.wounds.aid == 12
+
+
+def test_undoing_a_heal_gives_back_the_wound_as_it_was(holder):
+    holder.wounds.heavy, holder.wounds.incapacitated, holder.wounds.crisis = 1, True, 2
+    holder.wounds.states = [
+        WoundState("heavy", bonus=3, first_aid=4),
+        WoundState("incapacitating", source="disease", first_aid=1),
+    ]
+    applied = spell_effects.apply(Harm(heal="incapacitating"), holder)
+    assert not holder.wounds.incapacitated and holder.wounds.crisis == 0
+    spell_effects.undo(applied, holder)
+    assert holder.wounds.incapacitated and holder.wounds.crisis == 2
+    assert recovery.states(holder.wounds) == [
+        WoundState("heavy", bonus=3, first_aid=4),
+        WoundState("incapacitating", source="disease", first_aid=1),
+    ]
+    applied = spell_effects.apply(Harm(heal="heavy"), holder)
+    spell_effects.undo(applied, holder)
+    assert recovery.states(holder.wounds)[0] == WoundState(
+        "heavy", bonus=3, first_aid=4
+    )
+
+
+def test_striking_aid_leaves_a_later_better_bonus(holder):
+    holder.wounds.aid = 3
+    first = spell_effects.apply(Harm(aid=9), holder)
+    second = spell_effects.apply(Harm(aid=12), holder)
+    spell_effects.undo(second, holder)
+    assert holder.wounds.aid == 9
+    spell_effects.undo(first, holder)
+    assert holder.wounds.aid == 3
+    first = spell_effects.apply(Harm(aid=9), holder)
+    second = spell_effects.apply(Harm(aid=12), holder)
+    spell_effects.undo(first, holder)
+    assert holder.wounds.aid == 12  # the later spell's bonus still holds
+
+
+def test_a_condition_lands_and_a_strike_ends_it(holder):
+    made = Condition("Slowed", modifiers=[Modifier("combat_initiative", amount=-5)])
+    applied = spell_effects.apply(Harm(condition=made), holder)
+    assert [c.name for c in holder.conditions] == ["Slowed"]
+    spell_effects.undo(applied, holder)
+    assert holder.conditions == []
 
 
 # -- applying and undoing, on a character and on a typed combatant --
