@@ -20,8 +20,8 @@ from ..models import (
 from ..recorded_dice import RecordingDice
 from ..rules import activities as rules
 from ..rules import aging as aging_rules
-from ..rules import creation_access as access
 from ..rules import (
+    casting,
     divine_state,
     grog_discipline,
     harm,
@@ -32,6 +32,7 @@ from ..rules import (
     tmre_alchemy,
     work_virtues,
 )
+from ..rules import creation_access as access
 from ..rules import hybrid_magic as hybrid
 from ..rules import living as living_rules
 from ..rules import warping as warping_rules
@@ -240,6 +241,7 @@ def gain_warping(
     enter: bool = False,
     realm: str = "Magic",
     at_once: bool = True,
+    magical_botch: bool = False,
     lines: Sequence[str] = (),
 ) -> list[str]:
     """Add Warping Points from one event (`realm`'s, counted toward the
@@ -249,8 +251,9 @@ def gain_warping(
     Vituperation or a Faerie Calling for a tradition's member, rolled
     against the aura where it happened (`aura`; where they live when not
     given), or entered at once (`enter`). Points that come apart
-    (`at_once` False: transits, leaving Faerie) set off nothing. `lines`
-    go first in the Diary entry. Writes a Diary entry and returns its
+    (`at_once` False: transits, leaving Faerie) set off nothing. From a
+    `magical_botch`, one point is enough for a Twilight Prone magus (DE
+    p. 148). `lines` go first in the Diary entry. Writes a Diary entry and returns its
     lines. A character with a Might score (Demonic Blood) is immune."""
     if warping_rules.immune(character):
         return [f"{character.name} is immune to Warping (a Might score)."]
@@ -265,7 +268,14 @@ def gain_warping(
     name = f"Warping +{points}"
     answer = realm_warping.response_realm(character, opened=opened)
     source = warping_rules.TWILIGHT_SOURCE
-    if answer is not None and at_once and points >= divine_state.trigger(character):
+    trigger = divine_state.trigger(character)
+    if (
+        magical_botch
+        and answer == realm_warping.MAGIC
+        and casting.twilight_prone(character)
+    ):
+        trigger = 1
+    if answer is not None and at_once and points >= trigger:
         if aura is None:
             aura, _ = home_aura(saga, character)
         recorded = RecordingDice(rng)  # both sides' dice (DE p. 228)

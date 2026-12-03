@@ -2,8 +2,9 @@
 Casting Total, then Penetration against the target's Magic Resistance or,
 for an indirect spell, the aim against its Defence, then what the spell's
 effects would do where they land (rules.spell_effects). Nothing here
-changes the saga: the caster's Fatigue and the effects are returned, for
-the form to take or to leave for the storyguide.
+changes the saga: the caster's Fatigue, a botch's zeros (its Warping, DE
+p. 228) and the effects are returned, for the form to take or to leave for
+the storyguide.
 
 A Formulaic spell's Casting Total is its Casting Score + a stress die; one
 short of its level by 10 or less is still cast, for a Fatigue level, and
@@ -246,7 +247,9 @@ def _leaves(spell: Spell, given: Condition | None) -> Condition:
 class Cast:
     """What came of a casting: whether it took effect, its total, the
     Fatigue levels it cost the caster, what its effects would do to the
-    target, the sentence that says so, and the working, line by line."""
+    target, the sentence that says so, the working, line by line, and the
+    zeros on the botch dice of a botched Casting Total, each a Warping
+    Point for the form to take (DE p. 228)."""
 
     took_effect: bool
     total: int | None
@@ -254,6 +257,7 @@ class Cast:
     harms: list[spell_effects.Harm]
     said: str
     lines: list[str] = field(default_factory=list)
+    botch_zeros: int = 0
 
 
 def botch_dice(saga: Saga | None, casting_: Casting) -> int:
@@ -273,7 +277,8 @@ def botch_dice(saga: Saga | None, casting_: Casting) -> int:
 def _total(
     saga: Saga | None, c: Casting, rng: random.Random, lines: list[str]
 ) -> tuple[int | None, int]:
-    """The Casting Total and the Fatigue it costs; None on a botch."""
+    """The Casting Total and the Fatigue it costs; on a botch, None and
+    the zeros on the botch dice."""
     score = int(c.score.total)
     times = casting.times_text(c.score)
     if c.spontaneous and not c.fatiguing:
@@ -284,7 +289,7 @@ def _total(
     die = dice.stress_die(rng, botch_dice(saga, c), saga=saga)
     if die.botched:
         lines.append(f"Casting: a botch ({die.botches} on the botch dice)")
-        return None, 0
+        return None, die.botches
     if c.spontaneous:
         total = casting.spontaneous_total(c.score, die.value)
         lines.append(
@@ -330,7 +335,7 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
     if casting_virtues.painful(magus):
         fatigue += 1
         lines.append("Painful Magic: a level of pain (DE p. 140).")
-    total, spent = _total(saga, c, rng, lines)
+    total, cost_or_zeros = _total(saga, c, rng, lines)
     if total is None:
         return Cast(
             False,
@@ -339,9 +344,10 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
             [],
             f"{magus.name} botches {c.name}: the storyguide says what goes wrong.",
             lines,
+            botch_zeros=cost_or_zeros,
         )
     if c.spontaneous:
-        fatigue += _cost(c, spent)
+        fatigue += _cost(c, cost_or_zeros)
         if total < c.level:
             return Cast(
                 False,

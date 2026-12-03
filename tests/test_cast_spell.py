@@ -248,6 +248,89 @@ def test_a_formulaic_spell_short_by_ten_or_less_costs_a_fatigue_level():
     assert magus.fatigue_level == "winded"
 
 
+def test_a_botched_spell_warps_its_caster_a_point_a_zero():
+    saga, magus, _grog = _saga()
+    # A 0 on the stress die, then a 0 on the one botch die (DE p. 228).
+    said = " ".join(cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0)))
+    assert "Flambeau botches Pilum of Fire" in said
+    assert "Flambeau gains 1 Warping Point from the botch" in said
+    assert magus.aging.warping_points == 1
+    assert magus.diary[-1].name == "Warping +1"
+    assert "Flambeau gains 1 Warping Point from the botch." in magus.diary[-1].details
+    # One point: no Twilight for a magus who isn't Twilight Prone.
+    assert "regains control" not in said
+
+
+def test_two_zeros_on_a_botch_risk_twilight(monkeypatch: Any):
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    # The casting's 0, two 0s on the botch dice; then Twilight: Stamina 2 +
+    # die 9 against Warping Score 0 + 2 points + aura 3 + die 0 (DE p. 228).
+    said = " ".join(cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 0, 9, 0)))
+    assert "Flambeau gains 2 Warping Points from the botch" in said
+    assert "The magus regains control in two minutes." in said
+
+
+def test_a_twilight_prone_magus_risks_twilight_on_one_zero():
+    saga, magus, _grog = _saga()
+    magus.virtues_flaws = [VirtueFlawInstance("vf_twilight_prone")]
+    said = " ".join(cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 9, 0)))
+    assert "The magus regains control in two minutes." in said  # DE p. 148
+
+
+def test_a_caster_with_a_might_score_is_immune_to_a_botch_s_warping():
+    saga, magus, _grog = _saga()
+    magus.magic_might = 10
+    said = " ".join(cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0)))
+    assert "Flambeau is immune to Warping (a Might score)." in said
+    assert magus.aging.warping_points == 0
+
+
+def test_a_botched_aim_doesn_t_warp():
+    # Aiming rolls aren't mystical rolls for Warping (DE p. 122).
+    saga, magus, _grog = _saga()
+    values = _values(saga, magus, target=cast_spell.OTHER, defence=3, aimed=True)
+    said = " ".join(cast_spell.cast(saga, values, _Dice(4, 0, 0)))
+    assert "Aiming: +4 + a botch" in said
+    assert magus.aging.warping_points == 0
+
+
+def test_a_non_fatiguing_spontaneous_spell_can_t_botch_or_warp():
+    saga, magus, _grog = _saga()
+    values = _values(
+        saga,
+        magus,
+        how=cast_spell.SPONTANEOUS,
+        technique="Creo",
+        form="Ignem",
+        level=5,
+        fatiguing=False,
+    )
+    cast_spell.cast(saga, values, _Dice(0, 0))
+    assert magus.aging.warping_points == 0
+
+
+def test_a_botched_spontaneous_spell_warps_too():
+    saga, magus, _grog = _saga()
+    values = _values(
+        saga,
+        magus,
+        how=cast_spell.SPONTANEOUS,
+        technique="Creo",
+        form="Ignem",
+        level=10,
+        fatiguing=True,
+    )
+    cast_spell.cast(saga, values, _Dice(0, 0))
+    assert magus.aging.warping_points == 1
+
+
+def test_a_zero_with_no_zero_on_the_botch_die_doesn_t_warp():
+    saga, magus, _grog = _saga()
+    cast_spell.cast(saga, _values(saga, magus), _Dice(0, 3, 4))
+    assert magus.aging.warping_points == 0
+
+
 def test_a_formulaic_spell_short_by_more_than_ten_fails():
     saga, magus, _grog = _saga()
     magus.arts["creo"] = ArtScore(xp=art_xp(0))
