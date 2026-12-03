@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager import mobile_covenants, record_links, seat, viewing
+from ars_magica_manager import aegis, mobile_covenants, record_links, seat, viewing
 from ars_magica_manager.forms import cast_ritual
 from ars_magica_manager.models import (
     Ability,
@@ -297,7 +297,7 @@ def test_losing_the_aegis_forgets_when_it_was_cast_and_its_natives():
     saga, magus = _saga()
     cast_ritual.cast(saga, _values(saga, magus), _Dice(5))
     keep = saga.covenants[0]
-    mobile_covenants._aegis_lost(keep, 1221, "Spring", "it sailed.")
+    aegis.lost(keep, 1221, "Spring", "it sailed.")
     assert keep.aegis_cast_year is None and keep.aegis_cast_season == ""
     assert keep.aegis_participant_ids == []
 

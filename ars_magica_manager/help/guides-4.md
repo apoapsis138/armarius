@@ -1748,8 +1748,10 @@ with the covenant's magi taking part.
 4. **Pay and cast.** Check the vis, then **Cast**. On a success, Fengheld's
    sheet shows the Aegis, its Penetration, **Aegis cast** and **Aegis'
    natives**, and its Diary has the line.
-5. **Do it again next Winter.** A new casting replaces the last, at a
-   higher level or the same (errata p. 32), and its natives with it.
+5. **Do it again next Winter.** Advancing into Autumn says the Aegis lapses
+   next season, and advancing into Winter ends it. Cast it again in Autumn
+   or that Winter: a new casting replaces the last, at a higher level or
+   the same (errata p. 32), and its natives with it.
 
 **See also:** [Cast a Ritual](help:cast-ritual), [The top of the sheet](help:section-cov-info)
 
