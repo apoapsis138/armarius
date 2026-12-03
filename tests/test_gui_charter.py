@@ -92,7 +92,12 @@ def _words(widget) -> str:
 def test_attributes_comes_first_and_the_charter_after_it(app):
     window, _ = _window()
     page = _page(window)
-    assert page.codex.chapters()[:3] == ["Overview", "Charter", "People"]
+    assert page.codex.chapters()[:4] == [
+        "Overview",
+        "Charter",
+        "People",
+        "Covenfolk",
+    ]
     assert "Boons" in _words(_chapter(page, "Overview"))
     assert "Clauses" not in _words(_chapter(page, "Overview"))
 

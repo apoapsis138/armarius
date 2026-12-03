@@ -12,11 +12,10 @@ from test_cast_aegis import _Dice as Dice
 from test_cast_aegis import _saga as cast_saga
 from test_cast_aegis import _values as cast_values
 
-from ars_magica_manager import aegis, commands
+from ars_magica_manager import aegis, commands, hermetic_works
 from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import advance as advance_forms
 from ars_magica_manager.forms import cast_ritual, downtime
-from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.models import Covenant, Saga
 
 
@@ -128,20 +127,20 @@ def test_a_cast_year_with_no_season_never_lapses():
     assert _keep(saga).aegis_of_the_hearth == 20
 
 
-def test_setting_it_to_0_in_edit_covenant_forgets_its_date():
+def test_setting_it_to_0_in_edit_aegis_forgets_its_date():
     """So a level typed later has no date, and never lapses."""
     saga = _saga(season="Spring", year=1225)
     keep = _keep(saga)
-    covenant_forms.apply_covenant(keep, {"aegis_of_the_hearth": 0})
+    hermetic_works.apply_aegis(keep, {"aegis_of_the_hearth": 0})
     assert keep.aegis_cast_year is None and keep.aegis_cast_season == ""
     assert keep.aegis_participant_ids == []
-    covenant_forms.apply_covenant(keep, {"aegis_of_the_hearth": 25})
+    hermetic_works.apply_aegis(keep, {"aegis_of_the_hearth": 25})
     assert aegis.come_due(saga) == [] and keep.aegis_of_the_hearth == 25
 
 
 def test_correcting_its_level_keeps_its_date():
     saga = _saga(season="Autumn", year=1221)
-    covenant_forms.apply_covenant(_keep(saga), {"aegis_of_the_hearth": 25})
+    hermetic_works.apply_aegis(_keep(saga), {"aegis_of_the_hearth": 25})
     assert _keep(saga).aegis_cast_year == 1220
     assert aegis.come_due(saga)
 

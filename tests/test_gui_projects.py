@@ -1,7 +1,7 @@
-"""The desktop covenant's Projects chapter (Hermetic Projects): shown only
-once a project is begun (Begin Project, in the Seasons chapter's
-Undertakings), after
-Manors; the tower's facts, its works and craft devices as ledger
+"""The desktop covenant's Hermetic Works chapter: on every covenant,
+between Covenfolk and Laboratories (after a Sketch's Sketch); its Aegis of the Hearth with Edit Aegis and Cast, then
+its Hermetic Projects (begun with Begin Project, in the Seasons chapter's
+Undertakings); the tower's facts, its works and craft devices as ledger
 entries, and Stress Check and Conjure Levels as the tower's buttons
 (answered without showing the dialogs, gui_steps.answering)."""
 
@@ -18,15 +18,18 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, buttons, section_buttons
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+from test_cast_aegis import _saga as aegis_saga
 from test_hermetic_projects import tower_saga
 from test_menagerie import menagerie_saga
 
-from ars_magica_manager import staged_projects, storage
+from ars_magica_manager import seat, staged_projects, storage
+from ars_magica_manager.forms import cast_ritual
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.covenant import CovenantPage
 from ars_magica_manager.gui.forms import FieldsDialog
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import HermeticProject
+from ars_magica_manager.hermetic_works import TITLE as WORKS
+from ars_magica_manager.models import SKETCH, HermeticProject
 
 
 @pytest.fixture(scope="module")
@@ -60,11 +63,24 @@ def _words(widget) -> str:
     )
 
 
-def test_the_chapter_shows_once_a_project_is_begun(app):
+FULL_ORDER = ["Covenfolk", WORKS, "Laboratories"]
+
+
+def _around_works(chapters: list[str]) -> list[str]:
+    at = chapters.index(WORKS)
+    return chapters[at - 1 : at + 2]
+
+
+def test_the_chapter_sits_between_covenfolk_and_laboratories_before_any_project(
+    app,
+):
     window, saga_id = _window(with_project=False)
     page = _page(window, "Overview")
-    assert "Projects" not in page.chapters()
+    assert _around_works(page.chapters()) == FULL_ORDER
     assert "Begin Project" not in section_buttons(page, "The Covenant")
+    page = _page(window, WORKS)
+    words = _words(page.codex.chapter(page.codex.chapters().index(WORKS)))
+    assert "Aegis of the Hearth" in words and "Hermetic Projects (0)" in words
     # Begin Project is one of the Seasons chapter's Undertakings.
     page = _page(window, "Seasons")
     (begin,) = buttons(page, "Begin Project")
@@ -74,14 +90,75 @@ def test_the_chapter_shows_once_a_project_is_begun(app):
     assert [
         p.name for p in storage.load_saga(saga_id).covenants[0].hermetic_projects
     ] == ["The Spire"]
-    chapters = window.page().chapters()
-    assert chapters.index("Projects") == chapters.index("Manors") + 1
+    assert _around_works(window.page().chapters()) == FULL_ORDER  # type: ignore[union-attr]
+
+
+def test_a_sketch_covenant_has_the_chapter_after_its_sketch(app):
+    saga = tower_saga()
+    saga.covenants[0].detail = SKETCH
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_covenant("dam")
+    assert window.page().chapters()[:2] == ["Sketch", WORKS]  # type: ignore[union-attr]
+
+
+def _aegis_window() -> tuple[MainWindow, str]:
+    saga, _ = aegis_saga()
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_covenant("c")
+    return window, saga.id
+
+
+def test_the_aegis_section_and_its_buttons(app):
+    window, _ = _aegis_window()
+    page = _page(window, WORKS)
+    assert list(section_buttons(page, "Aegis of the Hearth")) == ["Edit Aegis", "Cast"]
+
+
+def test_a_seat_that_may_only_read_sees_the_aegis_without_its_buttons(
+    app, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(seat, "read_only", lambda part="": True)
+    window, _ = _aegis_window()
+    page = _page(window, WORKS)
+    chapter = page.codex.chapter(page.codex.chapters().index(WORKS))
+    assert "Aegis of the Hearth" in _words(chapter)
+    shown = {b.text().strip() for b in chapter.findChildren(QPushButton)}
+    assert not shown & {"Edit Aegis", "Cast"}
+
+
+def test_edit_aegis_from_the_desktop(app):
+    window, saga_id = _aegis_window()
+    page = _page(window, WORKS)
+    asked = answering(
+        window,
+        {
+            "aegis_of_the_hearth": 25,
+            "aegis_penetration": 5,
+            "aegis_cast_season": "Spring",
+            "aegis_cast_year": 1221,
+        },
+    )
+    section_buttons(page, "Aegis of the Hearth")["Edit Aegis"].click()
+    assert [d.windowTitle() for d in asked] == ["Edit Aegis"]
+    covenant = storage.load_saga(saga_id).covenant("c")
+    assert covenant is not None
+    assert (covenant.aegis_of_the_hearth, covenant.aegis_cast_year) == (25, 1221)
+
+
+def test_cast_opens_cast_a_ritual_with_the_aegis_chosen(app):
+    window, _ = _aegis_window()
+    page = _page(window, WORKS)
+    asked = answering(window, None)
+    section_buttons(page, "Aegis of the Hearth")["Cast"].click()
+    assert [d.windowTitle() for d in asked] == [cast_ritual.TITLE]
 
 
 def test_the_tower_its_works_and_devices(app):
     window, _ = _window()
-    page = _page(window, "Projects")
-    chapter = page.codex.chapter(page.codex.chapters().index("Projects"))
+    page = _page(window, WORKS)
+    chapter = page.codex.chapter(page.codex.chapters().index(WORKS))
     words = _words(chapter)
     assert "Hermetic Projects (1)" in words
     assert "280 ft (14 levels)" in words
@@ -92,7 +169,7 @@ def test_the_tower_its_works_and_devices(app):
 
 def test_a_stress_check_from_the_desktop_is_kept_in_the_works(app):
     window, saga_id = _window()
-    page = _page(window, "Projects")
+    page = _page(window, WORKS)
     asked = answering(window, {"severity": -1})
     section_buttons(page, "The Schattenbach Spire: Great Tower")["Stress Check"].click()
     assert [type(d) for d in asked] == [FieldsDialog]
@@ -108,8 +185,8 @@ def test_a_menagerie_its_beasts_and_breedings(app):
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])
     window.open_covenant("dam")
-    page = _page(window, "Projects")
-    chapter = page.codex.chapter(page.codex.chapters().index("Projects"))
+    page = _page(window, WORKS)
+    chapter = page.codex.chapter(page.codex.chapters().index(WORKS))
     words = _words(chapter)
     assert "Beasts (8, in 5 rows)" in words and "Breedings (0)" in words
     assert "Ol Thomae (Animal Handling 4), Lech" in words
@@ -133,8 +210,8 @@ def test_a_staged_project_its_stages_and_its_kinds_buttons(app):
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])
     window.open_covenant("dam")
-    page = _page(window, "Projects")
-    chapter = page.codex.chapter(page.codex.chapters().index("Projects"))
+    page = _page(window, WORKS)
+    chapter = page.codex.chapter(page.codex.chapters().index(WORKS))
     words = _words(chapter)
     assert "Vulcan's Hearth: Burning City" in words
     assert "Stages (8)" in words and "Find a volcano" in words

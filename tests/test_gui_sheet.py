@@ -774,6 +774,7 @@ def test_a_saga_opens_at_its_covenants_and_the_trail_leads_back(app):
         "Charter",
         "People",
         "Covenfolk",
+        "Hermetic Works",
         "Laboratories",
         "Library",
         "Treasury",

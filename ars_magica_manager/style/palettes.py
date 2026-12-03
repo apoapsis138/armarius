@@ -729,30 +729,30 @@ TREMERE = house(
     },
 )
 
-#: Tremere by day: the war room in daylight. A pale blue-grey limestone
-#: (cool, as the House's iron is, and apart from Guernicus's warm
-#: marble), dark iron headings and a lighter rust, the iron far darker
-#: than the rust.
+#: Tremere by day: the war room in daylight. A grey limestone with a hint
+#: of blue (cool, as the House's iron is, apart from Guernicus's warm
+#: marble, and a step darker than a pale sheet), iron-blue headings and a
+#: lighter rust, the iron far darker than the rust.
 TREMERE_LIGHT = house(
     "Tremere Light",
     SCRIPTORUM,
     {
-        "background": "#E8EAEC",
-        "surface": "#DDE0E4",
-        "panel": "#CBD0D7",
+        "background": "#E1E3E6",
+        "surface": "#D6D9DD",
+        "panel": "#C2C7CE",
         "foreground": "#1A1D22",
-        "primary": "#28313D",
+        "primary": "#263142",
         "accent": "#B8664E",
-        "heading": "#28313D",
-        "label": "#4C535C",
-        "rule": "#B4BAC2",
-        "dim": "#59606A",
+        "heading": "#263142",
+        "label": "#484F5B",
+        "rule": "#ACB2BA",
+        "dim": "#535A65",
         "text-accent": "#8A3A2A",
-        "selection": "#C3CAD4",
-        "paper-fleck": "#3A424E",
+        "selection": "#BEC4CC",
+        "paper-fleck": "#363D48",
         "paper-sheen": "#FFFFFF",
         "shadow": "#0E1218",
-        "button-shadow": "#9EA3AA",
+        "button-shadow": "#9A9FA6",
     },
 )
 

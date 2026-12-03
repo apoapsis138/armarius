@@ -13,12 +13,17 @@ Damage is a stress die + X against Soak + the Form Bonus + a stress die
 damage allows no Soak (DE p. 318), and some leaves out armour (Wizard's
 Icy Grip, DE p. 346; Parching Wind, p. 323). A named wound is inflicted
 outright (The Wound that Weeps, DE p. 335).
+
+A spell cast again on a target refreshes the Condition it left there
+rather than stacking a second (conditions.refresh). The books give no
+general rule on a spell cast twice; this follows the spells that say so
+for themselves.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from collections.abc import Callable, Container, Mapping, Sequence
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, NotRequired, TypedDict, cast
 
 from ..models import (
@@ -103,12 +108,46 @@ class WoundBody(TypedDict):
     first_aid: int
 
 
+class ModifierBody(TypedDict):
+    """A Modifier as a kept Condition holds it (models.Modifier)."""
+
+    applies_to: str
+    amount: float | None
+    multiplier: float | None
+    target: str | None
+    activity: str | None
+    when: dict[str, str] | None
+    amount_param: str | None
+    amount_divisor: int
+
+
+class ConditionBody(TypedDict):
+    """A Condition kept as a record (models.Condition): one waiting to
+    land, or one a repeat casting replaced."""
+
+    id: str
+    name: str
+    spell_id: str
+    spell_name: str
+    modifiers: list[ModifierBody]
+    duration: str
+    fight_id: str
+    round: int
+    session_id: str
+    date: str
+
+
+def record(condition: Condition) -> ConditionBody:
+    """`condition` as a record an entry keeps."""
+    return cast(ConditionBody, asdict(condition))
+
+
 class Applied(TypedDict):
     """What one Harm actually changed, for undoing it: the wound added
     ("" for none) and the Fatigue levels lost; when there were any, the
     wound healed (its level, its state and the Incapacitated crisis count
     before), the Recovery bonus set and the one it replaced, and the
-    Condition's id."""
+    Condition's id and the one of the same spell it replaced."""
 
     wound: str
     fatigue: int
@@ -118,6 +157,9 @@ class Applied(TypedDict):
     aid: NotRequired[int]
     aid_before: NotRequired[int]
     condition: NotRequired[str]
+    #: The Condition the same spell had left, which this one replaced
+    #: (models.Condition as a record), to give back whole (Memento).
+    replaced: NotRequired[ConditionBody]
 
 
 def _a(word: str) -> str:
@@ -272,7 +314,9 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
         applied["aid"] = holder.wounds.aid = harm.aid
     if harm.condition is not None:
         held = replace(harm.condition, modifiers=list(harm.condition.modifiers))
-        holder.conditions.append(held)
+        old = conditions.refresh(holder, held)
+        if old is not None:
+            applied["replaced"] = record(old)
         applied["condition"] = held.id
     return applied
 
@@ -294,10 +338,16 @@ def _heal(wounds: Wounds, worst: str, sources: tuple[str, ...]) -> WoundState | 
     return None
 
 
-def undo(applied: Applied, holder: Character | Combatant) -> None:
+def undo(
+    applied: Applied,
+    holder: Character | Combatant,
+    struck: Container[str] = frozenset(),
+) -> None:
     """Take back what `apply` changed: a healed wound comes back as it was,
-    and a Recovery bonus goes back to the one before unless a later spell's
-    has replaced it."""
+    a Recovery bonus goes back to the one before unless a later spell's
+    has replaced it, and a Condition the same spell had left comes back
+    unless its own casting was struck too (`struck`: the ids of the
+    Conditions struck castings left)."""
     if applied["wound"]:
         recovery.heal_wound(holder.wounds, applied["wound"])
     if applied["fatigue"]:
@@ -317,7 +367,12 @@ def undo(applied: Applied, holder: Character | Combatant) -> None:
     if "aid" in applied and holder.wounds.aid == applied["aid"]:
         holder.wounds.aid = applied.get("aid_before", 0)
     left = applied.get("condition", "")
-    if left:
+    replaced = applied.get("replaced")
+    if replaced is not None and replaced["id"] not in struck:
+        # The Condition it refreshed comes back, if what it left still
+        # holds (Memento).
+        conditions.swap(holder, left, Condition.from_dict(cast(Any, replaced)))
+    elif left:
         conditions.end(holder, left)
 
 
