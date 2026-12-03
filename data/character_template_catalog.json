@@ -858,12 +858,12 @@
    ],
    "arts": {"creo": {"score": 8}, "muto": {"score": 4}, "perdo": {"score": 3}, "rego": {"score": 5}, "corpus": {"score": 1}, "terram": {"score": 12}},
    "spells": [
-    {"spell_id": "spell_wall_of_protecting_stone"},
-    {"spell_id": "spell_the_crystal_dart"},
-    {"spell_id": "spell_rock_of_viscid_clay"},
-    {"spell_id": "spell_earth_that_breaks_no_more"},
+    {"spell_id": "spell_wall_of_protecting_stone", "in_focus": true},
+    {"spell_id": "spell_the_crystal_dart", "in_focus": true},
+    {"spell_id": "spell_rock_of_viscid_clay", "in_focus": true},
+    {"spell_id": "spell_earth_that_breaks_no_more", "in_focus": true},
     {"spell_id": "spell_obliteration_of_the_metallic_barrier"},
-    {"spell_id": "spell_the_earth_s_carbuncle"},
+    {"spell_id": "spell_the_earth_s_carbuncle", "in_focus": true},
     {"spell_id": "spell_hands_of_the_grasping_earth"}
    ],
    "equipment": [

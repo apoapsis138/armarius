@@ -55,8 +55,8 @@ from ..models import (
 from ..rules import activities as season_rules
 from ..rules import book_seasons as bs
 from ..rules import breakthroughs_moh as moh
-from ..rules import enchant_seasons as es
 from ..rules import (
+    casting_virtues,
     enchantment,
     house_virtue,
     lab_seasons,
@@ -67,6 +67,7 @@ from ..rules import (
     spell_levels,
     target_sizes,
 )
+from ..rules import enchant_seasons as es
 from ..rules import experiment as ex
 from ..rules import familiar_seasons as fs
 from ..rules import hybrid_magic as hybrid
@@ -1078,7 +1079,7 @@ class LabPlanForm:
         """The Magical Focus, the Magic Theory Specialty and Chthonic Magic,
         for the magus who has them."""
         found: list[DialogField] = []
-        if lab_seasons.has_focus(self.magus):
+        if casting_virtues.has_focus(self.magus):
             found.append(self._focus_field(plan))
         specialty = lab_seasons.theory_specialty(self.magus)
         if specialty:

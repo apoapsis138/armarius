@@ -183,6 +183,15 @@ def test_lab_options_add_to_the_lab_total():
     assert int(work.lab_total.total) == 23
 
 
+def test_mythic_blood_s_focus_counts_in_the_lab():
+    """DE p. 99: Mythic Blood includes a Minor Magical Focus."""
+    saga = _saga()
+    saga.character("m").virtues_flaws = [VirtueFlawInstance("vf_mythic_blood")]
+    _, work = _work(saga, _plan("bolt", focus=True))
+    # 15 + Focus 5 (the lower Art again).
+    assert int(work.lab_total.total) == 20
+
+
 def test_recreating_a_flawed_experiment_adds_magic_theory_again():
     """DE p. 274: the Magic Theory score at the experiment, added again."""
     saga = _saga()

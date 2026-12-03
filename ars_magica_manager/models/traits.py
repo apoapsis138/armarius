@@ -381,6 +381,9 @@ class KnownSpell:
     #: Marked to show on the cast at a glance (cast_sheet.py), beside the
     #: mastered spells.
     favourite: bool = False
+    #: Within the magus's Magical Focus: its lowest applicable Art counts
+    #: again in its Casting Score (DE p. 94).
+    in_focus: bool = False
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> KnownSpell:

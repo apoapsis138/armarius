@@ -1044,6 +1044,17 @@ magnitude, adding Artes Liberales and Philosophiae to the roll. It always
 rolls a stress die and costs long-term Fatigue even when it succeeds. It
 takes minutes per magnitude, not a season. (DE pp. 213, 216)
 
+**Magical Focus**:
+A Virtue (Major or Minor; Mythic Blood carries one) naming a narrow field
+of magic, which counts an Art again for magic inside it. (DE pp. 94, 99)
+_Avoid_: Focus bonus, specialty
+
+**Within the Focus**:
+Of a spell or lab work inside a magus's Magical Focus: the lowest Art
+actually in its total, a requisite's included, is counted again. A known
+spell is ticked so on its Mastery form. (DE p. 94)
+_Avoid_: focused spell, in focus
+
 **Spell guideline**:
 The base level the books give for one kind of effect in a Technique and
 Form, from which a spell's level is worked out. (DE p. 313)

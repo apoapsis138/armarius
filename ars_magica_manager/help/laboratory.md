@@ -957,7 +957,8 @@ The Lab work fields below the design add their own terms:
   total, and more rule lab work out.
 - any other modifier the troupe allows
 
-A **Magical Focus** counts the lower Art again (DE p. 94).
+A **Magical Focus** counts the lower Art again (DE p. 94). The Focus Mythic
+Blood includes counts too (DE p. 99).
 
 - When the focus records the Arts it spans, on the Virtue's **The Arts it
   spans**, it applies **By its Arts** unless you choose otherwise. Choose

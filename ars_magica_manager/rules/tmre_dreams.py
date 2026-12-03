@@ -183,6 +183,7 @@ def spirit_casting_score(
     mastery: int = 0,
     ritual: bool = False,
     spontaneous: bool = False,
+    focus: bool = False,
 ) -> Breakdown:
     """A spiritual traveler's Casting Score in a dream: his Technique and
     Imaginem (for an effect of `form`), Stamina, and the dream setting's
@@ -197,6 +198,7 @@ def spirit_casting_score(
         mastery=mastery,
         ritual=ritual,
         spontaneous=spontaneous,
+        focus=focus,
     )
     kept: list[Line] = []
     total = score.total

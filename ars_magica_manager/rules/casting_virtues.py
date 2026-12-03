@@ -58,6 +58,8 @@ FOCI = (
     "vf_minor_magical_focus",
     "vf_minor_magical_focus_house",
 )
+#: Mythic Blood includes a Minor Magical Focus (DE p. 99).
+MYTHIC_BLOOD = "vf_mythic_blood"
 DELETERIOUS = "vf_deleterious_circumstances"
 CHOREOGRAPHY = "vf_mystical_choreography"
 DREAM_MAGIC = "vf_dream_magic"
@@ -72,6 +74,13 @@ def _params(magus: Character, vf_id: str, key: str) -> list[str]:
         for vf in magus.virtues_flaws
         if vf.vf_id == vf_id and vf.params.get(key)
     ]
+
+
+def has_focus(magus: Character) -> bool:
+    """Whether the magus has a Magical Focus of any kind: Major or Minor,
+    a House's or a sign's, or the one Mythic Blood includes (DE pp. 94,
+    99). A magus has only one, so a ticked spell needs no more."""
+    return any(vf.vf_id in (*FOCI, MYTHIC_BLOOD) for vf in magus.virtues_flaws)
 
 
 def _named(what: str, names: list[str]) -> str:
@@ -192,10 +201,11 @@ def _casting_reminders(magus: Character) -> list[str]:
         for vf in magus.virtues_flaws
         if vf.vf_id in FOCI
     ]
-    if foci:
+    if has_focus(magus):
         found.append(
             _named("Magical Focus", [f for f in foci if f])
-            + ": the lower Art counts twice for a spell in its field (DE p. 94)."
+            + ": tick a known spell within it on its Mastery form, and its lowest "
+            "Art counts again in its Casting Total (DE p. 94)."
         )
     if has(magus, DELETERIOUS):
         found.append(
