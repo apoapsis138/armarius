@@ -344,6 +344,7 @@ def apply(saga: Saga, plan: UpdatePlan) -> None:
     """Make the update (the caller saves the saga). The record stays the
     same object, so whatever holds it sees the change."""
     record, imported = plan.record, plan.imported
+    owned = list(getattr(record, "possessions", []))
     for f in fields(record):
         setattr(record, f.name, getattr(plan.incoming, f.name))
     saga.familiars = [f for f in saga.familiars if f not in plan.familiars]
@@ -362,6 +363,10 @@ def apply(saga: Saga, plan: UpdatePlan) -> None:
     ):
         kept = {r.id for r in back}
         record_links.forget(saga, kind, *(r for r in held if r.id not in kept))
+    kept = {p.id for p in getattr(record, "possessions", [])}
+    record_links.forget(
+        saga, record_links.POSSESSIONS, *(p for p in owned if p.id not in kept)
+    )
     saga.codices += imported.codices
     saga.spells += imported.spells
     saga.custom_virtues_flaws += imported.custom.get("custom_virtues_flaws", [])

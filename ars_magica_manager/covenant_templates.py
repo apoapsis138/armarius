@@ -45,12 +45,11 @@ def apply(saga: Saga, covenant: Covenant, base: BaseCovenant) -> None:
     its books and vis as placeholders (any placeholders an earlier template
     left unfilled are removed first; what the user chose stays)."""
     books, vis = placeholders(saga, covenant)
+    # Whatever named a placeholder goes with it, as with a Delete.
     for book in books:
-        saga.books.remove(book)
+        bk.delete(saga, book)
     for possession in vis:
         covenant.possessions.remove(possession)
-    # Whatever named a placeholder goes with it, as with a Delete.
-    record_links.forget(saga, record_links.BOOKS, *books)
     record_links.forget(saga, record_links.POSSESSIONS, *vis)
     covenant.base_covenant = base.key
     covenant.power_level = base.power_level

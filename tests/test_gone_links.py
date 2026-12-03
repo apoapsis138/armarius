@@ -98,16 +98,16 @@ def test_a_book_or_familiar_given_up_in_a_script_takes_its_links_off() -> None:
     assert soest.links == []
 
 
-def _store(saga: Saga, art: str = "Auram", pawns: int = 3) -> Possession:
-    """The only vis store of `art` on the first covenant, newly kept."""
+def _store(saga: Saga) -> Possession:
+    """The only Auram store on the first covenant: three pawns, newly kept."""
     covenant = saga.covenants[0]
     covenant.possessions = [
         p
         for p in covenant.possessions
-        if not (p.kind == vis.STORE and p.art.lower() == art.lower())
+        if not (p.kind == vis.STORE and p.art.lower() == "auram")
     ]
-    store = Possession(id="auram_store", kind=vis.STORE, name="Feathers", art=art)
-    store.pawns = pawns
+    store = Possession(id="auram_store", kind=vis.STORE, name="Feathers", art="Auram")
+    store.pawns = 3
     covenant.possessions.append(store)
     return store
 
@@ -140,16 +140,27 @@ def test_a_vis_store_with_pawns_left_keeps_its_links() -> None:
     assert _left(soest) == ["auram_store", "cologne"]
 
 
+def test_a_store_already_empty_that_nothing_was_taken_from_keeps_its_links() -> None:
+    saga = everything_saga()
+    _store(saga)
+    empty = Possession(id="empty_store", kind=vis.STORE, name="Ash", art="Auram")
+    empty.pawns = 0
+    saga.covenants[0].possessions.insert(0, empty)
+    soest = _linked(saga, "possessions", "empty_store")
+    vis.pay(vis.covenant_pool(saga, saga.covenants[0].id, "Leandro"), {"Auram": 1})
+    assert _left(soest) == ["empty_store", "cologne"]
+
+
 def test_another_base_covenant_takes_the_links_to_its_placeholders_off() -> None:
     saga = everything_saga()
     covenant = saga.covenants[0]
     templates.apply(saga, covenant, base_covenants.BASE_BY_KEY["weak"])
-    books, stores = base_covenants.placeholders(saga, covenant)
+    placeholder_books, placeholder_vis = base_covenants.placeholders(saga, covenant)
     soest = saga.neighbour("soest")
     assert soest is not None
     soest.links = [
-        Link("books", books[0].id),
-        Link("possessions", stores[0].id),
+        Link("books", placeholder_books[0].id),
+        Link("possessions", placeholder_vis[0].id),
         Link("neighbours", "cologne"),
     ]
     templates.apply(saga, covenant, base_covenants.BASE_BY_KEY["medium"])
@@ -194,3 +205,39 @@ def test_an_update_that_drops_or_replaces_a_book_takes_its_links_off() -> None:
     ]
     record_update.apply(saga, record_update.plan_update(saga, magus, data))
     assert _left(soest) == ["cologne"]
+
+
+def test_an_update_that_drops_or_replaces_a_familiar_takes_its_links_off() -> None:
+    saga = everything_saga()
+    magus, _ = _held_book(saga)
+    saga.familiars.append(Familiar("corax", magus.id, name="Corax"))
+    data = _export(saga, magus)
+    [held] = [f for f in data["saga"]["familiars"] if f["id"] == "corax"]
+    held["id"] = "elsewhere_corax"
+    saga.familiars.append(Familiar("stray_cat", magus.id, name="Stray"))
+    soest = saga.neighbour("soest")
+    assert soest is not None
+    soest.links = [
+        Link("familiars", "corax"),
+        Link("familiars", "stray_cat"),
+        Link("neighbours", "cologne"),
+    ]
+    record_update.apply(saga, record_update.plan_update(saga, magus, data))
+    assert _left(soest) == ["cologne"]
+
+
+def test_a_covenant_update_takes_the_links_to_possessions_it_drops_off() -> None:
+    saga = everything_saga()
+    covenant = saga.covenants[0]
+    covenant.possessions.append(Possession(id="kept_cart", kind="item", name="Cart"))
+    data = _export(saga, covenant)
+    covenant.possessions.append(Possession(id="stray_cart", kind="item", name="Old"))
+    soest = saga.neighbour("soest")
+    assert soest is not None
+    soest.links = [
+        Link("possessions", "kept_cart"),
+        Link("possessions", "stray_cart"),
+        Link("neighbours", "cologne"),
+    ]
+    record_update.apply(saga, record_update.plan_update(saga, covenant, data))
+    assert _left(soest) == ["kept_cart", "cologne"]

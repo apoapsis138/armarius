@@ -242,7 +242,7 @@ class StorePool(MutableMapping[str, int]):
                 taken = min(left, store.pawns)
                 store.pawns -= taken
                 left -= taken
-                if store.pawns <= 0:
+                if taken and store.pawns <= 0:
                     _empty(self.saga, self.covenant, store)
                 if not left:
                     break
