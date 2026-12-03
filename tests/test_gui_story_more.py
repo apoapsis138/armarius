@@ -48,7 +48,7 @@ def _saved(saga: Saga, record_id: str = "crown") -> Neighbour:
     return found
 
 
-def _links(page: NeighbourPage) -> QWidget:
+def _overview(page: NeighbourPage) -> QWidget:
     """The story's Overview, where its Involves is edited."""
     return page.codex.chapter(page.chapters().index("Overview"))
 
@@ -111,14 +111,14 @@ def test_a_story_s_involves_edits_and_deletes_its_link() -> None:
     _crown(saga).links = [Link("places", "drachenfels", "lair")]
     window, page = _crown_page(saga)
     answering(window, {"note": "its old lair"})
-    section_buttons(_links(page), "Involves")["Edit"].click()
+    section_buttons(_overview(page), "Involves")["Edit"].click()
     assert [(k.target_id, k.note) for k in _saved(saga).links] == [
         ("drachenfels", "its old lair")
     ]
     page = window.page()
     assert isinstance(page, NeighbourPage)
     asked = answering(window, True)
-    section_buttons(_links(page), "Involves")["Delete"].click()
+    section_buttons(_overview(page), "Involves")["Delete"].click()
     assert asked, "Delete asks first"
     assert _saved(saga).links == []
     window.close()

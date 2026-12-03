@@ -2520,6 +2520,17 @@ def table_section(
     )
 
 
+def favours_section(record: Any, ops: SectionOps, p: Palette, run: Run) -> QWidget:
+    """A world record's Favours owed, as a table with `ops`' verbs."""
+    return table_section(
+        f"Favours ({len(record.favours)})",
+        world_forms.favour_table(record),
+        ops,
+        p,
+        run,
+    )
+
+
 def relations(
     saga: Saga,
     record: Any,
@@ -2543,15 +2554,7 @@ def relations(
                 run,
             )
         )
-    parts.append(
-        table_section(
-            f"Favours ({len(record.favours)})",
-            world_forms.favour_table(record),
-            ops[world_forms.FAVOURS_SECTION],
-            p,
-            run,
-        )
-    )
+    parts.append(favours_section(record, ops[world_forms.FAVOURS_SECTION], p, run))
     if not links:
         return parts
     parts += [

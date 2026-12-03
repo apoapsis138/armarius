@@ -7,7 +7,16 @@ from __future__ import annotations
 
 from sagas import everything_saga
 
-from ars_magica_manager import neighbours, overviews, sections, stories, viewing
+from ars_magica_manager import (
+    neighbours,
+    overviews,
+    section_verbs,
+    sections,
+    stories,
+    viewing,
+)
+from ars_magica_manager.commands import Confirm, Form, SectionOps
+from ars_magica_manager.forms import world as world_forms
 from ars_magica_manager.models import Favour, Link, Neighbour, Saga, Secret
 from ars_magica_manager.overviews import Overview
 
@@ -211,6 +220,58 @@ def test_a_card_with_no_note_nor_summary_shows_its_kind_alone() -> None:
     [involves] = _overview(saga, crown).rows
     [card] = involves.cards
     assert overviews.inspected(card) == "[$label]Kind:[/] Town · lead"
+
+
+def _card_ops(saga: Saga, story: Neighbour) -> SectionOps:
+    [involves] = _overview(saga, story).rows
+    ops = section_verbs.ops_of(saga, story)[involves.section]
+    return world_forms.card_link_ops(saga, story, ops, involves.cards)
+
+
+def test_the_verbs_act_on_the_cards_not_on_links_the_page_doesn_t_show() -> None:
+    saga = everything_saga()
+    crown = _crown(saga)
+    # One link to a record gone from the saga: no card, nothing to edit.
+    crown.links = [Link("neighbours", "gone_from_the_saga")]
+    assert _card_ops(saga, crown).rows() == []
+    crown.links = [
+        Link("neighbours", "gone_from_the_saga"),
+        Link("neighbours", "soest", "Its market"),
+    ]
+    ops = _card_ops(saga, crown)
+    assert ops.rows() == ["Soest"]
+    assert ops.edit is not None
+    form = ops.edit(0)
+    assert isinstance(form, Form)
+    form.apply({"target_id": "cologne", "note": "Its see"})
+    assert [(k.target_id, k.note) for k in crown.links] == [
+        ("gone_from_the_saga", ""),
+        ("cologne", "Its see"),
+    ]
+
+
+def test_deleting_a_card_takes_every_link_to_its_record_off() -> None:
+    saga = everything_saga()
+    crown = _crown(saga)
+    crown.links = [
+        Link("neighbours", "soest", "ally"),
+        Link("neighbours", "cologne"),
+        Link("neighbours", "soest", "debt"),
+    ]
+    ops = _card_ops(saga, crown)
+    assert ops.rows() == ["Soest", "Archbishop of Cologne"]
+    assert ops.remove is not None
+    asked = ops.remove(0)
+    assert isinstance(asked, Confirm)
+    assert asked.question == "Delete the 2 links to Soest?"
+    asked.apply()
+    assert [k.target_id for k in crown.links] == ["cologne"]
+    # A record linked once asks as the Links table does.
+    ops = _card_ops(saga, crown)
+    assert ops.remove is not None
+    asked = ops.remove(0)
+    assert isinstance(asked, Confirm)
+    assert asked.question == "Delete the link to Archbishop of Cologne?"
 
 
 def test_the_tied_lines_hint_leaves_out_the_story_s_own_secrets() -> None:

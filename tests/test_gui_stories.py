@@ -218,6 +218,38 @@ def test_delete_on_the_overview_takes_the_chosen_card_s_link_off(
     assert [k.target_id for k in _saved_crown(window).links] == ["aeolus", "soest"]
 
 
+def _story_linked(*links: Link) -> MainWindow:
+    saga = everything_saga()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    crown.links = list(links)
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_neighbour("crown")
+    return window
+
+
+def test_a_link_with_no_card_offers_no_edit_nor_delete(app: QApplication) -> None:
+    window = _story_linked(Link("neighbours", "gone_from_the_saga"))
+    verbs = _involves(window)
+    assert set(verbs) == {"Add Link", "Edit", "Delete", "Open"}
+    assert verbs["Edit"].isHidden() and verbs["Delete"].isHidden()
+
+
+def test_one_card_for_a_record_linked_twice_is_chosen_and_deleted_whole(
+    app: QApplication,
+) -> None:
+    window = _story_linked(
+        Link("neighbours", "soest", "ally"), Link("neighbours", "soest", "debt")
+    )
+    verbs = _involves(window)
+    # One card: it is the one, as the help says.
+    assert verbs["Edit"].isEnabled() and verbs["Delete"].isEnabled()
+    answering(window, True)
+    click(verbs["Delete"])
+    assert _saved_crown(window).links == []
+
+
 def test_a_story_has_no_links_chapter_and_no_favours_unless_it_has_some(
     app: QApplication,
 ) -> None:
@@ -257,6 +289,8 @@ def test_a_seat_that_may_only_read_sees_no_verbs_on_the_overview(
     monkeypatch.setattr(seat, "read_only", lambda part="": True)
     page = NeighbourPage(saga, crown, PALETTES[0])
     overview = page.codex.chapter(0)
+    # Both sections are drawn, with no buttons beside either.
+    assert {"Involves", "Favours (1)"} <= set(_texts(overview))
     assert [
         b.text().strip()
         for b in overview.findChildren(QPushButton)
