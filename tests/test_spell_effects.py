@@ -7,6 +7,7 @@ import random
 
 import pytest
 
+from ars_magica_manager import fights
 from ars_magica_manager.models import (
     ArtScore,
     Character,
@@ -15,6 +16,7 @@ from ars_magica_manager.models import (
     Fight,
     FightSide,
     Modifier,
+    Possession,
     Saga,
     Spell,
     SpellEffect,
@@ -65,6 +67,9 @@ def test_a_spell_loads_its_effects():
         {"kind": "damage", "amount": "ten"},
         {"kind": "fatigue", "amount": True},
         {"kind": "damage", "amount": 10, "no_soak": "yes"},
+        {"kind": "damage", "amount": 10, "no_armour": "yes"},
+        {"kind": "damage", "amount": 10, "no_soak": True, "no_armour": True},
+        {"kind": "fatigue", "amount": 1, "no_armour": True},
         {"kind": "wound", "wound": 3},
         {"kind": "healing"},
         {"kind": "healing", "wound": "dead"},
@@ -80,11 +85,21 @@ def test_a_malformed_effect_fails_at_load(data):
         SpellEffect.from_dict(data)
 
 
+def test_an_unknown_kind_is_named_before_its_armour():
+    with pytest.raises(ValueError, match="Unknown spell effect"):
+        SpellEffect.from_dict({"kind": "poison", "no_armour": True})
+
+
 # -- resolving: the dice, before anything lands --
 
 
 def landing(
-    *, soak: int = 3, bonus: int = 0, size: int = 0, leaves: Condition | None = None
+    *,
+    soak: int = 3,
+    armour: int = 0,
+    bonus: int = 0,
+    size: int = 0,
+    leaves: Condition | None = None,
 ) -> Landing:
     """A landing whose every stress die shows 5, its rolls kept."""
     rolled: list[str] = []
@@ -99,6 +114,7 @@ def landing(
         target="Brigand",
         size=size,
         soak=soak,
+        armour=armour,
         form_bonus=lambda form: bonus if form == "Ignem" else 0,
         roll=roll,
         lines=rolled,
@@ -121,6 +137,24 @@ def test_damage_with_no_soak_rolls_none():
     assert found == [Harm(wound="heavy", text="takes a Heavy Wound")]
     assert "Soak" not in land.lines  # no Soak die rolled
     assert "No Soak against it" in land.lines
+
+
+def test_damage_armour_doesnt_stop_leaves_out_only_the_armour():
+    # Soak 9 with armour 6 and a Form Bonus of 2: 3 + 2 + 5 = 10 against
+    # 20 + 5 = 25: 15 through, a Heavy Wound (with armour, 9 through).
+    land = landing(soak=9, armour=6, bonus=2)
+    found = spell_effects.resolve(
+        [SpellEffect("damage", amount=20, no_armour=True)], land
+    )
+    assert found == [Harm(wound="heavy", text="takes a Heavy Wound")]
+    assert "Armour doesn't count (Soak -6)" in land.lines
+    assert "Damage 25 against Soak 10: 15 through" in land.lines
+
+
+def test_armour_counts_unless_the_effect_says_not():
+    land = landing(soak=9, armour=6)
+    spell_effects.resolve([SpellEffect("damage", amount=20)], land)
+    assert "Damage 25 against Soak 14: 11 through" in land.lines
 
 
 def test_damage_that_soak_stops_does_nothing():
@@ -361,11 +395,29 @@ def cast_at(
     *,
     confirm: bool,
     invented: bool = False,
+    others: list[Character] | None = None,
     **blow: object,
 ):
     """Marcus casts `spell` at `target`: Initiative 5 and 2, casting die 6
     (Perdo 10 + Corpus 10 + 6 = 26 against level 15), then 5s. `invented`:
     it is Marcus's own spell, not the saga's."""
+    saga, fight = cast_scene(
+        target, spell, confirm=confirm, invented=invented, others=others
+    )
+    move = rules.Blow(rules.CAST, target.id, spell=spell.id, **blow)  # type: ignore[arg-type]
+    return rules.play(saga, fight, move, Scripted(5, 2, 6))
+
+
+def cast_scene(
+    target: Combatant,
+    spell: Spell,
+    *,
+    confirm: bool = False,
+    invented: bool = False,
+    others: list[Character] | None = None,
+) -> tuple[Saga, Fight]:
+    """Marcus (Perdo 10, Corpus 10) in a fight with `target`, knowing
+    `spell`."""
     magus = Character(
         id="m", name="Marcus", type="magus", invented_spells=[spell] if invented else []
     )
@@ -385,12 +437,11 @@ def cast_at(
         id="s",
         name="S",
         fights=[fight],
-        characters=[magus],
+        characters=[magus, *(others or [])],
         spells=[] if invented else [spell],
         rule_options=options.normalized({options.CONFIRM_SPELL_EFFECTS: confirm}),
     )
-    move = rules.Blow(rules.CAST, target.id, spell=spell.id, **blow)  # type: ignore[arg-type]
-    return rules.play(saga, fight, move, Scripted(5, 2, 6))
+    return saga, fight
 
 
 def test_a_spell_that_penetrates_offers_its_effects_to_the_storyguide():
@@ -438,3 +489,57 @@ def test_the_blows_damage_takes_the_spells_no_soak():
     played = cast_at(brigand, DECAY, confirm=False, damage=10)
     assert brigand.wounds.heavy == 1
     assert "No Soak against it" in played.lines
+
+
+ICY_GRIP = Spell(
+    id="grip",
+    name="Wizard's Icy Grip",
+    technique="Perdo",
+    form="Corpus",
+    level=15,
+    effects=[SpellEffect("damage", amount=20, no_armour=True)],
+)
+
+
+def test_armour_doesnt_count_against_a_spell_in_a_fight():
+    mail = Possession(id="a", kind="armor", name="Chain", armor_protection=6, load=6)
+    knight = Character(id="k", name="Knight", type="grog", inventory=[mail])
+    target = Combatant("Knight", "character", "k", id="knight")
+    # Damage 20 + 5 against Soak 0 (the Chain left out) + 5: 20 through.
+    played = cast_at(target, ICY_GRIP, confirm=False, damage=20, others=[knight])
+    assert "Armour doesn't count (Soak -6)" in played.lines
+    assert "Damage 25 against Soak 5: 20 through" in played.lines
+    assert "Knight takes an Incapacitating Wound" in played.text
+
+
+def test_a_soak_condition_still_counts_when_armour_doesnt():
+    mail = Possession(id="a", kind="armor", name="Chain", armor_protection=6, load=6)
+    stone = Condition("Stone skin", modifiers=[Modifier("soak", amount=3)])
+    knight = Character(
+        id="k", name="Knight", type="grog", inventory=[mail], conditions=[stone]
+    )
+    target = Combatant("Knight", "character", "k", id="knight")
+    # Damage 20 + 5 against Soak 3 (the Condition, not the Chain) + 5.
+    played = cast_at(target, ICY_GRIP, confirm=False, damage=20, others=[knight])
+    assert "Damage 25 against Soak 8: 17 through" in played.lines
+
+
+def test_the_inspector_leaves_out_armour_before_the_cast():
+    mail = Possession(id="a", kind="armor", name="Chain", armor_protection=6, load=6)
+    knight = Character(id="k", name="Knight", type="grog", inventory=[mail])
+    target = Combatant("Knight", "character", "k", id="knight")
+    saga, fight = cast_scene(target, ICY_GRIP, others=[knight])
+    fight.order, fight.round = ["marcus", "knight"], 1
+    values = {
+        "action": rules.CAST,
+        "target": "knight",
+        "spell": ICY_GRIP.id,
+        "spell_damage": 20,
+    }
+    text = fights.blow_live(saga, fight, values)
+    assert (
+        "Damage +20 + stress die against Soak +0 (armour doesn't count) + stress die."
+    ) in text
+    saga.spells = [DECAY]
+    text = fights.blow_live(saga, fight, values | {"spell": DECAY.id})
+    assert "Damage +20 + stress die against no Soak." in text

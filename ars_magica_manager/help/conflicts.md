@@ -377,6 +377,11 @@ does nothing if it doesn't penetrate.
   against the spell's Form + stress die. What gets through is a wound by
   the target's Size, as for any blow (DE p. 394). A spell with **No Soak**,
   such as most Perdo damage, rolls against no Soak at all (DE p. 318).
+  One where **Armour doesn't count**, such as Wizard's Icy Grip or
+  Parching Wind, leaves out only the armour's Protection: Stamina, the Form
+  Bonus and every other bonus to Soak still count (DE pp. 323, 346). A
+  fighter typed by hand keeps their whole Soak, since the app doesn't know
+  their armour.
 - **Wound**: a named wound, inflicted outright with no roll, such as the
   Light Wound of The Wound that Weeps (DE p. 335).
 - **Fatigue**: the target loses that many Fatigue levels.
@@ -402,7 +407,13 @@ text, so check one against the source and page the spell shows. They are
 the spells that:
 
 - do a set damage to their target, such as Pilum of Fire (+15) or Arc of
-  Fiery Ribbons (+10 to each of the group);
+  Fiery Ribbons (+10 to each of the group), or damage armour doesn't stop,
+  such as Wizard's Icy Grip (+20), Parching Wind (+10) or Curse of the
+  Desert (+15, with a Condition reminding the storyguide that the target
+  dies unless they drink within minutes; the storyguide ends it once they
+  drink). Parching Wind and Curse of the Desert harm a person or an animal
+  only when cast with a Corpus or Animal requisite (DE p. 323): the
+  storyguide checks it;
 - name a wound, such as The Wound that Weeps or The Wound that Wails;
 - take Fatigue levels, such as Invocation of Weariness;
 - heal one wound or add to Recovery rolls, such as The Chirurgeon's Healing
@@ -422,9 +433,8 @@ round or only after a roll of the target's own (Tower of Whirling Water,
 Grip of the Choking Hand, Curse of the Leprous Flesh); a wind or chill that
 lingers over an area (Talons of the Winds, Conjuration of the Indubitable
 Cold); a trap that waits for its victim (Trap for the Thief in the Night);
-an aimed blast the app doesn't roll to hit (The Fall); damage that only armour
-doesn't stop (Parching Wind, Curse of the Desert, Wizard's Icy Grip), since
-No Soak would take away Stamina too; healing of every wound at once; harm
+an aimed blast the app doesn't roll to hit (The Fall); healing of every
+wound at once; harm
 that only heals like a wound, such as blindness; and changes to rolls the
 app doesn't total, such as Communication or Stealth.
 

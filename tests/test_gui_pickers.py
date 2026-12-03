@@ -18,11 +18,18 @@ from PySide6.QtWidgets import QApplication
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import storage
+from ars_magica_manager.forms import spell_effects
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.forms import ChooseDialog, FieldsDialog
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import Ability, MasteryAbility
+from ars_magica_manager.models import (
+    Ability,
+    KnownSpell,
+    MasteryAbility,
+    Spell,
+    SpellEffect,
+)
 
 
 @pytest.fixture(scope="module")
@@ -79,6 +86,33 @@ def test_mastery_abilities_are_added_edited_and_deleted_in_the_form(app):
     section_buttons(page, "Known Spells")["Edit"].click()
     saved = storage.load_saga(saga.id).characters[0].spells_known[0]
     assert [a.name for a in saved.mastery_abilities] == ["Fast Casting"]
+
+
+def test_a_magus_s_own_spell_ticks_armour_doesnt_count_on_its_damage(app):
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    own = Spell(
+        id="inv-grip", name="Frost Hand", technique="Perdo", form="Ignem", level=30
+    )
+    magus.invented_spells.append(own)
+    magus.spells_known.insert(0, KnownSpell(spell_id=own.id))
+    window = _window(saga)
+    window.show_character(magus.id)
+    page = window.page()
+    assert isinstance(page, CharacterSheet)
+    page.open_chapter("Hermetic Magic")
+    page.spell_view.selectRow(0)
+    asked = answering(
+        window,
+        {spell_effects.KEY: list_add},
+        {"amount": "20", "no_armour": True},
+    )
+    # The Mastery form opens; Add on its Effects asks for one effect.
+    section_buttons(page, "Known Spells")["Edit"].click()
+    assert [type(d) for d in asked] == [FieldsDialog, FieldsDialog]
+    assert asked[1].windowTitle() == "Add an Effect"
+    saved = storage.load_saga(saga.id).characters[0].invented_spells[-1]
+    assert saved.effects == [SpellEffect("damage", amount=20, no_armour=True)]
 
 
 def test_a_lab_texts_spell_is_chosen_from_a_searchable_list(app):
