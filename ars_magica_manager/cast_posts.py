@@ -18,7 +18,7 @@ import typing
 from collections.abc import Sequence
 from typing import Any, NotRequired, TypedDict
 
-from . import catalog, chronicle, fight_posts, shapes
+from . import catalog, chronicle, fight_posts, ritual_posts, shapes
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
@@ -109,6 +109,8 @@ def _why_not(saga: Saga, book: chronicle.Chronicle, number: int) -> str | None:
     if session is None or chronicle.path_of(saga, session) != book.path:
         return "That roll's Session isn't Under way."
     if saga.character(entry.body.get("target")) is None:
+        if "aegis" in entry.body:
+            return "That Ritual's caster is no longer in the saga."
         return "That spell's target is no longer in the saga."
     return None
 
@@ -122,6 +124,10 @@ def confirm_effects(saga: Saga, book: chronicle.Chronicle, number: int) -> Comma
     if why is not None or entry is None:
         return Refuse(TITLE, why or GONE)
     body = typing.cast(chronicle.FormRollBody, entry.body)
+    if "aegis" in body:
+        return ritual_posts.confirm_form(
+            saga, entry, lambda again: _why_not(saga, again, number)
+        )
     target = saga.character(body.get("target"))
     assert target is not None  # _why_not
     return effects_form(
@@ -231,6 +237,9 @@ def undo_struck(saga: Saga, book: chronicle.Chronicle, number: int) -> None:
         )
         if landed:
             take_back(saga, entry.body.get("applied") or [])
+            ritual_posts.restore(
+                saga, entry.body.get("aegis_before"), entry.body.get("aegis_after")
+            )
 
 
 # -- a seat's ------------------------------------------------------------------
@@ -264,7 +273,10 @@ class Sent(TypedDict):
 
 def for_host(kept: chronicle.FormRollKept) -> str:
     """What a seat sends the host of its spell's waiting effects (JSON): each
-    Condition by its spell and name alone, the rest as kept."""
+    Condition by its spell and name alone, the rest as kept; a Ritual's
+    Aegis as ritual_posts sends it."""
+    if "aegis" in kept:
+        return ritual_posts.for_host(kept)
     pending: list[SentHarm] = []
     for harm in kept.get("pending", []):
         sent = typing.cast(
@@ -281,11 +293,17 @@ def for_host(kept: chronicle.FormRollKept) -> str:
     return json.dumps(whole)
 
 
-def from_seat(saga: Saga, form: str, text: str) -> chronicle.FormRollKept | str:
-    """The effects a seat's roll of `form` sends (`text`, JSON, as `for_host`
-    wrote it), checked and worded again by the host, kept waiting for the
-    storyguide; or why they can't be. Only a spell's roll keeps any; a
-    Condition is made again from the spell in the host's catalog."""
+def from_seat(
+    saga: Saga, form: str, text: str, *, character_id: str = "", by: str = ""
+) -> chronicle.FormRollKept | str:
+    """The effects a seat's roll of `form` for `character_id` sends (`text`,
+    JSON, as `for_host` wrote it) from the Player `by`, checked and worded
+    again by the host, kept waiting for the storyguide; or why they can't
+    be. Only a spell's roll keeps any, and a Ritual's its Aegis
+    (ritual_posts); a Condition is made again from the spell in the
+    host's catalog."""
+    if form == ritual_posts.RITUAL_ROLL:
+        return ritual_posts.from_seat(saga, character_id, by, text)
     if form != SPELL_ROLL:
         return "Only a spell's roll keeps effects."
     try:

@@ -131,7 +131,8 @@ def _spell_fields(saga: Saga, who: list[Character]) -> list[DialogField]:
                 "select",
                 known[0][1].id if known else None,
                 options=[(_named(s), s.id) for _k, s in known],
-                hint="A Formulaic spell they know.",
+                hint="A Formulaic spell they know. A Ritual is cast with "
+                "Cast a Ritual.",
                 show_if=lambda values, magus_id=magus.id: (
                     values.get("caster") == magus_id and not _spontaneous(values)
                 ),

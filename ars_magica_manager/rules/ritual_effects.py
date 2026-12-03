@@ -57,20 +57,66 @@ class Done:
 Effect = Callable[[Cast], Done]
 
 
-def _raise_aegis(cast: Cast) -> Done:
-    covenant = cast.covenant
-    if covenant is None or cast.spell.level is None:
-        return Done()
-    covenant.aegis_of_the_hearth = cast.spell.level
-    covenant.aegis_penetration = cast.penetration
-    covenant.aegis_cast_year = cast.year
-    covenant.aegis_cast_season = cast.season
-    covenant.aegis_participant_ids = list(cast.participants)
+@dataclass(frozen=True)
+class Aegis:
+    """An Aegis of the Hearth as a covenant holds it: its level, its
+    Penetration, when it was cast and its natives."""
+
+    level: int
+    penetration: int
+    year: int | None
+    season: str
+    participants: tuple[str, ...]
+
+
+def aegis_of(covenant: Covenant) -> Aegis:
+    """The Aegis `covenant` holds now (level 0: none)."""
+    return Aegis(
+        covenant.aegis_of_the_hearth,
+        covenant.aegis_penetration,
+        covenant.aegis_cast_year,
+        covenant.aegis_cast_season,
+        tuple(covenant.aegis_participant_ids),
+    )
+
+
+def set_aegis(covenant: Covenant, aegis: Aegis) -> None:
+    """Give `covenant` the Aegis `aegis`, in place of the one it held."""
+    covenant.aegis_of_the_hearth = aegis.level
+    covenant.aegis_penetration = aegis.penetration
+    covenant.aegis_cast_year = aegis.year
+    covenant.aegis_cast_season = aegis.season
+    covenant.aegis_participant_ids = list(aegis.participants)
+
+
+def raised(covenant: Covenant, aegis: Aegis) -> Done:
+    """Raise `covenant`'s Aegis to `aegis`, and say so."""
+    set_aegis(covenant, aegis)
     return Done(
-        f"{covenant.name}'s Aegis of the Hearth is now level {cast.spell.level}, "
-        f"Penetration {cast.penetration}, for a Year.",
+        f"{covenant.name}'s Aegis of the Hearth is now level {aegis.level}, "
+        f"Penetration {aegis.penetration}, for a Year.",
         (covenant,),
     )
+
+
+def aegis_from(cast: Cast) -> Aegis | None:
+    """The Aegis `cast` would raise; None for a spell with no level."""
+    if cast.spell.level is None:
+        return None
+    return Aegis(
+        cast.spell.level,
+        cast.penetration,
+        cast.year,
+        cast.season,
+        tuple(cast.participants),
+    )
+
+
+def _raise_aegis(cast: Cast) -> Done:
+    aegis = aegis_from(cast)
+    if cast.covenant is None or aegis is None:
+        return Done()
+    return raised(cast.covenant, aegis)
 
 
 EFFECTS: dict[str, Effect] = {catalog.name_key(AEGIS): _raise_aegis}

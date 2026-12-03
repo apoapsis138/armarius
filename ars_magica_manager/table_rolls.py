@@ -386,19 +386,22 @@ def _never(_values: dict[str, Any]) -> bool:
 class Posted(list[str]):
     """A form's notes, and what its roll keeps besides them in the
     Chronicle (`kept`: a spell's effects, waiting or landed, for the
-    storyguide to confirm or a Strike to take back), and how to take back
-    what landed if the roll can't be kept (`unless_kept`). Read as plain
-    notes anywhere else."""
+    storyguide to confirm or a Strike to take back), how to take back
+    what landed if the roll can't be kept (`unless_kept`), and what to do
+    once it is (`when_kept`, such as writing a Diary). Read as plain notes
+    anywhere else."""
 
     def __init__(
         self,
         lines: Sequence[str],
         kept: chronicle.FormRollKept,
         unless_kept: Callable[[], None] = lambda: None,
+        when_kept: Callable[[], None] = lambda: None,
     ) -> None:
         super().__init__(lines)
         self.kept = kept
         self.unless_kept = unless_kept
+        self.when_kept = when_kept
 
 
 def result_lines(result: Any) -> list[str]:
@@ -528,6 +531,8 @@ def form(
         if refused and posted is not None:
             posted.unless_kept()
             refused += " Its effects don't land."
+        elif posted is not None:
+            posted.when_kept()
         result = with_dice(result, said)
         if refused and isinstance(result, list):
             shown: list[str] = result
