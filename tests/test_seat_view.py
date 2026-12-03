@@ -22,6 +22,7 @@ from ars_magica_manager.models import (
     Character,
     CovenantDiaryEntry,
     Handout,
+    HandoutShow,
     Link,
     Neighbour,
     Saga,
@@ -239,6 +240,34 @@ def test_a_shared_handout_names_no_record_its_reader_doesnt_know():
     )
     assert (copy.story_id, copy.about) == ("", "")
     assert shared.about == "spy"  # the host's stays whole
+
+
+def test_a_record_a_show_made_a_handout_of_reaches_only_its_readers():
+    """Anna is Shown the page of a place she doesn't know: her seat holds
+    the Handout, only her own Show, and the record to draw it from; Bo's
+    holds none of them."""
+    saga, anna = _with_handouts()
+    assert anna.player is not None
+    bo = saga.players[-1]
+    saga.handouts.append(
+        Handout(
+            "shown",
+            title="Grove",
+            source="neighbours:grove",
+            grants={anna.player.id: "reads"},
+            shows=[
+                HandoutShow("s1", "2026-01-01", to=[anna.player.id, bo.id]),
+                HandoutShow("s2", "2026-01-02", to=[bo.id]),
+            ],
+        )
+    )
+    held = seat_view(saga, anna)
+    (shown,) = [h for h in held.handouts if h.id == "shown"]
+    assert [(s.show, s.to) for s in shown.shows] == [("s1", [anna.player.id])]
+    assert held.neighbour("grove") is not None
+    bos = seat_view(saga, viewing.viewer_for(bo, hosts=False))
+    assert "shown" not in [h.id for h in bos.handouts]
+    assert bos.neighbour("grove") is None
 
 
 def test_the_storyguide_gets_everything_but_the_passcode_hashes():

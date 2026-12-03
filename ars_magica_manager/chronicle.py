@@ -1721,7 +1721,8 @@ class ShowCall:
     open story it belongs to, by id, if any, the record's Secrets not yet
     revealed that go with it, each by its place among them and a mark of
     its words (shows.secret_mark), and whether the Show also reveals the
-    record. The host builds the one frozen copy (shows.py)."""
+    record. The host gives Reads on the Handout it shows or makes
+    (shows.py)."""
 
     title: str
     record: references.Ref | None = None
@@ -1740,7 +1741,7 @@ def show_line(body: dict[str, Any]) -> str:
     return f"{line} (to {', '.join(names)})" if names else line
 
 
-#: A Show taken back (shows.withdraw): its copy is opened no more.
+#: A Show taken back (shows.withdraw): the Reads it gave are taken back.
 WITHDRAWN = "withdrawn"
 
 #: A Handout Shared during a Session (handout_sharing.py, ADR 0038).
@@ -2069,9 +2070,13 @@ class ShowBody(TypedDict):
     show: NotRequired[str]
     ref: NotRequired[list[str]]
     picture: NotRequired[str]
+    #: Kept only so an older Show's entry, which made a copy, still reads.
     pictures: NotRequired[list[str]]
+    #: Kept only so an older Show's entry, which made a copy, still reads.
     source: NotRequired[list[str]]
     handout: NotRequired[str]
+    #: A Show that gave Reads on its Handout, which opens live (ADR 0038).
+    live: NotRequired[bool]
     to: NotRequired[list[str]]
     to_names: NotRequired[list[str]]
     story: NotRequired[str]
@@ -2255,7 +2260,7 @@ class TurnBody(TypedDict):
 #: How an entry is drawn as a card (each front-end keeps its own look):
 #: a note (its line alone), a roll, a form's roll, other dice, a Roll
 #: request with its answers gathered, a Message, a Show (which opens its
-#: copy), a Scene's banner, a fight's turn (its action card), or nothing
+#: Handout), a Scene's banner, a fight's turn (its action card), or nothing
 #: (it amends another's card).
 (
     NOTE,

@@ -87,7 +87,7 @@ from ..form_spec import DialogField, FieldError, ListEditor
 from ..forms import printing
 from ..handout_layout import FOLLOW, Preview
 from ..markup import escape
-from ..shows import WITHDRAWN_NOTE
+from ..shows import GONE_NOTE
 from . import shields, sounds
 from .filter_bar import FilterBar
 from .handout_copy import copy_window
@@ -1788,7 +1788,7 @@ def offer_pdf(
         try:
             done, end = run_steps(steps, p, dialog, asks)
         except _Withdrawn:
-            done, end = True, [WITHDRAWN_NOTE]
+            done, end = True, [GONE_NOTE]
         if done and isinstance(end, list) and end:
             words = escape("\n".join(str(line) for line in end))
             asks(NoticeDialog("Save as PDF", words, p, dialog))

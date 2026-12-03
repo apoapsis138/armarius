@@ -15,6 +15,7 @@ from chronicle_support import evening_with_damage as _evening
 from chronicle_support import written as _written
 
 from ars_magica_manager import chronicle, handout_list, scene_play, shows
+from ars_magica_manager.forms import show as show_forms
 from ars_magica_manager.models import Saga, Session
 from ars_magica_manager.remote import events
 
@@ -160,10 +161,15 @@ def _everything_read(saga: Saga, session: Session) -> list[object]:
         said.append(
             chronicle.text(chronicle.for_reader(book, who, session, saga), book)
         )
-        said.append(handout_list.of_player(saga, who))
-        said.append(shows.seen(saga, "x", who))
+        said.append(handout_list.given_to(saga, who))
+        said.append(
+            [
+                show_forms.opened(saga, e, who, lambda _f, _n: None)
+                for e in book.entries
+                if e.kind == chronicle.SHOW
+            ]
+        )
     said.append(shows.withdrawn(book))
-    said.append([(s.id, e.number, gone) for s, e, gone in shows.every_show(saga)])
     said.append(scene_play.moves(book.entries))
     said.append(scene_play.banner_playing(book.entries))
     said.append(chronicle.confidence_spent(book, "aelfric"))

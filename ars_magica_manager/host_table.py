@@ -13,7 +13,7 @@ from . import (
     chronicle,
     fight_turns,
     handout_arrangement,
-    handout_list,
+    picture_files,
     references,
     scene_play,
     shows,
@@ -23,32 +23,16 @@ from . import (
 from .at_table import FormRoll, Opening, Table
 from .models import Saga, Session
 
-#: Why a record's Show can't be made from here: no copier was given.
-NO_COPIER = "Show from the Session's page."
-
 
 def _kept(_saga: Saga) -> None:
     """The window's saga, saved by the window itself."""
 
 
-def _no_copier(_saga: Saga, _record: object, _ticked: tuple[int, ...]) -> str:
-    raise ValueError(NO_COPIER)
-
-
 class HostTable:
-    """The table at the host: `who` acts in `session`'s Chronicle. A Show's
-    copy is made by `copier` (show_copy.player_copy, which the forms that
-    show give, from a layer above)."""
+    """The table at the host: `who` acts in `session`'s Chronicle."""
 
-    def __init__(
-        self,
-        saga: Saga,
-        session: Session,
-        who: str,
-        copier: shows.Copier | None = None,
-    ) -> None:
+    def __init__(self, saga: Saga, session: Session, who: str) -> None:
         self.saga, self.session, self.who = saga, session, who
-        self.copier = copier
 
     def _write(
         self, act: Callable[[chronicle.Chronicle], object], saved: str
@@ -125,41 +109,16 @@ class HostTable:
         return table_rolls.HostRoll(self.saga, self.session, opening, by=self.who)
 
     def show(self, call: chronicle.ShowCall) -> str | None:
-        copier = self.copier or _no_copier
+        # The window saves its own saga once the Show is made (run_saga).
         return self._write(
             lambda book: shows.show(
-                book, self.saga, self.session, call, by=self.who, copier=copier
+                book, self.saga, self.session, call, by=self.who, save=_kept
             ),
             "The Show couldn't be saved.",
         )
 
-    def open_show(self, entry: chronicle.Entry) -> shows.Shown | str:
-        if not chronicle.sees(entry, self.who, self.session, self.saga):
-            return "This Show isn't for you."
-        if self.who != table_rules.storyguide_of(self.session, self.saga):
-            # A player opens it only once the Chronicle says it is still out.
-            book = self.held()
-            if book is None:
-                return shows.UNREAD_NOTE
-            if entry.number in shows.withdrawn(book):
-                return shows.WITHDRAWN_NOTE
-        try:
-            return shows.opened(self.saga.id, entry)
-        except ValueError as problem:
-            return str(problem)
-
-    def handouts(self, player_id: str) -> list[handout_list.Kept] | str:
-        if not handout_list.readable(self.saga, player_id, self.who):
-            return handout_list.NOT_YOURS
-        return handout_list.of_player(self.saga, player_id)
-
-    def open_handout(self, copy: handout_list.Copy) -> shows.Shown | str:
-        return handout_list.open_copy(self.saga, copy, self.who)
-
-    def search_handouts(self, player_id: str, words: str) -> set[str] | str:
-        if not handout_list.readable(self.saga, player_id, self.who):
-            return handout_list.NOT_YOURS
-        return handout_list.matching(self.saga, player_id, words)
+    def picture(self, folder: str, name: str) -> bytes | None:
+        return picture_files.local_picture(folder, name)
 
     def arrangement(self, player_id: str) -> handout_arrangement.Arrangement | str:
         return handout_arrangement.arrangement_of(self.saga.id, player_id, self.who)
@@ -170,7 +129,7 @@ class HostTable:
     def withdraw(self, number: int) -> str | None:
         return self._write(
             lambda book: shows.withdraw(
-                book, self.saga, self.session, number, by=self.who
+                book, self.saga, self.session, number, by=self.who, save=_kept
             ),
             "The Show couldn't be withdrawn just now.",
         )
@@ -218,11 +177,8 @@ class HostTable:
             return str(problem)
 
 
-def here(
-    saga: Saga, session: Session, who: str, copier: shows.Copier | None = None
-) -> Table:
+def here(saga: Saga, session: Session, who: str) -> Table:
     """The table as this copy acts at it: the Remote seat's, while a game
-    is joined, else the host's own Chronicle by `who` (Shows' copies made
-    by `copier`)."""
+    is joined, else the host's own Chronicle by `who`."""
     seat = at_table.seat()
-    return seat if seat is not None else HostTable(saga, session, who, copier)
+    return seat if seat is not None else HostTable(saga, session, who)

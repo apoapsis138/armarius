@@ -543,8 +543,8 @@ def show_card(
     *,
     withdrawn: bool = False,
 ) -> Card:
-    """A Show: its title, to whom (chosen Players), and Open for the copy
-    as it was shown (none for a player once it is `withdrawn`); "Open the
+    """A Show: its title, to whom (chosen Players), and Open for its
+    Handout as it stands (none for one who doesn't read it); "Open the
     live record" when the reader may read the record now; Withdraw for the
     Session's storyguide while it is out. It never opens by itself."""
     body = entry.body
@@ -571,7 +571,7 @@ def show_card(
     row = QHBoxLayout()
     row.setSpacing(S)
     opens = margin_mark(
-        "open-show", "Open", "Open it as it was shown", p, p["foreground"]
+        "open-show", "Open", "Open its Handout as it stands", p, p["foreground"]
     )
     opens.clicked.connect(lambda _checked=False, act=open_copy: act())
     row.addWidget(opens)
@@ -579,7 +579,7 @@ def show_card(
         takes = margin_mark(
             "withdraw-show",
             "Withdraw",
-            "Withdraw the Show: its copy can't be opened again",
+            "Withdraw the Show: the Reads it gave are taken back",
             p,
             p["foreground"],
         )
@@ -732,15 +732,15 @@ def _without_name_line(words: str, title: str) -> str:
     return words
 
 
-#: The size a shown record's copy's sheet opens at, in pixels; the window
+#: The size a record Handout's sheet opens at, in pixels; the window
 #: grows by the room its title bar and heading take (Window.head_room).
 COPY_SIZE = (640, 720)
 
 
 class ShownCopy(Window):
-    """A shown record's copy, as it was shown: its sheet, read-only, in a
-    window of its own under its title, with Close, which the pane closes
-    if the Show is withdrawn. (A written Handout's copy opens on its
+    """A record Handout, as its reader reads it now: its sheet, read-only,
+    in a window of its own under its title, with Close, which the pane
+    closes if the Show is withdrawn. (A written Handout opens on its
     Stationery: handout_copy.)"""
 
     def __init__(
@@ -1179,10 +1179,10 @@ class ChroniclePane(QWidget):
         self.pulses = 0
         #: The shown picture open last, kept while its window is.
         self.shown_picture: ShownPicture | None = None
-        #: The shown record's copy open last, kept while its window is.
-        #: A record's copy, or a written Handout's on its Stationery.
+        #: The Show's Handout open last, kept while its window is: a
+        #: record's sheet, or a written Handout on its Stationery.
         self.shown_copy: QDialog | None = None
-        #: The Show whose copy or picture is open, by its entry's number:
+        #: The Show whose Handout or picture is open, by its entry's number:
         #: closed if that Show is withdrawn.
         self.open_show_number: int | None = None
         outer = QHBoxLayout(self)
@@ -1330,6 +1330,7 @@ class ChroniclePane(QWidget):
         )
         self.more_action(ROLL_REQUEST).setVisible(runs)
         same = self.book is book and self.who == who
+        saga_read_again = self.saga is not saga
         self.saga, self.session = saga, session
         self._may_roll(free_roll.may_roll(saga, session, who))
         here = who in chronicle.at_session(saga, session)
@@ -1339,6 +1340,11 @@ class ChroniclePane(QWidget):
         self._fill_speakers(who)
         if same:
             # The saga may be read again since, or the Scene playing edited.
+            if saga_read_again:
+                # A Show's card opens only once the saga holding its
+                # Handout's Reads is here: a seat's Show entry can come
+                # before the saga it changed.
+                self._redraw_cards()
             self._draw_now()
             self._line_changed()
             return
@@ -1696,7 +1702,13 @@ class ChroniclePane(QWidget):
                 entry,
                 line,
                 self.p,
-                (lambda: self.open_show(entry)) if out or leads else None,
+                (
+                    (lambda: self.open_show(entry))
+                    if (out or leads)
+                    and self.saga is not None
+                    and show_forms.may_open(self.saga, entry, self.who)
+                    else None
+                ),
                 (lambda: self.open_record(live)) if live is not None else None,
                 (lambda: self.withdraw_show(entry)) if out and leads else None,
                 withdrawn=not out,
@@ -1972,12 +1984,12 @@ class ChroniclePane(QWidget):
         self.run(free_roll.free_roll_form(saga, session, self.who, table.roll))
 
     def open_show(self, entry: chronicle.Entry) -> None:
-        """Open Show `entry`'s copy: fetched from the host at a Remote
-        seat, which sends it only while this seat holds the Show."""
-        table = self.table
-        if table is None:
+        """Open Show `entry`'s Handout as this copy reads it now: at a
+        Remote seat, its pictures fetched from the host."""
+        table, saga = self.table, self.saga
+        if table is None or saga is None:
             return
-        found = table.open_show(entry)
+        found = show_forms.opened(saga, entry, self.who, table.picture)
         if isinstance(found, str):
             self.run(Refuse(show_forms.TITLE, escape(found)))
             return
@@ -2012,10 +2024,11 @@ class ChroniclePane(QWidget):
         asked of the host from a Remote seat."""
         table = self.table
         if table is not None:
-            self.run(show_forms.withdraw_one(table, entry))
+            # The Reads it gave are taken back: the saga is saved.
+            self.run_saga(show_forms.withdraw_one(table, entry))
 
     def _close_withdrawn(self, number: int) -> None:
-        """Close the copy or picture of Show `number`, just withdrawn."""
+        """Close the Handout or picture of Show `number`, just withdrawn."""
         if self.open_show_number != number:
             return
         for window in (self.shown_copy, self.shown_picture):

@@ -396,7 +396,7 @@ STORYGUIDE_ONLY: frozenset[str] = frozenset(
         "section-session-scenes",
         # The written Handouts' list (handouts.py), the storyguide's: a
         # player reads theirs and those Shared with them from their own
-        # Handouts list (forms/player_handouts.py), and each Show's copy.
+        # Handouts list (forms/player_handouts.py), and each Show's Handout.
         "tab-content-handouts",
         "section-handouts",
     }
@@ -566,7 +566,7 @@ LOOKING_ACTIONS: frozenset[str] = frozenset(
         "previously_on",
         # A Session's Chronicle, as its reader may see it.
         "read_chronicle",
-        # A Show's copy, to one who sees the Show.
+        # A Show's Handout, to one who reads it now.
         "open_show",
         # A calculator: it records nothing.
         "plan_journey",

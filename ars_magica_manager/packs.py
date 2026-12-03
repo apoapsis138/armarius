@@ -24,6 +24,7 @@ from typing import Any
 
 from . import (
     DATA_DIR,
+    handout_access,
     places,
     shapes,
     sourcebooks,
@@ -194,16 +195,15 @@ def handouts_of(
     """The written Handouts a pack takes: those found by a character it
     takes, found at a place it takes, or of a story it takes (or one
     told before stories were records, in a covenant it takes). Only the
-    storyguide's, each a copy without its grants: a pack carries no
+    storyguide's written ones (handout_access.exported): a pack carries no
     Player's page, and no Player (ADR 0038)."""
     people = {c.id for c in characters}
     places_taken = {n.id for n in neighbours}
     told = places_taken | {e.id for c in covenants for e in c.diary if e.id}
     return [
-        replace(h, grants={})
-        for h in saga.handouts
-        if not h.owner
-        and (
+        h
+        for h in handout_access.exported(saga.handouts)
+        if (
             (h.found_by_id and h.found_by_id in people)
             or (h.place_id and h.place_id in places_taken)
             or (h.story_id and h.story_id in told)

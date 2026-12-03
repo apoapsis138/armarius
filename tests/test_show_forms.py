@@ -223,7 +223,7 @@ def test_withdraw_chooses_a_show_still_out_then_asks_first() -> None:
     saga, session, book = _begun()
     one = _show(book, saga, session, chronicle.ShowCall("One", _hilda_ref()))
     two = _show(book, saga, session, chronicle.ShowCall("Two", _hilda_ref()))
-    shows.withdraw(book, saga, session, one.number, by=HOST)
+    shows.withdraw(book, saga, session, one.number, by=HOST, save=lambda _s: None)
     table = FakeTable(held=book)
 
     chooser = show_forms.withdraw_from(saga, session, HOST, table)
@@ -250,7 +250,7 @@ def test_open_a_show_leaves_out_those_withdrawn(
     saga, session, book = _begun()
     gone = _show(book, saga, session, chronicle.ShowCall("Gone", _hilda_ref()))
     _show(book, saga, session, chronicle.ShowCall("Kept", _hilda_ref()))
-    shows.withdraw(book, saga, session, gone.number, by=HOST)
+    shows.withdraw(book, saga, session, gone.number, by=HOST, save=lambda _s: None)
     monkeypatch.setattr(chronicle, "here", lambda: "ana")
 
     chooser = show_forms.open_show(saga, session)
@@ -262,7 +262,7 @@ def test_open_a_show_leaves_out_those_withdrawn(
 def test_the_storyguide_still_opens_a_withdrawn_show_marked_so() -> None:
     saga, session, book = _begun()
     gone = _show(book, saga, session, chronicle.ShowCall("Gone", _hilda_ref()))
-    shows.withdraw(book, saga, session, gone.number, by=HOST)
+    shows.withdraw(book, saga, session, gone.number, by=HOST, save=lambda _s: None)
 
     chooser = show_forms.open_show(saga, session)  # the host's own copy
 
@@ -275,7 +275,7 @@ def test_open_a_show_says_none_is_still_out_once_all_are_withdrawn(
 ) -> None:
     saga, session, book = _begun()
     gone = _show(book, saga, session, chronicle.ShowCall("Gone", _hilda_ref()))
-    shows.withdraw(book, saga, session, gone.number, by=HOST)
+    shows.withdraw(book, saga, session, gone.number, by=HOST, save=lambda _s: None)
     monkeypatch.setattr(chronicle, "here", lambda: "ana")
 
     chooser = show_forms.open_show(saga, session)

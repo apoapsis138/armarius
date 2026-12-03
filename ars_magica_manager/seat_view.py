@@ -105,6 +105,11 @@ def _hide_handouts(view: Saga, viewer: viewing.Viewer) -> None:
     for handout in view.handouts:
         if not handout_access.owns(viewer, handout):
             handout.grants = {k: v for k, v in handout.grants.items() if k == me}
+            # Only the Shows that reached the reader, naming no one else.
+            handout.shows = [s for s in handout.shows if me in s.to]
+            for shown in handout.shows:
+                shown.to = [me]
+                shown.granted = [p for p in shown.granted if p == me]
         handout.links = [k for k in handout.links if _knows_key(view, viewer, k)]
         if not _knows(view, viewer, view.character(handout.found_by_id)):
             handout.found_by_id, handout.found_by = "", ""
@@ -287,10 +292,16 @@ def _hide_tables_and_targets(view: Saga, held: set[int]) -> None:
 
 
 def _hide_unknown(view: Saga, viewer: viewing.Viewer) -> None:
-    """The records the reader doesn't know of, gone."""
+    """The records the reader doesn't know of, gone; but a record a Show
+    made a Handout of, which the reader reads (_hide_handouts has left
+    only those), stays, for the Handout to be drawn from."""
+    shown = {h.source for h in view.handouts if h.source and not h.owner}
 
     def kept(record: object) -> bool:
-        return viewing.readable(viewer, record, view)
+        found = references.ref(record)
+        return viewing.readable(viewer, record, view) or (
+            found is not None and references.key(found) in shown
+        )
 
     view.characters = [c for c in view.characters if kept(c)]
     view.covenants = [c for c in view.covenants if kept(c)]

@@ -39,6 +39,7 @@ from ars_magica_manager.models import (
     CovenantDiaryEntry,
     Handout,
     HandoutPicture,
+    HandoutShow,
     Neighbour,
     Player,
     Saga,
@@ -786,13 +787,19 @@ def test_an_export_or_pack_carries_the_storyguides_handouts_without_grants():
     saga.handouts = [
         Handout("sg", title="Letter", grants={"ana": "reads"}, about="aelfric"),
         Handout("pl", title="Ana's notes", owner="ana", found_by_id="aelfric"),
+        # A Show's Handout of a record: its source is this saga's, so it stays.
+        Handout("shown", title="Aelfric", source="characters:aelfric"),
     ]
     saga.handouts[0].found_by_id = "aelfric"
+    saga.handouts[0].shows = [HandoutShow("s1", "2026-01-01", to=["ana"])]
     exported = transfer.export_saga_data(saga)["saga"]["handouts"]
-    assert [(h["id"], h["grants"], h["owner"]) for h in exported] == [("sg", {}, "")]
+    assert [(h["id"], h["grants"], h["owner"], h["shows"]) for h in exported] == [
+        ("sg", {}, "", [])
+    ]
     packed = packs.handouts_of(saga, [], saga.characters, [])
-    assert [(h.id, h.grants) for h in packed] == [("sg", {})]
+    assert [(h.id, h.grants, h.shows) for h in packed] == [("sg", {}, [])]
     assert saga.handouts[0].grants == {"ana": "reads"}  # the saga's own stays
+    assert len(saga.handouts[0].shows) == 1
 
 
 # -- Reads and Edits, from the host's window --

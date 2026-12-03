@@ -34,10 +34,8 @@ from .. import __version__
 #: is told which entries are for it (`for_you`, ADR 0031); a storyguide's
 #: seat Shows (`show`, with the Secrets it ticked) and withdraws a Show
 #: (`withdraw_show`), sets and ends a Scene
-#: (`set_scene`, `end_scene`), and any seat fetches a Show's copy
-#: (`show_copy`) and picture (in the Show folder) and a Player's Handouts
-#: (`handouts`, `search_handouts`), and a Player reads and changes their
-#: own arrangement of them (`handout_arrangement`, `arrange_handouts`),
+#: (`set_scene`, `end_scene`), and a Player reads and changes their own
+#: arrangement of their Handouts (`handout_arrangement`, `arrange_handouts`),
 #: and a seat takes a fight's turn from its action card (`act`).
 #: It rises at
 #: most once between releases: 2 to 4 have never shipped.

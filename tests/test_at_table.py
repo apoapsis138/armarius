@@ -23,7 +23,6 @@ from ars_magica_manager import (
     host_table,
     players,
     references,
-    show_copy,
     storage,
     table_rules,
     viewing,
@@ -158,9 +157,7 @@ async def test_only_the_sessions_storyguide_shows_at_the_host_or_from_a_seat(
     assert refused == "Only the Session's storyguide shows something."
 
     session = hosted.saga.sessions[0]
-    host = host_table.HostTable(
-        hosted.saga, session, viewing.HOST, show_copy.player_copy
-    )
+    host = host_table.HostTable(hosted.saga, session, viewing.HOST)
     assert host.show(call) is None
     book = chronicle.read(hosted.saga, session)
     book.refresh()
@@ -210,9 +207,7 @@ async def test_only_the_sessions_storyguide_withdraws_a_show_at_the_host_or_a_se
     """Anna isn't the Session's storyguide: Withdraw is refused her the
     same way at either adapter; the storyguide's is in the Chronicle."""
     session = hosted.saga.sessions[0]
-    host = host_table.HostTable(
-        hosted.saga, session, viewing.HOST, show_copy.player_copy
-    )
+    host = host_table.HostTable(hosted.saga, session, viewing.HOST)
     call = chronicle.ShowCall("Aelfric", references.Ref("characters", "aelfric", ""))
     assert host.show(call) is None
     book = chronicle.read(hosted.saga, session)
@@ -342,14 +337,6 @@ async def test_a_played_session_reads_the_same_at_the_host_and_from_a_seat(
     assert [e.kind for e in read] == ["begin", "roll", "end"]
     assert "MARKER-BLIND" not in repr([e.body for e in read])
     assert refused == chronicle.NO_CHRONICLE_NOTE
-
-
-def test_a_host_table_given_no_copier_makes_no_show() -> None:
-    hosted = Table()
-    session = hosted.saga.sessions[0]
-    call = chronicle.ShowCall("Aelfric", references.Ref("characters", "aelfric", ""))
-    table = host_table.HostTable(hosted.saga, session, viewing.HOST)
-    assert table.show(call) == host_table.NO_COPIER
 
 
 @pytest.mark.parametrize("where", ["host", "seat"])
