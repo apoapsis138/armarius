@@ -802,7 +802,7 @@ The rail gives each step's whole name, with its mark beside it. Click a step to 
 One button adds: **Add a Virtue** on Virtues and Flaws, with **Add a Flaw** beside it, or **Spend xp** on the xp steps. For the row last clicked, **Change its xp** and **Take it back** (or **Remove**) act on it, asking first.
 On an xp step each row shows the pool xp spent and the xp it gained. That's half again with an Affinity, rounded up on the whole spend. As you type, the Spend xp dialog shows what the pool xp gains, the score that buys and the pool xp the next score needs. It warns past the creation cap, and an Ability's Specialty can be given there too. Taking xp back always gives back the pool xp spent and takes off exactly what it gained. On the Later Life step, taking back a training package's row drops the whole package.
 
-Each budget is also a bar that fills as it's spent: gold while some is left, red once it's over, with the sums beside it.
+Each budget is also a bar that fills as it's spent: in the theme's marking colour while some is left, red once it's over, with the sums beside it.
 
 Every xp step (Early Childhood, Later Life, Tradition Training, Apprenticeship, Years past Gauntlet) adds **Experience So Far**. It lists each Ability and Art the worksheet has put xp into, with what each step gave it, the total and the score it buys. This step's column comes first, in bold, so a step shows what the others already gave.
 

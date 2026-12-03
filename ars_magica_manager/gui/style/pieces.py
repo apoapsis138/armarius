@@ -386,7 +386,7 @@ class Card(QFrame):
         self.setObjectName("card")
         left = f"border-left:4px solid {edge};" if edge else ""
         self.setStyleSheet(
-            f"QFrame#card {{ background:{translucent(p['surface'], 215)};"
+            f"QFrame#card {{ background:{translucent(p['surface'], pal.CARD_OPACITY)};"
             f" border:1px solid {translucent(p['rule'], 150)}; border-radius:6px;"
             f" {left} }}"
             " QFrame#card QWidget { background:transparent; }"
@@ -541,7 +541,8 @@ def pill(
     - STATUS (Fresh, In play, a Virtue's tier): a label, never a button, with
       the arrow cursor (StatusPill: on a clickable card, the card's hand, and
       a click goes on to the card); a soft tint of `colour` with no border, or with
-      `solid` filled with `colour` in the page's ink.
+      `solid` filled with `colour`, its words in the page colour or whatever
+      reads there (palettes.words_on).
     - FILTER (Ahead's Show, a history's records): outlined in `colour`,
       filled in heading ink when `chosen`, with a hand cursor; clicking it
       runs `on_click`.
@@ -550,7 +551,7 @@ def pill(
     if kind == STATUS:
         label = StatusPill(words)
         if solid:
-            ground, ink = colour, p["background"]
+            ground, ink = colour, pal.words_on(colour, p)
         else:
             ground, ink = status_tint(colour, p)
         label.setStyleSheet(

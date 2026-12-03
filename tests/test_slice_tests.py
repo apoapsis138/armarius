@@ -31,6 +31,23 @@ def test_a_change_to_the_overviews_runs_the_pages_that_draw_them() -> None:
     assert {"test_gui_neighbour_overview.py", "test_gui_stories.py"} <= chosen
 
 
+@pytest.mark.parametrize(
+    ("changed", "wanted"),
+    [
+        ("ars_magica_manager/gui/choices.py", {"test_gui_states.py"}),
+        (
+            "ars_magica_manager/gui/figures.py",
+            {"test_gui_mark_colour.py", "test_gui_badge_words.py"},
+        ),
+    ],
+)
+def test_a_change_to_a_page_runs_the_tests_of_how_it_draws(
+    changed: str, wanted: set[str]
+) -> None:
+    chosen = {p.name for p in slice_tests.screen_tests_for([changed])}
+    assert wanted <= chosen
+
+
 @pytest.mark.parametrize("own", [["-p", "no:xdist"], ["-pno:xdist"]])
 def test_a_run_without_xdist_gets_no_worker_count(own: list[str]) -> None:
     command = slice_tests.pytest_command(own, ["tests/test_a.py"])

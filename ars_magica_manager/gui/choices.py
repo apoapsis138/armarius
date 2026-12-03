@@ -97,12 +97,23 @@ class OwnRows(QComboBox):
         """Draw the chosen row in `room`, the blank above its line."""
 
 
+def choice_ink(combo: QComboBox, p: Palette) -> str:
+    """The colour a closed drop-down's choice is written in: the faint
+    disabled ink while it can't be changed (`dim` is helper text, which
+    stays readable), the label's colour on a quiet one at rest, else the
+    foreground."""
+    if not combo.isEnabled():
+        return p["disabled"]
+    if combo.objectName() == "quiet" and not _lively(combo):
+        return p["label"]
+    return p["foreground"]
+
+
 def paint_choice(painter: QPainter, combo: QComboBox, p: Palette) -> None:
     """A closed drop-down: its choice in italic on a dotted line (solid
     purple while it has focus or the pointer), its bookmark at its right."""
     box = QRectF(combo.rect()).adjusted(1, 1, -1, -1)
     purple = murex(p)
-    lively = _lively(combo)
     paint_blank(painter, combo, box.right() - RIBBON_ROOM, p)
     if isinstance(combo, OwnRows):
         combo.paint_choice_row(painter, box.adjusted(0, 0, -RIBBON_ROOM - 4, -5))
@@ -110,13 +121,7 @@ def paint_choice(painter: QPainter, combo: QComboBox, p: Palette) -> None:
         return
     font = combo.font()
     painter.setFont(font)
-    if not combo.isEnabled():
-        colour = p["dim"]
-    elif combo.objectName() == "quiet" and not lively:
-        colour = p["label"]
-    else:
-        colour = p["foreground"]
-    painter.setPen(QColor(colour))
+    painter.setPen(QColor(choice_ink(combo, p)))
     room = box.adjusted(5, 0, -RIBBON_ROOM - 4, -5)
     words = QFontMetricsF(font).elidedText(
         combo.currentText(), Qt.TextElideMode.ElideRight, room.width()

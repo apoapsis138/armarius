@@ -207,7 +207,7 @@ class GrandHall(QWidget):
         if not called:
             fill.setAlpha(90)
         painter.fillPath(outline, fill)
-        edge = QColor(self.p["accent"]) if called else QColor(self.p["rule"])
+        edge = QColor(self.p["mark"]) if called else QColor(self.p["rule"])
         painter.strokePath(outline, QPen(edge, max(0.8, size / 14)))
         symbol = artwork.house_symbol(seat.house_id)
         if symbol is not None and size >= 12:
@@ -342,15 +342,15 @@ class GrandHall(QWidget):
         left = QPointF(centre.x() - half, beam_y + tilt * half)
         right = QPointF(centre.x() + half, beam_y - tilt * half)
         pivot = QPointF(centre.x(), beam_y)
-        gold = QColor(p["accent"])
-        painter.setPen(QPen(gold, 3))
+        mark = QColor(p["mark"])
+        painter.setPen(QPen(mark, 3))
         painter.drawLine(left, right)
         painter.drawLine(pivot, QPointF(pivot.x(), pivot.y() + radius * 0.16))
         painter.drawLine(
             QPointF(pivot.x() - radius * 0.07, pivot.y() + radius * 0.16),
             QPointF(pivot.x() + radius * 0.07, pivot.y() + radius * 0.16),
         )
-        painter.setBrush(gold)
+        painter.setBrush(mark)
         painter.drawEllipse(pivot, 5, 5)
         for end, count, label, colour in (
             (left, yes, "For", p["text-error"]),
@@ -375,7 +375,7 @@ class GrandHall(QWidget):
             fill = QColor(colour)
             fill.setAlpha(110)
             painter.fillPath(pan, fill)
-            painter.strokePath(pan, QPen(gold, 2))
+            painter.strokePath(pan, QPen(mark, 2))
             painter.setPen(QColor(colour))
             painter.setFont(_display(20))
             painter.drawText(

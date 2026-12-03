@@ -238,7 +238,7 @@ class SagaContentPage(QWidget):
         faded while out of play. Clicking it shows it in the inspector."""
         p, saga = self.p, self.saga
         tone = {
-            scs.ALWAYS: p["accent"],
+            scs.ALWAYS: p["mark"],
             scs.IN_PLAY: p["text-success"],
             scs.OUT_OF_PLAY: p["dim"],
         }[book.state]

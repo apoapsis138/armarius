@@ -60,6 +60,15 @@ def style_sheet(p: Palette, serif: str) -> str:
         background: {p["primary"]};
         border-color: {p["primary"]};
     }}
+    QCheckBox:disabled, QRadioButton:disabled, QLineEdit:disabled,
+    QPlainTextEdit:disabled, QAbstractSpinBox:disabled {{
+        color: {p["disabled"]};
+    }}
+    QCheckBox::indicator:disabled {{ border-color: {p["disabled"]}; }}
+    QCheckBox::indicator:checked:disabled {{
+        background: {p["disabled"]};
+        border-color: {p["disabled"]};
+    }}
     QTreeWidget, QListWidget {{
         background: {p["surface"]};
         border: 1px solid {p["rule-strong"]};
@@ -149,7 +158,7 @@ def style_sheet(p: Palette, serif: str) -> str:
         selection-color: {p["foreground"]};
     }}
     QLineEdit:focus, QPlainTextEdit:focus {{
-        border: 1px solid {p["accent"]};
+        border: 1px solid {p["mark"]};
     }}
     QPlainTextEdit#chronicle-line {{
         font-family: "{VALUE.face}";
@@ -184,7 +193,7 @@ def style_sheet(p: Palette, serif: str) -> str:
         border: 1px solid {p["rule"]};
         border-radius: 3px;
     }}
-    QPushButton#picker:hover {{ border: 1px solid {p["accent"]}; }}
+    QPushButton#picker:hover {{ border: 1px solid {p["mark"]}; }}
     QScrollArea {{ border: none; }}
     QScrollBar:vertical {{ background: transparent; width: 14px; }}
     QScrollBar::handle:vertical {{ background: {p["rule"]}; min-height: 36px; }}

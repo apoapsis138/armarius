@@ -314,8 +314,8 @@ def _run_view(kind: str, lines: list[str], p: Palette) -> QWidget:
 
 
 class MeterBar(QWidget):
-    """A step's budget as a bar that fills as it is spent: gold while some
-    is left, red once it is over, with what it is and the sums beside it."""
+    """A step's budget as a bar that fills as it is spent: in the mark
+    colour while some is left, red once it is over, with what it is and the sums beside it."""
 
     HEIGHT = 26
 
@@ -327,7 +327,7 @@ class MeterBar(QWidget):
         self.setToolTip(f"{meter.label}: {meter.words()}")
 
     def colour(self) -> str:
-        return self.p["text-error"] if self.meter.over else self.p["accent"]
+        return self.p["text-error"] if self.meter.over else self.p["mark"]
 
     @staticmethod
     def label_font() -> QFont:

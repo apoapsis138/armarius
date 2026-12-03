@@ -75,13 +75,13 @@ class StepPath(QWidget):
             done = index < self.current or (self.reached and index <= self.current)
             here = index == self.current and not done
             if done:
-                painter.setPen(QPen(QColor(p["accent"]), 1.2))
+                painter.setPen(QPen(QColor(p["mark"]), 1.2))
                 painter.setBrush(QColor(p["text-success"]))
             elif here:
                 painter.setPen(QPen(QColor(p["heading"]), 2.4))
                 painter.setBrush(mix(p["heading"], p["background"], 0.75))
             else:
-                painter.setPen(QPen(QColor(p["accent"]), 1.2))
+                painter.setPen(QPen(QColor(p["mark"]), 1.2))
                 painter.setBrush(QColor(p["background"]))
             painter.drawEllipse(QPointF(x, cy), radius, radius)
             if here:
@@ -160,11 +160,11 @@ class ChartStrip(QWidget):
 
 
 def _goal_card(goal: Breakthrough, p: Palette) -> ClickableCard:
-    card = ClickableCard(p, edge=p["accent"] if goal.reached else None)
+    card = ClickableCard(p, edge=p["mark"] if goal.reached else None)
     top = QHBoxLayout()
     top.setSpacing(S)
     top.addWidget(text(goal.name, p["heading"], serif(HEADING, bold=True)), 1)
-    top.addWidget(badge(goal.kind, p["accent"], p))
+    top.addWidget(badge(goal.kind, p["mark"], p))
     card.column.addLayout(top)
     card.column.addWidget(
         text(

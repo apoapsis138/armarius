@@ -1,7 +1,8 @@
 """The contrast tokens (style/palettes.py) stand out in every theme the
 desktop offers (gui/style/liveries.THEMES), In Play and In Creation: the
 words on each season's fill, the ink of a setting's value, the rule that
-divides a page and a gauge's empty track. A theme added to the registry is
+divides a page and a gauge's empty track; and words, helper text and the
+marks that carry meaning read on every ground. A theme added to the registry is
 checked here with no change to this file."""
 
 from __future__ import annotations
@@ -60,6 +61,135 @@ def test_every_contrast_token_stands_out_in_every_theme() -> None:
                 if ratio < bar:
                     failing.append(f"{p.name}: {ink} on {ground} {ratio:.2f} < {bar}")
     assert not failing, "\n".join(failing)
+
+
+def _grounds(p: pal.Palette, paper: str) -> dict[str, str]:
+    """Every ground words sit on, as drawn over `paper` (the page's worst
+    patch), measured here apart from the core's own reckoning: the page, a
+    card (over the page or a panel), a panel, a selected row's fill, and a
+    chosen and a hovered row's wash at its strongest, over the page and
+    over a card."""
+    card = pal.mixed(paper, p["surface"], pal.CARD_OPACITY / 255)
+    grounds = {
+        "page": paper,
+        "card": card,
+        "panel": p["panel"],
+        "card on a panel": pal.mixed(p["panel"], p["surface"], pal.CARD_OPACITY / 255),
+        "selected row": p["selection"],
+    }
+    for row, alpha in (("chosen row", pal.WASH), ("hover row", pal.HOVER_WASH)):
+        grounds[row] = pal.mixed(paper, p["accent"], alpha / 255)
+        grounds[f"{row} on a card"] = pal.mixed(card, p["accent"], alpha / 255)
+    return grounds
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("theme", liveries.THEMES, ids=lambda t: t.name)
+def test_words_helper_text_and_marks_read_on_every_ground(
+    theme: liveries.Theme,
+) -> None:
+    """Rust-coloured words, labels and grey hints reach the text floor of
+    WCAG 2.2 AA (Success Criterion 1.4.3, Contrast (Minimum): 4.5:1), and
+    the marks that carry meaning (`mark`) the non-text floor (Success
+    Criterion 1.4.11, Non-text Contrast: 3:1), each plus a small margin
+    (FLOOR_MARGIN) for the paper's grain, on every ground, measured on the
+    paper's darkest patch (lightest, on a dark page) with cards and washes
+    at the opacity they are drawn at: light and dark, In Play and In
+    Creation."""
+    # Written out from the standard (4.5:1 for words, 3:1 for marks), not
+    # read from palettes.FLOORS, so a lowered floor there fails here.
+    floors = {
+        **{key: pal.READABLE + pal.FLOOR_MARGIN for key in pal.WORDS},
+        "mark": pal.VISIBLE + pal.FLOOR_MARGIN,
+    }
+    failing = []
+    for p in theme.palettes:
+        paper = worst_ground(theme.look.paper(p), p.dark)
+        for name, ground in _grounds(p, paper).items():
+            for key, floor in floors.items():
+                ratio = pal.contrast(p[key], ground)
+                if ratio < floor:
+                    failing.append(f"{p.name}: {key} on {name} {ratio:.2f}")
+    assert not failing, "\n".join(failing)
+
+
+#: The solid fills a badge's words are written on: the mark (a familiar
+#: power's Level, a research goal, the current Fatigue step), the grey of
+#: a Free tier, and the tones of a status badge or a tier.
+BADGE_FILLS = (
+    "mark",
+    "dim",
+    "text-success",
+    "text-warning",
+    "text-error",
+    "text-accent",
+    "label",
+    "heading",
+)
+
+#: Fills from black to white, in greys and in a few hues.
+SWEEP = tuple(
+    f"#{red:02X}{green:02X}{blue:02X}"
+    for level in range(0, 256, 5)
+    for red, green, blue in (
+        (level, level, level),
+        (level, level // 2, level // 3),
+        (level // 3, level // 2, level),
+    )
+)
+
+
+def _best_black_or_white(fill: str) -> float:
+    return max(pal.contrast("#000000", fill), pal.contrast("#FFFFFF", fill))
+
+
+@pytest.mark.parametrize(
+    "p", [pal.SCRIPTORUM, pal.SCRIPTORUM_DARK], ids=["light", "dark"]
+)
+def test_badge_words_read_on_any_fill_as_well_as_black_or_white_could(
+    p: pal.Palette,
+) -> None:
+    """On any fill, a badge's words reach the text floor plus its margin,
+    or, on a fill where neither black nor white reaches it, read as well
+    as the better of them."""
+    floor = 4.5 + pal.FLOOR_MARGIN
+    failing = []
+    for fill in SWEEP:
+        ratio = pal.contrast(pal.words_on(fill, p), fill)
+        if ratio < min(floor, _best_black_or_white(fill)) - 0.01:
+            failing.append(f"{fill}: {ratio:.2f}")
+    assert not failing, "\n".join(failing)
+
+
+@pytest.mark.usefixtures("app")
+def test_badge_words_read_on_their_fill_in_every_theme() -> None:
+    """A badge's words reach the text floor (WCAG 2.2 AA, Success Criterion
+    1.4.3: 4.5:1) plus FLOOR_MARGIN on the solid fill they are written on:
+    light and dark, In Play and In Creation."""
+    # Written out from the standard, not read from palettes.FLOORS.
+    floor = 4.5 + pal.FLOOR_MARGIN
+    failing = []
+    for theme in liveries.THEMES:
+        for p in theme.palettes:
+            for fill in BADGE_FILLS:
+                ratio = pal.contrast(pal.words_on(p[fill], p), p[fill])
+                if ratio < floor:
+                    failing.append(f"{p.name}: words on {fill} {ratio:.2f}")
+    assert not failing, "\n".join(failing)
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("theme", liveries.THEMES, ids=lambda t: t.name)
+def test_the_core_reckons_the_paper_at_least_as_deep_as_it_is_drawn(
+    theme: liveries.Theme,
+) -> None:
+    """PAPER_DEPTH, the core's stand-in for the drawn texture, is no
+    shallower than the darkest patch (lightest, on a dark page) of any
+    theme's paper, so readable() moves a colour far enough on its own."""
+    for p in theme.palettes:
+        paper = worst_ground(theme.look.paper(p), p.dark)
+        depth = pal.contrast(paper, p["background"])
+        assert depth <= pal.PAPER_DEPTH[p.dark], f"{p.name}: {depth:.3f}"
 
 
 @pytest.mark.usefixtures("app")
