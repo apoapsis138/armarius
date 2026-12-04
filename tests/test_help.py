@@ -371,6 +371,15 @@ def test_rolling_your_own_dice_is_reached_from_the_dice_pages():
     assert not missing, missing
 
 
+def test_the_season_s_dice_names_the_question_s_buttons_as_drawn():
+    """Enter any dice this season? is answered Enter dice, The app rolls
+    them or Cancel, as the desktop's question draws them."""
+    text = BOOK.topics["advance-season-dice"].text
+    for button in ("**Enter dice**", "**The app rolls them**", "**Cancel**"):
+        assert button in text, button
+    assert "**No**" not in text
+
+
 # -- What's New -------------------------------------------------
 
 
