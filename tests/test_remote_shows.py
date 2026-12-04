@@ -20,6 +20,7 @@ from ars_magica_manager import (
     references,
     shows,
     storage,
+    story_lines,
     viewing,
 )
 from ars_magica_manager.forms import show as show_forms
@@ -28,6 +29,7 @@ from ars_magica_manager.models import (
     SEALED_LETTER,
     AtlasMap,
     Character,
+    Covenant,
     Handout,
     HandoutPicture,
     Saga,
@@ -111,6 +113,7 @@ async def test_no_seat_reads_a_withdrawn_show(table: Table) -> None:
     Anna: Anna's seat holds the Handout, and fetches its picture, only
     until then."""
     bea_id, anna_id = table.id_of("Bea"), table.id_of("Anna")
+    next(p for p in table.saga.players if p.id == bea_id).role = viewing.STORYGUIDE
     table.saga.sessions[0].storyguide_id = bea_id
     table.saga.handouts = [
         Handout("seal", "A seal", pictures=[HandoutPicture(paths.HANDOUTS, "seal.png")])
@@ -295,6 +298,7 @@ def test_a_seats_show_carries_its_ticks_and_reveal_and_refuses_a_bad_tick() -> N
 async def test_a_storyguides_seat_shows_a_written_handout(table: Table) -> None:
     table.saga.handouts = [Handout("letter", "A letter", text="Hail")]
     bea_id = table.id_of("Bea")
+    next(p for p in table.saga.players if p.id == bea_id).role = viewing.STORYGUIDE
     table.saga.sessions[0].storyguide_id = bea_id
     storage.save_saga(table.saga)
     bea = await table.seat("Bea")
@@ -309,6 +313,94 @@ async def test_a_storyguides_seat_shows_a_written_handout(table: Table) -> None:
     assert (entry.author, entry.body["handout"]) == (bea_id, "letter")
     [handout] = storage.load_saga(table.saga.id).handouts
     assert set(handout.grants) == {table.id_of("Anna")}
+
+
+async def _refusals(seat: RemoteClient, calls: list[chronicle.ShowCall]) -> set[str]:
+    """Why the host refused each of `calls`, which it must."""
+    found = set()
+    for call in calls:
+        with pytest.raises(ShowRefused) as refused:
+            await seat.show(call)
+        found.add(str(refused.value))
+    return found
+
+
+async def test_a_storyguides_seat_shows_nothing_its_copy_doesnt_hold(
+    table: Table,
+) -> None:
+    """Bea, a storyguide, runs the Session from her seat. The Wolf, his
+    portrait and his story are the host's, unknown to the troupe, so her
+    copy of the saga holds none of them: naming one by a guessed id is
+    refused as one that isn't there is, and nothing is shown."""
+    bea_id = table.id_of("Bea")
+    next(p for p in table.saga.players if p.id == bea_id).role = viewing.STORYGUIDE
+    table.saga.sessions[0].storyguide_id = bea_id
+    keep = Covenant(id="keep", saga_id=table.saga.id, name="Keep", played=True)
+    table.saga.covenants = [keep]
+    hunt, _line = story_lines.make(table.saga, keep, "The Hunt", when=(1220, "Spring"))
+    hunt.id, hunt.known, hunt.storyguide_id = "hunt", False, HOST
+    table.saga.characters.append(
+        Character(
+            id="wolf",
+            name="Wolf",
+            type="grog",
+            known=False,
+            storyguide_id=HOST,
+            portrait="wolf.png",
+        )
+    )
+    portraits = paths.data_dir() / paths.PORTRAITS
+    portraits.mkdir(parents=True, exist_ok=True)
+    (portraits / "wolf.png").write_bytes(PICTURE)
+    storage.save_saga(table.saga)
+    rhine = (paths.MAPS, "rhine.png")
+    bea = await table.seat("Bea")
+    try:
+        refused = await _refusals(
+            bea,
+            [
+                chronicle.ShowCall("W", references.Ref("characters", "nobody", "")),
+                chronicle.ShowCall("W", references.Ref("characters", "wolf", "")),
+                chronicle.ShowCall("W", picture=(paths.PORTRAITS, "wolf.png")),
+            ],
+        )
+        no_story = await _refusals(
+            bea,
+            [
+                chronicle.ShowCall("W", picture=rhine, story_id="nothing"),
+                chronicle.ShowCall("W", picture=rhine, story_id="hunt"),
+            ],
+        )
+    finally:
+        await bea.close()
+
+    assert refused == {"Choose a record or picture to show."}
+    assert no_story == {"That story isn't open."}
+    assert storage.load_saga(table.saga.id).handouts == []
+
+
+async def test_a_players_seat_leading_the_session_shows_only_what_it_holds(
+    table: Table,
+) -> None:
+    """Bea, a player, runs the Session from her seat: a storyguide's
+    written Handout she doesn't read is refused as one that isn't there."""
+    table.saga.handouts = [Handout("letter", "A letter", text="Hail")]
+    table.saga.sessions[0].storyguide_id = table.id_of("Bea")
+    storage.save_saga(table.saga)
+    bea = await table.seat("Bea")
+    try:
+        refused = await _refusals(
+            bea,
+            [
+                chronicle.ShowCall("W", handout="nothing"),
+                chronicle.ShowCall("W", handout="letter"),
+            ],
+        )
+    finally:
+        await bea.close()
+
+    assert refused == {"Choose a record or picture to show."}
+    assert storage.load_saga(table.saga.id).handouts[0].grants == {}
 
 
 def test_a_seats_show_carries_the_handout_it_names() -> None:

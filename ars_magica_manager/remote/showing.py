@@ -21,8 +21,19 @@ import re
 import time
 from collections.abc import Callable
 
-from .. import chronicle, models, players, references, shows, storage
+from .. import (
+    chronicle,
+    models,
+    players,
+    record_links,
+    references,
+    shows,
+    storage,
+    story_lines,
+    viewing,
+)
 from ..models import Saga
+from ..seat_view import seat_view
 from .events import table_verb
 from .limits import RateLimiter
 from .protocol import Body, Field, MessageSpec
@@ -76,6 +87,27 @@ def _saver(saga: Saga, by: str) -> Callable[[Saga], object]:
     return lambda kept: storage.save_saga(kept, storage.Saver(name))
 
 
+def why_not_held(saga: Saga, by: str, call: chronicle.ShowCall) -> str | None:
+    """Why seat Player `by` may not Show what `call` names, or None: the
+    record, written Handout, picture and story must each be in that seat's
+    own copy of the saga (seat_view), so a seat can't Show, or learn of, one
+    hidden from it by guessing its id. One it doesn't hold is refused as
+    one that isn't there."""
+    player = players.player_by_id(saga, by)
+    if player is None:
+        return shows.CHOOSE
+    view = seat_view(saga, viewing.viewer_for(player))
+    if call.record is not None and references.target(view, call.record) is None:
+        return shows.CHOOSE
+    if call.handout and all(h.id != call.handout for h in view.handouts):
+        return shows.CHOOSE
+    if call.picture is not None and call.picture not in record_links.pictures(view):
+        return shows.CHOOSE
+    if call.story_id and story_lines.open_story(view, call.story_id) is None:
+        return shows.NOT_OPEN
+    return None
+
+
 def _show(
     book: chronicle.Chronicle,
     saga: Saga,
@@ -83,9 +115,15 @@ def _show(
     by: str,
     body: Body,
 ) -> chronicle.Entry:
-    return shows.show(
-        book, saga, under_way, call_of(body), by=by, save=_saver(saga, by)
+    call = call_of(body)
+    # The host's own rules first, so a refusal for something hidden is the
+    # one given for something that isn't there.
+    problem = shows.why_not_show(saga, under_way, call, by) or why_not_held(
+        saga, by, call
     )
+    if problem:
+        raise ValueError(problem)
+    return shows.show(book, saga, under_way, call, by=by, save=_saver(saga, by))
 
 
 def _withdraw(

@@ -70,7 +70,10 @@ READS = "reads"
 #: How a picture Handout's source begins.
 PICTURE_SOURCE = "picture"
 
-_CHOOSE = "Choose a record or picture to show."
+#: Why a Show of nothing showable, or of nothing there, is refused.
+CHOOSE = "Choose a record or picture to show."
+#: Why a Show's story is refused: none open by that id.
+NOT_OPEN = "That story isn't open."
 NOT_A_SECRET = (
     "Tick only the record's Secrets not yet revealed; if they have just "
     "changed, tick them again."
@@ -232,7 +235,7 @@ def why_not_show(
         and not call.handout
         and call.picture not in pictures(saga)
     ):
-        return _CHOOSE
+        return CHOOSE
     return problem
 
 
@@ -256,15 +259,15 @@ def why_not_ask(
     record = references.target(saga, call.record) if call.record else None
     if call.handout:
         if call.record is not None or call.picture is not None:
-            return _CHOOSE
+            return CHOOSE
         handout = _handout(saga, call.handout)
         if handout is None or handout.owner or handout.source:
-            return _CHOOSE
+            return CHOOSE
     elif call.record is not None:
         if not isinstance(record, SHOWABLE):
-            return _CHOOSE
+            return CHOOSE
     elif call.picture is None or call.picture not in record_links.pictures(saga):
-        return _CHOOSE
+        return CHOOSE
     if call.secrets:
         problem = _why_not_secrets(saga, record, call.secrets, who)
         if problem:
@@ -272,7 +275,7 @@ def why_not_ask(
     if any(t not in reached_at(saga, session) for t in call.to):
         return "Show only to Players at the Session."
     if call.story_id and story_lines.open_story(saga, call.story_id) is None:
-        return "That story isn't open."
+        return NOT_OPEN
     return None
 
 
