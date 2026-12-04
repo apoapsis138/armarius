@@ -54,9 +54,10 @@ from .secure import ChannelError
 from .vault import DeviceVault
 from .words import device_words, host_words, two_lines
 
-#: A picture fetched while a page is drawn is waited for this long (seconds)
-#: for the host's answer, plus PICTURE_WAIT_PER_MB for each megabyte the
-#: answer says is coming: a big map over a slow tunnel still arrives.
+#: A picture is waited for this long (seconds) for the host's answer, plus
+#: PICTURE_WAIT_PER_MB for each megabyte the answer says is coming: a big map
+#: over a slow tunnel still arrives. The wait is on the pictures' own thread
+#: (picture_files.HeldPictures), never the window's.
 PICTURE_WAIT = 4.0
 PICTURE_WAIT_PER_MB = 1.0
 
@@ -315,12 +316,12 @@ class SeatSession:
         return self._loop.run(self._talk().here(record))
 
     def picture(self, folder: str, name: str) -> bytes | None:
-        """A picture the saga names, asked for while a page is drawn: a few
-        seconds and time for its size at most, so a slow or lost host never
-        holds the window for long (the page shows none; ConnectionError or
-        TimeoutError; PictureWait when the host says to wait, the
-        connection kept). Pages read `pictures`, which keeps what this
-        sends. A fetch that fails part way closes the connection,
+        """A picture the saga names: a few seconds and time for its size at
+        most, so a slow or lost host never holds up the pictures after it
+        for long (ConnectionError or TimeoutError; PictureWait when the
+        host says to wait, the connection kept). Pages read `pictures`,
+        which runs this on a thread of its own and keeps what it sends.
+        A fetch that fails part way closes the connection,
         so what is still on its way is never read as the next request's
         reply: that request finds it dropped and reconnects, as after any
         dropped connection."""
@@ -720,6 +721,9 @@ class SeatTable:
 
     def picture(self, folder: str, name: str) -> bytes | None:
         return self.seat.pictures(folder, name)
+
+    def picture_coming(self, folder: str, name: str) -> bool:
+        return self.seat.pictures.coming(folder, name)
 
     def arrangement(self, player_id: str) -> handout_arrangement.Arrangement | str:
         return self.seat.arrangement(player_id)

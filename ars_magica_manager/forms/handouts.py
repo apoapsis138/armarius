@@ -426,7 +426,11 @@ def read_now(saga: Saga, handout: Handout, title: str, help_id: str) -> Form | R
     if not handout.source:
         return reading(saga, handout, title, help_id)
     found = show_forms.readable_shown(
-        saga, handout, chronicle.here(), show_forms.picture_reader()
+        saga,
+        handout,
+        chronicle.here(),
+        show_forms.picture_reader(),
+        show_forms.picture_coming(),
     )
     if isinstance(found, str):
         return Refuse(show_forms.TITLE, escape(found))

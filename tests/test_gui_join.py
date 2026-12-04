@@ -26,6 +26,7 @@ from ars_magica_manager.gui.join import JoinWindow
 from ars_magica_manager.gui.seat_chip import cut
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.window import MainWindow
+from ars_magica_manager.picture_files import PORTRAITS, HeldPictures
 from ars_magica_manager.remote import identity as ident
 from ars_magica_manager.remote.bridge import LoopThread
 from ars_magica_manager.remote.host import PATH
@@ -149,6 +150,8 @@ class _SilentHost:
         self.down = True
         self.sent: list[str] = []
         self.revision = ""
+        #: It sends no pictures.
+        self.pictures = HeldPictures(lambda _f, _n: None)
 
     def read(self, since: str = "") -> tuple[str, object]:
         self.answer.wait(10)
@@ -254,6 +257,36 @@ def _goes_quiet_then_back(
     assert not main.connection_lost and main.note.text() == "Connected again."
     _talk_done(main)  # sends, then reads
     assert host.sent and not main.unsent
+
+
+@pytest.mark.usefixtures("app")
+def test_a_picture_arriving_draws_the_page_again(running: Running) -> None:
+    """The saga page is drawn at once, with a placeholder for a portrait
+    still on its way from the host; once it comes, a tick draws the page
+    again."""
+    portrait = b"\x89PNG portrait"
+    storage.portraits_dir().mkdir(parents=True, exist_ok=True)
+    (storage.portraits_dir() / "anna.png").write_bytes(portrait)
+    running.hosted.saga.characters[0].portrait = "anna.png"
+    storage.save_saga(running.hosted.saga)
+    main, dialog = _joined_window(running)
+    assert dialog.session is not None
+    joined.open_joined(main, dialog.session)
+    main.shared_timer.stop()
+    try:
+        main.last_asked = time.monotonic() + 60  # no talk due meanwhile
+        drawn = main.page()  # its portrait asked for as it was drawn
+        end = time.monotonic() + 10
+        while main.page() is drawn and time.monotonic() < end:
+            time.sleep(0.02)
+            main.shared_tick()
+        assert main.page() is not drawn, "the page wasn't drawn again"
+        assert main.store.picture(PORTRAITS, "anna.png") == portrait
+        again = main.page()
+        main.shared_tick()
+        assert main.page() is again  # nothing more came: drawn once
+    finally:
+        main.end_joined()
 
 
 @pytest.mark.usefixtures("app")

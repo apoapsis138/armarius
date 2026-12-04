@@ -124,7 +124,12 @@ class Table(Protocol):
 
     def picture(self, folder: str, name: str) -> bytes | None:
         """A picture the saga names, for a Handout drawn here: from this
-        computer's folders, or asked of the host (None: it isn't there)."""
+        computer's folders, or as a seat holds the host's (None: it isn't
+        there, or is still on its way)."""
+        ...
+
+    def picture_coming(self, folder: str, name: str) -> bool:
+        """Whether the picture is on its way from the host, at a seat."""
         ...
 
     def arrangement(self, player_id: str) -> handout_arrangement.Arrangement | str:

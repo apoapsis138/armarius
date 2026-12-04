@@ -1961,6 +1961,13 @@ class MainWindow(QMainWindow):
             if self._scene_due and under is None:
                 QTimer.singleShot(0, self, self._scene_redraw)
 
+    def pictures_arrived(self) -> None:
+        """A Joined game's pictures have come from the host (joined.tick):
+        the page, drawn with placeholders for them, is drawn again, and so
+        are the Shows opened while theirs were on their way."""
+        self.redraw()
+        self.chronicle_pane.pictures_arrived()
+
     def redraw(self) -> None:
         """Build the page on show again, at the chapter and scroll place it
         was at."""

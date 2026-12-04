@@ -621,6 +621,8 @@ class ShownPicture(Window):
                     Qt.TransformationMode.SmoothTransformation,
                 )
             self.picture.setPixmap(picture)
+        elif shown.coming:
+            self.picture.setText("The picture is on its way from the host…")
         else:
             self.picture.setText("This picture can't be drawn.")
 
@@ -1236,6 +1238,9 @@ class ChroniclePane(QWidget):
         #: written Handout on its Stationery), by its entry's number: closed
         #: if that Show is withdrawn, dropped once closed.
         self.open_shows: dict[int, QDialog] = {}
+        #: The open Shows whose pictures are still on their way from a
+        #: seat's host, by number: opened again once they come.
+        self._coming: dict[int, chronicle.Entry] = {}
         outer = QHBoxLayout(self)
         outer.setContentsMargins(0, XS, XS, XS)
         outer.setSpacing(0)
@@ -2090,13 +2095,21 @@ class ChroniclePane(QWidget):
         table, saga = self.table, self.saga
         if table is None or saga is None:
             return
-        found = show_forms.opened(saga, entry, self.who, table.picture)
+        found = show_forms.opened(
+            saga, entry, self.who, table.picture, table.picture_coming
+        )
         if isinstance(found, str):
             self.run(Refuse(show_forms.TITLE, escape(found)))
             return
         number = entry.number
+        # Opened again, in its place, once its pictures come
+        # (pictures_arrived).
+        if found.coming:
+            self._coming[number] = entry
+        else:
+            self._coming.pop(number, None)
         form = show_forms.copy_form(found)
-        if found.picture is not None:
+        if found.picture_name:
             window: ShownPicture | ShownCopy | HandoutWindow = ShownPicture(
                 found, self.p, self
             )
@@ -2117,6 +2130,7 @@ class ChroniclePane(QWidget):
         # Opened again: the copy as it reads now takes the old one's place.
         earlier = self.open_shows.get(number)
         if earlier is not None:
+            window.move(earlier.pos())
             earlier.close()
         self.open_shows[number] = window
         window.finished.connect(lambda _r: self._closed_show(number, window))
@@ -2127,6 +2141,17 @@ class ChroniclePane(QWidget):
         """Show `number`'s `window` has closed: kept no longer."""
         if self.open_shows.get(number) is window:
             del self.open_shows[number]
+            self._coming.pop(number, None)
+
+    def pictures_arrived(self) -> None:
+        """Pictures have come from the host: each Show still open that was
+        opened while one of its pictures was on its way opens again in its
+        place, drawn with what has come."""
+        for number, entry in list(self._coming.items()):
+            if number in self.open_shows:
+                self.open_show(entry)
+            else:
+                del self._coming[number]
 
     def withdraw_show(self, entry: chronicle.Entry) -> None:
         """Withdraw Show `entry`, after asking: at the host's Chronicle, or

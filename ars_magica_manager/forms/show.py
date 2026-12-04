@@ -15,7 +15,6 @@ the Table to carry out (Remote Proxy), as the Message composer's does."""
 
 from __future__ import annotations
 
-import time
 from collections.abc import Callable
 from typing import Any
 
@@ -402,9 +401,10 @@ def copy_form(shown: shows.Shown) -> Form:
     now; for a picture, its name (the desktop draws the picture itself); for a
     written Handout, its Reading (laid out only through the tag parser),
     which each front-end draws in place of the fields, its text under its
-    Stationery's name (handouts.copy_markup) kept as the field's words."""
+    Stationery's name (handouts.copy_markup) kept as the field's words.
+    A copy whose pictures are still coming isn't printed until they come."""
     reading = None
-    if shown.picture is not None:
+    if shown.picture_name:
         words = f"A picture: {escape(shown.title)}. Open it on the desktop to see it."
     elif shown.written:
         words = handouts.copy_markup(shown.stationery, shown.text, len(shown.pictures))
@@ -420,7 +420,7 @@ def copy_form(shown: shows.Shown) -> Form:
         save_label="Close",
         help_id=HELP_ID,
         reading=reading,
-        printed=lambda: print_handouts.document(shown),
+        printed=None if shown.coming else lambda: print_handouts.document(shown),
     )
 
 
@@ -478,6 +478,8 @@ RECORD_GONE = "What this Handout showed is no longer in the saga."
 
 #: Where a Handout's pictures come from: (folder, file name) to its bytes.
 ReadPicture = Callable[[str, str], bytes | None]
+#: Whether a picture not yet read is on its way: (folder, file name).
+PictureComing = Callable[[str, str], bool]
 
 
 def _secrets_shown(saga: Saga, handout: Handout, viewer: viewing.Viewer) -> str:
@@ -501,17 +503,31 @@ def _secrets_shown(saga: Saga, handout: Handout, viewer: viewing.Viewer) -> str:
     return "\n\n".join(parts)
 
 
+def _never(_folder: str, _name: str) -> bool:
+    """No picture is on its way: this computer's own folders."""
+    return False
+
+
 def handout_shown(
-    saga: Saga, handout: Handout, who: str, read_picture: ReadPicture
+    saga: Saga,
+    handout: Handout,
+    who: str,
+    read_picture: ReadPicture,
+    coming: PictureComing = _never,
 ) -> shows.Shown:
     """Handout `handout` as `who` reads it now: a picture Handout's
     picture; a record Handout's record as `who` may read it (the table's
     Player view for a storyguide), though the troupe doesn't know it, with
-    the Secrets shown to them beneath; a written Handout as it stands."""
+    the Secrets shown to them beneath; a written Handout as it stands.
+    `coming` says which pictures not yet read are on their way."""
     picture = shows.picture_of(handout)
     if picture is not None:
+        found = read_picture(*picture)
         return shows.Shown(
-            handout.title, picture=read_picture(*picture), picture_name=picture[1]
+            handout.title,
+            picture=found,
+            picture_name=picture[1],
+            coming=found is None and coming(*picture),
         )
     if handout.source:
         viewer = chronicle.viewer_of(saga, who)
@@ -528,16 +544,25 @@ def handout_shown(
             return shows.Shown(handout.title, RECORD_GONE)
         given = _secrets_shown(saga, handout, viewer)
         return shows.Shown(handout.title, f"{text}\n\n{given}" if given else text)
+    found = tuple(read_picture(p.folder, p.name) for p in handout.pictures)
     return shows.Shown(
         handout.title,
         handout.text,
         stationery=handout.stationery,
-        pictures=tuple(read_picture(p.folder, p.name) for p in handout.pictures),
+        pictures=found,
+        coming=any(
+            data is None and coming(p.folder, p.name)
+            for data, p in zip(found, handout.pictures, strict=True)
+        ),
     )
 
 
 def opened(
-    saga: Saga, entry: chronicle.Entry, who: str, read_picture: ReadPicture
+    saga: Saga,
+    entry: chronicle.Entry,
+    who: str,
+    read_picture: ReadPicture,
+    coming: PictureComing = _never,
 ) -> shows.Shown | str:
     """Show `entry`'s Handout as `who` reads it now, or why it doesn't open:
     an older Show's frozen copy is no longer read, and a Handout gone, or
@@ -547,7 +572,7 @@ def opened(
     handout = _readable_handout(saga, entry, who)
     if handout is None:
         return shows.GONE_NOTE
-    return readable_shown(saga, handout, who, read_picture)
+    return readable_shown(saga, handout, who, read_picture, coming)
 
 
 def _readable_handout(saga: Saga, entry: chronicle.Entry, who: str) -> Handout | None:
@@ -567,53 +592,45 @@ def may_open(saga: Saga, entry: chronicle.Entry, who: str) -> bool:
 
 
 def readable_shown(
-    saga: Saga, handout: Handout, who: str, read_picture: ReadPicture
+    saga: Saga,
+    handout: Handout,
+    who: str,
+    read_picture: ReadPicture,
+    coming: PictureComing = _never,
 ) -> shows.Shown | str:
     """`handout_shown`, or why it can't be read: a picture Handout whose
-    picture couldn't be fetched."""
-    shown = handout_shown(saga, handout, who, read_picture)
-    if shows.picture_of(handout) is not None and shown.picture is None:
+    picture couldn't be fetched (one still on its way opens, and is drawn
+    once it comes)."""
+    shown = handout_shown(saga, handout, who, read_picture, coming)
+    if (
+        shows.picture_of(handout) is not None
+        and shown.picture is None
+        and not shown.coming
+    ):
         return NO_PICTURE
     return shown
 
 
-#: The longest a Handout's pictures may add to opening it at a seat, all of
-#: them together: one asked for after that is drawn as a placeholder. An
-#: ask already under way runs to its own end (seat_session.picture_wait: a
-#: few seconds plus time for its size), so the last one may overrun this.
-PICTURES_WAIT = 12.0
-
-
-def within(
-    read: ReadPicture, wait: float, *, clock: Callable[[], float] = time.monotonic
-) -> ReadPicture:
-    """`read`, until `wait` seconds have passed since the first picture was
-    asked for; after that every picture is None."""
-    start: list[float] = []
-
-    def bounded(folder: str, name: str) -> bytes | None:
-        if not start:
-            start.append(clock())
-        if clock() - start[0] >= wait:
-            return None
-        return read(folder, name)
-
-    return bounded
-
-
 def picture_reader() -> ReadPicture:
-    """Where this copy fetches a Handout's pictures: from the host at a
-    Remote seat (none asked for after PICTURES_WAIT), else from this
-    computer's folders."""
+    """Where this copy reads a Handout's pictures: as a Remote seat holds
+    the host's (None while one is on its way: never waited for), else from
+    this computer's folders."""
     seat = at_table.seat()
     if seat is None:
         return picture_files.local_picture
-    return within(seat.picture, PICTURES_WAIT)
+    return seat.picture
+
+
+def picture_coming() -> PictureComing:
+    """Which of a Handout's pictures are on their way from the host, at a
+    Remote seat; none elsewhere."""
+    seat = at_table.seat()
+    return _never if seat is None else seat.picture_coming
 
 
 def open_one(saga: Saga, entry: chronicle.Entry, who: str) -> Command:
     """Open Show `entry`'s Handout, as `who` reads it now."""
-    found = opened(saga, entry, who, picture_reader())
+    found = opened(saga, entry, who, picture_reader(), picture_coming())
     if isinstance(found, str):
         return Refuse(TITLE, escape(found))
     return copy_form(found)
