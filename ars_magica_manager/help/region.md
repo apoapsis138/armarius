@@ -348,6 +348,8 @@ Every neighbour's page opens on its Overview, the record at a glance:
 
 Linked from and In stories show only when there are any.
 
+A link's card goes when its record does (see [Links](help:section-links)).
+
 Click a Links card to choose it: it is outlined, and the Inspector
 shows its kind, the link's note and the record's own Summary. Then
 **Edit** changes the link's record or note, **Delete** takes it off, and
