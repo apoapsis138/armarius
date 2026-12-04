@@ -188,22 +188,25 @@ def spirits(entry: Battle) -> list[str]:
     commander's rally on the event whose Morale failed; it counts there."""
     found = [0, 0]
 
-    def step(side: int, held: bool) -> None:
-        found[side] = max(0, found[side] - 1) if held else min(2, found[side] + 1)
+    def step(side: int, *, lift: bool) -> None:
+        found[side] = max(0, found[side] - 1) if lift else min(2, found[side] + 1)
 
     def opened(stage: int) -> None:
         for rally in rallies_opening(entry, stage):
-            if opening_held(rally) or not rally.lift:
-                step(rally.side, opening_held(rally))
+            held = opening_held(rally)
+            # A player character's rally of a disordered army that fails
+            # costs nothing; any other failed rally steps the army down.
+            if held or not rally.lift:
+                step(rally.side, lift=held)
 
     for stage, event in enumerate(entry.events):
         opened(stage)
         if rally_held(event):
-            step(event.rally_side, True)
+            step(event.rally_side, lift=True)
         result = battle.morale_result(event.morale, event.rally)
         if result in (battle.RALLIES, battle.ROUTS):
             losing = 1 - event.side if event.won else event.side
-            step(losing, result == battle.RALLIES)
+            step(losing, lift=result == battle.RALLIES)
     opened(len(entry.events))
     return [_SPIRIT[n] for n in found]
 
@@ -240,12 +243,14 @@ def rally_text(saga: Saga, entry: Battle, rally: BattleRally) -> str:
             "lifting the army a step" if opening_held(rally) else "in vain"
         )
     broken = "the army is disordered, or routs if it already was"
-    verdict = "holds" if opening_held(rally) else f"fails: {broken}"
+    # Held, a disordered army is restored and a steady one stays (p. 135).
+    steady = "the army is steady"
+    held = opening_held(rally)
+    verdict = f"holds: {steady}" if held else f"fails: {broken}"
     if rally.by and rally.story:
         return (
             f"{_name(saga, rally.by)} takes command of {army}: the story event "
-            f"played for the rally is {rally.story}"
-            + ("" if opening_held(rally) else f": {broken}")
+            f"played for the rally is {rally.story}: {steady if held else broken}"
         )
     if rally.by:
         return (

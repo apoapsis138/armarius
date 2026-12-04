@@ -1147,12 +1147,12 @@ on Conflicts (Lords of Men pp. 105-108).
 - A failed rally disorders the army. A second, while it's still
   disordered, routs it: the battle is over, and the event isn't fought
   (Lords of Men p. 106).
-- A rally that holds, the commander's or a player character's who takes
-  command, restores a disordered army to steady (Lords of Men p. 135).
+- A rally that holds restores a disordered army to steady, and a steady
+  one stays so (Lords of Men p. 135), whoever makes it.
 - While an army is disordered and no rally of its own awaits, the next
   Battle Event offers **A rally by** a player character who takes
-  command, rolled or played the same way. A rally lifts the army a step,
-  routed to disordered, disordered to steady. In an event played out as
+  command, rolled or played the same way. Failing, it costs the army
+  nothing. In an event played out as
   a fight it is made as the fight is, so the fight starts with the army
   as the rally left it.
 - While a Session is under way, the event's dice go to the Chronicle as

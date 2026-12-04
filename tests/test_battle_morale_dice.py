@@ -118,13 +118,17 @@ def test_a_commander_s_rally_that_holds_leaves_the_army_steady() -> None:
 
     assert entry.rallies[0].total == 9
     assert battles.spirits(entry) == [battles.STEADY, battles.STEADY]
+    assert (
+        "Before event 2: Raiders's rally (9 against 9) holds: the army is steady"
+        in (battles.info(saga, entry))
+    )
 
 
 def _disordered_awaiting() -> tuple[Saga, Battle]:
     """The Raiders disordered after the first event, and Wulf's Morale
     failed again at the second: their rally awaits (LoM p. 106)."""
     saga, entry = _awaiting()
-    entry.events[0].rally = 3  # an older save's same-event rally: disordered
+    entry.rallies.append(BattleRally(before=1, side=1, total=3))  # failed
     entry.events.append(BattleEvent("k", 0, won=True, morale=3))
     assert battles.spirits(entry) == [battles.STEADY, battles.DISORDERED]
     return saga, entry
@@ -151,8 +155,11 @@ def test_an_awaited_rally_that_holds_restores_a_disordered_army(
 
     form.apply(_values(form, **more))
 
-    assert len(entry.rallies) == 1 and battles.opening_held(entry.rallies[0])
+    made = entry.rallies[-1]
+    assert made.before == 2
+    assert battles.opening_held(made)
     assert battles.spirits(entry) == [battles.STEADY, battles.STEADY]
+    assert battles.rally_text(saga, entry, made).endswith(": the army is steady")
 
 
 def test_an_older_save_s_rally_that_held_restores_a_disordered_army() -> None:
