@@ -56,6 +56,28 @@ def test_a_kept_step_stays_kept_and_goes_on_after_what_follows_it():
     assert wrapped.step == ["next"] and heard == [["kept"]]
 
 
+def test_closing_a_form_with_closed_goes_on_with_what_it_returns():
+    # A question that can't be left unanswered (Wizard's Twilight) answers
+    # itself when closed; a plain form's Cancel still cancels.
+    asked = Form("Asked", list, lambda _values: ["chosen"], closed=lambda: ["closed"])
+    cancelled = commands.drive(asked, lambda _q: commands.CANCELLED)
+    assert cancelled == commands.Finished(["closed"])
+    plain = Form("Plain", list, lambda _values: ["saved"])
+    assert commands.drive(plain, lambda _q: commands.CANCELLED) == commands.CANCELLED
+    # Wrapped, what follows hears what closing it said.
+    heard: list[list[str]] = []
+    wrapped = commands.after_ending(asked, _following(heard))
+    assert commands.drive(wrapped, lambda _q: commands.CANCELLED) == (
+        commands.Finished(["next"])
+    )
+    assert heard == [["closed"]]
+
+
+def test_a_kept_step_keeps_what_it_told():
+    wrapped = commands.after_ending(Then(["kept"], told=("said",)), lambda s: s)
+    assert isinstance(wrapped, Then) and wrapped.told == ("said",)
+
+
 def test_a_refusal_ends_the_run_as_it_would():
     heard: list[list[str]] = []
     refused = Refuse("Close", "No.")

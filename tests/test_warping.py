@@ -1,5 +1,6 @@
 """Warping and Wizard's Twilight."""
 
+import copy
 import random
 
 from ars_magica_manager import seasons
@@ -9,12 +10,13 @@ from ars_magica_manager.models import (
     Character,
     Characteristics,
     Covenant,
+    DiaryEntry,
     Saga,
     SeasonPlan,
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import activities as rules
-from ars_magica_manager.rules import warping
+from ars_magica_manager.rules import realm_warping, warping
 from ars_magica_manager.rules.xp import art_xp
 
 
@@ -115,6 +117,76 @@ def test_a_twilight_prone_magus_risks_twilight_on_one_point_from_a_botch():
     again.characters[0].virtues_flaws = [VirtueFlawInstance("vf_twilight_prone")]
     calm = seasons.gain_warping(again, again.characters[0], 1, _Dice(9, 0))
     assert "regains control" not in " ".join(calm)
+
+
+def test_added_points_wait_for_the_answer_and_resisting_rolls_to_avoid():
+    # Two points: added and in the Diary at once; the roll to avoid
+    # Twilight waits for the answer (DE p. 228).
+    saga = _saga()
+    person = saga.characters[0]
+    warped = seasons.add_warping(saga, person, 2)
+    assert warped.asks
+    assert warping.total_points(person) == 2
+    assert person.diary[-1].name == "Warping +2"
+    assert "regains control" not in person.diary[-1].details
+    said = seasons.respond_to_warping(saga, person, warped, _Dice(9, 0))
+    assert said[0].startswith("Avoiding Twilight: 10")
+    assert "The magus regains control in two minutes." in said
+    # One Diary entry: the Warping, then what came of it.
+    [entry] = person.diary
+    assert entry.details.splitlines()[:2] == [
+        "+2 Warping Points; Warping Score 0.",
+        said[0],
+    ]
+    assert entry.details.endswith("Wizard's Twilight, pp. 228-230")
+
+
+def test_entering_twilight_willingly_skips_the_roll_to_avoid_it():
+    # Entered, there is no roll to avoid it: the first die is Twilight's
+    # simple die (4 more points), then comprehension, Int 2 + 3 against
+    # 6 + 3, fails: the base time, a Season (DE p. 228).
+    saga = _saga(warping_score=6)
+    person = saga.characters[0]
+    warped = seasons.add_warping(saga, person, 2)
+    said = seasons.respond_to_warping(saga, person, warped, _Dice(4, 3, 3), enter=True)
+    assert said[0] == "The magus chooses to enter Twilight."
+    assert not any(line.startswith("Avoiding Twilight") for line in said)
+    assert "Twilight: not comprehended" in " ".join(said)
+    assert person.diary[-1].name == "Wizard's Twilight"
+    assert person.aging.twilight_until == "Winter 1220"
+
+
+def test_the_answer_finds_its_warping_entry_though_the_diary_changed():
+    # Asked later, the answer still lands in the Warping's own entry.
+    saga = _saga()
+    person = saga.characters[0]
+    warped = seasons.add_warping(saga, person, 2)
+    person.diary.insert(0, DiaryEntry(year=1219, season="Spring", name="Earlier"))
+    seasons.respond_to_warping(saga, person, warped, _Dice(9, 0))
+    assert [e.name for e in person.diary] == ["Earlier", "Warping +2"]
+    assert "regains control" in person.diary[1].details
+    # On a copy of the saga (a trial with entered dice) it finds it too.
+    again = _saga()
+    warped = seasons.add_warping(again, again.characters[0], 2)
+    copied = copy.deepcopy(again)
+    seasons.respond_to_warping(copied, copied.characters[0], warped, _Dice(9, 0))
+    assert "regains control" in copied.characters[0].diary[-1].details
+
+
+def test_one_point_or_a_tradition_s_answer_asks_nothing():
+    saga = _saga()
+    assert not seasons.add_warping(saga, saga.characters[0], 1).asks
+    prone = _saga()
+    prone.characters[0].virtues_flaws = [VirtueFlawInstance("vf_twilight_prone")]
+    assert seasons.add_warping(prone, prone.characters[0], 1, magical_botch=True).asks
+    # A tradition's member answers in their own way, unasked.
+    infernal = _saga(kind="companion")
+    infernal.characters[0].virtues_flaws = [
+        VirtueFlawInstance(realm_warping.FALSE_GIFT)
+    ]
+    warped = seasons.add_warping(infernal, infernal.characters[0], 2)
+    assert warped.answer == realm_warping.INFERNAL
+    assert not warped.asks
 
 
 def test_the_vim_form_bonus_helps_avoid_twilight():

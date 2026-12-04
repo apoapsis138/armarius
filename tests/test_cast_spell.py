@@ -15,13 +15,20 @@ from ars_magica_manager import (
     at_table,
     cast_posts,
     chronicle,
+    commands,
     fight_posts,
     table_rolls,
     viewing,
 )
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Form, Refuse, Then
-from ars_magica_manager.forms import cast_spell, free_roll, menu, more
+from ars_magica_manager.forms import (
+    cast_spell,
+    free_roll,
+    menu,
+    more,
+    warping_response,
+)
 from ars_magica_manager.forms.page import Page
 from ars_magica_manager.models import (
     Ability,
@@ -261,21 +268,168 @@ def test_a_botched_spell_warps_its_caster_a_point_a_zero():
     assert "regains control" not in said
 
 
+def _asked(result: Any) -> Form:
+    """The Wizard's Twilight question a botched casting ends with."""
+    assert isinstance(result, Then)
+    assert isinstance(result.step, Form)
+    return result.step
+
+
+def _answering(form: Form, answer: str) -> Any:
+    values = {f.key: f.value for f in form.fields()}
+    return form.apply(values | {"answer": answer})
+
+
 def test_two_zeros_on_a_botch_risk_twilight(monkeypatch: Any):
     saga, magus, _grog = _saga()
     monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
     # The casting's 0, two 0s on the botch dice; then Twilight: Stamina 2 +
     # die 9 against Warping Score 0 + 2 points + aura 3 + die 0 (DE p. 228).
-    said = " ".join(cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 0, 9, 0)))
-    assert "Flambeau gains 2 Warping Points from the botch" in said
+    result = cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 0, 9, 0))
+    assert isinstance(result, Then)
+    assert "Flambeau gains 2 Warping Points from the botch" in " ".join(result.told)
+    said = " ".join(_answering(_asked(result), warping_response.RESIST))
     assert "The magus regains control in two minutes." in said
 
 
 def test_a_twilight_prone_magus_risks_twilight_on_one_zero():
     saga, magus, _grog = _saga()
     magus.virtues_flaws = [VirtueFlawInstance("vf_twilight_prone")]
-    said = " ".join(cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 9, 0)))
+    result = cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 9, 0))
+    said = " ".join(_answering(_asked(result), warping_response.RESIST))
     assert "The magus regains control in two minutes." in said  # DE p. 148
+
+
+def test_a_botch_that_risks_twilight_asks_resist_or_enter_resist_first(
+    monkeypatch: Any,
+):
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    asked = _asked(cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 0)))
+    fields = {f.key: f for f in asked.fields()}
+    assert asked.title == "Wizard's Twilight"
+    assert fields["answer"].value == warping_response.RESIST
+    assert [v for _label, v in fields["answer"].options] == [
+        warping_response.RESIST,
+        warping_response.ENTER,
+    ]
+    shown = "\n".join(str(f.value) for f in asked.fields() if f.kind == "info")
+    assert "Flambeau botches Pilum of Fire" in shown
+    assert "Flambeau's Warping Score is now 0." in shown
+    assert "DE p. 228" in shown
+    # The points are already the magus's, the roll not yet made.
+    assert magus.aging.warping_points == 2
+    assert "regains control" not in magus.diary[-1].details
+
+
+def test_entering_twilight_after_a_botch_makes_no_roll_to_avoid_it(
+    monkeypatch: Any,
+):
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    result = cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 0, 4, 3, 3))
+    said = _answering(_asked(result), warping_response.ENTER)
+    assert said[0] == "The magus chooses to enter Twilight."
+    assert not any(line.startswith("Avoiding Twilight") for line in said)
+    assert magus.diary[-1].name == "Wizard's Twilight"
+
+
+def test_closing_the_twilight_question_resists(monkeypatch: Any):
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    result = cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 0, 9, 0))
+    outcome = commands.drive(_asked(result), lambda _q: commands.CANCELLED)
+    assert isinstance(outcome, commands.Finished)
+    assert isinstance(outcome.end, list)
+    said = " ".join(str(line) for line in outcome.end)
+    assert "Avoiding Twilight" in said
+    assert "The magus regains control in two minutes." in said
+
+
+def test_closing_the_question_once_the_magus_is_gone_says_so(monkeypatch: Any):
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    result = cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 0, 9, 0))
+    saga.characters.remove(magus)
+    outcome = commands.drive(_asked(result), lambda _q: commands.CANCELLED)
+    assert isinstance(outcome, commands.Finished)
+    assert isinstance(outcome.end, list) and outcome.end
+
+
+def test_the_question_shows_the_casting_s_dice(monkeypatch: Any):
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    monkeypatch.setattr(table_rolls, "plain_source", lambda: _Dice(0, 0, 0))
+    form = cast_spell.cast_form(saga, magus)
+    result = form.apply({f.key: f.value for f in form.fields()})
+    assert isinstance(result, Then)
+    assert result.told[-1].startswith("Stress die 0")
+    shown = {f.key: f.value for f in _asked(result).fields()}["_said"]
+    assert result.told[-1] in str(shown)
+
+
+def test_at_a_session_twilight_is_seen_as_the_casting_was_and_rolled_unconscious(
+    monkeypatch: Any,
+):
+    from tests.test_chronicle import Faces
+
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    _session(saga, monkeypatch)
+    faces = Faces(0, 0, 0, *[3] * 10)
+    monkeypatch.setattr(table_rolls, "host_source", lambda: faces)
+    form = cast_spell.cast_form(saga, magus)
+    values = {f.key: f.value for f in form.fields()}
+    result = form.apply(values | {table_rolls.VISIBILITY: chronicle.PRIVATE})
+    # Twilight comes upon them whether or not they can act.
+    magus.fatigue_level = "unconscious"
+    _answering(_asked(result), warping_response.RESIST)
+    book = chronicle.read(saga, saga.sessions[0])
+    cast, twilight = [e for e in book.entries if e.kind == chronicle.FORM_ROLL]
+    assert twilight.body["form"] == "Wizard's Twilight"
+    assert twilight.audience == cast.audience
+    assert cast.audience != chronicle.table()
+
+
+def test_a_row_s_cast_asks_about_twilight_too(monkeypatch: Any):
+    from ars_magica_manager.forms import row_cast
+
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    monkeypatch.setattr(table_rolls, "plain_source", lambda: _Dice(0, 0, 0, 9, 0))
+    form = row_cast.row_cast(saga, magus, "bolt")
+    assert isinstance(form, Form)
+    result = form.apply({f.key: f.value for f in form.fields()})
+    said = " ".join(_answering(_asked(result), warping_response.RESIST))
+    assert "The magus regains control in two minutes." in said
+
+
+def test_a_botch_below_twilight_asks_nothing():
+    saga, magus, _grog = _saga()
+    said = cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0))
+    assert isinstance(said, list)
+
+
+def test_at_a_session_twilight_is_its_own_table_roll(monkeypatch: Any):
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    from tests.test_chronicle import Faces
+
+    _session(saga, monkeypatch)
+    # The host's dice, drawn by both rolls in turn: the casting's 0 and two
+    # botch 0s; then Twilight's simple die and comprehension.
+    faces = Faces(0, 0, 0, 4, 3, 3, 3, 3)
+    monkeypatch.setattr(table_rolls, "host_source", lambda: faces)
+    form = cast_spell.cast_form(saga, magus)
+    values = {f.key: f.value for f in form.fields()}
+    result = form.apply(values | {table_rolls.VISIBILITY: chronicle.PUBLIC})
+    _answering(_asked(result), warping_response.ENTER)
+    book = chronicle.read(saga, saga.sessions[0])
+    cast, twilight = [e for e in book.entries if e.kind == chronicle.FORM_ROLL]
+    assert cast.body["form"].startswith("Cast a Spell")
+    assert "Flambeau gains 2 Warping Points" in " ".join(cast.body["lines"])
+    assert twilight.body["form"] == "Wizard's Twilight"
+    assert "The magus chooses to enter Twilight." in twilight.body["lines"]
 
 
 def test_a_caster_with_a_might_score_is_immune_to_a_botch_s_warping():

@@ -7,8 +7,11 @@ playing Scene's (scene_aura), else where the caster is. The rules are
 rules.table_cast's: the Casting Total, then Penetration against Magic
 Resistance or, for an aimed spell, the aim against Defence, then the
 spell's effects where it lands. The caster's Fatigue, and a botch's
-Warping (seasons.gain_warping, which rolls any Twilight), are taken at
-once; the effects on a character are cast_posts'.
+Warping (seasons.add_warping), are taken at once; when the Warping
+risks Wizard's Twilight the player is asked next whether to resist it or
+enter it willingly (warping_response, DE pp. 148, 228), and a
+tradition's own answer is rolled at once. The effects on a character
+are cast_posts'.
 
 While a Session is under way it is a Table roll (table_rolls.form): the
 host draws its dice and keeps it in the Chronicle, with the effects, and
@@ -47,6 +50,7 @@ from ..rules import (
     virtue_states,
 )
 from ..rules import table_cast as rules
+from . import warping_response
 from .page import Page
 from .settled import settled
 from .spell_start import chosen_known_spell, start_spell
@@ -414,7 +418,9 @@ def cast(
     effects on a character of the saga (cast_posts): at a Session, kept on
     the roll, landed or waiting for the storyguide; elsewhere, landed, or
     ticked first in Spell Effects (CONFIRM_SPELL_EFFECTS). A typed
-    target's are only said. A botch's Warping rolls from the same dice."""
+    target's are only said. A botch's Warping is added; Twilight it risks
+    is asked next (a Then, the casting's notes kept with it), and any
+    other answer to it rolls from the same dice."""
     magus = entering.found(saga.character(values.get("caster")))
     rng = rng or table_rolls.dice()
     done = _roll(saga, values, rng)
@@ -432,22 +438,31 @@ def cast(
         said = " ".join([said, *virtue_states.end_at_unconscious(magus)])
     if zeros := done.botch_zeros:
         # A botched spell: a Warping Point a zero (DE p. 228), and Twilight
-        # at two, or one for a Twilight Prone magus (DE p. 148).
+        # at two, or one for a Twilight Prone magus (DE p. 148): the
+        # player resists it or enters it willingly, asked next.
         gained = f"{zeros} Warping Point{'s' if zeros != 1 else ''}"
-        said = " ".join(
-            [
-                said,
-                *seasons.gain_warping(
-                    saga,
-                    magus,
-                    zeros,
-                    rng,
-                    aura=_aura(values)[0],
-                    magical_botch=True,
-                    lines=[f"{magus.name} gains {gained} from the botch."],
-                ),
-            ]
+        warped = seasons.add_warping(
+            saga,
+            magus,
+            zeros,
+            magical_botch=True,
+            lines=[f"{magus.name} gains {gained} from the botch."],
         )
+        said = " ".join([said, *warped.lines])
+        told = notes(escape(said), escape(working))
+        follow = warping_response.respond_or_ask(
+            saga,
+            magus,
+            warped,
+            rng,
+            aura=_aura(values)[0],
+            told=told,
+            help_id=HELP_ID,
+        )
+        if isinstance(follow, Form):
+            # A botched casting lands no effects: nothing else is asked.
+            return Then(follow, told=tuple(told))
+        said = " ".join([said, *follow])
     target = saga.character(values.get("target")) if done.harms else None
     if target is None:
         return notes(escape(said), escape(working))
