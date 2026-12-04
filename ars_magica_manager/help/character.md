@@ -523,18 +523,23 @@ in with the **Edit** button of the Aging section. Warping and Decrepitude
 also show as dials in the header.
 
 The same form has Gain Warping Points now, for points gained from one
-event. Two or more at once take a magus to the edge of Wizard's Twilight,
-which the app rolls straight away against the **Aura where it happened**.
-Left blank, that's the aura where the character lives. **Enter Twilight
-willingly** skips the roll to avoid it (DE p. 228). A botched spell gives a
-Warping Point for each zero on the botch dice (DE p. 228). [Cast a
-Spell](help:cast-spell) adds them itself; for any other botched spell (a
-Ritual, or one cast in a fight), type them here as one event. While
-the Warping gained sets off a roll (two or more points as one event, for
-a monist one) and the saga allows entered dice, **Dice** offers I'll
-roll it, which asks for each die that roll needs (see [Who
-rolls the dice](help:entered-dice)). It is no scene's roll, so it never
-goes to the Chronicle. The form
+event. Two or more at once take a magus to the edge of Wizard's Twilight.
+Saving adds them, then asks, showing the new Warping Score: **Resist**,
+rolling to avoid Twilight against the **Aura where it happened**, or
+**Enter Twilight willingly**, with no roll to avoid it and straight on to
+comprehending it (DE p. 228). Resist is chosen to begin with, and closing
+the question resists too. Left blank, the aura is where the character
+lives. A botched spell gives a Warping Point for each zero on the botch
+dice (DE p. 228). [Cast a Spell](help:cast-spell) adds them itself; for
+any other botched spell (a Ritual, or one cast in a fight), type them
+here as one event. While the saga allows entered dice, **Dice** on the
+question offers I'll roll it, which asks for each die the Twilight
+needs (see [Who rolls the dice](help:entered-dice)). While a Session is
+under way the Twilight is a Table roll of its own, with the host's dice,
+in the Chronicle. A tradition's answer to Warping (an Ascent, a
+Vituperation, a Faerie Calling, or a monist's Ascent at one point) is
+rolled straight away on saving, with **Dice** on the form itself; it is
+no scene's roll, so it never goes to the Chronicle. The form
 also keeps the **Twilight Scars**, one a line, and [Resolve Twilight](help:resolve-twilight) applies what a
 Twilight left.
 
@@ -2861,8 +2866,6 @@ Two or more Warping Points at once roll the tradition's answer straight away, as
 - **Divine Ascent**, for a holy tradition's member or anyone with a holy Method or Power (Realms of Power: The Divine pp. 63-65). The roll is Presence + Concentration (or Meditation) + stress die against Warping Score + the points + True Faith + the aura + stress die. Only the character's own die can botch. Failing, they gain the margin in Warping Points more. They ascend for Warping Score + every point gained - True Faith days, at least 1, or months from Warping Score 6. The Diary gives what each of the three forms brings: Gloom, Form and Unity.
 - **Vituperation**, for an infernalist (Realms of Power: The Infernal p. 95). Failing, they're torn away as long as Twilight's table gives their Warping Score. The app writes the Aging roll they must make, adding their Warping Score. They gain a Confidence Point a Warping Point at once, unless they botched the avoidance roll. Once the ordeal is over, their Confidence Score rises by 1 if it's below their Warping Score or their Decrepitude. When it's already below the Warping Score, the Diary says so outright. Otherwise it says it depends on the Aging roll's Decrepitude, for you to change on the Character Info form.
 - **Faerie Calling**, for a Faerie tradition's member (Realms of Power: Faerie p. 120). It gives the Ease Factor to act while dazed, the roll that resolves it (a stress die that can botch), and the Faerie Rank from which it's a good Calling. The character's own Faerie Rank shows under [Aging & Warping](help:section-aging).
-
-**Enter Twilight willingly** skips the roll for an Ascent or a Vituperation too.
 
 A Hermetic magus goes into Twilight, True Faith or not, unless something takes its place:
 

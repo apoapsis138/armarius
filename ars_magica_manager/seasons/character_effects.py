@@ -411,7 +411,6 @@ def gain_warping(
     *,
     opened: bool = False,
     aura: int | None = None,
-    enter: bool = False,
     realm: str = "Magic",
     at_once: bool = True,
     magical_botch: bool = False,
@@ -419,8 +418,8 @@ def gain_warping(
 ) -> list[str]:
     """The whole Gain Warping step, for a caller that doesn't ask the
     player: add the points (`add_warping`), then roll the character's
-    answer to them at once (`respond_to_warping`), entered willingly with
-    `enter`. Returns the Diary entry's lines."""
+    answer to them at once (`respond_to_warping`), resisting it. Returns
+    the Diary entry's lines."""
     warped = add_warping(
         saga,
         character,
@@ -431,7 +430,7 @@ def gain_warping(
         magical_botch=magical_botch,
         lines=lines,
     )
-    said = respond_to_warping(saga, character, warped, rng, aura=aura, enter=enter)
+    said = respond_to_warping(saga, character, warped, rng, aura=aura)
     return [*warped.lines, *said]
 
 

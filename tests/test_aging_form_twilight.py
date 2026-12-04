@@ -1,0 +1,173 @@
+"""The Aging & Warping form's Gain Warping Points now asks before Wizard's
+Twilight: points that risk it are added on saving, then the player chooses
+to resist (rolling to avoid it) or to enter it willingly (no roll, straight
+to comprehension), Resist first, closing resisting (DE p. 228; the Errata
+has nothing on the page). At a Session the Twilight is a Table roll of its
+own, drawn by the host."""
+
+from __future__ import annotations
+
+import random
+from typing import Any
+
+from ars_magica_manager import chronicle, commands, table_rolls, viewing
+from ars_magica_manager.commands import Form, Then
+from ars_magica_manager.forms import character as character_forms
+from ars_magica_manager.forms import warping_response
+from ars_magica_manager.models import (
+    Casting,
+    Character,
+    Characteristics,
+    Covenant,
+    Player,
+    Saga,
+    Session,
+    VirtueFlawInstance,
+)
+from ars_magica_manager.rules import realm_warping
+
+
+class _Dice(random.Random):
+    """A Random whose d10s come out as given, then 5s."""
+
+    def __init__(self, *faces: int) -> None:
+        super().__init__(0)
+        self.faces = list(faces)
+
+    def randrange(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        return self.faces.pop(0) if self.faces else 5
+
+
+def _saga() -> tuple[Saga, Character]:
+    magus = Character(
+        id="m",
+        name="Terrena",
+        type="magus",
+        characteristics=Characteristics(stamina=2, intelligence=2),
+    )
+    return Saga(id="s", name="S", characters=[magus]), magus
+
+
+def _saved(saga: Saga, magus: Character, rng: random.Random, **typed: Any) -> Any:
+    """Save the form as it opens with `typed` over it, drawing from `rng`."""
+    form = character_forms.description_edits(saga, magus)["Aging"]
+    values = {f.key: f.value for f in form.fields() if f.kind != "info"}
+    values.pop("dice", None)
+    return character_forms.apply_aging(saga, magus, values | typed, rng)
+
+
+def _asked(result: Any) -> Form:
+    assert isinstance(result, Then)
+    assert isinstance(result.step, Form)
+    return result.step
+
+
+def _answering(form: Form, answer: str) -> Any:
+    values = {f.key: f.value for f in form.fields()}
+    return form.apply(values | {"answer": answer})
+
+
+def test_the_form_has_no_box_to_enter_twilight() -> None:
+    saga, magus = _saga()
+    form = character_forms.description_edits(saga, magus)["Aging"]
+    assert "enter_twilight" not in [f.key for f in form.fields()]
+
+
+def test_saving_two_points_adds_them_and_asks_resist_first() -> None:
+    saga, magus = _saga()
+    asked = _asked(_saved(saga, magus, _Dice(), gain_warping=2, warping_aura=5))
+    assert asked.title == "Wizard's Twilight"
+    fields = {f.key: f for f in asked.fields()}
+    assert fields["answer"].value == warping_response.RESIST
+    shown = "\n".join(str(f.value) for f in asked.fields() if f.kind == "info")
+    assert "Terrena's Warping Score is now 0." in shown
+    assert "+2 Warping Points" in shown
+    # The points are already the magus's; the roll waits for the answer.
+    assert magus.aging.warping_points == 2
+    assert magus.diary[-1].name == "Warping +2"
+    assert "Avoiding Twilight" not in magus.diary[-1].details
+
+
+def test_resisting_rolls_to_avoid_twilight_in_the_aura_given() -> None:
+    # Stamina 2 + die 9 = 11 against Warping Score 0 + 2 points + aura 5 +
+    # die 3 = 10: avoided (DE p. 228).
+    saga, magus = _saga()
+    result = _saved(saga, magus, _Dice(9, 3), gain_warping=2, warping_aura=5)
+    said = _answering(_asked(result), warping_response.RESIST)
+    assert said[0].startswith("Avoiding Twilight: 11")
+    assert "The magus regains control in two minutes." in said
+    [entry] = magus.diary
+    assert "regains control" in entry.details
+
+
+def test_entering_willingly_makes_no_roll_to_avoid_it() -> None:
+    saga, magus = _saga()
+    result = _saved(saga, magus, _Dice(4, 3, 3), gain_warping=2, warping_aura=5)
+    said = _answering(_asked(result), warping_response.ENTER)
+    assert said[0] == "The magus chooses to enter Twilight."
+    assert not any(line.startswith("Avoiding Twilight") for line in said)
+    assert magus.diary[-1].name == "Wizard's Twilight"
+
+
+def test_closing_the_question_resists() -> None:
+    saga, magus = _saga()
+    result = _saved(saga, magus, _Dice(9, 3), gain_warping=2, warping_aura=5)
+    outcome = commands.drive(_asked(result), lambda _q: commands.CANCELLED)
+    assert isinstance(outcome, commands.Finished)
+    said = " ".join(str(line) for line in outcome.end)
+    assert "The magus regains control in two minutes." in said
+
+
+def test_a_blank_aura_is_where_they_live() -> None:
+    # Their covenant's aura 4: Stamina 2 + 9 against 0 + 2 + 4 + 9 (DE p. 228).
+    saga, magus = _saga()
+    saga.covenants = [Covenant(id="c", saga_id="s", name="Keep", aura=4)]
+    magus.covenant_id = "c"
+    result = _saved(saga, magus, _Dice(9, 9), gain_warping=2, warping_aura=None)
+    said = _answering(_asked(result), warping_response.RESIST)
+    assert said[0].startswith("Avoiding Twilight: 11 (Vim Form Bonus +0) against 15")
+
+
+def test_one_point_asks_nothing() -> None:
+    saga, magus = _saga()
+    said = _saved(saga, magus, _Dice(), gain_warping=1)
+    assert isinstance(said, list)
+    assert magus.aging.warping_points == 1
+
+
+def test_a_tradition_s_answer_is_rolled_at_once() -> None:
+    # The False Gift's Vituperation, unasked (RoP: The Infernal p. 124).
+    saga, _magus = _saga()
+    companion = Character(id="c", name="Odo", type="companion")
+    companion.virtues_flaws = [VirtueFlawInstance(realm_warping.FALSE_GIFT)]
+    saga.characters.append(companion)
+    said = _saved(saga, companion, _Dice(9, 0), gain_warping=2)
+    assert isinstance(said, list)
+    assert any(line.startswith("Resisting Vituperation") for line in said)
+
+
+def test_at_a_session_the_twilight_is_a_table_roll_drawn_by_the_host(
+    monkeypatch: Any,
+) -> None:
+    from tests.test_chronicle import Faces
+
+    saga, magus = _saga()
+    saga.players = [Player("ana", "Ana")]
+    saga.sessions = [
+        Session(
+            "s1", coming=["ana"], castings=[Casting(player_id="ana", character_id="m")]
+        )
+    ]
+    chronicle.begin(saga, saga.sessions[0], by=viewing.HOST)
+    monkeypatch.setattr(table_rolls, "host_source", lambda: Faces(4, 3, 3, 3, 3))
+    form = character_forms.description_edits(saga, magus)["Aging"]
+    values = {f.key: f.value for f in form.fields() if f.kind != "info"}
+    # The form's own dice would be 9s: the host's are drawn instead.
+    monkeypatch.setattr(table_rolls, "plain_source", lambda: _Dice(*[9] * 10))
+    result = form.apply(values | {"gain_warping": 2, "warping_aura": 5})
+    _answering(_asked(result), warping_response.ENTER)
+    book = chronicle.read(saga, saga.sessions[0])
+    [twilight] = [e for e in book.entries if e.kind == chronicle.FORM_ROLL]
+    assert twilight.body["form"] == "Wizard's Twilight"
+    assert "The magus chooses to enter Twilight." in twilight.body["lines"]
+    assert twilight.body["faces"][:1] == [4]

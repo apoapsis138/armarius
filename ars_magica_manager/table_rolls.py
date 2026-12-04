@@ -293,7 +293,10 @@ def marked_from(said: str, rng: random.Random) -> str:
     entered dice: a rule rolling with a source of its own inside the play
     rolled the app's dice."""
     entered = _entered()
-    drawn = rng._source() if isinstance(rng, _TableDice) else rng
+    drawn = rng
+    # A roll's own record of its dice (a Drawing's) draws from what it wraps.
+    while isinstance(drawn, RecordingDice | _TableDice):
+        drawn = drawn._source() if isinstance(drawn, _TableDice) else drawn.source
     return marked(said) if entered is not None and drawn is entered else said
 
 

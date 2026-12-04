@@ -1,0 +1,1 @@
+**Gain Warping Points asks about Twilight after saving.** The Aging & Warping form no longer has an "Enter Twilight willingly" box. Saving points that risk Wizard's Twilight asks the same question as a botched spell: resist, or enter it willingly. At a Session the Twilight is a Table roll with the host's dice.

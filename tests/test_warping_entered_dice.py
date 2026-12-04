@@ -14,10 +14,10 @@ from typing import Any
 import pytest
 
 from ars_magica_manager import form_spec, seasons, table_rolls
-from ars_magica_manager.commands import Form, Question, drive
+from ars_magica_manager.commands import Form, Question, Then, drive
 from ars_magica_manager.entered_dice import ALLOWED, ENTER, EVERY_DIE, WhoRolls
 from ars_magica_manager.forms import character as character_forms
-from ars_magica_manager.forms import constant_effect
+from ars_magica_manager.forms import constant_effect, warping_response
 from ars_magica_manager.models import Character, ConstantEffect, Saga
 from ars_magica_manager.rules import divine_state, mysticism
 
@@ -31,11 +31,16 @@ def _dice_shown(form: Form, values: dict[str, object]) -> bool:
     return any(f.key == "dice" and form_spec.shown(f, values) for f in form.fields())
 
 
-def test_edit_aging_shows_the_dice_only_while_warping_is_gained() -> None:
+def test_edit_aging_shows_the_dice_only_while_a_tradition_s_answer_rolls() -> None:
+    """Wizard's Twilight is asked once saved, with dice of its own; a
+    monist's Ascent at one point rolls at once (The Church p. 23)."""
     saga, magus = _saga()
     form = character_forms.description_edits(saga, magus)["Aging"]
     assert not _dice_shown(form, {"gain_warping": 0})
-    assert _dice_shown(form, {"gain_warping": 2})
+    assert not _dice_shown(form, {"gain_warping": 2})
+    divine_state.set_path(magus, mysticism.MONISTIC)
+    form = character_forms.description_edits(saga, magus)["Aging"]
+    assert _dice_shown(form, {"gain_warping": 1})
 
 
 def test_adding_a_constant_effect_shows_the_dice_only_when_it_sets_one_off() -> None:
@@ -102,24 +107,33 @@ def test_an_edit_that_rolls_nothing_runs_no_trial(
 
 
 def _typing_sevens(values: dict[str, Any]) -> Callable[[Question], Any]:
-    """I'll roll it, then 7 in every box."""
+    """The form saved with `values`; then Resist, I'll roll it, and 7 in
+    every box."""
 
     def ask(question: Question) -> Any:
         assert isinstance(question, Form)
         keys = [f.key for f in question.fields()]
         if "face" in keys:
             return dict.fromkeys(keys, 7)
-        return {**values, "dice": ENTER}
+        if question.title == warping_response.ROLL:
+            shown = {f.key: f.value for f in question.fields()}
+            return {**shown, "answer": warping_response.RESIST, "dice": ENTER}
+        return values
 
     return ask
 
 
 def test_twilight_s_entered_dice_are_marked_in_the_diary() -> None:
-    """Two points at once in an aura of 5 (DE p. 228)."""
+    """Two points at once in an aura of 5, resisted with the dice entered
+    on the question (DE p. 228)."""
     saga, magus = _saga()
     form = character_forms.description_edits(saga, magus)["Aging"]
     values = {f.key: f.value for f in form.fields() if f.key != "dice"}
-    drive(form, _typing_sevens({**values, "gain_warping": 2, "warping_aura": 5}))
+    ask = _typing_sevens({**values, "gain_warping": 2, "warping_aura": 5})
+    kept = drive(form, ask)
+    assert isinstance(kept, Then)
+    drive(kept.step, ask)
+    assert "Avoiding Twilight" in magus.diary[-1].details
     assert "(entered by the storyguide)" in magus.diary[-1].details
 
 
