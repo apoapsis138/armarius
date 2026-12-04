@@ -562,7 +562,8 @@ hand, crimson Against, and a dashed outline while undecided. In a block,
 the votes For come first, the undecided next and the votes Against last,
 in the order the covenants go round. When a covenant's vote
 changes, the shields that change side turn over (at once with Reduce
-motion on).
+motion on). The Hall is drawn small enough that, scrolled to, it shows
+whole with the tally under it, even in a small window.
 
 A Tribunal with a book's customs meets in that book's hall:
 
@@ -574,8 +575,9 @@ A Tribunal with a book's customs meets in that book's hall:
 - **Transylvania**: horseshoes of seats round the dais and the Praeco's
   throne, the covenants down the left, round the bend and up the right
   (Against the Dark p. 54).
-- **The Levant**: a ring of chairs in the walled courtyard, the
-  covenants round from the bottom up the left (Blood and Sand p. 105).
+- **The Levant**: a ring of chairs in the walled courtyard, drawn out
+  long, the covenants round from the bottom up the left (Blood and Sand
+  p. 105).
 - **Stonehenge**: a table for each covenant in the cave at Blackthorn,
   half its seats each side, before the platform where the Praeco and the
   Presiding Quaesitor sit (Heirs to Merlin p. 118).
@@ -600,7 +602,7 @@ Tribunal offers each of the five.
 **The roll call.** Until the roll call is held, the Hall shows it. The
 Praeco calls each covenant in the order of the roll, and its wedge fills
 and pulses as it answers. The caption under the hall names the covenant
-answering, with its arms, and counts its magi in person and the sigils
+answering, with its arms, and counts the magi in person and the sigils
 in the hall so far. **Skip** fills every wedge at once, and with Reduce
 motion on the roll call is over at once. It plays once a meeting.
 
@@ -612,6 +614,9 @@ and magi may vote by proxy, p. 22). While the roll is called:
   A seat out of the vote stays in its wedge, faded, and the inspector
   says why: absent, a proxy the Presiding Quaesitor set aside, or a
   covenant that didn't show what its customs ask of it.
+- Click the Praeco's or the Presiding Quaesitor's disc on the floor to
+  mark them absent, and again to mark them present. They answer with
+  their own covenant, and an absent one is faded.
 - Click between a wedge's seats to set, in the inspector, the proxies
   the covenant carries, the Presiding Quaesitor's ruling on them
   (Allowed unless ruled otherwise; set aside, they are faded: a Presiding
@@ -629,8 +634,11 @@ On the floor stand the Praeco and, with a case in hand, its prosecutor
 magus who speaks for it and the one who speaks against it, each on a
 disc with their House's symbol. Under the hall, the
 tally bar fills with the votes For from its left and Against from its
-right; its mark is half-way. Under it are the counts, and how many are
-undecided with how many votes make a majority. **Call the Vote** calls
+right; its mark is half-way. Under it are the counts, how many are
+undecided, and how many votes win outright: half the hall and one more,
+so a side past it has won whatever the undecided do. (A vote carries by
+a simple majority of the votes cast, the Praeco breaking a tie: Houses
+of Hermes: True Lineages p. 58.) **Call the Vote** calls
 the covenants one by one in the order of the roll, filling their seats
 as the Praeco calls them. When **Hold** holds the roll call, a card
 announces the year, the Tribunal and where it meets, the arms of its

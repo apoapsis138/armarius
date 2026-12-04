@@ -946,6 +946,19 @@ settles who votes, and whether the meeting is quorate: twelve magi in
 person from four covenants, and a Quaesitor. Everyone is present unless
 marked absent. (DE p. 22; Houses of Hermes: True Lineages p. 50)
 
+**Hall**:
+Where a Tribunal meets, drawn on the Meeting page with a seat for every
+vote, the covenants' wedges, the Praeco and the speakers on the floor, and
+the tally beneath. Each Tribunal meets in its own: the Rhine's Forum of
+Hermes, an amphitheatre with the Mercere Portal's arches (Guardians of the
+Forests pp. 25-26); Thebes' marble-stepped hollow (The Sundered Eagle
+p. 76); Transylvania's horseshoes round the Praeco's dais (Against the Dark
+p. 54); the Levant's ring of chairs in a khan's courtyard (Blood and Sand
+p. 105, 4th Ed.); Stonehenge's cave hall of tables (Heirs to Merlin p. 118,
+4th Ed.); Hibernia's hilltop ráth round the Lia Fáil (The Contested Isle
+p. 32). A motion carries by a simple majority of the votes cast. (DE p. 22;
+Houses of Hermes: True Lineages p. 58)
+
 **Code of Hermes**:
 The oath every member swears on joining, which sets the Order's structure
 and the limits on what magi may do; also called the Hermetic Oath.
