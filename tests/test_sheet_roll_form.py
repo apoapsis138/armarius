@@ -82,6 +82,20 @@ def test_roll_is_offered_on_abilities_and_characteristics_while_under_way() -> N
 
 
 @pytest.mark.usefixtures("preview")
+def test_a_page_sets_roll_out_at_abilities_and_characteristics_while_under_way():
+    saga, _aelfric = _saga()
+    page = page_forms.page_for(saga, NodeKind.CHARACTER, character_id="aelfric")
+
+    def placed(spot: str) -> list[str]:
+        return [i.action for i in menu_forms.placed(page, spot)]
+
+    assert "sheet_roll" not in placed("Abilities")
+    _begin(saga)
+    assert "sheet_roll" in placed("Abilities")
+    assert placed("Characteristics") == ["sheet_roll"]
+
+
+@pytest.mark.usefixtures("preview")
 def test_an_incapacitated_character_is_offered_roll_and_told_why_not() -> None:
     saga, aelfric = _saga()
     _begin(saga)

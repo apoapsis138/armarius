@@ -226,11 +226,12 @@ ABILITY_MARK_LARGE = 64
 ABILITY_SCORE = 2
 
 #: Roll from the sheet (forms.sheet_roll), and the spot (menu_forms.
-#: PLACES) that sets it out for each section whose chosen row it rolls.
+#: SPOT_SECTIONS) that sets it out for each section whose chosen row it rolls.
 ROLL = "sheet_roll"
 ROLL_SPOTS = {
-    sheet_roll_forms.ABILITIES: "Abilities",
-    sheet_roll_forms.CHARACTERISTICS: "Characteristics",
+    section: spot
+    for spot, section in menu_forms.SPOT_SECTIONS.items()
+    if section in (sheet_roll_forms.ABILITIES, sheet_roll_forms.CHARACTERISTICS)
 }
 
 #: The chapters, in order, with each one's icon (artwork.ICON_NAMES).
@@ -758,8 +759,16 @@ class XpTable(QTreeView):
 
         self.row_die = roll_die(self.p, press, self.viewport())
         self._die_column = column
+        # The column keeps room for the die after its text.
+        header = self.header()
+        width = max(header.sectionSizeHint(column), self.sizeHintForColumn(column))
+        header.setSectionResizeMode(column, QHeaderView.ResizeMode.Fixed)
+        header.resizeSection(column, width + self.row_die.width() + XS)
         self.selectionModel().currentRowChanged.connect(self._place_die)
-        self.header().sectionResized.connect(self._place_die)
+        header.sectionResized.connect(self._place_die)
+        # Folding a group moves the rows under it, or hides the chosen one.
+        self.expanded.connect(self._place_die)
+        self.collapsed.connect(self._place_die)
 
     def _chosen_key(self) -> object:
         return self.currentIndex().siblingAtColumn(0).data(Qt.ItemDataRole.UserRole)
@@ -768,19 +777,17 @@ class XpTable(QTreeView):
         die = self.row_die
         if die is None:
             return
-        if self._chosen_key() is None:
-            die.hide()
-            return
         cell = self.currentIndex().siblingAtColumn(self._die_column)
         rect = self.visualRect(cell)
+        if self._chosen_key() is None or not rect.isValid():
+            # No row chosen, or its group folded away.
+            die.hide()
+            return
         font = cell.data(Qt.ItemDataRole.FontRole)
         words = QFontMetrics(font if isinstance(font, QFont) else self.font())
         # The score is centred in its cell: the die goes just after it.
         after = rect.center().x() + words.horizontalAdvance(str(cell.data() or "")) // 2
-        die.move(
-            min(after + XS, rect.right() - die.width()),
-            rect.top() + (rect.height() - die.height()) // 2,
-        )
+        die.move(after + XS, rect.top() + (rect.height() - die.height()) // 2)
         die.show()
 
     def resizeEvent(self, event: QResizeEvent) -> None:

@@ -330,8 +330,7 @@ SPOT_SECTIONS: dict[str, str] = {
     deeds.SESSION: "section-reputations",
     "Health": "section-char-health",
     "Aging": "section-aging",
-    # Roll from the sheet answers as on the terminal's Abilities and
-    # Characteristics.
+    # Roll from the sheet opens on the chosen Ability or Characteristic.
     "Abilities": sheet_roll.ABILITIES,
     "Characteristics": sheet_roll.CHARACTERISTICS,
 }

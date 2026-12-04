@@ -155,10 +155,12 @@ class Placer:
 
     def acting(self, action: str, section: str, row: int) -> Callable[[], None] | None:
         """What choosing `action` does with `row` as `section`'s chosen
-        row: for a control drawn on the row it acts on."""
-        page = self.choosing(section, lambda: row).page
+        row: for a control drawn on the row it acts on, so no other
+        section's chosen row counts."""
+        page = self.page
         if page is None:
             return None
+        page = replace(page, rows=lambda asked: row if asked == section else None)
         return _choose(page, action, self.run, self.show)
 
     def buttons(self, spot: str) -> list[QPushButton]:

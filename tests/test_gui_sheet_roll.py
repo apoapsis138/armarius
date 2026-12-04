@@ -14,7 +14,8 @@ import pytest
 pytest.importorskip("PySide6")
 
 from gui_steps import answering, section_buttons
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QModelIndex, Qt
+from PySide6.QtGui import QFontMetrics
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractButton, QApplication
 from sagas import _sample_saga_with_covenant
@@ -134,6 +135,44 @@ def test_the_chosen_ability_row_has_a_d10_that_rolls_it(app: object):
     assert _opened(window, die.click)["ability"] == name
 
 
+def _group_of(page: CharacterSheet, index: int) -> QModelIndex:
+    model = page.ability_table.model()
+    for group in range(model.rowCount()):
+        head = model.index(group, 0)
+        for row in range(model.rowCount(head)):
+            if model.index(row, 0, head).data(Qt.ItemDataRole.UserRole) == index:
+                return head
+    raise AssertionError(index)
+
+
+def test_the_row_d10_follows_its_row_as_groups_fold(app: object):
+    window = _window()
+    page = _page(window)
+    table = page.ability_table
+    index = _choose_ability(page, page.character.abilities[-1].name)
+    head = _group_of(page, index)
+    table.collapse(head)
+    assert not _shown(table.row_die)
+    table.expand(head)
+    assert _shown(table.row_die)
+
+
+def test_the_row_d10_never_covers_the_score(app: object):
+    window = _window()
+    window.resize(1366, 768)
+    page = _page(window)
+    table = page.ability_table
+    _choose_ability(page, page.character.abilities[0].name)
+    die = table.row_die
+    assert die is not None
+    cell = table.currentIndex().siblingAtColumn(2)
+    rect = table.visualRect(cell)
+    words = QFontMetrics(cell.data(Qt.ItemDataRole.FontRole))
+    end = rect.center().x() + words.horizontalAdvance(str(cell.data())) // 2
+    assert die.x() > end
+    assert die.x() + die.width() <= rect.right() + 1
+
+
 def test_the_chosen_characteristic_card_has_a_d10_that_rolls_it_alone(app: object):
     window = _window()
     cards = _cards(window)
@@ -157,17 +196,47 @@ def test_r_on_the_chosen_card_rolls_it(app: object):
     assert _opened(window, press)["characteristic"] == "Perception"
 
 
-@pytest.mark.parametrize("reason", ["no session", "a seat not playing them"])
+def test_r_rolls_only_the_chosen_card_and_only_alone(app: object):
+    window = _window()
+    cards = _cards(window)
+    cards.cards["perception"].clicked()
+    asked = answering(window, None)
+    QTest.keyClick(
+        cards.cards["perception"], Qt.Key.Key_R, Qt.KeyboardModifier.ControlModifier
+    )
+    QTest.keyClick(cards.cards["strength"], Qt.Key.Key_R)
+    assert asked == []
+
+
+def test_the_card_d10_rolls_its_characteristic_with_an_ability_chosen(app: object):
+    window = _window()
+    page = _page(window)
+    _choose_ability(page, page.character.abilities[0].name)
+    card = _cards(window).cards["dexterity"]
+    card.clicked()
+    opened = _opened(window, card.die.click)  # pyright: ignore[reportOptionalMemberAccess]
+    assert opened == {"characteristic": "Dexterity", "ability": ""}
+
+
+@pytest.mark.parametrize(
+    ("under_way", "a_seat_not_playing_them"),
+    [(False, False), (True, True)],
+    ids=["no Session under way", "a seat not playing them"],
+)
 def test_no_d10_shows_where_roll_is_not_offered(
-    app: object, monkeypatch: pytest.MonkeyPatch, reason: str
+    app: object,
+    monkeypatch: pytest.MonkeyPatch,
+    under_way: bool,
+    a_seat_not_playing_them: bool,
 ):
-    if reason == "a seat not playing them":
+    if a_seat_not_playing_them:
         # A Player at a read-only seat, the magus not cast to them.
         monkeypatch.setattr(seat, "read_only", lambda _part="": True)
         monkeypatch.setattr(chronicle, "here", lambda: "ana")
-    window = _window(under_way=reason == "a seat not playing them")
+    window = _window(under_way=under_way)
     page = _page(window)
-    # A read-only seat's section has no buttons at all.
+    assert page.placer is not None
+    assert not page.placer.offers("Abilities", "sheet_roll")
     assert not [b for b in page.findChildren(QAbstractButton) if _rolls(b)]
     _choose_ability(page, page.character.abilities[0].name)
     assert not _shown(page.ability_table.row_die)

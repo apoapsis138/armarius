@@ -391,10 +391,20 @@ class CharacteristicCard(ClickableCard):
         keys = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_F2)
         if self.edit is not None and event.key() in keys:
             self.start()
-        elif self.roll is not None and event.key() == Qt.Key.Key_R:
+        elif self._rolls_on(event):
+            assert self.roll is not None
             self.roll()
         else:
             super().keyPressEvent(event)
+
+    def _rolls_on(self, event: QKeyEvent) -> bool:
+        """R alone, on the chosen card (the one whose d10 shows)."""
+        return (
+            self.die is not None
+            and not self.die.isHidden()
+            and event.key() == Qt.Key.Key_R
+            and event.modifiers() == Qt.KeyboardModifier.NoModifier
+        )
 
     def start(self) -> None:
         """Edit the score in place, the card chosen and shown in the
