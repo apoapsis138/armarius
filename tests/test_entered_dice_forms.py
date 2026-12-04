@@ -2124,6 +2124,22 @@ def test_the_storyguide_takes_harm_on_a_character_who_cannot_act(
     assert [e for e in book.entries if e.kind == chronicle.FORM_ROLL]
 
 
+def test_no_one_takes_harm_on_a_dead_character_at_a_session() -> None:
+    """Harm falls on the living in any state; a dead character takes no
+    more (DE p. 405)."""
+    saga = _wounded_saga()
+    halfgrim = saga.characters[0]
+    halfgrim.wounds.dead = True
+    _at_a_session(saga, "p", "g")
+    command, values = _take_harm(saga)
+
+    outcome = drive(_form(command), _rolling(values))
+
+    assert isinstance(outcome, Finished)
+    assert outcome.end == ["Halfgrim is dead."]
+    assert halfgrim.diary == []
+
+
 @pytest.mark.parametrize("state", LAID_LOW)
 def test_a_player_takes_harm_on_their_own_character_who_cannot_act(
     state: str,

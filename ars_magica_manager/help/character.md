@@ -960,9 +960,10 @@ Keep.
 Harm falls on a character whatever state they're in: fire still burns an
 Incapacitated or Unconscious character, who can still die of it
 (Definitive Edition pp. 405, 407). So at a Session, Take Harm is made for
-them too, though they can take no action. The storyguide may Take Harm on
-any character, and a player on a character they play tonight. A player
-can't Take Harm on a character someone else plays.
+them too, though they can take no action; only a dead character takes no
+more. At a Session the storyguide may Take Harm on any character, and a
+player on a character they play tonight, but not on one someone else
+plays.
 
 - **An injury**: a damage bonus + stress die against Soak + stress die,
   read on the Damage Table for the character's Size. The bonus comes from

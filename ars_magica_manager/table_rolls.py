@@ -727,8 +727,10 @@ def _why_not_roll(
     `each` while a Session is Under way: a roll they may not make at the
     table for one of them; and, when they would enter the dice, a Blind
     roll's, which are the storyguide's alone. A roll never made at the
-    table (AWAY) asks only whose dice they are; one `character_id`
-    suffered (harm), not whether they can act."""
+    table (AWAY) asks only whose dice they are. A roll `suffered` (harm)
+    asks of its own character, `character_id`, only that they are alive,
+    not whether they can act; anyone else in `each` must still be able
+    to."""
     session = chronicle.under_way(saga)
     if session is None:
         return None

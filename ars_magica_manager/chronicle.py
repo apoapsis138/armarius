@@ -866,15 +866,20 @@ def why_not_form_roll(
     """Why `who` may not make a Table roll from a form, or None: the same
     who-may rule as every roll (table_rules), and a character who can't act
     rolls nothing, unless the roll is one they `suffered` (harm, DE p. 407,
-    which falls on anyone in any state). A form for no one in particular
-    (a roll on a table) is anyone's to roll."""
+    which falls on the living in any state: only the dead are refused). A
+    form for no one in particular (a roll on a table) is anyone's to
+    roll."""
     problem = table_rules.why_not_roll_for(
         saga, session, who, character_id, visibility, for_no_one=True
     )
-    if problem or suffered:
+    if problem:
         return problem
     character = _character(saga, character_id) if character_id else None
-    return table_rules.why_not_act(character) if character is not None else None
+    if character is None:
+        return None
+    if suffered:
+        return table_rules.why_not_suffer(character)
+    return table_rules.why_not_act(character)
 
 
 @dataclass(frozen=True)
@@ -910,11 +915,11 @@ def form_roll(
 ) -> Entry:
     """Write a Table roll made from a form: the form's name, the
     character, every face the host drew for it in order (and what is
-    `thrown`: the whole dice, who typed them in, whether it was suffered),
-    and the form's own result lines, word for word, with what else it
-    `kept` (a spell's effects). A form cancelled after drawing is written
-    all the same, with no result, so nobody re-rolls by cancelling.
-    Checked as `why_not_form_roll`."""
+    `thrown`: the whole dice, who typed them in), and the form's own result
+    lines, word for word, with what else it `kept` (a spell's effects). A
+    form cancelled after drawing is written all the same, with no result,
+    so nobody re-rolls by cancelling. Checked as `why_not_form_roll`,
+    suffered or not as `thrown` says (the entry doesn't record it)."""
     problem = why_not_form_roll(
         saga, session, character_id, visibility, by, suffered=thrown.suffered
     )
