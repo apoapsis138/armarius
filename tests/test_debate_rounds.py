@@ -116,4 +116,98 @@ def test_a_side_throws_initiative_attack_and_defence_a_botch_counting_nothing():
             return self.faces.pop(0)
 
     # 4; a 0 with its botch die 0 (a botch: counts 0); 1 then 3 (doubled: 6).
-    assert debate.throw(Faces(4, 0, 0, 1, 3), "Ana") == Throws(4, 0, 6)
+    assert debate.throw(Faces(4, 0, 0, 1, 3), "Ana") == Throws(
+        4, 0, 6, attack_botched=True
+    )
+
+
+def test_a_botched_attack_totals_no_more_than_zero():
+    # On a botch the roll's total is never higher than zero (DE p. 7):
+    # Severinus's 3 + 6 + 0 + testimony 3 + storyguide 1 count for nothing,
+    # so 0 can't beat Novice's 1 + 1 + 4 = 6.
+    played = debate.play_round(
+        1,
+        (STRONG, WEAK),
+        (
+            Tactics("Intrigue", "Guile", testimony=3, modifier=1),
+            Tactics("Folk Ken", "Charm"),
+        ),
+        (Throws(7, 0, 6, attack_botched=True), Throws(2, 3, 4)),
+        (0, 0),
+    )
+    # The line lists no testimony or modifier the botch cancelled.
+    assert played.lines[0] == (
+        "Round 1: Severinus's Intrigue (0: a botch) fails against Novice's Charm (6)."
+    )
+
+
+def test_a_botched_defence_cancels_its_testimony_and_modifier():
+    # Novice's Charm 1 + 1 + testimony 3 + storyguide 2 count for nothing
+    # on a botch (DE p. 7): Severinus's 14 against 0, Weakening 3 + 14 =
+    # 17, 4 levels.
+    played = debate.play_round(
+        1,
+        (STRONG, WEAK),
+        (
+            Tactics("Intrigue", "Guile"),
+            Tactics("Folk Ken", "Charm", testimony=3, modifier=2),
+        ),
+        (Throws(7, 5, 6), Throws(2, 3, 4, defence_botched=True)),
+        (0, 0),
+    )
+    assert played.lines[0] == (
+        "Round 1: Severinus's Intrigue (14) beats Novice's Charm (0: a botch): "
+        "4 levels lost."
+    )
+
+
+def test_a_botched_defence_below_zero_totals_its_modifiers():
+    # Novice, Tired (-3), defends with Charm: 1 + 1 - 3 = -1, and with a
+    # botch the total is that -1, the die counting nothing (DE p. 7).
+    # Severinus's 14 against -1: Weakening 3 + 15 = 18, 4 levels.
+    played = debate.play_round(
+        1,
+        (STRONG, WEAK),
+        (Tactics("Intrigue", "Guile"), Tactics("Folk Ken", "Charm")),
+        (Throws(7, 5, 6), Throws(2, 3, 4, defence_botched=True)),
+        (0, 3),
+    )
+    assert played.lines[0] == (
+        "Round 1: Severinus's Intrigue (14) beats Novice's Charm (-1: a botch): "
+        "4 levels lost."
+    )
+
+
+def test_a_botched_initiative_totals_no_more_than_zero():
+    # Severinus's Perception 1 counts for nothing on a botch (DE p. 7):
+    # 0 against Novice's 0 + 1, so Novice speaks first (unbotched, 1 + 0
+    # would tie and the prosecution would).
+    played = debate.play_round(
+        1,
+        (STRONG, WEAK),
+        (Tactics("Intrigue", "Guile"), Tactics("Folk Ken", "Charm")),
+        (Throws(0, 5, 6, initiative_botched=True), Throws(1, 3, 4)),
+        (0, 0),
+    )
+    # The round says why the order changed.
+    assert played.lines[0] == "Round 1: Severinus's Initiative is a botch (0)."
+    assert played.lines[1].startswith("Round 1: Novice's Folk Ken")
+
+
+def test_a_side_s_dice_are_kept_with_their_botches_and_read_back():
+    thrown = Throws(4, 0, 6, attack_botched=True)
+    assert Throws.kept(thrown.record()) == thrown
+    # A record kept before botches were has none.
+    assert Throws.kept([4, 0, 6]) == Throws(4, 0, 6)
+
+
+def test_a_zero_that_does_not_botch_keeps_its_scores():
+    # A stress die's 0 with no botch is a 0 added to the scores.
+    played = debate.play_round(
+        1,
+        (STRONG, WEAK),
+        (Tactics("Intrigue", "Guile"), Tactics("Folk Ken", "Charm")),
+        (Throws(7, 0, 6), Throws(2, 3, 4)),
+        (0, 0),
+    )
+    assert played.lines[0].startswith("Round 1: Severinus's Intrigue (9) beats")
