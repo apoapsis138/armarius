@@ -304,6 +304,7 @@ GUIDES = [
     "guide-remote-seat",
     "guide-scenes",
     "guide-handouts",
+    "guide-own-dice",
     "guide-cast-at-table",
     "guide-atlas",
     "guide-window-size",
@@ -380,6 +381,24 @@ def test_writing_and_showing_a_handout_is_reached_from_the_handouts_pages():
     )
     missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
     assert not missing, missing
+
+
+def test_rolling_your_own_dice_is_reached_from_the_dice_pages():
+    """The guide to typing the table's own dice is linked from Who rolls
+    the dice, the season's dice and a Free roll."""
+    link = "(help:guide-own-dice)"
+    linking_pages = ("entered-dice", "advance-season-dice", "free-roll")
+    missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
+    assert not missing, missing
+
+
+def test_the_season_s_dice_names_the_question_s_buttons_as_drawn():
+    """Enter any dice this season? is answered Enter dice, The app rolls
+    them or Cancel, as the desktop's question draws them."""
+    text = BOOK.topics["advance-season-dice"].text
+    for button in ("**Enter dice**", "**The app rolls them**", "**Cancel**"):
+        assert button in text, button
+    assert "**No**" not in text
 
 
 def test_casting_at_the_table_is_reached_from_the_casting_pages():

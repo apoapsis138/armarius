@@ -859,3 +859,5 @@ Roll for me or ask the storyguide. A roll with another side's dice (a
 Certamen rival, the other disputant, both captains) is made, either way,
 only by someone who may roll for every side. At a Remote seat the choice
 isn't offered yet: a seat's rolls are the host's.
+
+**See also:** [How to roll your own dice](help:guide-own-dice)
