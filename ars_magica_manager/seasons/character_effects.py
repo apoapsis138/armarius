@@ -326,14 +326,15 @@ def add_warping(
     return Warped(said, points, realm, answer, entry)
 
 
-def _written(character: Character, warped: Warped) -> DiaryEntry | None:
+def _warping_entry(character: Character, warped: Warped) -> DiaryEntry | None:
     """The Diary entry `warped` wrote, wherever it now is in the Diary (the
     answer may come a step later), or as it is on a copy of the saga."""
     if warped.entry is None:
         return None
-    mine = [e for e in reversed(character.diary) if e is warped.entry]
-    alike = [e for e in reversed(character.diary) if e == warped.entry]
-    return (mine or alike or [None])[0]
+    diary = list(reversed(character.diary))
+    return next((e for e in diary if e is warped.entry), None) or next(
+        (e for e in diary if e == warped.entry), None
+    )
 
 
 #: The dice of the roll to avoid Wizard's Twilight or Vituperation: the
@@ -422,7 +423,7 @@ def respond_to_warping(
                 "planned until then."
             )
     notes += after
-    if (entry := _written(character, warped)) is not None:
+    if (entry := _warping_entry(character, warped)) is not None:
         entry.name = name
         entry.details = _warping_details(
             [*warped.lines, *notes], warped.realm, realm_warping.SOURCES[answer]

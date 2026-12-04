@@ -263,8 +263,7 @@ def season_asked(
     it said)."""
 
     def name(each: seasons.Held) -> str:
-        who = saga.character(each.character_id)
-        return who.name if who is not None else "Someone gone from the saga"
+        return _name(saga.character(each.character_id))
 
     def fields() -> list[DialogField]:
         found = [DialogField("_lead", "", "info", escape(SEASON_LEAD))]
@@ -272,7 +271,7 @@ def season_asked(
             who = saga.character(each.character_id)
             score = who.aging.warping_score if who is not None else 0
             said = (
-                f"{name(each)}: {plural(each.warped.points, 'Warping Point')} "
+                f"{_name(who)}: {plural(each.warped.points, 'Warping Point')} "
                 f"from {each.came_from}; Warping Score now {score}."
             )
             if each.has_wounds:
@@ -281,7 +280,7 @@ def season_asked(
                 DialogField(f"_held_{index}", "", "info", escape(said)),
                 DialogField(
                     f"answer_{index}",
-                    name(each),
+                    _name(who),
                     "select",
                     RESIST,
                     options=choice(each.warped).answers,
@@ -315,3 +314,8 @@ def season_asked(
         help_id=SEASON_HELP_ID,
         closed=lambda: apply({}),
     )
+
+
+def _name(who: Character | None) -> str:
+    """Whose a held Twilight is, by name."""
+    return who.name if who is not None else "Someone gone from the saga"
