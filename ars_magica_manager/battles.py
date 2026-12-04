@@ -180,29 +180,33 @@ def rallies_opening(entry: Battle, stage: int) -> list[BattleRally]:
 
 
 def spirits(entry: Battle) -> list[str]:
-    """Each army's spirit after the events so far: a failed rally at an
-    event's beginning steps it down (steady to disordered, disordered to
-    routed), a player character's rally of a disordered army steps it up,
-    one step at a time (pp. 106, 135). Older saves kept the commander's
-    rally on the event whose Morale failed; it counts there."""
+    """Each army's spirit after the events so far, one step at a time: a
+    failed rally at an event's beginning steps it down (steady to
+    disordered, disordered to routed), and any rally that holds steps it
+    up, the commander's, a player character's taking command or a player
+    character's of a disordered army (pp. 106, 135). Older saves kept the
+    commander's rally on the event whose Morale failed; it counts there."""
     found = [0, 0]
+
+    def step(side: int, *, lift: bool) -> None:
+        found[side] = max(0, found[side] - 1) if lift else min(2, found[side] + 1)
 
     def opened(stage: int) -> None:
         for rally in rallies_opening(entry, stage):
-            side = rally.side
-            if rally.lift and opening_held(rally):
-                found[side] = max(0, found[side] - 1)
-            elif not rally.lift and not opening_held(rally):
-                found[side] = min(2, found[side] + 1)
+            held = opening_held(rally)
+            # A player character's rally of a disordered army that fails
+            # costs nothing; any other failed rally steps the army down.
+            if held or not rally.lift:
+                step(rally.side, lift=held)
 
     for stage, event in enumerate(entry.events):
         opened(stage)
         if rally_held(event):
-            side = event.rally_side
-            found[side] = max(0, found[side] - 1)
-        if battle.morale_result(event.morale, event.rally) == battle.ROUTS:
+            step(event.rally_side, lift=True)
+        result = battle.morale_result(event.morale, event.rally)
+        if result in (battle.RALLIES, battle.ROUTS):
             losing = 1 - event.side if event.won else event.side
-            found[losing] = min(2, found[losing] + 1)
+            step(losing, lift=result == battle.RALLIES)
     opened(len(entry.events))
     return [_SPIRIT[n] for n in found]
 
@@ -239,12 +243,14 @@ def rally_text(saga: Saga, entry: Battle, rally: BattleRally) -> str:
             "lifting the army a step" if opening_held(rally) else "in vain"
         )
     broken = "the army is disordered, or routs if it already was"
-    verdict = "holds" if opening_held(rally) else f"fails: {broken}"
+    # Held, a disordered army is restored and a steady one stays (p. 135).
+    steady = "the army is steady"
+    held = opening_held(rally)
+    verdict = f"holds: {steady}" if held else f"fails: {broken}"
     if rally.by and rally.story:
         return (
             f"{_name(saga, rally.by)} takes command of {army}: the story event "
-            f"played for the rally is {rally.story}"
-            + ("" if opening_held(rally) else f": {broken}")
+            f"played for the rally is {rally.story}: {steady if held else broken}"
         )
     if rally.by:
         return (
