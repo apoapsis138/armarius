@@ -1,0 +1,1 @@
+**One panel per case.** The case in hand has its own panel on the Meeting: the debate is played inline, a round to a row with each hit in bold and the speaker in the Hall swelling, then the case's vote. **Roll the debate** plays it to the end, **Hold the vote** counts the sigils, and **Edit** opens the hearing.

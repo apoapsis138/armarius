@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import itertools
 import random
+import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from typing import Any
@@ -71,6 +72,7 @@ from .models import (
     Character,
     Covenant,
     DebateProgress,
+    DebateTactics,
     Meeting,
     Reason,
     RollEntry,
@@ -1688,6 +1690,18 @@ def debate_text(meeting: Meeting, case: Case) -> str:
     held_debate = debate_of(meeting, case)
     if held_debate is None:
         return ""
+    debated = not held_debate.get("settled") and certamen_winner(meeting, case) is None
+    rounds = held_debate.get("lines", []) if debated else []
+    return _join(debate_outcome(meeting, case), *(escape(line) for line in rounds))
+
+
+def debate_outcome(meeting: Meeting, case: Case) -> str:
+    """How the debate came out, without its rounds: settled, decided by
+    certamen, or the levels lost and who carries the hall ("" with no
+    hearing saved)."""
+    held_debate = debate_of(meeting, case)
+    if held_debate is None:
+        return ""
     if held_debate.get("settled"):
         return (
             "[$label]Settled at the private hearing:[/] neither debated nor voted on."
@@ -1715,7 +1729,6 @@ def debate_text(meeting: Meeting, case: Case) -> str:
             f"{winner or side} wins with an Argument Strength of {margin} "
             f"({name}): {won}"
         )
-    rounds = [escape(line) for line in held_debate.get("lines", [])]
     argued = held_debate.get("polemic") or [0, 0]
     texts = (
         f"[$label]Polemic:[/] {polemic.signed(argued[0])} for it, "
@@ -1726,7 +1739,6 @@ def debate_text(meeting: Meeting, case: Case) -> str:
     return _join(
         f"[$label]The debate:[/] {escape(sides)} levels; {escape(outcome)}.",
         texts,
-        *rounds,
     )
 
 
@@ -1806,10 +1818,10 @@ def _ended_line(played: int) -> str:
 
 
 def debate_so_far(saga: Saga, tribunal: Tribunal) -> str:
-    """The debate under way, for the meeting page: the round next, the
-    levels lost and each round's lines ("" with none under way). A
-    motion's planned length is the storyguide's alone (HoH: Societates
-    p. 92), so it isn't shown for one."""
+    """The debate under way, for the case panel over its rows: the round
+    next and the levels lost ("" with none under way). A motion's planned
+    length is the storyguide's alone (HoH: Societates p. 92), so it isn't
+    shown for one."""
     case = debate_under_way(tribunal)
     if case is None or tribunal.meeting is None:
         return ""
@@ -1818,11 +1830,10 @@ def debate_so_far(saga: Saga, tribunal: Tribunal) -> str:
     planned = "" if case.kind == "motion" else f" of {_planned(record)}"
     lost = record.get("lost", [0, 0])
     names = [escape(speaker_name(saga, value)) for value in record["speakers"]]
-    head = (
+    return (
         f"[$label]Next:[/] round {number}{planned}. [$label]Levels lost:[/] "
         f"{names[0]} {lost[0]}, {names[1]} {lost[1]}."
     )
-    return _join(head, *(escape(line) for line in record.get("lines", [])))
 
 
 def _progress(record: dict[str, Any]) -> DebateProgress:
@@ -1947,7 +1958,16 @@ def _going_on(saga: Saga, tribunal: Tribunal, case: Case) -> Any:
         return None
     hearing = _hearing_step(tribunal, meeting, case)
     following = next_step(tribunal, meeting, hearing) if hearing is not None else None
-    return step_form(saga, tribunal, following) if following is not None else None
+    return _form_of(saga, tribunal, following)
+
+
+def _form_of(saga: Saga, tribunal: Tribunal, step: Step | None) -> Form | None:
+    """The form holding goes on to at `step`: none after the last step,
+    nor at a case's hearing or vote, which its panel on the Meeting page
+    holds."""
+    if step is None or isinstance(step, (Hearing, Vote)):
+        return None
+    return step_form(saga, tribunal, step)
 
 
 def _hearing_step(tribunal: Tribunal, meeting: Meeting, case: Case) -> Step | None:
@@ -2020,11 +2040,7 @@ def _round_form(saga: Saga, tribunal: Tribunal, case: Case) -> Form:
             for at, line in enumerate(testimony[index])
             if at not in used[index]
         ]
-        # Its best testimony left, the first on a tie, as the debate used
-        # to: "None this round" keeps it for later.
-        best = max(
-            unused, key=lambda pair: debate.testimony_bonus(pair[1]), default=None
-        )
+        best = _best_testimony(testimony[index], used[index])
         left = [
             (f"{line} (+{debate.testimony_bonus(line)})", str(at))
             for at, line in unused
@@ -2060,7 +2076,7 @@ def _round_form(saga: Saga, tribunal: Tribunal, case: Case) -> Form:
                     f"testimony_{index}",
                     f"{name}: uses testimony",
                     "select",
-                    str(best[0]) if best is not None else "",
+                    str(best) if best >= 0 else "",
                     options=[
                         ("None this round", ""),
                         *((escape(w), v) for w, v in left),
@@ -2086,18 +2102,18 @@ def _round_form(saga: Saga, tribunal: Tribunal, case: Case) -> Form:
         return found
 
     def apply(values: dict[str, Any]) -> Any:
-        progress = _progress(debate_of(meeting, case) or {})
-        progress["tactics"] = [
-            {
-                "attack": values.get(f"attack_{i}") or speaking[i].attack(),
-                "defence": values.get(f"defence_{i}") or speaking[i].defence(),
-                "testimony": int(values.get(f"testimony_{i}") or -1),
-                "modifier": int(values.get(f"modifier_{i}") or 0),
-            }
-            for i in (0, 1)
-        ]
-        progress["chosen"] = True
-        progress["throws"] = [(), ()]
+        _choose(
+            _progress(debate_of(meeting, case) or {}),
+            [
+                {
+                    "attack": values.get(f"attack_{i}") or speaking[i].attack(),
+                    "defence": values.get(f"defence_{i}") or speaking[i].defence(),
+                    "testimony": int(values.get(f"testimony_{i}") or -1),
+                    "modifier": int(values.get(f"modifier_{i}") or 0),
+                }
+                for i in (0, 1)
+            ],
+        )
         return Then(_side_roll(saga, tribunal, case, 0))
 
     return Form(
@@ -2105,6 +2121,200 @@ def _round_form(saga: Saga, tribunal: Tribunal, case: Case) -> Form:
         lambda: [*head, *side_fields(0), *side_fields(1)],
         apply,
         save_label="Throw the dice",
+        help_id="hold-tribunal",
+    )
+
+
+def _best_testimony(lines: list[str], used: list[int]) -> int:
+    """A side's best testimony left, the first on a tie, as the debate used
+    to (-1 with none left): the round panel's default, which "None this
+    round" keeps for later."""
+    unused = [(at, line) for at, line in enumerate(lines) if at not in used]
+    best = max(unused, key=lambda pair: debate.testimony_bonus(pair[1]), default=None)
+    return -1 if best is None else best[0]
+
+
+def _choose(progress: DebateProgress, tactics: list[DebateTactics]) -> None:
+    """The round in hand's tactics chosen: its dice are thrown next."""
+    progress["tactics"] = tactics
+    progress["chosen"] = True
+    progress["throws"] = [(), ()]
+
+
+def _choose_by_default(saga: Saga, tribunal: Tribunal, case: Case) -> None:
+    """The round in hand's tactics as its panel offers them: each side on
+    what it is best at, its best testimony left and no modifier."""
+    meeting = tribunal.meeting
+    assert meeting is not None
+    record = debate_of(meeting, case) or {}
+    speaking, _ids = _speaking(
+        saga, tribunal, meeting, case, record, _round_number(record)
+    )
+    testimony, used = _testimony(record), _progress(record)["used"]
+    _choose(
+        _progress(record),
+        [
+            {
+                "attack": speaking[i].attack(),
+                "defence": speaking[i].defence(),
+                "testimony": _best_testimony(testimony[i], used[i]),
+                "modifier": 0,
+            }
+            for i in (0, 1)
+        ],
+    )
+
+
+def roll_the_debate(saga: Saga, tribunal: Tribunal) -> Command:
+    """Roll the debate: the case being heard debated to its end with each
+    side's own dice and its best tactics each round, as its round panels
+    taken as they stand would (HoH: Societates pp. 90-92). A hearing not
+    yet saved is heard first as its form stands, a debate begun goes on
+    from where it stands, and the meeting stays at the case: its vote is
+    held from its panel."""
+    debating = debate_under_way(tribunal)
+    if debating is not None:
+        rolled = _rolled_on(saga, tribunal, debating)
+        assert rolled is not None  # a debate under way has dice to throw
+        return rolled
+    now = _case_step(tribunal)
+    meeting = tribunal.meeting
+    if not isinstance(now, Hearing) or meeting is None:
+        return Refuse("Roll the debate", "No case is being heard.")
+    values = {
+        f.key: f.value for f in now.fields(saga, tribunal, meeting) if f.kind != "info"
+    }
+    values |= {
+        "settled": False,
+        "heard_by": debate.BY_DEBATE,
+        "lost_for": None,
+        "lost_against": None,
+    }
+    problem = now.validate(meeting, values)
+    if problem is not None:
+        return Refuse("Roll the debate", f"{escape(problem)} Edit the hearing.")
+
+    def heard() -> Command | None:
+        now.apply(saga, tribunal, meeting, values)
+        if not _debating(debate_of(meeting, now.case)):
+            # A side beaten before it begins: the hearing is over.
+            _mark_held(saga, tribunal, meeting, now)
+        return _rolled_on(saga, tribunal, now.case)
+
+    return Act(heard, title="Roll the debate")
+
+
+def _rolled_on(saga: Saga, tribunal: Tribunal, case: Case) -> Command | None:
+    """The rolled debate's next dice (None once it has ended)."""
+    meeting = tribunal.meeting
+    record = debate_of(meeting, case) if meeting is not None else None
+    if record is None or not _debating(record):
+        return None
+    progress = _progress(record)
+    if not progress["chosen"]:
+        _choose_by_default(saga, tribunal, case)
+    return _side_roll(
+        saga,
+        tribunal,
+        case,
+        0 if not progress["throws"][0] else 1,
+        after=lambda _lines, _ended: _rolled_on(saga, tribunal, case),
+    )
+
+
+@dataclass(frozen=True)
+class DebateRow:
+    """One line of a debate, as the case panel shows it: the round it was
+    played in (None for a line of no round, the praeco's), the side whose
+    line it is (0 the prosecution or proposer, 1 the other; None for no
+    round), whether its attack cost the other side levels, and the line
+    without its round."""
+
+    round: int | None
+    side: int | None
+    scored: bool
+    text: str
+
+
+_ROUND_LINE = re.compile(r"Round (\d+): (.*)")
+
+
+def debate_speakers(saga: Saga, meeting: Meeting, case: Case) -> tuple[str, str]:
+    """The names of `case`'s two speakers, as its debate's lines give them
+    ("", "" with no hearing saved)."""
+    speakers = (debate_of(meeting, case) or {}).get("speakers") or ["", ""]
+    return speaker_name(saga, speakers[0]), speaker_name(saga, speakers[1])
+
+
+def debate_rows(saga: Saga, meeting: Meeting, case: Case) -> list[DebateRow]:
+    """`case`'s debate as rows, a line each, in the order played: in a
+    round, the higher Initiative's attack first (rules.debate.play_round).
+    A round's line opens with the name of the side speaking; in a
+    proposal the other side is each round's questioner, so any line not
+    the first side's is the other's."""
+    first = debate_speakers(saga, meeting, case)[0]
+    rows: list[DebateRow] = []
+    for line in (debate_of(meeting, case) or {}).get("lines", []):
+        found = _ROUND_LINE.fullmatch(line)
+        if found is None:
+            rows.append(DebateRow(None, None, False, line))
+            continue
+        number, text = int(found.group(1)), found.group(2)
+        side = 0 if text.startswith(f"{first}'s ") else 1
+        rows.append(DebateRow(number, side, " beats " in text, text))
+    return rows
+
+
+def debate_grid(saga: Saga, meeting: Meeting, case: Case) -> Grid:
+    """`case`'s debate for its panel: a row a line, each round numbered
+    on its first line, and an attack that cost levels in bold."""
+    rows: list[list[str]] = []
+    styles: dict[tuple[int, int], str] = {}
+    last: int | None = None
+    for index, row in enumerate(debate_rows(saga, meeting, case)):
+        number = "" if row.round is None or row.round == last else str(row.round)
+        last = row.round
+        rows.append([number, row.text])
+        if row.scored:
+            styles[(index, 0)] = styles[(index, 1)] = "b"
+    return Grid(
+        ["Round", "The debate"],
+        rows,
+        list(range(len(rows))),
+        "No round has been played.",
+        styles,
+        stretch=1,
+    )
+
+
+def hold_the_vote(saga: Saga, tribunal: Tribunal) -> Command:
+    """Hold the vote: the case put to the vote is voted on with each
+    covenant's leaning as it stands, as its form saved as it stands would;
+    a tie asks only how the Praeco casts."""
+    now = _case_step(tribunal)
+    meeting = tribunal.meeting
+    if not isinstance(now, Vote) or meeting is None:
+        return Refuse("Hold the vote", "No case is put to the vote.")
+    lean = leanings(saga, tribunal, meeting, now.case)
+    values: dict[str, Any] = {f"lean_{key}": value for key, value in lean.items()}
+    values["note"] = meeting.get("notes", {}).get(now.key, "")
+
+    def held(tie: str) -> None:
+        now.apply(saga, tribunal, meeting, {**values, "tie": tie})
+        _mark_held(saga, tribunal, meeting, now)
+
+    yes, no, _abstain = tally(saga, tribunal, meeting, now.case, lean)
+    if yes != no:
+        return Act(lambda: held(""), title="Hold the vote")
+    tie_field = next(f for f in now.fields(saga, tribunal, meeting) if f.key == "tie")
+    return Form(
+        f"The vote: {escape(now.case.title)}",
+        lambda: [
+            DialogField("_tied", "", "info", f"The votes are tied, {yes} to {no}."),
+            replace(tie_field, show_if=None),
+        ],
+        lambda chosen: held(chosen.get("tie") or AGAINST),
+        save_label="Hold the vote",
         help_id="hold-tribunal",
     )
 
@@ -2128,11 +2338,24 @@ def _round_tactics(record: dict[str, Any]) -> tuple[debate.Tactics, debate.Tacti
     return found[0], found[1]
 
 
-def _side_roll(saga: Saga, tribunal: Tribunal, case: Case, side: int) -> Command:
+def _side_roll(
+    saga: Saga,
+    tribunal: Tribunal,
+    case: Case,
+    side: int,
+    after: Callable[[list[str], bool], Any] | None = None,
+) -> Command:
     """One side's dice for the round in hand: a roll of its own through
     the wrapper (its speaker's, or the storyguide's for one with no
     sheet), posted to the Chronicle as it lands. The second side's plays
-    the round."""
+    the round; `after` (given its lines and whether the debate has ended)
+    is what follows, the round's result by default."""
+
+    def following(lines: list[str], ended: bool) -> Any:
+        if after is not None:
+            return after(lines, ended)
+        return _round_result(saga, tribunal, case, lines, ended)
+
     meeting = tribunal.meeting
     assert meeting is not None
     record = debate_of(meeting, case) or {}
@@ -2172,10 +2395,9 @@ def _side_roll(saga: Saga, tribunal: Tribunal, case: Case, side: int) -> Command
                 return notes(escape(f"Nothing was rolled: {problem}"))
             progress["throws"][side] = thrown.record()
             if played is None:
-                return Then(_side_roll(saga, tribunal, case, 1))
+                return Then(_side_roll(saga, tribunal, case, 1, after))
             _keep_round(on, held_tribunal, held_meeting, held_case, held, played)
-            ended = not _debating(held)
-            return Then(_round_result(saga, tribunal, case, played.lines, ended))
+            return Then(following(played.lines, not _debating(held)))
 
         return Form(shown, list, apply, save_label="Roll", help_id="hold-tribunal")
 
@@ -3481,8 +3703,8 @@ def step_form(
     def go_on() -> Any:
         if tribunal.meeting is None:
             return None
-        following = next_step(tribunal, record, step)
-        return Then(step_form(saga, tribunal, following)) if following else None
+        form = _form_of(saga, tribunal, next_step(tribunal, record, step))
+        return Then(form) if form is not None else None
 
     def apply(values: dict[str, Any]) -> Any:
         tribunal.meeting = record

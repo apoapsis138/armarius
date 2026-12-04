@@ -540,7 +540,8 @@ under it:
 - **Now** names the step in hand, its number and its day ("Step 5 of 12:
   The First Day › Fengheld v. Keep"), or says the meeting isn't open yet.
 - **Hold**, the main button, holds the step in hand, and saving it opens
-  the next. Before the meeting opens, it calls the roll, which opens it.
+  the next, up to a case, which [The Case](help:section-meeting-case)
+  holds. Before the meeting opens, it calls the roll, which opens it.
 - **Abandon** gives up the meeting, keeping whatever its steps changed.
   It is there only while a meeting is being held.
 
@@ -644,6 +645,43 @@ as the Praeco calls them. When **Hold** holds the roll call, a card
 announces the year, the Tribunal and where it meets, the arms of its
 covenants, and its numbers. A key or a click enters the hall.
 
+### The Case
+<!-- help: section-meeting-case -->
+
+The case being heard or put to the vote, under the Hall, in one panel
+(Houses of Hermes: Societates pp. 90-92). It says whether the case is
+being heard or put to the vote, who brings it and against whom. Then
+come its debate, a row for each attack, and once the hearing is held,
+how the debate came out. Last comes how the hall votes, as under [The
+Vote](help:section-meeting-vote).
+
+In the debate's rows each round is numbered on its first line, and an
+attack that cost the other side levels is in bold. New rows come in one
+by one, and as each hit comes in its speaker's disc on the floor swells
+and settles. With Reduce motion on, the rows are all there at once.
+
+While the case is heard:
+
+- **Roll the debate** plays the whole debate at once, with each side's
+  own dice: each round with each side's best attack, defence and
+  testimony left, and no storyguide's modifier. A hearing not yet saved
+  is heard as its form stands. To choose speakers, testimony or tactics
+  first, or to enter the levels lost from a debate played at the table,
+  use **Edit**.
+- **Edit** opens the hearing.
+- While a debate is being played round by round, **Next round** plays
+  its next round and **End debate** ends it; **Roll the debate** plays
+  the rest.
+
+When the debate is over the vote is in hand:
+
+- **Hold the vote** holds it with each covenant's leaning as it stands.
+  On a tie it asks only how the Praeco casts.
+- **Edit** opens the vote, to change a leaning first.
+
+Holding one step opens the next until a case is reached: its panel
+holds it instead of a form.
+
 ### Order of Business
 <!-- help: section-meeting-business -->
 
@@ -665,14 +703,16 @@ lost (see [The chosen argument](help:section-trib-argument)).
 
 **Hold step** holds the step chosen in the list, again if it was held
 already (the roll call, to change who is present), and saving it opens
-the next. To go on from the step in hand, use **Hold** on the step bar
-at the top of the chapter; **Abandon** is beside it.
+the next, up to a case, which [The Case](help:section-meeting-case)
+holds. To go on from the step in hand, use **Hold** on the step bar at
+the top of the chapter; **Abandon** is beside it.
 
 ### The Vote
 <!-- help: section-meeting-vote -->
 
-Who is in the hall, and the vote on the case in hand, or the last one
-voted on. Each covenant is listed once, as the Praeco calls it, in the
+Who is in the hall, and the vote on the last case voted on. While a case
+is in hand, its vote is in [The Case](help:section-meeting-case)
+instead. Each covenant is listed once, as the Praeco calls it, in the
 order of the roll:
 
 - its magi, how many are absent, the proxies it carries, and its votes in
