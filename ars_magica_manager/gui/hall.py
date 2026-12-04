@@ -2,8 +2,9 @@
 shield with its magus's House, gold For, crimson Against and a dashed
 outline while undecided, in one wedge for each covenant; the Praeco and
 the case's two speakers on the floor; and the tally bar under it. The
-Hall draws, hit-tests and turns its shields over from the placed seats a
-layout (hall.amphitheatre) returns. Calling the vote fills the hall bloc
+Hall draws, hit-tests and turns its shields over from the placed seats
+the layout its Tribunal's Hall names returns (hall.layout), with that
+Hall's details under them. Calling the vote fills the hall bloc
 by bloc. The opening card plays once over the page as a meeting opens: a
 one-shot presentation, keeping nothing."""
 
@@ -135,7 +136,9 @@ class GrandHall(QWidget):
         self._benches = hall.benches(
             self.saga, self.tribunal, self.record, self.case, self.called
         )
-        self._layout = hall.amphitheatre([len(b.seats) for b in self._benches])
+        self._layout = hall.layout(
+            hall.plan_of(self.tribunal), [len(b.seats) for b in self._benches]
+        )
         self._speakers = {
             s.role: s
             for s in hall.speakers(self.saga, self.tribunal, self.record, self.case)
@@ -306,6 +309,7 @@ class GrandHall(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         scale = self._scale()
+        self._paint_details(painter, scale)
         self._paint_dividers(painter)
         colours = _side_colours(self.p)
         for placed in self._layout.seats:
@@ -326,6 +330,68 @@ class GrandHall(QWidget):
                 self.calling(),
             )
         painter.end()
+
+    def _box(self, box: hall.Box) -> QRectF:
+        """Where a box in hall units is on the widget."""
+        scale = self._scale()
+        left, top, wide, tall = box
+        return QRectF(
+            self.at((left, top)), QSize(round(wide * scale), round(tall * scale))
+        )
+
+    def _paint_details(self, painter: QPainter, scale: float) -> None:
+        """What the Hall draws besides its seats, under them: walls and
+        banks in the rule's colour, platforms and tables in the panel's,
+        the banners in the gilt mark's."""
+        p = self.p
+        rule, panel = QColor(p["rule"]), QColor(p["panel"])
+        thin = max(1.0, scale / 700)
+        painter.save()
+        for detail in self._layout.details:
+            box = self._box(detail.box)
+            corner = min(box.width(), box.height()) * 0.18
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(rule, thin))
+            if detail.kind == hall.ARCH:
+                arch = QPainterPath(box.bottomLeft())
+                arch.arcTo(
+                    QRectF(box.left(), box.top(), box.width(), box.width()), 180, -180
+                )
+                arch.lineTo(box.bottomRight())
+                painter.setPen(QPen(rule, 2 * thin))
+                painter.drawPath(arch)
+            elif detail.kind in (hall.DAIS, hall.PLATFORM, hall.TABLE):
+                painter.setBrush(panel)
+                painter.drawRoundedRect(box, corner, corner)
+            elif detail.kind == hall.THRONE:
+                painter.setPen(QPen(QColor(p["heading"]), thin))
+                painter.drawRoundedRect(box, corner, corner)
+            elif detail.kind == hall.CAVE:
+                round_ = scale * 0.05
+                painter.setPen(QPen(rule, 2 * thin))
+                painter.drawRoundedRect(box, round_, round_)
+            elif detail.kind == hall.WALL:
+                painter.fillRect(box, rule)
+            elif detail.kind == hall.BANK:
+                painter.drawEllipse(box)
+            elif detail.kind == hall.RAMPART:
+                painter.setPen(QPen(rule, max(3.0, scale / 110)))
+                painter.drawEllipse(box)
+            elif detail.kind == hall.STONE:
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(rule)
+                painter.drawRoundedRect(box, box.width() / 2, box.width() / 2)
+            elif detail.kind == hall.BANNER:
+                mark = QColor(p["mark"])
+                painter.setPen(QPen(mark, thin))
+                painter.drawLine(box.bottomLeft(), box.topLeft())
+                flag = QRectF(box.left(), box.top(), box.width(), box.height() * 0.6)
+                painter.fillRect(flag, mark)
+            elif detail.kind == hall.LABEL:
+                self._words(
+                    painter, box, detail.words, serif(HINT, caps=True), p["label"]
+                )
+        painter.restore()
 
     def _paint_dividers(self, painter: QPainter) -> None:
         pen = QPen(QColor(self.p["rule"]), 1.0, Qt.PenStyle.DashLine)
@@ -395,7 +461,7 @@ class GrandHall(QWidget):
         p = self.p
         centre = self.at(figure.point)
         radius = figure.radius * scale
-        if figure.role == hall.PRAECO:
+        if figure.role in hall.OFFICERS:
             # An officer of the Tribunal: parchment, ringed in its heading.
             fill, ring, ink = QColor(p["panel"]), QColor(p["heading"]), p["heading"]
         else:
@@ -418,7 +484,7 @@ class GrandHall(QWidget):
         box = QRectF(
             self.at((left, top)), QSize(round(wide * scale), round(tall * scale))
         )
-        if figure.role == hall.PRAECO:
+        if figure.role in hall.OFFICERS:
             self._words(
                 painter, box, speaker.name, serif(LABEL, caps=True), p["heading"]
             )

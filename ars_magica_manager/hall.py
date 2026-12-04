@@ -9,15 +9,15 @@ from __future__ import annotations
 
 import heapq
 import math
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import NamedTuple
 
-from . import arms, catalog, meeting, tribunals, world
+from . import arms, catalog, meeting, tribunal_packages, tribunals, world
 from .arms import Arms
-from .models import Case, Covenant, Meeting, Saga, Tribunal
+from .models import HALL_LAYOUTS, Case, Covenant, Meeting, Saga, Tribunal
 from .sheets import tribunal as tribunal_sheet
-from .tribunal_packages import Envoy
+from .tribunal_packages import Envoy, HallPlan
 
 
 @dataclass(frozen=True)
@@ -109,8 +109,12 @@ def tally_so_far(benches_: list[Bench]) -> tuple[int, int, int]:
 
 # -- the floor --
 
-#: The Praeco's place on the floor (FOR and AGAINST are the speakers').
+#: The Praeco's place on the floor, and the Presiding Quaesitor's where
+#: the Hall stands them beside the Praeco (FOR and AGAINST are the
+#: speakers').
 PRAECO = "praeco"
+QUAESITOR = "quaesitor"
+OFFICERS = (PRAECO, QUAESITOR)
 
 
 @dataclass(frozen=True)
@@ -142,17 +146,17 @@ SPEAKER_WORDS = {
 def speakers(
     saga: Saga, tribunal: Tribunal, meeting_: Meeting, case: Case | None
 ) -> list[Speaker]:
-    """Who stands on the floor: the Praeco, and with a case in hand its
-    two speakers, as the hearing names them (meeting.default_speaker)."""
-    praeco = saga.character(tribunal.praeco_id)
-    found = [
-        Speaker(
-            PRAECO,
-            praeco.name if praeco is not None else "The Praeco",
-            "",
-            _house(saga, tribunal.praeco_id),
-        )
-    ]
+    """Who stands on the floor: the Praeco (and the Presiding Quaesitor,
+    where the Hall stands them there), and with a case in hand its two
+    speakers, as the hearing names them (meeting.default_speaker)."""
+    officers = [(PRAECO, tribunal.praeco_id, "The Praeco")]
+    if plan_of(tribunal).quaesitor:
+        officers.append((QUAESITOR, tribunal.quaesitor_id, "The Presiding Quaesitor"))
+    found = []
+    for role, ident, title in officers:
+        officer = saga.character(ident)
+        name = officer.name if officer is not None else title
+        found.append(Speaker(role, name, "", _house(saga, ident)))
     if case is None:
         return found
     for side, words in SPEAKER_WORDS[case.kind == "motion"].items():
@@ -269,14 +273,41 @@ class Figure(NamedTuple):
     label: Box
 
 
+#: The Halls a Tribunal's package can name.
+AMPHITHEATRE, HORSESHOE, RING, TABLES, RINGFORT = HALL_LAYOUTS
+
+#: What a Hall draws besides its seats and figures: the Rhine's arches;
+#: Transylvania's dais and throne; the Levant's courtyard walls; the
+#: cave, platform and tables of Stonehenge; Hibernia's bank, rampart,
+#: banners and stone; and words on the floor (the gate, the door).
+ARCH, DAIS, THRONE, WALL, LABEL = "arch", "dais", "throne", "wall", "label"
+CAVE, PLATFORM, TABLE = "cave", "platform", "table"
+BANK, RAMPART, BANNER, STONE = "bank", "rampart", "banner", "stone"
+#: The details everything else in the Hall stands inside.
+ENCLOSURES = frozenset({CAVE, BANK, RAMPART})
+
+
+class Detail(NamedTuple):
+    """One thing a Hall draws besides its seats: its kind, the box it
+    fills (a round one's circle fills its box), any words it carries, and
+    the group it belongs to (-1 for none)."""
+
+    kind: str
+    box: Box
+    words: str = ""
+    group: int = -1
+
+
 class Layout(NamedTuple):
     """Where everything in the hall sits: each seat, the figures on the
-    floor, the dashed lines between groups, and the hall's height."""
+    floor, the dashed lines between groups, the hall's height, and what
+    else its Hall draws."""
 
     seats: list[Placed]
     figures: list[Figure]
     dividers: list[tuple[Point, Point]]
     height: float
+    details: Sequence[Detail] = ()
 
 
 def seat_box(x: float, y: float, size: float) -> Box:
@@ -291,21 +322,22 @@ def _figure(role: str, x: float, y: float, radius: float, label: Box) -> Figure:
     )
 
 
-#: The amphitheatre: the centre of its hemicycle, its outermost and least
-#: innermost rows' radii, and the room left above the outermost row.
-OUTER, INNER, ABOVE = 0.47, 0.21, 0.035
-CENTRE = (0.5, ABOVE + OUTER)
+#: A Hall with nothing of its own: no details, the Praeco alone.
+PLAIN = HallPlan()
+
 #: The widest and narrowest gap between neighbouring seats' centres, and a
 #: shield's width as a share of it (its corners never meet a neighbour's).
 WIDEST, NARROWEST, SHIELD = 0.075, 0.006, 0.62
-#: The angle left between neighbouring wedges (radians).
+#: The room left between neighbouring groups along a hall's path: an
+#: angle where it bends, a share of the outermost row where it runs
+#: straight.
 WEDGE_GAP = 0.012
 
 
-def _radii(pitch: float) -> list[float]:
+def _rows(outer: float, inner: float, pitch: float) -> list[float]:
     """The rows, outermost first, a pitch apart."""
-    rows = int((OUTER - INNER) / pitch + 1e-9) + 1
-    return [OUTER - j * pitch for j in range(rows)]
+    rows = int((outer - inner) / pitch + 1e-9) + 1
+    return [outer - j * pitch for j in range(rows)]
 
 
 def _span(count: int, radii: list[float], pitch: float) -> float:
@@ -322,23 +354,6 @@ def _span(count: int, radii: list[float], pitch: float) -> float:
     return angle
 
 
-def _room(counts: Sequence[int]) -> float:
-    """The angle the wedges share: the hemicycle less the gaps between."""
-    wedges = sum(1 for c in counts if c > 0)
-    return math.pi - WEDGE_GAP * max(0, wedges - 1)
-
-
-def _polar(angle: float, r: float) -> Point:
-    """The point `r` from the hall's centre at `angle` (pi left, 0 right)."""
-    cx, cy = CENTRE
-    return (cx + math.cos(angle) * r, cy - math.sin(angle) * r)
-
-
-def _fits(counts: Sequence[int], pitch: float) -> bool:
-    radii = _radii(pitch)
-    return sum(_span(c, radii, pitch) for c in counts) <= _room(counts)
-
-
 def _rows_of(count: int, caps: list[int]) -> list[int]:
     """`count` seats shared among rows holding at most `caps`, each row in
     proportion to what it holds."""
@@ -353,73 +368,442 @@ def _rows_of(count: int, caps: list[int]) -> list[int]:
     return taken
 
 
-def amphitheatre(counts: Sequence[int]) -> Layout:
-    """The hemicycle: each group in one true wedge, left to right in the
-    order of `counts`, sized to its count, its seats in rows a pitch apart
-    and filling the wedge from its left; the Praeco on the floor under
-    them, the speaker for on the left and against on the right. The
-    seats are as large as lets every wedge fit."""
-    low, high = NARROWEST, WIDEST
-    if not _fits(counts, high):
-        for _ in range(30):
-            middle = (low + high) / 2
-            low, high = (middle, high) if _fits(counts, middle) else (low, middle)
-        pitch = low
-    else:
-        pitch = high
-    radii = _radii(pitch)
+def _largest(fits: Callable[[float], bool], high: float) -> float:
+    """The widest pitch up to `high` that `fits`."""
+    if fits(high):
+        return high
+    low = NARROWEST
+    for _ in range(30):
+        middle = (low + high) / 2
+        low, high = (middle, high) if fits(middle) else (low, middle)
+    return low
+
+
+class _Path(NamedTuple):
+    """The path a hall's groups go round, in rows a pitch apart from
+    `outer` in to `inner`. `along` runs from 0 to `end`: an angle where the
+    path bends. `point(r, t)` is where the row `r` from the path's middle
+    is at `t`; `length(r, t)` how far along that row `t` is, and `at(r, s)`
+    the `t` that far along. Along any stretch each row is at least `r`
+    times the stretch long, so a group's room is worked out as a wedge's.
+    A closed path leaves a gap after its last group too."""
+
+    outer: float
+    inner: float
+    end: float
+    closed: bool
+    point: Callable[[float, float], Point]
+    length: Callable[[float, float], float]
+    at: Callable[[float, float], float]
+
+
+def _arc(centre: Point, start: float, turn: int) -> _Path:
+    """A plain arc round `centre`: `t` is the angle from `start` turned
+    `turn` (-1 clockwise on the page, as the hemicycle runs from the left;
+    1 the other way)."""
+
+    def point(r: float, t: float) -> Point:
+        angle = start + turn * t
+        return (centre[0] + math.cos(angle) * r, centre[1] - math.sin(angle) * r)
+
+    return _Path(0.0, 0.0, 0.0, False, point, lambda r, t: r * t, lambda r, s: s / r)
+
+
+class _Banded(NamedTuple):
+    """Seats placed along a path: the seats, the lines between groups, the
+    stretch of the path each group's seats take, and the pitch."""
+
+    seats: list[Placed]
+    dividers: list[tuple[Point, Point]]
+    stretches: dict[int, tuple[float, float]]
+    pitch: float
+
+
+def _band(counts: Sequence[int], path: _Path) -> _Banded:
+    """Each group in one stretch of `path`, in the order of `counts`, sized
+    to its count, its seats in rows filling the stretch from its start,
+    the stretches spread to take the whole path. The seats are as large as
+    lets every group fit."""
+    groups = sum(1 for c in counts if c > 0)
+    gaps = groups if path.closed else max(0, groups - 1)
+    room = path.end - WEDGE_GAP * gaps
+
+    def fits(pitch: float) -> bool:
+        radii = _rows(path.outer, path.inner, pitch)
+        return sum(_span(c, radii, pitch) for c in counts) <= room
+
+    pitch = _largest(fits, WIDEST)
+    radii = _rows(path.outer, path.inner, pitch)
     spans = [_span(c, radii, pitch) for c in counts]
-    spare = (_room(counts) - sum(spans)) / sum(spans) if sum(spans) else 0.0
+    spare = (room - sum(spans)) / sum(spans) if sum(spans) else 0.0
     size = pitch * SHIELD
     seats: list[Placed] = []
     dividers: list[tuple[Point, Point]] = []
-    left = math.pi
+    stretches: dict[int, tuple[float, float]] = {}
+    start = WEDGE_GAP / 2 if path.closed else 0.0
+    t = start
     for group, (count, span) in enumerate(zip(counts, spans)):
         if count <= 0:
             continue
-        if left < math.pi:
-            edge = left + WEDGE_GAP / 2
+        if t > start:
+            edge = t - WEDGE_GAP / 2
             dividers.append(
                 (
-                    _polar(edge, radii[-1] - pitch / 2),
-                    _polar(edge, OUTER + pitch / 2),
+                    path.point(radii[-1] - pitch / 2, edge),
+                    path.point(path.outer + pitch / 2, edge),
                 )
             )
         span *= 1 + spare
         caps = [int(span * r / pitch + 1e-9) for r in radii]
         places: list[tuple[float, float]] = []
         for r, n in zip(radii, _rows_of(count, caps)):
-            places += [(left - span * (k + 0.5) / n, r) for k in range(n)]
-        places.sort(key=lambda place: (-place[0], place[1]))
+            first, last = path.length(r, t), path.length(r, t + span)
+            places += [
+                (path.at(r, first + (last - first) * (k + 0.5) / n), r)
+                for k in range(n)
+            ]
+        places.sort()
         seats += [
-            Placed(group, seat, _polar(a, r), size)
-            for seat, (a, r) in enumerate(places)
+            Placed(group, seat, path.point(r, along), size)
+            for seat, (along, r) in enumerate(places)
         ]
-        left -= span + WEDGE_GAP
-    return Layout(seats, _floor(), dividers, CENTRE[1] + 0.07)
+        stretches[group] = (t, t + span)
+        t += span + WEDGE_GAP
+    return _Banded(seats, dividers, stretches, pitch)
 
 
-def _floor() -> list[Figure]:
-    """The amphitheatre's floor: the Praeco in the middle, the speakers
-    lower down either side, each label under its disc."""
-    cx, cy = CENTRE
-    wide, line = 0.18, 0.026
-    praeco_y, speaker_y, speaker_x = cy - 0.085, cy - 0.03, 0.125
+# -- the floor's figures --
+
+#: A label's line, and the room between a disc and its label.
+LINE, UNDER = 0.026, 0.005
+
+
+def _officers(cx: float, y: float, radius: float, wide: float, quaesitor: bool):
+    """The Praeco at (cx, y), or with the Presiding Quaesitor the two side
+    by side, the Praeco on the left; each label under its disc."""
+    if not quaesitor:
+        places = [(PRAECO, cx, wide)]
+    else:
+        apart = radius + 0.015
+        places = [(PRAECO, cx - apart, 2 * apart - 0.005)]
+        places.append((QUAESITOR, cx + apart, 2 * apart - 0.005))
+    return [
+        _figure(role, x, y, radius, (x - w / 2, y + radius + UNDER, w, LINE))
+        for role, x, w in places
+    ]
+
+
+def _speakers(cx: float, y: float, apart: float, radius: float, wide: float):
+    """The speaker for on the left of cx and against on the right, `apart`
+    from it, each with two lines under its disc."""
     return [
         _figure(
-            PRAECO, cx, praeco_y, 0.036, (cx - wide / 2, praeco_y + 0.042, wide, line)
-        ),
-        *(
-            _figure(
-                side,
-                cx + sign * speaker_x,
-                speaker_y,
-                0.03,
-                (cx + sign * speaker_x - wide / 2, speaker_y + 0.035, wide, 2 * line),
-            )
-            for side, sign in ((meeting.FOR, -1), (meeting.AGAINST, 1))
-        ),
+            side,
+            cx + sign * apart,
+            y,
+            radius,
+            (cx + sign * apart - wide / 2, y + radius + UNDER, wide, 2 * LINE),
+        )
+        for side, sign in ((meeting.FOR, -1), (meeting.AGAINST, 1))
     ]
+
+
+# -- the amphitheatre --
+
+#: The amphitheatre: the centre of its hemicycle, its outermost and least
+#: innermost rows' radii, and the room left above the outermost row.
+OUTER, INNER, ABOVE = 0.47, 0.21, 0.035
+CENTRE = (0.5, ABOVE + OUTER)
+#: The Rhine's arches of the Mercere Portals: the angles they stand at on
+#: the rim (degrees), how far out their feet are, and their size.
+ARCH_ANGLES, ARCH_OUT, ARCH_SIZE = (150, 132, 48, 30), 0.54, (0.044, 0.06)
+
+
+def amphitheatre(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
+    """The hemicycle: each group in one true wedge, left to right in the
+    order of `counts`, sized to its count, its seats in rows a pitch apart
+    and filling the wedge from its left; the Praeco on the floor under
+    them, the speaker for on the left and against on the right. The
+    seats are as large as lets every wedge fit. The Rhine's arches stand
+    in the corners beyond the rim."""
+    path = _arc(CENTRE, math.pi, -1)._replace(outer=OUTER, inner=INNER, end=math.pi)
+    banded = _band(counts, path)
+    cx, cy = CENTRE
+    figures = _officers(cx, cy - 0.085, 0.036, 0.18, plan.quaesitor)
+    figures += _speakers(cx, cy - 0.03, 0.135, 0.03, 0.18)
+    details: list[Detail] = []
+    if ARCH in plan.details:
+        wide, tall = ARCH_SIZE
+        for degrees in ARCH_ANGLES:
+            x, y = _arc(CENTRE, 0.0, 1).point(ARCH_OUT, math.radians(degrees))
+            details.append(Detail(ARCH, (x - wide / 2, y - tall, wide, tall)))
+    return Layout(banded.seats, figures, banded.dividers, cy + 0.07, details)
+
+
+# -- the horseshoe --
+
+#: Transylvania's horseshoes round the dais: where their legs begin, the
+#: centre of their bend, and the outermost and least innermost rows (the
+#: rows' distance from the hall's middle, on the legs as round the bend).
+HORSESHOE_TOP, HORSESHOE_CY = 0.05, 0.30
+HORSESHOE_OUTER, HORSESHOE_INNER = 0.33, 0.17
+#: How far along the legs one unit of the path runs.
+HORSESHOE_REF = HORSESHOE_OUTER
+
+
+def _horseshoe_path() -> _Path:
+    """Down the left leg, round the bend and up the right leg. On the legs
+    every row is as long as the outermost row's unit, so no row is shorter
+    than its share of a wedge."""
+    top, cy, ref = HORSESHOE_TOP, HORSESHOE_CY, HORSESHOE_REF
+    leg = (cy - top) / ref
+
+    def point(r: float, t: float) -> Point:
+        if t < leg:
+            return (0.5 - r, top + t * ref)
+        if t < leg + math.pi:
+            angle = t - leg
+            return (0.5 - r * math.cos(angle), cy + r * math.sin(angle))
+        return (0.5 + r, cy - (t - leg - math.pi) * ref)
+
+    def length(r: float, t: float) -> float:
+        if t < leg:
+            return t * ref
+        if t < leg + math.pi:
+            return leg * ref + (t - leg) * r
+        return leg * ref + math.pi * r + (t - leg - math.pi) * ref
+
+    def at(r: float, s: float) -> float:
+        if s < leg * ref:
+            return s / ref
+        if s < leg * ref + math.pi * r:
+            return leg + (s - leg * ref) / r
+        return leg + math.pi + (s - leg * ref - math.pi * r) / ref
+
+    end = 2 * leg + math.pi
+    return _Path(HORSESHOE_OUTER, HORSESHOE_INNER, end, False, point, length, at)
+
+
+def horseshoe(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
+    """Rows of seats in a horseshoe open at the top, its groups down the
+    left, round the bend and up the right; the Praeco on the throne on the
+    dais in the opening, the speakers inside the horseshoe."""
+    banded = _band(counts, _horseshoe_path())
+    cx = 0.5
+    dais = (cx - 0.13, 0.02, 0.26, 0.125)
+    figures = _officers(cx, 0.062, 0.032, 0.16, plan.quaesitor)
+    praeco = figures[0].disc
+    throne = (
+        praeco[0] - 0.006,
+        praeco[1] - 0.006,
+        praeco[2] + 0.012,
+        praeco[3] + 0.008,
+    )
+    figures += _speakers(cx, 0.2, 0.07, 0.028, 0.135)
+    details = [Detail(DAIS, dais), Detail(THRONE, throne)]
+    height = HORSESHOE_CY + HORSESHOE_OUTER + 0.04
+    return Layout(banded.seats, figures, banded.dividers, height, details)
+
+
+# -- the rings: the Levant's courtyard and Hibernia's ring-fort --
+
+
+def _ring_path(centre: Point, outer: float, inner: float) -> _Path:
+    """Round `centre` from the bottom, up the left first."""
+    path = _arc(centre, 1.5 * math.pi, -1)
+    return path._replace(outer=outer, inner=inner, end=2 * math.pi, closed=True)
+
+
+def _ring_floor(centre: Point, quaesitor: bool) -> list[Figure]:
+    """The floor inside a ring: the officers above its middle, the speakers
+    lower down either side."""
+    cx, cy = centre
+    figures = _officers(cx, cy - 0.1, 0.03, 0.14, quaesitor)
+    return figures + _speakers(cx, cy + 0.01, 0.08, 0.026, 0.15)
+
+
+#: The Levant's ring of chairs: its centre, outermost and least innermost
+#: rows, and the courtyard wall round it (its half-width inside, and its
+#: thickness), the gate half as wide as its gap.
+RING_CENTRE = (0.5, 0.38)
+RING_OUTER, RING_INNER = 0.32, 0.235
+COURT, WALL_THICK, GATE = 0.36, 0.012, 0.06
+
+
+def ring(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
+    """Chairs set in a ring in a walled courtyard, its groups round from
+    the bottom up the left; the Praeco in the middle, the speakers below,
+    the gate in the bottom wall."""
+    banded = _band(counts, _ring_path(RING_CENTRE, RING_OUTER, RING_INNER))
+    cx, cy = RING_CENTRE
+    side, wall = COURT + WALL_THICK, WALL_THICK
+    left, top, bottom = cx - side, cy - side, cy + COURT
+    details = [
+        Detail(WALL, (left, top, 2 * side, wall)),
+        Detail(WALL, (left, top, wall, 2 * side)),
+        Detail(WALL, (cx + COURT, top, wall, 2 * side)),
+        Detail(WALL, (left, bottom, side - GATE, wall)),
+        Detail(WALL, (cx + GATE, bottom, side - GATE, wall)),
+        Detail(LABEL, (cx - 0.05, bottom + wall / 2 - LINE / 2, 0.1, LINE), "Gate"),
+    ]
+    figures = _ring_floor(RING_CENTRE, plan.quaesitor)
+    return Layout(banded.seats, figures, banded.dividers, cy + side + 0.012, details)
+
+
+#: Hibernia's ring-fort: its centre, the rows, the rampart the banners
+#: stand on, the bank beyond it, and a banner's and the Lia Fail's size.
+FORT_CENTRE = (0.5, 0.375)
+FORT_OUTER, FORT_INNER = 0.28, 0.235
+RAMPART_RADIUS, BANNER_RADIUS, BANK_RADIUS = 0.32, 0.338, 0.365
+BANNER_SIZE, STONE_SIZE = (0.02, 0.03), (0.028, 0.045)
+
+
+def _round_box(centre: Point, radius: float) -> Box:
+    return (centre[0] - radius, centre[1] - radius, 2 * radius, 2 * radius)
+
+
+def ringfort(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
+    """Rows in a ring inside the rampart, its groups round from the bottom
+    up the left, each covenant's banner on the rampart behind it; the Lia
+    Fail in the middle, the Praeco above it, the speakers either side."""
+    path = _ring_path(FORT_CENTRE, FORT_OUTER, FORT_INNER)
+    banded = _band(counts, path)
+    cx, cy = FORT_CENTRE
+    stone_w, stone_h = STONE_SIZE
+    details = [
+        Detail(BANK, _round_box(FORT_CENTRE, BANK_RADIUS)),
+        Detail(RAMPART, _round_box(FORT_CENTRE, RAMPART_RADIUS)),
+        Detail(STONE, (cx - stone_w / 2, cy - 0.02, stone_w, stone_h)),
+    ]
+    wide, tall = BANNER_SIZE
+    for group, (first, last) in banded.stretches.items():
+        x, y = path.point(BANNER_RADIUS, (first + last) / 2)
+        details.append(
+            Detail(BANNER, (x - wide / 2, y - tall / 2, wide, tall), group=group)
+        )
+    figures = _ring_floor(FORT_CENTRE, plan.quaesitor)
+    height = cy + BANK_RADIUS + 0.01
+    return Layout(banded.seats, figures, banded.dividers, height, details)
+
+
+# -- the tables --
+
+#: Stonehenge's cave: the platform's top, height and width; the speakers'
+#: row; where the tables begin, the most height they may take, the room
+#: between tables and between their rows, and their widest pitch.
+PLATFORM_TOP, PLATFORM_TALL, PLATFORM_WIDE = 0.03, 0.105, 0.24
+TABLES_TOP, TABLES_TALL = 0.29, 0.42
+TABLE_GAP, TABLE_ROW_GAP, TABLE_WIDEST = 0.03, 0.025, 0.06
+#: The tables' room across the cave.
+TABLES_WIDE = 0.94
+
+
+class _Table(NamedTuple):
+    group: int
+    count: int
+    wide: float
+
+
+def _table_rows(tables: list[_Table]) -> list[list[_Table]]:
+    """The tables in the order of the roll, as many to a row as fit."""
+    rows: list[list[_Table]] = []
+    used = TABLES_WIDE + 1
+    for table in tables:
+        if used + TABLE_GAP + table.wide > TABLES_WIDE:
+            rows.append([])
+            used = -TABLE_GAP
+        rows[-1].append(table)
+        used += TABLE_GAP + table.wide
+    return rows
+
+
+def _table_tall(pitch: float) -> tuple[float, float, float]:
+    """A table's height, the room between it and its seats, and a table
+    with its seats both sides, at `pitch`."""
+    board, clear = 0.5 * pitch, 0.15 * pitch
+    seat = pitch * SHIELD * SHIELD_HEIGHT
+    return board, clear, board + 2 * (clear + seat)
+
+
+def tables(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
+    """A table for each covenant, half its seats on the near side and the
+    rest on the far, the tables in rows centred across the cave, in the
+    order of the roll; the platform for the Praeco (and the Presiding
+    Quaesitor) at the head, the speakers before it, the door at the foot."""
+
+    def laid(pitch: float) -> list[list[_Table]]:
+        return _table_rows(
+            [_Table(g, c, (c + 1) // 2 * pitch) for g, c in enumerate(counts) if c]
+        )
+
+    def fits(pitch: float) -> bool:
+        rows = laid(pitch)
+        block = _table_tall(pitch)[2]
+        tall = len(rows) * block + max(0, len(rows) - 1) * TABLE_ROW_GAP
+        wide = max((t.wide for row in rows for t in row), default=0.0)
+        return tall <= TABLES_TALL and wide <= TABLES_WIDE
+
+    pitch = _largest(fits, TABLE_WIDEST)
+    board, clear, block = _table_tall(pitch)
+    size = pitch * SHIELD
+    seat_tall = size * SHIELD_HEIGHT
+    seats: list[Placed] = []
+    details: list[Detail] = []
+    y = TABLES_TOP
+    for row in laid(pitch):
+        across = sum(t.wide for t in row) + TABLE_GAP * (len(row) - 1)
+        x = (1 - across) / 2
+        table_top = y + seat_tall + clear
+        for table in row:
+            details.append(
+                Detail(TABLE, (x, table_top, table.wide, board), group=table.group)
+            )
+            near = (table.count + 1) // 2
+            for seat in range(table.count):
+                k, side = (seat, -1) if seat < near else (seat - near, 1)
+                centre_y = (
+                    table_top - clear - seat_tall / 2
+                    if side < 0
+                    else table_top + board + clear + seat_tall / 2
+                )
+                seats.append(
+                    Placed(table.group, seat, (x + pitch * (k + 0.5), centre_y), size)
+                )
+            x += table.wide + TABLE_GAP
+        y += block + TABLE_ROW_GAP
+    foot = max(y - TABLE_ROW_GAP, TABLES_TOP) + 0.015
+    cx = 0.5
+    details.append(Detail(LABEL, (cx - 0.05, foot, 0.1, LINE), "Door"))
+    height = foot + LINE + 0.02
+    details.append(Detail(CAVE, (0.01, 0.01, 0.98, height - 0.02)))
+    platform = (cx - PLATFORM_WIDE / 2, PLATFORM_TOP, PLATFORM_WIDE, PLATFORM_TALL)
+    details.append(Detail(PLATFORM, platform))
+    figures = _officers(cx, PLATFORM_TOP + 0.034, 0.026, 0.16, plan.quaesitor)
+    figures += _speakers(cx, 0.181, 0.12, 0.026, 0.16)
+    return Layout(seats, figures, [], height, details)
+
+
+#: Each Hall a Tribunal's package can name, by name.
+LAYOUTS: dict[str, Callable[[Sequence[int], HallPlan], Layout]] = {
+    AMPHITHEATRE: amphitheatre,
+    HORSESHOE: horseshoe,
+    RING: ring,
+    TABLES: tables,
+    RINGFORT: ringfort,
+}
+
+
+def layout(plan: HallPlan, counts: Sequence[int]) -> Layout:
+    """Where everything sits in the Hall `plan` names, for groups of
+    `counts` seats."""
+    return LAYOUTS[plan.layout](counts, plan)
+
+
+def plan_of(tribunal: Tribunal) -> HallPlan:
+    """The Hall the Tribunal meets in: its package's, or, where the
+    customs leave it to the record (the core rules), the record's own."""
+    package = tribunal_packages.of(tribunal)
+    return package.hall if package.hall is not None else HallPlan(tribunal.hall)
 
 
 def seat_at(layout: Layout, x: float, y: float) -> Placed | None:

@@ -536,15 +536,39 @@ order of business the next one would hold. At the top:
 See [Hold Tribunal](help:hold-tribunal) for how the steps run, and [How
 to hold a Tribunal](help:guide-tribunal).
 
-At the top of the chapter is **The Hall**, the meeting drawn as an
-amphitheatre with one seat for each vote. Each covenant's seats fill one
-wedge, sized to its votes, in the order of the roll; dashed lines part
-the wedges. Each seat is a small shield showing its magus's House: gold
-for a vote For the case in hand, crimson Against, and a dashed outline
-while undecided. In a wedge, the votes For sit on its left, the undecided
-in the middle and the votes Against on its right. When a covenant's vote
+At the top of the chapter is **The Hall**, the meeting drawn with one
+seat for each vote, in the hall the Tribunal meets in. Each covenant's
+seats fill one block (or sit at one table), sized to its votes, in the
+order of the roll; dashed lines part the blocks. Each seat is a small
+shield showing its magus's House: gold for a vote For the case in hand,
+crimson Against, and a dashed outline while undecided. In a block, the
+votes For come first, the undecided next and the votes Against last,
+in the order the covenants go round. When a covenant's vote
 changes, the shields that change side turn over (at once with Reduce
 motion on).
+
+A Tribunal with a book's customs meets in that book's hall:
+
+- **An amphitheatre**, each covenant in one wedge, left to right: the
+  core rules, the Grand Tribunal, the Theban (The Sundered Eagle p. 76),
+  the Greater Alps, Novgorod, Normandy and Provence.
+- **The Rhine**: the amphitheatre with the arches of the Mercere Portals
+  beyond its rim (Guardians of the Forests pp. 25-26).
+- **Transylvania**: horseshoes of seats round the dais and the Praeco's
+  throne, the covenants down the left, round the bend and up the right
+  (Against the Dark p. 54).
+- **The Levant**: a ring of chairs in the walled courtyard, its gate
+  closed, the covenants round from the bottom up the left (Blood and Sand
+  p. 105).
+- **Stonehenge**: a table for each covenant in the cave at Blackthorn,
+  half its seats each side, before the platform where the Praeco and the
+  Presiding Quaesitor sit (Heirs to Merlin p. 118).
+- **Hibernia**: rows in a ring inside the ring-fort's rampart, each
+  covenant's banner on the rampart behind it, the Lia Fáil in the middle
+  (The Contested Isle p. 32).
+
+A Tribunal on the core rules chooses its own: **Hall** in Edit
+Tribunal offers each of the five.
 
 - Point at a wedge to see its covenant's name.
 - Click a seat to see whose it is, their House and which of the

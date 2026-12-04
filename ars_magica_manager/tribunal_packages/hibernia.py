@@ -30,6 +30,7 @@ from ..models import Covenant, Meeting, Saga, Tribunal, new_instance_id
 from ..sections import AMBASSADORS_SECTION, TREATIES_SECTION
 from . import (
     Envoy,
+    HallPlan,
     PackageList,
     PackageTab,
     RosterColumn,
@@ -417,6 +418,8 @@ HIBERNIA = TribunalPackage(
     "the Order seven Gifted children at each meeting. It meets at the Hill "
     "of Tara, and certamen there allows no veto and no limit on who, when "
     "or how often.",
+    # The hilltop ráth round the Lia Fáil (The Contested Isle p. 32).
+    hall=HallPlan("ringfort"),
 )
 
 register(HIBERNIA)

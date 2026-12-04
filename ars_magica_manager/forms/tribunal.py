@@ -30,6 +30,7 @@ from ..models import (
     CASE_OPEN,
     CASE_STATUSES,
     CASE_WITHDRAWN,
+    HALL_LAYOUTS,
     SEASONS,
     SPELL_DURATIONS,
     TREASURY_KINDS,
@@ -129,6 +130,38 @@ def _grand_fills(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+#: Each Hall as the Edit form offers it.
+HALL_WORDS = {
+    "amphitheatre": "An amphitheatre",
+    "horseshoe": "Horseshoes round a dais",
+    "ring": "A ring of chairs in a courtyard",
+    "tables": "Tables before a platform",
+    "ringfort": "A ring-fort",
+}
+
+
+def _leaves_the_hall(values: dict[str, Any]) -> bool:
+    """Whether the customs chosen leave the Hall to the record (the core
+    rules): a book's customs bring their own."""
+    package = tribunal_packages.PACKAGES.get(values.get("package") or "")
+    return package is not None and package.hall is None
+
+
+def _hall_fields(t: Tribunal) -> list[DialogField]:
+    """Where the meeting is drawn, for a Tribunal with no book's Hall."""
+    return [
+        DialogField(
+            "hall",
+            "Hall",
+            "select",
+            t.hall,
+            options=[(HALL_WORDS[name], name) for name in HALL_LAYOUTS],
+            hint="How the Meeting page draws the hall.",
+            show_if=_leaves_the_hall,
+        )
+    ]
+
+
 def tribunal_fields(saga: Saga, tribunal: Tribunal | None) -> list[DialogField]:
     """New or Edit Tribunal: its name, when and where it next meets, its
     officers and how big it really is."""
@@ -180,6 +213,7 @@ def tribunal_fields(saga: Saga, tribunal: Tribunal | None) -> list[DialogField]:
             options=pairs(SEASONS),
         ),
         DialogField("meeting_place", "Meeting place", "text", t.meeting_place),
+        *_hall_fields(t),
         DialogField(
             "praeco_id",
             "Praeco",

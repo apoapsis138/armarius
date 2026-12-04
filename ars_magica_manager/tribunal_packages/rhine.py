@@ -33,6 +33,7 @@ from ..models import Case, Character, Covenant, Saga, Tribunal
 from ..rules import rhine_ranks as ranks
 from ..sections import GILDS_SECTION
 from . import (
+    HallPlan,
     PackageList,
     PackageTab,
     PackageVerb,
@@ -844,6 +845,9 @@ RHINE = TribunalPackage(
     magus_facts=magus_facts,
     casts_no_vote=casts_no_vote,
     leaning=gild_leaning,
+    # The Forum of Hermes, a miniature amphitheatre, and the stone arches
+    # of the Mercere Portal (GotF pp. 25-26).
+    hall=HallPlan(details=("arch",)),
 )
 
 register(RHINE)

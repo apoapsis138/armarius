@@ -24,6 +24,7 @@ from ..form_spec import DialogField
 from ..grids import Grid
 from ..models import (
     CORE_PACKAGE,
+    HALL_LAYOUTS,
     Case,
     Character,
     Covenant,
@@ -146,6 +147,19 @@ class CharterCustom:
 
 
 @dataclass(frozen=True)
+class HallPlan:
+    """The Hall a Tribunal meets in, as its books describe it: the layout
+    the Hall is drawn in, by name (models.HALL_LAYOUTS; hall.LAYOUTS draws
+    each), the details it adds ("arch": the Rhine's Mercere Portal arches
+    on the rim), and whether the Presiding Quaesitor stands on the floor
+    beside the Praeco (Stonehenge's platform)."""
+
+    layout: str = HALL_LAYOUTS[0]
+    details: tuple[str, ...] = ()
+    quaesitor: bool = False
+
+
+@dataclass(frozen=True)
 class TribunalPackage:
     """One Tribunal's customs."""
 
@@ -239,6 +253,9 @@ class TribunalPackage:
     #: What its customs make of a covenant's charter (None: only what
     #: Covenants says).
     charter: CharterCustom | None = None
+    #: The Hall its meetings are held in; None leaves it to the Tribunal's
+    #: record (Tribunal.hall), as the core rules describe no hall.
+    hall: HallPlan | None = HallPlan()
 
     @property
     def lists(self) -> tuple[PackageList, ...]:
@@ -250,6 +267,7 @@ CORE = TribunalPackage(
     CORE_PACKAGE,
     "Core rules",
     about="The Definitive Edition's Tribunal, with no regional customs.",
+    hall=None,
 )
 
 #: Every package, by key; the core first.

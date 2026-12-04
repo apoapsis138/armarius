@@ -20,6 +20,17 @@ CORE_PACKAGE = "core"
 #: How often a Tribunal meets, in years, unless its package says otherwise.
 MEETS_EVERY = 7
 
+#: The Halls a Tribunal can meet in (hall.LAYOUTS draws each), the first
+#: the default: an amphitheatre, horseshoes round a dais, a ring of
+#: chairs in a walled courtyard, tables before a platform and a ring-fort.
+HALL_LAYOUTS: tuple[str, ...] = (
+    "amphitheatre",
+    "horseshoe",
+    "ring",
+    "tables",
+    "ringfort",
+)
+
 #: A case's kinds.
 CASE_KINDS: tuple[str, ...] = ("charge", "motion", "appeal")
 
@@ -301,6 +312,9 @@ class Tribunal:
     #: Its maps (the Atlas: atlas.py), each a picture of its region; the
     #: pins on them are the saga's. Older saves load without.
     maps: list[AtlasMap] = field(default_factory=list)
+    #: The Hall it meets in (HALL_LAYOUTS), when its customs leave that to
+    #: the record (the core rules'); a book's customs choose their own.
+    hall: str = HALL_LAYOUTS[0]
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Tribunal:
@@ -321,4 +335,9 @@ class Tribunal:
         d["arguments"] = [Argument.from_dict(a) for a in d.get("arguments") or []]
         d["maps"] = [AtlasMap.from_dict(m) for m in d.get("maps") or []]
         d["meeting"] = _meeting(d.get("meeting"))
+        if d.get("hall", HALL_LAYOUTS[0]) not in HALL_LAYOUTS:
+            raise ValueError(
+                f"Tribunal {d.get('name')!r}: Hall {d['hall']!r} is not one of "
+                + ", ".join(HALL_LAYOUTS)
+            )
         return cls(**d)
