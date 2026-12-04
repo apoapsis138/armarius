@@ -203,6 +203,28 @@ def test_the_first_side_s_botch_counts_when_the_second_side_plays_the_round(
     )
 
 
+def test_a_side_s_dice_kept_in_an_older_or_broken_shape_load_as_six_or_none():
+    def loaded(*throws: list[Any]) -> list[Any]:
+        progress = {"played": 0, "testimony": [[], []], "used": [[], []]}
+        progress |= {"chosen": True, "tactics": [], "throws": list(throws)}
+        meeting_kept = {"debates": {"c1": {"progress": progress}}}
+        data = {"id": "rhine", "name": "Rhine", "meeting": meeting_kept}
+        found = Tribunal.from_dict(data).meeting
+        assert found is not None
+        return found.get("debates", {})["c1"]["progress"]["throws"]
+
+    # A save from before botches were kept has the three dice alone: none
+    # botched. A current one loads as it was.
+    assert loaded([4, 0, 6], []) == [(4, 0, 6, 0, 0, 0), ()]
+    assert loaded([4, 0, 6, 0, 1, 0], [1, 2, 3, 0, 0, 0]) == [
+        (4, 0, 6, 0, 1, 0),
+        (1, 2, 3, 0, 0, 0),
+    ]
+    # A record of any other shape is taken as not thrown: that side throws
+    # again.
+    assert loaded([4, 0], ["a", 1, 2]) == [(), ()]
+
+
 def test_a_later_round_s_dice_do_not_move_when_an_earlier_round_changes(
     monkeypatch: pytest.MonkeyPatch,
 ):

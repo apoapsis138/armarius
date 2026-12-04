@@ -391,7 +391,7 @@ async def test_a_seats_invocation_hears_only_whether_it_is_heard(
     [theirs, secret] = _form_rolls(table)  # written after the roll it answers
     assert theirs.body["faces"] == [1]
     assert secret.body["faces"] == [1]  # each roll opens the host's dice anew
-    assert secret.body["lines"] == ["12 against 15 + 1 = 16: not heard."]
+    assert secret.body["lines"] == ["12 against 15 + Simple die 1 = 16: not heard."]
     assert secret.author == chronicle.storyguide_of(table.saga.sessions[0])
     assert secret.audience != chronicle.table()
 
@@ -422,6 +422,24 @@ async def test_a_seat_asks_no_secret_die_before_its_roll_is_open(table: Table) -
 
     assert refused.value.why == "No dice were drawn for that roll."
     assert _form_rolls(table) == []
+
+
+async def test_a_seat_asks_no_secret_die_against_a_roll_not_an_invocation(
+    table: Table,
+) -> None:
+    """Only a saint's invocation or baraka has one (RoP: The Divine pp. 87,
+    103): no Blind roll of the storyguide's against a Power cast."""
+    seat = await table.seat("Anna")
+    try:
+        await seat.form_die(PUBLIC, 0, 10)
+        with pytest.raises(RollRefused) as refused:
+            await seat.form_secret(30)
+        await seat.form_done([])
+    finally:
+        await seat.close()
+
+    assert refused.value.why == "That roll has no secret die: it invokes no saint."
+    assert len(_form_rolls(table)) == 1
 
 
 async def test_a_seat_asks_one_secret_die_to_a_roll(table: Table) -> None:

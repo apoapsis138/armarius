@@ -1,1 +1,1 @@
-**The storyguide's die for invoking a saint stays secret.** Invoke a Saint and Invoke Baraka roll the storyguide's die in secret again, as the book has it: a player is asked only for their own die and sees only whether the saint or forbear answers.
+**The storyguide's die for invoking a saint stays secret.** Invoke a Saint and Invoke Baraka roll the storyguide's die in secret again, as the book has it: a player is asked only for their own die and sees only whether the saint or forbear answers. The storyguide rolling sees both dice.

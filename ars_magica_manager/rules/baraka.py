@@ -30,7 +30,6 @@ The errata change nothing on these pages (Errata pp. 48-49)."""
 
 from __future__ import annotations
 
-import random
 from dataclasses import dataclass
 
 from ..models import Character, ScoredTrait
@@ -247,13 +246,6 @@ def asking(
     add("recent sin", -min(3, max(0, sin)))
     add("a specific miracle", SPECIFIC if specific else 0)
     return Asking(total, tuple(terms))
-
-
-def ask(rng: random.Random, who: str) -> int:
-    """Their simple die, rolled as invoking a saint (p. 87), against the
-    storyguide's secret die; `who` names the one asking, for a source that
-    asks for faces."""
-    return dv.invocation_die(rng, who)
 
 
 def chance(total: int) -> float:

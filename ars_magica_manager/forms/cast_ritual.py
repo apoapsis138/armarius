@@ -719,7 +719,7 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
             f"{name} takes {pawns} pawns of vis, of {spell.form} and {spell.technique}."
         )
     pool = _pool(saga, magus, values)
-    for art, n in _spent(saga, choice, values).items():
+    for art, n in _spent(saga, choice, values)[0].items():
         cap = rituals.art_cap(magus, art)
         if n > cap:
             limit = (
@@ -808,17 +808,16 @@ def _extra(choice: _Choice, values: dict[str, Any]) -> dict[str, int]:
     }
 
 
-def _extra_pawns(choice: _Choice, values: dict[str, Any]) -> int:
-    """How many extra pawns the casting uses, of both Arts."""
-    return sum(_extra(choice, values).values())
-
-
-def _spent(saga: Saga, choice: _Choice, values: dict[str, Any]) -> dict[str, int]:
-    """All the vis the casting uses: the Ritual's own and the extra."""
+def _spent(
+    saga: Saga, choice: _Choice, values: dict[str, Any]
+) -> tuple[dict[str, int], int]:
+    """All the vis the casting uses, the Ritual's own and the extra (Art
+    -> pawns), and how many of those pawns are extra."""
     spent = dict(_paid(saga, choice, values))
-    for art, n in _extra(choice, values).items():
+    extra = _extra(choice, values)
+    for art, n in extra.items():
         spent[art] = spent.get(art, 0) + n
-    return spent
+    return spent, sum(extra.values())
 
 
 def _extra_words(extra: int) -> str:
@@ -881,9 +880,8 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
     magus, spell = choice.magus, choice.spell
     assert magus is not None and spell is not None
     terms = _terms(saga, values)
-    spent = _spent(saga, choice, values)
+    spent, extra = _spent(saga, choice, values)
     pawns = sum(spent.values())
-    extra = _extra_pawns(choice, values)
     level = spell.level or 0
     chosen_vigil = _vigil(saga, values)
     members = len(chosen_vigil.members) if chosen_vigil is not None else 0
@@ -933,8 +931,8 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
     magus, spell, known = choice.magus, choice.spell, choice.known
     assert magus is not None and spell is not None and spell.level is not None
     terms = _terms(saga, values)
-    paid_pawns = sum(_spent(saga, choice, values).values())
-    extra = _extra_pawns(choice, values)
+    spent, extra = _spent(saga, choice, values)
+    paid_pawns = sum(spent.values())
     level, members, vigils = spell.level, 0, []
     chosen_vigil = _vigil(saga, values)
     if chosen_vigil is not None:
@@ -1062,8 +1060,7 @@ def cast(
             "Cast the Ritual again to roll it alone."
         )
     members = chosen_vigil.members if chosen_vigil is not None else [magus]
-    spent = _spent(saga, choice, values)
-    extra = _extra_pawns(choice, values)
+    spent, extra = _spent(saga, choice, values)
     rolls = _roll(saga, values, rng or table_rolls.dice())
     ended: list[str] = []
     _take_vigils(rolls, ended)

@@ -6,7 +6,7 @@ Most of its sheet is worked out from the covenants that belong to it
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 from .atlas import AtlasMap
 from .common import Change, Secret, known_fields, move_secrets
@@ -141,6 +141,12 @@ class DebateTactics(TypedDict):
     modifier: int
 
 
+#: One side's dice in a debate's round as its record keeps them
+#: (debate.Throws.record): the Initiative, Attack and Defence dice, then 1
+#: or 0 for whether each botched.
+ThrowsRecord = tuple[int, int, int, int, int, int]
+
+
 class DebateProgress(TypedDict):
     """A debate under way, played a round at a time (meeting.py): kept on
     its debate record ("progress") until it ends, then taken off, so a
@@ -148,16 +154,43 @@ class DebateProgress(TypedDict):
     testimony as it stood when the debate began (an edit to the case
     mid-debate doesn't move it), `used` the places in it used so far,
     `tactics` the round in hand's choices once `chosen`, and `throws` each
-    side's dice for it ([] until thrown): its Initiative, Attack and
-    Defence dice, then 1 or 0 for whether each botched (debate.Throws
-    .record(); a record kept before botches has the three dice alone)."""
+    side's dice for it (ThrowsRecord; () until thrown)."""
 
     played: int
     testimony: list[list[str]]
     used: list[list[int]]
     chosen: bool
     tactics: list[DebateTactics]
-    throws: list[list[int]]
+    throws: list[ThrowsRecord | tuple[()]]
+
+
+def _thrown(kept: Any) -> ThrowsRecord | tuple[()]:
+    """A side's dice as a save kept them, as a ThrowsRecord: one kept
+    before botches were (the three dice alone) has none botched; any other
+    shape is taken as not thrown, so that side throws again."""
+    if not isinstance(kept, list | tuple) or not all(
+        isinstance(n, int) and not isinstance(n, bool) for n in kept
+    ):
+        return ()
+    if len(kept) == 3:
+        a, b, c = kept
+        return (a, b, c, 0, 0, 0)
+    if len(kept) == 6:
+        a, b, c, x, y, z = kept
+        return (a, b, c, x, y, z)
+    return ()
+
+
+def _meeting(meeting: Any) -> Meeting | None:
+    """The meeting as a save kept it, each debate's dice under way read
+    as ThrowsRecords (_thrown)."""
+    if not isinstance(meeting, dict):
+        return None
+    for record in (meeting.get("debates") or {}).values():
+        progress = record.get("progress") if isinstance(record, dict) else None
+        if isinstance(progress, dict) and isinstance(progress.get("throws"), list):
+            progress["throws"] = [_thrown(t) for t in progress["throws"]]
+    return cast(Meeting, meeting)
 
 
 class Meeting(TypedDict, total=False):
@@ -287,4 +320,5 @@ class Tribunal:
         ]
         d["arguments"] = [Argument.from_dict(a) for a in d.get("arguments") or []]
         d["maps"] = [AtlasMap.from_dict(m) for m in d.get("maps") or []]
+        d["meeting"] = _meeting(d.get("meeting"))
         return cls(**d)

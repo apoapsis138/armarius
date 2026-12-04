@@ -1626,7 +1626,7 @@ def begin_debate(
         "used": [[], []],
         "chosen": False,
         "tactics": [],
-        "throws": [[], []],
+        "throws": [(), ()],
     }
     record["progress"] = progress
 
@@ -1959,7 +1959,7 @@ def _round_form(saga: Saga, tribunal: Tribunal, case: Case) -> Form:
             for i in (0, 1)
         ]
         progress["chosen"] = True
-        progress["throws"] = [[], []]
+        progress["throws"] = [(), ()]
         return Then(_side_roll(saga, tribunal, case, 0))
 
     return Form(
@@ -2021,6 +2021,7 @@ def _side_roll(saga: Saga, tribunal: Tribunal, case: Case, side: int) -> Command
                         drawn.lines = [f"{shown}."]
                     else:
                         before = progress["throws"][0]
+                        assert before  # the first side threw first
                         played = debate.play_round(
                             number,
                             speaking,
@@ -2089,7 +2090,7 @@ def _keep_round(
             progress["used"][index].append(chosen["testimony"])
     progress["played"] += 1
     progress["chosen"] = False
-    progress["throws"] = [[], []]
+    progress["throws"] = [(), ()]
     if played.ended or progress["played"] >= _planned(record):
         _finish(saga, tribunal, meeting, case)
 

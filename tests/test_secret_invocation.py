@@ -11,6 +11,7 @@ on the roll's own connection (remote/events.py)."""
 
 from __future__ import annotations
 
+import random
 import re
 from collections.abc import Iterator
 from typing import Any
@@ -25,7 +26,14 @@ from ars_magica_manager import (
     table_rolls,
     viewing,
 )
-from ars_magica_manager.commands import Command, Finished, Form, Question, drive
+from ars_magica_manager.commands import (
+    Command,
+    Finished,
+    Form,
+    Question,
+    drive,
+    notes,
+)
 from ars_magica_manager.entered_dice import ALLOWED, ENTER, EVERY_DIE, ROLL
 from ars_magica_manager.models import (
     Ability,
@@ -166,7 +174,63 @@ def test_a_players_invocation_shows_them_no_die_nor_target() -> None:
     assert secret.author == viewing.HOST
     assert secret.body["faces"] == [1]
     # Communication 1 + Charm 2 - 15, no patron (p. 87): 7 - 12 = -5.
-    assert secret.body["lines"] == ["-5 against 15 + 1 = 16: not heard."]
+    assert secret.body["lines"] == ["-5 against 15 + Simple die 1 = 16: not heard."]
+
+
+def test_the_storyguide_rolling_at_a_session_sees_their_die_and_target() -> None:
+    saga = _saga(_thomas())
+    _at_a_session(saga)
+
+    end, _ = _played(*_invoke(saga))
+
+    # Thomas's 7 - 12 = -5 against 15 + the host's next face, 1 (p. 87).
+    assert end[0] == "Simple die 7, −12 = -5 against 15 + Simple die 1 = 16."
+
+
+def test_an_invocation_after_a_form_saved_inside_its_own_takes_its_own_roll() -> None:
+    """A form saved inside another hands the outer one's roll back: the
+    secret die is the outer roll's, written beside it."""
+    saga = _saga(_thomas())
+    session = _at_a_session(saga)
+    public = {table_rolls.VISIBILITY: chronicle.PUBLIC}
+    inner = table_rolls.form(Form("Inner", list, lambda _v: notes("Inner.")), saga)
+
+    def apply(_values: dict[str, Any]) -> list[str]:
+        inner.apply(public)
+        invoked = table_rolls.invoked(saga, table_rolls.dice(), -12, "Thomas")
+        return notes(invoked.shown)
+
+    outer = Form("Invoke a Saint: Thomas", list, apply)
+    table_rolls.form(outer, saga, character_id="t").apply(public)
+
+    [theirs, secret] = _rolls(saga, session)
+    assert theirs.body["faces"] == [7]
+    assert secret.body["lines"] == ["-5 against 15 + Simple die 1 = 16: not heard."]
+
+
+def test_a_secret_die_the_chronicle_cant_keep_leaves_the_invocation_kept(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The invoker's roll is written; only the storyguide's Blind roll
+    after it fails (the disk full), and that alone is said."""
+    saga = _saga(_thomas())
+    session = _at_a_session(saga)
+    _as(ANA)
+    written = chronicle.form_roll
+
+    def first_only(*args: Any, **kwargs: Any) -> chronicle.Entry:
+        if _rolls(saga, session):
+            raise OSError("disk full")
+        return written(*args, **kwargs)
+
+    monkeypatch.setattr(chronicle, "form_roll", first_only)
+
+    end, _ = _played(*_invoke(saga))
+
+    said = " ".join(end)
+    assert "The roll isn't in the Chronicle" not in said
+    assert "The storyguide's secret die isn't in the Chronicle" in said
+    assert [e.body["form"] for e in _rolls(saga, session)] == ["Invoke a Saint: Thomas"]
 
 
 def test_the_storyguide_sees_their_die_in_its_blind_roll_alone() -> None:
@@ -179,9 +243,9 @@ def test_the_storyguide_sees_their_die_in_its_blind_roll_alone() -> None:
 
     fed = chronicle.feed(saga, "ana", session.id, 0)
     assert fed is not None and fed.entries
-    assert all("15 + 1" not in str(e.body) for e in fed.entries)
+    assert all("15 + Simple die 1" not in str(e.body) for e in fed.entries)
     book = chronicle.read(saga, session)
-    assert any("15 + 1" in str(e.body) for e in book.entries)
+    assert any("15 + Simple die 1" in str(e.body) for e in book.entries)
 
 
 def test_a_player_entering_their_dice_is_asked_only_their_own() -> None:
@@ -208,7 +272,7 @@ def test_under_every_die_entered_the_storyguide_types_the_secret_die() -> None:
         "Thomas's invocation",
         "The storyguide's secret die against Thomas (15 + a simple die)",
     ]
-    assert "15 +" not in " ".join(end)
+    assert "against 15 + Simple die 7 = 22." in end[0]  # theirs to see
     secret = next(e for e in _rolls(saga, session) if e.audience != chronicle.table())
     assert secret.body["faces"] == [7]
     assert secret.body["entered_by"] == "the storyguide"
@@ -296,6 +360,30 @@ def test_away_from_a_session_a_player_is_neither_asked_nor_shown_it() -> None:
     assert asked == ["Thomas's invocation"]
     assert "against the storyguide's secret die" in " ".join(end)
     assert "15 +" not in " ".join(end)
+
+
+def test_away_from_a_session_a_seeded_players_roll_is_heard_alike_each_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The die hidden from a Player comes from the roll's own dice, so a
+    seeded roll is the same each time; never from a source of its own."""
+
+    def no_other_source() -> random.Random:
+        raise AssertionError("drew from a source of its own")
+
+    monkeypatch.setattr(table_rolls, "plain_source", no_other_source)
+    saga = _saga(_thomas())
+    saga.players = [ANA]
+    _as(ANA)
+    thomas = saga.characters[0]
+
+    def heard(seed: int) -> str:
+        command, values = _invoke(saga)
+        command = devotion.invoke_form(saga, thomas, random.Random(seed))
+        end, _ = _played(command, values)
+        return " ".join(end)
+
+    assert [heard(s) for s in range(8)] == [heard(s) for s in range(8)]
 
 
 def test_the_diary_never_shows_the_storyguides_die() -> None:
