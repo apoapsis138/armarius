@@ -305,6 +305,7 @@ GUIDES = [
     "guide-scenes",
     "guide-handouts",
     "guide-own-dice",
+    "guide-read-back",
     "guide-atlas",
     "guide-window-size",
     "guide-my-sheet",
@@ -398,6 +399,32 @@ def test_the_season_s_dice_names_the_question_s_buttons_as_drawn():
     for button in ("**Enter dice**", "**The app rolls them**", "**Cancel**"):
         assert button in text, button
     assert "**No**" not in text
+
+
+def test_reading_back_an_evening_is_reached_from_the_pages_it_reads():
+    """The guide to reading back an evening is linked from Previously On,
+    the evening, a Session's page and the evening online's last step."""
+    link = "(help:guide-read-back)"
+    linking_pages = (
+        "previously-on",
+        "session-evening",
+        "session-page",
+        "guide-evening-online",
+    )
+    missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
+    assert not missing, missing
+
+
+def test_what_changed_is_found_in_the_deeds_chapter():
+    """What Changed Since the Last Session is a button under Session &
+    Reputation in a character's Deeds chapter, not a chapter of its own."""
+    named = [
+        t
+        for t, topic in BOOK.topics.items()
+        if "Session & Reputation** chapter" in topic.text
+    ]
+    assert not named, named
+    assert "**Deeds** chapter" in BOOK.topics["tab-content-sessions"].text
 
 
 # -- What's New -------------------------------------------------

@@ -170,6 +170,8 @@ def test_the_tabletop_has_its_part_of_the_help_and_its_guides() -> None:
     assert tabletop.index("guide-handouts") > tabletop.index("guide-scenes")
     # Rolling your own dice follows setting a Scene.
     assert tabletop.index("guide-own-dice") > tabletop.index("guide-scenes")
+    # Reading back an evening closes the group.
+    assert tabletop[-1] == "guide-read-back"
     help_part = build_site.nav_yaml(help_text.book()).split("  - Help:\n", 1)[1]
     assert '    - "At the Virtual Tabletop":' in help_part
     # Its first page isn't named twice over.

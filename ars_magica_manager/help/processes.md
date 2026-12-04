@@ -739,7 +739,7 @@ It shows:
 - raw vis and silver
 - books and enchanted items gained or given up.
 
-The xp itself is in the lines above. To see what changed since the last evening of play, use **What Changed Since the Last Session** in a character's **Session & Reputation** chapter (see [Sessions](help:tab-content-sessions)).
+The xp itself is in the lines above. To see what changed since the last evening of play, use **What Changed Since the Last Session** in a character's **Deeds** chapter, under Session & Reputation (see [Sessions](help:tab-content-sessions)).
 
 The note at the bottom says whether the season is kept on the Seasons page.
 If season records are off in the saga's settings, each character's Diary still has their entry.

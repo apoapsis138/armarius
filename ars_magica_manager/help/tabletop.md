@@ -30,7 +30,7 @@ A character is played by one person at most each evening, though it may have sev
 
 In a solo saga, with no one in the Player role, no attendance is asked. A Session made then shows **Attendance not recorded** if the saga gains players later. **Next** shows **Who You Play Tonight** instead of Who Played Whom: tick each character you play that evening. They're the Session's cast, played by its storyguide, so [Cast at a Glance](help:cast-glance), Print the Cast and a loaded Scene's Present start from them. Your rolls for them start Public, as a player's do. With no characters to play, the Session saves in one step.
 
-Marking a Session **Played** keeps a copy of each player character as they stand. A character's **Session & Reputation** chapter then offers **What Changed Since the Last Session**, with their scores, spells, Virtues and Flaws, Warping, wounds, Confidence, traits and what they hold, then and now. The latest two played Sessions keep their copies. Untick Played to drop one.
+Marking a Session **Played** keeps a copy of each player character as they stand. A character's **Deeds** chapter then offers **What Changed Since the Last Session**, under Session & Reputation, with their scores, spells, Virtues and Flaws, Warping, wounds, Confidence, traits and what they hold, then and now. The latest two played Sessions keep their copies. Untick Played to drop one.
 
 Once a Session has been begun with [Begin Session](help:chronicle), End Session decides whether it was played: Played shows as Yes or No, not a tick box, while it's under way and after it has ended. With the Virtual Tabletop preview on, ticking Played on a Session never begun asks first, since it has no Chronicle.
 
@@ -56,7 +56,7 @@ It's **Previously On** in the saga page's Seasons chapter, or on Saga Management
 
 Players see it too, as the [Player view](help:player-view) shows it. That leaves out what the world did, since its lines name neighbours they may not know of, and unknown threats and non-player characters' seasons. A chapter's cast names only the characters they know of, with no gap where another went. A storyguide sees all of it, except, with more than one storyguide, another storyguide's records the players don't know of yet. Switch to the Player view to read it aloud safely.
 
-**See also:** [Sessions](help:tab-content-sessions)
+**See also:** [Sessions](help:tab-content-sessions), [How to read back an evening](help:guide-read-back)
 
 ### Cast at a Glance
 <!-- help: cast-glance -->
@@ -479,7 +479,7 @@ On Saga Management's Sessions (the Chronicle chapter's, with the Virtual Tableto
 
 Players read a Session's page as they read the Sessions list, with nothing to change.
 
-**See also:** [Sessions](help:tab-content-sessions), [A Session's Scenes](help:scenes), [The Chronicle](help:chronicle), [The evening](help:session-evening)
+**See also:** [Sessions](help:tab-content-sessions), [A Session's Scenes](help:scenes), [The Chronicle](help:chronicle), [The evening](help:session-evening), [How to read back an evening](help:guide-read-back)
 
 ## The evening
 <!-- help: session-evening -->
@@ -494,7 +494,7 @@ On a played Session's page, under its facts.
 
 **Stars:** a filled star (★) beside a line puts it in [Previously On](help:previously-on)'s **Last time**, an empty one (☆) leaves it out. Scenes set, outcomes noted and Shows the whole table saw start starred. Click a star to add a line, such as a roll that turned the evening, or to drop one. Only the storyguide stars lines, on the host's computer. A Blind or Private line stays out of the Player view's Last time, though starred.
 
-**See also:** [The Chronicle](help:chronicle), [A Session's page](help:session-page), [Previously On](help:previously-on)
+**See also:** [The Chronicle](help:chronicle), [A Session's page](help:session-page), [Previously On](help:previously-on), [How to read back an evening](help:guide-read-back)
 
 ## A Session's Scenes
 <!-- help: scenes -->
