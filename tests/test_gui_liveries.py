@@ -5,6 +5,7 @@ In Creation twin, and every family's form paints."""
 
 from __future__ import annotations
 
+import random
 from collections.abc import Callable
 
 import pytest
@@ -32,7 +33,7 @@ from ars_magica_manager.gui.style import (
     pieces,
 )
 from ars_magica_manager.gui.style.families import DIALOG, PLAIN, WINDOW
-from ars_magica_manager.gui.style.vellum import laid_paper, worst_ground
+from ars_magica_manager.gui.style.vellum import TILE, laid_paper, worst_ground
 from ars_magica_manager.style import fonts
 from ars_magica_manager.style import palettes as pal
 
@@ -698,6 +699,34 @@ def test_ex_miscellanea_lifts_each_dye_once_not_on_every_paint(
         for i in range(count):
             look.pennant(dark, i)
     assert len(lifts) <= count
+
+
+def _mist_extent(p: pal.Palette, seed: int) -> tuple[int, int]:
+    """The width and height of one of Ex Miscellanea's mists, painted alone
+    at the centre of a clear image, measured along its centre row and
+    column."""
+    image = QImage(800, 800, QImage.Format.Format_ARGB32)
+    image.fill(0)
+    painter = QPainter(image)
+    families._lake_mist(painter, QPointF(400, 400), random.Random(seed), p, 1.0)
+    painter.end()
+    xs = [x for x in range(800) if image.pixelColor(x, 400).alpha()]
+    ys = [y for y in range(800) if image.pixelColor(400, y).alpha()]
+    return max(xs) - min(xs), max(ys) - min(ys)
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("seed", range(8))
+def test_ex_miscellanea_mist_lies_in_long_streaks_by_night(seed: int) -> None:
+    """By night the lake's mist lies over the patchwork in long, low streaks,
+    not the round glows that read as stray ovals on the dark page, and each
+    stops well short of its own repeat a tile away, so the streaks don't join
+    into ruled bands; by day it keeps its soft banks."""
+    width, height = _mist_extent(pal.in_brightness("Ex Miscellanea", True), seed)
+    assert width >= 8 * height
+    assert width <= TILE - 100
+    width, height = _mist_extent(pal.EX_MISCELLANEA, seed)
+    assert width < 4 * height
 
 
 @pytest.mark.usefixtures("app")
