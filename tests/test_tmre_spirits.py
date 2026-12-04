@@ -10,6 +10,7 @@ from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import more
 from ars_magica_manager.forms import page as page_forms
 from ars_magica_manager.forms import tmre_spirits as forms
+from ars_magica_manager.markup import BULLET
 from ars_magica_manager.models import (
     Ability,
     ArtScore,
@@ -257,6 +258,24 @@ def test_every_working_says_something():
         assert said and all(said), key
         assert form.apply({**defaults, "working": key, "bonuses": "3, 2"})
     assert magus.diary == []
+
+
+def test_the_inspector_shows_the_chosen_workings_figures():
+    magus = _magus(ts.HERMETIC_THEURGY)
+    form = forms.spirits_form(_saga(magus), magus, random.Random(3))
+    assert isinstance(form, Form) and form.live is not None
+    values = {f.key: f.value for f in form.fields()}
+    values.update(
+        working=forms.SPELL_SPIRIT,
+        might=20,
+        power_level=20,
+        penetration_levels=15,
+        aura=3,
+        aura_realm="Divine",
+    )
+    first, second, *_ = form.live(values).splitlines()
+    assert first.startswith(BULLET) and "level 35" in first
+    assert "casts at 11" in second and "Penetration +21" in second
 
 
 def test_a_bad_list_is_refused():
