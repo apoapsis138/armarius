@@ -432,8 +432,9 @@ class BattleEvent:
     total: int = 0
     won: bool = False
     losses: int = 0
-    #: The losing commander's Morale roll after it, and his rally at the
-    #: next event's start when that failed (None: not rolled).
+    #: The losing commander's Morale roll after it (None: not rolled), and
+    #: the rally older saves kept beside it when that failed; a rally is now
+    #: made at the next event's beginning, kept in Battle.rallies.
     morale: int | None = None
     rally: int | None = None
     # At sea (Tales of Power pp. 106-110).
@@ -480,6 +481,36 @@ class BattleEvent:
 
 
 @dataclass
+class BattleRally:
+    """The rally a losing commander's failed Morale calls for, made at the
+    beginning of the next event (Lords of Men p. 106): the event it opened
+    (its place among the battle's events), the army, and either the
+    commander's total against 9 (None: not attempted) or a player
+    character's who took command in their place, by a roll against 9 or a
+    story event played for it ("won" or "lost"). With `lift`, a player
+    character's rally of a disordered army made as an event played out as
+    a fight began (pp. 106, 135): held, it lifts the army a step."""
+
+    before: int = 0
+    side: int = 0
+    total: int | None = None
+    by: str = ""
+    roll: int | None = None
+    story: str = ""
+    lift: bool = False
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> BattleRally:
+        made = cls(**known_fields(cls, data))
+        if made.side not in (0, 1) or made.before < 0:
+            raise ValueError(
+                f"A battle's rally must be of army 0 or 1 at an event's place, "
+                f"not army {made.side!r} at {made.before!r}"
+            )
+        return made
+
+
+@dataclass
 class Battle:
     """A battle between two armies (Lords of Men, Massed Combat), kept once
     in the saga and shown on the page of each lord it names."""
@@ -506,12 +537,23 @@ class Battle:
     #: The covenant whose land an army put to chevauchee in the campaign:
     #: those returning to it take -2 on their next Aging roll (LoM p. 103).
     chevauchee_on: str = ""
+    #: The army whose commander's Morale failed at the last event, its
+    #: rally awaited at the next one's beginning (None: none awaits), and
+    #: that commander ("" for one with no sheet, whose total is typed).
+    rally_due: int | None = None
+    rally_commander: str = ""
+    #: The rallies made so (Lords of Men p. 106).
+    rallies: list[BattleRally] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Battle:
         d = dict(data)
         d["sides"] = [BattleSide.from_dict(s) for s in d.get("sides") or []]
         d["events"] = [BattleEvent.from_dict(e) for e in d.get("events") or []]
+        d["rallies"] = [BattleRally.from_dict(r) for r in d.get("rallies") or []]
+        due = d.get("rally_due")
+        if due is not None and (isinstance(due, bool) or due not in (0, 1)):
+            raise ValueError(f"A battle's rally_due must be 0, 1 or empty, not {due!r}")
         return cls(**known_fields(cls, d))
 
 
