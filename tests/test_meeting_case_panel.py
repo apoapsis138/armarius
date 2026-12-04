@@ -184,9 +184,40 @@ def test_the_debate_s_rows_are_its_rounds_each_line_with_the_side_attacking(
     rows = meeting.debate_rows(saga, rhine.meeting, case)
     lines = _record(rhine, case)["lines"]
     assert [(r.round, r.side) for r in rows] == [(1, 0), (1, 1), (2, 0), (2, 1)]
-    assert [r.scored for r in rows] == [" beats " in line for line in lines]
+    assert [r.scored for r in rows] == [" level" in line for line in lines]
     assert [r.text for r in rows] == [line.split(": ", 1)[1] for line in lines]
     assert rows[0].text.startswith("Ana's ") and rows[1].text.startswith("Bero's ")
+
+
+def _with_lines(saga: Saga, *lines: str) -> tuple[Tribunal, Case]:
+    rhine, case = _heard(saga)
+    _record(rhine, case)["lines"] = list(lines)
+    return rhine, case
+
+
+def test_a_hit_that_costs_no_levels_is_not_scored():
+    saga = everything_saga()
+    rhine, case = _with_lines(
+        saga,
+        "Round 1: Ana's Folk Ken (9) beats Bero's Charm (7): 0 levels lost.",
+        "Round 1: Bero's Folk Ken (9) beats Ana's Charm (7): 1 level lost.",
+    )
+    assert rhine.meeting is not None
+    rows = meeting.debate_rows(saga, rhine.meeting, case)
+    assert [r.scored for r in rows] == [False, True]
+
+
+def test_a_line_of_neither_speaker_s_name_has_no_side():
+    # A speaker renamed since the debate: no side, so no pulse.
+    saga = everything_saga()
+    rhine, case = _with_lines(
+        saga,
+        "Round 1: Anna's Folk Ken (9) beats Bero's Charm (7): 1 level lost.",
+        "Round 1: Bero's Folk Ken (2) fails against Anna's Charm (7).",
+    )
+    assert rhine.meeting is not None
+    rows = meeting.debate_rows(saga, rhine.meeting, case)
+    assert [r.side for r in rows] == [None, 1]
 
 
 def test_a_row_s_side_is_the_speaker_attacking_not_who_spoke_first(
@@ -213,7 +244,7 @@ def test_the_debate_grid_numbers_each_round_once_and_sets_a_hit_in_bold(
     _play(meeting.roll_the_debate(saga, rhine), _nothing_asked)
     assert rhine.meeting is not None
     rows = meeting.debate_rows(saga, rhine.meeting, case)
-    grid = meeting.debate_grid(saga, rhine.meeting, case)
+    grid = meeting.debate_grid(rows)
     assert [r[0] for r in grid.rows] == ["1", "", "2", ""]
     assert [r[1] for r in grid.rows] == [r.text for r in rows]
     # A hit is bold, not only coloured (DESIGN.md, "Colour vision").
@@ -260,13 +291,6 @@ def test_no_debate_has_no_rows():
     assert meeting.debate_rows(saga, rhine.meeting, rhine.cases[0]) == []
 
 
-def test_the_speakers_are_named_as_the_debate_names_them():
-    saga = everything_saga()
-    rhine, case = _heard(saga)
-    assert rhine.meeting is not None
-    assert meeting.debate_speakers(saga, rhine.meeting, case) == ("Ana", "Bero")
-
-
 def _to_the_vote(saga: Saga, monkeypatch: pytest.MonkeyPatch) -> meeting.Vote:
     rhine, _case = _heard(saga, rounds=2)
     _dice(monkeypatch, *TWO_ROUNDS)
@@ -301,6 +325,71 @@ def test_hold_the_vote_holds_it_as_the_vote_form_saved_as_it_stands_does(
     _play(meeting.hold_the_vote(held, rhine), _nothing_asked)
     assert _votes(held)[vote.case.id] == expected
     assert vote.key in _done(rhine)
+
+
+def _one_case_to_the_vote(monkeypatch: pytest.MonkeyPatch) -> tuple[Saga, Tribunal]:
+    """The Rhine with only its first case, put to the vote: what follows
+    is no case."""
+    saga = everything_saga()
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    del rhine.cases[1:]
+    _to_the_vote(saga, monkeypatch)
+    return saga, rhine
+
+
+def test_hold_the_vote_goes_on_to_the_next_step_as_the_vote_form_does(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    by_form, rhine = _one_case_to_the_vote(monkeypatch)
+    assert rhine.meeting is not None
+    form = meeting.step_form(by_form, rhine, meeting.current(rhine, rhine.meeting))
+    expected = drive(form, lambda q: _values(q) if isinstance(q, Form) else CANCELLED)  # type: ignore[arg-type]
+    assert isinstance(expected, Then) and isinstance(expected.step, Form)
+
+    held, rhine = _one_case_to_the_vote(monkeypatch)
+    following = drive(meeting.hold_the_vote(held, rhine), _nothing_asked)
+    assert isinstance(following, Then) and isinstance(following.step, Form)
+    assert following.step.title == expected.step.title
+
+
+def test_holding_a_case_rolls_its_debate_then_holds_its_vote(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga = everything_saga()
+    rhine, _ = _heard(saga, rounds=2)
+    _dice(monkeypatch, *TWO_ROUNDS)
+    _play(meeting.hold_the_case(saga, rhine), _nothing_asked)
+    assert rhine.meeting is not None
+    vote = meeting.current(rhine, rhine.meeting)
+    assert isinstance(vote, meeting.Vote)
+    _play(meeting.hold_the_case(saga, rhine), _nothing_asked)
+    assert vote.key in _done(rhine)
+
+
+def test_holding_with_no_case_in_hand_is_refused():
+    saga = everything_saga()
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    assert isinstance(meeting.hold_the_case(saga, rhine), Refuse)
+
+
+def test_hold_s_tip_says_what_it_does_at_each_step(monkeypatch: pytest.MonkeyPatch):
+    saga = everything_saga()
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    assert meeting.hold_tip(rhine) == "Call the roll, which opens the meeting."
+    _to_the_hearing(saga)
+    assert meeting.hold_tip(rhine) == "Hold the hearing: roll its debate."
+    saga = everything_saga()
+    rhine, _ = _heard(saga, rounds=3)
+    assert meeting.debate_under_way(rhine) is not None
+    assert meeting.hold_tip(rhine) == "Hold the hearing: roll the rest of its debate."
+    saga = everything_saga()
+    _to_the_vote(saga, monkeypatch)
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    assert meeting.hold_tip(rhine) == "Hold the vote as it stands."
 
 
 def test_a_tied_vote_asks_only_how_the_praeco_casts(monkeypatch: pytest.MonkeyPatch):

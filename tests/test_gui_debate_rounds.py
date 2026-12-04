@@ -2,7 +2,7 @@
 Tribunal's Meeting chapter shows the case in hand in one panel under the
 Hall, with its debate as rows. Roll the debate plays it there, Edit opens
 the hearing, Next round and End debate play a debate under way round by
-round, and Hold the vote holds the vote; each clicked as the user does
+round, and the step bar's Hold holds the vote; each clicked as the user does
 (answered without showing the dialogs, gui_steps.answering)."""
 
 from __future__ import annotations
@@ -18,14 +18,15 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, open_chapter, section_buttons
 from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView
 from support import everything_saga
 from test_meeting_case_panel import TWO_ROUNDS, _heard, _to_the_hearing, _to_the_vote
-from test_meeting_debate import _dice
+from test_meeting_debate import _dice, _play
 
 from ars_magica_manager import meeting, players, seat, storage, table_rolls
 from ars_magica_manager.gui import hall as gui_hall
-from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui import motion, pictures
 from ars_magica_manager.gui import tribunal as gui_tribunal
 from ars_magica_manager.gui.tribunal import TribunalPage
 from ars_magica_manager.gui.window import MainWindow
@@ -133,9 +134,10 @@ def test_roll_the_debate_plays_it_on_the_panel_and_puts_it_to_the_vote(
     assert lines
     page = window.page()
     assert isinstance(page, TribunalPage)
-    # The rows stay, and the panel now holds the vote.
+    # The rows stay, and the panel now has the vote: Edit opens it, and the
+    # step bar's Hold holds it.
     assert _debate_rows(page) == len(lines)
-    assert list(section_buttons(page, _panel(title))) == ["Edit", "Hold the vote"]
+    assert list(section_buttons(page, _panel(title))) == ["Edit"]
 
 
 def test_each_hit_pulses_its_speaker_as_its_row_shows(
@@ -204,17 +206,91 @@ def test_end_debate_from_the_panel_asks_first(app: object) -> None:
     assert lines == ["The praeco ends the debate before its first round."]
 
 
-def test_hold_the_vote_from_the_panel(
+def test_hold_on_the_step_bar_holds_the_vote_with_no_form(
     app: object, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     saga = everything_saga()
     vote = _to_the_vote(saga, monkeypatch)
     storage.save_saga(saga)
     window, page = _meeting_page(saga)
-    answering(window)
-    section_buttons(page, _panel(vote.case.title))["Hold the vote"].click()
+    asked = answering(window)
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    hold = section_buttons(page, meeting.title(saga, rhine))["Hold"]
+    assert hold.toolTip() == "Hold the vote as it stands."
+    hold.click()
+    assert asked == []
+    assert vote.key in _kept(saga).meeting.get("done", [])
+
+
+def test_hold_on_the_step_bar_rolls_the_debate_with_no_form(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saga, _ = _saved_at_the_hearing()
+    monkeypatch.setattr(table_rolls, "plain_source", lambda: Fives(0))
+    window, page = _meeting_page(saga)
+    asked = answering(window)
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    section_buttons(page, meeting.title(saga, rhine))["Hold"].click()
+    assert asked == []
     rhine = _kept(saga)
-    assert vote.key in rhine.meeting.get("done", [])
+    assert isinstance(meeting.current(rhine, rhine.meeting), meeting.Vote)
+
+
+def test_with_a_case_in_hand_its_vote_is_in_its_panel_only(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saga = everything_saga()
+    vote = _to_the_vote(saga, monkeypatch)
+    storage.save_saga(saga)
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    _window, page = _meeting_page(saga)
+    headings = {label.text() for label in page.findChildren(QLabel)}
+    assert _panel(vote.case.title) in headings
+    assert meeting.vote_title(saga, rhine) not in headings
+
+
+def test_edit_on_the_vote_panel_opens_the_vote(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saga = everything_saga()
+    vote = _to_the_vote(saga, monkeypatch)
+    storage.save_saga(saga)
+    window, page = _meeting_page(saga)
+    asked = answering(window, None)
+    section_buttons(page, _panel(vote.case.title))["Edit"].click()
+    assert vote.case.title in asked[0].windowTitle()
+
+
+def test_with_motion_rows_come_in_one_by_one_and_the_seats_turn_after(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saga = everything_saga()
+    _heard(saga, rounds=2)
+    _dice(monkeypatch, *TWO_ROUNDS)
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    _play(meeting.roll_the_debate(saga, rhine), lambda _q: None)
+    storage.save_saga(saga)
+    monkeypatch.setattr(motion, "_player", motion.Moving())
+    monkeypatch.setattr(gui_tribunal, "ROW_MS", 5)
+    turned: list[int] = []
+    monkeypatch.setattr(
+        gui_hall.GrandHall,
+        "let_flips_go",
+        lambda _self: turned.append(_debate_rows(page)),
+    )
+    window, page = _meeting_page(saga)
+    window.show()
+    assert _debate_rows(page) == 0
+    # Short waits: each row's timer is set as the one before it fires.
+    for _ in range(20):
+        QTest.qWait(20)
+    lines = len(rhine.meeting.get("debates", {})[rhine.cases[0].id]["lines"])
+    assert _debate_rows(page) == lines
+    assert turned == [lines]
 
 
 def test_a_player_seat_reads_the_panel_but_has_no_buttons(app: object) -> None:

@@ -260,6 +260,24 @@ class GrandHall(QWidget):
         self.flip = 1.0
         self.update()
 
+    def hold_flips(self) -> None:
+        """Keep the seats turning over on their old side until
+        let_flips_go: a debate's rows come in first."""
+        running = self.findChild(
+            QVariantAnimation, "flip", Qt.FindChildOption.FindDirectChildrenOnly
+        )
+        if running is not None:
+            running.setObjectName("")
+            running.stop()
+        if self.flipping:
+            self.flip = 0.0
+            self.update()
+
+    def let_flips_go(self) -> None:
+        """Turn over the seats hold_flips kept."""
+        if self.flipping:
+            motion.tween(self, self._turn, FLIP_MS, name="flip", done=self._turned)
+
     def pulse_speaker(self, role: str) -> None:
         """Swell the disc of the speaker `role` (FOR or AGAINST) and let it
         settle, as the roll call's seats do, when their attack costs the

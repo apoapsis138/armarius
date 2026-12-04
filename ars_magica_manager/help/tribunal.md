@@ -540,8 +540,10 @@ under it:
 - **Now** names the step in hand, its number and its day ("Step 5 of 12:
   The First Day › Fengheld v. Keep"), or says the meeting isn't open yet.
 - **Hold**, the main button, holds the step in hand, and saving it opens
-  the next, up to a case, which [The Case](help:section-meeting-case)
-  holds. Before the meeting opens, it calls the roll, which opens it.
+  the next, up to a case. A case it holds with no form: at a hearing it
+  rolls the debate, and at a vote it holds the vote as it stands (see
+  [The Case](help:section-meeting-case)). Before the meeting opens, it
+  calls the roll, which opens it. Point at it to see what it will do.
 - **Abandon** gives up the meeting, keeping whatever its steps changed.
   It is there only while a meeting is being held.
 
@@ -648,7 +650,7 @@ covenants, and its numbers. A key or a click enters the hall.
 ### The Case
 <!-- help: section-meeting-case -->
 
-The case being heard or put to the vote, under the Hall, in one panel
+The case being heard or put to the vote, under the Hall, in one section
 (Houses of Hermes: Societates pp. 90-92). It says whether the case is
 being heard or put to the vote, who brings it and against whom. Then
 come its debate, a row for each attack, and once the hearing is held,
@@ -658,7 +660,8 @@ Vote](help:section-meeting-vote).
 In the debate's rows each round is numbered on its first line, and an
 attack that cost the other side levels is in bold. New rows come in one
 by one, and as each hit comes in its speaker's disc on the floor swells
-and settles. With Reduce motion on, the rows are all there at once.
+and settles. The Hall's shields turn over once the last row is in. With
+Reduce motion on, the rows are all there at once.
 
 While the case is heard:
 
@@ -668,19 +671,20 @@ While the case is heard:
   is heard as its form stands. To choose speakers, testimony or tactics
   first, or to enter the levels lost from a debate played at the table,
   use **Edit**.
-- **Edit** opens the hearing.
-- While a debate is being played round by round, **Next round** plays
-  its next round and **End debate** ends it; **Roll the debate** plays
-  the rest.
+- **Edit** opens the hearing. It is there until the debate begins.
+- While a debate is being played round by round, **Next round** opens
+  its next round, to choose each side's attack, defence and testimony
+  for it, and **End debate** ends it; **Roll the debate** plays the
+  rest.
 
 When the debate is over the vote is in hand:
 
-- **Hold the vote** holds it with each covenant's leaning as it stands.
-  On a tie it asks only how the Praeco casts.
 - **Edit** opens the vote, to change a leaning first.
+- **Hold** on the step bar holds it with each covenant's leaning as it
+  stands. On a tie it asks only how the Praeco casts.
 
-Holding one step opens the next until a case is reached: its panel
-holds it instead of a form.
+Holding one step opens the next until a case is reached, which is
+held here and with Hold instead of in a form.
 
 ### Order of Business
 <!-- help: section-meeting-business -->
