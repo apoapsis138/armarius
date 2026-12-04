@@ -67,11 +67,16 @@ def _officer(saga: Saga, character_id: str | None) -> str:
     return character.name if character is not None else "(not chosen)"
 
 
+#: The package steps that fill an empty Praeco's seat at the next
+#: meeting: Normandy's succession by age, Transylvania's election.
+PRAECO_STEPS = frozenset({"succession", "praeco_election"})
+
+
 def _praeco(saga: Saga, tribunal: Tribunal) -> str:
-    """The Praeco; "Vacant" where the customs name the eldest magus at
-    the next meeting."""
+    """The Praeco; "Vacant" where the customs fill the seat at the next
+    meeting."""
     if saga.character(tribunal.praeco_id) is None and (
-        "succession" in tribunal_packages.of(tribunal).meeting_steps
+        PRAECO_STEPS & set(tribunal_packages.of(tribunal).meeting_steps)
     ):
         return "Vacant"
     return _officer(saga, tribunal.praeco_id)

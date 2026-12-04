@@ -308,6 +308,57 @@ def test_the_curantis_serves_one_term_with_his_notary_and_salary():
     assert "Leandro built no new zenodochium in their term" in rhine.diary[-1].details
 
 
+# -- the Praeco's election (Against the Dark pp. 14, 16) --
+
+
+def test_its_meetings_elect_the_praeco_on_the_first_day():
+    saga, rhine = _transylvanian()
+    titles = [s.title for s in meeting.steps(rhine, meeting.record(saga, rhine))]
+    assert titles[2] == "The Praeco's election"
+    assert "The Praeco's succession" not in titles
+
+
+def test_a_vacant_praeco_s_seat_is_filled_by_election_not_age():
+    saga, rhine = _transylvanian()
+    rhine.praeco_id = None
+    assert tribunal_sheet._praeco(saga, rhine) == "Vacant"
+    form = _step_form(saga, rhine, "praeco_election")
+    # Not the eldest offered: no one is chosen until the vote names them.
+    assert _values(form)["elected"] is None
+    _save(form, elected="mag1", approved=True)
+    assert rhine.praeco_id == "mag1"
+    words = rhine.diary[-1].details
+    assert "Leandro was elected Praeco by vote of the Tribunal" in words
+    assert "Prima of Tremere" in words and "set aside" not in words
+    # Held again, the choice can change; the first is no longer Praeco.
+    _save(_step_form(saga, rhine, "praeco_election"), elected="mag_sketch")
+    assert rhine.praeco_id == "mag_sketch"
+
+
+def test_without_the_prima_s_approval_the_seat_stays_vacant():
+    saga, rhine = _transylvanian()
+    rhine.praeco_id = None
+    _save(_step_form(saga, rhine, "praeco_election"), elected="mag1", approved=False)
+    assert rhine.praeco_id is None
+    assert "withheld approval" in rhine.diary[-1].details
+
+
+def test_a_seated_praeco_means_no_election():
+    saga, rhine = _transylvanian()
+    form = _step_form(saga, rhine, "praeco_election")
+    assert "elected" not in _values(form)
+    _save(form)
+    assert rhine.praeco_id == "mag_sketch"
+
+
+def test_only_a_cives_may_be_elected_praeco():
+    saga, rhine = _transylvanian()
+    rhine.praeco_id = None
+    tr.members(saga, rhine).append({"character_id": "mag1", "privilege": "socii"})
+    form = _step_form(saga, rhine, "praeco_election")
+    assert "Only a cives may be Praeco" in _problem(form, elected="mag1")
+
+
 def test_a_colona_may_not_be_curantis():
     saga, rhine = _transylvanian()
     tr.members(saga, rhine).append({"character_id": "mag1", "privilege": "coloniae"})

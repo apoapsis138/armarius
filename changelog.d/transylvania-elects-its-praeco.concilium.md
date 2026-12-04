@@ -1,0 +1,1 @@
+**Transylvania elects its Praeco.** With the seat vacant, a Transylvanian Tribunal's meeting now holds an election on its first day, as Against the Dark has it, rather than leaving the seat empty. Only a cives may stand, and the one elected becomes Praeco only with the Prima of Tremere's approval. The minutes say who was elected.

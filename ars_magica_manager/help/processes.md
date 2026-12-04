@@ -695,7 +695,13 @@ Any step can be held again to change it. Saving it then goes on to the step in h
 
 **The minutes.** Each step held writes its minutes into the Tribunal's Diary. The entry is headed with its day ("¶ The First Day: The roll call and proxies"), with its numbers in the margin, such as the votes in the hall, a vote's tally or a fine, and its Note after its own words. Holding a step again rewrites its entry rather than adding another. The Acta, like any Diary entry, can be reworded by editing it. To print it to a PDF, choose the Acta in the Diary and press Print.
 
-**Transylvania's meeting.** Two steps come before the rulings.
+**Transylvania's meeting.** One step comes on the first day, and two before the rulings.
+
+*The Praeco's election* (Against the Dark pp. 14, 16). The Praeco isn't chosen by age but by a vote of the Tribunal, and needs the Prima of Tremere's approval.
+
+- With the seat vacant, choose the magus the Tribunal elected. Only a cives may stand: a socius or a colona is refused, and a hospes stands only by leave.
+- Untick the Prima's approval if it's withheld. The seat then stays vacant, and the minutes say so.
+- The one approved becomes Praeco, and the minutes say they were elected. With a Praeco seated there's no election.
 
 *The Praeco's purse* (Against the Dark p. 19). The Tribunal gives the Praeco the projects they're to fund until the next meeting, and with them the levies they may raise.
 

@@ -1,5 +1,9 @@
-"""The Transylvanian Tribunal's meeting steps (Against the Dark pp. 19,
-97).
+"""The Transylvanian Tribunal's meeting steps (Against the Dark pp. 14,
+19, 97).
+
+The Praeco's election (p. 14): the Praeco is not chosen by age but by a
+vote of the Tribunal, and no magus becomes Praeco without the Prima of
+Tremere's approval. Only a cives may stand (p. 16).
 
 The Praeco's purse (p. 19): at each meeting the Tribunal gives the
 Praeco the projects she is to fund, and with them the levies she may
@@ -19,10 +23,10 @@ at least one new one in his term. He draws a generous vis salary from
 the Tribunal, which the troupe sets, and the outgoing Curantis selects
 his Notary.
 
-Both are meeting.Steps (the Template Method the core's steps fill in),
+All are meeting.Steps (the Template Method the core's steps fill in),
 registered under the names the Transylvanian package lists. What each
 did is kept in the meeting record under "transylvania", by step key:
-the levies {"projects", "art", "levies" {covenant id: pawns}, "paid",
+the election {"elected", "approved"}, the levies {"projects", "art", "levies" {covenant id: pawns}, "paid",
 "source", "source_art", "stipends", "note_holder", "note_pawns",
 "note_art", "rows" [treasury entry ids made], "redeemed" [note ids]},
 and the Curantis {"curantis", "notary", "salary", "art", "built",
@@ -563,5 +567,115 @@ class Curantis(core.Step):
         return "; ".join(lines) + ".", ""
 
 
+class PraecoElection(core.Step):
+    """With the Praeco's seat vacant, the Tribunal elects one by vote,
+    not by age; the one elected takes the seat only with the Prima of
+    Tremere's approval."""
+
+    _refused: Mapping[str, str] = MappingProxyType({})
+
+    def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
+        kept = _record(meeting, self.key)
+        praeco = saga.character(tribunal.praeco_id)
+        if praeco is not None and praeco.id != kept.get("elected"):
+            return [
+                DialogField(
+                    "none",
+                    "",
+                    "info",
+                    f"{escape(praeco.name)} is Praeco: there is no election.",
+                ),
+                core._note_field(meeting, self.key),
+            ]
+        magi = core.eldest_magi(saga, tribunal)
+        self._refused = {
+            m.id: problem
+            for m in magi
+            if (problem := tr.magus_office_problem(saga, tribunal, m.id, tr.PRAECO))
+        }
+        return [
+            DialogField(
+                "elected",
+                "Elected Praeco",
+                "select",
+                kept.get("elected"),
+                options=[(escape(m.name), m.id) for m in magi],
+                allow_blank=True,
+                placeholder="(no one elected)",
+                hint="Chosen by a vote of the Tribunal, not by age. Only a cives "
+                "may stand (Against the Dark pp. 14, 16).",
+            ),
+            DialogField(
+                "approved",
+                "The Prima of Tremere approves",
+                "check",
+                bool(kept.get("approved", True)),
+                hint="No magus becomes Praeco without the Prima's approval; "
+                "withheld, the seat stays vacant.",
+                show_if=lambda v: bool(v.get("elected")),
+            ),
+            core._note_field(meeting, self.key),
+        ]
+
+    def validate(self, meeting: Meeting, values: dict[str, Any]):
+        return self._refused.get(values.get("elected") or "")
+
+    def apply(
+        self, saga: Saga, tribunal: Tribunal, meeting: Meeting, values: dict[str, Any]
+    ):
+        core._keep_note(meeting, self.key, values)
+        if "elected" not in values:
+            return
+        kept = _record(meeting, self.key)
+        if kept.get("elected") and tribunal.praeco_id == kept["elected"]:
+            tribunal.praeco_id = None
+        elected = values.get("elected") or None
+        approved = bool(values.get("approved")) if elected else False
+        kept.update(elected=elected, approved=approved)
+        if elected and approved:
+            tribunal.praeco_id = elected
+
+    def _line(self, saga: Saga, meeting: Meeting) -> str:
+        kept = _record(meeting, self.key)
+        if not kept.get("elected"):
+            return ""
+        name = tr._name(saga, kept["elected"])
+        if kept.get("approved"):
+            return (
+                f"The Praeco's seat being vacant, {name} was elected Praeco by "
+                "vote of the Tribunal, with the approval of the Prima of Tremere"
+            )
+        return (
+            f"The Praeco's seat being vacant, {name} was elected by vote of the "
+            "Tribunal, but the Prima of Tremere withheld approval, and the "
+            "seat stays vacant"
+        )
+
+    def text(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
+        praeco = saga.character(tribunal.praeco_id)
+        held = escape(praeco.name) if praeco is not None else "vacant"
+        return core._join(
+            f"[$label]Praeco:[/] {held}", core._note_text(meeting, self.key)
+        )
+
+    def save_label(self):
+        return "Elect"
+
+    def guide(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
+        return (
+            "With no Praeco, the Tribunal elects one by vote, not by age; only "
+            "a cives may stand.",
+            "The one elected becomes Praeco if the Prima of Tremere approves; "
+            "with approval withheld, the seat stays vacant.",
+        )
+
+    def minutes(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
+        line = self._line(saga, meeting)
+        return (line + ".", "Praeco") if line else ("", "")
+
+
+core.register_step(
+    "praeco_election", "The Praeco's election", PraecoElection, "opening"
+)
 core.register_step("praeco_purse", "The Praeco's purse", PraecoPurse, "end")
 core.register_step("curantis", "The Curantis and their Notary", Curantis, "end")
