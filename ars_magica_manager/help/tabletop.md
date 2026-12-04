@@ -103,7 +103,7 @@ The host's computer rolls every die the table doesn't type in (see [Who rolls th
 
 Choose a Session in the Sessions of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Begin Session** or **Chronicle**. End the Session with **End Session** in **Now playing**, at the top of the [Chronicle pane](help:chronicle-pane), or on the Session's page. The preview is turned on in the [Settings window](help:settings-window).
 
-**See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [How to run an evening online](help:guide-evening-online)
+**See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [How to run an evening online](help:guide-evening-online), [How to write and show a Handout](help:guide-handouts)
 
 ### Messages and Whispers
 <!-- help: chronicle-messages -->
@@ -396,7 +396,7 @@ They're in the saga's **Saga Content**, under **Handouts**, or, with the Virtual
 ### Handouts
 <!-- help: section-handouts -->
 
-Each written Handout: its title, its Stationery, who found it and the Story it belongs to. Add writes one, Edit changes the chosen one, and Delete takes it out after asking. Its pictures' files stay.
+Each written Handout: its title, its Stationery, who found it and the Story it belongs to. **Add a Handout** writes one, Edit changes the chosen one, and Delete takes it out after asking. Its pictures' files stay.
 
 The filter bar over the list searches the Handouts' titles, Stationery and who found them, and its **Story** filter shows only one Story's Handouts. Two Stories of one name are told apart by their covenant, such as "The Black Tower (Fengheld)". The title counts what the list shows, as "Handouts (1 of 3)", and Edit and Delete act on the list as it's shown. **Clear filters** shows them all again. The Story and the search stay as they are while the app runs, after a save or a trip to another page. The Story chosen, not the search, is kept on this computer and comes back the next time the app opens, never in the saga.
 

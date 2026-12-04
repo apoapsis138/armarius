@@ -347,10 +347,11 @@ def test_setting_a_scene_is_reached_from_the_scenes_pages():
 
 def test_writing_and_showing_a_handout_is_reached_from_the_handouts_pages():
     """The guide to writing and showing a Handout is linked from the
-    written Handouts and their list, Writing and Sharing a Handout, a
-    player's Handouts, Show, and the evening online's letter step."""
+    Handouts pages, the Chronicle, Show and the evening online's letter
+    step."""
     link = "(help:guide-handouts)"
     linking_pages = (
+        "chronicle",
         "tab-content-handouts",
         "section-handouts",
         "handouts-written",
