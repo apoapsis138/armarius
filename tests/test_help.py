@@ -304,6 +304,7 @@ GUIDES = [
     "guide-remote-seat",
     "guide-scenes",
     "guide-handouts",
+    "guide-cast-at-table",
     "guide-atlas",
     "guide-window-size",
     "guide-my-sheet",
@@ -378,6 +379,36 @@ def test_writing_and_showing_a_handout_is_reached_from_the_handouts_pages():
         "guide-evening-online",
     )
     missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
+    assert not missing, missing
+
+
+def test_casting_at_the_table_is_reached_from_the_casting_pages():
+    """The guide to casting a spell at the table is linked from Cast a
+    Spell, Cast a Ritual, the Known Spells section and Spell effects."""
+    link = "(help:guide-cast-at-table)"
+    linking_pages = (
+        "cast-spell",
+        "cast-ritual",
+        "section-known-spells",
+        "spell-effects",
+    )
+    missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
+    assert not missing, missing
+
+
+def test_casting_at_the_table_links_each_rule_to_its_topic():
+    """Every rule the casting guide states is cited by a reference topic,
+    and the guide links to each one."""
+    text = BOOK.topics["guide-cast-at-table"].text
+    cited = (
+        "cast-spell",
+        "cast-ritual",
+        "spell-effects",
+        "table-rolls",
+        "section-char-conditions",
+        "chronicle-pane",
+    )
+    missing = [t for t in cited if f"(help:{t})" not in text]
     assert not missing, missing
 
 

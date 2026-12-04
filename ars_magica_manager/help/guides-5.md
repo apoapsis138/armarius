@@ -83,3 +83,26 @@ On Friday the magi reach the abbey of St Gall, where the abbot has left them a l
 10. **Save it as a PDF.** Click **Open** on the letter's Show card, then **Save as PDF...** beside Close. Choose the paper, US Letter or A4, then where to save it, and print it for anyone at the table in person.
 
 **See also:** [Written Handouts](help:tab-content-handouts), [Writing a Handout](help:handouts-written), [Sharing a Handout](help:handouts-sharing), [Show](help:chronicle-shows), [A player's Handouts](help:handouts), [How to run an evening online](help:guide-evening-online)
+
+# How to cast a spell at the table
+<!-- help: guide-cast-at-table -->
+
+Preview: the storyguide turns on Virtual Tabletop in Settings.
+
+It's Friday, and the magi stand at the abbey of St Gall. You're Ana, playing Aelfric from your Remote seat. The porter is lying about the abbot, and Wulf, the grog who carried the bags, took a Light Wound on the road.
+
+1. **Open Aelfric's spells.** On Aelfric's sheet, open the **Hermetic Magic** chapter. Each row of [Known Spells](help:section-known-spells) ends in **Cast**. In a fight, cast from the action card instead (see [Fights](help:fights)).
+2. **Cast from the row.** Click **Cast** on Frosty Breath of the Spoken Lie. [Cast a Spell](help:cast-spell) opens with Aelfric as the caster and the spell chosen, cast Formulaic. Its **Aura** is the Scene's, when the table was told it.
+3. **Choose the target.** The porter has no sheet, so choose **Another target** in **Target**, and leave **Magic Resistance** blank for none. A character in the saga is in the list by name. The line under the form gives the Casting Total before the die and the Penetration.
+4. **Choose who sees it.** **Who sees the roll** starts at Public; choose Private to keep it between you and the storyguide (see [Table rolls](help:table-rolls)).
+5. **Cast.** Click **Cast**, and the host rolls. The [Chronicle](help:chronicle-pane) shows your total and the verdict: Cast; Cast short, by up to 10, for a Fatigue level; Fails, further short, still costing the Fatigue level; or Botch. The Fatigue is taken from Aelfric at once.
+6. **Ease Wulf's wound.** Cast Purification of the Festering Wounds with Wulf as the **Target**. Its [effects](help:spell-effects) give Wulf +9 to Recovery rolls for as long as its Moon Duration lasts. A spell cast at a Remote seat waits for the storyguide's Confirm before its effects land.
+7. **The storyguide confirms.** On the host, the storyguide clicks **Confirm** on the cast's card. **Spell Effects** opens with each effect ticked; the storyguide unticks any that don't land and clicks **Confirm**. The Chronicle says "Wulf gets +9 to Recovery rolls."
+8. **Find the Condition.** The bonus is the Condition Magical aid, in [Conditions](help:section-char-conditions) on Wulf's **Description** chapter. If Aelfric renews the spell before it ends, the storyguide ticks **Kept up** with **Edit**.
+9. **Strengthen Brigit.** Gift of the Bear's Fortitude gives its target +3 to Soak while it lasts. Cast on Brigit, it must get through Brigit's Parma Magica: its Penetration must beat Brigit's Magic Resistance, or it does nothing. When it ends, the storyguide clicks **End** on it in Brigit's Conditions.
+10. **Cast a Ritual.** Click **Cast** on The Chirurgeon's Healing Touch, a Ritual: [Cast a Ritual](help:cast-ritual) opens. Choose **Vis from**, check the pawns, and leave **Cast calmly** ticked unless Aelfric is under stress. The vis and the long-term Fatigue are spent at once, even if it fails.
+11. **Ask for the Ritual's healing.** Cast a Ritual has no Target, so the healing isn't put on Wulf's sheet. Ask the storyguide to heal the wound there.
+12. **If a spell botches.** The verdict reads Botch with the zeros rolled. Each zero gives Aelfric a Warping Point at once, and two or more take Aelfric to the edge of Wizard's Twilight, which the app rolls straight away. What else a botch does, a Ritual's too, is the storyguide's to tell.
+13. **Leave the Vigil for later.** Cast a Ritual offers no **Through a Wizard's Vigil** while a Session is under way. Cast a Ritual with other magi between Sessions.
+
+**See also:** [Cast a Spell](help:cast-spell), [Cast a Ritual](help:cast-ritual), [Spell effects](help:spell-effects), [Conditions](help:section-char-conditions), [Table rolls](help:table-rolls), [How to play from a Remote seat](help:guide-remote-seat)
