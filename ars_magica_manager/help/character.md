@@ -909,7 +909,8 @@ is refused (DE p. 303). Their own Magic Resistance doesn't stop it, though
 a spell of any other Range cast on themselves must penetrate it (DE p.
 221; errata p. 26). A magus who is the target can tick **Lowers their
 Parma** to receive a friendly spell: concentrating, they suppress their
-Parma and Form resistance, so only their faith, if any, resists. An
+Parma and Form resistance, which leaves them no Magic Resistance at all,
+not even their faith's. An
 unconscious magus can't, and keeps their full Magic Resistance even
 against helpful magic (DE p. 221). Tick **Aimed** for
 a spell that must be aimed, rolled against the target's Defence instead of

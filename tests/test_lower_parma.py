@@ -20,7 +20,7 @@ from ars_magica_manager.models import (
     Spell,
     SpellEffect,
 )
-from ars_magica_manager.rules import options, spell_effects
+from ars_magica_manager.rules import options, spell_effects, table_cast
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 
@@ -141,6 +141,30 @@ def test_the_live_line_counts_no_resistance_once_lowered():
     saga, medica, _aurelia = _saga()
     line = cast_spell.live(saga, _spell_values(saga, medica, target="o", lowered=True))
     assert "Aurelia's no Magic Resistance" in line
+
+
+def test_a_lowered_parma_leaves_no_magic_resistance_against_anything():
+    # Even a faithful magus's: suppressing "leaves him with no Magic
+    # Resistance against anything" (DE p. 221).
+    saga, medica, aurelia = _saga()
+    aurelia.background.true_faith_score = 5  # Magic Resistance 50
+    kept = _said(
+        cast_spell.cast(saga, _spell_values(saga, medica, target="o"), _Dice(9))
+    )
+    assert "Aurelia resists" in kept
+    values = _spell_values(saga, medica, target="o", lowered=True)
+    said = _said(cast_spell.cast(saga, values, _Dice(9)))
+    assert "resists" not in said
+    assert [c.name for c in aurelia.conditions] == ["Bear's Fortitude"]
+
+
+def test_the_rule_and_its_words_are_one_check():
+    saga, _medica, aurelia = _saga()
+    assert table_cast.why_not_lowered(aurelia) is None
+    aurelia.fatigue_level = "unconscious"
+    assert table_cast.why_not_lowered(aurelia) == table_cast.UNCONSCIOUS_CAN_T_LOWER
+    grog = saga.character("g")
+    assert not table_cast.may_lower(grog)
 
 
 def test_a_ritual_at_a_magus_who_lowers_their_parma_heals_them():

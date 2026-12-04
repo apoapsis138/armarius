@@ -18,7 +18,9 @@ pp. 215, 221; the bonus as Errata p. 26, already in the Definitive
 Edition). An indirect spell ignores Magic Resistance but is aimed:
 Perception + Finesse + stress die against Defence + stress die (DE p.
 223). Damage is a stress die + X against Soak + Form Bonus + stress die
-(DE p. 394).
+(DE p. 394). A target magus may lower their Parma to receive a spell:
+concentrating, they suppress it and their Form resistance, which leaves
+them no Magic Resistance at all; an unconscious magus can't (DE p. 221).
 
 Pattern: a plain function over a small value (`Casting`), as rules.rituals
 does for Cast a Ritual; the effects go through spell_effects' Strategy
@@ -72,10 +74,10 @@ class Target:
     lowered: bool = False
 
 
-#: Why a lowered Parma stops nothing (DE p. 221; p. 169).
+#: Where a magus suppresses their Parma, and what that leaves.
 LOWERED_SOURCE = "DE p. 221"
 #: Why an unconscious magus can't lower it.
-CAN_T_LOWER = (
+UNCONSCIOUS_CAN_T_LOWER = (
     "An unconscious magus can't lower their Parma: their Magic Resistance "
     f"stands even against helpful magic ({LOWERED_SOURCE})."
 )
@@ -85,6 +87,18 @@ def may_lower(character: Character | None) -> bool:
     """Whether `character` has a Parma and Form resistance to lower: a
     Hermetic magus's, as magic_resistance counts it."""
     return character is not None and bool(character.arts)
+
+
+def why_not_lowered(character: Character | None) -> str | None:
+    """Why `character` can't lower their Parma now: an unconscious magus
+    may not (DE p. 221). None when they can, or have none to lower."""
+    if (
+        character is not None
+        and may_lower(character)
+        and character.fatigue_level == "unconscious"
+    ):
+        return UNCONSCIOUS_CAN_T_LOWER
+    return None
 
 
 def lowered_note(name: str) -> str:
@@ -107,11 +121,13 @@ def resistance_of(
     """A character's Magic Resistance against `form`, the highest it has (they
     don't add): a magus's Form and Parma in the aura, else True Faith, an
     office or relic, or Angelic Might (DE pp. 221, 419-420). None for a
-    character with none. A magus who has `lowered` their Parma suppresses
-    it and their Form resistance, keeping only what isn't Hermetic (DE p.
-    221)."""
+    character with none. A magus who has `lowered` their Parma (may_lower)
+    suppresses it and their Form resistance, which "leaves him with no
+    Magic Resistance against anything" (DE p. 221): None."""
+    if lowered:
+        return None
     faith = penetration.faith_magic_resistance(character, saga)
-    if character.arts and not lowered:
+    if character.arts:
         parma = int(
             penetration.magic_resistance(
                 character, form, aura=aura, aura_realm=aura_realm
