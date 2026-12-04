@@ -1626,7 +1626,7 @@ def begin_debate(
         "used": [[], []],
         "chosen": False,
         "tactics": [],
-        "throws": [[], []],
+        "throws": [(), ()],
     }
     record["progress"] = progress
 
@@ -1959,7 +1959,7 @@ def _round_form(saga: Saga, tribunal: Tribunal, case: Case) -> Form:
             for i in (0, 1)
         ]
         progress["chosen"] = True
-        progress["throws"] = [[], []]
+        progress["throws"] = [(), ()]
         return Then(_side_roll(saga, tribunal, case, 0))
 
     return Form(
@@ -2021,21 +2021,18 @@ def _side_roll(saga: Saga, tribunal: Tribunal, case: Case, side: int) -> Command
                         drawn.lines = [f"{shown}."]
                     else:
                         before = progress["throws"][0]
+                        assert before  # the first side threw first
                         played = debate.play_round(
                             number,
                             speaking,
                             _round_tactics(held),
-                            (debate.Throws(*before), thrown),
+                            (debate.Throws.kept(before), thrown),
                             (held["lost"][0], held["lost"][1]),
                         )
                         drawn.lines = list(played.lines)
             except (ValueError, table_rolls.DiceUnavailable) as problem:
                 return notes(escape(f"Nothing was rolled: {problem}"))
-            progress["throws"][side] = [
-                thrown.initiative,
-                thrown.attack,
-                thrown.defence,
-            ]
+            progress["throws"][side] = thrown.record()
             if played is None:
                 return Then(_side_roll(saga, tribunal, case, 1))
             _keep_round(on, held_tribunal, held_meeting, held_case, held, played)
@@ -2093,7 +2090,7 @@ def _keep_round(
             progress["used"][index].append(chosen["testimony"])
     progress["played"] += 1
     progress["chosen"] = False
-    progress["throws"] = [[], []]
+    progress["throws"] = [(), ()]
     if played.ended or progress["played"] >= _planned(record):
         _finish(saga, tribunal, meeting, case)
 

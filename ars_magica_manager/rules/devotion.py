@@ -71,7 +71,7 @@ from dataclasses import dataclass
 from ..models import Character, Progress
 from . import dice, xp
 from .scores import ability_level
-from .theban_customs import Invocation, pious
+from .theban_customs import pious
 
 SOURCE = (
     "The Church pp. 11-15; Realms of Power: The Divine pp. 85-91; The "
@@ -93,6 +93,19 @@ KINDS = (DEVOTION, PATRON, FAST, REFUSED)
 
 INVOKE_EASE = 15
 THREAT_EASE = 9
+
+#: The rolls made against the storyguide's secret die, as their forms are
+#: named "<name>: <invoker>": a saint's invocation (p. 87), and baraka,
+#: asked the same way (p. 103).
+INVOKE_A_SAINT = "Invoke a Saint"
+INVOKE_BARAKA = "Invoke Baraka"
+INVOCATIONS = (INVOKE_A_SAINT, INVOKE_BARAKA)
+
+
+def invokes(form: str) -> bool:
+    """Whether a roll named `form` is made against the secret die."""
+    return any(form.startswith(f"{name}: ") for name in INVOCATIONS)
+
 
 #: The Pious Personality Flaws, and the Devotion Points each gives at
 #: creation (The Church p. 12).
@@ -439,15 +452,18 @@ def petition(
     return Petition(total, tuple(terms), reason)
 
 
-def invoke(total: int, rng: random.Random, who: str) -> Invocation:
-    """The petitioner's simple die and the storyguide's, against 15 + it,
-    each named for a source that asks for faces (`who`: the petitioner).
-    The storyguide's is rolled in secret at the table; entered, it is typed
-    by whoever enters them, so its label doesn't say secret."""
+def invocation_die(rng: random.Random, who: str) -> int:
+    """The petitioner's simple die, named for a source that asks for faces
+    (`who`: the petitioner). The storyguide's, against 15 + it, is rolled
+    in secret (p. 87): table_rolls.secret_invocation."""
     dice.rolling(rng, f"{who}'s invocation")
-    die = dice.simple_die(rng)
-    dice.rolling(rng, f"The storyguide's die against {who} (15 + a simple die)")
-    return Invocation(total, die, dice.simple_die(rng))
+    return dice.simple_die(rng)
+
+
+def heard(rolled: int, storyguide_die: int) -> bool:
+    """Whether an invocation's `rolled` total meets 15 + the storyguide's
+    simple die (p. 87)."""
+    return rolled >= INVOKE_EASE + storyguide_die
 
 
 def chance(total: int) -> float:

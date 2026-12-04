@@ -371,6 +371,124 @@ async def test_dice_are_limited_per_seat(table: Table) -> None:
     assert refused.value.why == "Too many dice: wait a minute."
 
 
+# -- the storyguide's secret die against an invocation (RoP: The Divine p. 87) --
+
+INVOKE = table_rolls.Opening("Invoke a Saint: Aelfric", "aelfric", chronicle.PUBLIC)
+
+
+async def test_a_seats_invocation_hears_only_whether_it_is_heard(
+    table: Table,
+) -> None:
+    seat = await table.seat("Anna")
+    try:
+        await seat.form_die(INVOKE, 0, 10)
+        reply = await seat.request("form_secret", {"rolled": 12})
+        await seat.form_done(["Simple die 1, +11 = 12 against the secret die."])
+    finally:
+        await seat.close()
+
+    assert (reply.type, reply.body) == ("secret", {"heard": False})
+    [theirs, secret] = _form_rolls(table)  # written after the roll it answers
+    assert theirs.body["faces"] == [1]
+    assert secret.body["faces"] == [1]  # each roll opens the host's dice anew
+    assert secret.body["lines"] == ["12 against 15 + Simple die 1 = 16: not heard."]
+    assert secret.author == chronicle.storyguide_of(table.saga.sessions[0])
+    assert secret.audience != chronicle.table()
+
+
+async def test_a_dropped_invocation_keeps_its_secret_die_cancelled(
+    table: Table,
+) -> None:
+    """No Blind roll says a saint answered an invocation that never was."""
+    seat = await table.seat("Anna")
+    try:
+        await seat.form_die(INVOKE, 0, 10)
+        await seat.form_secret(30)
+    finally:
+        await seat.close()
+
+    entries = await _settled(table, 2)
+    assert [e.body["cancelled"] for e in entries] == [True, True]
+    assert entries[1].body["lines"] == []
+
+
+async def test_a_seat_asks_no_secret_die_before_its_roll_is_open(table: Table) -> None:
+    seat = await table.seat("Anna")
+    try:
+        with pytest.raises(RollRefused) as refused:
+            await seat.form_secret(12)
+    finally:
+        await seat.close()
+
+    assert refused.value.why == "No dice were drawn for that roll."
+    assert _form_rolls(table) == []
+
+
+async def test_a_seat_asks_no_secret_die_against_a_roll_not_an_invocation(
+    table: Table,
+) -> None:
+    """Only a saint's invocation or baraka has one (RoP: The Divine pp. 87,
+    103): no Blind roll of the storyguide's against a Power cast."""
+    seat = await table.seat("Anna")
+    try:
+        await seat.form_die(PUBLIC, 0, 10)
+        with pytest.raises(RollRefused) as refused:
+            await seat.form_secret(30)
+        await seat.form_done([])
+    finally:
+        await seat.close()
+
+    assert refused.value.why == "That roll has no secret die: it invokes no saint."
+    assert len(_form_rolls(table)) == 1
+
+
+async def test_a_seat_asks_one_secret_die_to_a_roll(table: Table) -> None:
+    seat = await table.seat("Anna")
+    try:
+        await seat.form_die(INVOKE, 0, 10)
+        await seat.form_secret(12)
+        with pytest.raises(RollRefused) as refused:
+            await seat.form_secret(30)
+        await seat.form_done([])
+    finally:
+        await seat.close()
+
+    assert refused.value.why == "This roll has had its storyguide's die."
+    assert len(_form_rolls(table)) == 2
+
+
+@pytest.mark.parametrize("rolled", [10**6, "12", None])
+async def test_a_secret_total_out_of_shape_is_refused(
+    table: Table, rolled: object
+) -> None:
+    """Shape-checked before the rule reads it (ADR 0012): no die drawn."""
+    seat = await table.seat("Anna")
+    try:
+        await seat.form_die(INVOKE, 0, 10)
+        reply = await seat.request("form_secret", {"rolled": rolled})
+        await seat.form_done([])
+    finally:
+        await seat.close()
+
+    assert reply.type not in ("secret", "roll_refused")
+    assert [e.body["faces"] for e in _form_rolls(table)] == [[1]]
+
+
+async def test_secret_dice_count_toward_the_seats_dice(table: Table) -> None:
+    table_rolls.host_source = table_rolls.system_source
+    seat = await table.seat("Anna")
+    try:
+        for _ in range(DICE_PER_MINUTE):
+            await seat.form_die(INVOKE, 0, 10)
+        with pytest.raises(RollRefused) as refused:
+            await seat.form_secret(12)
+        await seat.form_done([])
+    finally:
+        await seat.close()
+
+    assert refused.value.why == "Too many dice: wait a minute."
+
+
 # -- the seat's side: its form takes the host's dice --
 
 
@@ -402,6 +520,23 @@ async def test_a_seats_form_takes_the_hosts_dice_as_its_own(table: Table) -> Non
     assert (value, simple, refused) == (8, 10, None)  # a 0 reads as 10
     assert entry.body["faces"] == [1, 4, 0]
     assert entry.body["lines"] == ["It works."]
+
+
+async def test_a_seats_invocation_takes_the_hosts_secret_die(table: Table) -> None:
+    seat = await _seat_session(table)
+    try:
+        roll = seat.open_form_roll(INVOKE)
+
+        def work() -> tuple[int, bool, str | None]:
+            die = dice.simple_die(roll.dice)
+            return die, roll.secret_invocation(30), roll.finish(["Heard."])
+
+        die, heard, refused = await asyncio.to_thread(work)
+    finally:
+        await asyncio.to_thread(seat.close)
+
+    assert (die, heard, refused) == (1, True, None)  # 30 against 15 + 1
+    assert [e.body["faces"] for e in _form_rolls(table)] == [[1], [1]]
 
 
 async def test_a_seat_that_cant_reach_the_host_rolls_nothing(table: Table) -> None:

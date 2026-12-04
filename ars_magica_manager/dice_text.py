@@ -135,12 +135,25 @@ def simple(value: int) -> DieResult:
     return DieResult(value=value, faces=(value % 10,), stress=False)
 
 
-def invocation_line(die: int, modifier: int, ease_die: int, base: int = 15) -> str:
+def invocation_line(
+    die: int, modifier: int, ease_die: int | None, base: int = 15
+) -> str:
     """A simple die + modifier against `base` + the storyguide's simple die,
-    both sides shown (an Invocation: RoP: The Divine p. 87; baraka, Theban
-    oaths): "Simple die 9, +5 = 14 against 15 + Simple die 2 = 17"."""
+    both sides shown (a Theban Oath Invocation, The Sundered Eagle p. 48):
+    "Simple die 9, +5 = 14 against 15 + Simple die 2 = 17". With no
+    `ease_die`, the storyguide's die is kept secret, as for invoking a
+    saint or baraka (RoP: The Divine pp. 87, 103): "Simple die 9, +5 = 14
+    against the storyguide's secret die"."""
     rolled = dice_line(simple(die), [("Modifier", modifier)], die + modifier)
-    return f"{rolled} against {base} + {die_text(simple(ease_die))} = {base + ease_die}"
+    if ease_die is None:
+        return f"{rolled} against the storyguide's secret die"
+    return f"{rolled} against {invocation_target(ease_die, base)}"
+
+
+def invocation_target(ease_die: int, base: int = 15) -> str:
+    """What an invocation is rolled against, `base` + the storyguide's
+    simple die: "15 + Simple die 2 = 17"."""
+    return f"{base} + {die_text(simple(ease_die))} = {base + ease_die}"
 
 
 def entered_mark(by: str) -> str:

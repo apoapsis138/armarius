@@ -38,13 +38,14 @@ import random
 from dataclasses import dataclass, field, replace
 
 from ..models import Character, Saga
+from ..models.tribunal import ThrowsRecord
 from . import code_of_hermes, dice, hermetic_law, reputations, work_virtues
 from .lab import ability_score
 from .rounding import round_nearest, round_up
 
 SOURCE = (
     "Houses of Hermes: Societates, House Tytalus, The Fine Art of Debate, "
-    "pp. 90-93; Ars Magica Definitive Edition, Certamen (p. 230)"
+    "pp. 90-93; Ars Magica Definitive Edition, Botches (p. 7), Certamen (p. 230)"
 )
 
 ATTACKS = ("Folk Ken", "Intrigue", "Artes Liberales")
@@ -229,28 +230,55 @@ def starting_levels(side: Debater) -> int:
 
 
 @dataclass(frozen=True)
+class Die:
+    """One stress die in a round: what it read (a botch reads 0) and
+    whether it botched."""
+
+    value: int
+    botched: bool = False
+
+    def total(self, modifiers: int) -> int:
+        """The roll's total with `modifiers`: on a botch no higher than 0
+        (DE p. 7)."""
+        return dice.rolled_total(modifiers, self.value, self.botched)
+
+
+@dataclass(frozen=True)
 class Throws:
     """One side's dice in a round: its Initiative, Attack and Defence
-    stress dice, a botch counting 0."""
+    stress dice."""
 
-    initiative: int
-    attack: int
-    defence: int
+    initiative: Die
+    attack: Die
+    defence: Die
+
+    def record(self) -> ThrowsRecord:
+        """The dice as a debate record keeps them (ThrowsRecord)."""
+        three = (self.initiative, self.attack, self.defence)
+        a, b, c = (d.value for d in three)
+        x, y, z = (int(d.botched) for d in three)
+        return (a, b, c, x, y, z)
+
+    @classmethod
+    def kept(cls, record: ThrowsRecord) -> Throws:
+        """The dice a debate record keeps (record())."""
+        a, b, c, x, y, z = record
+        return cls(Die(a, bool(x)), Die(b, bool(y)), Die(c, bool(z)))
 
 
-def _stress(rng: random.Random, label: str, saga: Saga | None) -> int:
+def _stress_die(rng: random.Random, label: str, saga: Saga | None) -> Die:
     dice.rolling(rng, label)
     die = dice.stress_die(rng, saga=saga)
-    return 0 if die.botched else die.value
+    return Die(0 if die.botched else die.value, die.botched)
 
 
 def throw(rng: random.Random, name: str, *, saga: Saga | None = None) -> Throws:
     """`name`'s three dice for a round, each named for what it is for."""
-    return Throws(
-        _stress(rng, f"{name}'s Initiative", saga),
-        _stress(rng, f"{name}'s Attack", saga),
-        _stress(rng, f"{name}'s Defence", saga),
+    initiative, attack, defence = (
+        _stress_die(rng, f"{name}'s {what}", saga)
+        for what in ("Initiative", "Attack", "Defence")
     )
+    return Throws(initiative, attack, defence)
 
 
 @dataclass(frozen=True)
@@ -277,8 +305,11 @@ class Played:
     ended: bool
 
 
-def _total(value: int, testimony: int, modifier: int) -> str:
-    """A total as a round's line shows it, with what changed it."""
+def _total(value: int, testimony: int, modifier: int, botched: bool) -> str:
+    """A total as a round's line shows it, with what changed it: on a
+    botch, only that, the rest cancelled (DE p. 7)."""
+    if botched:
+        return f"{value}: a botch"
     parts = [
         *([f"testimony {testimony:+d}"] if testimony else []),
         *([f"storyguide {modifier:+d}"] if modifier else []),
@@ -302,19 +333,25 @@ def play_round(
     ends the round, and the debate, at once."""
     now = list(lost)
     lines: list[str] = []
-    first = (
-        0
-        if speaking[0].perception + throws[0].initiative
-        >= speaking[1].perception + throws[1].initiative
-        else 1
+    initiative = [
+        thrown.initiative.total(side.perception)
+        for side, thrown in zip(speaking, throws, strict=True)
+    ]
+    # A botched Initiative changes who speaks first: the round says so.
+    lines.extend(
+        f"Round {number}: {side.name}'s Initiative is a botch ({total})."
+        for side, thrown, total in zip(speaking, throws, initiative, strict=True)
+        if thrown.initiative.botched
     )
+    first = 0 if initiative[0] >= initiative[1] else 1
     for attacker in (first, 1 - first):
         defender = 1 - attacker
         a, d = speaking[attacker], speaking[defender]
         chose, faced = tactics[attacker], tactics[defender]
         boost = chose.testimony if attacker == 0 else 0
         guard = faced.testimony if defender == 1 else 0
-        attack = (
+        attacking, defending = throws[attacker].attack, throws[defender].defence
+        attack = attacking.total(
             a.communication
             + a.attacks.get(chose.attack, 0)
             + ATTACK_MODIFIERS[(chose.attack, faced.defence)]
@@ -322,9 +359,8 @@ def play_round(
             + boost
             + chose.modifier
             + a.polemic
-            + throws[attacker].attack
         )
-        defence = (
+        defence = defending.total(
             d.intelligence
             + d.defences.get(faced.defence, 0)
             + fatigue_penalty(now[defender], d.clear_thinker)
@@ -332,14 +368,14 @@ def play_round(
             + faced.modifier
             + d.polemic
             - d.falsehood
-            + throws[defender].defence
         )
         said = (
             f"Round {number}: {a.name}'s {chose.attack} "
-            f"({_total(attack, boost, chose.modifier)})"
+            f"({_total(attack, boost, chose.modifier, attacking.botched)})"
         )
         against = (
-            f"{d.name}'s {faced.defence} ({_total(defence, guard, faced.modifier)})"
+            f"{d.name}'s {faced.defence} "
+            f"({_total(defence, guard, faced.modifier, defending.botched)})"
         )
         if attack <= defence:
             lines.append(f"{said} fails against {against}.")

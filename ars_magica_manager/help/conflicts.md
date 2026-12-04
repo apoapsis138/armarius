@@ -761,7 +761,11 @@ player answers from their seat. A seeded roll keeps its seed under any
 setting. A few rolls keep their own way under every setting for now: a
 Battle Event's Morale, and the rally that begins the next event, for a
 commander with no sheet are typed as totals. A Tribunal debate's dice
-are each side's own roll, rolled or entered like any other.
+are each side's own roll, rolled or entered like any other. The
+storyguide's die against [Invoke a Saint](help:devotion) or
+[Invoke Baraka](help:baraka) is rolled in secret (RoP: The Divine
+p. 87): only the storyguide is asked to type it, and a player entering
+their dice types only their own.
 
 Changing the setting while a Session is under way puts a line in the
 Chronicle ("Who rolls the dice: Every die entered"). A Free roll or

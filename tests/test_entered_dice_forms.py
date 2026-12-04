@@ -2629,12 +2629,13 @@ def _asked(command: Command, values: dict[str, Any]) -> list[str]:
 
 def test_an_invocation_asks_the_petitioners_die_then_the_storyguides() -> None:
     """The petitioner's simple die, then the storyguide's against 15 +
-    a simple die (RoP: The Divine p. 87): entered by the same person, so
-    the label doesn't call it secret."""
+    a simple die (RoP: The Divine p. 87), rolled in secret: asked here
+    because no Player is signed in, so the storyguide is the one entering
+    (tests/test_secret_invocation.py has a Player's)."""
     saga = _petitioner_saga()
     assert _asked(*_invoke(saga)) == [
         "Thomas's invocation",
-        "The storyguide's die against Thomas (15 + a simple die)",
+        "The storyguide's secret die against Thomas (15 + a simple die)",
     ]
 
 

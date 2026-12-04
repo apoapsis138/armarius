@@ -1,0 +1,1 @@
+**Extra vis for a Ritual.** Cast a Ritual offers extra pawns of the Form's and the Technique's vis beyond the Ritual's own, +2 to the Casting Score and a botch die each. Each Art's pawns, the Ritual's own included, stay within the caster's score in it. A Casting Tablet still fixes its vis.

@@ -56,6 +56,13 @@ class FormRoll(Protocol):
 
     def cancel(self) -> None: ...
 
+    def secret_invocation(self, rolled: int) -> bool:
+        """The storyguide's secret die against `rolled`, an invocation
+        this roll made (RoP: The Divine p. 87), drawn by the host as a
+        Blind roll of the storyguide's: only whether it is heard.
+        table_rolls.DiceUnavailable says why it can't be."""
+        ...
+
 
 class Table(Protocol):
     """The table, as whoever sits here acts at it. Each verb gives None
