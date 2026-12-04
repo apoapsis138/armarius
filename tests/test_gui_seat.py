@@ -102,7 +102,10 @@ def test_a_player_is_told_what_a_save_took_back(app):
     window.sit_as(window.saga.players[0])
     assert storage.guard is not None
     storage.guard({"current_year": 1220}, {"current_year": 1221})
-    assert told and "current_year" in told[0][1]
+    # Named in words, never by the field's name.
+    assert told == [
+        ("Not saved", "Only the storyguide can change the saga's own settings.")
+    ]
 
 
 def _chapter(window: MainWindow):

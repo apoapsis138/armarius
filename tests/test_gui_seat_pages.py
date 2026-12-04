@@ -27,6 +27,7 @@ from support import everything_saga
 from ars_magica_manager import players, seat, storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.figures import FatigueLadder, WoundTrack
+from ars_magica_manager.gui.session_page import SessionPage
 from ars_magica_manager.gui.sheet_header import Caption, SheetHeader
 from ars_magica_manager.gui.style.ornaments import FleuronButton
 from ars_magica_manager.gui.widgets import ClickableCard, NewCard
@@ -166,6 +167,25 @@ def test_a_player_reads_the_stories_chapter_with_no_new_card_or_story_due(
     ]
     first = chapter.widget().layout().itemAt(0).widget()
     assert card in first.findChildren(ClickableCard)
+
+
+def test_a_player_opens_a_played_session_from_the_troupe(window: MainWindow) -> None:
+    """The Troupe's Session cards open the Session's page, where a seat
+    reads its Chronicle back: a player has no Saga Management to find it
+    in."""
+    assert window.saga is not None
+    window.saga.sessions.append(Session("s0", real_date="2026-11-14", played=True))
+    window.go(window._up_to(SAGA))
+    page = window.page()
+    assert page is not None
+    (card,) = [
+        c
+        for c in page.findChildren(ClickableCard)
+        if any(w.text().startswith("Played ·") for w in c.findChildren(QLabel))
+    ]
+    card.clicked()
+    assert isinstance(window.page(), SessionPage)
+    assert window.trail[-1].id == "s0"
 
 
 def _strength(window: MainWindow, kind: str) -> tuple[SheetHeader, ClickableCard]:

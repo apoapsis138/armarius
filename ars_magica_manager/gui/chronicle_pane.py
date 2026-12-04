@@ -1282,6 +1282,10 @@ class ChroniclePane(QWidget):
         #: Runs a step that changes the saga (End Session, Load another…):
         #: the window's run, which saves it and draws the page again.
         self.run_saga: Callable[[Command], None] = run
+        #: Told when a Scene is set or ended, or the Session ends, however it
+        #: was done (Observer): the window draws the page on show again, so
+        #: a Session's Scenes read as they now stand.
+        self.scene_changed: Callable[[], None] = lambda: None
         self.setObjectName("chronicle-pane")
         self.saga: Saga | None = None
         self.session: Session | None = None
@@ -1611,6 +1615,7 @@ class ChroniclePane(QWidget):
             self._drawn_to = entry.number
         if entry.kind in (chronicle.SCENE_SET, chronicle.SCENE_ENDED, chronicle.END):
             self._draw_now()
+            self.scene_changed()
         if spec is not None and spec.sounds:
             sounds.play("tock")
         self._came_while_collapsed(entry)

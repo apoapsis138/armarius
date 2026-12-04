@@ -449,7 +449,7 @@ def guard_changes(
     refused: list[str] = []
     for key in [*before, *(k for k in after if k not in before)]:
         old, new = before.get(key), after.get(key)
-        if old == new or key in _SHARED_PARTS:
+        if old == new or key in _SHARED_PARTS or key in storage.BOOKKEEPING:
             continue
         may = owner_of.get(key)
         if may is None:
@@ -464,6 +464,47 @@ def guard_changes(
             before.get("characters") or [], kept["characters"], refused
         )
     return kept, refused
+
+
+#: A record of each list a save took back, when it has no name to give.
+_A_RECORD = {
+    "characters": "a character",
+    "laboratories": "a laboratory",
+    "familiars": "a familiar",
+    "covenants": "a covenant",
+    "season_plans": "a season's plan",
+    "teach_requests": "an ask to teach",
+    "lab_projects": "a lab project",
+    "handouts": "a Handout",
+}
+
+
+def refused_names(before: dict[str, Any], refused: list[str]) -> list[str]:
+    """What `guard_changes` took back ("characters[comp1]", "current_year")
+    in words: each record by its name, the saga's own fields as one."""
+    names: list[str] = []
+    for place in refused:
+        key, _, rest = place.partition("[")
+        if not rest:
+            name = "the saga's own settings"
+        else:
+            wanted = rest.removesuffix("]")
+            record = next(
+                (
+                    r
+                    for r in before.get(key) or []
+                    if isinstance(r, dict) and str(r.get("id")) == wanted
+                ),
+                {},
+            )
+            name = str(
+                record.get("name")
+                or record.get("title")
+                or _A_RECORD.get(key, key.replace("_", " "))
+            )
+        if name not in names:
+            names.append(name)
+    return names
 
 
 def _stewards(background: object, player: Player) -> bool:

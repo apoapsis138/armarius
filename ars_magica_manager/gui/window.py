@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -573,6 +573,8 @@ class MainWindow(QMainWindow):
         self.chronicle_pane.open_record = self.open_ref
         # End Session and Load another… change the saga: saved and redrawn.
         self.chronicle_pane.run_saga = self.run
+        # A Scene set or ended, however it was done: a Session's page redrawn.
+        self.chronicle_pane.scene_changed = self._scene_changed
         # A Scene's map: this computer's, or the host's while Joined.
         self.chronicle_pane.read_picture = lambda folder, name: self.store.picture(
             folder, name
@@ -992,11 +994,15 @@ class MainWindow(QMainWindow):
             self.note.say(saved.not_saved, self.palette_)
 
     def refused(self, refused: list[str]) -> None:
-        """The host didn't take some of a Joined game's changes."""
+        """The host didn't take some of a Joined game's changes (named in
+        words, players.refused_names)."""
+        named = (
+            players.refused_names(asdict(self.saga), refused) if self.saga else refused
+        )
         self.tell(
             "Not Saved",
             "The host didn't take your change to "
-            + escape(", ".join(refused))
+            + escape(", ".join(named))
             + ": it isn't yours to change. The page shows the host's saga again.",
         )
 
@@ -2444,6 +2450,17 @@ class MainWindow(QMainWindow):
             if outcome.end:
                 self.tell(_title(command), "\n".join(outcome.end))
 
+    def _scene_changed(self) -> None:
+        """A Scene was set or ended, or the Session ended: a Session's page
+        on show drawn again (its Scenes' Prepared, Playing, Played), once
+        the step that wrote the Chronicle has finished."""
+
+        def again() -> None:
+            if self.trail and self.trail[-1].kind == SESSION:
+                self.redraw()
+
+        QTimer.singleShot(0, again)
+
     def _toggle_chronicle(self) -> None:
         self.chronicle_pane.toggle()
 
@@ -2531,6 +2548,7 @@ class MainWindow(QMainWindow):
             run_ended=lambda command, ended: self.run(command, ended=ended),
             open_fight=self.open_fight,
             open_siege=self.open_siege,
+            open_session=self.open_session,
             open_hosting=self.open_hosting,
             sessions=lambda inspect: sessions_and_scenes(saga, p, self.run, inspect),
             players=lambda inspect: players_section(

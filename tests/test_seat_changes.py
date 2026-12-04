@@ -9,7 +9,7 @@ from dataclasses import asdict
 import pytest
 from test_seat_view import hidden_saga
 
-from ars_magica_manager import players, viewing
+from ars_magica_manager import players, storage, viewing
 from ars_magica_manager.models import Character, Player, Saga, Secret
 from ars_magica_manager.seat_changes import ChangeRefused, apply_change, record_key
 from ars_magica_manager.seat_view import seat_view
@@ -224,7 +224,8 @@ def test_a_seat_sends_every_list_a_player_may_change() -> None:
             after[key] = ["zz-new"]
     _kept, refused = players.guard_changes(anna, before, after)
     whole = {r for r in refused if "[" not in r}
-    open_to_players = {k for k in before if k not in whole} - {"app_version"}
+    # Who saved, and with which version, the host's save stamps itself.
+    open_to_players = {k for k in before if k not in whole} - storage.BOOKKEEPING
     assert open_to_players <= CHANGEABLE, open_to_players - CHANGEABLE
 
 

@@ -34,7 +34,8 @@ def sign_in(
 ) -> None:
     """Seat `player` (None: the storyguide's own window) at `saga`. With
     `player_view`, the storyguide's own window shows what the table sees.
-    `on_refused` is told what a save took back from a player. `hosts`:
+    `on_refused` is told what a save took back from a player, in words
+    (players.refused_names). `hosts`:
     whether this copy is the host's (not one joined from a Remote seat)."""
     viewing.use(viewing.viewer_for(player, player_view=player_view, hosts=hosts), saga)
     storage.saved_by = player.name if player is not None else ""
@@ -47,7 +48,7 @@ def sign_in(
     ) -> tuple[dict[str, Any], list[str]]:
         kept, refused = players.guard_changes(player, before, after)
         if refused and on_refused is not None:
-            on_refused(refused)
+            on_refused(players.refused_names(before, refused))
         return kept, refused
 
     storage.guard = guard

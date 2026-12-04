@@ -21,8 +21,10 @@ from .. import (
     handout_access,
     handout_sharing,
     handouts,
+    print_handouts,
     references,
     scenes,
+    shows,
     viewing,
 )
 from ..catalog_filters import KIND
@@ -434,19 +436,28 @@ def read_now(saga: Saga, handout: Handout, title: str, help_id: str) -> Form | R
 def reading(saga: Saga, handout: Handout, title: str, help_id: str) -> Form:
     """`handout` as it is now, read on its Stationery: a Reading in place
     of fields, closed with no change; following one of its links opens
-    that record."""
+    that record. Save as PDF prints it on its Stationery, as a shown copy
+    prints (print_handouts)."""
 
     def follow(values: dict[str, Any]) -> Go | None:
         followed = values.get(FOLLOW)
         return Go(followed) if followed is not None else None
 
+    read = handouts.preview_reading(saga, handout)
+    copy = shows.Shown(
+        handout.title,
+        handout.text,
+        stationery=read.laid.stationery.name,
+        pictures=read.pictures,
+    )
     return Form(
         title,
         list,
         follow,
         save_label="Close",
         help_id=help_id,
-        reading=handouts.preview_reading(saga, handout),
+        reading=read,
+        printed=lambda: print_handouts.document(copy),
     )
 
 

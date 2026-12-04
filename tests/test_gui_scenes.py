@@ -105,6 +105,29 @@ def test_a_sessions_page_lists_its_scenes_and_loads_one() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_a_scene_set_from_the_chronicle_pane_redraws_the_session_page() -> None:
+    """The pane tells the window when a Scene is set or ended (from Now
+    playing, too): a Session's page on show is drawn again, once the step
+    that set it has finished; another page is left as it is."""
+    storage.save_saga(_saga())
+    window = MainWindow(saga_ids=["fengheld"])
+    window.show()
+    window.open_session("s1")
+    before = window.page()
+
+    window.chronicle_pane.scene_changed()
+    assert window.page() is before  # not in the middle of the step
+    QApplication.processEvents()
+    assert isinstance(window.page(), SessionPage) and window.page() is not before
+
+    window.go(window.trail[:-1])
+    saga_page = window.page()
+    window.chronicle_pane.scene_changed()
+    QApplication.processEvents()
+    assert window.page() is saga_page
+
+
+@pytest.mark.usefixtures("app")
 def test_a_scenes_place_is_chosen_from_a_list_and_fills_its_aura() -> None:
     saga = _saga()
     saga.neighbours = [

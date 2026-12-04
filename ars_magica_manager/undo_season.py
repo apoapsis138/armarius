@@ -33,7 +33,7 @@ from .saga_delta import saga_delta
 
 TITLE = "Undo Last Season"
 #: The saga's own fields that change with every save, not with play.
-_BOOKKEEPING = frozenset({"saved_by", "app_version"})
+_BOOKKEEPING = storage.BOOKKEEPING
 #: How many changed records the question names before "and N more".
 NAMED = 12
 

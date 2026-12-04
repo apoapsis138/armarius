@@ -151,3 +151,30 @@ def test_the_save_guard_takes_back_what_a_player_may_not_change():
 
     assert pl.guard_changes(hedda, before, after) == (after, [])
     assert pl.guard_changes(None, before, after) == (after, [])
+
+
+def test_the_save_guard_leaves_the_save_s_own_bookkeeping_alone():
+    # Saving stamps who saved and with which version: neither is a change
+    # the player makes, so neither is taken back or told.
+    saga, ana, _hedda = _troupe()
+    before = asdict(saga)
+    saga.character("mag1").name = "Leandro the Wise"
+    after = asdict(saga) | {"saved_by": "Ana", "app_version": "9.9.9"}
+    kept, refused = pl.guard_changes(ana, before, after)
+    assert refused == []
+    assert (kept["saved_by"], kept["app_version"]) == ("Ana", "9.9.9")
+
+
+def test_what_a_save_took_back_is_named_in_words():
+    saga, _ana, _hedda = _troupe()
+    before = asdict(saga)
+    named = pl.refused_names(
+        before,
+        ["characters[comp1]", "current_year", "covenants[cov1]", "handouts[gone]"],
+    )
+    assert named == [
+        "Alys",
+        "the saga's own settings",
+        before["covenants"][0]["name"],
+        "a Handout",
+    ]
