@@ -128,9 +128,8 @@ ENTRIES: tuple[MoreAction, ...] = (
         "Handouts",
         step=lambda page: player_handouts.mine(page.saga, page.record_to_delete()),
         refresh=calculator(),
-        on_record=lambda facts: (
-            facts.on_record()
-            and player_handouts.offered_on(facts.saga, facts.record_to_delete())
+        on_record=lambda facts: player_handouts.offered_on(
+            facts.saga, facts.record_to_delete()
         ),
     ),
     # Which interests' deeds a character's sheet offers (deeds).

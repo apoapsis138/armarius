@@ -87,11 +87,6 @@ class Page:
             self.saga, viewing.current().player, action, self.record_to_delete()
         )
 
-    def on_record(self) -> bool:
-        # The desktop sets each action out where it applies, so every
-        # action asks as if from the record itself.
-        return True
-
     def creation_record(self) -> Character | Covenant | Laboratory | None:
         if self.kind == NodeKind.CHARACTER:
             return self.character
