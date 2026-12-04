@@ -12,6 +12,7 @@ from support import everything_saga
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import enchanted_devices as ed
 from ars_magica_manager import page_lists as pls
+from ars_magica_manager import saga_content as sc
 from ars_magica_manager import settings, stores
 from ars_magica_manager import spells as spl
 from ars_magica_manager.commands import (
@@ -351,6 +352,28 @@ def test_a_known_spells_book_is_where_it_is_from() -> None:
     magus.spells_known = [KnownSpell(spell_id=own.id), KnownSpell(spell_id=pilum.id)]
     books = [dict(e.facets)[cf.BOOK] for e in pls.known_spell_entries(saga, magus)]
     assert books == ["Saga", "Ars Magica Definitive Edition"]
+
+
+def test_a_saga_spell_is_found_by_choosing_its_saga_source_as_book() -> None:
+    # A saga spell citing a Saga Source is under that source's title in the
+    # Book filter, beside the books; one citing none stays under "Saga".
+    saga = _sample_saga_with_covenant()
+    sc.add_source(saga, {"abbreviation": "RHR", "title": "Rhine House Rules"})
+    errand = spl.add_own_spell(saga, "The Raven's Errand", "Rego", "Animal")
+    errand.source = "RHR"
+    plain = spl.add_own_spell(saga, "Plain", "Creo", "Ignem")
+    page = pls.SAGA_CONTENT_SPELLS
+    entries = pls.spell_entries(saga, [errand, plain])
+    book = next(f for f in page.filters if f.name == cf.BOOK)
+    assert isinstance(book, cf.Facet)
+    assert facet_options(book, entries) == [
+        ("Rhine House Rules", "Rhine House Rules"),
+        ("Saga", "Saga"),
+    ]
+    chosen = blank(page.filters) | {cf.BOOK: "Rhine House Rules"}
+    assert [e.label for e in pls.matching(page, entries, "", chosen)] == [
+        "The Raven's Errand"
+    ]
 
 
 def test_known_spells_filter_a_general_spell_by_the_level_it_is_known_at() -> None:

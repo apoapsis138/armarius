@@ -43,17 +43,29 @@ def pickable_spells(saga: Saga) -> list[tuple[Spell, str]]:
     return found
 
 
-def facets(spell: Spell, origin: str) -> tuple[tuple[str, str], ...]:
+def facets(
+    spell: Spell, origin: str, saga: Saga | None = None
+) -> tuple[tuple[str, str], ...]:
     """A spell's value for each of the spells catalog's filters
     (catalog_filters.CATALOGS), `origin` being where it's from as
-    pickable_spells gives it: a book's title, "Saga" or a magus's."""
+    pickable_spells gives it: a book's title, "Saga" or a magus's. One of
+    `saga`'s own citing a saga source is under that source's title, beside
+    the books, as its Source column names the source (source_label)."""
     return (
         (cf.TECHNIQUE, spell.technique),
         (cf.FORM, spell.form),
         (cf.LEVEL, "" if spell.level is None else str(spell.level)),
         (cf.TYPE, cf.RITUAL if spell.ritual else cf.FORMULAIC),
-        (cf.BOOK, sourcebooks.SOURCEBOOKS.get(origin, origin)),
+        (cf.BOOK, _book(spell, origin, saga)),
     )
+
+
+def _book(spell: Spell, origin: str, saga: Saga | None) -> str:
+    """A spell's Book filter value (facets): its saga source's title for
+    one of the saga's own citing one, else its book's title or `origin`."""
+    if origin == "Saga" and spell.source in sourcebooks.saga_sources(saga):
+        return sourcebooks.title_of(spell.source, saga)
+    return sourcebooks.SOURCEBOOKS.get(origin, origin)
 
 
 def learn(character: Character, spell_id: str) -> bool:

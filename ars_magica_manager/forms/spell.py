@@ -181,7 +181,7 @@ def _spell_choice(saga: Saga, spell: Spell, origin: str) -> Choice:
         spell.id,
         spl.detail_text(saga, spell),
         shorthand,
-        spl.facets(spell, origin),
+        spl.facets(spell, origin, saga),
     )
 
 
