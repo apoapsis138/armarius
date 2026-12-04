@@ -130,7 +130,7 @@ Type in the [Chronicle line](help:chronicle-commands) at the foot of the [Chroni
 
 Preview: turn on Virtual Tabletop in Settings.
 
-While a Session is under way, its storyguide can **Show** the players something to look at: a character's, covenant's, laboratory's or familiar's record, a [written Handout](help:handouts-written), or a picture already in the saga, such as a map or a portrait. Show it to the Table, which everyone at the Session sees, or to the Players you choose. Only the Session's storyguide shows, from the host's computer or a Remote seat.
+While a Session is under way, its storyguide can **Show** the players something to look at: a character's, covenant's, laboratory's or familiar's record, a [written Handout](help:handouts-written), or a picture already in the saga, such as a map or a portrait. Show it to the Table, which everyone at the Session sees, or to the Players you choose. Only the Session's storyguide shows, from the host's computer or a Remote seat. From a Remote seat you can show only what you may read yourself; a record another storyguide showed you stays theirs to show.
 
 - **What, title, story, to whom.** Choose what to show; its name becomes the title, which you can change. Choose the open story it belongs to, if any (any of the Region's stories not yet told). Under **To**, no one chosen means the Table; while a [Scene plays](help:scenes-play), it starts on the players of the characters present.
 - **A live Handout, read as it stands.** A Show gives those shown **Reads** on a [Handout](help:handouts), so it joins their Handouts list and they read it as it is now, whenever it changes: fixing a typo afterwards reaches them too.

@@ -23,6 +23,7 @@ from collections.abc import Callable
 
 from .. import (
     chronicle,
+    handout_access,
     models,
     players,
     record_links,
@@ -30,6 +31,7 @@ from .. import (
     shows,
     storage,
     story_lines,
+    table_rules,
     viewing,
 )
 from ..models import Saga
@@ -88,23 +90,36 @@ def _saver(saga: Saga, by: str) -> Callable[[Saga], object]:
 
 
 def why_not_held(saga: Saga, by: str, call: chronicle.ShowCall) -> str | None:
-    """Why seat Player `by` may not Show what `call` names, or None: the
-    record, written Handout, picture and story must each be in that seat's
-    own copy of the saga (seat_view), so a seat can't Show, or learn of, one
-    hidden from it by guessing its id. One it doesn't hold is refused as
-    one that isn't there."""
+    """Why seat Player `by` may not Show what `call` names, or None, so a
+    seat can't Show, or learn of, what is hidden from it by guessing its
+    id: a record or story it may read (not one it holds only for a Show's
+    Handout, which stays its storyguide's to Show), a written Handout it
+    reads, and a picture in its own copy of the saga (seat_view). One it
+    may not Show is refused as one that isn't there.
+
+    Asked of the host's saga, not the seat's copy, since shows.why_not_ask
+    is the same check of a seat's copy, made before it asks."""
     player = players.player_by_id(saga, by)
-    if player is None:
+    if player is None:  # Refused already: the lead rule asks first.
         return shows.CHOOSE
-    view = seat_view(saga, viewing.viewer_for(player))
-    if call.record is not None and references.target(view, call.record) is None:
+    viewer = viewing.viewer_for(player)
+    if call.record is not None:
+        record = references.target(saga, call.record)
+        if record is None or not viewing.readable(viewer, record, saga):
+            return shows.CHOOSE
+    if call.handout and not any(
+        h.id == call.handout and handout_access.may_read(viewer, h)
+        for h in saga.handouts
+    ):
         return shows.CHOOSE
-    if call.handout and all(h.id != call.handout for h in view.handouts):
+    if call.picture is not None and call.picture not in record_links.pictures(
+        seat_view(saga, viewer)
+    ):
         return shows.CHOOSE
-    if call.picture is not None and call.picture not in record_links.pictures(view):
-        return shows.CHOOSE
-    if call.story_id and story_lines.open_story(view, call.story_id) is None:
-        return shows.NOT_OPEN
+    if call.story_id:
+        story = story_lines.open_story(saga, call.story_id)
+        if story is None or not viewing.readable(viewer, story, saga):
+            return shows.NOT_OPEN
     return None
 
 
@@ -116,10 +131,13 @@ def _show(
     body: Body,
 ) -> chronicle.Entry:
     call = call_of(body)
-    # The host's own rules first, so a refusal for something hidden is the
-    # one given for something that isn't there.
-    problem = shows.why_not_show(saga, under_way, call, by) or why_not_held(
-        saga, by, call
+    # What the seat may Show is asked before the host's other rules, so a
+    # Show of something hidden is refused as one of nothing, whatever else
+    # it asks (its Secrets, its Players, its story).
+    problem = (
+        table_rules.why_not_lead(saga, under_way, by, shows.ACT)
+        or why_not_held(saga, by, call)
+        or shows.why_not_show(saga, under_way, call, by)
     )
     if problem:
         raise ValueError(problem)
