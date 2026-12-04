@@ -182,6 +182,55 @@ def test_a_story_s_stages_say_what_a_stage_gives_away():
     assert "**Gives away**" in BOOK.topics["guide-story-hook"].text
 
 
+#: The Virtual Tabletop's reference, on its own page: the Sessions and
+#: what happens at one, the Scenes library and the written Handouts.
+_TABLETOP_TOPICS = (
+    "tab-content-sessions",
+    "previously-on",
+    "cast-glance",
+    "chronicle",
+    "chronicle-messages",
+    "chronicle-shows",
+    "handouts",
+    "dice-line",
+    "table-rolls",
+    "chronicle-pane",
+    "chronicle-commands",
+    "free-roll",
+    "roll-requests",
+    "sheet-roll",
+    "section-sessions",
+    "tab-content-scenes",
+    "section-scenes",
+    "tab-content-handouts",
+    "section-handouts",
+    "handouts-written",
+    "handouts-sharing",
+    "session-page",
+    "session-evening",
+    "scenes",
+    "scenes-play",
+)
+
+
+def test_the_tabletop_reference_has_a_page_of_its_own():
+    """Its topics keep their ids, so links and the desktop's help still
+    land on them; Saga Content, where they were, points to the page."""
+    page = BOOK.topics["virtual-tabletop"]
+    assert page.level == 1 and page.title == "At the Virtual Tabletop"
+    elsewhere = [t for t in _TABLETOP_TOPICS if BOOK.topics[t].file != page.file]
+    assert not elsewhere, elsewhere
+    assert "(help:virtual-tabletop)" in BOOK.pages["saga-content"].text
+
+
+def test_go_there_names_no_screen_for_a_page_that_gathers_topics():
+    """At the Virtual Tabletop is a help page, not a screen, so Go there
+    doesn't send anyone to it."""
+    assert BOOK.not_here("section-handouts") == (
+        "The Handouts isn't on what Help was opened from."
+    )
+
+
 def test_the_desktops_host_for_players_window_has_its_page():
     assert "host-for-players-window" in BOOK.pages
 

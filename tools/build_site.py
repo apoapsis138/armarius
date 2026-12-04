@@ -63,6 +63,7 @@ SCREENSHOTS = ROOT / "docs" / "screenshots"
 #: menu's order. A file not named here is listed after them by its name.
 FILE_TITLES = {
     "workspace.md": "The workspace",
+    "tabletop.md": "At the Virtual Tabletop",
     "character.md": "Characters",
     "covenant.md": "Covenants",
     "laboratory.md": "Laboratories",
@@ -150,7 +151,6 @@ GUIDE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "Playing together",
         (
             "guide-sessions",
-            "guide-rolling",
             "guide-my-sheet",
             "guide-troupe-storyguides",
             "guide-join-saga",
@@ -161,6 +161,7 @@ GUIDE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "guide-self-hosting",
         ),
     ),
+    ("At the Virtual Tabletop", ("guide-rolling",)),
     (
         "Your data",
         ("guide-save-folder", "guide-restore-backup", "guide-import-export"),
@@ -204,7 +205,11 @@ MENU_GLOSSES = {
 #: names the pack by its book alone.
 _PACK_PREFIX = "Assumptions made for "
 #: A menu name in place of a page's title, by help id.
-MENU_TITLES = {"pack-overlay-through-the-aegis": "Through the Aegis"}
+MENU_TITLES = {
+    "pack-overlay-through-the-aegis": "Through the Aegis",
+    # The part of the help it opens is named the same.
+    "virtual-tabletop": "The evenings of play",
+}
 #: Files whose pages the menu lists elsewhere (the guides, Keys).
 UNLISTED_FILES = ("reference.md",)
 #: The generated reference pages, by help id.

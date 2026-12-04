@@ -55,6 +55,9 @@ TRADITION_EFFECTS = "tradition-effects"
 TRADITION_BONDS = "tradition-bonds"
 TRADITION_WARPING = "tradition-warping"
 TRADITION_POOLS = "tradition-pools"
+#: Level-1 pages that gather topics from several screens rather than
+#: describe one: Go there names no screen for the topics under them.
+GATHERING_PAGES = frozenset({"virtual-tabletop"})
 
 
 @dataclass(frozen=True)
@@ -186,7 +189,9 @@ class HelpBook:
         sheet = self.sheet_of(topic_id)
         where = (
             f" It is on {_the(sheet.title)}."
-            if sheet is not None and sheet is not topic
+            if sheet is not None
+            and sheet is not topic
+            and sheet.id not in GATHERING_PAGES
             else ""
         )
         what = _the(topic.title)
