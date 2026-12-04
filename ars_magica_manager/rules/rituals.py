@@ -4,7 +4,9 @@ shaping the land).
 - **Vis** (DE pp. 213, 216). A Ritual takes a pawn of vis a magnitude (as
   the caster's Virtues change it: casting_virtues.ritual_vis), of its
   Technique or its Form, at most the caster's score in each Art. It is
-  drawn Form first, then Technique.
+  drawn Form first, then Technique. Extra pawns of either Art add +2 each
+  to the Casting Score (casting's `vis_pawns`); the Ritual's own add
+  nothing but count toward each Art's limit (DE p. 216).
 - **The casting** (DE p. 213). Ritual Casting Total = Casting Score +
   Artes Liberales + Philosophiae (or a hybrid magus's own pair:
   casting.casting_score) + a stress die, always. Each pawn of vis adds a

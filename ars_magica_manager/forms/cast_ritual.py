@@ -521,7 +521,8 @@ def _extra_vis_fields() -> list[DialogField]:
             0,
             hint="+2 to the Casting Score and a botch die a pawn. Each Art's "
             "pawns, the Ritual's own among them, are at most the caster's "
-            "score in it (DE p. 216).",
+            "score in it: to make room in one Art, move the Ritual's pawns "
+            "to the other (DE p. 216).",
             show_if=known_shown,
         ),
         DialogField(
@@ -566,6 +567,11 @@ def fields(
     def fills(values: dict[str, Any]) -> dict[str, Any]:
         return _suggested(saga, values)
 
+    def ritual_fills(values: dict[str, Any]) -> dict[str, Any]:
+        # Another Ritual (or caster) starts with no extra vis: the pawns
+        # chosen were of the last one's Arts.
+        return {**_suggested(saga, values), EXTRA_FORM: 0, EXTRA_TECHNIQUE: 0}
+
     def caster_fills(values: dict[str, Any]) -> dict[str, Any]:
         # The aura is where the new caster's covenant is; a caster who
         # knows no Ritual casts from a tablet.
@@ -577,7 +583,7 @@ def fields(
         vis_from = _spendable(saga, magus, values.get("vis_from") or vis.CHARACTER)
         changed = values | {"cast_from": cast_from, "vis_from": vis_from}
         return {
-            **_suggested(saga, changed),
+            **ritual_fills(changed),
             "cast_from": cast_from,
             "vis_from": vis_from,
             "aura": aura,
@@ -611,7 +617,7 @@ def fields(
             options=list(CAST_FROM),
             fills=fills,
         ),
-        *_spell_fields(saga, who, fills, spell_id, aegis),
+        *_spell_fields(saga, who, ritual_fills, spell_id, aegis),
         DialogField("aura", "Aura", "int", aura, hint="The covenant's, to start."),
         DialogField(
             "aura_realm",
@@ -716,11 +722,12 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
     for art, n in _spent(saga, choice, values).items():
         cap = rituals.art_cap(magus, art)
         if n > cap:
-            among = ", the Ritual's own pawns among them (DE p. 216)" if extra else ""
-            return (
-                f"At most {cap} pawns of {art} vis: "
-                f"{escape(magus.name)}'s score in it{among or ' (DE p. 213)'}."
+            limit = (
+                f"At most {cap} pawns of {art} vis: {escape(magus.name)}'s score in it"
             )
+            if extra:
+                return f"{limit}, the Ritual's own pawns among them (DE p. 216)."
+            return f"{limit} (DE p. 213)."
         have = pool.get(art.lower(), 0)
         if n > have:
             fixed = (
@@ -791,12 +798,19 @@ def _extra(choice: _Choice, values: dict[str, Any]) -> dict[str, int]:
     spell = choice.spell
     if spell is None or choice.tablet is not None:
         return {}
-    found: dict[str, int] = {}
-    for art, key in ((spell.form, EXTRA_FORM), (spell.technique, EXTRA_TECHNIQUE)):
-        n = values.get(key) or 0
-        if n:
-            found[art] = found.get(art, 0) + n
-    return found
+    return {
+        art: n
+        for art, n in (
+            (spell.form, values.get(EXTRA_FORM) or 0),
+            (spell.technique, values.get(EXTRA_TECHNIQUE) or 0),
+        )
+        if n
+    }
+
+
+def _extra_pawns(choice: _Choice, values: dict[str, Any]) -> int:
+    """How many extra pawns the casting uses, of both Arts."""
+    return sum(_extra(choice, values).values())
 
 
 def _spent(saga: Saga, choice: _Choice, values: dict[str, Any]) -> dict[str, int]:
@@ -805,6 +819,11 @@ def _spent(saga: Saga, choice: _Choice, values: dict[str, Any]) -> dict[str, int
     for art, n in _extra(choice, values).items():
         spent[art] = spent.get(art, 0) + n
     return spent
+
+
+def _extra_words(extra: int) -> str:
+    """ ", 3 of them extra" after the pawns spent, or "" for none."""
+    return f", {extra} of them extra" if extra else ""
 
 
 def _mastery(choice: _Choice) -> int:
@@ -862,9 +881,9 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
     magus, spell = choice.magus, choice.spell
     assert magus is not None and spell is not None
     terms = _terms(saga, values)
-    paid = _spent(saga, choice, values)
-    pawns = sum(paid.values())
-    extra = sum(_extra(choice, values).values())
+    spent = _spent(saga, choice, values)
+    pawns = sum(spent.values())
+    extra = _extra_pawns(choice, values)
     level = spell.level or 0
     chosen_vigil = _vigil(saga, values)
     members = len(chosen_vigil.members) if chosen_vigil is not None else 0
@@ -891,12 +910,12 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
         against += (
             f", once their Vigils reach {vigil_rules.needed(level)} (at most {reach})"
         )
-    extra_words = f", {extra} of them extra" if extra else ""
     return (
         f"{total_words(_score(magus, choice, terms, extra))}{source_words}, {against}; "
         f"{botch_words}; {pawns} pawns of vis "
-        f"({paid.get(spell.form, 0)} {spell.form}, "
-        f"{paid.get(spell.technique, 0)} {spell.technique}){extra_words}{fixed}."
+        f"({spent.get(spell.form, 0)} {spell.form}, "
+        f"{spent.get(spell.technique, 0)} {spell.technique})"
+        f"{_extra_words(extra)}{fixed}."
     )
 
 
@@ -915,7 +934,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
     assert magus is not None and spell is not None and spell.level is not None
     terms = _terms(saga, values)
     paid_pawns = sum(_spent(saga, choice, values).values())
-    extra = sum(_extra(choice, values).values())
+    extra = _extra_pawns(choice, values)
     level, members, vigils = spell.level, 0, []
     chosen_vigil = _vigil(saga, values)
     if chosen_vigil is not None:
@@ -1043,7 +1062,8 @@ def cast(
             "Cast the Ritual again to roll it alone."
         )
     members = chosen_vigil.members if chosen_vigil is not None else [magus]
-    paid = _spent(saga, choice, values)
+    spent = _spent(saga, choice, values)
+    extra = _extra_pawns(choice, values)
     rolls = _roll(saga, values, rng or table_rolls.dice())
     ended: list[str] = []
     _take_vigils(rolls, ended)
@@ -1070,24 +1090,20 @@ def cast(
             magus,
             spell,
             done,
-            _score(
-                magus,
-                choice,
-                _terms(saga, values),
-                sum(_extra(choice, values).values()),
-            ),
+            _score(magus, choice, _terms(saga, values), extra),
             chosen_vigil,
         )
     )
-    vis.pay(_pool(saga, magus, values), paid)
+    vis.pay(_pool(saga, magus, values), spent)
     tired = _take_ritual_cost(magus, done, chosen_vigil, ended)
     line = _ritual_line(
         cast_as,
         done,
         _against(spell, chosen_vigil),
         f"Casting Score {done.score}, {die_text(done.die)}",
-        rituals.vis_text(paid),
+        rituals.vis_text(spent),
         tired,
+        _extra_words(extra),
     )
     line += vigil_words
     # What the Ritual did, for those the app keeps; what it changed has the
@@ -1223,22 +1239,24 @@ def _ritual_line(
     rolled: str,
     spent: str,
     tired: str,
+    extra: str = "",
 ) -> str:
-    """The Ritual's roll and what it cost, in a sentence or two."""
+    """The Ritual's roll and what it cost, in a sentence or two; `extra`
+    says how many of the pawns spent were extra (_extra_words)."""
     if done.botched:
         return (
             f"{cast_as} botched ({done.die.botches} zero(es)); {rolled}. Its "
-            f"{spent} vis is spent, {tired}, and the storyguide decides what "
-            "the Ritual did instead."
+            f"{spent} vis is spent{extra}, {tired}, and the storyguide decides "
+            "what the Ritual did instead."
         )
     if not done.outcome.cast:
         return (
             f"{cast_as} fails: {done.total} against {against}; "
-            f"{rolled}. {_sentence(tired)}, and its {spent} vis spent."
+            f"{rolled}. {_sentence(tired)}, and its {spent} vis spent{extra}."
         )
     return (
         f"{cast_as} is cast: {done.total} against {against}; "
-        f"{rolled}. {_sentence(tired)}, and {spent} vis spent."
+        f"{rolled}. {_sentence(tired)}, and {spent} vis spent{extra}."
     )
 
 

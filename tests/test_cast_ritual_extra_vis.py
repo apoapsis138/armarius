@@ -8,8 +8,13 @@ from __future__ import annotations
 
 from typing import Any
 
+from ars_magica_manager import chronicle, table_rolls, viewing
 from ars_magica_manager.forms import cast_ritual
+from ars_magica_manager.models import Casting, KnownSpell, Player, Session, Spell
 from tests.test_cast_ritual import _Dice, _saga, _values
+from tests.test_cast_ritual_tablet import _saga as _tablet_saga
+from tests.test_cast_ritual_tablet import _values as _tablet_values
+from tests.test_chronicle import Faces
 
 
 def test_the_form_offers_extra_pawns_of_each_art_for_a_ritual_they_know():
@@ -24,10 +29,25 @@ def test_the_form_offers_extra_pawns_of_each_art_for_a_ritual_they_know():
         assert not show_if(tablet)
 
 
-def test_a_casting_tablet_takes_no_extra_vis():
-    from tests.test_cast_ritual_tablet import _saga as _tablet_saga
-    from tests.test_cast_ritual_tablet import _values as _tablet_values
+def test_choosing_another_ritual_clears_the_extra_pawns():
+    saga, magus = _saga()
+    saga.spells.append(Spell("fort", "A Ward", "Rego", "Vim", level=15, ritual=True))
+    magus.spells_known.append(KnownSpell("fort"))
+    magus.raw_vis["vim"] = 10
+    ritual = next(
+        f
+        for f in cast_ritual.fields(saga, magus)
+        if f.key == cast_ritual.spell_key(magus)
+    )
+    assert ritual.fills is not None
+    filled = ritual.fills(
+        _values(saga, magus, extra_technique_vis=3)
+        | {cast_ritual.spell_key(magus): "fort"}
+    )
+    assert filled[cast_ritual.EXTRA_FORM] == filled[cast_ritual.EXTRA_TECHNIQUE] == 0
 
+
+def test_a_casting_tablet_takes_no_extra_vis():
     saga, magus = _tablet_saga()
     plain = cast_ritual.live(saga, _tablet_values(saga, magus))
     extra = _tablet_values(saga, magus, extra_form_vis=2, extra_technique_vis=2)
@@ -79,14 +99,20 @@ def test_casting_adds_the_extra_pawns_and_spends_them_from_the_pool():
     assert "34 against level 30" in told[0]
     # The Ritual's 4 Terram and 2 Creo, and 3 Creo more.
     assert magus.raw_vis == {"terram": 6, "creo": 5}
-    assert "4 Terram, 5 Creo vis spent" in told[0]
+    assert "4 Terram, 5 Creo vis spent, 3 of them extra" in told[0]
+    assert "3 of them extra" in magus.diary[-1].details
+
+
+def test_the_cast_rolls_a_botch_die_for_each_extra_pawn_too():
+    saga, magus = _saga()
+    # A 0 first: one die, six for the Ritual's pawns, three for the extra;
+    # none of the ten shows a 0, and the face after them is left unrolled.
+    dice = _Dice(0, *[5] * 10, 7)
+    cast_ritual.cast(saga, _values(saga, magus, extra_technique_vis=3), dice)
+    assert dice.faces == [7]
 
 
 def test_the_roll_card_shows_the_extra_pawns_as_their_own_term(monkeypatch: Any):
-    from ars_magica_manager import chronicle, table_rolls, viewing
-    from ars_magica_manager.models import Casting, Player, Session
-    from tests.test_chronicle import Faces
-
     saga, magus = _saga()
     saga.players = [Player("ana", "Ana")]
     saga.sessions = [Session("s1", coming=["ana"], castings=[Casting("ana", "m")])]
