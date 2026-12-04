@@ -729,7 +729,9 @@ class LaboratoryPage(QWidget):
                 if book_cards
                 else text(none, p["dim"], serif(VALUE, italic=True)),
                 buttons=verb_buttons(
-                    SectionOps(rows=lambda: [b.name for b in books]),
+                    library_forms.book_ops(
+                        saga, lambda: books, bk.owner_value("laboratory", lab.id)
+                    ),
                     chosen_book,
                     self.run,
                     p,
