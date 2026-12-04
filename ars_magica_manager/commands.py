@@ -889,6 +889,20 @@ def drive(first: object, ask: Callable[[Question], object]) -> Outcome:
         return stop.value
 
 
+def followed(form: Form, then: Callable[[Any], Any], **changes: Any) -> Form:
+    """`form` (with any other `changes`) whose next step, saved or closed,
+    goes through `then`: what its `apply` returns, and what its `closed`
+    does when closing has a meaning of its own (Wizard's Twilight,
+    resisted), so wrapping a form never loses what closing it means."""
+    given, closed = form.apply, form.closed
+    return replace(
+        form,
+        apply=lambda values: then(given(values)),
+        closed=None if closed is None else (lambda: then(closed())),
+        **changes,
+    )
+
+
 def after_ending(step: object, after: Callable[[list[str]], Any]) -> Any:
     """`step` run as it would be, with `after` run once it and every step
     it leads to have ended with notes (or one line, or nothing): it is
@@ -912,12 +926,11 @@ def after_ending(step: object, after: Callable[[list[str]], Any]) -> Any:
                 for other in step.others
             ),
         )
-    if isinstance(step, Form | Choose | ChooseFile):
+    if isinstance(step, Form):
+        return followed(step, lambda done: after_ending(done, after))
+    if isinstance(step, Choose | ChooseFile):
         given = step.apply
-        wrapped = replace(step, apply=lambda value: after_ending(given(value), after))
-        if isinstance(step, Form) and (closed := step.closed) is not None:
-            return replace(wrapped, closed=lambda: after_ending(closed(), after))
-        return wrapped
+        return replace(step, apply=lambda value: after_ending(given(value), after))
     if step is None:
         return after([])
     if isinstance(step, str):

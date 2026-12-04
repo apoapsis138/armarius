@@ -29,7 +29,7 @@ from .. import (
     tribunals,
     world,
 )
-from ..commands import Command, Form, Refuse, SectionOps, Then
+from ..commands import Command, Form, Refuse, SectionOps, Then, followed
 from ..forms import polemic as polemic_forms
 from ..forms import secrets as secret_forms
 from ..forms import tribunal as tribunal_forms
@@ -492,15 +492,14 @@ class TribunalPage(QWidget):
                 return step
             window = self.window()
 
-            def apply(values: dict[str, Any]) -> Any:
-                ended = step.apply(values)
+            def opened(ended: Any) -> Any:
                 # The step that follows the roll call opens once the card
                 # is closed, not under it.
                 following = ended.step if isinstance(ended, Then) else None
                 QTimer.singleShot(0, lambda: play(window, following))
                 return None if following is not None else ended
 
-            return replace(step, apply=apply)
+            return followed(step, opened)
 
         return replace(ops, edit=edit)
 

@@ -83,3 +83,56 @@ def test_a_refusal_ends_the_run_as_it_would():
     refused = Refuse("Close", "No.")
     assert commands.after_ending(refused, _following(heard)) is refused
     assert heard == []
+
+
+def test_a_followed_form_s_closing_goes_through_what_follows():
+    asked = Form("Asked", list, lambda _values: ["chosen"], closed=lambda: ["closed"])
+    wrapped = commands.followed(asked, lambda done: [*done, "then"], title="Again")
+    assert wrapped.title == "Again"
+    assert wrapped.apply({}) == ["chosen", "then"]
+    assert wrapped.closed is not None and wrapped.closed() == ["closed", "then"]
+    plain = commands.followed(Form("Plain", list, lambda _values: []), list)
+    assert plain.closed is None
+
+
+def test_every_wrapper_of_a_form_keeps_what_closing_it_means(
+    monkeypatch: Any,
+) -> None:
+    """A wrapper that copies a form's apply carries its `closed` too, so a
+    question whose silence has a meaning (Wizard's Twilight, resisted)
+    goes through the wrapper's own next step when closed."""
+    from ars_magica_manager import meeting, section_verbs, storage
+    from ars_magica_manager.forms import remote_seats
+
+    asked = Form("Asked", list, lambda _values: None, closed=lambda: None)
+    ran: list[str] = []
+    after_meeting = meeting._then(asked, lambda: ran.append("meeting"))
+    assert after_meeting.closed is not None
+    after_meeting.closed()
+    worded = section_verbs.worded(
+        Form("Asked", list, lambda _v: [], closed=lambda: asked), "Add"
+    )
+    assert worded.closed is not None and worded.closed().save_label == "Add"
+    monkeypatch.setattr(storage, "save_saga", lambda _saga: ran.append("saved"))
+    desk = remote_seats.SeatsDesk.__new__(remote_seats.SeatsDesk)
+    desk.saga = None  # type: ignore[assignment]
+    saving = remote_seats._saving(desk, asked)
+    assert isinstance(saving, Form) and saving.closed is not None
+    saving.closed()
+    assert ran == ["meeting", "saved"]
+
+
+def test_a_table_roll_s_closing_is_shown_with_its_dice_like_its_saving():
+    """Off the table, a form whose closing rolls (Wizard's Twilight,
+    resisted) shows that roll's dice line as saving it would."""
+    from ars_magica_manager import table_rolls
+    from ars_magica_manager.rules import dice
+
+    def rolled() -> list[str]:
+        dice.stress_die(table_rolls.dice(), 0)
+        return ["closed"]
+
+    asked = Form("Asked", list, lambda _values: rolled(), closed=rolled)
+    shown = table_rolls.off_the_table(asked)
+    assert shown.closed is not None
+    assert len(shown.closed()) == len(shown.apply({})) == 2

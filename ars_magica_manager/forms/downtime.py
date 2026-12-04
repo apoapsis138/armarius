@@ -30,7 +30,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from .. import storage, what_changed, world, world_turns
-from ..commands import Confirm, Form, Then, notes
+from ..commands import Confirm, Form, Then, followed, notes
 from ..form_spec import DialogField, pairs
 from ..markup import escape
 from ..models import SEASONS, Character, Saga, season_order
@@ -251,19 +251,14 @@ def _wrap(step: Any, run: Run, after: Callable[[], Any] | None = None) -> Any:
         return replace(step, step=_wrap(step.step, run, after))
     if not _is_step(step):
         return after() if after is not None else step
+    if isinstance(step, Form):
+        return followed(step, lambda done: _wrap(done, run, after))
     original = step.apply
 
     def apply(*given: Any) -> Any:
         return _wrap(original(*given), run, after)
 
-    if not isinstance(step, Form) or step.closed is None:
-        return replace(step, apply=apply)
-    shut = step.closed
-
-    def closed() -> Any:
-        return _wrap(shut(), run, after)
-
-    return replace(step, apply=apply, closed=closed)
+    return replace(step, apply=apply)
 
 
 def _played(played: advance.Played, run: Run) -> Any:

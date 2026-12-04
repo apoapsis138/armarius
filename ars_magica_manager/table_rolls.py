@@ -648,8 +648,12 @@ def with_dice(result: Any, said: str) -> Any:
     return result
 
 
-def _watched(inner: Form, values: dict[str, Any]) -> tuple[Any, str]:
-    """`inner` saved with `values`, every face it draws watched: its
+#: A Table roll form's answer: saving it with these values, or closing it.
+Answering = Callable[[dict[str, Any]], Any]
+
+
+def _watched(answer: Answering, values: dict[str, Any]) -> tuple[Any, str]:
+    """A form answered with `values`, every face it draws watched: its
     result and its dice line. A form saved inside another hands the
     outer one's watch back when it ends."""
     global _watching
@@ -657,22 +661,33 @@ def _watched(inner: Form, values: dict[str, Any]) -> tuple[Any, str]:
     watch = RecordingDice(random.Random(0))  # only noted, never drawn from
     _watching = watch
     try:
-        result = inner.apply(values)
+        result = answer(values)
     finally:
         _watching = outer
     return result, dice_said(watch.dice)
 
 
-def _shown(inner: Form, values: dict[str, Any]) -> Any:
-    """`inner` saved outside a Session: its result, with its dice."""
-    result, said = _watched(inner, values)
+def _shown(answer: Answering, values: dict[str, Any]) -> Any:
+    """A form answered outside a Session: its result, with its dice."""
+    result, said = _watched(answer, values)
     return with_dice(result, said)
+
+
+def _answered(inner: Form, play: Callable[[Answering, dict[str, Any]], Any]) -> Form:
+    """`inner` saved through `play`, and closed through it too when its
+    closing has a meaning (Wizard's Twilight, resisted), with no values."""
+    closed = inner.closed
+    return dataclasses.replace(
+        inner,
+        apply=lambda values: play(inner.apply, values),
+        closed=None if closed is None else (lambda: play(lambda _: closed(), {})),
+    )
 
 
 def off_the_table(inner: Form) -> Form:
     """`inner`, a Table roll form rolled where nothing posts: unchanged but
     for its dice line under its result (`with_dice`)."""
-    return dataclasses.replace(inner, apply=lambda values: _shown(inner, values))
+    return _answered(inner, _shown)
 
 
 def form(
@@ -707,12 +722,12 @@ def form(
             ),
         ]
 
-    def apply(values: dict[str, Any]) -> Any:
+    def play(answer: Answering, values: dict[str, Any]) -> Any:
         global _drawing, _seen_as
         visibility = _visibility(saga, session, values, character_id)
         rest = {k: v for k, v in values.items() if k != VISIBILITY}
         if not session.under_way:  # ended while the form was open
-            return _shown(inner, rest)
+            return _shown(answer, rest)
         try:
             opening = Opening(name, character_id, visibility, suffered)
             roll = _open(saga, session, opening, who)
@@ -724,7 +739,7 @@ def form(
         taken: list[Callable[[], None]] = []
         taking = _taking_back.set(taken)
         try:
-            result, said = _watched(inner, rest)
+            result, said = _watched(answer, rest)
         except DiceUnavailable as problem:
             roll.cancel()
             return notes(f"Nothing was rolled: {problem}")
@@ -748,7 +763,7 @@ def form(
             return with_dice(result, said)
         return _refused(with_dice(result, said), refused, posted, taken)
 
-    return dataclasses.replace(inner, fields=fields, apply=apply)
+    return dataclasses.replace(_answered(inner, play), fields=fields)
 
 
 def _refused(

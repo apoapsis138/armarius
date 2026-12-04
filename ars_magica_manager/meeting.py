@@ -57,6 +57,7 @@ from .commands import (
     Refuse,
     SectionOps,
     Then,
+    followed,
     notes,
 )
 from .form_spec import DialogField, pairs
@@ -3284,8 +3285,7 @@ def _then(step: Any, after: Callable[[], Any]) -> Any:
     if step is None:
         return after()
     if isinstance(step, Form):
-        inner = step.apply
-        return replace(step, apply=lambda values: _then(inner(values), after))
+        return followed(step, lambda done: _then(done, after))
     return step
 
 

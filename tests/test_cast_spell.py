@@ -1281,3 +1281,50 @@ def test_confirmed_effects_the_chronicle_refuses_keep_the_riastradh(
     assert "They haven't landed: Confirm them again." in said
     assert grog.fatigue_level == "dazed"
     assert virtue_states.holding(grog, battle_transformation.RIASTRADH) is not None
+
+
+class _SeatRolls(_Seat):
+    """A seat whose form rolls take the host's `faces` in turn, keeping
+    the lines each roll finishes with."""
+
+    def __init__(self, *faces: int) -> None:
+        from tests.test_chronicle import Faces
+
+        dice = Faces(*faces)
+        self.finished: list[list[str]] = []
+        outer = self
+
+        class Roll(_SeatRoll):
+            def __init__(self) -> None:
+                self.dice, self.kept = dice, None
+
+            def finish(self, lines: list[str], kept: Any = None) -> str | None:
+                outer.finished.append(list(lines))
+                return None
+
+        self.roll = Roll()
+
+    def held(self) -> None:
+        """No Chronicle held here: the host keeps it."""
+
+
+def test_closing_the_question_at_a_seat_resists_and_is_kept_at_the_host(
+    monkeypatch: Any,
+):
+    """Closing Wizard's Twilight resists (DE p. 228) at a Remote seat too:
+    the roll to avoid it is drawn from the host and kept there."""
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    _session(saga, monkeypatch)
+    # The casting's 0 and two botch 0s; then Stamina 2 + 9 against 0 + 2
+    # points + aura 3 + 0: the magus regains control.
+    seat = _SeatRolls(0, 0, 0, 9, 0)
+    monkeypatch.setattr(at_table, "seat", lambda: seat)
+    form = cast_spell.cast_form(saga, magus)
+    values = {f.key: f.value for f in form.fields()}
+    result = form.apply(values | {table_rolls.VISIBILITY: chronicle.PUBLIC})
+    outcome = commands.drive(_asked(result), lambda _q: commands.CANCELLED)
+    assert isinstance(outcome, commands.Finished)
+    assert "The magus regains control in two minutes." in " ".join(outcome.end)
+    _cast, twilight = seat.finished
+    assert any(line.startswith("Avoiding Twilight") for line in twilight)
