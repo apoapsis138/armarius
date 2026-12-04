@@ -12208,63 +12208,72 @@
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_shape_of_the_creeping_ivy",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_conjure_the_sturdy_vine",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_the_giant_s_beanstalk",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_the_chokeweed_incantation",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_trap_of_the_entwining_vines",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_wall_of_thorns",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_the_envenomed_thorns",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_intuition_of_the_forest",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_piercing_shaft_of_wood",
@@ -12282,7 +12291,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_transformation_of_the_thorny_staff",
@@ -12300,42 +12310,48 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_coils_of_the_entangling_plants",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_free_the_crawling_vine",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_lord_of_the_trees",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_the_treacherous_spear",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_free_the_striding_tree",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           }
         ],
         "invented_spells": [
@@ -27663,6 +27679,7 @@
     "hidden_catalogs": [],
     "hidden_entries": {},
     "rule_options": {},
+    "who_rolls": "app",
     "traditions_off": [],
     "season_plans": [],
     "keep_season_records": true,

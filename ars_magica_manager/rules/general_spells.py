@@ -10,6 +10,7 @@ refuse until then rather than guess one.
 from __future__ import annotations
 
 import re
+from typing import TypeGuard
 
 from .. import catalog
 from ..models import Book, Saga, Spell
@@ -20,7 +21,7 @@ SOURCE = "Ars Magica Definitive Edition, Spells, General Spells, pp. 313-314"
 LEVEL_NOT_SET = "level not set"
 
 
-def at_no_level(spell: Spell | None) -> bool:
+def at_no_level(spell: Spell | None) -> TypeGuard[Spell]:
     """Whether `spell` is a General spell with no level: known so, it has
     none to cast, teach or write until one is set."""
     return spell is not None and spell.level is None
@@ -45,6 +46,18 @@ def base_name(name: str) -> str:
     """A spell's name without the level version_name gave it: "Ward" for
     "Ward (15)"; any other name as it is."""
     return _VERSION.sub("", name)
+
+
+def general_of(saga: Saga, spell: Spell | None) -> Spell | None:
+    """The General spell `spell` is a character's own version of, as
+    version_name names one ("Ward (15)"); None for any other spell."""
+    if spell is None or spell.level is None:
+        return None
+    name = base_name(spell.name)
+    if name == spell.name:
+        return None
+    found = catalog.find_spell_by_name(saga, name)
+    return found if at_no_level(found) else None
 
 
 def not_set_reason(name: str, knower: str = "") -> str:

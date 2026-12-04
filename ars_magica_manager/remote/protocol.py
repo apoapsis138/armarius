@@ -24,6 +24,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 from .. import __version__
+from .limits import RateLimiter
 
 #: Bumped when a message changes in a way an older app cannot read. 2: the
 #: host sends a Session's Chronicle down an events connection (ADR 0019).
@@ -139,12 +140,66 @@ class Field:
 
 
 @dataclass(frozen=True)
+class Limit:
+    """How often one seat may send a message: its `limiter` (which messages
+    of one kind may share), and the answer, `refused`, once it is past it.
+    The registry keeps it before the handler runs (a Decorator on every
+    handler, declared on the spec rather than wired inside it)."""
+
+    limiter: RateLimiter
+    refused: Reply
+
+    @classmethod
+    def per_minute(
+        cls, count: int, refused: str, why: str, clock: Callable[[], float]
+    ) -> Limit:
+        """`count` a minute, then a `refused` reply saying `why`, the type
+        the message's own refusals have, so the seat reads it alike."""
+        return cls(RateLimiter(count, 60.0, clock), Reply(refused, {"why": why}))
+
+
+@dataclass(frozen=True)
+class Unlimited:
+    """Why a message has no limit of its own: something else bounds it.
+    Every message is also held to its connection's pace
+    (Limits.messages_per_window) and its strikes."""
+
+    reason: str
+
+
+#: The named reasons a message has no limit of its own.
+CHEAP = Unlimited(
+    "Answered from what the connection already holds, writing nothing: "
+    "the connection's pace bounds it."
+)
+DOOR = Unlimited(
+    "On the public door: each wrong one is a strike, three close the "
+    "connection, and connections from one address are limited."
+)
+LOCKOUT = Unlimited("Each wrong proof counts toward locking the device out.")
+AFTER_PROOF = Unlimited(
+    "Taken only as the message straight after a passcode proof, which is "
+    "itself bounded by the lock-out."
+)
+STORYGUIDE_ONLY = Unlimited(
+    "Only a storyguide's seat, trusted with the saga, may send it; any "
+    "other is refused as a strike."
+)
+IN_PARTS = Unlimited(
+    "A change carried in parts, which must come in order, each within its "
+    "size: the connection's pace bounds them, and a wrong one is a strike."
+)
+
+
+@dataclass(frozen=True)
 class MessageSpec:
-    """A message type the host answers."""
+    """A message type the host answers, and how often one seat may send it
+    (`limit`: a Limit, or why it needs none)."""
 
     name: str
     fields: Mapping[str, Field]
     handler: Handler
+    limit: Limit | Unlimited
 
 
 class Registry:
@@ -161,6 +216,9 @@ class Registry:
 
     def names(self) -> list[str]:
         return sorted(self._specs)
+
+    def specs(self) -> list[MessageSpec]:
+        return [self._specs[name] for name in self.names()]
 
     def parse(self, raw: bytes) -> tuple[MessageSpec, Body]:
         """The spec and checked body of `raw`, or Refused."""
@@ -184,10 +242,17 @@ class Registry:
         """The reply to `raw`, and whether the message was acceptable.
 
         A refused message gets the one uniform refusal. A handler that
-        raises Refused is refused the same way.
+        raises Refused is refused the same way. One past its seat's limit
+        gets its limit's answer, not a strike, and its handler isn't run.
         """
         try:
             spec, body = self.parse(raw)
+            limit = spec.limit
+            # By device; on the door, where no one has signed in, by
+            # connection, so one stranger never spends another's allowance.
+            key = session.device_id or session.player_id or f"c:{session.label}"
+            if isinstance(limit, Limit) and not limit.limiter.allow(key):
+                return limit.refused, True
             return spec.handler(session, body), True
         except Refused:
             return Reply(REFUSED_TYPE), False
@@ -261,6 +326,7 @@ HELLO = MessageSpec(
         "app": Field(str, max_length=32, required=False),
     },
     handler=_hello,
+    limit=CHEAP,
 )
 
 
@@ -275,7 +341,7 @@ def _ping(session: Session, body: Body) -> Reply:
     return Reply("pong")
 
 
-PING = MessageSpec(name="ping", fields={}, handler=_ping)
+PING = MessageSpec(name="ping", fields={}, handler=_ping, limit=CHEAP)
 
 
 def member_registry(max_bytes: int) -> Registry:

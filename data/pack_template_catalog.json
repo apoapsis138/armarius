@@ -1963,7 +1963,8 @@
     },
     {
      "mastery": 0,
-     "spell_id": "spell_maintaining_the_demanding_spell"
+     "spell_id": "spell_maintaining_the_demanding_spell",
+     "level": 20
     }
    ],
    "equipment": [],

@@ -43,6 +43,7 @@
         "aegis_cast_year": null,
         "aegis_cast_season": "",
         "aegis_participant_ids": [],
+        "aegis_invited": [],
         "living_conditions_magi": null,
         "living_conditions_mundane": null,
         "covenant_season": "Summer",
@@ -17350,91 +17351,104 @@
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_sight_of_the_molting_magus",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_whispers_through_the_black_gate",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_the_whole_from_the_part",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_tangle_of_wood_and_thorns",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_the_ear_for_distant_voices",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_summoning_the_distant_image",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_aura_of_beguiling_appearance",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_disguise_of_the_transformed_image",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_by_his_works",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_words_of_the_unbroken_silence",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_the_good_witness",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_frosty_breath_of_the_spoken_lie",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_posing_the_silent_question",
@@ -17452,59 +17466,87 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_thoughts_within_babble",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_aura_of_rightful_authority",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_trust_me",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_invisible_sling_of_vilano",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_bitter_taste_of_betrayal",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_sense_of_the_lingering_magic",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
-            "spell_id": "spell_maintaining_the_demanding_spell",
+            "spell_id": "saga_maintaining_the_demanding_spell_20",
             "mastery_score": 0,
             "mastery_xp": 0,
             "mastery_abilities": [],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           }
         ],
-        "invented_spells": [],
+        "invented_spells": [
+          {
+            "id": "saga_maintaining_the_demanding_spell_20",
+            "name": "Maintaining the Demanding Spell (20)",
+            "technique": "Rego",
+            "form": "Vim",
+            "level": 20,
+            "description": "You cast this spell on a spell that you have already cast and are maintaining through concentration. The spell that requires concentration is then automatically maintained for the duration of this spell, whether you concentrate or not. You cannot change the effects of the first spell without concentrating on it again. For instance, you can use The Unseen Arm (ReTe 5) to hold an object in the air without concentrating, but to move the object still requires concentration. A Stamina + Concentration stress roll against an Ease Factor of 6 must be made in order to cast this spell while keeping the first one going (a lower roll than normal because this is what the spell is designed for). This spell only works on spells of equal or lower level.\n\n(Base effect, +1 Touch, +1 Diam)",
+            "requisites": [],
+            "range": "Touch",
+            "duration": "Diameter",
+            "target": "Individual",
+            "ritual": false,
+            "base_level": null,
+            "source": "DE",
+            "page": "372",
+            "experimental_effects": [],
+            "details_missing": false,
+            "effects": []
+          }
+        ],
         "inventory": [],
         "silver": 0,
         "assigned_lab_id": null,
@@ -18156,7 +18198,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_gift_of_the_bear_s_fortitude",
@@ -18169,7 +18212,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_grip_of_the_choking_hand",
@@ -18192,7 +18236,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_invocation_of_weariness",
@@ -18205,7 +18250,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_endurance_of_the_berserkers_duration_diameter",
@@ -18218,7 +18264,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_wizard_s_leap",
@@ -18231,7 +18278,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_the_crystal_dart",
@@ -18244,7 +18292,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_pit_of_the_gaping_earth",
@@ -18257,7 +18306,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_stone_to_falling_dust",
@@ -18270,7 +18320,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_invisible_sling_of_vilano",
@@ -18283,7 +18334,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_ominous_evitation_of_the_weighty_stone",
@@ -18296,7 +18348,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_trackless_step",
@@ -18309,7 +18362,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           },
           {
             "spell_id": "spell_the_unseen_porter",
@@ -18322,7 +18376,8 @@
                 "xp": 0
               }
             ],
-            "favourite": false
+            "favourite": false,
+            "in_focus": false
           }
         ],
         "invented_spells": [
@@ -38845,6 +38900,7 @@
     "hidden_catalogs": [],
     "hidden_entries": {},
     "rule_options": {},
+    "who_rolls": "app",
     "traditions_off": [],
     "season_plans": [],
     "keep_season_records": true,

@@ -13,7 +13,15 @@ from __future__ import annotations
 
 from .. import players, storage
 from . import audit
-from .protocol import Body, Field, MessageSpec, Refused, Reply, Session
+from .protocol import (
+    STORYGUIDE_ONLY,
+    Body,
+    Field,
+    MessageSpec,
+    Refused,
+    Reply,
+    Session,
+)
 
 
 def switch_specs(saga_id: str, log: audit.AuditLog | None = None) -> list[MessageSpec]:
@@ -37,4 +45,6 @@ def switch_specs(saga_id: str, log: audit.AuditLog | None = None) -> list[Messag
             )
         return Reply("noted")
 
-    return [MessageSpec("switched", {"playing": Field(bool)}, switched)]
+    return [
+        MessageSpec("switched", {"playing": Field(bool)}, switched, STORYGUIDE_ONLY)
+    ]

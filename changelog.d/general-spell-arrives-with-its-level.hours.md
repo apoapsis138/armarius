@@ -1,0 +1,1 @@
+**A General spell arrives with its level.** Adding Aegis of the Hearth or another General spell on Known Spells now asks the level, and the magus knows their own version at it. So does a spell learned at creation or from a Twilight, and the book's magi and templates, such as the Criamon, now know theirs at the printed level.

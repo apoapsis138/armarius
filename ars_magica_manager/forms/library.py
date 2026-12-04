@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from .. import book_kinds, catalog, sourcebooks
+from .. import book_kinds, catalog, record_links, sourcebooks
 from .. import book_value as bv
 from .. import books as bk
 from .. import library_holding as lh
@@ -1080,6 +1080,52 @@ def delete_book(saga: Saga, book: Book) -> Confirm:
     )
 
 
+def _book_ticks(saga: Saga, books: Sequence[Book]) -> list[DialogField]:
+    """A tick for each of `books`, keyed by its index."""
+    return [
+        DialogField(f"book_{index}", label, "check", False)
+        for index, label in enumerate(_book_labels(saga, books))
+    ]
+
+
+def _book_labels(saga: Saga, books: Sequence[Book]) -> list[str]:
+    """Each of `books` by name, with its holder (books.owner_label) when
+    another of them has the same name."""
+    names = [book.name or "(untitled)" for book in books]
+    return [
+        f"{name} ({bk.owner_label(saga, book)})" if names.count(name) > 1 else name
+        for name, book in zip(names, books, strict=True)
+    ]
+
+
+def _ticked(books: Sequence[Book], values: dict[str, Any]) -> list[Book]:
+    """The `books` whose ticks (_book_ticks) are ticked in `values`."""
+    return [b for i, b in enumerate(books) if values.get(f"book_{i}")]
+
+
+def _several_books_form(
+    title: str,
+    fields: Callable[[], list[DialogField]],
+    books: Sequence[Book],
+    apply: Callable[[list[Book], dict[str, Any]], Confirm],
+    save_label: str,
+) -> Form:
+    """A form acting on the ticked ones of `books` (`fields` ends with
+    their ticks), refusing none ticked and counting them as they're ticked."""
+    return Form(
+        title,
+        fields,
+        lambda values: apply(_ticked(books, values), values),
+        validate=lambda values: (
+            None if _ticked(books, values) else "Tick at least one book."
+        ),
+        live=lambda values: (
+            f"{len(_ticked(books, values))} of {len(books)} books ticked"
+        ),
+        save_label=save_label,
+    )
+
+
 def change_owner_fields(saga: Saga, books: Sequence[Book]) -> list[DialogField]:
     """The new owner, then a tick for each of `books` to give them."""
     return [
@@ -1093,10 +1139,7 @@ def change_owner_fields(saga: Saga, books: Sequence[Book]) -> list[DialogField]:
             allow_blank=True,
             placeholder="(choose one)",
         ),
-        *(
-            DialogField(f"book_{index}", book.name or "(untitled)", "check", False)
-            for index, book in enumerate(books)
-        ),
+        *_book_ticks(saga, books),
     ]
 
 
@@ -1104,11 +1147,7 @@ def change_owner(saga: Saga, books: Sequence[Book]) -> Form:
     """Give several of `books` one new owner (the only edit that makes
     sense for many at once), confirming first."""
 
-    def ticked(values: dict[str, Any]) -> list[Book]:
-        return [b for i, b in enumerate(books) if values.get(f"book_{i}")]
-
-    def apply(values: dict[str, Any]) -> Confirm:
-        chosen = ticked(values)
+    def apply(chosen: list[Book], values: dict[str, Any]) -> Confirm:
         owner = values["owner"]
         label = next(lbl for lbl, value in bk.owner_options(saga) if value == owner)
         plural = "s" if len(chosen) != 1 else ""
@@ -1125,13 +1164,41 @@ def change_owner(saga: Saga, books: Sequence[Book]) -> Form:
             yes_label="Change",
         )
 
-    return Form(
+    return _several_books_form(
         "Change the owner of several books",
         lambda: change_owner_fields(saga, books),
+        books,
         apply,
-        validate=lambda values: None if ticked(values) else "Tick at least one book.",
-        live=lambda values: f"{len(ticked(values))} of {len(books)} books ticked",
-        save_label="Change",
+        "Change",
+    )
+
+
+def delete_books(saga: Saga, books: Sequence[Book]) -> Form:
+    """Delete several of `books` at once, after one Confirm naming each
+    ticked book with what deleting it changes besides, as its single
+    Delete (delete_book) warns, each change told once
+    (record_links.warnings); each goes through that same delete."""
+    labels = dict(zip(map(id, books), _book_labels(saga, books), strict=True))
+
+    def apply(chosen: list[Book], _values: dict[str, Any]) -> Confirm:
+        plural = "s" if len(chosen) != 1 else ""
+        lines = [f"Delete {len(chosen)} book{plural}?"]
+        warned = record_links.warnings(saga, chosen, bk.delete)
+        for book, warning in zip(chosen, warned, strict=True):
+            lines += ["", f"[b]{escape(labels[id(book)])}[/]", *map(escape, warning)]
+
+        def remove() -> None:
+            for book in chosen:
+                bk.delete(saga, book)
+
+        return Confirm("\n".join(lines), remove, yes_label="Delete")
+
+    return _several_books_form(
+        "Delete several books",
+        lambda: _book_ticks(saga, books),
+        books,
+        apply,
+        "Delete",
     )
 
 

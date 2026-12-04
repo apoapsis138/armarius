@@ -135,7 +135,11 @@ def test_the_rhine_pack_carries_the_reduced_mights():
 def test_philippus_niger_knows_two_shattering_spells():
     saga = _shipped("rhine")
     philippus = next(c for c in saga["characters"] if c["name"] == "Philippus Niger")
-    own = {s["name"]: s["level"] for s in philippus["invented_spells"]}
+    own = {
+        s["name"]: s["level"]
+        for s in philippus["invented_spells"]
+        if s["name"].startswith("Shattering")
+    }
     assert own == {
         "Shattering the Malicious Thurisaz": 30,
         "Shattering the Malicious Kauno": 50,

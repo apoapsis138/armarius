@@ -15,7 +15,15 @@ from __future__ import annotations
 from .. import players, storage, undo_season
 from ..models import Saga
 from . import audit
-from .protocol import Body, Field, MessageSpec, Refused, Reply, Session
+from .protocol import (
+    STORYGUIDE_ONLY,
+    Body,
+    Field,
+    MessageSpec,
+    Refused,
+    Reply,
+    Session,
+)
 
 #: How the changed records travel in one reply.
 SEPARATOR = "\n"
@@ -70,6 +78,8 @@ def undo_specs(saga_id: str, log: audit.AuditLog | None = None) -> list[MessageS
         return Reply("undone", {"message": done.message})
 
     return [
-        MessageSpec("undo_offer", {}, offer),
-        MessageSpec("undo_season", {"now": Field(str, max_length=40)}, undo),
+        MessageSpec("undo_offer", {}, offer, STORYGUIDE_ONLY),
+        MessageSpec(
+            "undo_season", {"now": Field(str, max_length=40)}, undo, STORYGUIDE_ONLY
+        ),
     ]

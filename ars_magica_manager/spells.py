@@ -704,6 +704,35 @@ def set_known_level(
     return replace(known, spell_id=version.id)
 
 
+def known_version(
+    saga: Saga, character: Character, spell: Spell, level: int
+) -> Spell | None:
+    """`character`'s own version of the General `spell` at `level`, if they
+    know one (another level is another spell: DE p. 314)."""
+    name = general_spells.version_name(spell.name, level)
+    for k in character.spells_known:
+        version = catalog.find_spell(saga, k.spell_id)
+        if version is not None and version.name == name:
+            return version
+    return None
+
+
+def learn_at_level(
+    saga: Saga, character: Character, spell_id: str, level: int | None = None
+) -> str | None:
+    """`character` learns the spell: a General one at `level`, as their own
+    version (set_known_level), any other as it is. The id of the spell
+    learned; None if they knew it already, so nothing was."""
+    spell = catalog.find_spell(saga, spell_id)
+    if level is None or not general_spells.at_no_level(spell):
+        return spell_id if learn(character, spell_id) else None
+    if known_version(saga, character, spell, level) is not None:
+        return None
+    learned = set_known_level(saga, character, KnownSpell(spell_id), level)
+    character.spells_known.append(learned)
+    return learned.spell_id
+
+
 def shared_spells(saga: Saga, magus: Character) -> list[Spell]:
     """The saga's spells `magus` invented and shared (share_invented_spell
     names the inventor as the source)."""

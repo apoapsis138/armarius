@@ -381,6 +381,23 @@ def test_a_saga_spell_is_found_by_choosing_its_saga_source_as_book() -> None:
     assert dict(errand_choice.facets)[cf.BOOK] == "Rhine House Rules"
 
 
+def test_a_picker_row_names_a_saga_spells_own_source() -> None:
+    # As Saga Content's Source column does (spells.source_label): the
+    # source's abbreviation, or "Saga" for one citing none of its sources.
+    saga = _sample_saga_with_covenant()
+    sc.add_source(saga, {"abbreviation": "RHR", "title": "Rhine House Rules"})
+    errand = spl.add_own_spell(saga, "The Raven's Errand", "Rego", "Animal")
+    errand.source = "RHR"
+    plain = spl.add_own_spell(saga, "Plain", "Creo", "Ignem")
+    booked = spl.add_own_spell(saga, "Booked", "Creo", "Ignem")
+    booked.source = "ArM5"
+    rows = {c.value: c.label for c in spell_forms.spell_choices(saga, set())}
+    assert rows[errand.id].endswith("  RHR[/]")
+    assert rows[plain.id].endswith("  Saga[/]")
+    # One citing a book is still the saga's own, so "Saga" too.
+    assert rows[booked.id].endswith("  Saga[/]")
+
+
 def test_a_saga_sources_book_is_its_abbreviation_or_told_apart() -> None:
     # Untitled, a source is under its abbreviation; a title that is a
     # book's, "Saga" or another source's has its abbreviation added, so

@@ -21,11 +21,23 @@ import re
 import time
 from collections.abc import Callable
 
-from .. import chronicle, models, players, references, shows, storage
+from .. import (
+    chronicle,
+    handout_access,
+    models,
+    players,
+    record_links,
+    references,
+    shows,
+    storage,
+    story_lines,
+    table_rules,
+    viewing,
+)
 from ..models import Saga
+from ..seat_view import seat_view
 from .events import table_verb
-from .limits import RateLimiter
-from .protocol import Body, Field, MessageSpec
+from .protocol import Body, Field, Limit, MessageSpec
 from .records import PICTURE_NAME_MAX
 
 #: Shows one seat may make in a minute.
@@ -55,6 +67,8 @@ def call_of(body: Body) -> chronicle.ShowCall:
     ValueError for ticked Secrets it can't read."""
     kind, record_id = str(body.get("kind", "")), str(body.get("id", ""))
     folder, name = str(body.get("folder", "")), str(body.get("name", ""))
+    if (name and not folder) or (record_id and not kind):
+        raise ValueError(shows.CHOOSE)  # half a name: never dropped unread
     return chronicle.ShowCall(
         str(body["title"]),
         record=references.Ref(kind, record_id, "") if kind else None,
@@ -76,6 +90,40 @@ def _saver(saga: Saga, by: str) -> Callable[[Saga], object]:
     return lambda kept: storage.save_saga(kept, storage.Saver(name))
 
 
+def why_not_held(saga: Saga, by: str, call: chronicle.ShowCall) -> str | None:
+    """Why seat Player `by` may not Show what `call` names, or None, so a
+    seat can't Show, or learn of, what is hidden from it by guessing its
+    id: a record or story it may read (not one it holds only for a Show's
+    Handout, which stays its storyguide's to Show), a written Handout it
+    reads, and a picture in its own copy of the saga (seat_view). One it
+    may not Show is refused as one that isn't there.
+
+    Asked of the host's saga, not the seat's copy, since shows.why_not_ask
+    is the same check of a seat's copy, made before it asks."""
+    player = players.player_by_id(saga, by)
+    if player is None:  # Refused already: the lead rule asks first.
+        return shows.CHOOSE
+    viewer = viewing.viewer_for(player)
+    if call.record is not None:
+        record = references.target(saga, call.record)
+        if record is None or not viewing.readable(viewer, record, saga):
+            return shows.CHOOSE
+    if call.handout and not any(
+        h.id == call.handout and handout_access.may_read(viewer, h)
+        for h in saga.handouts
+    ):
+        return shows.CHOOSE
+    if call.picture is not None and call.picture not in record_links.pictures(
+        seat_view(saga, viewer)
+    ):
+        return shows.CHOOSE
+    if call.story_id:
+        story = story_lines.open_story(saga, call.story_id)
+        if story is None or not viewing.readable(viewer, story, saga):
+            return shows.NOT_OPEN
+    return None
+
+
 def _show(
     book: chronicle.Chronicle,
     saga: Saga,
@@ -83,9 +131,18 @@ def _show(
     by: str,
     body: Body,
 ) -> chronicle.Entry:
-    return shows.show(
-        book, saga, under_way, call_of(body), by=by, save=_saver(saga, by)
+    call = call_of(body)
+    # What the seat may Show is asked before the host's other rules, so a
+    # Show of something hidden is refused as one of nothing, whatever else
+    # it asks (its Secrets, its Players, its story).
+    problem = (
+        table_rules.why_not_lead(saga, under_way, by, shows.ACT)
+        or why_not_held(saga, by, call)
+        or shows.why_not_show(saga, under_way, call, by)
     )
+    if problem:
+        raise ValueError(problem)
+    return shows.show(book, saga, under_way, call, by=by, save=_saver(saga, by))
 
 
 def _withdraw(
@@ -107,20 +164,16 @@ def show_specs(
     """`show` and `withdraw_show`, for a signed-in seat."""
     show = table_verb(
         saga_id,
-        RateLimiter(SHOWS_PER_MINUTE, 60.0, clock),
         refused="show_refused",
         done="shown",
-        too_many="Too many Shows: wait a minute.",
         unsaved="The Show couldn't be saved.",
         act=_show,
     )
 
     withdraw = table_verb(
         saga_id,
-        RateLimiter(SHOWS_PER_MINUTE, 60.0, clock),
         refused="show_refused",
         done="withdrawn",
-        too_many="Too many Shows withdrawn: wait a minute.",
         unsaved="The Show couldn't be withdrawn just now.",
         act=_withdraw,
     )
@@ -144,10 +197,22 @@ def show_specs(
                 "handout": Field(str, max_length=SHOW_ID_MAX, required=False),
             },
             show,
+            Limit.per_minute(
+                SHOWS_PER_MINUTE,
+                "show_refused",
+                "Too many Shows: wait a minute.",
+                clock,
+            ),
         ),
         MessageSpec(
             "withdraw_show",
             {"number": Field(int, low=1, high=2**31 - 1)},
             withdraw,
+            Limit.per_minute(
+                SHOWS_PER_MINUTE,
+                "show_refused",
+                "Too many Shows withdrawn: wait a minute.",
+                clock,
+            ),
         ),
     ]

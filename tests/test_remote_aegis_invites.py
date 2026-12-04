@@ -135,11 +135,15 @@ def test_revoking_an_invitation_gone_since_gets_a_plain_reason():
 
 def test_a_seat_asks_only_so_often():
     saga = _hosted(invited=True)
-    asks = _handler(saga, "aegis_revoke")
+    registry = protocol.Registry(4096)
+    for spec in aegis_specs(saga.id, clock=lambda: 0.0):
+        registry.register(spec)
+    raw = json.dumps({"type": "aegis_revoke", "body": _body()}).encode()
     for _ in range(AEGIS_PER_MINUTE):
-        asks(_pia(), _body())
-    reply = asks(_pia(), _body())
-    assert reply.type == "aegis_refused" and "wait a minute" in reply.body["why"]
+        registry.handle(protocol.Session(player_id="pia"), raw)
+    reply, _ok = registry.handle(protocol.Session(player_id="pia"), raw)
+    assert reply.type == "aegis_refused"
+    assert "wait a minute" in str(reply.body["why"])
 
 
 def test_an_id_too_long_is_refused_before_the_handler():

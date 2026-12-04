@@ -122,6 +122,10 @@ class RemoteHost:
         for ws in list(self._live.get(device_id, ())):
             await ws.close()
 
+    def registries(self) -> tuple[Registry, Registry]:
+        """What the public door answers, and what a signed-in seat may send."""
+        return self._registry, self._members
+
     def connected(self) -> list[str]:
         """The devices with a signed-in connection open now."""
         return [device_id for device_id, open_ in self._live.items() if open_]

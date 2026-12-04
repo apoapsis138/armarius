@@ -681,8 +681,9 @@ def test_apprenticeship_budget_spells_and_the_gauntlet_minimums():
 
     magus = _magus_with(creo=15, ignem=21)
     creation.spend_creation_xp(magus, CreationXp("apprenticeship", "Creo", 100))
+    saga = _saga()
     creation.learn_creation_spell(
-        magus, "apprenticeship_spells", "spell_pilum_of_fire", 20
+        saga, magus, "apprenticeship_spells", "spell_pilum_of_fire", 20
     )
     found = _vf(magus, "apprenticeship")
     assert found["Apprenticeship xp: 240"] == ("pass", "100 spent")
@@ -696,7 +697,7 @@ def test_apprenticeship_budget_spells_and_the_gauntlet_minimums():
         "0, 4 too few",
     )
     assert [k.spell_id for k in magus.spells_known] == ["spell_pilum_of_fire"]
-    creation.forget_creation_spell(magus, magus.creation_xp[-1])
+    creation.forget_creation_spell(saga, magus, magus.creation_xp[-1])
     assert magus.spells_known == []
 
 
