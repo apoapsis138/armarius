@@ -25,9 +25,14 @@ from . import printing as print_forms
 SUFFIX = ".md"
 
 
+def _typed(values: dict[str, Any]) -> str:
+    """The form's file as typed, without quotes."""
+    return (values.get("file") or "").strip().strip('"')
+
+
 def markdown_path(values: dict[str, Any]) -> Path:
     """The form's file, with .md on the end if it has none."""
-    name = (values.get("file") or "").strip().strip('"')
+    name = _typed(values)
     path = Path(name).expanduser()
     if name and path.suffix.lower() != SUFFIX:
         path = path.with_name(path.name + SUFFIX)
@@ -67,7 +72,8 @@ def export_markdown(saga: Saga, record: Any, folder: Path) -> Form | Refuse:
     def problem(values: dict[str, Any]) -> str | None:
         if not (values.get("file") or "").strip():
             return "Give the file to write."
-        if markdown_path(values).is_dir():
+        # A folder typed as it is, or one whose name ends in .md.
+        if Path(_typed(values)).expanduser().is_dir() or markdown_path(values).is_dir():
             return "That is a folder: add a file name."
         return None
 

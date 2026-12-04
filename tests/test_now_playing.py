@@ -71,6 +71,20 @@ def test_each_verb_runs_its_step_and_says_whether_it_writes_the_saga() -> None:
     ]
 
 
+def test_a_chronicle_command_opens_one_verb_or_says_why_not() -> None:
+    saga, session, book = _begun()
+    found = now_playing.verb(saga, session, "set_scene")
+    assert isinstance(found, now_playing.NowVerb)
+    assert found.label == "Set Scene"
+    # End Scene with no Scene playing: its own rule says why.
+    why = now_playing.verb(saga, session, "end_scene")
+    assert isinstance(why, str) and why
+    _set(book, saga, session, "u-ford")
+    assert isinstance(now_playing.verb(saga, session, "end_scene"), now_playing.NowVerb)
+    chronicle.end(saga, session, by=HOST)
+    assert isinstance(now_playing.verb(saga, session, "close_session"), str)
+
+
 def test_load_another_asks_of_the_session_not_the_page_on_show() -> None:
     """A troupe-style saga: the page on show is Bea's magus, which the
     host doesn't run; the Session is the host's, so they load into it."""

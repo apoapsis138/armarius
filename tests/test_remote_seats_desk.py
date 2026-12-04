@@ -214,3 +214,37 @@ def test_a_damaged_plan_file_gives_the_defaults() -> None:
     plan_path("S").write_text('{"port": "x", "tunnel": "nope"}', encoding="utf-8")
     plan = last_plan("s", "S")
     assert (plan.public_url, plan.port, plan.tunnel) == ("", 8790, "cloudflare")
+
+
+def _asking(desk: rs.SeatsDesk) -> str:
+    """Anna's seated device asks for a new passcode: its Requests row id."""
+    device_id = _enrol(desk)
+    book = desk.devices()
+    device = book.get(device_id)
+    assert device is not None
+    book.ask_reset(device)
+    [row] = [r for r in desk.requests() if r.id.startswith(rs.RESET)]
+    return row.id
+
+
+def test_an_ask_for_a_new_passcode_is_answered_with_the_players_form(
+    desk: rs.SeatsDesk,
+) -> None:
+    row = _asking(desk)
+    form = desk.set_new_passcode(row)
+    assert isinstance(form, Form)
+    assert {f.key: f.value for f in form.fields()}["name"] == "Anna"
+
+
+def test_turning_down_an_ask_keeps_the_passcode_and_ends_the_ask(
+    desk: rs.SeatsDesk,
+) -> None:
+    row = _asking(desk)
+    confirm = desk.reject(row)
+    assert isinstance(confirm, Confirm)
+    assert confirm.question.startswith("Turn down Anna's ask for a new passcode")
+    assert confirm.apply() == ["Turned down. Anna keeps the passcode they have."]
+    assert desk.devices().resets() == []
+    # Asked again once it is answered, neither step finds the ask.
+    assert isinstance(desk.reject(row), Refuse)
+    assert isinstance(desk.set_new_passcode(row), Refuse)

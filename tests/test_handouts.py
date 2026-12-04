@@ -394,6 +394,32 @@ def test_pictures_come_from_those_in_the_saga():
     ]
 
 
+def test_a_picture_is_chosen_from_the_saga_or_a_new_file():
+    add = _ops(_saga()).add
+    assert add is not None
+    pictures = _fields(add())["pictures"]
+    assert pictures.items is not None
+    chooser = pictures.items.entry(None)
+    assert isinstance(chooser, commands.Choose)
+    rhine = f"{MAPS}:rhine.png"
+    assert chooser.apply(rhine) == commands.Picked(rhine)
+    # The host's own copy may copy a new file in instead.
+    [new] = [c for c in chooser.choices() if c.action]
+    assert isinstance(chooser.apply(new.value), commands.ChooseFile)
+
+
+def test_a_linked_record_is_listed_by_its_name_now():
+    saga = _saga()
+    add = _ops(saga).add
+    assert add is not None
+    links = _fields(add())["links"]
+    assert links.items is not None and links.display is not None
+    assert links.items.row("covenants:c") == "Fengheld"
+    assert links.display([]) == "(none)"
+    # A record deleted since it was linked.
+    assert links.items.row("covenants:gone") == "(a record with no name)"
+
+
 def test_a_new_picture_is_copied_into_the_handouts_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):

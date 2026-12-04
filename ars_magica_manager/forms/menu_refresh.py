@@ -93,12 +93,3 @@ def made_since(saga: Saga, kind: str, before: set[str]) -> str | None:
     several were), or None."""
     fresh = [i for i in listed(saga, kind) if i not in before]
     return fresh[-1] if fresh else None
-
-
-def told(end: object) -> list[str]:
-    """What a finished action has to say: its notes, or an outcome's
-    message (Undo Last Season's)."""
-    if isinstance(end, list):
-        return [str(line) for line in end]
-    message = getattr(end, "message", None)
-    return [message] if isinstance(message, str) and message else []
