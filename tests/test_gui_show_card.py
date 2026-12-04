@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 from copy import deepcopy
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -30,6 +31,7 @@ from test_shows import _begun, _hilda_ref, _show
 from ars_magica_manager import (
     chronicle,
     commands,
+    host_table,
     references,
     shows,
     storage,
@@ -424,6 +426,72 @@ def test_a_withdrawn_shows_open_picture_closes() -> None:
     shows.withdraw(book, saga, session, shown.number, by=HOST, save=lambda _s: None)
 
     assert not picture.isVisible()
+
+
+class _SlowSeat(host_table.HostTable):
+    """A Remote seat's table whose host is still sending its pictures."""
+
+    def __init__(self, *args: Any) -> None:
+        super().__init__(*args)
+        self.held: dict[tuple[str, str], bytes] = {}
+
+    def picture(self, folder: str, name: str) -> bytes | None:
+        return self.held.get((folder, name))
+
+    def picture_coming(self, folder: str, name: str) -> bool:
+        return (folder, name) not in self.held
+
+
+def _waiting_on_the_rhine() -> tuple[ChroniclePane, _SlowSeat, list[commands.Command]]:
+    """Ben's pane at a seat, with the Rhine shown to him and still coming."""
+    saga, session, book = _begun()
+    ran: list[commands.Command] = []
+    pane = ChroniclePane(SCRIPTORUM, ran.append)
+    table = _SlowSeat(saga, session, "ben")
+    pane.attach(saga, session, book, "ben", table)
+    _show(
+        book,
+        saga,
+        session,
+        chronicle.ShowCall("The Rhine", picture=("maps", "rhine.png"), to=("ben",)),
+    )
+    _click(pane, "open-show")
+    return pane, table, ran
+
+
+@pytest.mark.usefixtures("app")
+def test_a_shown_picture_still_coming_is_drawn_once_it_comes() -> None:
+    """Opened before its picture came, it says so; drawn again while it is
+    still coming (another picture came), it keeps waiting; once it comes,
+    it is drawn."""
+    pane, table, _ran = _waiting_on_the_rhine()
+    first = _the_open(pane)
+    assert isinstance(first, ShownPicture)
+    assert first.picture.text() == "The picture is on its way from the host…"
+
+    pane.pictures_arrived()  # another picture came
+    table.held[("maps", "rhine.png")] = b"not a picture"
+    pane.pictures_arrived()
+
+    shown = _the_open(pane)
+    assert isinstance(shown, ShownPicture)
+    assert shown.picture.text() == "This picture can't be drawn."
+
+
+@pytest.mark.usefixtures("app")
+def test_a_show_gone_while_its_picture_came_closes_quietly() -> None:
+    """Its Handout gone before the picture came: the window closes, with
+    no refusal popping up of itself."""
+    pane, _table, ran = _waiting_on_the_rhine()
+    waiting = _the_open(pane)
+    assert pane.saga is not None
+    pane.saga.handouts.clear()
+
+    pane.pictures_arrived()
+
+    assert not waiting.isVisible()
+    assert not pane.open_shows
+    assert ran == []
 
 
 def _open_from(pane: ChroniclePane, title: str) -> None:

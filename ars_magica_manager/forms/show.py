@@ -508,6 +508,21 @@ def _never(_folder: str, _name: str) -> bool:
     return False
 
 
+def _read_now(
+    read_picture: ReadPicture, coming: PictureComing, folder: str, name: str
+) -> tuple[bytes | None, bool]:
+    """A picture's bytes as they are now, and whether it is still on its
+    way: one that came between the two asks is read again, not taken for
+    one the host hasn't."""
+    found = read_picture(folder, name)
+    if found is not None or coming is _never:
+        return found, False
+    if coming(folder, name):
+        return None, True
+    found = read_picture(folder, name)
+    return found, found is None and coming(folder, name)
+
+
 def handout_shown(
     saga: Saga,
     handout: Handout,
@@ -522,12 +537,9 @@ def handout_shown(
     `coming` says which pictures not yet read are on their way."""
     picture = shows.picture_of(handout)
     if picture is not None:
-        found = read_picture(*picture)
+        found, on_its_way = _read_now(read_picture, coming, *picture)
         return shows.Shown(
-            handout.title,
-            picture=found,
-            picture_name=picture[1],
-            coming=found is None and coming(*picture),
+            handout.title, picture=found, picture_name=picture[1], coming=on_its_way
         )
     if handout.source:
         viewer = chronicle.viewer_of(saga, who)
@@ -544,16 +556,13 @@ def handout_shown(
             return shows.Shown(handout.title, RECORD_GONE)
         given = _secrets_shown(saga, handout, viewer)
         return shows.Shown(handout.title, f"{text}\n\n{given}" if given else text)
-    found = tuple(read_picture(p.folder, p.name) for p in handout.pictures)
+    read = [_read_now(read_picture, coming, p.folder, p.name) for p in handout.pictures]
     return shows.Shown(
         handout.title,
         handout.text,
         stationery=handout.stationery,
-        pictures=found,
-        coming=any(
-            data is None and coming(p.folder, p.name)
-            for data, p in zip(found, handout.pictures, strict=True)
-        ),
+        pictures=tuple(found for found, _on_its_way in read),
+        coming=any(on_its_way for _found, on_its_way in read),
     )
 
 

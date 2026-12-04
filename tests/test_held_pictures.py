@@ -95,15 +95,77 @@ def test_a_slow_picture_never_holds_the_page() -> None:
     assert held(MAPS, "alys.png") is None
     assert held(MAPS, "alys.png") is None
     assert time.monotonic() - started < 1
-    assert not held.arrived()
+    assert not held.settled()
     let_go.set()
     deadline = time.monotonic() + 10
-    while not held.arrived():
+    while not held.settled():
         assert time.monotonic() < deadline
         time.sleep(0.01)
     assert held(MAPS, "alys.png") == b"host"
     assert host.asked == [(MAPS, "alys.png")]
-    assert not held.arrived()  # said once
+    assert not held.settled()  # said once
+
+
+def test_a_picture_that_stops_coming_says_so() -> None:
+    """One the host hasn't, or can't be reached for, is no longer on its
+    way, and says so as one that came does: a Show waiting on it is drawn
+    again, saying it can't be drawn rather than "on its way" for good."""
+    host = _Host()
+    held = HeldPictures(host.fetch, start=_now)
+    assert held(PORTRAITS, "nobody.png") is None
+    assert not held.coming(PORTRAITS, "nobody.png")
+    assert held.settled()
+    assert not held.settled()  # said once
+    host.down = True
+    assert held(MAPS, "alys.png") is None
+    assert not held.coming(MAPS, "alys.png")
+    assert held.settled()
+
+
+def test_a_fetch_that_fails_unexpectedly_doesnt_stop_the_pictures() -> None:
+    """A fetch that dies with an error no one expected takes nothing with
+    it: the pictures it was fetching stop coming, and are asked again."""
+    host = _Host()
+    broken = [True]
+
+    def fetch(folder: str, name: str) -> bytes | None:
+        if broken[0]:
+            broken[0] = False
+            raise RuntimeError("the connection's loop is gone")
+        return host.fetch(folder, name)
+
+    def dies(work: Callable[[], None]) -> None:
+        """A thread of its own: what kills it never reaches the page."""
+        try:
+            work()
+        except RuntimeError:
+            pass
+
+    held = HeldPictures(fetch, start=dies)
+    assert held(MAPS, "alys.png") is None
+    assert not held.coming(MAPS, "alys.png")
+    assert held.settled()
+    assert held(MAPS, "alys.png") == b"host"
+
+
+def test_pictures_asked_for_in_a_pause_come_once_it_is_over() -> None:
+    """Told to wait, the pictures wanted are still on their way: once the
+    pause is over the pages are drawn again, which asks for them."""
+    host = _Host()
+    now = [0.0]
+    held = HeldPictures(host.fetch, clock=lambda: now[0], start=_now)
+    host.busy = True
+    assert held(MAPS, "alys.png") is None
+    host.busy = False
+    assert held(PORTRAITS, "alys.png") is None
+    assert held.coming(MAPS, "alys.png")
+    assert held.coming(PORTRAITS, "alys.png")
+    assert not held.settled()
+    now[0] = PICTURE_PAUSE
+    assert held.settled()
+    assert held(PORTRAITS, "alys.png") == b"host"
+    assert held(MAPS, "alys.png") == b"host"
+    assert not held.coming(MAPS, "alys.png")
 
 
 def test_a_picture_the_host_hadnt_is_asked_again_once_the_saga_changes() -> None:

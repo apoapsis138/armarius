@@ -721,6 +721,27 @@ def test_a_picture_handout_whose_picture_is_coming_opens_with_a_placeholder() ->
     assert missing == show_forms.NO_PICTURE
 
 
+def test_a_picture_that_comes_while_the_handout_opens_is_drawn() -> None:
+    """The picture comes between asking for it and asking whether it is on
+    its way: the Handout opens with it, not refused as one the host hasn't."""
+    saga, _session, _book = _begun()
+    saga.handouts = [
+        Handout("map", "The Rhine", source=f"{shows.PICTURE_SOURCE}:maps:rhine.png")
+    ]
+    asked: list[str] = []
+
+    def arrives(_folder: str, _name: str) -> bytes | None:
+        asked.append("read")
+        return PICTURE if len(asked) > 1 else None
+
+    found = show_forms.readable_shown(
+        saga, saga.handouts[0], HOST, arrives, lambda _f, _n: False
+    )
+
+    assert isinstance(found, shows.Shown)
+    assert (found.picture, found.coming) == (PICTURE, False)
+
+
 def test_a_written_handout_says_its_pictures_are_coming() -> None:
     saga, _session, _book = _begun()
     saga.handouts = [
