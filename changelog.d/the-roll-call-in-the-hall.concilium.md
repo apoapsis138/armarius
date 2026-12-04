@@ -1,0 +1,1 @@
+**The roll call plays in the Hall.** Each covenant answers in turn, its arms and the hall's count shown below (Skip ends it). Click a seat to mark its magus absent, or a wedge to set its proxies, the Quaesitor's ruling and any credential; seats out of the vote fade. With nothing chosen, the inspector shows what's in hand.

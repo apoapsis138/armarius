@@ -412,6 +412,7 @@ from .tribunal import Case as Case
 from .tribunal import DebateProgress as DebateProgress
 from .tribunal import DebateTactics as DebateTactics
 from .tribunal import Meeting as Meeting
+from .tribunal import RollEntry as RollEntry
 from .tribunal import Ruling as Ruling
 from .tribunal import TreasuryEntry as TreasuryEntry
 from .tribunal import Tribunal as Tribunal

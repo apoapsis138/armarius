@@ -204,6 +204,21 @@ def _meeting(meeting: Any) -> Meeting | None:
     return cast(Meeting, meeting)
 
 
+class RollEntry(TypedDict, total=False):
+    """A covenant's roll call at a meeting (Meeting.attendance): its named
+    magi present (ids) and unnamed ones, its absent, the proxies it carries
+    and the Presiding Quaesitor's ruling on them, and whether it shows the
+    credential its Tribunal's customs ask (Hibernia's cathach). An older
+    save kept only the count absent."""
+
+    present: list[str]
+    unnamed: int
+    absent: int
+    proxies: int
+    ruling: str
+    shows: bool
+
+
 class Meeting(TypedDict, total=False):
     """The meeting a Tribunal is holding (meeting.py), kept as a plain
     dict so a save holds it as it is. A step keeps what it decided under
@@ -218,9 +233,8 @@ class Meeting(TypedDict, total=False):
     done: list[str]
     #: Each case's day, by case id.
     day_of: dict[str, int]
-    #: Each covenant's roll call, by covenant id: "present" (magus ids),
-    #: "unnamed", "absent", "proxies", "ruling".
-    attendance: dict[str, dict[str, Any]]
+    #: Each covenant's roll call, by covenant id.
+    attendance: dict[str, RollEntry]
     #: What the storyguide noted at each step, by step key.
     notes: dict[str, str]
     #: The Diary entry each step's minutes went into, by step key.

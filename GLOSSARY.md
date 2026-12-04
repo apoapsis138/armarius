@@ -938,6 +938,14 @@ One of the thirteen regions into which the Order divides Mythic Europe,
 and the meeting of that region's magi, normally held every seven years.
 (DE pp. 6, 22)
 
+**Roll call**:
+The first business of a Tribunal meeting: each covenant answers for its
+magi in person and the proxies (sigils) it carries for magi not there,
+and the Presiding Quaesitor allows the proxies or sets them aside. It
+settles who votes, and whether the meeting is quorate: twelve magi in
+person from four covenants, and a Quaesitor. Everyone is present unless
+marked absent. (DE p. 22; Houses of Hermes: True Lineages p. 50)
+
 **Code of Hermes**:
 The oath every member swears on joining, which sets the Order's structure
 and the limits on what magi may do; also called the Hermetic Oath.
