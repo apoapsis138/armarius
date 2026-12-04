@@ -65,6 +65,7 @@ from ..rules import (
     realms,
     ritual_effects,
     rituals,
+    spell_effects,
     table_cast,
     warping,
 )
@@ -1163,13 +1164,25 @@ def cast(
         return table_rolls.Posted(
             notes(escape(line)), did.posted.kept, did.posted.unless_kept, write_diary
         )
-    if did.landed is not None:
+    if (landed_on := did.landed) is not None:
+        target = saga.character(values.get("target"))
+
+        def confirmed(landed: str) -> None:
+            # The line said the effects wait; once confirmed, it says what
+            # landed instead, so the Diary keeps what happened.
+            if target is not None:
+                told = spell_effects.told_confirmed(
+                    line, target.name, landed_on.to_confirm, landed
+                )
+                _rewrite_diary(spell, line, told, members, did.done.covenants)
+
         return spell_target.result(
             saga,
-            saga.character(values.get("target")),
-            did.landed,
+            target,
+            landed_on,
             notes(escape(line), escape(" ".join(working))),
             write_diary,
+            confirmed,
         )
     write_diary()
     return notes(escape(line))
@@ -1391,6 +1404,25 @@ def _write_diary(
         characters=members,
         covenants=covenants,
     )
+
+
+def _rewrite_diary(
+    spell: Spell,
+    line: str,
+    told: str,
+    members: list[Character],
+    covenants: Sequence[Covenant],
+) -> None:
+    """The casting's `line`, which `_write_diary` wrote, told as `told`
+    in each Diary it went in: its latest entry with that line."""
+    name = f"{TITLE}: {spell.name}"
+    for record in [*members, *covenants]:
+        entry = next(
+            (e for e in reversed(record.diary) if e.name == name and e.details == line),
+            None,
+        )
+        if entry is not None:
+            entry.details = told
 
 
 def _participants(

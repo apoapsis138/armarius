@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import typing
-from collections.abc import Container, Sequence
+from collections.abc import Callable, Container, Sequence
 from dataclasses import replace
 from typing import Any, NotRequired, TypedDict
 
@@ -161,11 +161,13 @@ def effects_form(
     told: list[str],
     roll: int | None,
     audience: chronicle.Audience | None = None,
+    confirmed: Callable[[str], None] = lambda _landed: None,
 ) -> Form:
     """The storyguide's say on a spell's effects on `target` (the house
     rule CONFIRM_SPELL_EFFECTS): each ticked, the roll's notes above them;
     the ticked ones land and post against roll `roll` for `audience`
-    (None: nowhere), unless it was struck meanwhile."""
+    (None: nowhere), unless it was struck meanwhile. `confirmed` is then
+    told what landed, in a sentence that names `target`."""
     labels = [f"{target.name} {harm.text}" for harm in pending]
 
     def apply(values: dict[str, Any]) -> list[str]:
@@ -210,6 +212,7 @@ def effects_form(
             take_back(saga, fight_posts.landed(target.id, applied))
             target.conditions = held
             return notes(escape(refused), "They haven't landed: Confirm them again.")
+        confirmed(text if chosen else f"No effects land on {target.name}.")
         return notes(escape(text))
 
     return Form(

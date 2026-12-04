@@ -259,15 +259,24 @@ def result(
     settled: Settled,
     lines: list[str],
     when_kept: Callable[[], None] = lambda: None,
+    when_confirmed: Callable[[str], None] = lambda _landed: None,
 ) -> list[str] | Then:
     """What the form ends with once `settled`: its notes `lines`, kept on
     the roll at a Session (`when_kept` once it is), or followed by the
-    storyguide's ticks; `when_kept` is done at once off the table."""
+    storyguide's ticks (`when_confirmed` told what landed once they are
+    confirmed); `when_kept` is done at once off the table."""
     if settled.kept is not None:
         return table_rolls.Posted(lines, settled.kept, settled.unless_kept, when_kept)
     when_kept()
     if target is not None and settled.to_confirm:
         return Then(
-            cast_posts.effects_form(saga, target, settled.to_confirm, lines, None)
+            cast_posts.effects_form(
+                saga,
+                target,
+                settled.to_confirm,
+                lines,
+                None,
+                confirmed=when_confirmed,
+            )
         )
     return lines

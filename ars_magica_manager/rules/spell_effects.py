@@ -201,6 +201,8 @@ def retold(
 
 #: How effects that wait for the storyguide's Confirm end their sentence.
 FOR_CONFIRM = ", for the storyguide to confirm."
+#: Said after a sentence worded otherwise (told_waiting).
+WAITING = "Its effects are for the storyguide to confirm."
 
 
 def said_of(name: str, harms: Sequence[Harm]) -> str:
@@ -217,8 +219,18 @@ def told_waiting(text: str, name: str, harms: Sequence[Harm]) -> str:
     otherwise is told so after it, never left saying they landed."""
     said = said_of(name, harms)
     if f"{said}." not in text:
-        return f"{text} Its effects are for the storyguide to confirm."
+        return f"{text} {WAITING}"
     return text.replace(f"{said}.", f"{said}{FOR_CONFIRM}", 1)
+
+
+def told_confirmed(text: str, name: str, harms: Sequence[Harm], landed: str) -> str:
+    """`text`, which `told_waiting` said `harms` after `name` in as waiting,
+    with `landed` (what the storyguide confirmed, a sentence or more) in
+    their place."""
+    waiting = f"{said_of(name, harms)}{FOR_CONFIRM}"
+    if waiting in text:
+        return text.replace(waiting, landed, 1)
+    return text.replace(WAITING, landed, 1)
 
 
 def worded(harm: Harm) -> Harm:
