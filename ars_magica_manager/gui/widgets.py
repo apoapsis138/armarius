@@ -88,6 +88,7 @@ from .style.pieces import (
     STATUS,
     Card,
     GiltName,
+    NameTitle,
     badge,
     card_grid,
     chapter_title,
@@ -239,6 +240,60 @@ class FlowBlock(QWidget):
             else:
                 low = middle + 1
         return QSize(low, least.height())
+
+
+class WrapBeforeCut(QHBoxLayout):
+    """A row, left to right, whose FlowBlock (`block`) wraps before its
+    name (`name`, a NameTitle cut short where room runs out) gives up any
+    width: laid out as a row is, then the room the name lost is taken back
+    from the block, down to its least, and what lies between them moves
+    along. The row's height is the row's own: the block's `tallest` keeps
+    its lines within it. Compact, the name is left as the row lays it out."""
+
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.name: NameTitle | None = None
+        self.block: FlowBlock | None = None
+
+    def keep(self, name: NameTitle, block: FlowBlock) -> None:
+        """Keep `name` whole before `block` lays out on one line."""
+        self.name, self.block = name, block
+        self.invalidate()
+
+    def setGeometry(self, rect: QRect) -> None:
+        super().setGeometry(rect)
+        name, block = self.name, self.block
+        if name is None or block is None or name.compact or block.isHidden():
+            return
+        short = name.sizeHint().width() - name.width()
+        spare = block.width() - block.minimumSizeHint().width()
+        shift = min(short, spare)
+        if shift <= 0:
+            return
+        between = False
+        for index in range(self.count()):
+            item = self.itemAt(index)
+            if item is None:
+                continue
+            widget = item.widget()
+            place = item.geometry()
+            if widget is name:
+                item.setGeometry(place.adjusted(0, 0, shift, 0))
+                between = True
+            elif widget is block:
+                # The row's whole height, so the block, narrower, is as
+                # tall as its lines now need.
+                item.setGeometry(
+                    QRect(
+                        place.x() + shift,
+                        rect.y(),
+                        place.width() - shift,
+                        rect.height(),
+                    )
+                )
+                between = False
+            elif between:
+                item.setGeometry(place.translated(shift, 0))
 
 
 def relight_chips(row: QWidget, lit: Sequence[bool], p: Palette) -> None:
