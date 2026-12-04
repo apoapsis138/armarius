@@ -1990,22 +1990,6 @@ def _round_tactics(record: dict[str, Any]) -> tuple[debate.Tactics, debate.Tacti
     return found[0], found[1]
 
 
-def _kept_throws(kept: list[Any]) -> debate.Throws:
-    """The first side's dice as the round's record keeps them: the three
-    dice, then which of them botched (none in a record kept before botches
-    were)."""
-    initiative, attack, defence, *botched = kept
-    flags = [bool(b) for b in botched] + [False] * (3 - len(botched))
-    return debate.Throws(
-        int(initiative),
-        int(attack),
-        int(defence),
-        initiative_botched=flags[0],
-        attack_botched=flags[1],
-        defence_botched=flags[2],
-    )
-
-
 def _side_roll(saga: Saga, tribunal: Tribunal, case: Case, side: int) -> Command:
     """One side's dice for the round in hand: a roll of its own through
     the wrapper (its speaker's, or the storyguide's for one with no
@@ -2041,21 +2025,13 @@ def _side_roll(saga: Saga, tribunal: Tribunal, case: Case, side: int) -> Command
                             number,
                             speaking,
                             _round_tactics(held),
-                            (_kept_throws(before), thrown),
+                            (debate.Throws.kept(before), thrown),
                             (held["lost"][0], held["lost"][1]),
                         )
                         drawn.lines = list(played.lines)
             except (ValueError, table_rolls.DiceUnavailable) as problem:
                 return notes(escape(f"Nothing was rolled: {problem}"))
-            # The dice, then which of them botched (Throws' fields in order).
-            progress["throws"][side] = [
-                thrown.initiative,
-                thrown.attack,
-                thrown.defence,
-                thrown.initiative_botched,
-                thrown.attack_botched,
-                thrown.defence_botched,
-            ]
+            progress["throws"][side] = thrown.record()
             if played is None:
                 return Then(_side_roll(saga, tribunal, case, 1))
             _keep_round(on, held_tribunal, held_meeting, held_case, held, played)
