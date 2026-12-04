@@ -15,12 +15,13 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import test_own_cults
 from gui_steps import answering, click, section_buttons
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 from sagas import _sample_saga_with_covenant
 from support import everything_saga
 
-from ars_magica_manager import siege_actions, storage
+from ars_magica_manager import chronicle, siege_actions, storage, viewing
 from ars_magica_manager.entered_dice import ALLOWED, ENTER
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
@@ -32,6 +33,7 @@ from ars_magica_manager.models import (
     FightSide,
     Saga,
     ScoredTrait,
+    Session,
 )
 from ars_magica_manager.rules import divine_state, harm, mysticism, options
 
@@ -78,6 +80,31 @@ def test_take_harm_takes_the_die_typed_and_marks_the_diary() -> None:
     assert asked[0].windowTitle().startswith("Take Harm")
     diary = storage.load_saga(saga.id).characters[0].diary[-1]
     assert "(entered by" in diary.details
+
+
+@pytest.mark.usefixtures("app")
+def test_the_storyguide_takes_harm_on_an_incapacitated_character_at_a_session() -> None:
+    """Harm falls on anyone, in any state (DE pp. 405, 407): at a Session
+    Take Harm is made for an Incapacitated character, and kept in the
+    Chronicle."""
+    saga = _sample_saga_with_covenant()
+    harmed = saga.characters[0]
+    harmed.wounds.incapacitated = True
+    tonight = Session("tonight")
+    saga.sessions.append(tonight)
+    chronicle.begin(saga, tonight, by=viewing.HOST)
+    window = _allowed(saga)
+    page = _sheet(window, harmed.id)
+    burnt = {"kind": harm.INJURY, "bonus": 5, "coverage": "1"}
+    asked = answering(window, {**burnt, "dice": ENTER}, FACE, FACE, True)
+    section_buttons(page, "Health")["Take Harm"].click()
+    assert asked[0].windowTitle().startswith("Take Harm")
+    saved = storage.load_saga(saga.id)
+    diary = saved.characters[0].diary[-1]
+    assert diary.name.startswith("An injury")
+    assert "(entered by" in diary.details
+    book = chronicle.read(saved, saved.sessions[-1])
+    assert any(e.kind == chronicle.FORM_ROLL for e in book.entries)
 
 
 @pytest.mark.usefixtures("app")
@@ -187,6 +214,24 @@ def test_a_reputation_roll_takes_the_die_typed() -> None:
     assert asked[0].windowTitle().startswith("Reputation Roll")
     diary = storage.load_saga(saga.id).characters[0].diary[-1]
     assert "(entered by" in diary.details
+
+
+@pytest.mark.usefixtures("app")
+def test_a_mystagogue_s_experiment_takes_the_dice_typed() -> None:
+    """The chart's stress die, then the validity's simple die: 7 + 0 + Int
+    3 + Lore 5 = 15 against 9 + 6, so the sympathy follows (TMRE p. 18)."""
+    saga = _sample_saga_with_covenant()
+    saga.characters.append(
+        test_own_cults._person("h", "Hildegund", 5, test_own_cults.AFFINITY)
+    )
+    saga.custom_cults = [test_own_cults._cult()]
+    window = _allowed(saga)
+    button = _deed(window, "h", "Experiment on a Script")
+    asked = answering(window, {"risk": 0, "dice": ENTER}, FACE, FACE, {"sympathy": 1})
+    button.click()
+    assert asked[0].windowTitle().startswith("Experiment on a Script")
+    assert asked[-1].windowTitle().startswith("The Storyguide's Sympathy")
+    assert _marked(window)
 
 
 @pytest.mark.usefixtures("app")

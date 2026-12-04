@@ -781,13 +781,16 @@ class RemoteClient:
     ) -> int:
         """Ask the host for one die of a Table roll made from a form (the
         first opens the roll on this connection): the face it drew, from
-        `range(start, stop, step)`. RollRefused with the host's reason."""
+        `range(start, stop, step)`. RollRefused with the host's reason.
+        `suffered` is sent only when true, so any other roll reads as it
+        always has."""
         reply = await self.request(
             "form_die",
             {
                 "form": opening.form[:120],
                 "character_id": opening.character_id,
                 "visibility": opening.visibility,
+                **({"suffered": True} if opening.suffered else {}),
                 "start": start,
                 "stop": stop,
                 "step": step,
