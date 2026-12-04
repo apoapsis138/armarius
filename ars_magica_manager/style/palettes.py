@@ -647,31 +647,32 @@ CRIAMON_LIGHT = house(
 
 #: House Tytalus: masters of conflict, growing through struggle (DE p. 17;
 #: Houses of Hermes: Societates p. 71, "from conflict, growth", the spira
-#: of four turns; Fudarus on its storm-beaten island in sea mist). Storm
-#: slate, its headings and seal in Buliste's violet, a bright amethyst,
-#: and its frame and rules in Harpax's green, a deep, dark verdigris: the
-#: two claimants' colours set against each other in lightness as well as
-#: hue, so they read as opposed to an eye that cannot tell the hues apart.
+#: of four turns; Fudarus on its storm-beaten island in sea mist). The
+#: sea-washed slate of Tytalus by day, darkened, its headings and seal in
+#: Buliste's violet, a bright amethyst, and its frame and rules in Harpax's
+#: green, a deep, dark verdigris: the two claimants' colours set against
+#: each other in lightness as well as hue, so they read as opposed to an
+#: eye that cannot tell the hues apart.
 TYTALUS = house(
     "Tytalus",
     SCRIPTORUM_DARK,
     {
-        "background": "#121619",
-        "surface": "#1A1F23",
-        "panel": "#232A2F",
+        "background": "#111A1B",
+        "surface": "#172123",
+        "panel": "#1F2B2D",
         "foreground": "#D8D6CC",
         "primary": "#D4B6FF",
         "accent": "#28654F",
         "heading": "#D4B6FF",
         "label": "#9EA7AD",
-        "rule": "#33404A",
+        "rule": "#2D3E40",
         "dim": "#8F989E",
         "text-accent": "#8CC79A",
         "selection": "#2A2437",
         "paper-fleck": "#000000",
-        "paper-sheen": "#A9B7C2",
+        "paper-sheen": "#B8CCCB",
         "shadow": "#000000",
-        "button-shadow": "#33404A",
+        "button-shadow": "#2D3E40",
     },
 )
 
