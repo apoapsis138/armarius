@@ -25,8 +25,10 @@ PAGE = pls.REGION_NEIGHBOURS
 
 def regions(saga: Saga) -> list[Neighbour]:
     """The places a neighbour can be found in, at any depth: each place
-    that sits inside no other and holds something (places.regions)."""
-    return places.regions(saga, viewing.shown(saga.neighbours))
+    that sits inside no other and holds a neighbour (not a story, which
+    no card here shows), as whoever is looking may learn it
+    (places.regions)."""
+    return places.regions(saga, viewing.shown(neighbours.listed(saga.neighbours)))
 
 
 def entries(saga: Saga) -> list[Choice]:
@@ -38,24 +40,26 @@ def entries(saga: Saga) -> list[Choice]:
     offers too."""
     found_regions = regions(saga)
     ids = {r.id for r in found_regions}
+    # Where each lies, and whose lands, as whoever is looking may learn it.
     shown = [
-        (n, places.lands_of(saga, n))
+        (n, lies, places.lands_in(saga, lies))
         for n in viewing.shown(neighbours.listed(saga.neighbours))
+        for lies in [places.lies_in_shown(saga, n)]
     ]
-    offered = {lands.id for _n, lands in shown if lands is not None}
+    offered = {lands.id for _n, _l, lands in shown if lands is not None}
     tribunals = pls.told_apart(
         (t.id, t.name, "") for t in saga.tribunals if t.id in offered
     )
     named = pls.told_apart((r.id, r.name, "") for r in found_regions)
     found: list[Choice] = []
-    for neighbour, lands in shown:
+    for neighbour, lies, lands in shown:
         kind = neighbours.kind_of(neighbour).name
         facets = [(pls.KIND, kind)]
         labels = []
         if lands is not None:
             facets.append((pls.TRIBUNAL, lands.id))
             labels.append((pls.TRIBUNAL, lands.id, tribunals.get(lands.id, lands.name)))
-        for place in places.lies_in(saga, neighbour):
+        for place in lies:
             if place.id in ids:
                 facets.append((pls.REGION, place.id))
                 labels.append((pls.REGION, place.id, named[place.id]))

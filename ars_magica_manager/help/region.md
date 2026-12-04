@@ -83,6 +83,9 @@ names and kinds, and its filters are:
   Forest. It shows the region and everything inside it at any depth.
 - **Kind**: lords, towns, places and so on.
 
+A player is offered a Tribunal's lands or a region only where they know
+of every place on the way there.
+
 Each starts on "Any", and **Clear filters** puts them all back. Two
 Tribunals or regions of one name that the filter offers are numbered,
 such as "Rhine (2)". The
