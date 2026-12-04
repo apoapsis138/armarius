@@ -148,7 +148,9 @@ class DebateProgress(TypedDict):
     testimony as it stood when the debate began (an edit to the case
     mid-debate doesn't move it), `used` the places in it used so far,
     `tactics` the round in hand's choices once `chosen`, and `throws` each
-    side's dice for it ([] until thrown)."""
+    side's dice for it ([] until thrown): its Initiative, Attack and
+    Defence dice, then 1 or 0 for whether each botched (debate.Throws
+    .record(); a record kept before botches has the three dice alone)."""
 
     played: int
     testimony: list[list[str]]

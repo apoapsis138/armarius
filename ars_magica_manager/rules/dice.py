@@ -228,6 +228,12 @@ def simple_roll(rng: random.Random) -> DieResult:
     return DieResult(value=value, faces=(value % 10,), stress=False)
 
 
+def rolled_total(modifiers: int, die: int, botched: bool) -> int:
+    """A roll's total: its modifiers and die, or on a botch no higher than
+    0, the modifiers when they are below it (DE p. 7)."""
+    return min(0, modifiers) if botched else modifiers + die
+
+
 @dataclass(frozen=True)
 class Roll:
     """A roll: its modifiers (Characteristic + Ability + the rest), the die,
@@ -240,9 +246,7 @@ class Roll:
 
     @property
     def total(self) -> int:
-        if self.die.botched:
-            return min(0, self.modifiers)
-        return self.modifiers + self.die.value
+        return rolled_total(self.modifiers, self.die.value, self.die.botched)
 
     @property
     def succeeded(self) -> bool | None:

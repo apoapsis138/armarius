@@ -189,6 +189,20 @@ def test_each_round_is_played_from_its_sides_own_dice_until_the_rounds_run_out(
     assert len(hall.results) == 2
 
 
+def test_the_first_side_s_botch_counts_when_the_second_side_plays_the_round(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga = everything_saga()
+    rhine, case, following = _hearing(saga, rounds=1)
+    # Ana's Attack die shows 0 and its botch die 0: a botch, so her Folk
+    # Ken's 2 + 3 count for nothing (DE p. 7) against Bero's 2 + 6.
+    _dice(monkeypatch, (8, 0, 0, 3), (2, 4, 6))
+    _play(following, Hall())
+    assert _record(rhine, case)["lines"][0] == (
+        "Round 1: Ana's Folk Ken (0: a botch) fails against Bero's Charm (8)."
+    )
+
+
 def test_a_later_round_s_dice_do_not_move_when_an_earlier_round_changes(
     monkeypatch: pytest.MonkeyPatch,
 ):
