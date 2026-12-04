@@ -966,11 +966,13 @@ Settings), at a Session the effects wait on the roll in the
 [Chronicle](help:chronicle), and the storyguide clicks **Confirm** on its
 card and unticks any that don't land. Outside a Session, **Spell Effects**
 opens after the cast, each effect ticked, and Confirm lands the ticked
-ones. The casting says its effects are for the storyguide to confirm, and
-a Ritual's Diary line keeps those words. With the rule off, they land at
-once. A spell cast at a Remote seat always waits for the storyguide's
-Confirm, whatever the rule says, and a Condition or aid it leaves must be
-from a spell one of that player's characters can cast. Struck,
+ones. The casting says its effects are for the storyguide to confirm.
+Once they are confirmed there, a Ritual's Diary line says what landed
+instead, or that nothing did; if Spell Effects is cancelled, the line keeps
+saying they wait. With the rule off, they land at once. A spell cast at a
+Remote seat always waits for the storyguide's Confirm, whatever the rule
+says, and a Condition or aid it leaves must be from a spell one of that
+player's characters can cast. Struck,
 the roll's effects are taken back; the caster's Fatigue is not.
 
 **At the table.** While a Session is under way, the host rolls the dice and

@@ -33,7 +33,7 @@ members as participants.
 from __future__ import annotations
 
 import random
-from collections.abc import MutableMapping, Sequence
+from collections.abc import Callable, MutableMapping, Sequence
 from typing import Any, NamedTuple
 
 from .. import (
@@ -55,7 +55,17 @@ from ..commands import Command, Form, Refuse, Then, notes
 from ..dice_text import die_text
 from ..form_spec import DialogField
 from ..markup import escape
-from ..models import Book, Character, Covenant, KnownSpell, Laboratory, Saga, Spell
+from ..models import (
+    Book,
+    Character,
+    Covenant,
+    CovenantDiaryEntry,
+    DiaryEntry,
+    KnownSpell,
+    Laboratory,
+    Saga,
+    Spell,
+)
 from ..rules import (
     casting,
     dice,
@@ -65,6 +75,7 @@ from ..rules import (
     realms,
     ritual_effects,
     rituals,
+    spell_effects,
     table_cast,
     warping,
 )
@@ -1156,20 +1167,24 @@ def cast(
     # Entered dice: the whole line, the Diary's too, ends with who entered them.
     line = table_rolls.marked(line)
 
+    written: list[DiaryEntry | CovenantDiaryEntry] = []
+
     def write_diary() -> None:
-        _write_diary(saga, spell, line, members, list(did.done.covenants))
+        written[:] = _write_diary(saga, spell, line, members, list(did.done.covenants))
 
     if did.posted is not None:
         return table_rolls.Posted(
             notes(escape(line)), did.posted.kept, did.posted.unless_kept, write_diary
         )
     if did.landed is not None:
+        target = saga.character(values.get("target"))
         return spell_target.result(
             saga,
-            saga.character(values.get("target")),
+            target,
             did.landed,
             notes(escape(line), escape(" ".join(working))),
             write_diary,
+            _rewritten(written, line, target, did.landed.to_confirm),
         )
     write_diary()
     return notes(escape(line))
@@ -1380,9 +1395,10 @@ def _write_diary(
     line: str,
     members: list[Character],
     covenants: list[Covenant],
-) -> None:
+) -> list[DiaryEntry | CovenantDiaryEntry]:
     """The casting's line in the Diary of the caster and each Vigil member
-    (`members`, the caster first), and of what it changed."""
+    (`members`, the caster first), and of what it changed: the entries
+    written, each once."""
     diaries.write(
         saga.current_year,
         saga.current_season,
@@ -1391,6 +1407,27 @@ def _write_diary(
         characters=members,
         covenants=covenants,
     )
+    records: list[Character | Covenant] = [*members, *covenants]
+    return list({id(r.diary[-1]): r.diary[-1] for r in records}.values())
+
+
+def _rewritten(
+    written: list[DiaryEntry | CovenantDiaryEntry],
+    line: str,
+    target: Character | None,
+    harms: Sequence[spell_effects.Harm],
+) -> Callable[[str], None]:
+    """What the storyguide's Confirm does to the casting's Diary entries
+    (`written`), whose `line` said `harms` wait: once confirmed, it says
+    what landed instead, so the Diary keeps what happened."""
+    name = target.name if target is not None else ""
+
+    def when_confirmed(landed: str) -> None:
+        told = spell_effects.told_confirmed(line, name, harms, landed)
+        for entry in written:
+            entry.details = told
+
+    return when_confirmed
 
 
 def _participants(

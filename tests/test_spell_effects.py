@@ -735,3 +735,17 @@ def test_effects_waiting_for_the_confirm_are_said_so_however_the_sentence_runs()
     assert spell_effects.told_waiting("Bo tires.", "Bo", harms) == (
         "Bo tires. Its effects are for the storyguide to confirm."
     )
+
+
+def test_once_confirmed_the_waiting_words_give_way_to_what_landed():
+    harms = [spell_effects.worded(Harm(fatigue=1))]
+    landing = f"It takes Bo: {spell_effects.said_of('Bo', harms)}. Then more."
+    waiting = spell_effects.told_waiting(landing, "Bo", harms)
+    assert spell_effects.told_confirmed(waiting, "Bo", harms, "Bo tires.") == (
+        "It takes Bo: Bo tires. Then more."
+    )
+    waiting = spell_effects.told_waiting("Bo tires.", "Bo", harms)
+    # Worded otherwise, its words stay, told what was confirmed after them.
+    assert spell_effects.told_confirmed(
+        waiting, "Bo", harms, "no effects land on Bo."
+    ) == ("Bo tires. The storyguide confirmed: no effects land on Bo.")

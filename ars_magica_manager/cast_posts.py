@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import typing
-from collections.abc import Container, Sequence
+from collections.abc import Callable, Container, Sequence
 from dataclasses import replace
 from typing import Any, NotRequired, TypedDict
 
@@ -163,11 +163,13 @@ def effects_form(
     told: list[str],
     roll: int | None,
     audience: chronicle.Audience | None = None,
+    when_confirmed: Callable[[str], None] = lambda _landed: None,
 ) -> Form:
     """The storyguide's say on a spell's effects on `target` (the house
     rule CONFIRM_SPELL_EFFECTS): each ticked, the roll's notes above them;
     the ticked ones land and post against roll `roll` for `audience`
-    (None: nowhere), unless it was struck meanwhile."""
+    (None: nowhere), unless it was struck meanwhile. `when_confirmed` is
+    then told what landed, in words that name `target`."""
     labels = [f"{target.name} {harm.text}" for harm in pending]
 
     def apply(values: dict[str, Any]) -> list[str]:
@@ -190,7 +192,7 @@ def effects_form(
         ]
         held = list(target.conditions)
         applied = [spell_effects.apply(harm, target) for harm, _ in chosen]
-        text = (
+        landed = (
             spell_effects.retold(
                 "; ".join(label for _, label in chosen) + ".",
                 target.name,
@@ -198,9 +200,10 @@ def effects_form(
                 applied,
             )
             if chosen
-            else NO_EFFECTS
+            else None
         )
-        text = " ".join([text, *virtue_states.end_at_unconscious(target)])
+        ended = virtue_states.end_at_unconscious(target)
+        text = " ".join([landed or NO_EFFECTS, *ended])
         refused = (
             _post(book, roll, audience, text, target, applied)
             if book is not None and roll is not None and audience is not None
@@ -212,6 +215,9 @@ def effects_form(
             take_back(saga, fight_posts.landed(target.id, applied))
             target.conditions = held
             return notes(escape(refused), "They haven't landed: Confirm them again.")
+        when_confirmed(
+            " ".join([landed or f"no effects land on {target.name}.", *ended])
+        )
         return notes(escape(text))
 
     return Form(

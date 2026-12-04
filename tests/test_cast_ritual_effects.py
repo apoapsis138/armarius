@@ -238,6 +238,43 @@ def test_with_confirming_on_the_diary_says_the_healing_waits_for_the_storyguide(
     )
 
 
+@pytest.mark.parametrize(
+    ("ticked", "told"),
+    [
+        (
+            True,
+            "takes Bertrand: Bertrand is healed of a Light Wound or less "
+            "from injury or deprivation.",
+        ),
+        (False, "takes Bertrand: no effects land on Bertrand."),
+    ],
+)
+def test_once_confirmed_the_diary_says_what_landed(ticked: bool, told: str):
+    saga, magus, _grog = _saga(confirming=True)
+    then = cast_ritual.cast(saga, _values(saga, magus, target="g"), _Dice(5))
+    assert isinstance(then, Then) and isinstance(then.step, Form)
+    then.step.apply({"effect_0": ticked})
+    line = magus.diary[-1].details
+    assert "for the storyguide to confirm" not in line
+    assert line.endswith(told)
+    assert len(magus.diary) == 1
+
+
+def test_each_confirm_rewrites_its_own_casting_s_diary_line():
+    # Two castings alike: each Spell Effects form tells its own line.
+    saga, magus, _grog = _saga(confirming=True)
+    magus.raw_vis = {"creo": 20, "corpus": 20, "terram": 20}
+    first = cast_ritual.cast(saga, _values(saga, magus, target="g"), _Dice(5))
+    second = cast_ritual.cast(saga, _values(saga, magus, target="g"), _Dice(5))
+    assert isinstance(first, Then) and isinstance(first.step, Form)
+    assert isinstance(second, Then) and isinstance(second.step, Form)
+    second.step.apply({"effect_0": True})
+    first.step.apply({"effect_0": False})
+    lines = [e.details for e in magus.diary]
+    assert lines[0].endswith("no effects land on Bertrand.")
+    assert lines[1].endswith("from injury or deprivation.")
+
+
 def _session(saga: Saga, monkeypatch: Any) -> chronicle.Chronicle:
     saga.players = [Player("ana", "Ana")]
     saga.sessions = [
