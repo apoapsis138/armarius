@@ -1,0 +1,1 @@
+**A battle's Morale and rally rolled from the sheet, with your own dice.** A Battle Event names the losing commander and rolls their Morale, and their rally if it fails; a player character's rally is rolled too. Each is rolled or entered, and posted to the Chronicle at a Session. A commander with no sheet still has their totals typed.

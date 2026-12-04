@@ -26,6 +26,7 @@ from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
+    BattleEvent,
     Combatant,
     Fight,
     FightGroup,
@@ -150,6 +151,45 @@ def test_a_deployment_total_takes_the_die_typed() -> None:
     )
     click(_button(page, "Muster and Aftermath"))
     assert asked[1].windowTitle() == "Roll Deployment"
+    assert _marked(window)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_losing_commander_s_morale_takes_the_die_typed() -> None:
+    """Presence + Leadership + a stress die against 6 (Lords of Men p. 106)."""
+    saga = everything_saga()
+    window = _allowed(saga)
+    window.go(window.trail)
+    page = window.page()
+    assert page is not None
+    page.codex.open_chapter("Conflicts")
+    who = saga.characters[0].id
+    event = {"who": who, "commander": who, "dice": ENTER}
+    asked = answering(window, event, FACE, FACE)  # a rally too, should it fail
+    click(_button(page, "Battle Event"))
+    assert asked[0].windowTitle().startswith("Battle Event")
+    assert len(asked) > 1  # a die was asked for
+    assert _marked(window)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_player_character_s_rally_takes_the_die_typed() -> None:
+    """A disordered army rallied: Presence + Leadership + a stress die
+    against 9 (Lords of Men pp. 106, 135)."""
+    saga = everything_saga()
+    who = saga.characters[0].id
+    # The second army's commander failed Morale and the rally: disordered.
+    saga.battles[0].events.append(BattleEvent(who, 0, won=True, morale=3, rally=3))
+    window = _allowed(saga)
+    window.go(window.trail)
+    page = window.page()
+    assert page is not None
+    page.codex.open_chapter("Conflicts")
+    event = {"who": who, "rally_by": who, "rally_way": "roll", "dice": ENTER}
+    asked = answering(window, event, FACE)
+    click(_button(page, "Battle Event"))
+    assert asked[0].windowTitle().startswith("Battle Event")
+    assert len(asked) == 2  # the rally's die
     assert _marked(window)
 
 

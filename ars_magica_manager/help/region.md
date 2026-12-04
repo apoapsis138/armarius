@@ -1118,16 +1118,29 @@ on Conflicts (Lords of Men pp. 105-108).
   winner has the greater army, it loses as many more as the event's
   Size times the winner's Numbers.
 - The next event's Numbers are worked out from what is left.
-- After an event, type the losing commander's **Morale** roll: Presence
-  + Leadership + a stress die, against 6. If it fails, type their
-  **rally** at the next event, against 9.
+- After an event, the losing commander makes a **Morale** roll:
+  Presence + Leadership + a stress die, against 6. If it fails, they
+  **rally** against 9 (Lords of Men pp. 106, 135).
+  - Choose them as **The losing commander** when they have a sheet. The
+    form rolls their Morale, and their rally if it fails, from the
+    sheet. The **Dice** choice says who rolls: Roll for me, or I'll roll
+    it to type the faces of your own dice.
+  - A commander with no sheet, such as a lord the troupe hasn't written
+    up, leaves it blank: type their **Morale** total, and their
+    **rally**.
+  - At a Session, a commander who can't act (Unconscious, Incapacitated
+    or dead) rolls nothing: leave them out and type the totals.
+  - A botched roll's total is no higher than 0 (DE p. 7).
 - A failed rally disorders the army. A second, while it's still
   disordered, routs it and ends the battle (Lords of Men p. 106).
 - While an army is disordered, the next Battle Event offers **A rally
-  by** a player character who takes command. Type their roll (Presence
-  + Leadership + a stress die against 9, p. 135), or a story event
-  played for it, won or lost. A rally lifts the army a step, routed to
-  disordered, disordered to steady.
+  by** a player character who takes command. Their roll (Presence +
+  Leadership + a stress die against 9, p. 135) is rolled from their
+  sheet, through the same Dice choice, or a story event is played for
+  it, won or lost. A rally lifts the army a step, routed to disordered,
+  disordered to steady.
+- While a Session is under way, the event's dice go to the Chronicle as
+  a Table roll. An event with no die to roll posts nothing.
 - With Morale and Discipline on, a disordered or routed army's groups
   start its event's fight that way (see [Discipline, Morale and
   rallying](help:group-morale)).
