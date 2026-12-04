@@ -267,10 +267,13 @@ def end_joined(window: MainWindow) -> None:
 def tick(window: MainWindow) -> None:
     """A Joined game's tick: see to the talk under way, or start the next
     one (the Player's changes sent, then what changed asked for) when one
-    is due. Never waits on the network."""
+    is due; a picture come from the host, or stopped coming, draws the pages again. Never
+    waits on the network."""
     session, store = window.session, window.store
     if session is None or not isinstance(store, RemoteStore):
         return
+    if session.pictures.settled():
+        window.pictures_arrived()
     talk = window.talk
     if talk is not None and talk.session is not session:
         window.talk = talk = None  # from a game since closed

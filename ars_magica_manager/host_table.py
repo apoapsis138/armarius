@@ -189,6 +189,9 @@ class HostTable:
     def picture(self, folder: str, name: str) -> bytes | None:
         return picture_files.local_picture(folder, name)
 
+    def picture_coming(self, folder: str, name: str) -> bool:
+        return False  # this computer's own folders
+
     def arrangement(self, player_id: str) -> handout_arrangement.Arrangement | str:
         return handout_arrangement.arrangement_of(self.saga.id, player_id, self.who)
 

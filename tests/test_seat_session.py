@@ -268,6 +268,17 @@ async def test_a_picture_past_the_limit_shows_none_and_keeps_the_connection(
         await _off(session.close)
 
 
+async def _fetched(store: RemoteStore, folder: str, name: str) -> bytes | None:
+    """A picture as a page reads it, once the seat's fetch (in the
+    background, the page drawn meanwhile with none) is over."""
+    store.picture(folder, name)
+    for _ in range(500):
+        if not store.seat.pictures.coming(folder, name):
+            break
+        await asyncio.sleep(0.01)
+    return store.picture(folder, name)
+
+
 async def test_a_picture_the_host_hadnt_arrives_once_the_saga_names_it(
     hosted: Hosted,
 ) -> None:
@@ -277,10 +288,10 @@ async def test_a_picture_the_host_hadnt_arrives_once_the_saga_names_it(
     try:
         store = RemoteStore(session)
         await _off(store.load)
-        assert await _off(store.picture, "portraits", "anna.png") is None
+        assert await _fetched(store, "portraits", "anna.png") is None
         _portrait(hosted)
         await _off(store.load)
-        assert await _off(store.picture, "portraits", "anna.png") == PORTRAIT
+        assert await _fetched(store, "portraits", "anna.png") == PORTRAIT
     finally:
         await _off(session.close)
 

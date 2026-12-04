@@ -16,6 +16,7 @@ folder asks `kind`, and a folder that isn't a kind is never read (ADR 0029).
 
 from __future__ import annotations
 
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -115,49 +116,146 @@ PictureSource = Callable[[str, str], bytes | None]
 PICTURE_PAUSE = 60.0
 
 
+def _in_background(work: Callable[[], None]) -> None:
+    """Run `work` on a daemon thread, so a fetch the host never answers
+    doesn't keep the app from closing."""
+    threading.Thread(target=work, name="pictures from the host", daemon=True).start()
+
+
 class HeldPictures:
     """A Joined game's pictures, fetched from the host (`fetch`) the first
     time a page needs each and kept for the session, never written to
     disk. The seat holds one, which every page reads (a sheet's portrait,
     a Handout's pictures), so each picture is asked for once. Pattern:
-    Proxy, a caching one, over the host.
+    Proxy, both a caching one and a virtual one: a page asking for a
+    picture not yet here gets None at once (drawn as its placeholder)
+    while it is fetched on a thread of its own (`start`), one at a time,
+    and `settled` says when the page is worth drawing again. The window
+    never waits on the host.
 
-    One the host can't be reached for (ConnectionError, TimeoutError) is
-    asked again next time. Told to wait (PictureWait), it asks for none
-    until PICTURE_PAUSE has passed, so a page drawn again meanwhile spends
-    nothing. One the host hasn't is None until `forget_missing`: a new
-    snapshot may name it."""
+    One the host can't be reached for (ConnectionError, TimeoutError) stops
+    coming and is asked again next time a page needs it. Told to wait
+    (PictureWait), it asks for none until PICTURE_PAUSE has passed, so a
+    page drawn again meanwhile spends nothing; those wanted meanwhile are
+    still coming, and asked for once the pause is over. One the host
+    hasn't is None until `forget_missing`: a new snapshot may name it."""
 
     def __init__(
-        self, fetch: PictureSource, clock: Callable[[], float] = time.monotonic
+        self,
+        fetch: PictureSource,
+        clock: Callable[[], float] = time.monotonic,
+        start: Callable[[Callable[[], None]], None] = _in_background,
     ) -> None:
-        self._fetch, self._clock = fetch, clock
+        self._fetch, self._clock, self._start = fetch, clock, start
+        #: The window's thread asks; the fetching thread answers.
+        self._lock = threading.Lock()
         self._held: dict[tuple[str, str], bytes | None] = {}
+        #: Asked for and not yet fetched, in order (the first being fetched).
+        self._wanted: list[tuple[str, str]] = []
+        #: Whether a thread is fetching them.
+        self._fetching = False
+        #: Whether a picture has come, or stopped coming, since `settled`
+        #: last said so.
+        self._settled = False
         #: When the host last said to wait (None: it hasn't).
         self._told_to_wait: float | None = None
+        #: Wanted while the host said to wait: asked for once it's over.
+        self._paused: set[tuple[str, str]] = set()
 
     def __call__(self, folder: str, name: str) -> bytes | None:
         if kind(folder) is None or not safe_name(name):
             return None
         key = (folder, name)
-        if key in self._held:
-            return self._held[key]
-        told = self._told_to_wait
-        if told is not None and self._clock() - told < PICTURE_PAUSE:
-            return None
-        try:
-            found = self._fetch(folder, name)
-        except ConnectionError, TimeoutError:
-            return None
-        except PictureWait:
-            self._told_to_wait = self._clock()
-            return None
-        self._held[key] = found
-        return found
+        with self._lock:
+            if key in self._held:
+                return self._held[key]
+            if key in self._wanted:
+                return None
+            if self._pausing():
+                self._paused.add(key)
+                return None
+            self._paused.discard(key)
+            self._wanted.append(key)
+            idle, self._fetching = not self._fetching, True
+        if idle:
+            self._start(self._fetch_wanted)
+        with self._lock:
+            # Fetched already when `start` runs the work at once.
+            return self._held.get(key)
+
+    def coming(self, folder: str, name: str) -> bool:
+        """Whether the picture is asked for and not yet here: being fetched,
+        or waiting for the host's pause to end."""
+        key = (folder, name)
+        with self._lock:
+            return key in self._wanted or key in self._paused
+
+    def settled(self) -> bool:
+        """Whether a picture has come, or stopped coming, since this last
+        said so, or the host's pause has ended with pictures wanted: the
+        pages showing a placeholder are worth drawing again."""
+        with self._lock:
+            if self._paused and not self._pausing():
+                self._paused.clear()
+                self._settled = True
+            settled, self._settled = self._settled, False
+            return settled
 
     def forget_missing(self) -> None:
         """Ask again for each picture the host hadn't (the saga changed)."""
-        self._held = {k: v for k, v in self._held.items() if v is not None}
+        with self._lock:
+            self._held = {k: v for k, v in self._held.items() if v is not None}
+
+    def _pausing(self) -> bool:
+        told = self._told_to_wait
+        return told is not None and self._clock() - told < PICTURE_PAUSE
+
+    def _fetch_wanted(self) -> None:
+        """Fetch each picture wanted, in turn, until none is left: one at a
+        time, as the window asked for them. A fetch that dies with an error
+        no one expected leaves none waiting on a thread that is gone: each
+        stops coming, and is asked again when a page next needs it."""
+        finished = False
+        try:
+            while self._fetch_next():
+                pass
+            finished = True
+        finally:
+            if not finished:
+                with self._lock:
+                    self._wanted.clear()
+                    self._fetching = False
+                    self._settled = True
+
+    def _fetch_next(self) -> bool:
+        """Fetch the first picture wanted; False once there is none to fetch
+        now (none left, or the host said to wait)."""
+        with self._lock:
+            if not self._wanted:
+                self._fetching = False
+                return False
+            key = self._wanted[0]
+        try:
+            found = self._fetch(*key)
+        except ConnectionError, TimeoutError:
+            with self._lock:
+                # Not kept: asked again when a page next needs it.
+                self._wanted.remove(key)
+                self._settled = True
+            return True
+        except PictureWait:
+            with self._lock:
+                self._told_to_wait = self._clock()
+                # Still on their way: asked for once the pause is over.
+                self._paused.update(self._wanted)
+                self._wanted.clear()
+                self._fetching = False
+            return False
+        with self._lock:
+            self._wanted.remove(key)
+            self._held[key] = found
+            self._settled = True
+        return True
 
 
 def local_picture(folder: str, name: str) -> bytes | None:
