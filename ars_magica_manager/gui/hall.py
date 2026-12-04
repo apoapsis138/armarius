@@ -1,6 +1,6 @@
 """The grand hall on the desktop: the meeting's seats, each a small
 shield with its magus's House, gold For, crimson Against and a dashed
-outline while undecided, in one wedge for each covenant; the Praeco and
+outline while undecided, in one block for each covenant; the Praeco and
 the case's two speakers on the floor; and the tally bar under it. The
 Hall draws, hit-tests and turns its shields over from the placed seats
 the layout its Tribunal's Hall names returns (hall.layout), with that
@@ -96,7 +96,7 @@ def _edge_colours(p: Palette) -> dict[str, QColor]:
 
 class GrandHall(QWidget):
     """The hall for `case` (None: the meeting's seats, every vote yet
-    undecided). `on_choose` is given what a click on a seat or a wedge
+    undecided). `on_choose` is given what a click on a seat or a block
     shows (hall.Card)."""
 
     def __init__(
@@ -331,24 +331,23 @@ class GrandHall(QWidget):
             )
         painter.end()
 
-    def _box(self, box: hall.Box) -> QRectF:
-        """Where a box in hall units is on the widget."""
-        scale = self._scale()
+    def _box(self, box: hall.Box, scale: float) -> QRectF:
+        """Where a box in hall units is on the widget, `scale` px wide."""
         left, top, wide, tall = box
         return QRectF(
             self.at((left, top)), QSize(round(wide * scale), round(tall * scale))
         )
 
     def _paint_details(self, painter: QPainter, scale: float) -> None:
-        """What the Hall draws besides its seats, under them: walls and
-        banks in the rule's colour, platforms and tables in the panel's,
-        the banners in the gilt mark's."""
+        """What the Hall draws besides its seats, under them: outlines in
+        the rule's colour, the tables filled in the panel's, the banners
+        in the gilt mark's."""
         p = self.p
         rule, panel = QColor(p["rule"]), QColor(p["panel"])
         thin = max(1.0, scale / 700)
         painter.save()
         for detail in self._layout.details:
-            box = self._box(detail.box)
+            box = self._box(detail.box, scale)
             corner = min(box.width(), box.height()) * 0.18
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(rule, thin))
@@ -360,7 +359,9 @@ class GrandHall(QWidget):
                 arch.lineTo(box.bottomRight())
                 painter.setPen(QPen(rule, 2 * thin))
                 painter.drawPath(arch)
-            elif detail.kind in (hall.DAIS, hall.PLATFORM, hall.TABLE):
+            elif detail.kind in (hall.DAIS, hall.PLATFORM):
+                painter.drawRoundedRect(box, corner, corner)
+            elif detail.kind == hall.TABLE:
                 painter.setBrush(panel)
                 painter.drawRoundedRect(box, corner, corner)
             elif detail.kind == hall.THRONE:
@@ -382,11 +383,14 @@ class GrandHall(QWidget):
                 painter.setBrush(rule)
                 painter.drawRoundedRect(box, box.width() / 2, box.width() / 2)
             elif detail.kind == hall.BANNER:
-                mark = QColor(p["mark"])
-                painter.setPen(QPen(mark, thin))
-                painter.drawLine(box.bottomLeft(), box.topLeft())
-                flag = QRectF(box.left(), box.top(), box.width(), box.height() * 0.6)
-                painter.fillRect(flag, mark)
+                # A swallowtail pennant, its tails pointing down.
+                pennant = QPainterPath(box.topLeft())
+                pennant.lineTo(box.topRight())
+                pennant.lineTo(box.bottomRight())
+                pennant.lineTo(box.center().x(), box.bottom() - box.height() * 0.3)
+                pennant.lineTo(box.bottomLeft())
+                pennant.closeSubpath()
+                painter.fillPath(pennant, QColor(p["mark"]))
             elif detail.kind == hall.LABEL:
                 self._words(
                     painter, box, detail.words, serif(HINT, caps=True), p["label"]
@@ -480,10 +484,7 @@ class GrandHall(QWidget):
             painter.drawPixmap(
                 QPointF(centre.x() - mark / 2, centre.y() - mark / 2), symbol
             )
-        left, top, wide, tall = figure.label
-        box = QRectF(
-            self.at((left, top)), QSize(round(wide * scale), round(tall * scale))
-        )
+        box = self._box(figure.label, scale)
         if figure.role in hall.OFFICERS:
             self._words(
                 painter, box, speaker.name, serif(LABEL, caps=True), p["heading"]

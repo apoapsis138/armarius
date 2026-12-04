@@ -1,7 +1,8 @@
 """The grand hall: a Tribunal's meeting as the desktop draws it, one seat
-for each vote in the hall, in one wedge for each covenant, each seat its
-magus's House and the side its vote went; the Praeco and the case's
-speakers on the floor; the tally; what a chosen seat or wedge shows; and
+for each vote in the hall, in one block (or table) for each covenant, laid
+out as the Tribunal's Hall is, each seat its magus's House and the side
+its vote went; the Praeco and the case's speakers on the floor; the
+tally; what a chosen seat or covenant's block shows; and
 the opening card shown once as a meeting opens. Only what is drawn is
 worked out here, from the meeting as it stands: nothing new is kept."""
 
@@ -83,7 +84,7 @@ def benches(
         yes = no = 0
         if shown and index < len(calls):
             yes, no = calls[index].yes, calls[index].no
-        # For, undecided, Against: the order a wedge fills from its left.
+        # For, undecided, Against: the order a block fills from its start.
         sides = (
             [meeting.FOR] * yes
             + [meeting.UNDECIDED] * (len(members) - yes - no)
@@ -283,8 +284,6 @@ AMPHITHEATRE, HORSESHOE, RING, TABLES, RINGFORT = HALL_LAYOUTS
 ARCH, DAIS, THRONE, WALL, LABEL = "arch", "dais", "throne", "wall", "label"
 CAVE, PLATFORM, TABLE = "cave", "platform", "table"
 BANK, RAMPART, BANNER, STONE = "bank", "rampart", "banner", "stone"
-#: The details everything else in the Hall stands inside.
-ENCLOSURES = frozenset({CAVE, BANK, RAMPART})
 
 
 class Detail(NamedTuple):
@@ -410,13 +409,12 @@ def _arc(centre: Point, start: float, turn: int) -> _Path:
 
 
 class _Banded(NamedTuple):
-    """Seats placed along a path: the seats, the lines between groups, the
-    stretch of the path each group's seats take, and the pitch."""
+    """Seats placed along a path: the seats, the lines between groups, and
+    the stretch of the path each group's seats take."""
 
     seats: list[Placed]
     dividers: list[tuple[Point, Point]]
     stretches: dict[int, tuple[float, float]]
-    pitch: float
 
 
 def _band(counts: Sequence[int], path: _Path) -> _Banded:
@@ -469,7 +467,15 @@ def _band(counts: Sequence[int], path: _Path) -> _Banded:
         ]
         stretches[group] = (t, t + span)
         t += span + WEDGE_GAP
-    return _Banded(seats, dividers, stretches, pitch)
+    if path.closed and groups > 1:
+        edge = path.end - WEDGE_GAP / 2
+        dividers.append(
+            (
+                path.point(radii[-1] - pitch / 2, edge),
+                path.point(path.outer + pitch / 2, edge),
+            )
+        )
+    return _Banded(seats, dividers, stretches)
 
 
 # -- the floor's figures --
@@ -478,7 +484,9 @@ def _band(counts: Sequence[int], path: _Path) -> _Banded:
 LINE, UNDER = 0.026, 0.005
 
 
-def _officers(cx: float, y: float, radius: float, wide: float, quaesitor: bool):
+def _officers(
+    cx: float, y: float, radius: float, wide: float, quaesitor: bool
+) -> list[Figure]:
     """The Praeco at (cx, y), or with the Presiding Quaesitor the two side
     by side, the Praeco on the left; each label under its disc."""
     if not quaesitor:
@@ -493,7 +501,9 @@ def _officers(cx: float, y: float, radius: float, wide: float, quaesitor: bool):
     ]
 
 
-def _speakers(cx: float, y: float, apart: float, radius: float, wide: float):
+def _speakers(
+    cx: float, y: float, apart: float, radius: float, wide: float
+) -> list[Figure]:
     """The speaker for on the left of cx and against on the right, `apart`
     from it, each with two lines under its disc."""
     return [
@@ -627,7 +637,7 @@ def _ring_floor(centre: Point, quaesitor: bool) -> list[Figure]:
 #: thickness), the gate half as wide as its gap.
 RING_CENTRE = (0.5, 0.38)
 RING_OUTER, RING_INNER = 0.32, 0.235
-COURT, WALL_THICK, GATE = 0.36, 0.012, 0.06
+COURT, WALL_THICK, GATE = 0.36, 0.006, 0.06
 
 
 def ring(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
@@ -743,7 +753,10 @@ def tables(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
         wide = max((t.wide for row in rows for t in row), default=0.0)
         return tall <= TABLES_TALL and wide <= TABLES_WIDE
 
-    pitch = _largest(fits, TABLE_WIDEST)
+    # Too crowded for even the narrowest seats, they shrink until the
+    # longest table spans the cave.
+    longest = max(((c + 1) // 2 for c in counts if c), default=1)
+    pitch = min(_largest(fits, TABLE_WIDEST), TABLES_WIDE / longest)
     board, clear, block = _table_tall(pitch)
     size = pitch * SHIELD
     seat_tall = size * SHIELD_HEIGHT

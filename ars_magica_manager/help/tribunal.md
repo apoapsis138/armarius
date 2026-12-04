@@ -133,7 +133,9 @@ The facts under the Tribunal's name:
   troupe's covenants or their magi.
 
 **Edit**, beside the Tribunal's name at the top of its page, changes them,
-and what the Tribunal is like in the saga.
+and what the Tribunal is like in the saga. On the core rules it also
+offers **Hall**, how the Meeting chapter draws the hall; a book's customs
+bring their own.
 
 ## Roster
 <!-- help: tab-trib-roster -->
@@ -539,7 +541,7 @@ to hold a Tribunal](help:guide-tribunal).
 At the top of the chapter is **The Hall**, the meeting drawn with one
 seat for each vote, in the hall the Tribunal meets in. Each covenant's
 seats fill one block (or sit at one table), sized to its votes, in the
-order of the roll; dashed lines part the blocks. Each seat is a small
+order of the roll; dashed lines part the blocks of a ring or a row. Each seat is a small
 shield showing its magus's House: gold for a vote For the case in hand,
 crimson Against, and a dashed outline while undecided. In a block, the
 votes For come first, the undecided next and the votes Against last,
@@ -557,9 +559,8 @@ A Tribunal with a book's customs meets in that book's hall:
 - **Transylvania**: horseshoes of seats round the dais and the Praeco's
   throne, the covenants down the left, round the bend and up the right
   (Against the Dark p. 54).
-- **The Levant**: a ring of chairs in the walled courtyard, its gate
-  closed, the covenants round from the bottom up the left (Blood and Sand
-  p. 105).
+- **The Levant**: a ring of chairs in the walled courtyard, the
+  covenants round from the bottom up the left (Blood and Sand p. 105).
 - **Stonehenge**: a table for each covenant in the cave at Blackthorn,
   half its seats each side, before the platform where the Praeco and the
   Presiding Quaesitor sit (Heirs to Merlin p. 118).
@@ -570,10 +571,10 @@ A Tribunal with a book's customs meets in that book's hall:
 A Tribunal on the core rules chooses its own: **Hall** in Edit
 Tribunal offers each of the five.
 
-- Point at a wedge to see its covenant's name.
+- Point at a block or table to see its covenant's name.
 - Click a seat to see whose it is, their House and which of the
   covenant's votes it is one of in the inspector (votes are counted by
-  covenant); click between the seats of a wedge to see the covenant's
+  covenant); click between the seats of a block to see the covenant's
   votes For, Against and undecided.
 
 On the floor stand the Praeco and, with a case in hand, its prosecutor

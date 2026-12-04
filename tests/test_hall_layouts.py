@@ -31,6 +31,9 @@ HALLS = (
 
 LAYOUTS = sorted(HALL_LAYOUTS)
 
+#: The details everything else in a Hall stands inside.
+ENCLOSURES = {hall.CAVE, hall.BANK, hall.RAMPART}
+
 
 def _box(placed: hall.Placed) -> hall.Box:
     return hall.seat_box(*placed.point, placed.size)
@@ -78,7 +81,7 @@ def test_no_seat_label_or_detail_touches_another(name: str):
             gap = math.hypot(a.point[0] - b.point[0], a.point[1] - b.point[1])
             assert gap >= reach * 0.99, (counts, a, b)
         floor = [f.label for f in layout.figures] + [f.disc for f in layout.figures]
-        solid = [d.box for d in layout.details if d.kind not in hall.ENCLOSURES]
+        solid = [d.box for d in layout.details if d.kind not in ENCLOSURES]
         for box in boxes:
             assert not any(_touch(box, other) for other in floor + solid), counts
         for a, b in itertools.combinations(floor + solid, 2):
@@ -88,7 +91,7 @@ def test_no_seat_label_or_detail_touches_another(name: str):
             if any(_inside(x, y) for x, y in ((a, b), (b, a))):
                 continue
             assert not _touch(a, b), (counts, a, b)
-        for enclosure in (d.box for d in layout.details if d.kind in hall.ENCLOSURES):
+        for enclosure in (d.box for d in layout.details if d.kind in ENCLOSURES):
             for box in boxes + floor:
                 assert _inside(box, enclosure), (counts, box)
         for x, y, w, h in [*boxes, *floor, *(d.box for d in layout.details)]:
@@ -170,6 +173,26 @@ def test_groups_go_round_in_the_roll_each_filling_from_its_start(name: str):
             spans.append((places[0], places[-1]))
         for (_first, last), (first, _last) in itertools.pairwise(spans):
             assert last < first
+
+
+@pytest.mark.parametrize("name", [hall.RING, hall.RINGFORT])
+def test_a_ring_parts_every_pair_of_neighbours_even_where_it_closes(name: str):
+    for counts in HALLS:
+        groups = sum(1 for c in counts if c)
+        expected = groups if groups > 1 else 0
+        assert len(_lay(name, counts).dividers) == expected
+
+
+@pytest.mark.parametrize("name", LAYOUTS)
+def test_a_hall_too_crowded_for_its_seats_still_stays_inside(name: str):
+    layout = _lay(name, [400, 3])
+    for x, y, w, h in [_box(s) for s in layout.seats]:
+        assert 0 <= x and x + w <= 1 and 0 <= y and y + h <= layout.height
+
+
+def test_a_package_can_only_name_a_hall_there_is():
+    with pytest.raises(ValueError, match="Hall"):
+        HallPlan("maze")
 
 
 def test_a_ring_keeps_its_figures_inside_the_ring():
@@ -349,6 +372,8 @@ def test_the_edit_form_offers_a_custom_tribunal_its_hall():
     assert field.show_if is not None
     assert field.show_if({"package": "core"})
     assert not field.show_if({"package": "rhine"})
+    # Customs no longer known fall back to the core rules, as the Hall does.
+    assert field.show_if({"package": "gone"})
     form.apply({"hall": hall.RINGFORT})
     assert tribunal.hall == hall.RINGFORT
     assert hall.plan_of(tribunal).layout == hall.RINGFORT

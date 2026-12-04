@@ -131,20 +131,27 @@ def _grand_fills(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
 
 
 #: Each Hall as the Edit form offers it.
-HALL_WORDS = {
-    "amphitheatre": "An amphitheatre",
-    "horseshoe": "Horseshoes round a dais",
-    "ring": "A ring of chairs in a courtyard",
-    "tables": "Tables before a platform",
-    "ringfort": "A ring-fort",
-}
+HALL_WORDS = dict(
+    zip(
+        HALL_LAYOUTS,
+        (
+            "An amphitheatre",
+            "Horseshoes round a dais",
+            "A ring of chairs in a courtyard",
+            "Tables before a platform",
+            "A ring-fort",
+        ),
+        strict=True,
+    )
+)
 
 
 def _leaves_the_hall(values: dict[str, Any]) -> bool:
     """Whether the customs chosen leave the Hall to the record (the core
-    rules): a book's customs bring their own."""
-    package = tribunal_packages.PACKAGES.get(values.get("package") or "")
-    return package is not None and package.hall is None
+    rules, as are customs no longer known): a book's customs bring their
+    own."""
+    key = values.get("package") or ""
+    return tribunal_packages.PACKAGES.get(key, tribunal_packages.CORE).hall is None
 
 
 def _hall_fields(t: Tribunal) -> list[DialogField]:

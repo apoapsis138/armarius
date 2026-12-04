@@ -846,7 +846,7 @@ RHINE = TribunalPackage(
     casts_no_vote=casts_no_vote,
     leaning=gild_leaning,
     # The Forum of Hermes, a miniature amphitheatre, and the stone arches
-    # of the Mercere Portal (GotF pp. 25-26).
+    # of the Mercere Portal (Guardians of the Forests pp. 25-26).
     hall=HallPlan(details=("arch",)),
 )
 

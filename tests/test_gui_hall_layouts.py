@@ -69,12 +69,12 @@ def test_a_custom_tribunals_edit_form_chooses_the_hall_its_meeting_draws(app):
     window.close()
 
 
-@pytest.mark.parametrize("name", HALL_LAYOUTS)
-def test_every_hall_paints_with_its_officers(app, name: str):
-    saga, tribunal = _held("stonehenge" if name == hall.TABLES else "core")
-    tribunal.hall = name
-    drawn = GrandHall(saga, tribunal, tribunal.cases[0], PALETTES[0])
-    drawn.resize(1100, drawn.heightForWidth(1100))
-    assert not drawn.grab().isNull()
-    roles = {f.role for f in drawn.seat_layout().figures}
-    assert (hall.QUAESITOR in roles) == (name == hall.TABLES)
+def test_every_hall_paints_with_its_officers(app):
+    for name in HALL_LAYOUTS:
+        saga, tribunal = _held("stonehenge" if name == hall.TABLES else "core")
+        tribunal.hall = name
+        drawn = GrandHall(saga, tribunal, tribunal.cases[0], PALETTES[0])
+        drawn.resize(1100, drawn.heightForWidth(1100))
+        assert not drawn.grab().isNull(), name
+        roles = {f.role for f in drawn.seat_layout().figures}
+        assert (hall.QUAESITOR in roles) == (name == hall.TABLES), name

@@ -158,6 +158,12 @@ class HallPlan:
     details: tuple[str, ...] = ()
     quaesitor: bool = False
 
+    def __post_init__(self) -> None:
+        if self.layout not in HALL_LAYOUTS:
+            raise ValueError(
+                f"Hall {self.layout!r} is not one of {', '.join(HALL_LAYOUTS)}"
+            )
+
 
 @dataclass(frozen=True)
 class TribunalPackage:
