@@ -1481,8 +1481,8 @@ def why_not_answer(
     return why_not_act(character)
 
 
-def answer(
-    book: Chronicle,
+def answering(
+    book: HasEntries,
     saga: Saga,
     session: Session,
     number: int,
@@ -1490,12 +1490,9 @@ def answer(
     *,
     by: str,
     specialty: bool = False,
-    rng: random.Random | None = None,
-) -> Entry:
-    """Answer Roll request `number` for `character_id`: one roll from the
-    sheet, at the host, seen as the request says (a Blind one's line told
-    to whoever answers), pointing back at the request. A hidden Ease
-    Factor isn't in the roll: the storyguide reads it beside the request."""
+) -> RollRequest:
+    """The roll `by` answering Roll request `number` for `character_id`
+    makes (ValueError says why they may not: `why_not_answer`)."""
     problem = why_not_answer(book, saga, session, number, character_id, by)
     if problem:
         raise ValueError(problem)
@@ -1504,7 +1501,7 @@ def answer(
     body = request.body
     kept = body.get("aura")
     aura: dict[str, Any] = kept if isinstance(kept, dict) else {}
-    rolled = RollRequest(
+    return RollRequest(
         stress=bool(body.get("stress", True)),
         botch_dice=1 if body.get("stress", True) else 0,
         ease_factor=body.get("ease_factor"),
@@ -1520,9 +1517,36 @@ def answer(
             in_regio=aura.get("regio") is True,
         ),
     )
+
+
+def answer(
+    book: Chronicle,
+    saga: Saga,
+    session: Session,
+    number: int,
+    character_id: str,
+    *,
+    by: str,
+    specialty: bool = False,
+    rng: random.Random | None = None,
+    entered_by: str = "",
+) -> Entry:
+    """Answer Roll request `number` for `character_id`: one roll from the
+    sheet, at the host, seen as the request says (a Blind one's line told
+    to whoever answers), pointing back at the request. A hidden Ease
+    Factor isn't in the roll: the storyguide reads it beside the request.
+    With `entered_by` (who typed the faces `rng` gives), the line says so."""
+    rolled = answering(
+        book, saga, session, number, character_id, by=by, specialty=specialty
+    )
     sheet_terms(saga, rolled)  # a Specialty the character lacks says so
+    request = _request(book, number)
+    assert request is not None
     roller = roller_of(request, character_id)
     player = "" if roller == storyguide_of(session, saga) else roller
+    links: dict[str, Any] = {"request": number}
+    if entered_by:
+        links["entered_by"] = entered_by
     return _carry_out(
         book,
         saga,
@@ -1531,7 +1555,7 @@ def answer(
         by=by,
         rng=rng,
         player=player,
-        links={"request": number},
+        links=links,
     )
 
 

@@ -37,9 +37,12 @@ from .. import __version__
 #: (`set_scene`, `end_scene`), and a Player reads and changes their own
 #: arrangement of their Handouts (`handout_arrangement`, `arrange_handouts`),
 #: and a seat takes a fight's turn from its action card (`act`).
-#: It rises at
-#: most once between releases: 2 to 4 have never shipped.
-PROTOCOL_VERSION = 4
+#: 5: a seat sends the faces its person entered (`faces` on `roll`,
+#: `dice` and `answer`; `face` on each `form_die` of an entered roll),
+#: which an older host would refuse as out of shape.
+#: It rises at most once between releases: 4 shipped in 4.16.0; 5 has
+#: never shipped.
+PROTOCOL_VERSION = 5
 #: What a seat speaking an older protocol is told, instead of a welcome.
 UPDATE = "update"
 UPDATE_MESSAGE = "This host needs a newer Armarius: update yours to join."

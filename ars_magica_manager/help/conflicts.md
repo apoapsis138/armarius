@@ -755,10 +755,11 @@ three settings, which only the host changes:
   with who entered them. Wherever this help says "with Entered dice
   allowed on", Every die entered asks for the dice straight away.
 
-A roll made from a Remote seat is still rolled by the app, at the host,
-and so is the answer to a [Roll request](help:roll-requests), since a
-player answers from their seat. A seeded roll keeps its seed under any
-setting. A few rolls keep their own way under every setting for now: a
+At a Remote seat you roll and type your dice as at the host, and the
+host writes the roll (see **At a Remote seat** below). Answering a
+[Roll request](help:roll-requests) asks too: Roll for me or I'll roll
+it, or the die straight away under Every die entered. A seeded roll
+keeps its seed under any setting. A few rolls keep their own way under every setting for now: a
 Battle Event's Morale, and the rally that begins the next event, for a
 commander with no sheet are typed as totals. A Tribunal debate's dice
 are each side's own roll, rolled or entered like any other. The
@@ -868,7 +869,18 @@ the roll goes to the Chronicle with your faces, marked. A **Blind** roll's
 dice are the storyguide's alone to type, so a player is told to choose
 Roll for me or ask the storyguide. A roll with another side's dice (a
 Certamen rival, the other disputant, both captains) is made, either way,
-only by someone who may roll for every side. At a Remote seat the choice
-isn't offered yet: a seat's rolls are the host's.
+only by someone who may roll for every side.
+
+**At a Remote seat.** A player at their own computer gets the same
+choice and the same boxes for their own rolls: a Free roll, the sheet's
+Roll, a typed `/roll`, a Roll request's answer and the rolls of the
+forms above. The seat sends only the faces you typed; the host checks
+each one (0 to 9 for a d10, 1 to its sides for other dice) and that it
+was asking that seat for that roll, then writes the roll with "(entered
+by" and your name. Nothing new is saved at the seat. A Blind roll's
+dice stay the storyguide's: a player's answer to a Blind Roll request is
+rolled by the app at the host. A fight's Next Blow and Next Round, and
+Advance Season, are still rolled by the app when made from a seat. A
+seat on an older Armarius is told to update before it can join.
 
 **See also:** [How to roll your own dice](help:guide-own-dice)

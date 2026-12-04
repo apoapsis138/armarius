@@ -331,6 +331,8 @@ The storyguide's call for chosen characters to roll, answered with one click eac
 
 **At a Remote seat**, a request for your character shows its Roll on its card, sent to the host to roll.
 
+**Your own dice.** While the saga lets dice be entered ([Who rolls the dice](help:entered-dice)), **Roll** asks **Dice** first: Roll for me, or I'll roll it to type the face your d10 shows. Under Every die entered it asks for the face straight away. This works at a Remote seat as at the host, and the answer's line ends "(entered by" and whoever typed it. A Blind request's dice are the storyguide's: a player's answer to one is rolled by the app.
+
 **See also:** [The Chronicle](help:chronicle), [How to roll at the table](help:guide-rolling)
 
 ### Roll from the sheet

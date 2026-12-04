@@ -202,6 +202,12 @@ def _unpacked(packed: bytes) -> bytes:
     return text
 
 
+def _with_faces(body: Body, faces: tuple[int, ...]) -> Body:
+    """`body` with the `faces` a person entered, as the host reads them
+    (digits separated by commas), when there are any."""
+    return body | {"faces": ",".join(map(str, faces))} if faces else body
+
+
 class _ClientWire:
     """A client-side WebSocket as a Wire."""
 
@@ -553,8 +559,11 @@ class RemoteClient:
         if reply.type != "noted":
             raise UnreadableReply
 
-    async def roll(self, request: chronicle.RollRequest) -> int:
-        """Ask the host to roll `request` (what to roll, never a number):
+    async def roll(
+        self, request: chronicle.RollRequest, faces: tuple[int, ...] = ()
+    ) -> int:
+        """Ask the host to roll `request` (what to roll, never a total), or
+        to take the `faces` this seat's person entered for it (protocol 5):
         the number of its Chronicle entry. RollRefused with the host's
         reason (not a character you play tonight, too many rolls...)."""
         body: Body = {
@@ -575,12 +584,14 @@ class RemoteClient:
                 body["aura"] = request.sheet.aura
                 body["aura_realm"] = request.sheet.aura_realm
                 body["aura_regio"] = request.sheet.in_regio
-        return self._rolled(await self.request("roll", body))
+        return self._rolled(await self.request("roll", _with_faces(body, faces)))
 
-    async def roll_dice(self, request: chronicle.DiceRequest) -> int:
-        """Ask the host to roll other dice (`request`: how many, which,
-        never a face): the number of its Chronicle entry. RollRefused with
-        the host's reason."""
+    async def roll_dice(
+        self, request: chronicle.DiceRequest, faces: tuple[int, ...] = ()
+    ) -> int:
+        """Ask the host to roll other dice (`request`: how many, which), or
+        to take the `faces` entered for them, one a die: the number of its
+        Chronicle entry. RollRefused with the host's reason."""
         body: Body = {
             "count": request.count,
             "sides": request.sides,
@@ -589,7 +600,7 @@ class RemoteClient:
             "character_id": request.character_id,
             "visibility": request.visibility,
         }
-        return self._rolled(await self.request("dice", body))
+        return self._rolled(await self.request("dice", _with_faces(body, faces)))
 
     @staticmethod
     def _rolled(reply: Reply) -> int:
@@ -761,29 +772,38 @@ class RemoteClient:
             raise RollRefused(str(reply.body.get("why", "")))
         raise UnreadableReply
 
-    async def answer(self, request: int, character_id: str, specialty: bool) -> int:
+    async def answer(
+        self,
+        request: int,
+        character_id: str,
+        specialty: bool,
+        faces: tuple[int, ...] = (),
+    ) -> int:
         """Ask the host to answer Roll request `request` for
-        `character_id`: the number of the roll's Chronicle entry.
-        RollRefused with the host's reason."""
-        reply = await self.request(
-            "answer",
-            {"request": request, "character_id": character_id, "specialty": specialty},
-        )
-        entry = reply.body.get("number")
-        if reply.type == "rolled" and isinstance(entry, int):
-            return entry
-        if reply.type == "roll_refused":
-            raise RollRefused(str(reply.body.get("why", "")))
-        raise UnreadableReply
+        `character_id`, with the `faces` entered for it if any: the number
+        of the roll's Chronicle entry. RollRefused with the host's reason."""
+        body: Body = {
+            "request": request,
+            "character_id": character_id,
+            "specialty": specialty,
+        }
+        return self._rolled(await self.request("answer", _with_faces(body, faces)))
 
     async def form_die(
-        self, opening: table_rolls.Opening, start: int, stop: int, step: int = 1
+        self,
+        opening: table_rolls.Opening,
+        start: int,
+        stop: int,
+        step: int = 1,
+        *,
+        face: int | None = None,
     ) -> int:
         """Ask the host for one die of a Table roll made from a form (the
         first opens the roll on this connection): the face it drew, from
-        `range(start, stop, step)`. RollRefused with the host's reason.
-        `suffered` is sent only when true, so any other roll reads as it
-        always has."""
+        `range(start, stop, step)`, or the `face` this seat's person
+        entered for it (every die of a roll whose first had one).
+        RollRefused with the host's reason. `suffered` is sent only when
+        true, so any other roll reads as it always has."""
         reply = await self.request(
             "form_die",
             {
@@ -794,13 +814,14 @@ class RemoteClient:
                 "start": start,
                 "stop": stop,
                 "step": step,
+                **({"face": face} if face is not None else {}),
             },
         )
-        face = reply.body.get("face")
-        if reply.type == "die" and isinstance(face, int):
-            if face not in range(start, stop, step):
+        drawn = reply.body.get("face")
+        if reply.type == "die" and isinstance(drawn, int):
+            if drawn not in range(start, stop, step) or face not in (None, drawn):
                 raise UnreadableReply
-            return face
+            return drawn
         if reply.type == "roll_refused":
             raise RollRefused(str(reply.body.get("why", "")))
         raise UnreadableReply

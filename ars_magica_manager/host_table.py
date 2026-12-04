@@ -6,6 +6,7 @@ seat_session.SeatTable."""
 
 from __future__ import annotations
 
+import random
 from collections.abc import Callable
 
 from . import (
@@ -36,18 +37,6 @@ def _kept(_saga: Saga) -> None:
 FACES_CHANGED = table_rolls.FACES_CHANGED
 
 
-def _fits(saga: Saga, request: chronicle.RollRequest, faces: tuple[int, ...]) -> bool:
-    """Whether `faces` are exactly the dice `request` takes (DE p. 7)."""
-    trial = entered_dice.EnteringDice(faces)
-    try:
-        chronicle.rolled_for(saga, request, trial)
-    except entered_dice.NeedDie:
-        return False
-    except ValueError:
-        return True  # free_roll refuses it, saying why
-    return trial.unused() == 0
-
-
 class HostTable:
     """The table at the host: `who` acts in `session`'s Chronicle."""
 
@@ -69,17 +58,22 @@ class HostTable:
     def roll(
         self, request: chronicle.RollRequest, faces: tuple[int, ...] = ()
     ) -> str | None:
-        if faces and not _fits(self.saga, request, faces):
-            return FACES_CHANGED
+        if faces:
+            return self._write(
+                lambda book: table_rolls.entered_free_roll(
+                    book,
+                    self.saga,
+                    self.session,
+                    request,
+                    faces,
+                    by=self.who,
+                    entered_by=entered_dice.enterer(),
+                ),
+                "The roll couldn't be saved.",
+            )
         return self._write(
             lambda book: chronicle.free_roll(
-                book,
-                self.saga,
-                self.session,
-                request,
-                by=self.who,
-                rng=entered_dice.EnteringDice(faces) if faces else None,
-                entered_by=entered_dice.enterer() if faces else "",
+                book, self.saga, self.session, request, by=self.who
             ),
             "The roll couldn't be saved.",
         )
@@ -87,15 +81,22 @@ class HostTable:
     def roll_dice(
         self, request: chronicle.DiceRequest, faces: tuple[int, ...] = ()
     ) -> str | None:
+        if faces:
+            return self._write(
+                lambda book: table_rolls.entered_dice_roll(
+                    book,
+                    self.saga,
+                    self.session,
+                    request,
+                    faces,
+                    by=self.who,
+                    entered_by=entered_dice.enterer(),
+                ),
+                "The roll couldn't be saved.",
+            )
         return self._write(
             lambda book: chronicle.dice_roll(
-                book,
-                self.saga,
-                self.session,
-                request,
-                by=self.who,
-                faces=faces,
-                entered_by=entered_dice.enterer() if faces else "",
+                book, self.saga, self.session, request, by=self.who
             ),
             "The roll couldn't be saved.",
         )
@@ -108,7 +109,28 @@ class HostTable:
             "The Chronicle couldn't be saved.",
         )
 
-    def answer(self, number: int, character_id: str, specialty: bool) -> str | None:
+    def answer(
+        self,
+        number: int,
+        character_id: str,
+        specialty: bool,
+        faces: tuple[int, ...] = (),
+    ) -> str | None:
+        if faces:
+            return self._write(
+                lambda book: table_rolls.entered_answer(
+                    book,
+                    self.saga,
+                    self.session,
+                    number,
+                    character_id,
+                    faces,
+                    by=self.who,
+                    specialty=specialty,
+                    entered_by=entered_dice.enterer(),
+                ),
+                "The roll couldn't be saved.",
+            )
         return self._write(
             lambda book: chronicle.answer(
                 book,
@@ -143,8 +165,17 @@ class HostTable:
             "The Message couldn't be saved.",
         )
 
-    def open_form_roll(self, opening: Opening) -> FormRoll:
-        return table_rolls.HostRoll(self.saga, self.session, opening, by=self.who)
+    def open_form_roll(
+        self, opening: Opening, entered: random.Random | None = None
+    ) -> FormRoll:
+        return table_rolls.HostRoll(
+            self.saga,
+            self.session,
+            opening,
+            by=self.who,
+            source=entered,
+            entered_by=entered_dice.enterer() if entered is not None else "",
+        )
 
     def show(self, call: chronicle.ShowCall) -> str | None:
         # The window saves its own saga once the Show is made (run_saga).

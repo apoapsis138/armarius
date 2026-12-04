@@ -1987,13 +1987,30 @@ class ChroniclePane(QWidget):
         self, number: int, character_id: str, *, specialty: bool = False
     ) -> None:
         """Answer Roll request `number` for `character_id`: rolled at the
-        host (sent there from a Remote seat)."""
-        table = self.table
-        if table is None:
+        host (sent there from a Remote seat), or with the faces the person
+        here enters where the saga lets them (roll_request.answer_roll)."""
+        table, saga, session, book = self.table, self.saga, self.session, self.book
+        if table is None or saga is None or session is None or book is None:
             return
-        refused = table.answer(number, character_id, specialty)
-        if refused:
-            self.run(Refuse("Roll", escape(refused)))
+
+        def submit(faces: tuple[int, ...]) -> str | None:
+            return table.answer(number, character_id, specialty, faces)
+
+        found = roll_request.answer_roll(
+            book,
+            saga,
+            session,
+            number,
+            character_id,
+            self.who,
+            specialty=specialty,
+            submit=submit,
+        )
+        if isinstance(found, list):
+            if found:
+                self.run(Refuse("Roll", "<br>".join(escape(n) for n in found)))
+            return
+        self.run(found)
 
     def request_rolls(self) -> None:
         saga, session, book = self.saga, self.session, self.book

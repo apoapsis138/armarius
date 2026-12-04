@@ -210,13 +210,31 @@ def test_the_host_refuses_faces_that_no_longer_fit_the_roll() -> None:
     assert len(chronicle.read(saga, session).entries) == before
 
 
-def test_a_remote_seat_sends_no_faces() -> None:
-    table = seat_session.SeatTable(object(), chronicle_support_book())  # type: ignore[arg-type]
-    assert table.roll(chronicle.RollRequest(), (5,)) == seat_session.SEAT_FACES
+class _Seat:
+    """A seat's session, as far as the Table asks it: what each verb sent."""
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[str, tuple[int, ...]]] = []
+
+    def roll(self, request: object, faces: tuple[int, ...] = ()) -> None:
+        self.sent.append(("roll", faces))
+
+    def roll_dice(self, request: object, faces: tuple[int, ...] = ()) -> None:
+        self.sent.append(("dice", faces))
+
+    def answer(
+        self, number: int, cid: str, specialty: bool, faces: tuple[int, ...] = ()
+    ) -> None:
+        self.sent.append(("answer", faces))
 
 
-def chronicle_support_book() -> chronicle.Chronicle:
-    return begun()[2]
+def test_a_remote_seat_sends_the_faces_entered_there_to_the_host() -> None:
+    seat = _Seat()
+    table = seat_session.SeatTable(seat, begun()[2])  # type: ignore[arg-type]
+    table.roll(chronicle.RollRequest(), (5,))
+    table.roll_dice(chronicle.DiceRequest(2, 6), (3, 4))
+    table.answer(7, "aelfric", False, (1, 8))
+    assert seat.sent == [("roll", (5,)), ("dice", (3, 4)), ("answer", (1, 8))]
 
 
 @pytest.mark.usefixtures("no_draw")

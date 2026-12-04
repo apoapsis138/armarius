@@ -125,22 +125,24 @@ def setting(saga: Saga) -> WhoRolls:
         return APP_ROLLS
 
 
-def offered(saga: Saga) -> bool:
-    """Whether dice may be entered here: the saga allows it, and this is
-    no Remote seat, whose dice are the host's until a seat can send faces."""
-    return setting(saga) != APP_ROLLS and at_table.seat() is None
+def offered(saga: Saga, *, seats: bool = True) -> bool:
+    """Whether dice may be entered here: the saga allows it, at a Remote
+    seat too (it sends the faces to the host, protocol 5) unless `seats`
+    is False (a roll whose dice a seat never sends: a fight's, a
+    season's advance)."""
+    return setting(saga) != APP_ROLLS and (seats or at_table.seat() is None)
 
 
-def every(saga: Saga) -> bool:
+def every(saga: Saga, *, seats: bool = True) -> bool:
     """Whether every die is entered here: no Dice choice, always I'll
     roll it."""
-    return offered(saga) and setting(saga) == EVERY_DIE
+    return offered(saga, seats=seats) and setting(saga) == EVERY_DIE
 
 
-def dice_fields(saga: Saga, hint: str = "") -> list[DialogField]:
+def dice_fields(saga: Saga, hint: str = "", *, seats: bool = True) -> list[DialogField]:
     """The Dice choice, while the saga allows entered dice and leaves the
     choice to each roll (none else)."""
-    if not offered(saga) or every(saga):
+    if not offered(saga, seats=seats) or every(saga, seats=seats):
         return []
     return [
         DialogField(
@@ -156,10 +158,12 @@ def dice_fields(saga: Saga, hint: str = "") -> list[DialogField]:
     ]
 
 
-def chosen(saga: Saga, values: dict[str, Any]) -> bool:
+def chosen(saga: Saga, values: dict[str, Any], *, seats: bool = True) -> bool:
     """Whether the person rolls this one: every die is entered, or the
     form's Dice says I'll roll it."""
-    return every(saga) or (offered(saga) and values.get("dice") == ENTER)
+    return every(saga, seats=seats) or (
+        offered(saga, seats=seats) and values.get("dice") == ENTER
+    )
 
 
 def enterer() -> str:

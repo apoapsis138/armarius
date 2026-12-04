@@ -528,9 +528,9 @@ def _open(saga: Saga, session: Session, opening: Opening, who: str) -> FormRoll:
     the host, its dice the faces a person entered when they were
     (ValueError says why it can't be made)."""
     seat = at_table.seat()
-    if seat is not None:
-        return seat.open_form_roll(opening)
     entered = _entered()
+    if seat is not None:
+        return seat.open_form_roll(opening, entered)
     return HostRoll(
         saga,
         session,
@@ -1022,6 +1022,133 @@ FACES_LEFT_OVER = (
 )
 
 
+#: Why faces are refused while the saga's dice are the app's to roll.
+APP_ROLLS_THE_DICE = "This saga's dice are rolled by the app: nothing was rolled."
+#: Why a face typed for a rule's die is refused.
+NOT_A_D10 = "A d10's face is 0 to 9."
+
+
+def why_not_enter(saga: Saga, session: Session, visibility: str, by: str) -> str | None:
+    """Why `by` may not enter the dice of a roll seen as `visibility` at
+    `session`, or None; the host asks it of faces wherever they were typed:
+    the saga's dice are the app's, or a Blind roll's are the storyguide's."""
+    if entering.setting(saga) == entering.APP_ROLLS:
+        return APP_ROLLS_THE_DICE
+    if visibility == chronicle.BLIND and by != chronicle.storyguide_of(session, saga):
+        return BLIND_IS_THE_STORYGUIDE_S
+    return None
+
+
+def faces_fit(saga: Saga, request: chronicle.RollRequest, faces: Sequence[int]) -> bool:
+    """Whether `faces` are exactly the dice `request` takes (DE p. 7): a
+    stress 1's next die, a first 0's botch dice, no more."""
+    trial = entering.EnteringDice(faces)
+    try:
+        chronicle.rolled_for(saga, request, trial)
+    except entering.NeedDie:
+        return False
+    except ValueError:
+        return True  # the roll itself is refused, saying why
+    return trial.unused() == 0
+
+
+def _why_not_faces(
+    saga: Saga,
+    session: Session,
+    request: chronicle.RollRequest,
+    faces: Sequence[int],
+    by: str,
+) -> str | None:
+    """Why `faces` typed by `by` can't be `request`'s dice, or None."""
+    if any(not 0 <= face <= 9 for face in faces):
+        return NOT_A_D10
+    return why_not_enter(saga, session, request.visibility, by) or (
+        None if faces_fit(saga, request, faces) else FACES_CHANGED
+    )
+
+
+def entered_free_roll(
+    book: chronicle.Chronicle,
+    saga: Saga,
+    session: Session,
+    request: chronicle.RollRequest,
+    faces: Sequence[int],
+    *,
+    by: str,
+    entered_by: str,
+) -> chronicle.Entry:
+    """A Free roll whose faces `entered_by` typed, written by `by` at the
+    host (ValueError says why not: `why_not_enter`, a face no d10 has, or
+    faces that aren't the whole roll)."""
+    problem = _why_not_faces(saga, session, request, faces, by)
+    if problem:
+        raise ValueError(problem)
+    return chronicle.free_roll(
+        book,
+        saga,
+        session,
+        request,
+        by=by,
+        rng=entering.EnteringDice(faces),
+        entered_by=entered_by,
+    )
+
+
+def entered_answer(
+    book: chronicle.Chronicle,
+    saga: Saga,
+    session: Session,
+    number: int,
+    character_id: str,
+    faces: Sequence[int],
+    *,
+    by: str,
+    specialty: bool,
+    entered_by: str,
+) -> chronicle.Entry:
+    """Roll request `number` answered for `character_id` with the faces
+    `entered_by` typed: whether `by` may answer it is asked first
+    (`chronicle.why_not_answer`), then the faces, as for a Free roll."""
+    request = chronicle.answering(
+        book, saga, session, number, character_id, by=by, specialty=specialty
+    )
+    problem = _why_not_faces(saga, session, request, faces, by)
+    if problem:
+        raise ValueError(problem)
+    return chronicle.answer(
+        book,
+        saga,
+        session,
+        number,
+        character_id,
+        by=by,
+        specialty=specialty,
+        rng=entering.EnteringDice(faces),
+        entered_by=entered_by,
+    )
+
+
+def entered_dice_roll(
+    book: chronicle.Chronicle,
+    saga: Saga,
+    session: Session,
+    request: chronicle.DiceRequest,
+    faces: Sequence[int],
+    *,
+    by: str,
+    entered_by: str,
+) -> chronicle.Entry:
+    """Other dice (`/roll 3d6`) with the faces `entered_by` typed, one a
+    die (ValueError says why not: `why_not_enter`, or `chronicle.dice_roll`'s
+    own check of each face)."""
+    problem = why_not_enter(saga, session, request.visibility, by)
+    if problem:
+        raise ValueError(problem)
+    return chronicle.dice_roll(
+        book, saga, session, request, by=by, faces=faces, entered_by=entered_by
+    )
+
+
 class Posting(Enum):
     """How `rolled` plays the form it wraps: as a Table roll (`form`); as
     built, at the table but posting through `drawing` itself, or not at
@@ -1115,7 +1242,7 @@ def _trial(
     entered so far: NeedDie when it needs another, else how many of the
     faces it left unused."""
     tried = {k: v for k, v in values.items() if k != VISIBILITY}
-    posts = chronicle.under_way(saga) is not None  # never at a seat: no choice
+    posts = chronicle.under_way(saga) is not None
     source = entering.EnteringDice(faces)
     with _playing(source, trying=True, posts=posts):
         build(_copied(saga), dice()).apply(tried)
