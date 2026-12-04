@@ -18,6 +18,7 @@ from ars_magica_manager.forms import cast_ritual, spell_target
 from ars_magica_manager.models import (
     Ability,
     ArtScore,
+    Background,
     Casting,
     Character,
     Characteristics,
@@ -375,3 +376,31 @@ def test_a_storyguide_s_seat_may_aim_effects_at_a_hidden_character():
         saga, cast_ritual.TITLE, sent, character_id="m", by="sg"
     )
     assert not isinstance(kept, str)
+
+
+@pytest.mark.parametrize(("knows", "kept"), [(True, True), (False, False)])
+def test_a_seat_s_ritual_condition_must_be_a_ritual_its_caster_can_cast(
+    knows: bool, kept: bool
+):
+    saga, magus, _grog = _saga()
+    saga.players = [Player("ana", "Ana")]
+    magus.background = Background(player_ids=["ana"])
+    saga.spells.append(
+        Spell(
+            "ward",
+            "Ward of the Hours",
+            "Rego",
+            "Corpus",
+            level=20,
+            ritual=True,
+            effects=[SpellEffect(spell_effects.CONDITION, condition="Warded")],
+        )
+    )
+    if knows:
+        magus.spells_known.append(KnownSpell("ward"))
+    condition = {"spell_id": "ward", "name": "Warded"}
+    sent = json.dumps({"target": "g", "pending": [{"condition": condition}]})
+    found = cast_posts.from_seat(saga, cast_ritual.TITLE, sent, by="ana")
+    assert (not isinstance(found, str)) is kept
+    if not kept:
+        assert found == "That spell leaves no such Condition."

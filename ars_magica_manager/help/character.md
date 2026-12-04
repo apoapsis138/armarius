@@ -969,7 +969,8 @@ opens after the cast, each effect ticked, and Confirm lands the ticked
 ones. The casting says its effects are for the storyguide to confirm, and
 a Ritual's Diary line keeps those words. With the rule off, they land at
 once. A spell cast at a Remote seat always waits for the storyguide's
-Confirm, whatever the rule says. Struck,
+Confirm, whatever the rule says, and a Condition or aid it leaves must be
+from a spell one of that player's characters can cast. Struck,
 the roll's effects are taken back; the caster's Fatigue is not.
 
 **At the table.** While a Session is under way, the host rolls the dice and
