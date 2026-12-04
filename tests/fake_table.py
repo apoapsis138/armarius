@@ -7,17 +7,42 @@ from __future__ import annotations
 import random
 from collections.abc import Callable
 
+import pytest
+
 from ars_magica_manager import (
     aegis_invites,
     chronicle,
     fight_turns,
     handout_arrangement,
     handout_list,
+    recorded_dice,
     references,
     shows,
     table_rolls,
 )
 from ars_magica_manager.models import Session
+
+#: A seed whose dice leave the wolf of the turn tests standing after the
+#: first blow: a felling blow ends the fight, and the wolf's turn a test
+#: waits for never comes. Choose another if the fight rules come to draw
+#: their dice differently.
+STANDING_SEED = 0
+
+
+def pin_turn_dice(monkeypatch: pytest.MonkeyPatch) -> list[recorded_dice.RecordingDice]:
+    """Every turn taken at the host or a seat rolls from one source seeded
+    with STANDING_SEED, not fresh dice. The dice each turn drew, so a test
+    can check the pin took."""
+    source = random.Random(STANDING_SEED)
+    drawn: list[recorded_dice.RecordingDice] = []
+
+    def pinned(rng: random.Random | None) -> recorded_dice.RecordingDice:
+        dice = recorded_dice.recording(rng if rng is not None else source)
+        drawn.append(dice)
+        return dice
+
+    monkeypatch.setattr(fight_turns, "recording", pinned)
+    return drawn
 
 
 class FakeTable:
