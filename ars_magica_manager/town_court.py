@@ -523,5 +523,4 @@ COURT_TAB = KindTab(
         ),
     ),
     icon="tribunal",
-    panel="[dim]Choose a case to see its verdict.[/]",
 )

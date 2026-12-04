@@ -234,7 +234,7 @@ def test_a_revelation_needs_a_name():
 
 
 def test_the_seasons_panel_asks_for_someone_first():
-    assert covenant.season_info_text(_lab_saga(), None) == (
+    assert covenant.season_info_text(_lab_saga(), None, "Click Plan.") == (
         "[dim]Select someone to see their seasons.[/]"
     )
 
@@ -242,8 +242,11 @@ def test_the_seasons_panel_asks_for_someone_first():
 def test_the_planning_panel_reads_each_queued_season():
     saga = _lab_saga()
     lab = saga.laboratories[0]
-    assert lab_queue_info(saga, lab, None).startswith("[dim]Select an")
-    assert lab_queue_info(saga, lab, 99) == ""
+    assert lab_queue_info(saga, lab, None, plan_hint="Click Plan") == (
+        "[dim]Select an activity to see its plan and Lab Total. Click Plan to "
+        "plan a free season.[/]"
+    )
+    assert lab_queue_info(saga, lab, 99, plan_hint="Click Plan") == ""
     assert "Nothing planned. Click Plan to plan lab work." in lab_queue_info(
         saga, lab, 0, plan_hint="Click Plan"
     )
@@ -256,10 +259,10 @@ def test_the_planning_panel_reads_each_queued_season():
             lab_id="lab",
         )
     )
-    shown = lab_queue_info(saga, lab, 0)
+    shown = lab_queue_info(saga, lab, 0, plan_hint="Click Plan")
     assert "Vis is extracted only where there is a Magic aura" in shown
     saga.covenants[0].aura = 3
-    worked = lab_queue_info(saga, lab, 0).splitlines()
+    worked = lab_queue_info(saga, lab, 0, plan_hint="Click Plan").splitlines()
     assert worked[2:5] == ["Lab Total 3: 1 pawn(s) of Vim vis", "  Creo +0", "  Vim +0"]
 
 
@@ -357,7 +360,7 @@ def test_the_planning_panel_needs_a_laboratory_owner():
     saga = _lab_saga()
     lab = saga.laboratories[0]
     lab.owner_id = ""
-    assert lab_queue_info(saga, lab, 0).endswith(
+    assert lab_queue_info(saga, lab, 0, plan_hint="Click Plan").endswith(
         "Give the laboratory an owner to plan its seasons.[/]"
     )
 

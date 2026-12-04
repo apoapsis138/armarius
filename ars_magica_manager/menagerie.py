@@ -66,7 +66,6 @@ from .sections import BEASTS_SECTION, BREEDINGS_SECTION, MENAGERIE_SECTION
 HP = mg.HP
 TAME_BEAST = "Tame a Beast"
 BREED_PAIR = "Breed a Pair"
-PANEL = "[dim]Choose a project, a beast or a breeding.[/]"
 #: The menagerie's kind, in a line (hermetic_projects.KIND_TEXT).
 KIND_LINE = "a collection of magical beasts, kept, tamed and bred"
 #: Rows of staff on the project's form (lead handler first).
@@ -1526,7 +1525,6 @@ def menagerie_block(
         edit_label="Edit Project",
         after=after,
         facts=menagerie_facts,
-        facts_inline=True,
     )
 
 

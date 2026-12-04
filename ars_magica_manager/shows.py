@@ -107,6 +107,9 @@ class Shown:
     #: A written Handout's Stationery ("": it isn't one).
     stationery: str = ""
     pictures: tuple[bytes | None, ...] = ()
+    #: Whether a picture it lacks is still on its way from a Remote seat's
+    #: host: the copy is opened again once it comes.
+    coming: bool = False
 
     @property
     def written(self) -> bool:

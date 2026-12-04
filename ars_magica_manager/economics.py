@@ -676,7 +676,7 @@ def summarize(saga: Saga, covenant: Covenant) -> Summary:
             eco,
             "emergency_savings",
             "Emergency Savings",
-            "Drawn from Wealth to cover a deficit (press e), or entered by hand",
+            "Drawn from Wealth to cover a deficit, or entered by hand",
             "emergency_savings",
             savings=True,
         ),
@@ -938,7 +938,7 @@ def row_detail_text(row: Row | None, first_title: str) -> str:
         f"[b]{first_title}:[/] {money(row.first)}    [b]Savings:[/] {money(row.savings)}",
         f"[b]Worked out from:[/] {escape(row.basis)}"
         if row.basis != "typed"
-        else "[b]Entered by hand:[/] press e to change it",
+        else "[b]Entered by hand:[/] click Edit to change it",
     ]
     if row.status:
         lines.append(problem(f"[b]{escape(row.status)}[/b]"))

@@ -1883,7 +1883,6 @@ TOMB_BLOCK = KindBlock(
     edit_label="Edit Tomb",
     facts=tomb_facts,
     prose=tomb_prose,
-    facts_inline=True,
 )
 
 TOMB_TAB = KindTab(
@@ -1917,6 +1916,5 @@ TOMB_TAB = KindTab(
     ),
     blocks=(TOMB_BLOCK,),
     icon="place",
-    panel="[dim]Choose a curse, a talisman or a trap.[/]",
     shown=is_tomb,
 )

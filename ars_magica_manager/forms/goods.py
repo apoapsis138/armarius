@@ -1,5 +1,5 @@
 """Saga Content's Goods tab, independent of how it is drawn: the list's
-plain-text rows and table (the desktop's), the chosen good's
+table, the chosen good's
 details, Add, Edit and Delete for the saga's own goods (a catalog good is
 hidden, not deleted), and More's Add a Purity.
 
@@ -8,7 +8,6 @@ The figures and their pages are goods.py's; this module words them.
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from .. import catalog, sourcebooks
@@ -16,7 +15,7 @@ from .. import goods as gd
 from .. import saga_content as sc
 from ..commands import Confirm, Form, Refuse, SectionOps
 from ..form_spec import DialogField, description_field
-from ..markup import BULLET, add_title, cant_add_title, escape, fit
+from ..markup import BULLET, add_title, cant_add_title, escape
 from ..models import COMMODITY, COMMON, GoodDef, GoodPurity, Purity, Saga
 from ..models.goods import PRICE_PATTERN
 from ..sections import GOODS_SECTION
@@ -24,16 +23,7 @@ from ..tables import Table
 from .saga_content import source_field
 
 CG = "C&G"
-#: A source's towns, in brackets after its region.
-_SHORT = re.compile(r" \([^)]*\)")
 COLUMNS = ["Good", "Class", "Sold by", *gd.QUALITIES]
-#: The plain-text list's columns: its group headings name each class, so
-#: its rows leave the Class column to the desktop's ledger, and the list
-#: fits in 120 characters.
-TERMINAL_COLUMNS = ["Good", "Sold by", *gd.QUALITIES]
-#: Their widths: Good and Sold by, then each quality's (right-aligned).
-WIDTHS = (23, 8)
-PRICE_WIDTHS = (11, 10, 10, 10)
 
 WEIGHTS = (
     f"16 ounces = 1 pound = 1/2,240 ton [dim](errata p. 57, correcting {CG} p. 140)[/]"
@@ -99,52 +89,8 @@ def _shown_prices(good: GoodDef) -> tuple[str, str, str, str]:
     return good.prices
 
 
-def _price_cell(printed: str, *, short: bool) -> str:
-    if printed == gd.UNOBTAINABLE:
-        return "[dim]#[/]"
-    if short:
-        printed = printed.replace(" (fake)", " fake")
-    return escape(printed)
-
-
-def _padded(markup: str, plain: str, width: int, *, right: bool = False) -> str:
-    pad = " " * max(0, width - len(plain))
-    return pad + markup if right else markup + pad
-
-
-def table_header() -> str:
-    """The plain-text list's column titles (after its two-character marker)."""
-    return (
-        "  "
-        + "".join(fit(t, w) for t, w in zip(TERMINAL_COLUMNS[:2], WIDTHS, strict=True))
-        + "".join(q.rjust(w) for q, w in zip(gd.QUALITIES, PRICE_WIDTHS, strict=True))
-    )
-
-
-def rows(saga: Saga) -> list[tuple[int | None, str]]:
-    """The plain-text list's rows: a heading per group, then (index, row)."""
-    found: list[tuple[int | None, str]] = []
-    group = ""
-    listed = gd.listed(saga)
-    for n, good in enumerate(listed):
-        if _group(saga, good) != group:
-            group = _group(saga, good)
-            found.append((None, f"[b]{_HEADINGS[group]}[/]"))
-        cells = [_name(saga, good), good.sold_by]
-        line = "".join(escape(fit(c, w)) for c, w in zip(cells, WIDTHS, strict=True))
-        for printed, width in zip(_shown_prices(good), PRICE_WIDTHS, strict=True):
-            shown = printed.replace(" (fake)", " fake")
-            line += _padded(_price_cell(printed, short=True), shown, width, right=True)
-        found.append((n, line.rstrip()))
-    if not listed:
-        found.append(
-            (
-                None,
-                "[dim]None: the catalog is not offered and the saga has no "
-                "goods of its own. Add one with a.[/]",
-            )
-        )
-    return found
+def _price_cell(printed: str) -> str:
+    return "[dim]#[/]" if printed == gd.UNOBTAINABLE else escape(printed)
 
 
 def table(saga: Saga) -> Table:
@@ -162,7 +108,7 @@ def table(saga: Saga) -> Table:
                 escape(_name(saga, good)),
                 _class(good),
                 escape(good.sold_by),
-                *(_price_cell(p, short=False) for p in _shown_prices(good)),
+                *(_price_cell(p) for p in _shown_prices(good)),
             ]
         )
         keys.append(n)
@@ -195,8 +141,7 @@ def _page(good: GoodDef) -> str:
     return f" [dim](p. {good.page})[/]" if good.page else ""
 
 
-def _purity_lines(saga: Saga, good: GoodDef, purity: Purity, wide: bool) -> list[str]:
-    lines: list[str] = []
+def _purity_lines(saga: Saga, good: GoodDef, purity: Purity) -> list[str]:
     pure = purity.pure_price
     entries: list[str] = []
     if pure is not None:
@@ -206,11 +151,7 @@ def _purity_lines(saga: Saga, good: GoodDef, purity: Purity, wide: bool) -> list
             about = ""
             if value is not None:
                 percent = f"{gd.purity_percent(value, pure):.0f}%"
-                about = (
-                    f" ({percent})"
-                    if wide
-                    else f" (about {percent} {escape(good.name.lower())})"
-                )
+                about = f" (about {percent} {escape(good.name.lower())})"
             entries.append(f"{example.label} [b]{escape(example.price)}[/]{about}")
         for own in gd.purities_of(saga, good):
             entries.append(
@@ -219,21 +160,15 @@ def _purity_lines(saga: Saga, good: GoodDef, purity: Purity, wide: bool) -> list
                 "[dim](the saga's)[/]"
             )
     rule = f"[dim](by metal content, {CG} p. 140)[/]" if pure is not None else ""
-    if wide:
-        if entries:
-            lines.append(f"[$label]By purity[/] {rule}: " + "  ·  ".join(entries))
-        if purity.note:
-            lines.append(f"  [dim]{escape(purity.note)}[/]")
-    else:
-        lines.append(f"[$label]By purity[/] {rule}".rstrip())
-        lines += [f"{BULLET} {e}" for e in entries]
-        if purity.note:
-            lines.append(f"[dim]{escape(purity.note)}[/]")
-        lines.append("")
+    lines = [f"[$label]By purity[/] {rule}".rstrip()]
+    lines += [f"{BULLET} {e}" for e in entries]
+    if purity.note:
+        lines.append(f"[dim]{escape(purity.note)}[/]")
+    lines.append("")
     return lines
 
 
-def _common_lines(good: GoodDef, wide: bool) -> list[str]:
+def _common_lines(good: GoodDef) -> list[str]:
     assert good.pence is not None
     low, high = good.pence
     printed = good.prices[1]
@@ -250,41 +185,26 @@ def _common_lines(good: GoodDef, wide: bool) -> list[str]:
         )
         quality.append(f"{label} x{gd.number(times)} [b]{text}[/]")
     quality.append("Wondrous x5 or more")
-    if wide:
-        lines.append(
-            "[$label]By quality:[/] "
-            + "  ·  ".join(quality)
-            + f" [dim]({CG} p. 144)[/]"
-        )
-    else:
-        lines += ["", f"[$label]By quality[/] [dim]({CG} p. 144)[/]"]
-        lines += [f"{BULLET} {q}" for q in quality]
-        lines.append("")
+    lines += ["", f"[$label]By quality[/] [dim]({CG} p. 144)[/]"]
+    lines += [f"{BULLET} {q}" for q in quality]
+    lines.append("")
     lines.append(
         f"[dim]For story flavour, not merchants' or crafters' incomes ({CG} p. 143).[/]"
     )
     return lines
 
 
-def _commodity_lines(saga: Saga, good: GoodDef, wide: bool) -> list[str]:
-    unit = "A tun" if good.sold_by == "tun" else "A ton"
-    pairs = list(zip(gd.QUALITIES, good.prices, strict=True))
-    lines: list[str] = []
-    if wide:
-        prices = "  ·  ".join(
-            f"{q} [b]{_price_cell(p, short=True) if p else '[dim]blank[/]'}[/]"
-            for q, p in pairs
-        )
-        lines.append(f"[$label]{unit}:[/] {prices}{_page(good)}")
-    else:
-        lines.append(f"[$label]Price {unit.lower()}, by quality[/]{_page(good)}")
-        lines += [
-            f"{BULLET} {q}: [b]{_price_cell(p, short=False)}[/]"
-            if p
-            else f"{BULLET} {q}: [dim]blank in the book[/]"
-            for q, p in pairs
-        ]
-        lines.append("")
+def _commodity_lines(saga: Saga, good: GoodDef) -> list[str]:
+    unit = "a tun" if good.sold_by == "tun" else "a ton"
+    pairs = zip(gd.QUALITIES, good.prices, strict=True)
+    lines = [f"[$label]Price {unit}, by quality[/]{_page(good)}"]
+    lines += [
+        f"{BULLET} {q}: [b]{_price_cell(p)}[/]"
+        if p
+        else f"{BULLET} {q}: [dim]blank in the book[/]"
+        for q, p in pairs
+    ]
+    lines.append("")
     if good.sale:
         lines.append(escape(good.sale))
     if good.per_ounce:
@@ -295,15 +215,15 @@ def _commodity_lines(saga: Saga, good: GoodDef, wide: bool) -> list[str]:
         )
         lines.append(f"[$label]An ounce:[/] {ounce}")
         lines.append(f"  [dim]{escape(good.per_ounce_note)}[/]")
-    if (good.sale or good.per_ounce) and not wide:
+    if good.sale or good.per_ounce:
         lines.append("")
     if good.purity is not None:
-        lines += _purity_lines(saga, good, good.purity, wide)
+        lines += _purity_lines(saga, good, good.purity)
     return lines
 
 
-def info(saga: Saga, index: int | None, *, wide: bool) -> str:
-    """The desktop Inspector's details, or with `wide` a plain-text panel."""
+def info(saga: Saga, index: int | None) -> str:
+    """The desktop Inspector's details of the chosen good."""
     listed = gd.listed(saga)
     if index is None or not 0 <= index < len(listed):
         return (
@@ -311,33 +231,17 @@ def info(saga: Saga, index: int | None, *, wide: bool) -> str:
         )
     good = listed[index]
     own = gd.is_own(saga, good)
-    lines: list[str] = []
-    if wide:
-        sold = "each" if good.kind == COMMON else f"sold by the {escape(good.sold_by)}"
-        lines.append(
-            f"[b]{escape(good.name)}[/]  [dim]{_class_text(good)}  ·  {sold}"
-            + ("  ·  the saga's own" if own else "")
-            + "[/]"
-        )
     if good.kind == COMMON and good.pence is not None:
-        lines += _common_lines(good, wide)
+        lines = _common_lines(good)
     else:
-        lines += _commodity_lines(saga, good, wide)
+        lines = _commodity_lines(saga, good)
     if good.sources:
-        if wide:
-            # The towns in brackets are left to the desktop's longer list.
-            places = "; ".join(_SHORT.sub("", s) for s in good.sources)
-            lines.append(
-                f"[$label]Bought in bulk at:[/] {escape(places)}"
-                + ("" if own else f" [dim]({CG} pp. 138-140)[/]")
-            )
-        else:
-            lines.append(
-                "[$label]Bought in bulk at[/]"
-                + ("" if own else f" [dim]({CG} pp. 138-140)[/]")
-            )
-            lines += [f"{BULLET} {escape(s)}" for s in good.sources]
-            lines.append("")
+        lines.append(
+            "[$label]Bought in bulk at[/]"
+            + ("" if own else f" [dim]({CG} pp. 138-140)[/]")
+        )
+        lines += [f"{BULLET} {escape(s)}" for s in good.sources]
+        lines.append("")
     elif good.kind == COMMODITY and not own:
         lines.append(
             "[dim]No place is listed for it in bulk: most goods are found in "

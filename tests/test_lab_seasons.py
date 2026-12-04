@@ -318,7 +318,7 @@ def test_an_unfinished_invention_is_planned_again_next_season():
 def test_the_character_sheet_shows_a_lab_plan_as_lab_work():
     saga = _saga()
     seasons.set_plan(saga, _plan("bolt"))
-    text = strip_markup(seasons.plan_text(saga, saga.character("m")))
+    text = strip_markup(seasons.plan_text(saga, saga.character("m"), "Click Plan."))
     assert "Invent a spell: Bolt (CrIg 10)" in text
     assert "Lab work, planned on Tower's Planning tab." in text
 

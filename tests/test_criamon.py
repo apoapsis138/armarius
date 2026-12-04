@@ -495,11 +495,18 @@ def test_the_enigma_loads_and_refuses_bad_data():
 # -- the tab's words and forms --------------------------------------------------------
 
 
+def _path_words(saga: Saga, character: Character) -> str:
+    """The path section's facts and the words under them, as the desktop
+    shows them."""
+    facts = "\n".join(f"{k}: {v}" for k, v in cf.path_facts(saga, character))
+    return facts + "\n" + cf.path_desk_text(saga, character)
+
+
 def test_the_path_text_says_what_the_next_avenue_needs():
     saga = _saga()
     kyrillos = _who(saga, "k")
     kyrillos.enigma.guide_id = "t"
-    words = cf.path_text(saga, kyrillos)
+    words = _path_words(saga, kyrillos)
     assert "of Seeming" in words and "2 of 5: True Sight" in words
     assert (
         "Target 21 − 3 (their first Initiation since a Minor Ordeal) = [b]18[/]"
@@ -546,7 +553,7 @@ def test_the_guide_defaults_to_the_houses_and_the_talisman_adds_nothing():
     plain = form.live(values)
     values["talisman"] = True
     lost = form.live(values)
-    assert "guide the House" in cf.path_text(saga, kyrillos)
+    assert "guide the House" in _path_words(saga, kyrillos)
     # Giving up the talisman replaces the special time and place's +3.
     assert "= [b]18[/] against Target [b]18[/]" in plain
     assert "= [b]18[/] against Target [b]18[/]" in lost

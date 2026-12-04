@@ -96,15 +96,6 @@ def faith_note(character: Character) -> str:
     return faiths.faith(character).note
 
 
-def faith_text(character: Character) -> str:
-    """The Faith section as plain text: the facts two to a line, then
-    what their faith gives them."""
-    facts = [f"[$label]{k}:[/] {v}" for k, v in faith_facts(character)]
-    lines = ["  ·  ".join(facts[i : i + 2]) for i in range(0, len(facts), 2)]
-    lines.append(f"[dim]{escape(faith_note(character))}[/]")
-    return "\n".join(lines)
-
-
 def religion_form(saga: Saga, character: Character) -> Form:
     """Edit Religion: the faith he holds (Biographical Detail's field)."""
 

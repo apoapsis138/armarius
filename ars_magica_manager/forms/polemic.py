@@ -49,10 +49,6 @@ CIRCULATE_TITLE = "Circulate a Text"
 #: The form's own help page.
 CIRCULATE_HELP = "circulate-text"
 
-#: The plain-text lists' column widths (the last takes what is left).
-ARGUMENT_CAPS = [48, 12, 12, 0]
-TEXT_CAPS = [9, 22, 32, 0]
-
 REACH_OPTIONS: list[tuple[str, str]] = [
     ("A magus (3, or their Reputation)", "magus"),
     ("A covenant (6)", "covenant"),
@@ -159,7 +155,6 @@ def arguments_grid(saga: Saga, tribunal: Tribunal) -> Grid:
         list(range(len(rows))),
         "No argument yet: Add one, then its polemic as a text.",
         styles,
-        caps=ARGUMENT_CAPS,
     )
 
 
@@ -273,20 +268,6 @@ def argument_facts(
     return facts
 
 
-def argument_text(saga: Saga, tribunal: Tribunal, chosen: Chosen) -> str:
-    """The chosen argument's section as plain text: its facts, three on
-    a line, then the rule."""
-    argument = chosen_argument(tribunal, chosen)
-    if argument is None:
-        return "[$label]Add an argument to follow its texts and its total.[/]"
-    facts = [
-        f"[$label]{escape(k)}:[/] {escape(v)}"
-        for k, v in argument_facts(saga, tribunal, argument)
-    ]
-    lines = ["  ·  ".join(facts[:3]), "  ·  ".join(facts[3:])]
-    return "\n".join(lines) + "\n\n" + rule_text()
-
-
 def rule_text() -> str:
     """How the total is worked and spent, as markup."""
     return f"{escape(RULE_TEXT)}\n[dim]{escape(CARRY_TEXT)}[/]"
@@ -340,7 +321,6 @@ def texts_grid(saga: Saga, tribunal: Tribunal, chosen: Chosen) -> Grid:
         if argument is not None
         else "Add an argument first.",
         styles,
-        caps=TEXT_CAPS,
     )
 
 

@@ -1524,7 +1524,9 @@ class CovenantPage(QWidget):
             self.inspect(
                 people[index].name,
                 f"{saga.current_season} {saga.current_year}",
-                seasons.season_info_text(saga, people[index]),
+                seasons.season_info_text(
+                    saga, people[index], "Click Plan to plan the season."
+                ),
             )
 
         table = seasons.season_table(saga, covenant, kind)

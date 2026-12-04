@@ -56,7 +56,6 @@ from .rules.scores import ability_level
 from .sections import STAGE_WORKS_SECTION, STAGED_SECTION, STAGED_STAGES_SECTION
 
 HP = sp.HP
-PANEL = "[dim]Choose a project, a stage or a work.[/]"
 WARNING_BELL = "Warning Bell"
 GATHER = "Gather a Connection"
 LOWER_AEGIS = "Lower an Aegis"
@@ -1187,5 +1186,4 @@ def staged_block(
         edit_label="Edit Project",
         after=after,
         facts=staged_facts,
-        facts_inline=True,
     )

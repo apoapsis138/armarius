@@ -29,6 +29,7 @@ from ars_magica_manager.models import (
     Character,
     Covenant,
     Handout,
+    HandoutPicture,
     Player,
     Saga,
     Secret,
@@ -689,21 +690,73 @@ def test_a_player_at_the_host_table_withdraws_nothing() -> None:
     assert _handout(saga, shown).grants == {"ana": "reads", "ben": "reads"}
 
 
-def test_a_handouts_pictures_stop_being_asked_for_once_their_wait_is_spent() -> None:
-    """A seat asks the host for each picture in turn: past the overall
-    wait, the rest are drawn as placeholders rather than holding the
-    window a few seconds more each."""
-    now = [0.0]
+def _not_yet(_folder: str, _name: str) -> bytes | None:
+    """A seat's pictures before the host's have come."""
+    return None
+
+
+def _coming(_folder: str, _name: str) -> bool:
+    return True
+
+
+def test_a_picture_handout_whose_picture_is_coming_opens_with_a_placeholder() -> None:
+    """At a seat a picture comes in the background: the Handout opens
+    at once, saying it is on its way, where one the host hasn't got
+    still can't be read."""
+    saga, _session, _book = _begun()
+    saga.handouts = [
+        Handout("map", "The Rhine", source=f"{shows.PICTURE_SOURCE}:maps:rhine.png")
+    ]
+    handout = saga.handouts[0]
+
+    found = show_forms.readable_shown(saga, handout, HOST, _not_yet, _coming)
+    missing = show_forms.readable_shown(saga, handout, HOST, _not_yet)
+
+    assert isinstance(found, shows.Shown)
+    assert (found.picture, found.picture_name, found.coming) == (
+        None,
+        "rhine.png",
+        True,
+    )
+    assert missing == show_forms.NO_PICTURE
+
+
+def test_a_picture_that_comes_while_the_handout_opens_is_drawn() -> None:
+    """The picture comes between asking for it and asking whether it is on
+    its way: the Handout opens with it, not refused as one the host hasn't."""
+    saga, _session, _book = _begun()
+    saga.handouts = [
+        Handout("map", "The Rhine", source=f"{shows.PICTURE_SOURCE}:maps:rhine.png")
+    ]
     asked: list[str] = []
 
-    def slow(folder: str, name: str) -> bytes | None:
-        asked.append(name)
-        now[0] += 5.0
-        return PICTURE
+    def arrives(_folder: str, _name: str) -> bytes | None:
+        asked.append("read")
+        return PICTURE if len(asked) > 1 else None
 
-    read = show_forms.within(slow, 12.0, clock=lambda: now[0])
+    found = show_forms.readable_shown(
+        saga, saga.handouts[0], HOST, arrives, lambda _f, _n: False
+    )
 
-    got = [read(paths.MAPS, n) for n in ("a", "b", "c", "d")]
+    assert isinstance(found, shows.Shown)
+    assert (found.picture, found.coming) == (PICTURE, False)
 
-    assert got == [PICTURE, PICTURE, PICTURE, None]
-    assert asked == ["a", "b", "c"]
+
+def test_a_written_handout_says_its_pictures_are_coming() -> None:
+    saga, _session, _book = _begun()
+    saga.handouts = [
+        Handout(
+            "letter",
+            "A letter",
+            stationery=PAGE,
+            text="[picture 1]",
+            pictures=[HandoutPicture(paths.MAPS, "rhine.png")],
+        )
+    ]
+    handout = saga.handouts[0]
+
+    found = show_forms.readable_shown(saga, handout, HOST, _not_yet, _coming)
+    here = show_forms.readable_shown(saga, handout, HOST, lambda _f, _n: PICTURE)
+
+    assert isinstance(found, shows.Shown) and found.coming
+    assert isinstance(here, shows.Shown) and not here.coming

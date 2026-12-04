@@ -322,11 +322,12 @@ def season_table(saga: Saga, covenant: Covenant, kind: str) -> Table:
     return season_board(saga, covenant, kind).table()
 
 
-def season_info_text(saga: Saga, character: Character | None) -> str:
-    """The Seasons tab's details panel for the chosen person."""
+def season_info_text(saga: Saga, character: Character | None, how: str) -> str:
+    """The Seasons tab's details panel for the chosen person. `how` says
+    where to plan when nothing is planned yet, in the caller's words."""
     if character is None:
         return "[dim]Select someone to see their seasons.[/]"
-    text = f"[b]{escape(character.name)}[/]\n" + plan_text(saga, character)
+    text = f"[b]{escape(character.name)}[/]\n" + plan_text(saga, character, how)
     if not rules.is_planned(character):
         return text
     ahead = [

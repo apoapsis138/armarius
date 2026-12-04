@@ -1,0 +1,1 @@
+**A big picture no longer freezes a Remote seat.** Portraits and maps now come from the host while you go on playing: the page shows a placeholder and draws the picture once it arrives, and a picture Handout opens at once saying its picture is on its way.

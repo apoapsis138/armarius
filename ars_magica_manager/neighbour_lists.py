@@ -99,9 +99,6 @@ class KindBlock:
     #: A description in the book face after the facts (markdown); "" for
     #: none.
     prose: Callable[[Saga, Neighbour], str] | None = None
-    #: Its facts set three to a line as plain text, joined by dots,
-    #: rather than one to a line. Nothing reads it.
-    facts_inline: bool = False
     #: Its title worked out from the record (a lord's marriage's terms
     #: named for the couple); None: `title`.
     heading: Callable[[Saga, Neighbour], str] | None = None
@@ -125,10 +122,6 @@ class KindTab:
     blocks: tuple[KindBlock, ...] = ()
     #: The desktop chapter's icon (an artwork concept); "" for the kind's.
     icon: str = ""
-    #: What a plain-text details panel says before a row is chosen; ""
-    #: for a tab without one (the panel shows a chosen row's `info`).
-    #: Nothing reads it.
-    panel: str = ""
     #: Whether the tab shows for this neighbour (a place's Tomb, only on
     #: a tomb); None: always.
     shown: Callable[[Neighbour], bool] | None = None

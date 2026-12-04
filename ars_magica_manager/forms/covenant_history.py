@@ -681,8 +681,6 @@ VIEW_BLOCK = KindBlock(
     after=HISTORY_SECTION,
 )
 
-PANEL = "[dim]Choose an entry to see it in full.[/]"
-
 #: The covenant's History tab, after its Diary.
 TAB = KindTab(
     "History",
@@ -690,7 +688,6 @@ TAB = KindTab(
     (HISTORY_LIST, ERAS_LIST),
     blocks=(VIEW_BLOCK,),
     icon="history",
-    panel=PANEL,
 )
 
 

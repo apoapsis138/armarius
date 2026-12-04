@@ -28,7 +28,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from . import charter_templates, world
-from .markup import EmptyNote, escape, fit
+from .markup import escape
 from .models import (
     CENSURE_EXPELLED,
     CENSURE_LOWERED,
@@ -57,11 +57,6 @@ COV = "Covenants"
 #: Where clauses with no section (or one the book doesn't list) go, once
 #: any clause has a section.
 OTHER = "Other"
-
-#: The plain-text list's column widths (Clause, Text, Agreed); Status
-#: takes what is left. No page draws that list.
-W_CLAUSE, W_TEXT, W_AGREED = 13, 44, 13
-COLUMNS = ("Clause", "Text", "Agreed", "Status")
 
 
 def charter_of(covenant: Covenant) -> CovenantCharter:
@@ -258,42 +253,6 @@ def probation_end(
     return world.seasons_after(year, season or "Spring", charter.probation_seasons)
 
 
-def _sealed_name(shown: SealShown) -> str:
-    name = escape(shown.character.name)
-    notes = [s for s in (shown.when if shown.when != "—" else "",) if s]
-    if shown.seal is not None and (words := standing_words(shown.seal)):
-        notes.append(words)
-    return name + (f" [dim]({escape(', '.join(notes))})[/]" if notes else "")
-
-
-def sealed_line(saga: Saga, covenant: Covenant) -> str:
-    """The charter's line of seals, as plain text: "Sealed by: Ilona (Spring 1115),
-    Matthaios (1115, probationary until 1117)  ·  Not yet sworn:
-    Benedek  ·  Expelled: Wolfram (1121)"."""
-    found = seals(saga, covenant)
-    if not found:
-        return "[$label]Sealed by:[/] [dim]no magi in the covenant yet[/]"
-    done = [s for s in found if s.seal is not None and not s.expelled]
-    out = [s for s in found if s.expelled]
-    waiting = [s for s in found if s.seal is None]
-    parts = [
-        f"[$label]Sealed by:[/] "
-        f"{', '.join(_sealed_name(s) for s in done) or '[dim]no one yet[/]'}"
-    ]
-    if waiting:
-        parts.append(
-            "[$label]Not yet sworn:[/] "
-            + ", ".join(escape(s.character.name) for s in waiting)
-        )
-    if out:
-        parts.append(
-            "[$label]Expelled:[/] [s dim]"
-            + ", ".join(escape(s.character.name) for s in out)
-            + "[/]"
-        )
-    return "  ·  ".join(parts)
-
-
 def still_resident(saga: Saga, covenant: Covenant) -> list[Character]:
     """Expelled magi the saga still counts among the covenant's magi."""
     magi = {c.id for c in world.covenant_magi(saga, covenant)}
@@ -355,47 +314,10 @@ def facts(saga: Saga, covenant: Covenant) -> list[Fact]:
     return shown
 
 
-def facts_line(saga: Saga, covenant: Covenant) -> str:
-    return "  ·  ".join(
-        f"[$label]{escape(f.label)}:[/] {escape(f.value) if f.value else '—'}"
-        for f in facts(saga, covenant)
-    )
-
-
-def preamble_text(charter: CovenantCharter) -> str:
-    if not charter.preamble.strip():
-        return "[dim]No preamble yet: edit the charter to write its oath.[/]"
-    return f"[i]{escape(charter.preamble.strip())}[/]"
-
-
 def custom_note(saga: Saga, covenant: Covenant) -> str:
     """What the covenant's Tribunal's customs say of charters ("")."""
     found = custom(saga, covenant)
     return found.note if found is not None else ""
-
-
-def charter_text(saga: Saga, covenant: Covenant) -> str:
-    """The charter as plain text: its facts, who sealed it, its preamble,
-    and what the law makes of it. No page draws it now."""
-    charter = charter_of(covenant)
-    lines = [facts_line(saga, covenant), sealed_line(saga, covenant), ""]
-    lines.append(preamble_text(charter))
-    lines.append("")
-    lines.append(f"[dim]{escape(law_line(saga, covenant))}[/]")
-    if note := custom_note(saga, covenant):
-        lines.append(f"[dim]{escape(note)}[/]")
-    for line in probations_ended(saga, covenant):
-        lines.append(
-            f"[$text-warning]{escape(line)}: Seal the Charter to make them a "
-            "full member, or extend it.[/]"
-        )
-    if out := still_resident(saga, covenant):
-        names = ", ".join(escape(c.name) for c in out)
-        lines.append(
-            f"[$text-warning]Expelled but still of the covenant: {names}. "
-            "End Membership removes them.[/]"
-        )
-    return "\n".join(lines)
 
 
 # -- the clauses --
@@ -531,10 +453,9 @@ def gloss(clause: CharterClause, binds: bool) -> str:
     return ""
 
 
-def info(saga: Saga, covenant: Covenant, index: int | None, *, wide: bool) -> str:
-    """The chosen clause in full, for the desktop's inspector (`wide`
-    False, its section, date and status on lines of their own). `wide`
-    puts them on one heading line instead; no page asks for that now."""
+def info(saga: Saga, covenant: Covenant, index: int | None) -> str:
+    """The chosen clause in full, for the desktop's inspector: its words,
+    then its section, date and status on lines of their own."""
     charter = charter_of(covenant)
     if index is None or not 0 <= index < len(charter.clauses):
         return (
@@ -542,30 +463,17 @@ def info(saga: Saga, covenant: Covenant, index: int | None, *, wide: bool) -> st
             "broken or amended.[/]"
         )
     c = charter.clauses[index]
-    agreed = when(c.year, c.season)
-    lines: list[str] = []
-    if wide:
-        lines.append(
-            f"[b]{escape(clause_name(c))}[/]  [dim]of "
-            f"{escape(charter_title(charter))}"
-            + (f" · {escape(c.section)}" if c.section else "")
-            + f"[/]  ·  agreed {escape(agreed)}  ·  {status_markup(c)}"
-        )
-    lines.append(clause_text(c))
-    if not wide:
-        lines.append("")
-        if c.section:
-            lines.append(f"[$label]Section:[/] {escape(c.section)}")
-        lines.append(f"[$label]Agreed:[/] {escape(agreed)}")
-        lines.append(f"[$label]Status:[/] {status_markup(c)}")
+    lines = [clause_text(c), ""]
+    if c.section:
+        lines.append(f"[$label]Section:[/] {escape(c.section)}")
+    lines.append(f"[$label]Agreed:[/] {escape(when(c.year, c.season))}")
+    lines.append(f"[$label]Status:[/] {status_markup(c)}")
     if extra := note_line(c):
         lines.append(extra)
     if censured := censure_line(saga, c):
         lines.append(censured)
     if glossed := gloss(c, binding(saga, covenant)):
-        if not wide:
-            lines.append("")
-        lines.append(glossed)
+        lines += ["", glossed]
     return "\n".join(lines)
 
 
@@ -573,49 +481,3 @@ def inspector_title(charter: CovenantCharter, index: int) -> tuple[str, str]:
     """The inspector's heading and the line under it."""
     c = charter.clauses[index]
     return clause_name(c), f"{charter_title(charter)}  ·  {status_words(c)}"
-
-
-def table_header() -> str:
-    """The plain-text list's column titles (after its two-character marker)."""
-    clause, text, agreed, status = COLUMNS
-    return (
-        "  "
-        + fit(clause, W_CLAUSE)
-        + fit(text, W_TEXT)
-        + fit(agreed, W_AGREED)
-        + status
-    )
-
-
-def _short(words: str, width: int) -> str:
-    return words if len(words) <= width else words[: width - 1].rstrip() + "…"
-
-
-def row(clause: CharterClause) -> str:
-    """One clause as the plain-text list shows it."""
-    words = escape(fit(_short(clause.text.strip(), W_TEXT - 2), W_TEXT))
-    if clause.status == CLAUSE_BROKEN:
-        plain = words.rstrip()
-        words = f"[s dim]{plain}[/]" + " " * (len(words) - len(plain))
-    status = status_markup(clause)
-    if clause.censure is not None:
-        status += " [dim]· censured[/]"
-    return (
-        escape(fit(clause_mark(clause), W_CLAUSE))
-        + words
-        + escape(fit(when(clause.year, clause.season), W_AGREED))
-        + status
-    )
-
-
-def rows(charter: CovenantCharter) -> list[tuple[int | None, str]]:
-    """The plain-text list's rows: each clause (by its index), under a
-    heading for its section once any clause has one."""
-    if not charter.clauses:
-        return [(None, EmptyNote("[dim]No clauses yet: a to add the first.[/]"))]
-    found: list[tuple[int | None, str]] = []
-    for name, indexes in grouped(charter):
-        if name:
-            found.append((None, f"[b $heading]{escape(name)}[/]"))
-        found += [(i, row(charter.clauses[i])) for i in indexes]
-    return found

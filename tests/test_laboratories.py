@@ -271,7 +271,7 @@ def test_specialty_entry_and_raw_vis_panels():
         "",
         "Counts towards Terram in Specializations.",
     ]
-    assert "edit it (e)" in lab_text.specialty_entry_info_text(lab, 1)
+    assert "edit it to choose" in lab_text.specialty_entry_info_text(lab, 1)
     lab.raw_vis = {"vim": 1, "aquam": 3}
     assert lab_text.raw_vis_info_text(lab, 0) == "[b]Aquam vis[/]\n3 pawns"
     assert lab_text.raw_vis_info_text(lab, 1) == "[b]Vim vis[/]\n1 pawn"

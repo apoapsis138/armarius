@@ -54,20 +54,6 @@ EMPTY = (
 )
 
 
-def rows(character: Character) -> list[tuple[int | None, str]]:
-    """The section's rows as plain text: (index, row)."""
-    if not character.constant_effects:
-        return [(None, EMPTY)]
-    return [
-        (
-            n,
-            f"{escape(e.name or '(unnamed)')} [dim]({e.realm}, {_kind(e)})[/]"
-            f"  ·  {_warping(e)}",
-        )
-        for n, e in enumerate(character.constant_effects)
-    ]
-
-
 def total_line(character: Character) -> str:
     """What the constant effects give together each year."""
     total = sum(warping.constant_points(e) for e in character.constant_effects)

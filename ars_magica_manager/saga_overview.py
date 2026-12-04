@@ -11,7 +11,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from . import catalog, tribunal_packages, tribunals, viewing, world
-from .markup import escape, fit
 from .models import (
     COMPANION_TYPES,
     SEASONS,
@@ -358,45 +357,6 @@ def calendar(saga: Saga, character: Character) -> list[tuple[int, list[Season | 
                     season, result=result_text(saga, character, worked)
                 )
     return calendar_rows(saga, found)
-
-
-def calendar_text(saga: Saga, character: Character, years: int = 3) -> str:
-    """The calendar as one block of markup: a line per year,
-    newest first, the year's four seasons across, each the activity
-    (italic while only planned, bold for the current season) and, under
-    it, a planned season's result; the years with plans and the `years`
-    before this one."""
-    now = (saga.current_season, saga.current_year)
-    rows = [
-        (year, row)
-        for year, row in calendar(saga, character)
-        if year >= saga.current_year - years
-    ]
-    lines = ["      " + "".join(f"[b]{_cell(s)}[/]" for s in SEASONS)]
-    for year, row in rows:
-        tops, bottoms = [], []
-        for name, season in zip(SEASONS, row, strict=True):
-            words = escape(_cell(season.label if season else "-"))
-            if season is not None and season.planned:
-                words = f"[i]{words}[/]"
-            if (name, year) == now:
-                words = f"[b]{words}[/]"
-            tops.append(words)
-            result = season.result if season else ""
-            bottoms.append(f"[dim]{escape(_cell(result))}[/]")
-        lines.append(f"[b]{year}[/]  " + "".join(tops))
-        if any(season is not None and season.result for season in row):
-            lines.append("      " + "".join(bottoms))
-    return "\n".join(lines)
-
-
-#: A season's column in calendar_text: four, after the year, fit 76
-#: characters. No page draws that calendar.
-CALENDAR_WIDTH = 17
-
-
-def _cell(words: str) -> str:
-    return fit(words, CALENDAR_WIDTH - 1) + " "
 
 
 def lab_seasons(saga: Saga, lab: Laboratory) -> dict[int, Season]:

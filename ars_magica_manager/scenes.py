@@ -548,7 +548,7 @@ def use_cells(
 def scene_detail(saga: Saga, scene: Scene | None) -> str:
     """The library's details panel (markup) for a chosen Scene."""
     if scene is None:
-        return "[dim]Choose a Scene to see it; a adds one.[/]"
+        return "[dim]Choose a Scene to see it.[/]"
     lines = [
         f"[b]{escape(scene.title or '(untitled)')}[/]",
         f"[$label]Place:[/] {escape(place_text(saga, scene) or '(not set)')}",

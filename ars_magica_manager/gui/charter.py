@@ -350,7 +350,7 @@ def clauses_section(
 
             def show(index: int = index) -> None:
                 title, subtitle = cc.inspector_title(charter, index)
-                inspect(title, subtitle, cc.info(saga, covenant, index, wide=False))
+                inspect(title, subtitle, cc.info(saga, covenant, index))
 
             entry.clicked = show
             entries.append(entry)

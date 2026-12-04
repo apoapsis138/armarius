@@ -957,7 +957,7 @@ def test_buying_a_saga_book_names_its_kinds_in_the_plural() -> None:
     }
 
 
-def test_what_an_empty_picker_says_is_decided_once_for_both_front_ends() -> None:
+def test_what_an_empty_picker_says_is_decided_in_one_place() -> None:
     def said(**given: Any) -> str:
         found = {
             "listed": 3,

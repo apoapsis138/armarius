@@ -341,7 +341,7 @@ def source_row(saga: Saga, source: SagaSource) -> str:
 
 def source_detail(saga: Saga, source: SagaSource | None) -> str:
     if source is None:
-        return "[dim]Choose a source for its details; a adds one.[/]"
+        return "[dim]Choose a source for its details.[/]"
     cited = hr.citing(saga, source.abbreviation)
     state = "In play" if is_in_play(saga, source.abbreviation) else "Not in play"
     lines = [

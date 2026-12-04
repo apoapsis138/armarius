@@ -138,19 +138,18 @@ def orders_facts(character: Character) -> list[tuple[str, str]]:
     ]
 
 
-def ladder(career: ChurchCareer, *, ticks: bool = True) -> str:
-    """The grades: those held in green (and ticked, with `ticks`), the
-    next one marked, the rest dim."""
+def ladder(career: ChurchCareer) -> str:
+    """The grades: those held in green, the next one marked, the rest dim."""
     held = cl.rank(career.grade)
     parts = []
     for n, grade in enumerate(cl.GRADES):
         if n <= held:
-            parts.append(ok(f"✓ {grade.name}" if ticks else grade.name))
+            parts.append(ok(grade.name))
         elif n == held + 1:
             parts.append(f"[b]→ {grade.name}[/]")
         else:
             parts.append(f"[dim]{grade.name}[/]")
-    return ("  " if ticks else "  ·  ").join(parts)
+    return "  ·  ".join(parts)
 
 
 def next_line(saga: Saga, character: Character) -> str:
@@ -175,16 +174,15 @@ def next_line(saga: Saga, character: Character) -> str:
     return line
 
 
-def priest_line(saga: Saga, character: Character, *, ticks: bool = True) -> str:
-    """What stands between him and the priesthood (only before it); each
-    met is ticked, with `ticks`."""
+def priest_line(saga: Saga, character: Character) -> str:
+    """What stands between him and the priesthood (only before it)."""
     if cl.rank(character.church.grade) >= cl.rank(cl.PRIEST):
         return ""
     parts = []
     for req in cl.priest_requirements(saga, character, _age(saga, character)):
         label = req.label + (f" ({req.why})" if req.why else "")
         if req.met is True:
-            parts.append(f"{label} ✓" if ticks else label)
+            parts.append(label)
         elif req.met is None:
             parts.append(f"{label}?")
         else:
@@ -192,30 +190,10 @@ def priest_line(saga: Saga, character: Character, *, ticks: bool = True) -> str:
     return "[$label]Toward Priest:[/] " + ", ".join(parts) + f"  [dim]({TC} p. 35)[/]"
 
 
-def orders_text(saga: Saga, character: Character) -> str:
-    """Holy Orders as plain text: the facts on two lines, the ladder, the
-    next grade and the priesthood's requirements."""
-    facts = orders_facts(character)
-    line = "  ·  ".join
-    lines = [
-        line(f"[$label]{k}:[/] {v}" for k, v in facts[:3]),
-        line(f"[$label]{k}:[/] {v}" for k, v in facts[3:]),
-        "",
-        ladder(character.church),
-        "",
-        next_line(saga, character),
-    ]
-    if extra := priest_line(saga, character):
-        lines.append(extra)
-    if character.church.notes.strip():
-        lines += ["", escape(character.church.notes.strip())]
-    return "\n".join(lines)
-
-
 def orders_desk_text(saga: Saga, character: Character) -> str:
     """The desktop's text under the facts: the ladder, next, priesthood."""
-    lines = [ladder(character.church, ticks=False), "", next_line(saga, character)]
-    if extra := priest_line(saga, character, ticks=False):
+    lines = [ladder(character.church), "", next_line(saga, character)]
+    if extra := priest_line(saga, character):
         lines.append(extra)
     return "\n".join(lines)
 
@@ -291,7 +269,7 @@ def orders_ops(saga: Saga, character: Character) -> SectionOps:
 
 @dataclass(frozen=True)
 class Entry:
-    """One row of a list: its plain-text row, and the desktop's ledger
+    """One row of a list: its padded row, and the desktop's ledger
     entry (margin mark, heading, italic line, badge, words and a note)."""
 
     row: str
@@ -737,21 +715,10 @@ def petitions_title(career: ChurchCareer) -> str:
     return f"Petitions ({granted} granted of {count})" if count else "Petitions"
 
 
-def petitions_header() -> str:
-    return (
-        "  "
-        + fit("Petition", W_ASK)
-        + fit("By", W_HOW)
-        + fit("Season", W_SEASON)
-        + fit("Total", W_PT)
-        + "Result"
-    )
-
-
 def petition_rows(character: Character) -> list[tuple[int | None, str]]:
     found = character.church.petitions
     if not found:
-        return [(None, EmptyNote("[dim]None yet. Petition the Church with a.[/]"))]
+        return [(None, EmptyNote("[dim]None yet.[/]"))]
     return [(n, petition_entry(p).row) for n, p in enumerate(found)]
 
 
@@ -1242,21 +1209,10 @@ def canon_title(career: ChurchCareer) -> str:
     return f"Canon Court ({len(career.cases)})"
 
 
-def canon_header() -> str:
-    return (
-        "  "
-        + fit("Charge", W_CHARGE)
-        + fit("As", W_ROLE)
-        + fit("Court", W_COURT)
-        + fit("Season", W_CW)
-        + "Verdict"
-    )
-
-
 def canon_rows(character: Character) -> list[tuple[int | None, str]]:
     found = character.church.cases
     if not found:
-        return [(None, EmptyNote("[dim]None. Add a case with a.[/]"))]
+        return [(None, EmptyNote("[dim]None.[/]"))]
     return [(n, case_entry(c).row) for n, c in enumerate(found)]
 
 
