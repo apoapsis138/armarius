@@ -18,6 +18,7 @@ import pytest_asyncio
 from test_remote_events import HOST, PASSCODE, Table
 
 from ars_magica_manager import chronicle, entered_dice, storage, table_rolls
+from ars_magica_manager.commands import Finished, Question, drive
 from ars_magica_manager.forms import roll_request
 from ars_magica_manager.models import Character
 from ars_magica_manager.remote import protocol
@@ -248,6 +249,81 @@ async def test_a_form_die_takes_only_a_face_in_its_range(table: Table) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("start", "stop", "face"),
+    [
+        (0, 1000, 999),
+        (0, 10, -1),
+        (3, 7, 5),
+    ],
+)
+async def test_an_entered_form_die_is_a_d10s_face(
+    table: Table, start: int, stop: int, face: int
+) -> None:
+    """A d10 is thrown 0 to 9, and any other draw a rule makes while a
+    person enters the dice is its first face (entered_dice.EnteringDice),
+    whatever range the seat says it drew."""
+    anna = await table.seat("Anna")
+    try:
+        reply = await anna.request(
+            "form_die",
+            {
+                "form": PUBLIC.form,
+                "character_id": PUBLIC.character_id,
+                "visibility": PUBLIC.visibility,
+                "start": start,
+                "stop": stop,
+                "step": 1,
+                "face": face,
+            },
+        )
+    finally:
+        await anna.close()
+
+    assert (reply.type, reply.body.get("why")) == (
+        "roll_refused",
+        "That face isn't on the die: nothing was drawn.",
+    )
+
+
+async def test_a_refused_first_face_leaves_no_roll_open(table: Table) -> None:
+    anna = await table.seat("Anna")
+    try:
+        with pytest.raises(RollRefused):
+            await anna.form_die(PUBLIC, 0, 10, face=12)
+        drawn = await anna.form_die(PUBLIC, 0, 10)  # a fresh roll, the host's
+    finally:
+        await anna.close()
+
+    assert drawn in range(10)
+
+
+@pytest.mark.parametrize("faces", [" 7", "+7", "٧", "7,"])
+async def test_faces_are_only_plain_digits(table: Table, faces: str) -> None:
+    anna = await table.seat("Anna")
+    try:
+        reply = await anna.request("roll", _roll_body(faces))
+    finally:
+        await anna.close()
+
+    assert reply.body.get("why") == "Faces are whole numbers, separated by commas."
+
+
+async def test_the_storyguides_own_seat_enters_a_blind_roll(table: Table) -> None:
+    number = _request(table, chronicle.BLIND)
+    table.saga.sessions[0].storyguide_id = table.id_of("Bea")  # handed over
+    storage.save_saga(table.saga)
+    bea = await table.seat("Bea")
+    try:
+        answered = await bea.answer(number, "brigit", False, (4,))
+    finally:
+        await bea.close()
+
+    entry = next(e for e in _entries(table) if e.number == answered)
+    assert entry.body["faces"] == [4]
+    assert entry.body["entered_by"] == "Bea"
+
+
 async def test_a_form_roll_takes_faces_with_every_die_or_none(table: Table) -> None:
     anna = await table.seat("Anna")
     try:
@@ -363,6 +439,10 @@ async def test_a_seats_answer_sends_the_faces_typed_there(table: Table) -> None:
     assert answer.body["entered_by"] == "Anna"
 
 
+def _asks_nothing(question: Question) -> object:
+    raise AssertionError(f"nothing to ask, asked {question}")
+
+
 async def test_a_blind_roll_never_asks_a_players_seat_for_its_dice(
     table: Table,
 ) -> None:
@@ -373,8 +453,7 @@ async def test_a_blind_roll_never_asks_a_players_seat_for_its_dice(
     seat = await _seat_session(table)
     try:
         sent = seat.table(book)
-        found = await asyncio.to_thread(
-            roll_request.answer_roll,
+        command = roll_request.answer_roll(
             book,
             table.saga,
             table.saga.sessions[0],
@@ -384,11 +463,12 @@ async def test_a_blind_roll_never_asks_a_players_seat_for_its_dice(
             specialty=False,
             submit=lambda faces: sent.answer(number, "aelfric", False, faces),
         )
+        found = await asyncio.to_thread(drive, command, _asks_nothing)
     finally:
         await asyncio.to_thread(seat.close)
 
     [answer] = _answers(table, number)
-    assert found == []  # no die asked: the host drew it
+    assert found == Finished([])  # no die asked: the host drew it
     assert "entered_by" not in answer.body
 
 

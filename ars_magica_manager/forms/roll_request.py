@@ -20,7 +20,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import catalog, chronicle, entered_dice, scene_aura, table_rolls
-from ..commands import Form, notes
+from ..commands import Act, Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Saga, Session
@@ -252,7 +252,7 @@ def answer_roll(
     *,
     specialty: bool,
     submit: AnswerSubmit,
-) -> Any:
+) -> Command:
     """`who` answering Roll request `number` for `character_id`: the Dice
     choice while the saga allows entered dice, the die asked for under
     Every die entered, else straight to `submit` for the host to roll. A
@@ -264,14 +264,13 @@ def answer_roll(
             book, saga, session, number, character_id, by=who, specialty=specialty
         )
     except ValueError as problem:
-        return notes(str(problem))
+        return Refuse("Roll", escape(str(problem)))
 
     def sent(faces: tuple[int, ...] = ()) -> list[str]:
-        refused = submit(faces)
-        return notes(refused) if refused else []
+        return notes(submit(faces) or "")
 
     if table_rolls.why_not_enter(saga, session, request.visibility, who):
-        return sent()
+        return Act(sent, "Roll")
 
     def entered() -> Any:
         return table_rolls.entered_roll(
@@ -279,7 +278,7 @@ def answer_roll(
         )
 
     if entered_dice.every(saga):
-        return entered()
+        return Act(entered, "Roll")
 
     def apply(values: dict[str, Any]) -> Any:
         return entered() if entered_dice.chosen(saga, values) else sent()

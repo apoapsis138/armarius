@@ -13,7 +13,7 @@ import pytest
 from chronicle_support import begun
 
 from ars_magica_manager import chronicle, entered_dice, host_table
-from ars_magica_manager.commands import Finished, Form, Question, drive
+from ars_magica_manager.commands import Act, Finished, Form, Question, Refuse, drive
 from ars_magica_manager.entered_dice import ALLOWED, APP_ROLLS, ENTER, EVERY_DIE
 from ars_magica_manager.forms import roll_request
 from ars_magica_manager.viewing import HOST
@@ -67,10 +67,38 @@ def _faces(*faces: int, dice: str = ENTER) -> Any:
     return ask
 
 
+def _ask_nothing(question: Question) -> Any:
+    raise AssertionError(f"nothing to ask, asked {question}")
+
+
 def test_while_the_app_rolls_the_answer_is_sent_with_no_faces() -> None:
     found, sent = _asked(APP_ROLLS)
-    assert found == []
+    assert isinstance(found, Act)
+    assert sent.faces == []
+    assert drive(found, _ask_nothing) == Finished([])
     assert sent.faces == [()]
+
+
+def test_a_refused_answer_sent_to_the_host_says_why() -> None:
+    saga, session, book = begun()
+    number = chronicle.request_rolls(
+        book,
+        saga,
+        session,
+        chronicle.RollCall(characters=("aelfric",), characteristic="Perception"),
+        by=HOST,
+    ).number
+    found = roll_request.answer_roll(
+        book,
+        saga,
+        session,
+        number,
+        "aelfric",
+        "ana",
+        specialty=False,
+        submit=lambda _faces: "The saga can't be read just now.",
+    )
+    assert drive(found, _ask_nothing) == Finished(["The saga can't be read just now."])
 
 
 def test_while_entered_dice_are_allowed_the_answer_offers_the_choice() -> None:
@@ -90,22 +118,29 @@ def test_roll_for_me_sends_the_answer_with_no_faces() -> None:
 
 def test_under_every_die_entered_the_answer_asks_for_its_die() -> None:
     found, sent = _asked(EVERY_DIE)
-    assert isinstance(found, Form)
-    assert "face" in {f.key for f in found.fields()}
-    drive(found, _faces(4))
+    asked: list[set[str]] = []
+    ask = _faces(4)
+
+    def noting(question: Question) -> Any:
+        assert isinstance(question, Form)
+        asked.append({f.key for f in question.fields()})
+        return ask(question)
+
+    drive(found, noting)
+    assert asked and "face" in asked[0]
     assert sent.faces == [(4,)]
 
 
 @pytest.mark.parametrize("setting", [ALLOWED, EVERY_DIE])
 def test_a_players_blind_answer_is_the_app_s(setting: str) -> None:
     found, sent = _asked(setting, chronicle.BLIND)
-    assert found == []
+    assert isinstance(found, Act)
+    drive(found, _ask_nothing)
     assert sent.faces == [()]
 
 
 def test_the_storyguide_s_blind_answer_is_entered() -> None:
     found, sent = _asked(EVERY_DIE, chronicle.BLIND, who=HOST)
-    assert isinstance(found, Form)
     drive(found, _faces(6))
     assert sent.faces == [(6,)]
 
@@ -129,5 +164,5 @@ def test_at_the_host_the_answer_s_faces_are_marked_entered_there() -> None:
 
 def test_an_answer_that_can_t_be_made_says_why_and_sends_nothing() -> None:
     found, sent = _asked(EVERY_DIE, who="ben")
-    assert found == ["Another Player rolls for that character."]
+    assert found == Refuse("Roll", "Another Player rolls for that character.")
     assert sent.faces == []

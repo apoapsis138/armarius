@@ -99,6 +99,20 @@ def test_at_a_seat_the_answer_takes_the_die_typed() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_with_no_chronicle_held_the_answer_still_goes_to_the_host() -> None:
+    pane, table, ran = _seat()
+    roll = pane.card_list()[-1].findChild(QToolButton, "answer")
+    assert isinstance(roll, QToolButton)
+    pane.book = None
+
+    roll.click()
+
+    assert table.answered == [(2, "aelfric", False)]
+    assert table.answer_faces == [()]
+    assert ran == []
+
+
+@pytest.mark.usefixtures("app")
 def test_at_a_seat_a_free_roll_takes_the_die_typed() -> None:
     pane, table, ran = _seat()
 

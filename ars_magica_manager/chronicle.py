@@ -1493,6 +1493,23 @@ def answering(
 ) -> RollRequest:
     """The roll `by` answering Roll request `number` for `character_id`
     makes (ValueError says why they may not: `why_not_answer`)."""
+    return _answering(
+        book, saga, session, number, character_id, by=by, specialty=specialty
+    )[1]
+
+
+def _answering(
+    book: HasEntries,
+    saga: Saga,
+    session: Session,
+    number: int,
+    character_id: str,
+    *,
+    by: str,
+    specialty: bool,
+) -> tuple[Entry, RollRequest]:
+    """Roll request `number`, and the roll `by` answering it for
+    `character_id` makes (`answering`)."""
     problem = why_not_answer(book, saga, session, number, character_id, by)
     if problem:
         raise ValueError(problem)
@@ -1501,7 +1518,7 @@ def answering(
     body = request.body
     kept = body.get("aura")
     aura: dict[str, Any] = kept if isinstance(kept, dict) else {}
-    return RollRequest(
+    return request, RollRequest(
         stress=bool(body.get("stress", True)),
         botch_dice=1 if body.get("stress", True) else 0,
         ease_factor=body.get("ease_factor"),
@@ -1536,12 +1553,10 @@ def answer(
     to whoever answers), pointing back at the request. A hidden Ease
     Factor isn't in the roll: the storyguide reads it beside the request.
     With `entered_by` (who typed the faces `rng` gives), the line says so."""
-    rolled = answering(
+    request, rolled = _answering(
         book, saga, session, number, character_id, by=by, specialty=specialty
     )
     sheet_terms(saga, rolled)  # a Specialty the character lacks says so
-    request = _request(book, number)
-    assert request is not None
     roller = roller_of(request, character_id)
     player = "" if roller == storyguide_of(session, saga) else roller
     links: dict[str, Any] = {"request": number}

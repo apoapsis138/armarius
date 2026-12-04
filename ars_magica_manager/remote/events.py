@@ -17,7 +17,7 @@ here, at the host: an entry the Player may not see is never sent. Each
 frame also says whether the entry is for the seat's Player (`for_you`,
 ADR 0031), worked out at the host by chronicle.stamped.
 
-A seat rolls with `roll`: what to roll, never a number (from the sheet,
+A seat rolls with `roll`: what to roll, never a total (from the sheet,
 the Characteristic, the Ability and whether a Specialty applies). The host
 rolls it once (chronicle.free_roll), for a character its Player plays
 tonight, working the sheet's terms out from the saga. `confidence` spends
@@ -27,6 +27,15 @@ for (chronicle.answer). `dice` (protocol 4) rolls other tabletops' dice,
 `/roll 3d6+2` on the Chronicle line: how many, how many sides and the
 modifier, the host drawing the faces (chronicle.dice_roll). All count
 toward the seat's ROLLS_PER_MINUTE.
+
+Where the saga lets dice be entered (protocol 5), `roll`, `dice` and
+`answer` may carry `faces`, the faces the seat's person typed (`_faces`:
+digits and commas). The host takes them only for a roll it would ask that
+seat for (table_rolls.why_not_enter: not while the app rolls the saga's
+dice, nor a Blind roll's but from the storyguide's seat; an answer's only
+while its request waits on that character), each on its die and together
+the whole roll (table_rolls.faces_fit), and writes the roll marked as
+entered by the seat's Player, named from its own saga.
 
 A seat sends a Message with `say` (protocol 4): its words, those it
 Whispers to (none: the Table) and the records it links ("kind:id:name",
@@ -39,14 +48,18 @@ rule at the seat, but draws each die from the host with `form_die`, one
 at a time: the first opens the roll on that connection (the form, the
 character, who sees it), the host draws and keeps every face, and
 `form_done` closes it with the form's result lines, the host writing the
-entry with the faces it drew itself; a spell cast at the seat adds its
+entry with the faces it kept; a spell cast at the seat adds its
 target and effects, which the host checks and keeps waiting for its
 storyguide to confirm. `form_cancel`, or the connection
 closing first, writes the dice drawn as cancelled. An invocation (RoP: The
 Divine p. 87) sends its total with `form_secret`, once a roll: the host
 draws the storyguide's die against it as a Blind roll and answers only
 whether it is heard, never the die or the target. Dice count toward the
-seat's DICE_PER_MINUTE.
+seat's DICE_PER_MINUTE. A first `form_die` with a `face` (protocol 5)
+opens the roll as entered, checked as `roll`'s faces are: every die then
+comes with the face its person typed, a d10's 0 to 9 (`_why_not_face`),
+and the host keeps those instead of drawing; the secret die stays the
+host's own.
 
 A seat reads a played Session's Chronicle with `played_session` (protocol
 4), on its request connection: the host answers with the frames that
@@ -218,15 +231,15 @@ def _links(saga: Saga, text: str) -> tuple[references.Ref, ...] | str:
 
 class _SeatFaces(DrawnDice):
     """The faces a seat's person entered for its form roll, one a die: each
-    draw gives the face the seat sent with it (`next`)."""
+    draw gives the face the seat sent with it (`face`)."""
 
     def __init__(self) -> None:
         super().__init__()
-        self.next = 0
+        self.face = 0
 
     def randrange(self, start: int, stop: int | None = None, step: int = 1) -> int:
         del start, stop, step  # checked against the die before it is set
-        return self.next
+        return self.face
 
 
 def _seat_faces(roll: table_rolls.HostRoll) -> _SeatFaces | None:
@@ -359,13 +372,18 @@ FACES_LIMIT = 120
 
 def _faces(body: Body) -> tuple[int, ...] | None:
     """The faces a seat's person entered for a roll (protocol 5), None
-    when it sent none; ValueError when they aren't whole numbers."""
+    when it sent none; ValueError when they aren't plain digits (0-9 only,
+    no sign, space or other script's digits), a minus sign allowed so a
+    negative face is refused as off the die."""
     if "faces" not in body:
         return None
-    try:
-        return tuple(int(part) for part in str(body["faces"]).split(","))
-    except ValueError:
-        raise ValueError(FACES_SHAPE) from None
+    parts = str(body["faces"]).split(",")
+    if not all(
+        part.removeprefix("-").isascii() and part.removeprefix("-").isdigit()
+        for part in parts
+    ):
+        raise ValueError(FACES_SHAPE)
+    return tuple(int(part) for part in parts)
 
 
 def _roll(
@@ -495,26 +513,35 @@ def _cancel(session: Session) -> None:
 NO_FACE_WANTED = "The host draws this roll's dice: send no face."
 FACE_WANTED = "Each of this roll's dice is entered: send its face."
 FACE_OFF_THE_DIE = "That face isn't on the die: nothing was drawn."
+#: Why a draw's range is empty or no range at all.
+NO_SUCH_DIE = "No such die."
+#: The draw a d10 is, as a seat sends it: 0 to 9.
+D10 = (0, 10, 1)
+
+
+def _entered_faces(start: int, stop: int, step: int) -> range:
+    """The faces a person may enter for a draw from `range(start, stop,
+    step)`: a d10's 0 to 9, and for any other draw a rule makes only its
+    first, as entered_dice.EnteringDice gives."""
+    return range(10) if (start, stop, step) == D10 else range(start, start + 1)
 
 
 def _why_not_face(
     roll: table_rolls.HostRoll, body: Body, start: int, stop: int, step: int
 ) -> str | None:
     """Why the face `body` sends (or doesn't) can't be the next die of
-    `roll`, drawn from `range(start, stop, step)`; else None, the face
-    set to be drawn."""
-    entered = _seat_faces(roll)
+    `roll`, drawn from `range(start, stop, step)`, or None."""
     face = body.get("face")
-    if entered is None:
+    if _seat_faces(roll) is None:
         return None if face is None else NO_FACE_WANTED
     if not isinstance(face, int):
         return FACE_WANTED
     try:
-        if face not in range(start, stop, step):
-            return FACE_OFF_THE_DIE
+        on_the_die = face in range(start, stop, step)
     except ValueError:
-        return "No such die."
-    entered.next = face
+        return NO_SUCH_DIE
+    if not on_the_die or face not in _entered_faces(start, stop, step):
+        return FACE_OFF_THE_DIE
     return None
 
 
@@ -527,21 +554,26 @@ def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSp
         if not dice.allow(session.device_id or session.player_id):
             return Reply("roll_refused", {"why": "Too many dice: wait a minute."})
         roll = session.form_roll
-        if not isinstance(roll, table_rolls.HostRoll):
+        opening = not isinstance(roll, table_rolls.HostRoll)
+        if not isinstance(roll, table_rolls.HostRoll):  # opening, narrowed
             try:
                 roll = _open_form_roll(saga_id, session, body)
             except ValueError as problem:
                 return Reply("roll_refused", {"why": str(problem)[:200]})
-            session.form_roll = roll
-            session.on_close.append(lambda: _cancel(session))
         start, stop, step = int(body["start"]), int(body["stop"]), int(body["step"])
+        # A first die refused leaves no roll open: the next opens afresh.
         problem = _why_not_face(roll, body, start, stop, step)
         if problem:
             return Reply("roll_refused", {"why": problem})
+        if (entered := _seat_faces(roll)) is not None:
+            entered.face = int(body["face"])
         try:
             face = roll.dice.randrange(start, stop, step)
         except ValueError:
-            return Reply("roll_refused", {"why": "No such die."})
+            return Reply("roll_refused", {"why": NO_SUCH_DIE})
+        if opening:
+            session.form_roll = roll
+            session.on_close.append(lambda: _cancel(session))
         return Reply("die", {"face": face})
 
     def form_done(session: Session, body: Body) -> Reply:
