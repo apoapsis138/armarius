@@ -32,7 +32,6 @@ from __future__ import annotations
 
 import random
 from collections.abc import MutableMapping
-from fractions import Fraction
 from typing import Any, NamedTuple
 
 from .. import (
@@ -41,6 +40,7 @@ from .. import (
     diaries,
     mobile_covenants,
     ritual_posts,
+    roll_record,
     seat,
     table_rolls,
     viewing,
@@ -709,19 +709,21 @@ def _aegis_problem(saga: Saga, values: dict[str, Any]) -> str:
 
 
 class _Terms(NamedTuple):
-    """How the form says the Ritual is cast."""
+    """How the form says the Ritual is cast: in which aura, of what kind
+    (an aligned Magic aura counts again, RoP: Magic p. 16), and calmly."""
 
     aura: int
     aura_realm: str
     calm: bool
+    aura_kind: str = ""
 
 
-def _terms(values: dict[str, Any]) -> _Terms:
-    return _Terms(
-        values.get("aura") or 0,
-        values.get("aura_realm") or realms.HERMETIC,
-        bool(values.get("calm")),
-    )
+def _terms(saga: Saga, values: dict[str, Any]) -> _Terms:
+    aura = values.get("aura") or 0
+    realm = values.get("aura_realm") or realms.HERMETIC
+    magus = saga.character(values.get("caster"))
+    kind = realms.kind_of_aura(saga, magus, aura, realm) if magus else ""
+    return _Terms(aura, realm, bool(values.get("calm")), kind)
 
 
 def _paid(saga: Saga, choice: _Choice, values: dict[str, Any]) -> dict[str, int]:
@@ -763,6 +765,7 @@ def _score(magus: Character, choice: _Choice, terms: _Terms) -> Breakdown:
         spell.form,
         aura=terms.aura,
         aura_realm=terms.aura_realm,
+        aura_kind=terms.aura_kind,
         mastery=choice.known.mastery_score,
         requisites=list(spell.requisites),
         mastery_abilities=casting.mastery_counts(choice.known.mastery_abilities),
@@ -777,17 +780,11 @@ def _pool(
 
 
 def total_words(score: Breakdown) -> str:
-    """The Casting Total before the die, with any multiplier (a Deficient
-    Art's) that acts on the die too (casting.casting_total)."""
-    words = f"Casting Total {int(score.total)} + stress die"
-    factor = 1.0
-    for line in score.lines:
-        if line.multiplier is not None:
-            factor *= line.multiplier
-    if factor == 1.0:
-        return words
-    shown = str(Fraction(factor).limit_denominator(100))
-    return f"({words}) × {shown}"
+    """The Casting Score and the die to come, with any multiplier (a
+    Deficient Art's) that acts on the die too (casting.casting_total)."""
+    words = f"Casting Score {int(score.total)} + stress die"
+    times = casting.times_text(score)
+    return f"({words}){times}" if times else words
 
 
 def live(saga: Saga, values: dict[str, Any]) -> str:
@@ -799,7 +796,7 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
     choice = _chosen(saga, values)
     magus, spell = choice.magus, choice.spell
     assert magus is not None and spell is not None
-    terms = _terms(values)
+    terms = _terms(saga, values)
     paid = _paid(saga, choice, values)
     pawns = sum(paid.values())
     level = spell.level or 0
@@ -849,7 +846,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
     choice = _chosen(saga, values)
     magus, spell, known = choice.magus, choice.spell, choice.known
     assert magus is not None and spell is not None and spell.level is not None
-    terms = _terms(values)
+    terms = _terms(saga, values)
     paid_pawns = sum(_paid(saga, choice, values).values())
     level, members, vigils = spell.level, 0, []
     chosen_vigil = _vigil(saga, values)
@@ -907,6 +904,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
             rng=rng,
             aura=terms.aura,
             aura_realm=terms.aura_realm,
+            aura_kind=terms.aura_kind,
             mastery=known.mastery_score,
             calm=terms.calm,
             members=members,
@@ -998,6 +996,15 @@ def cast(
         line = table_rolls.marked(line)
         _write_diary(saga, spell, line, members, [])
         return notes(escape(line))
+    table_rolls.record(
+        _record(
+            magus,
+            spell,
+            done,
+            _score(magus, choice, _terms(saga, values)),
+            chosen_vigil,
+        )
+    )
     vis.pay(_pool(saga, magus, values), paid)
     tired = _take_ritual_cost(magus, done, chosen_vigil, ended)
     line = _ritual_line(
@@ -1068,6 +1075,30 @@ def _aegis_at_table(
         "it in the Chronicle."
     )
     return waits, table_rolls.Posted([], kept)
+
+
+def _record(
+    magus: Character,
+    spell: Spell,
+    done: rituals.Casting,
+    score: Breakdown,
+    chosen: _Vigil | None,
+) -> roll_record.Roll:
+    """The Ritual's roll as the standard card keeps it: against its level,
+    or through a Vigil the level the members share (DE p. 213)."""
+    level = spell.level or 0
+    against = (
+        vigil_rules.target(level, len(chosen.members)) if chosen is not None else level
+    )
+    roll = roll_record.casting_roll(
+        magus.name, spell.name, score, done.die, done.total, against=against
+    )
+    return roll_record.casting_verdict(
+        roll,
+        cast=done.outcome.cast and not done.botched,
+        fatigue=done.fatigue,
+        long_term=True,
+    )
 
 
 def _vigil_words(chosen: _Vigil | None, rolls: _Rolled, spell: Spell) -> str:

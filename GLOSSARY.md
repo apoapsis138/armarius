@@ -173,6 +173,10 @@ _Avoid_: quick roll, custom roll, manual roll
 A roll the story calls for in the moment, made for a character acting in a scene. One made while a Session is Under way goes to its Chronicle. A roll the season, the year or a project calls for is not a Table roll.
 _Avoid_: live roll, session roll
 
+**Standard roll card**:
+A Table roll's card in the Chronicle that shows its working: who rolled and for what, each term the total adds up, the die, any division or multiplier, the total, what it was against and the verdict, ✓ Cast, ◐ Cast short, ✗ Fails or ✸ Botch. Casts are drawn on it first.
+_Avoid_: roll breakdown, roll widget
+
 **Roll request**:
 A storyguide's call for chosen characters to roll a Characteristic, with or without an Ability, saying what it is for, who sees each roll, and any Ease Factor, which the storyguide may keep to themselves. Each answer is a roll of its own, gathered under the request.
 _Avoid_: check, prompt
