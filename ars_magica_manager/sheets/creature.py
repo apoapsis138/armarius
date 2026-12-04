@@ -54,10 +54,6 @@ def _signed(value: int) -> str:
 # -- the Bestiary --
 
 
-def bestiary_title(saga: Saga) -> str:
-    return f"Creatures ({len(saga.creatures)})"
-
-
 def bestiary_facts(saga: Saga) -> list[Fact]:
     """How many creatures, and how many of each realm."""
     found = saga.creatures
@@ -75,26 +71,6 @@ def bestiary_facts(saga: Saga) -> list[Fact]:
         Fact("By realm", ", ".join(by_realm)),
         Fact("Found at a place", str(placed)),
     ]
-
-
-def bestiary_grid(saga: Saga) -> Grid:
-    """Every creature, by name: its Might, Size and where it is found."""
-    rows = [
-        [
-            c.name + (" (many)" if c.many else ""),
-            creatures.might_text(c),
-            _signed(c.size),
-            places.where_text(saga, c.place_id, c.place_level),
-        ]
-        for c in creatures.listed(saga)
-    ]
-    return Grid(
-        ["Name", "Might", "Size", "Found at"],
-        rows,
-        list(range(len(rows))),
-        "None yet: add a beast, a spirit, a faerie or a demon here.",
-        caps=[28, 28, 4, 0],
-    )
 
 
 # -- a creature --
@@ -375,12 +351,6 @@ def power_text(creature: Creature, index: int) -> str:
     return "\n".join(lines)
 
 
-def vis_rows(creature: Creature) -> list[tuple[int | None, str]]:
-    return [
-        (index, escape(creatures.vis_text(v))) for index, v in enumerate(creature.vis)
-    ]
-
-
 def _stat_block_head(creature: Creature) -> list[tuple[str, str]]:
     """A stat block's lines down to its Confidence: its Might, Order,
     Characteristics, Size, season and age."""
@@ -478,18 +448,6 @@ def stat_block(saga: Saga, creature: Creature) -> list[tuple[str, str]]:
     if where:
         lines.append(("Found at", where))
     return lines
-
-
-def stat_block_text(saga: Saga, creature: Creature | None) -> str:
-    """The stat block as markup, for a details panel."""
-    if creature is None:
-        return "[$label]Choose a creature to see its stat block.[/]"
-    head = f"[b]{escape(creature.name)}[/]"
-    body = [
-        f"[$label]{escape(label)}:[/] {escape(value)}"
-        for label, value in stat_block(saga, creature)
-    ]
-    return "\n".join([head, *body])
 
 
 def vampire_facts(saga: Saga, creature: Creature) -> list[Fact]:

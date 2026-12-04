@@ -568,33 +568,3 @@ def scene_detail(saga: Saga, scene: Scene | None) -> str:
         lines.append(escape(scene.notes))
     lines.append(f"[$label]Used in {len(uses_of(saga, scene))} Session(s).[/]")
     return "\n".join(lines)
-
-
-def use_row(saga: Saga, session: Session, use: SceneUse, now: Now | None = None) -> str:
-    """A use's row (markup): its Scene's title, state and place."""
-    scene = find(saga, use.scene_id)
-    where = place_text(saga, scene) if scene is not None else ""
-    return (
-        f"{escape(title(saga, use))}  [dim]{state_label(session, use, now)}"
-        + (f" · {escape(where)}" if where else "")
-        + "[/]"
-    )
-
-
-def use_detail(
-    saga: Saga, session: Session, use: SceneUse | None, now: Now | None = None
-) -> str:
-    """A Session's Scenes' details panel (markup) for a chosen use: its
-    Scene, then who is present this time and the evening's notes."""
-    if use is None:
-        return "[dim]Choose a Scene to see it; a loads one.[/]"
-    scene = find(saga, use.scene_id)
-    lines = [scene_detail(saga, scene) if scene else escape(title(saga, use))]
-    lines.append(f"[$label]State:[/] {state_label(session, use, now)}")
-    lines.append(
-        "[$label]Present:[/] "
-        + escape(", ".join(actor_names(saga, use.present, use)) or "no one yet")
-    )
-    if use.notes:
-        lines.append(f"[$label]Tonight:[/] {escape(use.notes)}")
-    return "\n".join(lines)

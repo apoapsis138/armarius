@@ -1010,42 +1010,6 @@ def toggle_book(saga: Saga, book: str) -> Act:
 
 # ------------------------------------------------------------- traditions
 
-#: A traditions form's check for a tradition is keyed by this and its id.
-TRADITION_KEY = "tradition-"
-
-
-def traditions_fields(saga: Saga) -> list[DialogField]:
-    """A tick for each non-Hermetic tradition whose book is in play, by
-    book, ticked while the saga offers it."""
-    playing = {t.id for t in traditions.in_play(saga)}
-    shown = [t for t in traditions.listed(saga) if t.id in playing]
-    if not shown:
-        return [
-            DialogField(
-                "_none",
-                "Traditions",
-                "info",
-                "No book with a tradition is in play.",
-            )
-        ]
-    return [
-        DialogField(
-            TRADITION_KEY + t.id,
-            f"{t.name} ({t.source})",
-            "check",
-            traditions.is_on(saga, t.id),
-        )
-        for t in shown
-    ]
-
-
-def apply_traditions(saga: Saga, values: dict[str, Any]) -> None:
-    """Turn each listed tradition on or off; one whose book is out of play
-    keeps its switch."""
-    for key, ticked in values.items():
-        if key.startswith(TRADITION_KEY):
-            traditions.set_on(saga, key.removeprefix(TRADITION_KEY), bool(ticked))
-
 
 def toggle_tradition(saga: Saga, tradition_id: str) -> Act:
     """Offer a tradition, or stop offering it (its chip)."""
@@ -1068,15 +1032,6 @@ def toggle_tradition_book(saga: Saga, book: str) -> Act:
         traditions.set_book_on(saga, book, not every)
 
     return Act(apply)
-
-
-def traditions_form(saga: Saga) -> Form:
-    """Choose the traditions the saga offers."""
-    return Form(
-        "Traditions offered",
-        lambda: traditions_fields(saga),
-        lambda values: apply_traditions(saga, values),
-    )
 
 
 # ---------------------------------------------------------------- catalogs

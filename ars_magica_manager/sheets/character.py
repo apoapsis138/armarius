@@ -189,11 +189,6 @@ def biographical_left_text(saga: Saga, character: Character) -> str:
     )
 
 
-def biographical_right_text(character: Character) -> str:
-    """Biographical Detail's second column: the free-text Biography."""
-    return markdown_text(character.description.biography) or "(none recorded)"
-
-
 def aging_text(character: Character, saga: Saga | None = None) -> str:
     """Aging & Warping: Decrepitude, the aging roll's figures (a
     physician's regimen among them) and Warping."""
@@ -296,26 +291,6 @@ def house_name(character: Character) -> str | None:
     house_id = character.hermetic.house
     house = catalog.load_house_catalog_by_id().get(house_id) if house_id else None
     return house.name if house else None
-
-
-def hermetic_background_left_text(character: Character) -> str:
-    """Hermetic Background's first column: everything but the Wizard's
-    Sigil."""
-    h = character.hermetic
-    house = house_name(character)
-    apprenticed = h.age_of_apprenticeship
-    return "\n".join(
-        [
-            f"House: {escape(house) if house else '(not set)'}",
-            f"Domus Magna: {escape(h.domus_magna) or '(not set)'}",
-            f"Primus: {escape(h.primus) or '(not set)'}",
-            f"Parens: {escape(h.parens) or '(not set)'}",
-            f"Covenant of Apprenticeship: "
-            f"{escape(h.covenant_of_apprenticeship) or '(not set)'}",
-            f"Age of Apprenticeship: "
-            f"{apprenticed if apprenticed is not None else '(not set)'}",
-        ]
-    )
 
 
 def hermetic_background_right_text(saga: Saga, character: Character) -> str:
@@ -505,22 +480,6 @@ INVENTORY_GROUPS: tuple[tuple[str, str], ...] = (
     ("armor", "Armor"),
     ("item", "Other Items"),
 )
-
-
-def inventory_rows(character: Character) -> list[tuple[int | None, str]]:
-    """Personal Gear as one list, with a header row (its title and column
-    titles) before each kind the character has."""
-    rows: list[tuple[int | None, str]] = []
-    for kind, header in INVENTORY_GROUPS:
-        indexed = [
-            (i, item) for i, item in enumerate(character.inventory) if item.kind == kind
-        ]
-        if not indexed:
-            continue
-        rows.append((None, pos.group_header(kind, header)))
-        for index, item in indexed:
-            rows.append((index, pos.row_label(pos.PossessionEntry(kind, item))))
-    return rows
 
 
 def inventory_tables(character: Character) -> list[tuple[str, Table]]:

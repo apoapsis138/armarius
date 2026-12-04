@@ -471,8 +471,6 @@ def test_the_church_sections_follow_faith_on_the_religion_tab():
 def test_the_lists_say_when_they_are_empty():
     c = _clerk()
     assert church_forms.ordination_rows(c)[0][0] is None
-    assert church_forms.petition_rows(c)[0][0] is None
-    assert church_forms.canon_rows(c)[0][0] is None
     assert church_forms.petitions_title(c.church) == "Petitions"
 
 

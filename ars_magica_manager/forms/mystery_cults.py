@@ -75,11 +75,7 @@ ORDEAL_LABELS = [
     ("Medium: a Minor Flaw made Major (+6)", "medium"),
     ("Major: a Major Flaw (+9)", "major"),
 ]
-#: Column widths: the cults list, the degrees list, the Script's.
-CULT_WIDTHS = (20, 20, 8, 15)
-DEGREE_WIDTHS = (18, 24, 10)
-#: The Script's name, last on a degree's row: cut to fit 120 columns.
-SCRIPT_WIDTH = 20
+#: Column widths of the Script's components.
 COMPONENT_WIDTHS = (44, 23)
 
 EMPTY_PANEL = "[dim]Choose a cult, a degree or a component.[/]"
@@ -119,43 +115,6 @@ def cults_title(saga: Saga) -> str:
     return f"The Saga's Mystery Cults ({len(saga.custom_cults)})"
 
 
-def cults_header() -> str:
-    return "  " + "".join(
-        _cell(t, w)
-        for t, w in zip(("Cult", "Lore", "Realm", "Founder"), CULT_WIDTHS, strict=True)
-    )
-
-
-def _degrees_words(cult: MysteryCult) -> str:
-    n = len(cult.degrees)
-    return f"{n} degree{'s' if n != 1 else ''}"
-
-
-def cult_rows(saga: Saga) -> list[tuple[int | None, str]]:
-    rows: list[tuple[int | None, str]] = [
-        (
-            i,
-            "".join(
-                escape(_cell(text, width))
-                for text, width in zip(
-                    (c.name, c.lore, c.realm, mc.founder_name(saga, c)),
-                    CULT_WIDTHS,
-                    strict=True,
-                )
-            )
-            + _degrees_words(c),
-        )
-        for i, c in enumerate(saga.custom_cults)
-    ]
-    return rows or [
-        (
-            None,
-            "[dim]None yet. A new cult starts with its Lore at 0 for "
-            f"its founders ({T} pp. 18-19).[/]",
-        )
-    ]
-
-
 def founded_words(saga: Saga, cult: MysteryCult) -> str:
     founder = mc.founder_name(saga, cult)
     if cult.founded is not None and founder:
@@ -178,11 +137,6 @@ def cult_facts(saga: Saga, cult: MysteryCult) -> list[tuple[str, str]]:
         ),
         ("Members", mc.members_text(saga, cult)),
     ]
-
-
-def cult_title(saga: Saga, cult: Chosen) -> str:
-    found = chosen_cult(saga, cult)
-    return found.name if found is not None else "The Cult"
 
 
 def cult_note(saga: Saga, cult: MysteryCult) -> str:
@@ -246,46 +200,8 @@ def degrees_title(saga: Saga, cult: Chosen) -> str:
     return f"Degrees ({len(found.degrees) if found is not None else 0})"
 
 
-def degrees_header() -> str:
-    return (
-        "  "
-        + "".join(
-            _cell(t, w)
-            for t, w in zip(
-                ("Degree", "Mystery Virtue", "Bonus/Tgt"), DEGREE_WIDTHS, strict=True
-            )
-        )
-        + "Script"
-    )
-
-
 def _script_words(degree: CultDegree) -> str:
     return degree.script.name if degree.script is not None else "(none: experiment)"
-
-
-def degree_rows(saga: Saga, cult: Chosen) -> list[tuple[int | None, str]]:
-    found = chosen_cult(saga, cult)
-    if found is None:
-        return [(None, "[dim]Add a cult first.[/]")]
-    rows: list[tuple[int | None, str]] = []
-    for i, degree in enumerate(found.degrees):
-        bonus = degree.script.bonus if degree.script is not None else 0
-        cells = (
-            f"{mc.numeral(i)} {degree.name}",
-            mc.virtue_name(degree),
-            f"{bonus:+d} / {mc.degree_target(saga, degree)}",
-        )
-        rows.append(
-            (
-                i,
-                "".join(
-                    escape(_cell(t, w))
-                    for t, w in zip(cells, DEGREE_WIDTHS, strict=True)
-                )
-                + escape(fit(_script_words(degree), SCRIPT_WIDTH)),
-            )
-        )
-    return rows or [(None, "[dim]No degree yet: each teaches a Mystery Virtue.[/]")]
 
 
 def degree_note(saga: Saga, degree: CultDegree) -> str:
@@ -399,17 +315,6 @@ def script_title(saga: Saga, cult: Chosen, degree: Chosen) -> str:
     if chosen.script is None:
         return f"{chosen.name}: no Script yet"
     return f"{chosen.script.name}: {chosen.script.bonus:+d}"
-
-
-def script_header() -> str:
-    return (
-        "  "
-        + "".join(
-            _cell(t, w)
-            for t, w in zip(("Component", "Kind"), COMPONENT_WIDTHS, strict=True)
-        )
-        + "Bonus"
-    )
 
 
 def _components(saga: Saga, cult: Chosen, degree: Chosen) -> list[CultComponent]:
@@ -658,18 +563,6 @@ def cults_ops(saga: Saga) -> SectionOps:
         remove=remove,
         rows=lambda: [c.name for c in saga.custom_cults],
     )
-
-
-def cult_ops(saga: Saga, cult: Chosen) -> SectionOps:
-    """The chosen cult's section: Edit Cult."""
-
-    def edit(_row: int) -> Form | Refuse:
-        found = chosen_cult(saga, cult)
-        if found is None:
-            return Refuse("Edit Cult", "The saga has no cult yet: add one first.")
-        return cult_form(saga, found)
-
-    return SectionOps(edit=edit, rows=lambda: [cult_title(saga, cult)])
 
 
 # -- Add and Edit a degree --------------------------------------------------------
