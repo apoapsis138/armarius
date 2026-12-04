@@ -520,6 +520,50 @@ def test_tytalus_violet_and_green_part_by_lightness_for_red_green_blindness() ->
             assert (lighter + 0.05) / (darker + 0.05) >= 3.0, p.name
 
 
+def test_tytalus_by_night_is_the_same_sea_slate_as_by_day() -> None:
+    """Tytalus's night page is the sea-washed slate of its day page,
+    darkened: the same green-grey hue, not a separate blue-grey."""
+    assert _hue_gap(pal.TYTALUS["background"], pal.TYTALUS_LIGHT["background"]) < 0.06
+
+
+def _bank(p: pal.Palette, seed: int) -> QImage:
+    """One of Tytalus's banks of sea mist, painted alone on a clear image."""
+    image = QImage(800, 800, QImage.Format.Format_ARGB32)
+    image.fill(0)
+    painter = QPainter(image)
+    families._sea_mist(painter, QPointF(400, 400), random.Random(seed), p, 1.0)
+    painter.end()
+    return image
+
+
+def _extent(image: QImage) -> tuple[int, int]:
+    """The width and height of a mark painted at the centre of `image`,
+    measured along its centre row and column."""
+    side = image.width()
+    xs = [x for x in range(side) if image.pixelColor(x, side // 2).alpha()]
+    ys = [y for y in range(side) if image.pixelColor(side // 2, y).alpha()]
+    return max(xs) - min(xs), max(ys) - min(ys)
+
+
+@pytest.mark.usefixtures("app")
+def test_tytalus_mist_drifts_in_long_pale_bands_by_night() -> None:
+    """By night the sea mist drifts in long, flat, pale bands, as it reads
+    by day, never the round dark and pale blobs that smudged the night page,
+    and each stops well short of its own repeat a tile away, so the bands
+    don't join into ruled stripes; by day its banks are as they were."""
+    night = pal.TYTALUS
+    for seed in range(8):
+        image = _bank(night, seed)
+        width, height = _extent(image)
+        assert width >= 5 * height, seed
+        assert width <= TILE - 100, seed
+        # Pale, never a dark bank (read by lightness, since so faint a
+        # pixel's channels round loosely).
+        assert image.pixelColor(400, 400).lightnessF() > 0.5, seed
+        width, height = _extent(_bank(pal.TYTALUS_LIGHT, seed))
+        assert width < 4 * height, seed
+
+
 #: Own-mood palettes the red-green check leaves out: Bonisagus's and
 #: Criamon's were drawn closer before the rule (CLOSER_IN_OWN_MOOD), and
 #: Tytalus's rivalry has its own test above.

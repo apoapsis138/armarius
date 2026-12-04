@@ -1,0 +1,1 @@
+**Tytalus by night: a sea-slate page and flat mist bands.** The dark Tytalus theme's page is the same sea-washed slate as by day, darkened, and its sea mist drifts in long, flat, pale bands instead of round dark and pale smudges. The light theme is unchanged.

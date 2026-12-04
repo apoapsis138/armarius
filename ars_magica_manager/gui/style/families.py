@@ -1105,26 +1105,15 @@ class Criamon(MysteryCult):
 
 
 class Tytalus(Societas):
-    """House Tytalus: Fudarus's storm-slate sky, or the sea-washed slate
-    after the storm, the sea mist rolling over it in banks and fine rain
-    driven slantwise through it: weather in the page itself, the conflict
-    the House grows by."""
+    """House Tytalus: the sea-washed slate after the storm off Fudarus, by
+    day or darkened by night, the sea mist rolling over it (in banks by day,
+    in flat bands by night) and fine rain driven slantwise through it:
+    weather in the page itself, the conflict the House grows by."""
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(17)
-
-        # The sea mist: broad, soft banks, darker and paler, drifting.
-        def bank(at_painter: QPainter, at: QPointF, rng: random.Random) -> None:
-            reach = rng.uniform(80, 170)
-            ink = p["paper-sheen"] if rng.random() < 0.6 else p["shadow"]
-            glow = QRadialGradient(at, reach)
-            glow.setColorAt(0, shade(ink, round(rng.randint(14, 24) * strength)))
-            glow.setColorAt(1, shade(ink, 0))
-            at_painter.setPen(Qt.PenStyle.NoPen)
-            at_painter.setBrush(QBrush(glow))
-            at_painter.drawEllipse(at, reach, reach * 0.4)
-
-        _wrapped_marks(painter, chance, 9, bank)
+        # The sea mist, rolling in banks.
+        _wrapped_marks(painter, chance, 9, partial(_sea_mist, p=p, strength=strength))
         # The storm: fine rain driven slantwise.
         for _ in range(110):
             x, y = chance.uniform(0, TILE), chance.uniform(0, TILE)
@@ -1141,6 +1130,37 @@ class Tytalus(Societas):
                 at_painter.drawLine(at, at + QPointF(length * 0.45, length))
 
             wrapped(painter, QPointF(x, y), rain)
+
+
+def _sea_mist(
+    painter: QPainter, at: QPointF, rng: random.Random, p: Palette, strength: float
+) -> None:
+    """One bank of the sea mist rolling over Tytalus's page, centred at
+    `at`. By day a broad, soft bank, darker or paler; by night only a long,
+    flat, pale band, since round dark and pale banks smudge the night page.
+    A band stays well short of a tile across, so it never meets its own
+    repeat and joins into a ruled stripe."""
+    reach = rng.uniform(80, 170)
+    # Drawn first by day and night alike, so the day's banks stay as they were.
+    paler = rng.random() < 0.6
+    ink = p["paper-sheen"] if paler or p.dark else p["shadow"]
+    painter.setPen(Qt.PenStyle.NoPen)
+    if not p.dark:
+        glow = QRadialGradient(at, reach)
+        glow.setColorAt(0, shade(ink, round(rng.randint(14, 24) * strength)))
+        glow.setColorAt(1, shade(ink, 0))
+        painter.setBrush(QBrush(glow))
+        painter.drawEllipse(at, reach, reach * 0.4)
+        return
+    glow = QRadialGradient(QPointF(0, 0), reach)
+    glow.setColorAt(0, shade(ink, round(rng.randint(6, 11) * strength)))
+    glow.setColorAt(1, shade(ink, 0))
+    painter.setBrush(QBrush(glow))
+    painter.save()
+    painter.translate(at)
+    painter.scale(1.2, 0.2)
+    painter.drawEllipse(QPointF(0, 0), reach, reach)
+    painter.restore()
 
 
 class Bonisagus(TrueLineage):
