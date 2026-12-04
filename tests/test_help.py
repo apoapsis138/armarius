@@ -301,6 +301,7 @@ GUIDES = [
     "guide-player-goals",
     "guide-report-bug",
     "guide-evening-online",
+    "guide-scenes",
     "guide-atlas",
     "guide-window-size",
     "guide-my-sheet",
@@ -322,6 +323,21 @@ def test_the_evening_online_is_reached_from_the_pages_that_lead_to_it():
         "chronicle",
         "chronicle-shows",
         "scenes-play",
+    )
+    missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
+    assert not missing, missing
+
+
+def test_setting_a_scene_is_reached_from_the_scenes_pages():
+    """The guide to setting and playing a Scene is linked from the Scenes
+    library, a Session's Scenes, Setting and ending a Scene and the
+    evening online's Scene step."""
+    link = "(help:guide-scenes)"
+    linking_pages = (
+        "tab-content-scenes",
+        "scenes",
+        "scenes-play",
+        "guide-evening-online",
     )
     missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
     assert not missing, missing
