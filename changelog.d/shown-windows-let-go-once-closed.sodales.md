@@ -1,0 +1,1 @@
+**Shown windows are let go once closed.** A Show's Handout or picture, and a Scene's map, are now cleared away when you close them, instead of staying behind for the rest of the session. Withdrawing a Show closes only that Show's own window, and leaving the table closes any still open.

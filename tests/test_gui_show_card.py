@@ -14,10 +14,17 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import shiboken6
 from gui_steps import answering, assert_framed, click, section_buttons
-from PySide6.QtCore import QRect
+from PySide6.QtCore import QEvent, QRect
 from PySide6.QtGui import QImage, QScreen
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QToolButton
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QLabel,
+    QPushButton,
+    QToolButton,
+)
 from test_shows import _begun, _hilda_ref, _show
 
 from ars_magica_manager import (
@@ -59,6 +66,12 @@ def _click(pane: ChroniclePane, name: str) -> None:
     found.click()
 
 
+def _the_open(pane: ChroniclePane) -> QDialog:
+    """The one Show window open."""
+    [window] = pane.open_shows.values()
+    return window
+
+
 def _marks(pane: ChroniclePane) -> list[str]:
     card = pane.card_list()[-1]
     return [b.objectName() for b in card.findChildren(QToolButton)]
@@ -79,7 +92,7 @@ def test_a_show_card_opens_its_copy_and_never_by_itself() -> None:
     assert ran == []  # told, never popped open
     assert _marks(pane) == ["open-show", "open-live"]
     _click(pane, "open-show")
-    copy = pane.shown_copy
+    copy = _the_open(pane)
     assert isinstance(copy, ShownCopy)
     assert copy.windowTitle() == "Hilda"
     assert_framed(copy)
@@ -98,7 +111,7 @@ def test_a_copy_opens_under_its_heading_without_its_name_line_twice() -> None:
 
     _click(pane, "open-show")
 
-    copy = pane.shown_copy
+    copy = _the_open(pane)
     assert isinstance(copy, ShownCopy)
     assert copy.column.itemAt(0).widget().text() == "Hilda"
     first = copy.text.document().firstBlock()
@@ -116,7 +129,7 @@ def test_a_viewer_opened_after_a_theme_change_wears_the_new_paper() -> None:
     pane.set_palette(SCRIPTORUM_DARK)
     _click(pane, "open-show")
 
-    copy = pane.shown_copy
+    copy = _the_open(pane)
     assert isinstance(copy, ShownCopy)
     assert copy.p is SCRIPTORUM_DARK and copy.page.p is SCRIPTORUM_DARK
     copy.close()
@@ -131,7 +144,7 @@ def test_a_withdrawn_show_reads_withdrawn_and_its_open_copy_closes() -> None:
         book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref(), to=("ana",))
     )
     _click(pane, "open-show")
-    copy = pane.shown_copy
+    copy = _the_open(pane)
     assert isinstance(copy, ShownCopy) and copy.isVisible()
 
     shows.withdraw(book, saga, session, shown.number, by=HOST, save=lambda _s: None)
@@ -385,7 +398,7 @@ def test_a_shown_picture_opens_in_its_own_window() -> None:
     )
     _click(pane, "open-show")
 
-    shown = pane.shown_picture
+    shown = _the_open(pane)
     assert isinstance(shown, ShownPicture)
     assert shown.windowTitle() == "The Rhine"
     assert_framed(shown)
@@ -405,12 +418,75 @@ def test_a_withdrawn_shows_open_picture_closes() -> None:
         chronicle.ShowCall("The Rhine", picture=("maps", "rhine.png"), to=("ben",)),
     )
     _click(pane, "open-show")
-    picture = pane.shown_picture
+    picture = _the_open(pane)
     assert isinstance(picture, ShownPicture) and picture.isVisible()
 
     shows.withdraw(book, saga, session, shown.number, by=HOST, save=lambda _s: None)
 
     assert not picture.isVisible()
+
+
+def _open_from(pane: ChroniclePane, title: str) -> None:
+    """Click Open on the card that shows `title`."""
+    card = next(
+        c for c in pane.card_list() if c.line == f"The storyguide shows: {title}"
+    )
+    found = card.findChild(QToolButton, "open-show")
+    assert isinstance(found, QToolButton)
+    found.click()
+
+
+@pytest.mark.usefixtures("app")
+def test_withdrawing_the_first_of_two_open_shows_closes_only_its_window() -> None:
+    saga, session, book = _begun()
+    pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
+    pane.attach(saga, session, book, "ana")
+    first = _show(book, saga, session, chronicle.ShowCall("One", _hilda_ref()))
+    second = _show(book, saga, session, chronicle.ShowCall("Two", _hilda_ref()))
+    _open_from(pane, "One")
+    _open_from(pane, "Two")
+    one, two = pane.open_shows[first.number], pane.open_shows[second.number]
+    assert one.isVisible() and two.isVisible()
+
+    shows.withdraw(book, saga, session, first.number, by=HOST, save=lambda _s: None)
+
+    assert not one.isVisible()
+    assert two.isVisible()
+    assert list(pane.open_shows) == [second.number]
+    two.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_closed_shown_window_is_deleted_and_nothing_keeps_it() -> None:
+    saga, session, book = _begun()
+    pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
+    pane.attach(saga, session, book, "ana")
+    shown = _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
+    _open_from(pane, "Hilda")
+    window = pane.open_shows[shown.number]
+    assert isinstance(window, ShownCopy)
+
+    window.close_button.click()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+    assert pane.open_shows == {}
+    assert not shiboken6.isValid(window)
+
+
+@pytest.mark.usefixtures("app")
+def test_leaving_the_book_closes_its_open_show_windows() -> None:
+    # Another book's Show of the same number is not this one.
+    saga, session, book = _begun()
+    pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
+    pane.attach(saga, session, book, "ana")
+    _show(book, saga, session, chronicle.ShowCall("Hilda", _hilda_ref()))
+    _open_from(pane, "Hilda")
+    window = _the_open(pane)
+
+    pane.detach()
+
+    assert not window.isVisible()
+    assert pane.open_shows == {}
 
 
 def _work_area(monkeypatch: pytest.MonkeyPatch, width: int, height: int) -> None:

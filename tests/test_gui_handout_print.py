@@ -14,7 +14,8 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QCoreApplication
+import shiboken6
+from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import (
     QApplication,
@@ -35,6 +36,7 @@ from ars_magica_manager.gui.forms import (
     Ask,
     FieldsDialog,
     NoticeDialog,
+    delete_once_closed,
     offer_pdf,
     step_dialog,
 )
@@ -249,6 +251,42 @@ def test_a_show_withdrawn_while_saving_is_not_saved(
 
     assert not target.exists()
     assert told == [GONE_NOTE]
+
+
+def test_a_window_closed_while_its_save_asks_is_deleted_only_once_it_is_done(
+    app: QCoreApplication, tmp_path: Path
+) -> None:
+    told: list[str] = []
+    shown = shows.Shown("Hilda", "# Hilda\n\nWords.")
+    window = ShownCopy(shown, SCRIPTORUM)
+    delete_once_closed(window)
+    window.show()
+    held = [True]
+    alive: list[bool] = []
+
+    def ask(dialog: QDialog) -> int:
+        if held[0]:
+            # Withdrawn while the paper is asked: the window closes, and
+            # what Qt would delete in this question's own loop is deleted.
+            held[0] = False
+            window.close()
+            QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            alive.append(shiboken6.isValid(window))
+        return _save_with(tmp_path / "kept.pdf", pl.LETTER, told)(dialog)
+
+    button = offer_pdf(
+        window,
+        window.buttons_row,
+        lambda: ph.document(shown),
+        SCRIPTORUM,
+        ask,
+        still=lambda: held[0],
+    )
+    button.click()
+    assert alive == [True]
+    assert told == [GONE_NOTE]
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    assert not shiboken6.isValid(window)
 
 
 def test_a_handout_shown_in_the_chronicle_offers_save_as_pdf_beside_close(
