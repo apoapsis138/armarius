@@ -36,6 +36,7 @@ from ars_magica_manager import (
     table_rolls,
     table_rules,
     theban_customs,
+    tombs,
     town_charter,
     town_court,
     towns,
@@ -179,6 +180,7 @@ from tests import test_tmre_alchemy as alchemy_tests
 from tests import test_tmre_divination as divination_tests
 from tests import test_tmre_dreams as dream_tests
 from tests import test_tmre_spirits as spirit_tests
+from tests import test_tombs_entered_dice as tomb_tests
 from tests import test_turbulence as turbulence_tests
 from tests import test_verditius_2 as verditius_tests
 from tests.support import everything_saga
@@ -1527,6 +1529,36 @@ def _add_constant_effect(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _opened(command, name="Wings of the Soaring Wind", powerful=True)
 
 
+def _tomb_saga() -> Saga:
+    """Gregor at the Giant's Grave (Lands of the Nile pp. 32-35)."""
+    return tomb_tests._saga()[0]
+
+
+def _overcome_trap(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Gregor's Qik + Athletics against Drop as it springs (p. 33)."""
+    command = tombs.overcome_trap(saga, saga.neighbours[0], 0)
+    return _opened(command, who="gregor", roll="Qik + Athletics")
+
+
+def _look_for_trap(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Gregor looks for Drop first (p. 33), then it springs all the same."""
+    command = tombs.overcome_trap(saga, saga.neighbours[0], 0)
+    return _opened(
+        command,
+        who="gregor",
+        look=True,
+        light="Torches or lanterns",
+        then=tombs.SPRINGS,
+        roll="Qik + Athletics",
+    )
+
+
+def _overcome_ward(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Gregor's Stamina against the ward Turn (p. 42)."""
+    command = tombs.overcome_ward(saga, saga.neighbours[0], 1)
+    return _opened(command, who="gregor", roll="Sta")
+
+
 def _cult_saga() -> Saga:
     """Hildegund (Presence +2, Int +3, Lore 5) leads the Spinner's Thread,
     whose Thread-reader degree has no Script (TMRE p. 18)."""
@@ -1664,6 +1696,9 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "search the great library": (_library_saga, _search_the_library),
     "gain warping in edit aging": (_magus_saga, _gain_warping),
     "add a constant effect": (_mystic_saga, _add_constant_effect),
+    "overcome a tomb's trap": (_tomb_saga, _overcome_trap),
+    "look for a tomb's trap first": (_tomb_saga, _look_for_trap),
+    "overcome a tomb's ward": (_tomb_saga, _overcome_ward),
     "experiment on a script": (_cult_saga, _experiment),
     "a mystagogue's experiment": (_cult_saga, _mystagogue_experiment),
 }
@@ -1773,7 +1808,11 @@ def test_faces_entered_play_as_the_same_faces_rolled(
     else:
         assert isinstance(outcome.end, list)
         said = " ".join(outcome.end)
-    assert said.count(MARK) == 1
+    assert said.count(MARK) == MARKED.get(name, 1)
+
+
+#: Forms whose account says more than one roll, each marked: why.
+MARKED = {"look for a tomb's trap first": 2}  # the look, then the turn
 
 
 @pytest.mark.parametrize(
