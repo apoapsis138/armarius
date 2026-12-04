@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from ars_magica_manager import deeds, storage, title_page, tutorials
+from ars_magica_manager import deeds, entered_dice, storage, title_page, tutorials
 from ars_magica_manager.commands import Picked
 from ars_magica_manager.forms import saga as saga_forms
 from ars_magica_manager.models import Saga
@@ -196,6 +196,17 @@ def test_adelheid_gives_her_major_wrathful_its_six():
             off = creation_finish.flaw_trait_checks(character)
             assert [c.label for c in off if c.status != "pass"] == [], number
     assert seen == 14
+
+
+def test_every_tutorial_lets_the_reader_enter_the_guides_dice():
+    """The guides give the dice for every roll they quote, so each
+    tutorial starts with entered dice allowed."""
+    wrong = [
+        f"{number}: {entered_dice.setting(saga)}"
+        for number, saga in _sagas()
+        if entered_dice.setting(saga) != entered_dice.ALLOWED
+    ]
+    assert not wrong, "\n".join(wrong)
 
 
 def test_every_tutorial_has_its_guides_table():
