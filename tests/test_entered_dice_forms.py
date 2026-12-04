@@ -90,6 +90,7 @@ from ars_magica_manager.forms import (
 from ars_magica_manager.forms import agents as agent_forms
 from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.forms import church as church_forms
+from ars_magica_manager.forms import mystery_cults as cult_forms
 from ars_magica_manager.forms import polemic as polemic_forms
 from ars_magica_manager.forms import sin as sin_forms
 from ars_magica_manager.models import (
@@ -169,6 +170,7 @@ from tests import test_labor_merchants as labor_tests
 from tests import test_manors as manors_tests
 from tests import test_menagerie as menagerie_tests
 from tests import test_mystic_paths as mystic_tests
+from tests import test_own_cults as cult_tests
 from tests import test_polemic as polemic_tests
 from tests import test_scholars as scholar_tests
 from tests import test_ships as ship_tests
@@ -1554,6 +1556,36 @@ def _add_constant_effect(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _opened(command, name="Wings of the Soaring Wind", powerful=True)
 
 
+def _cult_saga() -> Saga:
+    """Hildegund (Presence +2, Int +3, Lore 5) leads the Spinner's Thread,
+    whose Thread-reader degree has no Script (TMRE p. 18)."""
+    return Saga(
+        id="s",
+        name="S",
+        characters=[
+            cult_tests._person("h", "Hildegund", 5, cult_tests.AFFINITY),
+            cult_tests._person("m", "Matthaios", 1),
+        ],
+        custom_cults=[cult_tests._cult()],
+        who_rolls=ALLOWED,
+    )
+
+
+def _experiment(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Experiment on a Script for the Thread-reader, proposing +6 at no
+    risk: the chart's stress die (a 7, no benefit) and the validity's
+    simple die (TMRE p. 18)."""
+    return _opened(cult_forms.experiment_form(saga, lambda: 0, 2), risk=0)
+
+
+def _mystagogue_experiment(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """The same, from Matthaios's own Deeds: the Spinner's Script falls
+    short for him."""
+    matthaios = saga.character("m")
+    assert matthaios is not None
+    return _opened(cult_forms.mystagogue_experiment(saga, matthaios))
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -1666,6 +1698,8 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "search the great library": (_library_saga, _search_the_library),
     "gain warping in edit aging": (_magus_saga, _gain_warping),
     "add a constant effect": (_mystic_saga, _add_constant_effect),
+    "experiment on a script": (_cult_saga, _experiment),
+    "a mystagogue's experiment": (_cult_saga, _mystagogue_experiment),
 }
 
 
@@ -1903,6 +1937,8 @@ def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
         (_mystic_saga, _revelation, 0),
         (_mystic_saga, _gods_aid, 0),
         (_mystic_saga, _font, 0),
+        (_cult_saga, _experiment, 0),
+        (_cult_saga, _mystagogue_experiment, 1),
     ],
 )
 def test_one_gone_while_the_dice_are_entered_changes_nothing(
@@ -2017,6 +2053,8 @@ def test_a_manor_gone_while_the_dice_are_entered_holds_no_hunt(
         (_siege_saga, _raise_the_siege, "sieges"),
         (_stockade_saga, _run_stockade, "sieges"),
         (_bonded_saga, _rescue, "familiars"),
+        (_cult_saga, _experiment, "custom_cults"),
+        (_cult_saga, _mystagogue_experiment, "custom_cults"),
     ],
 )
 def test_a_record_gone_while_the_dice_are_entered_changes_nothing(

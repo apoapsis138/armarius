@@ -1048,7 +1048,9 @@ It's there while they lead a cult with a degree that has no Script yet, or whose
 
 It refuses a degree whose Script already reaches the Target for that Mystagogue and Initiate.
 
-**Roll** throws a stress die + the risk on the Extraordinary Results chart, then the validity roll. That's a simple die + risk + Intelligence + Lore against 9 + the bonus, or 15 + the bonus on another Initiate. The rite's Ordeal Flaw is suffered whatever follows, even when the rite fails. A Disaster ends it, and a second form asks for the Major Flaw the Mystagogue and the Initiate each gain.
+**Roll** throws a stress die + the risk on the Extraordinary Results chart, then the validity roll. That's a simple die + risk + Intelligence + Lore against 9 + the bonus, or 15 + the bonus on another Initiate. A chart result that already denies the Virtue (a Disaster, a fatal flaw or complete failure) skips the validity roll, which couldn't change it. The rite's Ordeal Flaw is suffered whatever follows, even when the rite fails. A Disaster ends it, with no further chart rolls, and a second form asks for the Major Flaw the Mystagogue and the Initiate each gain. At a Session, whoever rolls must be one who may roll for both the Mystagogue and the Initiate chosen, whichever way the dice are rolled.
+
+With Entered dice allowed on (see [Who rolls the dice](help:entered-dice)), **Dice** offers Roll for me or I'll roll it. I'll roll it asks for the chart's stress die ("Extraordinary Results", with any rolls it brings) and then the validity's simple die ("The rite's validity"), and the dice line is marked with who entered them. The sympathy and Disaster forms follow as they always do. Stopping at a box changes nothing, and a Mystagogue, Initiate, cult or degree deleted meanwhile ends the roll saying so.
 
 If the rite still stands, a second form asks for the storyguide's sympathy (-5 to +5) and what the chart's results become:
 

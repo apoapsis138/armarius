@@ -15,6 +15,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import test_own_cults
 from gui_steps import answering, click, section_buttons
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 from sagas import _sample_saga_with_covenant
@@ -253,6 +254,24 @@ def test_a_reputation_roll_takes_the_die_typed() -> None:
     assert asked[0].windowTitle().startswith("Reputation Roll")
     diary = storage.load_saga(saga.id).characters[0].diary[-1]
     assert "(entered by" in diary.details
+
+
+@pytest.mark.usefixtures("app")
+def test_a_mystagogue_s_experiment_takes_the_dice_typed() -> None:
+    """The chart's stress die, then the validity's simple die: 7 + 0 + Int
+    3 + Lore 5 = 15 against 9 + 6, so the sympathy follows (TMRE p. 18)."""
+    saga = _sample_saga_with_covenant()
+    saga.characters.append(
+        test_own_cults._person("h", "Hildegund", 5, test_own_cults.AFFINITY)
+    )
+    saga.custom_cults = [test_own_cults._cult()]
+    window = _allowed(saga)
+    button = _deed(window, "h", "Experiment on a Script")
+    asked = answering(window, {"risk": 0, "dice": ENTER}, FACE, FACE, {"sympathy": 1})
+    button.click()
+    assert asked[0].windowTitle().startswith("Experiment on a Script")
+    assert asked[-1].windowTitle().startswith("The Storyguide's Sympathy")
+    assert _marked(window)
 
 
 @pytest.mark.usefixtures("app")

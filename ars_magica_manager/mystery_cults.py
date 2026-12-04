@@ -546,7 +546,11 @@ def experiment(
     risk: int,
 ) -> Experiment:
     """The chart, then the validity: a simple die + risk + Intelligence +
-    Lore against 9 + the proposed bonus, or 15 + it on another."""
+    Lore against 9 + the proposed bonus, or 15 + it on another. Each is
+    named to a source that asks for its faces. A rite the chart already
+    denies its Virtue (a Disaster, a fatal flaw, complete failure) rolls no
+    validity: it couldn't change the outcome (TMRE p. 18)."""
+    dice.rolling(rng, "Extraordinary Results")
     rite = mysteries.experimental_rite(rng, risk, saga)
     found = Experiment(
         notes=list(rite.notes),
@@ -557,7 +561,11 @@ def experiment(
         modified=rite.modified,
         disaster=rite.disaster,
     )
+    if rite.no_virtue:
+        found.goes_on = False
+        return found
     ease = mysteries.validity_ease(proposed, on_self)
+    dice.rolling(rng, "The rite's validity")
     die = dice.simple_die(rng)
     valid = (
         die

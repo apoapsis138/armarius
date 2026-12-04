@@ -627,7 +627,7 @@ def test_experiment_is_offered_for_no_script_or_one_that_falls_short(saga):
 
 
 def test_the_experiment_form_rolls_then_asks_the_sympathy(saga):
-    form = cf.experiment_form(saga, lambda: 0, 2, rng=lambda: _Dice(9))
+    form = cf.experiment_form(saga, lambda: 0, 2, rng=_Dice(9))
     assert isinstance(form, Form)
     values = {f.key: f.value for f in form.fields()} | {"proposed": 6, "risk": 1}
     assert form.live is not None and "against Target 18" in form.live(values)
@@ -667,7 +667,7 @@ def test_the_sympathy_form_asks_what_the_chart_gave(saga):
 def test_a_disaster_gives_both_a_major_flaw(saga):
     """TMRE p. 18: the Initiation fails completely, and the Mystagogue and
     the Initiate each gain a Major Flaw."""
-    form = cf.experiment_form(saga, lambda: 0, 2, rng=lambda: _Dice(0))
+    form = cf.experiment_form(saga, lambda: 0, 2, rng=_Dice(0))
     assert isinstance(form, Form)
     values = {f.key: f.value for f in form.fields()} | {
         "initiate": "m",
