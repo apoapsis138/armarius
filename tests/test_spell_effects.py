@@ -722,3 +722,16 @@ def test_the_inspector_leaves_out_armour_before_the_cast():
     saga.spells = [DECAY]
     text = fights.blow_live(saga, fight, values | {"spell": DECAY.id})
     assert "Damage +20 + stress die against no Soak." in text
+
+
+def test_effects_waiting_for_the_confirm_are_said_so_however_the_sentence_runs():
+    harms = [spell_effects.worded(Harm(fatigue=1))]
+    landing = f"It takes Bo: {spell_effects.said_of('Bo', harms)}. Then more."
+    assert spell_effects.told_waiting(landing, "Bo", harms) == (
+        "It takes Bo: Bo loses 1 Fatigue level, for the storyguide to confirm. "
+        "Then more."
+    )
+    # Worded otherwise, it's told after, never left saying they landed.
+    assert spell_effects.told_waiting("Bo tires.", "Bo", harms) == (
+        "Bo tires. Its effects are for the storyguide to confirm."
+    )

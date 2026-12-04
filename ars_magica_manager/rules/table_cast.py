@@ -580,7 +580,7 @@ def landing(
     spontaneous spell has none the app knows), and the sentence that says
     so. Cast a Ritual lands a Ritual's the same way."""
     harms = _effects(saga, spell, name, form, target, leaves, rng, lines)
-    told = "; ".join(f"{target.name} {harm.text}" for harm in harms)
+    told = spell_effects.said_of(target.name, harms)
     return harms, f"{name} takes {target.name}" + (f": {told}." if told else ".")
 
 

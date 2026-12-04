@@ -226,6 +226,7 @@ def settle(
         return Settled(said)
     if not table_rolls.posting():
         if options.is_on(saga, options.CONFIRM_SPELL_EFFECTS):
+            said = spell_effects.told_waiting(said, target.name, harms)
             return Settled(said, to_confirm=list(harms))
         applied = [spell_effects.apply(harm, target) for harm in harms]
         said = spell_effects.retold(said, target.name, harms, applied)
