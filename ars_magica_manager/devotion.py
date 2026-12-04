@@ -548,9 +548,8 @@ def _invoked(
     """The invocation rolled: heard or not, written in the Diary."""
     name = _saint_name(values)
     found, _ = _petition(saga, character, values)
-    die = dv.invocation_die(rng, character.name)
-    secret = table_rolls.invoked(saga, rng, die, found.total, character.name)
-    lines = [secret.kept]
+    secret = table_rolls.invoked(saga, rng, found.total, character.name)
+    lines: list[str] = []
     power = sr.POWERS.get(str(values.get("power") or ""))
     if secret.heard:
         asked = f": {power.name}" if power is not None else ""
@@ -568,8 +567,8 @@ def _invoked(
         dv.note_answer(
             character, name, secret.heard, saga.current_season, saga.current_year
         )
-    _diary(saga, character, title, " ".join(lines))
-    return notes(*map(escape, [secret.shown, *lines[1:]]))
+    _diary(saga, character, title, secret.diary(*lines))
+    return secret.notes(*lines)
 
 
 # -- Threaten a Saint --

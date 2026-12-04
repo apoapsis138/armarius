@@ -177,7 +177,10 @@ def test_arguing_a_known_falsehood_costs_the_truthful_trait():
         1,
         (plain, lying),
         (debate.Tactics("Folk Ken", "Charm"), debate.Tactics("Folk Ken", "Charm")),
-        (debate.Throws(5, 0, 0), debate.Throws(0, 0, 0)),
+        (
+            debate.Throws.kept((5, 0, 0, 0, 0, 0)),
+            debate.Throws.kept((0, 0, 0, 0, 0, 0)),
+        ),
         (0, 0),
     )
     assert played.lost[1] == debate.KNOCKED_OUT

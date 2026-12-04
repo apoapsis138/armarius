@@ -216,19 +216,18 @@ def _sought(
     """The blessing asked: given or not, written in the Diary."""
     forbear = bk.FORBEARS[str(values["forbear"])]
     found = _asking(character, values)
-    die = bk.ask(rng, character.name)
-    secret = table_rolls.invoked(saga, rng, die, found.total, character.name)
-    lines = [secret.kept]
+    # Rolled as invoking a saint (p. 103, using p. 87).
+    secret = table_rolls.invoked(saga, rng, found.total, character.name)
     power = sr.POWERS.get(str(values.get("power") or ""))
     if secret.heard:
         asked = f": {power.name}" if power is not None else ""
-        lines.append(f"The baraka of {forbear.name} aids them{asked}.")
+        answer = f"The baraka of {forbear.name} aids them{asked}."
         title = f"Baraka of {forbear.name}"
     else:
-        lines.append("No blessing comes; they may ask again another day.")
+        answer = "No blessing comes; they may ask again another day."
         title = f"Sought the baraka of {forbear.name}"
-    _diary(saga, character, title, " ".join(lines))
-    return notes(*map(escape, [secret.shown, *lines[1:]]))
+    _diary(saga, character, title, secret.diary(answer))
+    return secret.notes(answer)
 
 
 # -- the Hajj (p. 108) --

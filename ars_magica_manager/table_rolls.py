@@ -474,9 +474,8 @@ class HostRoll:
         die = dice_rules.simple_die(secret.dice)
         heard = dv.heard(rolled, die)
         verdict = "heard" if heard else "not heard"
-        target = dv.INVOKE_EASE + die
-        line = f"{rolled} against {dv.INVOKE_EASE} + {die} = {target}: {verdict}."
-        self._secret = secret, line
+        target = dice_text.invocation_target(die, dv.INVOKE_EASE)
+        self._secret = secret, f"{rolled} against {target}: {verdict}."
         return heard
 
 
@@ -565,12 +564,19 @@ class Invoked:
     kept: str
     shown: str
 
+    def diary(self, *more: str) -> str:
+        """The Diary's words: the kept line, then `more`."""
+        return " ".join([self.kept, *more])
 
-def invoked(
-    saga: Saga, rng: random.Random, die: int, modifier: int, who: str
-) -> Invoked:
-    """`who`'s invocation, their simple `die` + `modifier`, against the
+    def notes(self, *more: str) -> list[str]:
+        """The notes shown here: the shown line, then `more`."""
+        return notes(*map(escape, [self.shown, *more]))
+
+
+def invoked(saga: Saga, rng: random.Random, modifier: int, who: str) -> Invoked:
+    """`who`'s invocation, their simple die + `modifier`, against the
     storyguide's secret die (RoP: The Divine pp. 87, 103)."""
+    die = dv.invocation_die(rng, who)
     secret = secret_invocation(saga, rng, die + modifier, who)
 
     def line(ease_die: int | None) -> str:

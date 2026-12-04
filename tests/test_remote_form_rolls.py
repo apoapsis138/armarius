@@ -391,7 +391,7 @@ async def test_a_seats_invocation_hears_only_whether_it_is_heard(
     [theirs, secret] = _form_rolls(table)  # written after the roll it answers
     assert theirs.body["faces"] == [1]
     assert secret.body["faces"] == [1]  # each roll opens the host's dice anew
-    assert secret.body["lines"] == ["12 against 15 + 1 = 16: not heard."]
+    assert secret.body["lines"] == ["12 against 15 + Simple die 1 = 16: not heard."]
     assert secret.author == chronicle.storyguide_of(table.saga.sessions[0])
     assert secret.audience != chronicle.table()
 

@@ -166,7 +166,7 @@ def test_a_players_invocation_shows_them_no_die_nor_target() -> None:
     assert secret.author == viewing.HOST
     assert secret.body["faces"] == [1]
     # Communication 1 + Charm 2 - 15, no patron (p. 87): 7 - 12 = -5.
-    assert secret.body["lines"] == ["-5 against 15 + 1 = 16: not heard."]
+    assert secret.body["lines"] == ["-5 against 15 + Simple die 1 = 16: not heard."]
 
 
 def test_the_storyguide_sees_their_die_in_its_blind_roll_alone() -> None:
@@ -179,9 +179,9 @@ def test_the_storyguide_sees_their_die_in_its_blind_roll_alone() -> None:
 
     fed = chronicle.feed(saga, "ana", session.id, 0)
     assert fed is not None and fed.entries
-    assert all("15 + 1" not in str(e.body) for e in fed.entries)
+    assert all("15 + Simple die 1" not in str(e.body) for e in fed.entries)
     book = chronicle.read(saga, session)
-    assert any("15 + 1" in str(e.body) for e in book.entries)
+    assert any("15 + Simple die 1" in str(e.body) for e in book.entries)
 
 
 def test_a_player_entering_their_dice_is_asked_only_their_own() -> None:
