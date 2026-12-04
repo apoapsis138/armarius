@@ -5,7 +5,7 @@ This page covers your evenings of play. The [Sessions](help:tab-content-sessions
 
 Turn on the Virtual Tabletop preview in the [Settings window](help:settings-window) to find the Sessions, the Scenes and the Handouts in the saga page's [Chronicle](help:chronicle-chapter) chapter. A topic that needs the preview says so first.
 
-**See also:** [The saga](help:saga), [Saga Content](help:saga-content), [How to roll at the table](help:guide-rolling)
+**See also:** [The saga](help:saga), [Saga Content](help:saga-content), [How to run an evening online](help:guide-evening-online), [How to roll at the table](help:guide-rolling)
 
 ## Sessions
 <!-- help: tab-content-sessions -->
@@ -103,7 +103,7 @@ The host's computer rolls every die the table doesn't type in (see [Who rolls th
 
 Choose a Session in the Sessions of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Begin Session** or **Chronicle**. End the Session with **End Session** in **Now playing**, at the top of the [Chronicle pane](help:chronicle-pane), or on the Session's page. The preview is turned on in the [Settings window](help:settings-window).
 
-**See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows)
+**See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [How to run an evening online](help:guide-evening-online)
 
 ### Messages and Whispers
 <!-- help: chronicle-messages -->
@@ -151,7 +151,7 @@ The Handouts and their Reads are kept in the saga. An Export or a Content pack c
 
 To Show, choose **Show to the Table** in a record's Manage chapter, choose a written Handout in the Handouts of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Show**, or click **Show** in **Now playing** at the top of the [Chronicle pane](help:chronicle-pane). Click **Open** on a Show card to read its Handout, in a window of its own with **Close** at its foot, as a picture opens; a written Handout is drawn on its Stationery. The storyguide's card has **Withdraw** beside Open.
 
-**See also:** [The Chronicle](help:chronicle), [Messages and Whispers](help:chronicle-messages), [Handouts](help:handouts)
+**See also:** [The Chronicle](help:chronicle), [Messages and Whispers](help:chronicle-messages), [Handouts](help:handouts), [How to run an evening online](help:guide-evening-online)
 
 ### Handouts
 <!-- help: handouts -->
@@ -534,4 +534,4 @@ For the Session's storyguide, Now playing holds the evening's verbs in the order
 
 **Start a Fight** (on the host's computer) opens the Fight form named and placed as the Scene, with its aura and realm. Each actor present is listed by name, with a choice of the **First side**, the **Second side**, or **Not fighting**; a creature starts on the second side and everyone else on the first. A character fights with the first weapon they carry, a creature with its first attack, and a neighbour with figures you type afterwards with Edit Combatant. Play it from the Fights list; its blows post to the Chronicle. See [Fights](help:fights).
 
-**See also:** [The Scenes library](help:tab-content-scenes), [A Session's page](help:session-page), [The Chronicle](help:chronicle)
+**See also:** [The Scenes library](help:tab-content-scenes), [A Session's page](help:session-page), [The Chronicle](help:chronicle), [How to run an evening online](help:guide-evening-online)

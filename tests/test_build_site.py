@@ -155,7 +155,11 @@ def test_the_tabletop_has_its_part_of_the_help_and_its_guides() -> None:
     groups = dict(build_site.GUIDE_GROUPS)
     names = list(groups)
     assert names.index("At the Virtual Tabletop") == names.index("Playing together") + 1
-    assert "guide-rolling" in groups["At the Virtual Tabletop"]
+    # The whole evening first, then rolling round the storyguide's desk.
+    assert groups["At the Virtual Tabletop"][:2] == (
+        "guide-evening-online",
+        "guide-rolling",
+    )
     assert "guide-rolling" not in groups["Playing together"]
     help_part = build_site.nav_yaml(help_text.book()).split("  - Help:\n", 1)[1]
     assert '    - "At the Virtual Tabletop":' in help_part

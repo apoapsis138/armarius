@@ -161,7 +161,7 @@ GUIDE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "guide-self-hosting",
         ),
     ),
-    ("At the Virtual Tabletop", ("guide-rolling",)),
+    ("At the Virtual Tabletop", ("guide-evening-online", "guide-rolling")),
     (
         "Your data",
         ("guide-save-folder", "guide-restore-backup", "guide-import-export"),
