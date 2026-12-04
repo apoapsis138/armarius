@@ -105,6 +105,7 @@ TABLE: frozenset[str] = frozenset(
         "siege_actions",
         "sieges",
         "theban_customs",
+        "tombs",
         "town_court",
     }
 )
@@ -134,7 +135,6 @@ NOT_TABLE: frozenset[str] = frozenset(
         "seasons.chance",
         "seasons.experiment_results",
         "staged_projects",
-        "tombs",
         "towns",
         "tribunal_packages.rhine_library",
     }
@@ -795,6 +795,19 @@ def _why_not_roll(
         and who != chronicle.storyguide_of(session, saga)
     ):
         return BLIND_IS_THE_STORYGUIDE_S
+    return None
+
+
+def why_not_draw(
+    saga: Saga, character_ids: Sequence[str], values: dict[str, Any]
+) -> str | None:
+    """Why the person here may not draw the dice of each of
+    `character_ids` at a Session, each seen as its own roll would be, or
+    None: for a form whose rolls follow one another (a tomb's Overcome
+    It), to refuse before its first die rather than part way."""
+    for one in character_ids:
+        if problem := _why_not_roll(saga, values, one, (one,), Posting.AS_BUILT):
+            return problem
     return None
 
 

@@ -1,0 +1,1 @@
+**Your own dice for a tomb's Overcome It.** On a trap, talisman or ward, each look for it and each character's roll now offer I'll roll it. At a Session each roll goes to the Chronicle naming the character and the trap or ward; the diary marks a typed die, and the last step shows the whole account.
