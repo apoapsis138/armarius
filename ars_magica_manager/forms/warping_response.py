@@ -156,6 +156,13 @@ def asked(
     return replace(question, closed=closed)
 
 
+def why_not_ask(saga: Saga, character_id: str) -> str | None:
+    """Why the person here may not answer the question for the character
+    at a Session (it is a roll they suffer: `asked`), or None: for a form
+    to refuse before it adds the points, so none is kept unrolled."""
+    return table_rolls.why_not_draw(saga, [character_id], {}, suffered=True)
+
+
 def respond_or_ask(
     saga: Saga,
     character: Character,

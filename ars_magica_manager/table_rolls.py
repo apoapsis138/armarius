@@ -293,7 +293,9 @@ def marked_from(said: str, rng: random.Random) -> str:
     entered dice: a rule rolling with a source of its own inside the play
     rolled the app's dice."""
     entered = _entered()
-    drawn = rng._source() if isinstance(rng, _TableDice) else rng
+    # A roll's own record of its dice (a Drawing's) draws from what it wraps.
+    unwrapped = rng.source if isinstance(rng, RecordingDice) else rng
+    drawn = unwrapped._source() if isinstance(unwrapped, _TableDice) else unwrapped
     return marked(said) if entered is not None and drawn is entered else said
 
 
@@ -832,14 +834,21 @@ def _copied(saga: Saga) -> Saga:
 
 
 def why_not_draw(
-    saga: Saga, character_ids: Sequence[str], values: dict[str, Any]
+    saga: Saga,
+    character_ids: Sequence[str],
+    values: dict[str, Any],
+    *,
+    suffered: bool = False,
 ) -> str | None:
     """Why the person here may not draw the dice of each of
     `character_ids` at a Session, each seen as its own roll would be, or
     None: for a form whose rolls follow one another (a tomb's Overcome
-    It), to refuse before its first die rather than part way."""
+    It), to refuse before its first die rather than part way. Rolls
+    `suffered` ask only that each is alive (`_why_not_roll`)."""
     for one in character_ids:
-        if problem := _why_not_roll(saga, values, one, (one,), Posting.AS_BUILT):
+        if problem := _why_not_roll(
+            saga, values, one, (one,), Posting.AS_BUILT, suffered=suffered
+        ):
             return problem
     return None
 

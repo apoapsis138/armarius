@@ -509,6 +509,35 @@ def test_a_botched_cast_asks_about_twilight_and_enters_it_when_chosen(
     window.close()
 
 
+def test_saving_two_warping_points_asks_about_twilight_and_enters_it(
+    app: object, monkeypatch: pytest.MonkeyPatch
+):
+    from ars_magica_manager import table_rolls
+    from ars_magica_manager.forms import warping_response
+    from tests.test_chronicle import Faces
+
+    # Two points at once risk Twilight (DE p. 228); entered, its own dice
+    # make no roll to avoid it.
+    monkeypatch.setattr(table_rolls, "plain_source", lambda: Faces(*[3] * 20))
+    window, saga_id = _window()
+    page = _page(window)
+    page.open_chapter("Description")
+    asked = answering(
+        window,
+        {"gain_warping": 2, "warping_aura": 5},
+        {"answer": warping_response.ENTER},
+    )
+
+    section_buttons(page, "Aging")["Edit"].click()
+
+    assert [plain(d.windowTitle()) for d in asked][1] == "Wizard's Twilight"
+    magus = _saved(saga_id)
+    assert magus.diary[-1].name == "Wizard's Twilight"
+    assert "The magus chooses to enter Twilight." in magus.diary[-1].details
+    assert "Avoiding Twilight" not in magus.diary[-1].details
+    window.close()
+
+
 def test_a_read_only_seat_sees_no_row_cast(
     app: object, monkeypatch: pytest.MonkeyPatch
 ):

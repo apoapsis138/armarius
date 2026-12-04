@@ -148,6 +148,7 @@ from ars_magica_manager.rules import (
     group_morale,
     harm,
     options,
+    realm_warping,
     ship_building,
     spell_effects,
 )
@@ -1543,9 +1544,19 @@ def _search_the_library(saga: Saga) -> tuple[Command, dict[str, Any]]:
     )
 
 
+def _false_gift_saga() -> Saga:
+    """Terrena with the False Gift: Vituperation, not Twilight."""
+    saga = _magus_saga()
+    saga.characters[0].virtues_flaws.append(
+        VirtueFlawInstance(realm_warping.FALSE_GIFT)
+    )
+    return saga
+
+
 def _gain_warping(saga: Saga) -> tuple[Command, dict[str, Any]]:
-    """Two Warping Points at once in an aura of 5: Terrena's Twilight
-    rolled straight away (DE p. 228)."""
+    """Two Warping Points at once in an aura of 5: with the False Gift,
+    Terrena's Vituperation rolled straight away (RoP: The Infernal pp. 95,
+    124); Wizard's Twilight is asked next, with dice of its own."""
     magus = saga.characters[0]
     command = character_forms.description_edits(saga, magus)["Aging"]
     return _opened(command, gain_warping=2, warping_aura=5)
@@ -1749,7 +1760,7 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "roll a fair's income": (_fair_saga, _fair_income),
     "build a ship by ritual": (_shipyard_saga, _build_a_ship),
     "search the great library": (_library_saga, _search_the_library),
-    "gain warping in edit aging": (_magus_saga, _gain_warping),
+    "gain warping in edit aging": (_false_gift_saga, _gain_warping),
     "add a constant effect": (_mystic_saga, _add_constant_effect),
     "overcome a tomb's trap": (_tomb_saga, _overcome_trap),
     "look for a tomb's trap first": (_tomb_saga, _look_for_trap),
