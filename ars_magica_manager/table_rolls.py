@@ -952,6 +952,7 @@ def rolled(
     dice_if: Callable[[dict[str, Any]], bool] | None = None,
     suffered: bool = False,
     tabled: Callable[[Tabled], Any] | None = None,
+    closed_as: dict[str, Any] | None = None,
 ) -> Form:
     """The rolling form `build` makes, with the Dice choice while the saga
     allows entered dice (ADR 0032, as amended), shown only while `dice_if`
@@ -975,7 +976,9 @@ def rolled(
     saying so. A long run of rolls (pre-play aging's years) asks for its
     dice in a table instead (`tabled`, given the trial and the real play):
     its trials play no record gone, and its real play asks again whether
-    the person may roll."""
+    the person may roll. With `closed_as`, closing the form, or any die's
+    prompt it opens, saves it with those values and the app's dice (a
+    question whose silence has a meaning: Wizard's Twilight, resisted)."""
 
     def made(source: random.Random) -> Form:
         built = build(saga, source)
@@ -1018,8 +1021,10 @@ def rolled(
     def saved(values: dict[str, Any]) -> Any:
         return for_me(values, draws=None if rolls(values) else False)
 
+    closing = None if closed_as is None else (lambda: saved(closed_as))
+
     if not entering.offered(saga):
-        return dataclasses.replace(outer, apply=saved)
+        return dataclasses.replace(outer, apply=saved, closed=closing)
     # None under Every die entered: every roll is the person's.
     choice = [
         field if dice_if is None else dataclasses.replace(field, show_if=dice_if)
@@ -1041,9 +1046,10 @@ def rolled(
     def asked(
         values: dict[str, Any], faces: tuple[int, ...], need: entering.NeedDie
     ) -> Form:
-        return entering.roll_prompt(
+        prompt = entering.roll_prompt(
             where or title, need, lambda more: play(values, (*faces, *more))
         )
+        return dataclasses.replace(prompt, closed=closing)
 
     @_unless_gone
     def play(values: dict[str, Any], faces: tuple[int, ...]) -> Any:
@@ -1090,7 +1096,7 @@ def rolled(
         return asked(rest, (), need)
 
     return dataclasses.replace(
-        outer, fields=lambda: [*outer.fields(), *choice], apply=apply
+        outer, fields=lambda: [*outer.fields(), *choice], apply=apply, closed=closing
     )
 
 

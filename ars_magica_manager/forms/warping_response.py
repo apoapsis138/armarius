@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable, Sequence
-from dataclasses import replace
 from typing import Any
 
 from .. import entered_dice as entering
@@ -139,7 +138,9 @@ def asked(
             help_id=help_id,
         )
 
-    question = table_rolls.rolled(
+    # Closing resists (DE p. 228) with the app's dice, whatever the Dice
+    # choice or a die's prompt asked for.
+    return table_rolls.rolled(
         saga,
         build,
         rng=rng,
@@ -147,13 +148,8 @@ def asked(
         where=character.name,
         posting=table_rolls.Posting.AS_BUILT,
         suffered=True,
+        closed_as={"answer": RESIST},
     )
-
-    def closed() -> Any:
-        values = {f.key: f.value for f in question.fields()}
-        return question.apply(values | {"answer": RESIST})
-
-    return replace(question, closed=closed)
 
 
 def why_not_ask(saga: Saga, character_id: str) -> str | None:

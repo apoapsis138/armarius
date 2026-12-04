@@ -14,7 +14,14 @@ from typing import Any
 import pytest
 
 from ars_magica_manager import form_spec, seasons, table_rolls
-from ars_magica_manager.commands import Form, Question, Then, drive
+from ars_magica_manager.commands import (
+    CANCELLED,
+    Finished,
+    Form,
+    Question,
+    Then,
+    drive,
+)
 from ars_magica_manager.entered_dice import ALLOWED, ENTER, EVERY_DIE, WhoRolls
 from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.forms import constant_effect, warping_response
@@ -43,12 +50,19 @@ def test_edit_aging_shows_the_dice_only_while_a_tradition_s_answer_rolls() -> No
     assert _dice_shown(form, {"gain_warping": 1})
 
 
+def _adding(saga: Saga, magus: Character) -> Form:
+    add = constant_effect.ops(saga, magus).add
+    assert add is not None
+    form = add()
+    assert isinstance(form, Form)
+    return form
+
+
 def test_adding_a_constant_effect_shows_the_dice_only_when_it_sets_one_off() -> None:
     """Its first point (DE p. 390) tests a monist (The Church p. 23)."""
     saga, magus = _saga()
     divine_state.set_path(magus, mysticism.MONISTIC)
-    form = constant_effect.ops(saga, magus).add()
-    assert isinstance(form, Form)
+    form = _adding(saga, magus)
     assert not _dice_shown(form, {"powerful": False})
     assert not _dice_shown(form, {"powerful": True, "designed_for": True})
     assert _dice_shown(form, {"powerful": True, "designed_for": False})
@@ -57,8 +71,7 @@ def test_adding_a_constant_effect_shows_the_dice_only_when_it_sets_one_off() -> 
 def test_a_first_point_that_sets_nothing_off_offers_no_dice() -> None:
     """One point is below a plain magus's Twilight (DE p. 228)."""
     saga, magus = _saga()
-    form = constant_effect.ops(saga, magus).add()
-    assert isinstance(form, Form)
+    form = _adding(saga, magus)
     assert not _dice_shown(form, {"powerful": True, "designed_for": False})
 
 
@@ -75,7 +88,9 @@ def test_edit_aging_offers_no_dice_for_warping_that_comes_apart() -> None:
 def test_editing_a_constant_effect_gains_no_warping_and_offers_no_dice() -> None:
     saga, magus = _saga()
     magus.constant_effects.append(ConstantEffect("Ring", powerful=True))
-    form = constant_effect.ops(saga, magus).edit(0)
+    edit = constant_effect.ops(saga, magus).edit
+    assert edit is not None
+    form = edit(0)
     assert isinstance(form, Form)
     assert "dice" not in [f.key for f in form.fields()]
     assert form.apply({"name": "Ring of Flight", "powerful": True}) is None
@@ -135,6 +150,51 @@ def test_twilight_s_entered_dice_are_marked_in_the_diary() -> None:
     drive(kept.step, ask)
     assert "Avoiding Twilight" in magus.diary[-1].details
     assert "(entered by the storyguide)" in magus.diary[-1].details
+
+
+def _asked_twilight(saga: Saga) -> Form:
+    """The Wizard's Twilight question two points at once ask, once the
+    Aging & Warping form is saved."""
+    form = character_forms.description_edits(saga, saga.characters[0])["Aging"]
+    values = {f.key: f.value for f in form.fields() if f.key != "dice"}
+    kept = form.apply({**values, "gain_warping": 2, "warping_aura": 5})
+    assert isinstance(kept, Then) and isinstance(kept.step, Form)
+    return kept.step
+
+
+def test_closing_the_question_under_every_die_entered_resists_with_the_app_s_dice():
+    """Closing resists (DE p. 228) at once, asking for no die."""
+    saga, magus = _saga(EVERY_DIE)
+    asked: list[str] = []
+
+    def close(question: Question) -> Any:
+        asked.append(question.title)
+        return CANCELLED
+
+    outcome = drive(_asked_twilight(saga), close)
+    assert asked == [warping_response.ROLL]
+    assert isinstance(outcome, Finished)
+    assert "Avoiding Twilight" in magus.diary[-1].details
+    assert "(entered by" not in magus.diary[-1].details
+
+
+def test_closing_a_die_prompt_of_the_question_resists_with_the_app_s_dice():
+    """Choosing Enter with I'll roll it, then closing the die's prompt:
+    the question is closed, and so resisted, with the app's dice."""
+    saga, magus = _saga()
+    question = _asked_twilight(saga)
+
+    def ask(step: Question) -> Any:
+        assert isinstance(step, Form)
+        if step.title == warping_response.ROLL:
+            shown = {f.key: f.value for f in step.fields()}
+            return {**shown, "answer": warping_response.ENTER, "dice": ENTER}
+        return CANCELLED
+
+    outcome = drive(question, ask)
+    assert isinstance(outcome, Finished)
+    assert "Avoiding Twilight" in magus.diary[-1].details
+    assert "(entered by" not in magus.diary[-1].details
 
 
 def test_a_twilight_the_app_rolls_inside_an_entered_play_is_unmarked() -> None:
