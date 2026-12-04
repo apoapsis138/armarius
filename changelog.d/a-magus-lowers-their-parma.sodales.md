@@ -1,0 +1,1 @@
+**A magus can lower their Parma.** In Cast a Spell and Cast a Ritual, a magus who is the target can lower their Parma to receive a friendly spell, which then needn't penetrate their Parma or Form resistance. An unconscious magus can't (DE p. 221).

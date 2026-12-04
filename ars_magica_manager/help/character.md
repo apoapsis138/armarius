@@ -803,7 +803,8 @@ character in the saga, or **Another target** with its **Magic
 Resistance**, **Soak** and **Size**, as [Cast a Spell](help:cast-spell)
 does. A Ritual isn't aimed. When it's cast, its Penetration, the Casting
 Total less the level plus the caster's Penetration (less the level alone
-from a tablet), must beat the target's Magic Resistance (DE p. 221), and
+from a tablet), must beat the target's Magic Resistance (DE p. 221), unless
+a target magus ticks **Lowers their Parma**, as for a spell, and
 then its effects do what a spell's do: they land at once, or wait for the
 storyguide's tick while **The storyguide confirms spell effects** is on
 (see [Spell effects](help:spell-effects)). At a Session they are kept on
@@ -906,7 +907,11 @@ Form, or their faith, whichever is higher. A spell of Personal Range
 affects only its caster: the Target starts on them, and any other target
 is refused (DE p. 303). Their own Magic Resistance doesn't stop it, though
 a spell of any other Range cast on themselves must penetrate it (DE p.
-221; errata p. 26). Tick **Aimed** for
+221; errata p. 26). A magus who is the target can tick **Lowers their
+Parma** to receive a friendly spell: concentrating, they suppress their
+Parma and Form resistance, so only their faith, if any, resists. An
+unconscious magus can't, and keeps their full Magic Resistance even
+against helpful magic (DE p. 221). Tick **Aimed** for
 a spell that must be aimed, rolled against the target's Defence instead of
 their Magic Resistance (DE p. 223); a spell *Houses of Hermes: Societates*
 calls indirect is aimed without the tick. An **Arcane Connection** to the target adds to its

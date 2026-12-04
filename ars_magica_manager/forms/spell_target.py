@@ -88,6 +88,9 @@ def fields(
     def typed(values: dict[str, Any]) -> bool:
         return seen(values) and other(values)
 
+    def magus(values: dict[str, Any]) -> bool:
+        return seen(values) and rules.may_lower(_chosen(saga, values))
+
     found = [
         DialogField(
             "target",
@@ -98,6 +101,16 @@ def fields(
             hint="Whom the spell must penetrate or hit. Another target's "
             "figures are typed below.",
             show_if=seen if shown is not None else None,
+        ),
+        DialogField(
+            "lowered",
+            "Lowers their Parma",
+            "check",
+            False,
+            hint="The target concentrates to suppress their Parma and Form "
+            "resistance, so the spell needn't penetrate them; an unconscious "
+            "magus can't (DE p. 221).",
+            show_if=magus,
         ),
         DialogField(
             "resistance",
@@ -135,7 +148,22 @@ def problem(
         return "Choose the target again: that character is no longer in the saga."
     if personal(spell) and target and target != caster.id:
         return penetration.ONLY_ITS_CASTER
+    chosen = _chosen(saga, values)
+    if lowered(saga, values) and chosen and chosen.fatigue_level == "unconscious":
+        return rules.CAN_T_LOWER
     return None
+
+
+def _chosen(saga: Saga, values: dict[str, Any]) -> Character | None:
+    """The saga character the form aims at, or None."""
+    target = values.get("target") or ""
+    return saga.character(target) if target and target != OTHER else None
+
+
+def lowered(saga: Saga, values: dict[str, Any]) -> bool:
+    """Whether the target lowers their Parma: ticked, and a magus with one
+    to lower (a tick left on from another target counts for nothing)."""
+    return bool(values.get("lowered")) and rules.may_lower(_chosen(saga, values))
 
 
 def target_of(
@@ -154,7 +182,9 @@ def target_of(
     character = saga.character(target) if target else None
     if character is None:
         return None
-    return rules.character_target(saga, character, form, aura, realm)
+    return rules.character_target(
+        saga, character, form, aura, realm, lowered=lowered(saga, values)
+    )
 
 
 def against(
