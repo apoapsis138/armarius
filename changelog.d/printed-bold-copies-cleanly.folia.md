@@ -1,0 +1,1 @@
+**Printed bold text is truly bold.** Headings, names and scores in a printed PDF now use the serif's real bold face. Before, they printed in the plain weight, or were faked by printing each line twice, so text copied from them came out with doubled letters ("Whhaatt hhaappppeenneedd").

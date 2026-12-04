@@ -172,7 +172,10 @@ Manufacturing Consent, © 2019 The Manufacturing Consent Project Authors;
 Cinzel, © 2020 The Cinzel Project Authors
 (https://github.com/NDISCOVER/Cinzel), from the Google Fonts repository;
 Noto Sans Runic, © 2022 The Noto Project Authors
-(https://github.com/notofonts/runic), unchanged.
+(https://github.com/notofonts/runic), unchanged. Changes made: the EB
+Garamond Bold, EB Garamond Bold Italic and Cinzel Bold files are static
+instances of the variable fonts at weight 700, made with fontTools; their
+outlines are otherwise unchanged and they keep the same licence.
 
 **The user-docs website** (built from `site/` by `tools/build_site.py`)
 serves EB Garamond, Cinzel and Uncial Antiqua unchanged, each with its
