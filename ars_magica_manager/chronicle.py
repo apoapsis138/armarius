@@ -2013,6 +2013,18 @@ def terms_of(body: dict[str, Any]) -> list[Term]:
     return [(str(label), int(amount)) for label, amount in kept]
 
 
+def characteristic_of(body: dict[str, Any]) -> str:
+    """The Characteristic a roll from the sheet was made with, by the
+    book's name (Intelligence for an animal's Cunning); a roll written
+    before the name was kept has it as its first term's label. "" for a
+    roll with no Characteristic (a Free roll)."""
+    kept = body.get("characteristic")
+    if isinstance(kept, str) and kept in ROLL_CHARACTERISTICS:
+        return kept
+    terms = terms_of(body)
+    return terms[0][0] if terms and terms[0][0] in ROLL_CHARACTERISTICS else ""
+
+
 #: A roll's terms as a line (dice_text's, kept here for its callers).
 terms_text = dice_text.terms_text
 

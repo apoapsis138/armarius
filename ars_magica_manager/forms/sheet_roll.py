@@ -61,19 +61,16 @@ def last_characteristic(
     book: chronicle.HasEntries, character_id: str, ability: str
 ) -> str:
     """The Characteristic last rolled with `ability` by `character_id` in
-    this Chronicle, else the first of the book's list. A roll keeps the
-    Characteristic's name apart from its term's label (Cunning for an
-    animal); an older one has only the label, the book's name then."""
+    this Chronicle, else the first of the book's list."""
     for entry in reversed(book.entries):
         if entry.kind != chronicle.ROLL:
             continue
         if entry.body.get("character_id") != character_id:
             continue
-        terms = chronicle.terms_of(entry.body)
-        names = [term[0] for term in terms]
-        rolled_with = entry.body.get("characteristic") or (names[0] if names else "")
-        if rolled_with not in ROLL_CHARACTERISTICS:
+        rolled_with = chronicle.characteristic_of(entry.body)
+        if not rolled_with:
             continue
+        names = [term[0] for term in chronicle.terms_of(entry.body)]
         rolled = names[1] if len(names) > 1 and names[1] not in _PENALTIES else ""
         if rolled.removesuffix(" (no score)") == ability:
             return rolled_with
@@ -85,7 +82,7 @@ _PENALTIES = frozenset({"Wounds", "Fatigue", "Modifier"})
 
 def characteristic_options(character: Character) -> list[tuple[str, str]]:
     """The Characteristics with their scores as the sheet writes them
-    ("Perception 0", "Strength +1"), Cunning for an animal (DE p. 314);
+    ("Perception 0", "Strength +1"), Cunning for an animal (DE p. 436);
     each one's value is the book's name."""
     cunning = character.animal is not None
     return [

@@ -287,16 +287,23 @@ def test_an_animals_last_characteristic_is_its_intelligence_not_the_label() -> N
 
 
 @pytest.mark.usefixtures("preview")
-def test_an_older_roll_with_no_saved_characteristic_is_read_by_its_label() -> None:
-    saga, _aelfric = _saga()
+def test_an_animals_older_roll_with_no_saved_characteristic_is_read_by_its_label():
+    saga, aelfric = _saga()
+    aelfric.animal = AnimalForm("clawed", "Dog", "Dog")
     book = _begin(saga)
-    request = chronicle.RollRequest(
-        character_id="aelfric", sheet=chronicle.SheetRoll("Strength", "Athletics")
-    )
-    roll = chronicle.free_roll(book, saga, saga.sessions[0], request, by=HOST)
-    roll.body.pop("characteristic", None)
+    for characteristic in ("Strength", "Intelligence"):
+        request = chronicle.RollRequest(
+            character_id="aelfric",
+            sheet=chronicle.SheetRoll(characteristic, "Athletics"),
+        )
+        roll = chronicle.free_roll(book, saga, saga.sessions[0], request, by=HOST)
+        # As an older version wrote it: the book's name as the label.
+        del roll.body["characteristic"]
+        roll.body["terms"][0][0] = characteristic
 
-    assert sheet_roll.last_characteristic(book, "aelfric", "Athletics") == "Strength"
+    assert (
+        sheet_roll.last_characteristic(book, "aelfric", "Athletics") == "Intelligence"
+    )
 
 
 def _the_roll_entry(book: chronicle.Chronicle) -> chronicle.Entry:
