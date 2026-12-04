@@ -142,6 +142,8 @@ class SagaHooks(TypedDict, total=False):
     run_ended: Callable[[Command, Callable[[object], None]], None]
     open_fight: Open
     open_siege: Open
+    #: Opens a Session's page, from The Troupe's Session cards.
+    open_session: Open
     #: Opens the Host for Players window.
     open_hosting: Callable[[], None]
     #: Draws the Sessions section and the Scenes library, given the
@@ -1141,15 +1143,18 @@ def tribunal_card(
     return card
 
 
-#: How many played Sessions The Troupe shows; the rest are in Saga
-#: Content's Sessions.
+#: How many played Sessions The Troupe shows; the storyguide finds the rest
+#: in Saga Content's Sessions.
 RECENT_SESSIONS = 3
 
 
-def session_card(saga: Saga, session: Session, p: Palette) -> Card:
-    """A Session as a card: its date, game date and storyguide, then who
-    is coming and who played whom."""
-    card = Card(p, pad=12)
+def session_card(
+    saga: Saga, session: Session, p: Palette, open_session: Open = _ignore
+) -> ClickableCard:
+    """A Session as a card that opens its page: its date, game date and
+    storyguide, then who is coming and who played whom."""
+    card = ClickableCard(p, pad=12)
+    card.clicked = lambda: open_session(session.id)
     game = sessions.game_date(session)
     card_title(
         card,
@@ -1175,9 +1180,10 @@ def session_card(saga: Saga, session: Session, p: Palette) -> Card:
     return card
 
 
-def _sessions_part(saga: Saga, p: Palette) -> list[QWidget]:
+def _sessions_part(saga: Saga, p: Palette, open_session: Open) -> list[QWidget]:
     """The Troupe's Next Session, then the other planned ones and the most
-    recent played."""
+    recent played, each card opening its Session's page (where a player
+    reads its Chronicle back)."""
 
     def quiet(words: str) -> QWidget:
         return text(words, p["dim"], serif(VALUE, italic=True), wrap=True)
@@ -1185,15 +1191,21 @@ def _sessions_part(saga: Saga, p: Palette) -> list[QWidget]:
     coming = sessions.next_planned(saga)
     parts: list[QWidget] = [chapter_title("Next Session", p)]
     parts.append(
-        card_grid([session_card(saga, coming, p)], 2)
+        card_grid([session_card(saga, coming, p, open_session)], 2)
         if coming is not None
-        else quiet("None planned. Saga Content's Sessions adds one.")
+        else quiet(
+            "None planned. Saga Content's Sessions adds one."
+            if viewing.current().is_storyguide
+            else "None planned."
+        )
     )
     others = [s for s in sessions.planned(saga) if s is not coming]
     others += sessions.played(saga)[:RECENT_SESSIONS]
     if others:
         parts.append(chapter_title(f"Sessions ({len(saga.sessions)})", p))
-        parts.append(card_grid([session_card(saga, s, p) for s in others], 2))
+        parts.append(
+            card_grid([session_card(saga, s, p, open_session) for s in others], 2)
+        )
     return parts
 
 
@@ -1290,7 +1302,7 @@ def troupe_chapter(
     mine = players.characters_of(saga, me) if me is not None else []
     groups = troupe.player_characters(saga, apart={c.id for c in mine})
     played = sum(len(members) for _, members in groups)
-    parts: list[QWidget] = _sessions_part(saga, p)
+    parts: list[QWidget] = _sessions_part(saga, p, opens.get("session", _ignore))
     if me is not None:
         parts.append(chapter_title(f"Your Characters ({len(mine)})", p))
         listed = with_new([cards["character"](c) for c in mine], new("Your Characters"))
@@ -1422,6 +1434,7 @@ class SagaPage(QWidget):
             "tribunal": open_tribunal,
             "neighbour": open_neighbour,
             "creature": open_creature,
+            "session": hooks.get("open_session", _ignore),
         }
         self.codex.add(
             "The Troupe",

@@ -18,7 +18,9 @@ pp. 215, 221; the bonus as Errata p. 26, already in the Definitive
 Edition). An indirect spell ignores Magic Resistance but is aimed:
 Perception + Finesse + stress die against Defence + stress die (DE p.
 223). Damage is a stress die + X against Soak + Form Bonus + stress die
-(DE p. 394).
+(DE p. 394). A target magus may lower their Parma to receive a spell:
+concentrating, they suppress it and their Form resistance, which leaves
+them no Magic Resistance at all; an unconscious magus can't (DE p. 221).
 
 Pattern: a plain function over a small value (`Casting`), as rules.rituals
 does for Cast a Ritual; the effects go through spell_effects' Strategy
@@ -68,15 +70,62 @@ class Target:
     character: Character | None = None
     #: What its armour adds to `soak` (0 when typed: not known).
     armour: int = 0
+    #: A magus who lowers their Parma to receive the spell (DE p. 221).
+    lowered: bool = False
+
+
+#: Where a magus suppresses their Parma, and what that leaves.
+LOWERED_SOURCE = "DE p. 221"
+#: Why an unconscious magus can't lower it.
+UNCONSCIOUS_CAN_T_LOWER = (
+    "An unconscious magus can't lower their Parma: their Magic Resistance "
+    f"stands even against helpful magic ({LOWERED_SOURCE})."
+)
+
+
+def may_lower(character: Character | None) -> bool:
+    """Whether `character` has a Parma and Form resistance to lower: a
+    Hermetic magus's, as magic_resistance counts it."""
+    return character is not None and bool(character.arts)
+
+
+def why_not_lowered(character: Character | None) -> str | None:
+    """Why `character` can't lower their Parma now: an unconscious magus
+    may not (DE p. 221). None when they can, or have none to lower."""
+    if (
+        character is not None
+        and may_lower(character)
+        and character.fatigue_level == "unconscious"
+    ):
+        return UNCONSCIOUS_CAN_T_LOWER
+    return None
+
+
+def lowered_note(name: str) -> str:
+    """The working's line for a target who lowers their Parma."""
+    return (
+        f"{name} lowers their Parma: concentrating, they suppress it and their "
+        f"Form resistance ({LOWERED_SOURCE})."
+    )
 
 
 def resistance_of(
-    saga: Saga, character: Character, form: str, aura: int, aura_realm: str
+    saga: Saga,
+    character: Character,
+    form: str,
+    aura: int,
+    aura_realm: str,
+    *,
+    lowered: bool = False,
 ) -> int | None:
     """A character's Magic Resistance against `form`, the highest it has (they
     don't add): a magus's Form and Parma in the aura, else True Faith, an
     office or relic, or Angelic Might (DE pp. 221, 419-420). None for a
-    character with none."""
+    character with none. A magus who has `lowered` their Parma (may_lower)
+    suppresses it and their Form resistance, which "leaves him with no
+    Magic Resistance against anything" (DE p. 221): None."""
+    if lowered:
+        return None
     faith = penetration.faith_magic_resistance(character, saga)
     if character.arts:
         parma = int(
@@ -89,22 +138,31 @@ def resistance_of(
 
 
 def character_target(
-    saga: Saga, character: Character, form: str, aura: int, aura_realm: str
+    saga: Saga,
+    character: Character,
+    form: str,
+    aura: int,
+    aura_realm: str,
+    *,
+    lowered: bool = False,
 ) -> Target:
     """A saga character as a target: Soak, Size and Defence against a
-    missile from its sheet, as a fight takes them."""
+    missile from its sheet, as a fight takes them; `lowered`, a magus who
+    lowers their Parma to receive the spell."""
     figures = Fighter(
         saga, Combatant(kind=CHARACTER_FIGHTER, ref_id=character.id)
     ).figures()
+    lowered = lowered and may_lower(character)
     return Target(
         character.name,
-        resistance_of(saga, character, form, aura, aura_realm),
+        resistance_of(saga, character, form, aura, aura_realm, lowered=lowered),
         figures.soak,
         figures.size,
         figures.missile_defence,
         lambda each: derived.form_bonus(character, each),
         character,
         figures.armour,
+        lowered,
     )
 
 
@@ -437,12 +495,15 @@ def resisted(
     """Why `target` resists the spell `name` at Penetration `pierce`; ""
     when it penetrates. A Personal spell on its caster isn't stopped by
     their own Magic Resistance (DE p. 221; Errata p. 26); one mastered
-    with Magic Resistance by the target meets it doubled (DE p. 226)."""
+    with Magic Resistance by the target meets it doubled (DE p. 226). A
+    target who lowered their Parma resists with what is left (DE p. 221)."""
     if spell is not None and penetration.personal_on_caster(
         spell.range, caster, target.character
     ):
         lines.append(penetration.own_resistance_note(name, caster))
         return ""
+    if target.lowered:
+        lines.append(lowered_note(target.name))
     resistance = target.resistance
     if (
         resistance
@@ -519,7 +580,7 @@ def landing(
     spontaneous spell has none the app knows), and the sentence that says
     so. Cast a Ritual lands a Ritual's the same way."""
     harms = _effects(saga, spell, name, form, target, leaves, rng, lines)
-    told = "; ".join(f"{target.name} {harm.text}" for harm in harms)
+    told = spell_effects.said_of(target.name, harms)
     return harms, f"{name} takes {target.name}" + (f": {told}." if told else ".")
 
 

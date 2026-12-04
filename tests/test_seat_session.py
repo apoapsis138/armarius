@@ -73,6 +73,8 @@ async def test_join_read_change_and_see_it_on_the_host(hosted: Hosted) -> None:
         saga = await _off(store.load)
         assert not [w for w in LEAKS.values() if w in str(saga)]
         saga.characters[0].name = "Leandro the Bold"
+        # A save stamps who saved: never sent, so never refused.
+        saga.saved_by = "Anna"
         saved = await _off(store.save, saga)
         assert saved.refused == [] and saved.overlaps == []
         assert (
@@ -82,7 +84,8 @@ async def test_join_read_change_and_see_it_on_the_host(hosted: Hosted) -> None:
         theirs = next(c for c in saga.characters if c.id == "other")
         theirs.name = "Not mine"
         saved = await _off(store.save, saga)
-        assert saved.refused == ["characters:other"]
+        # As the save guard names it (players.refused_names reads it).
+        assert saved.refused == ["characters[other]"]
     finally:
         await _off(session.close)
 

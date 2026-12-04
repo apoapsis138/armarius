@@ -2214,11 +2214,10 @@ def _lands(
     )
     if not harms:
         return Played(f"{odds_.name} strikes {victim.name}, who shrugs it off.", lines)
-    told = "; ".join(f"{victim.name} {harm.text}" for harm in harms)
+    told = spell_effects.said_of(victim.name, harms)
     if options.is_on(saga, options.CONFIRM_SPELL_EFFECTS):
         return Played(
-            f"{odds_.name} strikes {victim.name}: {told}, for the storyguide to "
-            "confirm.",
+            f"{odds_.name} strikes {victim.name}: {told}{spell_effects.FOR_CONFIRM}",
             lines,
             victim=victim.id,
             pending=harms,

@@ -4,7 +4,9 @@ target is no one, a character of the saga, or another target whose Magic
 Resistance, Soak, Size and Defence are typed. A Personal spell affects
 only its caster (DE p. 303), so it starts on them and is refused at anyone
 else; on them, their own Magic Resistance doesn't stop it (DE p. 221;
-Errata p. 26: rules.penetration). The effects on a character land, wait
+Errata p. 26: rules.penetration). A magus who is the target may lower
+their Parma to receive it, unless unconscious (DE p. 221: rules.table_cast).
+The effects on a character land, wait
 for the storyguide's Confirm, or are kept on the roll at a Session
 (cast_posts); a typed target's are only said.
 
@@ -88,6 +90,9 @@ def fields(
     def typed(values: dict[str, Any]) -> bool:
         return seen(values) and other(values)
 
+    def magus(values: dict[str, Any]) -> bool:
+        return seen(values) and rules.may_lower(_chosen(saga, values))
+
     found = [
         DialogField(
             "target",
@@ -98,6 +103,16 @@ def fields(
             hint="Whom the spell must penetrate or hit. Another target's "
             "figures are typed below.",
             show_if=seen if shown is not None else None,
+        ),
+        DialogField(
+            "lowered",
+            "Lowers their Parma",
+            "check",
+            False,
+            hint="The target concentrates to suppress their Parma and Form "
+            "resistance, which leaves them no Magic Resistance at all; an "
+            "unconscious magus can't (DE p. 221).",
+            show_if=magus,
         ),
         DialogField(
             "resistance",
@@ -128,22 +143,33 @@ def fields(
 def problem(
     saga: Saga, values: dict[str, Any], caster: Character, spell: Spell | None
 ) -> str | None:
-    """Why the target chosen can't be: a character gone from the saga, or
-    anyone but its caster for a Personal spell. None when it can."""
+    """Why the target chosen can't be: a character gone from the saga,
+    anyone but its caster for a Personal spell, or a magus who can't lower
+    the Parma ticked as lowered. None when it can."""
     target = values.get("target") or ""
-    if target and target != OTHER and saga.character(target) is None:
+    chosen = _chosen(saga, values)
+    if target and target != OTHER and chosen is None:
         return "Choose the target again: that character is no longer in the saga."
     if personal(spell) and target and target != caster.id:
         return penetration.ONLY_ITS_CASTER
+    if values.get("lowered"):
+        return rules.why_not_lowered(chosen)
     return None
+
+
+def _chosen(saga: Saga, values: dict[str, Any]) -> Character | None:
+    """The saga character the form aims at, or None."""
+    target = values.get("target") or ""
+    return saga.character(target) if target and target != OTHER else None
 
 
 def target_of(
     saga: Saga, values: dict[str, Any], form: str, aura: int, realm: str
 ) -> rules.Target | None:
-    """The target the form's values name (None: no one)."""
-    target = values.get("target") or ""
-    if target == OTHER:
+    """The target the form's values name (None: no one). A tick on Lowers
+    their Parma left on from another target counts only for a magus
+    (rules.character_target)."""
+    if other(values):
         return rules.Target(
             "The target",
             values.get("resistance"),
@@ -151,10 +177,12 @@ def target_of(
             values.get("size") or 0,
             values.get("defence") or 0,
         )
-    character = saga.character(target) if target else None
+    character = _chosen(saga, values)
     if character is None:
         return None
-    return rules.character_target(saga, character, form, aura, realm)
+    return rules.character_target(
+        saga, character, form, aura, realm, lowered=bool(values.get("lowered"))
+    )
 
 
 def against(
@@ -198,6 +226,7 @@ def settle(
         return Settled(said)
     if not table_rolls.posting():
         if options.is_on(saga, options.CONFIRM_SPELL_EFFECTS):
+            said = spell_effects.told_waiting(said, target.name, harms)
             return Settled(said, to_confirm=list(harms))
         applied = [spell_effects.apply(harm, target) for harm in harms]
         said = spell_effects.retold(said, target.name, harms, applied)

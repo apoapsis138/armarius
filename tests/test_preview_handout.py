@@ -167,6 +167,36 @@ def test_a_record_handout_previews_as_its_show_opens_it() -> None:
     assert form.printed is not None and "Old Hilda" in str(form.printed())
 
 
+def test_a_written_handout_read_now_saves_as_a_pdf_on_its_stationery() -> None:
+    """The Preview, and a player's own Handout opened from their list
+    (both read_now), offer Save as PDF as a shown copy does."""
+    saga, _session, _book = _begun()
+    letter = _letter(saga)
+
+    for form in (_preview(saga), handout_forms.read_now(saga, letter, "x", "")):
+        assert isinstance(form, Form) and form.printed is not None
+        printed = form.printed()
+        assert printed.title == "The Count's Letter"
+        assert printed.stationery == PROCLAMATION
+        assert "To the Covenant" in str(printed.blocks)
+
+
+def test_a_written_handout_reads_its_pictures_where_a_show_would(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """At a Remote seat the pictures are the host's: the Reading and its
+    PDF fetch them as a shown copy does (show_forms.picture_reader)."""
+    saga, _session, _book = _begun()
+    letter = _letter(saga)
+    monkeypatch.setattr(
+        handout_forms.show_forms, "picture_reader", lambda: lambda _f, _n: PICTURE
+    )
+    form = handout_forms.read_now(saga, letter, "x", "")
+    # The PDF is printed from the Reading's pictures.
+    assert isinstance(form, Form) and form.reading is not None
+    assert tuple(form.reading.pictures) == (PICTURE, PICTURE)
+
+
 def test_a_record_or_picture_handout_is_never_edited() -> None:
     saga, _session, _book = _begun()
     shown = Handout("shown", "Hilda", source="characters:hilda")

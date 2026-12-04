@@ -222,6 +222,20 @@ def test_with_confirming_on_the_storyguide_ticks_the_healing():
     assert grog.wounds.light == 0
 
 
+def test_with_confirming_on_the_diary_says_the_healing_waits_for_the_storyguide():
+    # Cancelled or unticked, the healing never lands: the Diary written
+    # before the tick mustn't say it did.
+    saga, magus, grog = _saga(confirming=True)
+    then = cast_ritual.cast(saga, _values(saga, magus, target="g"), _Dice(5))
+    assert isinstance(then, Then)
+    assert grog.wounds.light == 1
+    line = magus.diary[-1].details
+    assert line.endswith(
+        "Bertrand is healed of a Light Wound or less from injury or deprivation, "
+        "for the storyguide to confirm."
+    )
+
+
 def _session(saga: Saga, monkeypatch: Any) -> chronicle.Chronicle:
     saga.players = [Player("ana", "Ana")]
     saga.sessions = [

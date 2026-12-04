@@ -1,0 +1,1 @@
+**Fixed: a written Handout saves as a PDF.** A written Handout opened from the Handouts list, a player's own or the storyguide's Preview, now has Save as PDF beside Close, printed on its Stationery as a Show card's copy is.

@@ -150,4 +150,21 @@ def test_the_guard_takes_back_a_change_and_says_so() -> None:
     kept, refused = storage.guard({"current_year": 1220}, {"current_year": 1221})
     assert kept["current_year"] == 1220
     assert refused == ["current_year"]
-    assert told == [["current_year"]]
+    # Told in words, never by the field's name.
+    assert told == [["the saga's own settings"]]
+
+
+def test_a_player_s_own_change_saved_in_play_as_is_not_refused() -> None:
+    # The save itself stamps who saved (Saga.saved_by): no change of the
+    # player's, so nothing is taken back or told.
+    saga, ana, _, _, _ = _troupe()
+    storage.save_saga(saga)
+    told: list[list[str]] = []
+    seat.sign_in(saga, ana, on_refused=told.append)
+    mine = next(c for c in saga.characters if ana.id in c.background.player_ids)
+    mine.name = "Renamed"
+    storage.save_saga(saga)
+    assert told == []
+    saved = storage.load_saga(saga.id)
+    assert saved.saved_by == "Ana"
+    assert next(c for c in saved.characters if c.id == mine.id).name == "Renamed"
