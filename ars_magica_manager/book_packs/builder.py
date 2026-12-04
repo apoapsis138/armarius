@@ -22,7 +22,7 @@ from dataclasses import replace
 from functools import cache
 from typing import Any
 
-from .. import catalog, sourcebooks, storage, stories
+from .. import catalog, sourcebooks, spells, storage, stories
 from .. import tombs as tomb_rules
 from ..arms import Arms
 from ..arts import ART_LOOKUP
@@ -1591,9 +1591,11 @@ class Builder:
             c.description.biography = block["notes"]
         return c
 
-    @staticmethod
     def _known_spell(
-        character: Character, entry: tuple[str, str, int | None, int], source: str
+        self,
+        character: Character,
+        entry: tuple[str, str, int | None, int],
+        source: str,
     ) -> KnownSpell:
         name, arts, level, mastery = entry
         printings = _catalog_spells().get(_spell_key(name), [])
@@ -1633,9 +1635,14 @@ class Builder:
             )
             character.invented_spells.append(spell)
             found = spell
-        return KnownSpell(
+        known = KnownSpell(
             found.id, mastery_score=mastery, mastery_xp=ability_xp(mastery)
         )
+        if found.level is None and level is not None:
+            # A General spell is known at the printed level, as the
+            # magus's own version (DE p. 313).
+            return spells.set_known_level(self.saga, character, known, level)
+        return known
 
 
 #: A paragraph saying where a record's vis and books are: what the troupe

@@ -428,11 +428,11 @@ def test_add_a_spell_never_learns_a_spell_twice():
     choose = step()
     assert isinstance(choose, Choose)
     choose.apply("spell_pilum_of_fire")
-    choose.apply("spell_aegis_of_the_hearth")
-    choose.apply("spell_aegis_of_the_hearth")
+    choose.apply("spell_ball_of_abysmal_flame")
+    choose.apply("spell_ball_of_abysmal_flame")
     assert [(k.spell_id, k.mastery_score) for k in magus.spells_known] == [
         ("spell_pilum_of_fire", 1),
-        ("spell_aegis_of_the_hearth", 0),
+        ("spell_ball_of_abysmal_flame", 0),
     ]
 
 

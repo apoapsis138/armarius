@@ -795,8 +795,8 @@
     {"spell_id": "spell_piercing_the_faerie_veil"},
     {"spell_id": "spell_piercing_the_magical_veil_invi"},
     {"name": "Unravelling the Fabric of Imaginem", "level": 20, "version_of": "spell_unravelling_the_fabric_of_form"},
-    {"spell_id": "spell_wind_of_mundane_silence"},
-    {"spell_id": "spell_circular_ward_against_demons"}
+    {"spell_id": "spell_wind_of_mundane_silence", "level": 20},
+    {"spell_id": "spell_circular_ward_against_demons", "level": 20}
    ],
    "equipment": [
     {"kind": "weapon", "gear_id": "weapon_dodge"},

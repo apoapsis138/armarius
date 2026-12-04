@@ -1139,8 +1139,9 @@ class CharacterTemplateDef:
     abilities: list[dict[str, Any]] = field(default_factory=list)
     #: Art -> {"score", "xp"?}, Arts at 0 left out.
     arts: dict[str, dict[str, int]] = field(default_factory=dict)
-    #: Each {"spell_id"}, or a version of a catalog spell the catalog lacks:
-    #: {"name", "level", "version_of"}.
+    #: Each {"spell_id"} (with "level" for a General spell, known at that
+    #: level as the character's own version), or a version of a catalog
+    #: spell the catalog lacks: {"name", "level", "version_of"}.
     spells: list[dict[str, Any]] = field(default_factory=list)
     #: Each {"kind": "weapon"|"armor", "gear_id", "full"?} or
     #: {"kind": "item", "name"}.

@@ -4,6 +4,7 @@ it (commands.SectionOps)."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from .. import catalog, sourcebooks
@@ -25,7 +26,7 @@ from ..commands import (
 from ..form_spec import DialogField, ListEditor, attr
 from ..markup import escape
 from ..models import Character, KnownSpell, MasteryAbility, Saga, Spell
-from ..rules import casting_virtues
+from ..rules import casting_virtues, general_spells
 from . import experimental_effects, spell_effects
 
 
@@ -232,6 +233,10 @@ def spell_effects_fields(
     ]
 
 
+#: Why a General spell's level can't be saved.
+LEVEL_TOO_LOW = "A General spell's level is 1 or more."
+
+
 def general_level_fields(spell: Spell | None) -> list[DialogField]:
     """A General spell known at no level: the level to know it at, which
     makes the character's own version (spells.set_known_level)."""
@@ -251,12 +256,44 @@ def general_level_fields(spell: Spell | None) -> list[DialogField]:
     ]
 
 
-def general_level_problem(values: dict[str, Any]) -> str | None:
-    """Why the level given can't be saved (None: it can)."""
-    level = values.get("level")
+def known_already(
+    saga: Saga, character: Character, spell: Spell | None, level: int | None
+) -> str | None:
+    """Why `character` can't learn the General `spell` at `level`: they
+    know that version already (None: they don't)."""
+    if level is None or not general_spells.at_no_level(spell):
+        return None
+    version = spl.known_version(saga, character, spell, level)
+    if version is None:
+        return None
+    return f"{escape(character.name)} knows {escape(version.name)} already."
+
+
+def general_level_problem(
+    saga: Saga, character: Character, spell: Spell | None, level: int | None
+) -> str | None:
+    """Why `spell` can't be known at the level given (None: it can)."""
     if level is not None and level < 1:
-        return "A General spell's level is 1 or more."
-    return None
+        return LEVEL_TOO_LOW
+    return known_already(saga, character, spell, level)
+
+
+def general_level_form(
+    saga: Saga, character: Character, spell: Spell, learn: Callable[[int], object]
+) -> Form:
+    """Learn a General spell: the level they know it at, which makes their
+    own version; `learn` learns it at that level."""
+    return Form(
+        f"Learn {escape(spell.name)} at what level?",
+        lambda: general_level_fields(spell),
+        lambda values: learn(values["level"]),
+        validate=lambda values: (
+            LEVEL_TOO_LOW
+            if values.get("level") is None
+            else general_level_problem(saga, character, spell, values["level"])
+        ),
+        save_label="Learn",
+    )
 
 
 def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
@@ -266,8 +303,17 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
     def add() -> Choose:
         title = f"Add a spell {escape(character.name)} knows"
 
-        def apply(spell_id: str) -> None:
+        def apply(spell_id: str) -> Form | None:
+            spell = catalog.find_spell(saga, spell_id)
+            if general_spells.at_no_level(spell):
+                return general_level_form(
+                    saga,
+                    character,
+                    spell,
+                    lambda level: spl.learn_at_level(saga, character, spell_id, level),
+                )
             spl.learn(character, spell_id)
+            return None
 
         # Show everything adds the spells from books out of play; one the
         # magus knows already is never listed, and learn refuses it should
@@ -314,7 +360,9 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
                 + shared_fields(saga, character, spell)
             ),
             apply,
-            validate=general_level_problem,
+            validate=lambda values: general_level_problem(
+                saga, character, spell, values.get("level")
+            ),
         )
 
     return SectionOps(

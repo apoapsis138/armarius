@@ -190,8 +190,9 @@ def test_the_tick_is_offered_only_with_a_focus():
 
 def test_a_template_made_from_a_character_keeps_the_tick():
     magus = _focused("vf_major_magical_focus")
-    ticked = pack_templates._spell(KnownSpell("blast", in_focus=True), magus)
-    plain = pack_templates._spell(KnownSpell("blast"), magus)
+    saga = Saga(id="s", name="S")
+    ticked = pack_templates._spell(KnownSpell("blast", in_focus=True), magus, saga)
+    plain = pack_templates._spell(KnownSpell("blast"), magus, saga)
     assert ticked["in_focus"] is True
     assert "in_focus" not in plain
 

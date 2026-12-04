@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from dataclasses import replace
 
-from . import catalog, deeds, sourcebooks, storage
+from . import catalog, deeds, sourcebooks, spells, storage
 from . import possessions as pos
 from .markup import escape
 from .models import (
@@ -35,7 +35,7 @@ from .models import (
     Spell,
     VirtueFlawInstance,
 )
-from .rules import aging, warping
+from .rules import aging, general_spells, warping
 from .rules import creation_access as access
 from .rules import creation_xp as cx
 from .rules.xp import ability_xp, art_xp
@@ -148,7 +148,7 @@ def apply(
         art: ArtScore(xp=art_xp(entry["score"]) + entry.get("xp", 0))
         for art, entry in template.arts.items()
     }
-    c.spells_known = [_known_spell(saga, entry) for entry in template.spells]
+    c.spells_known = [_known_spell(saga, c, entry) for entry in template.spells]
     c.inventory = []
     for entry in template.equipment:
         c.inventory.append(_possession(c, entry))
@@ -172,14 +172,20 @@ def _ability(entry: dict, values: dict[str, str]) -> Ability:
     )
 
 
-def _known_spell(saga: Saga, entry: dict) -> KnownSpell:
+def _known_spell(saga: Saga, character: Character, entry: dict) -> KnownSpell:
+    """A spell the template knows; a General one at the level it gives, as
+    the character's own version (DE p. 313)."""
     mastery = entry.get("mastery", 0)
-    return KnownSpell(
+    known = KnownSpell(
         _spell_id(saga, entry),
         mastery_score=mastery,
         mastery_xp=ability_xp(mastery),
         in_focus=entry.get("in_focus", False),
     )
+    spell = catalog.find_spell(saga, known.spell_id)
+    if "level" in entry and "spell_id" in entry and general_spells.at_no_level(spell):
+        return spells.set_known_level(saga, character, known, entry["level"])
+    return known
 
 
 def _spell_id(saga: Saga, entry: dict) -> str:

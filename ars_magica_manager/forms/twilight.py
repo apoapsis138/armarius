@@ -22,10 +22,13 @@ from ..models import (
     ArtScore,
     Character,
     Saga,
+    Spell,
     VirtueFlawDef,
     VirtueFlawInstance,
 )
+from ..rules import general_spells
 from ..rules.rounding import round_up
+from . import spell as spell_forms
 
 TITLE = "Resolve Twilight"
 #: Resolve Twilight's own help page.
@@ -81,6 +84,39 @@ def _effect(kind: str, *, comprehended: bool | None = None) -> Any:
     return lambda v: (
         (v.get("effect") == kind)
         and (comprehended is None or _comprehended(v) == comprehended)
+    )
+
+
+def _learned(values: dict[str, Any]) -> Spell | None:
+    """The catalog spell chosen as the one learned."""
+    return catalog.load_spell_catalog_by_id().get(values.get("spell") or "")
+
+
+def _learns_general(values: dict[str, Any]) -> bool:
+    """Whether a comprehended Twilight is to teach a General spell, which
+    is learned at a level (DE p. 313)."""
+    return _effect(SPELL, comprehended=True)(values) and general_spells.at_no_level(
+        _learned(values)
+    )
+
+
+def _known_already(
+    saga: Saga, character: Character, values: dict[str, Any]
+) -> str | None:
+    """Why the General spell chosen can't be learned: the magus knows that
+    version already."""
+    if not _learns_general(values):
+        return None
+    return spell_forms.known_already(
+        saga, character, _learned(values), values.get("spell_level")
+    )
+
+
+def _spell_option(spell: Spell) -> tuple[str, str]:
+    level = "General" if spell.level is None else spell.level
+    return (
+        f"{escape(spell.name)} ({spell.technique[:2]}{spell.form[:2]} {level})",
+        spell.id,
     )
 
 
@@ -140,15 +176,22 @@ def fields(saga: Saga, character: Character) -> list[DialogField]:
             "Spell learned",
             "select",
             None,
-            options=[
-                (f"{escape(s.name)} ({s.technique[:2]}{s.form[:2]} {s.level})", s.id)
-                for s in catalog.load_spell_catalog()
-            ],
+            options=[_spell_option(s) for s in catalog.load_spell_catalog()],
             allow_blank=True,
             placeholder="(choose)",
             show_if=_effect(SPELL, comprehended=True),
             hint="The storyguide's choice, of as many magnitudes as the points; they "
             "need not be able to cast it.",
+        ),
+        DialogField(
+            "spell_level",
+            "Level learned",
+            "optint",
+            None,
+            placeholder="e.g. 15",
+            show_if=_learns_general,
+            hint="A General spell is learned at a level, as the magus's own "
+            "version, of as many magnitudes as the points (DE p. 313).",
         ),
         DialogField(
             "lost_spell",
@@ -192,13 +235,19 @@ def problem(values: dict[str, Any]) -> str | None:
             return f"{points} points give a {tier} one, not {entry.tier}."
     if effect == SPELL:
         if comprehended:
-            spell = catalog.load_spell_catalog_by_id().get(values.get("spell") or "")
+            spell = _learned(values)
             if spell is None:
                 return "Choose the spell learned."
-            if magnitude(spell.level) != points:
+            name, level = escape(spell.name), spell.level
+            if level is None:
+                level = values.get("spell_level")
+                if not level or level < 1:
+                    return f"Type the level {name} is learned at."
+                name = f"{name} at level {level}"
+            if magnitude(level) != points:
                 return (
                     f"The spell should be of {points} magnitudes; "
-                    f"{escape(spell.name)} is of {magnitude(spell.level)}."
+                    f"{name} is of {magnitude(level)}."
                 )
         elif not values.get("lost_spell"):
             return "Choose a spell lost."
@@ -242,10 +291,13 @@ def apply(saga: Saga, character: Character, values: dict[str, Any]) -> list[str]
         told.append(f"{entry.name if entry else chosen} gained.")
     elif effect == SPELL:
         if comprehended:
-            spell_id = values.get("spell") or ""
-            spell = catalog.load_spell_catalog_by_id().get(spell_id)
-            spells.learn(character, spell_id)
-            told.append(f"{spell.name if spell else spell_id} learned.")
+            chosen = values.get("spell") or ""
+            learned = spells.learn_at_level(
+                saga, character, chosen, values.get("spell_level")
+            )
+            spell = catalog.find_spell(saga, learned or chosen)
+            name = spell.name if spell else chosen
+            told.append(f"{name} learned." if learned else f"{name} known already.")
         else:
             lost = values.get("lost_spell") or ""
             spell = catalog.find_spell(saga, lost)
@@ -276,6 +328,8 @@ def resolve_twilight_form(saga: Saga, character: Character) -> Form:
         f"{TITLE}: {escape(character.name)}",
         lambda: fields(saga, character),
         lambda values: apply(saga, character, values),
-        validate=problem,
+        validate=lambda values: (
+            problem(values) or _known_already(saga, character, values)
+        ),
         help_id=HELP_ID,
     )
