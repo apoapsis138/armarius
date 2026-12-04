@@ -758,11 +758,10 @@ three settings, which only the host changes:
 A roll made from a Remote seat is still rolled by the app, at the host,
 and so is the answer to a [Roll request](help:roll-requests), since a
 player answers from their seat. A seeded roll keeps its seed under any
-setting. A few rolls keep
-their own way under every setting for now: aging rolled on a new
-character's worksheet is the app's, and a Battle Event's Morale and
-rally for a commander with no sheet are typed as totals. A Tribunal
-debate's dice are each side's own roll, rolled or entered like any other.
+setting. A few rolls keep their own way under every setting for now: a
+Battle Event's Morale and rally for a commander with no sheet are typed
+as totals. A Tribunal debate's dice are each side's own roll, rolled or
+entered like any other.
 
 Changing the setting while a Session is under way puts a line in the
 Chronicle ("Who rolls the dice: Every die entered"). A Free roll or
@@ -823,7 +822,11 @@ or I'll roll it. Under Every die entered it skips the question and every
 row is I'll roll it, with **Let the app roll the rest this time** to hand
 the season's dice still to come to the app, those dice marked "(rolled
 by the app)" (see
-[The season's dice](help:advance-season-dice)).
+[The season's dice](help:advance-season-dice)). A new character's
+**Roll pre-play aging** and **Use the Grogs Aging Chart** ask Roll for
+me or I'll roll it, and I'll roll it opens the same kind of table, a row
+for each year's aging roll or each decade's apparent age (see
+[Pre-play aging's dice](help:creation-worksheet-aging-dice)).
 
 **Typing a roll.** I'll roll it asks for each die the roll needs, in a
 window named for whose roll it is ("Bero's Defence"). Type the face your

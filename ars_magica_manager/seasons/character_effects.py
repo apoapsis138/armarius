@@ -442,11 +442,14 @@ def age_character(
     label: str = "Aging",
     young: bool = False,
     marked: Callable[[str], str] | None = None,
+    dice_at: str = "",
 ) -> SeasonRecordLine:
     """One character's aging roll: apparent age, Aging Points and
     Characteristics, Decrepitude, a Crisis; written in the Diary. Pre-play
     aging gives its own Living Conditions, the (season, year)
-    the roll belongs to, and a label for the Diary; `young` is a young
+    the roll belongs to, a label for the Diary, and `dice_at` after each
+    roll's name in a table of entered dice ("Paul's aging roll at 36",
+    one row a year); `young` is a young
     craftsman's exertion roll (aging_rules.roll); `marked`, a form's way
     of marking a dice line whose dice were entered (table_rolls.marked;
     a season's source marks its own). A being of Magic the
@@ -475,12 +478,12 @@ def age_character(
             + grog_discipline.rations_living(character, year)
             + living_rules.chevauchee_aging(saga, character)
         )
-    with chance.rolling(raw, f"{character.name}'s aging roll"):
+    with chance.rolling(raw, f"{character.name}'s aging roll{dice_at}"):
         result = aging_rules.roll(
             character, age, living, bronze, rng, saga, young=young
         )
     aging = character.aging
-    with chance.rolling(raw, f"{character.name}'s camp disease"):
+    with chance.rolling(raw, f"{character.name}'s camp disease{dice_at}"):
         camp = _camp_disease(saga, character, year, rng)
     if result.apparent:
         aging.apparent_age = (
@@ -509,7 +512,7 @@ def age_character(
         )
     aging.decrepitude = aging_rules.decrepitude_score(aging.decrepitude_points)
     if result.crisis:
-        with chance.rolling(raw, f"{character.name}'s Crisis"):
+        with chance.rolling(raw, f"{character.name}'s Crisis{dice_at}"):
             notes += _aging_crisis(
                 saga, character, age, bool(result.any_points), rng, (season, year)
             )
