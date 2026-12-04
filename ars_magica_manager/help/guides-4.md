@@ -677,9 +677,10 @@ can't find.
 - **A folder shows `d---------` after `setfacl -b`.** Set its modes
   again with `sudo chmod 700 PATH`.
 - **Testing as the app's user.** `sudo -u` can't, since the NAS has no
-  account 10001. Ask the image instead: `sudo docker run --rm --user
-  10001:10001 -v PATH:/keys --entrypoint sh armarius:VERSION -c 'ls -lnd
-  /keys; touch /keys/t && ls -ln /keys/t; rm -f /keys/t'`.
+  account 10001. Ask the image instead, from the `armarius` folder:
+  `sudo docker compose run --rm --entrypoint sh armarius -c 'ls -lnd
+  /keys; touch /keys/t && ls -ln /keys/t; rm -f /keys/t'`. It runs as the
+  app's user, with the key folder `.env` names at `/keys`.
 - **`\\NAS-ADDRESS\armarius` won't open in Explorer.** The shared
   folder doesn't exist yet, or Windows file sharing (SMB) is off on the
   NAS. Upload through the NAS's Files app instead.

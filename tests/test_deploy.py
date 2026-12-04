@@ -4,6 +4,7 @@ container's setting."""
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -101,6 +102,17 @@ def test_the_image_is_published_by_version_only() -> None:
     assert ":latest" not in workflow
     tags = [line for line in workflow.splitlines() if line.strip().startswith("tags:")]
     assert len(tags) == 2  # the trigger's, and the one image tag pushed
+
+
+def test_the_self_hosting_guide_names_only_the_published_image() -> None:
+    """A command in the guide runs the image the compose file pulled: a bare
+    `armarius:TAG` exists on no host, so Docker would go looking on Docker
+    Hub instead."""
+    guide = _text(ROOT / "ars_magica_manager" / "help" / "guides-4.md")
+    bare = re.findall(r"(?<![\w./-])armarius:[\w.${}-]+", guide)
+    assert bare == []
+    testing = guide.split("**Testing as the app's user.**", 1)[1].split("\n- ", 1)[0]
+    assert "docker compose run --rm --entrypoint sh armarius" in testing
 
 
 def test_the_listener_takes_its_saga_from_the_container(
