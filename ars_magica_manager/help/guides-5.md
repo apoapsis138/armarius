@@ -16,7 +16,7 @@ It's Friday, and the troupe meets online. Ana plays Aelfric and Ben plays Brigit
 9. **Show the letter.** Click **Show** in **Now playing** and choose the abbot's letter. **To** starts on the players whose characters are in the Scene. Click **Show**: each of them gets a Show card with **Open**, and the letter stays in their Handouts. See [Show](help:chronicle-shows).
 10. **End the Session.** Click **End Session** in **Now playing**, then **End**. The Session is marked Played, the Scene playing ends and the Chronicle closes. It's still read from the Session's row, and its page keeps [the evening](help:session-evening).
 11. **Finish what's left.** Under **After the Session**, take each of [Close the Chapter](help:close-chapter) and [Confidence for the Evening](help:confidence-evening) as it's offered, or **Skip** it for later.
-12. **Stop hosting.** Once everyone has said goodnight, click **Stop Hosting** in Host for Players. Next week, [Previously On](help:previously-on) reads tonight back as **Last time**.
+12. **Stop hosting.** Once everyone has said goodnight, click **Stop Hosting** in Host for Players. Next week, [Previously On](help:previously-on) reads tonight back as **Last time** (see [How to read back an evening](help:guide-read-back)).
 
 **See also:** [How to plan and record a Session](help:guide-sessions), [How to host for Remote seats](help:guide-hosting-internet), [How to roll at the table](help:guide-rolling), [The Chronicle](help:chronicle), [Setting and ending a Scene](help:scenes-play), [Show](help:chronicle-shows)
 
@@ -104,3 +104,23 @@ Your troupe likes real dice. On Friday the magi reach the abbey of St Gall, and 
 11. **Leave the rest to the app.** A few rolls are still the app's under every setting, such as Warping from Edit Aging and Experiment on a Script. [Who rolls the dice](help:entered-dice) lists them.
 
 **See also:** [Who rolls the dice](help:entered-dice), [The season's dice](help:advance-season-dice), [Free roll](help:free-roll), [Table rolls](help:table-rolls), [How to roll at the table](help:guide-rolling), [How to run an evening online](help:guide-evening-online)
+
+# How to read back an evening
+<!-- help: guide-read-back -->
+
+Preview: turn on Virtual Tabletop in Settings.
+
+It's Friday again, a week after the abbey gate. Clara came late last time and missed the start, and you want to open tonight's game by reading out what happened.
+
+1. **Open last week's Session.** On the saga page's **Chronicle** chapter, choose last Friday's Session, marked Played, in [Sessions](help:tab-content-sessions), and click **Open**. Under its facts, **The evening** lists the Scene "The abbey gate", then its lines in order, such as each roll request, roll and Show. See [The evening](help:session-evening).
+2. **Read every line.** Click **Chronicle** on the page for the whole record, numbered and timed. It keeps what the evening leaves out, such as Messages, Whispers and struck rolls. See [The Chronicle](help:chronicle).
+3. **Star what turned the evening.** A filled star (★) beside a line puts it in **Last time**. The Scene starts starred, as does a Show or outcome the whole table saw. Click the empty star (☆) beside a roll that turned the evening to add it, or a filled star to drop a line.
+4. **Open Previously On.** Back on Sessions, click **Previously On**. Last time comes first, with the lines you starred, then the chapters played, the seasons since and each player character's changes. See [Previously On](help:previously-on).
+5. **Read it as the players will.** Before reading it aloud, click the **eye** in the title bar for the [Player view](help:player-view), and click **Previously On** in the saga page's **Seasons** chapter. A line only some of the table saw, such as a Blind roll, stays out of it, though starred. Click the eye again when you're done.
+6. **Print it.** Click **Print Previously On**, choose the paper and click **Next**, then choose where to save the PDF. It prints as the Player view, ready to read at the table or send round.
+7. **Check what changed on a sheet.** On Aelfric's sheet, open the **Deeds** chapter and click **What Changed Since the Last Session**, under Session & Reputation. It names what changed since last Friday, such as a score, a spell or a wound, or says nothing did. See [Sessions](help:tab-content-sessions).
+8. **Catch up from a seat.** At Clara's Remote seat, Clara opens the saga page's **Seasons** chapter and clicks **Previously On**. A player reads it as the Player view, so Clara reads Last time as you did with the eye on. Ana and Ben can too, and each finds What Changed in their own character's Deeds chapter.
+9. **Go further back.** A Remote seat lists the recent Sessions on **The Troupe**, but can't open a Session's page yet. For an evening before last, open its page on your computer and read it out.
+10. **Open the game.** Read Last time aloud, then begin tonight's Session as in [How to run an evening online](help:guide-evening-online).
+
+**See also:** [The evening](help:session-evening), [Previously On](help:previously-on), [A Session's page](help:session-page), [Sessions](help:tab-content-sessions), [How to run an evening online](help:guide-evening-online)
