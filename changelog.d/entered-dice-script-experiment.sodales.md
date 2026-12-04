@@ -1,0 +1,1 @@
+**Your own dice for an experimental Script.** Experiment on a Script now offers I'll roll it for the Extraordinary Results and validity dice, marking the dice line with who entered them. A result that already denies the Virtue skips the validity roll, and at a Session the roller must be able to roll for both Mystagogue and Initiate.

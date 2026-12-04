@@ -119,6 +119,7 @@ NOT_TABLE: frozenset[str] = frozenset(
         "forms.charter_strength",
         "forms.constant_effect",
         "forms.gauntlet",
+        "forms.mystery_cults",
         "forms.season_dice",
         "forms.ship_build",
         "forms.tmre_alchemy",

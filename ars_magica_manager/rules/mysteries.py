@@ -423,7 +423,7 @@ def experimental_rite(
                 "Mystagogue and the Initiate each gain a Major Flaw (the "
                 "troupe's choice; add them by hand)."
             )
-            continue
+            return rite  # it ends the rite: no further rolls count
         roll = die.value + risk
         if roll >= 12:
             rite.notes.append(f"Extraordinary Results {roll}: roll twice more.")
