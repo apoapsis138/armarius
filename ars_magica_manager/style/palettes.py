@@ -786,8 +786,9 @@ MERCERE = house(
 )
 
 #: Mercere at night: a waystation, a cloak-dark page, the cap's red lifted
-#: to a light rose-red for headings and the triangle's woad deeper for
-#: frame and rules, the red now far lighter than the blue.
+#: to a light rose-red for headings and the triangle's woad deeper and
+#: dusky for frame and rules (a bright royal blue sat apart from the warm
+#: page), the red now far lighter than the blue.
 MERCERE_DARK = house(
     "Mercere Dark",
     SCRIPTORUM_DARK,
@@ -797,16 +798,14 @@ MERCERE_DARK = house(
         "panel": "#28231F",
         "foreground": "#DED5C6",
         "primary": "#F0A6A0",
-        "accent": "#355A98",
+        "accent": "#3E5574",
         "heading": "#F0A6A0",
         "label": "#A99D8E",
         "rule": "#3A322B",
         "dim": "#9A8F80",
         "text-accent": "#8FB0E6",
-        "selection": "#283043",
+        "selection": "#2A2E36",
         "paper-fleck": "#000000",
-        # Dim: the folds' lit edges cross the whole page, and a bright one
-        # would rule it like a grid.
         "paper-sheen": "#6A5E50",
         "shadow": "#000000",
         "button-shadow": "#3A322B",

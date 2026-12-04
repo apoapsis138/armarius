@@ -202,15 +202,12 @@ def test_instilling_keeps_the_similar_spell_chosen():
 # -- debates (bug 19) ----------------------------------------------------------
 
 
-def test_equal_speakers_choose_their_tacks_by_lot():
-    rng = random.Random(3)
-    speaker = debate.skilled("A")
-    attacks = {speaker.choose_attack(rng) for _ in range(30)}
-    defences = {speaker.choose_defence(rng) for _ in range(30)}
-    assert attacks == set(debate.ATTACKS)
-    assert defences == set(debate.DEFENCES)
+def test_a_speaker_s_tack_starts_on_the_ability_they_are_best_at():
+    # Chosen by the side's person each round (Societates p. 90), never by
+    # lot: the app starts on the best, the first on a tie.
     able = debate.Debater("B", attacks={"Intrigue": 3, "Folk Ken": 1})
-    assert {able.choose_attack(rng) for _ in range(10)} == {"Intrigue"}
+    assert able.attack() == "Intrigue"
+    assert debate.skilled("A").attack() == "Folk Ken"
 
 
 # -- the gaps: creation advice (gap 36, 37) and Living Conditions (gap 38) -----

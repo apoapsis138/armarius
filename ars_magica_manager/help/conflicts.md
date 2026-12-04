@@ -761,9 +761,10 @@ player answers from their seat. A seeded roll keeps its seed under any
 setting. A few rolls keep
 their own way under every setting for now: aging rolled on a new
 character's worksheet, Warping rolled from **Edit Aging** or a Constant
-Effect, a tomb's **Overcome It**, **Experiment on a Script** and a
-Tribunal debate are the app's, and a Battle Event's Morale and rally are
-typed as totals.
+Effect, a tomb's **Overcome It** and **Experiment on a Script** are the
+app's, and a Battle Event's Morale and rally are typed as totals. A
+Tribunal debate's dice are each side's own roll, rolled or entered like
+any other.
 
 Changing the setting while a Session is under way puts a line in the
 Chronicle ("Who rolls the dice: Every die entered"). A Free roll or
@@ -848,7 +849,8 @@ the roll again.
 
 **The mark.** Every line with a die you typed ends "(entered by" and your
 name, or "the storyguide": the dice line under the result, the roll's line
-in the Chronicle, and the Diary.
+in the Chronicle, and the Diary. On a cast's standard roll card the mark
+sits under the die you typed.
 
 **At a Session.** I'll roll it is offered while a Session is Under way too:
 the roll goes to the Chronicle with your faces, marked. A **Blind** roll's

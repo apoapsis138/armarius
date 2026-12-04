@@ -432,6 +432,44 @@ def test_a_row_s_cast_is_named_for_its_spell_and_pressed_from_the_keyboard(
         assert plain(dialog.windowTitle()).startswith("Cast a Spell")
 
 
+def test_a_spell_cast_at_the_table_shows_its_working_on_the_roll_card(
+    app: object, monkeypatch: pytest.MonkeyPatch
+):
+    from ars_magica_manager import chronicle, table_rolls, viewing, virtual_tabletop
+    from ars_magica_manager.models import Casting, Player, Session
+    from tests.test_chronicle import Faces
+
+    virtual_tabletop.set_on(True)
+    saga = _sample_saga_with_covenant()
+    _knows_a_spell_and_a_ritual(saga)
+    magus = saga.characters[0]
+    saga.players = [Player("ana", "Ana")]
+    saga.sessions = [Session("s1", coming=["ana"], castings=[Casting("ana", magus.id)])]
+    chronicle.begin(saga, saga.sessions[0], by=viewing.HOST)
+    storage.save_saga(saga)
+    chronicle.forget_open()
+    monkeypatch.setattr(table_rolls, "host_source", lambda: Faces(*[4] * 8))
+    window = MainWindow(saga_ids=[saga.id])
+    window.show_character(magus.id)
+    page = _page_on_magic(window)
+    answering(
+        window,
+        {
+            cast_spell_forms.spell_key(magus): "bolt",
+            table_rolls.VISIBILITY: chronicle.PUBLIC,
+        },
+    )
+
+    section_buttons(page, "Known Spells")["Cast a Spell"].click()
+
+    card = window.chronicle_pane.card_list()[-1]
+    terms = card.findChild(QLabel, "terms")
+    assert isinstance(terms, QLabel) and "= Casting Score" in terms.text()
+    verdict = card.findChild(QLabel, "verdict")
+    assert isinstance(verdict, QLabel) and "+ 4 =" in verdict.text()
+    window.close()
+
+
 def test_a_read_only_seat_sees_no_row_cast(
     app: object, monkeypatch: pytest.MonkeyPatch
 ):

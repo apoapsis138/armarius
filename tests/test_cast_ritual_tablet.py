@@ -203,7 +203,7 @@ def test_the_live_line_shows_the_tablet_s_total_its_level_and_its_vis():
     saga, magus = _saga()
     line = cast_ritual.live(saga, _values(saga, magus))
     # Stamina 2 + Creo 10 + Terram 4 + aura 3 = 19: no Mastery or Philosophiae.
-    assert "Casting Total 19 + stress die" in line
+    assert "Casting Score 19 + stress die" in line
     assert "level 30" in line
     assert "Casting Tablet" in line
     # 6 pawns, fixed by the tablet: Terram 4 caps the Form, Creo the rest.
@@ -221,7 +221,7 @@ def test_mastery_of_a_known_spell_doesn_t_help_a_tablet():
     saga, magus = _saga()
     magus.spells_known = [KnownSpell("wall", mastery_score=3)]
     line = cast_ritual.live(saga, _values(saga, magus))
-    assert "Casting Total 19 + stress die" in line
+    assert "Casting Score 19 + stress die" in line
 
 
 # -- casting it ----------------------------------------------------------------

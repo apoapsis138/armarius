@@ -340,6 +340,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
     aura, realm = _aura(values)
     arcane = values.get("arcane") or None
     aimed = bool(values.get("aimed"))
+    kind = realms.kind_of_aura(saga, magus, aura, realm)
     if _spontaneous(values):
         form = str(values.get("form") or arts.FORMS[0])
         return rules.spontaneous(
@@ -350,6 +351,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
             fatiguing=bool(values.get("fatiguing")),
             aura=aura,
             aura_realm=realm,
+            aura_kind=kind,
             arcane_connection=arcane,
             target=_target(saga, values, form),
             aimed=aimed,
@@ -363,6 +365,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
         known,
         aura=aura,
         aura_realm=realm,
+        aura_kind=kind,
         arcane_connection=arcane,
         target=_target(saga, values, spell.form),
         aimed=aimed,
@@ -380,12 +383,12 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
     score = int(c.score.total)
     if c.spontaneous:
         words = (
-            f"Casting Total ({score} + stress die) / 2"
+            f"(Casting Score {score} + stress die) × ½"
             if c.fatiguing
-            else f"Casting Total {score} / 5"
+            else f"Casting Score {score} × ⅕"
         )
     else:
-        words = f"Casting Total {score} + stress die"
+        words = f"Casting Score {score} + stress die"
     line = f"{words}, against level {c.level}"
     target = c.target
     if target is not None:
@@ -415,6 +418,8 @@ def cast(
     magus = entering.found(saga.character(values.get("caster")))
     rng = rng or table_rolls.dice()
     done = _roll(saga, values, rng)
+    if done.roll is not None:
+        table_rolls.record(done.roll)
     if done.fatigue:
         spell_effects.apply(spell_effects.Harm(fatigue=done.fatigue), magus)
     working = "; ".join(done.lines)
