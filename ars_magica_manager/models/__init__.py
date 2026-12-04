@@ -121,6 +121,7 @@ from .conflicts import TYPED_FIGHTER as TYPED_FIGHTER
 from .conflicts import WALLS as WALLS
 from .conflicts import Battle as Battle
 from .conflicts import BattleEvent as BattleEvent
+from .conflicts import BattleRally as BattleRally
 from .conflicts import BattleSide as BattleSide
 from .conflicts import Combatant as Combatant
 from .conflicts import Fight as Fight

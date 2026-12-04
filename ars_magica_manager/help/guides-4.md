@@ -402,6 +402,8 @@ Your players live in three different towns, and each has Armarius on their own c
 
 The app on your computer listens to **this computer only**, on port 8790 unless you change it. Nothing on your network or the internet can reach it directly. A **tunnel** carries players to it. Players need the same major version of Armarius as you.
 
+For the evening itself, from planning the Session to ending it, see [How to run an evening online](help:guide-evening-online).
+
 ### Hosting and inviting
 <!-- help: guide-hosting-remote -->
 
@@ -1075,9 +1077,9 @@ Lords of Men plays a battle as a few events, each a fight with a player characte
 2. **Choose who leads it.** Choose the character at the heart of the event, the army they fight for, and its Maneuver, Enemy and Size.
 3. **Check the total.** The line above Record shows the Event Total and whether it reaches this stage's Ease Factor (see [Battle Event](help:battle-event)). A total too low can't win, so pick a smaller task, or give up the initiative for +1.
 4. **Play it out.** Play the event as an ordinary fight with the character and the enemies it names. Tick **Play it out as a fight** to have the app make it a fight in Conflicts.
-5. **Record the result.** Back in the form, say who won and choose the losing commander: their Morale, and their rally if it fails, are rolled from their sheet. For a commander with no sheet, leave it blank and type the totals. Click **Record**. The losing side loses combat groups, and the battle's line shows the new numbers for the next event.
+5. **Record the result.** Back in the form, say who won and choose the losing commander: their Morale is rolled from their sheet. For a commander with no sheet, leave it blank and type the total. Click **Record**. The losing side loses combat groups, and the battle's line shows the new numbers for the next event. If the Morale failed, the next event opens with the commander's rally, or a player character's who takes command.
 
-Most battles take three events. The battle is over when one side has won enough of them, or its commander fails a Morale roll and then the rally. Each event is already written in the Diary of each army's lord or covenant. Add a line there saying how the battle ended.
+Most battles take three events. The battle is over when one side has won enough of them, or its army, already disordered by a failed rally, fails another. Each event is already written in the Diary of each army's lord or covenant. Add a line there saying how the battle ended.
 
 **See also:** [Battles](help:section-nb-battles), [Battle Event](help:battle-event), [Muster and Aftermath](help:battle-muster), [A lord](help:tab-nb-fief)
 
@@ -1988,7 +1990,7 @@ Friday's game has started round your desk, and Ana's magus Aelfric is climbing a
 12. **Strike a mistake.** Click **Strike** beside the dice of a roll made for the wrong character. Say why: the roll stays in the Chronicle, struck through and marked Struck, with your reason.
 13. **End the Session** with **End Session** in **Now playing**. It's marked Played, its Chronicle is kept to read from the row, and the Confidence spent comes off each sheet. Then, under **After the Session**, it offers Close the Chapter for each chapter played tonight and Confidence for the Evening for each character cast, one at a time: take each or **Skip** it.
 
-**See also:** [The Chronicle](help:chronicle), [Free roll](help:free-roll), [Roll from the sheet](help:sheet-roll), [Roll requests](help:roll-requests), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [Writing a Handout](help:handouts-written)
+**See also:** [The Chronicle](help:chronicle), [Free roll](help:free-roll), [Roll from the sheet](help:sheet-roll), [Roll requests](help:roll-requests), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [Writing a Handout](help:handouts-written), [How to run an evening online](help:guide-evening-online)
 
 ## Storyguide at a Remote seat
 <!-- help: guide-rolling-seat -->
@@ -2027,7 +2029,7 @@ Friday's game is set: Ana and Bruno are coming, Clara is away.
    **Steward**: the Player who keeps them between Sessions and plans
    their seasons, even from their own computer.
 
-**See also:** [Sessions](help:tab-content-sessions), [Players](help:tab-content-players)
+**See also:** [Sessions](help:tab-content-sessions), [Players](help:tab-content-players), [How to run an evening online](help:guide-evening-online), [How to read back an evening](help:guide-read-back)
 
 # How to choose a theme
 <!-- help: guide-themes -->
@@ -2037,14 +2039,19 @@ books.
 
 1. **Open Settings.** Click the **gear** at the right of the top bar. The
    Settings window opens beside the page, and stays open while you work.
-2. **Open the Theme drop-down.** Scriptorum comes first, then the House
-   themes under their House families (see
+2. **Open the Theme drop-down.** Scriptorum comes first, under its own
+   heading. Then come the House themes under True Lineages,
+   Mystery Cults and Societates, and last Diedne, under Renounced (see
    [The Settings window](help:settings-window)).
 3. **Choose one.** The whole app is drawn in it at once. To compare,
    leave the drop-down closed and step through with the up and down
-   arrow keys. Choose Scriptorum to go back.
-4. **Close the window.** The app remembers the theme on this computer and
-   opens in it next time.
+   arrow keys.
+4. **Choose Light or Dark.** Click **Light** or **Dark**, beside the
+   theme. Every theme has both, and the app and the drop-down's samples
+   are drawn in your choice at once. Scriptorum and Light take you back
+   to where you started.
+5. **Close the window.** The app remembers the theme and its brightness
+   on this computer and opens in them next time.
 
 **See also:** [The Settings window](help:settings-window)
 
@@ -2088,7 +2095,7 @@ play from yours, over the internet.
 storyguide isn't hosting just now, or their tunnel is down, so ask them on
 the call. A seat that has ended needs a new Invite.
 
-**See also:** [Join a Saga](help:join-game), [What a host can and can't see or do](help:what-a-host-sees), [What keeps you safe](help:join-game-safety), [How to change or reset your passcode](help:guide-passcode)
+**See also:** [How to play from a Remote seat](help:guide-remote-seat), [Join a Saga](help:join-game), [What a host can and can't see or do](help:what-a-host-sees), [What keeps you safe](help:join-game-safety), [How to change or reset your passcode](help:guide-passcode)
 
 # How to invite a player to a Remote seat
 <!-- help: guide-invite-player -->

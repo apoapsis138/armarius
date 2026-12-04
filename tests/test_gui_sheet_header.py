@@ -37,6 +37,7 @@ from ars_magica_manager.gui.sheet_header import (
     characteristics_layout,
     remember_characteristics_layout,
 )
+from ars_magica_manager.gui.style import liveries
 from ars_magica_manager.gui.style.pieces import PAGE_MARGIN
 from ars_magica_manager.gui.style.tokens import S
 from ars_magica_manager.gui.themes import SCRIPTORUM
@@ -242,16 +243,17 @@ def test_edit_and_the_bookmark_stay_when_the_inspector_is_dragged_shut(app):
     assert side.geometry().right() < sheet.header.width()
 
 
-def test_the_header_needs_no_more_room_than_its_name_row(app):
-    """The name's row may run on over the portrait's track in a narrow
-    window, so the header asks no more room than the row did beside a
-    portrait at its least."""
+def test_the_header_needs_no_more_room_than_the_rail_and_its_name_row(app: object):
+    """The name's row starts past the portrait's track, its name cut short
+    where room runs out, so the header asks no more room than the rail and
+    the row at its least; in a narrow window the portrait keeps its least."""
     sheet = _shown_sheet()
     least = sheet.header.minimumSizeHint().width()
     info = _placed(sheet, "info").minimumSizeHint().width()
     side = _placed(sheet, "side").sizeHint().width()
     portrait = sheet.portrait.LEAST.width()
-    assert least <= portrait + FOOT_GAP + PAGE_MARGIN + info + S + side + PAGE_MARGIN
+    track = max(sheet.header.grid.rail, portrait + FOOT_GAP)
+    assert least <= track + PAGE_MARGIN + info + S + side + PAGE_MARGIN
     sheet.window_.resize(200, 900)
     _settle()
     assert _placed(sheet, "info").width() >= info
@@ -309,9 +311,9 @@ def test_the_cards_start_wherever_the_rails_edge_is(app):
 
 def test_a_long_name_keeps_its_row_clear_of_edit_and_the_bookmark(app):
     """The name's row, its buttons included, is never squeezed under its
-    least width by the bookmark at its end: on a narrow window or with a
-    long name it runs on over the portrait's track, and nothing in it is
-    cut off."""
+    least width by the bookmark at its end: in the compact header, on a
+    narrow window or with a long name, it runs on over the portrait's
+    track, and nothing in it is cut off."""
     sheet = _shown_sheet(
         in_creation=True, name="Bartholomaeus Constantinus of the Northern Marches"
     )
@@ -345,14 +347,21 @@ def test_a_layout_is_laid_out_even_when_the_settings_cannot_be_kept(app, monkeyp
     assert _card_rows(sheet) == 1
 
 
-def _themed_sheet(theme: str, in_creation: bool) -> CharacterSheet:
-    """Leandro of Bonisagus's sheet in `theme` (light), in a window shown
-    at the app's own size, 1400 by 900."""
+def _themed_sheet(
+    theme: str,
+    in_creation: bool,
+    name: str = "Leandro of Bonisagus",
+    setting: str = "",
+) -> CharacterSheet:
+    """A character's sheet (Leandro of Bonisagus's, unless `name`d, with
+    any `setting` in the line under the name) in `theme` (light), in a
+    window shown at the app's own size, 1400 by 900."""
     window = MainWindow(saga_ids=[])
     window.choose_theme(theme, False)
     saga = _sample_saga_with_covenant()
     saga.characters[0].in_creation = in_creation
-    saga.characters[0].name = "Leandro of Bonisagus"
+    saga.characters[0].name = name
+    saga.characters[0].background.setting = setting
     window.load(saga)
     window.show_character(saga.characters[0].id)
     window.resize(1400, 900)
@@ -392,6 +401,71 @@ def test_every_full_header_fits_a_1536_wide_screen(app: object, theme: str):
     assert sheet.window_.minimumSizeHint().width() <= 1536
 
 
+#: A name longer than the row has room for at the app's own size.
+LONG_NAME = "Aurelianus Constantinus Maximilianus of Bonisagus"
+
+#: A setting that makes the line under the name longer than the row.
+LONG_SETTING = (
+    "In the shadow of the ruined abbey of Saint Columba, on the windswept"
+    " western shore of the Isle of Mull"
+)
+
+
+@pytest.mark.parametrize("in_creation", [False, True])
+@pytest.mark.parametrize("theme", WIDE_THEMES)
+def test_a_long_name_leaves_the_portrait_the_rails_whole_track(
+    app: object, theme: str, in_creation: bool
+):
+    """The name's row starts past the portrait's track, however long the
+    name: the frame is as wide as the rail's track."""
+    sheet = _themed_sheet(theme, in_creation, name=LONG_NAME)
+    assert _frame(sheet).width() == sheet.codex.pages.x() - FOOT_GAP
+    assert _frame(sheet) == Frame.fit(_track(sheet))
+
+
+@pytest.mark.parametrize("theme", [theme.name for theme in liveries.THEMES])
+def test_a_long_name_never_makes_the_window_wider_than_a_1536_screen(
+    app: object, theme: str
+):
+    """In Creation, the widest page, with a long name, in every theme."""
+    sheet = _themed_sheet(theme, in_creation=True, name=LONG_NAME)
+    assert sheet.window_.minimumSizeHint().width() <= 1536
+
+
+def test_a_long_title_ends_in_an_ellipsis_with_the_whole_in_its_tooltip(
+    app: object,
+):
+    """Short of room, the line under the name is cut short, the whole of
+    it in its tooltip, and the name stays whole; with room, neither."""
+    sheet = _themed_sheet("Scriptorum", True, setting=LONG_SETTING)
+    line, name = sheet.title.line, sheet.title.name
+    assert line is not None
+    assert line.text().endswith("…")
+    assert line.toolTip() == line.words
+    assert name.shown() == name.name
+    assert name.toolTip() == ""
+    sheet.window_.resize(3000, 900)
+    _settle()
+    assert line.text() == line.words
+    assert line.toolTip() == ""
+
+
+def test_a_name_too_long_even_with_the_title_cut_ends_in_an_ellipsis(
+    app: object,
+):
+    """A name longer than the row is cut short too, the whole of it in its
+    tooltip; with room, it is whole again."""
+    sheet = _themed_sheet("Flambeau", True, name=LONG_NAME)
+    name = sheet.title.name
+    assert name.shown().endswith("…")
+    assert name.shown() != LONG_NAME
+    assert name.toolTip() == LONG_NAME
+    sheet.window_.resize(3000, 900)
+    _settle()
+    assert name.shown() == LONG_NAME
+    assert name.toolTip() == ""
+
+
 def test_the_portrait_is_never_narrower_than_120(app: object):
     """However narrow the window, the frame is no strip: 120 wide at least,
     the whole header's height."""
@@ -429,7 +503,8 @@ def test_the_buttons_wrap_within_the_rows_height_when_the_window_narrows(
 ):
     """Wide, the buttons sit on one line; narrowed, they wrap onto another
     within the row's height, so the header is no taller, and the bookmark
-    still ends the row."""
+    still ends the row. They wrap before the name or the line under it is
+    cut short."""
     sheet = _themed_sheet("Scriptorum", in_creation=True)
     sheet.window_.resize(1800, 900)
     _settle()
@@ -438,6 +513,13 @@ def test_the_buttons_wrap_within_the_rows_height_when_the_window_narrows(
     sheet.window_.resize(1400, 900)
     _settle()
     assert _button_lines(sheet) == 2
+    block = sheet.characteristics_edit.parentWidget()
+    assert block is not None
+    assert block.height() >= block.heightForWidth(block.width())  # none clipped
+    line = sheet.title.line
+    assert line is not None
+    assert line.text() == line.words
+    assert sheet.title.name.shown() == sheet.title.name.name
     assert sheet.header.height() == tall
     side = _placed(sheet, "side")
     for button in (sheet.info_edit, sheet.characteristics_edit):

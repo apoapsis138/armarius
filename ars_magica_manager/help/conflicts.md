@@ -512,7 +512,7 @@ Aegis** ticked: leave it ticked to raise it on the covenant, or untick it
 and nothing changes. A Strike puts back the Aegis it replaced, unless
 another has been raised on the covenant since.
 
-**See also:** [Fights](help:fights), [Saga Settings](help:saga-settings)
+**See also:** [Fights](help:fights), [Saga Settings](help:saga-settings), [How to cast a spell at the table](help:guide-cast-at-table)
 
 # A siege
 <!-- help: sieges -->
@@ -674,8 +674,8 @@ The app rolls the die. While the saga allows entered dice, **Dice** offers
 I'll roll it on both, at a Session too, which asks for the stress die in a
 box (see [Who rolls the dice](help:entered-dice)).
 
-A battle's army disordered or routed, by a failed rally after an event,
-carries that into the fight its next event is played as. Each of its
+A battle's army disordered or routed, by a failed rally at an event's
+beginning, carries that into the fight the event is played as. Each of its
 groups starts disordered or routed (Lords of Men p. 106).
 
 ## More on a siege
@@ -759,9 +759,9 @@ A roll made from a Remote seat is still rolled by the app, at the host,
 and so is the answer to a [Roll request](help:roll-requests), since a
 player answers from their seat. A seeded roll keeps its seed under any
 setting. A few rolls keep their own way under every setting for now: a
-Battle Event's Morale and rally for a commander with no sheet are typed
-as totals. A Tribunal debate's dice are each side's own roll, rolled or
-entered like any other.
+Battle Event's Morale, and the rally that begins the next event, for a
+commander with no sheet are typed as totals. A Tribunal debate's dice
+are each side's own roll, rolled or entered like any other.
 
 Changing the setting while a Session is under way puts a line in the
 Chronicle ("Who rolls the dice: Every die entered"). A Free roll or
@@ -788,8 +788,9 @@ These take entered dice:
 - **The Hunt**, every die of the day, and **Area Lore**, on a manor or on
   the road
 - a battle's **Raise Allies** and **Roll Deployment**; a **Battle
-  Event**'s Morale and rally, the losing commander's and a player
-  character's, from their sheets; a fight's
+  Event**'s Morale, and the rally that begins the next event, the losing
+  commander's or a player character's taking command, from their
+  sheets; a fight's
   **Morale and Discipline** and **Rally**; a siege's **Supplies Story or
   Spell**, **Run the Stockade** and **Raise the Siege**
 - a tournament's **Melee Event**; **House Acclaim** and the **Reputation
@@ -865,3 +866,5 @@ Roll for me or ask the storyguide. A roll with another side's dice (a
 Certamen rival, the other disputant, both captains) is made, either way,
 only by someone who may roll for every side. At a Remote seat the choice
 isn't offered yet: a seat's rolls are the host's.
+
+**See also:** [How to roll your own dice](help:guide-own-dice)

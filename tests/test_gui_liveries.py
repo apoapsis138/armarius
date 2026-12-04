@@ -54,9 +54,6 @@ def _pages() -> list[tuple[liveries.Theme, pal.Palette]]:
     return [(t, p) for t in liveries.THEMES for p in t.palettes]
 
 
-#: The Houses whose heading and accent were drawn closer than LIGHTNESS_APART
-#: before the rule, in their own mood's palette, which is kept as it is.
-CLOSER_IN_OWN_MOOD = {"Bonisagus", "Mercere", "Bjornaer", "Criamon"}
 #: How far apart in CIE L* a House's heading and accent stand, so the two
 #: are told apart by lightness and never by hue alone.
 LIGHTNESS_APART = 30
@@ -83,8 +80,6 @@ def test_a_houses_heading_and_accent_stand_apart_in_lightness() -> None:
     close = []
     for theme in liveries.THEMES[1:]:
         for p in theme.palettes:
-            if p.dark == theme.own_dark and theme.name in CLOSER_IN_OWN_MOOD:
-                continue
             gap = abs(_l_star(p["heading"]) - _l_star(p["accent"]))
             if gap < LIGHTNESS_APART:
                 close.append(f"{p.name}: {gap:.1f}")
@@ -564,10 +559,9 @@ def test_tytalus_mist_drifts_in_long_pale_bands_by_night() -> None:
         assert width < 4 * height, seed
 
 
-#: Own-mood palettes the red-green check leaves out: Bonisagus's and
-#: Criamon's were drawn closer before the rule (CLOSER_IN_OWN_MOOD), and
-#: Tytalus's rivalry has its own test above.
-_RED_GREEN_OWN_EXEMPT = {pal.BONISAGUS.name, pal.CRIAMON.name, pal.TYTALUS.name}
+#: Own-mood palettes the red-green check leaves out: Tytalus's rivalry has
+#: its own test above.
+_RED_GREEN_OWN_EXEMPT = {pal.TYTALUS.name}
 
 
 @pytest.mark.parametrize(
@@ -1112,6 +1106,35 @@ def test_house_pigments_and_opening_card_follow_the_theme() -> None:
         assert pal.opening_card(p)["dark"] != pal.OPENING_CARD["dark"]
     assert pal.pigments(pal.SCRIPTORUM) == pal.PIGMENTS
     assert pal.opening_card(pal.SCRIPTORUM_DARK) == pal.OPENING_CARD
+
+
+#: How far round the colour wheel (a fraction of it) a quarter's hue keeps
+#: from the gold letter's, so the letter isn't lost in a gold-like ground:
+#: the lichen ochre it replaced was all but gold's own hue.
+_AWAY_FROM_GOLD = 25 / 360
+
+
+def test_ex_miscellaneas_initial_stands_off_the_dark_page() -> None:
+    """By night, In Play and In Creation, Ex Miscellanea's initial is
+    ground in a lighter lake slate, plain on the dark page, and a grey-green
+    lichen, its hue well away from the gold letter's; by day it keeps its
+    slate and ochre. (A quarter's deeper edge meets the gold rim, not the
+    page, so its centre colour is what must show.)"""
+    theme = liveries.named("Ex Miscellanea")
+    assert theme is not None
+    for p in theme.palettes:
+        pigment = pal.pigments(p)
+        if not p.dark:
+            assert pigment == {**pal.PIGMENTS, **pal.HOUSE_PIGMENTS[theme.name]}, p.name
+            continue
+        for key in ("lapis", "vermilion"):
+            assert pal.contrast(pigment[key], p["background"]) >= pal.VISIBLE, (
+                p.name,
+                key,
+            )
+        assert (
+            _hue_gap(pigment["vermilion"], pal.PIGMENTS["gold"]) >= _AWAY_FROM_GOLD
+        ), p.name
 
 
 def test_diedne_is_renounced_of_no_family_on_scriptorums_form() -> None:

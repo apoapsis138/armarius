@@ -193,7 +193,9 @@ class FamiliarPage(QWidget):
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(M)
-        self.title = NameTitle(f.name or "(unnamed)", fs.subtitle(self.saga, f), p)
+        self.title = NameTitle(
+            f.name or "(unnamed)", fs.subtitle(self.saga, f), p, cuts=True
+        )
         row.addWidget(self.title, 1, Qt.AlignmentFlag.AlignTop)
         row.addWidget(fact_grid(fs.header_facts(f), p, 2))
         row.addSpacing(10)

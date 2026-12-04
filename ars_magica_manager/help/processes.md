@@ -417,7 +417,7 @@ With **Who rolls the dice** at **Entered dice allowed** in the saga's settings, 
 
 - **Enter dice** opens **The Season's Dice**, a table of every roll the season will make. Each row says whose roll it is and why, such as "Tiberius's aging roll: stress die" or "Terrena's Study from vis: stress die".
 - **The app rolls them** plays the season as ever, every die rolled by the app.
-- **No** leaves the date as it is.
+- **Cancel** leaves the date as it is.
 
 In the table, each row is **Roll for me** or **I'll roll it**. I'll roll it shows a box for the face your d10 shows, and the boxes grow as the rules ask for more dice: a 1 on a stress die rolls again and doubles, and a first 0 asks for its botch dice (DE p. 7; see [Who rolls the dice](help:entered-dice)). **Set all** sets every row at once: **Roll for me, every row** or **I'll roll every one**. **Row by row** goes by each row's own choice.
 
@@ -425,7 +425,7 @@ With **Every die entered**, the question is skipped and the table opens straight
 
 Some rolls only come from others. A Crisis follows an aging roll of 13, or of 22 or more (DE p. 392), and a lab botch's Warping may bring Wizard's Twilight (DE p. 228). These come as a further table, **More Dice This Season**, after **Continue**, until no rolls are left. Twilight's faces are used once its question is answered after the season (see [Wizard's Twilight after the season](help:advance-twilight)): a magus who enters it willingly rolls no avoidance, so the faces typed for that row go, in order, to the Twilight's other dice instead: check its Diary entry. The season is then played once, with every face you gave. A roll that only a later question brings, such as one asked about an experiment's results, is rolled by the app. Each die is known by its roll and its place among that roll's dice, so if a later answer changes how many dice a roll throws, some faces may go to another die: the season then says which rolls to check in the Diary.
 
-Nothing changes until the season is played: cancelling any table leaves the date and the saga as they were. Each Diary line with a die you typed ends "(entered by the storyguide)".
+Nothing changes until the season is played: cancelling any table leaves the date and the saga as they were. Each Diary line with a die you typed ends "(entered by the storyguide)". For a whole evening and season of your own dice, see [How to roll your own dice](help:guide-own-dice).
 
 ### A new laboratory
 <!-- help: advance-new-lab -->
@@ -755,7 +755,7 @@ It shows:
 - raw vis and silver
 - books and enchanted items gained or given up.
 
-The xp itself is in the lines above. To see what changed since the last evening of play, use **What Changed Since the Last Session** in a character's **Session & Reputation** chapter (see [Sessions](help:tab-content-sessions)).
+The xp itself is in the lines above. To see what changed since the last evening of play, use **What Changed Since the Last Session** in a character's **Deeds** chapter, under Session & Reputation (see [Sessions](help:tab-content-sessions)).
 
 The note at the bottom says whether the season is kept on the Seasons page.
 If season records are off in the saga's settings, each character's Diary still has their entry.
@@ -1375,7 +1375,7 @@ The preview is turned on in the host's Settings, on the computer the storyguide 
 - An entry of a kind this version doesn't know shows as "Something this version can't show; update Armarius."
 - A seat on a version of Armarius from before Table rolls can't join until it's updated, and an updated seat can't join a host that hasn't been.
 
-**See also:** [The Chronicle](help:chronicle), [Host for Remote Seats](help:host-remote-seats)
+**See also:** [The Chronicle](help:chronicle), [Host for Remote Seats](help:host-remote-seats), [How to play from a Remote seat](help:guide-remote-seat)
 
 ### Issue Invite
 <!-- help: issue-invite -->

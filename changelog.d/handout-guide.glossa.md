@@ -1,0 +1,1 @@
+**How to write and show a Handout.** A new guide takes the storyguide from a letter on its Stationery to the table: Preview it, Show or Share it, let a player write their own, Withdraw a Show, Hide a record shown, and Save it as a PDF. It joins the At the Virtual Tabletop guides.

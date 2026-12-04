@@ -539,7 +539,8 @@ def cooled(p: Palette) -> Palette:
 
 #: House Bonisagus: the theorists' and Trianoma's House, keepers of the
 #: Order (DE p. 13; Houses of Hermes: True Lineages p. 4, two keys
-#: crossed). A clean, cool vellum and lapis ink, gold for the keys.
+#: crossed). A clean, cool vellum and lapis ink, gold for the keys, the
+#: lapis far darker than the gold.
 BONISAGUS = house(
     "Bonisagus",
     SCRIPTORUM,
@@ -548,9 +549,9 @@ BONISAGUS = house(
         "surface": "#E8E3D4",
         "panel": "#D9D2BC",
         "foreground": "#1D2230",
-        "primary": "#1E3F8A",
-        "accent": "#A07C1E",
-        "heading": "#1E3F8A",
+        "primary": "#1B3A7E",
+        "accent": "#A88220",
+        "heading": "#1B3A7E",
         "label": "#4A5062",
         "rule": "#C4BCA4",
         "dim": "#5A5F6E",
@@ -594,7 +595,8 @@ BONISAGUS_DARK = house(
 #: signs and hold that time is a circle (DE p. 13; Houses of Hermes:
 #: Mystery Cults p. 44, the Loop of the Infinite in the Eye of Time; the
 #: domus magna is the Cave of Twisting Shadows). A cave's violet dark,
-#: bone-pale ink and the amber of a lamp.
+#: bone-pale ink, lamp-amber headings and a darker bronze for frames and
+#: rules, the amber far lighter than the bronze.
 CRIAMON = house(
     "Criamon",
     SCRIPTORUM_DARK,
@@ -604,7 +606,7 @@ CRIAMON = house(
         "panel": "#272333",
         "foreground": "#DDD5C4",
         "primary": "#E3B07A",
-        "accent": "#B98A4E",
+        "accent": "#866335",
         "heading": "#E3B07A",
         "label": "#A99DB5",
         "rule": "#3B344D",
@@ -770,9 +772,9 @@ MERCERE = house(
         "surface": "#E9E0CB",
         "panel": "#DCD0B4",
         "foreground": "#221C14",
-        "primary": "#6E1414",
-        "accent": "#4F78BA",
-        "heading": "#6E1414",
+        "primary": "#671313",
+        "accent": "#557DBC",
+        "heading": "#671313",
         "label": "#55493A",
         "rule": "#C9BB98",
         "dim": "#645849",
@@ -883,9 +885,9 @@ BJORNAER = house(
         "surface": "#E4DECF",
         "panel": "#D6CEBA",
         "foreground": "#25211B",
-        "primary": "#22402C",
+        "primary": "#213E2B",
         "accent": "#A9773C",
-        "heading": "#22402C",
+        "heading": "#213E2B",
         "label": "#504A3F",
         "rule": "#BFB59E",
         "dim": "#5F584C",
@@ -1478,10 +1480,25 @@ HOUSE_PIGMENTS: dict[str, dict[str, str]] = {
 }
 
 
+#: Where a House's initial is ground otherwise by night, over its
+#: HOUSE_PIGMENTS: colours that stand off the dark page.
+DARK_HOUSE_PIGMENTS: dict[str, dict[str, str]] = {
+    # A lighter lake slate, and the lichen grey-green, its hue away from
+    # the gold letter's.
+    EX_MISCELLANEA.name: {
+        "lapis": "#5A7A98",
+        "lapis-deep": "#3A566F",
+        "vermilion": "#8A9868",
+        "vermilion-deep": "#56603E",
+    },
+}
+
+
 def pigments(p: Palette) -> dict[str, str]:
     """An illuminated initial's pigments on palette `p`'s page."""
     own = HOUSE_PIGMENTS.get(theme_of(p), {})
-    return {**PIGMENTS, **own}
+    night = DARK_HOUSE_PIGMENTS.get(theme_of(p), {}) if p.dark else {}
+    return {**PIGMENTS, **own, **night}
 
 
 #: A House theme's metal for the frames, rods and rims the desktop gilds,
@@ -1585,8 +1602,10 @@ def metal(p: Palette) -> tuple[tuple[float, str], ...]:
     return HOUSE_METAL.get(theme_of(p), BURNISH)
 
 
-#: An illuminated initial's pigments (illumination.py): the same in either
-#: theme, as a painted letter is the same colours on any page.
+#: An illuminated initial's pigments (illumination.py): Scriptorum's, the
+#: same in either brightness, as a painted letter is the same colours on
+#: any page. A House's theme may grind its own (HOUSE_PIGMENTS), and its
+#: night its own again (DARK_HOUSE_PIGMENTS).
 PIGMENTS = {
     "lapis": "#1E3F8A",
     "lapis-deep": "#132A5E",
