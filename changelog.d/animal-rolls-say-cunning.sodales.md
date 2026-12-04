@@ -1,0 +1,1 @@
+**An animal's roll says Cunning.** When an animal rolls from its sheet with its Cunning, the roll's card in the Chronicle and its Diary line now say Cunning, as the Roll form does, not Intelligence. The form still remembers which Characteristic it last rolled with each Ability.

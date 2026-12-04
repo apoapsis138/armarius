@@ -273,6 +273,43 @@ def test_the_characteristic_last_rolled_with_an_ability_is_chosen_again() -> Non
     assert sheet_roll.last_characteristic(book, "aelfric", "Brawl") == "Intelligence"
 
 
+@pytest.mark.usefixtures("preview")
+def test_an_animals_last_characteristic_is_its_intelligence_not_the_label() -> None:
+    saga, aelfric = _saga()
+    aelfric.animal = AnimalForm("clawed", "Dog", "Dog")
+    book = _begin(saga)
+    for characteristic in ("Strength", "Intelligence"):
+        request = chronicle.RollRequest(
+            character_id="aelfric",
+            sheet=chronicle.SheetRoll(characteristic, "Athletics"),
+        )
+        chronicle.free_roll(book, saga, saga.sessions[0], request, by=HOST)
+
+    assert (
+        sheet_roll.last_characteristic(book, "aelfric", "Athletics") == "Intelligence"
+    )
+
+
+@pytest.mark.usefixtures("preview")
+def test_an_animals_older_roll_with_no_saved_characteristic_is_read_by_its_label():
+    saga, aelfric = _saga()
+    aelfric.animal = AnimalForm("clawed", "Dog", "Dog")
+    book = _begin(saga)
+    for characteristic in ("Strength", "Intelligence"):
+        request = chronicle.RollRequest(
+            character_id="aelfric",
+            sheet=chronicle.SheetRoll(characteristic, "Athletics"),
+        )
+        roll = chronicle.free_roll(book, saga, saga.sessions[0], request, by=HOST)
+        # As an older version wrote it: the book's name as the label.
+        del roll.body["characteristic"]
+        roll.body["terms"][0][0] = characteristic
+
+    assert (
+        sheet_roll.last_characteristic(book, "aelfric", "Athletics") == "Intelligence"
+    )
+
+
 def _the_roll_entry(book: chronicle.Chronicle) -> chronicle.Entry:
     """The last roll in `book` (the storyguide's Blind roll is followed by
     the notice the players see)."""
@@ -312,6 +349,23 @@ def test_an_animal_rolls_cunning() -> None:
     options = _fields(_form(saga, aelfric))["characteristic"].options
 
     assert options[0] == ("Cunning 0", "Intelligence")
+
+
+@pytest.mark.usefixtures("preview")
+def test_an_animals_roll_says_cunning_on_its_card_and_diary_line() -> None:
+    # Cunning stands wherever Intelligence is called for (DE p. 436).
+    saga, aelfric = _saga()
+    aelfric.animal = AnimalForm("clawed", "Dog", "Dog")
+    book = _begin(saga)
+    request = chronicle.RollRequest(
+        character_id="aelfric", sheet=chronicle.SheetRoll("Intelligence", "Brawl")
+    )
+
+    roll = chronicle.free_roll(book, saga, saga.sessions[0], request, by=HOST)
+
+    assert chronicle.terms_of(roll.body)[0] == ("Cunning", 0)
+    assert "Cunning +0" in chronicle.line(roll, {})
+    assert "Intelligence" not in chronicle.line(roll, {})
 
 
 ADVANCED_ONLY = ("modifier", "for_what", "visibility")
