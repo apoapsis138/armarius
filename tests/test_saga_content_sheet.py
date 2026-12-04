@@ -236,7 +236,8 @@ def test_a_spell_good_and_cult_go_out_of_play_with_their_source():
     assert spl.out_of_play(saga, spell) == ""
     assert sourcebooks.own_source_out(saga, "HR")
     assert not sourcebooks.own_source_out(saga, "HP")
-    assert "Salt (not in play)" in "\n".join(line for _, line in goods_forms.rows(saga))
+    names = [row[0] for row in goods_forms.table(saga).rows]
+    assert any("Salt (not in play)" in name for name in names)
     cult = catalog.load_tradition_catalog_by_id()["custom_cult_ours"]
     assert cult.source == "HR"
 

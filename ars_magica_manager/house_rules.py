@@ -383,7 +383,7 @@ def row_label(kind: str, entry: Entry) -> str:
 def detail_text(saga: Saga, chosen: tuple[str, Entry] | None) -> str:
     """The details panel (markup) for a chosen entry."""
     if chosen is None:
-        return "[dim]Choose an entry to see who holds it; a adds one.[/]"
+        return "[dim]Choose an entry to see who holds it.[/]"
     kind, entry = chosen
     if isinstance(entry, AbilityDef):
         return "\n".join(_ability_detail(saga, entry))

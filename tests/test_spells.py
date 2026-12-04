@@ -315,7 +315,10 @@ def test_details_panel_shows_the_figures_and_where_the_spell_is_from():
     assert "Level:[/] 20 (magnitude 4)" in text
     assert "Vis:[/] 4 pawn(s)" in text and "60 minutes" in text
     assert "catalog spell, read-only" in text
-    assert "press e to edit it" in sp.detail_text(saga, own)
+    # The text shows in pickers and on a magus's sheet too, where no Edit
+    # changes the spell, so it names no button.
+    own_text = sp.detail_text(saga, own)
+    assert "The saga's own spell" in own_text and "Edit" not in own_text
     aegis = catalog.load_spell_catalog_by_id()["spell_aegis_of_the_hearth"]
     assert "General (cast at any level)" in sp.detail_text(saga, aegis)
 

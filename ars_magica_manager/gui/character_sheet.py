@@ -2056,7 +2056,7 @@ class CharacterSheet(QWidget):
         def show(index: int) -> None:
             chooser.choose(index)
             name, subtitle = agent_forms.inspector_title(c, index)
-            self.inspect(name, subtitle, agent_forms.info(c, index, wide=False))
+            self.inspect(name, subtitle, agent_forms.info(c, index))
 
         def offered(test: Callable[[Agent], bool]) -> Callable[[int], bool]:
             return lambda row: row < len(c.agents) and test(c.agents[row])

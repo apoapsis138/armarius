@@ -149,16 +149,16 @@ def test_a_broken_clause_is_a_low_crime_only_once_notarized():
     saga = _saga()
     covenant = _covenant(saga)
     charter = covenant.charter_of_covenant
-    assert "Covenants p. 35" in cc.info(saga, covenant, 2, wide=True)
-    assert "This charter binds" not in cc.info(saga, covenant, 2, wide=True)
+    assert "Covenants p. 35" in cc.info(saga, covenant, 2)
+    assert "This charter binds" not in cc.info(saga, covenant, 2)
     charter.ratified = True
-    assert "This charter binds" in cc.info(saga, covenant, 2, wide=True)
-    assert "Covenants pp. 32, 36" in cc.charter_text(saga, covenant)
+    assert "This charter binds" in cc.info(saga, covenant, 2)
+    assert "Covenants pp. 32, 36" in cc.law_line(saga, covenant)
 
 
 def test_an_amended_clause_cites_the_rule_on_altering_the_charter():
     saga = _saga()
-    shown = cc.info(saga, _covenant(saga), 1, wide=False)
+    shown = cc.info(saga, _covenant(saga), 1)
     assert "Covenants p. 33" in shown and "Several Tribunals" in shown
     assert "High Crime" in shown
 
@@ -166,7 +166,6 @@ def test_an_amended_clause_cites_the_rule_on_altering_the_charter():
 def test_with_no_sections_the_clauses_are_one_group_as_entered():
     charter = _covenant(_saga()).charter_of_covenant
     assert cc.grouped(charter) == [("", [0, 1, 2])]
-    assert all(index is not None for index, _ in cc.rows(charter))
 
 
 def test_clauses_group_under_their_sections_in_the_books_order():
@@ -179,8 +178,6 @@ def test_clauses_group_under_their_sections_in_the_books_order():
         (cc.OTHER, [1]),
     ]
     assert cc.order(charter) == [2, 0, 1]
-    headings = [plain(text) for index, text in cc.rows(charter) if index is None]
-    assert headings == ["Oath of Covenant", "Member Rights", "Other"]
 
 
 def test_the_seals_list_who_sealed_and_who_has_not_sworn():
@@ -191,10 +188,6 @@ def test_the_seals_list_who_sealed_and_who_has_not_sworn():
         ("ilona", "Spring 1115"),
         ("benedek", ""),
     ]
-    line = plain(cc.sealed_line(saga, covenant))
-    assert line == (
-        "Sealed by: Ilona of Tremere (Spring 1115)  ·  Not yet sworn: Benedek"
-    )
     facts = {f.label: f.value for f in cc.facts(saga, covenant)}
     assert facts["Sealed"] == "1 of 2"
     assert facts["Clauses"] == "3, 1 broken"

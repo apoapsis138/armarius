@@ -326,7 +326,7 @@ def row_label(player: Player) -> str:
 def detail_text(saga: Saga, player: Player | None) -> str:
     """The details panel (markup) for a chosen player."""
     if player is None:
-        return "[dim]Choose a player to see what they play; a adds one.[/]"
+        return "[dim]Choose a player to see what they play.[/]"
     role = ROLE_LABELS.get(player.role, player.role)
     passcode = (
         "set (edit the player to give them a new one)"

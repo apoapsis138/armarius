@@ -30,7 +30,7 @@ import uuid
 from datetime import date
 
 from . import record_links
-from .markup import escape, fit
+from .markup import escape
 from .models import SEASONS, Character, Player, Saga, Session
 from .models.saga import HOST
 
@@ -202,30 +202,6 @@ def row_cells(saga: Saga, session: Session) -> list[str]:
         status(session),
         storyguide_name(saga, session),
     ]
-
-
-_WHEN_WIDTH = 13
-_GAME_WIDTH = 14
-_STATUS_WIDTH = 8
-
-
-def table_header() -> str:
-    """The plain-text list's column titles (after its two-character
-    marker). No page draws that list."""
-    return (
-        f"{'Date':<{_WHEN_WIDTH}} {'Game date':<{_GAME_WIDTH}} "
-        f"{'Status':<{_STATUS_WIDTH}} Storyguide"
-    )
-
-
-def row_label(saga: Saga, session: Session) -> str:
-    """One row (markup), lined up with `table_header`."""
-    day, game, state, guide = row_cells(saga, session)
-    return (
-        f"{escape(fit(day, _WHEN_WIDTH)):<{_WHEN_WIDTH}} "
-        f"{escape(fit(game, _GAME_WIDTH)):<{_GAME_WIDTH}} "
-        f"{state:<{_STATUS_WIDTH}} {escape(guide)}"
-    )
 
 
 def detail_text(saga: Saga, session: Session | None) -> str:

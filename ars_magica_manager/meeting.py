@@ -3409,7 +3409,7 @@ def facts(saga: Saga, tribunal: Tribunal) -> list[Fact]:
             "Then",
             following.title if following is not None else "the meeting closes",
         ),
-        Fact("To go on", "Edit (e) holds the step in hand; each opens the next"),
+        Fact("To go on", "Edit holds the step in hand; each opens the next"),
         Fact("Present", present_text(saga, tribunal, meeting)),
         Fact("Quorum", quorum(saga, tribunal, meeting)),
     ]
@@ -3598,7 +3598,7 @@ def step_text(saga: Saga, tribunal: Tribunal, index: int | None) -> str:
     body = step.text(saga, tribunal, meeting) if tribunal.meeting is not None else ""
     return _join(
         heading,
-        body or "[$label]Hold it with Edit (e).[/]",
+        body or "[$label]Hold it with Edit.[/]",
         *guide_lines(saga, tribunal, meeting, step),
     )
 

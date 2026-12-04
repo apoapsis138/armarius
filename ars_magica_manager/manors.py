@@ -1950,7 +1950,6 @@ MANORS_LIST = KindList(
 ESTABLISHMENTS_LIST = KindList(
     ESTABLISHMENTS_SECTION, estab_title, estab_grid, estab_ops, estab_info
 )
-PANEL = "[dim]Choose a manor or an establishment to see it in full.[/]"
 
 #: A lord's Manors tab, after his Fief.
 LORD_TAB = KindTab(
@@ -1969,7 +1968,6 @@ LORD_TAB = KindTab(
         ),
     ),
     icon="place",
-    panel=PANEL,
 )
 
 #: A covenant's Manors tab, after its Economics: the check beside its
@@ -1989,5 +1987,4 @@ COVENANT_TAB = KindTab(
         ),
     ),
     icon="place",
-    panel=PANEL,
 )

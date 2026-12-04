@@ -197,23 +197,6 @@ def aside_text(character: Character) -> str:
     return f"[$label]Set aside:[/] {escape(named)}.\n" + rule
 
 
-def path_text(saga: Saga, character: Character) -> str:
-    """The path section as plain text: the facts on two lines, the next
-    avenue and the rule of one path at a time."""
-    facts = path_facts(saga, character)
-    line = "  ·  ".join
-    lines = [
-        line(f"[$label]{k}:[/] {v}" for k, v in facts[:3]),
-        line(f"[$label]{k}:[/] {v}" for k, v in facts[3:]),
-        "",
-        next_text(saga, character),
-        aside_text(character),
-    ]
-    if character.enigma.notes.strip():
-        lines += ["", escape(character.enigma.notes.strip())]
-    return "\n".join(lines)
-
-
 def path_desk_text(saga: Saga, character: Character) -> str:
     """The desktop's words under the facts."""
     return next_text(saga, character) + "\n" + aside_text(character)
@@ -701,13 +684,9 @@ def stigmata_title(character: Character) -> str:
     return f"Stigmata ({len(character.enigma.stigmata)})"
 
 
-def stigmata_header() -> str:
-    return "  " + fit("Where", W_WHERE) + fit("Mark", W_MARK) + "What it marks"
-
-
 STIGMATA_EMPTY = (
     "[dim]None yet: the first usually appears when they answer the Riddle of "
-    "the Magus (a adds one).[/]"
+    "the Magus.[/]"
 )
 
 

@@ -35,7 +35,7 @@ CONTENT_SCENES_TAB = "tab-content-scenes"
 SESSION_SCENES_TAB = "tab-session-scenes"
 
 #: A Session page's top panel: when, who storyguides, who comes, who plays
-#: whom (e edits the Session; sheets/session.py).
+#: whom (Edit changes the Session; sheets/session.py).
 SESSION_INFO_SECTION = "section-session-info"
 
 #: A played Session page's account of the evening, by Scene (evening.py),

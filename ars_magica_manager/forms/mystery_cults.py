@@ -150,7 +150,7 @@ def cult_rows(saga: Saga) -> list[tuple[int | None, str]]:
     return rows or [
         (
             None,
-            "[dim]None yet: a adds one. A new cult starts with its Lore at 0 for "
+            "[dim]None yet. A new cult starts with its Lore at 0 for "
             f"its founders ({T} pp. 18-19).[/]",
         )
     ]
@@ -203,24 +203,6 @@ def cult_note(saga: Saga, cult: MysteryCult) -> str:
         f"{lore}; the Initiation season offers its Scripts beside the catalog's "
         f"cults.{who}\n[dim]A new cult starts with its Lore at 0 for its "
         f"founders; its first Script comes from experimenting ({T} pp. 18-19).[/]"
-    )
-
-
-def cult_text(saga: Saga, cult: Chosen) -> str:
-    """The chosen cult's section as plain text: its facts in two lines,
-    then the note."""
-    found = chosen_cult(saga, cult)
-    if found is None:
-        return "[dim]No cult yet: a on the list above adds one.[/]"
-    facts = cult_facts(saga, found)
-    line = "  ·  ".join
-
-    def shown(rows: list[tuple[str, str]]) -> str:
-        return line(f"[$label]{k}:[/] {escape(v)}" for k, v in rows)
-
-    return (
-        f"{shown(facts[:3])}\n{shown(facts[3:5])}\n{shown(facts[5:])}\n\n"
-        + cult_note(saga, found)
     )
 
 
@@ -303,9 +285,7 @@ def degree_rows(saga: Saga, cult: Chosen) -> list[tuple[int | None, str]]:
                 + escape(fit(_script_words(degree), SCRIPT_WIDTH)),
             )
         )
-    return rows or [
-        (None, "[dim]No degree yet: a adds one, each teaching a Mystery Virtue.[/]")
-    ]
+    return rows or [(None, "[dim]No degree yet: each teaches a Mystery Virtue.[/]")]
 
 
 def degree_note(saga: Saga, degree: CultDegree) -> str:
@@ -462,7 +442,7 @@ def script_rows(
         )
         for i, c in enumerate(found[1].script.components)
     ]
-    return rows or [(None, "[dim]No components: a adds one.[/]")]
+    return rows or [(None, "[dim]No components.[/]")]
 
 
 def component_info(part: CultComponent) -> str:

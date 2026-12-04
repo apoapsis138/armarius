@@ -134,7 +134,7 @@ def test_the_caution_shows_in_warning_colour_where_the_plan_is_seen():
     warned = todo(escape(_CAUTION))
     assert warned in seasons.live_text(saga, magus, plan)
     seasons.set_plan(saga, plan)
-    assert warned in seasons.plan_text(saga, magus)
+    assert warned in seasons.plan_text(saga, magus, "Click Plan.")
     assert warned in seasons.advance_summary(saga)
 
 

@@ -1089,7 +1089,6 @@ CHARTER_TAB = KindTab(
         ),
     ),
     icon="lab_text",
-    panel="[dim]Choose a lord or a citizen to see their hold or link.[/]",
 )
 
 

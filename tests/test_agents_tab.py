@@ -80,31 +80,30 @@ def test_the_list_shows_status_bond_resistance_and_resources():
     assert table.rows[2][3] == "2, impressed"
     # Minor Social Virtue 1 + serves a rival 9.
     assert table.rows[3][3] == "10"
-    rows = [row for _, row in agent_forms.rows(lord)]
-    assert "Minor Virtue" in rows[2] and "Single Weapon 6…" in rows[0]
+    assert table.rows[0][4] == "Single Weapon 6; six men-at-arms"
 
 
 def test_the_details_follow_how_far_he_is_won():
     lord = _lord()
-    hartwig = agent_forms.info(lord, 3, wide=True)
-    assert "Resistance[/] [b]10[/]" in hartwig
+    hartwig = agent_forms.info(lord, 3)
+    assert "Resistance [b]10[/]" in hartwig
     # Stress die + Presence 2 + Leadership 3 - Gift 0 against 6.
     assert "Stress die + [b]5[/]" in hartwig and "against 6" in hartwig
     assert "55 Agency experience" in hartwig  # 10 + 9 + ... + 1
-    bertolf = agent_forms.info(lord, 2, wide=False)
+    bertolf = agent_forms.info(lord, 2)
     assert "3 Agency experience recruits them (2 + 1)" in bertolf
-    konrad = agent_forms.info(lord, 0, wide=True)
+    konrad = agent_forms.info(lord, 0)
     # Communication 1 + Charm 4 + Bond 2 - Gift 0.
     assert "stress die + [b]7[/]" in konrad
     assert "Tasks for Agents" in konrad
-    udo = agent_forms.info(lord, 1, wide=True)
+    udo = agent_forms.info(lord, 1)
     assert "A Bond of +1 is needed" in udo
 
 
 def test_a_coerced_agent_notes_difficult_underlings_and_a_story_flaw():
     lord = _lord()
     lord.agents[0].coerced = True
-    text = agent_forms.info(lord, 0, wide=False)
+    text = agent_forms.info(lord, 0)
     assert "Difficult Underlings" in text and "Blackmail or Dark Secret" in text
     assert agent_forms.table(lord).rows[0][1].endswith(", coerced")
     assert ag.hates_principal(Agent("X", modifiers=["dominated"]))

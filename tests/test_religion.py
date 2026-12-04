@@ -179,7 +179,7 @@ def test_the_faith_section_says_what_he_holds():
     person.background.religion = "Jewish"
     facts = dict(religion_forms.faith_facts(person))
     assert "Patron saint" not in facts and facts["Religion"] == "Jewish"
-    assert "rabbi" in religion_forms.faith_text(person)
+    assert "rabbi" in religion_forms.faith_note(person)
 
 
 def test_edit_religion_sets_it_from_the_list():

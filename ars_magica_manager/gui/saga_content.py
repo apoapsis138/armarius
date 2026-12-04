@@ -473,7 +473,7 @@ class SagaContentPage(QWidget):
 
         def show(index: int) -> None:
             name, subtitle = goods_forms.inspector_title(saga, index)
-            self.inspect(name, subtitle, goods_forms.info(saga, index, wide=False))
+            self.inspect(name, subtitle, goods_forms.info(saga, index))
 
         view = table_view(table, p, show)
         # The prices are words as printed ("1,650*", "#"), so table_view

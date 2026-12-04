@@ -654,10 +654,6 @@ def end_form(saga: Saga, house: Neighbour, index: int) -> Command:
 
 # -- the tab --
 
-#: The list's columns' widest, on its padded plain-text lines.
-CAPS = [44, 13, 26, 0]
-PANEL = "[dim]Choose a marriage.[/]"
-
 
 def _when(marriage: Marriage) -> str:
     return f"{marriage.season} {marriage.year}"
@@ -728,9 +724,8 @@ def marriages_grid(saga: Saga, house: Neighbour) -> Grid:
         ["Spouses", "When", "Dowry", "State"],
         rows,
         list(range(len(rows))),
-        "No marriages yet: a arranges one.",
+        "No marriages yet.",
         styles=styles,
-        caps=CAPS,
         stretch=0,
     )
 
@@ -817,7 +812,6 @@ TERMS_BLOCK = KindBlock(
     edit_label="Edit Terms",
     after=MARRIAGES_SECTION,
     facts=terms_facts,
-    facts_inline=True,
     heading=terms_title,
 )
 
@@ -828,5 +822,4 @@ TAB = KindTab(
     (MARRIAGES_LIST,),
     blocks=(TERMS_BLOCK,),
     icon="lord",
-    panel=PANEL,
 )

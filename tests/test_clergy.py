@@ -481,12 +481,13 @@ def test_the_holy_orders_text_shows_the_ladder_and_the_next_grade():
     c.church.grade = "Exorcist"
     c.background.year_born = 1192
     saga = _saga(c)
-    text = church_forms.orders_text(saga, c)
-    assert "Grade:[/] Exorcist (minor orders)" in text
-    assert "Social Status:[/] Clerk" in text
+    facts = dict(church_forms.orders_facts(c))
+    assert facts["Grade"].startswith("Exorcist (minor orders)")
+    assert facts["Social Status"].startswith("Clerk")
+    text = church_forms.orders_desk_text(saga, c)
     assert "[b]→ Acolyte[/]" in text
     assert "Next:[/] Acolyte: Intelligence +1 + Civil and Canon Law 1" in text
-    assert "28 years old (25 needed) ✓" in text
+    assert "28 years old (25 needed)," in text
     assert "sound of body and mind (Dwarf): a dispensation" in text
 
 
