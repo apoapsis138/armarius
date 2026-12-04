@@ -443,7 +443,8 @@ def reading(saga: Saga, handout: Handout, title: str, help_id: str) -> Form:
         followed = values.get(FOLLOW)
         return Go(followed) if followed is not None else None
 
-    read = handouts.preview_reading(saga, handout)
+    # At a Remote seat the pictures are the host's, as for a Show.
+    read = handouts.preview_reading(saga, handout, show_forms.picture_reader())
     copy = shows.Shown(
         handout.title,
         handout.text,

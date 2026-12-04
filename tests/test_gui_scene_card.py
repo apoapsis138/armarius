@@ -190,6 +190,8 @@ def test_a_scene_set_or_ended_tells_the_window_to_redraw_its_page() -> None:
     assert told == ["redraw"]
     scene_play.end_scene(book, saga, session, by=HOST)
     assert told == ["redraw", "redraw"]
+    scene_play.end_session(saga, session, by=HOST)  # the Session reads Played
+    assert told == ["redraw", "redraw", "redraw"]
 
 
 @pytest.mark.usefixtures("app")

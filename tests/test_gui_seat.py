@@ -108,6 +108,16 @@ def test_a_player_is_told_what_a_save_took_back(app):
     ]
 
 
+def test_a_joined_seat_is_told_what_the_host_refused_in_words(app):
+    window = _window()
+    told: list[tuple[str, str]] = []
+    window.tell = lambda title, words: told.append((title, words))  # type: ignore[method-assign]
+    window.refused(["characters[pc2]", "saga"])
+    assert len(told) == 1
+    assert "Bertrand, the saga:" in told[0][1]
+    assert "pc2" not in told[0][1]
+
+
 def _chapter(window: MainWindow):
     return window.page().codex.chapter(0)  # type: ignore[union-attr]
 

@@ -178,3 +178,24 @@ def test_what_a_save_took_back_is_named_in_words():
         before["covenants"][0]["name"],
         "a Handout",
     ]
+
+
+def test_a_part_of_a_record_taken_back_names_the_record():
+    # Who plays a character is taken back on its own (_same_players).
+    saga, _ana, _hedda = _troupe()
+    named = pl.refused_names(asdict(saga), ["characters[comp1].background.player_ids"])
+    assert named == ["Alys"]
+
+
+def test_a_new_record_taken_back_is_named_as_the_player_named_it():
+    saga, _ana, _hedda = _troupe()
+    before = asdict(saga)
+    after = before | {
+        "characters": [*before["characters"], {"id": "new1", "name": "Gisela"}]
+    }
+    assert pl.refused_names(before, ["characters[new1]"], after) == ["Gisela"]
+
+
+def test_a_whole_save_the_host_refused_is_named_as_the_saga():
+    saga, _ana, _hedda = _troupe()
+    assert pl.refused_names(asdict(saga), ["saga"]) == ["the saga"]

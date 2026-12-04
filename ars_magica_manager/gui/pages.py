@@ -1143,8 +1143,8 @@ def tribunal_card(
     return card
 
 
-#: How many played Sessions The Troupe shows; the rest are in Saga
-#: Content's Sessions.
+#: How many played Sessions The Troupe shows; the storyguide finds the rest
+#: in Saga Content's Sessions.
 RECENT_SESSIONS = 3
 
 
@@ -1193,7 +1193,11 @@ def _sessions_part(saga: Saga, p: Palette, open_session: Open) -> list[QWidget]:
     parts.append(
         card_grid([session_card(saga, coming, p, open_session)], 2)
         if coming is not None
-        else quiet("None planned. Saga Content's Sessions adds one.")
+        else quiet(
+            "None planned. Saga Content's Sessions adds one."
+            if viewing.current().is_storyguide
+            else "None planned."
+        )
     )
     others = [s for s in sessions.planned(saga) if s is not coming]
     others += sessions.played(saga)[:RECENT_SESSIONS]

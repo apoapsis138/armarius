@@ -32,8 +32,6 @@ from .models import Saga
 from .saga_delta import saga_delta
 
 TITLE = "Undo Last Season"
-#: The saga's own fields that change with every save, not with play.
-_BOOKKEEPING = storage.BOOKKEEPING
 #: How many changed records the question names before "and N more".
 NAMED = 12
 
@@ -121,7 +119,10 @@ def _changed_since(after: dict[str, Any], now: dict[str, Any]) -> tuple[str, ...
     for place in [*was, *(p for p in is_ if p not in was)]:
         key, _, rest = place.partition("[")
         if not rest:
-            if key not in _BOOKKEEPING and "the saga's own settings" not in names:
+            if (
+                key not in storage.BOOKKEEPING
+                and "the saga's own settings" not in names
+            ):
                 names.append("the saga's own settings")
             continue
         record = is_.get(place) or was.get(place) or {}
@@ -145,7 +146,7 @@ def undo(saga: Saga, found: Undo) -> Undone:
         json.dumps(asdict(saga), indent=2), encoding="utf-8"
     )
     for field in fields(Saga):
-        if field.name not in _BOOKKEEPING:
+        if field.name not in storage.BOOKKEEPING:
             setattr(saga, field.name, getattr(restored, field.name))
     _use_up(saga.id, found.age)
     return Undone(

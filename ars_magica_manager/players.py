@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import re
 import secrets
 from collections.abc import Callable, Sequence
 from typing import Any, cast
@@ -479,32 +480,44 @@ _A_RECORD = {
 }
 
 
-def refused_names(before: dict[str, Any], refused: list[str]) -> list[str]:
-    """What `guard_changes` took back ("characters[comp1]", "current_year")
-    in words: each record by its name, the saga's own fields as one."""
+#: A refused record, or a part of one: "characters[comp1]",
+#: "characters[comp1].background.player_ids".
+_REFUSED_RECORD = re.compile(r"^(\w+)\[([^\]]+)\]")
+#: What a host that refused a whole save (saga_store) lists.
+WHOLE_SAGA = "saga"
+
+
+def refused_names(
+    before: dict[str, Any], refused: list[str], after: dict[str, Any] | None = None
+) -> list[str]:
+    """What a save took back (guard_changes, or a host: "characters[comp1]",
+    "current_year", WHOLE_SAGA) in words: each record by its name (a new
+    one by the name in `after`), the saga's own fields as one."""
     names: list[str] = []
     for place in refused:
-        key, _, rest = place.partition("[")
-        if not rest:
+        found = _REFUSED_RECORD.match(place)
+        if place == WHOLE_SAGA:
+            name = "the saga"
+        elif found is None:
             name = "the saga's own settings"
         else:
-            wanted = rest.removesuffix("]")
-            record = next(
-                (
-                    r
-                    for r in before.get(key) or []
-                    if isinstance(r, dict) and str(r.get("id")) == wanted
-                ),
-                {},
-            )
-            name = str(
-                record.get("name")
-                or record.get("title")
-                or _A_RECORD.get(key, key.replace("_", " "))
-            )
+            key, wanted = found.groups()
+            name = _record_name(key, wanted, before, after or {})
         if name not in names:
             names.append(name)
     return names
+
+
+def _record_name(key: str, wanted: str, *sagas: dict[str, Any]) -> str:
+    """The name of the record `wanted` of the list `key`, from the first of
+    `sagas` that has it, else what kind of record it is."""
+    for saga in sagas:
+        for record in saga.get(key) or []:
+            if isinstance(record, dict) and str(record.get("id")) == wanted:
+                named = record.get("name") or record.get("title")
+                if named:
+                    return str(named)
+    return _A_RECORD.get(key, key.replace("_", " "))
 
 
 def _stewards(background: object, player: Player) -> bool:

@@ -475,6 +475,8 @@ class MainWindow(QMainWindow):
     #: The chapter on show when switching to a sibling (switch_to), for
     #: the sibling to open at if it has one.
     _switched_to: str | None = None
+    #: A Scene changed and the Session's page is still to be drawn again.
+    _scene_due = False
 
     def __init__(self, saga_ids: list[str] | None = None) -> None:
         super().__init__()
@@ -996,9 +998,7 @@ class MainWindow(QMainWindow):
     def refused(self, refused: list[str]) -> None:
         """The host didn't take some of a Joined game's changes (named in
         words, players.refused_names)."""
-        named = (
-            players.refused_names(asdict(self.saga), refused) if self.saga else refused
-        )
+        named = players.refused_names(asdict(self.saga) if self.saga else {}, refused)
         self.tell(
             "Not Saved",
             "The host didn't take your change to "
@@ -1958,6 +1958,8 @@ class MainWindow(QMainWindow):
             return dialog.exec()
         finally:
             self._open = under
+            if self._scene_due and under is None:
+                QTimer.singleShot(0, self, self._scene_redraw)
 
     def redraw(self) -> None:
         """Build the page on show again, at the chapter and scroll place it
@@ -2452,14 +2454,19 @@ class MainWindow(QMainWindow):
 
     def _scene_changed(self) -> None:
         """A Scene was set or ended, or the Session ended: a Session's page
-        on show drawn again (its Scenes' Prepared, Playing, Played), once
-        the step that wrote the Chronicle has finished."""
+        on show drawn again (its Scenes' Prepared, Playing, Played), once,
+        when no step is open over it (_present draws it as one closes)."""
+        if self._scene_due:
+            return
+        self._scene_due = True
+        QTimer.singleShot(0, self, self._scene_redraw)
 
-        def again() -> None:
-            if self.trail and self.trail[-1].kind == SESSION:
-                self.redraw()
-
-        QTimer.singleShot(0, again)
+    def _scene_redraw(self) -> None:
+        if self._step_open():
+            return
+        self._scene_due = False
+        if self.trail and self.trail[-1].kind == SESSION:
+            self.redraw()
 
     def _toggle_chronicle(self) -> None:
         self.chronicle_pane.toggle()

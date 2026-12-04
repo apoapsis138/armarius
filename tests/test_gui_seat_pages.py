@@ -188,6 +188,20 @@ def test_a_player_opens_a_played_session_from_the_troupe(window: MainWindow) -> 
     assert window.trail[-1].id == "s0"
 
 
+def test_a_player_is_not_sent_to_saga_content_for_a_session(
+    window: MainWindow,
+) -> None:
+    # A player has no Saga Content to plan one in.
+    assert window.saga is not None
+    window.saga.sessions = [s for s in window.saga.sessions if s.played]
+    window.go(window._up_to(SAGA))
+    page = window.page()
+    assert page is not None
+    words = " ".join(w.text() for w in page.findChildren(QLabel))
+    assert "None planned." in words
+    assert "Saga Content" not in words
+
+
 def _strength(window: MainWindow, kind: str) -> tuple[SheetHeader, ClickableCard]:
     """The page of `kind`'s header, and its Strength card."""
     assert window.saga is not None

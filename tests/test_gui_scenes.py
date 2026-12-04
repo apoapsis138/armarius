@@ -11,7 +11,8 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, pick
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton, QTableView
 
 from ars_magica_manager import commands, section_verbs, storage
 from ars_magica_manager.gui import pictures
@@ -125,6 +126,34 @@ def test_a_scene_set_from_the_chronicle_pane_redraws_the_session_page() -> None:
     window.chronicle_pane.scene_changed()
     QApplication.processEvents()
     assert window.page() is saga_page
+
+
+@pytest.mark.usefixtures("app")
+def test_a_scene_set_while_a_step_is_open_redraws_once_after_it_closes() -> None:
+    """A Scene set (by the host, for a seat) while a form is open over the
+    Session's page leaves the form alone; the page is drawn again, once,
+    when it closes."""
+    storage.save_saga(_saga())
+    window = MainWindow(saga_ids=["fengheld"])
+    window.show()
+    window.open_session("s1")
+    drawn: list[int] = []
+    window.redraw = lambda: drawn.append(1)  # type: ignore[method-assign]
+    dialog = QDialog(window)
+    seen: list[int] = []
+
+    def while_open() -> None:
+        for _ in range(3):
+            window.chronicle_pane.scene_changed()
+        QApplication.processEvents()
+        seen.append(len(drawn))
+        dialog.accept()
+
+    QTimer.singleShot(0, while_open)
+    assert window._present(dialog) == QDialog.DialogCode.Accepted
+    assert seen == [0]  # the form was left open
+    QApplication.processEvents()
+    assert drawn == [1]
 
 
 @pytest.mark.usefixtures("app")
