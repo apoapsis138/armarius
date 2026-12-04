@@ -180,29 +180,30 @@ def rallies_opening(entry: Battle, stage: int) -> list[BattleRally]:
 
 
 def spirits(entry: Battle) -> list[str]:
-    """Each army's spirit after the events so far: a failed rally at an
-    event's beginning steps it down (steady to disordered, disordered to
-    routed), a player character's rally of a disordered army steps it up,
-    one step at a time (pp. 106, 135). Older saves kept the commander's
-    rally on the event whose Morale failed; it counts there."""
+    """Each army's spirit after the events so far, one step at a time: a
+    failed rally at an event's beginning steps it down (steady to
+    disordered, disordered to routed), and any rally that holds steps it
+    up, the commander's, a player character's taking command or a player
+    character's of a disordered army (pp. 106, 135). Older saves kept the
+    commander's rally on the event whose Morale failed; it counts there."""
     found = [0, 0]
+
+    def step(side: int, held: bool) -> None:
+        found[side] = max(0, found[side] - 1) if held else min(2, found[side] + 1)
 
     def opened(stage: int) -> None:
         for rally in rallies_opening(entry, stage):
-            side = rally.side
-            if rally.lift and opening_held(rally):
-                found[side] = max(0, found[side] - 1)
-            elif not rally.lift and not opening_held(rally):
-                found[side] = min(2, found[side] + 1)
+            if opening_held(rally) or not rally.lift:
+                step(rally.side, opening_held(rally))
 
     for stage, event in enumerate(entry.events):
         opened(stage)
         if rally_held(event):
-            side = event.rally_side
-            found[side] = max(0, found[side] - 1)
-        if battle.morale_result(event.morale, event.rally) == battle.ROUTS:
+            step(event.rally_side, True)
+        result = battle.morale_result(event.morale, event.rally)
+        if result in (battle.RALLIES, battle.ROUTS):
             losing = 1 - event.side if event.won else event.side
-            found[losing] = min(2, found[losing] + 1)
+            step(losing, result == battle.RALLIES)
     opened(len(entry.events))
     return [_SPIRIT[n] for n in found]
 

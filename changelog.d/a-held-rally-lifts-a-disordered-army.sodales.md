@@ -1,0 +1,1 @@
+**A rally that holds restores a disordered army.** The rally a failed Morale leaves for the next Battle Event, the commander's or a player character's who takes command, now restores a disordered army to steady when it holds, as Lords of Men p. 135 has it; it used to leave the army disordered.
