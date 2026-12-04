@@ -30,6 +30,7 @@ import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from .. import roll_record
 from ..models import Character, Combatant, Condition, KnownSpell, Saga, Spell
 from ..models.conflicts import CHARACTER_FIGHTER
 from . import (
@@ -139,18 +140,21 @@ def formulaic(
     *,
     aura: int,
     aura_realm: str,
+    aura_kind: str = "",
     arcane_connection: str | None = None,
     target: Target | None = None,
     aimed: bool = False,
     leaves: Condition | None = None,
 ) -> Casting:
-    """A Formulaic spell the magus knows, cast in the aura."""
+    """A Formulaic spell the magus knows, cast in the aura (of the kind
+    `aura_kind`: an aligned Magic aura counts again, RoP: Magic p. 16)."""
     mastery = known.mastery_score if known is not None else 0
     score = casting.spell_casting_score(
         magus,
         spell,
         aura=aura,
         aura_realm=aura_realm,
+        aura_kind=aura_kind,
         mastery=mastery,
         mastery_abilities=magic_combat.mastery_abilities(known),
         focus=known is not None and known.in_focus,
@@ -182,17 +186,20 @@ def spontaneous(
     fatiguing: bool,
     aura: int,
     aura_realm: str,
+    aura_kind: str = "",
     arcane_connection: str | None = None,
     target: Target | None = None,
     aimed: bool = False,
 ) -> Casting:
-    """A Spontaneous spell of the Arts and level declared."""
+    """A Spontaneous spell of the Arts and level declared, cast in the aura
+    (of the kind `aura_kind`, as `formulaic`)."""
     score = casting.casting_score(
         magus,
         technique,
         form,
         aura=aura,
         aura_realm=aura_realm,
+        aura_kind=aura_kind,
         spontaneous=True,
     )
     return Casting(
@@ -259,6 +266,8 @@ class Cast:
     said: str
     lines: list[str] = field(default_factory=list)
     botch_zeros: int = 0
+    #: The Casting Total's roll, as the standard roll card keeps it.
+    roll: roll_record.Roll | None = None
 
 
 def botch_dice(saga: Saga | None, casting_: Casting) -> int:
@@ -275,37 +284,45 @@ def botch_dice(saga: Saga | None, casting_: Casting) -> int:
     )
 
 
+def _record(
+    c: Casting, die: dice.DieResult | None, total: int, divisor: int = 1
+) -> roll_record.Roll:
+    """The casting's roll as the standard card keeps it, its verdict to
+    come once the total is read against the level."""
+    return roll_record.casting_roll(
+        c.magus.name, c.name, c.score, die, total, against=c.level, divisor=divisor
+    )
+
+
 def _total(
     saga: Saga | None, c: Casting, rng: random.Random, lines: list[str]
-) -> tuple[int | None, int]:
-    """The Casting Total and the Fatigue it costs; on a botch, None and
-    the zeros on the botch dice."""
-    score = int(c.score.total)
-    times = casting.times_text(c.score)
+) -> tuple[int | None, int, roll_record.Roll]:
+    """The Casting Total, the Fatigue it costs and its roll; on a botch,
+    None and the zeros on the botch dice."""
     if c.spontaneous and not c.fatiguing:
         total = casting.spontaneous_total(c.score)
-        lines.append(f"Casting Total {score} / 5{times} = {total}")
-        return total, 0
+        roll = _record(c, None, total, divisor=5)
+        lines.append(roll_record.casting_line(roll))
+        return total, 0, roll
     dice.rolling(rng, whose(c.magus.name, "Casting Total"))
     die = dice.stress_die(rng, botch_dice(saga, c), saga=saga)
     if die.botched:
         lines.append(f"Casting: a botch ({die.botches} on the botch dice)")
-        return None, die.botches
+        roll = _record(c, die, 0, divisor=2 if c.spontaneous else 1)
+        return (
+            None,
+            die.botches,
+            roll_record.casting_verdict(roll, cast=False, fatigue=0),
+        )
     if c.spontaneous:
         total = casting.spontaneous_total(c.score, die.value)
-        lines.append(
-            f"Casting Total ({score} + stress die {die.value}) / 2{times} = {total}; "
-            "it costs Fatigue"
-        )
-        return total, 1
+        roll = _record(c, die, total, divisor=2)
+        lines.append(f"{roll_record.casting_line(roll)}; it costs Fatigue")
+        return total, 1, roll
     total = casting.casting_total(c.score, die.value)
-    rolled = f"{score} + stress die {die.value}"
-    lines.append(
-        f"Casting Total ({rolled}){times} = {total}"
-        if times
-        else f"Casting Total {rolled} = {total}"
-    )
-    return total, 0
+    roll = _record(c, die, total)
+    lines.append(roll_record.casting_line(roll))
+    return total, 0, roll
 
 
 def _roll(
@@ -336,7 +353,7 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
     if casting_virtues.painful(magus):
         fatigue += 1
         lines.append("Painful Magic: a level of pain (DE p. 140).")
-    total, cost_or_zeros = _total(saga, c, rng, lines)
+    total, cost_or_zeros, roll = _total(saga, c, rng, lines)
     if total is None:
         return Cast(
             False,
@@ -346,10 +363,14 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
             f"{magus.name} botches {c.name}: the storyguide says what goes wrong.",
             lines,
             botch_zeros=cost_or_zeros,
+            roll=roll,
         )
     if c.spontaneous:
-        fatigue += _cost(c, cost_or_zeros)
-        if total < c.level:
+        cost = _cost(c, cost_or_zeros)
+        fatigue += cost
+        took = total >= c.level
+        roll = roll_record.casting_verdict(roll, cast=took, fatigue=cost)
+        if not took:
             return Cast(
                 False,
                 total,
@@ -357,10 +378,13 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
                 [],
                 f"{magus.name}'s spell falls short of level {c.level} ({total}).",
                 lines,
+                roll=roll,
             )
     else:
         outcome = casting.formulaic_outcome(total, c.level)
-        fatigue += _cost(c, outcome.fatigue)
+        cost = _cost(c, outcome.fatigue)
+        fatigue += cost
+        roll = roll_record.casting_verdict(roll, cast=outcome.cast, fatigue=cost)
         if not outcome.cast:
             lines.append(
                 "More than 10 short: it fails, and costs Fatigue all the same."
@@ -373,6 +397,7 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
                 f"{magus.name} fails to cast {c.name}: {total} against level "
                 f"{c.level}.",
                 lines,
+                roll=roll,
             )
         if outcome.fatigue:
             lines.append("Short of the level: it costs Fatigue.")
@@ -385,11 +410,12 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
             [],
             f"{magus.name} casts {c.name}: {total} against level {c.level}.",
             lines,
+            roll=roll,
         )
     if c.aimed:
         missed = _aim(saga, c, target, rng, lines)
         if missed:
-            return Cast(False, total, fatigue, [], missed, lines)
+            return Cast(False, total, fatigue, [], missed, lines, roll=roll)
     else:
         pierce = penetration.penetration_total(
             total, int(c.penetration.total), c.level, magus.virtues_flaws
@@ -415,11 +441,12 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
                 f"{target.name} resists {c.name} (Penetration {pierce} against "
                 f"{resistance}).",
                 lines,
+                roll=roll,
             )
     harms = _effects(saga, c, target, rng, lines)
     told = "; ".join(f"{target.name} {harm.text}" for harm in harms)
     said = f"{c.name} takes {target.name}" + (f": {told}." if told else ".")
-    return Cast(True, total, fatigue, harms, said, lines)
+    return Cast(True, total, fatigue, harms, said, lines, roll=roll)
 
 
 def _cost(c: Casting, levels: int) -> int:

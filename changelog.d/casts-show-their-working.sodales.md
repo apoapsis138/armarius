@@ -1,0 +1,1 @@
+**Casts show their working.** A spell or Ritual cast at the table gets a standard roll card in the Chronicle: each term of the Casting Score, the die (or "no die"), how they make the total, and a verdict that reads without colour: ✓ Cast, ◐ Cast short, ✗ Fails or ✸ Botch, with its Fatigue.

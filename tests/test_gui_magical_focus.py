@@ -107,4 +107,4 @@ def test_a_row_s_cast_of_a_ticked_spell_counts_the_focus(app: object):
     dialog = asked[0]
     assert isinstance(dialog, FieldsDialog)
     words = plain(dialog.live_line.text())
-    assert words.startswith(f"Casting Total {ticked} + stress die"), words
+    assert words.startswith(f"Casting Score {ticked} + stress die"), words
