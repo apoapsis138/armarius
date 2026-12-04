@@ -699,7 +699,7 @@ Any step can be held again to change it. Saving it then goes on to the step in h
 
 *The Praeco's election* (Against the Dark pp. 14, 16). The Praeco isn't chosen by age but by a vote of the Tribunal, and needs the Prima of Tremere's approval.
 
-- With the seat vacant, choose the magus the Tribunal elected. Only a cives may stand: a socius or a colona is refused, and a hospes stands only by leave.
+- With the seat vacant, choose the magus the Tribunal elected. The candidates are listed by name, not age. A socius or a colona may not stand and is refused, and a hospes stands only by leave.
 - Untick the Prima's approval if it's withheld. The seat then stays vacant, and the minutes say so.
 - The one approved becomes Praeco, and the minutes say they were elected. With a Praeco seated there's no election.
 

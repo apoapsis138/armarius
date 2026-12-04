@@ -351,6 +351,39 @@ def test_a_seated_praeco_means_no_election():
     assert rhine.praeco_id == "mag_sketch"
 
 
+def test_the_candidates_are_listed_by_name_not_age():
+    saga, rhine = _transylvanian()
+    rhine.praeco_id = None
+    field = next(
+        f
+        for f in _step_form(saga, rhine, "praeco_election").fields()
+        if f.key == "elected"
+    )
+    names = [label for label, _ in field.options]
+    assert names == sorted(names)
+
+
+def test_a_praeco_seated_since_the_election_isn_t_unseated_by_holding_it_again():
+    saga, rhine = _transylvanian()
+    rhine.praeco_id = None
+    _save(_step_form(saga, rhine, "praeco_election"), elected="mag1", approved=False)
+    rhine.praeco_id = "mag1"  # seated by hand afterwards
+    _save(_step_form(saga, rhine, "praeco_election"))
+    assert rhine.praeco_id == "mag1"
+    record = rhine.meeting
+    assert record is not None
+    step = next(s for s in meeting.steps(rhine, record) if s.key == "praeco_election")
+    assert step.minutes(saga, rhine, record) == ("", "")
+
+
+def test_with_no_magi_named_there_is_no_one_to_elect():
+    saga, rhine = _transylvanian()
+    rhine.praeco_id = None
+    saga.characters = [c for c in saga.characters if c.type != "magus"]
+    form = _step_form(saga, rhine, "praeco_election")
+    assert "elected" not in _values(form)
+
+
 def test_only_a_cives_may_be_elected_praeco():
     saga, rhine = _transylvanian()
     rhine.praeco_id = None

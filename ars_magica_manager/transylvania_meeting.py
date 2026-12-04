@@ -26,7 +26,8 @@ his Notary.
 All are meeting.Steps (the Template Method the core's steps fill in),
 registered under the names the Transylvanian package lists. What each
 did is kept in the meeting record under "transylvania", by step key:
-the election {"elected", "approved"}, the levies {"projects", "art", "levies" {covenant id: pawns}, "paid",
+the election {"elected", "approved"}, the levies {"projects", "art",
+"levies" {covenant id: pawns}, "paid",
 "source", "source_art", "stipends", "note_holder", "note_pawns",
 "note_art", "rows" [treasury entry ids made], "redeemed" [note ids]},
 and the Curantis {"curantis", "notary", "salary", "art", "built",
@@ -47,7 +48,7 @@ from .models import Meeting, Saga, TreasuryEntry, Tribunal
 from .treasury import LEVY, NOTE, amount_text, pawns, pounds
 from .tribunal_packages import transylvania as tr
 
-SOURCE = "Against the Dark pp. 19, 97"
+SOURCE = "Against the Dark pp. 14, 16, 19, 97"
 
 
 def _record(meeting: Meeting, key: str) -> dict[str, Any]:
@@ -574,20 +575,28 @@ class PraecoElection(core.Step):
 
     _refused: Mapping[str, str] = MappingProxyType({})
 
+    def _seated_here(self, tribunal: Tribunal, meeting: Meeting) -> bool:
+        """Whether the Praeco is the one this election seated."""
+        kept = _record(meeting, self.key)
+        return bool(kept.get("approved")) and tribunal.praeco_id == kept.get("elected")
+
     def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         kept = _record(meeting, self.key)
         praeco = saga.character(tribunal.praeco_id)
-        if praeco is not None and praeco.id != kept.get("elected"):
+        # The election's own Praeco may be changed by holding it again;
+        # one seated otherwise means there is none.
+        magi = sorted(core.eldest_magi(saga, tribunal), key=lambda m: m.name)
+        if praeco is not None and not self._seated_here(tribunal, meeting):
+            words = f"{escape(praeco.name)} is Praeco: there is no election."
+        elif not magi:
+            words = "No magus of the Tribunal is recorded to elect."
+        else:
+            words = ""
+        if words:
             return [
-                DialogField(
-                    "none",
-                    "",
-                    "info",
-                    f"{escape(praeco.name)} is Praeco: there is no election.",
-                ),
+                DialogField("none", "", "info", words),
                 core._note_field(meeting, self.key),
             ]
-        magi = core.eldest_magi(saga, tribunal)
         self._refused = {
             m.id: problem
             for m in magi
@@ -602,8 +611,9 @@ class PraecoElection(core.Step):
                 options=[(escape(m.name), m.id) for m in magi],
                 allow_blank=True,
                 placeholder="(no one elected)",
-                hint="Chosen by a vote of the Tribunal, not by age. Only a cives "
-                "may stand (Against the Dark pp. 14, 16).",
+                hint="Chosen by a vote of the Tribunal, not by age. A socius or "
+                "a colona may not stand, and a hospes only by leave "
+                "(Against the Dark pp. 14, 16).",
             ),
             DialogField(
                 "approved",
@@ -624,10 +634,12 @@ class PraecoElection(core.Step):
         self, saga: Saga, tribunal: Tribunal, meeting: Meeting, values: dict[str, Any]
     ):
         core._keep_note(meeting, self.key, values)
-        if "elected" not in values:
-            return
         kept = _record(meeting, self.key)
-        if kept.get("elected") and tribunal.praeco_id == kept["elected"]:
+        if "elected" not in values:
+            # No election held: none is minuted.
+            kept.clear()
+            return
+        if self._seated_here(tribunal, meeting):
             tribunal.praeco_id = None
         elected = values.get("elected") or None
         approved = bool(values.get("approved")) if elected else False
