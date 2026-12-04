@@ -6,7 +6,7 @@ from __future__ import annotations
 import random
 from collections.abc import Callable, Sequence
 
-from .. import dice_text
+from .. import dice_text, table_rolls
 from ..markup import plural
 from ..models import (
     Ability,
@@ -231,6 +231,32 @@ def _warped_effects(
     )
 
 
+def sets_off(
+    character: Character,
+    points: int,
+    *,
+    opened: bool = False,
+    at_once: bool = True,
+    magical_botch: bool = False,
+) -> str | None:
+    """The realm whose answer `points` of Warping gained now set off
+    (gain_warping rolls it), or None when they set off nothing: a
+    character with no answer, points that come apart, or fewer than
+    their trigger (2; 1 for a monist, The Church p. 23, or a Twilight
+    Prone magus's magical botch, DE p. 148), or one immune to Warping."""
+    if warping_rules.immune(character):
+        return None
+    answer = realm_warping.response_realm(character, opened=opened)
+    trigger = divine_state.trigger(character)
+    if (
+        magical_botch
+        and answer == realm_warping.MAGIC
+        and casting.twilight_prone(character)
+    ):
+        trigger = 1
+    return answer if at_once and points >= trigger else None
+
+
 def gain_warping(
     saga: Saga,
     character: Character,
@@ -267,16 +293,15 @@ def gain_warping(
         *_warped_effects(saga, character, before, points),
     ]
     name = f"Warping +{points}"
-    answer = realm_warping.response_realm(character, opened=opened)
     source = warping_rules.TWILIGHT_SOURCE
-    trigger = divine_state.trigger(character)
-    if (
-        magical_botch
-        and answer == realm_warping.MAGIC
-        and casting.twilight_prone(character)
-    ):
-        trigger = 1
-    if answer is not None and at_once and points >= trigger:
+    answer = sets_off(
+        character,
+        points,
+        opened=opened,
+        at_once=at_once,
+        magical_botch=magical_botch,
+    )
+    if answer is not None:
         if aura is None:
             aura, _ = home_aura(saga, character)
         recorded = RecordingDice(rng)  # both sides' dice (DE p. 228)
@@ -289,7 +314,11 @@ def gain_warping(
         source = realm_warping.SOURCES[answer]
         notes += result.notes
         if recorded.said:
-            notes.append(chance.marked_since(recorded.said, rng, entered_before))
+            # A season's Counting source marks the dice typed into it; a
+            # form's wrapper marks them when `rng` draws the dice entered
+            # for its play. A source is only ever one of the two.
+            said = chance.marked_since(recorded.said, rng, entered_before)
+            notes.append(table_rolls.marked_from(said, rng))
         if result.entered:
             name = realm_warping.NAMES[answer]
             if answer == realm_warping.MAGIC and (
