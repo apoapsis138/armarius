@@ -197,8 +197,10 @@ def test_the_floor_names_the_praeco_and_the_cases_speakers():
     floor = {s.role: s for s in hall.speakers(saga, rhine, rhine.meeting, case)}
     assert floor[hall.PRAECO].name == "Severinus"
     assert floor[hall.PRAECO].words == ""
-    assert floor[meeting.FOR].words == "speaks for"
-    assert floor[meeting.AGAINST].words == "speaks against"
+    # A charge is prosecuted and defended; a motion is spoken for and against.
+    assert case.kind != "motion"
+    assert floor[meeting.FOR].words == "prosecutes"
+    assert floor[meeting.AGAINST].words == "defends"
     # A speaker who is a magus of the saga shows their House.
     severinus = next(c for c in saga.characters if c.name == "Severinus")
     assert floor[meeting.FOR].name == "Severinus"
@@ -208,6 +210,22 @@ def test_the_floor_names_the_praeco_and_the_cases_speakers():
     # With no case in hand, only the Praeco is on the floor.
     alone = hall.speakers(saga, rhine, rhine.meeting, None)
     assert [s.role for s in alone] == [hall.PRAECO]
+
+
+def test_a_motion_no_magus_present_can_speak_for_still_has_its_floor(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga = everything_saga()
+    rhine = _held(saga)
+    case = rhine.cases[0]
+    case.kind, case.prosecutor, case.brought_by = "motion", "", ""
+    monkeypatch.setattr(meeting, "magi_present", lambda *_a: [])
+    assert meeting.default_speaker(saga, rhine, rhine.meeting, case, meeting.FOR) == ""
+    floor = {s.role: s for s in hall.speakers(saga, rhine, rhine.meeting, case)}
+    assert floor[meeting.FOR].name == "No one yet"
+    # A motion's speakers speak for it and against it.
+    assert floor[meeting.FOR].words == "speaks for"
+    assert floor[meeting.AGAINST].words == "speaks against"
 
 
 def test_the_tally_words_and_majority():
@@ -235,7 +253,11 @@ def test_a_wedge_and_a_seat_say_who_sits_there():
     shown = hall.seat_card(keep, seat)
     assert shown.title == seat.who
     assert shown.subtitle == "Keep"
-    assert ("Vote", hall.SIDE_WORDS[seat.side]) in shown.facts
+    # Votes are counted by covenant: a seat is one of its covenant's votes
+    # that way, not a vote its magus is known to have cast.
+    alike = sum(s.side == seat.side for s in keep.seats)
+    assert ("Vote", f"{hall.SIDE_WORDS[seat.side]}, one of {alike}") in shown.facts
+    assert isinstance(shown.facts, tuple)
     proxy = next(s for b in benches for s in b.seats if s.proxy)
     owner = next(b for b in benches if proxy in b.seats)
     assert ("Sits as", "A proxy") in hall.seat_card(owner, proxy).facts

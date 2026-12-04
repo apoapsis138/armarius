@@ -125,9 +125,18 @@ class Speaker:
     house_id: str | None
 
 
-def _house(saga: Saga, value: str) -> str | None:
-    found = saga.character(value)
+def _house(saga: Saga, value: str | None) -> str | None:
+    """The House of the character `value` names, if any."""
+    found = saga.character(value) if value else None
     return found.hermetic.house if found is not None else None
+
+
+#: The words under each speaker: a charge is prosecuted and defended, a
+#: motion spoken for and against.
+SPEAKER_WORDS = {
+    False: {meeting.FOR: "prosecutes", meeting.AGAINST: "defends"},
+    True: {meeting.FOR: "speaks for", meeting.AGAINST: "speaks against"},
+}
 
 
 def speakers(
@@ -141,17 +150,14 @@ def speakers(
             PRAECO,
             praeco.name if praeco is not None else "The Praeco",
             "",
-            praeco.hermetic.house if praeco is not None else None,
+            _house(saga, tribunal.praeco_id),
         )
     ]
     if case is None:
         return found
-    for side, words in (
-        (meeting.FOR, "speaks for"),
-        (meeting.AGAINST, "speaks against"),
-    ):
+    for side, words in SPEAKER_WORDS[case.kind == "motion"].items():
         value = meeting.default_speaker(saga, tribunal, meeting_, case, side)
-        name = meeting.speaker_name(saga, value)
+        name = meeting.speaker_name(saga, value) if value else "No one yet"
         found.append(Speaker(side, name, words, _house(saga, value)))
     return found
 
@@ -186,35 +192,44 @@ class Card(NamedTuple):
 
     title: str
     subtitle: str
-    facts: list[tuple[str, str]]
+    facts: tuple[tuple[str, str], ...]
     summary: str = ""
+
+
+def _counts(bench: Bench) -> dict[str, int]:
+    """How many of the bench's seats went each way."""
+    counts = {side: 0 for side in SIDE_WORDS}
+    for seat in bench.seats:
+        counts[seat.side] += 1
+    return counts
 
 
 def bench_card(bench: Bench) -> Card:
     """A covenant's wedge: its votes, and how many went each way."""
     votes = len(bench.seats)
-    counts = {side: 0 for side in SIDE_WORDS}
-    for seat in bench.seats:
-        counts[seat.side] += 1
     covenant = bench.covenant
     summary = covenant.summary.strip() if isinstance(covenant, Covenant) else ""
     return Card(
         covenant.name,
         f"{votes} vote{'' if votes == 1 else 's'}",
-        [(SIDE_WORDS[side], str(count)) for side, count in counts.items()],
+        tuple((SIDE_WORDS[side], str(n)) for side, n in _counts(bench).items()),
         summary,
     )
 
 
 def seat_card(bench: Bench, seat: Seat) -> Card:
-    """One seat: whose it is, their House and how they voted."""
+    """One seat: whose it is, their House, and the covenant's votes it is
+    one of (votes are counted by covenant, not by magus)."""
     house = catalog.load_house_catalog_by_id().get(seat.house_id or "")
-    facts = [
+    vote = "Not yet called"
+    if bench.called:
+        vote = f"{SIDE_WORDS[seat.side]}, one of {_counts(bench)[seat.side]}"
+    facts = (
         ("House", house.name if house is not None else "Not known"),
-        ("Vote", SIDE_WORDS[seat.side] if bench.called else "Not yet called"),
-    ]
+        ("Vote", vote),
+    )
     if seat.proxy:
-        facts.append(("Sits as", "A proxy"))
+        facts += (("Sits as", "A proxy"),)
     return Card(seat.who, bench.covenant.name, facts)
 
 
@@ -229,8 +244,8 @@ Point = tuple[float, float]
 #: A box: its left, top, width and height.
 Box = tuple[float, float, float, float]
 
-#: A seat's shield, as tall as this times its width (arms.HEIGHT).
-SHIELD_HEIGHT = 1.2
+#: A seat's shield, as tall as this times its width.
+SHIELD_HEIGHT = arms.HEIGHT
 
 
 class Placed(NamedTuple):
@@ -307,11 +322,21 @@ def _span(count: int, radii: list[float], pitch: float) -> float:
     return angle
 
 
+def _room(counts: Sequence[int]) -> float:
+    """The angle the wedges share: the hemicycle less the gaps between."""
+    wedges = sum(1 for c in counts if c > 0)
+    return math.pi - WEDGE_GAP * max(0, wedges - 1)
+
+
+def _polar(angle: float, r: float) -> Point:
+    """The point `r` from the hall's centre at `angle` (pi left, 0 right)."""
+    cx, cy = CENTRE
+    return (cx + math.cos(angle) * r, cy - math.sin(angle) * r)
+
+
 def _fits(counts: Sequence[int], pitch: float) -> bool:
     radii = _radii(pitch)
-    wedges = sum(1 for c in counts if c > 0)
-    room = math.pi - WEDGE_GAP * max(0, wedges - 1)
-    return sum(_span(c, radii, pitch) for c in counts) <= room
+    return sum(_span(c, radii, pitch) for c in counts) <= _room(counts)
 
 
 def _rows_of(count: int, caps: list[int]) -> list[int]:
@@ -344,11 +369,8 @@ def amphitheatre(counts: Sequence[int]) -> Layout:
         pitch = high
     radii = _radii(pitch)
     spans = [_span(c, radii, pitch) for c in counts]
-    wedges = sum(1 for c in counts if c > 0)
-    room = math.pi - WEDGE_GAP * max(0, wedges - 1)
-    spare = (room - sum(spans)) / sum(spans) if sum(spans) else 0.0
+    spare = (_room(counts) - sum(spans)) / sum(spans) if sum(spans) else 0.0
     size = pitch * SHIELD
-    cx, cy = CENTRE
     seats: list[Placed] = []
     dividers: list[tuple[Point, Point]] = []
     left = math.pi
@@ -359,14 +381,8 @@ def amphitheatre(counts: Sequence[int]) -> Layout:
             edge = left + WEDGE_GAP / 2
             dividers.append(
                 (
-                    (
-                        cx + math.cos(edge) * (radii[-1] - pitch / 2),
-                        cy - math.sin(edge) * (radii[-1] - pitch / 2),
-                    ),
-                    (
-                        cx + math.cos(edge) * (OUTER + pitch / 2),
-                        cy - math.sin(edge) * (OUTER + pitch / 2),
-                    ),
+                    _polar(edge, radii[-1] - pitch / 2),
+                    _polar(edge, OUTER + pitch / 2),
                 )
             )
         span *= 1 + spare
@@ -376,11 +392,11 @@ def amphitheatre(counts: Sequence[int]) -> Layout:
             places += [(left - span * (k + 0.5) / n, r) for k in range(n)]
         places.sort(key=lambda place: (-place[0], place[1]))
         seats += [
-            Placed(group, seat, (cx + math.cos(a) * r, cy - math.sin(a) * r), size)
+            Placed(group, seat, _polar(a, r), size)
             for seat, (a, r) in enumerate(places)
         ]
         left -= span + WEDGE_GAP
-    return Layout(seats, _floor(), dividers, cy + 0.07)
+    return Layout(seats, _floor(), dividers, CENTRE[1] + 0.07)
 
 
 def _floor() -> list[Figure]:

@@ -51,10 +51,10 @@ HANG_STEP = 160
 #: How long the opening card takes to fade in (ms).
 FADE_MS = 600
 #: How long a shield takes to turn over when its vote changes (ms).
-FLIP_MS = 2 * motion.SLOW
+FLIP_MS = motion.SLOW
 
-#: The widest the hall is drawn: wider, it stands centred.
-WIDEST = 1100
+#: The widest the hall is drawn (px): wider, it stands centred.
+WIDEST_PX = 1100
 #: The tally bar's ends, as shares of the hall's width, and the height of
 #: the counts under it (px).
 BAR_LEFT, BAR_RIGHT = 0.1, 0.9
@@ -62,9 +62,12 @@ COUNTS_TALL = 36
 #: The counts' largest and least size in the display face (pt).
 COUNTS_SIZE, COUNTS_LEAST = 20, 12
 
-#: How each seat was last drawn, by meeting and case, so a seat whose
-#: vote has changed since turns over when the Hall is next drawn.
-SEEN: dict[tuple[str, str, str], dict[tuple[int, int], str]] = {}
+#: How each covenant's seats were last drawn (their sides, by covenant
+#: id), for each saga, Tribunal and case. The Meeting page builds a new
+#: Hall whenever it is drawn again, so this outlives each Hall: a seat
+#: whose vote has changed since turns over in the next. It holds one
+#: entry for each case shown in this run of the app.
+SEEN: dict[tuple[str, str, str], dict[str, tuple[str, ...]]] = {}
 
 
 def _display(size: float) -> QFont:
@@ -101,7 +104,7 @@ class GrandHall(QWidget):
         #: and how far they have turned (0 to 1).
         self.flipping: dict[tuple[int, int], str] = {}
         self.flip = 1.0
-        self._symbols: dict[tuple[str, str, int], QPixmap] = {}
+        self._symbols: dict[tuple[str, str, int, float], QPixmap] = {}
         self._shields: (
             tuple[float, tuple[QPainterPath, QPainterPath, QPainterPath]] | None
         ) = None
@@ -127,27 +130,38 @@ class GrandHall(QWidget):
             s.role: s
             for s in hall.speakers(self.saga, self.tribunal, self.record, self.case)
         }
-        sides = {
-            (group, index): seat.side if bench.called else meeting.UNDECIDED
-            for group, bench in enumerate(self._benches)
-            for index, seat in enumerate(bench.seats)
-        }
+        # While the vote is called the hall fills covenant by covenant:
+        # nothing has changed its vote, so nothing turns over.
+        if self.called is None:
+            self._turn_changed()
+        self.update()
+
+    def _turn_changed(self) -> None:
+        """Turn over each seat whose covenant's vote has changed since the
+        Hall was last drawn (a covenant whose seats changed in number is
+        drawn afresh)."""
         key = (
             self.saga.id,
             self.tribunal.id,
             self.case.id if self.case is not None else "",
         )
         before = SEEN.get(key, {})
-        SEEN[key] = sides
-        changed = {
-            seat: before[seat]
-            for seat, side in sides.items()
-            if seat in before and before[seat] != side
-        }
+        now = {b.covenant.id: tuple(s.side for s in b.seats) for b in self._benches}
+        SEEN[key] = now
+        changed: dict[tuple[int, int], str] = {}
+        for group, bench in enumerate(self._benches):
+            was = before.get(bench.covenant.id)
+            sides = now[bench.covenant.id]
+            if was is None or len(was) != len(sides):
+                continue
+            changed |= {
+                (group, index): old
+                for index, (old, side) in enumerate(zip(was, sides))
+                if old != side
+            }
         if changed:
             self.flipping = changed
             motion.tween(self, self._turn, FLIP_MS, name="flip", done=self._turned)
-        self.update()
 
     def _turn(self, value: float) -> None:
         self.flip = value
@@ -161,14 +175,14 @@ class GrandHall(QWidget):
     def benches(self) -> list[hall.Bench]:
         return self._benches
 
-    def layout_(self) -> hall.Layout:
+    def seat_layout(self) -> hall.Layout:
         """Where every seat and figure sits, in hall units."""
         return self._layout
 
     # -- size and place --
 
     def _scale(self) -> float:
-        return float(min(self.width(), WIDEST))
+        return float(min(self.width(), WIDEST_PX))
 
     def _left(self) -> float:
         return (self.width() - self._scale()) / 2
@@ -182,15 +196,17 @@ class GrandHall(QWidget):
         scale = self._scale()
         return ((x - self._left()) / scale, y / scale)
 
-    def _bar_tall(self) -> float:
-        return max(12.0, round(self._scale() * 0.022))
+    @staticmethod
+    def _bar_tall(scale: float) -> float:
+        """The tally bar's height in a hall `scale` px wide."""
+        return max(12.0, round(scale * 0.022))
 
-    def _under(self, width: float) -> float:
+    def _under(self, scale: float) -> float:
         """The height of what is drawn under the seats: the tally bar and
         its counts with a case in hand, else the line of words."""
         if self.case is None:
             return S + 24 + S
-        return S + max(12.0, round(width * 0.022)) + XS + COUNTS_TALL + S
+        return S + self._bar_tall(scale) + XS + COUNTS_TALL + S
 
     def sizeHint(self) -> QSize:
         return QSize(760, self.heightForWidth(760))
@@ -199,7 +215,7 @@ class GrandHall(QWidget):
         return True
 
     def heightForWidth(self, width: int) -> int:
-        scale = min(width, WIDEST)
+        scale = min(width, WIDEST_PX)
         return math.ceil(scale * self._layout.height + self._under(scale))
 
     # -- calling the vote --
@@ -263,14 +279,16 @@ class GrandHall(QWidget):
     # -- drawing --
 
     def _symbol(self, house_id: str | None, colour: str, px: int) -> QPixmap | None:
-        """The House's symbol, `px` square in `colour`, drawn once."""
+        """The House's symbol, `px` square in `colour`, drawn once for
+        each screen's pixel ratio."""
         path = artwork.house_symbol(house_id)
         if path is None or px < 6:
             return None
-        key = (str(path), colour, px)
+        ratio = self.devicePixelRatioF() or 1.0
+        key = (str(path), colour, px, ratio)
         found = self._symbols.get(key)
         if found is None:
-            found = pictures.pixmap(path, colour, px, self.devicePixelRatioF() or 1.0)
+            found = pictures.pixmap(path, colour, px, ratio)
             self._symbols[key] = found
         return found
 
@@ -427,7 +445,7 @@ class GrandHall(QWidget):
         left = self._left() + BAR_LEFT * scale
         wide = (BAR_RIGHT - BAR_LEFT) * scale
         top = floor + S
-        tall = self._bar_tall()
+        tall = self._bar_tall(scale)
         bar = QRectF(left, top, wide, tall)
         painter.fillRect(bar, QColor(p["panel"]))
         colours = _side_colours(p)
@@ -448,17 +466,30 @@ class GrandHall(QWidget):
         painter.setPen(QColor(p["heading"]))
         font = _display(max(COUNTS_LEAST, min(COUNTS_SIZE, scale / 40)))
         painter.setFont(font)
-        said = (f"{yes} For", f"Against {no}")
+        for_words, against_words = f"{yes} For", f"Against {no}"
         painter.drawText(
-            counts, Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, said[0]
+            counts,
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            for_words,
         )
         painter.drawText(
-            counts, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter, said[1]
+            counts,
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+            against_words,
         )
         # What is left to decide fills the room between the counts.
-        ends = max(QFontMetricsF(font).horizontalAdvance(words) for words in said) + S
+        count_wide = (
+            max(
+                QFontMetricsF(font).horizontalAdvance(words)
+                for words in (for_words, against_words)
+            )
+            + S
+        )
         middle_words = QRectF(
-            left + ends, counts.top(), max(0.0, wide - 2 * ends), COUNTS_TALL
+            left + count_wide,
+            counts.top(),
+            max(0.0, wide - 2 * count_wide),
+            COUNTS_TALL,
         )
         self._words(
             painter, middle_words, self.calling(), serif(HINT, italic=True), p["label"]

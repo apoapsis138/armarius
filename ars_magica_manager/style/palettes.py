@@ -181,8 +181,9 @@ def contrast_tokens(colours: dict[str, str]) -> dict[str, str]:
     """The colours drawn where contrast matters, from a palette's own:
     `rule-strong`, the rule that divides a page (the faint `rule` stays for
     flourishes); `track`, a gauge's empty track; `disabled`, a button's
-    words while it can't be clicked; and `on-season-*`, the words on each
-    season's fill."""
+    words while it can't be clicked; `on-season-*`, the words on each
+    season's fill; and `vote-for`, `vote-against` and `vote-undecided`,
+    the Hall's seats each way."""
     page = (colours["background"], colours["surface"])
     inks = (colours["foreground"], colours["background"])
     return {

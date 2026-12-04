@@ -18,7 +18,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from support import everything_saga
 
-from ars_magica_manager import hall, meeting, storage
+from ars_magica_manager import artwork, catalog, hall, meeting, storage
 from ars_magica_manager.gui import hall as gui_hall
 from ars_magica_manager.gui import motion, pictures
 from ars_magica_manager.gui.hall import GrandHall
@@ -80,7 +80,7 @@ def test_a_click_on_a_seat_or_a_wedge_shows_it_in_the_inspector(app) -> None:
     drawn = page.findChild(GrandHall)
     assert drawn is not None
     drawn.resize(840, drawn.heightForWidth(840))
-    layout = drawn.layout_()
+    layout = drawn.seat_layout()
     first = layout.seats[0]
     bench = drawn.benches()[first.group]
     seat = bench.seats[first.seat]
@@ -104,7 +104,7 @@ def test_the_pointer_over_a_wedge_names_its_covenant(app) -> None:
     drawn = GrandHall(saga, rhine, rhine.cases[0], PALETTES[0])
     drawn.resize(840, drawn.heightForWidth(840))
     drawn.show()
-    placed = drawn.layout_().seats[-1]
+    placed = drawn.seat_layout().seats[-1]
     QTest.mouseMove(drawn, _point(drawn, *placed.point))
     assert drawn.toolTip() == drawn.benches()[placed.group].covenant.name
     QTest.mouseMove(drawn, QPoint(2, 2))
@@ -115,7 +115,7 @@ def test_the_hall_is_no_taller_than_wide_with_its_tally_bar(app) -> None:
     saga, rhine = _held()
     drawn = GrandHall(saga, rhine, rhine.cases[0], PALETTES[0])
     assert drawn.heightForWidth(840) < 700
-    assert drawn.heightForWidth(840) > 840 * drawn.layout_().height
+    assert drawn.heightForWidth(840) > 840 * drawn.seat_layout().height
 
 
 def _sway(saga: Saga, rhine: Tribunal) -> None:
@@ -136,11 +136,56 @@ def test_a_swayed_shield_flips_with_movement_on(
     after = GrandHall(saga, rhine, rhine.cases[0], PALETTES[0])
     assert after.flipping, "the swayed seats turn over"
     assert after.flip < 1.0
-    # Calling the vote turns each covenant's shields over as it is called.
-    after.call_the_vote()
-    after.timer.stop()
-    after._call_next()
-    assert {key[0] for key in after.flipping} <= {0}
+    # As short as the desktop's other movements.
+    assert gui_hall.FLIP_MS <= motion.SLOW
+
+
+def test_calling_the_vote_turns_no_shield_over(
+    app, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The roll call shows each covenant as it is called; only a vote that
+    # has changed since the Hall was last drawn turns a shield over.
+    monkeypatch.setattr(motion, "_player", motion.Moving())
+    saga, rhine = _held()
+    drawn = GrandHall(saga, rhine, rhine.cases[0], PALETTES[0])
+    drawn.call_the_vote()
+    drawn.timer.stop()
+    assert drawn.flipping == {}
+    for _ in drawn.benches():
+        drawn._call_next()
+        assert drawn.flipping == {}
+    drawn._call_next()
+    assert drawn.called is None
+    assert drawn.flipping == {}
+
+
+def test_a_shield_turns_over_for_its_covenants_vote_not_its_place(
+    app, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The roll in another order moves each covenant's wedge, but no vote
+    # has changed: nothing turns over.
+    monkeypatch.setattr(motion, "_player", motion.Moving())
+    saga, rhine = _held()
+    GrandHall(saga, rhine, rhine.cases[0], PALETTES[0])
+    benches = hall.benches
+    monkeypatch.setattr(
+        hall, "benches", lambda *a, **k: list(reversed(benches(*a, **k)))
+    )
+    assert GrandHall(saga, rhine, rhine.cases[0], PALETTES[0]).flipping == {}
+
+
+def test_a_house_symbol_is_drawn_again_at_a_new_pixel_ratio(app) -> None:
+    saga, rhine = _held()
+    drawn = GrandHall(saga, rhine, rhine.cases[0], PALETTES[0])
+    house = next(
+        h for h in catalog.load_house_catalog_by_id() if artwork.house_symbol(h)
+    )
+    first = drawn._symbol(house, "#000000", 20)
+    assert first is not None
+    drawn.devicePixelRatioF = lambda: 2.0  # type: ignore[method-assign]
+    second = drawn._symbol(house, "#000000", 20)
+    assert second is not None
+    assert second.devicePixelRatio() == 2.0
 
 
 def test_a_swayed_shield_changes_at_once_with_movement_off(

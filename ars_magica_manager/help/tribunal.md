@@ -542,17 +542,20 @@ wedge, sized to its votes, in the order of the roll; dashed lines part
 the wedges. Each seat is a small shield showing its magus's House: gold
 for a vote For the case in hand, crimson Against, and a dashed outline
 while undecided. In a wedge, the votes For sit on its left, the undecided
-in the middle and the votes Against on its right. When a magus is swayed,
-their shield turns over to its new side (at once with Reduce motion on).
+in the middle and the votes Against on its right. When a covenant's vote
+changes, the shields that change side turn over (at once with Reduce
+motion on).
 
 - Point at a wedge to see its covenant's name.
-- Click a seat to see whose it is, their House and their vote in the
-  inspector; click between the seats of a wedge to see the covenant's
+- Click a seat to see whose it is, their House and which of the
+  covenant's votes it is one of in the inspector (votes are counted by
+  covenant); click between the seats of a wedge to see the covenant's
   votes For, Against and undecided.
 
-On the floor stand the Praeco and, with a case in hand, the magus who
-speaks for it (on the left) and the one who speaks against it (on the
-right), each on a disc with their House's symbol. Under the hall, the
+On the floor stand the Praeco and, with a case in hand, its prosecutor
+(on the left) and its defender (on the right), or for a motion the
+magus who speaks for it and the one who speaks against it, each on a
+disc with their House's symbol. Under the hall, the
 tally bar fills with the votes For from its left and Against from its
 right; its mark is half-way. Under it are the counts, and how many are
 undecided with how many votes make a majority. **Call the Vote** calls

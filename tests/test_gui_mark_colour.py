@@ -297,7 +297,7 @@ def _rhine() -> tuple[Saga, Tribunal]:
 def _tally_bar_only(drawn: GrandHall) -> QImage:
     """The Hall's picture below its floor: the tally bar and its counts."""
     image = drawn.grab().toImage()
-    floor = round(drawn.width() * drawn.layout_().height)
+    floor = round(drawn.width() * drawn.seat_layout().height)
     return image.copy(0, floor, image.width(), image.height() - floor)
 
 
@@ -306,7 +306,7 @@ def test_the_halls_decided_seats_are_edged_in_the_mark() -> None:
     drawn = GrandHall(saga, rhine, rhine.cases[0], P)
     drawn.resize(800, drawn.heightForWidth(800))
     image = drawn.grab().toImage()
-    floor = round(drawn.width() * drawn.layout_().height)
+    floor = round(drawn.width() * drawn.seat_layout().height)
     assert _marked_in(image.copy(0, 0, image.width(), floor)) > 20
 
 
