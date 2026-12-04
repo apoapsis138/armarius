@@ -313,10 +313,17 @@ def test_the_guides_are_there_in_order():
 
 def test_the_evening_online_is_reached_from_the_pages_that_lead_to_it():
     """The storyguide's walkthrough of an evening online is linked from
-    the guides it gathers and from the Chronicle it runs."""
+    the guides it gathers and from the Chronicle, Show and Scenes it runs."""
     link = "(help:guide-evening-online)"
-    leading = ("guide-sessions", "guide-hosting-internet", "guide-rolling", "chronicle")
-    missing = [t for t in leading if link not in BOOK.topics[t].text]
+    linking_pages = (
+        "guide-sessions",
+        "guide-hosting-internet",
+        "guide-rolling",
+        "chronicle",
+        "chronicle-shows",
+        "scenes-play",
+    )
+    missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
     assert not missing, missing
 
 

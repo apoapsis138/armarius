@@ -111,7 +111,6 @@ ALLOWED_SECTIONS: dict[tuple[str, str], str] = {
     ("help/guides-4.md", "How to run a story"): NAMED,
     ("help/guides-4.md", "How to run a saga with several storyguides"): NAMED,
     ("help/guides-4.md", "How to stay at another covenant"): NAMED,
-    ("help/guides-5.md", "How to run an evening online"): NAMED,
 }
 
 #: Single strings or help lines, matched by a piece of their text.
