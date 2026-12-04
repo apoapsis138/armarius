@@ -54,9 +54,6 @@ def _pages() -> list[tuple[liveries.Theme, pal.Palette]]:
     return [(t, p) for t in liveries.THEMES for p in t.palettes]
 
 
-#: The Houses whose heading and accent were drawn closer than LIGHTNESS_APART
-#: before the rule, in their own mood's palette, which is kept as it is.
-CLOSER_IN_OWN_MOOD = {"Bonisagus", "Mercere", "Bjornaer", "Criamon"}
 #: How far apart in CIE L* a House's heading and accent stand, so the two
 #: are told apart by lightness and never by hue alone.
 LIGHTNESS_APART = 30
@@ -83,8 +80,6 @@ def test_a_houses_heading_and_accent_stand_apart_in_lightness() -> None:
     close = []
     for theme in liveries.THEMES[1:]:
         for p in theme.palettes:
-            if p.dark == theme.own_dark and theme.name in CLOSER_IN_OWN_MOOD:
-                continue
             gap = abs(_l_star(p["heading"]) - _l_star(p["accent"]))
             if gap < LIGHTNESS_APART:
                 close.append(f"{p.name}: {gap:.1f}")
@@ -564,10 +559,9 @@ def test_tytalus_mist_drifts_in_long_pale_bands_by_night() -> None:
         assert width < 4 * height, seed
 
 
-#: Own-mood palettes the red-green check leaves out: Bonisagus's and
-#: Criamon's were drawn closer before the rule (CLOSER_IN_OWN_MOOD), and
-#: Tytalus's rivalry has its own test above.
-_RED_GREEN_OWN_EXEMPT = {pal.BONISAGUS.name, pal.CRIAMON.name, pal.TYTALUS.name}
+#: Own-mood palettes the red-green check leaves out: Tytalus's rivalry has
+#: its own test above.
+_RED_GREEN_OWN_EXEMPT = {pal.TYTALUS.name}
 
 
 @pytest.mark.parametrize(
