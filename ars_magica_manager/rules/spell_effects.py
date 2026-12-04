@@ -199,6 +199,14 @@ def retold(
     return text
 
 
+def waiting(text: str, name: str, harms: Sequence[Harm]) -> str:
+    """`text`, which said `harms` after `name` as they'd land, with them
+    said as waiting for the storyguide to confirm, as a fight's are: until
+    then they haven't landed."""
+    said = "; ".join(f"{name} {harm.text}" for harm in harms)
+    return text.replace(f"{said}.", f"{said}, for the storyguide to confirm.", 1)
+
+
 def worded(harm: Harm) -> Harm:
     """`harm` with the words its one part reads as after the target's name:
     how each effect is said, and how the host words again a spell's

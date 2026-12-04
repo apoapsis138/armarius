@@ -710,6 +710,17 @@ def test_with_confirming_on_the_storyguide_ticks_the_effects_that_land():
     assert grog.fatigue_level == "winded"
 
 
+def test_with_confirming_on_the_casting_says_the_effects_wait_for_the_storyguide():
+    # Unticked or cancelled, they never land: the line said before the
+    # tick mustn't say they did.
+    saga, magus, _grog = _saga()
+    _confirming(saga, True)
+    then = cast_spell.cast(saga, _tiring(saga, magus), _Dice(4))
+    assert isinstance(then, Then) and isinstance(then.step, Form)
+    above = {f.key: f.value for f in then.step.fields()}["_roll"]
+    assert ", for the storyguide to confirm." in above
+
+
 def _mending(saga: Saga, magus: Character) -> dict[str, Any]:
     """Mending Touch at Bertrand: heals a Light Wound from injury."""
     saga.spells.append(
