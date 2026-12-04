@@ -190,7 +190,7 @@ def spell_entries(saga: Saga, spells: Sequence[Spell]) -> list[Choice]:
             spell.name,
             index,
             search=spell.description,
-            facets=spl.facets(spell, origins.get(id(spell), spell.source)),
+            facets=spl.facets(spell, origins.get(id(spell), spell.source), saga),
         )
         for index, spell in enumerate(spells)
     ]
