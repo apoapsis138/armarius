@@ -1,0 +1,1 @@
+**Security:** a Remote seat may ask for 40 portraits and maps a minute. Past that the host tells it to wait, and the seat asks again a little later instead of showing a blank picture until it reconnects.

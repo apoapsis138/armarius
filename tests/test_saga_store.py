@@ -7,6 +7,7 @@ from support import everything_saga
 
 from ars_magica_manager import picture_files, storage
 from ars_magica_manager.saga_store import (
+    PICTURE_PAUSE,
     LocalStore,
     PickedUp,
     Refreshed,
@@ -96,11 +97,14 @@ class _Seat:
     def __init__(self) -> None:
         self.asked: list[tuple[str, str]] = []
         self.down = False
+        self.busy = False
 
     def picture(self, folder: str, name: str) -> bytes | None:
         self.asked.append((folder, name))
         if self.down:
             raise ConnectionError
+        if self.busy:
+            raise picture_files.PictureWait("Too many pictures: wait a minute.")
         return b"host" if name == "alys.png" else None
 
 
@@ -128,3 +132,21 @@ def test_a_picture_the_host_cant_be_reached_for_is_asked_again():
     assert store.picture(picture_files.MAPS, "alys.png") is None
     seat.down = False
     assert store.picture(picture_files.MAPS, "alys.png") == b"host"
+
+
+def test_a_picture_the_host_says_to_wait_for_is_asked_again_after_a_pause():
+    """Told to wait, the seat shows no picture for now, not for the whole
+    session: it asks again once the pause is over, and not before, so a
+    page drawn again and again never spends the seat's allowance."""
+    seat = _Seat()
+    now = [0.0]
+    store = RemoteStore(seat, clock=lambda: now[0])  # type: ignore[arg-type]
+    seat.busy = True
+    assert store.picture(picture_files.MAPS, "alys.png") is None
+    seat.busy = False
+    assert store.picture(picture_files.MAPS, "alys.png") is None
+    assert store.picture(picture_files.PORTRAITS, "alys.png") is None
+    assert len(seat.asked) == 1
+    now[0] = PICTURE_PAUSE
+    assert store.picture(picture_files.MAPS, "alys.png") == b"host"
+    assert len(seat.asked) == 2

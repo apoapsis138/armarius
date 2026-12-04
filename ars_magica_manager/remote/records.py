@@ -12,7 +12,9 @@ something changed only when it is something they can see.
 Pictures (portraits, maps) are asked for by name with `picture`, and only
 a picture the seat's snapshot names is sent; never by a path. A
 Handout's pictures are named only in the snapshot of a seat that may read
-it (seat_view), so a Show's picture is sent only to those it reached.
+it (seat_view), so a Show's picture is sent only to those it reached. Past
+PICTURES_PER_MINUTE the host answers `picture_refused`, saying to wait,
+and the seat asks again later.
 
 Pattern: the host's half of a Remote Proxy. The player's app (client.py)
 reads the saga through these messages as if it were a file.
@@ -24,6 +26,7 @@ import base64
 import hashlib
 import json
 import os
+import time
 import zlib
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
@@ -38,6 +41,7 @@ from .changes import MEMBER_MESSAGE, SeatChanges, change_specs
 from .protocol import (
     Body,
     Field,
+    Limit,
     MessageSpec,
     Refused,
     Registry,
@@ -55,6 +59,11 @@ PART_BYTES = 40_000
 MAX_SNAPSHOT = 50 * 1024 * 1024
 REVISION_LENGTH = 64
 PICTURE_NAME_MAX = 200
+#: Pictures one seat may ask for in a minute: a full sheet of portraits and
+#: a map, with room to spare, kept under its connection's pace
+#: (Limits.messages_per_window) so a page of pictures never closes it. A
+#: seat keeps each picture it is sent, so it asks for each once.
+PICTURES_PER_MINUTE = 40
 
 
 @dataclass(frozen=True)
@@ -204,6 +213,7 @@ class SeatSnapshots:
 def records_specs(
     snapshots: SeatSnapshots,
     picture_file: Callable[[str, str], bytes | None],
+    clock: Callable[[], float] = time.monotonic,
 ) -> list[MessageSpec]:
     """The read-only messages of a signed-in seat. `picture_file` reads a
     picture by folder and name from the host's own folders (None if it
@@ -269,10 +279,12 @@ def records_specs(
                 "name": Field(str, max_length=PICTURE_NAME_MAX),
             },
             picture,
-            Unlimited(
-                "Only a picture the seat's saga names, within its kind's size; "
-                "a seat keeps each one it is sent: the connection's pace "
-                "bounds it."
+            # The seat waits and asks again (saga_store.RemoteStore.picture).
+            Limit.per_minute(
+                PICTURES_PER_MINUTE,
+                "picture_refused",
+                "Too many pictures: wait a minute.",
+                clock,
             ),
         ),
         MessageSpec(

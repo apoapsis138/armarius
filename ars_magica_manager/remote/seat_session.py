@@ -324,6 +324,8 @@ class SeatSession:
                 # A backstop only: the fetch's own wait ends first.
                 timeout=picture_wait(found.cap if found else 0) + 1,
             )
+        except picture_files.PictureWait:
+            raise  # a whole reply, read: nothing is on its way
         except Exception:
             # Whatever ended it (a timeout, a reply it can't read), parts
             # may still be on their way. Only this fetch's connection: a
@@ -712,7 +714,7 @@ class SeatTable:
         try:
             return self.seat.picture(folder, name)
         # UnreadableReply is a ChannelError.
-        except ChannelError, ConnectionError, TimeoutError:
+        except ChannelError, ConnectionError, TimeoutError, picture_files.PictureWait:
             return None
 
     def arrangement(self, player_id: str) -> handout_arrangement.Arrangement | str:

@@ -92,6 +92,16 @@ def safe_name(name: str) -> bool:
     return PurePosixPath(name).suffix.lower() in SUFFIXES
 
 
+class PictureWait(Exception):
+    """A Joined game's host asked the seat to wait before asking for more
+    pictures (past the seat's limit): the picture is there, only not yet.
+    `why` is the host's words."""
+
+    def __init__(self, why: str) -> None:
+        super().__init__(why)
+        self.why = why
+
+
 #: Where a page reads a picture from, by (folder, name): None when it isn't
 #: there. The window's saga store (saga_store.SagaStore.picture) is one:
 #: this computer's folders, or a Joined game's host.

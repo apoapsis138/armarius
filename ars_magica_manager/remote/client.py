@@ -480,12 +480,15 @@ class RemoteClient:
         hasn't it (or won't send it). One larger than its kind's limit is
         unreadable, as is any picture of a folder that isn't a kind.
         `sized` hears the size the host's head announces (checked against
-        the limit), before the parts are read."""
+        the limit), before the parts are read. Raises PictureWait when the
+        host says to wait: past the seat's limit, the picture comes later."""
         found_kind = picture_files.kind(folder)
         cap = found_kind.cap if found_kind else 0
         head = await self.request("picture", {"folder": folder, "name": name})
         if head.type == "refused":
             return None
+        if head.type == "picture_refused":
+            raise picture_files.PictureWait(str(head.body.get("why", ""))[:200])
         if head.type != "picture":
             raise UnreadableReply
         if sized is not None and (size := _announced_size(head, cap)) is not None:

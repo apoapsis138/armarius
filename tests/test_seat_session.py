@@ -21,6 +21,7 @@ from ars_magica_manager.remote import seat_session
 from ars_magica_manager.remote.client import RemoteClient
 from ars_magica_manager.remote.host import PATH
 from ars_magica_manager.remote.protocol import Reply
+from ars_magica_manager.remote.records import PICTURES_PER_MINUTE
 from ars_magica_manager.remote.seat_session import (
     InviteRefused,
     SeatEnded,
@@ -243,6 +244,24 @@ async def test_a_picture_given_up_leaves_a_newer_connection_open(
         assert newer is not None and newer is not old
         assert old is not None
         await _off(session._loop.run, old.close())
+    finally:
+        await _off(session.close)
+
+
+async def test_a_picture_past_the_limit_shows_none_and_keeps_the_connection(
+    hosted: Hosted,
+) -> None:
+    """Told to wait, the page shows no picture for now; the reply was read
+    whole, so the connection stays open for the next request."""
+    _portrait(hosted)
+    session = await _joined(hosted)
+    try:
+        for _ in range(PICTURES_PER_MINUTE):
+            await _off(session.picture, "portraits", "anna.png")
+        store = RemoteStore(session)
+        assert await _off(store.picture, "portraits", "anna.png") is None
+        revision, saga = await _off(session.read)
+        assert saga is not None and revision
     finally:
         await _off(session.close)
 
