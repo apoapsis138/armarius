@@ -1075,9 +1075,9 @@ Lords of Men plays a battle as a few events, each a fight with a player characte
 2. **Choose who leads it.** Choose the character at the heart of the event, the army they fight for, and its Maneuver, Enemy and Size.
 3. **Check the total.** The line above Record shows the Event Total and whether it reaches this stage's Ease Factor (see [Battle Event](help:battle-event)). A total too low can't win, so pick a smaller task, or give up the initiative for +1.
 4. **Play it out.** Play the event as an ordinary fight with the character and the enemies it names. Tick **Play it out as a fight** to have the app make it a fight in Conflicts.
-5. **Record the result.** Back in the form, say who won and choose the losing commander: their Morale, and their rally if it fails, are rolled from their sheet. For a commander with no sheet, leave it blank and type the totals. Click **Record**. The losing side loses combat groups, and the battle's line shows the new numbers for the next event.
+5. **Record the result.** Back in the form, say who won and choose the losing commander: their Morale is rolled from their sheet. For a commander with no sheet, leave it blank and type the total. Click **Record**. The losing side loses combat groups, and the battle's line shows the new numbers for the next event. If the Morale failed, the next event opens with the commander's rally, or a player character's who takes command.
 
-Most battles take three events. The battle is over when one side has won enough of them, or its commander fails a Morale roll and then the rally. Each event is already written in the Diary of each army's lord or covenant. Add a line there saying how the battle ended.
+Most battles take three events. The battle is over when one side has won enough of them, or its army, already disordered by a failed rally, fails another. Each event is already written in the Diary of each army's lord or covenant. Add a line there saying how the battle ended.
 
 **See also:** [Battles](help:section-nb-battles), [Battle Event](help:battle-event), [Muster and Aftermath](help:battle-muster), [A lord](help:tab-nb-fief)
 

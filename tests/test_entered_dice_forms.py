@@ -929,12 +929,32 @@ def _battle_event(saga: Saga, **more: Any) -> tuple[Command, dict[str, Any]]:
 
 
 def _commanders_morale(saga: Saga) -> tuple[Command, dict[str, Any]]:
-    """The losing commander's Morale, then their rally (LoM p. 106)."""
+    """The losing commander's Morale (LoM p. 106)."""
     return _battle_event(saga, commander="r")
 
 
 def _rally_by_a_character(saga: Saga) -> tuple[Command, dict[str, Any]]:
     """Sir Konrad rallies the disordered Raiders (LoM pp. 106, 135)."""
+    return _battle_event(saga, rally_by="k", rally_way="roll")
+
+
+def _awaiting_battle_saga() -> Saga:
+    """Wulf's Morale failed at the first event: the Raiders' rally begins
+    the next one (LoM p. 106)."""
+    saga = _shaken_battle_saga()
+    entry = saga.battles[0]
+    entry.events[0].rally = None  # their Morale failed; no rally yet
+    entry.rally_due, entry.rally_commander = 1, "r"
+    return saga
+
+
+def _commanders_rally(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Wulf's rally against 9, as the next event begins (LoM p. 106)."""
+    return _battle_event(saga)
+
+
+def _taking_command(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Sir Konrad takes command of the Raiders and rallies them instead."""
     return _battle_event(saga, rally_by="k", rally_way="roll")
 
 
@@ -1674,6 +1694,11 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
         _shaken_battle_saga,
         _rally_by_a_character,
     ),
+    "a battle's awaited rally": (_awaiting_battle_saga, _commanders_rally),
+    "a battle's rally by a character taking command": (
+        _awaiting_battle_saga,
+        _taking_command,
+    ),
     "a group's morale": (_skirmish_saga, _morale),
     "rally a group": (_routed_saga, _rally),
     "raise the siege": (_siege_saga, _raise_the_siege),
@@ -1952,6 +1977,8 @@ def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
         (_battle_saga, _deployment, 0),
         (_shaken_battle_saga, _commanders_morale, 1),
         (_shaken_battle_saga, _rally_by_a_character, 0),
+        (_awaiting_battle_saga, _commanders_rally, 1),
+        (_awaiting_battle_saga, _taking_command, 0),
         (_knight_saga, _melee_event, 0),
         (_bonisagus_saga, _folio, 0),
         (_bonisagus_saga, _reputation_roll, 0),
@@ -2087,6 +2114,7 @@ def test_a_manor_gone_while_the_dice_are_entered_holds_no_hunt(
         (_battle_saga, _raise_allies, "battles"),
         (_battle_saga, _deployment, "battles"),
         (_shaken_battle_saga, _commanders_morale, "battles"),
+        (_awaiting_battle_saga, _commanders_rally, "battles"),
         (_skirmish_saga, _morale, "fights"),
         (_routed_saga, _rally, "fights"),
         (_siege_saga, _raise_the_siege, "sieges"),

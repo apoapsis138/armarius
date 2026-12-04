@@ -192,10 +192,34 @@ def test_a_losing_commander_s_morale_takes_the_die_typed() -> None:
     page.codex.open_chapter("Conflicts")
     who = saga.characters[0].id
     event = {"who": who, "commander": who, "dice": ENTER}
-    asked = answering(window, event, FACE, FACE)  # a rally too, should it fail
+    asked = answering(window, event, FACE)  # its rally waits for the next event
     click(_button(page, "Battle Event"))
     assert asked[0].windowTitle().startswith("Battle Event")
-    assert len(asked) > 1  # a die was asked for
+    assert len(asked) == 2  # the Morale's die
+    assert _marked(window)
+
+
+@pytest.mark.usefixtures("app")
+def test_the_awaited_rally_begins_the_next_event_and_takes_the_die_typed() -> None:
+    """The commander failed Morale at the first event: the next opens with
+    their rally, Presence + Leadership + a stress die against 9 (Lords of
+    Men p. 106)."""
+    saga = everything_saga()
+    who = saga.characters[0].id
+    entry = saga.battles[0]
+    entry.events.append(BattleEvent(who, 0, won=True, morale=3))
+    entry.rally_due, entry.rally_commander = 1, who
+    window = _allowed(saga)
+    window.go(window.trail)
+    page = window.page()
+    assert page is not None
+    page.codex.open_chapter("Conflicts")
+    asked = answering(window, {"who": who, "dice": ENTER}, FACE)
+    click(_button(page, "Battle Event"))
+    assert asked[0].windowTitle().startswith("Battle Event")
+    assert len(asked) == 2  # the rally's die
+    saved = storage.load_saga(saga.id).battles[0]
+    assert saved.rally_due is None and len(saved.rallies) == 1
     assert _marked(window)
 
 

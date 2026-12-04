@@ -1119,26 +1119,36 @@ on Conflicts (Lords of Men pp. 105-108).
   Size times the winner's Numbers.
 - The next event's Numbers are worked out from what is left.
 - After an event, the losing commander makes a **Morale** roll:
-  Presence + Leadership + a stress die, against 6. If it fails, they
-  **rally** against 9 (Lords of Men pp. 106, 135).
+  Presence + Leadership + a stress die, against 6 (Lords of Men p. 106).
   - Choose them as **The losing commander** when they have a sheet. The
-    form rolls their Morale, and their rally if it fails, from the
-    sheet. The **Dice** choice says who rolls: Roll for me, or I'll roll
-    it to type the faces of your own dice.
+    form rolls their Morale from the sheet. The **Dice** choice says who
+    rolls: Roll for me, or I'll roll it to type the faces of your own
+    dice.
   - A commander with no sheet, such as a lord the troupe hasn't written
-    up, leaves it blank: type their **Morale** total, and their
-    **rally**.
+    up, leaves it blank: type their **Morale** total.
   - At a Session, a commander who can't act (Unconscious, Incapacitated
-    or dead) rolls nothing: leave them out and type the totals.
+    or dead) rolls nothing: leave them out and type the total.
   - A botched roll's total is no higher than 0 (DE p. 7).
+- If Morale fails, the army awaits its **rally**, against 9, at the
+  beginning of the next event (Lords of Men p. 106). The battle's
+  details say so, and the next Battle Event opens with it:
+  - **Rallying** names who rallies. Left blank, it's the commander: their
+    rally is rolled from their sheet, through the same Dice choice, or
+    typed as **Their commander's rally** for one with no sheet. Blank
+    there means no rally was made, which fails.
+  - Or a player character takes command instead (p. 106): choose them.
+    Their rally (Presence + Leadership + a stress die against 9, p. 135)
+    is rolled from their sheet, or a story event is played for it, won
+    or lost.
+  - An event played out as a fight rallies as its fight is made, so the
+    fight starts with the army as the rally left it.
 - A failed rally disorders the army. A second, while it's still
-  disordered, routs it and ends the battle (Lords of Men p. 106).
-- While an army is disordered, the next Battle Event offers **A rally
-  by** a player character who takes command. Their roll (Presence +
-  Leadership + a stress die against 9, p. 135) is rolled from their
-  sheet, through the same Dice choice, or a story event is played for
-  it, won or lost. A rally lifts the army a step, routed to disordered,
-  disordered to steady.
+  disordered, routs it: the battle is over, and the event isn't fought
+  (Lords of Men p. 106).
+- While an army is disordered and no rally awaits, the next Battle Event
+  offers **A rally by** a player character who takes command, rolled or
+  played the same way. A rally lifts the army a step, routed to
+  disordered, disordered to steady.
 - While a Session is under way, the event's dice go to the Chronicle as
   a Table roll. An event with no die to roll posts nothing.
 - With Morale and Discipline on, a disordered or routed army's groups
