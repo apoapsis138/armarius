@@ -279,7 +279,7 @@ def records_specs(
                 "name": Field(str, max_length=PICTURE_NAME_MAX),
             },
             picture,
-            # The seat waits and asks again (saga_store.RemoteStore.picture).
+            # The seat waits and asks again (picture_files.HeldPictures).
             Limit.per_minute(
                 PICTURES_PER_MINUTE,
                 "picture_refused",

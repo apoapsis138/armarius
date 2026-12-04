@@ -40,7 +40,9 @@ from .limits import RateLimiter
 #: and a seat takes a fight's turn from its action card (`act`).
 #: 5: a seat sends the faces its person entered (`faces` on `roll`,
 #: `dice` and `answer`; `face` on each `form_die` of an entered roll),
-#: which an older host would refuse as out of shape.
+#: which an older host would refuse as out of shape, and is told to wait
+#: past its pictures' limit (`picture_refused`), which an older seat
+#: couldn't read.
 #: It rises at most once between releases: 4 shipped in 4.16.0; 5 has
 #: never shipped.
 PROTOCOL_VERSION = 5

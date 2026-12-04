@@ -16,8 +16,6 @@ new snapshot from the host.
 
 from __future__ import annotations
 
-import time
-from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Any, Protocol
 
@@ -25,11 +23,6 @@ from . import picture_files, players, storage
 from .models import Saga, season_order
 from .saga_delta import HOST_ONLY, saga_delta
 from .seat_changes import CHANGEABLE, record_key
-
-#: Seconds a Joined game's seat waits, once its host says to wait for
-#: pictures, before it asks for another: a page drawn again meanwhile
-#: shows none rather than spending the seat's allowance on refusals.
-PICTURE_PAUSE = 15.0
 
 
 class NotSaved(Exception):
@@ -179,7 +172,8 @@ class RemoteSeat(Protocol):
 
     def send_saga(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]: ...
 
-    def picture(self, folder: str, name: str) -> bytes | None: ...
+    #: The host's pictures as the seat holds them, for every page.
+    pictures: picture_files.HeldPictures
 
 
 class RemoteStore:
@@ -189,45 +183,16 @@ class RemoteStore:
 
     remote = True
 
-    def __init__(
-        self,
-        seat: RemoteSeat,
-        *,
-        whole: bool = False,
-        clock: Callable[[], float] = time.monotonic,
-    ) -> None:
+    def __init__(self, seat: RemoteSeat, *, whole: bool = False) -> None:
         self.seat = seat
         self.whole = whole
         self.revision = ""
         self._base: dict[str, Any] = {}
-        #: The host's pictures fetched so far, by (folder, name): kept for
-        #: the session, never written to disk.
-        self._pictures: dict[tuple[str, str], bytes | None] = {}
-        self._clock = clock
-        #: When the host last asked this seat to wait for pictures (None:
-        #: it hasn't).
-        self._told_to_wait: float | None = None
 
     def picture(self, folder: str, name: str) -> bytes | None:
-        """A picture from the host, fetched the first time a page needs it.
-        One the host can't be reached for is asked again next time; one it
-        says to wait for, once PICTURE_PAUSE has passed (none is asked
-        before then)."""
-        if picture_files.kind(folder) is None or not picture_files.safe_name(name):
-            return None
-        key = (folder, name)
-        if key not in self._pictures:
-            told = self._told_to_wait
-            if told is not None and self._clock() - told < PICTURE_PAUSE:
-                return None
-            try:
-                self._pictures[key] = self.seat.picture(folder, name)
-            except ConnectionError, TimeoutError:
-                return None
-            except picture_files.PictureWait:
-                self._told_to_wait = self._clock()
-                return None
-        return self._pictures[key]
+        """A picture from the host, as the seat holds it
+        (picture_files.HeldPictures): None while it can't be had."""
+        return self.seat.pictures(folder, name)
 
     def load(self) -> Saga:
         revision, saga = self.seat.read()

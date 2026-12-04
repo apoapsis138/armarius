@@ -14,7 +14,7 @@ import pytest_asyncio
 from test_remote_records import Hosted, _bump_mtime
 from test_seat_view import LEAKS, hidden_saga
 
-from ars_magica_manager import players, storage
+from ars_magica_manager import chronicle, players, storage
 from ars_magica_manager.models import Character
 from ars_magica_manager.remote import identity as ident
 from ars_magica_manager.remote import seat_session
@@ -251,17 +251,36 @@ async def test_a_picture_given_up_leaves_a_newer_connection_open(
 async def test_a_picture_past_the_limit_shows_none_and_keeps_the_connection(
     hosted: Hosted,
 ) -> None:
-    """Told to wait, the page shows no picture for now; the reply was read
-    whole, so the connection stays open for the next request."""
+    """Told to wait, a sheet and a Handout alike show no picture for now;
+    the reply was read whole, so the connection stays open."""
     _portrait(hosted)
     session = await _joined(hosted)
     try:
+        client = session._client
         for _ in range(PICTURES_PER_MINUTE):
             await _off(session.picture, "portraits", "anna.png")
+        table = session.table(chronicle.SeatChronicle())
+        assert await _off(table.picture, "portraits", "anna.png") is None
         store = RemoteStore(session)
         assert await _off(store.picture, "portraits", "anna.png") is None
-        revision, saga = await _off(session.read)
-        assert saga is not None and revision
+        assert session._client is client
+    finally:
+        await _off(session.close)
+
+
+async def test_a_picture_the_host_hadnt_arrives_once_the_saga_names_it(
+    hosted: Hosted,
+) -> None:
+    """A portrait added after the seat asked: the next snapshot names it,
+    and the page that showed none shows it, without reconnecting."""
+    session = await _joined(hosted)
+    try:
+        store = RemoteStore(session)
+        await _off(store.load)
+        assert await _off(store.picture, "portraits", "anna.png") is None
+        _portrait(hosted)
+        await _off(store.load)
+        assert await _off(store.picture, "portraits", "anna.png") == PORTRAIT
     finally:
         await _off(session.close)
 

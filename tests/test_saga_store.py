@@ -6,8 +6,8 @@ its host."""
 from support import everything_saga
 
 from ars_magica_manager import picture_files, storage
+from ars_magica_manager.picture_files import HeldPictures
 from ars_magica_manager.saga_store import (
-    PICTURE_PAUSE,
     LocalStore,
     PickedUp,
     Refreshed,
@@ -92,61 +92,18 @@ def test_this_computers_store_reads_its_own_pictures():
 
 
 class _Seat:
-    """A Remote seat whose host has one portrait, and can drop out."""
+    """A Remote seat whose host has one portrait."""
 
     def __init__(self) -> None:
-        self.asked: list[tuple[str, str]] = []
-        self.down = False
-        self.busy = False
-
-    def picture(self, folder: str, name: str) -> bytes | None:
-        self.asked.append((folder, name))
-        if self.down:
-            raise ConnectionError
-        if self.busy:
-            raise picture_files.PictureWait("Too many pictures: wait a minute.")
-        return b"host" if name == "alys.png" else None
+        self.pictures = HeldPictures(
+            lambda folder, name: b"host" if name == "alys.png" else None
+        )
 
 
-def test_a_joined_games_pictures_come_from_the_host_once_each():
+def test_a_joined_games_pictures_are_those_its_seat_holds():
+    """Every page at a seat reads the one copy its seat holds
+    (test_held_pictures.py), the store's pages as a Handout's."""
     seat = _Seat()
     store = RemoteStore(seat)  # type: ignore[arg-type]
     assert store.picture(picture_files.PORTRAITS, "alys.png") == b"host"
-    assert store.picture(picture_files.PORTRAITS, "alys.png") == b"host"
     assert store.picture(picture_files.PORTRAITS, "nobody.png") is None
-    assert store.picture(picture_files.PORTRAITS, "nobody.png") is None
-    assert seat.asked == [
-        (picture_files.PORTRAITS, "alys.png"),
-        (picture_files.PORTRAITS, "nobody.png"),
-    ]
-    # Never a name that isn't a picture's, nor a folder that isn't a kind.
-    assert store.picture(picture_files.PORTRAITS, "../saga.json") is None
-    assert store.picture("sagas", "alys.png") is None
-    assert len(seat.asked) == 2
-
-
-def test_a_picture_the_host_cant_be_reached_for_is_asked_again():
-    seat = _Seat()
-    store = RemoteStore(seat)  # type: ignore[arg-type]
-    seat.down = True
-    assert store.picture(picture_files.MAPS, "alys.png") is None
-    seat.down = False
-    assert store.picture(picture_files.MAPS, "alys.png") == b"host"
-
-
-def test_a_picture_the_host_says_to_wait_for_is_asked_again_after_a_pause():
-    """Told to wait, the seat shows no picture for now, not for the whole
-    session: it asks again once the pause is over, and not before, so a
-    page drawn again and again never spends the seat's allowance."""
-    seat = _Seat()
-    now = [0.0]
-    store = RemoteStore(seat, clock=lambda: now[0])  # type: ignore[arg-type]
-    seat.busy = True
-    assert store.picture(picture_files.MAPS, "alys.png") is None
-    seat.busy = False
-    assert store.picture(picture_files.MAPS, "alys.png") is None
-    assert store.picture(picture_files.PORTRAITS, "alys.png") is None
-    assert len(seat.asked) == 1
-    now[0] = PICTURE_PAUSE
-    assert store.picture(picture_files.MAPS, "alys.png") == b"host"
-    assert len(seat.asked) == 2
