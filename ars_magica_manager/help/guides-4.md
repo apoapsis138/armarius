@@ -402,6 +402,8 @@ Your players live in three different towns, and each has Armarius on their own c
 
 The app on your computer listens to **this computer only**, on port 8790 unless you change it. Nothing on your network or the internet can reach it directly. A **tunnel** carries players to it. Players need the same major version of Armarius as you.
 
+For the evening itself, from planning the Session to ending it, see [How to run an evening online](help:guide-evening-online).
+
 ### Hosting and inviting
 <!-- help: guide-hosting-remote -->
 
@@ -1988,7 +1990,7 @@ Friday's game has started round your desk, and Ana's magus Aelfric is climbing a
 12. **Strike a mistake.** Click **Strike** beside the dice of a roll made for the wrong character. Say why: the roll stays in the Chronicle, struck through and marked Struck, with your reason.
 13. **End the Session** with **End Session** in **Now playing**. It's marked Played, its Chronicle is kept to read from the row, and the Confidence spent comes off each sheet. Then, under **After the Session**, it offers Close the Chapter for each chapter played tonight and Confidence for the Evening for each character cast, one at a time: take each or **Skip** it.
 
-**See also:** [The Chronicle](help:chronicle), [Free roll](help:free-roll), [Roll from the sheet](help:sheet-roll), [Roll requests](help:roll-requests), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [Writing a Handout](help:handouts-written)
+**See also:** [The Chronicle](help:chronicle), [Free roll](help:free-roll), [Roll from the sheet](help:sheet-roll), [Roll requests](help:roll-requests), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [Writing a Handout](help:handouts-written), [How to run an evening online](help:guide-evening-online)
 
 ## Storyguide at a Remote seat
 <!-- help: guide-rolling-seat -->
@@ -2027,7 +2029,7 @@ Friday's game is set: Ana and Bruno are coming, Clara is away.
    **Steward**: the Player who keeps them between Sessions and plans
    their seasons, even from their own computer.
 
-**See also:** [Sessions](help:tab-content-sessions), [Players](help:tab-content-players)
+**See also:** [Sessions](help:tab-content-sessions), [Players](help:tab-content-players), [How to run an evening online](help:guide-evening-online)
 
 # How to choose a theme
 <!-- help: guide-themes -->

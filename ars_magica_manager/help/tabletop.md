@@ -5,7 +5,7 @@ This page covers your evenings of play. The [Sessions](help:tab-content-sessions
 
 Turn on the Virtual Tabletop preview in the [Settings window](help:settings-window) to find the Sessions, the Scenes and the Handouts in the saga page's [Chronicle](help:chronicle-chapter) chapter. A topic that needs the preview says so first.
 
-**See also:** [The saga](help:saga), [Saga Content](help:saga-content), [How to roll at the table](help:guide-rolling)
+**See also:** [The saga](help:saga), [Saga Content](help:saga-content), [How to run an evening online](help:guide-evening-online), [How to roll at the table](help:guide-rolling)
 
 ## Sessions
 <!-- help: tab-content-sessions -->
@@ -103,7 +103,7 @@ The host's computer rolls every die the table doesn't type in (see [Who rolls th
 
 Choose a Session in the Sessions of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Begin Session** or **Chronicle**. End the Session with **End Session** in **Now playing**, at the top of the [Chronicle pane](help:chronicle-pane), or on the Session's page. The preview is turned on in the [Settings window](help:settings-window).
 
-**See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows)
+**See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [How to run an evening online](help:guide-evening-online)
 
 ### Messages and Whispers
 <!-- help: chronicle-messages -->
