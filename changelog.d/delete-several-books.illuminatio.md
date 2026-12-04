@@ -1,0 +1,1 @@
+**Delete several books at once.** A covenant's Library and the Armarium have a Delete Several button beside Change Owner: tick the books, and one confirmation names each with what deleting it alone would warn of.
