@@ -244,6 +244,34 @@ def test_a_player_character_s_rally_takes_the_die_typed() -> None:
     assert _marked(window)
 
 
+@pytest.mark.usefixtures("app")
+def test_a_rally_by_in_an_event_played_out_as_a_fight_takes_the_die_typed() -> None:
+    """Played out as a fight, the event's rally of a disordered army is
+    rolled as the fight is made (Lords of Men pp. 106, 135)."""
+    saga = everything_saga()
+    who = saga.characters[0].id
+    saga.battles[0].events.append(BattleEvent(who, 0, won=True, morale=3, rally=3))
+    window = _allowed(saga)
+    window.go(window.trail)
+    page = window.page()
+    assert page is not None
+    page.codex.open_chapter("Conflicts")
+    event = {
+        "who": who,
+        "rally_by": who,
+        "rally_way": "roll",
+        "play_fight": True,
+        "dice": ENTER,
+    }
+    asked = answering(window, event, FACE)
+    click(_button(page, "Battle Event"))
+    assert asked[0].windowTitle().startswith("Battle Event")
+    assert len(asked) == 2  # the rally's die
+    saved = storage.load_saga(saga.id).battles[0]
+    assert [r.lift for r in saved.rallies] == [True]
+    assert len(saved.events) == len(saga.battles[0].events)  # not yet recorded
+
+
 def _deed(window: MainWindow, character_id: str, words: str) -> QPushButton:
     page = _sheet(window, character_id)
     page.open_chapter("Deeds")

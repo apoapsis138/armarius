@@ -1150,7 +1150,9 @@ on Conflicts (Lords of Men pp. 105-108).
 - While an army is disordered and no rally of its own awaits, the next
   Battle Event offers **A rally by** a player character who takes
   command, rolled or played the same way. A rally lifts the army a step,
-  routed to disordered, disordered to steady.
+  routed to disordered, disordered to steady. In an event played out as
+  a fight it is made as the fight is, so the fight starts with the army
+  as the rally left it.
 - While a Session is under way, the event's dice go to the Chronicle as
   a Table roll. An event with no die to roll posts nothing.
 - With Morale and Discipline on, a disordered or routed army's groups

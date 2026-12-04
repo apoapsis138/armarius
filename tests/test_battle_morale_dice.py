@@ -287,6 +287,55 @@ def test_an_event_played_out_as_a_fight_rallies_as_it_begins() -> None:
     assert "command_by" not in [f.key for f in again.fields()]
 
 
+def test_a_rally_by_in_an_event_played_out_as_a_fight_counts_as_it_is_made() -> None:
+    """Sir Konrad rallies the disordered Raiders (2 + 4 + 5 = 11 against 9)
+    as the event's fight is made, so the fight starts with them steady;
+    the record after the fight rallies no one again (LoM pp. 106, 135)."""
+    saga, entry = _disordered()
+    form = _event(saga, entry, (5,))
+
+    told = form.apply(_values(form, rally_by="k", rally_way="roll", play_fight=True))
+
+    assert entry.rallies == [BattleRally(before=1, side=1, by="k", roll=11, lift=True)]
+    assert battles.spirits(entry) == [battles.STEADY, battles.STEADY]
+    assert len(entry.events) == 1 and saga.fights
+    assert told[0].startswith("Sir Konrad's rally")
+    again = _event(saga, entry, ())
+    assert "rally_by" not in [f.key for f in again.fields()]
+    again.apply(_values(again, rally_by="k", rally_way="roll"))
+    assert not entry.events[-1].rally_by
+    assert battles.spirits(entry) == [battles.STEADY, battles.STEADY]
+    assert "Before event 2: Sir Konrad rallies Raiders" in battles.info(saga, entry)
+
+
+def test_an_event_played_out_as_a_fight_takes_one_rally_by() -> None:
+    """Both armies disordered: the rally made as the fight is made is the
+    event's one player character's rally; its record offers no other."""
+    saga, entry = _disordered()
+    entry.events.append(BattleEvent("k", 1, won=True, morale=3, rally=3))
+    assert battles.spirits(entry) == [battles.DISORDERED, battles.DISORDERED]
+    form = _event(saga, entry, (5,))
+    form.apply(_values(form, rally_by="k", rally_way="roll", play_fight=True))
+
+    again = _event(saga, entry, ())
+
+    assert "rally_by" not in [f.key for f in again.fields()]
+
+
+def test_a_story_lost_for_a_rally_by_as_the_fight_is_made_changes_nothing() -> None:
+    saga, entry = _disordered()
+    form = _event(saga, entry, ())
+
+    form.apply(
+        _values(
+            form, rally_by="k", rally_way="story", rally_story="lost", play_fight=True
+        )
+    )
+
+    assert entry.rallies[0].story == "lost"
+    assert battles.spirits(entry) == [battles.STEADY, battles.DISORDERED]
+
+
 def test_the_battle_tells_of_the_awaited_rally_and_the_rally_made() -> None:
     saga, entry = _awaiting()
     assert "Raiders's commander failed Morale" in battles.info(saga, entry)

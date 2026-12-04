@@ -960,6 +960,12 @@ def _taking_command(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _battle_event(saga, command_by="k", command_way="roll")
 
 
+def _rallying_as_the_fight_is_made(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Sir Konrad rallies the disordered Raiders as the event's fight is
+    made (LoM pp. 106, 135)."""
+    return _battle_event(saga, rally_by="k", rally_way="roll", play_fight=True)
+
+
 def _skirmish_saga(state: str = "") -> Saga:
     """A group of five levies under the Morale and Discipline option (LoM
     pp. 134-135), every id fixed so two sagas made alike compare alike."""
@@ -2002,6 +2008,7 @@ def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
         (_shaken_battle_saga, _rally_by_a_character, 0),
         (_awaiting_battle_saga, _commanders_rally, 1),
         (_awaiting_battle_saga, _taking_command, 0),
+        (_shaken_battle_saga, _rallying_as_the_fight_is_made, 0),
         (_knight_saga, _melee_event, 0),
         (_bonisagus_saga, _folio, 0),
         (_bonisagus_saga, _reputation_roll, 0),

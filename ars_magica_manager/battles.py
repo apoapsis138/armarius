@@ -189,8 +189,11 @@ def spirits(entry: Battle) -> list[str]:
 
     def opened(stage: int) -> None:
         for rally in rallies_opening(entry, stage):
-            if not opening_held(rally):
-                found[rally.side] = min(2, found[rally.side] + 1)
+            side = rally.side
+            if rally.lift and opening_held(rally):
+                found[side] = max(0, found[side] - 1)
+            elif not rally.lift and not opening_held(rally):
+                found[side] = min(2, found[side] + 1)
 
     for stage, event in enumerate(entry.events):
         opened(stage)
@@ -207,10 +210,12 @@ def spirits(entry: Battle) -> list[str]:
 def _rally_side(entry: Battle) -> int | None:
     """The disordered army a player character may rally at the event about
     to be recorded (None: none): one with no rally of its own awaited or
-    made as the event begins (pp. 106, 135)."""
-    busy = {entry.rally_due} | {
-        r.side for r in rallies_opening(entry, len(entry.events))
-    }
+    made as the event begins, and only one such rally an event, so none
+    once one was made as its fight was (pp. 106, 135)."""
+    opening = rallies_opening(entry, len(entry.events))
+    if any(r.lift for r in opening):
+        return None
+    busy = {entry.rally_due} | {r.side for r in opening}
     return next(
         (
             side
@@ -224,6 +229,15 @@ def _rally_side(entry: Battle) -> int | None:
 def rally_text(saga: Saga, entry: Battle, rally: BattleRally) -> str:
     """A rally at an event's beginning, in words (p. 106)."""
     army = side_name(saga, entry, rally.side)
+    if rally.lift:
+        how = (
+            f"the story event played for it is {rally.story}"
+            if rally.story
+            else f"their rally is {rally.roll} against {PC_RALLY_EASE}"
+        )
+        return f"{_name(saga, rally.by)} rallies {army}: {how}, " + (
+            "lifting the army a step" if opening_held(rally) else "in vain"
+        )
     broken = "the army is disordered, or routs if it already was"
     verdict = "holds" if opening_held(rally) else f"fails: {broken}"
     if rally.by and rally.story:
@@ -1108,8 +1122,40 @@ def _open_with_rally(
         lines.append(line)
     else:
         made.total = values.get("rally")
-    entry.rallies.append(made)
     entry.rally_due, entry.rally_commander = None, ""
+    _write_rally(saga, entry, made, lines)
+    return lines
+
+
+def _lift_with_rally(
+    saga: Saga, entry: Battle, values: dict[str, Any], source: random.Random
+) -> list[str]:
+    """A player character's rally of a disordered army, made as an event
+    played out as a fight begins, so the fight starts with the army as
+    it left it (LoM pp. 106, 135); the lines that say its dice."""
+    side = _rally_side(entry)
+    if side is None or not _rallied(values):
+        return []
+    made = BattleRally(
+        before=len(entry.events), side=side, by=str(values["rally_by"]), lift=True
+    )
+    lines: list[str] = []
+    if values.get("rally_way") == "story":
+        made.story = str(values.get("rally_story") or "won")
+    else:
+        who = entering.found(saga.character(made.by))
+        made.roll, line = _leader_roll(saga, who, "rally", PC_RALLY_EASE, source)
+        lines.append(line)
+    _write_rally(saga, entry, made, lines)
+    return lines
+
+
+def _write_rally(
+    saga: Saga, entry: Battle, made: BattleRally, lines: list[str]
+) -> None:
+    """Keep a rally made as an event begins on the battle, and write it in
+    the Diary of each army's lord or covenant and the rallier's."""
+    entry.rallies.append(made)
     rallier = saga.character(made.by)
     diaries.write(
         saga.current_year,
@@ -1122,7 +1168,6 @@ def _open_with_rally(
         neighbours=[n for s in sides(entry) if (n := saga.neighbour(s.neighbour_id))],
         covenants=[c for s in sides(entry) if (c := saga.covenant(s.covenant_id))],
     )
-    return lines
 
 
 def _roll_spirits(
@@ -1154,9 +1199,10 @@ def _event_begins(
     source: random.Random,
 ) -> tuple[list[str], bool]:
     """The event's beginning: the awaited rally, then the battle over if
-    it routed the army (the event unfought, p. 106), or the event's fight
-    made when it is played out as one. The notes so far, and whether the
-    event is recorded now."""
+    it routed the army (the event unfought, p. 106), or, when it is played
+    out as a fight, a player character's rally of a disordered army and
+    the fight made. The notes so far, and whether the event is recorded
+    now."""
     told = [escape(line) for line in _open_with_rally(saga, entry, values, source)]
     fled = routed(entry)
     if fled is not None:
@@ -1165,6 +1211,7 @@ def _event_begins(
             "is over (Lords of Men p. 106)."
         ], False
     if _fighting(entry, values):
+        told += [escape(line) for line in _lift_with_rally(saga, entry, values, source)]
         return told + _make_fight(saga, entry, values, event), False
     return told, True
 
@@ -1188,15 +1235,15 @@ def _rolling_for(saga: Saga, entry: Battle, values: dict[str, Any]) -> list[str]
     """The characters whose dice the event's values throw: the awaited
     rally's, the rallying player character's (while an army is
     disordered) and the losing commander's. An event played out as a
-    fight throws only the awaited rally's, which begins it; the rest wait
-    for its record."""
+    fight throws the two rallies, which begin it; the Morale waits for
+    its record."""
     whose: list[str] = []
     if awaited := _awaited_roller(saga, entry, values):
         whose.append(awaited)
-    if _fighting(entry, values):
-        return whose
     if _pc_rallies(entry, values):
         whose.append(str(values["rally_by"]))
+    if _fighting(entry, values):
+        return whose
     if values.get("commander"):
         whose.append(str(values["commander"]))
     return whose

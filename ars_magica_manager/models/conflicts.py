@@ -487,7 +487,9 @@ class BattleRally:
     (its place among the battle's events), the army, and either the
     commander's total against 9 (None: not attempted) or a player
     character's who took command in their place, by a roll against 9 or a
-    story event played for it ("won" or "lost")."""
+    story event played for it ("won" or "lost"). With `lift`, a player
+    character's rally of a disordered army made as an event played out as
+    a fight began (pp. 106, 135): held, it lifts the army a step."""
 
     before: int = 0
     side: int = 0
@@ -495,6 +497,7 @@ class BattleRally:
     by: str = ""
     roll: int | None = None
     story: str = ""
+    lift: bool = False
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> BattleRally:
