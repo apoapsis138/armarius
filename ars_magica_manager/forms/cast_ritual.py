@@ -3,7 +3,9 @@ and as Cast on a covenant's Aegis of the Hearth, with the Aegis chosen and
 that covenant set: aegis_on, hermetic_works.py): a magus casts one Ritual
 they know, now, and pays for it at once. The rules are rules.rituals' (DE
 pp. 213, 216): a pawn of vis a magnitude, of the Form first and then the
-Technique, at most the caster's score in each; a stress die always, a
+Technique, at most the caster's score in each; extra pawns of either Art
+beyond those, +2 to the Casting Score each, the Ritual's own pawns
+counting against that limit too; a stress die always, a
 botch die a pawn and none for a mastered Ritual cast calmly; long-term
 Fatigue by the table, a wound past unconsciousness. A failure or a botch
 still spends its vis and Fatigue; what a botch does is the storyguide's.
@@ -84,6 +86,10 @@ CAST_FROM = [("A spell they know", KNOWN), ("A Casting Tablet", TABLET)]
 #: The Aegis of the Hearth's own fields: the covenant it protects, and who
 #: else takes part, its natives besides the caster (DE p. 371).
 AEGIS_COVENANT, AEGIS_PARTICIPANTS = "aegis_covenant", "aegis_participants"
+
+#: Extra pawns of the Form's and the Technique's vis, beyond the Ritual's
+#: own (DE p. 216).
+EXTRA_FORM, EXTRA_TECHNIQUE = "extra_form_vis", "extra_technique_vis"
 
 #: Through a Wizard's Vigil (DE p. 370): the tick, whether the caster casts
 #: the Vigil too, and each other magus's part in it.
@@ -499,6 +505,35 @@ def _aegis_fields(saga: Saga, covenant_id: str | None) -> list[DialogField]:
     ]
 
 
+def _extra_vis_fields() -> list[DialogField]:
+    """Extra pawns of the Form's and the Technique's vis, beyond the
+    Ritual's own, for a Ritual they know: a tablet fixes its vis (DE p.
+    263)."""
+
+    def known_shown(values: dict[str, Any]) -> bool:
+        return not _from_tablet(values)
+
+    return [
+        DialogField(
+            EXTRA_FORM,
+            "Extra pawns of the Form's vis",
+            "int",
+            0,
+            hint="+2 to the Casting Score and a botch die a pawn. Each Art's "
+            "pawns, the Ritual's own among them, are at most the caster's "
+            "score in it (DE p. 216).",
+            show_if=known_shown,
+        ),
+        DialogField(
+            EXTRA_TECHNIQUE,
+            "Extra pawns of the Technique's vis",
+            "int",
+            0,
+            show_if=known_shown,
+        ),
+    ]
+
+
 def _cast_from(saga: Saga, magus: Character, aegis: bool = False) -> str:
     """Where a caster's Ritual comes from at first: one they know, if any
     (an Aegis of the Hearth, when `aegis`)."""
@@ -620,6 +655,7 @@ def fields(
             technique_vis,
             show_if=known_shown,
         ),
+        *_extra_vis_fields(),
     ]
 
 
@@ -669,19 +705,21 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
             "laboratory's, or the covenant's with covenant rights."
         )
     paid = _paid(saga, choice, values)
-    if any(n < 0 for n in paid.values()):
+    extra = _extra(choice, values)
+    if any(n < 0 for n in (*paid.values(), *extra.values())):
         return "Pawns of vis can't be fewer than 0."
     if sum(paid.values()) != pawns:
         return (
             f"{name} takes {pawns} pawns of vis, of {spell.form} and {spell.technique}."
         )
     pool = _pool(saga, magus, values)
-    for art, n in paid.items():
+    for art, n in _spent(saga, choice, values).items():
         cap = rituals.art_cap(magus, art)
         if n > cap:
+            among = ", the Ritual's own pawns among them (DE p. 216)" if extra else ""
             return (
                 f"At most {cap} pawns of {art} vis: "
-                f"{escape(magus.name)}'s score in it (DE p. 213)."
+                f"{escape(magus.name)}'s score in it{among or ' (DE p. 213)'}."
             )
         have = pool.get(art.lower(), 0)
         if n > have:
@@ -746,13 +784,39 @@ def _paid(saga: Saga, choice: _Choice, values: dict[str, Any]) -> dict[str, int]
     }
 
 
+def _extra(choice: _Choice, values: dict[str, Any]) -> dict[str, int]:
+    """The extra pawns of each Art beyond the Ritual's own (Art -> pawns,
+    none of 0), each +2 to the Casting Score (DE p. 216). None from a
+    Casting Tablet: its author fixed the vis (DE p. 263)."""
+    spell = choice.spell
+    if spell is None or choice.tablet is not None:
+        return {}
+    found: dict[str, int] = {}
+    for art, key in ((spell.form, EXTRA_FORM), (spell.technique, EXTRA_TECHNIQUE)):
+        n = values.get(key) or 0
+        if n:
+            found[art] = found.get(art, 0) + n
+    return found
+
+
+def _spent(saga: Saga, choice: _Choice, values: dict[str, Any]) -> dict[str, int]:
+    """All the vis the casting uses: the Ritual's own and the extra."""
+    spent = dict(_paid(saga, choice, values))
+    for art, n in _extra(choice, values).items():
+        spent[art] = spent.get(art, 0) + n
+    return spent
+
+
 def _mastery(choice: _Choice) -> int:
     """The Ritual's Mastery score: none from a tablet."""
     return choice.known.mastery_score if choice.known is not None else 0
 
 
-def _score(magus: Character, choice: _Choice, terms: _Terms) -> Breakdown:
-    """The Casting Total before the die: the Ritual's, or the tablet's."""
+def _score(
+    magus: Character, choice: _Choice, terms: _Terms, extra: int = 0
+) -> Breakdown:
+    """The Casting Total before the die: the Ritual's, with its `extra`
+    pawns of vis, or the tablet's."""
     spell = choice.spell
     assert spell is not None
     if choice.known is None:
@@ -770,6 +834,7 @@ def _score(magus: Character, choice: _Choice, terms: _Terms) -> Breakdown:
         requisites=list(spell.requisites),
         mastery_abilities=casting.mastery_counts(choice.known.mastery_abilities),
         focus=choice.known.in_focus,
+        vis_pawns=extra,
     )
 
 
@@ -797,8 +862,9 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
     magus, spell = choice.magus, choice.spell
     assert magus is not None and spell is not None
     terms = _terms(saga, values)
-    paid = _paid(saga, choice, values)
+    paid = _spent(saga, choice, values)
     pawns = sum(paid.values())
+    extra = sum(_extra(choice, values).values())
     level = spell.level or 0
     chosen_vigil = _vigil(saga, values)
     members = len(chosen_vigil.members) if chosen_vigil is not None else 0
@@ -825,11 +891,12 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
         against += (
             f", once their Vigils reach {vigil_rules.needed(level)} (at most {reach})"
         )
+    extra_words = f", {extra} of them extra" if extra else ""
     return (
-        f"{total_words(_score(magus, choice, terms))}{source_words}, {against}; "
+        f"{total_words(_score(magus, choice, terms, extra))}{source_words}, {against}; "
         f"{botch_words}; {pawns} pawns of vis "
         f"({paid.get(spell.form, 0)} {spell.form}, "
-        f"{paid.get(spell.technique, 0)} {spell.technique}){fixed}."
+        f"{paid.get(spell.technique, 0)} {spell.technique}){extra_words}{fixed}."
     )
 
 
@@ -847,7 +914,8 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
     magus, spell, known = choice.magus, choice.spell, choice.known
     assert magus is not None and spell is not None and spell.level is not None
     terms = _terms(saga, values)
-    paid_pawns = sum(_paid(saga, choice, values).values())
+    paid_pawns = sum(_spent(saga, choice, values).values())
+    extra = sum(_extra(choice, values).values())
     level, members, vigils = spell.level, 0, []
     chosen_vigil = _vigil(saga, values)
     if chosen_vigil is not None:
@@ -911,6 +979,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
             requisites=spell.requisites,
             mastery_abilities=casting.mastery_counts(known.mastery_abilities),
             focus=known.in_focus,
+            vis_pawns=extra,
         ),
     )
 
@@ -974,7 +1043,7 @@ def cast(
             "Cast the Ritual again to roll it alone."
         )
     members = chosen_vigil.members if chosen_vigil is not None else [magus]
-    paid = _paid(saga, choice, values)
+    paid = _spent(saga, choice, values)
     rolls = _roll(saga, values, rng or table_rolls.dice())
     ended: list[str] = []
     _take_vigils(rolls, ended)
@@ -1001,7 +1070,12 @@ def cast(
             magus,
             spell,
             done,
-            _score(magus, choice, _terms(saga, values)),
+            _score(
+                magus,
+                choice,
+                _terms(saga, values),
+                sum(_extra(choice, values).values()),
+            ),
             chosen_vigil,
         )
     )
