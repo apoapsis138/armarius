@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from dataclasses import field as dataclass_field
 from typing import Any
 
-from . import viewing
+from . import settings, viewing
 from .markup import escape
 from .models import Saga
 
@@ -38,7 +38,10 @@ class DialogField:
     button showing `display(value)` that opens its chooser, `choose` or
     `items`, the core's command steps (commands.py), which the front-end
     draws; its result becomes the value; Delete clears it when
-    `allow_blank`) or "info" (read-only text, not returned).
+    `allow_blank`), "tiles" (one of `options`, as a "select", each drawn
+    with its picture from `pictures`: the Roll form's dice), "toggle" (a
+    boolean drawn above the rows rather than as one: the Advanced toggle
+    with_advanced adds) or "info" (read-only text, not returned).
     """
 
     key: str
@@ -74,6 +77,55 @@ class DialogField:
     choose_with_values: bool = False
     #: A "picker" field holding a small list, edited entry by entry.
     items: ListEditor | None = None
+    #: A "tiles" field's picture for each option's value, by name: an
+    #: artwork icon ("d10"), or STRESS_DIE.
+    pictures: dict[str, str] = dataclass_field(default_factory=dict)
+    #: Run with the field's new value each time it changes (by the user,
+    #: or set_value): a choice kept on this computer (the Advanced toggle).
+    on_change: Callable[[Any], None] | None = None
+    #: An Advanced row: shown, and counted, only while the form's Advanced
+    #: toggle (with_advanced) is on, besides any `show_if`.
+    advanced: bool = False
+
+
+#: The key of a form's Advanced toggle among its values, and the app
+#: setting that keeps each form's last choice on this computer, by form.
+ADVANCED = "advanced"
+_ADVANCED_FORMS = "advanced_forms"
+
+
+def advanced_on(form_id: str) -> bool:
+    """Whether the form `form_id` last had its Advanced rows shown here."""
+    kept = settings.load_settings().get(_ADVANCED_FORMS)
+    return isinstance(kept, dict) and bool(kept.get(form_id))
+
+
+def _remember_advanced(form_id: str, on: object) -> None:
+    kept = settings.load_settings().get(_ADVANCED_FORMS)
+    forms = dict(kept) if isinstance(kept, dict) else {}
+    forms[form_id] = bool(on)
+    settings.update_settings(**{_ADVANCED_FORMS: forms})
+
+
+def with_advanced(fields: list[DialogField], form_id: str) -> list[DialogField]:
+    """`fields` led by the Advanced toggle when any is an Advanced row,
+    as this computer last left the form `form_id`; else `fields` as they
+    are."""
+    if not any(spec.advanced for spec in fields):
+        return fields
+    toggle = DialogField(
+        ADVANCED,
+        "Advanced",
+        "toggle",
+        advanced_on(form_id),
+        on_change=lambda on: _remember_advanced(form_id, on),
+    )
+    return [toggle, *fields]
+
+
+#: A "tiles" picture: the Chronicle's exploding stress die, drawn with its
+#: double rim and no number.
+STRESS_DIE = "stress die"
 
 
 @dataclass(frozen=True)
@@ -177,6 +229,8 @@ def first_choice(spec: DialogField, current: Any, values: dict[str, Any]) -> Any
 
 def shown(spec: DialogField, values: dict[str, Any]) -> bool:
     """Whether a field is shown for the form's current values."""
+    if spec.advanced and not values.get(ADVANCED):
+        return False
     return spec.show_if is None or bool(spec.show_if(values))
 
 

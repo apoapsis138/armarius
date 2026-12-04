@@ -222,6 +222,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "ars_magica_manager/form_spec.py": (
         "test_gui_edit_shared.py",
         "test_gui_filter_bar.py",
+        "test_gui_roll_form.py",
     ),
     # Fights, sieges and battles: the conflict pages.
     "ars_magica_manager/fights.py": ("test_gui_conflicts.py",),
@@ -251,6 +252,13 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_gui_edit_shared.py",
         "test_activity_picker.py",
         "test_gui_filter_bar.py",
+        "test_gui_roll_form.py",
+    ),
+    # A form's Die tiles, and the die drawn on them and in the Chronicle.
+    "ars_magica_manager/gui/form_tiles.py": ("test_gui_roll_form.py",),
+    "ars_magica_manager/gui/drawn_die.py": (
+        "test_gui_chronicle_pane.py",
+        "test_gui_roll_form.py",
     ),
     # The filter bar over every picker with filters.
     "ars_magica_manager/catalog_filters.py": (

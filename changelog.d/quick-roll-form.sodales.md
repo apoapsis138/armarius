@@ -1,0 +1,1 @@
+**A quicker Roll from the sheet.** The Roll form opens Quick; the Advanced pill adds Other modifiers, For and Who sees it, and is remembered. Untrained Abilities sit under Untrained…, the Specialty shows for the chosen Ability, the Die is two tiles, and The roll at the foot adds it up as you choose.
