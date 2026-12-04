@@ -288,14 +288,6 @@ def tradition_text(saga: Saga, tradition: TraditionDef) -> str:
     )
 
 
-def source_row(saga: Saga, source: SagaSource) -> str:
-    return (
-        f"{escape(fit(source.abbreviation, _ABBR_WIDTH))} "
-        f"{escape(fit(source.title, _TITLE_WIDTH))} "
-        f"{len(hr.citing(saga, source.abbreviation))}"
-    )
-
-
 def source_detail(saga: Saga, source: SagaSource | None) -> str:
     if source is None:
         return "[dim]Choose a source for its details.[/]"

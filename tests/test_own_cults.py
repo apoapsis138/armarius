@@ -478,7 +478,7 @@ def test_the_experiments_target_takes_past_ordeals(saga):
 # -- Saga Content's Mystery Cults tab's core -------------------------------------
 
 
-def test_the_lists_rows(saga):
+def test_the_degree_and_script_rows(saga):
     degrees = cf.degree_entries(saga, lambda: 0)
     assert degrees[0].badge == "Script +10" and "Target 15" in degrees[0].note
     assert "(none: experiment)" in degrees[2].body
