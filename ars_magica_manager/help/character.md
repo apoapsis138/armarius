@@ -3361,9 +3361,10 @@ the details beside it are cleared.
 the spell is shown and chosen.
 
 The picker lists the spells under their Form, in the book's order, each
-row ending with where the spell is from: its book, or for one of the
-saga's own the saga source it cites, else "Saga". Above them are
-the [filters](help:workspace-keys): **Technique**, **Form**, a
+row ending with where the spell is from: its book, the magus who
+invented it, or for one of the saga's own the saga source it cites,
+else "Saga". Above them are the [filters](help:workspace-keys):
+**Technique**, **Form**, a
 **Level** from and to (each from 0 to 100), a **Type** of Ritual or
 Formulaic, and **Book** (a saga's own source among the books, by its
 title). A General spell, which can be learnt at any

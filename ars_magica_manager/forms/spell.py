@@ -175,13 +175,13 @@ def spell_choices(
 
 
 def _spell_choice(saga: Saga, spell: Spell, origin: str) -> Choice:
-    """A spell as a picker row: its name, Arts and where it is from, the
-    saga's own named as Saga Content's Source column names it (the saga
-    source it cites, else "Saga")."""
+    """A spell as a picker row: its name, Arts and where it is from. A
+    spell of the saga's own ends with its Source column label
+    (spells.source_label): the saga source it cites, else "Saga"."""
     shorthand = spl.shorthand(spell)
-    where = spl.source_label(saga, spell) if origin == spl.SAGA else origin
+    row_source = spl.source_label(saga, spell) if origin == spl.SAGA else origin
     return Choice(
-        f"{escape(spell.name)}  [dim]{escape(shorthand)}  {escape(where)}[/]",
+        f"{escape(spell.name)}  [dim]{escape(shorthand)}  {escape(row_source)}[/]",
         spell.id,
         spl.detail_text(saga, spell),
         shorthand,
