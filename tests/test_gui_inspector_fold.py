@@ -20,7 +20,7 @@ from PySide6.QtWidgets import QApplication, QCheckBox
 from support import everything_saga
 
 from ars_magica_manager import settings, storage
-from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui import motion, pictures
 from ars_magica_manager.gui.chronicle_pane import ChroniclePane
 from ars_magica_manager.gui.fold import FOLD, FoldingPane, FoldStrip
 from ars_magica_manager.gui.themes import SCRIPTORUM
@@ -134,6 +134,20 @@ def test_a_switch_shown_in_the_inspector_sits_left_of_the_fold(
     assert 0 <= top.indexOf(switch) < top.indexOf(fold)
     codex.inspect("B", "", "words")  # the switch goes, the fold stays
     assert top.indexOf(fold) >= 0
+
+
+def test_something_shown_in_a_folded_inspector_pulses_its_strip(
+    window: MainWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(motion, "moving", lambda: True)
+    codex = _character(window)
+    pane = codex.inspector_pane
+    codex.inspect("Open", "", "words")
+    assert pane.pulses == 0
+    pane.set_collapsed(True)
+    codex.inspect("Folded", "", "words")
+    assert pane.pulses == 1
+    assert pane.collapsed  # it pulses, never opens itself
 
 
 def test_tab_goes_through_the_fold_with_the_inspector(window: MainWindow) -> None:

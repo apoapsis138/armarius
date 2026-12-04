@@ -77,7 +77,7 @@ from ..markup import escape
 from ..models import Saga, Session
 from ..picture_files import PictureSource
 from ..rules import dice as dice_rules
-from . import handout_copy, motion, sounds
+from . import handout_copy, sounds
 from .chronicle_foot import LINK_RECORD, ROLL_REQUEST, ChronicleFoot
 from .drawn_die import Die, number_font
 from .figures import linked_value
@@ -99,7 +99,6 @@ COLLAPSED = "chronicle_pane_collapsed"
 #: The setting that keeps each saga's last Speaking as choice.
 SPEAKING_AS = "chronicle_speaking_as"
 WIDTH = 340
-PULSE_MS = 900
 #: A die's side, and a botch die's, in pixels.
 DIE = 44
 BOTCH_DIE = 34
@@ -1168,8 +1167,6 @@ class ChroniclePane(FoldingPane):
         #: caught up at once are all in the book when the first is told,
         #: and one that redraws the cards draws the rest already.
         self._drawn_to = 0
-        #: How many times the strip has pulsed (one per entry for you).
-        self.pulses = 0
         #: Each Show's open window (its picture, its record's sheet, or a
         #: written Handout on its Stationery), by its entry's number: closed
         #: if that Show is withdrawn, dropped once closed.
@@ -1480,7 +1477,7 @@ class ChroniclePane(FoldingPane):
         self._draw_strip()
         reader = self._reader()
         if reader is not None and reader.calls_attention(entry):
-            self._pulse()
+            self.pulse()
 
     def _grown(self, _low: int, high: int) -> None:
         """The feed grew: keep to the newest card, once laid out."""
@@ -1794,23 +1791,6 @@ class ChroniclePane(FoldingPane):
     def _draw_strip(self) -> None:
         super()._draw_strip()
         self.strip.set_count(self.unseen)
-
-    def _pulse(self) -> None:
-        """Pulse the strip once (nothing with Reduce motion)."""
-        if not motion.moving():
-            return
-        self.pulses += 1
-        strip = self.strip
-
-        def step(value: float) -> None:
-            strip.glow = value
-            strip.update()
-
-        def done() -> None:
-            strip.glow = 0.0
-            strip.update()
-
-        motion.tween(strip, step, PULSE_MS, name="pulse", done=done)
 
     # -- rolling --
 
