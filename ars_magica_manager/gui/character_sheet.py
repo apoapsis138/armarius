@@ -24,9 +24,11 @@ from PySide6.QtGui import (
     QColor,
     QFont,
     QFontDatabase,
+    QFontMetrics,
     QIcon,
     QMouseEvent,
     QPixmap,
+    QResizeEvent,
     QShowEvent,
     QStandardItem,
     QStandardItemModel,
@@ -39,6 +41,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QTableView,
+    QToolButton,
     QTreeView,
     QVBoxLayout,
     QWidget,
@@ -96,6 +99,7 @@ from ..forms import religion as religion_forms
 from ..forms import reveal as reveal_forms
 from ..forms import season as season_forms
 from ..forms import secrets as secret_forms
+from ..forms import sheet_roll as sheet_roll_forms
 from ..forms import whereabouts as whereabouts_forms
 from ..forms import world as world_forms
 from ..markup import escape, plural
@@ -108,6 +112,7 @@ from ..models import (
     ScoredTrait,
     TraditionDef,
 )
+from ..models.definitions import ROLL_CHARACTERISTICS
 from ..picture_files import PictureSource
 from ..references import Fact
 from ..rules import activities as season_rules
@@ -196,6 +201,7 @@ from .widgets import (
     edit_button,
     offer_rows,
     pill,
+    roll_die,
     scrolling_page,
     serif,
     set_anchor,
@@ -216,6 +222,17 @@ ROW = ROW_HEIGHT
 ABILITY_MARK = 24
 ABILITY_ROW = 34
 ABILITY_MARK_LARGE = 64
+#: An Ability table's Score column, which a chosen row's d10 sits beside.
+ABILITY_SCORE = 2
+
+#: Roll from the sheet (forms.sheet_roll), and the spot (menu_forms.
+#: SPOT_SECTIONS) that sets it out for each section whose chosen row it rolls.
+ROLL = "sheet_roll"
+ROLL_SPOTS = {
+    section: spot
+    for spot, section in menu_forms.SPOT_SECTIONS.items()
+    if section in (sheet_roll_forms.ABILITIES, sheet_roll_forms.CHARACTERISTICS)
+}
 
 #: The chapters, in order, with each one's icon (artwork.ICON_NAMES).
 CHAPTERS = (
@@ -667,6 +684,9 @@ class XpTable(QTreeView):
         _table_style(self, p)
         self.rows = 0
         self.selectionModel().currentRowChanged.connect(self._chosen)
+        #: The chosen row's d10, if the table rolls (die_on_chosen).
+        self.row_die: QToolButton | None = None
+        self._die_column = 0
 
     def group(self, title: str) -> QStandardItem:
         head = _item(title, font=heading_font(HEADING, self.p, caps=True))
@@ -728,6 +748,52 @@ class XpTable(QTreeView):
         if key is not None:
             self.on_choose(key)
 
+    def die_on_chosen(self, roll: Callable[[object], None], column: int) -> None:
+        """A d10 (roll_die) just after the chosen row's text in `column`,
+        on that row only, rolling its key."""
+
+        def press() -> None:
+            key = self._chosen_key()
+            if key is not None:
+                roll(key)
+
+        self.row_die = roll_die(self.p, press, self.viewport())
+        self._die_column = column
+        # The column keeps room for the die after its text.
+        header = self.header()
+        width = max(header.sectionSizeHint(column), self.sizeHintForColumn(column))
+        header.setSectionResizeMode(column, QHeaderView.ResizeMode.Fixed)
+        header.resizeSection(column, width + self.row_die.width() + XS)
+        self.selectionModel().currentRowChanged.connect(self._place_die)
+        header.sectionResized.connect(self._place_die)
+        # Folding a group moves the rows under it, or hides the chosen one.
+        self.expanded.connect(self._place_die)
+        self.collapsed.connect(self._place_die)
+
+    def _chosen_key(self) -> object:
+        return self.currentIndex().siblingAtColumn(0).data(Qt.ItemDataRole.UserRole)
+
+    def _place_die(self, *_args: object) -> None:
+        die = self.row_die
+        if die is None:
+            return
+        cell = self.currentIndex().siblingAtColumn(self._die_column)
+        rect = self.visualRect(cell)
+        if self._chosen_key() is None or not rect.isValid():
+            # No row chosen, or its group folded away.
+            die.hide()
+            return
+        font = cell.data(Qt.ItemDataRole.FontRole)
+        words = QFontMetrics(font if isinstance(font, QFont) else self.font())
+        # The score is centred in its cell: the die goes just after it.
+        after = rect.center().x() + words.horizontalAdvance(str(cell.data() or "")) // 2
+        die.move(after + XS, rect.top() + (rect.height() - die.height()) // 2)
+        die.show()
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._place_die()
+
 
 def _score_item(score: str) -> QStandardItem:
     font = data_font(DATA)
@@ -779,6 +845,7 @@ class CharacterSheet(QWidget):
                 characteristic_rules.captions(bool(character.animal)),
                 saved_on(saga, character, lambda: self.header, run),
                 self._typed_characteristic,
+                self._characteristic_roll(),
             ),
             self.title,
         )
@@ -1332,6 +1399,13 @@ class CharacterSheet(QWidget):
             p,
             lambda index: self._show_ability(chooser, index),
             memory=f"{c.id}:Abilities",
+            roll=self._roller(sheet_roll_forms.ABILITIES),
+        )
+        # Roll opens on the chosen Ability, as Cast on the chosen spell.
+        placer = (
+            self.placer.choosing(sheet_roll_forms.ABILITIES, lambda: chooser.index)
+            if self.placer
+            else None
         )
         return scrolling_page(
             p,
@@ -1341,10 +1415,34 @@ class CharacterSheet(QWidget):
                 self.ability_table,
                 buttons=[
                     *verb_buttons(ops, chooser, self.run, p),
-                    *(self.placer.buttons("Abilities") if self.placer else []),
+                    *(placer.buttons("Abilities") if placer else []),
                 ],
             ),
         )
+
+    def _characteristic_roll(self) -> Callable[[str], None] | None:
+        """Roll from the sheet on a chosen Characteristic card (its
+        attribute name), where the page sets Roll out; else None."""
+        roll = self._roller(sheet_roll_forms.CHARACTERISTICS)
+        if roll is None:
+            return None
+        return lambda name: roll(ROLL_CHARACTERISTICS.index(name.title()))
+
+    def _roller(self, section: str) -> Callable[[object], None] | None:
+        """Roll from the sheet with a row of `section` chosen (an
+        Ability's index, or a Characteristic's), where the page sets Roll
+        out there; else None."""
+        placer, spot = self.placer, ROLL_SPOTS[section]
+        if placer is None or not placer.offers(spot, ROLL):
+            return None
+
+        def roll(row: object) -> None:
+            assert isinstance(row, int)
+            act = placer.acting(ROLL, section, row)
+            if act is not None:
+                act()
+
+        return roll
 
     def _show_ability(self, chooser: Chooser, index: object) -> None:
         """The Ability at `index` in the inspector (the Abilities chapter's
@@ -1379,6 +1477,7 @@ class CharacterSheet(QWidget):
             lambda index: self._show_ability(chooser, index),
             category=lambda row: c.abilities[row.index].category,
             memory=f"{c.id}:{tradition.id}",
+            roll=self._roller(sheet_roll_forms.ABILITIES),
         )
         effects = Chooser()
         effect_rows = tradition_text.effect_table(self.saga, c, tradition)
@@ -2368,11 +2467,14 @@ def ability_view(
     *,
     category: Callable[[cs.AbilityRow], str] | None = None,
     memory: str = "",
+    roll: Callable[[object], None] | None = None,
 ) -> XpTable:
     """Abilities as a table grouped by category, each with its mark,
     specialty, score and experience; choosing one calls `show` with its
     index. `category` gives the Ability category a row's mark falls back
-    to, when rows are grouped under other headings (a tradition's Arts)."""
+    to, when rows are grouped under other headings (a tradition's Arts).
+    With a `roll`, the chosen row has a d10 beside its score, rolling
+    its index."""
     table = XpTable(
         ["Ability", "Specialty", "Score", "Experience"],
         p,
@@ -2398,6 +2500,8 @@ def ability_view(
             _xp_words(row.xp, row.next_xp),
         )
     table.finish()
+    if roll is not None:
+        table.die_on_chosen(roll, ABILITY_SCORE)
     return table
 
 

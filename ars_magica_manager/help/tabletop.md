@@ -349,7 +349,13 @@ While a Session is under way, a character's **Abilities** and **Characteristics*
 
 The host adds the wound penalty and the Fatigue penalty itself, as the character's Virtues and Flaws change them: Enduring Constitution eases each by one (DE pp. 403-404). A character who is Incapacitated or Unconscious takes no action, and Roll says so (DE p. 404). After the roll, you may spend Confidence on it (see [The Chronicle](help:chronicle)).
 
-Click **Roll** by the Abilities or Characteristics heading and choose what to roll on the card. The roll lands in the [Chronicle pane](help:chronicle-pane). See also [Free roll](help:free-roll).
+On the sheet, **Roll** is a d10, shown only while you may roll for the character:
+
+- **By the Abilities heading**, after Traditions: it opens on the chosen Ability, or with none chosen asks for both the Characteristic and the Ability.
+- **Beside the chosen Ability's score**: it rolls that Ability.
+- **In the chosen Characteristic card's corner**: it rolls that Characteristic alone. **R** on the chosen card does too.
+
+Choose what else applies on the card and click **Roll**. The roll lands in the [Chronicle pane](help:chronicle-pane). See also [Free roll](help:free-roll).
 
 **See also:** [The Chronicle](help:chronicle)
 

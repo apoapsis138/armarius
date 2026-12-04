@@ -1041,8 +1041,9 @@ def character(page: Page) -> Character | None:
 
 
 def sheet_roll_step(page: Page) -> Command:
-    """Roll from the sheet: the chosen Ability or Characteristic (the
-    row when the page knows it; else the desktop's button asks)."""
+    """Roll from the sheet: the chosen Ability, else the chosen
+    Characteristic (the rows the page knows); with neither, the form asks
+    for both."""
     character = page.character
     if character is None:
         return Refuse("Roll", "That isn't available here.")
@@ -1050,14 +1051,11 @@ def sheet_roll_step(page: Page) -> Command:
     if problem:
         return Refuse("Roll", escape(problem))
     ability, characteristic = "", ""
-    row = page.row if page.row is not None else -1
-    if page.section == sheet_roll_forms.ABILITIES and 0 <= row < len(
-        character.abilities
-    ):
+    row = page.chosen_row(sheet_roll_forms.ABILITIES)
+    if row is not None and 0 <= row < len(character.abilities):
         ability = character.abilities[row].name
-    if page.section == sheet_roll_forms.CHARACTERISTICS and 0 <= row < len(
-        ROLL_CHARACTERISTICS
-    ):
+    row = page.chosen_row(sheet_roll_forms.CHARACTERISTICS)
+    if not ability and row is not None and 0 <= row < len(ROLL_CHARACTERISTICS):
         characteristic = ROLL_CHARACTERISTICS[row]
     return sheet_roll_forms.roll_form(
         page.saga, character, ability=ability, characteristic=characteristic
