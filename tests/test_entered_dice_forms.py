@@ -16,6 +16,7 @@ import pytest
 from ars_magica_manager import (
     baraka,
     battle_muster,
+    battles,
     chronicle,
     churches,
     devotion,
@@ -99,6 +100,7 @@ from ars_magica_manager.models import (
     AnimalForm,
     Argument,
     ArtScore,
+    BattleEvent,
     Book,
     BoundBeing,
     Casting,
@@ -909,6 +911,33 @@ def _deployment(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return battle_muster.roll_deployment(saga, saga.battles[0]), values
 
 
+def _shaken_battle_saga() -> Saga:
+    """The Raiders disordered after the first event, led by Wulf (Presence
+    -3, no Leadership): Morale fails on any die short of 9 (LoM p. 106)."""
+    saga = _battle_saga()
+    saga.battles[0].events.append(BattleEvent("k", 0, won=True, morale=3, rally=3))
+    wulf = Character(id="r", name="Wulf", type="grog")
+    wulf.characteristics = Characteristics(presence=-3)
+    saga.characters.append(wulf)
+    return saga
+
+
+def _battle_event(saga: Saga, **more: Any) -> tuple[Command, dict[str, Any]]:
+    command = battles.event_form(saga, saga.battles[0])
+    values = {f.key: f.value for f in _form(command).fields() if f.key != "dice"}
+    return command, {**values, "who": "k", **more}
+
+
+def _commanders_morale(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """The losing commander's Morale, then their rally (LoM p. 106)."""
+    return _battle_event(saga, commander="r")
+
+
+def _rally_by_a_character(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Sir Konrad rallies the disordered Raiders (LoM pp. 106, 135)."""
+    return _battle_event(saga, rally_by="k", rally_way="roll")
+
+
 def _skirmish_saga(state: str = "") -> Saga:
     """A group of five levies under the Morale and Discipline option (LoM
     pp. 134-135), every id fixed so two sagas made alike compare alike."""
@@ -1640,6 +1669,11 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "area lore": (_hunting_saga, _area_lore),
     "raise allies": (_battle_saga, _raise_allies),
     "roll deployment": (_battle_saga, _deployment),
+    "a battle's losing commander's morale": (_shaken_battle_saga, _commanders_morale),
+    "a battle's rally by a player character": (
+        _shaken_battle_saga,
+        _rally_by_a_character,
+    ),
     "a group's morale": (_skirmish_saga, _morale),
     "rally a group": (_routed_saga, _rally),
     "raise the siege": (_siege_saga, _raise_the_siege),
@@ -1916,6 +1950,8 @@ def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
         (_hunting_saga, _area_lore, 0),
         (_battle_saga, _raise_allies, 0),
         (_battle_saga, _deployment, 0),
+        (_shaken_battle_saga, _commanders_morale, 1),
+        (_shaken_battle_saga, _rally_by_a_character, 0),
         (_knight_saga, _melee_event, 0),
         (_bonisagus_saga, _folio, 0),
         (_bonisagus_saga, _reputation_roll, 0),
@@ -2050,6 +2086,7 @@ def test_a_manor_gone_while_the_dice_are_entered_holds_no_hunt(
     [
         (_battle_saga, _raise_allies, "battles"),
         (_battle_saga, _deployment, "battles"),
+        (_shaken_battle_saga, _commanders_morale, "battles"),
         (_skirmish_saga, _morale, "fights"),
         (_routed_saga, _rally, "fights"),
         (_siege_saga, _raise_the_siege, "sieges"),
