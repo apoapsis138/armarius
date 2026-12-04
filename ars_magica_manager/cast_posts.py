@@ -375,19 +375,19 @@ def castable(saga: Saga, viewer: viewing.Viewer, form: str) -> set[str]:
     """The spells (by id) a character `viewer` casts for can cast with
     `form`, as its form offers them: Cast a Spell, a Formulaic spell they
     know; Cast a Ritual, a Ritual they know or one on a tablet to hand
-    (rituals). Every character, for a storyguide; none, for the Table."""
+    (rituals), Arts entered or not. Every character they run, for a
+    storyguide; none, for the Table."""
     if viewer.player is None and not viewer.is_storyguide:
         return set()
     found: set[str] = set()
     for magus in saga.characters:
-        if not magus.arts or not players.may_change_as(saga, viewer, magus):
+        if not players.may_change_as(saga, viewer, magus):
             continue
         if form == ritual_posts.RITUAL_ROLL:
             found |= {s.id for _, s in rituals.rituals_known(saga, magus)}
             found |= {s.id for _, s in rituals.ritual_tablets(saga, magus)}
-        else:
-            known = (catalog.find_spell(saga, k.spell_id) for k in magus.spells_known)
-            found |= {s.id for s in known if s is not None and not s.ritual}
+        elif magus.arts:
+            found |= {s.id for _, s in rituals.formulaic_known(saga, magus)}
     return found
 
 
@@ -443,7 +443,7 @@ def _condition(
     """The Condition a seat's spell leaves, made again from the spell in
     the host's catalog (its modifiers and Duration), one of `spells`; or
     why it can't be."""
-    spell = _cast(saga, sent, spells)
+    spell = _allowed_spell(saga, sent, spells)
     effect = next(
         (
             e
@@ -467,7 +467,7 @@ def _aid(
     """The Condition holding a seat's spell's aid to Recovery rolls, made
     again from the spell in the host's catalog, one of `spells`, which must
     give that aid; or why it can't be."""
-    spell = _cast(saga, sent, spells)
+    spell = _allowed_spell(saga, sent, spells)
     gives = any(
         e.kind == HEALING and not e.wound and e.amount == amount
         for e in (spell.effects if spell is not None else [])
@@ -477,7 +477,9 @@ def _aid(
     return spell_effects.aid_condition(_leaves(saga, spell), amount)
 
 
-def _cast(saga: Saga, sent: SentCondition, spells: Container[str]) -> Spell | None:
+def _allowed_spell(
+    saga: Saga, sent: SentCondition, spells: Container[str]
+) -> Spell | None:
     """The host's spell a seat's Condition names, if it is one of `spells`:
     any other is refused as if it had no such effect."""
     if sent["spell_id"] not in spells:

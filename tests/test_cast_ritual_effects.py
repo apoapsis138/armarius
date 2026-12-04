@@ -19,6 +19,7 @@ from ars_magica_manager.models import (
     Ability,
     ArtScore,
     Background,
+    Book,
     Casting,
     Character,
     Characteristics,
@@ -378,10 +379,12 @@ def test_a_storyguide_s_seat_may_aim_effects_at_a_hidden_character():
     assert not isinstance(kept, str)
 
 
-@pytest.mark.parametrize(("knows", "kept"), [(True, True), (False, False)])
-def test_a_seat_s_ritual_condition_must_be_a_ritual_its_caster_can_cast(
-    knows: bool, kept: bool
-):
+NO_SUCH = "That spell leaves no such Condition."
+
+
+def _ana_s() -> tuple[Saga, Character]:
+    """The saga with a Ritual whose only effect is a Condition, "Warded",
+    its magus played by Ana."""
     saga, magus, _grog = _saga()
     saga.players = [Player("ana", "Ana")]
     magus.background = Background(player_ids=["ana"])
@@ -396,11 +399,80 @@ def test_a_seat_s_ritual_condition_must_be_a_ritual_its_caster_can_cast(
             effects=[SpellEffect(spell_effects.CONDITION, condition="Warded")],
         )
     )
-    if knows:
-        magus.spells_known.append(KnownSpell("ward"))
+    return saga, magus
+
+
+def _warded(saga: Saga, form: str, by: str) -> Any:
     condition = {"spell_id": "ward", "name": "Warded"}
     sent = json.dumps({"target": "g", "pending": [{"condition": condition}]})
-    found = cast_posts.from_seat(saga, cast_ritual.TITLE, sent, by="ana")
+    return cast_posts.from_seat(saga, form, sent, by=by)
+
+
+@pytest.mark.parametrize(("knows", "kept"), [(True, True), (False, False)])
+def test_a_seat_s_ritual_condition_must_be_a_ritual_its_caster_can_cast(
+    knows: bool, kept: bool
+):
+    saga, magus = _ana_s()
+    if knows:
+        magus.spells_known.append(KnownSpell("ward"))
+    found = _warded(saga, cast_ritual.TITLE, "ana")
     assert (not isinstance(found, str)) is kept
     if not kept:
-        assert found == "That spell leaves no such Condition."
+        assert found == NO_SUCH
+
+
+def test_a_seat_s_ritual_condition_from_a_tablet_to_hand_is_kept():
+    saga, magus = _ana_s()
+    magus.abilities += [
+        Ability("Artes Liberales", xp=ability_xp(1)),
+        Ability("Latin", xp=ability_xp(4)),
+    ]
+    saga.books = [
+        Book(
+            "t",
+            "Casting Tablet: ward",
+            "Casting Tablet",
+            spell_id="ward",
+            owner_kind="character",
+            owner_id="m",
+        )
+    ]
+    assert not isinstance(_warded(saga, cast_ritual.TITLE, "ana"), str)
+
+
+def test_a_seat_s_ritual_condition_from_a_caster_with_no_arts_entered_is_kept():
+    # Cast a Ritual offers anyone who knows a Ritual, Arts entered or not.
+    saga, magus = _ana_s()
+    magus.arts = {}
+    magus.spells_known.append(KnownSpell("ward"))
+    assert not isinstance(_warded(saga, cast_ritual.TITLE, "ana"), str)
+
+
+def test_a_seat_s_ritual_condition_on_a_cast_a_spell_roll_is_refused():
+    # Cast a Spell casts no Ritual, so its roll can't leave one's Condition.
+    saga, magus = _ana_s()
+    magus.spells_known.append(KnownSpell("ward"))
+    assert _warded(saga, cast_posts.SPELL_ROLL, "ana") == NO_SUCH
+
+
+def test_a_seat_s_condition_from_another_player_s_magus_is_refused():
+    saga, magus = _ana_s()
+    saga.players.append(Player("bo", "Bo"))
+    other = Character(
+        id="o",
+        name="Other",
+        type="magus",
+        arts=dict(magus.arts),
+        spells_known=[KnownSpell("ward")],
+        background=Background(player_ids=["bo"]),
+    )
+    saga.characters.append(other)
+    assert _warded(saga, cast_ritual.TITLE, "ana") == NO_SUCH
+    assert not isinstance(_warded(saga, cast_ritual.TITLE, "bo"), str)
+
+
+def test_a_storyguide_s_seat_sends_a_condition_from_a_magus_they_run():
+    saga, magus = _ana_s()
+    saga.players.append(Player("sg", "Sam", role="storyguide"))
+    magus.spells_known.append(KnownSpell("ward"))
+    assert not isinstance(_warded(saga, cast_ritual.TITLE, "sg"), str)
