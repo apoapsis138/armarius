@@ -5,6 +5,8 @@ In Creation twin, and every family's form paints."""
 
 from __future__ import annotations
 
+import colorsys
+import statistics
 from collections.abc import Callable
 
 import pytest
@@ -32,7 +34,7 @@ from ars_magica_manager.gui.style import (
     pieces,
 )
 from ars_magica_manager.gui.style.families import DIALOG, PLAIN, WINDOW
-from ars_magica_manager.gui.style.vellum import laid_paper, worst_ground
+from ars_magica_manager.gui.style.vellum import TILE, laid_paper, worst_ground
 from ars_magica_manager.style import fonts
 from ars_magica_manager.style import palettes as pal
 
@@ -598,6 +600,43 @@ def test_mercere_closes_a_chapter_on_its_mark_in_the_cap_coin_and_triangle() -> 
     assert any(_near(c, pal.MERCERE_COIN) for c in seen)
     assert any(_near(c, pal.MERCERE_POTSHERD) for c in seen)
     assert any(_near(c, own["heading"]) for c in seen)
+
+
+def test_mercere_by_night_wears_a_dusky_woad_not_a_bright_blue() -> None:
+    """Mercere's woad, by night, is a dusky slate blue that sits on the
+    cloak-dark page, not a bright royal blue; still a blue."""
+    accent = pal.MERCERE_DARK["accent"]
+    red, green, blue = (int(accent[i : i + 2], 16) / 255 for i in (1, 3, 5))
+    hue_, _l, saturation = colorsys.rgb_to_hls(red, green, blue)
+    assert saturation < 0.35
+    assert 0.55 < hue_ < 0.68
+
+
+@pytest.mark.usefixtures("app")
+def test_mercere_folds_by_night_are_faint_creases_not_a_grid() -> None:
+    """By night the letter's folds are faint creases with no lit edge beside
+    them, so they don't rule the dark page like a grid; by day each crease
+    keeps its lit edge."""
+    look = families.Mercere(None)
+
+    def strongest_fold(p: pal.Palette) -> float:
+        image = QImage(TILE, TILE, QImage.Format.Format_ARGB32)
+        image.fill(0)
+        painter = QPainter(image)
+        look.texture(painter, p, 1.0)
+        painter.end()
+        fold = int(TILE / 6)
+        # Each column on and beside the first vertical crease, at its
+        # median down the tile (so a drop of wax or the road crossing it
+        # doesn't count).
+        return max(
+            statistics.median(image.pixelColor(x, y).alpha() for y in range(TILE))
+            for x in range(fold - 1, fold + 4)
+        )
+
+    by_night, by_day = strongest_fold(pal.MERCERE_DARK), strongest_fold(pal.MERCERE)
+    assert 0 < by_night <= by_day / 3
+    assert by_day > 60
 
 
 @pytest.mark.usefixtures("app")

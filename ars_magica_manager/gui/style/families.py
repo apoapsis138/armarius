@@ -1266,20 +1266,25 @@ COIN_AT, COIN_RADIUS = (0.535, 0.75), 0.1
 
 class Mercere(TrueLineage):
     """House Mercere: the letters the Redcaps carry, folded and opened
-    again, their creases crossing the page, with drops of sealing wax in
+    again, their creases crossing the page (faintly by night), with drops of sealing wax in
     the cap's red and a road dotted from place to place. The sign closing
     a chapter shows the mark in its own colours: the cap red, the coin
     yellow, the triangle blue."""
 
     def texture(self, painter: QPainter, p: Palette, strength: float) -> None:
         chance = random.Random(23)
-        fold = shade(p["paper-fleck"], round(22 * strength))
-        sheen = shade(p["paper-sheen"], round(120 * strength))
         # The folds: a letter folded in three each way, crease and its
-        # lit edge beside it.
+        # lit edge beside it. By night only a faint crease: folds crossing
+        # the whole dark page, lit, would rule it like a grid.
+        if p.dark:
+            creases = ((QPen(shade(p["paper-fleck"], round(20 * strength)), 0.8), 0.0),)
+        else:
+            fold = shade(p["paper-fleck"], round(22 * strength))
+            sheen = shade(p["paper-sheen"], round(120 * strength))
+            creases = ((QPen(fold, 0.8), 0.0), (QPen(sheen, 0.8), 1.2))
         for step in range(3):
             at = TILE * step / 3 + TILE / 6
-            for pen, offset in ((QPen(fold, 0.8), 0.0), (QPen(sheen, 0.8), 1.2)):
+            for pen, offset in creases:
                 painter.setPen(pen)
                 painter.drawLine(QPointF(at + offset, 0), QPointF(at + offset, TILE))
                 painter.drawLine(QPointF(0, at + offset), QPointF(TILE, at + offset))
