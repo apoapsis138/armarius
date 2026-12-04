@@ -91,6 +91,7 @@ from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.forms import church as church_forms
 from ars_magica_manager.forms import polemic as polemic_forms
 from ars_magica_manager.forms import sin as sin_forms
+from ars_magica_manager.forms import worksheet as worksheet_forms
 from ars_magica_manager.models import (
     Ability,
     Agent,
@@ -168,6 +169,7 @@ from tests import test_manors as manors_tests
 from tests import test_menagerie as menagerie_tests
 from tests import test_mystic_paths as mystic_tests
 from tests import test_polemic as polemic_tests
+from tests import test_preplay_aging_dice as preplay_tests
 from tests import test_scholars as scholar_tests
 from tests import test_ships as ship_tests
 from tests import test_staged_projects as staged_tests
@@ -1525,6 +1527,25 @@ def _add_constant_effect(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _opened(command, name="Wings of the Soaring Wind", powerful=True)
 
 
+def _aging_grog() -> Saga:
+    """A grog of 36: one pre-play aging roll, at 35 (DE p. 391)."""
+    return preplay_tests._saga(36)
+
+
+def _chart_grog() -> Saga:
+    """A grog of 45: one decade of the Grogs Aging Chart (Grogs p. 65)."""
+    return preplay_tests._saga(45)
+
+
+def _pre_play_aging(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _opened(worksheet_forms.roll_pre_play_aging(saga, preplay_tests._paul(saga)))
+
+
+def _aging_chart(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = worksheet_forms.grog_aging_chart(saga, preplay_tests._paul(saga))
+    return _opened(command, kind="average")
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -1632,6 +1653,8 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "search the great library": (_library_saga, _search_the_library),
     "gain warping in edit aging": (_magus_saga, _gain_warping),
     "add a constant effect": (_mystic_saga, _add_constant_effect),
+    "pre-play aging": (_aging_grog, _pre_play_aging),
+    "the grogs aging chart": (_chart_grog, _aging_chart),
 }
 
 

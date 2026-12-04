@@ -8,6 +8,10 @@ rolls those dice bring (a Crisis after an aging roll, a lab botch's
 Twilight) come as a further table, until none are left; the season is
 then played once, for real, with every face.
 
+The same table takes another run of rolls on the one wrapper (`tabled`,
+handed the wrapper's trial and real play): pre-play aging's years, the
+Grogs Aging Chart's decades. Its windows say what it is for (`Words`).
+
 A die is known by its roll's label and its place among that roll's dice
 ("Tiberius's aging roll", the first), so the play finds the faces the
 table gave it even when the rules between ask other things first. A die
@@ -33,6 +37,7 @@ from ..models import Saga, SeasonPlan
 from ..recorded_dice import DrawnDice
 from ..rules import dice as dice_rules
 from ..seasons import projection
+from ..table_rolls import Tabled
 
 #: A die: its roll's label and its place among that roll's dice.
 Key = tuple[str, int]
@@ -50,6 +55,29 @@ HELP_ID = "advance-season-dice"
 #: nor a 0, so the die ends there, and far apart, so a roll whose
 #: following dice hang on it shows up as different in the two plays.
 _LOW, _HIGH = 2, 9
+
+
+@dataclass(frozen=True)
+class Words:
+    """What a table of dice is for, as its windows say it: its first
+    window's title and a further one's (`more`), the rolls' whole
+    ("the season": "Each roll the season will make"), where the dice
+    still to come are ("this season"), and its help topic."""
+
+    title: str
+    more: str
+    whole: str
+    still: str
+    help_id: str
+
+
+SEASON = Words(
+    title="The Season's Dice",
+    more="More Dice This Season",
+    whole="the season",
+    still="this season",
+    help_id=HELP_ID,
+)
 
 
 @dataclass(frozen=True)
@@ -303,15 +331,56 @@ def ask(trial: Trial, then: Then, rng: Callable[[], random.Random]) -> Any:
 def every_die(trial: Trial, then: Then, rng: Callable[[], random.Random]) -> Any:
     """Under Every die entered: no question, straight to the table, each
     row the person's."""
-    return _next(Faces(rng(), every=True), trial, then, first=True)
+    return entering(trial, then, rng, every=True)
 
 
-def _next(faces: Faces, trial: Trial, then: Then, first: bool = False) -> Any:
+def entering(
+    trial: Trial,
+    then: Then,
+    rng: Callable[[], random.Random],
+    *,
+    every: bool,
+    words: Words = SEASON,
+) -> Any:
+    """Straight to the table, with no question: each row Roll for me or
+    I'll roll it, or under Every die entered (`every`) each the person's;
+    then the rolls those dice bring, until none are left, then `then`."""
+    return _next(Faces(rng(), every=every), trial, then, first=True, words=words)
+
+
+def tabled(words: Words) -> Callable[[Tabled], Any]:
+    """I'll roll it for a run of rolls on the one wrapper: this table, a
+    row a die, the rolls those dice bring following on; then the run
+    played once, for real, with every face. Such a run (aging) makes no
+    choices, so the real play throws the dice the copies did and no face
+    goes astray (`astray_note`)."""
+
+    def ask(roll: Tabled) -> Any:
+        return entering(
+            roll.trial,
+            lambda dice: roll.play(dice()),
+            roll.source,
+            every=roll.every,
+            words=words,
+        )
+
+    return ask
+
+
+def _next(
+    faces: Faces,
+    trial: Trial,
+    then: Then,
+    first: bool = False,
+    words: Words = SEASON,
+) -> Any:
     rows = [] if faces.app_rest else needed(faces, trial)
     if not rows:
         dice = SeasonDice(faces)
         return then(lambda: dice)
-    return table(rows, faces, lambda: _next(faces, trial, then), first)
+    return table(
+        rows, faces, lambda: _next(faces, trial, then, words=words), first, words
+    )
 
 
 def _key(index: int, die: int = 0) -> Callable[[str], str]:
@@ -348,7 +417,7 @@ def _entering(values: dict[str, Any], index: int) -> bool:
     )
 
 
-def _choices(every: bool) -> list[DialogField]:
+def _choices(every: bool, words: Words) -> list[DialogField]:
     """Over the rows: Set all, or under Every die entered the one way out,
     Let the app roll the rest this time."""
     if every:
@@ -359,8 +428,8 @@ def _choices(every: bool) -> list[DialogField]:
                 "check",
                 False,
                 hint="The faces typed here are kept; a row left empty, and "
-                "any die still to come this season, is rolled by the app and "
-                "marked so.",
+                f"any die still to come {words.still}, is rolled by the app "
+                "and marked so.",
             )
         ]
     return [
@@ -378,29 +447,36 @@ def _choices(every: bool) -> list[DialogField]:
     ]
 
 
-def _lead(first: bool, every: bool) -> str:
+def _lead(first: bool, every: bool, words: Words) -> str:
     if not first:
         return "The dice you gave bring these rolls too."
     if every:
         return (
-            "Each roll the season will make, whose it is and why, with the "
+            f"Each roll {words.whole} will make, whose it is and why, with the "
             "faces you throw for it."
         )
     return (
-        "Each roll the season will make, whose it is and why. Roll for me "
+        f"Each roll {words.whole} will make, whose it is and why. Roll for me "
         "leaves the die to the app; I'll roll it asks for the faces you throw."
     )
 
 
 def table(
-    rows: Sequence[Row], faces: Faces, then: Callable[[], Any], first: bool = True
+    rows: Sequence[Row],
+    faces: Faces,
+    then: Callable[[], Any],
+    first: bool = True,
+    words: Words = SEASON,
 ) -> Form:
     """One table of `rows`: each Roll for me or I'll roll it, with its
     growing boxes, and Set all over them; under Every die entered each
     row's boxes alone, and Let the app roll the rest this time. Saved,
     each row's die is given (`faces`) and `then` runs."""
     every = faces.every
-    fields = [DialogField("_lead", "", "info", _lead(first, every)), *_choices(every)]
+    fields = [
+        DialogField("_lead", "", "info", _lead(first, every, words)),
+        *_choices(every, words),
+    ]
     boxes: list[DialogField] = []
     for index, row in enumerate(rows):
         fields.append(DialogField(f"_row_{index}", "", "info", escape(row.why)))
@@ -457,10 +533,10 @@ def table(
         return None
 
     return Form(
-        "The Season's Dice" if first else "More Dice This Season",
+        words.title if first else words.more,
         lambda: fields,
         apply,
         validate=problem,
         save_label="Continue",
-        help_id=HELP_ID,
+        help_id=words.help_id,
     )

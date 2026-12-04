@@ -27,6 +27,7 @@ from .models import (
     character_age,
 )
 from .rules import animal_aging, creation_access, creation_covenant, creation_magus
+from .seasons import chance
 
 
 def new_saga(
@@ -277,7 +278,9 @@ def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list
     for each year from 35 (or from where it stopped) up to its age, each
     written in its Diary. A magus uses the years-past-Gauntlet Living
     Conditions; anyone else, their covenant's. Returns each
-    roll's summary."""
+    roll's summary, marked with who entered its dice when a person did
+    (or that the app rolled them under Every die entered: `rng` is then
+    Advance Season's table's, forms/season_dice)."""
     years = character_age(character.background.year_born, saga.current_year)
     conditions = character.creation_conditions
     if years is None:
@@ -301,6 +304,7 @@ def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list
             ]
         for season, rolls in when:
             for _ in range(rolls):
+                before = chance.counted(rng)
                 line = seasons.age_character(
                     saga,
                     character,
@@ -309,8 +313,11 @@ def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list
                     living=living,
                     when=(season, born + age),
                     label=f"Pre-play aging at {age}",
+                    dice_at=f" at {age}",
                 )
-                summaries.append(f"{age}: {line.result}")
+                summaries.append(
+                    chance.marked_since(f"{age}: {line.result}", rng, before)
+                )
         conditions.aged_to = age
     return summaries
 

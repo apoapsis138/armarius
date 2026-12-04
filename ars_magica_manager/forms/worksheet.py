@@ -13,7 +13,7 @@ import random
 from collections.abc import Callable, Sequence
 from typing import Any
 
-from .. import aging_chart, catalog, creation, sourcebooks, traditions
+from .. import aging_chart, catalog, creation, sourcebooks, table_rolls, traditions
 from .. import books as bk
 from .. import covenant_templates as templates
 from .. import covenants as cov_rules
@@ -36,7 +36,7 @@ from ..commands import (
     notes,
 )
 from ..form_spec import DialogField, pairs
-from ..markup import PROBLEM_GLYPH, TODO_GLYPH, escape
+from ..markup import PROBLEM_GLYPH, TODO_GLYPH, escape, plural
 from ..models import (
     BOOK_TYPE_PLURALS,
     CRAFT_FIELDS,
@@ -70,6 +70,7 @@ from ..rules import creation_tradition as ct
 from ..rules import creation_xp as cx
 from ..rules import xp as xp_rules
 from . import creation as creation_forms
+from . import season_dice
 from . import spell as spell_forms
 from . import virtue as virtue_forms
 from .familiar import ability_choices, parameter_fields
@@ -851,19 +852,62 @@ def parent_vocation(character: Character) -> Form:
     )
 
 
-def roll_pre_play_aging(saga: Saga, character: Character) -> Command:
-    """The aging rolls a character older than 35 makes before play, after
-    asking (they can't be taken back)."""
+#: What the year-row table of pre-play aging says it is for.
+AGING_DICE = season_dice.Words(
+    title="Pre-play Aging Dice",
+    more="More Pre-play Aging Dice",
+    whole="pre-play aging",
+    still="in pre-play aging",
+    help_id="creation-worksheet-aging-dice",
+)
+#: What the decade-row table of the Grogs Aging Chart says it is for.
+CHART_DICE = season_dice.Words(
+    title="The Aging Chart's Dice",
+    more="More Dice for the Aging Chart",
+    whole="the chart",
+    still="on the chart",
+    help_id="creation-worksheet-aging-dice",
+)
+
+
+def pre_play_aging_form(
+    saga: Saga, character: Character, source: random.Random
+) -> Form:
+    """Roll pre-play aging, drawing from `source`: a roll each year still
+    to make, each written in the Diary."""
     due = magus.aging_due(saga, character)
-    if not due:
-        return Refuse("Roll pre-play aging", "No aging rolls to make.")
-    return Confirm(
-        f"Roll {due} aging roll(s) for {escape(character.name)}? Each is written "
-        "in the Diary and can't be undone.",
-        lambda: notes(
-            "; ".join(creation.pre_play_aging(saga, character, random.Random()))
+    return Form(
+        "Roll pre-play aging",
+        lambda: [
+            DialogField(
+                "_due",
+                "",
+                "info",
+                f"{plural(due, 'aging roll')} for {escape(character.name)}, a "
+                "year at a time from the first still to make. Each is written "
+                "in the Diary and can't be undone.",
+            )
+        ],
+        lambda _values: notes(
+            "; ".join(creation.pre_play_aging(saga, character, source))
         ),
-        yes_label="Roll",
+        save_label="Roll",
+        help_id="creation-worksheet-aging-dice",
+    )
+
+
+def roll_pre_play_aging(saga: Saga, character: Character) -> Command:
+    """The aging rolls a character older than 35 makes before play (they
+    can't be taken back), on the one wrapper away from any scene: rolled
+    by the app, or entered in a table, a row a year."""
+    if not magus.aging_due(saga, character):
+        return Refuse("Roll pre-play aging", "No aging rolls to make.")
+    return table_rolls.away_for(
+        saga,
+        character,
+        None,
+        pre_play_aging_form,
+        tabled=season_dice.tabled(AGING_DICE),
     )
 
 
@@ -916,9 +960,25 @@ def grog_aging_chart_fields(character: Character) -> list[DialogField]:
 
 def grog_aging_chart(saga: Saga, character: Character) -> Command:
     """A grog's pre-play aging from the Grogs Aging Chart, a decade at a
-    time, in place of the yearly rolls (it can't be taken back)."""
+    time, in place of the yearly rolls (it can't be taken back), on the
+    one wrapper away from any scene: each decade's Apparent Age die
+    rolled by the app, or entered in a table, a row a decade."""
     if not aging_chart.offered(saga, character):
         return Refuse("Use the Grogs Aging Chart", "No aging rolls to make.")
+    return table_rolls.away_for(
+        saga,
+        character,
+        None,
+        grog_aging_chart_form,
+        tabled=season_dice.tabled(CHART_DICE),
+    )
+
+
+def grog_aging_chart_form(
+    saga: Saga, character: Character, source: random.Random
+) -> Form:
+    """Use the Grogs Aging Chart, its Apparent Age dice drawn from
+    `source`."""
 
     def live(values: dict[str, Any]) -> str:
         kind = values.get("kind")
@@ -936,7 +996,7 @@ def grog_aging_chart(saga: Saga, character: Character) -> Command:
                     values["kind"],
                     bool(values["crises"]),
                     bool(values.get("move_cap")),
-                    random.Random(),
+                    source,
                 )
             )
         )
