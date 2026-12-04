@@ -34,6 +34,7 @@ from PySide6.QtWidgets import QAbstractButton, QBoxLayout, QWidget
 from ..models import Saga
 from ..models.common import SEASONS
 from ..models.seasons import next_season
+from ..style.palettes import CARD_OPACITY
 from . import motion, sounds
 from .medallions import ROOM, Medallion, paint_season
 from .style import gilding
@@ -139,8 +140,8 @@ class SeasonPanel(QAbstractButton):
         rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
         lit = self.underMouse() or self.hasFocus()
         fill = QColor(self.p["surface"])
-        fill.setAlpha(215)
-        edge = QColor(self.p["accent"] if lit else self.p["rule"])
+        fill.setAlpha(CARD_OPACITY)
+        edge = QColor(self.p["mark"] if lit else self.p["rule"])
         if not lit:
             edge.setAlpha(150)
         painter.setBrush(fill)

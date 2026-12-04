@@ -63,6 +63,7 @@ from ars_magica_manager.forms import (
     cast_spell,
     certamen_duel,
     charter_strength,
+    constant_effect,
     covers,
     craft_magic,
     faerie_dealings,
@@ -86,6 +87,7 @@ from ars_magica_manager.forms import (
     turbulence,
 )
 from ars_magica_manager.forms import agents as agent_forms
+from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.forms import church as church_forms
 from ars_magica_manager.forms import polemic as polemic_forms
 from ars_magica_manager.forms import sin as sin_forms
@@ -1506,6 +1508,23 @@ def _search_the_library(saga: Saga) -> tuple[Command, dict[str, Any]]:
     )
 
 
+def _gain_warping(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Two Warping Points at once in an aura of 5: Terrena's Twilight
+    rolled straight away (DE p. 228)."""
+    magus = saga.characters[0]
+    command = character_forms.description_edits(saga, magus)["Aging"]
+    return _opened(command, gain_warping=2, warping_aura=5)
+
+
+def _add_constant_effect(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """A powerful effect not made for Clara: its first point as it begins
+    (DE p. 390), which tests a monist for the Ascent (The Church p. 23)."""
+    clara = saga.character("c")
+    assert clara is not None
+    command = constant_effect.ops(saga, clara).add()
+    return _opened(command, name="Wings of the Soaring Wind", powerful=True)
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -1611,6 +1630,8 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "roll a fair's income": (_fair_saga, _fair_income),
     "build a ship by ritual": (_shipyard_saga, _build_a_ship),
     "search the great library": (_library_saga, _search_the_library),
+    "gain warping in edit aging": (_magus_saga, _gain_warping),
+    "add a constant effect": (_mystic_saga, _add_constant_effect),
 }
 
 

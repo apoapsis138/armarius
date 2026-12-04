@@ -550,8 +550,9 @@ class TallRows(QStyledItemDelegate):
 
 class XpBarDelegate(TallRows):
     """Draws a cell's XP_BAR data, (fraction, text), as a scribe would: a
-    gilt line inked along a dotted rule as far as the experience reaches,
-    ending in a rubric lozenge, with the words in italic after it."""
+    line inked in the mark colour along a dotted rule as far as the
+    experience reaches, ending in a rubric lozenge, with the words in
+    italic after it."""
 
     def __init__(self, p: Palette, height: int = ROW_HEIGHT) -> None:
         super().__init__(height)
@@ -585,7 +586,7 @@ class XpBarDelegate(TallRows):
         painter.drawLine(QPointF(start, y), QPointF(stop, y))
         reach = start + (stop - start) * min(max(fraction, 0.0), 1.0)
         if reach > start:
-            ink = QPen(QColor(p["accent"]), 2.6)
+            ink = QPen(QColor(p["mark"]), 2.6)
             ink.setCapStyle(Qt.PenCapStyle.RoundCap)
             painter.setPen(ink)
             painter.drawLine(QPointF(start, y), QPointF(reach, y))
@@ -984,7 +985,7 @@ class ClickableCard(Card):
         left = f"border-left:4px solid {edge};" if edge else ""
         self.setStyleSheet(
             self.styleSheet()
-            + f" QFrame#card:hover {{ border:1px solid {p['accent']}; {left} }}"
+            + f" QFrame#card:hover {{ border:1px solid {p['mark']}; {left} }}"
         )
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
@@ -1020,7 +1021,8 @@ class ClickableCard(Card):
 
 class RailRows(QStyledItemDelegate):
     """The chapter rail's rows, the chosen chapter's gold wash spreading
-    from the left (its border and colour come from the rail's style)."""
+    from the left (its border and colour come from the rail's style); a
+    switched-off rail lays no wash."""
 
     def __init__(self, rail: QAbstractItemView, p: Palette) -> None:
         super().__init__(rail)
@@ -1032,7 +1034,8 @@ class RailRows(QStyledItemDelegate):
         option: QStyleOptionViewItem,
         index: QModelIndex | QPersistentModelIndex,
     ) -> None:
-        if option.state & QStyle.StateFlag.State_Selected:
+        lit = QStyle.StateFlag.State_Selected | QStyle.StateFlag.State_Enabled
+        if option.state & lit == lit:
             rect = QRectF(option.rect)
             reach = self.spread.reach(index)
             washed = QRectF(

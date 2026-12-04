@@ -157,6 +157,7 @@ def formulaic(
         aura_kind=aura_kind,
         mastery=mastery,
         mastery_abilities=magic_combat.mastery_abilities(known),
+        focus=known is not None and known.in_focus,
     )
     return Casting(
         magus,

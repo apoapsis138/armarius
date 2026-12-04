@@ -275,6 +275,7 @@ def _score(
         aura_realm=realm,
         mastery=known.mastery_score,
         mastery_abilities=casting.mastery_counts(known.mastery_abilities),
+        focus=known.in_focus,
         **how,
     )
 

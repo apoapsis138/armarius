@@ -33,7 +33,7 @@ from ars_magica_manager.models import (
     Saga,
     ScoredTrait,
 )
-from ars_magica_manager.rules import harm, options
+from ars_magica_manager.rules import divine_state, harm, mysticism, options
 
 FACE = {"face": "7"}
 
@@ -91,6 +91,49 @@ def test_a_trait_roll_takes_the_die_typed() -> None:
     section_buttons(page, "Personality Traits")["Roll"].click()
     assert asked[0].windowTitle().startswith("Roll")
     assert _marked(window)
+
+
+def _magus(saga: Saga) -> str:
+    return next(c.id for c in saga.characters if c.type == "magus")
+
+
+@pytest.mark.usefixtures("app")
+def test_warping_gained_in_edit_aging_takes_the_dice_typed() -> None:
+    """Two points at once in an aura of 5: Twilight rolled at once (DE p. 228)."""
+    saga = _sample_saga_with_covenant()
+    magus_id = _magus(saga)
+    window = _allowed(saga)
+    page = _sheet(window, magus_id)
+    page.open_chapter("Description")
+    gained = {"gain_warping": 2, "warping_aura": 5, "dice": ENTER}
+    asked = answering(window, gained, *[FACE] * 6)
+    section_buttons(page, "Aging")["Edit"].click()
+    assert asked[0].windowTitle().startswith("Edit Aging")
+    assert len(asked) > 1  # a die was asked for
+    magus = storage.load_saga(saga.id).character(magus_id)
+    assert magus is not None and magus.diary[-1].name == "Wizard's Twilight"
+    assert "(entered by" in magus.diary[-1].details
+
+
+@pytest.mark.usefixtures("app")
+def test_adding_a_constant_effect_takes_the_dice_typed() -> None:
+    """Its first point tests a monist at once (DE p. 390; The Church p. 23)."""
+    saga = _sample_saga_with_covenant()
+    magus_id = _magus(saga)
+    magus = saga.character(magus_id)
+    assert magus is not None
+    divine_state.set_path(magus, mysticism.MONISTIC)
+    window = _allowed(saga)
+    page = _sheet(window, magus_id)
+    page.open_chapter("Description")
+    ring = {"name": "Ring of Flight", "powerful": True, "dice": ENTER}
+    asked = answering(window, ring, *[FACE] * 6)
+    section_buttons(page, "Constant Effects")["Add"].click()
+    assert asked[0].windowTitle() == "Add a Constant Effect"
+    assert len(asked) > 1  # a die was asked for
+    saved = storage.load_saga(saga.id).character(magus_id)
+    assert saved is not None and saved.constant_effects[0].name == "Ring of Flight"
+    assert "(entered by" in saved.diary[-1].details
 
 
 @pytest.mark.usefixtures("app")

@@ -122,7 +122,7 @@ def _choice_button(choice: tp.TitleChoice, p: Palette, first: bool) -> QPushButt
             border-radius: 3px;
         }}
         QPushButton#titleChoice:hover, QPushButton#titleChoice:focus {{
-            border: 2px solid {p["accent"]};
+            border: 2px solid {p["mark"]};
             background: {wash_style(p)};
         }}
         """

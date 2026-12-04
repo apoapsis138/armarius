@@ -186,6 +186,7 @@ def _score(saga: Saga, magus: Character, known: KnownSpell, spell: Spell) -> Bre
         aura_realm=realm,
         aura_kind=home_aura_kind(saga, magus),
         mastery=known.mastery_score,
+        focus=known.in_focus,
     )
 
 

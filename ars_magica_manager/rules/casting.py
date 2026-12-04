@@ -98,6 +98,10 @@ BOTCH_SOURCE = (
 TALISMAN_SOURCE = (
     "Ars Magica Definitive Edition, Chapter 8: Laboratory, Talisman, p. 260"
 )
+FOCUS_SOURCE = (
+    "Ars Magica Definitive Edition, Chapter 4: Virtues and Flaws, Major Magical Focus, "
+    "p. 94"
+)
 FAST_PENALTY = -10
 FAST_BOTCH_DICE = 2
 MOST_PROPS = 5
@@ -156,6 +160,19 @@ def _lowest(magus: Character, art: str, requisites: Sequence[str]) -> tuple[str,
     return min(scored, key=lambda pair: pair[1])
 
 
+def lowest_applicable_art(
+    magus: Character, technique: str, form: str, requisites: Sequence[str]
+) -> tuple[str, int]:
+    """The lowest Art actually in a total: the Technique (or its weakest
+    same-kind requisite) or the Form (likewise), whichever is lower. A
+    Magical Focus counts it again (DE p. 94)."""
+    return min(
+        _lowest(magus, technique, requisites),
+        _lowest(magus, form, requisites),
+        key=lambda pair: pair[1],
+    )
+
+
 class CastingTerms(TypedDict, total=False):
     """The keyword terms of `casting_score`, all optional."""
 
@@ -176,6 +193,7 @@ class CastingTerms(TypedDict, total=False):
     sordida_pawns: int
     dedicated_pawns: int
     aura_kind: str
+    focus: bool
 
 
 def casting_score(
@@ -195,7 +213,9 @@ def casting_score(
     `sordida_pawns` of them are Infernal vis under the Harsher Infernal
     vis option: +5 each instead of +2 (RoP: The Infernal p. 19).
     `dedicated_pawns` of them are dedicated vis of the spell's own
-    Technique and Form: +4 each (RoP: Magic p. 122)."""
+    Technique and Form: +4 each (RoP: Magic p. 122). `focus`: the spell
+    is within the magus's Magical Focus, so its lowest applicable Art
+    counts again (DE p. 94)."""
     requisites = terms.get("requisites", ())
     spontaneous = terms.get("spontaneous", False)
     words = terms.get("words", "Firm")
@@ -223,6 +243,7 @@ def casting_score(
             terms.get("mastery_abilities") or {},
         ),
         *_effort_lines(magus, terms, ritual, ceremonial),
+        *_focus_lines(magus, technique, form, requisites, terms.get("focus", False)),
     ]
     base = sum(line.amount or 0 for line in lines)
     # Method Caster's bonus needs the method: firm words, bold gestures.
@@ -252,6 +273,20 @@ def _art_lines(
         label = art if name == art else f"{art} (requisite {name})"
         lines.append(Line(label, amount=score, source=SOURCE))
     return lines
+
+
+def _focus_lines(
+    magus: Character,
+    technique: str,
+    form: str,
+    requisites: Sequence[str],
+    focus: bool,
+) -> list[Line]:
+    """A spell within the Magical Focus: its lowest applicable Art again."""
+    if not (focus and casting_virtues.has_focus(magus)):
+        return []
+    art, score = lowest_applicable_art(magus, technique, form, requisites)
+    return [Line(f"Magical Focus ({art} again)", amount=score, source=FOCUS_SOURCE)]
 
 
 def _body_lines(magus: Character) -> list[Line]:

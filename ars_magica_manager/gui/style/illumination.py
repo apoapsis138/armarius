@@ -459,6 +459,8 @@ def gilt_hairline(painter: QPainter, shape: QPainterPath, p: Palette) -> None:
 #: gap after it before the rest of the name, as fractions of the font's
 #: size.
 _GROUND_PAD, _GROUND_GAP = 0.16, 0.10
+#: How far past its outline a smoothed edge colours pixels, in pixels.
+_SMOOTHING = 1.5
 
 
 def _quartered_box(letter: str, font: QFont) -> tuple[QPainterPath, QRectF]:
@@ -479,6 +481,36 @@ def quartered_advance(letter: str, font: QFont) -> float:
     line, its gap after it included."""
     _shape, ground = _quartered_box(letter, font)
     return ground.width() + QFontMetricsF(font).height() * _GROUND_GAP
+
+
+def quartered_bounds(letter: str, font: QFont) -> QRectF:
+    """What quartered_letter's initial in `font` covers, its baseline's
+    start at the origin: the square ground with its ink line, and the
+    letter's own inked edge where it reaches past the ground, with
+    _SMOOTHING round it for the pixels its smoothed edges touch."""
+    shape, ground = _quartered_box(letter, font)
+    # The rim's pen, drawn _RIM_INSET inside the ground, and the ink line's,
+    # on its edge, may each reach past it.
+    past = max(_rim_width(ground) / 2 - _RIM_INSET, _INK_LINE / 2) + _SMOOTHING
+    edge = _edge_width(ground) / 2 + _SMOOTHING
+    return ground.adjusted(-past, -past, past, past).united(
+        shape.boundingRect().adjusted(-edge, -edge, edge, edge)
+    )
+
+
+#: How far inside the ground its gold rim is ruled, and the width of the
+#: ink line on the ground's edge, in pixels.
+_RIM_INSET, _INK_LINE = 0.6, 0.8
+
+
+def _rim_width(ground: QRectF) -> float:
+    """The gold rim's width round `ground`."""
+    return max(1.2, ground.width() * 0.05)
+
+
+def _edge_width(ground: QRectF) -> float:
+    """The width of the ink edge stroked round the letter on `ground`."""
+    return max(1.6, ground.width() * 0.06)
 
 
 def quartered_letter(
@@ -512,13 +544,14 @@ def quartered_letter(
         shade.setColorAt(1, deep)
         painter.fillRect(QRectF(x, y, half, half), shade)
     painter.setBrush(Qt.BrushStyle.NoBrush)
-    painter.setPen(QPen(gold(ground), max(1.2, ground.width() * 0.05)))
-    painter.drawRect(ground.adjusted(0.6, 0.6, -0.6, -0.6))
-    painter.setPen(QPen(INK, 0.8))
+    painter.setPen(QPen(gold(ground), _rim_width(ground)))
+    inset = _RIM_INSET
+    painter.drawRect(ground.adjusted(inset, inset, -inset, -inset))
+    painter.setPen(QPen(INK, _INK_LINE))
     painter.drawRect(ground)
     stroker = QPainterPathStroker()
     stroker.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-    stroker.setWidth(max(1.6, ground.width() * 0.06))
+    stroker.setWidth(_edge_width(ground))
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(INK)
     painter.drawPath(stroker.createStroke(shape).united(shape))

@@ -19,8 +19,9 @@ from PySide6.QtGui import (
     QImage,
     QPainter,
     QPainterPath,
+    QRegion,
 )
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 
 from ars_magica_manager import artwork
 from ars_magica_manager.gui import pictures
@@ -700,23 +701,96 @@ def test_ex_miscellanea_lifts_each_dye_once_not_on_every_paint(
 
 
 @pytest.mark.usefixtures("app")
-def test_tytalus_paints_a_names_initial_on_a_quartered_ground() -> None:
+@pytest.mark.parametrize(
+    "theme",
+    [t for t in liveries.THEMES if t.group == liveries.SOCIETATES],
+    ids=lambda t: t.name,
+)
+@pytest.mark.parametrize("dark", [False, True], ids=["light", "dark"])
+def test_every_societas_house_illuminates_its_initials(
+    theme: liveries.Theme, dark: bool
+) -> None:
+    """The Societates' form gives every House in it the small illuminated
+    initial, light and dark: a name's first letter in gold on a quartered
+    ground of the House's pigments, wider than the plain letter, and a
+    passage's opening letter painted the same way."""
     font = QFont(fonts.DISPLAY)
     font.setPointSizeF(24)
-    p = pal.TYTALUS
-    assert gilding.initial_advance("L", font, p) > gilding.initial_advance(
-        "L", font, pal.SCRIPTORUM_DARK
-    )
+    p = theme.palette_for(dark)
+    assert gilding.initial_advance("L", font, p) > QFontMetricsF(
+        font
+    ).horizontalAdvance("L")
     image = QImage(80, 80, QImage.Format.Format_ARGB32)
     image.fill(0)
     painter = QPainter(image)
     gilding.gilt_letter(painter, "L", font, QPointF(4, 60), p)
     painter.end()
     seen = {image.pixelColor(x, y).name() for x in range(80) for y in range(80)}
-    # The ground's two pigments are there, under the gold letter.
     pigment = pal.pigments(p)
     assert any(_near(c, pigment["lapis"]) for c in seen)
     assert any(_near(c, pigment["vermilion"]) for c in seen)
+    assert isinstance(pieces.initial_letter("L", p, 30), pieces.PaintedInitial)
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("letter", ["L", "M", "Q", "J"])
+def test_a_passages_illuminated_initial_is_drawn_whole(letter: str) -> None:
+    """A passage's illuminated initial is given room for its whole square
+    ground, gold rim and ink line, however far the letter reaches above or
+    below its line: nothing of it is cut at the widget's edges."""
+    p = pal.JERBITON
+    initial = pieces.initial_letter(letter, p, 30)
+    assert isinstance(initial, pieces.PaintedInitial)
+    width, height = initial.width(), initial.height()
+    image = QImage(width, height, QImage.Format.Format_ARGB32)
+    image.fill(0)
+    # Its own painting only, not the window's background behind it.
+    initial.render(image, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)
+    edges = [(x, y) for x in range(width) for y in (0, height - 1)] + [
+        (x, y) for y in range(height) for x in (0, width - 1)
+    ]
+    cut = [xy for xy in edges if image.pixelColor(*xy).alpha() > 0]
+    assert not cut, (letter, width, height, cut[:5])
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("name", ["Lucretia", "Quintus", "Julia"])
+def test_a_names_illuminated_initial_is_drawn_whole(name: str) -> None:
+    """A name whose initial is illuminated asks for room for the initial's
+    whole square ground: at the size it asks for, nothing of it is cut at
+    the top or bottom."""
+    widget = pieces.display_name(name, pal.EX_MISCELLANEA)
+    widget.resize(widget.sizeHint())
+    width, height = widget.width(), widget.height()
+    image = QImage(width, height, QImage.Format.Format_ARGB32)
+    image.fill(0)
+    widget.render(image, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)
+    cut = [
+        (x, y)
+        for x in range(width)
+        for y in (0, height - 1)
+        if image.pixelColor(x, y).alpha() > 0
+    ]
+    assert not cut, (name, width, height, cut[:5])
+
+
+@pytest.mark.usefixtures("app")
+def test_a_familys_houses_paint_their_initials_alike() -> None:
+    """Within each House family every House paints a name's initial, and
+    a passage's, the same way, so the family's headings match from House
+    to House."""
+    for group in (liveries.TRUE_LINEAGES, liveries.MYSTERY_CULTS, liveries.SOCIETATES):
+        ways = {
+            (
+                type(t.look).paint_initial,
+                type(t.look).initial_advance,
+                type(t.look).initial_box,
+                t.look.paints_passage_initials,
+            )
+            for t in liveries.THEMES
+            if t.group == group
+        }
+        assert len(ways) == 1, group
 
 
 def _gilt_pixels(

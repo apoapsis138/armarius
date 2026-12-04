@@ -401,6 +401,7 @@ def known_spell_score(
         aura_kind=present_aura_kind(saga, magus),
         mastery=known.mastery_score,
         mastery_abilities=casting.mastery_counts(known.mastery_abilities),
+        focus=known.in_focus,
     )
 
 

@@ -809,7 +809,9 @@ These take entered dice:
   **Seek a Loophole**; a tower's **Stress Check** and **Conjure Levels**,
   **Breed a Pair**, **Warning Bell**, **Lower an Aegis** and **Death
   Roll**; the **Winter Roll**, a fair's **Roll Income**, **Build a Ship**
-  and **Search the Great Library**
+  and **Search the Great Library**; Warping gained in **Edit Aging &
+  Warping** and a powerful effect added among **Constant Effects**, shown
+  only while the Warping they gain sets off a roll
 
 **Advance Season** asks once for the whole season instead: "Enter any
 dice this season?", then a table of the season's rolls, each Roll for me

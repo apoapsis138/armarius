@@ -100,6 +100,10 @@ class RailPages(QWidget):
             " border:none; }"
             " QListWidget#rail::item:selected { background:transparent;"
             f" color:{p['heading']}; border-left:3px solid {p['heading']}; }}"
+            # Switched off (no keychain), every name is in the faint ink
+            # of a disabled button, the chosen one's bar too.
+            f" QListWidget#rail::item:disabled {{ color:{p['disabled']};"
+            f" border-left-color:{p['disabled']}; }}"
         )
         self.rail.setItemDelegate(RailRows(self.rail, p))
         self.pages = QStackedWidget()

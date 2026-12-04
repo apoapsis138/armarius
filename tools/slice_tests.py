@@ -83,6 +83,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "ars_magica_manager/gui/widgets.py": (
         "test_gui_ruled_rows.py",
         "test_gui_chip_rows.py",
+        "test_gui_mark_colour.py",
     ),
     # Where Tab goes in every window: the main window's pages and forms.
     "ars_magica_manager/gui/style/tab_order.py": (
@@ -174,7 +175,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_help.py",
         "test_gui_sheet.py",
     ),
-    "ars_magica_manager/gui/choices.py": ("test_gui_sheet.py",),
+    "ars_magica_manager/gui/choices.py": ("test_gui_sheet.py", "test_gui_states.py"),
     # The sheets' header: its own tests, and the sheets that draw it or its
     # cards.
     "ars_magica_manager/gui/sheet_header.py": (
@@ -186,6 +187,8 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_gui_bestiary.py",
     ),
     "ars_magica_manager/gui/familiar.py": (
+        "test_gui_mark_colour.py",
+        "test_gui_badge_words.py",
         "test_gui_sheet_header.py",
         "test_gui_edit_familiar.py",
         "test_gui_sheet.py",
@@ -264,13 +267,42 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_type_tokens.py",
         "test_gui_type_roles.py",
         "test_gui_states.py",
+        "test_gui_badge_words.py",
     ),
     # How chosen, disabled and status things look.
-    "ars_magica_manager/gui/style/sheet.py": ("test_gui_states.py",),
+    "ars_magica_manager/gui/style/sheet.py": (
+        "test_gui_states.py",
+        "test_gui_mark_colour.py",
+    ),
     "ars_magica_manager/gui/pictures.py": ("test_gui_states.py",),
     "ars_magica_manager/style/palettes.py": (
         "test_contrast_tokens.py",
         "test_gui_states.py",
+        "test_gui_mark_colour.py",
+        "test_gui_badge_words.py",
+    ),
+    # The marks that carry meaning, drawn in the mark colour.
+    **dict.fromkeys(
+        (
+            f"ars_magica_manager/gui/{name}.py"
+            for name in (
+                "atlas",
+                "character_sheet",
+                "conflicts",
+                "hall",
+                "season_panel",
+                "title",
+                "updates",
+                "worksheet",
+                "style/ornaments",
+            )
+        ),
+        ("test_gui_mark_colour.py",),
+    ),
+    # The pages that also draw a solid badge, and the words on it.
+    **dict.fromkeys(
+        (f"ars_magica_manager/gui/{name}.py" for name in ("figures", "saga_content")),
+        ("test_gui_mark_colour.py", "test_gui_badge_words.py"),
     ),
     # The frame every window wears: the frame tests, and the forms on it.
     "ars_magica_manager/gui/style/window_frame.py": (
@@ -296,7 +328,11 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "data/animal_template_catalog.json": ("test_character_templates.py",),
     "ars_magica_manager/seasons/plans.py": ("test_seasons_ahead.py",),
     "ars_magica_manager/gui/editing.py": ("test_gui_edit_shared.py",),
-    "ars_magica_manager/gui/research.py": ("test_gui_research.py",),
+    "ars_magica_manager/gui/research.py": (
+        "test_gui_research.py",
+        "test_gui_mark_colour.py",
+        "test_gui_badge_words.py",
+    ),
     "tests/gui_steps.py": ("test_gui_edit_shared.py",),
     "pyproject.toml": (
         "test_version.py",

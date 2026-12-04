@@ -429,7 +429,7 @@ class FamiliarPage(QWidget):
                 else symbol_label(artwork.icon("enchanted_item"), p, 32),
             )
             figures = QHBoxLayout()
-            figures.addWidget(badge(f"Level {power.level}", p["accent"], p))
+            figures.addWidget(badge(f"Level {power.level}", p["mark"], p))
             figures.addWidget(
                 text(
                     f"{power.uses_per_day} a day  ·  Penetration {power.penetration}",

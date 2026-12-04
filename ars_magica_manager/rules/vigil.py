@@ -126,7 +126,12 @@ def roll(
     calmly, a stress die with its botch dice when not. A botch costs no
     Fatigue and casts nothing, as for any Formulaic spell."""
     breakdown = casting.spell_casting_score(
-        magus, spell, aura=aura, aura_realm=aura_realm, mastery=known.mastery_score
+        magus,
+        spell,
+        aura=aura,
+        aura_realm=aura_realm,
+        mastery=known.mastery_score,
+        focus=known.in_focus,
     )
     dice.rolling(rng, whose(magus.name, VIGIL))
     if calm:

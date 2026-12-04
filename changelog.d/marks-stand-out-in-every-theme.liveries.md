@@ -1,0 +1,1 @@
+**Marks that stand out in every theme.** Mastery stars, Confidence and Fatigue pips, wound boxes, filled bars, map pins, the hall's called seats and scales, and lit borders now stand out on every page and card in every theme, light and dark. They take the theme's frame colour, a shade deeper or lighter where faint; frames are unchanged.

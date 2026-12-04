@@ -251,6 +251,46 @@ def test_through_the_aegis_covenants_are_in_their_tribunals():
         assert character.detail == "Full" and character.abilities
 
 
+def test_through_the_aegis_magi_know_the_catalog_s_piercing_the_magical_veil():
+    """The book's magi learn the catalog's spell (DE p. 367) instead of a
+    copy of their own; Didyma's "Piercing the Magic Veil" is the same."""
+    for key, magus in (
+        ("rhine", "Freki of Bjornaer"),
+        ("theban", "Nikola"),
+        ("provence", "Joia du Lua"),
+        ("hibernia", "Cailleach Dhé Dherg"),
+        ("normandy", "Tibor Milos"),
+    ):
+        saga = book_packs.PACKS[key].assemble(("TtA",)).saga
+        own = [
+            s.name
+            for c in saga.characters
+            for s in c.invented_spells
+            if s.name.startswith("Piercing the Magic")
+        ]
+        assert not own, key
+        knowers = [
+            c.name
+            for c in saga.characters
+            if "spell_piercing_the_magical_veil_invi"
+            in {k.spell_id for k in c.spells_known}
+        ]
+        assert magus in knowers, (key, knowers)
+
+
+def test_all_listed_formulaics_leave_out_the_veils_the_book_only_names():
+    """DE p. 367 names the other realms' Veils without printing them, so a
+    magus who knows "all listed formulaics" of InVi learns only the Faerie
+    one."""
+    saga = book_packs.PACKS["novgorod"].assemble().saga
+    yannes = next(c for c in saga.characters if c.name == "Yannes Kolski")
+    known = {k.spell_id for k in yannes.spells_known}
+    assert "spell_piercing_the_faerie_veil" in known
+    assert not {s for s in known if s.startswith("spell_piercing_the_")} - {
+        "spell_piercing_the_faerie_veil"
+    }
+
+
 def test_through_the_aegis_stays_out_of_the_tribunal_packs_until_it_is_on():
     """A Tribunal pack matches its own book; the overlay overwrites it."""
     alone = book_packs.PACKS["provence"].build()

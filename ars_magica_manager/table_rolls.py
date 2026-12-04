@@ -285,6 +285,15 @@ def marked(said: str) -> str:
     return _ending(said, _mark())
 
 
+def marked_from(said: str, rng: random.Random) -> str:
+    """`said` marked as `marked` does, but only when `rng` draws from the
+    entered dice: a rule rolling with a source of its own inside the play
+    rolled the app's dice."""
+    entered = _entered()
+    drawn = rng._source() if isinstance(rng, _TableDice) else rng
+    return marked(said) if entered is not None and drawn is entered else said
+
+
 @contextmanager
 def _playing(
     source: random.Random, *, trying: bool = False, posts: bool = False
@@ -816,10 +825,14 @@ def rolled(
     where: str = "",
     posting: Posting = Posting.TABLE,
     also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
+    dice_if: Callable[[dict[str, Any]], bool] | None = None,
 ) -> Form:
     """The rolling form `build` makes, with the Dice choice while the saga
-    allows entered dice (ADR 0032, as amended); under Every die entered,
-    always I'll roll it, with no choice. Roll for me plays it as
+    allows entered dice (ADR 0032, as amended), shown only while `dice_if`
+    says the values roll (an edit form that rolls only when it gains
+    something), and values it says roll nothing are saved with no trial;
+    under Every die entered, always I'll roll it, with no
+    choice. Roll for me plays it as
     before: a Table roll (`form`), or as built (`posting`). I'll roll it
     plays it on a deep copy of the saga with the faces entered so far,
     asks for each whole die it still needs (`entered_dice.roll_prompt`,
@@ -862,10 +875,20 @@ def rolled(
         )
         return notes(problem) if problem else outer.apply(values)
 
+    def rolls(values: dict[str, Any]) -> bool:
+        # Values `dice_if` says roll nothing play no trial on a copy.
+        return dice_if is None or dice_if(values)
+
+    def saved(values: dict[str, Any]) -> Any:
+        return for_me(values, draws=None if rolls(values) else False)
+
     if not entering.offered(saga):
-        return dataclasses.replace(outer, apply=for_me)
+        return dataclasses.replace(outer, apply=saved)
     # None under Every die entered: every roll is the person's.
-    choice = entering.dice_fields(saga)
+    choice = [
+        field if dice_if is None else dataclasses.replace(field, show_if=dice_if)
+        for field in entering.dice_fields(saga)
+    ]
     title = plain(outer.title)
 
     def why_not(values: dict[str, Any]) -> str | None:
@@ -914,6 +937,8 @@ def rolled(
     @_unless_gone
     def apply(values: dict[str, Any]) -> Any:
         rest = {k: v for k, v in values.items() if k != "dice"}
+        if not rolls(rest):
+            return for_me(rest, draws=False)
         if not entering.chosen(saga, values):
             return for_me(rest)
         need = _first_need(saga, build, rest)
@@ -936,6 +961,7 @@ def away(
     character_id: str = "",
     where: str = "",
     also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
+    dice_if: Callable[[dict[str, Any]], bool] | None = None,
 ) -> Form:
     """A roll a person starts away from any scene (a season's business, a
     workshop, a laboratory, a sickbed), on the one wrapper (`rolled`):
@@ -949,6 +975,7 @@ def away(
         where=where,
         posting=Posting.AWAY,
         also=also,
+        dice_if=dice_if,
     )
 
 
@@ -957,6 +984,8 @@ def away_for(
     character: Character,
     rng: random.Random | None,
     form: Callable[[Saga, Character, random.Random], Form],
+    *,
+    dice_if: Callable[[dict[str, Any]], bool] | None = None,
 ) -> Form:
     """`form(on, character, source)`, a roll of `character`'s away from
     any scene (`away`), the character looked up afresh on the saga each
@@ -966,7 +995,14 @@ def away_for(
     def build(on: Saga, source: random.Random) -> Form:
         return form(on, entering.found(on.character(character_id)), source)
 
-    return away(saga, build, rng=rng, character_id=character_id, where=character.name)
+    return away(
+        saga,
+        build,
+        rng=rng,
+        character_id=character_id,
+        where=character.name,
+        dice_if=dice_if,
+    )
 
 
 class Submit(Protocol):

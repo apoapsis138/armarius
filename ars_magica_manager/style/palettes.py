@@ -126,6 +126,23 @@ def _standing(colour: str, grounds: tuple[str, ...], ratio: float) -> str:
     return colour
 
 
+def _stepped(
+    colour: str, grounds: tuple[str, ...], ratio: float, *, lighter: bool
+) -> str:
+    """`colour` in its own hue, made lighter (or darker) only as far as it
+    must be to stand `ratio` against every one of `grounds` (or as near as
+    it can): one way only, so no ground can undo another's move."""
+    h, lightness, s = _hls(colour)
+    step = 0.01 if lighter else -0.01
+    best = colour
+    while any(contrast(best, ground) < ratio for ground in grounds):
+        lightness += step
+        if not 0.0 <= lightness <= 1.0:
+            return best
+        best = _from_hls(h, lightness, s)
+    return best
+
+
 def _greyed(colour: str) -> str:
     """`colour` with most of its colour taken out."""
     h, lightness, s = _hls(colour)
@@ -185,6 +202,89 @@ def contrast_tokens(colours: dict[str, str]) -> dict[str, str]:
     }
 
 
+#: The small margin every readable colour keeps over its floor (WCAG 2.2
+#: AA: READABLE for text, Success Criterion 1.4.3), so the paper's grain
+#: and specks can't take it under.
+FLOOR_MARGIN = 0.25
+#: How strongly a card's surface is laid over the page (0 to 255).
+CARD_OPACITY = 215
+#: How strongly a chosen row's gold wash starts, at its left (0 to 255); a
+#: row under the pointer takes a fainter one.
+WASH, HOVER_WASH = 70, 22
+#: How far the darkest patch of any light theme's textured paper stands
+#: from its plain page, and the lightest patch of any dark one's, as a
+#: contrast ratio: the page a readable colour is measured on. Read off the
+#: drawn paper (gui/style/vellum.worst_ground) and rounded up: at most
+#: 1.252 on a light page, 1.191 on a dark one.
+PAPER_DEPTH = {False: 1.26, True: 1.2}
+#: The colours words and helper text are written in: rust-coloured words,
+#: labels and grey hints.
+WORDS = ("text-accent", "label", "dim")
+#: The contrast each readable colour keeps on every ground: words at
+#: READABLE, and `mark`, the colour of the marks that carry meaning
+#: (Mastery stars, pips, wound boxes, gauge fills, map pins, focus and
+#: hover borders), at VISIBLE (WCAG 2.2 AA, Success Criterion 1.4.11,
+#: Non-text Contrast), each plus FLOOR_MARGIN.
+FLOORS = {
+    **{key: READABLE + FLOOR_MARGIN for key in WORDS},
+    "mark": VISIBLE + FLOOR_MARGIN,
+}
+
+
+def _grounds(colours: dict[str, str], dark: bool) -> tuple[str, ...]:
+    """Every ground words sit on in a palette of `colours`, as drawn over
+    the page's darkest patch (lightest, on a `dark` page): the page, a card
+    (over the page or a panel), a panel, a selected row's fill, and a
+    chosen and a hovered row's wash at its strongest, over the page and
+    over a card."""
+    page, panel = colours["background"], colours["panel"]
+    paper = _stepped(page, (page,), PAPER_DEPTH[dark], lighter=dark)
+    card = mixed(paper, colours["surface"], CARD_OPACITY / 255)
+    card_on_panel = mixed(panel, colours["surface"], CARD_OPACITY / 255)
+    washes = (
+        mixed(under, colours["accent"], alpha / 255)
+        for alpha in (WASH, HOVER_WASH)
+        for under in (paper, card)
+    )
+    return (paper, card, panel, card_on_panel, colours["selection"], *washes)
+
+
+def _readable_colours(colours: dict[str, str], dark: bool) -> dict[str, str]:
+    """`colours` with each of its WORDS, and its `mark` (which starts from
+    its accent), that falls short of its floor (FLOORS) on any ground moved
+    in lightness, in its own hue, just far enough to stand it on all of
+    them: darker on a light page, lighter on a `dark` one. A colour that
+    already reads is left as it was chosen, and the accent itself never
+    moves."""
+    grounds = _grounds(colours, dark)
+    chosen = {**{key: colours[key] for key in WORDS}, "mark": colours["accent"]}
+    moved = {
+        key: _stepped(colour, grounds, FLOORS[key], lighter=dark)
+        for key, colour in chosen.items()
+    }
+    return {**colours, **moved}
+
+
+def readable(p: Palette) -> Palette:
+    """`p` with its words and helper text made readable, and its mark
+    visible, on every ground (_readable_colours)."""
+    colours = _readable_colours(p.colours, p.dark)
+    if colours == p.colours:
+        return p
+    return Palette(p.name, p.dark, colours, ruled=p.ruled)
+
+
+def words_on(fill: str, p: Palette) -> str:
+    """The colour a badge's words are written in on its solid `fill`: the
+    page colour wherever it reads there (READABLE plus FLOOR_MARGIN), else
+    whichever of the page colour and the foreground reads better, made
+    deeper or lighter in its own hue only as far as it must be to read."""
+    floor = READABLE + FLOOR_MARGIN
+    if contrast(p["background"], fill) >= floor:
+        return p["background"]
+    return _ink_on(fill, (p["background"], p["foreground"]), floor)
+
+
 SCRIPTORUM = Palette(
     "Scriptorum",
     dark=False,
@@ -196,13 +296,15 @@ SCRIPTORUM = Palette(
         "primary": "#8B0000",
         "accent": "#B8860B",
         "heading": "#8B0000",
-        "label": "#5F4F44",
+        "label": "#56483E",
         "rule": "#C9B48A",
-        "dim": "#685849",
+        "dim": "#56483D",
         "text-error": "#8B0000",
         "text-warning": "#7A4206",
         "text-success": "#4A6741",
-        "text-accent": "#6B4E06",
+        "text-accent": "#614705",
+        # The gilt deepened to a mark that stands out on every ground.
+        "mark": "#7E5C08",
         "selection": "#E3D2B1",
         # A season's kind on the timeline, in manuscript pigments.
         "season-lab": "#A23B2A",
@@ -256,13 +358,15 @@ SCRIPTORUM_DARK = Palette(
         "primary": "#FCD34D",
         "accent": "#D4AF37",
         "heading": "#FCD34D",
-        "label": "#A39A84",
+        "label": "#C8C3B6",
         "rule": "#3A4150",
-        "dim": "#9A937F",
+        "dim": "#C7C3B8",
         "text-error": "#F87171",
         "text-warning": "#F0954A",
         "text-success": "#6FA287",
-        "text-accent": "#D4AF37",
+        "text-accent": "#DEC165",
+        # The gilt already stands out on the dark page.
+        "mark": "#D4AF37",
         "selection": "#2B2612",
         "season-lab": "#C8644F",
         "season-study": "#5F8CC4",
@@ -315,8 +419,9 @@ DRAFTING = _drafting(
         "panel": "#CBD4CA",
         "rule": "#A9B5AD",
         "selection": "#D8DFD4",
-        "label": "#4E5853",
-        "dim": "#5C6560",
+        "label": "#424A46",
+        "dim": "#454C48",
+        "text-accent": "#5D4305",
         "paper-fleck": "#3C4E56",
         "shadow": "#0E1A20",
         "button-shadow": "#98A09C",
@@ -332,7 +437,9 @@ DRAFTING_DARK = _drafting(
         "rule": "#2F4A50",
         "button-shadow": "#2F4A50",
         "selection": "#1A2D31",
-        "label": "#9AA39C",
+        "label": "#C2C7C3",
+        "dim": "#C9C5BB",
+        "text-accent": "#DFC369",
         "paper-sheen": "#A8BAC2",
     },
 )
@@ -381,7 +488,9 @@ def house(name: str, base: Palette, colours: dict[str, str]) -> Palette:
     its mood) with `colours` laid over it, as a prototype is copied and
     changed. Its meaningful colours keep `base`'s hues, each retuned only
     as far as it needs to stand against the new page as well as it did on
-    `base`'s (text at least HEADROOM)."""
+    `base`'s (text at least HEADROOM); its words and helper text are made
+    readable, and its mark (from its own accent) visible, on every
+    ground."""
     merged = {**base.colours, **colours}
     ground = merged["background"]
     for key in MEANINGFUL:
@@ -390,7 +499,7 @@ def house(name: str, base: Palette, colours: dict[str, str]) -> Palette:
         before = contrast(base[key], base["background"])
         wanted = max(min(before, 7.0), HEADROOM if key in TEXT else 0.0)
         merged[key] = retuned(base[key], ground, wanted)
-    return Palette(name, base.dark, merged)
+    return Palette(name, base.dark, _readable_colours(merged, base.dark))
 
 
 #: The colours a draft's page changes: its skin, rules and the inks of its
@@ -414,16 +523,18 @@ _COOL_HUE = 150 / 360
 def cooled(p: Palette) -> Palette:
     """`p`'s In Creation twin, made from its own colours as DRAFTING is
     from SCRIPTORUM: its page turned toward cool grey-green and greyer,
-    ruled; its inks, headings and meaningful colours as they were."""
+    ruled; its inks, headings and meaningful colours as they were, its
+    words and helper text made readable, and its mark visible, on the
+    cooler grounds."""
     colours = dict(p.colours)
     for key in _COOLED:
         h, lightness, s = _hls(p[key])
         # Halfway round to the cool hue, the shorter way, and half as rich.
         turn = ((_COOL_HUE - h + 0.5) % 1.0) - 0.5
         colours[key] = _from_hls((h + turn * 0.6) % 1.0, lightness, s * 0.45)
-    for key in ("label", "dim"):
-        colours[key] = retuned(colours[key], colours["background"], READABLE)
-    return Palette(f"{p.name} Drafting", p.dark, colours, ruled=True)
+    return Palette(
+        f"{p.name} Drafting", p.dark, _readable_colours(colours, p.dark), ruled=True
+    )
 
 
 #: House Bonisagus: the theorists' and Trianoma's House, keepers of the
@@ -1580,11 +1691,6 @@ BURNISH = (
     (0.90, "#FFE89A"),
     (1.00, "#8A5D14"),
 )
-
-
-#: How strongly a chosen row's gold wash starts, at its left (0 to 255); a
-#: row under the pointer takes a fainter one.
-WASH, HOVER_WASH = 70, 22
 
 
 def wash_style(p: Palette, alpha: int = WASH) -> str:
