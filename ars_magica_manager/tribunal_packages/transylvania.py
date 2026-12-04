@@ -29,6 +29,7 @@ from ..rules import enchantment
 from ..sections import PRIVILEGES_SECTION
 from ..treasury import LEVY, NOTE
 from . import (
+    HallPlan,
     PackageList,
     PackageTab,
     RosterColumn,
@@ -728,6 +729,9 @@ TRANSYLVANIA = TribunalPackage(
     # The Praeco's purse and the Curantis (transylvania_meeting.py).
     meeting_steps=("praeco_purse", "curantis"),
     treasury_kinds=(LEVY, NOTE),
+    # Seats in a series of horseshoes about a dais holding the Praeco's
+    # throne (Against the Dark p. 54).
+    hall=HallPlan("horseshoe"),
 )
 
 register(TRANSYLVANIA)
