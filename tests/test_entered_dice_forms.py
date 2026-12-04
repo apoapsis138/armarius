@@ -2110,6 +2110,89 @@ def test_an_incapacitated_patient_s_recovery_dice_may_be_entered() -> None:
     assert "(entered by" in halfgrim.diary[-1].details
 
 
+def _laid_low(halfgrim: Character, state: str) -> None:
+    """Halfgrim Incapacitated, or Unconscious from Fatigue."""
+    if state == "incapacitated":
+        halfgrim.wounds.incapacitated = True
+    else:
+        halfgrim.fatigue_level = "unconscious"
+
+
+LAID_LOW = ["incapacitated", "unconscious"]
+
+
+@pytest.mark.parametrize("state", LAID_LOW)
+@pytest.mark.parametrize("dice", [ROLL, ENTER])
+def test_the_storyguide_takes_harm_on_a_character_who_cannot_act(
+    state: str, dice: str
+) -> None:
+    """Harm is suffered, not done: a fire burns an Incapacitated character
+    too (DE p. 407; p. 405, an Incapacitated character can still die). At
+    a Session the storyguide may Take Harm on anyone, in any state, and
+    the roll is kept in the Chronicle."""
+    saga = _wounded_saga()
+    halfgrim = saga.characters[0]
+    _laid_low(halfgrim, state)
+    _at_a_session(saga, "p", "g")
+    command, values = _take_harm(saga)
+    ask = _entering(values) if dice == ENTER else _rolling(values)
+
+    outcome = drive(_form(command), ask)
+
+    assert isinstance(outcome, Finished), outcome
+    assert halfgrim.diary[-1].name.startswith("An injury")
+    book = chronicle.read(saga, saga.sessions[-1])
+    assert [e for e in book.entries if e.kind == chronicle.FORM_ROLL]
+
+
+def test_no_one_takes_harm_on_a_dead_character_at_a_session() -> None:
+    """Harm falls on the living in any state; a dead character takes no
+    more (DE p. 405)."""
+    saga = _wounded_saga()
+    halfgrim = saga.characters[0]
+    halfgrim.wounds.dead = True
+    _at_a_session(saga, "p", "g")
+    command, values = _take_harm(saga)
+
+    outcome = drive(_form(command), _rolling(values))
+
+    assert isinstance(outcome, Finished)
+    assert outcome.end == ["Halfgrim is dead."]
+    assert halfgrim.diary == []
+
+
+@pytest.mark.parametrize("state", LAID_LOW)
+def test_a_player_takes_harm_on_their_own_character_who_cannot_act(
+    state: str,
+) -> None:
+    saga = _wounded_saga()
+    halfgrim = saga.characters[0]
+    _laid_low(halfgrim, state)
+    ana = _at_a_session(saga, "p", "g")
+
+    outcome = _entered_by(saga, ana, *_take_harm(saga))
+
+    assert isinstance(outcome, Finished), outcome
+    assert halfgrim.diary[-1].name.startswith("An injury")
+    assert "(entered by" in halfgrim.diary[-1].details
+
+
+@pytest.mark.parametrize("state", ["well", *LAID_LOW])
+def test_a_player_takes_no_harm_on_a_character_another_plays(state: str) -> None:
+    saga = _wounded_saga()
+    halfgrim = saga.characters[0]
+    if state != "well":
+        _laid_low(halfgrim, state)
+    ana = _at_a_session(saga, "g", "p")
+    before = dataclasses.asdict(saga)
+
+    outcome = _entered_by(saga, ana, *_take_harm(saga))
+
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert outcome.end == [table_rules.NOT_YOURS_TO_ROLL]
+    assert dataclasses.asdict(saga)["characters"] == before["characters"]
+
+
 class _Labelled(DrawnDice):
     """Throws the given faces, noting which roll each was for."""
 

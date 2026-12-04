@@ -211,8 +211,10 @@ def _links(saga: Saga, text: str) -> tuple[references.Ref, ...] | str:
 
 def _open_form_roll(saga_id: str, session: Session, body: Body) -> table_rolls.HostRoll:
     """A seat's form roll, opened at its first die: the Session under
-    way, the form, the character and who sees it, checked as the host's
-    own window would (ValueError says why not)."""
+    way, the form, the character, who sees it and whether the character
+    suffered it (harm, made whether or not they can act), checked as the
+    host's own window would (ValueError says why not). Suffered or not,
+    the character must be one the seat's Player may roll for."""
     try:
         saga = storage.load_saga(saga_id)
     except OSError, ValueError:
@@ -224,7 +226,10 @@ def _open_form_roll(saga_id: str, session: Session, body: Body) -> table_rolls.H
     if problem:
         raise ValueError(problem)
     opening = table_rolls.Opening(
-        str(body["form"]), str(body.get("character_id", "")), str(body["visibility"])
+        str(body["form"]),
+        str(body.get("character_id", "")),
+        str(body["visibility"]),
+        body.get("suffered") is True,
     )
     book = chronicle.Chronicle(chronicle.path_of(saga, under_way), [])
     return table_rolls.HostRoll(
@@ -462,6 +467,7 @@ def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSp
                 "form": Field(str, max_length=120),
                 "character_id": Field(str, max_length=64, required=False),
                 "visibility": Field(str, max_length=16),
+                "suffered": Field(bool, required=False),
                 "start": Field(int, low=-(2**31), high=2**31 - 1),
                 "stop": Field(int, low=-(2**31), high=2**31 - 1),
                 "step": Field(int, low=-(2**31), high=2**31 - 1),

@@ -253,11 +253,17 @@ def why_not_take_turn(
     return None
 
 
+def why_not_suffer(character: Character) -> str | None:
+    """Why no harm can fall on `character` now, or None: only the dead
+    take no more; harm falls on the living in any state (DE pp. 405, 407)."""
+    return f"{character.name} is dead." if character.wounds.dead else None
+
+
 def why_not_act(character: Character) -> str | None:
     """Why `character` can take no action now (DE p. 404: Incapacitated;
     an Unconscious or dead character neither), or None."""
-    if character.wounds.dead:
-        return f"{character.name} is dead."
+    if dead := why_not_suffer(character):
+        return dead
     if character.wounds.incapacitated:
         return f"{character.name} is Incapacitated: no actions."
     if character.fatigue_level == "unconscious":

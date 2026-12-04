@@ -16,7 +16,7 @@ import pytest
 import pytest_asyncio
 from test_remote_events import PASSCODE, Faces, Table
 
-from ars_magica_manager import chronicle, storage, table_rolls
+from ars_magica_manager import chronicle, storage, table_rolls, table_rules
 from ars_magica_manager.models import Covenant, KnownSpell, Spell
 from ars_magica_manager.remote import protocol
 from ars_magica_manager.remote.client import RollRefused
@@ -245,6 +245,98 @@ async def test_a_player_cannot_draw_a_blind_form_roll(table: Table) -> None:
         await seat.close()
 
     assert refused.value.why == "Only the Session's storyguide rolls Blind."
+
+
+def _incapacitated(table: Table, character_id: str) -> None:
+    character = table.saga.character(character_id)
+    assert character is not None
+    character.wounds.incapacitated = True
+    storage.save_saga(table.saga)
+
+
+HARM = table_rolls.Opening(
+    "Take Harm: Aelfric", "aelfric", chronicle.PUBLIC, suffered=True
+)
+
+
+async def test_a_seat_draws_no_action_s_dice_for_its_incapacitated_character(
+    table: Table,
+) -> None:
+    _incapacitated(table, "aelfric")
+    seat = await table.seat("Anna")
+    try:
+        with pytest.raises(RollRefused) as refused:
+            await seat.form_die(PUBLIC, 0, 10)
+    finally:
+        await seat.close()
+
+    assert refused.value.why == "Aelfric is Incapacitated: no actions."
+
+
+async def test_a_seat_takes_harm_on_its_own_incapacitated_character(
+    table: Table,
+) -> None:
+    """Harm falls on anyone, in any state (DE pp. 405, 407): a roll the
+    character suffers is made whether or not they can act."""
+    _incapacitated(table, "aelfric")
+    seat = await table.seat("Anna")
+    try:
+        face = await seat.form_die(HARM, 0, 10)
+        await seat.form_done(["Aelfric takes a Light Wound."])
+    finally:
+        await seat.close()
+
+    [entry] = _form_rolls(table)
+    assert face == 1
+    assert entry.body["character_id"] == "aelfric"
+    assert entry.body["lines"] == ["Aelfric takes a Light Wound."]
+
+
+@pytest.mark.parametrize("incapacitated", [False, True])
+async def test_a_seat_takes_no_harm_on_a_character_another_plays(
+    table: Table, incapacitated: bool
+) -> None:
+    if incapacitated:
+        _incapacitated(table, "brigit")
+    harm = table_rolls.Opening(
+        "Take Harm: Brigit", "brigit", chronicle.PUBLIC, suffered=True
+    )
+    seat = await table.seat("Anna")
+    try:
+        with pytest.raises(RollRefused) as refused:
+            await seat.form_die(harm, 0, 10)
+    finally:
+        await seat.close()
+
+    assert refused.value.why == table_rules.NOT_YOURS_TO_ROLL
+    assert _form_rolls(table) == []
+
+
+async def test_a_suffered_flag_that_is_not_true_or_false_is_refused(
+    table: Table,
+) -> None:
+    """Shape-checked before the rule reads it (ADR 0012): "yes" is not
+    true, and draws no die."""
+    _incapacitated(table, "aelfric")
+    seat = await table.seat("Anna")
+    try:
+        reply = await seat.request(
+            "form_die",
+            {
+                "form": "Take Harm: Aelfric",
+                "character_id": "aelfric",
+                "visibility": chronicle.PUBLIC,
+                "suffered": "yes",
+                "start": 0,
+                "stop": 10,
+                "step": 1,
+            },
+        )
+    finally:
+        await seat.close()
+
+    assert reply.type not in ("die", "roll_refused")
+    assert _form_rolls(table) == []
 
 
 async def test_no_die_is_drawn_without_a_session_under_way(table: Table) -> None:

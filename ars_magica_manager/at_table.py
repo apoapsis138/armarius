@@ -31,12 +31,14 @@ if TYPE_CHECKING:
 @dataclass(frozen=True)
 class Opening:
     """What a form roll is, as the host is told before its first die: the
-    form's name, the character (none: the storyguide's own) and who sees
-    it."""
+    form's name, the character (none: the storyguide's own), who sees it,
+    and whether the character `suffered` it (harm taken, not an action:
+    made whether or not they can act)."""
 
     form: str
     character_id: str
     visibility: str
+    suffered: bool = False
 
 
 class FormRoll(Protocol):

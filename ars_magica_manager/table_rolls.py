@@ -334,7 +334,12 @@ class HostRoll:
         entered_by: str = "",
     ) -> None:
         problem = chronicle.why_not_form_roll(
-            saga, session, opening.character_id, opening.visibility, by
+            saga,
+            session,
+            opening.character_id,
+            opening.visibility,
+            by,
+            suffered=opening.suffered,
         )
         if problem:
             raise ValueError(problem)
@@ -380,7 +385,9 @@ class HostRoll:
             lines=lines,
             by=self.by,
             cancelled=cancelled,
-            thrown=chronicle.Thrown(self._dice.dice, self.entered_by, kept_rolls),
+            thrown=chronicle.Thrown(
+                self._dice.dice, self.entered_by, kept_rolls, self.opening.suffered
+            ),
             kept=kept,
         )
         self.number = entry.number
@@ -622,11 +629,13 @@ def form(
     saga: Saga,
     *,
     character_id: str = "",
+    suffered: bool = False,
 ) -> Form:
     """`inner`, a Table roll form, as the table rolls it: outside a
     Session, unchanged but for its dice line under its result (`with_dice`);
     while one is Under way, with that line, who sees the roll, and its
-    roll written to the Chronicle when it is saved."""
+    roll written to the Chronicle when it is saved. A roll its character
+    `suffered` (at_table.Opening) is made whether or not they can act."""
     session = chronicle.under_way(saga)
     if session is None:
         return off_the_table(inner)
@@ -654,7 +663,8 @@ def form(
         if not session.under_way:  # ended while the form was open
             return _shown(inner, rest)
         try:
-            roll = _open(saga, session, Opening(name, character_id, visibility), who)
+            opening = Opening(name, character_id, visibility, suffered)
+            roll = _open(saga, session, opening, who)
         except ValueError as problem:
             return notes(str(problem))
         _drawing = roll.dice
@@ -743,12 +753,16 @@ def _why_not_roll(
     posting: Posting,
     *,
     entering_dice: bool = False,
+    suffered: bool = False,
 ) -> str | None:
     """Why the person here may not draw the dice of every character in
     `each` while a Session is Under way: a roll they may not make at the
     table for one of them; and, when they would enter the dice, a Blind
     roll's, which are the storyguide's alone. A roll never made at the
-    table (AWAY) asks only whose dice they are."""
+    table (AWAY) asks only whose dice they are. A roll `suffered` (harm)
+    asks of its own character, `character_id`, only that they are alive,
+    not whether they can act; anyone else in `each` must still be able
+    to."""
     session = chronicle.under_way(saga)
     if session is None:
         return None
@@ -757,7 +771,14 @@ def _why_not_roll(
     visibility = _visibility(saga, session, values, character_id)
     for one in each:
         problem = (
-            chronicle.why_not_form_roll(saga, session, one, visibility, who)
+            chronicle.why_not_form_roll(
+                saga,
+                session,
+                one,
+                visibility,
+                who,
+                suffered=suffered and one == character_id,
+            )
             if at_table
             else table_rules.why_not_roll_for(
                 saga, session, who, one, chronicle.PUBLIC, for_no_one=True
@@ -826,6 +847,7 @@ def rolled(
     posting: Posting = Posting.TABLE,
     also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
     dice_if: Callable[[dict[str, Any]], bool] | None = None,
+    suffered: bool = False,
 ) -> Form:
     """The rolling form `build` makes, with the Dice choice while the saga
     allows entered dice (ADR 0032, as amended), shown only while `dice_if`
@@ -843,13 +865,15 @@ def rolled(
     characters whose dice it draws (a Certamen rival): at a Session the
     person rolling, either way, must be one who may roll for them too. A
     roll never made at the table (AWAY: Recovery, rolled abed) asks only
-    that, not whether its character can act or who sees it. A record gone
-    (`entered_dice.Gone`) ends either way saying so."""
+    that, not whether its character can act or who sees it; a roll its
+    character `suffered` (Take Harm) is made at the table whether or not
+    they can act. A record gone (`entered_dice.Gone`) ends either way
+    saying so."""
 
     def made(source: random.Random) -> Form:
         built = build(saga, source)
         if posting is Posting.TABLE:
-            return form(built, saga, character_id=character_id)
+            return form(built, saga, character_id=character_id, suffered=suffered)
         return built
 
     outer = made(rng if rng is not None else dice())
@@ -871,7 +895,12 @@ def rolled(
                 draws = _first_need(saga, build, values) is not None
             mine = (character_id,) if draws else ()
         problem = _why_not_roll(
-            saga, values, character_id, (*mine, *others(values)), posting
+            saga,
+            values,
+            character_id,
+            (*mine, *others(values)),
+            posting,
+            suffered=suffered,
         )
         return notes(problem) if problem else outer.apply(values)
 
@@ -899,6 +928,7 @@ def rolled(
             (character_id, *others(values)),
             posting,
             entering_dice=True,
+            suffered=suffered,
         )
 
     def asked(

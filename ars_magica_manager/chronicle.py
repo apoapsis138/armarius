@@ -864,31 +864,45 @@ FORM_ROLL = "form_roll"
 
 
 def why_not_form_roll(
-    saga: Saga, session: Session, character_id: str, visibility: str, who: str
+    saga: Saga,
+    session: Session,
+    character_id: str,
+    visibility: str,
+    who: str,
+    *,
+    suffered: bool = False,
 ) -> str | None:
     """Why `who` may not make a Table roll from a form, or None: the same
     who-may rule as every roll (table_rules), and a character who can't act
-    rolls nothing. A form for no one in particular (a roll on a table) is
-    anyone's to roll."""
+    rolls nothing, unless the roll is one they `suffered` (harm, DE p. 407,
+    which falls on the living in any state: only the dead are refused). A
+    form for no one in particular (a roll on a table) is anyone's to
+    roll."""
     problem = table_rules.why_not_roll_for(
         saga, session, who, character_id, visibility, for_no_one=True
     )
     if problem:
         return problem
     character = _character(saga, character_id) if character_id else None
-    return table_rules.why_not_act(character) if character is not None else None
+    if character is None:
+        return None
+    if suffered:
+        return table_rules.why_not_suffer(character)
+    return table_rules.why_not_act(character)
 
 
 @dataclass(frozen=True)
 class Thrown:
     """What a form's roll knows of its dice beyond the faces: the same
     faces as whole dice (when known), who typed them in (when someone
-    did), and the rolls they made, as the standard roll card draws them
-    (roll_record)."""
+    did), the rolls they made, as the standard roll card draws them
+    (roll_record), and whether its character `suffered` it (harm, made
+    whether or not they can act: `why_not_form_roll`)."""
 
     whole: list[dict[str, Any]] | None = None
     entered_by: str = ""
     rolls: Sequence[roll_record.RollBody] = ()
+    suffered: bool = False
 
 
 #: A form's roll whose faces are all that is known of its dice.
@@ -915,8 +929,12 @@ def form_roll(
     `thrown`: the whole dice, who typed them in, the rolls they made), and
     the form's own result lines, word for word, with what else it `kept`
     (a spell's effects). A form cancelled after drawing is written all the
-    same, with no result, so nobody re-rolls by cancelling."""
-    problem = why_not_form_roll(saga, session, character_id, visibility, by)
+    same, with no result, so nobody re-rolls by cancelling. Checked as
+    `why_not_form_roll`, suffered or not as `thrown` says (the entry
+    doesn't record it)."""
+    problem = why_not_form_roll(
+        saga, session, character_id, visibility, by, suffered=thrown.suffered
+    )
     if problem:
         raise ValueError(problem)
     whole = thrown.whole
