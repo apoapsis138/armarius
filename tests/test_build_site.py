@@ -155,10 +155,12 @@ def test_the_tabletop_has_its_part_of_the_help_and_its_guides() -> None:
     groups = dict(build_site.GUIDE_GROUPS)
     names = list(groups)
     assert names.index("At the Virtual Tabletop") == names.index("Playing together") + 1
-    # The whole evening first, then rolling round the storyguide's desk.
-    assert groups["At the Virtual Tabletop"][:2] == (
+    # The whole evening first, then rolling round the storyguide's desk,
+    # then the player's evening at a Remote seat.
+    assert groups["At the Virtual Tabletop"][:3] == (
         "guide-evening-online",
         "guide-rolling",
+        "guide-remote-seat",
     )
     assert "guide-rolling" not in groups["Playing together"]
     # Setting a Scene comes after rolling in the group.

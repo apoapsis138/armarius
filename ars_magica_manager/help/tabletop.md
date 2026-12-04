@@ -103,7 +103,7 @@ The host's computer rolls every die the table doesn't type in (see [Who rolls th
 
 Choose a Session in the Sessions of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Begin Session** or **Chronicle**. End the Session with **End Session** in **Now playing**, at the top of the [Chronicle pane](help:chronicle-pane), or on the Session's page. The preview is turned on in the [Settings window](help:settings-window).
 
-**See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [How to run an evening online](help:guide-evening-online)
+**See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [How to run an evening online](help:guide-evening-online), [How to play from a Remote seat](help:guide-remote-seat)
 
 ### Messages and Whispers
 <!-- help: chronicle-messages -->
@@ -151,7 +151,7 @@ The Handouts and their Reads are kept in the saga. An Export or a Content pack c
 
 To Show, choose **Show to the Table** in a record's Manage chapter, choose a written Handout in the Handouts of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Show**, or click **Show** in **Now playing** at the top of the [Chronicle pane](help:chronicle-pane). Click **Open** on a Show card to read its Handout, in a window of its own with **Close** at its foot, as a picture opens; a written Handout is drawn on its Stationery. The storyguide's card has **Withdraw** beside Open.
 
-**See also:** [The Chronicle](help:chronicle), [Messages and Whispers](help:chronicle-messages), [Handouts](help:handouts), [How to run an evening online](help:guide-evening-online)
+**See also:** [The Chronicle](help:chronicle), [Messages and Whispers](help:chronicle-messages), [Handouts](help:handouts), [How to run an evening online](help:guide-evening-online), [How to play from a Remote seat](help:guide-remote-seat)
 
 ### Handouts
 <!-- help: handouts -->
@@ -179,7 +179,7 @@ A player opens theirs with **Open Handouts**, at the top of the Diary chapter of
 - **A record** prints on the printed sheet's page, as you may read it now.
 - **A picture** prints under its title, as large as fits the page.
 
-**See also:** [Show](help:chronicle-shows), [The Chronicle](help:chronicle)
+**See also:** [Show](help:chronicle-shows), [The Chronicle](help:chronicle), [How to play from a Remote seat](help:guide-remote-seat)
 
 ### How a roll shows its dice
 <!-- help: dice-line -->
@@ -307,7 +307,7 @@ A roll made from the Chronicle rather than from a sheet. You say what to roll, n
 
 **Roll** sends it. If it can't be rolled, the reason is shown and nothing is added. Or type it in the Chronicle line: `/roll stress +9 ef 12 for climb the wall` (see [Chronicle commands](help:chronicle-commands)). To roll a Characteristic and Ability without adding them up, [roll from the sheet](help:sheet-roll) instead.
 
-**See also:** [The Chronicle](help:chronicle)
+**See also:** [The Chronicle](help:chronicle), [How to play from a Remote seat](help:guide-remote-seat)
 
 ### Roll requests
 <!-- help: roll-requests -->

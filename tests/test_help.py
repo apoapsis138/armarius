@@ -301,6 +301,7 @@ GUIDES = [
     "guide-player-goals",
     "guide-report-bug",
     "guide-evening-online",
+    "guide-remote-seat",
     "guide-scenes",
     "guide-atlas",
     "guide-window-size",
@@ -323,6 +324,22 @@ def test_the_evening_online_is_reached_from_the_pages_that_lead_to_it():
         "chronicle",
         "chronicle-shows",
         "scenes-play",
+    )
+    missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
+    assert not missing, missing
+
+
+def test_the_remote_seat_guide_is_reached_from_joining_and_the_seats_pages():
+    """The player's evening at a Remote seat is linked from joining a saga,
+    from the Chronicle at a seat and from a player's Handouts."""
+    link = "(help:guide-remote-seat)"
+    linking_pages = (
+        "guide-join-saga",
+        "chronicle-seats",
+        "chronicle",
+        "chronicle-shows",
+        "handouts",
+        "free-roll",
     )
     missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
     assert not missing, missing

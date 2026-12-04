@@ -2095,7 +2095,7 @@ play from yours, over the internet.
 storyguide isn't hosting just now, or their tunnel is down, so ask them on
 the call. A seat that has ended needs a new Invite.
 
-**See also:** [Join a Saga](help:join-game), [What a host can and can't see or do](help:what-a-host-sees), [What keeps you safe](help:join-game-safety), [How to change or reset your passcode](help:guide-passcode)
+**See also:** [How to play from a Remote seat](help:guide-remote-seat), [Join a Saga](help:join-game), [What a host can and can't see or do](help:what-a-host-sees), [What keeps you safe](help:join-game-safety), [How to change or reset your passcode](help:guide-passcode)
 
 # How to invite a player to a Remote seat
 <!-- help: guide-invite-player -->
