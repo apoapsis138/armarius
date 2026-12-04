@@ -620,7 +620,7 @@ def with_dice(result: Any, said: str) -> Any:
         told = _saying(list(result.told), said, mark)
         if len(told) > len(result.told):
             return result.telling(*told[len(result.told) :])
-        return dataclasses.replace(result, told=tuple(told))
+        return result.retold(told)
     if isinstance(result, list) and all(isinstance(line, str) for line in result):
         lines: list[str] = result
         return _saying(lines, said, mark)

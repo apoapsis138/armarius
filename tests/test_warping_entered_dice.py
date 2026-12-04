@@ -215,3 +215,23 @@ def test_a_gain_with_no_die_to_roll_is_saved_unmarked() -> None:
     notes = form.apply({**values, "gain_warping": 1, "dice": ENTER})
     assert magus.aging.warping_points == 1
     assert not any("entered by" in line for line in notes)
+
+
+def test_a_dice_line_marked_in_place_shows_marked_on_the_question(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When the step before already said its dice, marking that line as
+    entered marks it where the question shows it too, not only in what is
+    kept for the Chronicle."""
+    monkeypatch.setattr(table_rolls, "_mark", lambda: "(entered)")
+    told = ("Casting Total 12 (die 7).",)
+    asked = Form(
+        "Wizard's Twilight",
+        lambda: [form_spec.DialogField("_said", "", "info", "\n".join(told))],
+        lambda _values: [],
+    )
+    result = table_rolls.with_dice(Then(asked, told=told), "die 7")
+    assert isinstance(result, Then)
+    assert result.told == ("Casting Total 12 (die 7). (entered)",)
+    [shown] = result.step.fields()
+    assert shown.value == "Casting Total 12 (die 7). (entered)"

@@ -764,6 +764,28 @@ class Then:
             step = replace(step, fields=fields)
         return replace(self, step=step, told=(*self.told, *lines))
 
+    def retold(self, told: Sequence[str]) -> Then:
+        """This step with `told` in place of what it told, line for line
+        (a dice line marked as entered): in a Form step's first info field
+        too, where each line it shows is changed alike."""
+        changed = [(old, new) for old, new in zip(self.told, told) if old != new]
+        step = self.step
+        if changed and isinstance(step, Form):
+            shown = step.fields
+
+            def fields() -> list[DialogField]:
+                each = shown()
+                at = next((i for i, f in enumerate(each) if f.kind == "info"), None)
+                if at is not None:
+                    said = str(each[at].value or "")
+                    for old, new in changed:
+                        said = said.replace(old, new)
+                    each[at] = replace(each[at], value=said)
+                return each
+
+            step = replace(step, fields=fields)
+        return replace(self, step=step, told=tuple(told))
+
 
 Command = Form | Choose | Confirm | Act | Refuse | ChooseFile
 
