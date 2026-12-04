@@ -6,6 +6,8 @@ proxies are the Definitive Edition's (p. 22)."""
 
 from __future__ import annotations
 
+import copy
+
 from support import everything_saga
 
 from ars_magica_manager import hall, meeting, tribunals, world
@@ -138,6 +140,50 @@ def test_the_case_in_hand_is_the_one_being_heard():
     step = meeting.current(rhine, rhine.meeting)
     assert isinstance(step, meeting.Hearing)
     assert meeting.case_in_hand(rhine) is step.case
+
+
+def _older_save(saga: Saga, rhine: Tribunal):
+    """Keep, its one magus joined by the Praeco and none unnamed, in a
+    meeting an older save kept only the count absent of (one)."""
+    covenant = saga.covenant("cov1")
+    assert covenant is not None
+    praeco = copy.deepcopy(world.covenant_magi(saga, covenant)[0])
+    praeco.id, praeco.name = "praeco", "Praeco of the Rhine"
+    saga.characters.append(praeco)
+    covenant.unnamed_magi = 0
+    rhine.praeco_id = praeco.id
+    rhine.meeting = meeting.record(saga, rhine)
+    rhine.meeting["attendance"] = {covenant.id: {"absent": 1}}
+    return covenant
+
+
+def test_an_older_saves_absent_count_takes_a_voting_seat():
+    saga, rhine = _rhine()
+    covenant = _older_save(saga, rhine)
+    assert rhine.meeting is not None
+    bench = next(
+        b
+        for b in hall.benches(saga, rhine, rhine.meeting, None)
+        if b.covenant is covenant
+    )
+    magi, _ = meeting.present(saga, rhine, rhine.meeting, covenant)
+    assert len(hall.votes_in(bench)) == magi
+    assert [s.out for s in bench.seats].count(meeting.ABSENT) == 1
+
+
+def test_a_change_in_the_hall_keeps_an_older_saves_absent_magus_absent():
+    saga, rhine = _rhine()
+    covenant = _older_save(saga, rhine)
+    assert rhine.meeting is not None
+    # The absent count comes off the magi who vote, the last first.
+    gone = world.covenant_magi(saga, covenant)[-2]
+    meeting.set_proxies(saga, rhine, covenant, 1)
+    entry = rhine.meeting["attendance"][covenant.id]
+    assert entry["unnamed"] == 0
+    assert gone.id not in entry["present"]
+    # Clicked, the absent magus is present again.
+    meeting.mark_absent(saga, rhine, covenant, gone.id, absent=False)
+    assert gone in meeting.named_present(saga, rhine.meeting, covenant)
 
 
 def test_the_roll_call_caption_counts_the_hall_so_far():

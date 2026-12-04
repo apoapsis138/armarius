@@ -19,16 +19,18 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QSpinBox
 from support import everything_saga
 
-from ars_magica_manager import hall, meeting, seat, storage
-from ars_magica_manager.commands import Form
+from ars_magica_manager import hall, meeting, seat, storage, world
+from ars_magica_manager.commands import Form, Then
 from ars_magica_manager.gui import hall as gui_hall
 from ars_magica_manager.gui import motion, pictures
+from ars_magica_manager.gui import tribunal as gui_tribunal
 from ars_magica_manager.gui.hall import GrandHall
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.widgets import ToggleSwitch
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.markup import plain
 from ars_magica_manager.models import Saga, Tribunal
+from ars_magica_manager.sections import BUSINESS_SECTION
 from ars_magica_manager.tribunal_packages import hibernia
 
 
@@ -198,7 +200,11 @@ def test_a_wedge_chosen_at_the_roll_call_sets_its_proxies_and_ruling(app) -> Non
     assert "founding" not in plain(inspector.body.text())
     stepper = inspector.extra.findChild(QSpinBox)
     assert stepper is not None
-    stepper.setValue(2)
+    # Stepped up twice as an arrow held down does, it is kept once.
+    stepper.stepUp()
+    stepper.stepUp()
+    assert _kept(window).meeting is None
+    QTest.qWait(gui_tribunal.PROXIES_SETTLE_MS + 100)
     rhine = _kept(window)
     keep = window.saga.covenant("cov1") if window.saga else None
     assert keep is not None and rhine.meeting is not None
@@ -255,4 +261,58 @@ def test_with_nothing_chosen_the_inspector_shows_what_is_in_hand(app) -> None:
     assert window.page().codex.inspector.title.text() != case.title
     QTest.mouseClick(drawn, Qt.MouseButton.LeftButton, pos=QPoint(2, 2))
     assert window.page().codex.inspector.title.text() == case.title
+    window.close()
+
+
+def test_a_seat_not_yet_called_marks_no_one(
+    app, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(motion, "_player", motion.Moving())
+    saga, rhine = _rhine()
+    drawn = GrandHall(saga, rhine, None, PALETTES[0], rolling=True)
+    drawn.resize(840, drawn.heightForWidth(840))
+    marked: list[hall.Seat] = []
+    chosen: list[object] = []
+    drawn.on_mark = lambda _bench, seat_: marked.append(seat_)
+    drawn.on_choose = lambda bench, _seat: chosen.append(bench)
+    drawn.show()
+    assert drawn.rolled == 0
+    last = len(drawn.benches()) - 1
+    unseen = next(s for s in drawn.seat_layout().seats if s.group == last)
+    _click(drawn, unseen.point)
+    # Its seats aren't drawn yet: the click lands on the floor.
+    assert marked == [] and chosen == [None]
+    drawn.skip_roll_call()
+
+
+def test_an_unnamed_seat_clicked_shows_the_seat_that_went(app) -> None:
+    saga, _ = _rhine()
+    window, drawn = _meeting_page(saga)
+    group, bench = next(
+        (i, b) for i, b in enumerate(drawn.benches()) if b.covenant.id == "cov_sketch"
+    )
+    first = next(i for i, s in enumerate(bench.seats) if not s.magus_id and not s.proxy)
+    placed = next(
+        s for s in drawn.seat_layout().seats if (s.group, s.seat) == (group, first)
+    )
+    _click(drawn, placed.point)
+    # Unnamed magi are alike: the inspector shows the seat that faded.
+    shown = _drawn(window).chosen()
+    assert shown is not None and shown[1] is not None
+    assert shown[1].out == meeting.ABSENT
+    assert "absent" in plain(window.page().codex.inspector.body.text())
+    window.close()
+
+
+def test_a_later_step_held_before_the_roll_call_opens_the_next(app) -> None:
+    saga, rhine = _rhine()
+    keep = saga.covenant("cov1")
+    assert keep is not None
+    meeting.mark_absent(saga, rhine, keep, world.covenant_magi(saga, keep)[0].id)
+    window, _ = _meeting_page(saga)
+    step = window.page().ops[BUSINESS_SECTION].edit(1)
+    assert isinstance(step, Form)
+    ended = step.apply({f.key: f.value for f in step.fields() if f.kind != "info"})
+    # The roll call still in hand, no card plays: the next step follows.
+    assert isinstance(ended, Then)
     window.close()

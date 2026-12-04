@@ -382,8 +382,17 @@ class GrandHall(QWidget):
         all have) and the hall so far; None when the roll isn't called."""
         if not self.rolling or not self._benches:
             return None
-        answering = self.rolled if self.rolled is not None else len(self._benches) - 1
-        return hall.roll_caption(self._benches, answering)
+        return hall.roll_caption(self._benches, self._answering())
+
+    def _answering(self) -> int:
+        """The covenant answering the roll: the last, once all have."""
+        return self.rolled if self.rolled is not None else len(self._benches) - 1
+
+    def _called(self, group: int | None) -> int | None:
+        """`group`, if it has answered the roll (its seats are drawn)."""
+        if group is None or (self.rolled is not None and group > self.rolled):
+            return None
+        return group
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -413,6 +422,8 @@ class GrandHall(QWidget):
             return
         x, y = self._hall_point(event.position().x(), event.position().y())
         placed = hall.seat_at(self._layout, x, y)
+        if placed is not None and self._called(placed.group) is None:
+            placed = None
         key = (self.saga.id, self.tribunal.id)
         if placed is not None:
             bench = self._benches[placed.group]
@@ -425,7 +436,7 @@ class GrandHall(QWidget):
             else:
                 self.on_choose(bench, seat)
             return
-        group = hall.group_at(self._layout, x, y)
+        group = self._called(hall.group_at(self._layout, x, y))
         if group is not None:
             CHOSEN[key] = (self._benches[group].covenant.id, None)
             self.on_choose(self._benches[group], None)
@@ -627,9 +638,7 @@ class GrandHall(QWidget):
         p = self.p
         answers, counts = caption
         scale = self._scale()
-        bench = self._benches[
-            self.rolled if self.rolled is not None else len(self._benches) - 1
-        ]
+        bench = self._benches[self._answering()]
         top = floor + S
         half = CAPTION_TALL / 2
         font = serif(VALUE, italic=True)

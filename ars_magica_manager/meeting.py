@@ -23,8 +23,9 @@ Societates for the debate (a motion's proposer debates the Tribunal).
 The record is a plain dict, so a save holds it as it is:
 {"year", "season", "place", "days", "done": [step keys held],
 "day_of": {case id: day}, "attendance": {covenant id: {"present": [magus
-ids], "unnamed", "absent", "proxies", "ruling"}}, "notes": {step key:
-words}}; an older save's attendance has only the count absent."""
+ids], "unnamed", "absent", "proxies", "ruling", "shows" (its credential,
+where the customs ask one)}}, "notes": {step key: words}}; an older
+save's attendance has only the count absent."""
 
 from __future__ import annotations
 
@@ -72,6 +73,7 @@ from .models import (
     DebateProgress,
     Meeting,
     Reason,
+    RollEntry,
     Ruling,
     Saga,
     TreasuryEntry,
@@ -156,7 +158,7 @@ def day_of(meeting: Meeting, case: Case) -> int:
 # -- attendance --
 
 
-def _attendance(meeting: Meeting, covenant: Covenant) -> dict[str, Any]:
+def _attendance(meeting: Meeting, covenant: Covenant) -> RollEntry:
     return meeting.get("attendance", {}).get(covenant.id, {})
 
 
@@ -208,6 +210,24 @@ def is_silent(saga: Saga, tribunal: Tribunal, magus: Character) -> bool:
     if magus.hermetic.house != REDCAP_HOUSE:
         return False
     return not tribunal_packages.of(tribunal).redcaps_vote or not gifted(magus)
+
+
+def answering(
+    saga: Saga, tribunal: Tribunal, meeting: Meeting, covenant: Covenant
+) -> tuple[list[Character], int]:
+    """`covenant`'s named magi in the hall and how many unnamed ones. An
+    older save kept only the count absent: they come off the magi who
+    vote, the unnamed first and then the last named, as `present` counts
+    them."""
+    named = named_present(saga, meeting, covenant)
+    here = in_person(saga, meeting, covenant)
+    if "present" in _attendance(meeting, covenant):
+        return named, max(0, min(covenant.unnamed_magi, here - len(named)))
+    voting = [m for m in named if not is_silent(saga, tribunal, m)]
+    away = max(0, len(named) + covenant.unnamed_magi - here)
+    unnamed_away = min(away, covenant.unnamed_magi)
+    gone = voting[len(voting) - min(len(voting), away - unnamed_away) :]
+    return [m for m in named if m not in gone], covenant.unnamed_magi - unnamed_away
 
 
 def magi_present(
@@ -362,37 +382,33 @@ def at_roll_call(tribunal: Tribunal) -> bool:
     return meeting is None or current(tribunal, meeting).key == "attendance"
 
 
-def _roll_entry(saga: Saga, tribunal: Tribunal, covenant: Covenant) -> dict[str, Any]:
-    """`covenant`'s attendance in the meeting, written out in full from
-    how it stands (opening the meeting at its roll call if none is yet),
-    ready for a change made in the hall."""
+def _roll_change(
+    saga: Saga, tribunal: Tribunal, covenant: Covenant, changes: RollEntry
+) -> None:
+    """`covenant`'s attendance as it stands, written out in full (opening
+    the meeting at its roll call if none is yet) with `changes` made, its
+    absent counted again; its proxies kept on the roster, as holding the
+    roll call does."""
     if tribunal.meeting is None:
         tribunal.meeting = _begin(saga, tribunal)
     meeting = tribunal.meeting
-    kept = _attendance(meeting, covenant)
-    entry: dict[str, Any] = {
-        "present": [m.id for m in named_present(saga, meeting, covenant)],
-        "unnamed": in_person(saga, meeting, covenant)
-        - len(named_present(saga, meeting, covenant)),
+    named, unnamed = answering(saga, tribunal, meeting, covenant)
+    entry: RollEntry = {
+        "present": [m.id for m in named],
+        "unnamed": unnamed,
         "proxies": carried(tribunal, meeting, covenant),
         "ruling": ruling(meeting, covenant),
     }
+    kept = _attendance(meeting, covenant)
     if "shows" in kept:
-        entry["shows"] = bool(kept["shows"])
+        entry["shows"] = kept["shows"]
+    entry.update(changes)
+    here, count = entry.get("present", []), entry.get("unnamed", 0)
+    entry["absent"] = world.votes(saga, covenant) - len(here) - count
     meeting.setdefault("attendance", {})[covenant.id] = entry
-    return entry
-
-
-def _settle(saga: Saga, tribunal: Tribunal, covenant: Covenant) -> None:
-    """Counts `covenant`'s absent magi again and keeps its proxies on the
-    roster, as holding the roll call does."""
-    assert tribunal.meeting is not None
-    entry = _attendance(tribunal.meeting, covenant)
-    entry["absent"] = (
-        world.votes(saga, covenant) - len(entry["present"]) - int(entry["unnamed"])
-    )
-    if entry["proxies"]:
-        tribunal.proxies[covenant.id] = entry["proxies"]
+    proxies = entry.get("proxies", 0)
+    if proxies:
+        tribunal.proxies[covenant.id] = proxies
     else:
         tribunal.proxies.pop(covenant.id, None)
 
@@ -406,34 +422,28 @@ def mark_absent(
 ) -> None:
     """Marks one of `covenant`'s magi absent from the roll (or present
     again): a named magus by id, or with no id one of its unnamed magi."""
-    entry = _roll_entry(saga, tribunal, covenant)
-    if magus_id:
-        here = [i for i in entry["present"] if i != magus_id]
-        if not absent:
-            order = [m.id for m in world.covenant_magi(saga, covenant)]
-            here = [i for i in order if i in {*here, magus_id}]
-        entry["present"] = here
-    else:
-        step = -1 if absent else 1
-        entry["unnamed"] = max(
-            0, min(covenant.unnamed_magi, int(entry["unnamed"]) + step)
-        )
-    _settle(saga, tribunal, covenant)
+    named, unnamed = answering(saga, tribunal, record(saga, tribunal), covenant)
+    if not magus_id:
+        count = max(0, min(covenant.unnamed_magi, unnamed + (-1 if absent else 1)))
+        _roll_change(saga, tribunal, covenant, RollEntry(unnamed=count))
+        return
+    here = {m.id for m in named} - {magus_id}
+    if not absent:
+        here.add(magus_id)
+    order = [m.id for m in world.covenant_magi(saga, covenant)]
+    present_ = [i for i in order if i in here]
+    _roll_change(saga, tribunal, covenant, RollEntry(present=present_))
 
 
 def set_proxies(saga: Saga, tribunal: Tribunal, covenant: Covenant, count: int) -> None:
     """The proxies `covenant` carries into the hall (never fewer than
     none)."""
-    _roll_entry(saga, tribunal, covenant)["proxies"] = max(0, int(count))
-    _settle(saga, tribunal, covenant)
+    _roll_change(saga, tribunal, covenant, RollEntry(proxies=max(0, count)))
 
 
 def set_ruling(saga: Saga, tribunal: Tribunal, covenant: Covenant, choice: str) -> None:
-    """The Presiding Quaesitor's ruling on `covenant`'s proxies."""
-    _roll_entry(saga, tribunal, covenant)["ruling"] = (
-        choice if choice in RULINGS else ALLOWED
-    )
-    _settle(saga, tribunal, covenant)
+    """The Presiding Quaesitor's ruling on `covenant`'s proxies (RULINGS)."""
+    _roll_change(saga, tribunal, covenant, RollEntry(ruling=choice))
 
 
 def set_shows(
@@ -441,8 +451,7 @@ def set_shows(
 ) -> None:
     """Whether `covenant` shows what its Tribunal's customs ask of it (its
     cathach)."""
-    _roll_entry(saga, tribunal, covenant)["shows"] = bool(showing)
-    _settle(saga, tribunal, covenant)
+    _roll_change(saga, tribunal, covenant, RollEntry(shows=showing))
 
 
 def at_the_roll(tribunal: Tribunal, change: Callable[[], Any]) -> Command:
@@ -3736,9 +3745,6 @@ def business_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
     open, the Opening), or with none chosen the step in hand; Delete
     abandons the meeting, keeping what its steps changed."""
 
-    def in_hand() -> int:
-        return in_hand_row(tribunal)
-
     def edit(row: int) -> Command:
         if tribunal.meeting is None:
             return hold(saga, tribunal)
@@ -3765,7 +3771,7 @@ def business_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
         edit=edit,
         remove=remove,
         rows=lambda: [s.title for s in steps(tribunal, record(saga, tribunal))],
-        unchosen=in_hand,
+        unchosen=lambda: in_hand_row(tribunal),
     )
 
 

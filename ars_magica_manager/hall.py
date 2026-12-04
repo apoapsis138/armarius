@@ -15,6 +15,7 @@ from typing import NamedTuple
 
 from . import arms, catalog, meeting, tribunal_packages, tribunals, world
 from .arms import Arms
+from .markup import plural
 from .models import Case, Covenant, Meeting, Saga, Tribunal
 from .sheets import tribunal as tribunal_sheet
 from .tribunal_packages import Envoy
@@ -62,29 +63,24 @@ def _members(
     (but the officers, who stand on the floor), then its unnamed ones,
     then the proxies it carries. The absent, proxies set aside and a
     covenant without its credential keep their seats, out of the vote."""
-    here = meeting.named_present(saga, meeting_, covenant)
-    in_person = meeting.in_person(saga, meeting_, covenant)
+    here, unnamed_here = meeting.answering(saga, tribunal, meeting_, covenant)
     credential = tribunal_packages.of(tribunal).credential
     lacking = (
         ""
         if meeting.shows(saga, tribunal, meeting_, covenant)
         else f"Did not show its {credential}"
     )
-    # An older save kept only a count of the absent: the last magi go.
-    gone = max(0, len(here) - in_person)
-    answering = here[: len(here) - gone]
     seats = [
         Seat(
             m.name,
             m.hermetic.house,
             meeting.UNDECIDED,
             magus_id=m.id,
-            out=lacking if m in answering else meeting.ABSENT,
+            out=lacking if m in here else meeting.ABSENT,
         )
         for m in world.covenant_magi(saga, covenant)
         if not meeting.is_silent(saga, tribunal, m)
     ]
-    unnamed_here = in_person - len(answering)
     seats += [
         Seat(
             f"A magus of {covenant.name}",
@@ -176,7 +172,7 @@ def roll_caption(benches_: list[Bench], answered: int) -> tuple[str, str]:
     return (
         f"{bench.covenant.name} answers",
         f"{magi} {'magus' if magi == 1 else 'magi'} in person · "
-        f"{sigils} sigil{'' if sigils == 1 else 's'} in the hall so far",
+        f"{plural(sigils, 'sigil')} in the hall so far",
     )
 
 

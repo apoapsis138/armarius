@@ -59,6 +59,7 @@ from ..sheets import character as cs
 from ..sheets import tribunal as tribunal_sheet
 from ..sheets.tribunal import Grid
 from ..tribunal_packages.rhine import gild_tree
+from . import hall as gui_hall
 from . import marks, print_sheet
 from .bookmark import with_bookmark
 from .character_sheet import TextBlock, secrets_chapter, section
@@ -84,6 +85,10 @@ from .widgets import (
 
 def _none(words: str, p: Palette) -> QLabel:
     return text(words, p["dim"], serif(VALUE, italic=True), wrap=True)
+
+
+#: How long the proxies stepper rests before its count is kept (ms).
+PROXIES_SETTLE_MS = 400
 
 
 def roll_controls(
@@ -113,13 +118,19 @@ def roll_controls(
     proxies = QSpinBox()
     proxies.setRange(0, 999)
     proxies.setValue(meeting.carried(tribunal, record, covenant))
-    # Kept on a step or once typed, not at each figure typed.
+    # Kept once typed, not at each figure typed, and once the arrows have
+    # rested, not at each step: keeping it draws the page (and the
+    # stepper) again.
     proxies.setKeyboardTracking(False)
-    proxies.valueChanged.connect(
-        lambda count: change(
-            lambda: meeting.set_proxies(saga, tribunal, covenant, count)
+    settle = QTimer(box)
+    settle.setSingleShot(True)
+    settle.setInterval(PROXIES_SETTLE_MS)
+    settle.timeout.connect(
+        lambda: change(
+            lambda: meeting.set_proxies(saga, tribunal, covenant, proxies.value())
         )
     )
+    proxies.valueChanged.connect(lambda _count: settle.start())
     label("Proxies", 0, proxies)
     ruling = QComboBox()
     ruling.addItems(list(meeting.RULINGS))
@@ -530,6 +541,15 @@ class TribunalPage(QWidget):
         saga, t, covenant = self.saga, self.tribunal, bench.covenant
         assert isinstance(covenant, Covenant)
         away = chosen.out != meeting.ABSENT
+        if not chosen.magus_id:
+            # Unnamed magi are alike: the last of them present goes (or
+            # the first away comes back), and that seat is the one shown.
+            unnamed = [
+                i for i, s in enumerate(bench.seats) if not s.magus_id and not s.proxy
+            ]
+            here = sum(1 for i in unnamed if bench.seats[i].out != meeting.ABSENT)
+            place = unnamed[here - 1 if away else here]
+            gui_hall.CHOSEN[(saga.id, t.id)] = (covenant.id, place)
         self.run(
             meeting.at_the_roll(
                 t,
@@ -624,7 +644,7 @@ class TribunalPage(QWidget):
             return ops
 
         def play(window: QWidget, following: Command | None) -> None:
-            if t.meeting is not None and "attendance" in t.meeting.get("done", []):
+            if not meeting.at_roll_call(t):
                 then = (lambda: run(following)) if following is not None else None
                 OpeningCard(window, hall.opening_card(saga, t), p, then).play()
 
@@ -637,6 +657,10 @@ class TribunalPage(QWidget):
             window = self.window()
 
             def opened(ended: Any) -> Any:
+                # A later step held with the roll call still in hand opens
+                # no card: what follows it opens as it would.
+                if meeting.at_roll_call(t):
+                    return ended
                 # The step that follows the roll call opens once the card
                 # is closed, not under it.
                 following = ended.step if isinstance(ended, Then) else None
