@@ -303,6 +303,7 @@ GUIDES = [
     "guide-evening-online",
     "guide-remote-seat",
     "guide-scenes",
+    "guide-handouts",
     "guide-atlas",
     "guide-window-size",
     "guide-my-sheet",
@@ -355,6 +356,25 @@ def test_setting_a_scene_is_reached_from_the_scenes_pages():
         "section-scenes",
         "scenes",
         "scenes-play",
+        "guide-evening-online",
+    )
+    missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
+    assert not missing, missing
+
+
+def test_writing_and_showing_a_handout_is_reached_from_the_handouts_pages():
+    """The guide to writing and showing a Handout is linked from the
+    Handouts pages, the Chronicle, Show and the evening online's letter
+    step."""
+    link = "(help:guide-handouts)"
+    linking_pages = (
+        "chronicle",
+        "tab-content-handouts",
+        "section-handouts",
+        "handouts-written",
+        "handouts-sharing",
+        "handouts",
+        "chronicle-shows",
         "guide-evening-online",
     )
     missing = [t for t in linking_pages if link not in BOOK.topics[t].text]

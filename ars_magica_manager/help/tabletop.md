@@ -103,7 +103,7 @@ The host's computer rolls every die the table doesn't type in (see [Who rolls th
 
 Choose a Session in the Sessions of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Begin Session** or **Chronicle**. End the Session with **End Session** in **Now playing**, at the top of the [Chronicle pane](help:chronicle-pane), or on the Session's page. The preview is turned on in the [Settings window](help:settings-window).
 
-**See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [How to run an evening online](help:guide-evening-online), [How to play from a Remote seat](help:guide-remote-seat)
+**See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [How to run an evening online](help:guide-evening-online), [How to play from a Remote seat](help:guide-remote-seat), [How to write and show a Handout](help:guide-handouts)
 
 ### Messages and Whispers
 <!-- help: chronicle-messages -->
@@ -151,7 +151,7 @@ The Handouts and their Reads are kept in the saga. An Export or a Content pack c
 
 To Show, choose **Show to the Table** in a record's Manage chapter, choose a written Handout in the Handouts of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Show**, or click **Show** in **Now playing** at the top of the [Chronicle pane](help:chronicle-pane). Click **Open** on a Show card to read its Handout, in a window of its own with **Close** at its foot, as a picture opens; a written Handout is drawn on its Stationery. The storyguide's card has **Withdraw** beside Open.
 
-**See also:** [The Chronicle](help:chronicle), [Messages and Whispers](help:chronicle-messages), [Handouts](help:handouts), [How to run an evening online](help:guide-evening-online), [How to play from a Remote seat](help:guide-remote-seat)
+**See also:** [The Chronicle](help:chronicle), [Messages and Whispers](help:chronicle-messages), [Handouts](help:handouts), [How to run an evening online](help:guide-evening-online), [How to play from a Remote seat](help:guide-remote-seat), [How to write and show a Handout](help:guide-handouts)
 
 ### Handouts
 <!-- help: handouts -->
@@ -179,7 +179,7 @@ A player opens theirs with **Open Handouts**, at the top of the Diary chapter of
 - **A record** prints on the printed sheet's page, as you may read it now.
 - **A picture** prints under its title, as large as fits the page.
 
-**See also:** [Show](help:chronicle-shows), [The Chronicle](help:chronicle), [How to play from a Remote seat](help:guide-remote-seat)
+**See also:** [Show](help:chronicle-shows), [The Chronicle](help:chronicle), [How to play from a Remote seat](help:guide-remote-seat), [How to write and show a Handout](help:guide-handouts)
 
 ### How a roll shows its dice
 <!-- help: dice-line -->
@@ -391,12 +391,12 @@ The letters, proclamations and pages the players' characters find, written ahead
 
 They're in the saga's **Saga Content**, under **Handouts**, or, with the Virtual Tabletop preview on, in the saga page's [Chronicle](help:chronicle-chapter) chapter. Choose one to read it beside the list.
 
-**See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written), [Sharing a Handout](help:handouts-sharing)
+**See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written), [Sharing a Handout](help:handouts-sharing), [How to write and show a Handout](help:guide-handouts)
 
 ### Handouts
 <!-- help: section-handouts -->
 
-Each written Handout: its title, its Stationery, who found it and the Story it belongs to. Add writes one, Edit changes the chosen one, and Delete takes it out after asking. Its pictures' files stay.
+Each written Handout: its title, its Stationery, who found it and the Story it belongs to. **Add a Handout** writes one, Edit changes the chosen one, and Delete takes it out after asking. Its pictures' files stay.
 
 The filter bar over the list searches the Handouts' titles, Stationery and who found them, and its **Story** filter shows only one Story's Handouts. Two Stories of one name are told apart by their covenant, such as "The Black Tower (Fengheld)". The title counts what the list shows, as "Handouts (1 of 3)", and Edit and Delete act on the list as it's shown. **Clear filters** shows them all again. The Story and the search stay as they are while the app runs, after a save or a trip to another page. The Story chosen, not the search, is kept on this computer and comes back the next time the app opens, never in the saga.
 
@@ -407,7 +407,7 @@ With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows t
 
 **Share** sets who reads the chosen Handout: see [Sharing a Handout](help:handouts-sharing). It's offered on a Handout you own.
 
-**See also:** [Writing a Handout](help:handouts-written), [Sharing a Handout](help:handouts-sharing)
+**See also:** [Writing a Handout](help:handouts-written), [Sharing a Handout](help:handouts-sharing), [How to write and show a Handout](help:guide-handouts)
 
 ### Writing a Handout
 <!-- help: handouts-written -->
@@ -447,7 +447,7 @@ The form's Preview draws linked names as plain words. Preview from the Handouts 
 
 On the night, [Show](help:chronicle-shows) it from the Handouts list. A Show gives its players Reads: what you change afterwards reaches them too.
 
-**See also:** [Handouts](help:section-handouts), [Show](help:chronicle-shows), [A player's Handouts](help:handouts)
+**See also:** [Handouts](help:section-handouts), [Show](help:chronicle-shows), [A player's Handouts](help:handouts), [How to write and show a Handout](help:guide-handouts)
 
 ### Sharing a Handout
 <!-- help: handouts-sharing -->
@@ -468,7 +468,7 @@ While a Session is under way, sharing a Handout with a Player who didn't read it
 
 Two people changing one Handout at once: the later save wins where both changed the same place, and the one who saved later is told.
 
-**See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written), [A player's Handouts](help:handouts)
+**See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written), [A player's Handouts](help:handouts), [How to write and show a Handout](help:guide-handouts)
 
 # A Session's page
 <!-- help: session-page -->
