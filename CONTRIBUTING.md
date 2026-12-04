@@ -228,7 +228,9 @@ apply; never leave one empty.
   ids changed: a revert won't undo it) or a two-way door (a revert puts
   everything back)? And its blast radius: which saves, screens, packs or
   seats it touches.
-- **Story** (STORY-n, or each story the change covers), **Pattern** (the design pattern and why), **Rules**
+- **Story** (STORY-n, or each story the change covers, and `fixes #n` for
+  each issue it fixes, so the issue closes when the pull request merges),
+  **Pattern** (the design pattern and why), **Rules**
   (book and printed page, errata too), **Help** (topics changed),
   **Changelog** (the fragment's file) and **Checks** (`story_check --full`'s
   count, and anything else run).
