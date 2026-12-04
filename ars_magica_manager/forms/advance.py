@@ -34,7 +34,7 @@ from .. import (
     world_turns,
 )
 from .. import economics as eco
-from ..commands import Command, Confirm, Form
+from ..commands import Command, Confirm, Form, Then
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import SEASONS, Character, Saga, SeasonPlan, next_season
@@ -43,7 +43,7 @@ from ..rules.activities import ACTIVITIES, Outcome
 from ..seasons import defaults, repeat
 from ..seasons.advance import Advanced
 from . import charter as charter_forms
-from . import experiment_results, season_dice
+from . import experiment_results, season_dice, warping_response
 from . import season as season_forms
 
 #: Backs the saga up before a season is applied (storage.backup_saga),
@@ -753,10 +753,13 @@ def _finish(
     backup: Backup,
     rng: Callable[[], random.Random],
     moves: mobile_covenants.Moves = (),
-) -> Played:
+) -> Played | Then:
     """Play the season out in the rules' order and move the date on (the
     caller saves); then log where each mobile covenant went, and plan the
-    second season of each new laboratory `finish` names."""
+    second season of each new laboratory `finish` names. When the season's
+    Warping takes a magus to the edge of Wizard's Twilight, the season is
+    kept and their players are asked next, in one form
+    (warping_response.season_asked), before the results are shown."""
     whose = [
         (c.name, seasons.plan_summary(saga, c, p))
         for p in lost
@@ -764,19 +767,16 @@ def _finish(
     ]
     played = [c for c in saga.characters if defaults.is_player_character(c)]
     kept = what_changed.keep_all(saga, played)
+    dice = season_dice.named(rng(), season_dice.END)
     done = seasons.finish_season(
         saga,
         worked,
         answers.secured,
-        season_dice.named(rng(), season_dice.END),
+        dice,
         backup=backup,
         lost=lost,
         gathered=answers.gathered,
-    )
-    changed = tuple(
-        (c.name, tuple(lines))
-        for c in played
-        if (lines := what_changed.changes(saga, kept[c.id], c))
+        asking=True,
     )
     message = f"It is now {saga.current_season} {saga.current_year}."
     moved = mobile_covenants.log_moves(saga, moves)
@@ -811,19 +811,34 @@ def _finish(
             f" {character.name} survived a disease Crisis: place the Aging "
             "Point (on Aging & Warping, or asked before the next season)."
         )
-    message += season_dice.astray_note(rng())
-    said = " ".join((escape(message), *moved, *lapsing))
-    if backup is not None:
-        # The saga just after the advance, beside the backup from before
-        # it: what Undo Last Season compares with (undo_season.py).
-        storage.remember_after(saga)
-    return Played(
-        done,
-        said,
-        bool(worked or done.year_end or changed),
-        changed,
-        tuple(lapsing),
-    )
+
+    def ended(twilight: list[str]) -> Played:
+        # What changed, the dice gone astray and the saga after it all are
+        # taken once any Twilight is answered, so they include it.
+        changed = tuple(
+            (c.name, tuple(lines))
+            for c in played
+            if (lines := what_changed.changes(saga, kept[c.id], c))
+        )
+        tail = "".join(f" {line}" for line in twilight)
+        tail += season_dice.astray_note(dice)
+        said = " ".join((escape(message + tail), *moved, *lapsing))
+        if backup is not None:
+            # The saga just after the advance, beside the backup from
+            # before it: what Undo Last Season compares with
+            # (undo_season.py).
+            storage.remember_after(saga)
+        return Played(
+            done,
+            said,
+            bool(worked or done.year_end or changed),
+            changed,
+            tuple(lapsing),
+        )
+
+    if done.held:
+        return Then(warping_response.season_asked(saga, done.held, dice, ended))
+    return ended([])
 
 
 def records_note(saga: Saga) -> str:

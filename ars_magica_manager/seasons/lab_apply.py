@@ -79,8 +79,8 @@ from ..rules import viresculture as vc
 from ..rules.season_work import city_guild as cg
 from ..story_kinds import TALE, THREAT
 from ..world import takes_part_in_play
-from . import chance
-from .character_effects import _add_xp, age_character, gain_warping
+from . import chance, twilight_held
+from .character_effects import _add_xp, age_character
 from .lab_queue import (
     _effect_text,
     _invented_spell,
@@ -1113,26 +1113,44 @@ def _disaster(
     chart: ex.Extraordinary,
 ) -> list[str]:
     """A botch's Warping for everyone in the lab, the lab Flaw it gives, and
-    the wounds of a bad one; the Diary lines for the wounds."""
+    the wounds of a bad one; the Diary lines for the wounds (DE p. 275;
+    Errata p. 31). A magus whose Twilight is held for their player
+    (twilight_held) takes the wounds only on resisting it: one who
+    chooses not to resist enters Twilight before the other effects."""
     lines: list[str] = []
     everyone = [magus, *ls.helpers(saga, magus, plan)]
+    held: dict[str, twilight_held.Held] = {}
     if chart.zeroes:
         aura, _ = lab_rules.lab_aura(saga, lab)
         for person in everyone:
-            gain_warping(
-                saga, person, chart.zeroes, chance.source(), opened=True, aura=aura
+            asked = twilight_held.warp(
+                saga,
+                person.id,
+                chart.zeroes,
+                chance.source(),
+                aura=aura,
+                came_from=f"a Disaster in {lab.name}",
+                opened=True,
             )
+            if asked is not None:
+                held[person.id] = asked
     if chart.lab_flaw:
         ls.add_vf(lab, chart.lab_flaw)
     if chart.zeroes >= 4:
         for person in everyone:
-            person.wounds.heavy += 2
+            if (waiting := held.get(person.id)) is not None:
+                waiting.heavy_wounds += 2
+            else:
+                person.wounds.heavy += 2
         lines.append("Two Heavy Wounds for everyone in the lab.")
     if chart.zeroes >= ex.DISASTER_CHOICE and chart.disaster_choice == "covenant":
         chart.stories.append(DISASTER_STORY)
     elif chart.zeroes >= ex.DISASTER_CHOICE:
         for person in everyone:
-            person.wounds.incapacitated = True
+            if (waiting := held.get(person.id)) is not None:
+                waiting.incapacitated = True
+            else:
+                person.wounds.incapacitated = True
         for flaw in _DESTROYED:
             ls.add_vf(lab, flaw)
         lines.append(
@@ -1269,7 +1287,14 @@ def _stabilize(
         warping = work.research_warping
         if warping:
             aura, _ = lab_rules.lab_aura(saga, lab)
-            gain_warping(saga, magus, warping, chance.source(), aura=aura)
+            twilight_held.warp(
+                saga,
+                magus.id,
+                warping,
+                chance.source(),
+                aura=aura,
+                came_from=f"stabilizing a Discovery toward {goal.name}",
+            )
     return lines
 
 

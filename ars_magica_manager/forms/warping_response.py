@@ -18,6 +18,7 @@ points returns this one, which answers them (`respond_or_ask`)."""
 from __future__ import annotations
 
 import random
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any
 
@@ -25,7 +26,7 @@ from .. import entered_dice as entering
 from .. import seasons, table_rolls
 from ..commands import Form, notes
 from ..form_spec import DialogField
-from ..markup import escape
+from ..markup import escape, plural
 from ..models import Character, Saga
 
 #: The Table roll the answer is, in the Chronicle.
@@ -42,13 +43,14 @@ ANSWERS = [
 ]
 
 #: What each answer does (DE p. 228).
-WHAT_EACH_DOES = (
+RESIST_OR_ENTER = (
     "Resist rolls Stamina + Concentration + Vim Form Bonus + a stress die "
     "against Warping Score + the points + Enigmatic Wisdom + aura + a "
     "stress die; failing it, they enter Twilight. Entering willingly makes "
     "no roll to avoid it and goes straight to comprehension, perhaps to "
-    "come out sooner (DE p. 228). Closing this resists."
+    "come out sooner (DE p. 228)."
 )
+WHAT_EACH_DOES = f"{RESIST_OR_ENTER} Closing this resists."
 
 
 def _answered(
@@ -173,3 +175,80 @@ def respond_or_ask(
             saga, character, warped, aura=aura, told=told, help_id=help_id, rng=rng
         )
     return seasons.respond_to_warping(saga, character, warped, rng, aura=aura)
+
+
+#: Advance Time's question, once the season is played: its help topic.
+SEASON_HELP_ID = "advance-twilight"
+SEASON_LEAD = (
+    "This season's Warping takes them to the edge of Wizard's Twilight. "
+    "Each player chooses: resist it, or enter it willingly."
+)
+#: A Disaster's wounds, which entering willingly avoids (DE p. 275).
+SPARES_WOUNDS = (
+    "Entering willingly, before the Disaster's other effects, spares them "
+    "its wounds (DE p. 275)."
+)
+
+
+def season_asked(
+    saga: Saga,
+    held: Sequence[seasons.Held],
+    rng: random.Random,
+    then: Callable[[list[str]], Any],
+) -> Form:
+    """Advance Time's question once the season is played: a row for each
+    Twilight `held` (seasons.finish_season's `asking`), with whose it is,
+    where the points came from and the new Warping Score, each Resist or
+    Enter Twilight willingly, starting on Resist. Saving rolls every
+    answer with `rng` (the season's own dice); closing resists for
+    everyone. Then `then`, given a line for each answer (whose, and what
+    it said)."""
+
+    def name(each: seasons.Held) -> str:
+        who = saga.character(each.character_id)
+        return who.name if who is not None else "Someone gone from the saga"
+
+    def fields() -> list[DialogField]:
+        found = [DialogField("_lead", "", "info", escape(SEASON_LEAD))]
+        for index, each in enumerate(held):
+            who = saga.character(each.character_id)
+            score = who.aging.warping_score if who is not None else 0
+            said = (
+                f"{name(each)}: {plural(each.warped.points, 'Warping Point')} "
+                f"from {each.came_from}; Warping Score now {score}."
+            )
+            if each.wounds:
+                said = f"{said} {SPARES_WOUNDS}"
+            found += [
+                DialogField(f"_held_{index}", "", "info", escape(said)),
+                DialogField(
+                    f"answer_{index}", name(each), "select", RESIST, options=ANSWERS
+                ),
+            ]
+        found.append(
+            DialogField(
+                "_each",
+                "",
+                "info",
+                escape(f"{RESIST_OR_ENTER} Closing this resists for everyone."),
+            )
+        )
+        return found
+
+    def apply(values: dict[str, Any]) -> Any:
+        said: list[str] = []
+        for index, each in enumerate(held):
+            enter = values.get(f"answer_{index}") == ENTER
+            lines = seasons.answer_held(saga, each, rng, enter=enter)
+            if lines:
+                said.append(f"{name(each)}: {' '.join(lines)}")
+        return then(said)
+
+    return Form(
+        ROLL,
+        fields,
+        apply,
+        save_label="Choose",
+        help_id=SEASON_HELP_ID,
+        closed=lambda: apply({}),
+    )

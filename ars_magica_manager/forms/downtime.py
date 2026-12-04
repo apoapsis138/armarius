@@ -240,7 +240,9 @@ def _is_step(value: object) -> bool:
 def _wrap(step: Any, run: Run, after: Callable[[], Any] | None = None) -> Any:
     """Advance Season's step `step`, its answer going on through the run:
     a season played out goes on to the next (kept first); `after` is what
-    follows a step that ends with nothing (a plan saved)."""
+    follows a step that ends with nothing (a plan saved). A step that goes
+    on when closed (Wizard's Twilight, resisted) goes on through the run
+    too."""
     if isinstance(step, advance.Played):
         return _played(step, run)
     if isinstance(step, Then):
@@ -252,7 +254,14 @@ def _wrap(step: Any, run: Run, after: Callable[[], Any] | None = None) -> Any:
     def apply(*given: Any) -> Any:
         return _wrap(original(*given), run, after)
 
-    return replace(step, apply=apply)
+    shut = getattr(step, "closed", None)
+    if shut is None:
+        return replace(step, apply=apply)
+
+    def closed() -> Any:
+        return _wrap(shut(), run, after)
+
+    return replace(step, apply=apply, closed=closed)
 
 
 def _played(played: advance.Played, run: Run) -> Any:

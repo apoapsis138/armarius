@@ -1,0 +1,1 @@
+**Enter Twilight willingly after a botched season.** When a lab Disaster, a vis study botch or a stabilized Discovery risks Wizard's Twilight, Advance Season then asks, a row per magus: Resist or Enter Twilight willingly. Entering spares a Disaster's wounds. Closing resists for everyone.
