@@ -68,6 +68,7 @@ from .. import (
     paths,
     picture_files,
     references,
+    roll_record,
     settings,
     shows,
     table_rules,
@@ -928,28 +929,10 @@ def form_roll_card(
     what = text(str(body.get("form") or ""), ink, serif(VALUE, italic=True), wrap=True)
     what.setObjectName("what")
     card.column.addWidget(what)
-    card.column.addWidget(DiceRow(body, p, quiet, strike, form=True))
-    kept = body.get("dice")
-    wholes = (
-        [d for d in kept if isinstance(d, dict) and "face" not in d]
-        if isinstance(kept, list)
-        else []
-    )
-    entered_by = str(body.get("entered_by") or "")
-    if wholes or entered_by:  # faces drawn outside the die helpers are drawn
-        said = " ".join(
-            part
-            for part in (
-                dice_text.dice_text(wholes) if wholes else "",
-                dice_text.entered_mark(entered_by) if entered_by else "",
-            )
-            if part
-        )
-        line_of_dice = text(said, p["dim"] if quiet else p["label"], serif(HINT))
-        line_of_dice.setObjectName("dice-line")
-        line_of_dice.setWordWrap(True)
-        card.column.addWidget(line_of_dice)
+    rolls = _draw_dice(card, body, p, quiet, strike)
     lines = [str(said) for said in _list(body, "lines")]
+    if rolls:  # the card shows each roll's Casting Total itself
+        lines = _without_casting_lines(lines, rolls)
     if body.get("cancelled"):
         lines = ["Drawn, then cancelled."]
     for said in lines:
@@ -971,6 +954,110 @@ def form_roll_card(
         card.column.addLayout(row)
     _say_struck(card, reason, p)
     return card
+
+
+def _without_casting_lines(
+    lines: list[str], rolls: list[roll_record.Roll]
+) -> list[str]:
+    """The result lines less each roll's Casting Total, which the card
+    shows itself. A form may join its results with "; " into one line, so
+    only that part goes, and the rest of the line stays."""
+    shown_as = [roll_record.casting_line(roll) for roll in rolls]
+    kept: list[str] = []
+    for line in lines:
+        parts = line.split("; ")
+        left = [s for s in parts if not any(s.startswith(c) for c in shown_as)]
+        if not left:
+            continue
+        said = "; ".join(left)
+        kept.append(said[:1].upper() + said[1:] if left[0] != parts[0] else said)
+    return kept
+
+
+def _draw_dice(
+    card: Card,
+    body: dict[str, object],
+    p: Palette,
+    struck: bool,
+    strike: Callable[[], None] | None,
+) -> list[roll_record.Roll] | None:
+    """Draw a form roll's dice on `card`: each roll it keeps on the
+    standard card, then the dice none of them names; or, with no rolls
+    kept, every die. Then the line of the whole dice left, with who
+    entered them. Returns the rolls drawn, or None."""
+    rolls = None if body.get("cancelled") else roll_record.rolls_of(body)
+    kept = [d for d in _list(body, "dice") if isinstance(d, dict)]
+    entered_by = str(body.get("entered_by") or "")
+    if rolls:
+        for index, roll in enumerate(rolls):
+            _standard_roll(card, roll, p, struck, None if index else strike)
+        kept = roll_record.leftover_dice(kept, rolls)
+        if kept:  # dice no roll names keep the entry's mark
+            card.column.addWidget(DiceRow({"dice": kept}, p, struck, None, form=True))
+        else:
+            entered_by = ""  # each roll's own mark says it
+    else:
+        card.column.addWidget(DiceRow(body, p, struck, strike, form=True))
+    wholes = [d for d in kept if "face" not in d]
+    if wholes or entered_by:  # faces drawn outside the die helpers are drawn
+        said = " ".join(
+            part
+            for part in (
+                dice_text.dice_text(wholes) if wholes else "",
+                dice_text.entered_mark(entered_by) if entered_by else "",
+            )
+            if part
+        )
+        line_of_dice = text(said, p["dim"] if struck else p["label"], serif(HINT))
+        line_of_dice.setObjectName("dice-line")
+        line_of_dice.setWordWrap(True)
+        card.column.addWidget(line_of_dice)
+    return rolls
+
+
+def _standard_roll(
+    card: Card,
+    roll: roll_record.Roll,
+    p: Palette,
+    struck: bool,
+    strike: Callable[[], None] | None,
+) -> None:
+    """One roll on the standard card: its terms and the score they make,
+    its die (or that it has none), who entered it, then the total, set
+    largest, with the working and the verdict beside it."""
+    quiet_ink = p["dim"] if struck else p["label"]
+    made = text(roll_record.terms_line(roll), quiet_ink, serif(HINT), wrap=True)
+    made.setObjectName("terms")
+    card.column.addWidget(made)
+    die = roll.die_body()
+    if die is None:
+        row = QHBoxLayout()
+        row.setSpacing(S)
+        none = text("no die", quiet_ink, serif(HINT, italic=True))
+        none.setObjectName("no-die")
+        row.addWidget(none, 0, Qt.AlignmentFlag.AlignVCenter)
+        row.addWidget(DiceRow({"dice": []}, p, struck, strike, form=True), 1)
+        card.column.addLayout(row)
+    else:
+        card.column.addWidget(
+            DiceRow({"dice": [dict(die)]}, p, struck, strike, form=True)
+        )
+    if roll.entered_by:
+        entered = text(dice_text.entered_mark(roll.entered_by), quiet_ink, serif(HINT))
+        entered.setObjectName("entered")
+        card.column.addWidget(entered)
+    box = QWidget()
+    box.setObjectName("outcome")
+    row = QHBoxLayout(box)
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(S)
+    ink = p["dim"] if struck else (p["text-error"] if roll.botched else p["foreground"])
+    row.addWidget(_total(roll.total, ink, struck), 0, Qt.AlignmentFlag.AlignVCenter)
+    said = " · ".join(s for s in (roll_record.working(roll), roll.verdict) if s)
+    words = text(said, quiet_ink, serif(HINT), wrap=True)
+    words.setObjectName("verdict")
+    row.addWidget(words, 1, Qt.AlignmentFlag.AlignVCenter)
+    card.column.addWidget(box)
 
 
 def dice_card(

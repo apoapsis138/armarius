@@ -46,8 +46,6 @@ UNSEEDED_KEPT = {
         "a Tribunal debate's rounds, on its own card"
     ),
     "forms.worksheet": "pre-play aging, on its own card to take entered dice",
-    "forms.character": "Edit Aging's Warping, on its own card to take entered dice",
-    "forms.constant_effect": "a Constant Effect's Warping, on its own card too",
     "tombs": "a tomb's Overcome It, on its own card as a Table roll",
     "forms.mystery_cults": "Experiment on a Script, on its own card",
 }

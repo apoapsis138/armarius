@@ -529,7 +529,12 @@ Left blank, that's the aura where the character lives. **Enter Twilight
 willingly** skips the roll to avoid it (DE p. 228). A botched spell gives a
 Warping Point for each zero on the botch dice (DE p. 228). [Cast a
 Spell](help:cast-spell) adds them itself; for any other botched spell (a
-Ritual, or one cast in a fight), type them here as one event. The form
+Ritual, or one cast in a fight), type them here as one event. While
+the Warping gained sets off a roll (two or more points as one event, for
+a monist one) and the saga allows entered dice, **Dice** offers I'll
+roll it, which asks for each die that roll needs (see [Who
+rolls the dice](help:entered-dice)). It is no scene's roll, so it never
+goes to the Chronicle. The form
 also keeps the **Twilight Scars**, one a line, and [Resolve Twilight](help:resolve-twilight) applies what a
 Twilight left.
 
@@ -831,7 +836,10 @@ waits on the roll until the storyguide presses **Confirm** on its card and
 ticks **Raise the Aegis** or not. The storyguide's own Aegis is raised at
 once. Striking the roll puts back the Aegis it replaced, unless another
 has been raised since. The Diary is written once the roll is in the
-Chronicle. See [Table rolls](help:table-rolls).
+Chronicle. Its card shows the working: each term of the Casting Score,
+Artes Liberales and Philosophiae among them, the die, the total and the
+verdict with the long-term Fatigue it cost (see [The Chronicle
+pane](help:chronicle-pane)). See [Table rolls](help:table-rolls).
 
 ## Cast a Spell
 <!-- help: cast-spell -->
@@ -908,8 +916,12 @@ always waits for the storyguide's Confirm, whatever the rule says. Struck,
 the roll's effects are taken back; the caster's Fatigue is not.
 
 **At the table.** While a Session is under way, the host rolls the dice and
-the roll goes to the Chronicle, seen as **Who sees the roll** says. A
-player casts at their Remote seat like any rolling form. See
+the roll goes to the Chronicle, seen as **Who sees the roll** says. Its
+card shows the working: each term of the Casting Score, the die (or "no
+die"), the total and the verdict, ✓ Cast, ◐ Cast short, ✗ Fails or ✸
+Botch, with the Fatigue it cost (see [The Chronicle
+pane](help:chronicle-pane)). A player casts at their Remote seat like any
+rolling form; a cast made there keeps the card of its words for now. See
 [Table rolls](help:table-rolls).
 
 ## Boost a Spell
@@ -2352,7 +2364,7 @@ The app rolls the dice. While the saga allows entered dice, **Dice** offers I'll
 ## Constant Effects
 <!-- help: section-char-constant-effects -->
 
-The supernatural effects the character is under all the time, or at least half of it, such as a spell kept up on them or an enchanted ring that lets them fly. Each gives a Warping Point a year, whatever its power or caster. A powerful one (sixth magnitude or more) neither cast by them nor designed for them gives one more each season, and one when it begins. Adding such an effect adds that first point at once. The app adds the year's points each Winter with the rest of their Warping, each counting as its realm for Susceptibility to Warping (DE pp. 390-391).
+The supernatural effects the character is under all the time, or at least half of it, such as a spell kept up on them or an enchanted ring that lets them fly. Each gives a Warping Point a year, whatever its power or caster. A powerful one (sixth magnitude or more) neither cast by them nor designed for them gives one more each season, and one when it begins. Adding such an effect adds that first point at once. When that point sets off a roll (a monist's Divine Ascent tests at one point), the app rolls it; while the saga allows entered dice, **Dice** offers I'll roll it on Add, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). It never goes to the Chronicle. The app adds the year's points each Winter with the rest of their Warping, each counting as its realm for Susceptibility to Warping (DE pp. 390-391).
 
 Don't list these here:
 

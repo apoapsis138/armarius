@@ -100,7 +100,8 @@ def test_setting_a_level_short_of_unconscious_keeps_the_riastradh() -> None:
 
 def test_the_edit_fatigue_form_set_to_unconscious_ends_the_riastradh() -> None:
     conall = _raging()
-    edit = character_forms.description_edits(Saga("s", "Saga"), conall)["Fatigue"]
+    saga = Saga("s", "Saga", characters=[conall])
+    edit = character_forms.description_edits(saga, conall)["Fatigue"]
     assert edit.apply({"level": "unconscious"}) == [
         "Conall's Ríastradh ends (Unconscious)."
     ]

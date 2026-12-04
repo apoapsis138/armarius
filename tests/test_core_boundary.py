@@ -234,6 +234,8 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
                 "cast_sheet",
                 "covenants",
                 "dice_text",
+                # The roll record each roll's standard card is drawn from.
+                "roll_record",
                 "vis",
                 # Harvesting a vis source, and whether it can be now.
                 "vis_harvest",

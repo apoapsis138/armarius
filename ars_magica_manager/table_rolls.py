@@ -46,7 +46,7 @@ from contextvars import ContextVar
 from enum import Enum
 from typing import Any, Protocol
 
-from . import at_table, chronicle, dice_text, table_rules
+from . import at_table, chronicle, dice_text, roll_record, table_rules
 from . import entered_dice as entering
 from .at_table import FormRoll, Opening
 from .commands import Confirm, Form, notes
@@ -187,6 +187,18 @@ def _entered() -> random.Random | None:
 #: whichever source, kept whole for its dice line.
 _watching: RecordingDice | None = None
 
+#: The rolls the Table roll form being saved names (`record`), for its
+#: entry; None while none is (a trial on a copy, or off the table).
+_rolls: ContextVar[list[roll_record.Roll] | None] = ContextVar("_rolls", default=None)
+
+
+def record(roll: roll_record.Roll) -> None:
+    """Keep `roll` in the Chronicle entry of the Table roll form being
+    saved, for the standard roll card; nothing anywhere else."""
+    kept = _rolls.get()
+    if kept is not None:
+        kept.append(roll)
+
 
 class _TableDice(DrawnDice):
     """What a Table roll form takes instead of `random.Random()`: while a
@@ -273,6 +285,15 @@ def marked(said: str) -> str:
     return _ending(said, _mark())
 
 
+def marked_from(said: str, rng: random.Random) -> str:
+    """`said` marked as `marked` does, but only when `rng` draws from the
+    entered dice: a rule rolling with a source of its own inside the play
+    rolled the app's dice."""
+    entered = _entered()
+    drawn = rng._source() if isinstance(rng, _TableDice) else rng
+    return marked(said) if entered is not None and drawn is entered else said
+
+
 @contextmanager
 def _playing(
     source: random.Random, *, trying: bool = False, posts: bool = False
@@ -345,11 +366,14 @@ class HostRoll:
         *,
         cancelled: bool,
         kept: chronicle.FormRollKept | None = None,
+        rolls: Sequence[roll_record.Roll] = (),
     ) -> None:
         self.ended = True
         if not self._dice.faces:
             return
         book = self._book or chronicle.read(self.saga, self.session)
+        # Each roll's die is marked with who entered the faces, if anyone did.
+        kept_rolls = [r.entered(self.entered_by).as_body() for r in rolls]
         entry = chronicle.form_roll(
             book,
             self.saga,
@@ -362,17 +386,22 @@ class HostRoll:
             by=self.by,
             cancelled=cancelled,
             thrown=chronicle.Thrown(
-                self._dice.dice, self.entered_by, self.opening.suffered
+                self._dice.dice, self.entered_by, kept_rolls, self.opening.suffered
             ),
             kept=kept,
         )
         self.number = entry.number
 
     def finish(
-        self, lines: list[str], kept: chronicle.FormRollKept | None = None
+        self,
+        lines: list[str],
+        kept: chronicle.FormRollKept | None = None,
+        rolls: Sequence[roll_record.Roll] = (),
     ) -> str | None:
+        """Write the roll with its result `lines`, what else it `kept`, and
+        its `rolls` for the standard card; why it couldn't be, or None."""
         try:
-            self._write(lines, cancelled=False, kept=kept)
+            self._write(lines, cancelled=False, kept=kept, rolls=rolls)
         except ValueError as problem:
             return str(problem)
         except OSError:
@@ -639,6 +668,8 @@ def form(
         except ValueError as problem:
             return notes(str(problem))
         _drawing = roll.dice
+        rolls: list[roll_record.Roll] = []
+        recording = _rolls.set(rolls)
         try:
             result, said = _watched(inner, rest)
         except DiceUnavailable as problem:
@@ -649,13 +680,14 @@ def form(
             raise
         finally:
             _drawing = None
+            _rolls.reset(recording)
         lines = result_lines(result)
-        if not isinstance(roll, HostRoll):  # the host can't group a seat's dice
-            lines = _saying(lines, said)
         posted = result if isinstance(result, Posted) else None
-        refused = roll.finish(
-            _chronicled(lines), posted.kept if posted is not None else None
-        )
+        kept = posted.kept if posted is not None else None
+        if isinstance(roll, HostRoll):
+            refused = roll.finish(_chronicled(lines), kept, rolls)
+        else:  # the host can't group a seat's dice, nor read its rolls
+            refused = roll.finish(_chronicled(_saying(lines, said)), kept)
         if refused and posted is not None:
             posted.unless_kept()
             refused += " Its effects don't land."
@@ -814,11 +846,15 @@ def rolled(
     where: str = "",
     posting: Posting = Posting.TABLE,
     also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
+    dice_if: Callable[[dict[str, Any]], bool] | None = None,
     suffered: bool = False,
 ) -> Form:
     """The rolling form `build` makes, with the Dice choice while the saga
-    allows entered dice (ADR 0032, as amended); under Every die entered,
-    always I'll roll it, with no choice. Roll for me plays it as
+    allows entered dice (ADR 0032, as amended), shown only while `dice_if`
+    says the values roll (an edit form that rolls only when it gains
+    something), and values it says roll nothing are saved with no trial;
+    under Every die entered, always I'll roll it, with no
+    choice. Roll for me plays it as
     before: a Table roll (`form`), or as built (`posting`). I'll roll it
     plays it on a deep copy of the saga with the faces entered so far,
     asks for each whole die it still needs (`entered_dice.roll_prompt`,
@@ -868,10 +904,20 @@ def rolled(
         )
         return notes(problem) if problem else outer.apply(values)
 
+    def rolls(values: dict[str, Any]) -> bool:
+        # Values `dice_if` says roll nothing play no trial on a copy.
+        return dice_if is None or dice_if(values)
+
+    def saved(values: dict[str, Any]) -> Any:
+        return for_me(values, draws=None if rolls(values) else False)
+
     if not entering.offered(saga):
-        return dataclasses.replace(outer, apply=for_me)
+        return dataclasses.replace(outer, apply=saved)
     # None under Every die entered: every roll is the person's.
-    choice = entering.dice_fields(saga)
+    choice = [
+        field if dice_if is None else dataclasses.replace(field, show_if=dice_if)
+        for field in entering.dice_fields(saga)
+    ]
     title = plain(outer.title)
 
     def why_not(values: dict[str, Any]) -> str | None:
@@ -921,6 +967,8 @@ def rolled(
     @_unless_gone
     def apply(values: dict[str, Any]) -> Any:
         rest = {k: v for k, v in values.items() if k != "dice"}
+        if not rolls(rest):
+            return for_me(rest, draws=False)
         if not entering.chosen(saga, values):
             return for_me(rest)
         need = _first_need(saga, build, rest)
@@ -943,6 +991,7 @@ def away(
     character_id: str = "",
     where: str = "",
     also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
+    dice_if: Callable[[dict[str, Any]], bool] | None = None,
 ) -> Form:
     """A roll a person starts away from any scene (a season's business, a
     workshop, a laboratory, a sickbed), on the one wrapper (`rolled`):
@@ -956,6 +1005,7 @@ def away(
         where=where,
         posting=Posting.AWAY,
         also=also,
+        dice_if=dice_if,
     )
 
 
@@ -964,6 +1014,8 @@ def away_for(
     character: Character,
     rng: random.Random | None,
     form: Callable[[Saga, Character, random.Random], Form],
+    *,
+    dice_if: Callable[[dict[str, Any]], bool] | None = None,
 ) -> Form:
     """`form(on, character, source)`, a roll of `character`'s away from
     any scene (`away`), the character looked up afresh on the saga each
@@ -973,7 +1025,14 @@ def away_for(
     def build(on: Saga, source: random.Random) -> Form:
         return form(on, entering.found(on.character(character_id)), source)
 
-    return away(saga, build, rng=rng, character_id=character_id, where=character.name)
+    return away(
+        saga,
+        build,
+        rng=rng,
+        character_id=character_id,
+        where=character.name,
+        dice_if=dice_if,
+    )
 
 
 class Submit(Protocol):

@@ -194,7 +194,7 @@ def test_the_live_line_shows_the_total_before_the_die_the_botch_dice_and_vis():
     saga, magus = _saga()
     line = cast_ritual.live(saga, _values(saga, magus))
     # Creo 10 + Terram 4 + Stamina 2 + aura 3 = 19.
-    assert "Casting Total 19 + stress die" in line
+    assert "Casting Score 19 + stress die" in line
     assert "level 30" in line
     # One die, and one a pawn of vis (DE p. 216).
     assert "7 botch dice" in line
@@ -215,7 +215,7 @@ def test_spell_mastery_adds_to_the_casting_total():
     saga, magus = _saga()
     magus.spells_known[0].mastery_score = 2
     # 19 + Mastery 2 (DE p. 86).
-    assert "Casting Total 21 + stress die" in cast_ritual.live(
+    assert "Casting Score 21 + stress die" in cast_ritual.live(
         saga, _values(saga, magus)
     )
     told = cast_ritual.cast(saga, _values(saga, magus), _Dice(9))
@@ -234,7 +234,7 @@ def test_a_requisite_caps_the_casting_score_at_its_lower_art():
         requisites=["Aquam"],
     )
     # Terram 4 counts as Aquam 0: 10 + 0 + 2 + 3.
-    assert "Casting Total 15 + stress die" in cast_ritual.live(
+    assert "Casting Score 15 + stress die" in cast_ritual.live(
         saga, _values(saga, magus)
     )
 
@@ -243,8 +243,8 @@ def test_a_multiplier_on_the_score_is_shown_around_the_die():
     from ars_magica_manager.rules.breakdown import Breakdown, Line
 
     halved = Breakdown(19, [Line("Deficient Terram", multiplier=0.5)])
-    assert cast_ritual.total_words(halved) == "(Casting Total 19 + stress die) × 1/2"
-    assert cast_ritual.total_words(Breakdown(19)) == "Casting Total 19 + stress die"
+    assert cast_ritual.total_words(halved) == "(Casting Score 19 + stress die) × 1/2"
+    assert cast_ritual.total_words(Breakdown(19)) == "Casting Score 19 + stress die"
 
 
 def test_the_caster_s_aura_comes_with_them_when_the_caster_changes():

@@ -1,0 +1,1 @@
+**Your own dice for gaining Warping.** Warping Points gained in Edit Aging & Warping, and a powerful effect added among Constant Effects, now offer I'll roll it for the Wizard's Twilight or Divine Ascent they set off, the Dice choice showing only while the Warping sets off a roll. The Diary marks Twilight's entered dice wherever they were typed.
