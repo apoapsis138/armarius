@@ -3381,10 +3381,11 @@ then nothing is listed, and the count says "The lowest level is above the
 highest." In the list above, a General spell the magus knows is known at
 one level (DE p. 314), so Level filters it by that level; one known at no
 recorded level is listed only while Level is open.
-It offers only spells from books in play that the magus doesn't know
-yet, and a spell is never learnt twice.
-**Show everything** lists the spells of books out of play too,
-each marked "(book not in play)", when there are any. A spell the magus
+It offers only spells in play that the magus doesn't know yet, and a
+spell is never learnt twice. A spell of the saga's own is in play unless
+it cites one of the saga's own sources that is out of play.
+**Show everything** lists the others too, each marked "(book not in
+play)" or "(source not in play)", when there are any. A spell the magus
 knows already is never listed.
 A spell already known from a book that goes out of play stays, marked "(not in play)".
 

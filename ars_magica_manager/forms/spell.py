@@ -153,26 +153,37 @@ def spell_choices(
     saga: Saga, exclude: set[str], *, in_play: bool = True
 ) -> list[Choice]:
     """Every spell there is (the catalog, the saga's own, any magus's
-    invented spells) but those in `exclude`, from books in play: its name,
-    Arts and where it is from, with its details beside the list.
-    `in_play` False: those from books not in play instead, marked so (for
-    Show everything)."""
+    invented spells) but those in `exclude`, in play: its name, Arts and
+    where it is from, with its details beside the list. `in_play` False:
+    those out of play instead, marked why (for Show everything)."""
     books = sourcebooks.saga_books(saga)
     found = []
     for spell, origin in spl.pickable_spells(saga):
         if spell.id in exclude:
             continue
-        # A catalog spell's book; the saga's own and invented spells are
-        # always in play.
-        source = spell.source if origin == spell.source else ""
-        if sourcebooks.in_play(source, books) != in_play:
+        why = _not_in_play(saga, spell, origin, books)
+        if (not why) != in_play:
             continue
         choice = _spell_choice(saga, spell, origin)
-        found.append(choice if in_play else not_offered(choice, cf.OUT_OF_PLAY))
+        found.append(not_offered(choice, why) if why else choice)
     # Under the Form headings in the book's order, the saga's own and
     # invented spells among the catalog's.
     rank = {form: i for i, form in enumerate(FORMS)}
     return sorted(found, key=lambda c: rank.get(facet(c, cf.FORM), len(rank)))
+
+
+def _not_in_play(
+    saga: Saga, spell: Spell, origin: str, books: frozenset[str] | None
+) -> str:
+    """Why a picker leaves the spell out, or "" if it offers it: a catalog
+    spell's book out of play; one of the saga's own citing a saga source
+    out of play, as Saga Content has it (spells.out_of_play). A magus's
+    invented spell is always in play."""
+    if origin == spl.SAGA:
+        return spl.out_of_play(saga, spell)
+    if origin == spell.source and not sourcebooks.in_play(spell.source, books):
+        return cf.OUT_OF_PLAY
+    return ""
 
 
 def _spell_choice(saga: Saga, spell: Spell, origin: str) -> Choice:
