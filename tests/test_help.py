@@ -261,6 +261,18 @@ def test_the_guides_are_there_in_order():
     assert [p for p in BOOK.pages if p.startswith("guide-")] == GUIDES
 
 
+def test_the_theme_guide_walks_the_settings_window_as_it_is():
+    """How to choose a theme names the theme list's headings in the order
+    Settings shows them, and has a step for the Light | Dark switch."""
+    from ars_magica_manager.gui.style.liveries import GROUPS
+
+    guide = BOOK.topics["guide-themes"].text
+    at = [guide.find(group) for group in GROUPS]
+    assert -1 not in at, dict(zip(GROUPS, at, strict=True))
+    assert at == sorted(at), "the groups out of Settings' order"
+    assert re.search(r"\*\*Light\*\*.*\*\*Dark\*\*", guide, re.DOTALL)
+
+
 # -- What's New -------------------------------------------------
 
 

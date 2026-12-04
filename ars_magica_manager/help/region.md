@@ -348,6 +348,10 @@ Every neighbour's page opens on its Overview, the record at a glance:
 
 Linked from and In stories show only when there are any.
 
+A link goes when its record does: when it's deleted, when a vis store
+is spent, or when an update replaces it. A saga also drops any link to a record that's
+gone when it opens, so a card can be missing that an older save showed.
+
 Click a Links card to choose it: it is outlined, and the Inspector
 shows its kind, the link's note and the record's own Summary. Then
 **Edit** changes the link's record or note, **Delete** takes it off, and

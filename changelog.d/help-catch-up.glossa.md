@@ -1,0 +1,1 @@
+**Help catches up.** The Aegis's Invited says a Remote seat sees Invite and Revoke when its player may invite. The Chronicle and Roll from the sheet say a die may be typed in. How to choose a theme has a step for Light or Dark. Links say when a link goes, and Tremere's light look is described as it is.
