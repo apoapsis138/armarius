@@ -301,13 +301,33 @@ def _tally_bar_only(drawn: GrandHall) -> QImage:
     return image.copy(0, floor, image.width(), image.height() - floor)
 
 
-def test_the_halls_decided_seats_are_edged_in_the_mark() -> None:
+def _drawn_in(image: QImage, colour: str) -> int:
+    """How many of `image`'s pixels are `colour`, give or take a little."""
+    want = QColor(colour)
+    image = image.convertToFormat(QImage.Format.Format_RGB32)
+    data = bytes(image.constBits())
+    return sum(
+        1
+        for blue, green, red in zip(data[0::4], data[1::4], data[2::4], strict=True)
+        if abs(red - want.red()) + abs(green - want.green()) + abs(blue - want.blue())
+        < 24
+    )
+
+
+def test_the_halls_decided_seats_are_edged_in_their_sides_edge() -> None:
+    # The edge, not the mark, carries a seat's contrast: gold-brown on the
+    # gold, deep crimson on the crimson.
     saga, rhine = _rhine()
     drawn = GrandHall(saga, rhine, rhine.cases[0], P)
     drawn.resize(800, drawn.heightForWidth(800))
     image = drawn.grab().toImage()
     floor = round(drawn.width() * drawn.seat_layout().height)
-    assert _marked_in(image.copy(0, 0, image.width(), floor)) > 20
+    seats = image.copy(0, 0, image.width(), floor)
+    edged = _drawn_in(seats, P["vote-for-edge"]) + _drawn_in(
+        seats, P["vote-against-edge"]
+    )
+    assert edged > 20
+    assert _marked_in(seats) == 0
 
 
 def test_the_halls_tally_bar_is_outlined_in_the_mark() -> None:

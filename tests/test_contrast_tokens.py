@@ -247,20 +247,22 @@ def test_a_chosen_chip_and_a_status_pill_read_in_every_theme() -> None:
 
 @pytest.mark.usefixtures("app")
 @pytest.mark.parametrize("theme", liveries.THEMES, ids=lambda t: t.name)
-def test_the_halls_for_against_and_undecided_seats_read_in_every_theme(
+def test_the_halls_seat_edges_read_in_every_theme(
     theme: liveries.Theme,
 ) -> None:
-    """A Hall seat For (gold), Against (crimson) and undecided (a dashed
-    outline) each stand the non-text floor (WCAG 2.2 AA, Success Criterion
-    1.4.11: 3:1) plus FLOOR_MARGIN on the paper's worst patch and on a card,
-    light and dark; and For and Against stand apart in lightness, so they
-    tell apart without hue."""
+    """A Hall seat's edge, For (gold-brown), Against (deep crimson) and
+    undecided (a dashed outline), stands the non-text floor (WCAG 2.2 AA,
+    Success Criterion 1.4.11: 3:1) plus FLOOR_MARGIN on the paper's worst
+    patch and on a card, light and dark: the edge carries the contrast, so
+    the fill can stay the picture's bright gold and crimson. For and
+    Against fills stand apart in lightness, so they tell apart without
+    hue, and each edge stands apart from its fill."""
     floor = 3.0 + pal.FLOOR_MARGIN
     failing = []
     for p in theme.palettes:
         paper = worst_ground(theme.look.paper(p), p.dark)
         card = pal.mixed(paper, p["surface"], pal.CARD_OPACITY / 255)
-        for key in ("vote-for", "vote-against", "vote-undecided"):
+        for key in ("vote-for-edge", "vote-against-edge", "vote-undecided"):
             for name, ground in (("page", paper), ("card", card)):
                 ratio = pal.contrast(p[key], ground)
                 if ratio < floor:
@@ -268,6 +270,10 @@ def test_the_halls_for_against_and_undecided_seats_read_in_every_theme(
         apart = pal.contrast(p["vote-for"], p["vote-against"])
         if apart < 2.5:
             failing.append(f"{p.name}: For against Against {apart:.2f}")
+        for side in ("for", "against"):
+            edged = pal.contrast(p[f"vote-{side}"], p[f"vote-{side}-edge"])
+            if edged < 1.4:
+                failing.append(f"{p.name}: {side} edge on its fill {edged:.2f}")
     assert not failing, "\n".join(failing)
 
 
@@ -276,11 +282,25 @@ def _reddish(colour: str) -> bool:
 
 
 def test_the_hall_is_gold_for_and_crimson_against() -> None:
-    """For keeps a gold hue and Against a crimson one in every palette."""
+    """For is the picture's bright gold and Against its crimson in every
+    palette, each edge in its fill's hue; an undecided seat is outlined in
+    the theme's own rule colour, in its hue (not greyed)."""
     for theme in liveries.THEMES:
         for p in theme.palettes:
-            assert 0.09 <= pal.hue(p["vote-for"]) <= 0.15, (p.name, p["vote-for"])
-            assert _reddish(p["vote-against"]), (p.name, p["vote-against"])
+            assert p["vote-for"] == pal.GOLD, p.name
+            assert p["vote-against"] == pal.CRIMSON, p.name
+            assert 0.09 <= pal.hue(p["vote-for-edge"]) <= 0.15, (
+                p.name,
+                p["vote-for-edge"],
+            )
+            assert _reddish(p["vote-against-edge"]), (p.name, p["vote-against-edge"])
+            rule = p.colours["rule"]
+            if QColor(rule).hsvSaturationF() > 0.15:
+                assert abs(pal.hue(p["vote-undecided"]) - pal.hue(rule)) < 0.03, (
+                    p.name,
+                    p["vote-undecided"],
+                    rule,
+                )
 
 
 def test_every_palette_has_the_contrast_tokens() -> None:
@@ -290,6 +310,8 @@ def test_every_palette_has_the_contrast_tokens() -> None:
         "disabled",
         "vote-for",
         "vote-against",
+        "vote-for-edge",
+        "vote-against-edge",
         "vote-undecided",
         *(f"on-{fill}" for fill in pal.SEASON_FILLS),
     }

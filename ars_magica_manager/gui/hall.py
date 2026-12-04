@@ -84,6 +84,15 @@ def _side_colours(p: Palette) -> dict[str, QColor]:
     }
 
 
+def _edge_colours(p: Palette) -> dict[str, QColor]:
+    """The edge a decided seat or speaker's disc is drawn with: it, not
+    the fill, stands out from the page."""
+    return {
+        meeting.FOR: QColor(p["vote-for-edge"]),
+        meeting.AGAINST: QColor(p["vote-against-edge"]),
+    }
+
+
 class GrandHall(QWidget):
     """The hall for `case` (None: the meeting's seats, every vote yet
     undecided). `on_choose` is given what a click on a seat or a wedge
@@ -108,6 +117,7 @@ class GrandHall(QWidget):
         self._shields: (
             tuple[float, tuple[QPainterPath, QPainterPath, QPainterPath]] | None
         ) = None
+        self._edges = _edge_colours(p)
         #: The ink a House's symbol takes on each side's fill.
         self._inks = {
             side: words_on(colour.name(), p)
@@ -350,7 +360,7 @@ class GrandHall(QWidget):
             ink = self.p["vote-undecided"]
         else:
             painter.fillPath(outline, colours[side])
-            painter.fillPath(edge, QColor(self.p["mark"]))
+            painter.fillPath(edge, self._edges[side])
             ink = self._inks[side]
         mark = int(size * 0.6)
         symbol = self._symbol(seat.house_id, ink, mark) if size >= 12 else None
@@ -390,7 +400,7 @@ class GrandHall(QWidget):
             fill, ring, ink = QColor(p["panel"]), QColor(p["heading"]), p["heading"]
         else:
             fill = _side_colours(p)[figure.role]
-            ring = QColor(p["mark"])
+            ring = self._edges[figure.role]
             ink = words_on(fill.name(), p)
         painter.setPen(QPen(ring, max(1.5, radius / 14)))
         painter.setBrush(fill)
