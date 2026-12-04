@@ -29,8 +29,10 @@ SYMBOL = "Segoe UI Symbol"
 
 #: The bundled typefaces' files, by family name. A variable font comes with
 #: a static Bold made from it at weight 700: Qt's PDF writer can't embed a
-#: variable font's bold, so without one it fakes bold by printing each line
-#: twice, and copied text comes out with doubled letters.
+#: variable font's bold, so without one a printed bold drops to the plain
+#: weight (Windows) or is faked by printing each line twice, which copies
+#: as doubled letters. Heavier weights (800, 900) have no static file: the
+#: app sets none.
 FONTS: dict[str, tuple[Path, ...]] = {
     SERIF: (
         ASSETS / "fonts" / "EBGaramond-wght.ttf",
