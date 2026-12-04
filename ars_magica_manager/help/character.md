@@ -8,8 +8,10 @@ the page whichever chapter is open. The header lines up with the page
 below it: the portrait sits over the rail, the cards run from the rail to
 the window's right edge, and the bookmark sits at the end of the name's
 row. They keep in line when the window is resized. Where the window is
-narrow, the buttons beside the name (**Edit** and the rest) wrap onto
-further lines, so the portrait keeps its width. The rail on the left lists
+narrow, the buttons beside the name (**Edit** and the rest) wrap onto a
+second line first. If that isn't enough, the line under the name, and
+then a long name, end in "…"; hover over either to read the whole of it.
+The portrait always keeps the rail's width. The rail on the left lists
 the chapters:
 
 - Description
