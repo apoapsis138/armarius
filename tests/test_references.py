@@ -1,8 +1,9 @@
 """Records a page names, as links: a neighbour's ruler (a record, or a
 name typed), who it answers to and who answers to it, a place's
 claimant and what is found there, a creature's place and what it rules;
-Go To and a Links row's Open, which end with a commands.Go; and the
-ruler's id kept through deleting the ruler and importing the saga."""
+what a page names, and a Links row's Open, which ends with a
+commands.Go; and the ruler's id kept through deleting the ruler and
+importing the saga."""
 
 from __future__ import annotations
 
@@ -11,7 +12,6 @@ import json
 from support import everything_saga
 
 from ars_magica_manager import (
-    actions,
     creatures,
     deletion,
     neighbours,
@@ -19,7 +19,6 @@ from ars_magica_manager import (
     references,
     transfer,
 )
-from ars_magica_manager.catalog_filters import Facet
 from ars_magica_manager.commands import (
     Act,
     Choose,
@@ -27,14 +26,9 @@ from ars_magica_manager.commands import (
     Go,
     Picked,
     Refuse,
-    bar,
-    heading,
 )
 from ars_magica_manager.forms import go_to as go_to_forms
-from ars_magica_manager.forms import menu as menu_forms
-from ars_magica_manager.forms import more
 from ars_magica_manager.forms import neighbour as neighbour_forms
-from ars_magica_manager.forms import page as page_forms
 from ars_magica_manager.models import Link, Saga
 from ars_magica_manager.references import Ref
 from ars_magica_manager.sheets import creature as creature_sheet
@@ -140,7 +134,7 @@ def test_segments_cut_a_value_into_text_and_the_names_it_links():
     assert references.segments("", ()) == []
 
 
-def test_go_to_lists_what_the_page_names_and_ends_with_go():
+def test_what_a_page_names_is_its_facts_then_its_links_each_once():
     saga = _court()
     coven = saga.neighbour("coven")
     assert coven is not None
@@ -155,32 +149,10 @@ def test_go_to_lists_what_the_page_names_and_ends_with_go():
         ("Answer to it", "neighbours"),
         ("Links", "characters"),
     ]
-    step = go_to_forms.go_to(saga, coven)
-    assert isinstance(step, Choose)
-    choices = step.choices()
-    assert [c.value for c in choices] == [r for _label, r in named]
-    # Each filtered by what the page names it as (Named as), no headings.
-    assert [dict(c.facets)[go_to_forms.NAMED_AS] for c in choices] == [
-        label for label, _r in named
-    ]
-    assert {heading(step, c) for c in choices} == {""}
-    assert step.apply(choices[0].value) == Go(Ref("creatures", "aeolus", "Aeolus"))
-    # A page that names nothing has nothing to go to.
+    # A page that names nothing names no target.
     studium = saga.neighbour("studium")
     assert studium is not None
-    assert isinstance(go_to_forms.go_to(saga, studium), Refuse)
-
-
-def test_go_tos_filter_reads_any_name() -> None:
-    # "Any named as" reads badly: Go To's one filter says "Any name".
-    saga = _court()
-    coven = saga.neighbour("coven")
-    assert coven is not None
-    step = go_to_forms.go_to(saga, coven)
-    assert isinstance(step, Choose)
-    (named_as,) = bar(step, step.choices())
-    assert named_as.name == go_to_forms.NAMED_AS
-    assert isinstance(named_as, Facet) and named_as.prompt == "Any name"
+    assert go_to_forms.targets(saga, studium) == []
 
 
 def test_a_links_row_opens_the_record_it_points_at():
@@ -194,19 +166,6 @@ def test_a_links_row_opens_the_record_it_points_at():
     assert isinstance(step, Act)
     assert step.apply() == Go(Ref("creatures", "aeolus", "Aeolus"))
     assert isinstance(go_to_forms.open_link(saga, crown, 1), Refuse)
-
-
-def test_go_to_is_offered_in_more_only_where_the_page_names_a_record():
-    saga = _court()
-    coven = saga.neighbour("coven")
-    studium = saga.neighbour("studium")
-    assert coven is not None and studium is not None
-    on = page_forms.Page(saga, actions.NodeKind.NEIGHBOUR, neighbour=coven)
-    off = page_forms.Page(saga, actions.NodeKind.NEIGHBOUR, neighbour=studium)
-    assert more.available("go_to", on)
-    assert not more.available("go_to", off)
-    # The desktop draws the names as links instead.
-    assert "go_to" not in {item.action for item in menu_forms.more_items(on)}
 
 
 def test_the_ruler_is_chosen_from_the_records_or_typed():

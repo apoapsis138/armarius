@@ -53,7 +53,11 @@ def _page(
     saga: Saga, character: Character, section: str, row: int | None = None
 ) -> page_forms.Page:
     return page_forms.Page(
-        saga, NodeKind.CHARACTER, character=character, section=section, row=row
+        saga,
+        NodeKind.CHARACTER,
+        character=character,
+        section=section,
+        rows=page_forms.row_in(section, row),
     )
 
 

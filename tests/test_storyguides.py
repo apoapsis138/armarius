@@ -118,7 +118,7 @@ def test_the_host_reads_anothers_record_as_a_player_and_cant_change_it():
     assert not seat.may_change(saga, covenant)
     assert seat.may_change(saga, saga.covenants[1] if len(saga.covenants) > 1 else None)
     assert not seat.may_act(saga, None, "reveal_secret", covenant)
-    assert seat.may_act(saga, None, "go_to", covenant)  # looking is anyone's
+    assert seat.may_act(saga, None, "export_record", covenant)  # reading is anyone's
     # Bruno, in his storyguide role, reads and changes it.
     seat.sign_in(saga, bruno)
     assert secret_forms.storyguides(covenant)

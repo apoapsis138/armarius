@@ -120,7 +120,12 @@ def test_the_page_offers_begin_then_end_and_the_chronicle_for_its_session() -> N
 
 def test_open_session_is_offered_on_a_sessions_row_and_opens_its_page() -> None:
     saga = _saga()
-    on_row = page_forms.Page(saga, NodeKind.SAGA, section=SESSIONS_SECTION, row=0)
+    on_row = page_forms.Page(
+        saga,
+        NodeKind.SAGA,
+        section=SESSIONS_SECTION,
+        rows=page_forms.row_in(SESSIONS_SECTION, 0),
+    )
 
     assert more.available("open_session", on_row)
     assert not more.available("open_session", _page(saga))

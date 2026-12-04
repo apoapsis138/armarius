@@ -13,7 +13,6 @@ from ... import (
     arms,
     catalog,
     chronicle,
-    connections,
     giving,
     guest_stays,
     hosting,
@@ -47,7 +46,6 @@ from ...actions import (
 from ...forms import acclaim as acclaim_forms
 from ...forms import (
     careers,
-    go_to,
     message,
     scene_fight,
     scene_verbs,
@@ -97,10 +95,8 @@ from ...sections import (
     CHARTER_LORDS_SECTION,
     CHARTER_SECTION,
     CLAUSES_SECTION,
-    CONNECTIONS_SECTION,
     COV_AHEAD_SECTION,
     COV_CHARTER_LORDS_SECTION,
-    DEVICE_SECTIONS,
     FAITH_SECTION,
     GOODS_SECTION,
     GUESTS_SECTION,
@@ -193,11 +189,6 @@ def commands_beast(facts: ActionFacts) -> bool:
         and record.animal is not None
         and facts.active_section() in (None, "section-personality-traits")
     )
-
-
-def gives(facts: ActionFacts) -> bool:
-    found = facts.to_give()
-    return found is not None and giving.blocked(facts.saga, *found) is None
 
 
 def gives_silver(facts: ActionFacts) -> bool:
@@ -458,19 +449,6 @@ def on_story_moving(facts: ActionFacts) -> bool:
         and isinstance(record, Neighbour)
         and stories.moves_on_its_own(record)
     )
-
-
-def goes_to(facts: ActionFacts) -> bool:
-    """Go To: on a record whose page names another record. On a
-    character, covenant or laboratory, whose sections have More items of
-    their own, only on the record itself or its Connections."""
-
-    record = facts.record_to_delete()
-    if record is None or not go_to.has_targets(facts.saga, record):
-        return False
-    if isinstance(record, connections.SHOWN_ON):
-        return facts.on_record() or facts.active_section() == CONNECTIONS_SECTION
-    return True
 
 
 #: When each action that acts on the record on show (or the saga) is
@@ -1102,13 +1080,6 @@ def plans_goal(facts: ActionFacts, section: str) -> bool:
 
 def improves(_facts: ActionFacts, section: str) -> bool:
     return section == "section-eco-income"
-
-
-def acts_on_device(action: str) -> Callable[[ActionFacts, str], bool]:
-    def rule(facts: ActionFacts, section: str) -> bool:
-        return section in DEVICE_SECTIONS and facts.device_action_enabled(action)
-
-    return rule
 
 
 def boosts_spell(facts: ActionFacts, section: str) -> bool:

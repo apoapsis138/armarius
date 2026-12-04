@@ -21,7 +21,7 @@ from ..actions import MenuItem
 from ..commands import Command
 from ..forms import menu as menu_forms
 from ..forms import menu_refresh, more
-from ..forms.page import Page
+from ..forms.page import Page, row_in
 from . import pictures
 from .markup_html import plain
 from .themes import Palette
@@ -160,7 +160,7 @@ class Placer:
         page = self.page
         if page is None:
             return None
-        page = replace(page, rows=lambda asked: row if asked == section else None)
+        page = replace(page, rows=row_in(section, row))
         return _choose(page, action, self.run, self.show)
 
     def buttons(self, spot: str) -> list[QPushButton]:

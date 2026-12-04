@@ -1,7 +1,7 @@
 """A character's, covenant's or laboratory's Connections: worked out from
 the records that point at it (a faction's Links, a neighbour's ruler, a
 gild's members) or that it sits in (its covenant, its place), never
-stored; a place's or creature's Linked from; Go To lists them; and a
+stored; a place's or creature's Linked from; a page names them; and a
 faction's Diary."""
 
 from __future__ import annotations
@@ -159,13 +159,13 @@ def test_links_rows_list_only_the_record_s_own_links():
     assert rows == [(0, "Character: Alys: steward")]
 
 
-def test_go_to_lists_a_character_s_connections():
+def test_a_page_names_a_character_s_connections():
     saga = _court()
     leandro = saga.character("mag1")
     named = go_to_forms.targets(saga, leandro)
     assert ("Member of", Ref("neighbours", "coven", "The Black Pool Coven")) in named
     assert ("Rules", Ref("neighbours", "crown", "The Hollow Crown")) in named
-    assert go_to_forms.has_targets(saga, saga.laboratory("lab1"))
+    assert go_to_forms.targets(saga, saga.laboratory("lab1"))
 
 
 def test_a_faction_keeps_a_diary_as_a_place_does():

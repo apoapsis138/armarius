@@ -501,7 +501,7 @@ def a_to_z(
     filters: Sequence[Filter] | None = None,
 ) -> bool:
     """Whether `step` lists its entries A-Z by name: a record picker with
-    a filter (Kind, Go To's Named as) and no headings of its own. A
+    a filter (such as Kind) and no headings of its own. A
     front-end that has built its filters already passes them, so the
     step's others aren't asked for again."""
     offered = filters if filters is not None else bar(step, choices)

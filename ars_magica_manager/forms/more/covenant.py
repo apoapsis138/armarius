@@ -127,7 +127,7 @@ ENTRIES: tuple[MoreAction, ...] = (
             improve(
                 page.saga,
                 page.covenant,
-                page.row if page.section == INCOME_SECTION else None,
+                page.chosen_row(INCOME_SECTION),
             )
             if page.covenant is not None
             else Refuse("More", "That isn't available here.")
