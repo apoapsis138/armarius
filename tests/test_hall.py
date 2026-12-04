@@ -232,8 +232,9 @@ def test_the_tally_words_and_majority():
     assert hall.majority(131) == 66
     assert hall.majority(130) == 66
     assert hall.majority(1) == 1
-    assert hall.tally_words((32, 51, 48)) == "48 undecided · a majority is 66"
-    assert hall.tally_words((3, 0, 0)) == "none undecided · a majority is 2"
+    # Half the hall and one more wins whatever the undecided do.
+    assert hall.tally_words((32, 51, 48)) == "48 undecided · 66 wins outright"
+    assert hall.tally_words((3, 0, 0)) == "none undecided · 2 wins outright"
 
 
 def test_a_wedge_and_a_seat_say_who_sits_there():

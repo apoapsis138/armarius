@@ -230,6 +230,29 @@ def answering(
     return [m for m in named if m not in gone], covenant.unnamed_magi - unnamed_away
 
 
+def home_in_roll(
+    saga: Saga, tribunal: Tribunal, magus_id: str | None
+) -> Covenant | None:
+    """The covenant of the Tribunal's roll the magus answers the roll
+    with, if they have one (an officer from elsewhere answers none)."""
+    magus = saga.character(magus_id) if magus_id else None
+    if magus is None or not magus.covenant_id:
+        return None
+    home = saga.covenant(magus.covenant_id)
+    return home if home in tribunals.covenants_of(saga, tribunal) else None
+
+
+def officer_absent(
+    saga: Saga, tribunal: Tribunal, meeting: Meeting, magus_id: str | None
+) -> bool:
+    """Whether an officer of the Tribunal (the Praeco, the Presiding
+    Quaesitor) was marked absent from the roll."""
+    home = home_in_roll(saga, tribunal, magus_id)
+    return home is not None and magus_id not in {
+        m.id for m in named_present(saga, meeting, home)
+    }
+
+
 def magi_present(
     saga: Saga, tribunal: Tribunal, meeting: Meeting
 ) -> list[tuple[Character, Covenant]]:
@@ -260,14 +283,9 @@ def quorum(saga: Saga, tribunal: Tribunal, meeting: Meeting) -> str:
     ]
     magi, covenants = sum(counts), sum(1 for n in counts if n)
     quaesitor = saga.character(tribunal.quaesitor_id)
-    if quaesitor is not None and quaesitor.covenant_id:
-        home = saga.covenant(quaesitor.covenant_id)
-        if (
-            home is not None
-            and home in tribunals.covenants_of(saga, tribunal)
-            and quaesitor not in named_present(saga, meeting, home)
-        ):
-            quaesitor = None
+    home = home_in_roll(saga, tribunal, tribunal.quaesitor_id)
+    if home is not None and quaesitor not in named_present(saga, meeting, home):
+        quaesitor = None
     words = (
         f"{magi} {'magus' if magi == 1 else 'magi'} from {covenants} "
         f"covenant{'' if covenants == 1 else 's'}"
@@ -3617,19 +3635,23 @@ def _attending(
 
 def vote_case(saga: Saga, tribunal: Tribunal) -> Case | None:
     """The case the Vote section shows: the one in hand (its debate or
-    its vote), else the last voted on, else the first to be heard."""
+    its vote), else the last voted on, else the first to be heard but one
+    settled at its hearing or by certamen, which no vote follows. While
+    the roll is called, as with no meeting open, no case is in hand."""
     meeting = record(saga, tribunal)
-    cases = tribunal_sheet.heard_cases(tribunal)
-    if not cases:
-        return None
-    if tribunal.meeting is not None:
+    if not at_roll_call(tribunal):
         now = current(tribunal, meeting)
         if isinstance(now, (Hearing, Vote)):
             return now.case
-        voted = [c for c in cases if c.id in meeting.get("votes", {})]
-        if voted:
-            return voted[-1]
-    return min(cases, key=lambda c: day_of(meeting, c))
+    cases = [
+        c
+        for c in tribunal_sheet.heard_cases(tribunal)
+        if not settled(meeting, c) and certamen_winner(meeting, c) is None
+    ]
+    voted = [c for c in cases if c.id in meeting.get("votes", {})]
+    if voted:
+        return voted[-1]
+    return min(cases, key=lambda c: day_of(meeting, c), default=None)
 
 
 def vote_title(saga: Saga, tribunal: Tribunal) -> str:
@@ -3713,16 +3735,20 @@ def _join_words(first: str, second: str) -> str:
 
 
 def vote_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
-    """Edit holds the vote on the case the section shows (opening the
-    meeting first if it isn't open); with no case, the table shows only
-    who is in the hall, and Edit holds the roll call again."""
+    """Edit holds the vote on the case the section shows; while the roll
+    is called (or no meeting is open) it holds the roll call first. With
+    no case, the table shows only who is in the hall, and Edit holds the
+    roll call again; with a case no vote follows, the step in hand."""
 
     def edit(_row: int) -> Command:
-        if tribunal.meeting is None:
+        if tribunal.meeting is None or at_roll_call(tribunal):
             return hold(saga, tribunal)
         case = vote_case(saga, tribunal)
         key = "attendance" if case is None else f"vote:{case.id}"
-        step = next(s for s in steps(tribunal, tribunal.meeting) if s.key == key)
+        found = steps(tribunal, tribunal.meeting)
+        step = next((s for s in found if s.key == key), None)
+        if step is None:
+            return hold(saga, tribunal)
         return step_form(saga, tribunal, step)
 
     return SectionOps(
