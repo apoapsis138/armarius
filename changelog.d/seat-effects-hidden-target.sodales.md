@@ -1,0 +1,1 @@
+**A Remote seat's spell keeps hidden characters hidden.** The host refuses a spell's or Ritual's effects sent from a seat at a character its Player can't see exactly as it refuses one that isn't there.

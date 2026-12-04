@@ -19,7 +19,7 @@ from collections.abc import Container, Sequence
 from dataclasses import replace
 from typing import Any, NotRequired, TypedDict
 
-from . import catalog, chronicle, fight_posts, ritual_posts, shapes
+from . import catalog, chronicle, fight_posts, ritual_posts, shapes, viewing
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
@@ -340,7 +340,10 @@ def from_seat(
         return "The spell's effects aren't readable."
     shaped = typing.cast(Sent, sent)
     target = saga.character(shaped["target"])
-    if target is None:
+    viewer = chronicle.viewer_of(saga, by)
+    if target is None or not viewing.readable(viewer, target, saga):
+        # One the Player can't read is refused as if it weren't there, so
+        # the reply doesn't tell them it is.
         return "The spell's target isn't in the saga."
     harms = shaped["pending"]
     if not 1 <= len(harms) <= MOST_EFFECTS:

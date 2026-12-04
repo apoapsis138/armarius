@@ -10,6 +10,8 @@ import json
 import random
 from typing import Any
 
+import pytest
+
 from ars_magica_manager import at_table, cast_posts, chronicle, table_rolls, viewing
 from ars_magica_manager.commands import Form, Then
 from ars_magica_manager.forms import cast_ritual, spell_target
@@ -314,3 +316,18 @@ def test_a_seat_s_ritual_effects_out_of_shape_are_refused():
         cast_posts.from_seat(saga, cast_ritual.TITLE, bad, character_id="m")
         == "The spell's target isn't in the saga."
     )
+
+
+@pytest.mark.parametrize("form", [cast_posts.SPELL_ROLL, cast_ritual.TITLE])
+def test_a_seat_s_effects_at_a_character_the_player_can_t_read_are_refused_as_if_missing(
+    form: str,
+):
+    # Otherwise the reply tells a Player whether a hidden character exists.
+    saga, _magus, grog = _saga()
+    saga.players = [Player("ana", "Ana")]
+    grog.known = False
+    sent = json.dumps({"target": "g", "pending": [{"heal": "light"}]})
+    missing = json.dumps({"target": "nobody", "pending": [{"heal": "light"}]})
+    hidden = cast_posts.from_seat(saga, form, sent, character_id="m", by="ana")
+    nowhere = cast_posts.from_seat(saga, form, missing, character_id="m", by="ana")
+    assert hidden == nowhere == "The spell's target isn't in the saga."
