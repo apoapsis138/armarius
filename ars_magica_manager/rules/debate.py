@@ -231,26 +231,42 @@ def starting_levels(side: Debater) -> int:
 @dataclass(frozen=True)
 class Throws:
     """One side's dice in a round: its Initiative, Attack and Defence
-    stress dice, a botch counting 0."""
+    stress dice (a botch reads 0) and which of them botched. A botched
+    roll's total is no higher than 0 (DE p. 7)."""
 
     initiative: int
     attack: int
     defence: int
+    initiative_botched: bool = False
+    attack_botched: bool = False
+    defence_botched: bool = False
 
 
-def _stress(rng: random.Random, label: str, saga: Saga | None) -> int:
+def _stress(rng: random.Random, label: str, saga: Saga | None) -> dice.DieResult:
     dice.rolling(rng, label)
-    die = dice.stress_die(rng, saga=saga)
-    return 0 if die.botched else die.value
+    return dice.stress_die(rng, saga=saga)
 
 
 def throw(rng: random.Random, name: str, *, saga: Saga | None = None) -> Throws:
     """`name`'s three dice for a round, each named for what it is for."""
-    return Throws(
-        _stress(rng, f"{name}'s Initiative", saga),
-        _stress(rng, f"{name}'s Attack", saga),
-        _stress(rng, f"{name}'s Defence", saga),
+    first, attack, defence = (
+        _stress(rng, f"{name}'s {what}", saga)
+        for what in ("Initiative", "Attack", "Defence")
     )
+    return Throws(
+        0 if first.botched else first.value,
+        0 if attack.botched else attack.value,
+        0 if defence.botched else defence.value,
+        initiative_botched=first.botched,
+        attack_botched=attack.botched,
+        defence_botched=defence.botched,
+    )
+
+
+def _rolled(modifiers: int, die: int, botched: bool) -> int:
+    """A roll's total: its modifiers and die, or on a botch no higher than
+    0, the modifiers if they are below it (DE p. 7)."""
+    return min(0, modifiers) if botched else modifiers + die
 
 
 @dataclass(frozen=True)
@@ -277,9 +293,10 @@ class Played:
     ended: bool
 
 
-def _total(value: int, testimony: int, modifier: int) -> str:
+def _total(value: int, testimony: int, modifier: int, botched: bool = False) -> str:
     """A total as a round's line shows it, with what changed it."""
     parts = [
+        *(["a botch"] if botched else []),
         *([f"testimony {testimony:+d}"] if testimony else []),
         *([f"storyguide {modifier:+d}"] if modifier else []),
     ]
@@ -302,44 +319,47 @@ def play_round(
     ends the round, and the debate, at once."""
     now = list(lost)
     lines: list[str] = []
-    first = (
-        0
-        if speaking[0].perception + throws[0].initiative
-        >= speaking[1].perception + throws[1].initiative
-        else 1
-    )
+    initiative = [
+        _rolled(side.perception, thrown.initiative, thrown.initiative_botched)
+        for side, thrown in zip(speaking, throws, strict=True)
+    ]
+    first = 0 if initiative[0] >= initiative[1] else 1
     for attacker in (first, 1 - first):
         defender = 1 - attacker
         a, d = speaking[attacker], speaking[defender]
         chose, faced = tactics[attacker], tactics[defender]
         boost = chose.testimony if attacker == 0 else 0
         guard = faced.testimony if defender == 1 else 0
-        attack = (
+        hits, guards = throws[attacker], throws[defender]
+        attack = _rolled(
             a.communication
             + a.attacks.get(chose.attack, 0)
             + ATTACK_MODIFIERS[(chose.attack, faced.defence)]
             + fatigue_penalty(now[attacker], a.clear_thinker)
             + boost
             + chose.modifier
-            + a.polemic
-            + throws[attacker].attack
+            + a.polemic,
+            hits.attack,
+            hits.attack_botched,
         )
-        defence = (
+        defence = _rolled(
             d.intelligence
             + d.defences.get(faced.defence, 0)
             + fatigue_penalty(now[defender], d.clear_thinker)
             + guard
             + faced.modifier
             + d.polemic
-            - d.falsehood
-            + throws[defender].defence
+            - d.falsehood,
+            guards.defence,
+            guards.defence_botched,
         )
         said = (
             f"Round {number}: {a.name}'s {chose.attack} "
-            f"({_total(attack, boost, chose.modifier)})"
+            f"({_total(attack, boost, chose.modifier, hits.attack_botched)})"
         )
         against = (
-            f"{d.name}'s {faced.defence} ({_total(defence, guard, faced.modifier)})"
+            f"{d.name}'s {faced.defence} "
+            f"({_total(defence, guard, faced.modifier, guards.defence_botched)})"
         )
         if attack <= defence:
             lines.append(f"{said} fails against {against}.")
