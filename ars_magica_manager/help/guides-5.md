@@ -6,7 +6,7 @@ Preview: turn on Virtual Tabletop in Settings.
 It's Friday, and the troupe meets online. Ana plays Aelfric and Ben plays Brigit, each from their own computer, and Clara will be late. Tonight the magi reach the abbey of St Gall, where the abbot has left them a letter.
 
 1. **Plan the Session.** On the saga page's **Chronicle** chapter, click **Add** on [Sessions](help:tab-content-sessions). Type Friday's Date, leave Ana, Ben and Clara **Coming**, and click **Next** to check Who Played Whom. See [How to plan and record a Session](help:guide-sessions).
-2. **Load the evening's Scene.** Choose Friday's Session and click **Open**. On its page, click **Load a Scene** and choose "The abbey gate" from the library, or **New Scene…** to make it now. See [A Session's Scenes](help:scenes).
+2. **Load the evening's Scene.** Choose Friday's Session and click **Open**. On its page, click **Load a Scene** and choose "The abbey gate" from the library, or **New Scene…** to make it now. See [How to set and play a Scene](help:guide-scenes).
 3. **Write the letter.** Back on the Chronicle chapter, click **Add** on [Handouts](help:section-handouts) and write the abbot's letter. See [Writing a Handout](help:handouts-written).
 4. **Host.** Start your tunnel, then click **Host for Players** on the Chronicle chapter, and **Host**. The first time, invite each player as [How to invite a player to a Remote seat](help:guide-invite-player) sets out. See [How to host for Remote seats](help:guide-hosting-internet).
 5. **Begin the Session.** Choose Friday's Session and click **Begin Session**. It lists each Player coming: Ana and Ben **seat connected**, and Clara **seat not connected** until Clara joins. Click **Begin**; Clara joins once that seat connects. If you forgot to host, it offers **Host now**. See [The Chronicle](help:chronicle).
@@ -19,3 +19,24 @@ It's Friday, and the troupe meets online. Ana plays Aelfric and Ben plays Brigit
 12. **Stop hosting.** Once everyone has said goodnight, click **Stop Hosting** in Host for Players. Next week, [Previously On](help:previously-on) reads tonight back as **Last time**.
 
 **See also:** [How to plan and record a Session](help:guide-sessions), [How to host for Remote seats](help:guide-hosting-internet), [How to roll at the table](help:guide-rolling), [The Chronicle](help:chronicle), [Setting and ending a Scene](help:scenes-play), [Show](help:chronicle-shows)
+
+# How to set and play a Scene
+<!-- help: guide-scenes -->
+
+Preview: turn on Virtual Tabletop in Settings.
+
+On Friday the magi reach the abbey of St Gall. Before Ana, Ben and Clara sit down, you want its gate ready: where it is, its map, who's there, and an aura the players needn't know yet.
+
+1. **Add the Scene to the library.** On the saga page's **Chronicle** chapter, click **Add** on [Scenes](help:section-scenes). Type the Title "The abbey gate" and choose its **Place**, which fills in its Aura and Realm. For somewhere that isn't a record, type a **Place name** and its aura and realm instead.
+2. **Give it a map.** Choose a **Picture** from the saga's Atlas, add the porter under **Regulars** if the saga has a page for them, and write your prep in **Notes**. Click **Add**. The Scene joins the [Scenes library](help:tab-content-scenes), which the players don't see.
+3. **Load it into Friday's Session.** Choose Friday's Session and click **Open**. Under its facts, click **Load a Scene** and choose "The abbey gate". It's listed **Prepared**, with tonight's cast and its regulars present. See [A Session's Scenes](help:scenes).
+4. **Say who's there.** Choose the Scene and click **Edit Scene**. Leave Aelfric and Brigit ticked. Clara will be late, so untick Clara's character, and add anyone else, such as a grog, under **Also present**. Click **Save**. Who is present starts a Roll request's ticks and a Show's **To**.
+5. **Begin the Session.** Click **Begin Session** on the Session's page, then **Begin**. The [Chronicle pane](help:chronicle-pane) opens, and **Now playing**, at its top, reads "No Scene playing". See [How to run an evening online](help:guide-evening-online).
+6. **Set the Scene.** Click **Set Scene** in Now playing. It starts on the next Prepared Scene, and its line shows the aura, such as "Its aura: Divine 3". Leave **Tell the table the aura** unticked to keep it to yourself, and click **Set Scene**. See [Setting and ending a Scene](help:scenes-play).
+7. **Watch the banner arrive.** Everyone at the Session gets the Scene's banner in the Chronicle: its title, where it is as the players know it, and **See the map**, which opens the map in a window of its own. Now playing shows them its title and place. The Session's page catches up when you open it again.
+8. **Let the aura do its work.** While the Scene plays, its aura and realm are where the rolls an aura touches start, such as a [roll from the sheet](help:sheet-roll) on a Supernatural Ability for a character present. A player's forms start on it only when the table was told it. See [Setting and ending a Scene](help:scenes-play).
+9. **Follow the troupe somewhere new.** The porter lets them in, and you hadn't planned the abbot's hall. Click **Load another…** in Now playing and choose **New Scene…** to make it. Then click **Set Scene** and choose it: setting it ends the gate.
+10. **End the Scene.** When the magi leave the hall, click **End Scene** in Now playing, and **End Scene** again. The Chronicle tells the table it has ended. If the troupe goes back, set it again, and a new banner goes out.
+11. **Keep what you didn't play.** **End Session** ends the Scene playing too. A Scene you never set stays Prepared on the Session's page: choose it, click **Edit Scene**, and choose next week's **Session**, once it's planned, to move it there.
+
+**See also:** [The Scenes library](help:tab-content-scenes), [A Session's Scenes](help:scenes), [Setting and ending a Scene](help:scenes-play), [The Chronicle pane](help:chronicle-pane), [How to run an evening online](help:guide-evening-online)

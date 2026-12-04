@@ -363,7 +363,7 @@ The saga's **Scenes**, built once and loaded into as many Sessions as you like: 
 
 They're under the Sessions in the saga page's **Saga Management**, or its [Chronicle](help:chronicle-chapter) chapter with the Virtual Tabletop preview on. Choose one to read it in full beside the list.
 
-**See also:** [Scenes](help:section-scenes), [A Session's Scenes](help:scenes)
+**See also:** [Scenes](help:section-scenes), [A Session's Scenes](help:scenes), [How to set and play a Scene](help:guide-scenes)
 
 ### Scenes
 <!-- help: section-scenes -->
@@ -382,7 +382,7 @@ Each Scene of the library: its title, where it is, its aura, and who is usually 
 
 Deleting a Scene asks first, and takes it out of the planned Sessions it's loaded into. A Scene a Session has played can't be deleted: it stays, to read what happened there.
 
-**See also:** [A Session's Scenes](help:scenes), [A Session's page](help:session-page)
+**See also:** [A Session's Scenes](help:scenes), [A Session's page](help:session-page), [How to set and play a Scene](help:guide-scenes)
 
 ## Written Handouts
 <!-- help: tab-content-handouts -->
@@ -509,6 +509,8 @@ On the Session's page, under its facts: **Load a Scene**, **Edit Scene** and **T
 
 Each loaded Scene is **Prepared**, **Playing** or **Ended**. A Prepared one can be changed, moved or taken out after a confirmation; the Scene stays in the library. Moved to another Session, it goes last there. A Playing one can change who is present, but not move or be taken out. An Ended one keeps who was there, even someone since deleted, and only its notes change.
 
+**See also:** [The Scenes library](help:tab-content-scenes), [Setting and ending a Scene](help:scenes-play), [How to set and play a Scene](help:guide-scenes)
+
 ### Setting and ending a Scene
 <!-- help: scenes-play -->
 
@@ -534,4 +536,4 @@ For the Session's storyguide, Now playing holds the evening's verbs in the order
 
 **Start a Fight** (on the host's computer) opens the Fight form named and placed as the Scene, with its aura and realm. Each actor present is listed by name, with a choice of the **First side**, the **Second side**, or **Not fighting**; a creature starts on the second side and everyone else on the first. A character fights with the first weapon they carry, a creature with its first attack, and a neighbour with figures you type afterwards with Edit Combatant. Play it from the Fights list; its blows post to the Chronicle. See [Fights](help:fights).
 
-**See also:** [The Scenes library](help:tab-content-scenes), [A Session's page](help:session-page), [The Chronicle](help:chronicle), [How to run an evening online](help:guide-evening-online)
+**See also:** [The Scenes library](help:tab-content-scenes), [A Session's page](help:session-page), [The Chronicle](help:chronicle), [How to run an evening online](help:guide-evening-online), [How to set and play a Scene](help:guide-scenes)
