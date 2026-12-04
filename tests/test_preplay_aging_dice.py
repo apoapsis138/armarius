@@ -23,7 +23,13 @@ from ars_magica_manager.commands import CANCELLED, Finished, Form, Question, dri
 from ars_magica_manager.entered_dice import ALLOWED, ENTER, EVERY_DIE, WhoRolls
 from ars_magica_manager.forms import season_dice
 from ars_magica_manager.forms import worksheet as wf
-from ars_magica_manager.models import Character, CharacterType, Covenant, Saga
+from ars_magica_manager.models import (
+    AnimalForm,
+    Character,
+    CharacterType,
+    Covenant,
+    Saga,
+)
 
 MARK = "(entered by the storyguide)"
 
@@ -174,6 +180,42 @@ def test_a_character_gone_while_the_dice_are_entered_ages_no_one() -> None:
     table = _table(wf.roll_pre_play_aging(saga, _paul(saga)))
     saga.characters = []
     assert table.apply(_faces(table, 5)) == [entered_dice.GONE]
+
+
+def test_a_year_rolled_elsewhere_while_entering_names_its_face_unused() -> None:
+    """The age 35 roll made in another window before Continue: its typed
+    face has no die left, and the result says which roll to check."""
+    saga = _saga(37)
+    table = _table(wf.roll_pre_play_aging(saga, _paul(saga)))
+    _paul(saga).creation_conditions.aged_to = 35
+    notes = table.apply(_faces(table, 5))
+    assert isinstance(notes, list)
+    assert _paul(saga).creation_conditions.aged_to == 36
+    assert "check Paul's aging roll at 35 in the Diary" in notes[-1]
+
+
+def test_every_year_rolled_elsewhere_while_entering_says_so() -> None:
+    saga = _saga(37)
+    table = _table(wf.roll_pre_play_aging(saga, _paul(saga)))
+    _paul(saga).creation_conditions.aged_to = 36
+    assert table.apply(_faces(table, 5)) == ["No aging rolls to make."]
+
+
+def test_an_animal_s_rolls_in_a_year_are_rows_of_their_own() -> None:
+    """A dog of 7 rolls in each season, twice in Winter (Book of Beasts'
+    aging, as animal_aging spreads them): each roll its own row."""
+    saga = _saga(8)
+    paul = _paul(saga)
+    paul.animal = AnimalForm("clawed", "Dog", "Dog", None)
+    table = _table(wf.roll_pre_play_aging(saga, paul))
+    rows = [row for row in _rows(table) if " at 7 " in row]
+    assert rows == [
+        "Paul's aging roll at 7 in Spring: stress die",
+        "Paul's aging roll at 7 in Summer: stress die",
+        "Paul's aging roll at 7 in Autumn: stress die",
+        "Paul's aging roll at 7 in Winter: stress die",
+        "Paul's aging roll at 7 in Winter, roll 2: stress die",
+    ]
 
 
 class _Copies:

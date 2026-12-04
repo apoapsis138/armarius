@@ -303,7 +303,10 @@ def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list
                 for season in SEASONS
             ]
         for season, rolls in when:
-            for _ in range(rolls):
+            for n in range(rolls):
+                # Each roll's dice named for it: an animal's by its season too.
+                at = f" at {age}" + (f" in {season}" if len(when) > 1 else "")
+                at += f", roll {n + 1}" if n else ""
                 before = chance.counted(rng)
                 line = seasons.age_character(
                     saga,
@@ -313,7 +316,7 @@ def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list
                     living=living,
                     when=(season, born + age),
                     label=f"Pre-play aging at {age}",
-                    dice_at=f" at {age}",
+                    dice_at=at,
                 )
                 summaries.append(
                     chance.marked_since(f"{age}: {line.result}", rng, before)

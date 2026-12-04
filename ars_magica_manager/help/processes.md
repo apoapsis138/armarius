@@ -964,7 +964,9 @@ With **Who rolls the dice** at **Entered dice allowed** in the saga's settings, 
 
 Each row is **Roll for me** or **I'll roll it**, and **Set all** sets every row at once. With Every die entered, **Let the app roll the rest this time** has the app roll any row left empty and every die those rows bring.
 
-The aging is then played once, with every face you gave. Cancelling any table leaves the character as they were. Each year or decade with a die you typed ends "(entered by the storyguide)", in the result and in the Diary. Under Every die entered, one the app rolled ends "(rolled by the app)".
+An animal that ages in several seasons has a row for each of its rolls, such as "Paul's aging roll at 7 in Winter, roll 2: stress die".
+
+The aging is then played once, with every face you gave. Cancelling any table leaves the character as they were. If a year was rolled in another window while you typed, its face goes unused, and the result names the roll to check in the Diary. Each year or decade with a die you typed ends with who entered it, such as "(entered by the storyguide)", in the result and in the Diary. Under Every die entered, one the app rolled ends "(rolled by the app)".
 
 ### Moving to In Play
 <!-- help: creation-worksheet-play -->

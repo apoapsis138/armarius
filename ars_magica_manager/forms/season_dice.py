@@ -62,13 +62,15 @@ class Words:
     """What a table of dice is for, as its windows say it: its first
     window's title and a further one's (`more`), the rolls' whole
     ("the season": "Each roll the season will make"), where the dice
-    still to come are ("this season"), and its help topic."""
+    still to come are ("this season"), its help topic, and why typed
+    faces may not have gone to their dice (`changed`, astray_note)."""
 
     title: str
     more: str
     whole: str
     still: str
     help_id: str
+    changed: str
 
 
 SEASON = Words(
@@ -77,6 +79,8 @@ SEASON = Words(
     whole="the season",
     still="this season",
     help_id=HELP_ID,
+    changed="The season's choices changed which dice were thrown, so some "
+    "faces you gave may have gone to another die",
 )
 
 
@@ -170,6 +174,11 @@ class SeasonDice(DrawnDice):
         """The dice not known yet that a play on a copy threw, in order."""
         return list(self._needed.values())
 
+    @property
+    def threw(self) -> bool:
+        """Whether the play threw any die at all."""
+        return bool(self._counts)
+
     def astray(self) -> list[str]:
         """The rolls whose typed faces the real play didn't throw as the
         copy did (fewer dice, or more), so some went to another die."""
@@ -233,18 +242,14 @@ class SeasonDice(DrawnDice):
         self._needed[key] = row
 
 
-def astray_note(rng: random.Random) -> str:
-    """What the played season says when typed faces went astray (see
-    SeasonDice): which rolls to check against the faces given. Nothing
-    for any other source, or when every face went to its own die."""
+def astray_note(rng: random.Random, words: Words = SEASON) -> str:
+    """What the played season (or other run of rolls, `words`) says when
+    typed faces went astray (see SeasonDice): which rolls to check against
+    the faces given. Nothing for any other source, or when every face went
+    to its own die."""
     if not isinstance(rng, SeasonDice) or not (rolls := rng.astray()):
         return ""
-    return (
-        " The season's choices changed which dice were thrown, so some faces "
-        "you gave may have gone to another die: check "
-        + ", ".join(rolls)
-        + " in the Diary."
-    )
+    return f" {words.changed}: check {', '.join(rolls)} in the Diary."
 
 
 #: Plays the season on a copy with the source given.
@@ -352,17 +357,21 @@ def tabled(words: Words) -> Callable[[Tabled], Any]:
     """I'll roll it for a run of rolls on the one wrapper: this table, a
     row a die, the rolls those dice bring following on; then the run
     played once, for real, with every face. Such a run (aging) makes no
-    choices, so the real play throws the dice the copies did and no face
-    goes astray (`astray_note`)."""
+    choices, but rolls made elsewhere while the dice were typed leave
+    faces unused: a run that still threw dice then says which rolls to
+    check (`astray_note`)."""
 
     def ask(roll: Tabled) -> Any:
-        return entering(
-            roll.trial,
-            lambda dice: roll.play(dice()),
-            roll.source,
-            every=roll.every,
-            words=words,
-        )
+        def played(dice: Callable[[], random.Random]) -> Any:
+            rng = dice()
+            result = roll.play(rng)
+            thrown = isinstance(rng, SeasonDice) and rng.threw
+            note = astray_note(rng, words) if thrown else ""
+            if note and isinstance(result, list):
+                return [*result, note.strip()]
+            return result
+
+        return entering(roll.trial, played, roll.source, every=roll.every, words=words)
 
     return ask
 

@@ -852,6 +852,13 @@ def parent_vocation(character: Character) -> Form:
     )
 
 
+#: Pre-play aging with no year left to roll.
+NO_AGING = "No aging rolls to make."
+#: Why typed faces may have gone unused in a run of aging rolls.
+AGING_CHANGED = (
+    "The aging changed while its dice were entered, so some faces you gave "
+    "may have gone unused or to another die"
+)
 #: What the year-row table of pre-play aging says it is for.
 AGING_DICE = season_dice.Words(
     title="Pre-play Aging Dice",
@@ -859,6 +866,7 @@ AGING_DICE = season_dice.Words(
     whole="pre-play aging",
     still="in pre-play aging",
     help_id="creation-worksheet-aging-dice",
+    changed=AGING_CHANGED,
 )
 #: What the decade-row table of the Grogs Aging Chart says it is for.
 CHART_DICE = season_dice.Words(
@@ -867,6 +875,7 @@ CHART_DICE = season_dice.Words(
     whole="the chart",
     still="on the chart",
     help_id="creation-worksheet-aging-dice",
+    changed=AGING_CHANGED,
 )
 
 
@@ -888,8 +897,9 @@ def pre_play_aging_form(
                 "in the Diary and can't be undone.",
             )
         ],
+        # The rolls may have been made elsewhere while the dice were typed.
         lambda _values: notes(
-            "; ".join(creation.pre_play_aging(saga, character, source))
+            "; ".join(creation.pre_play_aging(saga, character, source)) or NO_AGING
         ),
         save_label="Roll",
         help_id="creation-worksheet-aging-dice",
@@ -901,7 +911,7 @@ def roll_pre_play_aging(saga: Saga, character: Character) -> Command:
     can't be taken back), on the one wrapper away from any scene: rolled
     by the app, or entered in a table, a row a year."""
     if not magus.aging_due(saga, character):
-        return Refuse("Roll pre-play aging", "No aging rolls to make.")
+        return Refuse("Roll pre-play aging", NO_AGING)
     return table_rolls.away_for(
         saga,
         character,
@@ -964,7 +974,7 @@ def grog_aging_chart(saga: Saga, character: Character) -> Command:
     one wrapper away from any scene: each decade's Apparent Age die
     rolled by the app, or entered in a table, a row a decade."""
     if not aging_chart.offered(saga, character):
-        return Refuse("Use the Grogs Aging Chart", "No aging rolls to make.")
+        return Refuse("Use the Grogs Aging Chart", NO_AGING)
     return table_rolls.away_for(
         saga,
         character,
