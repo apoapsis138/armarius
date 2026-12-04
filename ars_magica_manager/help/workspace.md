@@ -1110,7 +1110,7 @@ The filters apply as you change them:
 - **Technique** and **Form** each match a spell's own Technique or Form.
 - **Level** runs from and to, each from 0 to 100. A General spell, which can be learnt at any level, stays listed whatever is set. With from above to, nothing is listed and the count says "The lowest level is above the highest."
 - **Type** lists only Ritual or only Formulaic spells.
-- **Book** is one sourcebook, one of the saga's own sources by its title, or "Saga" for the saga's own spells that cite no source.
+- **Book** is one sourcebook, one of the saga's own sources by its title, or "Saga" for the saga's own spells that cite none of its sources. A source whose title is a book's or another source's has its abbreviation added.
 - **Show everything** also lists the spells the saga leaves out, marked "(not in play)".
 - **Clear filters** sets every filter back to any. The count beside it shows how many spells are listed.
 
