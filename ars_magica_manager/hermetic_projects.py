@@ -82,7 +82,6 @@ STRESS_CHECK = "Stress Check"
 CONJURE_LEVELS = "Conjure Levels"
 SHOW_PROJECT = "Show Project"
 BEGIN_PROJECT = "Begin Project"
-PANEL = "[dim]Choose a project, a work or a device.[/]"
 #: What each kind of project is, in a line.
 KIND_TEXT: dict[str, str] = {
     GREAT_TOWER: "a tower raised level by level, by ritual and by masons",
@@ -1429,7 +1428,6 @@ def menagerie_tab(saga: Saga, covenant: Covenant) -> KindTab:
         (PROJECTS_LIST, men.BEASTS_LIST, men.BREEDINGS_LIST),
         blocks=(men.menagerie_block(saga, covenant, tower_edit, PROJECTS_SECTION),),
         icon="covenant",
-        panel=men.PANEL,
     )
 
 
@@ -1443,7 +1441,6 @@ def staged_tab(saga: Saga, covenant: Covenant) -> KindTab:
         (PROJECTS_LIST, staged.STAGES_LIST, staged.STAGE_WORKS_LIST),
         blocks=(staged.staged_block(saga, covenant, tower_edit, PROJECTS_SECTION),),
         icon="covenant",
-        panel=staged.PANEL,
     )
 
 
@@ -1458,9 +1455,7 @@ def projects_tab(saga: Saga, covenant: Covenant) -> KindTab:
     if kind in STAGED_KINDS:
         return staged_tab(saga, covenant)
     if not kind:
-        return KindTab(
-            "Projects", TAB_ID, (PROJECTS_LIST,), icon="covenant", panel=PANEL
-        )
+        return KindTab("Projects", TAB_ID, (PROJECTS_LIST,), icon="covenant")
     return KindTab(
         "Projects",
         TAB_ID,
@@ -1492,11 +1487,9 @@ def projects_tab(saga: Saga, covenant: Covenant) -> KindTab:
                 edit_label="Edit Project",
                 after=PROJECTS_SECTION,
                 facts=tower_facts,
-                facts_inline=True,
             ),
         ),
         icon="covenant",
-        panel=PANEL,
     )
 
 

@@ -115,6 +115,27 @@ def test_no_screen_text_sends_anyone_to_the_terminal_app():
     assert not found, "screen text naming the terminal app: " + ", ".join(found)
 
 
+#: How screen text named a terminal key: "press e", "e plans", "a adds
+#: one", "a to add the first", "Edit (e)", "with a.", "press F3". (Not a
+#: possessive, "the season's plans"; the desktop's own keys, such as `c`
+#: for My sheet, are written in backticks or named in a tooltip.)
+_TERMINAL_KEY = re.compile(
+    r"\bpress (?:[a-z]|F\d+)\b(?! key)"
+    r"|(?<!['’])\b[a-z] (?:adds|arranges|edits|plans|removes|to add)\b"
+    r"|\b[Ee]dit(?: it)? \([a-z]\)|\bwith [a-z]\.(?!\w)",
+)
+
+
+def test_no_screen_text_or_help_names_a_key_for_a_button():
+    """The app is driven by its buttons: no hint names a key to press
+    instead. A hint that depends on the page takes it from the caller."""
+    found = _screen_text_matching(_TERMINAL_KEY)
+    found += [
+        page.id for page in BOOK.pages.values() if _TERMINAL_KEY.search(page.text)
+    ]
+    assert not found, "text naming a key, not a button: " + ", ".join(found)
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -125,10 +146,10 @@ def test_no_screen_text_sends_anyone_to_the_terminal_app():
         "# A\n<!-- help: a -->\nx <!-- /gui -->\n",
     ],
 )
-def test_a_front_end_marker_is_refused(text: str):
-    """The help is for one front-end, so a marker for one would hide
-    nothing: it is refused."""
-    with pytest.raises(ht.HelpError, match="one front-end"):
+def test_an_old_app_marker_is_refused(text: str):
+    """The help describes the desktop alone, so an old marker for one app
+    would hide nothing: it is refused."""
+    with pytest.raises(ht.HelpError, match="describes the desktop alone"):
         ht.parse("x.md", text)
 
 

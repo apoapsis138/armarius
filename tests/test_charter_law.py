@@ -75,7 +75,7 @@ def test_in_provence_a_sworn_charter_binds_unnotarized():
     assert cc.binding(saga, covenant)
     line = cc.law_line(saga, covenant)
     assert "legal obligation" in line and "should still notarize" in line
-    assert "Through the Aegis p. 54" in plain(cc.charter_text(saga, covenant))
+    assert "Through the Aegis p. 54" in cc.custom_note(saga, covenant)
 
 
 def test_a_theban_charter_asks_the_conciliatory_board():
@@ -204,7 +204,7 @@ def test_a_probationary_seal_ends_by_the_charters_term():
     lexora = cc.seal_of(covenant.charter_of_covenant, "lexora")
     assert lexora is not None
     assert (lexora.until_year, lexora.until_season) == (1222, "Summer")
-    assert "probationary until Summer 1222" in plain(cc.sealed_line(saga, covenant))
+    assert cc.standing_words(lexora) == "probationary until Summer 1222"
     assert cc.probations_ended(saga, covenant) == []
     saga.current_year, saga.current_season = 1222, "Summer"
     assert cc.probations_ended(saga, covenant) == [
@@ -250,7 +250,8 @@ def test_withholding_a_laboratory_warns_of_the_oath():
     )
     censure = covenant.charter_of_covenant.clauses[1].censure
     assert censure is not None and censure.withheld == ["Library", "Vis share"]
-    assert "censured" in plain(cc.row(covenant.charter_of_covenant.clauses[1]))
+    censured = cc.censure_line(saga, covenant.charter_of_covenant.clauses[1])
+    assert plain(censured).startswith("Censured: Lexora: privileges withheld")
 
 
 def test_a_censure_is_only_for_a_broken_clause():
@@ -293,12 +294,11 @@ def test_expulsion_asks_to_end_membership_and_reminds_each_season():
     seal = cc.seal_of(covenant.charter_of_covenant, "lexora")
     assert seal is not None and seal.standing == STANDING_EXPELLED
     assert isinstance(result, Then) and isinstance(result.step, Confirm)
-    # Declined: she is still of the covenant, and the charter says so.
+    # Declined: she is still of the covenant, her seal shown as expelled.
     assert [c.id for c in cc.still_resident(saga, covenant)] == ["lexora"]
-    assert "Expelled but still of the covenant: Lexora" in plain(
-        cc.charter_text(saga, covenant)
-    )
-    assert "Expelled: Lexora" in plain(cc.sealed_line(saga, covenant))
+    assert [s.character.id for s in cc.seals(saga, covenant) if s.expelled] == [
+        "lexora"
+    ]
     reminder = charter_forms.season_reminder(saga, lambda: "played")
     assert isinstance(reminder, Form)
     assert reminder.apply({"end_c_lexora": False}) == "played"

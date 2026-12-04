@@ -19,9 +19,9 @@ A level-1 page that gathers topics from elsewhere rather than describe one
 screen (At the Virtual Tabletop) is listed in GATHERING_PAGES with where its
 sections really are, so Go there names that place, not the help page.
 
-The help describes the desktop alone, so a topic is never marked for
-one window or another: a marker such as `<!-- help: x; gui -->` or a
-`<!-- gui -->` line is refused.
+The help describes the desktop alone, so a topic is never marked for one
+app: an old marker such as `<!-- help: x; gui -->` or a `<!-- gui -->`
+line is refused.
 """
 
 from __future__ import annotations
@@ -38,8 +38,8 @@ HELP_DIR = Path(__file__).parent / "help"
 
 _HEADING = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
 _ID = re.compile(r"^<!--\s*help:\s*([\w-]+)\s*-->\s*$")
-#: An old marker naming one of the two apps older versions had (tui or
-#: gui): help never marks a topic.
+#: An old marker naming the terminal or desktop app (tui or gui), from
+#: before the desktop was the only one: refused.
 _FRONT_END_MARKER = re.compile(
     r"<!--\s*(?:help:\s*[\w-]+\s*;[^>]*|/?(?:tui|gui)\s*)-->"
 )
@@ -223,8 +223,8 @@ def parse(name: str, text: str) -> list[Topic]:
     for line in lines:
         if _FRONT_END_MARKER.search(line):
             raise HelpError(
-                f"{name}: {line.strip()[:40]!r}: the help has one front-end, "
-                "so nothing is marked for one"
+                f"{name}: {line.strip()[:40]!r}: an old marker for one app; "
+                "the help describes the desktop alone, so nothing is marked"
             )
     topics: list[Topic] = []
     page_id: str | None = None

@@ -36,27 +36,16 @@ NOTHING_MATCHES_UNFILTERED = "Nothing matches."
 NOTHING_MATCHES_SHOW_MORE = "Nothing matches: tick Show everything."
 
 
-def _show_more(sentence: str, key: str) -> str:
-    """`sentence` naming Show everything by its `key` where a caller gives
-    one in place of a box to tick (the desktop has the box and gives none)."""
-    if not key:
-        return sentence
-    return sentence.replace("tick Show everything", f"press {key} for Show everything")
-
-
-def nothing_matches(can_show_more: bool, filtered: bool = True, key: str = "") -> str:
+def nothing_matches(can_show_more: bool, filtered: bool = True) -> str:
     """What a list says when nothing is left, naming Show everything only
-    where it would list more (the list has it, not yet ticked; by its
-    `key` where it has one), and the filters only where one is chosen
-    (`filtered`: not with every filter at any, nor on Find, which has
-    none)."""
+    where it would list more (the list has it, not yet ticked), and the
+    filters only where one is chosen (`filtered`: not with every filter at
+    any, nor on Find, which has none)."""
     if not filtered:
-        said = (
+        return (
             NOTHING_MATCHES_SHOW_MORE if can_show_more else NOTHING_MATCHES_UNFILTERED
         )
-    else:
-        said = NOTHING_MATCHES if can_show_more else NOTHING_MATCHES_ALL_SHOWN
-    return _show_more(said, key)
+    return NOTHING_MATCHES if can_show_more else NOTHING_MATCHES_ALL_SHOWN
 
 
 def nothing_listed(
@@ -67,17 +56,16 @@ def nothing_listed(
     own: str = "",
     listed: int = 0,
     records: int = 0,
-    key: str = "",
     problem: str = "",
 ) -> str:
     """What a picker says under its list ("" for nothing). Nothing
-    while a record is listed (`records`). Else the filters' `problem` where they have one (a level range from above
-    its end: no filter cleared or Show everything ticked would mend it);
-    with words typed or a filter chosen (`narrowed`), nothing_matches,
-    naming the filters where one is chosen (`filtered`); else, where Show
-    everything would list more, to tick it (by its `key`, where one is
-    given); else the list's `own` sentence naming what's missing
-    ("Every entry is hidden already."). A list showing only actions
+    while a record is listed (`records`). Else the filters' `problem`
+    where they have one (a level range from above its end: no filter
+    cleared or Show everything ticked would mend it); with words typed or
+    a filter chosen (`narrowed`), nothing_matches, naming the filters
+    where one is chosen (`filtered`); else, where Show everything would
+    list more, to tick it; else the list's `own` sentence naming what's
+    missing ("Every entry is hidden already."). A list showing only actions
     (`listed`, no records) says its own sentence or nothing; an empty one
     without a sentence says NOTHING_MATCHES_UNFILTERED."""
     if records:
@@ -85,9 +73,9 @@ def nothing_listed(
     if problem:
         return problem
     if narrowed:
-        return nothing_matches(can_show_more, filtered, key)
+        return nothing_matches(can_show_more, filtered)
     if can_show_more:
-        return _show_more(NOTHING_MATCHES_SHOW_MORE, key)
+        return NOTHING_MATCHES_SHOW_MORE
     if listed:
         return own
     return own or NOTHING_MATCHES_UNFILTERED

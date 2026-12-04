@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from . import book_value as bv
 from . import settings
 from .arts import ARTS
-from .markup import escape, fit
+from .markup import escape
 from .models import Book, Covenant, Saga
 from .rules import activities, tme_books
 from .rules import options as rule_options
@@ -199,36 +199,6 @@ def subjects_table(found: list[Holding]) -> Table:
         markup=True,
         stretch=2,
     )
-
-
-#: The plain-text list's columns and their widths (subjects_table's, in
-#: text). No page draws that list.
-SUBJECT_COLUMNS: tuple[tuple[str, int], ...] = (
-    ("Subject", 22),
-    ("Holding", 9),
-    ("Best summa", 30),
-    ("Books", 26),
-    ("Research", 10),
-)
-
-
-def _columns(cells: list[str]) -> str:
-    """`cells` in SUBJECT_COLUMNS, each fitted with a space after it."""
-    return "".join(
-        fit(cell, width - 1) + " "
-        for cell, (_, width) in zip(cells, SUBJECT_COLUMNS, strict=True)
-    ).rstrip()
-
-
-def subject_header() -> str:
-    """The plain-text list's column titles."""
-    return _columns([title for title, _ in SUBJECT_COLUMNS])
-
-
-def subject_label(holding: Holding) -> str:
-    """A subject's row in the plain-text list (markup): subjects_table's
-    cells in columns, greyed without a Holding."""
-    return _dim(holding, escape(_columns(_cells(holding))))
 
 
 #: What a book does for the Holding, as its role's words.

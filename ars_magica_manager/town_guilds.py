@@ -564,5 +564,4 @@ GUILDS_TAB = KindTab(
         ),
     ),
     icon="faction",
-    panel="[dim]Choose a guild to see its ranks, or a member their standing.[/]",
 )

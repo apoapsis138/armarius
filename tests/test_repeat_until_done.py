@@ -85,7 +85,7 @@ def test_until_done_plans_the_seasons_straight_after():
     assert first is not None and first.until_done and first.series
     assert {p.series for p in saga.season_plans} == {first.series}
     assert "Season 1 of 18, until it's done (to Summer 1224)" in seasons.plan_text(
-        saga, magus
+        saga, magus, "Click Plan."
     )
 
 

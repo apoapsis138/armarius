@@ -50,6 +50,6 @@ def test_a_companion_counts_their_working_seasons_this_year():
 def test_the_details_list_the_seasons_ahead():
     saga = everything_saga()
     seasons.set_plan(saga, _exposure("mag1", "Summer"))
-    text = seasons.season_info_text(saga, saga.character("mag1"))
+    text = seasons.season_info_text(saga, saga.character("mag1"), "Click Plan.")
     assert "Seasons ahead" in text and "Summer 1220: Work / Exposure: Latin" in text
     assert "Autumn 1220: [dim]nothing[/]" in text

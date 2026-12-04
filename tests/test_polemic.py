@@ -289,8 +289,7 @@ def test_the_chosen_argument_shows_what_the_next_text_would_change():
     assert facts["Argument Total"] == "11 − 9 = +2"
     assert facts["If the apologia circulates"] == "+11: +4"
     assert facts["In debate"].startswith("+1 to every Attack and Defense")
-    text = pf.argument_text(saga, tribunal, lambda: None)
-    assert "Prevailing Wisdom 9" in text and "Art table" in text
+    assert "Art table" in pf.rule_text()
     info = pf.text_info(saga, tribunal, lambda: None, 1)
     assert "Apologia" in info and "must first" in info
     assert [c.rubric for c in pf.text_cards(saga, tribunal, lambda: None)] == ["+", "+"]

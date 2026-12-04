@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from support import literate, strip_markup
+from support import literate
 from test_lab_seasons import _plan as _lab_plan
 from test_lab_seasons import _saga as _lab_saga
 
@@ -50,7 +50,7 @@ def test_a_later_season_counts_the_gains_before_it():
     summer = ahead.projection(saga).outcome("m", "Summer", 1220)
     assert spring is not None and summer is not None
     assert summer.gains[0].before == spring.gains[0].after
-    info = seasons.ahead_info(saga, saga.characters[0], 0)
+    info = seasons.ahead_info(saga, saga.characters[0], 0, "Click Edit")
     assert f"{spring.gains[0].after} -> {summer.gains[0].after} xp" in info
     assert "as the seasons planned before it will leave them" in info
 
@@ -105,7 +105,7 @@ def test_an_unrolled_die_counts_as_nothing_gained():
     summer = ahead.projection(saga).outcome("m", "Summer", 1220)
     assert summer is not None
     assert summer.gains[0].before == magus.arts["ignem"].xp
-    info = seasons.ahead_info(saga, magus, 0)
+    info = seasons.ahead_info(saga, magus, 0, "Click Edit")
     assert "Counts nothing gained from Study from vis (Spring 1220)" in info
 
 
@@ -139,6 +139,3 @@ def test_the_calendar_gives_each_planned_season_its_result():
     assert spring is not None and summer is not None
     assert spring.result == "Ignem 7 (+15 xp)"
     assert summer.result == "Ignem 9 (+15 xp)"
-    text = ov.calendar_text(saga, magus)
-    assert "Ignem 9 (+15 xp)" in text
-    assert max(len(line) for line in strip_markup(text).splitlines()) <= 76

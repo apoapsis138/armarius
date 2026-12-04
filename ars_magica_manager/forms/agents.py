@@ -15,7 +15,7 @@ from .. import diaries, dice_text, table_rolls
 from .. import entered_dice as entering
 from ..commands import Act, Command, Form, Refuse, SectionOps, delete, notes
 from ..form_spec import DialogField
-from ..markup import BULLET, escape, fit, plural
+from ..markup import BULLET, escape, plural
 from ..models import Agent, Character, Saga
 from ..rules import agents as ag
 from ..rules import dice, scores
@@ -38,11 +38,6 @@ PERSUADERS = ("Charm", "Intrigue", "Leadership")
 
 COLUMNS = ["Name", "Status", "Bond", "Resistance", "Resources"]
 
-#: The plain-text list's column widths (Name, Status, Bond, Resistance);
-#: Resources takes what is left, cut at RESOURCES_WIDTH.
-WIDTHS = (23, 14, 25, 14)
-RESOURCES_WIDTH = 16
-
 
 def status_label(agent: Agent) -> str:
     """ "Minor Social Virtue": his Social Status, without the examples."""
@@ -50,31 +45,7 @@ def status_label(agent: Agent) -> str:
     return found[0].split(" (")[0]
 
 
-def _short_status(agent: Agent) -> str:
-    """ "Minor Virtue", for the plain-text list's narrow column."""
-    short = status_label(agent).replace(" Social", "")
-    return "Free" if short == "Free Virtue" else short
-
-
-#: The modifiers' words where the details (`wide`) have one line for them.
-_SHORT_MODIFIERS = {
-    "major_trouble": "Major troubling Flaw",
-    "minor_trouble": "Minor troubling Flaw",
-    "dominated": "Flaw used to dominate them",
-    "skill": "Main Ability 6+",
-    "exceptional": "Main Ability 8+",
-    "minor_virtue": "Minor Virtue",
-    "major_virtue": "Major Virtue",
-    "rival": "Serves a rival",
-    "underlings": "Underlings",
-    "many_underlings": "Many underlings",
-    "useful_flaw": "Useful Minor Flaw",
-}
-
-
-def _modifier_label(key: str, *, short: bool = False) -> str:
-    if short:
-        return _SHORT_MODIFIERS[key]
+def _modifier_label(key: str) -> str:
     return ag.MODIFIERS[key][0].split(" (")[0]
 
 
@@ -146,69 +117,13 @@ def table(character: Character) -> Table:
     )
 
 
-def table_header() -> str:
-    """The plain-text list's column titles (after its two-character marker)."""
-    return (
-        "  "
-        + "".join(
-            fit(words, width) for words, width in zip(COLUMNS, WIDTHS, strict=False)
-        )
-        + COLUMNS[-1]
-    )
-
-
-def _cell(plain: str, width: int, colour: str = "") -> str:
-    """`plain` fitted to `width` and escaped, in `colour` if given."""
-    cell = escape(fit(plain, width))
-    return f"[{colour}]{cell}[/]" if colour else cell
-
-
-def rows(character: Character) -> list[tuple[int | None, str]]:
-    """The plain-text list's rows: (index, row)."""
-    if not character.agents:
-        return [
-            (
-                None,
-                "[dim]None: people won over through a personal bond (LoM "
-                "p. 22). Add one with a.[/]",
-            )
-        ]
-    found: list[tuple[int | None, str]] = []
-    for n, a in enumerate(character.agents):
-        name_w, status_w, bond_w, res_w = WIDTHS
-        bond = (
-            _cell(f"{a.bond_trait or 'Bond'} {a.bond:+d}", bond_w)
-            if ag.recruited(a)
-            else _cell("—", bond_w, "dim")
-        )
-        resistance = (
-            _cell("agent", res_w, "$text-success")
-            if ag.recruited(a)
-            else _cell(
-                f"{ag.current_resistance(a)}" + (", impressed" if a.impressed else ""),
-                res_w,
-            )
-        )
-        found.append(
-            (
-                n,
-                _cell(a.name or "(unnamed)", name_w)
-                + _cell(_short_status(a), status_w)
-                + bond
-                + resistance
-                + escape(fit(a.resources, RESOURCES_WIDTH).rstrip()),
-            )
-        )
-    return found
-
-
-def recruitment_lines(agent: Agent, *, short: bool = False) -> list[str]:
+def recruitment_lines(agent: Agent) -> list[str]:
     """The Agent Recruitment Table lines that make up his starting
-    resistance (p. 23), each with its figure (`short`: in fewer words)."""
+    resistance (p. 23), each with its figure."""
     label, value = ag.STATUS_RESISTANCE.get(agent.status, ag.STATUS_RESISTANCE["free"])
     lines = [(label.split(" (")[0], value)]
     chosen = [m for m in dict.fromkeys(agent.modifiers) if m in ag.MODIFIERS]
-    lines += [(_modifier_label(m, short=short), ag.MODIFIERS[m][1]) for m in chosen]
+    lines += [(_modifier_label(m), ag.MODIFIERS[m][1]) for m in chosen]
     resources = sum(1 for m in chosen if ag.MODIFIERS[m][2])
     if resources > 6:
         lines.append(("More than six resources", 9))
@@ -295,34 +210,20 @@ def _coercion_lines(agent: Agent) -> list[str]:
     return lines
 
 
-def info(character: Character, index: int | None, *, wide: bool) -> str:
-    """The chosen agent's details: how his resistance was set, whether he
-    is impressed and what winning him needs, and for an agent his Bond,
-    persuasion and the Tasks for Agents table: the desktop inspector's
-    (bulleted lists), or with `wide` a plain-text panel (the tasks in two
-    columns)."""
+def info(character: Character, index: int | None) -> str:
+    """The chosen agent's details for the desktop inspector: how their
+    resistance was set, whether they are impressed and what winning them
+    needs, and for an agent their Bond, persuasion and the Tasks for Agents
+    table, as bulleted lists."""
     if index is None or not 0 <= index < len(character.agents):
         # One line, as every details panel's hint is.
         return "[dim]Choose an agent to see how they were won and what they can be asked.[/]"
     a = character.agents[index]
     start = ag.starting_resistance(a)
-    lines: list[str] = []
-    if wide:
-        state = "an agent" if ag.recruited(a) else "being recruited"
-        lines.append(
-            f"[b]{escape(a.name)}[/]  [dim]{status_label(a)} · {state}"
-            + (f" · {escape(a.resources)}" if a.resources else "")
-            + "[/]"
-        )
-        lines.append(
-            f"[$label]Resistance[/] [b]{start}[/] [dim]({LOM} p. 23)[/]: "
-            + ", ".join(recruitment_lines(a, short=True))
-        )
-    else:
-        lines.append(f"[$label]Agent Recruitment Table[/] [dim]({LOM} p. 23)[/]")
-        lines += [f"{BULLET} {line}" for line in recruitment_lines(a)]
-        lines.append(f"Resistance [b]{start}[/]")
-        lines.append("")
+    lines = [f"[$label]Agent Recruitment Table[/] [dim]({LOM} p. 23)[/]"]
+    lines += [f"{BULLET} {line}" for line in recruitment_lines(a)]
+    lines.append(f"Resistance [b]{start}[/]")
+    lines.append("")
     lines += _coercion_lines(a)
     if not a.impressed and not ag.recruited(a):
         total, terms = _impress_terms(character)
@@ -358,34 +259,17 @@ def info(character: Character, index: int | None, *, wide: bool) -> str:
         return _finish(lines, a)
     total, terms = persuasion(character, a)
     lines.append(f"[$label]Persuasion:[/] stress die + [b]{total}[/] [dim]= {terms}[/]")
-    if wide:
-        lines.append(f"[$label]Tasks for Agents[/] [dim]({LOM} p. 24)[/]")
-        lines.append(
-            f"  [dim]{'Information':<26}{'Ease':>5}  {'Die':<6}    "
-            f"{'Deeds':<28}{'Ease':>5}  {'Die':<6}[/]"
-        )
-        for (i_key, i_words), (d_key, d_words) in zip(
-            _INFORMATION, _DEEDS, strict=True
-        ):
-            i_ease, d_ease = ag.TASKS[i_key][1], ag.TASKS[d_key][1]
+    lines.append("")
+    lines.append(f"[$label]Tasks for Agents[/] [dim]({LOM} p. 24)[/]")
+    lines.append("[i]Ease Factor, and the die they need[/]")
+    for heading, keys in (("Information", _INFORMATION), ("Deeds", _DEEDS)):
+        lines.append(f"[b]{heading}[/]")
+        for key, words in keys:
+            ease = ag.TASKS[key][1]
             lines.append(
-                f"  {i_words:<26}{i_ease:>5}  {_die_needed(i_ease, total):<6}    "
-                f"{d_words:<28}{d_ease:>5}  {_die_needed(d_ease, total):<6}"
+                f"{BULLET} {words.split(',')[0]} {ease}: [b]{_die_needed(ease, total)}[/]"
             )
-        lines.append(f"  [dim]{_ADJUSTMENTS}[/]")
-    else:
-        lines.append("")
-        lines.append(f"[$label]Tasks for Agents[/] [dim]({LOM} p. 24)[/]")
-        lines.append("[i]Ease Factor, and the die they need[/]")
-        for heading, keys in (("Information", _INFORMATION), ("Deeds", _DEEDS)):
-            lines.append(f"[b]{heading}[/]")
-            for key, words in keys:
-                ease = ag.TASKS[key][1]
-                lines.append(
-                    f"{BULLET} {words.split(',')[0]} {ease}: "
-                    f"[b]{_die_needed(ease, total)}[/]"
-                )
-        lines.append(f"[dim]{_ADJUSTMENTS}[/]")
+    lines.append(f"[dim]{_ADJUSTMENTS}[/]")
     return _finish(lines, a)
 
 

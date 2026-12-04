@@ -182,16 +182,6 @@ def test_the_subjects_table():
     assert table.keys == [None, 0, 1, None, 2, 3]
 
 
-def test_the_terminal_rows():
-    saga = _mixed_library()
-    found = lh.holdings(saga, saga.covenants[0])
-    assert lh.subject_header().split() == ["Subject", "Holding", "Best", "summa",
-                                           "Books", "Research"]  # fmt: skip
-    vim = lh.subject_label(found[1])
-    assert vim.startswith("Vim") and "L14 Q11" in vim and vim.endswith("+1")
-    assert lh.subject_label(found[0]).startswith("[dim]Creo")
-
-
 def test_the_subject_inspector_with_the_large_library():
     saga = _vim_library()
     saga.books.append(

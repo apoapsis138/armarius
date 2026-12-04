@@ -39,6 +39,13 @@ def test_story_awards_take_seasons_in_order():
 
 
 def test_the_planning_tab_shows_the_update():
-    text = seasons.plan_text(_saga(), _saga().character("g"))
+    text = seasons.plan_text(_saga(), _saga().character("g"), "Click Plan.")
     assert "Yearly update (applied in Winter)" in text
     assert "Brawl +4 xp (practice)" in text
+
+
+def test_a_grog_with_no_update_is_pointed_to_the_yearly_update_button():
+    grog = Character(id="g", name="Hugo", type="grog")
+    saga = Saga(id="s", name="S", characters=[grog])
+    text = seasons.plan_text(saga, grog, "Click Plan.")
+    assert "Click Yearly Update to set it up." in text

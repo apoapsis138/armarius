@@ -536,7 +536,7 @@ def grid(saga: Saga, covenant: Covenant | None = None) -> Grid:
         ["Season", "What", "From"],
         rows,
         list(range(len(rows))),
-        "Nothing coming in this span: add your own with a.",
+        "Nothing coming in this span.",
         styles,
         caps=[17, 36, 14],
         stretch=1,

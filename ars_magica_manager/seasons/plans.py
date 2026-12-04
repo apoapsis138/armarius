@@ -568,9 +568,7 @@ def ahead_title(saga: Saga) -> str:
     return f"Seasons Ahead ({first} {first_year} - {last} {last_year})"
 
 
-def ahead_info(
-    saga: Saga, character: Character, index: int | None, how: str = "Press e"
-) -> str:
+def ahead_info(saga: Saga, character: Character, index: int | None, how: str) -> str:
     """The chosen season ahead's plan and what it will give, worked out
     from the character as the seasons planned before it leave them
     (projection.py). `how` says how to plan a free season."""
@@ -616,9 +614,7 @@ def waiting_text(
     return ""
 
 
-def plan_text(
-    saga: Saga, character: Character, how: str = "Press e to plan the season."
-) -> str:
+def plan_text(saga: Saga, character: Character, how: str) -> str:
     """The character sheet's This Season section: the plan and what it will
     give, worked out from the character as they stand now. `how` says where
     to plan when nothing is planned yet."""
@@ -757,14 +753,18 @@ def _grog_year_text(character: Character, copying: int) -> str:
     year = character.grog_year
     head = (
         "[dim]Grogs aren't planned season by season: they're updated once a "
-        "year, in Winter (Grogs, Chapter 5). Press e to set it up.[/]"
+        "year, in Winter (Grogs, Chapter 5).[/]"
     )
     if year is None:
-        return head + (
-            f"\n[dim]{copying} season(s) of copying this year take a season "
-            "each of the default.[/]"
-            if copying
-            else ""
+        return (
+            head
+            + "\n[dim]Click Yearly Update to set it up.[/]"
+            + (
+                f"\n[dim]{copying} season(s) of copying this year take a season "
+                "each of the default.[/]"
+                if copying
+                else ""
+            )
         )
     lines = ["[b]Yearly update (applied in Winter)[/]"]
     for ability, xp, kind in grog_year_gains(character, copying):

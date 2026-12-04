@@ -637,7 +637,7 @@ def specialty_entry_info_text(lab: Laboratory, index: int | None) -> str:
     entry = lab.specialties[index]
     if not entry.specialization:
         return f"[b]{escape(specialty_source_label(entry))}[/]\n\n" + todo(
-            "Names no Activity or Art: edit it (e) to choose its Specialization."
+            "Names no Activity or Art: edit it to choose its Specialization."
         )
     return (
         f"[b]{entry.specialization} {entry.points:+d}[/]\n"

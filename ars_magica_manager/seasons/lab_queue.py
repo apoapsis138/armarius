@@ -216,16 +216,15 @@ def lab_queue_table(saga: Saga, lab: Laboratory) -> Table:
 
 
 def lab_queue_info(
-    saga: Saga, lab: Laboratory, index: int | None, *, plan_hint: str = "Press e"
+    saga: Saga, lab: Laboratory, index: int | None, *, plan_hint: str
 ) -> str:
     """The Planning tab's details panel: the chosen season's plan and its
-    Lab Total, line by line. `plan_hint` says how to plan a free season;
-    the desktop passes "Click Plan". The "Press e" default and the "e
-    plans" line are keyboard wording left from an older app."""
+    Lab Total, line by line. `plan_hint` says how to plan a free season,
+    in the caller's own words ("Click Plan")."""
     if index is None:
         return (
-            "[dim]Select an activity to see its plan and Lab Total; e plans a "
-            "free season.[/]"
+            "[dim]Select an activity to see its plan and Lab Total. "
+            f"{plan_hint} to plan a free season.[/]"
         )
     rows = lab_queue(saga, lab)
     if index >= len(rows):

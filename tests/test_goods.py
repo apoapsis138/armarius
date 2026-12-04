@@ -230,9 +230,8 @@ def test_silver_keeps_2420_with_the_errata_ton_noted():
 
 def test_silver_details_show_the_purities_and_the_weights():
     saga = _saga()
-    text = gf.info(saga, _index(saga, "Silver"), wide=True)
-    assert "2,420" in text and "1,650*[/] (68%)" in text
-    assert "about 68% silver" in gf.info(saga, _index(saga, "Silver"), wide=False)
+    text = gf.info(saga, _index(saga, "Silver"))
+    assert "2,420" in text and "1,650*[/] (about 68% silver)" in text
     assert "1/2,240 ton" in text and "errata p. 57" in text
 
 
@@ -258,7 +257,7 @@ def test_dye_superior_stays_blank():
     assert dye.prices == ("10", "50", "", "20,000")
     assert gd.price_value(dye.prices[2]) is None
     saga = _saga()
-    assert "blank" in gf.info(saga, _index(saga, "Dye"), wide=True)
+    assert "blank" in gf.info(saga, _index(saga, "Dye"))
 
 
 def test_alum_has_no_pure_price_and_takes_no_purity():
@@ -290,7 +289,7 @@ def test_money_text():
 
 def test_common_goods_follow_p144s_multipliers():
     saga = _saga()
-    text = gf.info(saga, _index(saga, "Longbow"), wide=True)
+    text = gf.info(saga, _index(saga, "Longbow"))
     assert "15 shillings" in text
     assert "Shoddy x0.5 [b]7 s 6 d[/]" in text
     assert "Superior x2 [b]1 £ 10 s[/]" in text
@@ -325,15 +324,18 @@ def test_goods_is_one_of_saga_contents_catalogs():
 def test_rows_have_a_heading_per_group():
     saga = _saga()
     saga.custom_goods.append(GoodDef(id="custom_good_amber", name="Amber"))
-    headings = [text for index, text in gf.rows(saga) if index is None]
-    assert [h.split("  ")[0].removeprefix("[b]") for h in headings] == [
+    table = gf.table(saga)
+    assert table.keys is not None
+    headings = [
+        row[0] for row, key in zip(table.rows, table.keys, strict=True) if key is None
+    ]
+    assert headings == [
         "Bulk goods",
         "Manufactured goods",
         "Luxury goods",
         "Common goods",
-        "The saga's own[/]",
+        "The saga's own",
     ]
-    assert gf.table(saga).keys is not None
 
 
 # -- Add, Edit, Delete --
@@ -407,7 +409,7 @@ def test_add_a_purity_prices_it_by_metal_content():
     form.apply({"label": "Coin", "percent": 50})
     [purity] = saga.good_purities
     assert (purity.good_id, purity.label, purity.percent) == ("good_silver", "Coin", 50)
-    assert "Coin, 50% [b]1,210[/]" in gf.info(saga, row, wide=True)
+    assert "Coin, 50% [b]1,210[/]" in gf.info(saga, row)
     again = gf.add_purity(saga, row)
     assert isinstance(again, Form)
     assert any(f.key == f"remove:{purity.id}" for f in again.fields())
