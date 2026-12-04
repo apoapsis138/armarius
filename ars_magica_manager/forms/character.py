@@ -467,13 +467,13 @@ def apply_aging(
     rng: random.Random,
 ) -> list[str] | Then:
     """Save the Aging & Warping form; the notes Warping gained now gives.
-    Points that risk Wizard's Twilight are added, then the player is asked
-    next whether to resist it or enter it willingly (warping_response, DE
-    p. 228), the notes kept with the question; a tradition's answer is
-    rolled at once, from `rng`. At a Session, one who may not roll that
+    Points that risk Wizard's Twilight (or Vituperation) are added, then
+    the player is asked next whether to resist it or enter it willingly
+    (warping_response, DE p. 228; RoP: The Infernal p. 95), the notes kept
+    with the question; any other answer is rolled at once, from `rng`. At a Session, one who may not roll that
     question for the character changes nothing, so no Warping is kept
     without its roll."""
-    if _sets_off(character, result) == realm_warping.MAGIC and (
+    if _sets_off(character, result) in realm_warping.CHOSEN and (
         problem := warping_response.why_not_ask(saga, character.id)
     ):
         return notes(problem)
@@ -536,7 +536,7 @@ def aging_form(saga: Saga, character: Character) -> Form:
 
     def rolls(values: dict[str, Any]) -> bool:
         answer = _sets_off(character, values)
-        return answer is not None and answer != realm_warping.MAGIC
+        return answer is not None and answer not in realm_warping.CHOSEN
 
     return table_rolls.away_for(saga, character, None, build, dice_if=rolls)
 

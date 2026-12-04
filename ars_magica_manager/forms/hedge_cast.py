@@ -12,7 +12,7 @@ from typing import Any
 
 from .. import diaries, scene_aura, seasons, table_rolls
 from .. import entered_dice as entering
-from ..commands import Form, notes
+from ..commands import Form, Then, notes
 from ..dice_text import die_text as dice_words
 from ..dice_text import simple as dice_simple
 from ..form_spec import DialogField
@@ -22,6 +22,7 @@ from ..rules import casting as hermetic_casting
 from ..rules import creation_access as access
 from ..rules import dice, realms
 from ..rules import hedge_casting as hc
+from . import warping_response
 
 TITLE = "Cast a Power"
 #: Cast a Power's own help page.
@@ -116,9 +117,10 @@ def cast(
     character: Character,
     values: dict[str, Any],
     rng: random.Random | None = None,
-) -> list[str]:
+) -> list[str] | Then:
     """Roll the casting, write it in the Diary, and give Warping for a
-    botch's zeroes."""
+    botch's zeroes; when they set off Vituperation, the question whether
+    to resist it follows (warping_response)."""
     rng = rng or table_rolls.dice()
     tradition, rule, casting = _chosen(character, values)
     assert tradition is not None and rule is not None and casting is not None
@@ -186,8 +188,18 @@ def cast(
         characters=[character],
     )
     if zeroes:
-        # A botch on a supernatural power: a Warping Point a zero (DE pp. 227, 389).
-        told += seasons.gain_warping(saga, character, zeroes, rng, aura=aura)
+        # A botch on a supernatural power: a Warping Point a zero (DE pp. 227,
+        # 389). An infernalist is asked about Vituperation next (RoP: The
+        # Infernal p. 95); a hedge tradition's own answer is rolled at once.
+        warped = seasons.add_warping(saga, character, zeroes)
+        told += warped.lines
+        shown = [escape(t) for t in told]
+        follow = warping_response.respond_or_ask(
+            saga, character, warped, rng, aura=aura, told=shown, help_id=HELP_ID
+        )
+        if isinstance(follow, Form):
+            return Then(follow, told=tuple(shown))
+        told += follow
     return notes(*(escape(t) for t in told))
 
 

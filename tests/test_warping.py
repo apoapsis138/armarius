@@ -179,14 +179,25 @@ def test_one_point_or_a_tradition_s_answer_asks_nothing():
     prone = _saga()
     prone.characters[0].virtues_flaws = [VirtueFlawInstance("vf_twilight_prone")]
     assert seasons.add_warping(prone, prone.characters[0], 1, magical_botch=True).asks
-    # A tradition's member answers in their own way, unasked.
+    # A Faerie Calling has no roll to avoid it (RoP: Faerie p. 120): unasked.
+    faerie = _saga(kind="companion")
+    faerie.characters[0].virtues_flaws = [
+        VirtueFlawInstance(realm_warping.HOMUNCULUS_WIZARD)
+    ]
+    warped = seasons.add_warping(faerie, faerie.characters[0], 2)
+    assert warped.answer == realm_warping.FAERIE
+    assert not warped.asks
+
+
+def test_an_infernalist_may_choose_to_accept_vituperation():
+    # Accepting it without the roll to avoid it (RoP: The Infernal p. 95).
     infernal = _saga(kind="companion")
     infernal.characters[0].virtues_flaws = [
         VirtueFlawInstance(realm_warping.FALSE_GIFT)
     ]
     warped = seasons.add_warping(infernal, infernal.characters[0], 2)
     assert warped.answer == realm_warping.INFERNAL
-    assert not warped.asks
+    assert warped.asks
 
 
 def test_the_vim_form_bonus_helps_avoid_twilight():

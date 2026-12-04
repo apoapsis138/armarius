@@ -538,10 +538,14 @@ here as one event. While the saga allows entered dice, **Dice** on the
 question offers I'll roll it, which asks for each die the Twilight
 needs (see [Who rolls the dice](help:entered-dice)). While a Session is
 under way the Twilight is a Table roll of its own, with the host's dice,
-in the Chronicle. A tradition's answer to Warping (an Ascent, a
-Vituperation, a Faerie Calling, or a monist's Ascent at one point) is
-rolled straight away on saving, with **Dice** on the form itself; it is
-no scene's roll, so it never goes to the Chronicle. The form
+in the Chronicle. An infernalist is asked the same way about
+**Vituperation**: **Resist**, rolling to avoid it, or **Accept
+Vituperation without the roll** (RoP: The Infernal p. 95). Any other
+answer to Warping (a Divine Ascent, a Faerie Calling, or a monist's
+Ascent at one point) has nothing to choose, and is rolled straight away
+on saving, with **Dice** on the form itself; it is no scene's roll, so it
+never goes to the Chronicle. Wizard's Twilight belongs to the Order of
+Hermes alone (DE p. 228; Hedge Magic p. 10). The form
 also keeps the **Twilight Scars**, one a line, and [Resolve Twilight](help:resolve-twilight) applies what a
 Twilight left.
 
@@ -907,8 +911,10 @@ or **Enter Twilight willingly**, with no roll to avoid it and straight on
 to comprehension (DE p. 228). It shows their new Warping Score and starts
 on Resist, and closing it resists too. At a Session it's a Table roll of
 its own, after the casting's. The Diary keeps the Warping and what came
-of it. A character with a Might score is immune, and a hedge tradition's
-own answer to Warping is rolled at once, unasked. A botched aim gives no
+of it. A character with a Might score is immune. An infernalist is asked
+about Vituperation instead: resist it, or accept it without the roll
+(RoP: The Infernal p. 95). Any other tradition's own answer to Warping is
+rolled at once, unasked. A botched aim gives no
 Warping (DE p. 122). Its dice can be entered like the spell's (see [Who
 rolls the dice](help:entered-dice)). What else a botch does is the
 storyguide's to tell.
@@ -2557,7 +2563,7 @@ Virtues and Flaws count:
 
 More beside a hedge wizard's Abilities rolls one casting by the tradition's own rule, as its [chapter](help:tradition-chapter) lists it. Choose the **Way of casting** and the **Arts or Ability used**. Type the effect's **Level or Ease Factor**, the **Aura** where it's cast (the covenant's, to start with) and any **Pawns of vis**, then choose Cast.
 
-The app works out the Casting Score and rolls the rule's die. While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). It divides as the rule says and says whether the casting works. A rule that may fall short at a Fatigue level says so. A botch's zeroes give a Warping Point each (DE pp. 227, 389; Hedge Magic RE pp. 37, 96), which can bring on the character's answer to Warping as any other event does. The casting goes in the Diary.
+The app works out the Casting Score and rolls the rule's die. While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). It divides as the rule says and says whether the casting works. A rule that may fall short at a Fatigue level says so. A botch's zeroes give a Warping Point each (DE pp. 227, 389; Hedge Magic RE pp. 37, 96), which can bring on the character's answer to Warping as any other event does. No hedge tradition has Wizard's Twilight (Hedge Magic p. 10), so a tradition's answer is rolled at once; an infernalist is asked next whether to resist Vituperation or accept it without the roll (RoP: The Infernal p. 95). A galdraman's botch does the same. The casting goes in the Diary.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 

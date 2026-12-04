@@ -525,11 +525,12 @@ Some seasons bring Warping Points all at once: a lab botch's Disaster (everyone 
 
 - Each magus has a row: their name, the points and where they came from, and their new Warping Score.
 - Each row is **Resist: roll to avoid Twilight**, the default, or **Enter Twilight willingly**. Resisting rolls to avoid it as usual. Entering makes no roll to avoid it and goes straight to comprehension, perhaps to come out sooner.
-- A Disaster's wounds wait for the answer. A magus who enters willingly goes into Twilight before the Disaster's other effects and takes none of its wounds (DE p. 275, Errata p. 31). One who resists takes them.
+- An infernalist in the laboratory has a row too, **Resist: roll to avoid Vituperation** or **Accept Vituperation without the roll** (RoP: The Infernal p. 95).
+- A Disaster's wounds wait for a magus's answer. A magus who enters willingly goes into Twilight before the Disaster's other effects and takes none of its wounds (DE p. 275, Errata p. 31). One who resists takes them. Everyone else in the laboratory takes them as the season plays, an infernalist too.
 - **Choose** rolls every answer with the season's own dice. Closing the form resists, for everyone, so no Warping is left without its roll.
 - The answer goes in the Warping's Diary entry, dated the season the points came, and a Twilight that lasts seasons starts then.
 
-Nothing is asked for points below the trigger, for a member of a tradition whose answer to Warping is its own (the Divine Ascent, Vituperation, a Faerie Calling), or for someone in the laboratory who isn't opened to the Arts. Theirs is applied as the season plays, as before. The season's message lists each answer.
+Nothing is asked for points below the trigger, for a member of a tradition whose answer to Warping leaves nothing to choose (the Divine Ascent, a Faerie Calling, a hedge tradition's own), or for someone in the laboratory who isn't opened to the Arts. Theirs is applied as the season plays, as before. The season's message lists each answer.
 
 ### Afterwards
 <!-- help: advance-season-after -->

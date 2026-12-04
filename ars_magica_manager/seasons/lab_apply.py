@@ -1136,10 +1136,13 @@ def _disaster(
                 held[person.id] = asked
     if chart.lab_flaw:
         ls.add_vf(lab, chart.lab_flaw)
-    # Held wounds are dealt only to those who resist (twilight_held).
+    # Held wounds are dealt only to those who resist Wizard's Twilight
+    # (twilight_held): the line names them, and no one else.
+    spared = [p.name for p in everyone if p.id in held and held[p.id].spares_wounds]
     unless = (
-        ", unless they enter Twilight willingly (asked once the season is played)"
-        if held
+        f"; {', '.join(spared)} {'takes' if len(spared) == 1 else 'take'} none "
+        "if they enter Twilight willingly (asked once the season is played)"
+        if spared
         else ""
     )
     if chart.zeroes >= 4:

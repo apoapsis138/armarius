@@ -125,6 +125,7 @@ def test_closing_the_question_resists() -> None:
     result = _saved(saga, magus, _Dice(9, 3), gain_warping=2, warping_aura=5)
     outcome = commands.drive(_asked(result), lambda _q: commands.CANCELLED)
     assert isinstance(outcome, commands.Finished)
+    assert isinstance(outcome.end, list)
     said = " ".join(str(line) for line in outcome.end)
     assert "The magus regains control in two minutes." in said
 
@@ -147,14 +148,15 @@ def test_one_point_asks_nothing() -> None:
 
 
 def test_a_tradition_s_answer_is_rolled_at_once() -> None:
-    # The False Gift's Vituperation, unasked (RoP: The Infernal p. 124).
+    # A homunculus wizard's Faerie Calling has no roll to avoid it, so
+    # nothing to choose (RoP: Faerie pp. 118, 120).
     saga, _magus = _saga()
     companion = Character(id="c", name="Odo", type="companion")
-    companion.virtues_flaws = [VirtueFlawInstance(realm_warping.FALSE_GIFT)]
+    companion.virtues_flaws = [VirtueFlawInstance(realm_warping.HOMUNCULUS_WIZARD)]
     saga.characters.append(companion)
     said = _saved(saga, companion, _Dice(9, 0), gain_warping=2)
     assert isinstance(said, list)
-    assert any(line.startswith("Resisting Vituperation") for line in said)
+    assert any(line.startswith("Faerie Calling") for line in said)
 
 
 def test_seeking_the_ascent_in_the_same_save_rolls_it_with_the_form_s_dice() -> None:
@@ -215,3 +217,41 @@ def test_at_a_session_the_twilight_is_a_table_roll_drawn_by_the_host(
     assert twilight.body["form"] == "Wizard's Twilight"
     assert "The magus chooses to enter Twilight." in twilight.body["lines"]
     assert twilight.body["faces"][:1] == [4]
+
+
+def _infernalist(saga: Saga, magus: Character) -> None:
+    """The False Gift brings Vituperation in place of Twilight (RoP: The
+    Infernal p. 124)."""
+    magus.virtues_flaws.append(VirtueFlawInstance(vf_id=realm_warping.FALSE_GIFT))
+
+
+def test_an_infernalist_is_asked_to_resist_or_accept_vituperation() -> None:
+    """An infernalist may accept Vituperation without the roll to avoid it
+    (RoP: The Infernal p. 95)."""
+    saga, magus = _saga()
+    _infernalist(saga, magus)
+    asked = _asked(_saved(saga, magus, _Dice(), gain_warping=2, warping_aura=5))
+    assert asked.title == "Vituperation"
+    labels = [
+        label
+        for label, _ in next(f for f in asked.fields() if f.key == "answer").options
+    ]
+    assert labels == [
+        "Resist: roll to avoid Vituperation",
+        "Accept Vituperation without the roll",
+    ]
+    said = _answering(asked, warping_response.ENTER)
+    assert "The infernalist accepts Vituperation without the roll." in said
+    assert magus.diary[-1].name == "Vituperation"
+
+
+def test_a_divine_ascent_is_rolled_at_once_with_no_question() -> None:
+    """The Divine Ascent is checked whenever it is set off (RoP: The
+    Divine p. 63): nothing to choose."""
+    saga, magus = _saga()
+    _, powers = hybrid_magic.methods_and_powers(realm_warping.DIVINE)
+    magus.abilities.append(Ability(min(powers), xp=5))
+    magus.aging.seeks_ascent = True
+    said = _saved(saga, magus, _Dice(), gain_warping=2, warping_aura=5)
+    assert isinstance(said, list)
+    assert any("Divine Ascension" in line for line in said)

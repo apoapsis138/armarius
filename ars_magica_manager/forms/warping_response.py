@@ -4,8 +4,11 @@ it, or to enter it willingly, with no roll to avoid it and straight on to
 comprehension, perhaps to come out sooner (DE p. 228; one point from a
 magical botch is enough for a Twilight Prone magus, DE p. 148). The
 question starts on Resist, and closing it resists too, so no Warping is
-left without its roll. A tradition's own answer to Warping is never
-asked: it is rolled as before (seasons.respond_to_warping).
+left without its roll. An infernalist is asked the same about
+Vituperation, which they may accept without the roll (RoP: The Infernal
+p. 95; `CHOICES`). Any other answer to Warping leaves nothing to choose
+and is rolled as before (seasons.respond_to_warping): Wizard's Twilight
+is the Order of Hermes' alone (DE p. 228; Hedge Magic p. 10).
 
 The answer is rolled through `table_rolls.drawing`: while a Session is
 Under way it is a Table roll of its own, `ROLL`, drawn by the host and
@@ -19,6 +22,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 from .. import entered_dice as entering
@@ -27,6 +31,7 @@ from ..commands import Form, notes
 from ..form_spec import DialogField
 from ..markup import escape, plural
 from ..models import Character, Saga
+from ..rules import realm_warping
 
 #: The Table roll the answer is, in the Chronicle.
 ROLL = "Wizard's Twilight"
@@ -52,6 +57,40 @@ RESIST_OR_ENTER = (
 WHAT_EACH_DOES = f"{RESIST_OR_ENTER} Closing this resists."
 
 
+@dataclass(frozen=True)
+class Choice:
+    """How the question reads for one answer to Warping a character may
+    choose not to resist (realm_warping.CHOSEN): its name, which is the
+    Table roll's too, the two answers, Resist first, and what each does."""
+
+    roll: str
+    answers: list[tuple[str, str]]
+    each_does: str
+
+
+#: Wizard's Twilight (DE p. 228) and Vituperation (RoP: The Infernal p. 95).
+CHOICES: dict[str, Choice] = {
+    realm_warping.MAGIC: Choice(ROLL, ANSWERS, RESIST_OR_ENTER),
+    realm_warping.INFERNAL: Choice(
+        realm_warping.NAMES[realm_warping.INFERNAL],
+        [
+            ("Resist: roll to avoid Vituperation", RESIST),
+            ("Accept Vituperation without the roll", ENTER),
+        ],
+        "Resist rolls Stamina + Concentration + Confidence Score + a stress "
+        "die against Warping Score + the points + Hierarchy + aura + a stress "
+        "die; failing it, they suffer Vituperation. Accepting it makes no roll "
+        "to avoid it (RoP: The Infernal p. 95).",
+    ),
+}
+
+
+def choice(warped: seasons.Warped) -> Choice:
+    """How the question for `warped` reads (Wizard's Twilight's when its
+    answer is not one of CHOICES)."""
+    return CHOICES.get(warped.answer or "", CHOICES[realm_warping.MAGIC])
+
+
 def _answered(
     saga: Saga,
     character: Character,
@@ -68,7 +107,7 @@ def _answered(
     try:
         with table_rolls.drawing(
             saga,
-            ROLL,
+            choice(warped).roll,
             character_id=character.id,
             own=rng,
             visibility=seen,
@@ -105,6 +144,7 @@ def asked(
     character_id = character.id
     score = character.aging.warping_score
     seen = table_rolls.seen_as()
+    reads = choice(warped)
 
     def build(on: Saga, source: random.Random) -> Form:
         def apply(values: dict[str, Any]) -> list[str]:
@@ -113,7 +153,7 @@ def asked(
             return _answered(on, who, warped, source, aura, enter, seen)
 
         return Form(
-            ROLL,
+            reads.roll,
             lambda: [
                 # What the step before said first: a Then's dice line or
                 # refusal joins it there (commands.Then.telling).
@@ -125,12 +165,12 @@ def asked(
                     "\n".join(
                         [
                             escape(f"{character.name}'s Warping Score is now {score}."),
-                            escape(WHAT_EACH_DOES),
+                            escape(f"{reads.each_does} Closing this resists."),
                         ]
                     ),
                 ),
                 DialogField(
-                    "answer", "Wizard's Twilight", "select", RESIST, options=ANSWERS
+                    "answer", reads.roll, "select", RESIST, options=reads.answers
                 ),
             ],
             apply,
@@ -183,8 +223,9 @@ def respond_or_ask(
 #: Advance Time's question, once the season is played: its help topic.
 SEASON_HELP_ID = "advance-twilight"
 SEASON_LEAD = (
-    "This season's Warping takes them to the edge of Wizard's Twilight. "
-    "Each player chooses: resist it, or enter it willingly."
+    "This season's Warping takes them to the edge of Wizard's Twilight (or "
+    "an infernalist's Vituperation). Each player chooses: resist it, or "
+    "enter it willingly."
 )
 #: A Disaster's wounds, which entering willingly avoids (DE p. 275).
 SPARES_WOUNDS = (
@@ -225,15 +266,20 @@ def season_asked(
             found += [
                 DialogField(f"_held_{index}", "", "info", escape(said)),
                 DialogField(
-                    f"answer_{index}", name(each), "select", RESIST, options=ANSWERS
+                    f"answer_{index}",
+                    name(each),
+                    "select",
+                    RESIST,
+                    options=choice(each.warped).answers,
                 ),
             ]
+        kinds = dict.fromkeys(choice(each.warped).each_does for each in held)
         found.append(
             DialogField(
                 "_each",
                 "",
                 "info",
-                escape(f"{RESIST_OR_ENTER} Closing this resists for everyone."),
+                escape(" ".join([*kinds, "Closing this resists for everyone."])),
             )
         )
         return found

@@ -9,8 +9,9 @@ Resistance or, for an aimed spell, the aim against Defence, then the
 spell's effects where it lands. The caster's Fatigue, and a botch's
 Warping (seasons.add_warping), are taken at once; when the Warping
 risks Wizard's Twilight the player is asked next whether to resist it or
-enter it willingly (warping_response, DE pp. 148, 228), and a
-tradition's own answer is rolled at once. The effects on a character
+enter it willingly (warping_response, DE pp. 148, 228), an infernalist
+whether to accept Vituperation (RoP: The Infernal p. 95), and any other
+answer is rolled at once. The effects on a character
 are cast_posts'.
 
 While a Session is under way it is a Table roll (table_rolls.form): the

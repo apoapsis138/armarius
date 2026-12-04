@@ -304,6 +304,12 @@ NAMES: dict[str, str] = {
     INFERNAL: infernalists.VITUPERATION,
     FAERIE: "Faerie Calling",
 }
+#: The responses a character may choose not to resist, entering willingly
+#: with no roll to avoid it: Wizard's Twilight (DE p. 228) and an
+#: infernalist's Vituperation (RoP: The Infernal p. 95). The Divine Ascent
+#: is checked whenever it is set off (RoP: The Divine p. 63), a Faerie
+#: Calling has no roll to avoid (RoP: Faerie p. 120): both are rolled at once.
+CHOSEN: frozenset[str] = frozenset({MAGIC, INFERNAL})
 #: Each response's rule, for the Diary.
 SOURCES: dict[str, str] = {
     MAGIC: warping_rules.TWILIGHT_SOURCE,

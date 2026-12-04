@@ -199,17 +199,42 @@ def test_every_magus_in_the_lab_has_a_row_and_a_mundane_helper_none():
     assert "Avoiding Twilight" not in _twilight_notes(marcus)
 
 
-def test_a_tradition_s_member_in_the_lab_answers_as_before():
-    saga = _saga()
+def _strix(saga: Saga) -> Character:
+    """Nox, a strix helping in the lab: Vituperation, not Twilight."""
     nox = Character(id="n", name="Nox", type="magus", covenant_id="cov")
     nox.abilities = [Ability("Magic Theory", xp=ability_xp(3))]
-    nox.traditions = ["trad_strigae"]  # Vituperation, not Twilight
+    nox.traditions = ["trad_strigae"]
     _helping(saga, nox)
-    seen, _ = _advance(saga, TWO_ZEROES, {})
+    return nox
+
+
+def test_an_infernalist_in_the_lab_is_asked_about_vituperation():
+    """An infernalist may accept Vituperation without the roll (RoP: The
+    Infernal p. 95): their row says so."""
+    saga = _saga()
+    nox = _strix(saga)
+    seen, _ = _advance(saga, TWO_ZEROES, {"answer_1": warping_response.ENTER})
     [form] = _asked(seen)
-    rows = [f.label for f in form.fields() if f.key.startswith("answer_")]
-    assert rows == ["Tiberius"]
-    assert "Vituperation" in _twilight_notes(nox)
+    rows = {f.label: f for f in form.fields() if f.key.startswith("answer_")}
+    assert list(rows) == ["Tiberius", "Nox"]
+    assert [label for label, _ in rows["Nox"].options] == [
+        "Resist: roll to avoid Vituperation",
+        "Accept Vituperation without the roll",
+    ]
+    assert "accepts Vituperation without the roll" in _twilight_notes(nox)
+
+
+def test_an_infernalist_who_accepts_vituperation_takes_the_disaster_s_wounds():
+    """Only magi who choose not to resist Twilight escape a Disaster's
+    personal damage (DE p. 275; Errata p. 31)."""
+    saga = _four_zeroes()
+    nox = _strix(saga)
+    seen, _ = _advance(saga, (1, 0, 0, 0, 0, 5), {"answer_1": warping_response.ENTER})
+    [form] = _asked(seen)
+    rows = [f for f in form.fields() if f.key == "_held_1"]
+    assert warping_response.SPARES_WOUNDS not in str(rows[0].value)
+    assert nox.wounds.states  # dealt as the Disaster played
+    assert "takes none of its wounds" not in _twilight_notes(nox)
 
 
 def _four_zeroes() -> Saga:
@@ -231,7 +256,22 @@ def test_entering_before_a_disaster_spares_its_wounds():
     # The season's lines don't say everyone was wounded.
     said = " ".join(e.details for e in [*magus.diary, *saga.laboratories[0].diary])
     assert "Two Heavy Wounds for everyone in the lab." not in said
-    assert "unless they enter Twilight willingly" in said
+    assert "Tiberius takes none if they enter Twilight willingly" in said
+
+
+def test_the_disaster_s_wound_line_names_only_those_entering_may_spare():
+    """A mundane helper and a strix take the wounds whatever is answered
+    (DE p. 275; Errata p. 31): the line names Tiberius alone."""
+    saga = _four_zeroes()
+    _helping(saga, Character(id="g", name="Marcus", type="companion"))
+    _strix(saga)
+    _advance(saga, (1, 0, 0, 0, 0, 5), {})
+    said = " ".join(
+        e.details for e in [*saga.characters[0].diary, *saga.laboratories[0].diary]
+    )
+    assert "Two Heavy Wounds for everyone in the lab" in said
+    assert "unless they enter Twilight willingly" not in said
+    assert "Tiberius takes none if they enter Twilight willingly" in said
 
 
 def test_resisting_a_disaster_takes_its_wounds():

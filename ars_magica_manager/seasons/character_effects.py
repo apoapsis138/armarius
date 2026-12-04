@@ -274,8 +274,9 @@ class Warped:
     @property
     def asks(self) -> bool:
         """Whether the player may choose to resist or enter: Wizard's
-        Twilight alone (DE p. 228); a tradition's answer is its own."""
-        return self.answer == realm_warping.MAGIC
+        Twilight (DE p. 228) or Vituperation (RoP: The Infernal p. 95);
+        any other answer is rolled at once (realm_warping.CHOSEN)."""
+        return self.answer in realm_warping.CHOSEN
 
 
 def _warping_details(lines: Sequence[str], realm: str, source: str) -> str:

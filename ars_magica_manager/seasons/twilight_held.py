@@ -9,9 +9,13 @@ Only while `holding` (finish_season's `asking`): elsewhere, and for any
 answer that isn't Wizard's Twilight (a tradition's, or points below the
 trigger), the answer is rolled at once, as before (seasons.gain_warping).
 
-A Disaster's wounds wait with it: a magus who chooses not to resist
-enters Twilight before the Disaster's other effects, and so takes none of
-its personal damage (DE p. 275; Errata p. 31)."""
+An infernalist's Vituperation, which they may accept without the roll
+(RoP: The Infernal p. 95), is held and asked the same way.
+
+A Disaster's wounds wait with a held Wizard's Twilight: a magus who
+chooses not to resist enters Twilight before the Disaster's other
+effects, and so takes none of its personal damage (`SOURCE`); others
+suffer as their tradition does, wounds and all."""
 
 from __future__ import annotations
 
@@ -22,7 +26,13 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 
 from ..models import Character, Saga
+from ..rules import realm_warping
 from .character_effects import Warped, add_warping, respond_to_warping
+
+SOURCE = (
+    "Ars Magica Definitive Edition, Wizard's Twilight, p. 228; Laboratory "
+    "Disasters, p. 275; Errata, p. 31"
+)
 
 
 @dataclass
@@ -41,6 +51,12 @@ class Held:
     incapacitated: bool = False
 
     @property
+    def spares_wounds(self) -> bool:
+        """Whether entering willingly spares the same event's wounds: only
+        Wizard's Twilight, entered before a Disaster's other effects."""
+        return self.warped.answer == realm_warping.MAGIC
+
+    @property
     def has_wounds(self) -> bool:
         """Whether wounds wait with it, which entering willingly spares."""
         return bool(self.heavy_wounds or self.incapacitated)
@@ -53,9 +69,10 @@ def wound(
     heavy: int = 0,
     incapacitated: bool = False,
 ) -> None:
-    """A Disaster's wounds for `person`: kept on their `held` Twilight
-    until it is answered, else dealt at once."""
-    if held is not None:
+    """A Disaster's wounds for `person`: kept on their `held` Wizard's
+    Twilight until it is answered, else dealt at once (another answer
+    held, Vituperation, spares no wounds: SOURCE)."""
+    if held is not None and held.spares_wounds:
         held.heavy_wounds += heavy
         held.incapacitated |= incapacitated
     else:
