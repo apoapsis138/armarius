@@ -10,6 +10,8 @@ import json
 import random
 from typing import Any
 
+import pytest
+
 from ars_magica_manager import at_table, cast_posts, chronicle, table_rolls, viewing
 from ars_magica_manager.commands import Form, Then
 from ars_magica_manager.forms import cast_ritual, spell_target
@@ -20,6 +22,7 @@ from ars_magica_manager.models import (
     Character,
     Characteristics,
     Covenant,
+    Handout,
     KnownSpell,
     Player,
     Saga,
@@ -328,3 +331,47 @@ def test_a_seat_s_ritual_effects_out_of_shape_are_refused():
         cast_posts.from_seat(saga, cast_ritual.TITLE, bad, character_id="m")
         == "The spell's target isn't in the saga."
     )
+
+
+@pytest.mark.parametrize("form", [cast_posts.SPELL_ROLL, cast_ritual.TITLE])
+def test_a_seat_s_effects_at_a_character_the_player_can_t_read_are_refused_as_if_missing(
+    form: str,
+):
+    # Otherwise the reply tells a Player whether a hidden character exists.
+    saga, _magus, grog = _saga()
+    saga.players = [Player("ana", "Ana")]
+    grog.known = False
+    sent = json.dumps({"target": "g", "pending": [{"heal": "light"}]})
+    missing = json.dumps({"target": "nobody", "pending": [{"heal": "light"}]})
+    hidden = cast_posts.from_seat(saga, form, sent, character_id="m", by="ana")
+    nowhere = cast_posts.from_seat(saga, form, missing, character_id="m", by="ana")
+    assert hidden == nowhere == "The spell's target isn't in the saga."
+
+
+def test_a_seat_s_effects_at_a_hidden_character_shown_to_the_player_are_kept():
+    # A Show's Handout of a character keeps it in the seat's saga, so the
+    # Player may aim at it, and naming it tells them nothing new.
+    saga, _magus, grog = _saga()
+    saga.players = [Player("ana", "Ana")]
+    grog.known = False
+    saga.handouts = [
+        Handout(
+            "shown", title="Bertrand", source="characters:g", grants={"ana": "reads"}
+        )
+    ]
+    sent = json.dumps({"target": "g", "pending": [{"heal": "light"}]})
+    kept = cast_posts.from_seat(
+        saga, cast_ritual.TITLE, sent, character_id="m", by="ana"
+    )
+    assert not isinstance(kept, str)
+
+
+def test_a_storyguide_s_seat_may_aim_effects_at_a_hidden_character():
+    saga, _magus, grog = _saga()
+    saga.players = [Player("sg", "Sam", role="storyguide")]
+    grog.known = False
+    sent = json.dumps({"target": "g", "pending": [{"heal": "light"}]})
+    kept = cast_posts.from_seat(
+        saga, cast_ritual.TITLE, sent, character_id="m", by="sg"
+    )
+    assert not isinstance(kept, str)

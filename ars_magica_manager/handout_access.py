@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, cast
 
-from . import handouts, shapes, viewing
+from . import handouts, references, shapes, viewing
 from .models import STATIONERY, Handout, Saga
 
 #: What a Handout's owner gives a Player: to read it, or to read and change it.
@@ -140,6 +140,25 @@ def exported(handouts: list[Handout]) -> list[Handout]:
 def readable(viewer: viewing.Viewer, saga: Saga) -> list[Handout]:
     """The Handouts of `saga` that `viewer` reads, in order."""
     return [h for h in saga.handouts if may_read(viewer, h)]
+
+
+def shown(viewer: viewing.Viewer, saga: Saga) -> set[str]:
+    """The records (by references.key) a Show made a Handout of that
+    `viewer` reads: each is in their seat's saga, for the Handout to be
+    drawn from, though they may not read the record itself."""
+    return {h.source for h in readable(viewer, saga) if h.source and not h.owner}
+
+
+def in_view(
+    viewer: viewing.Viewer, record: object, saga: Saga, shown_keys: set[str]
+) -> bool:
+    """Whether `record` is in `viewer`'s seat's saga: one they read, or one
+    of `shown_keys` (`shown`). A seat that names any other is answered as
+    if it weren't there."""
+    if viewing.readable(viewer, record, saga):
+        return True
+    found = references.ref(record)
+    return found is not None and references.key(found) in shown_keys
 
 
 def why_not_sent(
