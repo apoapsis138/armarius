@@ -1020,7 +1020,10 @@ Points gained** in all, and choose the **Effect**:
   comprehended, it's a Flaw, Major from 10. One that names something, such
   as an Art or an Ability, is added from Virtues & Flaws instead.
 - **A spell**: learned, of as many magnitudes as the points, or lost. A
-  Twilight that takes several spells is resolved once for each.
+  Twilight that takes several spells is resolved once for each. A General
+  spell learned, listed as "General", asks its **Level learned**: the
+  magus knows their own version at that level, which must come to the
+  points' magnitudes (DE p. 313).
 
 Type the **Twilight Scar** it left. It joins the scars in Aging & Warping,
 and the whole goes in the Diary.
@@ -3340,12 +3343,17 @@ the first otherwise (see [Cast a Spell](help:cast-spell) and
 [Cast a Ritual](help:cast-ritual)).
 
 A General spell is known at the level of the version learnt: any level,
-usually a multiple of 5 (DE p. 313). One added straight from the catalog
-has no level yet, and its Level column says "level not set". Its **Edit**
-form then has a **Level**: setting it makes the magus's own version,
-named with its level, such as "Aegis of the Hearth (15)", and keeps the
-Mastery with it. The level can't change once set, since another level is
-another spell (DE p. 314): add the General spell again for a second one.
+usually a multiple of 5 (DE p. 313). **Add** asks the level of one chosen
+from the catalog ("Learn Aegis of the Hearth at what level?", 1 or more)
+and adds the magus's own version, named with its level, such as "Aegis
+of the Hearth (15)". So do a spell learned at creation, one a Twilight
+episode teaches, and one a template or a book's magus brings. One known
+from before, at no level, says "level not set" in its Level column; its
+**Edit** form then has a **Level**, and setting it makes the own version
+and keeps the Mastery with it. The level can't change once set, since
+another level is another spell (DE p. 314): add the General spell again
+for a second one. A level the magus knows already is refused, wherever
+it's learned.
 Until it's set, the spell can't be cast in a fight, taught, or written
 as a Casting Tablet; each says to set its level first.
 

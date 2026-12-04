@@ -915,7 +915,7 @@ Uninspirational can't be taken while Presence or Communication is above 0. **Fil
 
 **A character's Later Life.** A training package takes its years out of Later Life, and the step's line says so. A grog of 31 with a 5-year package reads "26 years: 5 in training packages, 21 years at 15 xp = 315 xp". The Failed Apprentice package needs that Virtue, as the Academic, Arcane and Martial packages need a Virtue opening those Abilities. A Jurist needs no Virtue opening Academic Abilities for the Advocate package (Grogs p. 68).
 
-**A magus's Apprenticeship.** Skilled Parens gives 60 xp and 30 spell levels more, and Weak Parens as much less. Each spell learned is capped at its Lab Total, with an aura of 3, the Virtues that change a Lab Total, and +1 for a Magic Theory specialty in inventing spells or in one of its Arts (DE pp. 50, 168).
+**A magus's Apprenticeship.** Skilled Parens gives 60 xp and 30 spell levels more, and Weak Parens as much less. Each spell learned is capped at its Lab Total, with an aura of 3, the Virtues that change a Lab Total, and +1 for a Magic Theory specialty in inventing spells or in one of its Arts (DE pp. 50, 168). A General spell asks the level it's learned at, and the magus knows their own version at that level, such as "Aegis of the Hearth (15)", its levels counted as typed. A level they know already is refused, as it would be the same spell (DE pp. 313-314).
 
 **Finishing Touches.** Its list holds the character's Personality Traits and Reputations, each under its heading; choose one to Edit or Delete it, as on the character sheet. The review expects Confidence 1 with 3 points, or 2 with 5 for Self-Confident or Heroic Personality, and none for Low Self-Esteem.
 

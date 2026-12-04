@@ -16,7 +16,7 @@ from typing import Any
 from .. import catalog
 from ..models import Character, KnownSpell, Saga
 from ..rules import aging as aging_rules
-from ..rules import warping
+from ..rules import general_spells, warping
 from .builder import Builder
 
 BOOK = "Ant"
@@ -29,7 +29,7 @@ ATTRIBUTION = (
 PLAYABLE = ("magus", "companion", "mythic companion")
 
 
-def _spell(known_spell: KnownSpell, character: Character) -> dict[str, Any]:
+def _spell(known_spell: KnownSpell, character: Character, saga: Saga) -> dict[str, Any]:
     entry: dict[str, Any] = {"mastery": known_spell.mastery_score}
     if known_spell.in_focus:
         entry["in_focus"] = True
@@ -37,6 +37,10 @@ def _spell(known_spell: KnownSpell, character: Character) -> dict[str, Any]:
     held = next((s for s in character.invented_spells if s.id == spell_id), None)
     if held is None:
         return {**entry, "spell_id": spell_id}
+    # A General spell's version is made again, as the new character's own.
+    general = general_spells.general_of(saga, held)
+    if general is not None:
+        return {**entry, "spell_id": general.id, "level": held.level}
     return {**entry, "spell": asdict(held)}
 
 
@@ -87,7 +91,7 @@ def template_of(
             for art, score in character.arts.items()
             if score.xp
         },
-        "spells": [_spell(s, character) for s in character.spells_known],
+        "spells": [_spell(s, character, saga) for s in character.spells_known],
         "equipment": [
             {"kind": "item", "name": item.name}
             for item in character.inventory

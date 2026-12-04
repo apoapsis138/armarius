@@ -52,7 +52,6 @@ from ..models import (
     IncomeSource,
     Laboratory,
     Saga,
-    Spell,
     VirtueFlawDef,
     VirtueFlawInstance,
     new_instance_id,
@@ -714,9 +713,16 @@ def learn_spell(saga: Saga, character: Character, step: str) -> Choose:
         if spell is None:
             return None
         if spell.level is not None:
-            creation.learn_creation_spell(character, step, spell.id, spell.level)
+            creation.learn_creation_spell(saga, character, step, spell.id, spell.level)
             return None
-        return spell_level_form(character, step, spell)
+        return spell_forms.general_level_form(
+            saga,
+            character,
+            spell,
+            lambda level: creation.learn_creation_spell(
+                saga, character, step, spell.id, level
+            ),
+        )
 
     return Choose(
         f"A spell {escape(character.name)} learns",
@@ -734,27 +740,12 @@ def learn_spell(saga: Saga, character: Character, step: str) -> Choose:
     )
 
 
-def spell_level_form(character: Character, step: str, spell: Spell) -> Form:
-    """The level a General-level spell is learned at."""
-    return Form(
-        f"Learn {escape(spell.name)} at what level?",
-        lambda: [DialogField("level", "Level", "int", 5)],
-        lambda values: creation.learn_creation_spell(
-            character, step, spell.id, values["level"]
-        ),
-        validate=lambda values: (
-            None if values["level"] >= 1 else "Level must be at least 1."
-        ),
-        save_label="Learn",
-    )
-
-
 def forget_spell(saga: Saga, character: Character, entry: CreationXp) -> Confirm:
     spell = catalog.find_spell(saga, entry.target)
     name = escape(spell.name if spell else entry.target)
     return Confirm(
         f"Forget {name}?",
-        lambda: creation.forget_creation_spell(character, entry),
+        lambda: creation.forget_creation_spell(saga, character, entry),
         yes_label="Forget",
     )
 

@@ -26,7 +26,13 @@ from .models import (
     Saga,
     character_age,
 )
-from .rules import animal_aging, creation_access, creation_covenant, creation_magus
+from .rules import (
+    animal_aging,
+    creation_access,
+    creation_covenant,
+    creation_magus,
+    general_spells,
+)
 from .seasons import chance
 
 
@@ -255,22 +261,32 @@ def set_specialty(character: Character, ability_name: str, specialty: str) -> No
 
 
 def learn_creation_spell(
-    character: Character, step: str, spell_id: str, level: int
+    saga: Saga, character: Character, step: str, spell_id: str, level: int
 ) -> None:
     """A spell learned at a creation step: onto Known Spells, and recorded
-    against the step's spell levels."""
-    spells.learn(character, spell_id)
-    character.creation_xp.append(CreationXp(step, spell_id, level))
+    against the step's spell levels. A General spell is learned at the
+    level typed, as the character's own version (DE p. 313). One known
+    already isn't recorded, so forgetting the step never takes it away."""
+    learned = spells.learn_at_level(saga, character, spell_id, level)
+    if learned is not None:
+        character.creation_xp.append(CreationXp(step, learned, level))
 
 
-def forget_creation_spell(character: Character, entry: CreationXp) -> None:
+def forget_creation_spell(saga: Saga, character: Character, entry: CreationXp) -> None:
     """Undo learn_creation_spell: the record, and the known spell unless
-    another step learned it too."""
+    another step learned it too, with the General spell's version made
+    for it."""
     character.creation_xp.remove(entry)
-    if not any(x.target == entry.target for x in character.creation_xp):
-        character.spells_known = [
-            k for k in character.spells_known if k.spell_id != entry.target
-        ]
+    if any(x.target == entry.target for x in character.creation_xp):
+        return
+    character.spells_known = [
+        k for k in character.spells_known if k.spell_id != entry.target
+    ]
+    character.invented_spells = [
+        s
+        for s in character.invented_spells
+        if s.id != entry.target or general_spells.general_of(saga, s) is None
+    ]
 
 
 def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list[str]:
