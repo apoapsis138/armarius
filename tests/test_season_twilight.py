@@ -175,7 +175,7 @@ def test_closing_the_form_resists_for_everyone():
 
 
 def _helping(saga: Saga, helper: Character) -> None:
-    """`helper` assists Tiberius this season, in his laboratory."""
+    """`helper` assists Tiberius this season, in the laboratory."""
     saga.characters.append(helper)
     seasons.set_plan(
         saga, SeasonPlan(helper.id, 1220, "Spring", ls.ASSIST, teacher_id="m")
@@ -199,6 +199,19 @@ def test_every_magus_in_the_lab_has_a_row_and_a_mundane_helper_none():
     assert "Avoiding Twilight" not in _twilight_notes(marcus)
 
 
+def test_a_tradition_s_member_in_the_lab_answers_as_before():
+    saga = _saga()
+    nox = Character(id="n", name="Nox", type="magus", covenant_id="cov")
+    nox.abilities = [Ability("Magic Theory", xp=ability_xp(3))]
+    nox.traditions = ["trad_strigae"]  # Vituperation, not Twilight
+    _helping(saga, nox)
+    seen, _ = _advance(saga, TWO_ZEROES, {})
+    [form] = _asked(seen)
+    rows = [f.label for f in form.fields() if f.key.startswith("answer_")]
+    assert rows == ["Tiberius"]
+    assert "Vituperation" in _twilight_notes(nox)
+
+
 def _four_zeroes() -> Saga:
     saga = _saga()
     saga.laboratories[0].characteristics.safety = -5
@@ -215,12 +228,20 @@ def test_entering_before_a_disaster_spares_its_wounds():
     )
     assert magus.wounds.heavy == 0
     assert "takes none of its wounds" in _twilight_notes(magus)
+    # The season's lines don't say everyone was wounded.
+    said = " ".join(e.details for e in [*magus.diary, *saga.laboratories[0].diary])
+    assert "Two Heavy Wounds for everyone in the lab." not in said
+    assert "unless they enter Twilight willingly" in said
 
 
 def test_resisting_a_disaster_takes_its_wounds():
     saga = _four_zeroes()
     _advance(saga, (1, 0, 0, 0, 0, 5), {})
     assert saga.characters[0].wounds.heavy == 2
+    said = " ".join(
+        e.details for e in [*saga.characters[0].diary, *saga.laboratories[0].diary]
+    )
+    assert "Two Heavy Wounds" in said
 
 
 def test_a_vis_study_botch_asks_too():

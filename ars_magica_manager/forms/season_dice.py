@@ -265,7 +265,9 @@ def season_trial(
     lost: tuple[SeasonPlan, ...],
 ) -> Trial:
     """The season as Advance Season will play it (seasons.resolve, the
-    world's turn, seasons.finish_season), played on a copy of the saga."""
+    world's turn, seasons.finish_season), played on a copy of the saga.
+    Wizard's Twilight held for its player is answered after, as Resist,
+    with the season's own dice, so its rolls come in the same order."""
 
     def play(dice: random.Random) -> None:
         # A fresh copy per try, by the projection's quicker pickle copy.
@@ -275,14 +277,18 @@ def season_trial(
             o for o in seasons.resolve(copied, dice) if o.character_id not in gone
         ]
         world_turns.season_proposals(copied, named(dice, WORLD))
-        seasons.finish_season(
+        end = named(dice, END)
+        done = seasons.finish_season(
             copied,
             worked,
             secured,
-            named(dice, END),
+            end,
             lost=lost_copied,
             gathered=gathered,
+            asking=True,
         )
+        for held in done.held:
+            seasons.answer_held(copied, held, end, enter=False)
 
     return play
 

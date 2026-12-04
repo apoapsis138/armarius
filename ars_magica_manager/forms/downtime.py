@@ -254,9 +254,9 @@ def _wrap(step: Any, run: Run, after: Callable[[], Any] | None = None) -> Any:
     def apply(*given: Any) -> Any:
         return _wrap(original(*given), run, after)
 
-    shut = getattr(step, "closed", None)
-    if shut is None:
+    if not isinstance(step, Form) or step.closed is None:
         return replace(step, apply=apply)
+    shut = step.closed
 
     def closed() -> Any:
         return _wrap(shut(), run, after)

@@ -217,7 +217,7 @@ def season_asked(
                 f"{name(each)}: {plural(each.warped.points, 'Warping Point')} "
                 f"from {each.came_from}; Warping Score now {score}."
             )
-            if each.wounds:
+            if each.has_wounds:
                 said = f"{said} {SPARES_WOUNDS}"
             found += [
                 DialogField(f"_held_{index}", "", "info", escape(said)),

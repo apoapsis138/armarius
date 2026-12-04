@@ -21,7 +21,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 
-from ..models import Saga
+from ..models import Character, Saga
 from .character_effects import Warped, add_warping, respond_to_warping
 
 
@@ -41,9 +41,26 @@ class Held:
     incapacitated: bool = False
 
     @property
-    def wounds(self) -> bool:
-        """Whether entering willingly spares them a wound."""
+    def has_wounds(self) -> bool:
+        """Whether wounds wait with it, which entering willingly spares."""
         return bool(self.heavy_wounds or self.incapacitated)
+
+
+def wound(
+    person: Character,
+    held: Held | None,
+    *,
+    heavy: int = 0,
+    incapacitated: bool = False,
+) -> None:
+    """A Disaster's wounds for `person`: kept on their `held` Twilight
+    until it is answered, else dealt at once."""
+    if held is not None:
+        held.heavy_wounds += heavy
+        held.incapacitated |= incapacitated
+    else:
+        person.wounds.heavy += heavy
+        person.wounds.incapacitated |= incapacitated
 
 
 _HELD: ContextVar[list[Held] | None] = ContextVar("twilight_held", default=None)
@@ -99,14 +116,18 @@ def answer_held(
     if character is None:
         return []
     after: list[str] = []
-    if held.wounds and enter:
+    if held.has_wounds and enter:
         after.append(
             f"{character.name} enters Twilight before the Disaster's other "
             "effects and takes none of its wounds (DE p. 275)."
         )
-    elif held.wounds:
-        character.wounds.heavy += held.heavy_wounds
-        character.wounds.incapacitated |= held.incapacitated
+    elif held.has_wounds:
+        wound(
+            character,
+            None,
+            heavy=held.heavy_wounds,
+            incapacitated=held.incapacitated,
+        )
     return respond_to_warping(
         saga, character, held.warped, rng, aura=held.aura, enter=enter, after=after
     )

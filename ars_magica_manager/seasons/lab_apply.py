@@ -1136,27 +1136,27 @@ def _disaster(
                 held[person.id] = asked
     if chart.lab_flaw:
         ls.add_vf(lab, chart.lab_flaw)
+    # Held wounds are dealt only to those who resist (twilight_held).
+    unless = (
+        ", unless they enter Twilight willingly (asked once the season is played)"
+        if held
+        else ""
+    )
     if chart.zeroes >= 4:
         for person in everyone:
-            if (waiting := held.get(person.id)) is not None:
-                waiting.heavy_wounds += 2
-            else:
-                person.wounds.heavy += 2
-        lines.append("Two Heavy Wounds for everyone in the lab.")
+            twilight_held.wound(person, held.get(person.id), heavy=2)
+        lines.append(f"Two Heavy Wounds for everyone in the lab{unless}.")
     if chart.zeroes >= ex.DISASTER_CHOICE and chart.disaster_choice == "covenant":
         chart.stories.append(DISASTER_STORY)
     elif chart.zeroes >= ex.DISASTER_CHOICE:
         for person in everyone:
-            if (waiting := held.get(person.id)) is not None:
-                waiting.incapacitated = True
-            else:
-                person.wounds.incapacitated = True
+            twilight_held.wound(person, held.get(person.id), incapacitated=True)
         for flaw in _DESTROYED:
             ls.add_vf(lab, flaw)
         lines.append(
             "The laboratory is destroyed: it is Deformed and Unstable and must "
             "be rebuilt from nothing. An Incapacitating Wound for everyone in "
-            "the lab."
+            f"the lab{unless}."
         )
     return lines
 
