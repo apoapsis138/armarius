@@ -77,6 +77,11 @@ class RecordingDice(DrawnDice):
         self._grouped = 0
         self._whole: list[Die] = []
 
+    @property
+    def source(self) -> random.Random:
+        """The source it draws its faces from."""
+        return self._source
+
     def randrange(self, start: int, stop: int | None = None, step: int = 1) -> int:
         face = self._source.randrange(start, stop, step)
         self.faces.append(face)
