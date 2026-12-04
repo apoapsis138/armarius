@@ -303,6 +303,7 @@ GUIDES = [
     "guide-evening-online",
     "guide-remote-seat",
     "guide-scenes",
+    "guide-own-dice",
     "guide-atlas",
     "guide-window-size",
     "guide-my-sheet",
@@ -357,6 +358,15 @@ def test_setting_a_scene_is_reached_from_the_scenes_pages():
         "scenes-play",
         "guide-evening-online",
     )
+    missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
+    assert not missing, missing
+
+
+def test_rolling_your_own_dice_is_reached_from_the_dice_pages():
+    """The guide to typing the table's own dice is linked from Who rolls
+    the dice, the season's dice and a Free roll."""
+    link = "(help:guide-own-dice)"
+    linking_pages = ("entered-dice", "advance-season-dice", "free-roll")
     missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
     assert not missing, missing
 

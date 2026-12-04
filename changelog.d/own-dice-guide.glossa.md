@@ -1,0 +1,1 @@
+**How to roll your own dice.** A new guide shows a troupe that throws real dice how to type them in: Who Rolls the Dice, I'll roll it on a Free roll or a form, the "(entered by" mark, Every die entered, Advance Season's table of the season's dice, and which rolls a Remote seat still leaves to the app. It joins the At the Virtual Tabletop guides.

@@ -307,7 +307,7 @@ A roll made from the Chronicle rather than from a sheet. You say what to roll, n
 
 **Roll** sends it. If it can't be rolled, the reason is shown and nothing is added. Or type it in the Chronicle line: `/roll stress +9 ef 12 for climb the wall` (see [Chronicle commands](help:chronicle-commands)). To roll a Characteristic and Ability without adding them up, [roll from the sheet](help:sheet-roll) instead.
 
-**See also:** [The Chronicle](help:chronicle), [How to play from a Remote seat](help:guide-remote-seat)
+**See also:** [The Chronicle](help:chronicle), [How to play from a Remote seat](help:guide-remote-seat), [How to roll your own dice](help:guide-own-dice)
 
 ### Roll requests
 <!-- help: roll-requests -->
