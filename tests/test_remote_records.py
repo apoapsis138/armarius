@@ -218,7 +218,9 @@ def test_a_snapshot_that_unpacks_too_large_is_refused() -> None:
 def _liar(reply: Reply) -> RemoteHost:
     """A host whose `snapshot` always answers `reply`, signed in or not."""
     registry = member_registry(16 * 1024)
-    registry.register(MessageSpec("snapshot", {}, lambda session, body: reply))
+    registry.register(
+        MessageSpec("snapshot", {}, lambda session, body: reply, protocol.CHEAP)
+    )
     return RemoteHost(
         ident.build(ident.ec.generate_private_key(ident.ec.SECP256R1())),
         registry,

@@ -9,10 +9,12 @@ import pytest
 from ars_magica_manager import __version__
 from ars_magica_manager.remote.limits import ConnectionGate, RateLimiter
 from ars_magica_manager.remote.protocol import (
+    CHEAP,
     PROTOCOL_VERSION,
     REFUSED_TYPE,
     Body,
     Field,
+    Limit,
     MessageSpec,
     Refused,
     Registry,
@@ -41,6 +43,7 @@ def registry() -> Registry:
                 "loud": Field(bool, required=False),
             },
             handler=lambda session, body: Reply("echoed", body),
+            limit=CHEAP,
         )
     )
     return r
@@ -61,7 +64,7 @@ def test_the_public_registry_holds_only_hello() -> None:
 def test_a_type_cannot_be_registered_twice() -> None:
     with pytest.raises(ValueError):
         public_registry(MAX).register(
-            MessageSpec("hello", {}, lambda session, body: Reply("x"))
+            MessageSpec("hello", {}, lambda session, body: Reply("x"), CHEAP)
         )
 
 
@@ -115,7 +118,7 @@ def test_a_handler_may_refuse_too() -> None:
         raise Refused
 
     r = public_registry(MAX)
-    r.register(MessageSpec("picky", {}, picky))
+    r.register(MessageSpec("picky", {}, picky, CHEAP))
     reply, ok = r.handle(Session(), message("picky", {}))
     assert not ok and reply.type == REFUSED_TYPE
 
@@ -155,6 +158,34 @@ def test_a_rate_limiter_forgets_quiet_keys() -> None:
     now[0] = 5.0
     limiter.allow("fresh")
     assert len(limiter._events) < 10  # pyright: ignore
+
+
+def test_a_declared_limit_is_kept_before_the_handler_runs() -> None:
+    now = [0.0]
+    ran: list[str] = []
+    too_many = Reply("echo_refused", {"why": "Too many: wait a minute."})
+
+    def echo(session: Session, body: Body) -> Reply:
+        ran.append(session.device_id)
+        return Reply("echoed")
+
+    r = public_registry(MAX)
+    r.register(
+        MessageSpec(
+            "echo",
+            {},
+            echo,
+            Limit(RateLimiter(2, 60.0, clock=lambda: now[0]), too_many),
+        )
+    )
+    seat, other = Session(device_id="d1"), Session(device_id="d2")
+    answers = [r.handle(seat, message("echo", {})) for _ in range(3)]
+    # Past its limit, the seat is told so (not a strike); the handler never ran.
+    assert answers == [(Reply("echoed"), True)] * 2 + [(too_many, True)]
+    assert r.handle(other, message("echo", {}))[0] == Reply("echoed")
+    assert ran == ["d1", "d1", "d2"]
+    now[0] = 60.0
+    assert r.handle(seat, message("echo", {}))[0] == Reply("echoed")
 
 
 def test_the_gate_counts_in_all_and_per_address() -> None:

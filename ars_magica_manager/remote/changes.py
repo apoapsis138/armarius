@@ -30,7 +30,7 @@ from ..models import Saga
 from ..saga_delta import DeltaRefused, fold
 from ..seat_changes import CHANGEABLE, ChangeRefused, apply_change
 from . import audit
-from .protocol import Body, Field, MessageSpec, Refused, Reply, Session
+from .protocol import IN_PARTS, Body, Field, MessageSpec, Refused, Reply, Session
 
 #: A signed-in seat's messages may be this large: room for a part of a
 #: change, inside the secure channel's 64 KB a message.
@@ -257,11 +257,13 @@ def change_specs(changes: SeatChanges) -> list[MessageSpec]:
                 "data": data,
             },
             change,
+            IN_PARTS,
         ),
         MessageSpec(
             "change_part",
             {"index": Field(int, low=1, high=MAX_PARTS), "data": data},
             change_part,
+            IN_PARTS,
         ),
     ]
 

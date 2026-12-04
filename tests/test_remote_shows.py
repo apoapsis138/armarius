@@ -299,6 +299,14 @@ def test_a_seats_show_carries_its_ticks_and_reveal_and_refuses_a_bad_tick() -> N
             showing.call_of({"title": "T", "kind": "characters", "secrets": bad})
 
 
+def test_a_seats_show_of_a_name_without_its_folder_or_kind_is_refused() -> None:
+    # Never dropped unread: a picture is a folder and a name, a record a
+    # kind and an id.
+    for half in ({"name": "../\x00"}, {"id": "aelfric"}):
+        with pytest.raises(ValueError, match=shows.CHOOSE):
+            showing.call_of({"title": "T", **half})
+
+
 async def test_a_storyguides_seat_shows_a_written_handout(table: Table) -> None:
     table.saga.handouts = [Handout("letter", "A letter", text="Hail")]
     bea_id = _leads_as_storyguide(table, "Bea")

@@ -37,8 +37,7 @@ from .. import (
 from ..models import Saga
 from ..seat_view import seat_view
 from .events import table_verb
-from .limits import RateLimiter
-from .protocol import Body, Field, MessageSpec
+from .protocol import Body, Field, Limit, MessageSpec
 from .records import PICTURE_NAME_MAX
 
 #: Shows one seat may make in a minute.
@@ -68,6 +67,8 @@ def call_of(body: Body) -> chronicle.ShowCall:
     ValueError for ticked Secrets it can't read."""
     kind, record_id = str(body.get("kind", "")), str(body.get("id", ""))
     folder, name = str(body.get("folder", "")), str(body.get("name", ""))
+    if (name and not folder) or (record_id and not kind):
+        raise ValueError(shows.CHOOSE)  # half a name: never dropped unread
     return chronicle.ShowCall(
         str(body["title"]),
         record=references.Ref(kind, record_id, "") if kind else None,
@@ -163,20 +164,16 @@ def show_specs(
     """`show` and `withdraw_show`, for a signed-in seat."""
     show = table_verb(
         saga_id,
-        RateLimiter(SHOWS_PER_MINUTE, 60.0, clock),
         refused="show_refused",
         done="shown",
-        too_many="Too many Shows: wait a minute.",
         unsaved="The Show couldn't be saved.",
         act=_show,
     )
 
     withdraw = table_verb(
         saga_id,
-        RateLimiter(SHOWS_PER_MINUTE, 60.0, clock),
         refused="show_refused",
         done="withdrawn",
-        too_many="Too many Shows withdrawn: wait a minute.",
         unsaved="The Show couldn't be withdrawn just now.",
         act=_withdraw,
     )
@@ -200,10 +197,22 @@ def show_specs(
                 "handout": Field(str, max_length=SHOW_ID_MAX, required=False),
             },
             show,
+            Limit.per_minute(
+                SHOWS_PER_MINUTE,
+                "show_refused",
+                "Too many Shows: wait a minute.",
+                clock,
+            ),
         ),
         MessageSpec(
             "withdraw_show",
             {"number": Field(int, low=1, high=2**31 - 1)},
             withdraw,
+            Limit.per_minute(
+                SHOWS_PER_MINUTE,
+                "show_refused",
+                "Too many Shows withdrawn: wait a minute.",
+                clock,
+            ),
         ),
     ]

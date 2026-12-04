@@ -16,7 +16,15 @@ from __future__ import annotations
 from .. import players, storage
 from . import audit
 from .passcodes import RemotePasscodes
-from .protocol import Body, Field, MessageSpec, Refused, Reply, Session
+from .protocol import (
+    AFTER_PROOF,
+    Body,
+    Field,
+    MessageSpec,
+    Refused,
+    Reply,
+    Session,
+)
 
 #: A salt is 16 bytes and a digest 64 (scrypt's default), both as hex.
 SALT_HEX = 32
@@ -73,5 +81,6 @@ def passcode_specs(
                 "digest": Field(str, max_length=DIGEST_HEX),
             },
             change,
+            AFTER_PROOF,
         )
     ]

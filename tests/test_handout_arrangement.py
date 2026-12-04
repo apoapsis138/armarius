@@ -4,8 +4,8 @@ beside the saga that only they may read or change."""
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict
-from types import SimpleNamespace
 
 import pytest
 from test_shows import _begun, _hilda_ref, _show
@@ -24,7 +24,7 @@ from ars_magica_manager import (
 from ars_magica_manager.forms import player_handouts
 from ars_magica_manager.handout_arrangement import Arrange
 from ars_magica_manager.models import Handout, Saga
-from ars_magica_manager.remote import handing
+from ars_magica_manager.remote import handing, protocol
 
 HOST = viewing.HOST
 
@@ -346,13 +346,15 @@ def test_a_player_id_no_file_could_be_named_by_is_refused_not_raised() -> None:
 
 def test_a_seat_reading_its_arrangement_is_limited_too() -> None:
     saga, _found = _two()
-    specs = {s.name: s for s in handing.handout_specs(saga.id, clock=lambda: 0.0)}
-    seat = SimpleNamespace(player_id="ana", device_id="d")
-    read = specs["handout_arrangement"].handler
+    registry = protocol.Registry(4096)
+    for spec in handing.handout_specs(saga.id, clock=lambda: 0.0):
+        registry.register(spec)
+    raw = json.dumps({"type": "handout_arrangement", "body": {"player": "ana"}})
     replies = [
-        read(seat, {"player": "ana"})  # type: ignore[arg-type]
+        registry.handle(protocol.Session(player_id="ana"), raw.encode())[0]
         for _ in range(handing.READS_PER_MINUTE + 1)
     ]
+    assert replies[-2].type == "handout_arrangement"
     assert replies[-1].type == "show_refused"
 
 

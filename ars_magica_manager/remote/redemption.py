@@ -16,6 +16,7 @@ from .devices import DeviceBook
 from .invites import InviteBook, InviteError
 from .passcodes import RemotePasscodes
 from .protocol import (
+    DOOR,
     Body,
     Field,
     MessageSpec,
@@ -70,11 +71,13 @@ def redemption_specs(
                 "secret": Field(str, max_length=SECRET_MAX),
             },
             handler=redeem,
+            limit=DOOR,
         ),
         MessageSpec(
             name="request_status",
             fields={"secret": Field(str, max_length=SECRET_MAX)},
             handler=request_status,
+            limit=DOOR,
         ),
     ]
 

@@ -25,7 +25,16 @@ from ..models import Player
 from .devices import Device, DeviceBook
 from .passcodes import RemotePasscodes
 from .proof import NONCE_BYTES, proof_is_good
-from .protocol import Body, Field, MessageSpec, Refused, Reply, Session
+from .protocol import (
+    DOOR,
+    LOCKOUT,
+    Body,
+    Field,
+    MessageSpec,
+    Refused,
+    Reply,
+    Session,
+)
 
 CREDENTIAL_MAX = 64
 PROOF_MAX = 64
@@ -113,13 +122,17 @@ def signin_specs(
             "ask_reset",
             {"credential": Field(str, max_length=CREDENTIAL_MAX)},
             ask_reset,
+            DOOR,
         ),
         MessageSpec(
             "begin_signin",
             {"credential": Field(str, max_length=CREDENTIAL_MAX)},
             begin,
+            DOOR,
         ),
-        MessageSpec("prove", {"proof": Field(str, max_length=PROOF_MAX)}, prove),
+        MessageSpec(
+            "prove", {"proof": Field(str, max_length=PROOF_MAX)}, prove, LOCKOUT
+        ),
     ]
 
 
