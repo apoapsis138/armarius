@@ -1442,7 +1442,17 @@ class CovenantPage(QWidget):
                                     )
                                 ),
                                 "library",
-                            )
+                            ),
+                            edit_button(
+                                "Delete Several",
+                                p,
+                                lambda: self.run(
+                                    library_forms.delete_books(
+                                        saga, library.books_in_covenant(saga, covenant)
+                                    )
+                                ),
+                                "library",
+                            ),
                         ]
                         if len(books) > 1
                         else []

@@ -90,15 +90,21 @@ class StorePage(QWidget):
             more=[give_verb(saga, store.gives, None, lambda: self.shown)],
         )
         if store.key == stores.ARMARIUM and len(store.items(saga)) > 1:
-            # Several of the books listed given one owner at once.
-            buttons.append(
+            # Several of the books listed given one owner, or deleted, at once.
+            buttons += [
                 edit_button(
                     "Change Owner",
                     p,
                     lambda: self.run(library_forms.change_owner(saga, self.shown)),
                     "library",
-                )
-            )
+                ),
+                edit_button(
+                    "Delete Several",
+                    p,
+                    lambda: self.run(library_forms.delete_books(saga, self.shown)),
+                    "library",
+                ),
+            ]
         heading = section(
             stores.title(saga, store),
             p,

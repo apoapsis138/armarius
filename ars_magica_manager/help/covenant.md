@@ -2053,8 +2053,10 @@ covenant.
 
 **Add**, **Edit** and **Delete** beside the Library's title act on one
 book, the one last clicked on the shelves. With more than one book,
-**Change Owner** there gives the books you tick one new owner. Deleting
-several books at once isn't offered yet. **Import**, a button on the Library, reads books from a
+**Change Owner** there gives the books you tick one new owner, and
+**Delete Several** deletes the books you tick. Its one confirmation names
+each ticked book with what deleting it alone would warn of (the links it
+leaves, the studies that read it). **Import**, a button on the Library, reads books from a
 CSV file into this covenant's library, showing a preview before anything
 is added.
 

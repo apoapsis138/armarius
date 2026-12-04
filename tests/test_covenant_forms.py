@@ -9,7 +9,7 @@ from typing import Any
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import books as bk
-from ars_magica_manager import commands, form_spec
+from ars_magica_manager import commands, form_spec, record_links
 from ars_magica_manager import economics as eco
 from ars_magica_manager import house_rules as hr
 from ars_magica_manager.forms import covenant as covenant_forms
@@ -357,6 +357,46 @@ def test_adding_editing_and_deleting_a_book():
     assert confirm.question == "Delete De Igne?"
     confirm.apply()
     assert added not in saga.books
+
+
+def _three_books(saga: Any) -> list[Any]:
+    """The covenant's books, a third added so two of three can be ticked."""
+    covenant = saga.covenants[0]
+    added = bk.add_book(saga, "De Aquis", "Tractatus")
+    bk.set_owner(saga, added, "covenant", covenant.id)
+    books = library.books_in_covenant(saga, covenant)
+    assert len(books) == 3
+    return books
+
+
+def test_several_books_are_deleted_at_once():
+    saga = _sample_saga_with_covenant()
+    books = _three_books(saga)
+    # A reader of the first: its single Delete warns of it.
+    saga.characters[0].tractatus_read = [books[0].id]
+    warned = record_links.warning(saga, books[0], bk.delete)
+    assert warned
+    confirm = _save(
+        library_forms.delete_books(saga, books), {"book_0": True, "book_2": True}
+    )
+    assert isinstance(confirm, commands.Confirm)
+    assert confirm.question.startswith("Delete 2 books?")
+    for book in (books[0], books[2]):
+        assert book.name in confirm.question
+    assert books[1].name not in confirm.question
+    for line in warned:
+        assert line in confirm.question
+    confirm.apply()
+    assert books[0] not in saga.books and books[2] not in saga.books
+    assert books[1] in saga.books
+    assert saga.characters[0].tractatus_read == []
+
+
+def test_deleting_several_books_needs_one_ticked():
+    saga = _sample_saga_with_covenant()
+    books = _three_books(saga)
+    _, problem = _answer(library_forms.delete_books(saga, books), {})
+    assert problem == "Tick at least one book."
 
 
 def test_the_book_forms_spell_is_chosen_from_a_searchable_list():

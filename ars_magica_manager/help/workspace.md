@@ -636,7 +636,7 @@ Each row is a book: its Name, Type, Subject (the Art, Ability or spell it's on) 
 
 **Search and filters:** the search box looks in each book's name, type, subject and holder. Choose a **Holder**, one record or **Unassigned** for the books nobody has, and a **Type**; each starts on "Any holder" and "Any type", and **Clear filters** puts them back. Two holders of one name are told apart by the covenant they are at, such as "Laboratory: Tower (Fengheld)", or else by a number, such as "Covenant: Fengheld (2)". The list's title counts every book, and the count by the search box says how many are listed, such as "3 of 59". The filters, not the search, are kept on this computer and come back the next time the app opens, never in the saga.
 
-**You type:** **Add** makes a book with no owner, and **Edit** and **Delete** act on the chosen row, in the same form as a library's. **Give** hands the chosen book to a covenant, laboratory or character. **Change Owner** gives several of the books listed one new owner at once.
+**You type:** **Add** makes a book with no owner, and **Edit** and **Delete** act on the chosen row, in the same form as a library's. **Give** hands the chosen book to a covenant, laboratory or character. **Change Owner** gives several of the books listed one new owner at once, and **Delete Several** deletes the ones you tick, after one confirmation naming each.
 
 Deleting a book counts first what loses it, such as the glosses on it, the season plans reading it and the links to it.
 
