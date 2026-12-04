@@ -23,7 +23,7 @@ The saga picker's Change save folder writes LOCATION_FILE
 (remember_data_dir()) and can move the user data across (move_user_data()).
 
 Older versions kept the user data in the repo's data/ folder;
-move_legacy_data() moves it across once, the first time the app starts.
+move_legacy_data() moves it across.
 Older versions' default folders (OneDrive\\Armarius, OneDrive\\Ars Magica
 Manager, AppData\\Local\\Ars Magica Manager) are recorded once as the
 chosen folder, as they are, by keep_old_default_folder(): nothing is moved
@@ -262,17 +262,17 @@ def keep_old_default_folder() -> None:
 
 def move_legacy_data(old: Path = DATA_DIR, new: Path | None = None) -> list[str]:
     """Move the user data from the repo's data/ folder (`old`) to the data
-    folder (`new`), once (see move_user_data())."""
+    folder (`new`) (see move_user_data())."""
     return move_user_data(old, data_dir() if new is None else new)
 
 
 def move_user_data(old: Path, new: Path) -> list[str]:
     """Move the user data from the folder `old` to `new`: each saga file,
-    backup, export, portrait, map picture, Chronicle, Handout arrangement, the
-    settings file and the host key not already at
-    `new` is moved; one already there is left where it was, never
-    overwritten. Hidden files (a saga's presence marks) stay. Returns a
-    line per thing moved or left, for the app to say so."""
+    backup, export, portrait, map picture, Chronicle, Handout arrangement
+    and the settings file not already at `new` is moved; one already there
+    is left where it was, never overwritten. Hidden files (a saga's
+    presence marks) stay. Returns a line per thing moved or left, for the
+    app to say so."""
     if old.resolve() == new.resolve():
         return []
     notes: list[str] = []

@@ -2,9 +2,9 @@
 
 A container on a NAS or a small server has no keychain. With
 `ARMARIUS_KEYSTORE=file`, and only then, `identity.key_store` keeps the host
-key and the SSH host key here instead (ADR 0022): one file per name, mode
-0600, in a folder of mode 0700 that sits apart from the saga's data, so the
-keys never travel with the saga or its backups.
+key here instead (ADR 0022): one file per name, mode 0600, in a folder of
+mode 0700 that sits apart from the saga's data, so the keys never travel
+with the saga or its backups.
 
 Each check refuses with a message saying what to do, as ssh refuses a
 private key others can read. Windows is refused outright: a desktop keeps
@@ -187,10 +187,10 @@ class RefusedStore:
 
 
 def key_store() -> KeyStore:
-    """Where this host keeps its host key and SSH host key: the keychain,
-    or with ARMARIUS_KEYSTORE=file a FileKeyStore in ARMARIUS_KEYS (else
-    /keys). Any other value gives a store that refuses every use, never
-    quietly the keychain. A player's device credentials don't come through
+    """Where this host keeps its host key: the keychain, or with
+    ARMARIUS_KEYSTORE=file a FileKeyStore in ARMARIUS_KEYS (else /keys).
+    Any other value gives a store that refuses every use, never quietly
+    the keychain. A player's device credentials don't come through
     here: they stay in the keychain (DeviceVault)."""
     chosen = os.environ.get(STORE_VARIABLE, "").strip()
     if chosen in ("", KEYCHAIN):
