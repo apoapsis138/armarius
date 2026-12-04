@@ -1049,6 +1049,8 @@ def blow_fields(saga: Saga, fight: Fight) -> list[DialogField]:
         rules.device_effects(saga, character),
         battle=rules.in_battle(fight),
         damage=damage_fills(rules.spell_damages(saga, character)),
+        caster=(who.name, who.id) if who is not None else None,
+        personal=rules.personal_spells(saga, character),
     )
 
 
@@ -1062,11 +1064,20 @@ def turn_fields(
     battle: bool = False,
     action_hint: str = "The inspector below says what it does and what it rolls.",
     damage: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+    caster: tuple[str, str] | None = None,
+    personal: Sequence[str] = (),
 ) -> list[DialogField]:
     """What a turn asks, from what the unit may do: the action, the foe
     (`foes`: name and id) it is against, and what a spell or a device
     needs. Next Blow's form and a player's action card ask the same; the
-    form also has the spell's own `damage` filled in."""
+    form also has the spell's own `damage` filled in. A unit knowing
+    `personal` spells (their ids) is offered as a target itself
+    (`caster`: its name and id), which choosing one of them aims at (DE p.
+    303)."""
+    against = [(escape(name), id_) for name, id_ in foes]
+    if caster is not None and personal:
+        against.append((f"{escape(caster[0])} (the caster)", caster[1]))
+        damage = _aims_at_caster(caster[1], personal, target, damage)
     return [
         DialogField(
             "action",
@@ -1082,13 +1093,35 @@ def turn_fields(
             "Against",
             "select",
             target,
-            options=[(escape(name), id_) for name, id_ in foes],
+            options=against,
             show_if=lambda v: (
                 v.get("action") not in (rules.DISENGAGE, rules.WAIT, rules.BREAK_FREE)
             ),
         ),
         *_magic_fields(list(spells), list(effects), battle, damage),
     ]
+
+
+def _aims_at_caster(
+    caster_id: str,
+    personal: Sequence[str],
+    foe: str | None,
+    fills: Callable[[dict[str, Any]], dict[str, Any]] | None,
+) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    """What choosing an action or spell fills in (`fills`), and the
+    target: the caster for a Personal spell, which affects only them (DE
+    p. 303); back to the first `foe` for anything else once it was on
+    the caster."""
+
+    def aimed(values: dict[str, Any]) -> dict[str, Any]:
+        found = fills(values) if fills is not None else {}
+        if _is_casting(values) and values.get("spell") in personal:
+            return {**found, "target": caster_id}
+        if values.get("target") == caster_id:
+            return {**found, "target": foe}
+        return found
+
+    return aimed
 
 
 def _is_casting(values: dict[str, Any]) -> bool:
@@ -1549,6 +1582,9 @@ def _magic_lines(
                 f"Mastered: +{odds.mastery} in the score, {odds.mastery} botch "
                 "dice fewer (DE p. 225)."
             )
+        if odds.own_note:
+            lines.append(escape(odds.own_note))
+            return lines + _blow_damage(odds, blow, target)
         if not odds.indirect:
             lines.append(
                 f"Penetration: Casting Total - {odds.level} + "
@@ -1571,9 +1607,16 @@ def _magic_lines(
             f"Indirect: Magic Resistance doesn't stop it; aimed at {aim:+d} + "
             f"stress die against Defence {_terms(guard)} + stress die (DE p. 223)."
         )
-    if blow.damage is not None:
-        lines.append(_damage_line(odds.effects, blow.damage, target))
-    return lines
+    return lines + _blow_damage(odds, blow, target)
+
+
+def _blow_damage(
+    odds: rules.MagicOdds, blow: rules.Blow, target: rules.Unit
+) -> list[str]:
+    """The inspector's damage line, when the blow does damage."""
+    if blow.damage is None:
+        return []
+    return [_damage_line(odds.effects, blow.damage, target)]
 
 
 def _damage_line(

@@ -55,6 +55,8 @@ def action_form(entry: chronicle.Entry, act: Act, *, storyguide: bool = False) -
             battle=body.get("battle") is True,
             action_hint="",
             damage=fights.damage_fills(body.get("damage", {})),
+            caster=(body["unit"], unit_id),
+            personal=body.get("personal", []),
         )
         if storyguide:
             found.append(
