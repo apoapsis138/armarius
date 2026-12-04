@@ -46,14 +46,13 @@ from ..rules import vf_change as vf_change_rules
 from ..rules import warping as warping_rules
 from ..tables import Table
 from ..world import takes_part_in_play
-from . import chance
+from . import chance, twilight_held
 from .animal_aging import season_aging
 from .character_effects import (
     _add_xp,
     _yearly_warping,
     age_character,
     diary_entry,
-    gain_warping,
 )
 from .covenant import covenant_season
 from .defaults import default_text, grog_awards_cost, grog_default, notified
@@ -77,6 +76,7 @@ from .plans import (
     unplanned,
 )
 from .repeat import reforecast
+from .twilight_held import Held
 
 
 def resolve(saga: Saga, rng: random.Random | None = None) -> list[rules.Outcome]:
@@ -202,8 +202,18 @@ def _apply_apprentice(
 def _apply_warping(
     saga: Saga, character: Character, outcome: rules.Outcome, effect: rules.Warp
 ) -> None:
-    """A botch's Warping Points, with the Twilight check at two or more."""
-    gain_warping(saga, character, effect.points, chance.source(), aura=effect.aura)
+    """A botch's Warping Points, with the Twilight check at two or more
+    (held for the player while the season is asked: twilight_held)."""
+    activity = outcome.activity
+    what = activity.label if activity is not None else outcome.plan.activity
+    twilight_held.warp(
+        saga,
+        character.id,
+        effect.points,
+        chance.source(),
+        aura=effect.aura,
+        came_from=f"a botch ({what})",
+    )
 
 
 def _apply_agency(character: Character, outcome: rules.Outcome) -> None:
@@ -605,6 +615,9 @@ class Advanced:
     forecast: list[str] = field(default_factory=list)
     #: The laboratory set up for each magus (by id) whose season set one up.
     new_labs: dict[str, str] = field(default_factory=dict)
+    #: With `asking`, the Wizard's Twilight the season's Warping risks,
+    #: held for each magus's player to answer (twilight_held).
+    held: list[Held] = field(default_factory=list)
 
 
 def finish_season(
@@ -615,6 +628,8 @@ def finish_season(
     backup: Callable[[Saga], object] | None = None,
     lost: Sequence[SeasonPlan] = (),
     gathered: Collection[str] = (),
+    *,
+    asking: bool = False,
 ) -> Advanced:
     """Play out the season, once its questions are answered (`secured`: was
     each lapsed contested resource secured; `gathered`: the vis sources
@@ -626,7 +641,9 @@ def finish_season(
     covenant's surplus into its Wealth; then the date moves on (the caller
     saves it). Work that runs until done has its seasons worked out again
     once its season is applied (`lost`: the plans whose season was lost to
-    an interruption)."""
+    an interruption). With `asking`, the Wizard's Twilight the season's
+    Warping risks isn't rolled but held for the player (`Advanced.held`;
+    twilight_held), to answer once the season is played."""
     record = make_record(saga, worked)
     if backup is not None:
         # Every season, planned or not, so any advance can be undone.
@@ -634,7 +651,12 @@ def finish_season(
     # A rule deep in the season that is handed no dice (a lab botch's
     # Twilight) takes the season's own (chance.source).
     with chance.playing(rng):
-        return _play_out(saga, worked, secured, rng, record, lost, gathered)
+        if not asking:
+            return _play_out(saga, worked, secured, rng, record, lost, gathered)
+        with twilight_held.holding() as held:
+            done = _play_out(saga, worked, secured, rng, record, lost, gathered)
+        done.held = held
+        return done
 
 
 def _play_out(

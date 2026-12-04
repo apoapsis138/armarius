@@ -343,6 +343,7 @@ def respond_to_warping(
     *,
     aura: int | None = None,
     enter: bool = False,
+    after: Sequence[str] = (),
 ) -> list[str]:
     """The second half of the Gain Warping step: the character's answer to
     the points `warped` added (realm_warping.response_realm): Wizard's
@@ -350,14 +351,22 @@ def respond_to_warping(
     Calling for a tradition's member, rolled against the aura where it
     happened (`aura`; where they live when not given). With `enter` the
     character goes in willingly: no roll to avoid it, straight to
-    comprehension (DE p. 228). Its lines go into the same Diary entry,
-    after what adding the points said; returns them (none when the points
-    set off nothing)."""
+    comprehension (DE p. 228). It is dated as the points' Diary entry is,
+    so an answer given once the season has moved on still starts in the
+    season they came. Its lines, then `after`, go into the same Diary
+    entry, after what adding the points said; returns them (none when the
+    points set off nothing)."""
     answer = warped.answer
     if answer is None:
         return []
     if aura is None:
         aura, _ = home_aura(saga, character)
+    when = warped.entry
+    season, year = (
+        (when.season, when.year)
+        if when is not None
+        else (saga.current_season, saga.current_year)
+    )
     notes: list[str] = []
     recorded = RecordingDice(rng)  # both sides' dice (DE p. 228)
     entered_before = chance.counted(rng)
@@ -377,9 +386,7 @@ def respond_to_warping(
     if result.entered:
         name = realm_warping.NAMES[answer]
         if answer == realm_warping.MAGIC and (
-            lost := medicine.lose_eucrasia(
-                character, saga.current_year, "Wizard's Twilight"
-            )
+            lost := medicine.lose_eucrasia(character, year, "Wizard's Twilight")
         ):
             notes.append(lost)
         warping_rules.set_total(
@@ -387,7 +394,6 @@ def respond_to_warping(
         )
         realm_warping.record(character, answer, result.extra_points)
         if result.seasons:
-            season, year = saga.current_season, saga.current_year
             for _ in range(result.seasons - 1):
                 season, year = next_season(season, year)
             character.aging.twilight_until = f"{season} {year}"
@@ -395,6 +401,7 @@ def respond_to_warping(
                 f"{name} lasts through {season} {year}: no seasons can be "
                 "planned until then."
             )
+    notes += after
     if (entry := _written(character, warped)) is not None:
         entry.name = name
         entry.details = _warping_details(
