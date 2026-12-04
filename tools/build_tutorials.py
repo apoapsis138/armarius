@@ -1,6 +1,8 @@
 """Rebuild the tutorial sagas in data/tutorials from the guides' start
 saves in the sagas folder, each opened and saved again by the app as it is
-now, so every change to the save format is applied.
+now, so every change to the save format is applied. Each is set to Entered dice
+allowed, whatever its start save says: the guides give the dice for every
+roll they quote, and mark the rest "Roll for me".
 
     uv run python tools/build_tutorials.py [--book PATH]
 
@@ -23,7 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from ars_magica_manager import __version__, storage, tutorials
+from ars_magica_manager import __version__, entered_dice, storage, tutorials
 
 _START_SAVE = re.compile(r"^\d{2}_.+$")
 
@@ -41,6 +43,7 @@ def main() -> int:
         saga = storage.load_saga(saga_id)
         target = tutorials.TUTORIALS_DIR / f"{saga_id}.json"
         saga.app_version = __version__
+        saga.who_rolls = entered_dice.ALLOWED
         target.write_text(json.dumps(asdict(saga), indent=2), encoding="utf-8")
         print(f"{saga_id}: {saga.name}, {saga.current_season} {saga.current_year}")
     stale = sorted(
