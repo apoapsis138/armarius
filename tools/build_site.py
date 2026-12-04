@@ -63,6 +63,7 @@ SCREENSHOTS = ROOT / "docs" / "screenshots"
 #: menu's order. A file not named here is listed after them by its name.
 FILE_TITLES = {
     "workspace.md": "The workspace",
+    "tabletop.md": "At the Virtual Tabletop",
     "character.md": "Characters",
     "covenant.md": "Covenants",
     "laboratory.md": "Laboratories",
@@ -150,7 +151,6 @@ GUIDE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "Playing together",
         (
             "guide-sessions",
-            "guide-rolling",
             "guide-my-sheet",
             "guide-troupe-storyguides",
             "guide-join-saga",
@@ -161,6 +161,7 @@ GUIDE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "guide-self-hosting",
         ),
     ),
+    ("At the Virtual Tabletop", ("guide-rolling",)),
     (
         "Your data",
         ("guide-save-folder", "guide-restore-backup", "guide-import-export"),
@@ -174,6 +175,7 @@ MENU_GLOSSES = {
     "custodia": "the saga's enchanted devices",
     "saga-content": "books, catalogs, house rules and spells in play",
     "saga-management": "import, export and hosting",
+    "virtual-tabletop": "Sessions, Scenes and Handouts",
     "tab-secrets": "what only the storyguide knows",
     "section-attention": "what's waiting on the storyguide",
     "section-ahead": "the seasons to come",

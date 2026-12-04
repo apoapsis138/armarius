@@ -1,0 +1,1 @@
+**The Virtual Tabletop has its own help page.** At the Virtual Tabletop holds the Sessions, the Chronicle and its rolls, the Scenes library, the written Handouts and a Session's page, moved from Saga Content. The website lists it as a part of the help, and How to roll at the table heads a new group of tabletop guides.
