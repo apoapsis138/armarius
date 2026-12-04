@@ -33,11 +33,12 @@ members as participants.
 from __future__ import annotations
 
 import random
-from collections.abc import MutableMapping
+from collections.abc import MutableMapping, Sequence
 from typing import Any, NamedTuple
 
 from .. import (
     at_table,
+    cast_posts,
     chronicle,
     diaries,
     mobile_covenants,
@@ -50,7 +51,7 @@ from .. import (
 )
 from .. import entered_dice as entering
 from .. import spells as spl
-from ..commands import Command, Form, Refuse, notes
+from ..commands import Command, Form, Refuse, Then, notes
 from ..dice_text import die_text
 from ..form_spec import DialogField
 from ..markup import escape
@@ -64,13 +65,14 @@ from ..rules import (
     realms,
     ritual_effects,
     rituals,
+    table_cast,
     warping,
 )
 from ..rules import vigil as vigil_rules
 from ..rules.book_seasons import tablet_reading_problem
 from ..rules.breakdown import Breakdown
 from ..rules.casting_virtues import incompatible
-from . import participants, travel
+from . import participants, spell_target, travel
 from .page import Page
 from .settled import settled
 from .spell_start import chosen_known_spell, start_spell
@@ -197,6 +199,15 @@ def _chosen(saga: Saga, values: dict[str, Any]) -> _Choice:
         if spell.id == spell_id:
             return _Choice(magus, spell, known=known)
     return _Choice(magus, None)
+
+
+def aims(spell: Spell | None) -> bool:
+    """Whether `spell` is cast at a target: a Ritual whose own effects the
+    app knows (a healing Ritual's), not the Aegis of the Hearth, which
+    protects a covenant."""
+    return (
+        spell is not None and bool(spell.effects) and not ritual_effects.is_aegis(spell)
+    )
 
 
 def _pawns(magus: Character, spell: Spell, *, halved: bool = True) -> int | None:
@@ -567,10 +578,28 @@ def fields(
     def fills(values: dict[str, Any]) -> dict[str, Any]:
         return _suggested(saga, values)
 
+    def aim(values: dict[str, Any], casters: Sequence[str] = ()) -> dict[str, Any]:
+        # A Personal Ritual aims at its caster (spell_target.fills).
+        return spell_target.fills(
+            values, values.get("caster") or "", _chosen(saga, values).spell, casters
+        )
+
+    def from_fills(values: dict[str, Any]) -> dict[str, Any]:
+        # A tablet's Ritual may not be the one they know.
+        return {**_suggested(saga, values), **aim(values)}
+
     def ritual_fills(values: dict[str, Any]) -> dict[str, Any]:
         # Another Ritual (or caster) starts with no extra vis: the pawns
         # chosen were of the last one's Arts.
-        return {**_suggested(saga, values), EXTRA_FORM: 0, EXTRA_TECHNIQUE: 0}
+        return {
+            **_suggested(saga, values),
+            EXTRA_FORM: 0,
+            EXTRA_TECHNIQUE: 0,
+            **aim(values),
+        }
+
+    def aimed(values: dict[str, Any]) -> bool:
+        return aims(_chosen(saga, values).spell)
 
     def caster_fills(values: dict[str, Any]) -> dict[str, Any]:
         # The aura is where the new caster's covenant is; a caster who
@@ -584,6 +613,7 @@ def fields(
         changed = values | {"cast_from": cast_from, "vis_from": vis_from}
         return {
             **ritual_fills(changed),
+            **aim(changed, [c.id for c in who]),
             "cast_from": cast_from,
             "vis_from": vis_from,
             "aura": aura,
@@ -615,7 +645,7 @@ def fields(
             "select",
             _cast_from(saga, caster, aegis),
             options=list(CAST_FROM),
-            fills=fills,
+            fills=from_fills,
         ),
         *_spell_fields(saga, who, ritual_fills, spell_id, aegis),
         DialogField("aura", "Aura", "int", aura, hint="The covenant's, to start."),
@@ -637,6 +667,13 @@ def fields(
         ),
         *_vigil_fields(saga, fills),
         *_aegis_fields(saga, protected or caster.covenant_id),
+        *spell_target.fields(
+            saga,
+            start=spell_target.start(caster, spell),
+            shown=aimed,
+            # A Ritual isn't aimed: Magic Resistance alone stops it.
+            defence=False,
+        ),
         DialogField(
             "vis_from",
             "Vis from",
@@ -694,6 +731,8 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
         return escape(why)
     if incompatible(magus, spell.technique, spell.form, tuple(spell.requisites)):
         return "Incompatible Arts: these Arts can't be used together (DE p. 134)."
+    if aims(spell) and (why := spell_target.problem(saga, values, magus, spell)):
+        return why
     chosen_vigil = _vigil(saga, values)
     if chosen_vigil is not None and chronicle.under_way(saga):
         return "A Session is under way: a Wizard's Vigil isn't cast at the table."
@@ -1030,13 +1069,15 @@ def _sentence(text: str) -> str:
 
 def cast(
     saga: Saga, values: dict[str, Any], rng: random.Random | None = None
-) -> list[str]:
+) -> list[str] | Then:
     """Cast the Ritual: pay its vis, roll it, take its Fatigue and any
     wound, and write it in the caster's Diary, marked when its dice were
     entered. At a Session its Aegis is kept on the roll
     (ritual_posts): raised at once by one who may change the covenant at
     the host, else waiting for the storyguide's Confirm; the Diary is
-    written once the roll is kept."""
+    written once the roll is kept. A Ritual with its own effects (aims)
+    lands them on its target as Cast a Spell does (spell_target)."""
+    rng = rng or table_rolls.dice()
     choice = _chosen(saga, values)
     magus, spell = entering.found(choice.magus), choice.spell
     assert spell is not None
@@ -1061,7 +1102,7 @@ def cast(
         )
     members = chosen_vigil.members if chosen_vigil is not None else [magus]
     spent, extra = _spent(saga, choice, values)
-    rolls = _roll(saga, values, rng or table_rolls.dice())
+    rolls = _roll(saga, values, rng)
     ended: list[str] = []
     _take_vigils(rolls, ended)
     cast_as = f"{magus.name}: {spell.name} ({spl.shorthand(spell)})"
@@ -1105,36 +1146,112 @@ def cast(
     line += vigil_words
     # What the Ritual did, for those the app keeps; what it changed has the
     # line in its Diary too.
-    did = ritual_effects.Done()
-    posted: table_rolls.Posted | None = None
-    if done.outcome.cast and not done.botched:
-        ritual = ritual_effects.Cast(
-            magus,
-            spell,
-            ritual_effects.penetration(magus, spell, done.total, choice.known),
-            covenant,
-            _participants(saga, members, values),
-            saga.current_year,
-            saga.current_season,
-        )
-        if table_rolls.posting() and ritual_effects.is_aegis(spell):
-            did, posted = _aegis_at_table(saga, choice, ritual)
-        else:
-            did = ritual_effects.apply(ritual)
-        line += f" {did.text}" if did.text else ""
-    line = " ".join([line, *ended])
+    working: list[str] = []
+    did = (
+        _did(saga, values, choice, members, done.total, rng, working)
+        if done.outcome.cast and not done.botched
+        else _Did()
+    )
+    line = " ".join([line, *did.said(), *ended])
     # Entered dice: the whole line, the Diary's too, ends with who entered them.
     line = table_rolls.marked(line)
 
     def write_diary() -> None:
-        _write_diary(saga, spell, line, members, list(did.covenants))
+        _write_diary(saga, spell, line, members, list(did.done.covenants))
 
-    if posted is not None:
+    if did.posted is not None:
         return table_rolls.Posted(
-            notes(escape(line)), posted.kept, posted.unless_kept, write_diary
+            notes(escape(line)), did.posted.kept, did.posted.unless_kept, write_diary
+        )
+    if did.landed is not None:
+        return spell_target.result(
+            saga,
+            saga.character(values.get("target")),
+            did.landed,
+            notes(escape(line), escape(" ".join(working))),
+            write_diary,
         )
     write_diary()
     return notes(escape(line))
+
+
+class _Did(NamedTuple):
+    """What a cast Ritual did, for those the app keeps: its own effect (the
+    Aegis raised), that effect kept on a Table roll, and its effects on a
+    target (aims)."""
+
+    done: ritual_effects.Done = ritual_effects.Done()
+    posted: table_rolls.Posted | None = None
+    landed: spell_target.Settled | None = None
+
+    def said(self) -> list[str]:
+        """The sentences that say so, for the line."""
+        landed = self.landed.said if self.landed is not None else ""
+        return [text for text in (self.done.text, landed) if text]
+
+
+def _did(
+    saga: Saga,
+    values: dict[str, Any],
+    choice: _Choice,
+    members: list[Character],
+    total: int,
+    rng: random.Random,
+    working: list[str],
+) -> _Did:
+    """Do what the Ritual cast at Casting Total `total` does (ritual_effects),
+    or keep it on the Table roll; and land its effects on its target."""
+    magus, spell = entering.found(choice.magus), choice.spell
+    assert spell is not None
+    ritual = ritual_effects.Cast(
+        magus,
+        spell,
+        ritual_effects.penetration(magus, spell, total, choice.known),
+        saga.covenant(values.get(AEGIS_COVENANT)),
+        _participants(saga, members, values),
+        saga.current_year,
+        saga.current_season,
+    )
+    landed = _land(saga, values, ritual, rng, working) if aims(spell) else None
+    if table_rolls.posting() and ritual_effects.is_aegis(spell):
+        done, posted = _aegis_at_table(saga, choice, ritual)
+        return _Did(done, posted, landed)
+    return _Did(ritual_effects.apply(ritual), None, landed)
+
+
+def _land(
+    saga: Saga,
+    values: dict[str, Any],
+    ritual: ritual_effects.Cast,
+    rng: random.Random,
+    working: list[str],
+) -> spell_target.Settled:
+    """A cast Ritual's own effects on the target the form names: stopped
+    by its Magic Resistance unless the Ritual's Penetration gets through
+    (DE p. 221), else landed, waiting or kept as a spell's are
+    (spell_target.settle); nothing for no one. The working goes on
+    `working`."""
+    magus, spell = ritual.caster, ritual.spell
+    aura, realm = _terms(saga, values)[:2]
+    target = spell_target.target_of(saga, values, spell.form, aura, realm)
+    if target is None:
+        return spell_target.Settled("")
+    why = table_cast.resisted(
+        magus, spell, spell.name, target, ritual.penetration, working
+    )
+    if why:
+        return spell_target.Settled(why)
+    harms, said = table_cast.landing(
+        saga,
+        spell,
+        spell.name,
+        spell.form,
+        target,
+        table_cast.leaves_of(spell, cast_posts.begun(saga)),
+        rng,
+        working,
+    )
+    return spell_target.settle(saga, target.character, harms, said)
 
 
 def _aegis_at_table(

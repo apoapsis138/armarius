@@ -173,7 +173,7 @@ def formulaic(
         known=known,
         aimed=aimed or magic_combat.is_indirect(spell),
         target=target,
-        leaves=_leaves(spell, leaves),
+        leaves=leaves_of(spell, leaves),
     )
 
 
@@ -239,7 +239,9 @@ def _bonus(
     )
 
 
-def _leaves(spell: Spell, given: Condition | None) -> Condition:
+def leaves_of(spell: Spell, given: Condition | None) -> Condition:
+    """What a Condition `spell` leaves starts from: the spell, its
+    Duration, and `given`'s Session and date."""
     base = given if given is not None else Condition("")
     return Condition(
         "",
@@ -417,33 +419,45 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
         pierce = penetration.penetration_total(
             total, int(c.penetration.total), c.level, magus.virtues_flaws
         )
-        resistance = target.resistance
-        if (
-            resistance
-            and c.spell is not None
-            and magic_combat.resists_doubly(target.character, c.spell.id)
-        ):
-            resistance *= 2
-            lines.append(
-                f"{target.name} has mastered {c.spell.name} with Magic Resistance: "
-                "doubled against it (DE p. 226)."
-            )
-        lines.append(f"Penetration {pierce} against {against(resistance)}")
-        if not penetration.penetrates(pierce, resistance):
-            return Cast(
-                False,
-                total,
-                fatigue,
-                [],
-                f"{target.name} resists {c.name} (Penetration {pierce} against "
-                f"{resistance}).",
-                lines,
-                roll=roll,
-            )
-    harms = _effects(saga, c, target, rng, lines)
-    told = "; ".join(f"{target.name} {harm.text}" for harm in harms)
-    said = f"{c.name} takes {target.name}" + (f": {told}." if told else ".")
+        why = resisted(magus, c.spell, c.name, target, pierce, lines)
+        if why:
+            return Cast(False, total, fatigue, [], why, lines, roll=roll)
+    harms, said = landing(saga, c.spell, c.name, c.form, target, c.leaves, rng, lines)
     return Cast(True, total, fatigue, harms, said, lines, roll=roll)
+
+
+def resisted(
+    caster: Character,
+    spell: Spell | None,
+    name: str,
+    target: Target,
+    pierce: int,
+    lines: list[str],
+) -> str:
+    """Why `target` resists the spell `name` at Penetration `pierce`; ""
+    when it penetrates. A Personal spell on its caster isn't stopped by
+    their own Magic Resistance (DE p. 221; Errata p. 26); one mastered
+    with Magic Resistance by the target meets it doubled (DE p. 226)."""
+    if spell is not None and penetration.personal_on_caster(
+        spell.range, caster, target.character
+    ):
+        lines.append(penetration.own_resistance_note(name, caster))
+        return ""
+    resistance = target.resistance
+    if (
+        resistance
+        and spell is not None
+        and magic_combat.resists_doubly(target.character, spell.id)
+    ):
+        resistance *= 2
+        lines.append(
+            f"{target.name} has mastered {spell.name} with Magic Resistance: "
+            "doubled against it (DE p. 226)."
+        )
+    lines.append(f"Penetration {pierce} against {against(resistance)}")
+    if penetration.penetrates(pierce, resistance):
+        return ""
+    return f"{target.name} resists {name} (Penetration {pierce} against {resistance})."
 
 
 def _cost(c: Casting, levels: int) -> int:
@@ -491,18 +505,41 @@ def _aim(
     return ""
 
 
+def landing(
+    saga: Saga | None,
+    spell: Spell | None,
+    name: str,
+    form: str,
+    target: Target,
+    leaves: Condition,
+    rng: random.Random,
+    lines: list[str],
+) -> tuple[list[spell_effects.Harm], str]:
+    """What the spell's own effects would do to the target it reached (a
+    spontaneous spell has none the app knows), and the sentence that says
+    so. Cast a Ritual lands a Ritual's the same way."""
+    harms = _effects(saga, spell, name, form, target, leaves, rng, lines)
+    told = "; ".join(f"{target.name} {harm.text}" for harm in harms)
+    return harms, f"{name} takes {target.name}" + (f": {told}." if told else ".")
+
+
 def _effects(
-    saga: Saga | None, c: Casting, target: Target, rng: random.Random, lines: list[str]
+    saga: Saga | None,
+    spell: Spell | None,
+    name: str,
+    form: str,
+    target: Target,
+    leaves: Condition,
+    rng: random.Random,
+    lines: list[str],
 ) -> list[spell_effects.Harm]:
-    """What the spell's own effects would do to the target (a spontaneous
-    spell has none the app knows)."""
-    if c.spell is None or not c.spell.effects:
+    if spell is None or not spell.effects:
         return []
     return spell_effects.resolve(
-        list(c.spell.effects),
+        list(spell.effects),
         spell_effects.Landing(
-            spell=c.name,
-            form=c.form,
+            spell=name,
+            form=form,
             target=target.name,
             size=target.size,
             soak=target.soak,
@@ -511,7 +548,7 @@ def _effects(
                 0
             ],
             lines=lines,
-            leaves=c.leaves,
+            leaves=leaves,
             armour=target.armour,
         ),
     )

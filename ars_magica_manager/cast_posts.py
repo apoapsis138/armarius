@@ -322,15 +322,19 @@ def from_seat(
     JSON, as `for_host` wrote it) from the Player `by`, checked and worded
     again by the host, kept waiting for the storyguide; or why they can't
     be. Only a spell's roll keeps any, and a Ritual's its Aegis
-    (ritual_posts); a Condition is made again from the spell in the
-    host's catalog."""
-    if form == ritual_posts.RITUAL_ROLL:
-        return ritual_posts.from_seat(saga, character_id, by, text)
-    if form != SPELL_ROLL:
+    (ritual_posts) or, cast at a target, its effects as a spell's; a
+    Condition is made again from the spell in the host's catalog."""
+    if form not in (SPELL_ROLL, ritual_posts.RITUAL_ROLL):
         return "Only a spell's roll keeps effects."
     try:
         sent = json.loads(text)
     except ValueError:
+        sent = None
+    if form == ritual_posts.RITUAL_ROLL and not (
+        isinstance(sent, dict) and "pending" in sent
+    ):
+        return ritual_posts.from_seat(saga, character_id, by, text)
+    if sent is None:
         return "The spell's effects aren't readable."
     if shapes.why_not_fits(sent, Sent) is not None:
         return "The spell's effects aren't readable."
