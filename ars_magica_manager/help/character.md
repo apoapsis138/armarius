@@ -772,6 +772,17 @@ stores. A player is offered only vis they may change: the covenant's needs
 covenant rights. The pawns are drawn from the Form first, then the Technique, at
 most the caster's score in each, and can be changed.
 
+**Extra pawns of the Form's vis** and **of the Technique's vis** add vis
+beyond what the Ritual takes, +2 to the Casting Score a pawn. The Ritual's
+own pawns add nothing but count toward the limit: each Art's pawns, the
+Ritual's and the extra together, are at most the caster's score in it, and
+the form says when they go over (DE p. 216). To make room in one Art, move
+the Ritual's own pawns to the other. Each pawn, the Ritual's own too, adds
+a botch die. The extra pawns come from the same vis; the roll card shows
+them as a term of their own, and the result and the Diary say how many
+were extra. Choosing another Ritual or caster clears them. A Casting
+Tablet takes none.
+
 The line under the form gives the Casting Total before the die, the level,
 the botch dice and the pawns. A Ritual always rolls a stress die, with
 botch dice for its vis and the aura, and none for a mastered Ritual cast
@@ -1827,9 +1838,19 @@ acts of piety:
 
 While the saga allows entered dice, **Dice** offers I'll roll it on Invoke
 a Saint and Threaten a Saint, at a Session too, which asks for each die in
-turn (see [Who rolls the dice](help:entered-dice)). An invocation asks the
-petitioner's die, then the storyguide's: whoever enters the dice types
-both, so the storyguide's is no longer secret.
+turn (see [Who rolls the dice](help:entered-dice)). The storyguide's die
+against an invocation is rolled in secret (RoP: The Divine p. 87). A
+player is asked only for the petitioner's die and sees only whether the
+saint answers, never the storyguide's die or the total it had to reach.
+The storyguide entering the dice types both. When the storyguide makes the
+roll, its result shows their die and the total too. At a Session, a Remote
+seat's roll included, the host rolls the storyguide's die as a
+[Blind roll](help:table-rolls), which keeps the die and the total for the
+storyguide alone. Away from a Session a player's invocation keeps the
+storyguide's die nowhere: the app rolls it unseen, since nothing only the
+storyguide reads can be written by a player's roll. Invoke at a Session to
+keep it. The Diary keeps the petitioner's die and total and whether the
+saint answered, never the storyguide's die.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
@@ -4706,10 +4727,11 @@ and their powers:
 
 **The Baraka** shows the total, the chance and the forbear's powers.
 **Pray** rolls it, and the Diary records it. While the saga allows entered
-dice, **Dice** offers I'll roll it, at a Session too, which asks for the
-petitioner's die, then the storyguide's (see
-[Who rolls the dice](help:entered-dice)): whoever enters the dice types
-both, so the storyguide's is no longer secret.
+dice, **Dice** offers I'll roll it, at a Session too (see
+[Who rolls the dice](help:entered-dice)). The storyguide's die stays
+secret as it does for [a saint](help:devotion): a player is asked only
+for their own die and sees only whether the blessing comes, and at a
+Session the host rolls the storyguide's as a Blind roll.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 

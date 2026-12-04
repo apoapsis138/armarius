@@ -1,0 +1,1 @@
+**A botched debate roll scores no higher than zero.** At a Tribunal debate, a botched Initiative, Attack or Defense die now cancels the speaker's scores, testimony and the storyguide's modifier, as the book says, instead of adding them to a die of 0. Penalties below zero still count. The round's line marks the botched total.

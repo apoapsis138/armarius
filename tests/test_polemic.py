@@ -404,7 +404,10 @@ def test_a_rolled_hearing_adds_the_bonus_to_every_roll(monkeypatch: pytest.Monke
     # A polemic bonus raises the speaker's Attack and Defense totals: the
     # same dice, 4 more on each.
     tactics = (debate.Tactics("Folk Ken", "Charm"), debate.Tactics("Folk Ken", "Charm"))
-    throws = (debate.Throws(9, 5, 5), debate.Throws(0, 5, 5))
+    throws = (
+        debate.Throws.kept((9, 5, 5, 0, 0, 0)),
+        debate.Throws.kept((0, 5, 5, 0, 0, 0)),
+    )
 
     def line(bonus: int) -> str:
         sides = (debate.Debater("A", polemic=bonus), debate.Debater("B"))

@@ -46,7 +46,7 @@ from contextvars import ContextVar
 from enum import Enum
 from typing import Any, Protocol
 
-from . import at_table, chronicle, dice_text, roll_record, table_rules
+from . import at_table, chronicle, dice_text, roll_record, table_rules, viewing
 from . import entered_dice as entering
 from .at_table import FormRoll, Opening
 from .commands import Confirm, Form, Then, notes
@@ -54,6 +54,7 @@ from .form_spec import DialogField
 from .markup import escape, plain
 from .models import Character, Saga, Session
 from .recorded_dice import DrawnDice, RecordingDice
+from .rules import devotion as dv
 from .rules import dice as dice_rules
 
 # -- which rolls are Table rolls --
@@ -158,6 +159,8 @@ plain_source: Callable[[], random.Random] = random.Random
 
 #: The dice of the form roll being saved here, if any.
 _drawing: random.Random | None = None
+#: The form roll being saved here, if any (its dice are `_drawing`).
+_open_roll: ContextVar[FormRoll | None] = ContextVar("table_rolls_open", default=None)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -375,6 +378,12 @@ class HostRoll:
         self.entered_by = entered_by
         self._dice = RecordingDice(source if source is not None else host_source())
         self.ended = False
+        #: The storyguide's secret die drawn against this roll, and its line,
+        #: written once this roll is (after it, and cancelled with it).
+        self._secret: tuple[HostRoll, str] | None = None
+        #: Why the secret die couldn't be written after this roll, if it
+        #: couldn't.
+        self.secret_refused: str | None = None
         #: The number of the entry written (0: none yet).
         self.number = 0
 
@@ -425,13 +434,20 @@ class HostRoll:
         rolls: Sequence[roll_record.Roll] = (),
     ) -> str | None:
         """Write the roll with its result `lines`, what else it `kept`, and
-        its `rolls` for the standard card; why it couldn't be, or None."""
+        its `rolls` for the standard card; why it couldn't be, or None.
+        The storyguide's secret die is written after it: why that couldn't
+        be is kept apart (`secret_refused`), the roll itself standing."""
         try:
             self._write(lines, cancelled=False, kept=kept, rolls=rolls)
         except ValueError as problem:
+            self._cancel_secret()
             return str(problem)
         except OSError:
+            self._cancel_secret()
             return "The Chronicle couldn't be saved."
+        if self._secret is not None:
+            secret, line = self._secret
+            self.secret_refused = secret.finish([line])
         return None
 
     def cancel(self) -> None:
@@ -441,6 +457,70 @@ class HostRoll:
             self._write([], cancelled=True)
         except OSError, ValueError:
             pass  # the form's own failure is what the user is told
+        self._cancel_secret()
+
+    def _cancel_secret(self) -> None:
+        """The secret die, kept cancelled: its roll never stood."""
+        if self._secret is not None:
+            self._secret[0].cancel()
+
+    def secret_invocation(self, rolled: int) -> bool:
+        """Whether `rolled`, an invocation this roll made, is heard against
+        the storyguide's secret die (`secret_die`)."""
+        return dv.heard(rolled, self.secret_die(rolled))
+
+    def secret_die(
+        self,
+        rolled: int,
+        *,
+        source: random.Random | None = None,
+        entered_by: str = "",
+    ) -> int:
+        """The storyguide's secret die against `rolled`, an invocation this
+        roll made: 15 + a simple die (RoP: The Divine p. 87), drawn from the
+        host's dice (or the faces the storyguide entered, `source`) and
+        written as a Blind roll of the storyguide's with the die and the
+        target, once this roll is written. One to a roll, and only to one
+        named as an invocation (`dv.invokes`); DiceUnavailable says why it
+        can't be."""
+        if not dv.invokes(self.opening.form):
+            raise DiceUnavailable("That roll has no secret die: it invokes no saint.")
+        if self._secret is not None:
+            raise DiceUnavailable("This roll has had its storyguide's die.")
+        character_id = self.opening.character_id
+        found = self.saga.character(character_id) if character_id else None
+        opening = Opening(
+            secret_label(found.name if found is not None else "the invoker"),
+            character_id,
+            chronicle.BLIND,
+            self.opening.suffered,
+        )
+        try:
+            secret = HostRoll(
+                self.saga,
+                self.session,
+                opening,
+                by=chronicle.storyguide_of(self.session, self.saga),
+                source=source,
+                book=self._book,
+                entered_by=entered_by,
+            )
+        except ValueError as problem:
+            raise DiceUnavailable(str(problem)) from None
+        dice_rules.rolling(secret.dice, opening.form)
+        die = dice_rules.simple_die(secret.dice)
+        verdict = "heard" if dv.heard(rolled, die) else "not heard"
+        target = dice_text.invocation_target(die, dv.INVOKE_EASE)
+        self._secret = secret, f"{rolled} against {target}: {verdict}."
+        return die
+
+
+def secret_label(who: str) -> str:
+    """The storyguide's secret die against `who`'s invocation, as its roll
+    is named."""
+    return (
+        f"The storyguide's secret die against {who} ({dv.INVOKE_EASE} + a simple die)"
+    )
 
 
 def _open(saga: Saga, session: Session, opening: Opening, who: str) -> FormRoll:
@@ -459,6 +539,107 @@ def _open(saga: Saga, session: Session, opening: Opening, who: str) -> FormRoll:
         source=entered,
         entered_by=entering.enterer() if entered is not None else "",
     )
+
+
+@dataclasses.dataclass(frozen=True)
+class Secret:
+    """The storyguide's secret die against an invocation: whether it is
+    heard, and the die, only where the person here may see it (the
+    storyguide, away from any Session; at one, its Blind roll keeps it)."""
+
+    heard: bool
+    die: int | None = None
+
+
+def _storyguide_here(saga: Saga) -> bool:
+    """Whether the storyguide is the one rolling here: the Session's, while
+    one is under way, else any storyguide (a Storyguide-role Player too)."""
+    session = chronicle.under_way(saga)
+    if session is None:
+        return viewing.current().is_storyguide
+    return chronicle.here() == chronicle.storyguide_of(session, saga)
+
+
+def secret_invocation(saga: Saga, rng: random.Random, rolled: int, who: str) -> Secret:
+    """The storyguide's die against `rolled`, `who`'s invocation total: 15
+    + a simple die, which the storyguide rolls in secret (RoP: The Divine
+    p. 87). In a form roll at a Session the host draws it as a Blind roll
+    of the storyguide's beside the invoker's (the faces the storyguide
+    entered, when they are the one entering), and says only whether it is
+    heard, and the die too when the storyguide is the one rolling. Anywhere
+    else the storyguide draws it from `rng`, as any die, and sees it; a
+    Player is never asked for it nor shown it. A trial on a copy takes the
+    branch its real play will."""
+    play = _play()
+    storyguide = _storyguide_here(saga)
+    roll = _open_roll.get()
+    entering_it = storyguide and play.entered is not None
+    if posting():
+        if at_table.seat() is not None:  # the host draws it, whoever rolls
+            heard = roll.secret_invocation(rolled) if roll is not None else False
+            return Secret(heard)
+        if not isinstance(roll, HostRoll):  # the trial: draw as it will
+            die = _secret_drawn(rng if entering_it else _unseen(rng), who)
+        elif entering_it:
+            die = roll.secret_die(
+                rolled, source=play.entered, entered_by=entering.enterer()
+            )
+        else:
+            die = roll.secret_die(rolled)
+        return Secret(dv.heard(rolled, die), die if storyguide else None)
+    if storyguide:
+        die = _secret_drawn(rng, who)
+        return Secret(dv.heard(rolled, die), die)
+    return Secret(dv.heard(rolled, dice_rules.simple_die(_unseen(rng))))
+
+
+def _secret_drawn(rng: random.Random, who: str) -> int:
+    """The storyguide's secret die against `who`, drawn from `rng`."""
+    dice_rules.rolling(rng, secret_label(who))
+    return dice_rules.simple_die(rng)
+
+
+def _unseen(rng: random.Random) -> random.Random:
+    """A source for a die no one here may see, unwatched so no dice line
+    shows it: one seeded from `rng`'s own, so a seeded roll stays the same
+    each time; a source of its own while a person enters the dice (none of
+    theirs is spent on it)."""
+    source = rng._source() if isinstance(rng, _TableDice) else rng
+    if isinstance(source, entering.EnteringDice):
+        return plain_source()
+    return random.Random(source.getrandbits(64))
+
+
+@dataclasses.dataclass(frozen=True)
+class Invoked:
+    """An invocation's die against the storyguide's secret one: whether it
+    is heard, the line the Diary keeps (which a Player reads, so never the
+    storyguide's die), and the line shown here (with it only where the
+    person here may see it)."""
+
+    heard: bool
+    kept: str
+    shown: str
+
+    def diary(self, *more: str) -> str:
+        """The Diary's words: the kept line, then `more`."""
+        return " ".join([self.kept, *more])
+
+    def notes(self, *more: str) -> list[str]:
+        """The notes shown here: the shown line, then `more`."""
+        return notes(*map(escape, [self.shown, *more]))
+
+
+def invoked(saga: Saga, rng: random.Random, modifier: int, who: str) -> Invoked:
+    """`who`'s invocation, their simple die + `modifier`, against the
+    storyguide's secret die (RoP: The Divine pp. 87, 103)."""
+    die = dv.invocation_die(rng, who)
+    secret = secret_invocation(saga, rng, die + modifier, who)
+
+    def line(ease_die: int | None) -> str:
+        return marked(f"{dice_text.invocation_line(die, modifier, ease_die)}.")
+
+    return Invoked(secret.heard, line(None), line(secret.die))
 
 
 def _chronicled(lines: list[str]) -> list[str]:
@@ -733,7 +914,9 @@ def form(
             roll = _open(saga, session, opening, who)
         except ValueError as problem:
             return notes(str(problem))
+        outer = _drawing, _seen_as  # a form saved inside another's
         _drawing, _seen_as = roll.dice, visibility
+        opened = _open_roll.set(roll)
         rolls: list[roll_record.Roll] = []
         recording = _rolls.set(rolls)
         taken: list[Callable[[], None]] = []
@@ -747,7 +930,8 @@ def form(
             roll.cancel()
             raise
         finally:
-            _drawing, _seen_as = None, ""
+            _drawing, _seen_as = outer
+            _open_roll.reset(opened)
             _rolls.reset(recording)
             _taking_back.reset(taking)
         lines = result_lines(result)
@@ -760,7 +944,7 @@ def form(
         if not refused:
             if posted is not None:
                 posted.when_kept()
-            return with_dice(result, said)
+            return _told(with_dice(result, said), roll)
         return _refused(with_dice(result, said), refused, posted, taken)
 
     return dataclasses.replace(_answered(inner, play), fields=fields)
@@ -790,6 +974,19 @@ def _refused(
     if isinstance(result, Then):
         return result.telling(escape(unchronicled(refused)))
     return result
+
+
+def _told(result: Any, roll: FormRoll) -> Any:
+    """A kept roll's form result, saying under its notes why the
+    storyguide's secret die after it isn't in the Chronicle (a refused
+    roll's reason is said by _refused)."""
+    if not isinstance(result, list):
+        return result
+    shown: list[str] = result
+    if isinstance(roll, HostRoll) and roll.secret_refused:
+        why = roll.secret_refused
+        shown = [*shown, f"The storyguide's secret die isn't in the Chronicle: {why}"]
+    return shown
 
 
 # -- entered dice: one wrapper --

@@ -374,6 +374,10 @@ class _FakeSeat:
         self.host_faces = list(faces)
         self.finished: list[list[str]] = []
         self.cancelled = 0
+        #: The totals the seat sent against the storyguide's secret die,
+        #: and whether the host says each is heard.
+        self.secrets: list[int] = []
+        self.heard = True
 
     def open(self, opening: table_rolls.Opening) -> table_rolls.FormRoll:
         self.asked.append(opening)
@@ -391,6 +395,10 @@ class _FakeSeat:
 
             def cancel(self) -> None:
                 seat.cancelled += 1
+
+            def secret_invocation(self, rolled: int) -> bool:
+                seat.secrets.append(rolled)
+                return seat.heard
 
         return Roll()
 

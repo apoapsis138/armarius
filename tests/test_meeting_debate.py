@@ -189,6 +189,42 @@ def test_each_round_is_played_from_its_sides_own_dice_until_the_rounds_run_out(
     assert len(hall.results) == 2
 
 
+def test_the_first_side_s_botch_counts_when_the_second_side_plays_the_round(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga = everything_saga()
+    rhine, case, following = _hearing(saga, rounds=1)
+    # Ana's Attack die shows 0 and its botch die 0: a botch, so her Folk
+    # Ken's 2 + 3 count for nothing (DE p. 7) against Bero's 2 + 6.
+    _dice(monkeypatch, (8, 0, 0, 3), (2, 4, 6))
+    _play(following, Hall())
+    assert _record(rhine, case)["lines"][0] == (
+        "Round 1: Ana's Folk Ken (0: a botch) fails against Bero's Charm (8)."
+    )
+
+
+def test_a_side_s_dice_kept_in_an_older_or_broken_shape_load_as_six_or_none():
+    def loaded(*throws: list[Any]) -> list[Any]:
+        progress = {"played": 0, "testimony": [[], []], "used": [[], []]}
+        progress |= {"chosen": True, "tactics": [], "throws": list(throws)}
+        meeting_kept = {"debates": {"c1": {"progress": progress}}}
+        data = {"id": "rhine", "name": "Rhine", "meeting": meeting_kept}
+        found = Tribunal.from_dict(data).meeting
+        assert found is not None
+        return found.get("debates", {})["c1"]["progress"]["throws"]
+
+    # A save from before botches were kept has the three dice alone: none
+    # botched. A current one loads as it was.
+    assert loaded([4, 0, 6], []) == [(4, 0, 6, 0, 0, 0), ()]
+    assert loaded([4, 0, 6, 0, 1, 0], [1, 2, 3, 0, 0, 0]) == [
+        (4, 0, 6, 0, 1, 0),
+        (1, 2, 3, 0, 0, 0),
+    ]
+    # A record of any other shape is taken as not thrown: that side throws
+    # again.
+    assert loaded([4, 0], ["a", 1, 2]) == [(), ()]
+
+
 def test_a_later_round_s_dice_do_not_move_when_an_earlier_round_changes(
     monkeypatch: pytest.MonkeyPatch,
 ):

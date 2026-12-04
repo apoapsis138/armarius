@@ -332,7 +332,10 @@ def test_however_hard_the_last_blow_a_side_loses_no_more_than_five_levels():
         1,
         (strong, weak),
         (debate.Tactics("Intrigue", "Guile", 3), debate.Tactics("Folk Ken", "Charm")),
-        (debate.Throws(9, 60, 9), debate.Throws(0, 0, 0)),
+        (
+            debate.Throws.kept((9, 60, 9, 0, 0, 0)),
+            debate.Throws.kept((0, 0, 0, 0, 0, 0)),
+        ),
         (0, 0),
     )
     assert played.lost == (0, debate.KNOCKED_OUT) and played.ended

@@ -23,7 +23,7 @@ from . import churches, diaries, sourcebooks, table_rolls
 from . import entered_dice as entering
 from . import theban_customs as byzantine
 from .commands import Command, Form, Refuse, notes
-from .dice_text import dice_line, invocation_line
+from .dice_text import dice_line
 from .form_spec import DialogField
 from .markup import escape, plural
 from .models import Character, Saga, ScoredTrait
@@ -292,7 +292,7 @@ def _irish(character: Character) -> bool:
 
 # -- Invoke a Saint --
 
-INVOKE = "Invoke a Saint"
+INVOKE = dv.INVOKE_A_SAINT
 DONATIONS: list[tuple[str, str]] = [
     ("None within a year (-3)", str(dv.NO_DONATION)),
     ("None now, one within the year", "0"),
@@ -548,14 +548,10 @@ def _invoked(
     """The invocation rolled: heard or not, written in the Diary."""
     name = _saint_name(values)
     found, _ = _petition(saga, character, values)
-    rolled = dv.invoke(found.total, rng, character.name)
-    lines = [
-        table_rolls.marked(
-            f"{invocation_line(rolled.die, found.total, rolled.ease_die)}."
-        )
-    ]
+    secret = table_rolls.invoked(saga, rng, found.total, character.name)
+    lines: list[str] = []
     power = sr.POWERS.get(str(values.get("power") or ""))
-    if rolled.heard:
+    if secret.heard:
         asked = f": {power.name}" if power is not None else ""
         lines.append(f"{name} hears them and works a miracle{asked}.")
         if dv.devoted(character, name) and the_church(saga):
@@ -569,10 +565,10 @@ def _invoked(
         title = f"Invoked {name}"
     if not values.get("yazata"):
         dv.note_answer(
-            character, name, rolled.heard, saga.current_season, saga.current_year
+            character, name, secret.heard, saga.current_season, saga.current_year
         )
-    _diary(saga, character, title, " ".join(lines))
-    return notes(*map(escape, lines))
+    _diary(saga, character, title, secret.diary(*lines))
+    return secret.notes(*lines)
 
 
 # -- Threaten a Saint --

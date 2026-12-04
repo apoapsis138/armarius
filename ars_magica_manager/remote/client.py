@@ -824,6 +824,19 @@ class RemoteClient:
             raise RollRefused(str(reply.body.get("why", "")))
         raise UnreadableReply
 
+    async def form_secret(self, rolled: int) -> bool:
+        """Ask the host for the storyguide's secret die against `rolled`,
+        the invocation total of this connection's form roll (RoP: The
+        Divine p. 87): whether it is heard, and nothing of the die.
+        RollRefused with the host's reason."""
+        reply = await self.request("form_secret", {"rolled": rolled})
+        heard = reply.body.get("heard")
+        if reply.type == "secret" and isinstance(heard, bool):
+            return heard
+        if reply.type == "roll_refused":
+            raise RollRefused(str(reply.body.get("why", "")))
+        raise UnreadableReply
+
     async def form_cancel(self) -> None:
         """Cancel this connection's form roll: the dice drawn stay in the
         Chronicle, as cancelled."""

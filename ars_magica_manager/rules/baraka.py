@@ -30,13 +30,12 @@ The errata change nothing on these pages (Errata pp. 48-49)."""
 
 from __future__ import annotations
 
-import random
 from dataclasses import dataclass
 
 from ..models import Character, ScoredTrait
 from . import devotion as dv
 from .scores import ability_level
-from .theban_customs import Invocation, pious
+from .theban_customs import pious
 
 SOURCE = "Realms of Power: The Divine pp. 103-105, 108"
 BOOK = "RoP:D"
@@ -247,12 +246,6 @@ def asking(
     add("recent sin", -min(3, max(0, sin)))
     add("a specific miracle", SPECIFIC if specific else 0)
     return Asking(total, tuple(terms))
-
-
-def ask(total: int, rng: random.Random, who: str) -> Invocation:
-    """Their simple die and the storyguide's, against 15 + it (p. 87);
-    `who` names the one asking, for a source that asks for faces."""
-    return dv.invoke(total, rng, who)
 
 
 def chance(total: int) -> float:
