@@ -957,6 +957,13 @@ and the whole goes in the Diary.
 Harm from more than weapons, rolled, then kept in the Diary when you choose
 Keep.
 
+Harm falls on a character whatever state they're in: fire still burns an
+Incapacitated or Unconscious character, who can still die of it
+(Definitive Edition pp. 405, 407). So at a Session, Take Harm is made for
+them too, though they can take no action. The storyguide may Take Harm on
+any character, and a player on a character they play tonight. A player
+can't Take Harm on a character someone else plays.
+
 - **An injury**: a damage bonus + stress die against Soak + stress die,
   read on the Damage Table for the character's Size. The bonus comes from
   the Heat and Corrosion or Impact tables, or is typed. Falling is +1 per
