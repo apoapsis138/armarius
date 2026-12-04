@@ -156,6 +156,16 @@ def test_the_storyguide_opens_any_players_handouts_from_their_row() -> None:
     assert isinstance(player_handouts.of_player(saga, None), commands.Refuse)
 
 
+def test_players_offers_handouts_on_the_hosts_copy_with_the_tabletop_on() -> None:
+    saga, _session, _book = _begun()
+    assert not player_handouts.offered_in_players()  # the Tabletop is off
+    virtual_tabletop.set_on(True)
+    assert player_handouts.offered_in_players()
+    remote = viewing.Viewer(viewing.STORYGUIDE, hosts=False)
+    with viewing.reading_as(remote, saga):
+        assert not player_handouts.offered_in_players()
+
+
 def test_a_player_is_refused_another_players_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

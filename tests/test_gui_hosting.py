@@ -5,12 +5,14 @@ seats."""
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 
 import pytest
 
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from gui_steps import answering
 from PySide6.QtCore import QPoint, QRect
 from PySide6.QtWidgets import (
     QApplication,
@@ -23,7 +25,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ars_magica_manager import hosting, players, settings, storage, virtual_tabletop
+from ars_magica_manager import (
+    hosting,
+    players,
+    settings,
+    storage,
+    viewing,
+    virtual_tabletop,
+)
 from ars_magica_manager.commands import (
     Choice,
     Choose,
@@ -41,6 +50,7 @@ from ars_magica_manager.gui.forms import (
 )
 from ars_magica_manager.gui.hosting import HostingWindow, InviteDialog, RailPages
 from ars_magica_manager.gui.pages import SagaPage
+from ars_magica_manager.gui.players_section import players_section
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Saga
@@ -153,17 +163,10 @@ def test_the_players_are_in_saga_management_and_invite_from_there() -> None:
 
     from ars_magica_manager.gui.saga_content import CHAPTERS
 
-    desk = _desk()
-    storage.save_saga(desk.saga)
-    main = MainWindow(saga_ids=[desk.saga.id])
+    main, page = _players_chapter("Saga Management")
     answers = Answers()
     main.ask = answers  # type: ignore[assignment]
-    main.show()
-    main.open_saga(desk.saga.id)
     assert "Players" not in [name for name, _ in CHAPTERS]  # not Saga Content's
-    page = main.page()
-    assert isinstance(page, SagaPage)
-    page.codex.open_chapter("Saga Management")
     tables = [
         t
         for t in page.findChildren(QTableView)
@@ -179,6 +182,71 @@ def test_the_players_are_in_saga_management_and_invite_from_there() -> None:
     invite.click()
     assert main._hosting is not None and main._hosting.isVisible()
     assert answers.last(InviteDialog).issued.player == "Anna"  # type: ignore[attr-defined]
+
+
+def _handouts_buttons(page: QWidget) -> list[QPushButton]:
+    return [
+        b
+        for b in page.findChildren(QPushButton)
+        if b.text().strip() == "Handouts" and b.isVisibleTo(page)
+    ]
+
+
+def _players_chapter(chapter: str) -> tuple[MainWindow, SagaPage]:
+    desk = _desk()
+    storage.save_saga(desk.saga)
+    main = MainWindow(saga_ids=[desk.saga.id])
+    main.show()
+    main.open_saga(desk.saga.id)
+    page = main.page()
+    assert isinstance(page, SagaPage)
+    page.codex.open_chapter(chapter)
+    return main, page
+
+
+@pytest.mark.usefixtures("app")
+def test_with_the_tabletop_on_handouts_opens_the_chosen_players() -> None:
+    virtual_tabletop.set_on(True)
+    main, page = _players_chapter("Chronicle")
+    [table] = _player_tables(page)
+    [handouts] = _handouts_buttons(page)
+    assert not handouts.isEnabled()  # two players, neither chosen yet
+    assert handouts.toolTip() == "Choose a row first."
+    table.selectRow(1)  # Bruno
+    QApplication.processEvents()
+    assert handouts.isEnabled()
+    answering(main)
+    handouts.click()
+    assert main.told == [  # type: ignore[attr-defined]
+        ("Bruno's Handouts", "Nothing has been shown or Shared with them yet.")
+    ]
+
+
+@pytest.mark.usefixtures("app")
+def test_with_the_tabletop_off_players_has_no_handouts_button() -> None:
+    _main, page = _players_chapter("Saga Management")
+    assert len(_player_tables(page)) == 1
+    assert _handouts_buttons(page) == []
+
+
+@pytest.mark.usefixtures("app")
+def test_on_a_remote_seat_there_is_no_handouts_button() -> None:
+    """A storyguide joined from a Remote seat has no Players at all (ADR
+    0014), and the section, drawn there anyway, offers no Handouts."""
+    virtual_tabletop.set_on(True)
+    saga = _desk().saga
+
+    def drawn(inspect: Callable[[str, str, str], None]) -> QWidget:
+        return players_section(saga, PALETTES[0], print, inspect, print)
+
+    with viewing.reading_as(viewing.Viewer(viewing.STORYGUIDE, hosts=False), saga):
+        page = SagaPage(saga, PALETTES[0], print, players=drawn)
+        page.codex.open_chapter("Chronicle")
+        assert _player_tables(page) == []
+        assert _handouts_buttons(page) == []
+        alone = drawn(print)
+        alone.show()
+        assert _handouts_buttons(alone) == []
 
 
 def _player_tables(page: SagaPage) -> list[QTableView]:

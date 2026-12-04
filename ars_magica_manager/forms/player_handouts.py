@@ -1,6 +1,6 @@
 """A Player's Handouts, to read (handout_list.py): a player's own, opened
 from the page of any character they play; any Player's for the
-storyguide, from that Player's row in Saga Management's Players. A
+storyguide, from that Player's row in Players (offered_in_players). A
 player's own list starts with Write a Handout, then holds the Handouts
 they own and those given them, Shared or Shown (handout_list.given_to),
 each read as it is now: a written one on its Stationery, a record or
@@ -458,6 +458,12 @@ def mine(saga: Saga, record: Any) -> Command:
     if not offered_on(saga, record):
         return Refuse(TITLE, "Handouts are opened from a character you play.")
     return handouts(here(saga), saga, chronicle.here())
+
+
+def offered_in_players() -> bool:
+    """Handouts, on a row of Players, while the Virtual Tabletop (Preview)
+    is on and only on the host's copy (who may join is the host's alone)."""
+    return virtual_tabletop.on() and viewing.current().hosts
 
 
 def of_player(saga: Saga, row: int | None) -> Command:

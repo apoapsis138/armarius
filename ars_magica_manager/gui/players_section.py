@@ -1,7 +1,10 @@
-"""The Players section of the saga page's Saga Management: everyone who
-may sign in, their role, whom they play and whether they can join from a
-Remote seat, with Add, Edit and Delete (the core's SectionOps) and Issue
-Invite on the chosen row (it opens Host for Players to show the Invite).
+"""The Players section of the saga page (in Saga Management, or in the
+Chronicle chapter with the Virtual Tabletop on): everyone who may sign
+in, their role, whom they play and whether they can join from a Remote
+seat, with Add, Edit and Delete (the core's SectionOps), Issue Invite on
+the chosen row (it opens Host for Players to show the Invite) and, while
+the Virtual Tabletop is on, Handouts: that Player's Handouts
+(forms/player_handouts.py).
 """
 
 from __future__ import annotations
@@ -12,10 +15,19 @@ from PySide6.QtWidgets import QWidget
 
 from .. import players as pl
 from .. import section_verbs
+from ..forms import player_handouts
 from ..models import Saga
 from ..sections import PLAYERS_SECTION
 from ..sheets import saga_content as scs
-from .editing import Chooser, Run, choose_rows, empty_line, section, verb_buttons
+from .editing import (
+    Chooser,
+    RowVerb,
+    Run,
+    choose_rows,
+    empty_line,
+    section,
+    verb_buttons,
+)
 from .themes import Palette
 from .widgets import cells_table, edit_button
 
@@ -50,8 +62,16 @@ def players_section(
         if row is not None:
             invite(saga.players[row].id)
 
+    # A chosen Player's Handouts: greyed until a row is chosen, and not
+    # offered at all where the core says not.
+    handouts: RowVerb = (
+        "Handouts",
+        "open",
+        lambda row: player_handouts.of_player(saga, row),
+        lambda _row: player_handouts.offered_in_players(),
+    )
     ops = section_verbs.ops_of(saga, saga)[PLAYERS_SECTION]
-    buttons = verb_buttons(ops, chooser, run, p)
+    buttons = verb_buttons(ops, chooser, run, p, more=[handouts])
     if buttons and saga.players:  # not on a copy that may not change them
         buttons.append(edit_button("Issue Invite", p, issue, "players"))
     return section(
