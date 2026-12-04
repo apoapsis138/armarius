@@ -7,8 +7,8 @@ how it leaves the giver and where it lands with the receiver. A book or a
 device changes owner; gear moves between a character's inventory and a
 covenant's Possessions (a laboratory holds no gear); silver between a
 character's purse and a covenant's Wealth, in pounds; vis as vis.move does.
-Both sides' Diaries say what changed hands. `give` is the one step every
-front-end runs, whatever the kind.
+Both sides' Diaries say what changed hands. `give` is the one step the
+desktop runs, whatever the kind.
 """
 
 from __future__ import annotations

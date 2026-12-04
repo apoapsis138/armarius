@@ -18,7 +18,7 @@ from the current season on are always "Now and ahead".
 Pattern: Adapter + Iterator: each
 source's entries are turned into one Row, and one function gathers and
 sorts them; the tab is a KindTab (the kind tabs' Strategy), drawn by
-each front-end's kind-tab code, as the covenant's Manors and Projects
+the desktop's kind-tab code, as the covenant's Manors and Projects
 are."""
 
 from __future__ import annotations

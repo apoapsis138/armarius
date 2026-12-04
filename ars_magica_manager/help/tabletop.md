@@ -344,7 +344,7 @@ While a Session is under way, a character's **Abilities** and **Characteristics*
 
 The form opens **Quick**, asking only what most rolls need. **Advanced**, the pill at its top right, adds **Other modifiers**, **For** and **Who sees it**; click it again to put them away. This computer remembers which you used last. While Advanced is off, those rows don't count: no modifier, no purpose, and the roll is seen as it would be by default.
 
-- **Characteristic**: any of the eight goes with any Ability, as the situation says (DE p. 157), each with its score as the sheet writes it. The one last rolled with that Ability tonight is chosen for you. An animal has Cunning in place of Intelligence.
+- **Characteristic**: any of the eight goes with any Ability, as the situation says (DE p. 157), each with its score as the sheet writes it. The one last rolled with that Ability tonight is chosen for you. An animal has Cunning in place of Intelligence (DE p. 436), and its roll's card and Diary line say Cunning too.
 - **Ability**: **Characteristic only** for none, the character's own Abilities with their scores, or **Untrained…** for one they have no score in: choose it from the list that appears. It's rolled at 0 with three more botch dice (DE p. 157). An Ability the book asterisks, such as Magic Theory, or any Supernatural one, can't be used without experience and isn't offered (DE p. 159).
 - **Specialty**: shown for the chosen Ability when it has one, such as "Specialty: climbing (+1)". Tick it when the roll falls within the Specialty: +1 (DE p. 157). The roll names the Specialty.
 - **Ease Factor** and **Dice**: as a Free roll's.

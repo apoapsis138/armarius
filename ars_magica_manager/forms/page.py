@@ -1,6 +1,6 @@
 """The page on show as the core's actions ask about it (actions.ActionFacts):
 the saga, what kind of page and whose (a where.Where), the section asked
-about, and what only the front-end knows (where focus is, who may act, the
+about, and what only the desktop knows (where focus is, who may act, the
 chosen rows). Built with page_at.
 """
 
@@ -10,7 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from .. import giving, seat, transfer, viewing
+from .. import seat, transfer, viewing
 from ..actions import NodeKind
 from ..models import (
     Character,
@@ -51,18 +51,8 @@ class Page:
     #: The Session on show, on a Session's own page.
     session: Session | None = None
     section: str | None = None
-    #: The book chosen in the Library or Lab Texts list on show, if any.
-    chosen_book: str | None = None
-    #: The row chosen in `section`'s list, when the front-end knows it
-    #: (the desktop's row buttons act on their own row).
-    row: int | None = None
-    # -- what only the front-end knows (the desktop sets each action out
-    # where it applies) --
-    #: What Give would give: the chosen row's gift.
-    gift: Callable[[], giving.Gift | None] | None = None
-    #: Whether a device action can act on the chosen device row.
-    device_actions: Callable[[str], bool] | None = None
-    #: The chosen row of any section's list, when the front-end knows it.
+    #: The chosen row of any section's list, when the desktop knows it
+    #: (a section's buttons that open on its chosen row).
     rows: Callable[[str], int | None] | None = None
 
     # -- actions.ActionFacts --
@@ -97,11 +87,6 @@ class Page:
             self.saga, viewing.current().player, action, self.record_to_delete()
         )
 
-    def on_record(self) -> bool:
-        # The desktop sets each action out where it applies, so every
-        # action asks as if from the record itself.
-        return True
-
     def creation_record(self) -> Character | Covenant | Laboratory | None:
         if self.kind == NodeKind.CHARACTER:
             return self.character
@@ -110,13 +95,6 @@ class Page:
         if self.kind == NodeKind.LABORATORY:
             return self.laboratory
         return None
-
-    def device_action_enabled(self, action: str) -> bool:
-        return self.device_actions(action) if self.device_actions else False
-
-    def to_give(self) -> giving.Gift | None:
-        # The desktop gives from each row's own Give.
-        return self.gift() if self.gift is not None else None
 
     def record_to_export(self) -> transfer.Record | None:
         return self.creation_record()
@@ -133,17 +111,19 @@ class Page:
         return self.creation_record()
 
     def chosen_row(self, section: str) -> int | None:
-        if self.rows is not None:
-            return self.rows(section)
-        # The desktop's row buttons act on their own list's chosen row.
-        return self.row if section == self.section else None
+        return self.rows(section) if self.rows is not None else None
+
+
+def row_in(section: str, row: int | None) -> Callable[[str], int | None]:
+    """Page.rows for a page that knows one chosen row: `row` in `section`,
+    none in any other."""
+    return lambda asked: row if asked == section else None
 
 
 def page_at(saga: Saga, where: Where, **extras: Any) -> Page:
     """The Page for `where`: a character's or laboratory's covenant comes
     with it, and a familiar's magus (Where.covenant, Where.character).
-    `extras` are the front-end's own: the section and row, the chosen
-    book, where a download goes."""
+    `extras` are the desktop's own: the section and its chosen rows."""
     return Page(
         saga,
         where.kind,

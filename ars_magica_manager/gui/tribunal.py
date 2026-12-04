@@ -4,8 +4,8 @@ covenants and magi of note, worked out from the covenants that belong to
 it, its Docket of cases, the Meeting being held, its Peripheral Code,
 its Treasury, its Diary, and Manage.
 
-What it says comes from the shared core (sheets/tribunal.py), as the
-terminal's Tribunal sheet does, and its buttons run the core's forms
+What it says comes from the shared core (sheets/tribunal.py), and its
+buttons run the core's forms
 (forms/tribunal.py)."""
 
 from __future__ import annotations

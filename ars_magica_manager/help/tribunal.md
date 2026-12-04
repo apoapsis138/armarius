@@ -60,6 +60,10 @@ start a saga from a sourcebook](help:guide-book-packs)).
     its own form (Edit Covenant). The roster gains an Aediles column.
   - Saves that gave a covenant a class give it to each of that oppidum's
     magi.
+  - Its Praeco is elected by vote, not chosen by age, and takes the seat
+    only with the Prima of Tremere's approval (Against the Dark p. 14).
+    While the seat is empty the sheet's Praeco says **Vacant**, and the
+    next meeting holds the election.
 - **Provence: Open founding** (Faith & Flame). Any magus may found a
   covenant without the Tribunal's leave. It's a rule, not a list, so it
   shows as a note under Peripheral Code.

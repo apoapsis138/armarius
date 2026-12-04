@@ -46,7 +46,7 @@ from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from . import references, sourcebooks
+from . import references, sourcebooks, viewing
 from .arts import ARTS
 from .commands import SectionOps
 from .form_spec import DialogField, pairs
@@ -185,14 +185,35 @@ def lies_in(saga: Saga, record: object) -> list[Neighbour]:
     return [start, *inside_of(saga, start)]
 
 
+def lies_in_shown(saga: Saga, record: object) -> list[Neighbour]:
+    """Where `record` lies (lies_in), as whoever is looking may learn it.
+    That is nowhere unless they may read the record and every place on
+    the way, and the covenant a character (or a laboratory placed
+    nowhere) lies in through. So a player never learns where a record
+    lies from a place or covenant they don't know of.
+
+    Pattern: Specification, the one rule every region and lands filter
+    asks."""
+    found = lies_in(saga, record)
+    through: list[object] = [record, *found]
+    if isinstance(record, Character) or (
+        isinstance(record, Laboratory) and place(saga, record.place_id) is None
+    ):
+        covenant = saga.covenant(record.covenant_id)
+        if covenant is not None:
+            through.append(covenant)
+    return found if len(viewing.shown(through)) == len(through) else []
+
+
 def regions(saga: Saga, records: Iterable[object]) -> list[Neighbour]:
-    """The regions `records` lie in, as entered: each place that sits
-    inside no other and holds one of them (a place given holds itself
-    only when something else given lies in it)."""
+    """The regions `records` lie in as whoever is looking may learn it
+    (lies_in_shown), as entered: each place that sits inside no other
+    and holds one of them (a place given holds itself only when something
+    else given lies in it)."""
     held = {
         outer.id
         for record in records
-        for outer in lies_in(saga, record)
+        for outer in lies_in_shown(saga, record)
         if outer is not record
     }
     return [p for p in all_places(saga) if not p.place_id and p.id in held]
@@ -210,7 +231,13 @@ def lands_of(
     geography, not membership: a covenant's own Tribunal (tribunal_id)
     is the council it belongs to, which a covenant petitioning to join,
     or one that left, may not be. Where a record lies is lies_in's."""
-    for found in lies_in(saga, record):
+    return lands_in(saga, lies_in(saga, record))
+
+
+def lands_in(saga: Saga, lying: Iterable[Neighbour]) -> Tribunal | None:
+    """The Tribunal whose lands the places `lying` are, nearest first:
+    the first of them that names one."""
+    for found in lying:
         tribunal = saga.tribunal(found.details.get(LANDS))
         if tribunal is not None:
             return tribunal

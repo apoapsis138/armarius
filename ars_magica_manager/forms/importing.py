@@ -1,6 +1,6 @@
-"""Import Data as the core's command steps (commands.py), so the terminal
-and the desktop import the same way: what to import, the file (a
-ChooseFile, which each front-end asks for in its own way), a preview to
+"""Import Data as the core's command steps (commands.py), which the
+desktop runs: what to import, the file (a ChooseFile, which the
+desktop's Open window answers), a preview to
 confirm, then a question for each book or spell whose name is already
 taken. Nothing is added until every question is answered; the last step
 ends with the notes saying what was imported.

@@ -59,6 +59,7 @@ from .files import held_lock
 from .markup import escape
 from .models import SUPERNATURAL_CATEGORIES, Character, Saga, Session
 from .models.definitions import ROLL_CHARACTERISTICS
+from .rules import characteristics as characteristic_rules
 from .rules import creation_access, derived, dice, realms, scores
 from .rules.spell_effects import ConditionBody, WoundBody
 
@@ -610,7 +611,8 @@ why_not_act = table_rules.why_not_act
 
 def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
     """A roll's terms, and the botch dice it adds. For a roll from the
-    sheet: the Characteristic, the Ability (+1 with its Specialty, and any
+    sheet: the Characteristic (an animal's Intelligence named Cunning, DE
+    p. 436), the Ability (+1 with its Specialty, and any
     fixed bonus such as Puissant), the wound and Fatigue penalties as the
     character's Virtues and Flaws adjust them (DE pp. 403-404), and
     anything typed beyond; an Ability with no score is rolled at 0 with
@@ -627,8 +629,9 @@ def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
     problem = why_not_act(character)
     if problem:
         raise ValueError(problem)
-    value = getattr(character.characteristics, sheet.characteristic.lower())
-    terms: list[Term] = [(sheet.characteristic, value)]
+    key = sheet.characteristic.lower()
+    label = characteristic_rules.shown_name(key, character.animal is not None)
+    terms: list[Term] = [(label.title(), getattr(character.characteristics, key))]
     extra = 0
     if sheet.ability:
         held = next((a for a in character.abilities if a.name == sheet.ability), None)
@@ -721,9 +724,12 @@ def _body(
     saga: Saga, request: RollRequest, result: dice.Roll, terms: list[Term]
 ) -> dict[str, Any]:
     """Everything the roll was, how its modifier was made, and every die
-    face it showed."""
+    face it showed. A roll from the sheet keeps its Characteristic's own
+    name apart from the term's label (an animal's Intelligence is shown as
+    Cunning)."""
     die = result.die
-    return {
+    sheet = {"characteristic": request.sheet.characteristic} if request.sheet else {}
+    return sheet | {
         "terms": [list(term) for term in terms],
         "stress": die.stress,
         "faces": list(die.faces),
@@ -2007,6 +2013,18 @@ def terms_of(body: dict[str, Any]) -> list[Term]:
     return [(str(label), int(amount)) for label, amount in kept]
 
 
+def characteristic_of(body: dict[str, Any]) -> str:
+    """The Characteristic a roll from the sheet was made with, by the
+    book's name (Intelligence for an animal's Cunning); a roll written
+    before the name was kept has it as its first term's label. "" for a
+    roll with no Characteristic (a Free roll)."""
+    kept = body.get("characteristic")
+    if isinstance(kept, str) and kept in ROLL_CHARACTERISTICS:
+        return kept
+    terms = terms_of(body)
+    return terms[0][0] if terms and terms[0][0] in ROLL_CHARACTERISTICS else ""
+
+
 #: A roll's terms as a line (dice_text's, kept here for its callers).
 terms_text = dice_text.terms_text
 
@@ -2069,8 +2087,10 @@ class NoBody(TypedDict):
 
 
 #: A roll from the sheet or a Free roll (`_body`); `request` names the Roll
-#: request it answers; `terms` were kept from a later version on;
-#: `entered_by` names who typed its faces, when someone did.
+#: request it answers; `terms` were kept from a later version on, and a
+#: sheet roll's `characteristic` (the book's name, whatever its term's
+#: label) later still; `entered_by` names who typed its faces, when
+#: someone did.
 RollBody = TypedDict(
     "RollBody",
     {
@@ -2088,6 +2108,7 @@ RollBody = TypedDict(
         "character_id": str,
         "character_name": str,
         "terms": NotRequired[list[tuple[str, int]]],
+        "characteristic": NotRequired[str],
         "request": NotRequired[int],
         "entered_by": NotRequired[str],
     },
@@ -2446,7 +2467,7 @@ class TurnBody(TypedDict):
 
 # -- the kinds of entry --
 
-#: How an entry is drawn as a card (each front-end keeps its own look):
+#: How an entry is drawn as a card (the desktop keeps its own look):
 #: a note (its line alone), a roll, a form's roll, other dice, a Roll
 #: request with its answers gathered, a Message, a Show (which opens its
 #: Handout), a Scene's banner, a fight's turn (its action card), or nothing

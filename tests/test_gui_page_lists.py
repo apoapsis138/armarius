@@ -37,6 +37,7 @@ from ars_magica_manager import (
     stores,
     stories,
     story_filter,
+    viewing,
 )
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import page_lists as pls
@@ -625,6 +626,38 @@ def test_a_region_of_only_stories_has_no_neighbours_to_filter() -> None:
     # chapter's, with its own bar there.
     assert page.findChildren(FilterBar) == []
     assert "The Miller's Daughter" not in words
+
+
+@pytest.mark.usefixtures("app")
+def test_a_players_neighbours_region_filter_names_no_hidden_place() -> None:
+    # The lord is known, at a glade that isn't, in a region that is; the
+    # fisher is known, on a coast that isn't.
+    saga = Saga(id="s", name="S")
+    saga.neighbours += [
+        Neighbour(id="forest", name="The Black Forest", kind="place"),
+        Neighbour(id="glade", name="A Glade", kind="place", place_id="forest"),
+        Neighbour(id="lord", name="Lord Ulrich", kind="lord", place_id="glade"),
+        Neighbour(id="hut", name="A Hut", kind="place", place_id="forest"),
+        Neighbour(id="moor", name="The Moor", kind="place"),
+        Neighbour(id="shepherd", name="A Shepherd", kind="faction", place_id="moor"),
+        Neighbour(id="coast", name="The Coast", kind="place"),
+        Neighbour(id="fisher", name="A Fisher", kind="faction", place_id="coast"),
+    ]
+    for hidden in ("glade", "coast"):
+        record = saga.neighbour(hidden)
+        assert record is not None
+        record.known = False
+    with viewing.reading_as(viewing.TABLE_VIEWER, saga):
+        page = region_chapter(
+            saga, SCRIPTORUM, lambda _id: None, None, lambda _id: None, None
+        )
+        bar = page.findChild(FilterBar)
+        assert bar is not None
+        # Two regions are two chips, not a drop-down.
+        offered = [
+            chip.text() for chip in bar.controls[pls.REGION].findChildren(QPushButton)
+        ]
+    assert offered == ["The Black Forest", "The Moor"]
 
 
 def _words(card: QWidget) -> list[str]:

@@ -18,7 +18,7 @@ from ars_magica_manager.forms import familiar as familiar_forms
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import more
 from ars_magica_manager.forms import read_in_full as read_forms
-from ars_magica_manager.forms.page import Page
+from ars_magica_manager.forms.page import Page, row_in
 from ars_magica_manager.markup import plain
 from ars_magica_manager.models import (
     Ability,
@@ -209,13 +209,25 @@ def test_the_add_boon_list_offers_a_long_entrys_reading_page() -> None:
 def _character_page(row: int | None, section: str = ABILITIES_SECTION) -> Page:
     witch = _hedge_witch()
     saga = Saga(id="s", name="Saga", characters=[witch])
-    return Page(saga, NodeKind.CHARACTER, character=witch, section=section, row=row)
+    return Page(
+        saga,
+        NodeKind.CHARACTER,
+        character=witch,
+        section=section,
+        rows=row_in(section, row),
+    )
 
 
 def _covenant_page(row: int | None, section: str) -> Page:
     covenant = _covenant()
     saga = Saga(id="s", name="Saga", covenants=[covenant])
-    return Page(saga, NodeKind.COVENANT, covenant=covenant, section=section, row=row)
+    return Page(
+        saga,
+        NodeKind.COVENANT,
+        covenant=covenant,
+        section=section,
+        rows=row_in(section, row),
+    )
 
 
 def test_more_offers_read_in_full_on_a_chosen_long_ability() -> None:
@@ -271,7 +283,7 @@ def test_a_familiars_long_ability_reads_in_full() -> None:
         NodeKind.FAMILIAR,
         familiar=familiar,
         section=FAMILIAR_ABILITIES_SECTION,
-        row=1,
+        rows=row_in(FAMILIAR_ABILITIES_SECTION, 1),
     )
 
     assert more.available("read_in_full", page)

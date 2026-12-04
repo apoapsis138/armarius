@@ -8,7 +8,7 @@ codex's volumes, each a row of its own). The Custodia Mirabilium is "the
 keeping of wonders".
 
 Each store is a `Store` (Strategy, as a pair of values): what differs
-between books and devices is held there, so a front-end draws either
+between books and devices is held there, so the desktop draws either
 store with one view and never asks which it is. Its list is searched and
 filtered by holder and type as a page list (page_lists.STORE_LISTS). The
 storyguide alone reads either store (viewing.STORYGUIDE_ONLY).
@@ -49,7 +49,7 @@ UNASSIGNED_WORDS = "Unassigned"
 
 @dataclass(frozen=True)
 class Store:
-    """One of the two stores, as both front-ends draw it."""
+    """One of the two stores, as the desktop draws it."""
 
     key: str
     title: str
@@ -80,7 +80,7 @@ class Store:
     cells: Callable[[Saga, Any], list[str]]
     #: The details of an item (markup), for its details panel.
     details: Callable[[Saga, Any], str]
-    #: How wide each column may be on a padded line (the terminal).
+    #: How wide each column may be on a padded plain-text line.
     caps: tuple[int, ...]
     empty: str
 
@@ -236,7 +236,7 @@ def unassigned(saga: Saga, store: Store) -> list[Any]:
     return [item for item in store.items(saga) if store.holder(saga, item) is None]
 
 
-# -- what a front-end shows --
+# -- what the desktop shows --
 
 
 def title(saga: Saga, store: Store) -> str:

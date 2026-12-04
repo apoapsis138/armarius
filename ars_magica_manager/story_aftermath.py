@@ -25,8 +25,8 @@ Cancel at any step leaves the chapter open, to close later (Needs You
 lists it). Confidence and noteworthy deeds stay with each character's End
 of Session.
 
-Pattern: Command: each question is a commands step, so both front-ends
-ask the same; the plans go through the activity registry (Strategy) and
+Pattern: Command: each question is a commands step, which the desktop
+asks; the plans go through the activity registry (Strategy) and
 are checked as hand-made ones are."""
 
 from __future__ import annotations

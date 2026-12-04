@@ -1,5 +1,5 @@
 """New Neighbour and Edit Neighbour, and the Region's lists' Add, Edit
-and Delete (commands.SectionOps), for either front-end.
+and Delete (commands.SectionOps).
 
 New Neighbour asks for the kind first, offering only the kinds whose
 book is in play, then a plain form: a name is all it needs. Pattern:

@@ -9,10 +9,10 @@ and a part of a page (a section, tab or chapter, by its id) unless
 STORYGUIDE_ONLY lists it.
 
 Pattern: Protection Proxy, the read-side partner of players.guard_changes.
-Each front-end tells this module once who is looking (`use`), and every
+The desktop tells this module once who is looking (`use`), and every
 page, list and export asks `may_read` (or one of the helpers built on it)
 instead of deciding for itself, so what a player may read is decided in
-one place. A front-end draws a record's page from the same saga either
+one place. The desktop draws a record's page from the same saga either
 way; what changes is what it is allowed to put on it.
 
 A record the troupe plays (a player character, a troupe covenant, their
@@ -348,7 +348,7 @@ _page: Any = None
 
 
 def on_page(record: Any) -> None:
-    """Note the record the page being drawn is of, set by each front-end
+    """Note the record the page being drawn is of, set by the desktop
     as it builds a page."""
     global _page
     _page = record
@@ -555,7 +555,6 @@ LOOKING_ACTIONS: frozenset[str] = frozenset(
         "export_record",
         # A sheet as Markdown: it only reads, as its copy's reader may.
         "export_markdown",
-        "go_to",
         "find",
         # A character's changes since the last Session: it only reads.
         "what_changed",

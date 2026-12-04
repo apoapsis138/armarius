@@ -4,8 +4,7 @@ Argument Total and debate bonus, and its texts, each a ledger of entries
 ruled off on the page, with the chosen entry in the inspector, each
 section's Add, Edit and Delete and the texts' Circulate a Text.
 
-What it says and what its buttons do are forms/polemic.py's, as on the
-terminal's Arguments tab."""
+What it says and what its buttons do are forms/polemic.py's."""
 
 from __future__ import annotations
 

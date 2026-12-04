@@ -19,8 +19,8 @@ A level-1 page that gathers topics from elsewhere rather than describe one
 screen (At the Virtual Tabletop) is listed in GATHERING_PAGES with where its
 sections really are, so Go there names that place, not the help page.
 
-The help describes the one front-end, the desktop, so a topic is never
-marked for a front-end: a marker such as `<!-- help: x; gui -->` or a
+The help describes the desktop alone, so a topic is never marked for
+one window or another: a marker such as `<!-- help: x; gui -->` or a
 `<!-- gui -->` line is refused.
 """
 
@@ -38,7 +38,8 @@ HELP_DIR = Path(__file__).parent / "help"
 
 _HEADING = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
 _ID = re.compile(r"^<!--\s*help:\s*([\w-]+)\s*-->\s*$")
-#: A marker for one front-end: help never marks a topic for one.
+#: An old marker naming one of the two apps older versions had (tui or
+#: gui): help never marks a topic.
 _FRONT_END_MARKER = re.compile(
     r"<!--\s*(?:help:\s*[\w-]+\s*;[^>]*|/?(?:tui|gui)\s*)-->"
 )

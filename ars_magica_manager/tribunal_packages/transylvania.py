@@ -726,8 +726,8 @@ TRANSYLVANIA = TribunalPackage(
     save_covenant=save_aediles,
     magus_facts=magus_facts,
     office_problem=magus_office_problem,
-    # The Praeco's purse and the Curantis (transylvania_meeting.py).
-    meeting_steps=("praeco_purse", "curantis"),
+    # The Praeco's election, purse and the Curantis (transylvania_meeting.py).
+    meeting_steps=("praeco_election", "praeco_purse", "curantis"),
     treasury_kinds=(LEVY, NOTE),
     # Seats in a series of horseshoes about a dais holding the Praeco's
     # throne (Against the Dark p. 54).

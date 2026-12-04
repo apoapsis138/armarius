@@ -1,6 +1,6 @@
 """A short note at the foot of the window that fades by itself: what
 another copy of a hosted saga just saved ("Anna changed Leandro;
-reloaded."), as the terminal says it in a notification."""
+reloaded.")."""
 
 from __future__ import annotations
 

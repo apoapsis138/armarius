@@ -81,7 +81,7 @@ def mastery_fields(
     spell_name: str = "",
 ) -> list[DialogField]:
     """A known spell's Mastery: its score, its xp and its Mastery
-    Abilities. `abilities` is the front-end's own field for the list
+    Abilities. `abilities` is the desktop's own field for the list
     (one that opens a list to add to); by default the list is shown as it
     stands and kept as it is."""
     if abilities is None:
@@ -153,22 +153,19 @@ def spell_choices(
     saga: Saga, exclude: set[str], *, in_play: bool = True
 ) -> list[Choice]:
     """Every spell there is (the catalog, the saga's own, any magus's
-    invented spells) but those in `exclude`, from books in play: its name,
-    Arts and where it is from, with its details beside the list.
-    `in_play` False: those from books not in play instead, marked so (for
-    Show everything)."""
+    invented spells) but those in `exclude`, in play: its name, Arts and
+    where it is from, with its details beside the list. `in_play` False:
+    those out of play instead, marked why (for Show everything)."""
     books = sourcebooks.saga_books(saga)
     found = []
     for spell, origin in spl.pickable_spells(saga):
         if spell.id in exclude:
             continue
-        # A catalog spell's book; the saga's own and invented spells are
-        # always in play.
-        source = spell.source if origin == spell.source else ""
-        if sourcebooks.in_play(source, books) != in_play:
+        why = spl.why_not_pickable(saga, spell, origin, books)
+        if (not why) != in_play:
             continue
         choice = _spell_choice(saga, spell, origin)
-        found.append(choice if in_play else not_offered(choice, cf.OUT_OF_PLAY))
+        found.append(not_offered(choice, why) if why else choice)
     # Under the Form headings in the book's order, the saga's own and
     # invented spells among the catalog's.
     rank = {form: i for i, form in enumerate(FORMS)}

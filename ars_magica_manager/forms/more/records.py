@@ -1,4 +1,4 @@
-"""More on any record's page: export it, its mode and detail, who knows of it and its storyguide, its secrets and chapters, giving and devices."""
+"""More on any record's page: export it, its mode and detail, who knows of it and its storyguide, its secrets and chapters."""
 
 from __future__ import annotations
 
@@ -32,14 +32,11 @@ from ..menu_steps import (
 from ..page import Page
 from .entry import MoreAction
 from .rules import (
-    acts_on_device,
     assigns_storyguide,
     bears_arms,
     changes_detail,
     exports_markdown,
     exports_record,
-    gives,
-    goes_to,
     has_interests,
     in_full_creation,
     on_dormant_story,
@@ -98,28 +95,6 @@ ENTRIES: tuple[MoreAction, ...] = (
         in_section=restores,
     ),
     MoreAction(
-        "instill_effect",
-        "i",
-        "Instill an Effect",
-        on_page=False,
-        in_section=acts_on_device("instill_effect"),
-    ),
-    MoreAction(
-        "use_charge",
-        "c",
-        "Use a Charge",
-        on_page=False,
-        in_section=acts_on_device("use_charge"),
-    ),
-    MoreAction(
-        "use_effect",
-        "u",
-        "Use an Effect",
-        on_page=False,
-        in_section=acts_on_device("use_effect"),
-    ),
-    MoreAction("give", "g", "Give", on_page=False, on_record=gives),
-    MoreAction(
         "export_record",
         "x",
         "Export",
@@ -153,9 +128,8 @@ ENTRIES: tuple[MoreAction, ...] = (
         "Handouts",
         step=lambda page: player_handouts.mine(page.saga, page.record_to_delete()),
         refresh=calculator(),
-        on_record=lambda facts: (
-            facts.on_record()
-            and player_handouts.offered_on(facts.saga, facts.record_to_delete())
+        on_record=lambda facts: player_handouts.offered_on(
+            facts.saga, facts.record_to_delete()
         ),
     ),
     # Which interests' deeds a character's sheet offers (deeds).
@@ -323,5 +297,4 @@ ENTRIES: tuple[MoreAction, ...] = (
             )
         ),
     ),
-    MoreAction("go_to", "g", "Go To", on_page=False, on_record=goes_to),
 )

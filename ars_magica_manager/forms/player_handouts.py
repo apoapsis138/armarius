@@ -19,7 +19,7 @@ only those its Player reads, seat_view), which a seat changes by saving
 it; a Remote seat asks its host for the arrangement (Remote Proxy).
 
 Pattern: Command steps (Choose, then a Form or the Handout), with the
-Choose's own filters (facets), the same on both front-ends; whose list
+Choose's own filters (facets); whose list
 and arrangement a reader may read is one rule each (Protection Proxy:
 handout_list.readable, handout_arrangement.readable)."""
 

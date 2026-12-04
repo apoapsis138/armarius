@@ -8,7 +8,7 @@ budget and what's spent as field rows, its list, and its buttons beside
 its heading: Add, Edit and Delete for the row clicked and the step's
 own), then its checks; the inspector shows the row clicked. The last
 step's buttons end with Move to In Play. What every step shows and does
-comes from the core (worksheet.py), as the terminal's worksheet does; its
+comes from the core (worksheet.py); its
 buttons run the core's commands through the window, which saves the saga
 and draws the page again at the same step.
 """

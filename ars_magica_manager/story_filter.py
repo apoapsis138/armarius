@@ -16,7 +16,7 @@ from typing import Any
 from . import page_lists as pls
 from . import places, stories, viewing
 from .commands import Choice
-from .models import Character, Laboratory, Neighbour, Saga
+from .models import Neighbour, Saga
 from .story_kinds import TOLD_STATE
 
 #: The Stories chapter's page list.
@@ -28,32 +28,15 @@ def every(saga: Saga) -> list[Neighbour]:
     return [n for n in viewing.shown(saga.neighbours) if stories.is_story(n)]
 
 
-def _through(saga: Saga, record: Any) -> list[object]:
-    """What `record` lies in, as places.lies_in walks it: those places,
-    and the covenant a character, or a laboratory placed nowhere, lies
-    in through (none when it has no covenant, as then it lies nowhere)."""
-    found: list[object] = list(places.lies_in(saga, record))
-    if isinstance(record, Character) or (
-        isinstance(record, Laboratory) and places.place(saga, record.place_id) is None
-    ):
-        covenant = saga.covenant(record.covenant_id)
-        if covenant is not None:
-            found.append(covenant)
-    return found
-
-
 def _regions(saga: Saga, records: list[Any]) -> list[Neighbour]:
     """The regions `records` lie in, each once: the place inside no other
-    that each lies in (places.lies_in), a region given being its own.
-    Only where whoever is looking may read the whole way there, so a
-    player never learns where a record lies from a place or covenant they
-    don't know of."""
+    that each lies in, a region given being its own. Only where whoever
+    is looking may read the whole way there (places.lies_in_shown, as
+    the Neighbours bar asks)."""
     found: dict[str, Neighbour] = {}
     for record in records:
-        through = _through(saga, record)
-        if len(viewing.shown(through)) < len(through):
-            continue
-        found |= {p.id: p for p in places.lies_in(saga, record) if not p.place_id}
+        lies = places.lies_in_shown(saga, record)
+        found |= {p.id: p for p in lies if not p.place_id}
     return list(found.values())
 
 

@@ -16,6 +16,7 @@ import pytest
 from ars_magica_manager import chronicle, viewing
 from ars_magica_manager.models import (
     Ability,
+    AnimalForm,
     Casting,
     Character,
     Characteristics,
@@ -76,6 +77,20 @@ def _sheet(
 
 def _terms(entry: chronicle.Entry) -> list[tuple[str, int]]:
     return chronicle.terms_of(entry.body)
+
+
+def test_a_rolls_characteristic_is_its_saved_name_else_an_older_ones_label():
+    # An animal's Intelligence is shown as Cunning (DE p. 436).
+    saga, session, book = _begun()
+    saga.characters[0].animal = AnimalForm("clawed", "Dog", "Dog")
+    roll = chronicle.free_roll(book, saga, session, _sheet("Intelligence"), by=HOST)
+    older = {"terms": [["Intelligence", 0], ["Athletics", 3]], "modifier": 3}
+    free = {"terms": [["Modifier", 2]], "modifier": 2}
+
+    assert _terms(roll)[0] == ("Cunning", 0)
+    assert chronicle.characteristic_of(roll.body) == "Intelligence"
+    assert chronicle.characteristic_of(older) == "Intelligence"
+    assert chronicle.characteristic_of(free) == ""
 
 
 def test_a_sheet_roll_adds_characteristic_ability_specialty_and_penalties() -> None:

@@ -1,6 +1,6 @@
 """Where the reader is: the page on show, as a kind and an id.
 
-Both front-ends ask "which record is on show?" (to delete it, export it,
+The desktop asks "which record is on show?" (to delete it, export it,
 name it, offer its actions, tell who else has it open). A Where answers
 from the saga each time, so it outlives a reload of the saga and can say
 when its record has gone (deleted, here or by another player).

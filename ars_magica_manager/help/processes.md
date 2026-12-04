@@ -695,7 +695,13 @@ Any step can be held again to change it. Saving it then goes on to the step in h
 
 **The minutes.** Each step held writes its minutes into the Tribunal's Diary. The entry is headed with its day ("¶ The First Day: The roll call and proxies"), with its numbers in the margin, such as the votes in the hall, a vote's tally or a fine, and its Note after its own words. Holding a step again rewrites its entry rather than adding another. The Acta, like any Diary entry, can be reworded by editing it. To print it to a PDF, choose the Acta in the Diary and press Print.
 
-**Transylvania's meeting.** Two steps come before the rulings.
+**Transylvania's meeting.** One step comes on the first day, and two before the rulings.
+
+*The Praeco's election* (Against the Dark pp. 14, 16). The Praeco isn't chosen by age but by a vote of the Tribunal, and needs the Prima of Tremere's approval.
+
+- With the seat vacant, choose the magus the Tribunal elected. The candidates are listed by name, not age. A socius or a colona may not stand and is refused, and a hospes stands only by leave.
+- Untick the Prima's approval if it's withheld. The seat then stays vacant, and the minutes say so.
+- The one approved becomes Praeco, and the minutes say they were elected. With a Praeco seated there's no election.
 
 *The Praeco's purse* (Against the Dark p. 19). The Tribunal gives the Praeco the projects they're to fund until the next meeting, and with them the levies they may raise.
 
@@ -1512,7 +1518,7 @@ In plain words, what happens when you join and play:
 - **The handshake.** Before anything else, your app and your storyguide's set up a private, encrypted connection of their own, inside the one the tunnel carries. Nobody on the way, such as your network, the internet or the tunnel company, can read it or change a word of it unnoticed. A changed message ends the connection. Each connection has fresh keys, so a recording of an old one is no use later.
 - **The pin.** Your Invite carries a fingerprint of your storyguide's computer, its pin. Your app checks the host it reaches against that pin before it sends anything at all, and stops if they differ. The six words are the same pin, made easy to read aloud. Matching them on the call proves nobody swapped the Invite on its way to you.
 - **Your device's seat.** Once your storyguide approves your device, it gets a key of its own, kept in your computer's keychain. It works only with your passcode, only for this saga, and your storyguide can end it at any time. Leave Saga ends it from your side.
-- **The limits.** A wrong passcode slows your device down, so nobody can guess it quickly. Three tries are free, then the waits grow, and nobody else's device can lock you out. Your storyguide's computer closes a connection that floods it or sends what it doesn't understand, and turns away too many connections at once.
+- **The limits.** A wrong passcode slows your device down, so nobody can guess it quickly. Three tries are free, then the waits grow, and nobody else's device can lock you out. Your storyguide's computer closes a connection that floods it or sends what it doesn't understand, and turns away too many connections at once. Ask for too many portraits and maps in a minute and the rest wait: they appear when you open the page again after a minute.
 - **If something looks wrong**, such as six words that don't match, a passcode you know being refused, or a seat ended that you didn't leave, stop. Ask your storyguide on your call before trying again.
 
 **See also:** [How to host a saga](help:guide-hosting)

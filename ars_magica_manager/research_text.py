@@ -1,7 +1,7 @@
 """The Research tab's text: a magus's research goals, every season's work
 toward them, and the chosen goal or season in detail.
 
-Markup strings, so both front-ends show the same words: the goal's
+Markup strings: the goal's
 stage, steps and odds are worked out here from rules.research, and the
 tab only draws them.
 """
@@ -61,7 +61,7 @@ def landed(attempt: ResearchAttempt) -> int | None:
 
 
 def roll_words(attempt: ResearchAttempt) -> str:
-    """A season's chart roll in words, the same in both front-ends: "die 6
+    """A season's chart roll in words: "die 6
     + risk 1 = 7, moved +1 = 8"; "" with no chart roll."""
     if attempt.die is None:
         return ""
@@ -265,8 +265,8 @@ def attempt_panel(
     goal: Breakthrough, attempt: ResearchAttempt, *, strip: bool = True
 ) -> str:
     """One season's work in detail: the roll, where it landed and why;
-    with `strip`, the chart's bands as a line of text (a front-end that
-    draws the chart leaves it out)."""
+    with `strip`, the chart's bands as a line of text (the desktop, which
+    draws the chart, leaves it out)."""
     kind = _KINDS.get(attempt.kind, attempt.kind)
     lines = [
         f"[b]{attempt.season} {attempt.year}: {kind}[/] toward {escape(goal.name)}",

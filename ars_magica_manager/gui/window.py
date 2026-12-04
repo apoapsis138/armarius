@@ -554,7 +554,7 @@ class MainWindow(QMainWindow):
         #: What another copy of a hosted saga just saved, said at the foot.
         self.note = NoteStrip(self)
         #: Every few seconds, while the saga has players: pick up what
-        #: another copy (a browser player, a Remote seat) saved.
+        #: another copy (a Remote seat) saved.
         self.shared_timer = QTimer(self)
         self.shared_timer.setInterval(SHARED_TICK_MS)
         self.shared_timer.timeout.connect(self.shared_tick)

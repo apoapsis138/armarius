@@ -1,6 +1,6 @@
-"""The figures a graphical Familiar sheet draws, without a front-end.
+"""The figures a graphical Familiar sheet draws, with no UI in here.
 
-The terminal sheet's text is in familiars.py; these are the same facts as
+The familiar's text (markup) is in familiars.py; these are the same facts as
 plain values (character_sheet.Fact, its cards and tables), so the desktop
 page can give each its own type.
 """

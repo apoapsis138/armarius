@@ -2,11 +2,11 @@
 
 Each sheet section supports some of the four verbs (add, remove, edit,
 restore), and the More and New menus offer commands only where they
-apply. This module declares all of that and decides it; a front-end binds
-each verb or command to its own handler (a key, a button, a menu entry) and
+apply. This module declares all of that and decides it; the desktop binds
+each verb or command to its own handler (a button or a menu entry) and
 asks `available` whether to offer it.
 
-The front-end answers the questions `available` needs through the
+The desktop answers the questions `available` needs through the
 ActionFacts protocol: what is selected, where focus is, and the few facts
 only it knows (which device row is chosen, whether files can be sent)."""
 
@@ -226,7 +226,7 @@ def _section_verbs() -> dict[str, frozenset[str]]:
 
 
 #: What each sheet section lets the user do to its rows, by section id. A
-#: front-end offers a verb in a section only if it is listed here, and must
+#: page offers a verb in a section only if it is listed here, and must
 #: have a handler for every verb listed.
 SECTION_VERBS: dict[str, frozenset[str]] = _section_verbs()
 
@@ -498,7 +498,7 @@ def _empty_words() -> dict[str, EmptyWords]:
 
 #: What each list says while it has no rows, by section id: every section
 #: of SECTION_WORDS, its things the plural of its kind, and the lists the
-#: New menu adds to. Both front-ends show it (empty_sentence).
+#: New menu adds to. The desktop shows it (empty_sentence).
 EMPTY_WORDS: dict[str, EmptyWords] = _empty_words()
 
 
@@ -574,7 +574,7 @@ RECORD_SECTION: dict[NodeKind, str] = {
 
 
 class ActionFacts(Protocol):
-    """What `available` asks the front-end about where the user is."""
+    """What `available` asks the desktop about where the user is."""
 
     @property
     def saga(self) -> Saga: ...
@@ -604,23 +604,8 @@ class ActionFacts(Protocol):
         """Whether whoever is using the app may run `action` here."""
         ...
 
-    def on_record(self) -> bool:
-        """Whether focus is on the record itself rather than one of its
-        sections."""
-        ...
-
     def creation_record(self) -> Character | Covenant | Laboratory | None:
         """The record on show that has an In Creation / In Play mode."""
-        ...
-
-    def device_action_enabled(self, action: str) -> bool:
-        """Whether Instill an Effect or Use a Charge can act on the chosen
-        device."""
-        ...
-
-    def to_give(self) -> giving.Gift | None:
-        """What Give would give: the chosen row of the section focus is
-        in, if that section lists things that can be given away."""
         ...
 
     def record_to_export(self) -> Record | None: ...

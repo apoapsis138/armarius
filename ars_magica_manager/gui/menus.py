@@ -1,6 +1,5 @@
-"""The desktop's equivalent of the terminal's n and m keys: each New and
-More action the core offers on a page (menu_forms, and so
-more.available), set out where menu_forms.PLACES puts it, as a button
+"""The desktop's New and More buttons: each New and More action the
+core offers on a page (menu_forms, and so more.available), set out where menu_forms.PLACES puts it, as a button
 in a chapter or section or a New card at the end of the cards it adds to
 (a Placer draws them). A record's page offers the rest itself
 (menu_forms.ON_THE_PAGE: its Manage chapter, with Delete, and its mode
@@ -21,7 +20,7 @@ from ..actions import MenuItem
 from ..commands import Command
 from ..forms import menu as menu_forms
 from ..forms import menu_refresh, more
-from ..forms.page import Page
+from ..forms.page import Page, row_in
 from . import pictures
 from .markup_html import plain
 from .themes import Palette
@@ -160,7 +159,7 @@ class Placer:
         page = self.page
         if page is None:
             return None
-        page = replace(page, rows=lambda asked: row if asked == section else None)
+        page = replace(page, rows=row_in(section, row))
         return _choose(page, action, self.run, self.show)
 
     def buttons(self, spot: str) -> list[QPushButton]:

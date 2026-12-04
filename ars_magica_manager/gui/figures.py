@@ -5,8 +5,8 @@ Specialization bars, a library's book spines, and labelled facts and prose
 in the Codex's type.
 
 Each draws one of the core's plain figures (character_sheet.Dial, Fact,
-WoundBand, laboratory_sheet.Characteristic...), so what it shows is the
-same as the terminal sheet's text.
+WoundBand, laboratory_sheet.Characteristic...), so what it shows comes
+from the core and only the painting is here.
 """
 
 from __future__ import annotations

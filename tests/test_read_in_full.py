@@ -17,7 +17,7 @@ from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import more
 from ars_magica_manager.forms import read_in_full as read_forms
-from ars_magica_manager.forms.page import Page
+from ars_magica_manager.forms.page import Page, row_in
 from ars_magica_manager.markup import plain
 from ars_magica_manager.models import (
     Character,
@@ -99,7 +99,13 @@ def _page(row: int | None, section: str = "section-vf-virtues") -> Page:
     saga = Saga(id="s", name="Saga")
     magus = _magus(*MIXED)
     saga.characters = [magus]
-    return Page(saga, NodeKind.CHARACTER, character=magus, section=section, row=row)
+    return Page(
+        saga,
+        NodeKind.CHARACTER,
+        character=magus,
+        section=section,
+        rows=row_in(section, row),
+    )
 
 
 def test_more_offers_read_in_full_only_on_a_chosen_long_entry() -> None:
@@ -135,7 +141,7 @@ def test_a_familiars_long_virtue_reads_in_full_too() -> None:
         NodeKind.FAMILIAR,
         familiar=familiar,
         section="section-fam-vf-virtues",
-        row=1,
+        rows=row_in("section-fam-vf-virtues", 1),
     )
 
     assert more.available("read_in_full", page)

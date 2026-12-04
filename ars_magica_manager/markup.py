@@ -1,7 +1,8 @@
 """Markup helpers shared by the UI and the pure-logic modules.
 
-User text goes into Textual markup in many places (list rows, details panels,
-confirm messages); these keep it safe and let descriptions use inline emphasis.
+User text goes into the app's [tag]...[/] markup in many places (list rows,
+details panels, confirm messages), which the desktop draws; these keep it safe
+and let descriptions use inline emphasis.
 """
 
 from __future__ import annotations
@@ -13,8 +14,8 @@ from collections.abc import Sequence
 class EmptyNote(str):
     """A list row's label that stands in for rows while there are none
     ("No clauses yet."), as opposed to a heading or a line of data that
-    can't be chosen. The terminal's list shows its section's empty sentence
-    in its place (actions.EMPTY_WORDS), and the note where it has none."""
+    can't be chosen. A section with an empty sentence (actions.EMPTY_WORDS)
+    shows that in its place, and the note where it has none."""
 
     __slots__ = ()
 
@@ -180,9 +181,9 @@ def todo(text: str) -> str:
 
 
 def escape(text: str) -> str:
-    """Make user text safe to embed in Textual markup. textual.markup.escape
-    only protects lowercase [tags]; a capitalised one like "[Tower]" would be
-    swallowed as markup, so escape every opening bracket."""
+    """Make user text safe to embed in the app's markup: every opening
+    bracket is escaped, so a capitalised word in brackets like "[Tower]"
+    isn't swallowed as a tag."""
     return text.replace("[", "\\[")
 
 
@@ -193,14 +194,14 @@ TAG = re.compile(r"(?<!\\)\[(/?)([^\[\]\n]*)\]")
 
 def plain(text: str) -> str:
     """`text` without its markup, its escaped brackets restored: for a list
-    row, paper, or what a plain terminal (the admin word) prints."""
+    row, paper, or what the admin command prints."""
     return TAG.sub("", text).replace("\\[", "[")
 
 
 _EMPHASIS_OPEN = {"*": "[i]", "**": "[b]", "~~": "[s]"}
 _EMPHASIS_CLOSE = {"*": "[/i]", "**": "[/b]", "~~": "[/s]"}
 
-#: The glyph a bulleted line is drawn with; a front-end hangs a wrapped
+#: The glyph a bulleted line is drawn with; the desktop hangs a wrapped
 #: line's continuation under the words after it.
 BULLET = "•"
 
@@ -208,12 +209,12 @@ BULLET = "•"
 _BULLET_LINE = re.compile(r"^([ \t]*)[-*+][ \t]+(?=\S)")
 #: A numbered line as written ("1. " or "1) ", perhaps indented).
 _NUMBERED_LINE = re.compile(r"^([ \t]*)(\d{1,3})[.)][ \t]+(?=\S)")
-#: A list line as markdown_text draws it, for a front-end's hanging indent.
+#: A list line as markdown_text draws it, for the desktop's hanging indent.
 LIST_LINE = re.compile(rf"^([ \t]*)({BULLET}|\d{{1,3}}\.) ")
 
 
 def markdown_text(text: str) -> str:
-    """Turn user-written text with a little Markdown into safe Textual
+    """Turn user-written text with a little Markdown into the app's safe
     markup: `**bold**`, `*italic*`, `***both***` and `~~struck through~~`
     (nesting works), and lines starting `- ` (or `* `, `+ `) as bullets
     and `1. ` (or `1) `) as numbered items; all other text is escaped, so

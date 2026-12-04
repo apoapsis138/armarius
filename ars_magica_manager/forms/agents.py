@@ -1,10 +1,8 @@
 """A character's agents (Lords of Men, Control Through Emotional Bonds,
 pp. 22-25; the rules are rules.agents'): the Agents tab's title, header,
 rows and details, the form that adds or edits an agent, and More's
-Impress, Spend Agency Experience, Set a Task and Resolve the Task. Both
-front-ends draw
-them: the terminal's list and details panel, the desktop's ledger and
-inspector.
+Impress, Spend Agency Experience, Set a Task and Resolve the Task. The
+desktop draws them as its ledger and inspector.
 """
 
 from __future__ import annotations
@@ -40,7 +38,7 @@ PERSUADERS = ("Charm", "Intrigue", "Leadership")
 
 COLUMNS = ["Name", "Status", "Bond", "Resistance", "Resources"]
 
-#: The terminal list's column widths (Name, Status, Bond, Resistance);
+#: The plain-text list's column widths (Name, Status, Bond, Resistance);
 #: Resources takes what is left, cut at RESOURCES_WIDTH.
 WIDTHS = (23, 14, 25, 14)
 RESOURCES_WIDTH = 16
@@ -53,12 +51,12 @@ def status_label(agent: Agent) -> str:
 
 
 def _short_status(agent: Agent) -> str:
-    """ "Minor Virtue", for the terminal's narrow column."""
+    """ "Minor Virtue", for the plain-text list's narrow column."""
     short = status_label(agent).replace(" Social", "")
     return "Free" if short == "Free Virtue" else short
 
 
-#: The modifiers' words where the terminal's panel has one line for them.
+#: The modifiers' words where the details (`wide`) have one line for them.
 _SHORT_MODIFIERS = {
     "major_trouble": "Major troubling Flaw",
     "minor_trouble": "Minor troubling Flaw",
@@ -149,7 +147,7 @@ def table(character: Character) -> Table:
 
 
 def table_header() -> str:
-    """The terminal list's column titles (after its two-character marker)."""
+    """The plain-text list's column titles (after its two-character marker)."""
     return (
         "  "
         + "".join(
@@ -166,7 +164,7 @@ def _cell(plain: str, width: int, colour: str = "") -> str:
 
 
 def rows(character: Character) -> list[tuple[int | None, str]]:
-    """The terminal list's rows: (index, row)."""
+    """The plain-text list's rows: (index, row)."""
     if not character.agents:
         return [
             (
@@ -300,9 +298,9 @@ def _coercion_lines(agent: Agent) -> list[str]:
 def info(character: Character, index: int | None, *, wide: bool) -> str:
     """The chosen agent's details: how his resistance was set, whether he
     is impressed and what winning him needs, and for an agent his Bond,
-    persuasion and the Tasks for Agents table. `wide`: the terminal's
-    panel (the tasks in two columns); otherwise the desktop inspector's
-    (bulleted lists)."""
+    persuasion and the Tasks for Agents table: the desktop inspector's
+    (bulleted lists), or with `wide` a plain-text panel (the tasks in two
+    columns)."""
     if index is None or not 0 <= index < len(character.agents):
         # One line, as every details panel's hint is.
         return "[dim]Choose an agent to see how they were won and what they can be asked.[/]"

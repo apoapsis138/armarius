@@ -1,4 +1,4 @@
-"""The Covenfolk chapter's ledgers, without a front-end: Loyalty's four
+"""The Covenfolk chapter's ledgers, without the GUI: Loyalty's four
 figures and what its score means, the situational modifiers, the staffing
 the covenant needs, and its household by group, each line with what the
 Inspector says about it.

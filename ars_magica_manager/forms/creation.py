@@ -4,8 +4,8 @@ a familiar, plus Edit Saga. Each builder returns form_spec.DialogFields;
 the `*_form` functions bundle them with what saving does as the
 commands.Form a New menu entry runs.
 
-Saving a New form adds the record and nothing else: the front-end then
-shows it (the terminal also opens its Creation Worksheet).
+Saving a New form adds the record and nothing else: the desktop then
+shows it.
 """
 
 from __future__ import annotations

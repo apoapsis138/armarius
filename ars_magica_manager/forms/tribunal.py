@@ -2,8 +2,8 @@
 Tribunal a covenant's forms share, and its sheet's lists: the proxies on
 its roster, its cases, its Peripheral Code, its treasury and its Diary,
 each with its Add, Edit and Delete (commands.SectionOps). Each form is a
-list of form_spec.DialogFields inside a commands step, so either
-front-end draws it."""
+list of form_spec.DialogFields inside a commands step, which the
+desktop draws."""
 
 from __future__ import annotations
 

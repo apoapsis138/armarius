@@ -1,9 +1,9 @@
 """The Bestiary's forms, independent of how they are drawn: New Creature,
 Edit Creature, and Add, Edit and Delete for the Bestiary's list and each
-list on a creature's sheet (commands.SectionOps), for either front-end.
+list on a creature's sheet (commands.SectionOps).
 
-Every section of a creature's sheet is in `creature_ops`, so a front-end
-that draws a section under its id (sections.py) gets its a / e / d.
+Every section of a creature's sheet is in `creature_ops`, so a page that
+draws a section under its id (sections.py) gets its Add, Edit and Delete.
 Pattern: the sheet's `_section_ops` table, as a neighbour's; Abilities,
 Virtues and Flaws and traits reuse the familiar's and character's ops."""
 

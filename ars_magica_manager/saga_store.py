@@ -1,4 +1,4 @@
-"""Where a front-end loads and saves the saga it shows (ADR 0011).
+"""Where the desktop loads and saves the saga it shows (ADR 0011).
 
 Two kinds, the same three calls, so the pages never know which they have
 (Remote Proxy):
@@ -172,7 +172,8 @@ class RemoteSeat(Protocol):
 
     def send_saga(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]: ...
 
-    def picture(self, folder: str, name: str) -> bytes | None: ...
+    #: The host's pictures as the seat holds them, for every page.
+    pictures: picture_files.HeldPictures
 
 
 class RemoteStore:
@@ -187,22 +188,11 @@ class RemoteStore:
         self.whole = whole
         self.revision = ""
         self._base: dict[str, Any] = {}
-        #: The host's pictures fetched so far, by (folder, name): kept for
-        #: the session, never written to disk.
-        self._pictures: dict[tuple[str, str], bytes | None] = {}
 
     def picture(self, folder: str, name: str) -> bytes | None:
-        """A picture from the host, fetched the first time a page needs it.
-        One the host can't be reached for is asked again next time."""
-        if picture_files.kind(folder) is None or not picture_files.safe_name(name):
-            return None
-        key = (folder, name)
-        if key not in self._pictures:
-            try:
-                self._pictures[key] = self.seat.picture(folder, name)
-            except ConnectionError, TimeoutError:
-                return None
-        return self._pictures[key]
+        """A picture from the host, as the seat holds it
+        (picture_files.HeldPictures): None while it can't be had."""
+        return self.seat.pictures(folder, name)
 
     def load(self) -> Saga:
         revision, saga = self.seat.read()

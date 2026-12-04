@@ -260,20 +260,20 @@ def lose_gift_form(saga: Saga, character: Character | None) -> Command:
 
 
 def cantation_spells(saga: Saga, character: Character) -> list[Spell]:
-    """Formulaic spells he doesn't know, from books in play, by name. The
-    book sets no level cap (Apprentices p. 46): having cast it as many
-    times as its level is the limit. Never a Ritual spell: spontaneous
-    magic can never replicate a Ritual's effect (DE p. 311)."""
+    """Formulaic spells they don't know, in play as the other spell
+    pickers have it (spells.why_not_pickable), by name. The book sets no
+    level cap (Apprentices p. 46): having cast it as many times as its
+    level is the limit. Never a Ritual spell: spontaneous magic can never
+    replicate a Ritual's effect (DE p. 311)."""
     known = {k.spell_id for k in character.spells_known}
     books = sourcebooks.saga_books(saga)
     found: dict[str, Spell] = {}
     for spell, origin in spl.pickable_spells(saga):
-        source = spell.source if origin == spell.source else ""
         if (
             spell.id in known
             or spell.ritual
             or spell.level is None
-            or not sourcebooks.in_play(source, books)
+            or spl.why_not_pickable(saga, spell, origin, books)
         ):
             continue
         found.setdefault(spell.id, spell)

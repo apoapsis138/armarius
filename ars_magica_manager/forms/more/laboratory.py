@@ -17,7 +17,7 @@ ENTRIES: tuple[MoreAction, ...] = (
         "p",
         "Perform Ritual",
         step=lambda page: (
-            perform_ritual(page.saga, page.laboratory, page.chosen_book)
+            perform_ritual(page.saga, page.laboratory)
             if page.laboratory is not None
             else Refuse("More", "That isn't available here.")
         ),

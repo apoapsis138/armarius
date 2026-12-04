@@ -8,10 +8,10 @@ it runs its `apply`, which changes the saga and returns the next step: a
 further command (choose an Ability, then fill in its score), the notes to
 show the user, None when there is nothing more, a `Then`: the steps so
 far kept and saved, and another begun, or a `Go`: another record's page
-to open. A form field's chooser
-runs the same steps and ends with a `Picked` value instead. A `Refuse`, as the
-first step or the next, says why the button can't act, changing nothing. A front-end runs the
-steps, then saves the saga and redraws the page.
+to open. A form field's chooser runs the same steps and ends with a
+`Picked` value instead. A `Refuse`, as the first step or the next, says
+why the button can't act, changing nothing. The desktop runs the steps,
+then saves the saga and redraws the page.
 
 `SectionOps` holds a section's three verbs, as actions.SECTION_VERBS
 names them: `add` builds the first step of adding a row, `edit` and
@@ -81,8 +81,8 @@ class Form:
     save_label: str = "Save"
     #: The button that leaves without saving (Close for a calculator).
     cancel_label: str = "Cancel"
-    #: A picture drawn beside the live line from the values, by each
-    #: front-end its own way: an arms.Arms (or None for none).
+    #: A picture drawn beside the live line from the values, which the
+    #: desktop paints: an arms.Arms (or None for none).
     picture: Callable[[dict[str, Any]], Any] | None = None
     #: The form's own help page (help/*.md), if it has one.
     help_id: str = ""
@@ -90,28 +90,27 @@ class Form:
     #: form's foot under this heading, saying what the choices so far will
     #: do, rather than a bare line.
     inspector: str = ""
-    #: When set, a front-end with the room draws the form's check fields
+    #: When set, the desktop, given the room, draws the form's check fields
     #: as these cards beside an inspector, under the line `cards_lead`; the
     #: values it gives `apply` are the fields' all the same.
     cards: Callable[[], list[FormCard]] | None = None
     cards_lead: str = ""
     #: When set, a Preview button beside the form's own shows what the
-    #: values as they stand will look like, drawn by each front-end its
-    #: own way, without saving: a written Handout on its Stationery.
+    #: values as they stand will look like, without saving: a written
+    #: Handout on its Stationery.
     preview: Callable[[dict[str, Any]], Preview] | None = None
-    #: When set, the form only reads: each front-end draws this shown
-    #: written Handout its own way (the desktop on its Stationery, the
-    #: terminal under its Stationery's name) in place of the fields, and
+    #: When set, the form only reads: the desktop draws this shown
+    #: written Handout on its Stationery in place of the fields, and
     #: closing it answers with no values.
     reading: Reading | None = None
-    #: When set, a front-end that prints offers Save as PDF beside Close:
-    #: this builds the print_layout.Document to print (a Handout's copy;
-    #: print_handouts). The terminal doesn't print.
+    #: When set, the desktop offers Save as PDF beside Close: this builds
+    #: the print_layout.Document to print (a Handout's copy;
+    #: print_handouts).
     printed: Callable[[], Any] | None = None
     #: When set, closing the form without saving answers it too: this runs
     #: and what it returns is the next step, as `apply`'s would be (a
     #: question whose silence has a meaning, such as Wizard's Twilight's,
-    #: where closing resists). Every front-end's Cancel and close do it.
+    #: where closing resists). The desktop's Cancel and close do it.
     closed: Callable[[], Any] | None = None
 
 
@@ -129,8 +128,8 @@ class Choice:
     #: value) pairs: ("Type", "Study").
     facets: tuple[tuple[str, str], ...] = ()
     #: When set, the entry can be read in full before it is chosen: this
-    #: builds its reading page (a long catalog entry), which each
-    #: front-end's picker opens its own way. Built only when asked for.
+    #: builds its reading page (a long catalog entry), which the picker
+    #: opens. Built only when asked for.
     read: Callable[[], Reading] | None = None
     #: The words a filter shows for a facet value that is a record's id
     #: (a holder, a Story), as (filter, value, words) triples: the value
@@ -151,9 +150,8 @@ class PickerKind(Enum):
     catalog picker lists a catalog's entries (it names the catalog); a
     record picker lists things in the saga; a menu is a short fixed set of
     verbs or kinds, with no search, filters or Show everything, which the
-    desktop drops from the button that opens it and the terminal shows as
-    a short option list. The fourth kind, a yes-or-no question, is a
-    `Confirm`, not a Choose."""
+    desktop drops from the button that opens it. The fourth kind, a
+    yes-or-no question, is a `Confirm`, not a Choose."""
 
     CATALOG = "catalog"
     RECORD = "record"
@@ -263,8 +261,8 @@ SPELL_SEARCH_HINT = "by name or Arts (e.g. CrIg)"
 def search_prompt(things: str = "", hint: str = "") -> str:
     """A picker's search prompt, naming what it lists and, given a `hint`,
     what a search matches: "Search spells by name or Arts (e.g. CrIg)…"
-    ("Search…" for a list that names nothing). Every picker in both
-    front-ends asks this, so the words agree."""
+    ("Search…" for a list that names nothing). Every picker asks this,
+    so the words agree."""
     return " ".join(part for part in ("Search", things, hint) if part) + "…"
 
 
@@ -298,7 +296,7 @@ def facet_words(choices: Sequence[Choice], name: str) -> dict[str, str]:
 
 def facet_options(each: Facet, choices: Sequence[Choice]) -> list[tuple[str, str]]:
     """What the facet `each` offers over `choices`, as (words, value) in
-    its order: what both front-ends' bars draw, the words shown and the
+    its order: what a filter bar draws, the words shown and the
     value chosen."""
     words = facet_words(choices, each.name)
     return [
@@ -319,7 +317,7 @@ def bar(
     """The filters `step` offers over `choices`, in bar order: its
     catalog's, or a facet (or tick) for each it names itself; a record picker that
     names none offers Kind when its entries, with Show everything's, are
-    of more than one kind. A front-end that has Show everything's entries
+    of more than one kind. A picker that has Show everything's entries
     already passes them as `others`, so the step isn't asked again."""
     declared = _declared(step)
     if declared is not None:
@@ -391,8 +389,8 @@ class Waiting:
     list opens without and goes on remembering. Ticking Show everything
     chooses them; clearing it puts each value chosen that only its entries
     offer back to waiting. Choosing another value for a filter, or Clear
-    filters, lets its waiting value go. Both front-ends' pickers and page
-    lists keep this one account."""
+    filters, lets its waiting value go. Every picker and page list keeps
+    this one account."""
 
     filters: Sequence[Filter]
     values: dict[str, Any] = field(default_factory=dict)
@@ -435,17 +433,17 @@ class Waiting:
 
 #: The filters each picker had last, while the app is open: what was
 #: chosen, by filter name, under the picker's declared id
-#: (Choose.picker). Each front-end's app object holds its own (a seat its
-#: own, never sent to the host), and nothing of it is saved; the typed
+#: (Choose.picker). The desktop's app object holds it (a seat its own,
+#: never sent to the host), and nothing of it is saved; the typed
 #: search is never kept.
 PickerMemory = dict[str, dict[str, Any]]
 
-#: The name of the PickerMemory a front-end's app object holds.
+#: The name of the PickerMemory the desktop's app object holds.
 PICKER_MEMORY = "picker_filters"
 
 
 def picker_memory(holder: object) -> PickerMemory | None:
-    """The PickerMemory `holder` keeps (a front-end's app object), or None
+    """The PickerMemory `holder` keeps (the desktop's app object), or None
     for one that keeps none."""
     kept = getattr(holder, PICKER_MEMORY, None)
     return kept if isinstance(kept, dict) else None
@@ -501,8 +499,8 @@ def a_to_z(
     filters: Sequence[Filter] | None = None,
 ) -> bool:
     """Whether `step` lists its entries A-Z by name: a record picker with
-    a filter (Kind, Go To's Named as) and no headings of its own. A
-    front-end that has built its filters already passes them, so the
+    a filter (such as Kind) and no headings of its own. A
+    picker that has built its filters already passes them, so the
     step's others aren't asked for again."""
     offered = filters if filters is not None else bar(step, choices)
     return step.kind is PickerKind.RECORD and not step.headings and bool(offered)
@@ -612,7 +610,7 @@ class Answer:
 @dataclass(frozen=True)
 class Confirm:
     """A yes-or-no question (markup); `apply` runs on Yes. `title` heads
-    it where a front-end titles its questions ("" for its own).
+    it in the question's window ("" for the window's own).
     `roll_result` marks a question that shows a roll's result and asks
     whether to keep it (Take Harm, a Disputatio): a Table roll posts its
     text as the roll's result (table_rolls.result_lines). With `others`,
@@ -663,8 +661,8 @@ class Confirm:
     @property
     def default_index(self) -> int | None:
         """The answer Enter takes, as its place in `labels` (0 the main
-        answer, then the others); None for No (Cancel), the usual. Both
-        front-ends read this, never the default's words."""
+        answer, then the others); None for No (Cancel), the usual. The
+        desktop reads this, never the default's words."""
         return self.labels.index(self.default) if self.default else None
 
     def reply(self, label: str) -> object:
@@ -687,7 +685,7 @@ class Refuse:
 class Act:
     """A step with nothing to ask: `apply` runs at once (a button that
     just does its work, such as adding the Virtues a magus must have).
-    `title` heads the notes it ends with, where a front-end titles them."""
+    `title` heads the notes it ends with."""
 
     apply: Callable[[], Any]
     title: str = ""
@@ -695,8 +693,7 @@ class Act:
 
 @dataclass(frozen=True)
 class ChooseFile:
-    """A file to read, chosen the front-end's own way (the terminal's list
-    of files, the desktop's Open window): `suffix` the kind of file
+    """A file to read, chosen in the desktop's Open window: `suffix` the kind of file
     (".csv"), opening on the folder `start`; `apply` gets the chosen
     file's path. With `save`, a file to write instead (the desktop's Save
     window), `start` naming the file it suggests."""
@@ -725,7 +722,7 @@ class Picked:
 
 @dataclass(frozen=True)
 class Go:
-    """What a step ends with when it opens another record: the front-end
+    """What a step ends with when it opens another record: the desktop
     shows the page of `ref` (a references.Ref). Nothing in the saga
     changes, so nothing is saved."""
 
@@ -735,7 +732,7 @@ class Go:
 @dataclass(frozen=True)
 class Then:
     """What a step ends with when another should follow once this one is
-    kept: the front-end saves the saga and redraws the page as if the
+    kept: the desktop saves the saga and redraws the page as if the
     steps had ended, then shows `step` (holding a Tribunal's step opens
     the next). Cancelling `step` leaves what was kept. `told` is what the
     step kept said (notes, markup), for a Table roll to keep in the
@@ -789,7 +786,7 @@ class Then:
 
 Command = Form | Choose | Confirm | Act | Refuse | ChooseFile
 
-#: The steps a front-end shows: each is answered, or the whole run cancelled.
+#: The steps the desktop shows: each is answered, or the whole run cancelled.
 Question = Form | Choose | Confirm | ChooseFile
 
 
@@ -817,7 +814,7 @@ OTHER = Other()
 @dataclass(frozen=True)
 class Empty:
     """The outcome of a run whose list had nothing to choose from: the
-    front-end tells the user `why` under `title`. Nothing is saved."""
+    desktop tells the user `why` under `title`. Nothing is saved."""
 
     title: str
     why: str
@@ -827,7 +824,7 @@ class Empty:
 class Finished:
     """The outcome of a run that ended: `end` is what the last step
     returned (a list of notes, a Picked value, or None). The saga was
-    changed, so the front-end saves it."""
+    changed, so the desktop saves it."""
 
     end: object
 
@@ -838,7 +835,7 @@ Outcome = Cancelled | Empty | Refuse | Go | Then | Finished
 
 
 def saves(outcome: Outcome) -> bool:
-    """Whether a front-end saves the saga (and shows it again) after a run
+    """Whether the desktop saves the saga (and shows it again) after a run
     that ended as `outcome`: the one place the rule is written."""
     return isinstance(outcome, Finished | Then)
 
@@ -849,7 +846,7 @@ def steps(first: object) -> Generator[Question, object, Outcome]:
     answer (the form's values, the chosen value, True or Other, the file's
     path) or CANCELLED (a Form with `closed` then goes on with what that
     returns); an Act runs at once. Returns the Outcome. Drawing the steps,
-    saving and redrawing are the front-end's."""
+    saving and redrawing are the desktop's."""
     step = first
     while True:
         if isinstance(step, Act):
@@ -879,7 +876,8 @@ def steps(first: object) -> Generator[Question, object, Outcome]:
 
 def drive(first: object, ask: Callable[[Question], object]) -> Outcome:
     """Run `first` to its Outcome, `ask` answering each step (or giving
-    CANCELLED): the loop a blocking front-end, or a test, uses."""
+    CANCELLED): the loop a test, or anything else that blocks on each
+    answer, uses."""
     run = steps(first)
     try:
         question = next(run)
@@ -955,7 +953,7 @@ class SectionOps:
     add: Callable[[], Command] | None = None
     edit: Callable[[int], Command] | None = None
     remove: Callable[[int], Command] | None = None
-    #: Each row's name, as the section lists them (for the front-end to
+    #: Each row's name, as the section lists them (for the desktop to
     #: say which row Edit and Delete will act on).
     rows: Callable[[], list[str]] = field(default=list)
     #: The row Edit and Delete act on while none is chosen (None: they

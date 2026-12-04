@@ -69,7 +69,7 @@ class KindList:
     #: grid's order (a tomb's curses); None draws the grid as a table.
     ledger: Callable[[Saga, Neighbour], list[LedgerEntry]] | None = None
     #: Chips above the list on the desktop, each turning part of it on or
-    #: off (a history's records); the terminal sets the same in a form.
+    #: off (a history's records).
     toggles: Callable[[Saga, Neighbour], list[Toggle]] | None = None
     #: Its Add, Edit and Delete buttons' words on the desktop (an Aegis'
     #: Invited: Invite and Revoke).
@@ -99,8 +99,8 @@ class KindBlock:
     #: A description in the book face after the facts (markdown); "" for
     #: none.
     prose: Callable[[Saga, Neighbour], str] | None = None
-    #: The terminal sets its facts three to a line, joined by dots,
-    #: rather than one to a line.
+    #: Its facts set three to a line as plain text, joined by dots,
+    #: rather than one to a line. Nothing reads it.
     facts_inline: bool = False
     #: Its title worked out from the record (a lord's marriage's terms
     #: named for the couple); None: `title`.
@@ -125,8 +125,9 @@ class KindTab:
     blocks: tuple[KindBlock, ...] = ()
     #: The desktop chapter's icon (an artwork concept); "" for the kind's.
     icon: str = ""
-    #: What the terminal's details panel says before a row is chosen; ""
+    #: What a plain-text details panel says before a row is chosen; ""
     #: for a tab without one (the panel shows a chosen row's `info`).
+    #: Nothing reads it.
     panel: str = ""
     #: Whether the tab shows for this neighbour (a place's Tomb, only on
     #: a tomb); None: always.

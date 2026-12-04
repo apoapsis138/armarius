@@ -935,7 +935,8 @@ of one of their own, then **Every other spell**. **From** above the list
 shows one group only. The spells' own filters follow it, as in Add a
 spell: **Technique**, **Form**, **Level** from and to, **Type** (Ritual or
 Formulaic) and **Book**. Typing searches the names and Arts (e.g. CrIg).
-**Show everything** also lists the spells of sourcebooks not in play.
+**Show everything** also lists the spells of sourcebooks not in play, and
+the saga's own spells whose saga source is out of play.
 
 A spell the magus knows has to be changed before it can be invented, such
 as a different level, Range or name. Planning it unchanged is refused,

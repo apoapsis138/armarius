@@ -3652,8 +3652,7 @@ def vote_grid(saga: Saga, tribunal: Tribunal, *, tally_row: bool = False) -> Gri
     """Each covenant once, as the Praeco calls it: its magi, those absent,
     the proxies it carries and its votes in the hall; then, with a case
     to vote on, its votes for, against and undecided, and those the
-    debate swayed; then (`tally_row`) the tally, for a front-end that
-    draws no bar under it."""
+    debate swayed; then (`tally_row`) the tally, as a row of the grid."""
     case = vote_case(saga, tribunal)
     meeting = record(saga, tribunal)
     rows: list[list[str]] = []

@@ -401,7 +401,7 @@ def copy_form(shown: shows.Shown) -> Form:
     """A Show's Handout to read: a record's sheet as its reader may read it
     now; for a picture, its name (the desktop draws the picture itself); for a
     written Handout, its Reading (laid out only through the tag parser),
-    which each front-end draws in place of the fields, its text under its
+    which the desktop draws in place of the fields, its text under its
     Stationery's name (handouts.copy_markup) kept as the field's words."""
     reading = None
     if shown.picture is not None:
@@ -578,8 +578,9 @@ def readable_shown(
 
 
 #: The longest a Handout's pictures may add to opening it at a seat, all of
-#: them together: one asked for after that is drawn as a placeholder (each
-#: ask is itself a few seconds at most, seat_session.PICTURE_WAIT).
+#: them together: one asked for after that is drawn as a placeholder. An
+#: ask already under way runs to its own end (seat_session.picture_wait: a
+#: few seconds plus time for its size), so the last one may overrun this.
 PICTURES_WAIT = 12.0
 
 
@@ -602,8 +603,8 @@ def within(
 
 def picture_reader() -> ReadPicture:
     """Where this copy fetches a Handout's pictures: from the host at a
-    Remote seat (within PICTURES_WAIT, all told), else from this computer's
-    folders."""
+    Remote seat (none asked for after PICTURES_WAIT), else from this
+    computer's folders."""
     seat = at_table.seat()
     if seat is None:
         return picture_files.local_picture
@@ -771,7 +772,7 @@ def why_not_handout(saga: Saga, row: int | None) -> str | None:
 def offers_handout(saga: Saga, row: int | None) -> bool:
     """Whether Show is offered on the Handouts list's row `row`: the
     Virtual Tabletop (Preview) on, and nothing in the way
-    (why_not_handout). The one rule both front-ends ask."""
+    (why_not_handout). The one rule More and the list's button ask."""
     return virtual_tabletop.on() and why_not_handout(saga, row) is None
 
 

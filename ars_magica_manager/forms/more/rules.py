@@ -13,7 +13,6 @@ from ... import (
     arms,
     catalog,
     chronicle,
-    connections,
     giving,
     guest_stays,
     hosting,
@@ -47,7 +46,6 @@ from ...actions import (
 from ...forms import acclaim as acclaim_forms
 from ...forms import (
     careers,
-    go_to,
     message,
     scene_fight,
     scene_verbs,
@@ -97,10 +95,8 @@ from ...sections import (
     CHARTER_LORDS_SECTION,
     CHARTER_SECTION,
     CLAUSES_SECTION,
-    CONNECTIONS_SECTION,
     COV_AHEAD_SECTION,
     COV_CHARTER_LORDS_SECTION,
-    DEVICE_SECTIONS,
     FAITH_SECTION,
     GOODS_SECTION,
     GUESTS_SECTION,
@@ -155,7 +151,6 @@ def in_full_creation(facts: ActionFacts, *, worksheet: bool) -> bool:
     record = facts.creation_record()
     return (
         record is not None
-        and facts.on_record()
         and getattr(record, "detail", FULL) == FULL
         and (not worksheet or record.in_creation)
     )
@@ -165,7 +160,7 @@ def changes_detail(facts: ActionFacts, *, up: bool) -> bool:
     """Promote (`up`) or Demote: a character or covenant whose level of
     detail has a step that way."""
     record = facts.creation_record()
-    if not isinstance(record, (Character, Covenant)) or not facts.on_record():
+    if not isinstance(record, (Character, Covenant)):
         return False
     step = world.promoted if up else world.demoted
     return step(record.detail) is not None
@@ -195,11 +190,6 @@ def commands_beast(facts: ActionFacts) -> bool:
     )
 
 
-def gives(facts: ActionFacts) -> bool:
-    found = facts.to_give()
-    return found is not None and giving.blocked(facts.saga, *found) is None
-
-
 def gives_silver(facts: ActionFacts) -> bool:
     purse = silver_purse(facts)
     return (
@@ -213,7 +203,6 @@ def experiments(facts: ActionFacts) -> bool:
     character = facts.selected_character
     return (
         facts.selected_kind == NodeKind.CHARACTER
-        and facts.on_record()
         and character is not None
         and bool(cults_core.experiments_for(facts.saga, character))
     )
@@ -225,7 +214,6 @@ def has_a_state(facts: ActionFacts) -> bool:
     character = facts.selected_character
     return (
         facts.selected_kind == NodeKind.CHARACTER
-        and facts.on_record()
         and character is not None
         and state_forms.offers_state(character)
     )
@@ -236,11 +224,10 @@ def has_interests(facts: ActionFacts) -> bool:
     a full covenant's."""
     covenant = facts.selected_covenant
     if facts.selected_kind == NodeKind.COVENANT:
-        return facts.on_record() and covenant is not None and covenant.detail == FULL
+        return covenant is not None and covenant.detail == FULL
     character = facts.selected_character
     return (
         facts.selected_kind == NodeKind.CHARACTER
-        and facts.on_record()
         and character is not None
         and character.animal is None
         and character.detail == FULL
@@ -248,21 +235,18 @@ def has_interests(facts: ActionFacts) -> bool:
 
 
 def exports_record(facts: ActionFacts) -> bool:
-    return facts.record_to_export() is not None and facts.on_record()
+    return facts.record_to_export() is not None
 
 
 def exports_markdown(facts: ActionFacts) -> bool:
     """A character's, covenant's, laboratory's or familiar's own page: a
     record with a printed sheet."""
     record = facts.record_to_delete()
-    return (
-        isinstance(record, Character | Covenant | Laboratory | Familiar)
-        and facts.on_record()
-    )
+    return isinstance(record, Character | Covenant | Laboratory | Familiar)
 
 
 def updates_record(facts: ActionFacts) -> bool:
-    return facts.record_to_export() is not None and facts.on_record()
+    return facts.record_to_export() is not None
 
 
 def binds_familiar(facts: ActionFacts) -> bool:
@@ -279,7 +263,6 @@ def disputes(facts: ActionFacts) -> bool:
     """A character, with another to dispute with."""
     return (
         facts.selected_kind == NodeKind.CHARACTER
-        and facts.on_record()
         and facts.selected_character is not None
         and len(facts.saga.characters) > 1
     )
@@ -290,7 +273,6 @@ def makes_ligature(facts: ActionFacts) -> bool:
     character = facts.selected_character
     return (
         facts.selected_kind == NodeKind.CHARACTER
-        and facts.on_record()
         and character is not None
         and bool(philosophy.ligature_abilities(character))
     )
@@ -306,7 +288,6 @@ def keeps_byzantine_custom(
         character = facts.selected_character
         return (
             facts.selected_kind == NodeKind.CHARACTER
-            and facts.on_record()
             and character is not None
             and character.animal is None
             and test(facts.saga, character)
@@ -320,7 +301,6 @@ def casts_hedge_magic(facts: ActionFacts) -> bool:
     character = facts.selected_character
     return (
         facts.selected_kind == NodeKind.CHARACTER
-        and facts.on_record()
         and character is not None
         and hedge_casting.can_cast(character)
     )
@@ -361,7 +341,6 @@ def sings(wanted: Callable[[Character], bool], facts: ActionFacts) -> bool:
     character = facts.selected_character
     return (
         facts.selected_kind == NodeKind.CHARACTER
-        and facts.on_record()
         and character is not None
         and wanted(character)
     )
@@ -373,7 +352,6 @@ def joins_traditions(facts: ActionFacts) -> bool:
     character = facts.selected_character
     return (
         facts.selected_kind == NodeKind.CHARACTER
-        and facts.on_record()
         and character is not None
         and character.detail != LINE
         and bool(traditions.offered(facts.saga) or character.traditions)
@@ -386,11 +364,11 @@ def _deletes_record(facts: ActionFacts) -> bool:
 
 def bears_arms(facts: ActionFacts) -> bool:
     record = facts.record_to_delete()
-    return facts.on_record() and record is not None and arms.bears_arms(record)
+    return record is not None and arms.bears_arms(record)
 
 
 def on_ruin(facts: ActionFacts) -> bool:
-    return facts.on_record() and places.is_ruin(facts.record_to_delete())
+    return places.is_ruin(facts.record_to_delete())
 
 
 def merges_doubles(facts: ActionFacts) -> bool:
@@ -408,19 +386,13 @@ def reveals(facts: ActionFacts, *, known: bool) -> bool:
     Players (one they do): on a record of the world the troupe doesn't
     play (viewing.can_be_unknown)."""
     record = facts.record_to_delete()
-    return (
-        facts.on_record()
-        and viewing.can_be_unknown(record)
-        and getattr(record, "known", True) == known
-    )
+    return viewing.can_be_unknown(record) and getattr(record, "known", True) == known
 
 
 def assigns_storyguide(facts: ActionFacts) -> bool:
     """Its Storyguide: on a record that can have one, with a second
     storyguide, for a storyguide who runs it (storyguides.offered)."""
-    return facts.on_record() and storyguides.offered(
-        facts.saga, facts.record_to_delete()
-    )
+    return storyguides.offered(facts.saga, facts.record_to_delete())
 
 
 def on_region(facts: ActionFacts) -> bool:
@@ -439,15 +411,13 @@ def on_dormant_story(facts: ActionFacts) -> bool:
 def on_story_under_way(facts: ActionFacts) -> bool:
     """A story begun and not yet told, whether it waits for the troupe or
     moves itself."""
-    return facts.on_record() and stories.is_under_way(facts.record_to_delete())
+    return stories.is_under_way(facts.record_to_delete())
 
 
 def on_open_story(facts: ActionFacts) -> bool:
     """A story not yet told, begun or not: Resolve tells it."""
     record = facts.record_to_delete()
-    return (
-        facts.on_record() and stories.is_story(record) and not stories.is_told(record)
-    )
+    return stories.is_story(record) and not stories.is_told(record)
 
 
 def on_story_moving(facts: ActionFacts) -> bool:
@@ -458,19 +428,6 @@ def on_story_moving(facts: ActionFacts) -> bool:
         and isinstance(record, Neighbour)
         and stories.moves_on_its_own(record)
     )
-
-
-def goes_to(facts: ActionFacts) -> bool:
-    """Go To: on a record whose page names another record. On a
-    character, covenant or laboratory, whose sections have More items of
-    their own, only on the record itself or its Connections."""
-
-    record = facts.record_to_delete()
-    if record is None or not go_to.has_targets(facts.saga, record):
-        return False
-    if isinstance(record, connections.SHOWN_ON):
-        return facts.on_record() or facts.active_section() == CONNECTIONS_SECTION
-    return True
 
 
 #: When each action that acts on the record on show (or the saga) is
@@ -579,7 +536,6 @@ def _academe_person(facts: ActionFacts) -> Character | None:
     character = facts.selected_character
     if (
         facts.selected_kind != NodeKind.CHARACTER
-        or not facts.on_record()
         or character is None
         or character.animal is not None
     ):
@@ -1039,7 +995,6 @@ def shows_record(facts: ActionFacts) -> bool:
         virtual_tabletop.on()
         and session is not None
         and isinstance(facts.record_to_delete(), shows.SHOWABLE)
-        and facts.on_record()
         and show.why_not_here(facts.saga, session) is None
     )
 
@@ -1102,13 +1057,6 @@ def plans_goal(facts: ActionFacts, section: str) -> bool:
 
 def improves(_facts: ActionFacts, section: str) -> bool:
     return section == "section-eco-income"
-
-
-def acts_on_device(action: str) -> Callable[[ActionFacts, str], bool]:
-    def rule(facts: ActionFacts, section: str) -> bool:
-        return section in DEVICE_SECTIONS and facts.device_action_enabled(action)
-
-    return rule
 
 
 def boosts_spell(facts: ActionFacts, section: str) -> bool:

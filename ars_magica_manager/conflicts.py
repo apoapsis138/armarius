@@ -1,10 +1,10 @@
-"""The saga's Conflicts, its battles, fights and sieges, as both front-ends show
+"""The saga's Conflicts, its battles, fights and sieges, as the desktop shows
 them: the two lists' Add, Edit and Delete, and the More commands that act
 on a chosen fight or siege, by action name.
 
 Pattern: COMMANDS is a dict of command builders keyed by the More menu's
-action names, so the terminal's handlers and the desktop's buttons look
-up the same step (the Command pattern, reduced to a dict of functions).
+action names, so each of the desktop's buttons looks up its step by
+name (the Command pattern, reduced to a dict of functions).
 """
 
 from __future__ import annotations

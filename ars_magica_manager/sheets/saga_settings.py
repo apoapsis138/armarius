@@ -1,5 +1,5 @@
-"""The saga's settings as the figures a page of cards draws, without a
-front-end: its seasons, its optional rules under their headings, and its
+"""The saga's settings as the figures a page of cards draws, with no UI
+in here: its seasons, its optional rules under their headings, and its
 Tribunal's templates. Each card says in a line what it sets; `detail` says
 it in full. What changing one does is in forms/saga_settings.py.
 """

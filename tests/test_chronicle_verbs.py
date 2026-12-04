@@ -34,7 +34,12 @@ def _saga() -> Saga:
 
 
 def _page(saga: Saga, row: int | None = 0) -> page_forms.Page:
-    return page_forms.Page(saga, NodeKind.SAGA, section=SESSIONS_SECTION, row=row)
+    return page_forms.Page(
+        saga,
+        NodeKind.SAGA,
+        section=SESSIONS_SECTION,
+        rows=page_forms.row_in(SESSIONS_SECTION, row),
+    )
 
 
 def _offered(saga: Saga, row: int | None = 0) -> set[str]:

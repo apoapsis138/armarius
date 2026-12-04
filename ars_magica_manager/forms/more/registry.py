@@ -1,6 +1,6 @@
 """The registry: one MoreAction per More and New action (the area modules
 beside this one hold them), and what the menus, the pages and the
-front-ends read from it -- each action's menu line, the one section it is
+desktop read from it -- each action's menu line, the one section it is
 offered in, where pages set it out, its first step, what it changes -- and
 `available`, which asks the generic gates and then the action's own rule.
 """
@@ -45,14 +45,10 @@ ORDER: tuple[str, ...] = (
     "improve",
     "harvest_vis",
     "settle_vis_source",
-    "instill_effect",
-    "use_charge",
-    "use_effect",
     "perform_ritual",
     "cast_spell",
     "cast_ritual",
     "boost_spell",
-    "give",
     "give_silver",
     "lab_text_access",
     "edit_traditions",
@@ -161,7 +157,6 @@ ORDER: tuple[str, ...] = (
     "take_up_tale",
     "take_up_story",
     "resolve_story",
-    "go_to",
     "impress_agent",
     "spend_agency_xp",
     "set_agent_task",
