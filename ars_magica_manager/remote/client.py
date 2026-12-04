@@ -189,6 +189,15 @@ class VersionMismatch(ChannelError):
         self.older = found is not None and found.older
 
 
+def _announced_size(head: Reply, cap: int) -> int | None:
+    """The size a reply in parts says is coming, if it is a whole number
+    within `cap`; else None (the head is unreadable)."""
+    size = head.body.get("size")
+    if isinstance(size, int) and not isinstance(size, bool) and 0 <= size <= cap:
+        return size
+    return None
+
+
 def _unpacked(packed: bytes) -> bytes:
     """A snapshot's JSON, decompressed, refused past MAX_SNAPSHOT however
     small it was packed (a "zip bomb" ends here)."""
@@ -399,11 +408,10 @@ class RemoteClient:
         """What follows `head`: its parts, joined, checked against the size
         and SHA-256 it announced. A hostile host's lies end the
         conversation, not the app."""
-        size, count, digest = (head.body.get(k) for k in ("size", "parts", "sha256"))
+        size = _announced_size(head, cap)
+        count, digest = (head.body.get(k) for k in ("parts", "sha256"))
         if (
-            not isinstance(size, int)
-            or isinstance(size, bool)
-            or not 0 <= size <= cap
+            size is None
             or not isinstance(count, int)
             or isinstance(count, bool)
             or count != max(1, -(-size // PART_BYTES))
@@ -462,10 +470,17 @@ class RemoteClient:
         except (ValueError, KeyError, RecursionError) as problem:
             raise UnreadableReply(str(problem)[:200]) from None
 
-    async def picture(self, folder: str, name: str) -> bytes | None:
+    async def picture(
+        self,
+        folder: str,
+        name: str,
+        sized: Callable[[int], None] | None = None,
+    ) -> bytes | None:
         """A portrait or map the seat's saga names, or None if the host
         hasn't it (or won't send it). One larger than its kind's limit is
-        unreadable, as is any picture of a folder that isn't a kind."""
+        unreadable, as is any picture of a folder that isn't a kind.
+        `sized` hears the size the host's head announces (checked against
+        the limit), before the parts are read."""
         found_kind = picture_files.kind(folder)
         cap = found_kind.cap if found_kind else 0
         head = await self.request("picture", {"folder": folder, "name": name})
@@ -473,6 +488,8 @@ class RemoteClient:
             return None
         if head.type != "picture":
             raise UnreadableReply
+        if sized is not None and (size := _announced_size(head, cap)) is not None:
+            sized(size)
         return await self._parts(head, cap)
 
     async def here(self, record: str) -> list[str]:

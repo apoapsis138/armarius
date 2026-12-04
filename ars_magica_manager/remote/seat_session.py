@@ -25,6 +25,7 @@ from .. import (
     chronicle,
     fight_turns,
     handout_arrangement,
+    picture_files,
     players,
     references,
     table_rolls,
@@ -53,8 +54,16 @@ from .secure import ChannelError
 from .vault import DeviceVault
 from .words import device_words, host_words, two_lines
 
-#: The longest a picture may be waited for while a page is drawn (seconds).
+#: A picture fetched while a page is drawn is waited for this long (seconds)
+#: for the host's answer, plus PICTURE_WAIT_PER_MB for each megabyte the
+#: answer says is coming: a big map over a slow tunnel still arrives.
 PICTURE_WAIT = 4.0
+PICTURE_WAIT_PER_MB = 1.0
+
+
+def picture_wait(size: int) -> float:
+    """How long a picture of `size` bytes is waited for, all told."""
+    return PICTURE_WAIT + PICTURE_WAIT_PER_MB * size / picture_files.MB
 
 
 class InviteRefused(Exception):
@@ -301,9 +310,38 @@ class SeatSession:
 
     def picture(self, folder: str, name: str) -> bytes | None:
         """A picture the saga names, asked for while a page is drawn: a few
-        seconds at most, so a slow or lost host never holds the window (the
-        page shows none; ConnectionError or TimeoutError)."""
-        return self._loop.run(self._talk().picture(folder, name), timeout=PICTURE_WAIT)
+        seconds and time for its size at most, so a slow or lost host never
+        holds the window for long (the page shows none; ConnectionError or
+        TimeoutError). A fetch that fails part way closes the connection,
+        so what is still on its way is never read as the next request's
+        reply: that request finds it dropped and reconnects, as after any
+        dropped connection."""
+        client = self._talk()
+        found = picture_files.kind(folder)
+        try:
+            return self._loop.run(
+                self._fetch(client, folder, name),
+                # A backstop only: the fetch's own wait ends first.
+                timeout=picture_wait(found.cap if found else 0) + 1,
+            )
+        except Exception:
+            # Whatever ended it (a timeout, a reply it can't read), parts
+            # may still be on their way. Only this fetch's connection: a
+            # reconnect on another thread may have opened a newer one.
+            if self._client is client:
+                self.close_connection()
+            raise
+
+    @staticmethod
+    async def _fetch(client: RemoteClient, folder: str, name: str) -> bytes | None:
+        """The picture, waited for in proportion to the size announced."""
+        async with asyncio.timeout(PICTURE_WAIT) as wait:
+            started = asyncio.get_running_loop().time()
+
+            def sized(size: int) -> None:
+                wait.reschedule(started + picture_wait(size))
+
+            return await client.picture(folder, name, sized)
 
     # -- the Chronicle (protocol 2, ADR 0019) -------------------------------------
 

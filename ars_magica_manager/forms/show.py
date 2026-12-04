@@ -578,8 +578,9 @@ def readable_shown(
 
 
 #: The longest a Handout's pictures may add to opening it at a seat, all of
-#: them together: one asked for after that is drawn as a placeholder (each
-#: ask is itself a few seconds at most, seat_session.PICTURE_WAIT).
+#: them together: one asked for after that is drawn as a placeholder. An
+#: ask already under way runs to its own end (seat_session.picture_wait: a
+#: few seconds plus time for its size), so the last one may overrun this.
 PICTURES_WAIT = 12.0
 
 
@@ -602,8 +603,8 @@ def within(
 
 def picture_reader() -> ReadPicture:
     """Where this copy fetches a Handout's pictures: from the host at a
-    Remote seat (within PICTURES_WAIT, all told), else from this computer's
-    folders."""
+    Remote seat (none asked for after PICTURES_WAIT), else from this
+    computer's folders."""
     seat = at_table.seat()
     if seat is None:
         return picture_files.local_picture
