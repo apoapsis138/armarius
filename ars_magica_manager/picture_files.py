@@ -24,7 +24,8 @@ from . import paths
 
 PORTRAITS, MAPS, HANDOUTS = paths.PORTRAITS, paths.MAPS, paths.HANDOUTS
 
-_MB = 1024 * 1024
+#: A megabyte, as the kinds' caps count them.
+MB = 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,7 @@ class PictureKind:
         return paths.data_dir() / self.folder
 
     def megabytes(self) -> str:
-        return f"{self.cap // _MB} MB"
+        return f"{self.cap // MB} MB"
 
 
 #: Every kind of Picture, by folder. Pattern: Registry, so a new kind of
@@ -51,9 +52,9 @@ class PictureKind:
 KINDS: dict[str, PictureKind] = {
     found.folder: found
     for found in (
-        PictureKind(PORTRAITS, 5 * _MB),
-        PictureKind(MAPS, 25 * _MB),
-        PictureKind(HANDOUTS, 10 * _MB),
+        PictureKind(PORTRAITS, 5 * MB),
+        PictureKind(MAPS, 25 * MB),
+        PictureKind(HANDOUTS, 10 * MB),
     )
 }
 
