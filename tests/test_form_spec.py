@@ -24,6 +24,51 @@ def _reader(typed: dict[str, object]):
     return lambda spec: typed.get(spec.key, "")
 
 
+def _with_an_advanced_row() -> list[DialogField]:
+    return [
+        DialogField("name", "Name", "text"),
+        DialogField("note", "Note", "text", advanced=True),
+    ]
+
+
+def test_a_form_with_an_advanced_row_is_led_by_the_advanced_toggle():
+    fields = fs.with_advanced(_with_an_advanced_row(), "a-form")
+
+    toggle = fields[0]
+    assert (toggle.key, toggle.label, toggle.kind) == (
+        fs.ADVANCED,
+        "Advanced",
+        "toggle",
+    )
+    assert toggle.value is False
+    assert [f.key for f in fields[1:]] == ["name", "note"]
+
+
+def test_a_form_with_no_advanced_row_has_no_toggle():
+    plain = [DialogField("name", "Name", "text")]
+
+    assert fs.with_advanced(plain, "a-form") == plain
+
+
+def test_an_advanced_row_shows_and_counts_only_with_advanced_on():
+    note = _with_an_advanced_row()[1]
+    typed: dict[str, object] = {"name": "Ash", "note": "x"}
+
+    assert not fs.shown(note, {fs.ADVANCED: False})
+    assert fs.shown(note, {fs.ADVANCED: True})
+    assert "note" not in fs.result(_with_an_advanced_row(), _reader(typed))
+
+
+def test_each_form_remembers_its_own_advanced_choice():
+    toggle = fs.with_advanced(_with_an_advanced_row(), "one-form")[0]
+    assert toggle.on_change is not None
+
+    toggle.on_change(True)
+
+    assert fs.with_advanced(_with_an_advanced_row(), "one-form")[0].value is True
+    assert fs.with_advanced(_with_an_advanced_row(), "another-form")[0].value is False
+
+
 def test_result_parses_numbers_and_leaves_out_info_and_hidden_fields():
     typed = {"name": "Ash", "count": "3", "age": "", "weight": "1.5", "note": "x"}
     assert fs.result(_fields(), _reader(typed)) == {

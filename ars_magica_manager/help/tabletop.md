@@ -340,12 +340,17 @@ Preview: turn on Virtual Tabletop in Settings.
 
 While a Session is under way, a character's **Abilities** and **Characteristics** offer **Roll**: to the player of a character cast to them tonight, and to the Session's storyguide for any character. You say what to roll. The host's computer reads the sheet and rolls the dice, unless they're typed in (**Dice**, below).
 
-- **Characteristic**: any of the eight goes with any Ability, as the situation says (DE p. 157). The one last rolled with that Ability tonight is chosen for you.
-- **Ability**: the character's own with their scores, or none for a Characteristic alone. Abilities the character has no score in are offered too, marked "no score": rolled at 0 with three more botch dice (DE p. 157). An Ability the book asterisks, such as Magic Theory, or any Supernatural one, can't be used without experience and isn't offered (DE p. 159).
-- **Specialty applies**: +1 when the roll falls within the Ability's Specialty (DE p. 157). The roll names the Specialty.
-- **Die**, **Ease Factor**, **For**, **Who sees it** and **Dice**: as a Free roll's. The storyguide's own rolls start as Blind.
+The form opens **Quick**, asking only what most rolls need. **Advanced**, the pill at its top right, adds **Other modifiers**, **For** and **Who sees it**; click it again to put them away. This computer remembers which you used last. While Advanced is off, those rows don't count: no modifier, no purpose, and the roll is seen as it would be by default.
+
+- **Characteristic**: any of the eight goes with any Ability, as the situation says (DE p. 157), each with its score as the sheet writes it. The one last rolled with that Ability tonight is chosen for you. An animal has Cunning in place of Intelligence.
+- **Ability**: **Characteristic only** for none, the character's own Abilities with their scores, or **Untrained…** for one they have no score in: choose it from the list that appears. It's rolled at 0 with three more botch dice (DE p. 157). An Ability the book asterisks, such as Magic Theory, or any Supernatural one, can't be used without experience and isn't offered (DE p. 159).
+- **Specialty**: shown for the chosen Ability when it has one, such as "Specialty: climbing (+1)". Tick it when the roll falls within the Specialty: +1 (DE p. 157). The roll names the Specialty.
+- **Ease Factor** and **Dice**: as a Free roll's.
+- **Die**: two tiles, **Stress** (the exploding die, with its double rim) and **Simple** (the plain ten-sided die). Click one, or use the arrow keys and Space. Stress to start with.
+- **Other modifiers**, **For** and **Who sees it** (Advanced): as a Free roll's. A player's rolls start Public; the storyguide's for a character they don't play start Blind, Quick or Advanced.
 - **Aura**, **Aura's realm** and **In a regio**, for a Supernatural Ability or hedge Art only: the aura it's rolled in, taken as Magic, since most are Magical in origin (DE p. 411). It's a term of its own, "Aura, Faerie 2": +the aura in a Magic aura, +half in a Faerie one, −the aura in an Infernal one, −three times it in a Divine one. Another realm's aura adds a botch die a point of the aura, twice that in a regio (DE pp. 411, 422). While a [Scene plays](help:scenes-play) they start on its aura for a character present there, if you may know it: the storyguide always, a player when the table was told it (a player's copy doesn't know who is present, so then it's any character). Change them as you need. A mundane Ability takes no aura.
-- **Anything else**: a bonus or penalty beyond the sheet, such as the storyguide's call.
+
+**The roll**, boxed at the foot of the form, says what will be rolled as you choose: the die and its total, the Ease Factor, and each term, such as "Stress die +5 against Ease Factor 9: Strength +1, Athletics +3, Specialty (climbing) +1". Wound and Fatigue penalties are in it too, as the host will count them.
 
 The host adds the wound penalty and the Fatigue penalty itself, as the character's Virtues and Flaws change them: Enduring Constitution eases each by one (DE pp. 403-404). A character who is Incapacitated or Unconscious takes no action, and Roll says so (DE p. 404). After the roll, you may spend Confidence on it (see [The Chronicle](help:chronicle)).
 

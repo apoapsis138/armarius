@@ -8,13 +8,21 @@ from __future__ import annotations
 
 import pytest
 
-from ars_magica_manager import chronicle, commands, viewing, virtual_tabletop
+from ars_magica_manager import (
+    chronicle,
+    commands,
+    form_spec,
+    viewing,
+    virtual_tabletop,
+)
 from ars_magica_manager.actions import NodeKind
+from ars_magica_manager.form_spec import DialogField
+from ars_magica_manager.forms import free_roll, more, sheet_roll
 from ars_magica_manager.forms import menu as menu_forms
-from ars_magica_manager.forms import more, sheet_roll
 from ars_magica_manager.forms import page as page_forms
 from ars_magica_manager.models import (
     Ability,
+    AnimalForm,
     Casting,
     Character,
     Characteristics,
@@ -131,15 +139,87 @@ def test_the_chosen_row_is_what_the_card_rolls() -> None:
 
 
 @pytest.mark.usefixtures("preview")
-def test_the_card_offers_untrained_abilities_but_not_asterisked_ones() -> None:
-    _saga_unused, aelfric = _saga()
+def test_the_abilities_are_the_characteristic_alone_untrained_then_trained() -> None:
+    saga, aelfric = _saga()
+    _begin(saga)
 
-    offered = {value: label for label, value in sheet_roll.ability_options(aelfric)}
+    options = _fields(_form(saga, aelfric))["ability"].options
 
-    assert offered["Athletics"] == "Athletics 3"
-    assert offered["Stealth"] == "Stealth (no score)"
+    assert options == [
+        ("Characteristic only", ""),
+        ("Untrained…", sheet_roll.UNTRAINED),
+        ("Athletics 3", "Athletics"),
+        ("Brawl 2", "Brawl"),
+    ]
+
+
+@pytest.mark.usefixtures("preview")
+def test_untrained_offers_the_abilities_without_a_score_but_not_asterisked_ones():
+    saga, aelfric = _saga()
+    _begin(saga)
+    untrained = _fields(_form(saga, aelfric))["untrained"]
+
+    offered = [value for _label, value in untrained.options]
+
+    assert "Stealth" in offered
+    assert "Athletics" not in offered
     assert "Magic Theory" not in offered
     assert "Second Sight" not in offered
+    assert untrained.show_if is not None
+    assert untrained.show_if({"ability": sheet_roll.UNTRAINED})
+    assert not untrained.show_if({"ability": "Athletics"})
+
+
+@pytest.mark.usefixtures("preview")
+def test_each_specialty_shows_only_while_its_ability_is_chosen() -> None:
+    saga, aelfric = _saga()
+    _begin(saga)
+    fields = _fields(_form(saga, aelfric))
+
+    climbing = fields["specialty_Athletics"]
+
+    assert climbing.label == "Specialty: climbing (+1)"
+    assert climbing.kind == "check"
+    assert climbing.show_if is not None
+    assert climbing.show_if({"ability": "Athletics"})
+    assert not climbing.show_if({"ability": "Brawl"})
+    assert "specialty_Brawl" not in fields
+    assert "specialty" not in fields
+
+
+@pytest.mark.usefixtures("preview")
+def test_an_untrained_ability_is_rolled_with_no_score() -> None:
+    saga, aelfric = _saga()
+    book = _begin(saga)
+    step = _form(saga, aelfric)
+
+    step.apply(
+        {
+            "characteristic": "Dexterity",
+            "ability": sheet_roll.UNTRAINED,
+            "untrained": "Stealth",
+            "die": "simple",
+        }
+    )
+
+    assert chronicle.terms_of(_the_roll_entry(book).body)[1] == (
+        "Stealth (no score)",
+        0,
+    )
+
+
+@pytest.mark.usefixtures("preview")
+def test_untrained_with_no_ability_chosen_is_refused() -> None:
+    saga, aelfric = _saga()
+    _begin(saga)
+    step = _form(saga, aelfric)
+    assert step.validate is not None
+
+    why = step.validate(
+        {"characteristic": "Dexterity", "ability": sheet_roll.UNTRAINED}
+    )
+
+    assert why == "Choose the untrained Ability."
 
 
 @pytest.mark.usefixtures("preview")
@@ -154,9 +234,10 @@ def test_the_card_rolls_at_the_host_with_the_sheets_scores() -> None:
     assert (
         step.apply(
             {
+                form_spec.ADVANCED: True,
                 "characteristic": "Strength",
                 "ability": "Athletics",
-                "specialty": True,
+                "specialty_Athletics": True,
                 "die": "simple",
                 "modifier": 0,
                 "for_what": "Climb",
@@ -186,6 +267,159 @@ def test_the_characteristic_last_rolled_with_an_ability_is_chosen_again() -> Non
 
     assert sheet_roll.last_characteristic(book, "aelfric", "Athletics") == "Strength"
     assert sheet_roll.last_characteristic(book, "aelfric", "Brawl") == "Intelligence"
+
+
+def _the_roll_entry(book: chronicle.Chronicle) -> chronicle.Entry:
+    """The last roll in `book` (the storyguide's Blind roll is followed by
+    the notice the players see)."""
+    return next(e for e in reversed(book.entries) if e.kind == chronicle.ROLL)
+
+
+def _form(saga: Saga, character: Character, **given: str) -> commands.Form:
+    step = sheet_roll.roll_form(saga, character, **given)
+    assert isinstance(step, commands.Form)
+    return step
+
+
+def _fields(step: commands.Form) -> dict[str, DialogField]:
+    return {f.key: f for f in step.fields()}
+
+
+@pytest.mark.usefixtures("preview")
+def test_the_characteristics_show_their_scores_as_the_sheet_writes_them() -> None:
+    saga, aelfric = _saga()
+    _begin(saga)
+
+    options = _fields(_form(saga, aelfric))["characteristic"].options
+
+    assert options[:3] == [
+        ("Intelligence 0", "Intelligence"),
+        ("Perception 0", "Perception"),
+        ("Strength +1", "Strength"),
+    ]
+
+
+@pytest.mark.usefixtures("preview")
+def test_an_animal_rolls_cunning() -> None:
+    saga, aelfric = _saga()
+    aelfric.animal = AnimalForm("clawed", "Dog", "Dog")
+    _begin(saga)
+
+    options = _fields(_form(saga, aelfric))["characteristic"].options
+
+    assert options[0] == ("Cunning 0", "Intelligence")
+
+
+ADVANCED_ONLY = ("modifier", "for_what", "visibility")
+
+
+@pytest.mark.usefixtures("preview")
+def test_quick_hides_other_modifiers_for_and_who_sees_it() -> None:
+    saga, aelfric = _saga()
+    _begin(saga)
+    fields = _fields(_form(saga, aelfric))
+
+    assert form_spec.ADVANCED not in fields  # the form's window adds it
+    assert [key for key, f in fields.items() if f.advanced] == list(ADVANCED_ONLY)
+    for key in ("characteristic", "ability", "die", "ease_factor"):
+        assert form_spec.shown(fields[key], {form_spec.ADVANCED: False}), key
+
+
+@pytest.mark.usefixtures("preview")
+def test_a_hidden_modifier_does_not_count() -> None:
+    saga, aelfric = _saga()
+    book = _begin(saga)
+    step = _form(saga, aelfric)
+    typed = {"characteristic": "Strength", "modifier": "5", "advanced": False}
+
+    values = form_spec.result(step.fields(), lambda f: typed.get(f.key, f.value))
+    step.apply(values)
+
+    assert chronicle.terms_of(_the_roll_entry(book).body) == [("Strength", 1)]
+
+
+@pytest.mark.usefixtures("preview")
+def test_a_players_roll_is_public_and_the_die_stress_to_start_with() -> None:
+    saga, aelfric = _saga()
+    _begin(saga)
+    saga.sessions[0].castings.append(Casting(player_id=HOST, character_id="aelfric"))
+    fields = _fields(_form(saga, aelfric))
+
+    assert fields["visibility"].value == chronicle.PUBLIC
+    assert fields["die"].value == free_roll.STRESS
+
+
+@pytest.mark.usefixtures("preview")
+def test_the_storyguides_quick_roll_for_anothers_character_stays_blind() -> None:
+    # Quick hides Who sees it; the storyguide's roll still starts Blind
+    # (table_rules.default_visibility), so the players don't see it.
+    saga, aelfric = _saga()
+    book = _begin(saga)
+    step = _form(saga, aelfric)
+    assert _fields(step)["visibility"].value == chronicle.BLIND
+    typed = {"characteristic": "Strength", "advanced": False}
+
+    step.apply(form_spec.result(step.fields(), lambda f: typed.get(f.key, f.value)))
+
+    session = saga.sessions[0]
+    assert "roll" not in [e.kind for e in book.seen_by("ana", session)]
+    assert "roll" in [e.kind for e in book.seen_by(HOST, session)]
+
+
+def _the_roll(saga: Saga, character: Character, values: dict[str, object]) -> str:
+    step = _form(saga, character)
+    assert step.inspector == "The roll"
+    assert step.live is not None
+    return step.live({"characteristic": "Intelligence", "die": "stress", **values})
+
+
+@pytest.mark.usefixtures("preview")
+def test_the_roll_adds_up_the_sheet_against_the_ease_factor() -> None:
+    saga, aelfric = _saga()
+    _begin(saga)
+
+    said = _the_roll(
+        saga,
+        aelfric,
+        {
+            "characteristic": "Strength",
+            "ability": "Athletics",
+            "specialty_Athletics": True,
+            "ease_factor": 9,
+        },
+    )
+
+    assert said == (
+        "[b]Stress die +5[/] against Ease Factor 9: "
+        "Strength +1, Athletics +3, Specialty (climbing) +1."
+    )
+
+
+@pytest.mark.usefixtures("preview")
+def test_the_roll_counts_other_modifiers_only_in_advanced() -> None:
+    saga, aelfric = _saga()
+    _begin(saga)
+
+    quick = _the_roll(saga, aelfric, {"modifier": 2, "die": "simple"})
+    advanced = _the_roll(saga, aelfric, {"modifier": 2, "advanced": True})
+
+    assert quick == "[b]Simple die +0[/]: Intelligence +0."
+    assert advanced == "[b]Stress die +2[/]: Intelligence +0, Modifier +2."
+
+
+@pytest.mark.usefixtures("preview")
+def test_the_roll_says_an_untrained_abilitys_botch_dice_and_an_animals_cunning():
+    saga, aelfric = _saga()
+    aelfric.animal = AnimalForm("clawed", "Dog", "Dog")
+    _begin(saga)
+
+    said = _the_roll(
+        saga, aelfric, {"ability": sheet_roll.UNTRAINED, "untrained": "Stealth"}
+    )
+
+    assert said == (
+        "[b]Stress die +0[/]: Cunning +0, Stealth (no score) +0, three more botch dice."
+    )
 
 
 def test_rolling_saves_nothing_of_the_saga() -> None:

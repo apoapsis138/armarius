@@ -31,12 +31,10 @@ from PySide6.QtGui import (
     QAction,
     QColor,
     QContextMenuEvent,
-    QFont,
     QPainter,
     QPaintEvent,
     QPen,
     QPixmap,
-    QPolygonF,
     QTextDocument,
 )
 from PySide6.QtWidgets import (
@@ -56,7 +54,6 @@ from PySide6.QtWidgets import (
 )
 
 from .. import (
-    artwork,
     at_table,
     cast_posts,
     chronicle,
@@ -82,9 +79,9 @@ from ..markup import escape
 from ..models import Saga, Session
 from ..picture_files import PictureSource
 from ..rules import dice as dice_rules
-from ..style import fonts
-from . import handout_copy, motion, pictures, sounds
+from . import handout_copy, motion, sounds
 from .chronicle_foot import LINK_RECORD, ROLL_REQUEST, ChronicleFoot
+from .drawn_die import Die, number_font
 from .figures import linked_value
 from .forms import offer_pdf
 from .handout_page import HandoutWindow
@@ -134,14 +131,6 @@ def keep_speaker(saga_id: str, speaker: str) -> None:
     settings.update_settings(**{SPEAKING_AS: _kept_speakers() | {saga_id: speaker}})
 
 
-def number_font(size: float, *, bold: bool = True) -> QFont:
-    """Numbers are set in the system's UI face (the desktop's type rules)."""
-    font = QFont(fonts.UI)
-    font.setPointSizeF(size)
-    font.setBold(bold)
-    return font
-
-
 # -- a roll's body, read --
 
 
@@ -159,76 +148,6 @@ def _wholes(body: dict[str, object], key: str) -> list[int]:
 
 
 # -- the dice --
-
-
-#: The kite face turned to the viewer, on d10.svg's 256 square
-#: (tools/draw_d10.py): top, left, lower point, right.
-KITE = ((128, 22), (72, 140), (128, 176), (184, 140))
-
-
-class Die(QWidget):
-    """One ten-sided die (assets/drawn/d10.svg) with its face written on
-    the kite turned to the viewer. A `marked` die (a zero: the botch check
-    or a botch) has its kite filled solid and its face knocked out in
-    `paper`; a `doubled` die (a 1 that exploded) has a second rim drawn
-    just inside its kite. Each shows by its shape, not by colour alone."""
-
-    def __init__(
-        self,
-        face: int,
-        colour: str,
-        side: int,
-        kind: str,
-        *,
-        marked: bool = False,
-        doubled: bool = False,
-        paper: str,
-    ) -> None:
-        super().__init__()
-        self.face, self.colour = face, colour
-        self.marked, self.doubled, self.paper = marked, doubled, paper
-        self.setObjectName(kind)
-        self.setFixedSize(side, side)
-        self.setToolTip(f"{face}")
-        self._picture: QPixmap = pictures.pixmap(
-            artwork.icon("d10"), colour, side, self.devicePixelRatioF() or 2.0
-        )
-
-    def paintEvent(self, _event: QPaintEvent) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        side = self.width()
-        painter.drawPixmap(0, 0, side, side, self._picture)
-        if self.marked:
-            kite = QPolygonF([QPointF(x * side / 256, y * side / 256) for x, y in KITE])
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor(self.colour))
-            painter.drawPolygon(kite)
-        if self.doubled:
-            # A second rim, the kite drawn again a little inside the first.
-            cx, cy = 128, 108
-            inner = QPolygonF(
-                [
-                    QPointF(
-                        (cx + (x - cx) * 0.72) * side / 256,
-                        (cy + (y - cy) * 0.72) * side / 256,
-                    )
-                    for x, y in KITE
-                ]
-            )
-            painter.setPen(QPen(QColor(self.colour), max(1.2, side / 30)))
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawPolygon(inner)
-        painter.setPen(QColor(self.paper if self.marked else self.colour))
-        font = number_font(side * (0.15 if self.face >= 10 else 0.2))
-        painter.setFont(font)
-        # The kite face sits a little above the die's middle.
-        painter.drawText(
-            QRectF(0, side * 0.32, side, side * 0.34),
-            Qt.AlignmentFlag.AlignCenter,
-            str(self.face),
-        )
-        painter.end()
 
 
 def margin_mark(name: str, label: str, tip: str, p: Palette, hover: str) -> QToolButton:

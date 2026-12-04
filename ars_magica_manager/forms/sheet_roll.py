@@ -1,10 +1,15 @@
 """Roll from the sheet (the Virtual Tabletop preview): a character's
 Characteristic, with an Ability or none, rolled at the host while a
-Session is Under way. The card asks only what the sheet can't know: the
-Characteristic, the Ability, whether a Specialty applies, the die, an
-Ease Factor, anything beyond the sheet, what it is for and who sees it.
-The host adds the scores and the wound and Fatigue penalties itself
-(chronicle.sheet_terms), so the card never sends a number from the sheet.
+Session is Under way. The form asks only what the sheet can't know. Quick
+(the default) asks the Characteristic, the Ability, whether its
+Specialty applies, the Ease Factor and the die; its Advanced rows
+(form_spec.with_advanced, remembered on this computer) add other modifiers, what the roll is
+for and who sees it, which Quick leaves at none, nothing and the
+default (Public, or Blind for the storyguide's roll for a character
+they don't play: table_rules.default_visibility).
+The roll at its foot (roll_words) says what will be rolled. The host
+adds the scores and the wound and Fatigue penalties itself
+(chronicle.sheet_terms), so the form never sends a number from the sheet.
 
 An Ability with no score is offered too, unless the book says it needs
 experience (DE p. 157): rolled at 0 with three extra botch dice.
@@ -26,13 +31,23 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import catalog, chronicle, entered_dice, host_table, scene_aura, table_rules
+from .. import (
+    catalog,
+    chronicle,
+    dice_text,
+    entered_dice,
+    form_spec,
+    host_table,
+    scene_aura,
+    table_rules,
+)
 from ..commands import Form, Refuse
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Saga
 from ..models.definitions import ROLL_CHARACTERISTICS
-from ..rules import creation_access, realms, scores
+from ..rules import characteristics as characteristic_rules
+from ..rules import creation_access, realms, scores, turbulence
 from . import free_roll
 
 HELP_ID = "sheet-roll"
@@ -65,21 +80,80 @@ def last_characteristic(
 _PENALTIES = frozenset({"Wounds", "Fatigue", "Modifier"})
 
 
+def characteristic_options(character: Character) -> list[tuple[str, str]]:
+    """The Characteristics with their scores as the sheet writes them
+    ("Perception 0", "Strength +1"), Cunning for an animal (DE p. 314);
+    each one's value is the book's name."""
+    cunning = character.animal is not None
+    return [
+        (
+            f"{characteristic_rules.shown_name(name.lower(), cunning).title()} "
+            f"{characteristic_rules.signed(turbulence.characteristic(character, name))}",
+            name,
+        )
+        for name in ROLL_CHARACTERISTICS
+    ]
+
+
+#: The Ability list's choice that opens the list of Abilities with no score.
+UNTRAINED = "__untrained"
+
+
 def ability_options(character: Character) -> list[tuple[str, str]]:
-    """The Abilities the card offers: none, the character's own with their
-    scores, then those the book lets anyone try with no score."""
-    held = {a.name for a in character.abilities}
-    shown: list[tuple[str, str]] = [("(none: the Characteristic alone)", "")]
+    """The Abilities the card offers: the Characteristic alone, Untrained…
+    (the Abilities with no score, in a list of their own), then the
+    character's own with their scores."""
+    shown: list[tuple[str, str]] = [
+        ("Characteristic only", ""),
+        ("Untrained…", UNTRAINED),
+    ]
     for ability in sorted(character.abilities, key=lambda a: a.name):
         level, bonus = scores.ability_score(character, ability.name)
         shown.append((escape(f"{ability.name} {level + bonus}"), ability.name))
-    for entry in sorted(catalog.load_ability_catalog(), key=lambda a: a.name):
-        if entry.parameters or entry.name in held:
-            continue
-        if creation_access.needs_experience(entry.name):
-            continue
-        shown.append((escape(f"{entry.name} (no score)"), entry.name))
     return shown
+
+
+def untrained_options(character: Character) -> list[tuple[str, str]]:
+    """The Abilities the character holds no score in that the book lets
+    anyone try (DE p. 157): not one that needs experience (asterisked, or
+    Supernatural), nor one with a parameter."""
+    held = {a.name for a in character.abilities}
+    return [
+        (escape(entry.name), entry.name)
+        for entry in sorted(catalog.load_ability_catalog(), key=lambda a: a.name)
+        if not entry.parameters
+        and entry.name not in held
+        and not creation_access.needs_experience(entry.name)
+    ]
+
+
+def specialty_fields(character: Character) -> list[DialogField]:
+    """A check for each of the character's Specialties, shown only while
+    its Ability is chosen: it adds one (DE p. 157)."""
+    return [
+        DialogField(
+            _specialty_key(ability.name),
+            escape(f"Specialty: {ability.specialty} (+1)"),
+            "check",
+            False,
+            show_if=lambda values, name=ability.name: values.get("ability") == name,
+        )
+        for ability in sorted(character.abilities, key=lambda a: a.name)
+        if ability.specialty
+    ]
+
+
+def _specialty_key(ability: str) -> str:
+    return f"specialty_{ability}"
+
+
+def _rolled_ability(values: dict[str, Any]) -> str:
+    """The Ability the form's values roll: the untrained list's choice
+    when Untrained… is chosen."""
+    ability = values.get("ability") or ""
+    if ability == UNTRAINED:
+        return values.get("untrained") or ""
+    return ability
 
 
 def roll_form(
@@ -102,49 +176,40 @@ def roll_form(
         if book is not None
         else ROLL_CHARACTERISTICS[0]
     )
-    specialties = ", ".join(
-        f"{a.name}: {a.specialty}" for a in character.abilities if a.specialty
-    )
+    untrained = bool(ability) and all(a.name != ability for a in character.abilities)
     here = scene_aura.for_character(
         saga, session, who, scene_aura.book_of(session, book), character.id
     )
+    # A player's roll starts Public; the storyguide's for a character they
+    # don't play, Blind, Quick or Advanced.
+    seen_by = table_rules.default_visibility(saga, session, who, character.id)
 
     def fields() -> list[DialogField]:
         return [
-            DialogField("_who", "", "info", escape(character.name)),
             DialogField(
                 "characteristic",
                 "Characteristic",
                 "select",
                 chosen,
-                options=[(name, name) for name in ROLL_CHARACTERISTICS],
+                options=characteristic_options(character),
             ),
             DialogField(
                 "ability",
                 "Ability",
                 "select",
-                ability,
+                UNTRAINED if untrained else ability,
                 options=ability_options(character),
-                hint="An Ability with no score is rolled at 0, with three more "
-                "botch dice.",
             ),
             DialogField(
-                "specialty",
-                "Specialty applies",
-                "check",
-                False,
-                hint=escape(specialties) if specialties else "No Specialties.",
-            ),
-            DialogField(
-                "die",
-                "Die",
+                "untrained",
+                "Untrained Ability",
                 "select",
-                free_roll.STRESS,
-                options=[
-                    ("Stress die", free_roll.STRESS),
-                    ("Simple die", free_roll.SIMPLE),
-                ],
+                ability if untrained else "",
+                options=untrained_options(character),
+                show_if=lambda values: values.get("ability") == UNTRAINED,
+                hint="Rolled at 0, with three more botch dice.",
             ),
+            *specialty_fields(character),
             DialogField(
                 "ease_factor",
                 "Ease Factor",
@@ -154,38 +219,60 @@ def roll_form(
             ),
             DialogField(
                 "modifier",
-                "Anything else",
+                "Other modifiers",
                 "int",
                 0,
-                hint="Beyond the sheet: a tool, the storyguide's call. "
-                "The sheet's scores and penalties are added for you.",
+                advanced=True,
+                hint="A tool, the storyguide's call. The sheet's scores, "
+                "wounds and Fatigue are added for you.",
+            ),
+            DialogField(
+                "die",
+                "Die",
+                "tiles",
+                free_roll.STRESS,
+                options=[("Stress", free_roll.STRESS), ("Simple", free_roll.SIMPLE)],
+                pictures={
+                    free_roll.STRESS: form_spec.STRESS_DIE,
+                    free_roll.SIMPLE: "d10",
+                },
             ),
             *aura_fields(saga, here),
-            DialogField("for_what", "For", "text", "", placeholder="Climb the wall"),
+            DialogField(
+                "for_what",
+                "For",
+                "text",
+                "",
+                placeholder="Climb the wall",
+                advanced=True,
+            ),
             DialogField(
                 "visibility",
                 "Who sees it",
                 "select",
-                table_rules.default_visibility(saga, session, who, character.id),
+                seen_by,
                 options=free_roll.visibility_options(saga, session, who),
+                advanced=True,
             ),
             *entered_dice.dice_fields(saga),
         ]
 
     def request_of(values: dict[str, Any]) -> chronicle.RollRequest:
         stress = values.get("die", free_roll.STRESS) == free_roll.STRESS
+        # Advanced's rows count only while they show.
+        advanced = values if values.get(form_spec.ADVANCED) else {}
         return chronicle.RollRequest(
             stress=stress,
-            modifier=values.get("modifier") or 0,
+            modifier=advanced.get("modifier") or 0,
             botch_dice=1 if stress else 0,
             ease_factor=values.get("ease_factor"),
-            for_what=(values.get("for_what") or "").strip(),
+            for_what=(advanced.get("for_what") or "").strip(),
             character_id=character.id,
-            visibility=values.get("visibility") or chronicle.PUBLIC,
+            visibility=advanced.get("visibility") or seen_by,
             sheet=chronicle.SheetRoll(
                 values.get("characteristic") or ROLL_CHARACTERISTICS[0],
-                values.get("ability") or "",
-                bool(values.get("specialty")),
+                _rolled_ability(values),
+                bool(values.get(_specialty_key(_rolled_ability(values)))),
                 aura=values.get("aura") or 0,
                 aura_realm=values.get("aura_realm") or "",
                 in_regio=bool(values.get("aura_regio")),
@@ -193,7 +280,12 @@ def roll_form(
         )
 
     def validate(values: dict[str, Any]) -> str | None:
+        if values.get("ability") == UNTRAINED and not values.get("untrained"):
+            return "Choose the untrained Ability."
         return chronicle.why_not_roll(saga, session, request_of(values), who)
+
+    def the_roll(values: dict[str, Any]) -> str:
+        return roll_words(saga, character, request_of(values))
 
     def apply(values: dict[str, Any]) -> Any:
         return free_roll.rolled_here(saga, values, request_of(values), table.roll)
@@ -203,9 +295,38 @@ def roll_form(
         fields,
         apply,
         validate=validate,
+        live=the_roll,
+        inspector="The roll",
         save_label="Roll",
         help_id=HELP_ID,
     )
+
+
+#: Botch dice in words, as The roll says them.
+_COUNTS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+
+
+def roll_words(saga: Saga, character: Character, request: chronicle.RollRequest) -> str:
+    """The roll as the form will make it, from the terms the Chronicle's
+    card shows (chronicle.sheet_terms), in markup: "[b]Stress die +5[/]
+    against Ease Factor 9: Strength +1, Athletics +3." Cunning stands for an animal's
+    Intelligence; "" when the sheet can't be rolled (the form says why)."""
+    try:
+        terms, extra = chronicle.sheet_terms(saga, request)
+    except ValueError:
+        return ""
+    if character.animal is not None:
+        terms = [("Cunning", n) if t == "Intelligence" else (t, n) for t, n in terms]
+    die = "Stress die" if request.stress else "Simple die"
+    total = sum(amount for _label, amount in terms)
+    said = f"[b]{die} {dice_text.signed(total)}[/]"
+    if request.ease_factor is not None:
+        said += f" against Ease Factor {request.ease_factor}"
+    said += f": {escape(dice_text.terms_text(terms))}"
+    if extra and request.stress:
+        count = _COUNTS[extra - 1] if extra <= len(_COUNTS) else str(extra)
+        said += f", {count} more botch {'die' if extra == 1 else 'dice'}"
+    return said + "."
 
 
 def aura_fields(

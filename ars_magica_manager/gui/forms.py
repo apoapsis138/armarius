@@ -90,6 +90,7 @@ from ..markup import escape
 from ..shows import GONE_NOTE
 from . import shields, sounds
 from .filter_bar import FilterBar
+from .form_tiles import Tiles
 from .handout_copy import copy_window
 from .handout_page import HandoutWindow, preview_window
 from .handout_print import print_handout
@@ -97,7 +98,7 @@ from .markup_html import plain, to_html
 from .style.frame import CLOSE, keep_on_screen
 from .style.ornaments import InspectorFrame
 from .style.paper import lift
-from .style.pieces import own_sheet
+from .style.pieces import FILTER, light_chip, own_sheet, pill
 from .style.tokens import (
     HINT,
     LABEL,
@@ -171,6 +172,8 @@ def _takes_focus(field: QWidget) -> QWidget | None:
         return field.button
     if isinstance(field, _ListField):
         return field.list
+    if isinstance(field, Tiles):
+        return field  # its focus goes on to the chosen tile
     if field.focusPolicy() == Qt.FocusPolicy.NoFocus:
         return None
     return field
@@ -298,7 +301,12 @@ class FieldsDialog(FormWindow):
         self.values: dict[str, Any] = {}
         self.inputs: dict[str, QWidget] = {}
         self.rows: dict[str, tuple[QLabel, QWidget]] = {}
-        self.column.addWidget(self._fields_area(fields), 1)
+        toggles = [spec for spec in fields if spec.kind == "toggle"]
+        rows = [spec for spec in fields if spec.kind != "toggle"]
+        area = self._fields_area(rows)
+        if toggles:
+            self.column.addLayout(self._toggles_row(toggles))
+        self.column.addWidget(area, 1)
         self.live_line = QLabel()
         self.live_line.setTextFormat(Qt.TextFormat.RichText)
         self.live_line.setWordWrap(True)
@@ -352,6 +360,20 @@ class FieldsDialog(FormWindow):
         area.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.area, self.body = area, body
         return area
+
+    def _toggles_row(self, toggles: list[DialogField]) -> QHBoxLayout:
+        """The form's "toggle" fields as filter pills above its fields, at
+        the right, in line with the fields' right edge (inside the
+        scroll bar's room)."""
+        row = QHBoxLayout()
+        row.setSpacing(S)
+        row.addStretch(1)
+        for spec in toggles:
+            button = self._input(spec)
+            self.inputs[spec.key] = button
+            row.addWidget(button)
+        row.addSpacing(self.area.verticalScrollBar().sizeHint().width() + S)
+        return row
 
     def _size_window(self, *, grow: bool = False) -> None:
         """Wide enough for the longest label and its field
@@ -481,6 +503,16 @@ class FieldsDialog(FormWindow):
             combo.view().setMinimumWidth(combo.view().sizeHintForColumn(0) + 24)
             combo.currentIndexChanged.connect(changed)
             return combo
+        if spec.kind == "tiles":
+            return Tiles(spec, self.p, changed)
+        if spec.kind == "toggle":
+
+            def flipped() -> None:
+                changed()
+                # Rows it hid give back their room; rows it showed take it.
+                self._size_window()
+
+            return _Toggle(spec, self.p, flipped)
         if spec.kind == "check":
             tick = QCheckBox()
             tick.setChecked(bool(spec.value))
@@ -515,7 +547,7 @@ class FieldsDialog(FormWindow):
             return widget.currentData()
         if isinstance(widget, QCheckBox):
             return widget.isChecked()
-        if isinstance(widget, _Held | _PickerField | _ListField):
+        if isinstance(widget, _Held | _PickerField | _ListField | Tiles | _Toggle):
             return widget.value
         return None
 
@@ -524,8 +556,7 @@ class FieldsDialog(FormWindow):
         self._put(self.inputs[key], value)
         self._changed(next(s for s in self.fields if s.key == key))()
 
-    @staticmethod
-    def _put(widget: QWidget, value: Any) -> None:
+    def _put(self, widget: QWidget, value: Any) -> None:
         if isinstance(widget, QLineEdit):
             widget.setText(_shown_text(value))
         elif isinstance(widget, QPlainTextEdit):
@@ -534,7 +565,7 @@ class FieldsDialog(FormWindow):
             widget.setCurrentIndex(max(0, widget.findData(value)))
         elif isinstance(widget, QCheckBox):
             widget.setChecked(bool(value))
-        elif isinstance(widget, _PickerField | _ListField):
+        elif isinstance(widget, _PickerField | _ListField | Tiles | _Toggle):
             widget.put(value)
 
     def pick(self, key: str) -> None:
@@ -556,6 +587,8 @@ class FieldsDialog(FormWindow):
 
     def _changed(self, spec: DialogField) -> Callable[..., None]:
         def changed(*_args: object) -> None:
+            if spec.on_change is not None:
+                spec.on_change(self.read(spec))
             if spec.fills is not None:
                 current = form_spec.current_values(self._readable(), self.read)
                 for key, value in spec.fills(current).items():
@@ -576,7 +609,10 @@ class FieldsDialog(FormWindow):
             widget.blockSignals(False)
 
     def _as_they_stand(self) -> dict[str, Any]:
-        return form_spec.current_values(self._readable(), self.read)
+        """The fields' values, leaving out the toggles: they change what
+        is shown, not what is saved."""
+        kept = [spec for spec in self._readable() if spec.key in self.rows]
+        return form_spec.current_values(kept, self.read)
 
     def unsaved(self) -> bool:
         return self.cancels and self._as_they_stand() != self.opened_with
@@ -589,6 +625,8 @@ class FieldsDialog(FormWindow):
             return
         current = form_spec.current_values(self._readable(), self.read)
         for spec in self.fields:
+            if spec.key not in self.rows:
+                continue  # a toggle, above the rows
             label, widget = self.rows[spec.key]
             visible = form_spec.shown(spec, current)
             label.setVisible(visible)
@@ -651,6 +689,35 @@ class _Held(QLabel):
             own_sheet(f"color:{p['foreground']}; background:transparent")
         )
         self.setToolTip("This can't be changed here.")
+
+
+class _Toggle(QWidget):
+    """A "toggle" field: a FILTER pill (`pill`) above the form's fields,
+    lit while it is on."""
+
+    def __init__(self, spec: DialogField, p: Palette, changed: Callable[[], None]):
+        super().__init__()
+        self.p, self.changed = p, changed
+        self.value = bool(spec.value)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.button = pill(
+            FILTER,
+            plain(spec.label),
+            p["label"],
+            p,
+            on_click=self._flip,
+            chosen=self.value,
+        )
+        row.addWidget(self.button)
+
+    def put(self, value: Any) -> None:
+        self.value = bool(value)
+        light_chip(self.button, self.value, self.p["label"], self.p)
+
+    def _flip(self) -> None:
+        self.put(not self.value)
+        self.changed()
 
 
 class _PickerField(QWidget):
@@ -1642,7 +1709,9 @@ def step_dialog(
     if isinstance(step, Form):
         dialog = FieldsDialog(
             step.title,
-            step.fields(),
+            # Led by its Advanced toggle, kept by its help topic, if it has
+            # Advanced rows.
+            form_spec.with_advanced(step.fields(), step.help_id or step.title),
             p,
             parent,
             validate=step.validate,
