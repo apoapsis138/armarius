@@ -1343,7 +1343,7 @@ The preview is turned on in the host's Settings, on the computer the storyguide 
 - An entry of a kind this version doesn't know shows as "Something this version can't show; update Armarius."
 - A seat on a version of Armarius from before Table rolls can't join until it's updated, and an updated seat can't join a host that hasn't been.
 
-**See also:** [The Chronicle](help:chronicle), [Host for Remote Seats](help:host-remote-seats)
+**See also:** [The Chronicle](help:chronicle), [Host for Remote Seats](help:host-remote-seats), [How to play from a Remote seat](help:guide-remote-seat)
 
 ### Issue Invite
 <!-- help: issue-invite -->
