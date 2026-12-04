@@ -396,9 +396,9 @@ def test_casting_at_the_table_is_reached_from_the_casting_pages():
     assert not missing, missing
 
 
-def test_casting_at_the_table_links_each_rule_to_its_topic():
-    """Every rule the casting guide states is cited by a reference topic,
-    and the guide links to each one."""
+def test_casting_at_the_table_links_its_reference_topics():
+    """The casting guide links each reference topic whose rules it
+    follows: casting, Rituals, effects, Conditions and table rolls."""
     text = BOOK.topics["guide-cast-at-table"].text
     cited = (
         "cast-spell",
