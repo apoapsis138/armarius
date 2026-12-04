@@ -54,9 +54,21 @@ def start(caster: Character, spell: Spell | None) -> str:
     return caster.id if personal(spell) else ""
 
 
-def fills(caster_id: str, spell: Spell | None) -> dict[str, Any]:
-    """What choosing `spell` changes: a Personal spell aims at its caster."""
-    return {"target": caster_id} if personal(spell) else {}
+def fills(
+    values: dict[str, Any],
+    caster_id: str,
+    spell: Spell | None,
+    casters: Sequence[str] = (),
+) -> dict[str, Any]:
+    """What choosing `spell` (None: a Spontaneous one) or its caster
+    changes: a Personal spell aims at its caster; any other lets go of a
+    caster it was left aimed at (`caster_id`, or any of `casters` once the
+    caster changes), and keeps a target chosen otherwise."""
+    if personal(spell):
+        return {"target": caster_id}
+    if values.get("target") in {caster_id, *casters}:
+        return {"target": ""}
+    return {}
 
 
 def fields(

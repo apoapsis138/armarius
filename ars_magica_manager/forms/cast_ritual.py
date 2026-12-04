@@ -33,7 +33,7 @@ members as participants.
 from __future__ import annotations
 
 import random
-from collections.abc import MutableMapping
+from collections.abc import MutableMapping, Sequence
 from typing import Any, NamedTuple
 
 from .. import (
@@ -578,17 +578,24 @@ def fields(
     def fills(values: dict[str, Any]) -> dict[str, Any]:
         return _suggested(saga, values)
 
+    def aim(values: dict[str, Any], casters: Sequence[str] = ()) -> dict[str, Any]:
+        # A Personal Ritual aims at its caster (spell_target.fills).
+        return spell_target.fills(
+            values, values.get("caster") or "", _chosen(saga, values).spell, casters
+        )
+
+    def from_fills(values: dict[str, Any]) -> dict[str, Any]:
+        # A tablet's Ritual may not be the one they know.
+        return {**_suggested(saga, values), **aim(values)}
+
     def ritual_fills(values: dict[str, Any]) -> dict[str, Any]:
         # Another Ritual (or caster) starts with no extra vis: the pawns
-        # chosen were of the last one's Arts. A Personal one aims at its
-        # caster.
+        # chosen were of the last one's Arts.
         return {
             **_suggested(saga, values),
             EXTRA_FORM: 0,
             EXTRA_TECHNIQUE: 0,
-            **spell_target.fills(
-                values.get("caster") or "", _chosen(saga, values).spell
-            ),
+            **aim(values),
         }
 
     def aimed(values: dict[str, Any]) -> bool:
@@ -606,6 +613,7 @@ def fields(
         changed = values | {"cast_from": cast_from, "vis_from": vis_from}
         return {
             **ritual_fills(changed),
+            **aim(changed, [c.id for c in who]),
             "cast_from": cast_from,
             "vis_from": vis_from,
             "aura": aura,
@@ -637,7 +645,7 @@ def fields(
             "select",
             _cast_from(saga, caster, aegis),
             options=list(CAST_FROM),
-            fills=fills,
+            fills=from_fills,
         ),
         *_spell_fields(saga, who, ritual_fills, spell_id, aegis),
         DialogField("aura", "Aura", "int", aura, hint="The covenant's, to start."),

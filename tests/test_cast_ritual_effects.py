@@ -12,7 +12,7 @@ from typing import Any
 
 from ars_magica_manager import at_table, cast_posts, chronicle, table_rolls, viewing
 from ars_magica_manager.commands import Form, Then
-from ars_magica_manager.forms import cast_ritual
+from ars_magica_manager.forms import cast_ritual, spell_target
 from ars_magica_manager.models import (
     Ability,
     ArtScore,
@@ -29,6 +29,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.rules import options, spell_effects
 from ars_magica_manager.rules.xp import ability_xp, art_xp
+from tests.chronicle_support import Faces
 
 
 class _Dice(random.Random):
@@ -151,6 +152,61 @@ def test_a_ritual_s_target_resists_with_magic_resistance():
     assert other.wounds.light == 1
 
 
+def test_a_ritual_at_another_target_says_its_effects_and_lands_none():
+    saga, magus, grog = _saga()
+    values = _values(saga, magus, target=spell_target.OTHER, resistance=None)
+    said = _said(cast_ritual.cast(saga, values, _Dice(5)))
+    assert "healed of a Light Wound" in said
+    assert grog.wounds.light == 1
+
+
+#: A Personal Ritual with an effect, to aim at its caster (DE p. 303).
+WARD = Spell(
+    "ward",
+    "Ward of the Self",
+    "Creo",
+    "Corpus",
+    level=20,
+    range="Personal",
+    duration="Momentary",
+    target="Individual",
+    ritual=True,
+    effects=[
+        SpellEffect(
+            spell_effects.HEALING, wound="light", sources=["injury", "deprivation"]
+        )
+    ],
+)
+
+
+def test_a_personal_ritual_heals_its_caster_through_their_own_parma():
+    saga, magus, _grog = _saga()
+    saga.spells.append(WARD)
+    magus.spells_known.append(KnownSpell("ward"))
+    magus.wounds.light = 1
+    values = _values(saga, magus, target="m") | {cast_ritual.spell_key(magus): "ward"}
+    said = _said(cast_ritual.cast(saga, values, _Dice(5)))
+    assert "own Magic Resistance doesn't stop it" in said
+    assert magus.wounds.light == 0
+
+
+def test_choosing_a_personal_ritual_aims_it_and_leaving_it_lets_go():
+    saga, magus, _grog = _saga()
+    saga.spells.append(WARD)
+    magus.spells_known.append(KnownSpell("ward"))
+    fields = {f.key: f for f in cast_ritual.fields(saga, magus)}
+    ritual = fields[cast_ritual.spell_key(magus)]
+    assert ritual.fills is not None
+    key = cast_ritual.spell_key(magus)
+    assert ritual.fills(_values(saga, magus) | {key: "ward"})["target"] == "m"
+    assert ritual.fills(_values(saga, magus, target="m"))["target"] == ""
+    assert "target" not in ritual.fills(_values(saga, magus, target="g"))
+    # So does casting from a tablet, whose Ritual may be another.
+    cast_from = fields["cast_from"]
+    assert cast_from.fills is not None
+    assert cast_from.fills(_values(saga, magus, target="m"))["target"] == ""
+
+
 def test_with_confirming_on_the_storyguide_ticks_the_healing():
     saga, magus, grog = _saga(confirming=True)
     then = cast_ritual.cast(saga, _values(saga, magus, target="g"), _Dice(5))
@@ -164,8 +220,6 @@ def test_with_confirming_on_the_storyguide_ticks_the_healing():
 
 
 def _session(saga: Saga, monkeypatch: Any) -> chronicle.Chronicle:
-    from tests.test_chronicle import Faces
-
     saga.players = [Player("ana", "Ana")]
     saga.sessions = [
         Session(
@@ -214,8 +268,6 @@ def test_at_a_session_with_confirming_off_the_healing_lands_and_is_kept(
 
 class _SeatRoll:
     def __init__(self) -> None:
-        from tests.test_chronicle import Faces
-
         self.dice = Faces(5)
         self.kept: Any = None
 

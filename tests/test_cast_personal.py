@@ -1,7 +1,7 @@
-"""A Personal spell and its caster's own Magic Resistance: a spell of
-Personal Range needn't overcome it, a spell of any other Range cast on
-themselves must (DE p. 221; Errata p. 26), and a Personal spell affects
-only its caster (DE p. 303)."""
+"""A Personal spell and its caster's own Magic Resistance at the table: a
+spell of Personal Range needn't overcome it, a spell of any other Range
+cast on themselves must (DE p. 221; Errata p. 26), and a Personal spell
+affects only its caster (DE p. 303)."""
 
 from __future__ import annotations
 
@@ -14,16 +14,13 @@ from ars_magica_manager.models import (
     ArtScore,
     Character,
     Characteristics,
-    Combatant,
     Covenant,
-    Fight,
-    FightSide,
     KnownSpell,
     Saga,
     Spell,
     SpellEffect,
 )
-from ars_magica_manager.rules import fight, options, penetration, spell_effects
+from ars_magica_manager.rules import options, penetration, spell_effects
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 
@@ -132,6 +129,43 @@ def test_a_personal_spell_starts_aimed_at_its_caster():
     assert spell.fills({"caster": "m", spell.key: "touch", "target": "g"}) == {}
 
 
+def test_leaving_a_personal_spell_lets_go_of_the_caster_it_aimed_at():
+    saga, magus = _saga()
+    fields = {f.key: f for f in cast_spell.fields(saga, magus, spell_id="bear")}
+    spell = fields[cast_spell.spell_key(magus)]
+    assert spell.fills is not None
+    # Another spell, or a Spontaneous one, starts on no one again.
+    assert spell.fills({"caster": "m", spell.key: "touch", "target": "m"}) == {
+        "target": ""
+    }
+    how = fields["how"]
+    assert how.fills is not None
+    assert (
+        how.fills({"caster": "m", "how": cast_spell.SPONTANEOUS, "target": "m"})[
+            "target"
+        ]
+        == ""
+    )
+
+
+def test_another_caster_starts_on_their_own_target():
+    saga, magus = _saga()
+    other = Character(
+        id="o",
+        name="Aurelia",
+        type="magus",
+        arts=dict(magus.arts),
+        spells_known=[KnownSpell("touch")],
+    )
+    saga.characters.append(other)
+    caster = next(
+        f for f in cast_spell.fields(saga, magus, spell_id="bear") if f.key == "caster"
+    )
+    assert caster.fills is not None
+    values = _values(saga, magus, "bear", target="m") | {"caster": "o"}
+    assert caster.fills(values)["target"] == ""
+
+
 def test_the_rule_is_one_predicate_on_range_and_target():
     saga, magus = _saga()
     grog = saga.character("g")
@@ -139,47 +173,3 @@ def test_the_rule_is_one_predicate_on_range_and_target():
     assert not penetration.personal_on_caster("Personal", magus, grog)
     assert not penetration.personal_on_caster("Touch", magus, magus)
     assert not penetration.personal_on_caster("Personal", magus, None)
-
-
-# -- in a fight --
-
-
-def _fight(magus: Character) -> tuple[Saga, Fight, dict[str, fight.Unit]]:
-    battle = Fight(
-        "Fray",
-        sides=[
-            FightSide(
-                "Ours", combatants=[Combatant("Medica", "character", "m", id="me")]
-            ),
-            FightSide("Theirs", combatants=[Combatant("Brute", id="brute")]),
-        ],
-    )
-    saga = Saga(
-        id="s",
-        name="S",
-        fights=[battle],
-        characters=[magus],
-        spells=[PERSONAL, TOUCH],
-    )
-    return saga, battle, fight.units(saga, battle)
-
-
-def test_in_a_fight_a_personal_spell_on_its_caster_skips_their_parma():
-    _s, magus = _saga()
-    saga, battle, every = _fight(magus)
-    blow = fight.Blow(fight.CAST, "me", spell="bear")
-    odds = fight.spell_odds(saga, battle, every["me"], every["me"], blow)
-    assert odds is not None and not odds.blocked
-    assert odds.resistance == 0
-    assert any("own Magic Resistance doesn't stop it" in note for note in odds.notes)
-    touch = fight.Blow(fight.CAST, "me", spell="touch")
-    odds = fight.spell_odds(saga, battle, every["me"], every["me"], touch)
-    assert odds is not None and odds.resistance > 0
-
-
-def test_in_a_fight_a_personal_spell_can_t_be_cast_at_a_foe():
-    _s, magus = _saga()
-    saga, battle, every = _fight(magus)
-    blow = fight.Blow(fight.CAST, "brute", spell="bear")
-    odds = fight.spell_odds(saga, battle, every["me"], every["brute"], blow)
-    assert odds is not None and "affects only its caster" in odds.blocked

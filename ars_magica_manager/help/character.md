@@ -797,9 +797,10 @@ Total less the level plus the caster's Penetration (less the level alone
 from a tablet), must beat the target's Magic Resistance (DE p. 221), and
 then its effects do what a spell's do: they land at once, or wait for the
 storyguide's tick while **The storyguide confirms spell effects** is on
-(see [Spell effects](help:spell-effects)). A Momentary Ritual's healing is
-for good (DE p. 331). At a Session they are kept on the roll as a spell's
-are.
+(see [Spell effects](help:spell-effects)). At a Session they are kept on
+the roll as a spell's are. A Personal Ritual starts aimed at its caster, as
+a Personal spell does. By the rules, only a Momentary Ritual heals a wound
+for good (DE p. 331).
 
 **From a Casting Tablet.** **Cast from** A Casting Tablet lists the Ritual
 tablets the magus, their laboratory or their covenant holds, for a caster

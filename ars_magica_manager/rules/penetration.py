@@ -18,6 +18,10 @@ Magic Resistance), halve Parma's part against one (Flawed Parma Magica), or
 halve the Penetration Total (Weak Magic). Against a target with Secret
 Name no sympathetic connection works (DE p. 235).
 
+A spell of Personal Range needn't overcome its own caster's Magic
+Resistance; one of any other Range cast on themselves must (DE p. 221;
+Errata p. 26). A Personal spell affects only its caster (DE p. 303).
+
 No screen uses aegis_penalty() yet: it is a rule for a screen still to come,
 and only the tests call it.
 """
@@ -38,7 +42,8 @@ from .scores import character_source
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Penetration, "
-    "Arcane Connections and Magic Resistance, pp. 215, 219-221"
+    "Arcane Connections and Magic Resistance, pp. 215, 219-221; Range, "
+    "p. 303; Errata, p. 26"
 )
 FAITH_SOURCE = "Realms of Power: The Divine, True Faith, pp. 56-61"
 

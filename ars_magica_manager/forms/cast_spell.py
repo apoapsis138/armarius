@@ -18,6 +18,7 @@ is still cast off the table (table_rolls.posting)."""
 from __future__ import annotations
 
 import random
+from collections.abc import Sequence
 from typing import Any
 
 from .. import (
@@ -101,6 +102,15 @@ def _spontaneous(values: dict[str, Any]) -> bool:
     return values.get("how") == SPONTANEOUS
 
 
+def _aim(
+    saga: Saga, values: dict[str, Any], caster_id: str, casters: Sequence[str] = ()
+) -> dict[str, Any]:
+    """The target once the caster, how they cast or their spell changes
+    (spell_target.fills)."""
+    chosen = None if _spontaneous(values) else _chosen(saga, values)
+    return spell_target.fills(values, caster_id, chosen[1] if chosen else None, casters)
+
+
 def _chosen(saga: Saga, values: dict[str, Any]) -> tuple[KnownSpell, Spell] | None:
     magus = saga.character(values.get("caster"))
     if magus is None:
@@ -141,13 +151,7 @@ def _spell_fields(
                     values.get("caster") == magus_id and not _spontaneous(values)
                 ),
                 # A Personal spell aims at its caster.
-                fills=lambda values, magus=magus, known=known: spell_target.fills(
-                    magus.id,
-                    next(
-                        (s for _k, s in known if s.id == values.get(spell_key(magus))),
-                        None,
-                    ),
-                ),
+                fills=lambda values, magus=magus: _aim(saga, values, magus.id),
             )
         )
     return found
@@ -168,7 +172,11 @@ def fields(
         if magus is None:
             return {}
         aura, realm = scene_aura.aura_now(saga, magus)
-        return {"aura": aura, "aura_realm": realm}
+        aim = _aim(saga, values, magus.id, [c.id for c in who])
+        return {"aura": aura, "aura_realm": realm, **aim}
+
+    def how_fills(values: dict[str, Any]) -> dict[str, Any]:
+        return _aim(saga, values, values.get("caster") or "")
 
     return [
         DialogField(
@@ -185,6 +193,7 @@ def fields(
             "select",
             FORMULAIC if spells_known(saga, caster) else SPONTANEOUS,
             options=list(HOW),
+            fills=how_fills,
         ),
         *_spell_fields(saga, who, spell_id),
         DialogField(
