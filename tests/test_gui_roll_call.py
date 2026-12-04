@@ -24,13 +24,13 @@ from ars_magica_manager.commands import Form, Then
 from ars_magica_manager.gui import hall as gui_hall
 from ars_magica_manager.gui import motion, pictures
 from ars_magica_manager.gui import tribunal as gui_tribunal
-from ars_magica_manager.gui.hall import GrandHall
+from ars_magica_manager.gui.hall import GrandHall, OpeningCard
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.widgets import ToggleSwitch
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.markup import plain
 from ars_magica_manager.models import Saga, Tribunal
-from ars_magica_manager.sections import BUSINESS_SECTION
+from ars_magica_manager.sections import BUSINESS_SECTION, VOTE_SECTION
 from ars_magica_manager.tribunal_packages import hibernia
 
 
@@ -131,6 +131,32 @@ def test_a_click_on_a_seat_marks_its_magus_absent_and_again_present(app) -> None
     window.close()
 
 
+def test_a_click_on_the_praecos_disc_marks_them_absent_and_again_present(
+    app,
+) -> None:
+    saga, rhine = _rhine()
+    keep = saga.covenant("cov1")
+    assert keep is not None
+    praeco = world.covenant_magi(saga, keep)[0]
+    rhine.praeco_id = praeco.id
+    window, drawn = _meeting_page(saga)
+
+    def disc() -> hall.Point:
+        found = next(f for f in drawn.seat_layout().figures if f.role == hall.PRAECO)
+        return found.point
+
+    _click(drawn, disc())
+    kept = _kept(window)
+    assert kept.meeting is not None and meeting.at_roll_call(kept)
+    assert meeting.officer_absent(window.saga, kept, kept.meeting, praeco.id)
+    drawn = _drawn(window)
+    _click(drawn, disc())
+    kept = _kept(window)
+    assert kept.meeting is not None
+    assert not meeting.officer_absent(window.saga, kept, kept.meeting, praeco.id)
+    window.close()
+
+
 def test_a_read_only_seat_marks_no_one_absent(
     app, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -222,6 +248,25 @@ def test_a_wedge_chosen_at_the_roll_call_sets_its_proxies_and_ruling(app) -> Non
     window.close()
 
 
+def test_proxies_stepped_then_left_for_another_wedge_are_still_kept(app) -> None:
+    saga, _ = _rhine()
+    window, drawn = _meeting_page(saga)
+    _keep_wedge(window, drawn)
+    extra = window.page().codex.inspector.extra
+    assert extra is not None
+    stepper = extra.findChild(QSpinBox)
+    assert stepper is not None
+    stepper.stepUp()
+    # Another wedge chosen before the stepper rests takes its controls away.
+    _click(drawn, _between_seats(drawn.seat_layout(), 1))
+    QTest.qWait(gui_tribunal.PROXIES_SETTLE_MS + 100)
+    rhine = _kept(window)
+    keep = window.saga.covenant("cov1") if window.saga else None
+    assert keep is not None and rhine.meeting is not None
+    assert meeting.carried(rhine, rhine.meeting, keep) == 1
+    window.close()
+
+
 def test_a_covenant_without_its_cathach_is_switched_out_of_the_vote(app) -> None:
     saga, rhine = _rhine()
     rhine.package = hibernia.KEY
@@ -285,6 +330,25 @@ def test_a_seat_not_yet_called_marks_no_one(
     drawn.skip_roll_call()
 
 
+def test_a_covenant_not_yet_called_is_not_named_by_its_tooltip(
+    app, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(motion, "_player", motion.Moving())
+    saga, rhine = _rhine()
+    drawn = GrandHall(saga, rhine, None, PALETTES[0], rolling=True)
+    drawn.resize(840, drawn.heightForWidth(840))
+    drawn.show()
+    assert drawn.rolled == 0
+    last = len(drawn.benches()) - 1
+    unseen = next(s for s in drawn.seat_layout().seats if s.group == last)
+    QTest.mouseMove(drawn, drawn.at(unseen.point).toPoint())
+    assert drawn.toolTip() == ""
+    called = next(s for s in drawn.seat_layout().seats if s.group == 0)
+    QTest.mouseMove(drawn, drawn.at(called.point).toPoint())
+    assert drawn.toolTip() == drawn.benches()[0].covenant.name
+    drawn.skip_roll_call()
+
+
 def test_an_unnamed_seat_clicked_shows_the_seat_that_went(app) -> None:
     saga, _ = _rhine()
     window, drawn = _meeting_page(saga)
@@ -301,6 +365,19 @@ def test_an_unnamed_seat_clicked_shows_the_seat_that_went(app) -> None:
     assert shown is not None and shown[1] is not None
     assert shown[1].out == meeting.ABSENT
     assert "absent" in plain(window.page().codex.inspector.body.text())
+    window.close()
+
+
+def test_holding_the_roll_from_the_vote_plays_the_opening_card(app) -> None:
+    saga, _ = _rhine()
+    window, _ = _meeting_page(saga)
+    step = window.page().ops[VOTE_SECTION].edit(0)
+    assert isinstance(step, Form)
+    step.apply({f.key: f.value for f in step.fields() if f.kind != "info"})
+    for _ in range(5):
+        QApplication.processEvents()
+    card = window.findChild(OpeningCard)
+    assert card is not None and not card.isHidden()
     window.close()
 
 

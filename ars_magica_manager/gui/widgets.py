@@ -139,11 +139,18 @@ Symbol = Path | QPixmap | None
 
 
 def edit_button(
-    words: str, p: Palette, on_click: Callable[[], None], concept: str = "edit"
+    words: str,
+    p: Palette,
+    on_click: Callable[[], None],
+    concept: str = "edit",
+    main: bool = False,
 ) -> QPushButton:
-    """A section's button (Edit, Add, Delete...), with its verb's icon."""
-    button = QPushButton(pictures.icon(concept, p["label"], 14), f" {words}")
+    """A section's button (Edit, Add, Delete...), with its verb's icon; the
+    `main` one is in the heading ink, as a dialog's default button is."""
+    ink = p["heading" if main else "label"]
+    button = QPushButton(pictures.icon(concept, ink, 14), f" {words}")
     button.setObjectName("edit")
+    button.setProperty("main", main)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.clicked.connect(lambda _checked=False: on_click())
     return button

@@ -185,7 +185,9 @@ def style_sheet(p: Palette, serif: str) -> str:
         border-color: transparent;
     }}
     QDialog QPushButton {{ padding: 3px 14px; }}
-    QDialog QPushButton:default {{ color: {p["heading"]}; }}
+    QDialog QPushButton:default, QPushButton[main="true"] {{
+        color: {p["heading"]};
+    }}
     QDialog QPushButton:default:disabled {{ color: {p["disabled"]}; }}
     QPushButton#picker {{
         color: {p["foreground"]};

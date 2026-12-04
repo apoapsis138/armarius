@@ -124,15 +124,32 @@ def test_a_click_finds_its_seat_and_the_floor_is_no_ones(name: str):
 # -- the rings and the horseshoe: groups round a path --
 
 
-def _round(centre: hall.Point):
-    """Where a point is along a ring that starts at the bottom and goes
-    up the left first (0 to 2 pi)."""
+def _round(centre: hall.Point, half: float):
+    """Where a point is along a ring drawn out flat (half circles `half`
+    either side of `centre`, straight rows between), starting at the
+    bottom's middle and going up the left first: the bottom's left half,
+    the left bend, the top, the right bend, then the bottom's right half,
+    each stretch measured in its own way and laid end to end."""
+    cx, cy = centre
 
     def along(point: hall.Point) -> float:
-        dx, dy = point[0] - centre[0], centre[1] - point[1]
-        return (1.5 * math.pi - math.atan2(dy, dx)) % (2 * math.pi)
+        x, y = point
+        if x < cx - half:
+            return 1 + math.atan2(cx - half - x, y - cy) / math.pi
+        if x > cx + half:
+            return 3 + math.atan2(x - cx - half, cy - y) / math.pi
+        if y < cy:
+            return 2 + (x - cx + half) / (2 * half + 1e-12)
+        return (cx - x) / (half + 1e-12) if x <= cx else 4 + (cx + half - x) / half
 
     return along
+
+
+def _off_the_straights(centre: hall.Point, half: float, point: hall.Point) -> float:
+    """How far `point` is from the line a flat ring's rows run round."""
+    cx, cy = centre
+    nearest = (min(max(point[0], cx - half), cx + half), cy)
+    return math.dist(point, nearest)
 
 
 def _horseshoe(point: hall.Point) -> float:
@@ -150,8 +167,8 @@ def _horseshoe(point: hall.Point) -> float:
 
 ALONG = {
     hall.HORSESHOE: _horseshoe,
-    hall.RING: _round(hall.RING_CENTRE),
-    hall.RINGFORT: _round(hall.FORT_CENTRE),
+    hall.RING: _round(hall.RING_CENTRE, hall.RING_HALF),
+    hall.RINGFORT: _round(hall.FORT_CENTRE, hall.FORT_HALF),
 }
 
 
@@ -190,20 +207,40 @@ def test_a_hall_too_crowded_for_its_seats_still_stays_inside(name: str):
         assert 0 <= x and x + w <= 1 and 0 <= y and y + h <= layout.height
 
 
+@pytest.mark.parametrize("name", LAYOUTS)
+def test_a_hall_past_its_narrowest_seats_still_seats_every_vote(name: str):
+    # More seats than even the narrowest fit, and more covenants than
+    # there is room for the gaps between them: every vote keeps a seat.
+    for counts in ([2500, 3], [1] * 300):
+        layout = _lay(name, counts)
+        for group, count in enumerate(counts):
+            seats = [s for s in layout.seats if s.group == group]
+            assert len(seats) == count, (len(counts), group)
+        for x, y, w, h in [_box(s) for s in layout.seats]:
+            assert 0 <= x and x + w <= 1 and 0 <= y and y + h <= layout.height
+
+
+@pytest.mark.parametrize("name", [hall.RING, hall.RINGFORT, hall.TABLES])
+def test_the_rings_and_the_tables_lie_flat_enough_to_fit_a_small_screen(name: str):
+    # Flattened from about three quarters of their width high.
+    for counts in HALLS:
+        assert _lay(name, counts, quaesitor=True).height <= 0.62, counts
+
+
 def test_a_package_can_only_name_a_hall_there_is():
     with pytest.raises(ValueError, match="Hall"):
         HallPlan("maze")
 
 
 def test_a_ring_keeps_its_figures_inside_the_ring():
-    for name, centre in (
-        (hall.RING, hall.RING_CENTRE),
-        (hall.RINGFORT, hall.FORT_CENTRE),
+    for name, centre, half in (
+        (hall.RING, hall.RING_CENTRE, hall.RING_HALF),
+        (hall.RINGFORT, hall.FORT_CENTRE, hall.FORT_HALF),
     ):
         layout = _lay(name, HALLS[0], quaesitor=True)
-        innermost = min(math.dist(s.point, centre) for s in layout.seats)
+        innermost = min(_off_the_straights(centre, half, s.point) for s in layout.seats)
         for figure in layout.figures:
-            assert math.dist(figure.point, centre) < innermost
+            assert _off_the_straights(centre, half, figure.point) < innermost
 
 
 # -- the tables --
@@ -352,12 +389,14 @@ def test_stonehenges_floor_names_the_presiding_quaesitor():
 # -- the custom Tribunal's Hall setting --
 
 
-def test_a_tribunals_hall_is_kept_and_a_strange_one_refused():
+def test_a_tribunals_hall_is_kept_and_a_strange_one_meets_in_the_amphitheatre():
     tribunal = Tribunal.from_dict({"id": "t", "name": "T", "hall": hall.TABLES})
     assert tribunal.hall == hall.TABLES
     assert Tribunal.from_dict({"id": "t", "name": "T"}).hall == hall.AMPHITHEATRE
-    with pytest.raises(ValueError, match="Hall"):
-        Tribunal.from_dict({"id": "t", "name": "T", "hall": "maze"})
+    # A Hall this version doesn't know (a newer save's) never stops the
+    # saga loading: the Tribunal meets in the default.
+    strange = Tribunal.from_dict({"id": "t", "name": "T", "hall": "maze"})
+    assert strange.hall == hall.AMPHITHEATRE
 
 
 def test_the_edit_form_offers_a_custom_tribunal_its_hall():
