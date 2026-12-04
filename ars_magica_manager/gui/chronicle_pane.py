@@ -83,7 +83,7 @@ from . import handout_copy, motion, sounds
 from .chronicle_foot import LINK_RECORD, ROLL_REQUEST, ChronicleFoot
 from .drawn_die import Die, number_font
 from .figures import linked_value
-from .forms import offer_pdf
+from .forms import delete_once_closed, offer_pdf
 from .handout_page import HandoutWindow
 from .style import gilding
 from .style.frame import CLOSE
@@ -1232,14 +1232,10 @@ class ChroniclePane(QWidget):
         self._drawn_to = 0
         #: How many times the strip has pulsed (one per entry for you).
         self.pulses = 0
-        #: The shown picture open last, kept while its window is.
-        self.shown_picture: ShownPicture | None = None
-        #: The Show's Handout open last, kept while its window is: a
-        #: record's sheet, or a written Handout on its Stationery.
-        self.shown_copy: QDialog | None = None
-        #: The Show whose Handout or picture is open, by its entry's number:
-        #: closed if that Show is withdrawn.
-        self.open_show_number: int | None = None
+        #: Each Show's open window (its picture, its record's sheet, or a
+        #: written Handout on its Stationery), by its entry's number: closed
+        #: if that Show is withdrawn, dropped once closed.
+        self.open_shows: dict[int, QDialog] = {}
         outer = QHBoxLayout(self)
         outer.setContentsMargins(0, XS, XS, XS)
         outer.setSpacing(0)
@@ -1474,10 +1470,15 @@ class ChroniclePane(QWidget):
         return str(self.speaking_as.currentData() or table_rules.OUT_OF_CHARACTER)
 
     def detach(self) -> None:
-        """Stop listening, and empty the feed."""
+        """Stop listening, and empty the feed. Its Shows' windows close: no
+        withdrawal reaches them now, and another book's Show of the same
+        number is another Show."""
         if self._stop is not None:
             self._stop()
         self._stop = None
+        for window in list(self.open_shows.values()):
+            window.close()
+        self.open_shows.clear()
         self.book = None
         self.table = None
         self._clear_cards()
@@ -2093,31 +2094,39 @@ class ChroniclePane(QWidget):
         if isinstance(found, str):
             self.run(Refuse(show_forms.TITLE, escape(found)))
             return
-        self.open_show_number = entry.number
+        number = entry.number
         form = show_forms.copy_form(found)
         if found.picture is not None:
             window: ShownPicture | ShownCopy | HandoutWindow = ShownPicture(
                 found, self.p, self
             )
-            self.shown_picture = window
         elif form.reading is not None:
             # A written Handout: on its Stationery, as its Preview draws it.
             window = handout_copy.copy_window(form.reading, self.p, self)
-            self.shown_copy = window
         else:
             window = ShownCopy(found, self.p, self)
-            self.shown_copy = window
         if form.printed is not None:
-            number = entry.number
             offer_pdf(
                 window,
                 window.buttons_row,
                 form.printed,
                 self.p,
                 # Withdrawn meanwhile (_close_withdrawn): nothing is saved.
-                still=lambda: self.open_show_number == number,
+                still=lambda: self.open_shows.get(number) is window,
             )
+        # Opened again: the copy as it reads now takes the old one's place.
+        earlier = self.open_shows.get(number)
+        if earlier is not None:
+            earlier.close()
+        self.open_shows[number] = window
+        window.finished.connect(lambda _r: self._closed_show(number, window))
+        delete_once_closed(window)
         window.open()
+
+    def _closed_show(self, number: int, window: QDialog) -> None:
+        """Show `number`'s `window` has closed: kept no longer."""
+        if self.open_shows.get(number) is window:
+            del self.open_shows[number]
 
     def withdraw_show(self, entry: chronicle.Entry) -> None:
         """Withdraw Show `entry`, after asking: at the host's Chronicle, or
@@ -2129,12 +2138,9 @@ class ChroniclePane(QWidget):
 
     def _close_withdrawn(self, number: int) -> None:
         """Close the Handout or picture of Show `number`, just withdrawn."""
-        if self.open_show_number != number:
-            return
-        for window in (self.shown_copy, self.shown_picture):
-            if window is not None:
-                window.close()
-        self.open_show_number = None
+        window = self.open_shows.pop(number, None)
+        if window is not None:
+            window.close()
 
     def open_scene_picture(self, entry: chronicle.Entry) -> None:
         """Open a Scene banner's map: from this computer's maps, or fetched
@@ -2146,8 +2152,9 @@ class ChroniclePane(QWidget):
             return
         title = str(entry.body.get("title") or "")
         shown = shows.Shown(title, picture=found, picture_name=name)
-        self.shown_picture = ShownPicture(shown, self.p, self)
-        self.shown_picture.open()
+        window = ShownPicture(shown, self.p, self)
+        delete_once_closed(window)
+        window.open()
 
     # -- the Chronicle line --
 

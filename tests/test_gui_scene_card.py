@@ -12,7 +12,9 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import shiboken6
 from gui_steps import assert_framed
+from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication, QLabel, QToolButton
 from test_scene_play import HOST, _begun, _set
 
@@ -225,6 +227,13 @@ def test_see_the_map_opens_the_scenes_map_from_the_picture_source() -> None:
     button.click()
 
     assert asked == [(paths.MAPS, "rhine.png")]
-    assert isinstance(pane.shown_picture, ShownPicture)
-    assert pane.shown_picture.windowTitle() == "The ford"
-    assert_framed(pane.shown_picture)
+    shown = pane.findChild(ShownPicture)
+    assert isinstance(shown, ShownPicture)
+    assert shown.windowTitle() == "The ford"
+    assert_framed(shown)
+
+    # Closed, it is deleted: nothing keeps it.
+    shown.close_button.click()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    assert not shiboken6.isValid(shown)
+    assert pane.findChild(ShownPicture) is None

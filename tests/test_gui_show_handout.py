@@ -216,7 +216,7 @@ def test_the_chronicle_card_opens_a_written_copy_on_its_stationery() -> None:
     assert "open-live" not in marks
     found.click()
 
-    window = pane.shown_copy
+    [window] = pane.open_shows.values()
     assert isinstance(window, HandoutWindow)
     assert window.handout.laid.title == "The Count's Letter"
     assert_framed(window)
