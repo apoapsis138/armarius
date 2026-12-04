@@ -214,9 +214,6 @@ class _Facts:
     def player_may(self, action: str) -> bool:
         return True
 
-    def on_record(self) -> bool:
-        return False
-
     def chosen_row(self, section: str) -> int | None:
         return self.row
 

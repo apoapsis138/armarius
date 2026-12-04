@@ -604,11 +604,6 @@ class ActionFacts(Protocol):
         """Whether whoever is using the app may run `action` here."""
         ...
 
-    def on_record(self) -> bool:
-        """Whether focus is on the record itself rather than one of its
-        sections."""
-        ...
-
     def creation_record(self) -> Character | Covenant | Laboratory | None:
         """The record on show that has an In Creation / In Play mode."""
         ...
