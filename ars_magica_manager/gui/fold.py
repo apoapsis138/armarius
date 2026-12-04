@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import settings
+from . import motion
 from .drawn_die import number_font
 from .style import gilding
 from .style.paper import paper
@@ -38,6 +39,8 @@ from .themes import Palette
 STRIP = 34
 #: The open pane's control that folds it.
 FOLD = "›"
+#: How long the strip's pulse lasts, in milliseconds.
+PULSE_MS = 900
 #: Qt's "no greatest width", which PySide6 doesn't export.
 QWIDGETSIZE_MAX = (1 << 24) - 1
 
@@ -115,6 +118,8 @@ class FoldingPane(QWidget):
         self.collapsed = False
         #: What the setting holds, once read (restore, set_collapsed).
         self._saved: bool | None = None
+        #: How many times the strip has pulsed.
+        self.pulses = 0
         self.body: QWidget | None = None
         self.outer = QHBoxLayout(self)
         self.outer.setContentsMargins(0, 0, 0, 0)
@@ -161,6 +166,24 @@ class FoldingPane(QWidget):
 
     def toggle(self) -> None:
         self.set_collapsed(not self.collapsed)
+
+    def pulse(self) -> None:
+        """Pulse the strip once, to say something came while folded
+        (nothing with Reduce motion)."""
+        if not motion.moving():
+            return
+        self.pulses += 1
+        strip = self.strip
+
+        def step(value: float) -> None:
+            strip.glow = value
+            strip.update()
+
+        def done() -> None:
+            strip.glow = 0.0
+            strip.update()
+
+        motion.tween(strip, step, PULSE_MS, name="pulse", done=done)
 
     def folded_width(self) -> int:
         """How wide the pane is folded: its strip and the margins beside it."""

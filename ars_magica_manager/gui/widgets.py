@@ -1482,6 +1482,8 @@ class Codex(QSplitter):
         extra: QWidget | None = None,
     ) -> None:
         self.inspector.show_item(title, subtitle, markup, symbol, action, extra)
+        if self.inspector_pane.collapsed:  # shown while folded: say so
+            self.inspector_pane.pulse()
 
 
 def table_style(view: QAbstractItemView, p: Palette) -> None:
