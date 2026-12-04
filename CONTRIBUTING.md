@@ -48,7 +48,8 @@ and in the job's summary, and one that fails again, or a collection or
 setup error, fails the job.
 
 Tests are isolated per test (a temporary saga folder and settings path, and
-conftest closes every Qt window a test leaves open), so parallel runs are
+conftest closes every Qt window a test leaves open and starts each test with
+no focus ring), so parallel runs are
 safe. Screen tests (they build Qt widgets; `tools/tiers.py` says which)
 are marked `ui`, so `-m "not ui"` runs the fast tier alone. When a new
 source file's name doesn't say which screen tests check it, add it to

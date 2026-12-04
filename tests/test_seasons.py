@@ -432,9 +432,9 @@ def test_seasons_lists_the_covenants_people_by_kind():
     )
 
     def rows(kind):
-        return [
-            strip_markup(label)
-            for _, label in seasons.season_rows(saga, covenant, kind)
+        table = seasons.season_table(saga, covenant, kind)
+        return [" ".join(table.columns)] + [
+            " ".join(strip_markup(cell) for cell in row) for row in table.rows
         ]
 
     # A heading of the year's seasons, then a row per person.

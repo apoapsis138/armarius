@@ -1,10 +1,9 @@
 """The lists the desktop draws as tables (tables.py): each `*_table` has
-the rows of the terminal's padded `*_rows`, in the same order, a cell per
-column."""
+a row per entry, in order, a cell per column."""
 
 from __future__ import annotations
 
-from support import everything_saga
+from support import everything_saga, strip_markup
 
 from ars_magica_manager import books as bk
 from ars_magica_manager import creation, seasons
@@ -126,8 +125,11 @@ def test_seasons_and_planning_match_their_rows():
     covenant = saga.covenants[0]
     for kind in ("magus", "companion", "grog"):
         table = seasons.season_table(saga, covenant, kind)
-        # The rows have a heading of the seasons.
-        assert len(table.rows) + 1 == len(seasons.season_rows(saga, covenant, kind))
+        # A row per person of the kind, each led by their name.
+        people = seasons.covenant_people(saga, covenant, kind)
+        assert len(table.rows) == len(people)
+        for row, person in zip(table.rows, people, strict=True):
+            assert strip_markup(row[0]).startswith(person.name)
         _square(table)
     lab = saga.laboratories[0]
     table = seasons.lab_queue_table(saga, lab)

@@ -896,38 +896,6 @@ def wealth_texts(summary: Summary) -> tuple[str, str]:
     return left, right
 
 
-_NAME_WIDTH = 20
-_FIRST_WIDTH = 8
-_SAVINGS_WIDTH = 9
-_NOTES_WIDTH = 34
-#: A status warning may run longer than a note (it fits a 140-character line).
-_STATUS_WIDTH = 48
-
-
-def table_header(first_title: str) -> str:
-    """The column titles above a table's rows; the two-character indent is the
-    list's selector marker."""
-    return (
-        f"  {'':<{_NAME_WIDTH}}{first_title:>{_FIRST_WIDTH}}"
-        f"{'Savings':>{_SAVINGS_WIDTH}}  Notes"
-    )
-
-
-def row_label(row: Row) -> str:
-    """One table row (markup), columns lined up with `table_header`. A status
-    warning takes the Notes column, in the error colour (the notes are in the panel)."""
-    name = row.name + (f" ({row.note})" if row.note else "")
-    notes = (row.status or row.notes).replace("\n", " ")
-    width = _STATUS_WIDTH if row.status else _NOTES_WIDTH
-    if len(notes) > width:
-        notes = notes[: width - 1] + "…"
-    notes = f"[$text-error]{escape(notes)}[/]" if row.status else escape(notes)
-    return (
-        f"{escape(name.ljust(_NAME_WIDTH))}{money(row.first):>{_FIRST_WIDTH}}"
-        f"{money(row.savings):>{_SAVINGS_WIDTH}}  {notes}"
-    )
-
-
 def row_detail_text(row: Row | None, first_title: str) -> str:
     """The details panel (markup) for a chosen table row."""
     if row is None:
@@ -945,28 +913,6 @@ def row_detail_text(row: Row | None, first_title: str) -> str:
     if row.notes.strip():
         lines += ["", "[b]Notes:[/]", escape(row.notes.strip())]
     return "\n".join(lines)
-
-
-_INCOME_TYPE_WIDTH = 10
-
-
-def source_table_header() -> str:
-    """The column titles above the Sources of Income list; the two-character
-    indent is the list's selector marker."""
-    return (
-        f"  {'':<{_NAME_WIDTH}}{'Type':<{_INCOME_TYPE_WIDTH}}"
-        f"{'Income':>{_FIRST_WIDTH}}  Note"
-    )
-
-
-def source_row_label(source: IncomeSource) -> str:
-    """One Sources of Income row (markup), columns lined up with
-    `source_table_header`."""
-    name = escape((source.name or "(unnamed)").ljust(_NAME_WIDTH))
-    type_ = escape(source.type.ljust(_INCOME_TYPE_WIDTH))
-    note = escape(source.note.strip()) if source.note.strip() else ""
-    row = f"{name}{type_}{money(source.current_income):>{_FIRST_WIDTH}}  {note}"
-    return row.rstrip()
 
 
 def source_detail_text(source: IncomeSource | None) -> str:

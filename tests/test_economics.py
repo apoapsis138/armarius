@@ -511,7 +511,6 @@ def test_surplus_deficit_of_exactly_zero_is_plain():
 
 def test_source_text_shows_where_the_income_comes_from_and_renders_emphasis():
     usual = IncomeSource(id="a", name="[Mine]", type="Greater")
-    assert eco.source_row_label(usual) == "\\[Mine]              Greater        250"
     assert "(the usual for Greater)" in eco.source_detail_text(usual)
     typed = IncomeSource(
         id="b", name="Toll", type="Lesser", income=55, description="Paid **in kind**."
@@ -522,9 +521,8 @@ def test_source_text_shows_where_the_income_comes_from_and_renders_emphasis():
     assert "Select a source" in eco.source_detail_text(None)
 
 
-def test_source_row_and_panel_show_the_note():
+def test_source_panel_shows_the_note():
     plain = IncomeSource(id="a", name="Mine", type="Typical")
-    assert eco.source_row_label(plain) == "Mine                Typical        100"
     assert "Note" not in eco.source_detail_text(plain)
 
     noted = IncomeSource(
@@ -533,10 +531,6 @@ def test_source_row_and_panel_show_the_note():
         type="Typical",
         note="1220 - Toll experienced Boom",
         description="A busy crossing.",
-    )
-    label = eco.source_row_label(noted)
-    assert label == (
-        "\\[Toll] bridge       Typical        100  1220 - Toll experienced Boom"
     )
     text = eco.source_detail_text(noted)
     # The Note comes before the Description.
@@ -581,18 +575,6 @@ def test_improvement_note_follows_the_two_templates():
     )
 
 
-def test_table_rows_line_up_and_truncate_long_notes():
-    saga, cov = _sized_covenant()
-    cov.economics.notes["buildings"] = "x" * 100
-    summary = eco.summarize(saga, cov)
-    label = strip_markup(eco.row_label(_row(summary.expenditure, "buildings")))
-    assert label.startswith("Buildings") and label.endswith("…")
-    assert len(label) < 80
-    header = eco.table_header("Cost")
-    assert header.index("Cost") + len("Cost") == 2 + 20 + 8  # right edge of the column
-    assert "Savings" in header and header.endswith("Notes")
-
-
 # ------------------------------------------------------------ persistence
 
 
@@ -633,7 +615,6 @@ def test_emergency_savings_warns_of_a_deficit_and_of_being_broke():
     saga, cov = _with_deficit(36, wealth=100)
     row = _row(eco.summarize(saga, cov).savings, "emergency_savings")
     assert row.status == "Covenant operating at a deficit"
-    assert "[$text-error]Covenant operating at a deficit[/]" in eco.row_label(row)
     assert "Covenant operating at a deficit" in strip_markup(
         eco.row_detail_text(row, "Q")
     )

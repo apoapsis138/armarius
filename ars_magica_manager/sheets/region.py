@@ -101,39 +101,6 @@ def neighbours_title(saga: Saga) -> str:
 # -- the lists --
 
 
-def covenants_title(saga: Saga) -> str:
-    return f"Other Covenants ({len(others(saga))})"
-
-
-def covenants_grid(saga: Saga) -> Grid:
-    """The covenants the troupe doesn't play: their Tribunal, votes,
-    attitude toward the home covenant and detail."""
-    rows = []
-    styles: dict[tuple[int, int], str] = {}
-    for index, covenant in enumerate(others(saga)):
-        words, colour = _attitude_cell(saga, covenant)
-        if colour:
-            styles[(index, 3)] = colour
-        tribunal = tribunals.of(saga, covenant)
-        rows.append(
-            [
-                covenant.name,
-                tribunal.name if tribunal is not None else "",
-                str(world.votes(saga, covenant)),
-                words,
-                covenant.detail,
-            ]
-        )
-    return Grid(
-        ["Covenant", "Tribunal", "Votes", "Attitude", "Detail"],
-        rows,
-        list(range(len(rows))),
-        "No other covenants: add one with New Covenant, kept at Line or Sketch detail.",
-        styles,
-        caps=[24, 16, 5, 15, 0],
-    )
-
-
 def kind_text(neighbour: Neighbour) -> str:
     """Its kind as the lists show it: "Lord"; "Ruin" for a ruined
     covenant's site, "Dormant" for a threat not yet begun."""

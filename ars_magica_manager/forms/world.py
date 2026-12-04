@@ -32,7 +32,7 @@ from ..commands import (
     confirm_delete,
 )
 from ..form_spec import EMPHASIS_HINT, DialogField, attr, pairs
-from ..markup import EmptyNote, cant_add_title, escape
+from ..markup import cant_add_title, escape
 from ..models import (
     ATTITUDE_RANGE,
     FULL,
@@ -110,33 +110,6 @@ def attitude_entries(saga: Saga, record: Any) -> list[tuple[str, int | None]]:
         if attitude is not None:
             entries += [(covenant.id, i) for i in range(len(attitude.reasons))]
     return entries
-
-
-def attitude_rows(saga: Saga, record: Any) -> list[tuple[int | None, str]]:
-    """The attitude section as SelectableList rows: a heading per player
-    covenant with its seal, then where it started and each reason."""
-    rows: list[tuple[int | None, str]] = []
-    position = 0
-    for covenant in attitude_targets(saga, record):
-        attitude = world.attitude_toward(record, covenant.id)
-        score = world.attitude_score(attitude)
-        rows.append(
-            (None, f"[b]Toward {escape(covenant.name)}:[/] {world.seal_markup(score)}")
-        )
-        start = attitude.start if attitude is not None else 0
-        rows.append((position, f"  {'Started':<12} {world.signed(start):>2}"))
-        position += 1
-        for reason in attitude.reasons if attitude is not None else []:
-            when = world.when_text(reason.year, reason.season) or "—"
-            rows.append(
-                (
-                    position,
-                    f"  {when:<12} {world.signed(reason.change):>2}  "
-                    f"{escape(reason.what)}",
-                )
-            )
-            position += 1
-    return rows
 
 
 def _attitude(record: Any, covenant_id: str) -> Attitude:
@@ -795,38 +768,6 @@ def magus_ops(saga: Saga, covenant: Covenant) -> SectionOps:
     return SectionOps(
         add=add, edit=edit, remove=remove, rows=lambda: [m.name for m in magi()]
     )
-
-
-def magi_rows(saga: Saga, covenant: Covenant) -> list[tuple[int | None, str]]:
-    """The magi as a table: name, House, detail and votes; then the
-    unnamed magi, counted."""
-    magi = world.covenant_magi(saga, covenant)
-    rows: list[tuple[int | None, str]] = []
-    if magi:
-        rows.append(
-            (None, f"[$label]  {'Magus':<26} {'House':<12} {'Detail':<7} Votes[/]")
-        )
-    for index, magus in enumerate(magi):
-        rows.append(
-            (
-                index,
-                f"{escape(magus.name[:26]):<26} {escape((house_name(magus) or '—')[:12]):<12} "
-                f"{magus.detail:<7} 1",
-            )
-        )
-    if covenant.unnamed_magi:
-        noun = "magus" if covenant.unnamed_magi == 1 else "magi"
-        votes = "vote" if covenant.unnamed_magi == 1 else "votes"
-        rows.append(
-            (
-                None,
-                f"[$label]+ {covenant.unnamed_magi} unnamed {noun}, "
-                f"{covenant.unnamed_magi} {votes}[/]",
-            )
-        )
-    if not rows:
-        rows.append((None, EmptyNote("[$label]No magi written down.[/]")))
-    return rows
 
 
 def magi_title(saga: Saga, covenant: Covenant) -> str:

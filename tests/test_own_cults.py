@@ -478,12 +478,10 @@ def test_the_experiments_target_takes_past_ordeals(saga):
 # -- Saga Content's Mystery Cults tab's core -------------------------------------
 
 
-def test_the_lists_rows(saga):
-    rows = cf.cult_rows(saga)
-    assert rows[0][0] == 0 and "Hildegund" in rows[0][1] and "3 degrees" in rows[0][1]
-    degrees = cf.degree_rows(saga, lambda: 0)
-    assert "+10 / 15" in degrees[0][1]
-    assert "(none: experiment)" in degrees[2][1]
+def test_the_degree_and_script_rows(saga):
+    degrees = cf.degree_entries(saga, lambda: 0)
+    assert degrees[0].badge == "Script +10" and "Target 15" in degrees[0].note
+    assert "(none: experiment)" in degrees[2].body
     parts = cf.script_rows(saga, lambda: 0, lambda: 0)
     assert len(parts) == 4 and parts[2][1].startswith("Ordeal: Visions (Minor Flaw)")
     assert (
