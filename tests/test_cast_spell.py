@@ -718,7 +718,10 @@ def test_with_confirming_on_the_casting_says_the_effects_wait_for_the_storyguide
     then = cast_spell.cast(saga, _tiring(saga, magus), _Dice(4))
     assert isinstance(then, Then) and isinstance(then.step, Form)
     above = {f.key: f.value for f in then.step.fields()}["_roll"]
-    assert ", for the storyguide to confirm." in above
+    assert above.startswith(
+        "Weight of a Thousand Hells takes Bertrand: Bertrand loses 1 Fatigue "
+        "level, for the storyguide to confirm.\n"
+    )
 
 
 def _mending(saga: Saga, magus: Character) -> dict[str, Any]:

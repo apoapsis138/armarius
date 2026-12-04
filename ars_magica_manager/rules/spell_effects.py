@@ -199,12 +199,26 @@ def retold(
     return text
 
 
-def waiting(text: str, name: str, harms: Sequence[Harm]) -> str:
-    """`text`, which said `harms` after `name` as they'd land, with them
-    said as waiting for the storyguide to confirm, as a fight's are: until
-    then they haven't landed."""
-    said = "; ".join(f"{name} {harm.text}" for harm in harms)
-    return text.replace(f"{said}.", f"{said}, for the storyguide to confirm.", 1)
+#: How effects that wait for the storyguide's Confirm end their sentence.
+FOR_CONFIRM = ", for the storyguide to confirm."
+
+
+def said_of(name: str, harms: Sequence[Harm]) -> str:
+    """`harms` said after `name` as they'd land, one clause each: how a
+    spell's or a fight's sentence says them, and how `told_waiting` finds
+    them again."""
+    return "; ".join(f"{name} {harm.text}" for harm in harms)
+
+
+def told_waiting(text: str, name: str, harms: Sequence[Harm]) -> str:
+    """`text`, whose sentence said `harms` after `name` (`said_of`) as they'd
+    land, with them said as waiting for the storyguide to confirm, as a
+    fight's are: until then they haven't landed. A sentence worded
+    otherwise is told so after it, never left saying they landed."""
+    said = said_of(name, harms)
+    if f"{said}." not in text:
+        return f"{text} Its effects are for the storyguide to confirm."
+    return text.replace(f"{said}.", f"{said}{FOR_CONFIRM}", 1)
 
 
 def worded(harm: Harm) -> Harm:
