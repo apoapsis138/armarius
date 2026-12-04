@@ -83,3 +83,24 @@ On Friday the magi reach the abbey of St Gall, where the abbot has left them a l
 10. **Save it as a PDF.** Click **Open** on the letter's Show card, then **Save as PDF...** beside Close. Choose the paper, US Letter or A4, then where to save it, and print it for anyone at the table in person.
 
 **See also:** [Written Handouts](help:tab-content-handouts), [Writing a Handout](help:handouts-written), [Sharing a Handout](help:handouts-sharing), [Show](help:chronicle-shows), [A player's Handouts](help:handouts), [How to run an evening online](help:guide-evening-online)
+
+# How to roll your own dice
+<!-- help: guide-own-dice -->
+
+Preview: turn on Virtual Tabletop in Settings.
+
+Your troupe likes real dice. On Friday the magi reach the abbey of St Gall, and you want your own d10 rattling on the desk while the app still works out every doubling and botch. Ana plays Aelfric and Ben plays Brigit from their own computers, and Clara will be late. You host.
+
+1. **Let the table roll.** On the saga page's **Saga Settings** chapter, under **Dice and Combat**, click **The app rolls** on **Who Rolls the Dice**. Choose **Entered dice allowed** and click **Save**. Only the host can change it. See [Who rolls the dice](help:entered-dice).
+2. **Begin the Session** as on any Friday, and set "The abbey gate". See [How to run an evening online](help:guide-evening-online).
+3. **Choose I'll roll it.** Click **Roll**, the die at the foot of the [Chronicle pane](help:chronicle-pane), for a [Free roll](help:free-roll). Type **Modifier** 6, **For** "The porter's Awareness", and leave **Who sees it** Blind. Set **Dice** to **I'll roll it** and click **Roll**.
+4. **Type the face.** A window named for the roll asks for the face your d10 shows, 0 to 9. Throw, type it and click **Enter**. A 1 opens a box for the next die, which the app doubles, and a first 0 opens the botch dice. You never type a total.
+5. **Read the mark.** The roll's card shows the total, and its line ends "(entered by the storyguide)", or your name when you're signed in as a Player. A form's roll is marked the same way in the Chronicle and in its Diary line.
+6. **Roll for a player.** Aelfric must keep a temper at the gate. On Aelfric's sheet, on the **Description** chapter, click **Roll** beside Personality Traits, choose the trait and type the Ease Factor. Set **Who sees the roll** to Public, so Ana sees the total, and **Dice** to **I'll roll it**. Ana throws at home and reads out the face, and you type it.
+7. **Take a seat's die by word of mouth.** A Remote seat isn't offered **Dice** yet, so Ana's and Ben's own rolls, and their answers to a [Roll request](help:roll-requests), are rolled by the app. A player who wants their own die reads it out, and you roll for them as in step 6.
+8. **Type every die, if you like.** Choose **Every die entered** in Who Rolls the Dice instead, and the Dice choice goes. Every roll made on your computer asks for its faces, a typed `/roll` too. Changing it mid-Session tells the table in the Chronicle.
+9. **Type the season's dice.** After the Session, click **Advance Season**. When the season throws dice, it asks "Enter any dice this season?". Click **Enter dice**, or **The app rolls them** to leave them all to the app. Under Every die entered it skips the question.
+10. **Fill in the table.** **The Season's Dice** lists each roll, such as "Aelfric's aging roll: stress die". Set each row to **Roll for me** or **I'll roll it**, or use **Set all**, type your faces and click **Continue**. Rolls the first ones bring, such as a Crisis, come as **More Dice This Season**. See [The season's dice](help:advance-season-dice).
+11. **Leave the rest to the app.** A few rolls are still the app's under every setting, such as Warping from Edit Aging and Experiment on a Script. [Who rolls the dice](help:entered-dice) lists them.
+
+**See also:** [Who rolls the dice](help:entered-dice), [The season's dice](help:advance-season-dice), [Free roll](help:free-roll), [Table rolls](help:table-rolls), [How to roll at the table](help:guide-rolling), [How to run an evening online](help:guide-evening-online)
