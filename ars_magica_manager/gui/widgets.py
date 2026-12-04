@@ -78,6 +78,7 @@ from ..page_summary import Summary
 from ..tables import Table
 from ..tribunal_packages.rhine import gild_tree
 from . import marks, motion, pictures, sounds
+from .fold import FoldingPane
 from .markup_html import cell_style, struck, to_html
 from .style import focus_ring, gilding, liveries
 from .style.ornaments import corner_flourishes
@@ -899,6 +900,8 @@ class InkingIn(QWidget):
 
 #: Where the inspector's text starts, from its left and right edges.
 INSPECTOR_MARGIN = 26
+#: The setting that remembers the inspector folded away.
+INSPECTOR_FOLDED = "inspector_pane_collapsed"
 
 
 class Inspector(QFrame):
@@ -927,6 +930,8 @@ class Inspector(QFrame):
         column.setContentsMargins(INSPECTOR_MARGIN, XL, INSPECTOR_MARGIN, XL)
         top = self.top = QHBoxLayout()
         self.action: QWidget | None = None
+        #: The control that folds the Inspector away, on a record's page.
+        self.fold: QWidget | None = None
         self.symbol = QLabel()
         top.addWidget(self.symbol)
         self.title = text("", p["heading"], heading_font(HEADING, p), wrap=True)
@@ -1007,7 +1012,9 @@ class Inspector(QFrame):
             self.under.insertWidget(1, extra)
         self.action = action
         if action is not None:
-            self.top.addWidget(action, 0, Qt.AlignmentFlag.AlignTop)
+            # Left of the fold (set_fold), which stays at the corner.
+            at = self.top.count() - (self.fold is not None)
+            self.top.insertWidget(at, action, 0, Qt.AlignmentFlag.AlignTop)
         self.title.setText(title)
         self.subtitle.setText(subtitle)
         self.subtitle.setVisible(bool(subtitle))
@@ -1027,6 +1034,12 @@ class Inspector(QFrame):
             if widget is not None:
                 discard(widget)
         self.extra = self.action = None
+
+    def set_fold(self, button: QWidget) -> None:
+        """Put `button` (FoldingPane.fold_button) at the top right corner,
+        right of any switch an item brings."""
+        self.fold = button
+        self.top.addWidget(button, 0, Qt.AlignmentFlag.AlignTop)
 
     def showing(self, title: str, subtitle: str) -> bool:
         """Whether the item shown has this title and line."""
@@ -1171,7 +1184,8 @@ FOOT_GAP = 14
 class Codex(QSplitter):
     """The Codex body every record's page shares: a rail of chapters on
     the left, the chosen chapter in the middle and the inspector, which
-    shows whatever was last chosen, on the right."""
+    shows whatever was last chosen, on the right; its › folds it to a
+    strip (fold.FoldingPane), giving the chapter its room."""
 
     #: The Codex was resized, its columns laid out again (with
     #: splitterMoved, what a header lined up with them listens to).
@@ -1194,6 +1208,15 @@ class Codex(QSplitter):
         self.p = p
         self.inspector = Inspector(p)
         self.inspector.show_item(summary.title, summary.subtitle, summary.markup())
+        #: The inspector, folding to a strip as the Chronicle pane does; as
+        #: it was last left on this computer, on every page.
+        self.inspector_pane = FoldingPane(p, "Inspector", INSPECTOR_FOLDED)
+        self.inspector_pane.set_body(self.inspector)
+        self.inspector.set_fold(self.inspector_pane.fold_button)
+        self.inspector_pane.restore()
+        self.inspector_pane.folded.connect(self._inspector_folded)
+        #: The inspector's width while open, given back when it opens again.
+        self._open_width = self.SIZES[1]
         self.rail = QListWidget()
         self.rail.setObjectName("rail")
         self.rail.setIconSize(QSize(20, 20))
@@ -1228,10 +1251,33 @@ class Codex(QSplitter):
         self.foot: QWidget | None = None
         self.addWidget(self.side)
         self.addWidget(self.pages)
-        self.addWidget(self.inspector)
+        self.addWidget(self.inspector_pane)
+        # Folded, never dragged shut: its strip is the way to open it.
+        self.setCollapsible(2, not self.inspector_pane.collapsed)
         self.setStretchFactor(1, 1)
         self.fit_rail()
-        self.setSizes([self.rail_width(), *self.SIZES])
+        chapter, inspector = self.SIZES
+        self.setSizes(
+            [
+                self.rail_width(),
+                *self._room(chapter, inspector, self.inspector_pane.collapsed),
+            ]
+        )
+
+    def _room(self, chapter: int, inspector: int, folded: bool) -> tuple[int, int]:
+        """The chapter's and the inspector's widths out of the room the two
+        share: folded, the chapter takes all but the strip."""
+        wanted = self.inspector_pane.folded_width() if folded else self._open_width
+        return max(self.CHAPTER_LEAST, chapter + inspector - wanted), wanted
+
+    def _inspector_folded(self, folded: bool) -> None:
+        """Folded, the chapter takes the inspector's room; opened again,
+        the inspector takes the width it had back from the chapter."""
+        rail, chapter, inspector = self.sizes()
+        if folded:  # dragged shut first, it opens at its usual width
+            self._open_width = inspector or self.SIZES[1]
+        self.setCollapsible(2, not folded)
+        self.setSizes([rail, *self._room(chapter, inspector, folded)])
 
     def add(
         self,
@@ -1393,8 +1439,9 @@ class Codex(QSplitter):
 
     def tab_parts(self) -> list[QWidget]:
         """Where Tab goes first on a record's page, in order: the rail
-        (with what is at its foot), the chapter on show, the inspector."""
-        return [self.side, self.pages, self.inspector]
+        (with what is at its foot), the chapter on show, the inspector
+        (or its strip, folded)."""
+        return [self.side, self.pages, self.inspector_pane]
 
     def choose_row(self, listed: str, record_id: str) -> bool:
         """Choose `record_id`'s row of the `listed` list on the chapter on

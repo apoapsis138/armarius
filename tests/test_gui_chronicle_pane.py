@@ -46,7 +46,6 @@ from ars_magica_manager.gui.chronicle_pane import (
     ChroniclePane,
     DiceRow,
     Die,
-    remembered_collapsed,
 )
 from ars_magica_manager.gui.style.liveries import THEMES, Theme
 from ars_magica_manager.gui.style.sheet import style_sheet
@@ -314,8 +313,9 @@ def test_open_or_collapsed_is_remembered() -> None:
     pane.set_collapsed(True)
 
     again = ChroniclePane(SCRIPTORUM, lambda _c: None)
-    assert remembered_collapsed() is True
     assert not again.collapsed  # the window decides when to restore it
+    again.restore()
+    assert again.collapsed
 
 
 @pytest.mark.usefixtures("app")

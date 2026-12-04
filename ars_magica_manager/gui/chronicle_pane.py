@@ -13,9 +13,10 @@ the card faded, a fine rule struck through its dice and its total, and
 "Struck" with the reason beneath in small italic.
 
 Collapsed, it is a thin strip on the right edge, its name running up it
-and a count of entries come since; a click opens it again. A Blind result
-or a line for you pulses the strip once (not with Reduce motion), and it
-never opens by itself. Whether it is open or collapsed is remembered.
+and a count of entries come since; a click opens it again. It folds as
+every sheet's Inspector does (fold.FoldingPane). A Blind result or a line
+for you pulses the strip once (not with Reduce motion), and it never opens
+by itself. Whether it is open or collapsed is remembered.
 
 Pattern: Observer. The pane subscribes to the Chronicle (Chronicle.subscribe)
 and is told of each new entry, as a Remote seat's event connection is; it
@@ -26,7 +27,7 @@ from __future__ import annotations
 import html
 from collections.abc import Callable
 
-from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QAction,
     QColor,
@@ -38,15 +39,12 @@ from PySide6.QtGui import (
     QTextDocument,
 )
 from PySide6.QtWidgets import (
-    QAbstractButton,
     QDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
     QMenu,
-    QPushButton,
     QScrollArea,
-    QSizePolicy,
     QTextBrowser,
     QToolButton,
     QVBoxLayout,
@@ -83,12 +81,12 @@ from . import handout_copy, motion, sounds
 from .chronicle_foot import LINK_RECORD, ROLL_REQUEST, ChronicleFoot
 from .drawn_die import Die, number_font
 from .figures import linked_value
+from .fold import FoldingPane
 from .forms import delete_once_closed, offer_pdf
 from .handout_page import HandoutWindow
 from .style import gilding
 from .style.frame import CLOSE
 from .style.ornaments import ShortRule
-from .style.paper import paper
 from .style.pieces import heading as heading_font
 from .style.pieces import heading_ink, own_sheet
 from .style.tokens import DATA, HEADING, HINT, LABEL, VALUE, XL, XS, S
@@ -101,17 +99,12 @@ COLLAPSED = "chronicle_pane_collapsed"
 #: The setting that keeps each saga's last Speaking as choice.
 SPEAKING_AS = "chronicle_speaking_as"
 WIDTH = 340
-STRIP = 34
 PULSE_MS = 900
 #: A die's side, and a botch die's, in pixels.
 DIE = 44
 BOTCH_DIE = 34
 #: More botch dice than this go on a line of their own.
 MOST_ON_A_LINE = 4
-
-
-def remembered_collapsed() -> bool:
-    return settings.load_settings().get(COLLAPSED) is True
 
 
 def _kept_speakers() -> dict[str, str]:
@@ -1122,60 +1115,6 @@ def _outcome(body: dict[str, object], p: Palette, struck: bool) -> QWidget:
     return box
 
 
-# -- the strip --
-
-
-class Strip(QAbstractButton):
-    """The collapsed pane: its name running up a thin gilt strip, and the
-    count of entries come since in a small seal at its head."""
-
-    def __init__(self, p: Palette) -> None:
-        super().__init__()
-        self.p = p
-        self.count = 0
-        #: 0-1: how far through a pulse it is (0: none).
-        self.glow = 0.0
-        self.setObjectName("chronicle-strip")
-        self.setFixedWidth(STRIP)
-        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setToolTip("Open the Chronicle")
-
-    def set_count(self, count: int) -> None:
-        self.count = count
-        self.setAccessibleName(f"Chronicle, {count} new")
-        self.update()
-
-    def paintEvent(self, _event: QPaintEvent) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        rect = QRectF(self.rect()).adjusted(2, 2, -2, -2)
-        painter.drawTiledPixmap(rect.toRect(), paper(self.p))
-        gilding.gilt_frame(painter, rect, self.p, gap=3)
-        if self.glow:
-            accent = QColor(self.p["accent"])
-            accent.setAlpha(round(160 * (1 - abs(1 - 2 * self.glow))))
-            painter.fillRect(rect.adjusted(3, 3, -3, -3), accent)
-        top = 12.0
-        if self.count:
-            seal = QRectF(rect.center().x() - 11, top, 22, 22)
-            painter.setBrush(QColor(self.p["primary"]))
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.drawEllipse(seal)
-            painter.setPen(QColor(self.p["background"]))
-            painter.setFont(number_font(9))
-            painter.drawText(seal, Qt.AlignmentFlag.AlignCenter, str(self.count))
-            top += 34
-        painter.save()
-        painter.translate(rect.center().x(), top)
-        painter.rotate(90)
-        painter.setPen(QColor(heading_ink(self.p)))
-        painter.setFont(heading_font(LABEL, self.p, caps=True))
-        painter.drawText(QPoint(0, 5), "Chronicle")
-        painter.restore()
-        painter.end()
-
-
 # -- the pane --
 
 
@@ -1192,12 +1131,11 @@ class Leaf(QWidget):
         painter.end()
 
 
-class ChroniclePane(QWidget):
+class ChroniclePane(FoldingPane):
     """The pane; `run` runs a command's steps (the window's run)."""
 
     def __init__(self, p: Palette, run: Callable[[Command], None]) -> None:
-        super().__init__()
-        self.p = p
+        super().__init__(p, "Chronicle", COLLAPSED)
         self.run = run
         #: Runs a step that changes the saga (End Session, Load another…):
         #: the window's run, which saves it and draws the page again.
@@ -1224,7 +1162,6 @@ class ChroniclePane(QWidget):
         self.read_picture: PictureSource = picture_files.local_picture
         self.who = ""
         self._stop: Callable[[], None] | None = None
-        self.collapsed = False
         #: Entries come while collapsed, shown on the strip.
         self.unseen = 0
         #: The number of the last entry the cards were drawn to: several
@@ -1240,15 +1177,9 @@ class ChroniclePane(QWidget):
         #: The open Shows whose pictures are still on their way from a
         #: seat's host, by number: opened again once they come.
         self._coming: dict[int, chronicle.Entry] = {}
-        outer = QHBoxLayout(self)
-        outer.setContentsMargins(0, XS, XS, XS)
-        outer.setSpacing(0)
-        self.strip = Strip(p)
-        self.strip.clicked.connect(lambda: self.set_collapsed(False))
-        outer.addWidget(self.strip)
-        self.body = self._leaf()
-        outer.addWidget(self.body)
-        self._draw_strip()
+        self.outer.setContentsMargins(0, XS, XS, XS)
+        self.leaf = self._leaf()
+        self.set_body(self.leaf)
         self.hide()
 
     def _leaf(self) -> Leaf:
@@ -1265,11 +1196,7 @@ class ChroniclePane(QWidget):
             "Chronicle", heading_ink(p), heading_font(HEADING, p, caps=True)
         )
         head.addWidget(self.title, 1)
-        self.hide_button = QPushButton("›")
-        self.hide_button.setFlat(True)
-        self.hide_button.setToolTip("Collapse the Chronicle to a strip")
-        self.hide_button.clicked.connect(lambda: self.set_collapsed(True))
-        head.addWidget(self.hide_button)
+        head.addWidget(self.fold_button)
         column.addLayout(head)
         self.rule = ShortRule(p)
         column.addWidget(self.rule)
@@ -1352,7 +1279,7 @@ class ChroniclePane(QWidget):
         """Draw the pane in a new theme (its House's frame and colours)."""
         self.p = p
         self.strip.p = p
-        self.body.p = p
+        self.leaf.p = p
         self.title.setStyleSheet(
             own_sheet(f"color:{heading_ink(p)}; background:transparent")
         )
@@ -1854,24 +1781,18 @@ class ChroniclePane(QWidget):
     # -- collapsing --
 
     def set_collapsed(self, collapsed: bool) -> None:
-        """Collapse to the strip, or open again (into the line); remembered."""
-        if collapsed != remembered_collapsed():
-            settings.update_settings(**{COLLAPSED: collapsed})
+        """Collapse to the strip, or open again (into the line, the count
+        cleared); remembered."""
         opened = self.collapsed and not collapsed
-        self.collapsed = collapsed
         if not collapsed:
             self.unseen = 0
             self.follow = True
-        self._draw_strip()
+        super().set_collapsed(collapsed)
         if opened and self.line.isEnabled():
             self.line.setFocus()
 
-    def toggle(self) -> None:
-        self.set_collapsed(not self.collapsed)
-
     def _draw_strip(self) -> None:
-        self.body.setVisible(not self.collapsed)
-        self.strip.setVisible(self.collapsed)
+        super()._draw_strip()
         self.strip.set_count(self.unseen)
 
     def _pulse(self) -> None:
