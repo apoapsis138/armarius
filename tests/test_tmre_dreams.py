@@ -9,6 +9,7 @@ from dataclasses import replace
 
 import pytest
 
+from ars_magica_manager import form_spec
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import menu as menu_forms
@@ -374,8 +375,8 @@ def test_the_sacrifice_form():
     assert form.validate(typed)
     assert "still needs: [b]8[/]" in form.live({**typed, "level": 50})
     # The rest is paid from the magus's own vis, of the Ritual's Technique.
-    assert "needs 4 pawn(s) of Rego; there are 0" in form.validate(
-        {**values, "pay_from": "character"}
+    assert "needs 4 pawn(s) of Rego; there are 0" in (
+        form.validate({**values, "pay_from": "character"}) or ""
     )
     magus.raw_vis = {"rego": 5}
     lines = form.apply({**values, "pay_from": "character"})
@@ -384,6 +385,38 @@ def test_the_sacrifice_form():
     assert magus.raw_vis == {"rego": 1}
     assert magus.diary[-1].name == "Sacrifice to Mercury"
     assert isinstance(forms.sacrifice_form(saga, _morphea()), Refuse)
+
+
+def _shown(fields: list, values: dict) -> set[str]:
+    """The keys of the fields shown for `values` over the fields' own."""
+    raw = {f.key: f.value for f in fields} | values
+    return {f.key for f in fields if form_spec.shown(f, raw)}
+
+
+def test_dream_working_asks_the_arts_only_for_a_spontaneous_spell():
+    morphea = _morphea()
+    saga = _saga(morphea)
+    saga.spells = [Spell("sp1", "Dream Fire", "Creo", "Ignem", level=20)]
+    morphea.spells_known = [KnownSpell("sp1")]
+    fields = forms.dream_fields(saga, morphea)
+    assert {"technique", "form"} <= _shown(fields, {"spell": forms.SPONTANEOUS})
+    assert not {"technique", "form"} & _shown(fields, {"spell": "sp1"})
+    assert not {"spell", "technique"} & _shown(fields, {"roll": forms.AWARE})
+
+
+def test_the_sacrifice_form_asks_a_level_only_for_a_typed_ritual():
+    magus = _morphea("vf_hermetic_sacrifice")
+    saga = _saga(magus)
+    saga.spells = [Spell("r1", "Summon Mercury", "Rego", "Vim", level=30, ritual=True)]
+    magus.spells_known = [KnownSpell("r1")]
+    fields = forms.sacrifice_fields(saga, magus)
+    assert fields[0].value == "r1"  # the Ritual known comes first
+    assert "level" not in _shown(fields, {})
+    assert "level" in _shown(fields, {"spell": forms.TYPED_LEVEL})
+    assert "pay_art" in _shown(fields, {})
+    assert "pay_art" not in _shown(fields, {"pay_from": forms.NOT_NOW})
+    magus.spells_known = []  # no Ritual known: Another Ritual comes first
+    assert forms.sacrifice_fields(saga, magus)[0].value == forms.TYPED_LEVEL
 
 
 def test_more_offers_the_dream_forms_only_to_their_initiates():

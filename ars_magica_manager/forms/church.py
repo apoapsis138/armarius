@@ -1132,11 +1132,27 @@ def verdict_words(case: CanonCase) -> tuple[str, str]:
     return "Acquitted", "text-success"
 
 
+#: What marks the court of appeal among clergy.COURTS.
+_APPEAL = " (appeal)"
+
+
+def _court_words(court: str) -> str:
+    """ "the archdeacon's court", "the bishop's court, on appeal", "the
+    papal curia"; "a canon court" when none is named."""
+    if not court:
+        return "a canon court"
+    words = court.lower()
+    if words.endswith(_APPEAL):
+        return f"{words.removesuffix(_APPEAL)} court, on appeal"
+    return f"{words} court" if words.endswith("'s") else words
+
+
 def case_entry(case: CanonCase) -> Entry:
     words, tone = verdict_words(case)
     role = ROLE_LABELS.get(case.role, case.role)
     when = _when(case.season, case.year)
     court = case.court or "A canon court"
+    where = _court_words(case.court)
     title = case.charge + (f": {case.what}" if case.what else "")
     punishment = (
         cl.PUNISHMENTS.get(case.punishment, "") if case.verdict == GUILTY else ""
@@ -1153,7 +1169,7 @@ def case_entry(case: CanonCase) -> Entry:
         title=title,
         subtitle=f"{court} · {when}" if when else court,
         rubric="§",
-        meta=f"{court.lower()} court, {when}" if when else f"{court.lower()} court",
+        meta=f"{where}, {when}" if when else where,
         badge=(words, tone),
         body=escape(case.note)
         if case.note

@@ -78,8 +78,6 @@ ORDEAL_LABELS = [
 #: Column widths of the Script's components.
 COMPONENT_WIDTHS = (44, 23)
 
-EMPTY_PANEL = "[dim]Choose a cult, a degree or a component.[/]"
-
 Chosen = Callable[[], int | None]
 
 
@@ -375,26 +373,6 @@ def component_entries(saga: Saga, cult: Chosen, degree: Chosen) -> list[EntryTex
         )
         for c in _components(saga, cult, degree)
     ]
-
-
-def panel_text(
-    saga: Saga, cult: Chosen, degree: Chosen, section: str, row: int | None
-) -> str:
-    """The tab's details panel for the row last chosen in `section`."""
-    found = chosen_cult(saga, cult)
-    if found is None or row is None:
-        return EMPTY_PANEL
-    if section == CULTS_SECTION:
-        chosen = _at(saga.custom_cults, row)
-        return cult_info(saga, chosen) if chosen is not None else EMPTY_PANEL
-    if section == CULT_DEGREES_SECTION:
-        return (
-            degree_info(saga, found, row) if row < len(found.degrees) else EMPTY_PANEL
-        )
-    if section == CULT_SCRIPT_SECTION:
-        parts = _components(saga, cult, degree)
-        return component_info(parts[row]) if row < len(parts) else EMPTY_PANEL
-    return EMPTY_PANEL
 
 
 # -- Add and Edit a cult ----------------------------------------------------------
