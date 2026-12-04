@@ -34,7 +34,7 @@ from .. import (
     world_turns,
 )
 from .. import economics as eco
-from ..commands import Command, Confirm, Form, Then
+from ..commands import Command, Confirm, Form
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import SEASONS, Character, Saga, SeasonPlan, next_season
@@ -91,6 +91,10 @@ class Played:
     #: Each Aegis lapsing next season, or lost as its Year is up (markup,
     #: in the message too): what a Downtime run tells at its end.
     aegis: tuple[str, ...] = ()
+    #: A line for each Wizard's Twilight answered once the plans were
+    #: applied (whose, and what it said; in the message too): what a
+    #: Downtime run tells at its end.
+    twilight: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -753,13 +757,14 @@ def _finish(
     backup: Backup,
     rng: Callable[[], random.Random],
     moves: mobile_covenants.Moves = (),
-) -> Played | Then:
+) -> Played | Form:
     """Play the season out in the rules' order and move the date on (the
     caller saves); then log where each mobile covenant went, and plan the
     second season of each new laboratory `finish` names. When the season's
-    Warping takes a magus to the edge of Wizard's Twilight, the season is
-    kept and their players are asked next, in one form
-    (warping_response.season_asked), before the results are shown."""
+    Warping takes a magus to the edge of Wizard's Twilight, their players
+    are asked once the plans are applied, in one form
+    (warping_response.season_asked), and the rest of the season plays
+    after the answer (seasons.start_season): nothing is kept before it."""
     whose = [
         (c.name, seasons.plan_summary(saga, c, p))
         for p in lost
@@ -768,7 +773,7 @@ def _finish(
     played = [c for c in saga.characters if defaults.is_player_character(c)]
     kept = what_changed.keep_all(saga, played)
     dice = season_dice.named(rng(), season_dice.END)
-    done = seasons.finish_season(
+    playing = seasons.start_season(
         saga,
         worked,
         answers.secured,
@@ -776,45 +781,47 @@ def _finish(
         backup=backup,
         lost=lost,
         gathered=answers.gathered,
-        asking=True,
     )
-    message = f"It is now {saga.current_season} {saga.current_year}."
-    moved = mobile_covenants.log_moves(saga, moves)
-    if done.applied:
-        message += (
-            f" Seasons applied for {', '.join(c.name for c in done.applied)}"
-            " (see each one's Diary)."
-        )
-    for name, what in whose:
-        message += f" {name}'s season of {what} was lost."
-    for line in done.forecast:
-        message += f" {line}"
-    for outcome in finish:
-        new_lab = done.new_labs.get(outcome.character_id)
-        planned = seasons.plan_lab_finish(saga, outcome, new_lab) if new_lab else None
-        magus = saga.character(outcome.character_id)
-        lab = saga.laboratory(planned.lab_id) if planned else None
-        if magus is not None and lab is not None:
-            message += f" {magus.name} finishes {lab.name} this season (planned)."
-    if done.added:
-        message += (
-            " Wealth: "
-            + ", ".join(f"{name} {amount:+d}" for name, amount in done.added)
-            + "."
-        )
-    due = tribunal_terms.come_due(saga)
-    if due:
-        message += " " + " ".join(due)
-    lapsing = aegis.come_due(saga)
-    for character in aging_due.due(saga):
-        message += (
-            f" {character.name} survived a disease Crisis: place the Aging "
-            "Point (on Aging & Warping, or asked before the next season)."
-        )
 
     def ended(twilight: list[str]) -> Played:
-        # What changed, the dice gone astray and the saga after it all are
-        # taken once any Twilight is answered, so they include it.
+        # The rest of the season, once any Wizard's Twilight is answered
+        # (a line for each answer in `twilight`).
+        done = playing.rest()
+        message = f"It is now {saga.current_season} {saga.current_year}."
+        moved = mobile_covenants.log_moves(saga, moves)
+        if done.applied:
+            message += (
+                f" Seasons applied for {', '.join(c.name for c in done.applied)}"
+                " (see each one's Diary)."
+            )
+        for name, what in whose:
+            message += f" {name}'s season of {what} was lost."
+        for line in done.forecast:
+            message += f" {line}"
+        for outcome in finish:
+            new_lab = done.new_labs.get(outcome.character_id)
+            planned = (
+                seasons.plan_lab_finish(saga, outcome, new_lab) if new_lab else None
+            )
+            magus = saga.character(outcome.character_id)
+            lab = saga.laboratory(planned.lab_id) if planned else None
+            if magus is not None and lab is not None:
+                message += f" {magus.name} finishes {lab.name} this season (planned)."
+        if done.added:
+            message += (
+                " Wealth: "
+                + ", ".join(f"{name} {amount:+d}" for name, amount in done.added)
+                + "."
+            )
+        due = tribunal_terms.come_due(saga)
+        if due:
+            message += " " + " ".join(due)
+        lapsing = aegis.come_due(saga)
+        for character in aging_due.due(saga):
+            message += (
+                f" {character.name} survived a disease Crisis: place the Aging "
+                "Point (on Aging & Warping, or asked before the next season)."
+            )
         changed = tuple(
             (c.name, tuple(lines))
             for c in played
@@ -834,10 +841,13 @@ def _finish(
             bool(worked or done.year_end or changed),
             changed,
             tuple(lapsing),
+            tuple(twilight),
         )
 
-    if done.held:
-        return Then(warping_response.season_asked(saga, done.held, dice, ended))
+    if playing.held:
+        # A plain step, so nothing is kept until it is answered: closing
+        # the app at the question leaves the season unplayed.
+        return warping_response.season_asked(saga, playing.held, dice, ended)
     return ended([])
 
 

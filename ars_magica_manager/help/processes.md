@@ -374,7 +374,7 @@ After you choose Advance, the app may ask:
 
 Cancelling any of these leaves the date and the saga as they were.
 
-One more question comes once the season is played: when its Warping takes a magus to the edge of Wizard's Twilight, whether to resist it or enter it willingly (see [Wizard's Twilight after the season](help:advance-twilight)). The season is kept by then, so closing it doesn't undo the season: it resists.
+One more question comes once the season's plans are played: when its Warping takes a magus to the edge of Wizard's Twilight, whether to resist it or enter it willingly (see [Wizard's Twilight after the season](help:advance-twilight)). Closing it doesn't undo the season: it resists, and the season goes on. If the app closes at the question instead, nothing of the season is kept.
 
 Once the date moves on, the message under it also tells what came due. A cast Aegis of the Hearth lasts a Year: advancing into the season before it ends says it lapses next season, and advancing into the season it was cast, a year on, drops it to 0 (see [Aegis of the Hearth](help:section-cov-aegis)).
 
@@ -397,7 +397,7 @@ It's only on the host's own copy. A storyguide at a Remote seat advances season 
 - Anyone else with nothing planned takes the saga's default, and the end says who.
 - The end also says, for each player character, what changed over the whole run.
 - Cancelling a question stops the run there. The seasons already played stay played.
-- [Wizard's Twilight](help:advance-twilight) is asked after its season, and the run goes on after it. Closing it resists, for everyone, and the run goes on too.
+- [Wizard's Twilight](help:advance-twilight) is asked once its season's plans are played, and the run goes on after it. Closing it resists, for everyone, and the run goes on too. The run's end lists each answer, with its season.
 
 ### Vis sources waiting
 <!-- help: advance-vis-waiting -->
@@ -521,7 +521,7 @@ Every season, each covenant's vis sources for that season are harvested into its
 ### Wizard's Twilight after the season
 <!-- help: advance-twilight -->
 
-Some seasons bring Warping Points all at once: a lab botch's Disaster (everyone in the laboratory gains one per zero, DE p. 275), a botch studying from vis, or stabilizing an Arcane Discovery. Two or more at once take a magus to the edge of Wizard's Twilight (DE p. 228). The points are added as the season plays. Once it's played and kept, one form, **Wizard's Twilight**, asks about every magus they did that to.
+Some seasons bring Warping Points all at once: a lab botch's Disaster (everyone in the laboratory gains one per zero, DE p. 275), a botch studying from vis, or stabilizing an Arcane Discovery. Two or more at once take a magus to the edge of Wizard's Twilight (DE p. 228). The points are added as the season's plans play. Then one form, **Wizard's Twilight**, asks about every magus they did that to, before the rest of the season: the year's aging, Recovery, the work worked out again, and the date moving on. So a Twilight that lasts through Winter spares that year's aging (DE p. 229), a resisted Disaster's wounds have the season's Recovery roll, and the season is only kept once it is answered.
 
 - Each magus has a row: their name, the points and where they came from, and their new Warping Score.
 - Each row is **Resist: roll to avoid Twilight**, the default, or **Enter Twilight willingly**. Resisting rolls to avoid it as usual. Entering makes no roll to avoid it and goes straight to comprehension, perhaps to come out sooner.

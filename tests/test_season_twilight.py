@@ -137,9 +137,10 @@ def test_a_lab_botch_asks_after_the_season_with_the_points_added():
     seen, end = _advance(saga, TWO_ZEROES, look)
     assert len(_asked(seen)) == 1
     assert isinstance(end, advance.Played)
-    # Asked once the season is played: the date moved on, the points
-    # added, and Twilight not yet rolled.
-    assert found["season"] == "Summer"
+    # Asked once the season's plans are played, before the rest of it:
+    # the date not yet moved on (nothing kept), the points added, and
+    # Twilight not yet rolled.
+    assert found["season"] == "Spring"
     assert found["points"] == 2
     assert "Wizard's Twilight" not in found["diary"]
     answers = [f for f in _asked(seen)[0].fields() if f.key.startswith("answer_")]
@@ -277,7 +278,8 @@ def test_the_disaster_s_wound_line_names_only_those_entering_may_spare():
 def test_resisting_a_disaster_takes_its_wounds():
     saga = _four_zeroes()
     _advance(saga, (1, 0, 0, 0, 0, 5), {})
-    assert saga.characters[0].wounds.heavy == 2
+    # Dealt on the answer, before the season's Recovery, which tends them.
+    assert saga.characters[0].wounds.states
     said = " ".join(
         e.details for e in [*saga.characters[0].diary, *saga.laboratories[0].diary]
     )
@@ -345,8 +347,129 @@ def test_a_downtime_run_asks_and_runs_on_once_it_is_closed():
     assert "Avoiding Twilight" in _twilight_notes(saga.characters[0])
 
 
+def test_a_downtime_run_s_summary_tells_each_twilight_answer():
+    saga = _saga()
+    _, end = _advance(
+        saga, TWO_ZEROES, {"answer_0": warping_response.ENTER}, downtime_to="Autumn"
+    )
+    assert isinstance(end, list)
+    said = " ".join(str(line) for line in end)
+    assert "Spring 1220: Tiberius: The magus chooses to enter Twilight." in said
+
+
+def test_a_downtime_run_keeps_what_a_step_told():
+    """A step's dice line or refusal (commands.Then's `told`) still shows
+    when the step comes in a Downtime run."""
+    saga = _saga()
+    run = downtime.Run(saga, 0, advance.Deferring(lambda: random.Random(0)), {})
+    step = commands.Form("Asked", list, lambda _values: [])
+    wrapped = downtime._wrap(commands.Then(step, told=("Rolled 7.",)), run)
+    assert isinstance(wrapped, commands.Then)
+    assert wrapped.told == ("Rolled 7.",)
+
+
 def test_one_zero_asks_nothing():
     saga = _saga()
     seen, end = _advance(saga, (1, 0, 5, 5))
     assert _asked(seen) == []
     assert isinstance(end, advance.Played)
+
+
+#: Two zeroes in the lab, then, entering willingly at Warping Score 8, a
+#: Twilight not comprehended (Intelligence 2 + 2 against 8 + 9) that
+#: lasts as long as Warping Score 8 makes it (DE p. 229).
+LONG_TWILIGHT = (1, 0, 0, 5, 3, 2, 9)
+
+
+def _watching(monkeypatch: Any, name: str, look: Any) -> None:
+    """Call `look` whenever the season's step `name` runs, then the step."""
+    from ars_magica_manager.seasons import advance as season_advance
+
+    step = getattr(season_advance, name)
+
+    def watched(*args: Any, **kwargs: Any) -> Any:
+        look()
+        return step(*args, **kwargs)
+
+    monkeypatch.setattr(season_advance, name, watched)
+
+
+def test_the_rest_of_the_season_waits_for_the_answer(monkeypatch: Any):
+    """A willing entrant's Twilight is set before the season's work is
+    worked out again, and a resisted Disaster's wounds are dealt before
+    the season's Recovery rolls: the rest of the season plays after the
+    answer."""
+    saga = _four_zeroes()
+    magus = saga.characters[0]
+    seen: dict[str, Any] = {}
+    _watching(
+        monkeypatch,
+        "reforecast",
+        lambda: seen.setdefault("twilight", magus.aging.twilight_until),
+    )
+    _watching(
+        monkeypatch,
+        "season_healing",
+        lambda: seen.setdefault("heavy", magus.wounds.heavy),
+    )
+    _advance(saga, (1, 0, 0, 0, 0, 5), {})
+    assert seen["heavy"] == 2  # resisted: the wounds, then Recovery
+
+
+def test_a_willing_entrant_s_twilight_is_set_before_the_forecast(monkeypatch: Any):
+    saga = _saga()
+    magus = saga.characters[0]
+    magus.aging.warping_score = 8
+    seen: dict[str, Any] = {}
+    _watching(
+        monkeypatch,
+        "reforecast",
+        lambda: seen.setdefault("twilight", magus.aging.twilight_until),
+    )
+    _advance(saga, LONG_TWILIGHT, {"answer_0": warping_response.ENTER})
+    assert magus.aging.twilight_until
+    assert seen["twilight"] == magus.aging.twilight_until
+
+
+def test_a_long_twilight_spares_that_winter_s_aging(monkeypatch: Any):
+    """Aging is not rolled for a magus in Twilight through Winter (DE p.
+    229): their answer comes before the year's aging."""
+    saga = _saga()
+    saga.current_season = "Winter"
+    saga.season_plans[0].season = "Winter"
+    magus = saga.characters[0]
+    magus.aging.warping_score = 8
+    seen: dict[str, Any] = {}
+    _watching(
+        monkeypatch,
+        "year_end_aging",
+        lambda: seen.setdefault("twilight", magus.aging.twilight_until),
+    )
+    _advance(saga, LONG_TWILIGHT, {"answer_0": warping_response.ENTER})
+    assert seen["twilight"] == magus.aging.twilight_until != ""
+
+
+def test_the_question_is_asked_before_anything_is_kept():
+    """Closing the app at the question leaves the season unplayed: the
+    question is a plain step, not one that keeps the saga first."""
+    saga = _saga()
+    steps: list[object] = []
+    dice = _Dice(*TWO_ZEROES)
+
+    def ask(question: commands.Question) -> Any:
+        if isinstance(question, commands.Form) and question.title == TITLE:
+            return commands.CANCELLED
+        if isinstance(question, commands.Form):
+            return {f.key: f.value for f in question.fields() if f.kind != "info"}
+        return True
+
+    outcome: object = commands.drive(
+        advance.advance_season(saga, rng=lambda: dice), ask
+    )
+    while isinstance(outcome, commands.Then):
+        steps.append(outcome.step)
+        assert not (
+            isinstance(outcome.step, commands.Form) and outcome.step.title == TITLE
+        )
+        outcome = commands.drive(outcome.step, ask)
+    assert saga.current_season == "Summer"

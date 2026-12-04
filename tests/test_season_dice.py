@@ -336,16 +336,17 @@ def test_a_lab_botch_s_twilight_comes_as_a_further_table():
 
 
 def test_the_tables_ask_for_a_held_disaster_s_dice_as_the_season_plays_them():
-    """A Disaster's wounds wait with a held Twilight, dealt only once it is
-    answered after the season (seasons/twilight_held.py): so the season
-    rolls no recovery for them, and the tables don't ask for one."""
+    """A Disaster's wounds wait with a held Twilight, answered once the
+    plans are applied and before the season's Recovery
+    (seasons.start_season): the tables play it as resisted, so they ask
+    for the recovery of the wounds that brings."""
     saga = _lab_saga()
     saga.laboratories[0].characteristics.safety = -5  # botch dice enough
     seen: list[commands.Question] = []
     commands.drive(advance.play_season(saga), _answering(_every(0), seen))
     rows = [row for table in _tables(seen) for row in table]
     assert any("Wizard's Twilight" in row for row in rows)
-    assert not any("Tiberius's recovery" in row for row in rows)
+    assert any("Tiberius's recovery" in row for row in rows)
 
 
 def test_a_recovery_roll_names_whose_it_is_and_its_diary_line_is_marked():

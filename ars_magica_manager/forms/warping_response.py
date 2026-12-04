@@ -220,7 +220,8 @@ def respond_or_ask(
     return seasons.respond_to_warping(saga, character, warped, rng, aura=aura)
 
 
-#: Advance Time's question, once the season is played: its help topic.
+#: Advance Time's question, once the season's plans are applied: its help
+#: topic.
 SEASON_HELP_ID = "advance-twilight"
 SEASON_LEAD = (
     "This season's Warping takes them to the edge of Wizard's Twilight (or "
@@ -240,8 +241,8 @@ def season_asked(
     rng: random.Random,
     then: Callable[[list[str]], Any],
 ) -> Form:
-    """Advance Time's question once the season is played: a row for each
-    Twilight `held` (seasons.finish_season's `asking`), with whose it is,
+    """Advance Time's question once the season's plans are applied: a row
+    for each Twilight `held` (seasons.start_season), with whose it is,
     where the points came from and the new Warping Score, each Resist or
     Enter Twilight willingly, starting on Resist. Saving rolls every
     answer with `rng` (the season's own dice); closing resists for

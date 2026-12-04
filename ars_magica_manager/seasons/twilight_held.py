@@ -2,10 +2,11 @@
 Warping a season's rules give (a laboratory Disaster's, everyone's in the
 lab; a botch studying vis; a stabilized Discovery's) is added as it plays,
 but where it takes a magus to the edge of Twilight their answer, resist or
-enter willingly (DE p. 228), waits until the season is played, when
-Advance Time asks it (forms.warping_response.season_asked).
+enter willingly (DE p. 228), waits until the season's plans are applied,
+when Advance Time asks it (forms.warping_response.season_asked), before
+the rest of the season plays.
 
-Only while `holding` (finish_season's `asking`): elsewhere, and for any
+Only while `holding` (seasons.start_season): elsewhere, and for any
 answer that isn't Wizard's Twilight (a tradition's, or points below the
 trigger), the answer is rolled at once, as before (seasons.gain_warping).
 

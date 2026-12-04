@@ -12,6 +12,7 @@ markup text, never widgets.
 One module per part; everything other code uses is re-exported here.
 """
 
+from .advance import Playing as Playing
 from .advance import advance_summary as advance_summary
 from .advance import apply as apply
 from .advance import finish_season as finish_season
@@ -20,6 +21,7 @@ from .advance import record_label as record_label
 from .advance import record_table as record_table
 from .advance import record_text as record_text
 from .advance import resolve as resolve
+from .advance import start_season as start_season
 from .advance import year_end_aging as year_end_aging
 from .advance import year_end_grogs as year_end_grogs
 from .character_effects import Warped as Warped
