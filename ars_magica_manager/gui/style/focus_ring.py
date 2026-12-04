@@ -169,8 +169,7 @@ class FocusRings(QObject):
             # Another filter may take the press; the release still says
             # the mouse is in use.
             if self.keyboard:
-                self.keyboard = False
-                self.drop()
+                self.mouse_in_use()
         elif kind in (QEvent.Type.FocusIn, QEvent.Type.FocusOut):
             # Qt has already moved the focus when it sends either; a click
             # moving it means the mouse is in use, whoever saw the press.
@@ -194,6 +193,11 @@ class FocusRings(QObject):
         if focus is None or not self.keyboard or not rings(focus):
             return
         self.ring = Ring(focus, QColor(self.p["heading"]))
+
+    def mouse_in_use(self) -> None:
+        """The mouse is in use now: no ring until a key is pressed."""
+        self.keyboard = False
+        self.drop()
 
     def drop(self) -> None:
         ring, self.ring = self.ring, None
@@ -220,3 +224,10 @@ def ring_application(app: QApplication, p: Palette) -> None:
         _rings = FocusRings(p)
         app.installEventFilter(_rings)
     _rings.repaint_in(p)
+
+
+def forget_keyboard() -> None:
+    """Take the ring away and wait for a key again, as if the mouse had
+    just been used; the watcher lasts as long as the application does."""
+    if _rings is not None:
+        _rings.mouse_in_use()

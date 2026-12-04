@@ -160,6 +160,21 @@ def test_a_control_tabbed_to_wears_a_ring_in_heading_ink(app):
     window.close()
 
 
+def test_forgetting_the_keyboard_takes_the_ring_away_until_a_key_is_pressed(app):
+    window = _character_page(app)
+    button = next(s for s in _round(window) if isinstance(s, QPushButton))
+    while QApplication.focusWidget() is not button:
+        _tab(window)
+    assert _ring() is not None
+    focus_ring.forget_keyboard()
+    assert _ring() is None
+    # Focus moving without a key pressed brings no ring back.
+    _codex(window).rail.setFocus()
+    app.processEvents()
+    assert _ring() is None
+    window.close()
+
+
 @pytest.mark.parametrize("theme", THEMES, ids=lambda t: t.name)
 def test_the_ring_stands_out_from_the_page_in_every_theme(theme):
     # DESIGN.md, Colour vision: a focus ring is a mark, at least 3:1.

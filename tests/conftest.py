@@ -279,14 +279,13 @@ def focus_rings_forget_the_keyboard():
     """The focus ring's watcher lives on the QApplication for the whole
     process, once a window has put it there. A test that types leaves it
     sure the keyboard is in use, and the next test's focused control would
-    wear a ring over its own edge: each test ends with the mouse in use
+    wear a ring over its own edge: each test starts with the mouse in use
     and no ring."""
-    yield
-    if "PySide6.QtWidgets" not in sys.modules:
-        return
-    from ars_magica_manager.gui.style import focus_ring
+    if "PySide6.QtWidgets" in sys.modules:
+        from PySide6.QtCore import QCoreApplication, QEvent
 
-    rings = focus_ring._rings
-    if rings is not None:
-        rings.keyboard = False
-        rings.drop()
+        from ars_magica_manager.gui.style import focus_ring
+
+        focus_ring.forget_keyboard()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    yield
