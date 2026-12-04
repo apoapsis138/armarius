@@ -451,7 +451,7 @@ def finish(rhine: Rhine) -> None:
             "too.",
         )
     _gilds(rhine)
-    _proxies(rhine)
+    _retired_sigils(rhine)
     for year, title, says in RULINGS:
         b.ruling(tribunal, title, year, says)
     _case_text(rhine)
@@ -512,18 +512,26 @@ def rank_sigils(character: Character) -> int:
     return max(held) if held else sigils_by_rank(character.summary)
 
 
-def _proxies(rhine: Rhine) -> None:
-    """The proxies each covenant carries to the meeting of 1221: its
-    masters' and archmagi's retired sigils. The Tremere sigils an exarch
-    holds for magi of other covenants sit with him as held sigils
-    (SIGILS_HELD)."""
-    tribunal = rhine.tribunal
-    assert tribunal is not None
-    for covenant in rhine.covenants.values():
-        held = sum(
-            rank_sigils(c)
-            for c in rhine.b.saga.characters
-            if c.covenant_id == covenant.id and c.type == "magus"
-        )
-        if held:
-            tribunal.proxies[covenant.id] = held
+#: The retired magi whose sigils the book names their holders casting
+#: (Guardians of the Forests p. 26).
+RETIRED_SIGILS = {
+    "murion": ("Bonisagus", "Notatus"),
+    "urgen": ("Bjornaer",),
+    "vinaria": ("Merinita",),
+}
+#: A retired magus the book doesn't name, as the rite of promotion
+#: writes them.
+UNNAMED_RETIRED = "a retired magus"
+
+
+def _retired_sigils(rhine: Rhine) -> None:
+    """Each master and archmage holds the retired magi's sigils their rank
+    confers (p. 16), named where the book names them (p. 26): seats of
+    their own in the hall, sitting with them."""
+    ids = {magus.id: key for key, magus in rhine.magi.items()}
+    for magus in rhine.b.saga.characters:
+        count = rank_sigils(magus) if magus.type == "magus" else 0
+        if not count:
+            continue
+        named = list(RETIRED_SIGILS.get(ids.get(magus.id, ""), ()))[:count]
+        magus.hermetic.held_sigils = named + [UNNAMED_RETIRED] * (count - len(named))

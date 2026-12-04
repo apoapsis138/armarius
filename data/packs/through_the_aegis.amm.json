@@ -52445,10 +52445,8 @@
             "triamore": "Triamore",
             "oculus_septentrionalis": "Oculus Septentrionalis",
             "fengheld": "Fengheld",
-            "heorot": "Heorot",
             "crintera": "Crintera",
-            "irencillia": "Irencillia",
-            "roznov": "Roznov"
+            "irencillia": "Irencillia"
           },
           "neighbour": {
             "the_rhine_valley_and_lorraine": "The Rhine Valley and Lorraine",
@@ -53998,18 +53996,7 @@
               "quaesitor_id": "caecilius",
               "covenants_total": 11,
               "magi_total": 130,
-              "proxies": {
-                "durenmar": 12,
-                "dankmar": 3,
-                "triamore": 2,
-                "oculus_septentrionalis": 3,
-                "fengheld": 10,
-                "heorot": 1,
-                "crintera": 7,
-                "irencillia": 5,
-                "roznov": 3,
-                "collem_leonis": 1
-              },
+              "proxies": {},
               "cases": [
                 {
                   "title": "Heorot asks to join the Tribunal",
@@ -56849,7 +56836,9 @@
                 "holds_own_sigil": false,
                 "sigil_challenged": false,
                 "sigil_holder": "",
-                "held_sigils": [],
+                "held_sigils": [
+                  "a retired magus"
+                ],
                 "certamen_school": "",
                 "road_magic": false,
                 "renounced_year": null,
@@ -66829,35 +66818,6 @@
           "list": "tribunals",
           "name": "The Rhine Tribunal",
           "kind": "",
-          "field": "proxies",
-          "was": {
-            "durenmar": 12,
-            "dankmar": 3,
-            "triamore": 2,
-            "oculus_septentrionalis": 3,
-            "fengheld": 10,
-            "heorot": 1,
-            "crintera": 7,
-            "irencillia": 5,
-            "roznov": 3
-          },
-          "value": {
-            "durenmar": 12,
-            "dankmar": 3,
-            "triamore": 2,
-            "oculus_septentrionalis": 3,
-            "fengheld": 10,
-            "heorot": 1,
-            "crintera": 7,
-            "irencillia": 5,
-            "roznov": 3,
-            "collem_leonis": 1
-          }
-        },
-        {
-          "list": "tribunals",
-          "name": "The Rhine Tribunal",
-          "kind": "",
           "field": "rulings",
           "was": [
             {
@@ -66865,77 +66825,77 @@
               "year": null,
               "says": "From the Tribunal's founding: every apprentice trained in the Rhine spends at least one season at Durenmar, taught by a magus of House Bonisagus.",
               "case_id": "",
-              "id": "65340e20e012"
+              "id": "9322bfa0e449"
             },
             {
               "title": "The laws of hospitality (961 AA)",
               "year": 822,
               "says": "A magus may ask hospitality of any lawful Rhine covenant, which must publish its conditions; a guest who accepts them is guaranteed at least three and at most seven years, pays at least three pawns of vis a year, and the conditions are the same for every guest in residence and change only when there are none. A later ruling lets a season's service stand for the vis, and once a guest is accepted the host may not ask him to leave for three whole years while he keeps the conditions (Guardians of the Forests p. 20).",
               "case_id": "",
-              "id": "98fc5fd800df"
+              "id": "7eebc18581b2"
             },
             {
               "title": "Proxy sigils (1017 AA)",
               "year": 878,
               "says": "Firm rules on the voting of retired magi, ending twenty years of dispute: a master is entrusted with one retired magus's sigil, an archmage with a second, cast in the retired magus's name and, by custom, by his likely wishes. A magus no one has seen for two Tribunals or more counts as retired; his sigil stays valid until his death is shown, and the Redcaps report who has been seen and who has died (Guardians of the Forests p. 16).",
               "case_id": "",
-              "id": "7775d73ec306"
+              "id": "c7f83630c77b"
             },
             {
               "title": "Ranks",
               "year": null,
               "says": "Only a master may take an apprentice (a journeyman's filius is treated as a new hedge recruit); three masters of other covenants, Houses and gilds confer the rank; in any dispute certamen would otherwise settle, the higher rank has the right. House Tremere contests this, as it was made to curb them.",
               "case_id": "",
-              "id": "517f8e1e6806"
+              "id": "590a5986288e"
             },
             {
               "title": "Founding a covenant (1024 AA)",
               "year": 885,
               "says": "A new covenant needs a sponsoring magus from every existing covenant of the Tribunal; one sponsor speaks for a covenant, and none may be one of the founders (the Waldherz ruling). Refused, the founders may try again in seven years; until recognised their covenant has no communal rights or legal recourse, though its magi keep theirs as individuals. Once it is recognised every other covenant gives it a gift. Arae Flaviae and Schwarzburg abolished the same year. Chapter houses need no such leave, which is how Fengheld grows (Guardians of the Forests pp. 16-17).",
               "case_id": "",
-              "id": "978903f19d0d"
+              "id": "40f9fe173302"
             },
             {
               "title": "Guardians of the Forests (1192 AA)",
               "year": 1053,
               "says": "Magi have a duty to preserve the forests and magical sites, defend their vis and slow mundane intrusion. A clause House Guernicus had added binds them never to act so as to bring the mundanes' wrath, on pain of the Oath. The ruling has no way of its own to be enforced and its precedents contradict each other. In 1194 Caecilius ruled that the Danish occupation of R\u00fcgen is no such destruction, as no wilderness was invaded (Guardians of the Forests p. 18).",
               "case_id": "",
-              "id": "e0775c639e25"
+              "id": "5a81c533a882"
             },
             {
               "title": "A day's march (1248 AA)",
               "year": 1109,
               "says": "A magical site within a day's march of a covenant belongs to it; Valdus of Tytalus, who harvested Treverorum's, was fined a pawn as the covenant had lost nothing, and told to ask in future.",
               "case_id": "",
-              "id": "c455dda2f1eb"
+              "id": "a320720fb36f"
             },
             {
               "title": "A covenant without a site",
               "year": 1144,
               "says": "At the Ash Gild's urging the Tribunal founded Oculus Septentrionalis to learn of the Norse wizards, ruling that a covenant needs no site at founding, only magi bound by a charter. In 1158 its magi were fined three pawns each for keeping neither.",
               "case_id": "",
-              "id": "c64c012c0f0f"
+              "id": "2457a1621639"
             },
             {
               "title": "Dankmar against Durenmar",
               "year": 1151,
               "says": "Durenmar, found to have molested the fay and plundered faerie sites, paid a rook of vis to every other covenant and was barred from faerie sites for fourteen years unless it made peace with them.",
               "case_id": "",
-              "id": "3e472bb13db6"
+              "id": "6d41861175ac"
             },
             {
               "title": "No magic in the Rhine Gorge (1339 AA)",
               "year": 1200,
               "says": "After Rheinstein was destroyed by the archbishop of Trier's army, largely through its own doing, no magical activity in the Rhine Gorge for twenty years: a ban that ends in 1220.",
               "case_id": "",
-              "id": "57f5e8f13e59"
+              "id": "3deb9ebc107c"
             },
             {
               "title": "Waddenzee is Terschelling",
               "year": 1207,
               "says": "The two survivors of Terschelling renamed it Waddenzee with a new charter and symbol; a vote to call it a new covenant needing leave failed, by the Oak and Ash Gilds. The same year Rethra, silent for decades, was declared abolished.",
               "case_id": "",
-              "id": "10903581516c"
+              "id": "24cdf18c30ec"
             }
           ],
           "value": [

@@ -318,10 +318,11 @@ def may_vote(
     left = chairs(tribunal).get(covenant.id)
     found = []
     for seat in seats:
-        if seat.proxy:
-            found.append("")
-        elif seat.magus_id and seat.magus_id in exiled:
+        if seat.magus_id and seat.magus_id in exiled:
+            # Their own sigil, whoever holds it; those they hold are others'.
             found.append(f"Ostracised until {exiled[seat.magus_id]} (SoI p. 12)")
+        elif seat.proxy:
+            found.append("")
         elif left is None or left > 0:
             found.append("")
             left = None if left is None else left - 1

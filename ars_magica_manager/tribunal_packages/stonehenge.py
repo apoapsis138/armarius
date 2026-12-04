@@ -26,7 +26,10 @@ def casts_no_vote(_saga: Saga, _tribunal: Tribunal, magus: Character) -> bool:
 def envoys(saga: Saga, tribunal: Tribunal, meeting: Meeting) -> list[Envoy]:
     """An unGifted Redcap for each Quaesitor in the hall, casting their
     sigil (p. 117): those the roll call has present, or before it every
-    one."""
+    one; but the Presiding Quaesitor, who stands on the floor and casts
+    no vote. A Quaesitor's sigil is the Redcap's to cast even when they
+    gave it to another: it has no seat with that holder."""
+    officers = {tribunal.quaesitor_id, tribunal.praeco_id} - {None, ""}
     found = []
     for covenant in tribunals.covenants_of(saga, tribunal):
         entry = meeting.get("attendance", {}).get(covenant.id, {})
@@ -39,7 +42,9 @@ def envoys(saga: Saga, tribunal: Tribunal, meeting: Meeting) -> list[Envoy]:
                 ENVOYS_AND_REDCAPS,
             )
             for m in world.covenant_magi(saga, covenant)
-            if casts_no_vote(saga, tribunal, m) and (here is None or m.id in here)
+            if casts_no_vote(saga, tribunal, m)
+            and m.id not in officers
+            and (here is None or m.id in here)
         ]
     return found
 

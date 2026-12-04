@@ -143,8 +143,8 @@ class Sigil:
     """One seat in the hall, one sigil: whose (`who`, their House, a
     magus of the saga's id), the voter who casts it (a covenant's id or an
     envoy's), who holds it when not its owner (a proxy: their name, and a
-    magus of the saga's id), and why it casts no vote ("" when it does). A held sigil sits with its holder's
-    covenant, so it moves with them.
+    magus of the saga's id), and why it casts no vote ("" when it does).
+    A held sigil sits with its holder's covenant, so it moves with them.
 
     Pattern: Composite: a Sigil is the leaf, a covenant's (or a group of
     envoys') seats the node the Hall draws as one block."""

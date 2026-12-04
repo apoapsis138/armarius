@@ -1,5 +1,6 @@
 """Who holds a magus's voting sigil: whoever they have given it to as a
-standing proxy, else, for a Tremere, as the House's custom says (DE p. 16).
+standing proxy (DE p. 22), else, for a Tremere, as the House's custom says
+(DE p. 16).
 
 A Tremere parens holds his filius's voting sigil until the filius beats him
 in certamen or the parens dies. A parens who doesn't hold his own sigil
@@ -18,7 +19,9 @@ from dataclasses import dataclass
 
 from ..models import Character, Saga
 
-SOURCE = "Ars Magica Definitive Edition, House Tremere, p. 16"
+SOURCE = (
+    "Ars Magica Definitive Edition, Tribunals (proxies), p. 22; House Tremere, p. 16"
+)
 TREMERE = "house_tremere"
 #: How far up the line of parentes to look (a loop in the records stops).
 MAX_GENERATIONS = 50

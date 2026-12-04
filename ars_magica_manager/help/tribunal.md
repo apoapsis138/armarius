@@ -599,8 +599,8 @@ Tribunal offers each of the five.
 - Point at a block or table to see its covenant's name.
 - Click a seat to see whose it is, their House and which of the
   covenant's votes it is one of in the inspector (votes are counted by
-  covenant), and who holds it if not its owner; click between the seats of a block to see the covenant's
-  votes For, Against and undecided.
+  covenant), and who holds it if not its owner; click between the seats
+  of a block to see the covenant's votes For, Against and undecided.
 - Click the floor, away from the seats, to choose nothing. With nothing
   chosen, the inspector shows the case being heard or voted on, or else
   the step in hand. A case shows in a line: whether it is being heard or
@@ -711,14 +711,14 @@ and the magus's own covenant doesn't. In the Rhine, the Tremere have
 given their sigils to the House's exarchs, Stentorius and Severicus
 (Guardians of the Forests pp. 84, 109), and a master may hold one
 retired magus's sigil, an archmage two (p. 16). Their sheets say who
-casts each.
+casts each. A Tremere whose parens isn't one of the saga's magi keeps
+their seat, its card naming the parens who holds it.
 
-Officers cast no vote: the Praeco (unless the customs let them vote)
-and the Presiding Quaesitor have no seat, and a sigil they hold for
-another keeps its seat, faded. At
-Stonehenge every Quaesitor present has an unGifted Redcap cast their
-sigil, so each Redcap has a seat and the Quaesitor has none (Heirs to
-Merlin p. 117).
+Officers cast no vote of their own: the Praeco (unless the customs let
+them vote) and the Presiding Quaesitor have no seat, but the sigils they
+hold for others still vote. At Stonehenge every Quaesitor present but
+the Presiding one has an unGifted Redcap cast their sigil, so each
+Redcap has a seat and the Quaesitor has none (Heirs to Merlin p. 117).
 
 Each covenant starts from its leaning:
 

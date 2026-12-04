@@ -144,7 +144,7 @@ def test_a_held_sigil_whose_holder_is_absent_casts_no_vote():
     assert seats["m_away"].out == "Its holder, Holda, is absent"
 
 
-def test_the_praeco_has_no_seat_and_casts_no_sigil_they_hold():
+def test_the_praeco_has_no_seat_but_casts_the_sigils_they_hold():
     saga = everything_saga()
     tribunal = _tribunal(saga)
     saga.characters.append(
@@ -153,7 +153,29 @@ def test_the_praeco_has_no_seat_and_casts_no_sigil_they_hold():
     seats = _seats(saga, tribunal, "cov_sketch")
     assert "mag_sketch" not in {s.magus_id for s in seats if not s.proxy}
     held = next(s for s in seats if s.magus_id == "m_away")
-    assert held.out == "Its holder, Severinus, is the Praeco, who casts no vote"
+    assert (held.holder, held.out) == ("Severinus", "")
+
+
+def test_a_magus_with_no_vote_of_their_own_has_no_seat_with_a_holder():
+    saga = everything_saga()
+    tribunal = _tribunal(saga)
+    severinus = saga.character("mag_sketch")
+    assert severinus is not None
+    severinus.hermetic.sigil_holder = "mag1"
+    assert [s.who for s in _seats(saga, tribunal, "cov1")] == ["Leandro"]
+
+
+def test_a_tremere_whose_parens_is_not_in_the_saga_keeps_a_voting_seat():
+    saga = everything_saga()
+    tribunal = _tribunal(saga)
+    saga.characters.append(
+        _magus("m_fil", "Filius", "cov1", house="house_tremere", parens="Nobody")
+    )
+    [seat] = [s for s in _seats(saga, tribunal, "cov1") if s.magus_id == "m_fil"]
+    assert (seat.holder, seat.out) == ("Nobody", "")
+    meeting.mark_absent(saga, tribunal, _covenant(saga, "cov1"), "m_fil")
+    [seat] = [s for s in _seats(saga, tribunal, "cov1") if s.magus_id == "m_fil"]
+    assert seat.out == meeting.ABSENT
 
 
 def test_the_sigils_a_magus_holds_by_name_sit_with_them():
@@ -220,6 +242,38 @@ def test_an_alps_magus_votes_only_from_a_chair_and_not_ostracised():
     ]
 
 
+def test_an_ostracised_magus_s_own_sigil_casts_no_vote_whoever_holds_it():
+    saga = everything_saga()
+    tribunal = _tribunal(saga, "alps")
+    saga.characters.append(_magus("m_o", "Otmar", "cov_sketch", sigil_holder="mag1"))
+    alps.ostracised(tribunal).append(
+        {"character_id": "m_o", "year": saga.current_year - 1}
+    )
+    held = [s for s in _seats(saga, tribunal, "cov1") if s.magus_id == "m_o"]
+    assert _outs(held) == [
+        ("Otmar", f"Ostracised until {saga.current_year + 20} (SoI p. 12)")
+    ]
+
+
+def test_a_newcomer_not_granted_residency_at_this_meeting_casts_no_vote():
+    saga = everything_saga()
+    tribunal = _tribunal(saga, "provence")
+    year = saga.current_year
+    provence.meetings(tribunal).extend([year - 14, year - 7, year])
+    provence.attended(tribunal)["mag1"] = [year]
+    record = tribunal.meeting = meeting.record(saga, tribunal)
+    record["provence_residency"] = {"newcomers": ["mag1"], "granted": []}
+    assert _outs(_seats(saga, tribunal, "cov1")) == [
+        (
+            "Leandro",
+            "Not resident: a newcomer not granted residency at this meeting "
+            "(F&F p. 22)",
+        )
+    ]
+    record["provence_residency"]["granted"] = ["mag1"]
+    assert _outs(_seats(saga, tribunal, "cov1")) == [("Leandro", "")]
+
+
 def test_a_provencal_magus_votes_only_as_a_resident():
     saga = everything_saga()
     tribunal = _tribunal(saga, "provence")
@@ -264,6 +318,20 @@ def test_stonehenge_s_quaesitores_have_a_redcap_cast_their_sigils():
     ]
     meeting.mark_absent(saga, tribunal, _covenant(saga, "cov1"), "m_q")
     assert _envoy_groups(saga, tribunal) == []
+
+
+def test_stonehenge_s_presiding_quaesitor_has_no_redcap_and_no_sigil_counts_twice():
+    saga = everything_saga()
+    tribunal = _tribunal(saga, "stonehenge")
+    saga.characters += [
+        _magus("m_q", "Quintus", "cov1", house="house_guernicus"),
+        _magus("m_p", "Prisca", "cov1", house="house_guernicus", sigil_holder="mag1"),
+    ]
+    tribunal.quaesitor_id = "m_q"
+    assert _envoy_groups(saga, tribunal) == [
+        (ENVOYS_AND_REDCAPS, ["An unGifted Redcap, for Prisca"])
+    ]
+    assert [s.who for s in _seats(saga, tribunal, "cov1")] == ["Leandro"]
 
 
 def test_the_grand_tribunal_seats_each_delegation_together_and_the_primi_apart():
@@ -327,6 +395,60 @@ def test_opening_an_older_save_moves_the_rhine_s_held_sigils_onto_the_magi():
     assert kept.proxies["cov_sketch"] == 1
     assert "sigil_held_by" not in kept.package_data["rhine"]
     assert "entrusted" not in kept.package_data["rhine"]
+
+
+def test_an_older_save_keeps_each_name_a_master_was_entrusted():
+    saga = everything_saga()
+    tribunal = _tribunal(saga, "rhine")
+    saga.characters.append(_magus("m_hold", "Holda", "cov_sketch"))
+    tribunal.package_data["rhine"] = {
+        "entrusted": {"m_hold": ["a retired magus", "a retired magus"]}
+    }
+    tribunal.proxies["cov_sketch"] = 3
+    opened = storage.saga_from_data(asdict(saga))
+    holder = opened.character("m_hold")
+    kept = opened.tribunal("rhine")
+    assert holder is not None and kept is not None
+    assert holder.hermetic.held_sigils == ["a retired magus", "a retired magus"]
+    assert kept.proxies["cov_sketch"] == 1
+
+
+def test_an_older_save_s_absent_count_comes_off_the_magi_who_sit_here():
+    saga = everything_saga()
+    tribunal = _tribunal(saga)
+    saga.characters += [
+        _magus("m_away", "Aelfric", "cov1", sigil_holder="m_hold"),
+        _magus("m_hold", "Holda", "cov_sketch"),
+    ]
+    record = tribunal.meeting = meeting.record(saga, tribunal)
+    record.setdefault("attendance", {})["cov1"] = {"absent": 1}
+    named, _unnamed = meeting.answering(saga, tribunal, record, _covenant(saga, "cov1"))
+    assert [m.name for m in named] == ["Aelfric"]
+    assert _outs(_seats(saga, tribunal, "cov1")) == [("Leandro", meeting.ABSENT)]
+
+
+def test_the_vote_grid_counts_a_delegate_s_carried_sigils():
+    saga = everything_saga()
+    tribunal = Tribunal(id="grand", name="The Grand Tribunal", package="grand")
+    saga.tribunals += [tribunal, Tribunal(id="t_n", name="Normandy")]
+    grand.delegates(tribunal).append({"name": "Ada", "sent_by": "t_n", "proxies": 2})
+    grid = meeting.vote_grid(saga, tribunal)
+    assert grid.rows == [["Ada", "", "", "2", "3"]]
+
+
+def test_a_seat_the_customs_bar_says_why_on_its_card():
+    saga = everything_saga()
+    tribunal = _tribunal(saga, "provence")
+    provence.departed(tribunal)["mag1"] = {"year": 1215}
+    record = meeting.record(saga, tribunal)
+    [bench] = [
+        b for b in hall.benches(saga, tribunal, record, None) if b.covenant.id == "cov1"
+    ]
+    [seat] = bench.seats
+    assert (
+        "Vote",
+        "None: not resident: registered their departure in 1215 (F&F p. 22)",
+    ) in hall.seat_card(bench, seat).facts
 
 
 def test_a_magus_s_sheet_says_who_casts_their_sigil_and_which_they_hold():

@@ -615,7 +615,7 @@ The steps run in a fixed order:
 - **Residency**, under Provence's customs (Faith & Flame p. 22).
   - A magus is a resident of the Provençal Tribunal who attended one of its last three meetings, or was granted residency by vote at their first, or registered on arriving. They register with the Redcaps and the Praeco, or their nearest neighbour.
   - One Gauntleted in the Tribunal is a resident until three meetings pass without them.
-  - The meeting's roll of residents records the magi present, lets you grant residency to a newcomer present, and records a resident's departure, registered or not. Voting at another Tribunal without registering a departure breaks the Peripheral Code.
+  - The meeting's roll of residents records the magi present, lets you grant residency to a newcomer present, and records a resident's departure, registered or not. Voting at another Tribunal without registering a departure breaks the Peripheral Code. A newcomer not granted residency casts no vote at this meeting: their seat in the Hall is faded.
   - Until three meetings are recorded, every magus of the Tribunal is presumed a resident. A magus's sheet shows their residency and why.
 - **The execution of sentences**, on the last day under the Theban customs, before the outgoing magistrates are paid (The Sundered Eagle pp. 28, 35).
   - Each charge the People's Court heard takes its verdict from how its vote went. Carried is convicted, failed is exonerated, and settled or not voted is no verdict.

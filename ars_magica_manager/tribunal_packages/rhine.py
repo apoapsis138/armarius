@@ -186,9 +186,9 @@ def migrate_held_sigils(saga: Saga) -> None:
         for holder_id, names in (kept.pop("entrusted", None) or {}).items():
             holder = saga.character(holder_id)
             if holder is not None:
-                holder.hermetic.held_sigils += [
-                    n for n in names if n not in holder.hermetic.held_sigils
-                ]
+                # Every name, even twice ("a retired magus" for both of an
+                # archmage's): each was a proxy.
+                holder.hermetic.held_sigils += names
                 _fewer_proxies(tribunal, holder.covenant_id, len(names))
 
 

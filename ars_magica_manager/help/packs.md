@@ -30,7 +30,7 @@ The Rhine pack follows the book wherever this page doesn't say otherwise. Its fo
   - Durenmar's lean years are 1100, from "about 1100 to 1150".
   - The God of Truth is preached in 1210, from "over the last ten years".
   - Five things that happened "lately" are 1220. They're the Lusatia chapter, the theft of the Nebelkönigin, Caprea blinding Carolus's familiar, Fengheld's new masters and journeymen, and the Gorge ban running out.
-- **Proxy sigils.** By the book's rule every master holds one retired magus's sigil and every archmage two, though it names only a few. Stentorius casts the sigils of Daria la Gris and Sicero of Triamore, and Severicus that of Hygwald Veritas (pp. 84, 109). The covenant totals are Durenmar 12, Fengheld 12, Crintera 7, Irencillia 5, Roznov 4, Dankmar 3, Oculus 3, Triamore 2 and Heorot 1 (Ch. 3, Ch. 8, Ch. 10).
+- **Proxy sigils.** By the book's rule every master holds one retired magus's sigil and every archmage two, though it names only a few: Murion holds Bonisagus's and Notatus's, Urgen Bjornaer's and Vinaria Merinita's (p. 26); the rest are "a retired magus" in their **Sigils held**. Horst, an un-Gifted Redcap, is a companion (DE p. 46) and holds none. Stentorius casts the sigils of Daria la Gris and Sicero of Triamore, and Severicus that of Hygwald Veritas (pp. 84, 109). Each sits with its holder in the Hall; the totals are Durenmar 12, Fengheld 11, Crintera 7, Irencillia 5, Roznov 4, Dankmar 3, Oculus 3, Triamore 2 and Heorot 1 (Ch. 3, Ch. 8, Ch. 10).
 - **Gild members the book points to.** A gild's magi are those the book places there: its leaders, the magi with a (Gild) Trained Virtue, and every named magus of Irencillia and Dankmar in the Elder Gild ("virtually all", p. 28). The rest are left to the storyguide. The Apple Gild has Oculus Septentrionalis, Triamore and Fengheld, its "substantial support" (Ch. 3).
 - **Town populations.** Cologne 20,000 from "more than 20,000", Frankfurt 10,000 from "about 10,000", and Prague 3,000 from "about three thousand" (Ch. 5, Ch. 8, Ch. 10).
 
@@ -1144,7 +1144,7 @@ Wherever the two books differ, it takes Through the Aegis's version.
 - **Theban.** Didyma joins the Kretan phyle. Nestor, Io and Kaia are Polyaigos's magi, Catella trained in Constantinople, and Miletos lies inside Nicaea.
 - **Hibernia.** Cú Chonnacht leads Clan Mac Tire, and Tir na nÓg is an island of the Fomórach. The book names no booley, so the Clan has no stops. It shows Whereabouts by its Hook.
 - **Normandy.** The Northern Seas open in Spring 1220 at a sea Place of that name with an aura of 0, the book's base aura. No route is printed. Barfleur is a town, so its harbour is a Place of its own, marked a Port.
-- **Rhine.** The ruling of 780 gives covenants a veto on new foundations, the Sauerland lies near Dortmund, and Julia's sigil adds one to Fengheld's proxies.
+- **Rhine.** The ruling of 780 gives covenants a veto on new foundations, the Sauerland lies near Dortmund, and Stentorius holds Julia's sigil, so it sits with him at Fengheld.
 
 Lore follows Through the Aegis, then the Tribunal book, then the Definitive Edition. Mechanics follow the Definitive Edition.
 

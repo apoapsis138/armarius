@@ -321,14 +321,29 @@ def test_new_saga_offers_the_shipped_packs_first():
 def test_masters_and_archmagi_carry_retired_magi_s_sigils():
     saga = RHINE.build()
     (tribunal,) = saga.tribunals
-    held = {c.name: tribunal.proxies.get(c.id, 0) for c in saga.covenants}
-    # Murion, Caecilius and Philippus Niger two each, eight masters one.
-    # The Tremere sigils the exarchs hold (Triamore's two at Fengheld,
-    # Hygwald Veritas's at Roznov) are seats of their own, not proxies.
-    assert held["Durenmar"] == 12
-    assert held["Fengheld"] == 10
-    assert held["Roznov"] == 3
-    assert held["Waddenzee"] == 0
+    # Each is a seat of its own with its holder, not a covenant's proxy.
+    assert tribunal.proxies == {}
+    held = {
+        c.name: c.hermetic.held_sigils for c in saga.characters if c.type == "magus"
+    }
+    # The names the book gives (Guardians of the Forests p. 26).
+    assert held["Murion"] == ["Bonisagus", "Notatus"]
+    assert held["Urgen"][0] == "Bjornaer"
+    assert held["Vinaria"][0] == "Merinita"
+    by_covenant: dict[str, int] = {}
+    for c in saga.characters:
+        if c.covenant_id and c.hermetic.held_sigils:
+            by_covenant[c.covenant_id] = by_covenant.get(c.covenant_id, 0) + len(
+                c.hermetic.held_sigils
+            )
+    names = {c.id: c.name for c in saga.covenants}
+    # Murion, Caecilius and Philippus Niger two each, eight masters one;
+    # Horst, an un-Gifted Redcap and so a companion (DE p. 46), none.
+    counts = {names[k]: n for k, n in by_covenant.items()}
+    assert counts["Durenmar"] == 12
+    assert counts["Fengheld"] == 9
+    assert counts["Roznov"] == 3
+    assert "Waddenzee" not in counts
 
 
 def test_a_magus_s_rank_decides_the_sigils_they_hold():

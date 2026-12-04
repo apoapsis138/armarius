@@ -29,6 +29,7 @@ KEY = "provence"
 
 #: How many of the latest meetings a magus must have attended.
 LAST_MEETINGS = 3
+NOT_GRANTED = "a newcomer not granted residency at this meeting"
 
 
 def _dict(tribunal: Tribunal, name: str) -> dict[str, Any]:
@@ -100,11 +101,18 @@ def may_vote(
     saga: Saga, tribunal: Tribunal, _covenant: Covenant, seats: list[Sigil]
 ) -> list[str]:
     """Only a resident votes at the Tribunal's meeting (p. 22): a magus's
-    own sigil; those he holds for others are theirs."""
+    own sigil; those he holds for others are theirs. A newcomer the
+    residency step didn't grant residency is no resident, though it wrote
+    them down as attending."""
+    step = (tribunal.meeting or {}).get("provence_residency", {})
+    refused = set(step.get("newcomers", [])) - set(step.get("granted", []))
     found = []
     for seat in seats:
         magus = saga.character(seat.magus_id or None) if not seat.proxy else None
-        resident, why = residency(tribunal, magus) if magus else (True, "")
+        if magus is not None and magus.id in refused:
+            resident, why = False, NOT_GRANTED
+        else:
+            resident, why = residency(tribunal, magus) if magus else (True, "")
         found.append("" if resident else f"Not resident: {why} (F&F p. 22)")
     return found
 
