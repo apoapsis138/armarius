@@ -1822,11 +1822,15 @@ turn (see [Who rolls the dice](help:entered-dice)). The storyguide's die
 against an invocation is rolled in secret (RoP: The Divine p. 87). A
 player is asked only for the petitioner's die and sees only whether the
 saint answers, never the storyguide's die or the total it had to reach.
-The storyguide entering the dice types both. At a Session, a Remote seat's
-roll included, the host rolls the storyguide's die as a
+The storyguide entering the dice types both. When the storyguide makes the
+roll, its result shows their die and the total too. At a Session, a Remote
+seat's roll included, the host rolls the storyguide's die as a
 [Blind roll](help:table-rolls), which keeps the die and the total for the
-storyguide alone. The Diary keeps the petitioner's die and total and
-whether the saint answered, never the storyguide's die.
+storyguide alone. Away from a Session a player's invocation keeps the
+storyguide's die nowhere: the app rolls it unseen, since nothing only the
+storyguide reads can be written by a player's roll. Invoke at a Session to
+keep it. The Diary keeps the petitioner's die and total and whether the
+saint answered, never the storyguide's die.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 

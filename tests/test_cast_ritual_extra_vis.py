@@ -10,10 +10,20 @@ from typing import Any
 
 from ars_magica_manager import chronicle, table_rolls, viewing
 from ars_magica_manager.forms import cast_ritual
-from ars_magica_manager.models import Casting, KnownSpell, Player, Session, Spell
+from ars_magica_manager.models import (
+    Casting,
+    KnownSpell,
+    Player,
+    Session,
+    Spell,
+    VirtueFlawInstance,
+)
+from ars_magica_manager.rules.casting_virtues import MERCURIAN
 from tests.test_cast_ritual import _Dice, _saga, _values
 from tests.test_cast_ritual_tablet import _saga as _tablet_saga
 from tests.test_cast_ritual_tablet import _values as _tablet_values
+from tests.test_cast_ritual_vigil import _saga as _vigil_saga
+from tests.test_cast_ritual_vigil import _values as _vigil_values
 from tests.test_chronicle import Faces
 
 
@@ -128,6 +138,36 @@ def test_the_roll_card_shows_the_extra_pawns_as_their_own_term(monkeypatch: Any)
     [entry] = [e for e in book.entries if e.kind == chronicle.FORM_ROLL]
     [roll] = entry.body["rolls"]
     assert ("3 extra pawns of vis", 6) in roll["terms"]
+
+
+def test_mercurian_halving_leaves_room_for_more_extra_pawns():
+    """Mercurian Magic halves the Ritual's own vis (DE p. 98): 3 pawns of
+    Terram, not 4 and 2, so Terram 4 leaves room for 1 extra (p. 216)."""
+    saga, magus = _saga()
+    magus.virtues_flaws = [VirtueFlawInstance(MERCURIAN)]
+    assert cast_ritual.problem(saga, _values(saga, magus, extra_form_vis=1)) is None
+    why = cast_ritual.problem(saga, _values(saga, magus, extra_form_vis=2))
+    assert why is not None and "At most 4 pawns of Terram vis" in why
+    told = cast_ritual.cast(saga, _values(saga, magus, extra_form_vis=1), _Dice(9))
+    # 19 + 1 pawn x 2 = 21; + 9 = 30 against 30.
+    assert "30 against level 30" in told[0]
+    assert magus.raw_vis == {"terram": 6, "creo": 10}
+
+
+def test_extra_pawns_through_a_wizard_s_vigil_add_to_the_caster_s_score():
+    """The caster rolls the Ritual through the Vigil and pays its vis, the
+    extra too (DE pp. 216, 370)."""
+    saga, magus = _vigil_saga()
+    values = _vigil_values(saga, magus, extra_technique_vis=3)
+    # One die, six for the Ritual's pawns, three for the extra and three
+    # for the members.
+    assert "13 botch dice" in cast_ritual.live(saga, values)
+    # The Vigils' simple dice 9, 9, 9; the Ritual's stress die 5:
+    # 19 + 3 x 2 + 5 = 30, against 30 / 3 = 10.
+    told = cast_ritual.cast(saga, values, _Dice(9, 9, 9, 5))
+    assert "30 against 10" in told[0]
+    assert magus.raw_vis == {"terram": 6, "creo": 5}
+    assert "3 of them extra" in told[0]
 
 
 def test_the_pool_must_hold_the_extra_pawns_too():

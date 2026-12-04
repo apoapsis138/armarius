@@ -292,7 +292,7 @@ def _irish(character: Character) -> bool:
 
 # -- Invoke a Saint --
 
-INVOKE = "Invoke a Saint"
+INVOKE = dv.INVOKE_A_SAINT
 DONATIONS: list[tuple[str, str]] = [
     ("None within a year (-3)", str(dv.NO_DONATION)),
     ("None now, one within the year", "0"),

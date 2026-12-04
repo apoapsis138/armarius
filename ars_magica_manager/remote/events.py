@@ -467,8 +467,11 @@ def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSp
         return Reply("noted")
 
     def form_secret(session: Session, body: Body) -> Reply:
-        # The storyguide's secret die against the seat's invocation total:
-        # the die and the target stay in the host's Blind roll.
+        # The storyguide's secret die against the seat's invocation total,
+        # only to a roll named as an invocation: the die and the target
+        # stay in the host's Blind roll, written after the seat's roll. The
+        # total itself is the seat's: the host holds none of its form's
+        # values to check it against.
         if not dice.allow(session.device_id or session.player_id):
             return Reply("roll_refused", {"why": "Too many dice: wait a minute."})
         roll = session.form_roll
@@ -478,8 +481,6 @@ def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSp
             heard = roll.secret_invocation(int(body["rolled"]))
         except table_rolls.DiceUnavailable as problem:
             return Reply("roll_refused", {"why": str(problem)[:200]})
-        except OSError:
-            return Reply("roll_refused", {"why": "The Chronicle couldn't be saved."})
         return Reply("secret", {"heard": heard})
 
     return [

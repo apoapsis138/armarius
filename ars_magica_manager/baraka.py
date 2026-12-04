@@ -18,12 +18,13 @@ from .form_spec import DialogField
 from .markup import escape
 from .models import Character, Saga
 from .rules import baraka as bk
+from .rules import devotion as dv
 from .rules import saints as sr
 from .rules.theban_customs import pious
 
 HELP_ID = "baraka"
 HAJJ_HELP = "hajj"
-INVOKE = "Invoke Baraka"
+INVOKE = dv.INVOKE_BARAKA
 HAJJ = "The Hajj"
 NONE = "-none-"
 

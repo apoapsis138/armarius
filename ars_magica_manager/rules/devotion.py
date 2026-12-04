@@ -94,6 +94,19 @@ KINDS = (DEVOTION, PATRON, FAST, REFUSED)
 INVOKE_EASE = 15
 THREAT_EASE = 9
 
+#: The rolls made against the storyguide's secret die, as their forms are
+#: named "<name>: <invoker>": a saint's invocation (p. 87), and baraka,
+#: asked the same way (p. 103).
+INVOKE_A_SAINT = "Invoke a Saint"
+INVOKE_BARAKA = "Invoke Baraka"
+INVOCATIONS = (INVOKE_A_SAINT, INVOKE_BARAKA)
+
+
+def invokes(form: str) -> bool:
+    """Whether a roll named `form` is made against the secret die."""
+    return any(form.startswith(f"{name}: ") for name in INVOCATIONS)
+
+
 #: The Pious Personality Flaws, and the Devotion Points each gives at
 #: creation (The Church p. 12).
 PIOUS_FLAWS: dict[str, int] = {"vf_pious": 3, "vf_pious_major": 6}
