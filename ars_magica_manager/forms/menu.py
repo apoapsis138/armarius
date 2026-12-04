@@ -6,9 +6,9 @@ A `Page` is actions.ActionFacts for such a front-end: the record on show,
 and no focused section. Its menus offer what more.available offers
 anywhere on the page: each More command is asked about with the page's
 sections (PAGE_SECTIONS) one by one, and kept if any offers it. Every
-command acts on the record on show, so the page counts as being "on the
-record" (Delete, Export, In Creation / In Play); a command that would act
-on a chosen row asks which first (a commands.Choose).
+command acts on the record on show (Delete, Export, In Creation / In
+Play); a command that would act on a chosen row asks which first (a
+commands.Choose).
 
 `command(page, action)` builds the first step of a menu entry, or of
 Delete (`DELETE_RECORD`), as commands.py steps: mutating the saga only in
