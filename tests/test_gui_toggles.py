@@ -126,3 +126,18 @@ def test_several_books_are_given_one_new_owner(app):
     assert "2 books" in asked[1].question
     books = storage.load_saga(saga.id).books
     assert [(b.owner_kind, b.owner_id) for b in books] == [("character", "char1")] * 2
+
+
+def test_several_books_are_deleted_at_once(app):
+    saga = _sample_saga_with_covenant()
+    names = [b.name for b in saga.books]
+    window = _window(saga)
+    window.open_covenant("cov1")
+    page = window.page()
+    assert isinstance(page, CovenantPage)
+    page.codex.open_chapter("Library")
+    asked = answering(window, {"book_0": True, "book_1": True}, True)
+    section_buttons(page, "Library")["Delete Several"].click()
+    assert isinstance(asked[1], ConfirmDialog)
+    assert all(name in asked[1].question for name in names)
+    assert storage.load_saga(saga.id).books == []

@@ -12,12 +12,14 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from gui_steps import answering
 from PySide6.QtWidgets import QApplication, QComboBox, QLabel, QPushButton
 from support import everything_saga
 
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager import storage, stores, viewing
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.forms import ConfirmDialog
 from ars_magica_manager.gui.pages import SagaPage
 from ars_magica_manager.gui.stores import StorePage
 from ars_magica_manager.gui.window import MainWindow
@@ -98,7 +100,27 @@ def test_the_filter_narrows_the_table_and_is_kept(app: QApplication) -> None:
     page._inspect(1)
     assert page.codex.inspector.title.text() == "Quires Lost"
     words = {b.text().strip() for b in page.findChildren(QPushButton)}
-    assert {"Add", "Edit", "Delete", "Give", "Change Owner"} <= words
+    assert {"Add", "Edit", "Delete", "Give", "Change Owner", "Delete Several"} <= words
+    window.close()
+
+
+def test_delete_several_offers_the_books_listed(app: QApplication) -> None:
+    window = _window()
+    window.open_store(stores.ARMARIUM)
+    page = window.page()
+    assert isinstance(page, StorePage)
+    _unassigned(page)
+    asked = answering(window, {"book_1": True}, True)
+    button = next(
+        b
+        for b in page.findChildren(QPushButton)
+        if b.text().strip() == "Delete Several"
+    )
+    button.click()
+    assert isinstance(asked[1], ConfirmDialog)
+    assert "Delete 1 book?" in asked[1].question
+    names = [b.name for b in storage.load_saga(page.saga.id).books]
+    assert "Quires Lost" not in names and "Loose" in names
     window.close()
 
 

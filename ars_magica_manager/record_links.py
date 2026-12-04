@@ -32,7 +32,7 @@ so no field's place in the saga is written down twice."""
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import MISSING, dataclass, field, fields, is_dataclass
 from functools import cache
 from typing import Any, cast, get_args, get_origin, get_type_hints
@@ -1211,6 +1211,32 @@ def warning(saga: Saga, record: Any, delete: Delete) -> list[str]:
     counts are what it then does, and the saga is left as it was."""
     copied, gone = copy.deepcopy((saga, record))
     return change_lines(delete(copied, gone))
+
+
+def warnings(saga: Saga, records: Sequence[Any], delete: Delete) -> list[list[str]]:
+    """What deleting all of `records` with `delete` would change besides,
+    as each record's confirmation lines: the Deletes run in turn on one
+    copy of the saga, an entry is told of once (under the first record
+    that changes it, for the most it undergoes), and the records
+    themselves, going too, are not told of."""
+    copied, *gone = copy.deepcopy((saga, *records))
+    each = [delete(copied, record) for record in gone]
+    going = {id(record) for record in gone}
+    first: dict[int, int] = {}
+    for index, changes in enumerate(each):
+        for change in changes:
+            first.setdefault(id(change.entry), index)
+    return [
+        change_lines(
+            [
+                change
+                for changes in each
+                for change in changes
+                if first[id(change.entry)] == index and id(change.entry) not in going
+            ]
+        )
+        for index in range(len(gone))
+    ]
 
 
 def drop(found: Found) -> None:
