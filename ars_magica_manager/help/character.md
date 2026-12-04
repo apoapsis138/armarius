@@ -525,18 +525,27 @@ in with the **Edit** button of the Aging section. Warping and Decrepitude
 also show as dials in the header.
 
 The same form has Gain Warping Points now, for points gained from one
-event. Two or more at once take a magus to the edge of Wizard's Twilight,
-which the app rolls straight away against the **Aura where it happened**.
-Left blank, that's the aura where the character lives. **Enter Twilight
-willingly** skips the roll to avoid it (DE p. 228). A botched spell gives a
-Warping Point for each zero on the botch dice (DE p. 228). [Cast a
-Spell](help:cast-spell) adds them itself; for any other botched spell (a
-Ritual, or one cast in a fight), type them here as one event. While
-the Warping gained sets off a roll (two or more points as one event, for
-a monist one) and the saga allows entered dice, **Dice** offers I'll
-roll it, which asks for each die that roll needs (see [Who
-rolls the dice](help:entered-dice)). It is no scene's roll, so it never
-goes to the Chronicle. The form
+event. Two or more at once take a magus to the edge of Wizard's Twilight.
+Saving adds them, then asks, showing the new Warping Score: **Resist**,
+rolling to avoid Twilight against the **Aura where it happened**, or
+**Enter Twilight willingly**, with no roll to avoid it and straight on to
+comprehending it (DE p. 228). Resist is chosen to begin with, and closing
+the question resists too. Left blank, the aura is where the character
+lives. A botched spell gives a Warping Point for each zero on the botch
+dice (DE p. 228). [Cast a Spell](help:cast-spell) adds them itself; for
+any other botched spell (a Ritual, or one cast in a fight), type them
+here as one event. While the saga allows entered dice, **Dice** on the
+question offers I'll roll it, which asks for each die the Twilight
+needs (see [Who rolls the dice](help:entered-dice)). While a Session is
+under way the Twilight is a Table roll of its own, with the host's dice,
+in the Chronicle. An infernalist is asked the same way about
+**Vituperation**: **Resist**, rolling to avoid it, or **Accept
+Vituperation without the roll** (RoP: The Infernal p. 95). Any other
+answer to Warping (a Divine Ascent, a Faerie Calling, or a monist's
+Ascent at one point) has nothing to choose, and is rolled straight away
+on saving, with **Dice** on the form itself; it is no scene's roll, so it
+never goes to the Chronicle. Wizard's Twilight belongs to the Order of
+Hermes alone (DE p. 228; Hedge Magic p. 10). The form
 also keeps the **Twilight Scars**, one a line, and [Resolve Twilight](help:resolve-twilight) applies what a
 Twilight left.
 
@@ -925,12 +934,19 @@ against their Defence.
 A botched Casting Total gives the caster a Warping Point for each zero on
 the botch dice, taken at once, as the Fatigue they spend is (DE p. 228).
 Two or more points, or one for a Twilight Prone magus (DE p. 148), take
-them to the edge of Wizard's Twilight, which the app rolls straight away
-against the casting's aura, as **Gain Warping Points now** does; the
-Diary keeps the Warping and what came of it. A character with a Might
-score is immune. A botched aim gives no Warping (DE p. 122). When the
-spell's dice are entered (see [Who rolls the dice](help:entered-dice)),
-the Twilight dice are asked for after them. What else a botch does is the
+them to the edge of Wizard's Twilight. The app then asks **Wizard's
+Twilight**: **Resist**, the roll to avoid it against the casting's aura,
+or **Enter Twilight willingly**, with no roll to avoid it and straight on
+to comprehension (DE p. 228). It shows their new Warping Score and starts
+on Resist, and closing it resists too. At a Session it's a Table roll of
+its own, after the casting's. If the Chronicle can't keep the casting's
+roll, its Warping isn't kept either, and nothing is asked. The Diary keeps the Warping and what came
+of it. A character with a Might score is immune. An infernalist is asked
+about Vituperation instead: resist it, or accept it without the roll
+(RoP: The Infernal p. 95). Any other tradition's own answer to Warping is
+rolled at once, unasked. A botched aim gives no
+Warping (DE p. 122). Its dice can be entered like the spell's (see [Who
+rolls the dice](help:entered-dice)). What else a botch does is the
 storyguide's to tell.
 
 **Effects.** A Formulaic spell that gets through does what its effects say
@@ -2587,7 +2603,7 @@ Virtues and Flaws count:
 
 More beside a hedge wizard's Abilities rolls one casting by the tradition's own rule, as its [chapter](help:tradition-chapter) lists it. Choose the **Way of casting** and the **Arts or Ability used**. Type the effect's **Level or Ease Factor**, the **Aura** where it's cast (the covenant's, to start with) and any **Pawns of vis**, then choose Cast.
 
-The app works out the Casting Score and rolls the rule's die. While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). It divides as the rule says and says whether the casting works. A rule that may fall short at a Fatigue level says so. A botch's zeroes give a Warping Point each (DE pp. 227, 389; Hedge Magic RE pp. 37, 96), which can bring on the character's answer to Warping as any other event does. The casting goes in the Diary.
+The app works out the Casting Score and rolls the rule's die. While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). It divides as the rule says and says whether the casting works. A rule that may fall short at a Fatigue level says so. A botch's zeroes give a Warping Point each (DE pp. 227, 389; Hedge Magic RE pp. 37, 96), which can bring on the character's answer to Warping as any other event does. No hedge tradition has Wizard's Twilight (Hedge Magic p. 10), so a tradition's answer is rolled at once; an infernalist is asked next whether to resist Vituperation or accept it without the roll (RoP: The Infernal p. 95). A galdraman's botch does the same. The casting goes in the Diary.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
@@ -2902,8 +2918,6 @@ Two or more Warping Points at once roll the tradition's answer straight away, as
 - **Divine Ascent**, for a holy tradition's member or anyone with a holy Method or Power (Realms of Power: The Divine pp. 63-65). The roll is Presence + Concentration (or Meditation) + stress die against Warping Score + the points + True Faith + the aura + stress die. Only the character's own die can botch. Failing, they gain the margin in Warping Points more. They ascend for Warping Score + every point gained - True Faith days, at least 1, or months from Warping Score 6. The Diary gives what each of the three forms brings: Gloom, Form and Unity.
 - **Vituperation**, for an infernalist (Realms of Power: The Infernal p. 95). Failing, they're torn away as long as Twilight's table gives their Warping Score. The app writes the Aging roll they must make, adding their Warping Score. They gain a Confidence Point a Warping Point at once, unless they botched the avoidance roll. Once the ordeal is over, their Confidence Score rises by 1 if it's below their Warping Score or their Decrepitude. When it's already below the Warping Score, the Diary says so outright. Otherwise it says it depends on the Aging roll's Decrepitude, for you to change on the Character Info form.
 - **Faerie Calling**, for a Faerie tradition's member (Realms of Power: Faerie p. 120). It gives the Ease Factor to act while dazed, the roll that resolves it (a stress die that can botch), and the Faerie Rank from which it's a good Calling. The character's own Faerie Rank shows under [Aging & Warping](help:section-aging).
-
-**Enter Twilight willingly** skips the roll for an Ascent or a Vituperation too.
 
 A Hermetic magus goes into Twilight, True Faith or not, unless something takes its place:
 

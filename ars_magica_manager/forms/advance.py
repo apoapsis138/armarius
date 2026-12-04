@@ -43,7 +43,7 @@ from ..rules.activities import ACTIVITIES, Outcome
 from ..seasons import defaults, repeat
 from ..seasons.advance import Advanced
 from . import charter as charter_forms
-from . import experiment_results, season_dice
+from . import experiment_results, season_dice, warping_response
 from . import season as season_forms
 
 #: Backs the saga up before a season is applied (storage.backup_saga),
@@ -91,6 +91,10 @@ class Played:
     #: Each Aegis lapsing next season, or lost as its Year is up (markup,
     #: in the message too): what a Downtime run tells at its end.
     aegis: tuple[str, ...] = ()
+    #: A line for each Wizard's Twilight answered once the plans were
+    #: applied (whose, and what it said; in the message too): what a
+    #: Downtime run tells at its end.
+    twilight: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -753,10 +757,14 @@ def _finish(
     backup: Backup,
     rng: Callable[[], random.Random],
     moves: mobile_covenants.Moves = (),
-) -> Played:
+) -> Played | Form:
     """Play the season out in the rules' order and move the date on (the
     caller saves); then log where each mobile covenant went, and plan the
-    second season of each new laboratory `finish` names."""
+    second season of each new laboratory `finish` names. When the season's
+    Warping takes a magus to the edge of Wizard's Twilight, their players
+    are asked once the plans are applied, in one form
+    (warping_response.season_asked), and the rest of the season plays
+    after the answer (seasons.start_season): nothing is kept before it."""
     whose = [
         (c.name, seasons.plan_summary(saga, c, p))
         for p in lost
@@ -764,66 +772,83 @@ def _finish(
     ]
     played = [c for c in saga.characters if defaults.is_player_character(c)]
     kept = what_changed.keep_all(saga, played)
-    done = seasons.finish_season(
+    dice = season_dice.named(rng(), season_dice.END)
+    playing = seasons.start_season(
         saga,
         worked,
         answers.secured,
-        season_dice.named(rng(), season_dice.END),
+        dice,
         backup=backup,
         lost=lost,
         gathered=answers.gathered,
     )
-    changed = tuple(
-        (c.name, tuple(lines))
-        for c in played
-        if (lines := what_changed.changes(saga, kept[c.id], c))
-    )
-    message = f"It is now {saga.current_season} {saga.current_year}."
-    moved = mobile_covenants.log_moves(saga, moves)
-    if done.applied:
-        message += (
-            f" Seasons applied for {', '.join(c.name for c in done.applied)}"
-            " (see each one's Diary)."
+
+    def ended(twilight: list[str]) -> Played:
+        # The rest of the season, once any Wizard's Twilight is answered
+        # (a line for each answer in `twilight`).
+        done = playing.rest()
+        message = f"It is now {saga.current_season} {saga.current_year}."
+        moved = mobile_covenants.log_moves(saga, moves)
+        if done.applied:
+            message += (
+                f" Seasons applied for {', '.join(c.name for c in done.applied)}"
+                " (see each one's Diary)."
+            )
+        for name, what in whose:
+            message += f" {name}'s season of {what} was lost."
+        for line in done.forecast:
+            message += f" {line}"
+        for outcome in finish:
+            new_lab = done.new_labs.get(outcome.character_id)
+            planned = (
+                seasons.plan_lab_finish(saga, outcome, new_lab) if new_lab else None
+            )
+            magus = saga.character(outcome.character_id)
+            lab = saga.laboratory(planned.lab_id) if planned else None
+            if magus is not None and lab is not None:
+                message += f" {magus.name} finishes {lab.name} this season (planned)."
+        if done.added:
+            message += (
+                " Wealth: "
+                + ", ".join(f"{name} {amount:+d}" for name, amount in done.added)
+                + "."
+            )
+        due = tribunal_terms.come_due(saga)
+        if due:
+            message += " " + " ".join(due)
+        lapsing = aegis.come_due(saga)
+        for character in aging_due.due(saga):
+            message += (
+                f" {character.name} survived a disease Crisis: place the Aging "
+                "Point (on Aging & Warping, or asked before the next season)."
+            )
+        changed = tuple(
+            (c.name, tuple(lines))
+            for c in played
+            if (lines := what_changed.changes(saga, kept[c.id], c))
         )
-    for name, what in whose:
-        message += f" {name}'s season of {what} was lost."
-    for line in done.forecast:
-        message += f" {line}"
-    for outcome in finish:
-        new_lab = done.new_labs.get(outcome.character_id)
-        planned = seasons.plan_lab_finish(saga, outcome, new_lab) if new_lab else None
-        magus = saga.character(outcome.character_id)
-        lab = saga.laboratory(planned.lab_id) if planned else None
-        if magus is not None and lab is not None:
-            message += f" {magus.name} finishes {lab.name} this season (planned)."
-    if done.added:
-        message += (
-            " Wealth: "
-            + ", ".join(f"{name} {amount:+d}" for name, amount in done.added)
-            + "."
+        tail = "".join(f" {line}" for line in twilight)
+        tail += season_dice.astray_note(dice)
+        said = " ".join((escape(message + tail), *moved, *lapsing))
+        if backup is not None:
+            # The saga just after the advance, beside the backup from
+            # before it: what Undo Last Season compares with
+            # (undo_season.py).
+            storage.remember_after(saga)
+        return Played(
+            done,
+            said,
+            bool(worked or done.year_end or changed),
+            changed,
+            tuple(lapsing),
+            tuple(twilight),
         )
-    due = tribunal_terms.come_due(saga)
-    if due:
-        message += " " + " ".join(due)
-    lapsing = aegis.come_due(saga)
-    for character in aging_due.due(saga):
-        message += (
-            f" {character.name} survived a disease Crisis: place the Aging "
-            "Point (on Aging & Warping, or asked before the next season)."
-        )
-    message += season_dice.astray_note(rng())
-    said = " ".join((escape(message), *moved, *lapsing))
-    if backup is not None:
-        # The saga just after the advance, beside the backup from before
-        # it: what Undo Last Season compares with (undo_season.py).
-        storage.remember_after(saga)
-    return Played(
-        done,
-        said,
-        bool(worked or done.year_end or changed),
-        changed,
-        tuple(lapsing),
-    )
+
+    if playing.held:
+        # A plain step, so nothing is kept until it is answered: closing
+        # the app at the question leaves the season unplayed.
+        return warping_response.season_asked(saga, playing.held, dice, ended)
+    return ended([])
 
 
 def records_note(saga: Saga) -> str:

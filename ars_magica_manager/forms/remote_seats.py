@@ -18,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from .. import hosting, players, presence, references, storage
-from ..commands import Command, Confirm, Form, Picked, Refuse, notes
+from ..commands import Command, Confirm, Form, Picked, Refuse, followed, notes
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Player, Saga
@@ -271,28 +271,18 @@ def _saving(desk: SeatsDesk, command: Command) -> Command:
     """`command` (a players form or confirmation), with the saga saved once
     it is applied: Host for Players runs it outside the window's own
     save."""
+
+    def saved(done: Any) -> Any:
+        if isinstance(done, Form | Confirm):
+            return _saving(desk, done)  # saved once the next step is
+        storage.save_saga(desk.saga)
+        return done
+
     if isinstance(command, Form):
-        apply = command.apply
-
-        def save_form(values: dict[str, Any]) -> Any:
-            done = apply(values)
-            if isinstance(done, Form | Confirm):
-                return _saving(desk, done)  # saved once the next step is
-            storage.save_saga(desk.saga)
-            return done
-
-        return replace(command, apply=save_form)
+        return followed(command, saved)
     if isinstance(command, Confirm):
         confirmed = command.apply
-
-        def save_confirmed() -> Any:
-            done = confirmed()
-            if isinstance(done, Form | Confirm):
-                return _saving(desk, done)
-            storage.save_saga(desk.saga)
-            return done
-
-        return replace(command, apply=save_confirmed)
+        return replace(command, apply=lambda: saved(confirmed()))
     return command
 
 

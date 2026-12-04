@@ -366,6 +366,7 @@ def test_a_folk_witch_casts_a_power_and_the_diary_keeps_it():
     values |= {"casting": "Healing", "level": 5}
     assert hedge_cast.problem(grete, values) is None
     told = hedge_cast.cast(saga, grete, values, EnteringDice((7,)))
+    assert isinstance(told, list)
     assert "Healing" in told[0] and "Stress die 7" in told[0]
     assert grete.diary[-1].name == "Cast: Healing"
 

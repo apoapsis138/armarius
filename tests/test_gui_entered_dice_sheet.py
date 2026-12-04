@@ -23,8 +23,10 @@ from support import everything_saga
 
 from ars_magica_manager import chronicle, siege_actions, storage, viewing
 from ars_magica_manager.entered_dice import ALLOWED, ENTER
+from ars_magica_manager.forms import warping_response
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
+from ars_magica_manager.gui.markup_html import plain
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
     BattleEvent,
@@ -127,17 +129,20 @@ def _magus(saga: Saga) -> str:
 
 @pytest.mark.usefixtures("app")
 def test_warping_gained_in_edit_aging_takes_the_dice_typed() -> None:
-    """Two points at once in an aura of 5: Twilight rolled at once (DE p. 228)."""
+    """Two points at once in an aura of 5, then Resist on the question with
+    the dice typed (DE p. 228)."""
     saga = _sample_saga_with_covenant()
     magus_id = _magus(saga)
     window = _allowed(saga)
     page = _sheet(window, magus_id)
     page.open_chapter("Description")
-    gained = {"gain_warping": 2, "warping_aura": 5, "dice": ENTER}
-    asked = answering(window, gained, *[FACE] * 6)
+    gained = {"gain_warping": 2, "warping_aura": 5}
+    resist = {"answer": warping_response.RESIST, "dice": ENTER}
+    asked = answering(window, gained, resist, *[FACE] * 6)
     section_buttons(page, "Aging")["Edit"].click()
     assert asked[0].windowTitle().startswith("Edit Aging")
-    assert len(asked) > 1  # a die was asked for
+    assert plain(asked[1].windowTitle()) == warping_response.ROLL
+    assert len(asked) > 2  # a die was asked for
     magus = storage.load_saga(saga.id).character(magus_id)
     assert magus is not None and magus.diary[-1].name == "Wizard's Twilight"
     assert "(entered by" in magus.diary[-1].details

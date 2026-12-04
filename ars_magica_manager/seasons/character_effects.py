@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 
 from .. import dice_text, table_rolls
 from ..markup import plural
@@ -257,6 +258,179 @@ def sets_off(
     return answer if at_once and points >= trigger else None
 
 
+@dataclass(frozen=True)
+class Warped:
+    """Warping Points added from one event (`add_warping`): the lines the
+    Diary entry says so far, the points, the realm they came from, the
+    realm whose answer they set off (None for none), and the Diary entry
+    written (None: immune, no entry)."""
+
+    lines: list[str]
+    points: int
+    realm: str
+    answer: str | None
+    entry: DiaryEntry | None
+
+    @property
+    def asks(self) -> bool:
+        """Whether the player may choose to resist or enter: Wizard's
+        Twilight (DE p. 228) or Vituperation (RoP: The Infernal p. 95);
+        any other answer is rolled at once (realm_warping.CHOSEN)."""
+        return self.answer in realm_warping.CHOSEN
+
+
+def _warping_details(lines: Sequence[str], realm: str, source: str) -> str:
+    """A Warping Diary entry's details: its lines, its realm, its rule."""
+    return "\n".join(lines) + f"\n{REALM_LINE}{realm}" + f"\nRule: {_cite(source)}"
+
+
+def add_warping(
+    saga: Saga,
+    character: Character,
+    points: int,
+    *,
+    opened: bool = False,
+    realm: str = "Magic",
+    at_once: bool = True,
+    magical_botch: bool = False,
+    lines: Sequence[str] = (),
+) -> Warped:
+    """The first half of the Gain Warping step: add Warping Points from
+    one event (`realm`'s, counted toward the main source) and write the
+    Diary entry, `lines` first; say which answer they set off (`sets_off`:
+    2 or more at once, or from a `magical_botch` one for a Twilight Prone
+    magus, DE pp. 148, 228) without rolling it. A character with a Might
+    score (Demonic Blood) is immune: nothing is added or written."""
+    if warping_rules.immune(character):
+        immune = f"{character.name} is immune to Warping (a Might score)."
+        return Warped([immune], points, realm, None, None)
+    before = character.aging.warping_score
+    warping_rules.set_total(character, warping_rules.total_points(character) + points)
+    realm_warping.record(character, realm, points)
+    said = [
+        *lines,
+        f"+{points} Warping Points; Warping Score {character.aging.warping_score}.",
+        *_warped_effects(saga, character, before, points),
+    ]
+    answer = sets_off(
+        character, points, opened=opened, at_once=at_once, magical_botch=magical_botch
+    )
+    entry = DiaryEntry(
+        year=saga.current_year,
+        season=saga.current_season,
+        name=f"Warping +{points}",
+        details=_warping_details(said, realm, warping_rules.TWILIGHT_SOURCE),
+        activity="Aging",
+    )
+    character.diary.append(entry)
+    return Warped(said, points, realm, answer, entry)
+
+
+def _warping_entry(character: Character, warped: Warped) -> DiaryEntry | None:
+    """The Diary entry `warped` wrote, wherever it now is in the Diary (the
+    answer may come a step later), or as it is on a copy of the saga."""
+    if warped.entry is None:
+        return None
+    diary = list(reversed(character.diary))
+    return next((e for e in diary if e is warped.entry), None) or next(
+        (e for e in diary if e == warped.entry), None
+    )
+
+
+#: The dice of the roll to avoid Wizard's Twilight or Vituperation: the
+#: character's stress die and the one against it (DE p. 228; RoP: The
+#: Infernal p. 95).
+_AVOIDANCE_DICE = 2
+
+
+def respond_to_warping(
+    saga: Saga,
+    character: Character,
+    warped: Warped,
+    rng: random.Random,
+    *,
+    aura: int | None = None,
+    enter: bool = False,
+    after: Sequence[str] = (),
+) -> list[str]:
+    """The second half of the Gain Warping step: the character's answer to
+    the points `warped` added (realm_warping.response_realm): Wizard's
+    Twilight for a magus, the Divine Ascent, Vituperation or a Faerie
+    Calling for a tradition's member, rolled against the aura where it
+    happened (`aura`; where they live when not given). With `enter` the
+    character goes in willingly: no roll to avoid it, straight to
+    comprehension (DE p. 228). It is dated as the points' Diary entry is,
+    so an answer given once the season has moved on still starts in the
+    season they came. Its lines, then `after`, go into the same Diary
+    entry, after what adding the points said; returns them (none when the
+    points set off nothing)."""
+    answer = warped.answer
+    if answer is None:
+        return []
+    if aura is None:
+        aura, _ = home_aura(saga, character)
+    when = warped.entry
+    season, year = (
+        (when.season, when.year)
+        if when is not None
+        else (saga.current_season, saga.current_year)
+    )
+    notes: list[str] = []
+    recorded = RecordingDice(rng)  # both sides' dice (DE p. 228)
+    entered_before = chance.counted(rng)
+    label = f"{character.name}'s Warping: {realm_warping.NAMES[answer]}"
+    with chance.rolling(rng, label):
+        # A season's tables play the answer as resisted, so they ask for
+        # the two dice of the roll to avoid it (DE p. 228; RoP: The
+        # Infernal p. 95); entered willingly, that roll isn't made.
+        if (
+            enter
+            and answer in realm_warping.CHOSEN
+            and chance.pass_over(rng, _AVOIDANCE_DICE)
+        ):
+            notes.append(
+                f"The faces entered for {character.name}'s roll to avoid "
+                f"{realm_warping.NAMES[answer]} weren't used: entered "
+                "willingly, no such roll is made."
+            )
+        result = realm_warping.respond(
+            answer, character, warped.points, aura, recorded, saga, enter=enter
+        )
+    notes += result.notes
+    if recorded.said:
+        # A season's Counting source marks the dice typed into it; a
+        # form's wrapper marks them when `rng` draws the dice entered
+        # for its play. A source is only ever one of the two.
+        said = chance.marked_since(recorded.said, rng, entered_before)
+        notes.append(table_rolls.marked_from(said, rng))
+    name = f"Warping +{warped.points}"
+    if result.entered:
+        name = realm_warping.NAMES[answer]
+        if answer == realm_warping.MAGIC and (
+            lost := medicine.lose_eucrasia(character, year, "Wizard's Twilight")
+        ):
+            notes.append(lost)
+        warping_rules.set_total(
+            character, warping_rules.total_points(character) + result.extra_points
+        )
+        realm_warping.record(character, answer, result.extra_points)
+        if result.seasons:
+            for _ in range(result.seasons - 1):
+                season, year = next_season(season, year)
+            character.aging.twilight_until = f"{season} {year}"
+            notes.append(
+                f"{name} lasts through {season} {year}: no seasons can be "
+                "planned until then."
+            )
+    notes += after
+    if (entry := _warping_entry(character, warped)) is not None:
+        entry.name = name
+        entry.details = _warping_details(
+            [*warped.lines, *notes], warped.realm, realm_warping.SOURCES[answer]
+        )
+    return notes
+
+
 def gain_warping(
     saga: Saga,
     character: Character,
@@ -265,93 +439,27 @@ def gain_warping(
     *,
     opened: bool = False,
     aura: int | None = None,
-    enter: bool = False,
     realm: str = "Magic",
     at_once: bool = True,
     magical_botch: bool = False,
     lines: Sequence[str] = (),
 ) -> list[str]:
-    """Add Warping Points from one event (`realm`'s, counted toward the
-    main source); 2 or more set off the character's answer to them
-    (realm_warping.response_realm): Wizard's Twilight for a magus (with
-    `opened`, anyone whose Arts are opened), the Divine Ascent,
-    Vituperation or a Faerie Calling for a tradition's member, rolled
-    against the aura where it happened (`aura`; where they live when not
-    given), or entered at once (`enter`). Points that come apart
-    (`at_once` False: transits, leaving Faerie) set off nothing. From a
-    `magical_botch`, one point is enough for a Twilight Prone magus (DE
-    p. 148). `lines` go first in the Diary entry. Writes a Diary entry and returns its
-    lines. A character with a Might score (Demonic Blood) is immune."""
-    if warping_rules.immune(character):
-        return [f"{character.name} is immune to Warping (a Might score)."]
-    before = character.aging.warping_score
-    warping_rules.set_total(character, warping_rules.total_points(character) + points)
-    realm_warping.record(character, realm, points)
-    notes = [
-        *lines,
-        f"+{points} Warping Points; Warping Score {character.aging.warping_score}.",
-        *_warped_effects(saga, character, before, points),
-    ]
-    name = f"Warping +{points}"
-    source = warping_rules.TWILIGHT_SOURCE
-    answer = sets_off(
+    """The whole Gain Warping step, for a caller that doesn't ask the
+    player: add the points (`add_warping`), then roll the character's
+    answer to them at once (`respond_to_warping`), resisting it. Returns
+    the Diary entry's lines."""
+    warped = add_warping(
+        saga,
         character,
         points,
         opened=opened,
+        realm=realm,
         at_once=at_once,
         magical_botch=magical_botch,
+        lines=lines,
     )
-    if answer is not None:
-        if aura is None:
-            aura, _ = home_aura(saga, character)
-        recorded = RecordingDice(rng)  # both sides' dice (DE p. 228)
-        entered_before = chance.counted(rng)
-        label = f"{character.name}'s Warping: {realm_warping.NAMES[answer]}"
-        with chance.rolling(rng, label):
-            result = realm_warping.respond(
-                answer, character, points, aura, recorded, saga, enter=enter
-            )
-        source = realm_warping.SOURCES[answer]
-        notes += result.notes
-        if recorded.said:
-            # A season's Counting source marks the dice typed into it; a
-            # form's wrapper marks them when `rng` draws the dice entered
-            # for its play. A source is only ever one of the two.
-            said = chance.marked_since(recorded.said, rng, entered_before)
-            notes.append(table_rolls.marked_from(said, rng))
-        if result.entered:
-            name = realm_warping.NAMES[answer]
-            if answer == realm_warping.MAGIC and (
-                lost := medicine.lose_eucrasia(
-                    character, saga.current_year, "Wizard's Twilight"
-                )
-            ):
-                notes.append(lost)
-            warping_rules.set_total(
-                character, warping_rules.total_points(character) + result.extra_points
-            )
-            realm_warping.record(character, answer, result.extra_points)
-            if result.seasons:
-                season, year = saga.current_season, saga.current_year
-                for _ in range(result.seasons - 1):
-                    season, year = next_season(season, year)
-                character.aging.twilight_until = f"{season} {year}"
-                notes.append(
-                    f"{name} lasts through {season} {year}: no seasons can be "
-                    "planned until then."
-                )
-    character.diary.append(
-        DiaryEntry(
-            year=saga.current_year,
-            season=saga.current_season,
-            name=name,
-            details="\n".join(notes)
-            + f"\n{REALM_LINE}{realm}"
-            + f"\nRule: {_cite(source)}",
-            activity="Aging",
-        )
-    )
-    return notes
+    said = respond_to_warping(saga, character, warped, rng, aura=aura)
+    return [*warped.lines, *said]
 
 
 def _camp_disease(

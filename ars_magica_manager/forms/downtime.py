@@ -30,7 +30,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from .. import storage, what_changed, world, world_turns
-from ..commands import Confirm, Form, Then, notes
+from ..commands import Confirm, Form, Then, followed, notes
 from ..form_spec import DialogField, pairs
 from ..markup import escape
 from ..models import SEASONS, Character, Saga, season_order
@@ -64,6 +64,8 @@ class Run:
     defaulted: list[str] = field(default_factory=list)
     #: What each season said of an Aegis lapsing or lost (markup), dated.
     aegis: list[str] = field(default_factory=list)
+    #: Each Wizard's Twilight answered as a season played, dated.
+    twilight: list[str] = field(default_factory=list)
     #: Whether the run took a backup first, so its end keeps the copy
     #: after it: Undo Last Season undoes the whole run.
     backed_up: bool = False
@@ -240,13 +242,17 @@ def _is_step(value: object) -> bool:
 def _wrap(step: Any, run: Run, after: Callable[[], Any] | None = None) -> Any:
     """Advance Season's step `step`, its answer going on through the run:
     a season played out goes on to the next (kept first); `after` is what
-    follows a step that ends with nothing (a plan saved)."""
+    follows a step that ends with nothing (a plan saved). A step that goes
+    on when closed (Wizard's Twilight, resisted) goes on through the run
+    too."""
     if isinstance(step, advance.Played):
         return _played(step, run)
     if isinstance(step, Then):
-        return Then(_wrap(step.step, run, after))
+        return replace(step, step=_wrap(step.step, run, after))
     if not _is_step(step):
         return after() if after is not None else step
+    if isinstance(step, Form):
+        return followed(step, lambda done: _wrap(done, run, after))
     original = step.apply
 
     def apply(*given: Any) -> Any:
@@ -260,6 +266,10 @@ def _played(played: advance.Played, run: Run) -> Any:
     saga = run.saga
     run.aegis += (
         f"{saga.current_season} {saga.current_year}: {line}" for line in played.aegis
+    )
+    record = played.advanced.record
+    run.twilight += (
+        f"{record.season} {record.year}: {line}" for line in played.twilight
     )
     # Keep each season played before the next is asked.
     following = _season(run)
@@ -307,4 +317,5 @@ def _summary(run: Run) -> list[str]:
             + ", ".join(run.defaulted)
             + "."
         )
+    lines += run.twilight
     return notes(*(escape(line) for line in lines), *run.aegis)

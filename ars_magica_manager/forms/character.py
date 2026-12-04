@@ -28,7 +28,17 @@ from .. import players as pl
 from .. import possessions as pos
 from .. import sheet_text as st
 from ..arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES
-from ..commands import Choice, Choose, Form, PickerKind, SectionOps, delete, names
+from ..commands import (
+    Choice,
+    Choose,
+    Form,
+    PickerKind,
+    SectionOps,
+    Then,
+    delete,
+    names,
+    notes,
+)
 from ..form_spec import (
     EMPHASIS_HINT,
     DialogField,
@@ -70,6 +80,7 @@ from ..rules import (
     integrations,
     medicine,
     realm_warping,
+    realms,
     research,
     scores,
     sigils,
@@ -79,6 +90,7 @@ from ..rules import xp as xp_rules
 from ..rules.activities import FLUCTUATING_FORTUNE
 from ..rules.derived import OFFICE_RESISTANCE
 from . import possession as possession_forms
+from . import warping_response
 
 HANDEDNESS_OPTIONS: list[tuple[str, str]] = [
     ("Right", "right"),
@@ -314,7 +326,8 @@ def aging_fields(
             "int",
             0,
             hint="From one event (a powerful effect, a botch...): 2 or more "
-            "take a magus to the edge of Wizard's Twilight, rolled at once.",
+            "take a magus to the edge of Wizard's Twilight, to resist or "
+            "enter once saved.",
         ),
         DialogField(
             "warping_cause",
@@ -365,15 +378,6 @@ def aging_fields(
             None,
             show_if=lambda v: (v.get("gain_warping") or 0) >= 2 and _one_event(v),
             hint="Blank: the aura where they live (DE p. 228).",
-        ),
-        DialogField(
-            "enter_twilight",
-            "Enter Twilight willingly",
-            "check",
-            False,
-            show_if=lambda v: (v.get("gain_warping") or 0) >= 2 and _one_event(v),
-            hint="No roll to avoid it (DE p. 228); the same for a Divine Ascent "
-            "or Vituperation.",
         ),
         *_ascent_fields(aging, character),
         *_regimen_fields(aging, saga),
@@ -441,19 +445,42 @@ def _regimen_fields(aging: Aging, saga: Saga | None) -> list[DialogField]:
     ]
 
 
+#: The Aging & Warping section's help, which the Twilight question opens.
+AGING_HELP_ID = "section-aging"
+
+
+def _sets_off(character: Character, values: dict[str, Any]) -> str | None:
+    """The realm whose answer the Warping typed on the Aging & Warping
+    form sets off (seasons.sets_off), with Seeks Divine Ascent as the
+    form has it, so ticking it in the same save counts."""
+    gained = values.get("gain_warping") or 0
+    at_once = (values.get("warping_cause") or ONE_EVENT) == ONE_EVENT
+    seeks = bool(values.get("seeks_ascent", character.aging.seeks_ascent))
+    saved = replace(character, aging=replace(character.aging, seeks_ascent=seeks))
+    return seasons.sets_off(saved, gained, at_once=at_once)
+
+
 def apply_aging(
     saga: Saga,
     character: Character,
     result: dict[str, Any],
     rng: random.Random,
-) -> list[str]:
-    """Save the Aging & Warping form; the notes Warping gained now gives
-    (a Twilight episode rolled at once, from `rng`)."""
+) -> list[str] | Then:
+    """Save the Aging & Warping form; the notes Warping gained now gives.
+    Points that risk Wizard's Twilight (or Vituperation) are added, then
+    the player is asked next whether to resist it or enter it willingly
+    (warping_response, DE p. 228; RoP: The Infernal p. 95), the notes kept
+    with the question; any other answer is rolled at once, from `rng`. At a Session, one who may not roll that
+    question for the character changes nothing, so no Warping is kept
+    without its roll."""
+    if _sets_off(character, result) in realm_warping.CHOSEN and (
+        problem := warping_response.why_not_ask(saga, character.id)
+    ):
+        return notes(problem)
     result = dict(result)
     gained = result.pop("gain_warping", 0) or 0
     aura = result.pop("warping_aura", None)
     realm = result.pop("warping_realm", None) or "Magic"
-    enter = bool(result.pop("enter_twilight", False))
     cause = result.pop("warping_cause", None) or ONE_EVENT
     days = result.pop("faerie_days", 0) or 0
     fable = result.pop("fable_score", 0) or 0
@@ -477,24 +504,27 @@ def apply_aging(
         lines.append(realm_warping.transits_note(gained))
         after = warping_rules.score_for(warping_rules.total_points(character) + gained)
         lines += realm_warping.travel_effects(character.aging.warping_score, after)
-    return seasons.gain_warping(
-        saga,
-        character,
-        gained,
-        rng,
-        aura=aura,
-        enter=enter,
-        realm=realm,
-        at_once=cause == ONE_EVENT,
-        lines=lines,
+    warped = seasons.add_warping(
+        saga, character, gained, realm=realm, at_once=cause == ONE_EVENT, lines=lines
     )
+    if aura is None:
+        aura, _ = realms.home_aura(saga, character)
+    told = [escape(line) for line in warped.lines]
+    follow = warping_response.respond_or_ask(
+        saga, character, warped, rng, aura=aura, told=told, help_id=AGING_HELP_ID
+    )
+    if isinstance(follow, Form):
+        return Then(follow, told=tuple(told))
+    return [*warped.lines, *follow]
 
 
 def aging_form(saga: Saga, character: Character) -> Form:
     """The Aging & Warping form, on the one wrapper away from any scene:
-    Warping gained now rolls what it sets off for them or with the dice
-    entered, the Dice choice shown only while the gain sets something off.
-    The character must be kept in the saga, as the wrapper looks them up
+    Warping gained now rolls a tradition's answer for them or with the dice
+    entered, the Dice choice shown only while the gain sets one off.
+    Wizard's Twilight is asked next instead (apply_aging), the question
+    with dice of its own: at a Session, a Table roll the host draws. The
+    character must be kept in the saga, as the wrapper looks them up
     there."""
 
     def build(on: Saga, found: Character, source: random.Random) -> Form:
@@ -505,10 +535,8 @@ def aging_form(saga: Saga, character: Character) -> Form:
         )
 
     def rolls(values: dict[str, Any]) -> bool:
-        cause = values.get("warping_cause") or ONE_EVENT
-        gained = values.get("gain_warping") or 0
-        at_once = cause == ONE_EVENT
-        return seasons.sets_off(character, gained, at_once=at_once) is not None
+        answer = _sets_off(character, values)
+        return answer is not None and answer not in realm_warping.CHOSEN
 
     return table_rolls.away_for(saga, character, None, build, dice_if=rolls)
 

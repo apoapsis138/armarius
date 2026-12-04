@@ -11,7 +11,7 @@ from typing import Any
 
 from .. import diaries, dice_text, scene_aura, seasons, table_rolls, traditions
 from .. import entered_dice as entering
-from ..commands import Form, notes
+from ..commands import Form, Then, notes
 from ..form_spec import DialogField
 from ..markup import escape, plural
 from ..models import (
@@ -29,6 +29,7 @@ from ..rules import dice, galdor, harm, realms
 from ..rules import hedge_casting as hc
 from ..rules.casting import magnitude
 from ..rules.enchantment import frequency_of
+from . import warping_response
 
 CONJURE_TITLE = "Conjure a Spirit"
 BARGAIN_TITLE = "Bargain with a Lord"
@@ -141,9 +142,11 @@ def _write(
     rng: random.Random,
     *,
     rolled: bool = True,
-) -> list[str]:
+) -> list[str] | Then:
     """The result in the Diary (ending with who entered its dice, when
-    it `rolled` them), and Warping for a botch's zeroes."""
+    it `rolled` them), and Warping for a botch's zeroes; when they set
+    off Vituperation, the question whether to resist it follows (RoP: The
+    Infernal p. 95; warping_response). Any other answer is rolled at once."""
     said = " ".join(lines)
     diaries.write(
         saga.current_year,
@@ -154,7 +157,16 @@ def _write(
     )
     told = list(lines)
     if zeroes:
-        told += seasons.gain_warping(saga, character, zeroes, rng, aura=aura)
+        warping_response.unless_kept(character)
+        warped = seasons.add_warping(saga, character, zeroes)
+        told += warped.lines
+        shown = [escape(line) for line in told]
+        follow = warping_response.respond_or_ask(
+            saga, character, warped, rng, aura=aura, told=shown
+        )
+        if isinstance(follow, Form):
+            return Then(follow, told=tuple(shown))
+        told += follow
     return notes(*(escape(line) for line in told))
 
 
@@ -263,7 +275,7 @@ def conjure(
     character: Character,
     values: dict[str, Any],
     rng: random.Random | None = None,
-) -> list[str]:
+) -> list[str] | Then:
     """Sing the song and say what comes."""
     rng = rng or table_rolls.dice()
     tradition = _tradition()
@@ -472,7 +484,7 @@ def bargain(
     character: Character,
     values: dict[str, Any],
     rng: random.Random | None = None,
-) -> list[str]:
+) -> list[str] | Then:
     """Strike the deal, record the refusal, or roll for it."""
     rng = rng or table_rolls.dice()
     lord, service = values["lord"], values.get("service") or ""
@@ -643,7 +655,7 @@ def bind(
     character: Character,
     values: dict[str, Any],
     rng: random.Random | None = None,
-) -> list[str]:
+) -> list[str] | Then:
     """Roll the binding; an item that takes goes on the chapter's list."""
     rng = rng or table_rolls.dice()
     tradition = _tradition()

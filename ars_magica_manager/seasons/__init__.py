@@ -12,6 +12,7 @@ markup text, never widgets.
 One module per part; everything other code uses is re-exported here.
 """
 
+from .advance import Playing as Playing
 from .advance import advance_summary as advance_summary
 from .advance import apply as apply
 from .advance import finish_season as finish_season
@@ -20,11 +21,15 @@ from .advance import record_label as record_label
 from .advance import record_table as record_table
 from .advance import record_text as record_text
 from .advance import resolve as resolve
+from .advance import start_season as start_season
 from .advance import year_end_aging as year_end_aging
 from .advance import year_end_grogs as year_end_grogs
+from .character_effects import Warped as Warped
+from .character_effects import add_warping as add_warping
 from .character_effects import age_character as age_character
 from .character_effects import gain_warping as gain_warping
 from .character_effects import living_conditions as living_conditions
+from .character_effects import respond_to_warping as respond_to_warping
 from .character_effects import sets_off as sets_off
 from .covenant import SEASON_KINDS as SEASON_KINDS
 from .covenant import covenant_people as covenant_people
@@ -72,3 +77,5 @@ from .plans import subject_options as subject_options
 from .plans import unplanned as unplanned
 from .plans import work_text as work_text
 from .plans import working_seasons_note as working_seasons_note
+from .twilight_held import Held as Held
+from .twilight_held import answer_held as answer_held

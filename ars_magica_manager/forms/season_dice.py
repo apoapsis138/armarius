@@ -228,6 +228,23 @@ class SeasonDice(DrawnDice):
             self.app_rolled += 1
         return known[at]
 
+    def passing_over(self, dice: int) -> bool:
+        """Set aside the next `dice` dice of the roll under way, which the
+        copy threw but the real play makes no roll for (a Twilight entered
+        willingly makes no roll to avoid it); whether any had typed faces.
+        The roll's later dice keep their own faces, and those set aside
+        aren't told as astray."""
+        typed = False
+        for _ in range(dice):
+            count = self._counts.get(self.label, 0)
+            self._counts[self.label] = count + 1
+            key = (self.label, count)
+            if key in self._faces.typed:
+                self._served[key] = self._faces.typed[key]
+                typed = True
+        self._key = None
+        return typed
+
     def _typed_under(self, label: str) -> bool:
         return any(key[0] == label for key in self._faces.typed)
 
@@ -265,7 +282,11 @@ def season_trial(
     lost: tuple[SeasonPlan, ...],
 ) -> Trial:
     """The season as Advance Season will play it (seasons.resolve, the
-    world's turn, seasons.finish_season), played on a copy of the saga."""
+    world's turn, seasons.finish_season), played on a copy of the saga.
+    Wizard's Twilight held for its player is answered once the plans are
+    applied, as Resist, with the season's own dice, then the rest of the
+    season plays (seasons.start_season), so its rolls come in the same
+    order."""
 
     def play(dice: random.Random) -> None:
         # A fresh copy per try, by the projection's quicker pickle copy.
@@ -275,14 +296,13 @@ def season_trial(
             o for o in seasons.resolve(copied, dice) if o.character_id not in gone
         ]
         world_turns.season_proposals(copied, named(dice, WORLD))
-        seasons.finish_season(
-            copied,
-            worked,
-            secured,
-            named(dice, END),
-            lost=lost_copied,
-            gathered=gathered,
+        end = named(dice, END)
+        playing = seasons.start_season(
+            copied, worked, secured, end, lost=lost_copied, gathered=gathered
         )
+        for held in playing.held:
+            seasons.answer_held(copied, held, end, enter=False)
+        playing.rest()
 
     return play
 

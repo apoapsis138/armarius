@@ -374,6 +374,8 @@ After you choose Advance, the app may ask:
 
 Cancelling any of these leaves the date and the saga as they were.
 
+One more question comes once the season's plans are played: when its Warping takes a magus to the edge of Wizard's Twilight, whether to resist it or enter it willingly (see [Wizard's Twilight after the season](help:advance-twilight)). Closing it doesn't undo the season: it resists, and the season goes on. If the app closes at the question instead, nothing of the season is kept.
+
 Once the date moves on, the message under it also tells what came due. A cast Aegis of the Hearth lasts a Year: advancing into the season before it ends says it lapses next season, and advancing into the season it was cast, a year on, drops it to 0 (see [Aegis of the Hearth](help:section-cov-aegis)).
 
 ### Run Downtime
@@ -395,6 +397,7 @@ It's only on the host's own copy. A storyguide at a Remote seat advances season 
 - Anyone else with nothing planned takes the saga's default, and the end says who.
 - The end also says, for each player character, what changed over the whole run.
 - Cancelling a question stops the run there. The seasons already played stay played.
+- [Wizard's Twilight](help:advance-twilight) is asked once its season's plans are played, and the run goes on after it. Closing it resists, for everyone, and the run goes on too. The run's end lists each answer, with its season.
 
 ### Vis sources waiting
 <!-- help: advance-vis-waiting -->
@@ -420,7 +423,7 @@ In the table, each row is **Roll for me** or **I'll roll it**. I'll roll it show
 
 With **Every die entered**, the question is skipped and the table opens straight away, every row fixed on I'll roll it. To finish quickly, tick **Let the app roll the rest this time**: the faces you typed on that table are kept, a row left empty is rolled by the app, and so is every die those rows bring; faces given on an earlier table are kept too. It holds for this season only. A die the app rolls under Every die entered, this way or because only a later question brings it, ends its Diary line "(rolled by the app)".
 
-Some rolls only come from others. A Crisis follows an aging roll of 13, or of 22 or more (DE p. 392), and a lab botch's Warping may bring Wizard's Twilight (DE p. 228). These come as a further table, **More Dice This Season**, after **Continue**, until no rolls are left. The season is then played once, with every face you gave. A roll that only a later question brings, such as one asked about an experiment's results, is rolled by the app. Each die is known by its roll and its place among that roll's dice, so if a later answer changes how many dice a roll throws, some faces may go to another die: the season then says which rolls to check in the Diary.
+Some rolls only come from others. A Crisis follows an aging roll of 13, or of 22 or more (DE p. 392), and a lab botch's Warping may bring Wizard's Twilight (DE p. 228). These come as a further table, **More Dice This Season**, after **Continue**, until no rolls are left. Twilight's faces are used once its question is answered after the season (see [Wizard's Twilight after the season](help:advance-twilight)): a magus who enters it willingly rolls no avoidance, so the faces typed for that row go, in order, to the Twilight's other dice instead: check its Diary entry. The season is then played once, with every face you gave. A roll that only a later question brings, such as one asked about an experiment's results, is rolled by the app. Each die is known by its roll and its place among that roll's dice, so if a later answer changes how many dice a roll throws, some faces may go to another die: the season then says which rolls to check in the Diary.
 
 Nothing changes until the season is played: cancelling any table leaves the date and the saga as they were. Each Diary line with a die you typed ends "(entered by the storyguide)". For a whole evening and season of your own dice, see [How to roll your own dice](help:guide-own-dice).
 
@@ -514,6 +517,21 @@ When Winter is advanced, the year ends:
 - Transitions of maturation (Apprentices pp. 14-15). Each character turning 8, 15 or 21 next year gets a line and a Diary entry. In the first season of that year their Virtues and Flaws may be exchanged, Minor for Minor and Major for Major. Child ones must be exchanged by 21, and Inherited ones have manifested.
 
 Every season, each covenant's vis sources for that season are harvested into its vis stores and written in its Diary. With **Harvest vis by hand** on in the saga's settings, they aren't: each is gathered with [Harvest](help:harvest-vis) during its season and counted in the season's results, and one nobody gathered is gathered by the covenfolk if ticked under [Vis sources waiting](help:advance-vis-waiting), or else lost for the year, which its covenant's Diary says. Every wounded character makes the season's [Recovery rolls](help:recovery-roll), written in their Diary, with bruises first leaving their residual wounds. Everyone's Fatigue is rested away.
+
+### Wizard's Twilight after the season
+<!-- help: advance-twilight -->
+
+Some seasons bring Warping Points all at once: a lab botch's Disaster (everyone in the laboratory gains one per zero, DE p. 275), a botch studying from vis, or stabilizing an Arcane Discovery. Two or more at once take a magus to the edge of Wizard's Twilight (DE p. 228). The points are added as the season's plans play. Then one form, **Wizard's Twilight**, asks about every magus they did that to, before the rest of the season: the year's aging, Recovery, the work worked out again, and the date moving on. So a Twilight that lasts through Winter spares that year's aging (DE p. 229), a resisted Disaster's wounds have the season's Recovery roll, and the season is only kept once it is answered.
+
+- Each magus has a row: their name, the points and where they came from, and their new Warping Score.
+- Each row is **Resist: roll to avoid Twilight**, the default, or **Enter Twilight willingly**. Resisting rolls to avoid it as usual. Entering makes no roll to avoid it and goes straight to comprehension, perhaps to come out sooner.
+- An infernalist in the laboratory has a row too, **Resist: roll to avoid Vituperation** or **Accept Vituperation without the roll** (RoP: The Infernal p. 95).
+- A Disaster's wounds wait for a magus's answer. A magus who enters willingly goes into Twilight before the Disaster's other effects and takes none of its wounds (DE p. 275, Errata p. 31). One who resists takes them. Everyone else in the laboratory takes them as the season plays, an infernalist too.
+- With [the season's dice entered](help:advance-season-dice), the tables ask for the roll to avoid it, since they play every answer as resisted. A row answered **Enter** makes no such roll: the faces typed for it aren't used, its Diary entry says so, and comprehension takes the faces typed for its own dice.
+- **Choose** rolls every answer with the season's own dice. Closing the form resists, for everyone, so no Warping is left without its roll.
+- The answer goes in the Warping's Diary entry, dated the season the points came, and a Twilight that lasts seasons starts then.
+
+Nothing is asked for points below the trigger, for a member of a tradition whose answer to Warping leaves nothing to choose (the Divine Ascent, a Faerie Calling, a hedge tradition's own), or for someone in the laboratory who isn't opened to the Arts. Theirs is applied as the season plays, as before. The season's message lists each answer.
 
 ### Afterwards
 <!-- help: advance-season-after -->

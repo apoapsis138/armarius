@@ -33,7 +33,7 @@ from . import (
 )
 from . import sessions as ss
 from .actions import SECTION_WORDS
-from .commands import Act, Choose, Confirm, Form, SectionOps
+from .commands import Act, Choose, Confirm, Form, SectionOps, followed
 from .forms import ability as ability_forms
 from .forms import agents as agent_forms
 from .forms import ahead as ahead_forms
@@ -438,11 +438,10 @@ def worded(step: Any, word: str) -> Any:
     (through a choice, a question, a step done at once or a Next), where
     that button says no action of its own (_PLAIN_WORDS)."""
     if isinstance(step, Form):
-        on_values = step.apply
-        return replace(
+        return followed(
             step,
+            lambda done: worded(done, word),
             save_label=word if step.save_label in _PLAIN_WORDS else step.save_label,
-            apply=lambda values: worded(on_values(values), word),
         )
     if isinstance(step, Choose):
         on_choice = step.apply

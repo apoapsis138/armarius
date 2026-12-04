@@ -72,6 +72,21 @@ def marked_since(said: str, rng: random.Random, before: Counts) -> str:
     return entered_dice.marked(said, entered > before[0], by_app=app > before[1])
 
 
+@runtime_checkable
+class Passing(Protocol):
+    """A season's source that can set aside dice a copy threw but the real
+    play doesn't (season_dice)."""
+
+    def passing_over(self, dice: int) -> bool: ...
+
+
+def pass_over(rng: random.Random, dice: int) -> bool:
+    """Set aside the next `dice` dice of the roll under way, whose faces
+    were asked for but which no roll now throws; whether any were typed
+    (False for a source that only rolls)."""
+    return isinstance(rng, Passing) and rng.passing_over(dice)
+
+
 @contextmanager
 def rolling(rng: random.Random, label: str) -> Iterator[None]:
     """The dice a season's source (one that keeps its roll's `label`, as

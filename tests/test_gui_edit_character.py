@@ -475,6 +475,69 @@ def test_a_spell_cast_at_the_table_shows_its_working_on_the_roll_card(
     window.close()
 
 
+def test_a_botched_cast_asks_about_twilight_and_enters_it_when_chosen(
+    app: object, monkeypatch: pytest.MonkeyPatch
+):
+    from ars_magica_manager import table_rolls
+    from ars_magica_manager.forms import warping_response
+    from tests.test_chronicle import Faces
+
+    # The casting's 0 and two botch 0s: two Warping Points, Twilight risked
+    # (DE p. 228); then Twilight's own dice, no roll to avoid it.
+    faces = Faces(0, 0, 0, *[3] * 20)
+    monkeypatch.setattr(table_rolls, "plain_source", lambda: faces)
+    monkeypatch.setattr(cast_spell_forms.rules, "botch_dice", lambda *_: 2)
+    window, _saga_id = _window(_knows_a_spell_and_a_ritual)
+    page = _page_on_magic(window)
+    assert window.saga is not None
+    caster = window.saga.characters[0]
+    asked = answering(
+        window,
+        {cast_spell_forms.spell_key(caster): "bolt"},
+        {"answer": warping_response.ENTER},
+    )
+
+    section_buttons(page, "Known Spells")["Cast a Spell"].click()
+
+    assert [plain(d.windowTitle()) for d in asked][1] == "Wizard's Twilight"
+    assert window.saga is not None
+    magus = window.saga.character(caster.id)
+    assert magus is not None
+    assert magus.diary[-1].name == "Wizard's Twilight"
+    assert "The magus chooses to enter Twilight." in magus.diary[-1].details
+    assert "Avoiding Twilight" not in magus.diary[-1].details
+    window.close()
+
+
+def test_saving_two_warping_points_asks_about_twilight_and_enters_it(
+    app: object, monkeypatch: pytest.MonkeyPatch
+):
+    from ars_magica_manager import table_rolls
+    from ars_magica_manager.forms import warping_response
+    from tests.test_chronicle import Faces
+
+    # Two points at once risk Twilight (DE p. 228); entered, its own dice
+    # make no roll to avoid it.
+    monkeypatch.setattr(table_rolls, "plain_source", lambda: Faces(*[3] * 20))
+    window, saga_id = _window()
+    page = _page(window)
+    page.open_chapter("Description")
+    asked = answering(
+        window,
+        {"gain_warping": 2, "warping_aura": 5},
+        {"answer": warping_response.ENTER},
+    )
+
+    section_buttons(page, "Aging")["Edit"].click()
+
+    assert [plain(d.windowTitle()) for d in asked][1] == "Wizard's Twilight"
+    magus = _saved(saga_id)
+    assert magus.diary[-1].name == "Wizard's Twilight"
+    assert "The magus chooses to enter Twilight." in magus.diary[-1].details
+    assert "Avoiding Twilight" not in magus.diary[-1].details
+    window.close()
+
+
 def test_a_read_only_seat_sees_no_row_cast(
     app: object, monkeypatch: pytest.MonkeyPatch
 ):
@@ -555,3 +618,28 @@ def test_the_deeds_chapter_sets_out_each_interest(app: object):
     assert "Confidence for the Evening" in buttons
     page.open_chapter("Abilities")
     assert "Turbulence" not in section_buttons(page, "Abilities")
+
+
+def test_a_row_s_botched_cast_asks_about_twilight_and_closing_it_resists(
+    app: object, monkeypatch: pytest.MonkeyPatch
+):
+    """A spell row's own Cast asks as the section's does; closing the
+    question resists (DE p. 228)."""
+    from ars_magica_manager import table_rolls
+    from tests.test_chronicle import Faces
+
+    # The casting's 0 and two botch 0s; then 9 and 0 to avoid Twilight.
+    faces = Faces(0, 0, 0, 9, 0, *[3] * 20)
+    monkeypatch.setattr(table_rolls, "plain_source", lambda: faces)
+    monkeypatch.setattr(cast_spell_forms.rules, "botch_dice", lambda *_: 2)
+    window, saga_id = _window(_knows_a_spell_and_a_ritual)
+    page = _page_on_magic(window)
+    asked = answering(window, {}, None)
+
+    _row_casts(page)["Pilum of Fire"].click()
+
+    assert [plain(d.windowTitle()) for d in asked][1] == "Wizard's Twilight"
+    magus = _saved(saga_id)
+    assert magus.diary[-1].name == "Warping +2"
+    assert "The magus regains control in two minutes." in magus.diary[-1].details
+    window.close()

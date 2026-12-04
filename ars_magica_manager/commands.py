@@ -108,6 +108,11 @@ class Form:
     #: this builds the print_layout.Document to print (a Handout's copy;
     #: print_handouts). The terminal doesn't print.
     printed: Callable[[], Any] | None = None
+    #: When set, closing the form without saving answers it too: this runs
+    #: and what it returns is the next step, as `apply`'s would be (a
+    #: question whose silence has a meaning, such as Wizard's Twilight's,
+    #: where closing resists). Every front-end's Cancel and close do it.
+    closed: Callable[[], Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -732,9 +737,54 @@ class Then:
     """What a step ends with when another should follow once this one is
     kept: the front-end saves the saga and redraws the page as if the
     steps had ended, then shows `step` (holding a Tribunal's step opens
-    the next). Cancelling `step` leaves what was kept."""
+    the next). Cancelling `step` leaves what was kept. `told` is what the
+    step kept said (notes, markup), for a Table roll to keep in the
+    Chronicle; `step` shows it to the user itself, a Form in its first
+    info field."""
 
     step: Any
+    told: tuple[str, ...] = ()
+
+    def telling(self, *lines: str) -> Then:
+        """This step with `lines` (markup) told after what it told: kept
+        for the Chronicle, and shown under the rest in a Form step's first
+        info field (a Table roll's dice line, or why it isn't kept)."""
+        step = self.step
+        if isinstance(step, Form):
+            shown = step.fields
+
+            def fields() -> list[DialogField]:
+                each = shown()
+                at = next((i for i, f in enumerate(each) if f.kind == "info"), None)
+                if at is not None:
+                    said = "\n".join([str(each[at].value or ""), *lines])
+                    each[at] = replace(each[at], value=said.strip("\n"))
+                return each
+
+            step = replace(step, fields=fields)
+        return replace(self, step=step, told=(*self.told, *lines))
+
+    def retold(self, told: Sequence[str]) -> Then:
+        """This step with `told` in place of what it told, line for line
+        (a dice line marked as entered): in a Form step's first info field
+        too, where each line it shows is changed alike."""
+        changed = [(old, new) for old, new in zip(self.told, told) if old != new]
+        step = self.step
+        if changed and isinstance(step, Form):
+            shown = step.fields
+
+            def fields() -> list[DialogField]:
+                each = shown()
+                at = next((i for i, f in enumerate(each) if f.kind == "info"), None)
+                if at is not None:
+                    said = str(each[at].value or "")
+                    for old, new in changed:
+                        said = said.replace(old, new)
+                    each[at] = replace(each[at], value=said)
+                return each
+
+            step = replace(step, fields=fields)
+        return replace(self, step=step, told=tuple(told))
 
 
 Command = Form | Choose | Confirm | Act | Refuse | ChooseFile
@@ -797,7 +847,8 @@ def steps(first: object) -> Generator[Question, object, Outcome]:
     """Run `first` and each step it leads to: yields every step that needs
     an answer (a Form, Choose, Confirm or ChooseFile) and is sent the
     answer (the form's values, the chosen value, True or Other, the file's
-    path) or CANCELLED; an Act runs at once. Returns the Outcome. Drawing the steps,
+    path) or CANCELLED (a Form with `closed` then goes on with what that
+    returns); an Act runs at once. Returns the Outcome. Drawing the steps,
     saving and redrawing are the front-end's."""
     step = first
     while True:
@@ -807,6 +858,9 @@ def steps(first: object) -> Generator[Question, object, Outcome]:
             return Empty(step.title, step.empty or NOTHING_MATCHES_UNFILTERED)
         elif isinstance(step, Form | Choose | Confirm | ChooseFile):
             given: Any = yield step
+            if isinstance(given, Cancelled) and isinstance(step, Form) and step.closed:
+                step = step.closed()
+                continue
             if isinstance(given, Cancelled):
                 return CANCELLED
             if isinstance(step, Form | Choose | ChooseFile):
@@ -835,6 +889,20 @@ def drive(first: object, ask: Callable[[Question], object]) -> Outcome:
         return stop.value
 
 
+def followed(form: Form, then: Callable[[Any], Any], **changes: Any) -> Form:
+    """`form` (with any other `changes`) whose next step, saved or closed,
+    goes through `then`: what its `apply` returns, and what its `closed`
+    does when closing has a meaning of its own (Wizard's Twilight,
+    resisted), so wrapping a form never loses what closing it means."""
+    given, closed = form.apply, form.closed
+    return replace(
+        form,
+        apply=lambda values: then(given(values)),
+        closed=None if closed is None else (lambda: then(closed())),
+        **changes,
+    )
+
+
 def after_ending(step: object, after: Callable[[list[str]], Any]) -> Any:
     """`step` run as it would be, with `after` run once it and every step
     it leads to have ended with notes (or one line, or nothing): it is
@@ -842,7 +910,7 @@ def after_ending(step: object, after: Callable[[list[str]], Any]) -> Any:
     (Then) stays kept; anything else it ends with (Refuse, Go, Picked)
     ends the run as it would."""
     if isinstance(step, Then):
-        return Then(after_ending(step.step, after))
+        return replace(step, step=after_ending(step.step, after))
     if isinstance(step, Act):
         inner = step.apply
         return replace(step, apply=lambda: after_ending(inner(), after))
@@ -858,7 +926,9 @@ def after_ending(step: object, after: Callable[[list[str]], Any]) -> Any:
                 for other in step.others
             ),
         )
-    if isinstance(step, Form | Choose | ChooseFile):
+    if isinstance(step, Form):
+        return followed(step, lambda done: after_ending(done, after))
+    if isinstance(step, Choose | ChooseFile):
         given = step.apply
         return replace(step, apply=lambda value: after_ending(given(value), after))
     if step is None:

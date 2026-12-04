@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable, Collection, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 
 from .. import catalog, deeds, dice_text, manors, viewing
@@ -46,14 +47,13 @@ from ..rules import vf_change as vf_change_rules
 from ..rules import warping as warping_rules
 from ..tables import Table
 from ..world import takes_part_in_play
-from . import chance
+from . import chance, twilight_held
 from .animal_aging import season_aging
 from .character_effects import (
     _add_xp,
     _yearly_warping,
     age_character,
     diary_entry,
-    gain_warping,
 )
 from .covenant import covenant_season
 from .defaults import default_text, grog_awards_cost, grog_default, notified
@@ -77,6 +77,7 @@ from .plans import (
     unplanned,
 )
 from .repeat import reforecast
+from .twilight_held import Held
 
 
 def resolve(saga: Saga, rng: random.Random | None = None) -> list[rules.Outcome]:
@@ -202,8 +203,18 @@ def _apply_apprentice(
 def _apply_warping(
     saga: Saga, character: Character, outcome: rules.Outcome, effect: rules.Warp
 ) -> None:
-    """A botch's Warping Points, with the Twilight check at two or more."""
-    gain_warping(saga, character, effect.points, chance.source(), aura=effect.aura)
+    """A botch's Warping Points, with the Twilight check at two or more
+    (held for the player while the season is asked: twilight_held)."""
+    activity = outcome.activity
+    what = activity.label if activity is not None else outcome.plan.activity
+    twilight_held.warp(
+        saga,
+        character.id,
+        effect.points,
+        chance.source(),
+        aura=effect.aura,
+        came_from=f"a botch ({what})",
+    )
 
 
 def _apply_agency(character: Character, outcome: rules.Outcome) -> None:
@@ -607,6 +618,17 @@ class Advanced:
     new_labs: dict[str, str] = field(default_factory=dict)
 
 
+@dataclass
+class Playing:
+    """A season whose plans are applied, stopped before the rest of it
+    (start_season): the Wizard's Twilight its Warping risks, `held` for
+    each player to answer first, then `rest`, which plays the rest of the
+    season and moves the date on."""
+
+    held: list[Held]
+    rest: Callable[[], Advanced]
+
+
 def finish_season(
     saga: Saga,
     worked: Sequence[rules.Outcome],
@@ -626,15 +648,59 @@ def finish_season(
     covenant's surplus into its Wealth; then the date moves on (the caller
     saves it). Work that runs until done has its seasons worked out again
     once its season is applied (`lost`: the plans whose season was lost to
-    an interruption)."""
+    an interruption). Any Wizard's Twilight is rolled as it comes."""
+    return _start(saga, worked, secured, rng, backup, lost, gathered, False).rest()
+
+
+def start_season(
+    saga: Saga,
+    worked: Sequence[rules.Outcome],
+    secured: dict[str, bool],
+    rng: random.Random,
+    backup: Callable[[Saga], object] | None = None,
+    lost: Sequence[SeasonPlan] = (),
+    gathered: Collection[str] = (),
+) -> Playing:
+    """finish_season up to the plans applied: the Wizard's Twilight the
+    season's Warping risks isn't rolled but held for the player
+    (twilight_held), whose answer comes before the rest of the season
+    (`Playing.rest`), so a long Twilight spares Winter's aging (DE p.
+    229), a resisted Disaster's wounds have the season's Recovery, and
+    the work worked out again knows who is in Twilight."""
+    return _start(saga, worked, secured, rng, backup, lost, gathered, True)
+
+
+def _start(
+    saga: Saga,
+    worked: Sequence[rules.Outcome],
+    secured: dict[str, bool],
+    rng: random.Random,
+    backup: Callable[[Saga], object] | None,
+    lost: Sequence[SeasonPlan],
+    gathered: Collection[str],
+    asking: bool,
+) -> Playing:
     record = make_record(saga, worked)
     if backup is not None:
         # Every season, planned or not, so any advance can be undone.
         backup(saga)
+    new_year = saga.current_season == SEASONS[-1]
+    held_while = twilight_held.holding() if asking else nullcontext([])
     # A rule deep in the season that is handed no dice (a lab botch's
     # Twilight) takes the season's own (chance.source).
-    with chance.playing(rng):
-        return _play_out(saga, worked, secured, rng, record, lost, gathered)
+    with chance.playing(rng), held_while as held:
+        # Philosophic Alchemy's digestions, at the Lab Totals the season
+        # began with.
+        record.lines += apply_digestions(saga, worked)
+        applied = apply(saga, worked)
+
+    def rest() -> Advanced:
+        with chance.playing(rng):
+            return _play_out(
+                saga, worked, secured, rng, record, lost, gathered, applied, new_year
+            )
+
+    return Playing(held, rest)
 
 
 def _play_out(
@@ -645,11 +711,9 @@ def _play_out(
     record: SeasonRecord,
     lost: Sequence[SeasonPlan],
     gathered: Collection[str],
+    applied: Applied,
+    new_year: bool,
 ) -> Advanced:
-    new_year = saga.current_season == SEASONS[-1]
-    # Philosophic Alchemy's digestions, at the Lab Totals the season began with.
-    record.lines += apply_digestions(saga, worked)
-    applied = apply(saga, worked)
     forecast = reforecast(saga, worked, lost)
     year_end = (
         year_end_grogs(saga) + year_end_business(saga) + year_end_aging(saga, rng)
