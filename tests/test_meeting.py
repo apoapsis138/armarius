@@ -415,8 +415,11 @@ def test_a_debate_left_blank_is_played_round_by_round():
     held = rhine.meeting["debates"][case.id]
     # Begun, not yet played: its rounds come one at a time (test_meeting_debate).
     assert not held["entered"] and held["lines"] == [] and "progress" in held
-    form = meeting.step_form(saga, rhine, _step(rhine, f"case:{case.id}"))
-    assert "both sides" in (form.validate(_values(form, lost_for=1)) or "")
+    hearing = _step(rhine, f"case:{case.id}")
+    form = meeting.step_form(saga, rhine, hearing)
+    assert "both sides" in (
+        hearing.validate(rhine.meeting, _values(form, lost_for=1)) or ""
+    )
 
 
 def test_an_alteration_costs_a_motion_argument_strength():

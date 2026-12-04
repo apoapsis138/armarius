@@ -7,6 +7,7 @@ gui_steps.answering)."""
 from __future__ import annotations
 
 import os
+import random
 from typing import Any
 
 import pytest
@@ -15,15 +16,15 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, open_chapter, section_buttons
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from support import everything_saga
 
-from ars_magica_manager import meeting, storage
+from ars_magica_manager import meeting, players, seat, storage, table_rolls
 from ars_magica_manager.commands import Form, Then, drive
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.tribunal import TribunalPage
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import Saga
+from ars_magica_manager.models import Player, Saga
 
 ANA, BERO = meeting.AS_ENTERED + "Ana", meeting.AS_ENTERED + "Bero"
 
@@ -72,8 +73,20 @@ def _meeting_page(saga: Saga) -> tuple[MainWindow, TribunalPage]:
     return window, page
 
 
-def test_next_round_then_end_debate_from_the_meeting_page(app: object) -> None:
+class Fives(random.Random):
+    """A d10 that always shows 5: no die opens up or botches."""
+
+    def randrange(self, *_args: object, **_kwargs: object) -> int:  # type: ignore[override]
+        return 5
+
+
+def test_next_round_then_end_debate_from_the_meeting_page(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
     saga, title = _debating()
+    # Each side's dice fixed: an open-ended die rolled for me could knock a
+    # side out in round 1, ending the debate with no End debate to press.
+    monkeypatch.setattr(table_rolls, "plain_source", lambda: Fives(0))
     window, page = _meeting_page(saga)
     heading = f"The Debate: {title}"
     # The round panel (its defaults), each side's dice rolled for me, then
@@ -90,6 +103,26 @@ def test_next_round_then_end_debate_from_the_meeting_page(app: object) -> None:
     lines = (rhine.meeting or {}).get("debates", {})[rhine.cases[0].id]["lines"]
     assert lines[0].startswith("Round 1: ")
     assert lines[-1] == "The praeco ends the debate after round 1."
+
+
+def test_a_player_seat_reads_the_debate_but_has_no_buttons(app: object) -> None:
+    saga, title = _debating()
+    saga.players = [Player(id="ana", name="Ana", role=players.PLAYER)]
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    assert window.saga is not None
+    window.sit_as(window.saga.players[0])
+    try:
+        window.open_tribunal("rhine")
+        page = window.page()
+        assert isinstance(page, TribunalPage)
+        open_chapter(page, "Meeting")
+        headings = [label.text() for label in page.findChildren(QLabel)]
+        assert f"The Debate: {title}" in headings
+        shown = {b.text().strip() for b in page.findChildren(QPushButton)}
+        assert not shown & {"Next round", "End debate"}
+    finally:
+        seat.sign_out()
 
 
 def test_end_debate_from_the_meeting_page_asks_first(app: object) -> None:

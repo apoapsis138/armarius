@@ -144,11 +144,14 @@ class DebateTactics(TypedDict):
 class DebateProgress(TypedDict):
     """A debate under way, played a round at a time (meeting.py): kept on
     its debate record ("progress") until it ends, then taken off, so a
-    finished debate is saved as before. `used` is each side's testimony
-    used so far, `tactics` the round in hand's choices once `chosen`, and
-    `throws` each side's dice for it ([] until thrown)."""
+    finished debate is saved as before. `testimony` is each side's
+    testimony as it stood when the debate began (an edit to the case
+    mid-debate doesn't move it), `used` the places in it used so far,
+    `tactics` the round in hand's choices once `chosen`, and `throws` each
+    side's dice for it ([] until thrown)."""
 
     played: int
+    testimony: list[list[str]]
     used: list[list[int]]
     chosen: bool
     tactics: list[DebateTactics]

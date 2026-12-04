@@ -81,14 +81,15 @@ def _hearing(saga: Saga, **changes: Any) -> tuple[Tribunal, Case, Any]:
         if s.key == f"case:{case.id}"
     )
     form = meeting.step_form(saga, rhine, step)
-    values = _values(form, prosecutor=ANA, defender=BERO, **changes)
+    values = _values(form, **{"prosecutor": ANA, "defender": BERO, **changes})
     assert form.validate is not None and form.validate(values) is None
     return rhine, case, form.apply(values)
 
 
 class Hall:
     """The storyguide at the debate: each round panel answered with its
-    defaults changed by `picks` (by round), Next round after each round
+    defaults changed by `picks` (by round), no testimony unless picked
+    (so the arithmetic is the dice's), Next round after each round
     until `end_after`, when End debate; any other form (the next step)
     left unanswered."""
 
@@ -116,7 +117,10 @@ class Hall:
         if ", round " not in question.title:
             return CANCELLED
         self.rounds += 1
-        return _values(question, **self.picks.get(self.rounds, {}))
+        unused = {
+            f.key: "" for f in question.fields() if f.key.startswith("testimony_")
+        }
+        return _values(question, **{**unused, **self.picks.get(self.rounds, {})})
 
 
 def _play(first: Any, answer: Callable[[Question], Any]) -> Outcome:
@@ -415,6 +419,79 @@ def test_entered_dice_play_the_round_as_the_same_faces_rolled_for_me(
         return _record(rhine, case)["lines"]
 
     assert played(enter=True) == played(enter=False)
+
+
+def test_no_step_is_held_while_a_debate_is_under_way():
+    """Holding another step, or the same hearing again, would start a
+    second debate or vote on half-played levels: each step waits."""
+    saga = everything_saga()
+    rhine, case, _following = _hearing(saga)
+    assert rhine.meeting is not None
+    for step in meeting.steps(rhine, rhine.meeting):
+        if step.key in rhine.meeting.get("done", []):
+            continue
+        form = meeting.step_form(saga, rhine, step)
+        assert form.validate is not None
+        refused = form.validate(_values(form))
+        assert refused is not None and case.title in refused, step.key
+
+
+def test_a_case_no_longer_heard_mid_debate_ends_it_without_holding_a_step(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga = everything_saga()
+    rhine, case, following = _hearing(saga, rounds=1)
+    case.status = "withdrawn"
+    _dice(monkeypatch, (8, 5, 3), (2, 4, 6))
+    _play(following, Hall())
+    assert "progress" not in _record(rhine, case)
+    assert meeting.debate_under_way(rhine) is None
+
+
+def test_names_in_the_round_panel_are_shown_as_written():
+    saga = everything_saga()
+    _rhine, _case, following = _hearing(
+        saga, defender=meeting.AS_ENTERED + "Bero [Elder]"
+    )
+    assert isinstance(following, Then) and isinstance(following.step, Form)
+    fields = following.step.fields()
+    (head,) = [f for f in fields if f.key == "_round"]
+    assert "Bero \\[Elder]" in str(head.value)
+    labels = [f.label for f in fields if f.key.endswith("_1")]
+    assert labels and all(label.startswith("Bero \\[Elder]:") for label in labels)
+
+
+def test_each_side_starts_on_its_best_testimony_and_keeps_its_own_list(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga = everything_saga()
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    rhine.cases[0].evidence = "A written note\nThe word of a peer"
+    _rhine, case, following = _hearing(saga, rounds=2)
+    assert isinstance(following, Then) and isinstance(following.step, Form)
+    # The peer's word (+3) before the note (+1).
+    assert _values(following.step)["testimony_0"] == "1"
+    _dice(monkeypatch, (8, 5, 3), (2, 4, 6))
+
+    def stop_after_one(question: Question) -> Any:
+        # The round panel taken as it starts, then the evening ends.
+        if isinstance(question, Confirm):
+            return CANCELLED
+        assert isinstance(question, Form)
+        return _values(question)
+
+    _play(following, stop_after_one)
+    # The case's Evidence edited mid-debate: the debate keeps the lines it
+    # began with, the peer's word used.
+    case.evidence = "A new line of a magus\n" + case.evidence
+    panel = meeting.next_round(saga, _rhine)
+    assert isinstance(panel, Form)
+    (testimony,) = [f for f in panel.fields() if f.key == "testimony_0"]
+    assert [label for label, _v in testimony.options or []] == [
+        "None this round",
+        "A written note (+1)",
+    ]
 
 
 def test_stopping_at_a_die_leaves_the_debate_as_it_was():
