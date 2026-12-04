@@ -758,11 +758,10 @@ three settings, which only the host changes:
 A roll made from a Remote seat is still rolled by the app, at the host,
 and so is the answer to a [Roll request](help:roll-requests), since a
 player answers from their seat. A seeded roll keeps its seed under any
-setting. A few rolls keep their own way under every setting for now:
-Warping rolled from **Edit Aging** or a Constant Effect, a tomb's
-**Overcome It** and **Experiment on a Script** are the app's, and a Battle Event's Morale and rally are typed as totals. A
-Tribunal debate's dice are each side's own roll, rolled or entered like
-any other.
+setting. A few rolls keep their own way under every setting for now: a
+tomb's **Overcome It** is the app's, and a Battle Event's Morale and
+rally are typed as totals. A Tribunal debate's dice are each side's own
+roll, rolled or entered like any other.
 
 Changing the setting while a Session is under way puts a line in the
 Chronicle ("Who rolls the dice: Every die entered"). A Free roll or
@@ -810,7 +809,8 @@ These take entered dice:
   Roll**; the **Winter Roll**, a fair's **Roll Income**, **Build a Ship**
   and **Search the Great Library**; Warping gained in **Edit Aging &
   Warping** and a powerful effect added among **Constant Effects**, shown
-  only while the Warping they gain sets off a roll
+  only while the Warping they gain sets off a roll; and a Mystagogue's
+  **Experiment on a Script**, its chart and validity dice
 
 **Advance Season** asks once for the whole season instead: "Enter any
 dice this season?", then a table of the season's rolls, each Roll for me

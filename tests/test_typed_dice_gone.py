@@ -43,7 +43,6 @@ UNSEEDED_KEPT = {
     "seasons.experiment_results": "season rolls, through Advance Season's table",
     "meeting": "the app's own world rolls (a Theban sortition, a lot)",
     "tombs": "a tomb's Overcome It, on its own card as a Table roll",
-    "forms.mystery_cults": "Experiment on a Script, on its own card",
 }
 
 

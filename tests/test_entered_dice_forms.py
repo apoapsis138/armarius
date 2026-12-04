@@ -89,6 +89,7 @@ from ars_magica_manager.forms import (
 from ars_magica_manager.forms import agents as agent_forms
 from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.forms import church as church_forms
+from ars_magica_manager.forms import mystery_cults as cult_forms
 from ars_magica_manager.forms import polemic as polemic_forms
 from ars_magica_manager.forms import sin as sin_forms
 from ars_magica_manager.forms import worksheet as worksheet_forms
@@ -168,6 +169,7 @@ from tests import test_labor_merchants as labor_tests
 from tests import test_manors as manors_tests
 from tests import test_menagerie as menagerie_tests
 from tests import test_mystic_paths as mystic_tests
+from tests import test_own_cults as cult_tests
 from tests import test_polemic as polemic_tests
 from tests import test_preplay_aging_dice as preplay_tests
 from tests import test_scholars as scholar_tests
@@ -1546,6 +1548,36 @@ def _aging_chart(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _opened(command, kind="average")
 
 
+def _cult_saga() -> Saga:
+    """Hildegund (Presence +2, Int +3, Lore 5) leads the Spinner's Thread,
+    whose Thread-reader degree has no Script (TMRE p. 18)."""
+    return Saga(
+        id="s",
+        name="S",
+        characters=[
+            cult_tests._person("h", "Hildegund", 5, cult_tests.AFFINITY),
+            cult_tests._person("m", "Matthaios", 1),
+        ],
+        custom_cults=[cult_tests._cult()],
+        who_rolls=ALLOWED,
+    )
+
+
+def _experiment(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Experiment on a Script for the Thread-reader, proposing +6 at no
+    risk: the chart's stress die (a 7, no benefit) and the validity's
+    simple die (TMRE p. 18)."""
+    return _opened(cult_forms.experiment_form(saga, lambda: 0, 2), risk=0)
+
+
+def _mystagogue_experiment(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """The same, from Matthaios's own Deeds: the Spinner's Script falls
+    short for him."""
+    matthaios = saga.character("m")
+    assert matthaios is not None
+    return _opened(cult_forms.mystagogue_experiment(saga, matthaios))
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -1653,6 +1685,8 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "search the great library": (_library_saga, _search_the_library),
     "gain warping in edit aging": (_magus_saga, _gain_warping),
     "add a constant effect": (_mystic_saga, _add_constant_effect),
+    "experiment on a script": (_cult_saga, _experiment),
+    "a mystagogue's experiment": (_cult_saga, _mystagogue_experiment),
     "pre-play aging": (_aging_grog, _pre_play_aging),
     "the grogs aging chart": (_chart_grog, _aging_chart),
 }
@@ -1890,6 +1924,8 @@ def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
         (_mystic_saga, _revelation, 0),
         (_mystic_saga, _gods_aid, 0),
         (_mystic_saga, _font, 0),
+        (_cult_saga, _experiment, 0),
+        (_cult_saga, _mystagogue_experiment, 1),
     ],
 )
 def test_one_gone_while_the_dice_are_entered_changes_nothing(
@@ -2003,6 +2039,8 @@ def test_a_manor_gone_while_the_dice_are_entered_holds_no_hunt(
         (_siege_saga, _raise_the_siege, "sieges"),
         (_stockade_saga, _run_stockade, "sieges"),
         (_bonded_saga, _rescue, "familiars"),
+        (_cult_saga, _experiment, "custom_cults"),
+        (_cult_saga, _mystagogue_experiment, "custom_cults"),
     ],
 )
 def test_a_record_gone_while_the_dice_are_entered_changes_nothing(
@@ -2131,6 +2169,89 @@ def test_an_incapacitated_patient_s_recovery_dice_may_be_entered() -> None:
     assert isinstance(outcome, Finished), outcome
     assert halfgrim.diary[-1].name == "Recovery rolls"
     assert "(entered by" in halfgrim.diary[-1].details
+
+
+def _laid_low(halfgrim: Character, state: str) -> None:
+    """Halfgrim Incapacitated, or Unconscious from Fatigue."""
+    if state == "incapacitated":
+        halfgrim.wounds.incapacitated = True
+    else:
+        halfgrim.fatigue_level = "unconscious"
+
+
+LAID_LOW = ["incapacitated", "unconscious"]
+
+
+@pytest.mark.parametrize("state", LAID_LOW)
+@pytest.mark.parametrize("dice", [ROLL, ENTER])
+def test_the_storyguide_takes_harm_on_a_character_who_cannot_act(
+    state: str, dice: str
+) -> None:
+    """Harm is suffered, not done: a fire burns an Incapacitated character
+    too (DE p. 407; p. 405, an Incapacitated character can still die). At
+    a Session the storyguide may Take Harm on anyone, in any state, and
+    the roll is kept in the Chronicle."""
+    saga = _wounded_saga()
+    halfgrim = saga.characters[0]
+    _laid_low(halfgrim, state)
+    _at_a_session(saga, "p", "g")
+    command, values = _take_harm(saga)
+    ask = _entering(values) if dice == ENTER else _rolling(values)
+
+    outcome = drive(_form(command), ask)
+
+    assert isinstance(outcome, Finished), outcome
+    assert halfgrim.diary[-1].name.startswith("An injury")
+    book = chronicle.read(saga, saga.sessions[-1])
+    assert [e for e in book.entries if e.kind == chronicle.FORM_ROLL]
+
+
+def test_no_one_takes_harm_on_a_dead_character_at_a_session() -> None:
+    """Harm falls on the living in any state; a dead character takes no
+    more (DE p. 405)."""
+    saga = _wounded_saga()
+    halfgrim = saga.characters[0]
+    halfgrim.wounds.dead = True
+    _at_a_session(saga, "p", "g")
+    command, values = _take_harm(saga)
+
+    outcome = drive(_form(command), _rolling(values))
+
+    assert isinstance(outcome, Finished)
+    assert outcome.end == ["Halfgrim is dead."]
+    assert halfgrim.diary == []
+
+
+@pytest.mark.parametrize("state", LAID_LOW)
+def test_a_player_takes_harm_on_their_own_character_who_cannot_act(
+    state: str,
+) -> None:
+    saga = _wounded_saga()
+    halfgrim = saga.characters[0]
+    _laid_low(halfgrim, state)
+    ana = _at_a_session(saga, "p", "g")
+
+    outcome = _entered_by(saga, ana, *_take_harm(saga))
+
+    assert isinstance(outcome, Finished), outcome
+    assert halfgrim.diary[-1].name.startswith("An injury")
+    assert "(entered by" in halfgrim.diary[-1].details
+
+
+@pytest.mark.parametrize("state", ["well", *LAID_LOW])
+def test_a_player_takes_no_harm_on_a_character_another_plays(state: str) -> None:
+    saga = _wounded_saga()
+    halfgrim = saga.characters[0]
+    if state != "well":
+        _laid_low(halfgrim, state)
+    ana = _at_a_session(saga, "g", "p")
+    before = dataclasses.asdict(saga)
+
+    outcome = _entered_by(saga, ana, *_take_harm(saga))
+
+    assert isinstance(outcome, Finished) and isinstance(outcome.end, list)
+    assert outcome.end == [table_rules.NOT_YOURS_TO_ROLL]
+    assert dataclasses.asdict(saga)["characters"] == before["characters"]
 
 
 class _Labelled(DrawnDice):
