@@ -917,9 +917,9 @@ the roll's effects are taken back; the caster's Fatigue is not.
 
 **At the table.** While a Session is under way, the host rolls the dice and
 the roll goes to the Chronicle, seen as **Who sees the roll** says. Its
-card shows the working: each term of the Casting Score, the die (or "no
-die"), the total and the verdict, ✓ Cast, ◐ Cast short, ✗ Fails or ✸
-Botch, with the Fatigue it cost (see [The Chronicle
+card shows the working: the spell and its level, each term of the Casting
+Score, the die (or "no die"), the total against the level, and the verdict
+in words (Cast, Cast short, Failed or Botch) with the Fatigue it cost (see [The Chronicle
 pane](help:chronicle-pane)). A player casts at their Remote seat like any
 rolling form; a cast made there keeps the card of its words for now. See
 [Table rolls](help:table-rolls).

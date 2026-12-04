@@ -930,9 +930,11 @@ def form_roll_card(
     what.setObjectName("what")
     card.column.addWidget(what)
     rolls = _draw_dice(card, body, p, quiet, strike)
+    if rolls and len(rolls) == 1 and rolls[0].what:  # the spell and its level
+        what.setText(roll_record.title(rolls[0]))
     lines = [str(said) for said in _list(body, "lines")]
-    if rolls:  # the card shows each roll's Casting Total itself
-        lines = _without_casting_lines(lines, rolls)
+    if rolls:  # the card says each roll's total and verdict itself
+        lines = _without_said(lines, rolls)
     if body.get("cancelled"):
         lines = ["Drawn, then cancelled."]
     for said in lines:
@@ -956,22 +958,30 @@ def form_roll_card(
     return card
 
 
-def _without_casting_lines(
-    lines: list[str], rolls: list[roll_record.Roll]
-) -> list[str]:
-    """The result lines less each roll's Casting Total, which the card
-    shows itself. A form may join its results with "; " into one line, so
-    only that part goes, and the rest of the line stays."""
-    shown_as = [roll_record.casting_line(roll) for roll in rolls]
+def _without_said(lines: list[str], rolls: list[roll_record.Roll]) -> list[str]:
+    """The result lines less what the card says itself (each roll's
+    Casting Total, the sentence of its level and its verdict's notes,
+    roll_record.said_by_card). A form may join its results with "; " into
+    one line, or follow a sentence with another, so only that part goes,
+    and the rest of the line stays."""
+    said_by_card = [s for roll in rolls for s in roll_record.said_by_card(roll)]
     kept: list[str] = []
     for line in lines:
         parts = line.split("; ")
-        left = [s for s in parts if not any(s.startswith(c) for c in shown_as)]
+        left = [rest for part in parts if (rest := _less_said(part, said_by_card))]
         if not left:
             continue
         said = "; ".join(left)
         kept.append(said[:1].upper() + said[1:] if left[0] != parts[0] else said)
     return kept
+
+
+def _less_said(part: str, said_by_card: list[str]) -> str:
+    """`part` less what it starts with that the card says itself."""
+    for said in said_by_card:
+        if part.startswith(said):
+            return part[len(said) :].strip()
+    return part
 
 
 def _draw_dice(
@@ -1022,9 +1032,10 @@ def _standard_roll(
     struck: bool,
     strike: Callable[[], None] | None,
 ) -> None:
-    """One roll on the standard card: its terms and the score they make,
-    its die (or that it has none), who entered it, then the total, set
-    largest, with the working and the verdict beside it."""
+    """One roll on the standard card, as a sheet roll's: its terms, its
+    die (or that it has none), who entered it, then the total, set
+    largest, with the working against the level beside it, and the
+    verdict under them."""
     quiet_ink = p["dim"] if struck else p["label"]
     made = text(roll_record.terms_line(roll), quiet_ink, serif(HINT), wrap=True)
     made.setObjectName("terms")
@@ -1053,11 +1064,14 @@ def _standard_roll(
     row.setSpacing(S)
     ink = p["dim"] if struck else (p["text-error"] if roll.botched else p["foreground"])
     row.addWidget(_total(roll.total, ink, struck), 0, Qt.AlignmentFlag.AlignVCenter)
-    said = " · ".join(s for s in (roll_record.working(roll), roll.verdict) if s)
-    words = text(said, quiet_ink, serif(HINT), wrap=True)
-    words.setObjectName("verdict")
+    words = text(roll_record.outcome(roll), quiet_ink, serif(HINT), wrap=True)
+    words.setObjectName("verdict")  # as a sheet roll's card names it
     row.addWidget(words, 1, Qt.AlignmentFlag.AlignVCenter)
     card.column.addWidget(box)
+    if roll.verdict:
+        verdict = text(roll.verdict, quiet_ink, serif(HINT), wrap=True)
+        verdict.setObjectName("verdict-line")
+        card.column.addWidget(verdict)
 
 
 def dice_card(

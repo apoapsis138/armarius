@@ -307,7 +307,7 @@ def _total(
     dice.rolling(rng, whose(c.magus.name, "Casting Total"))
     die = dice.stress_die(rng, botch_dice(saga, c), saga=saga)
     if die.botched:
-        lines.append(f"Casting: a botch ({die.botches} on the botch dice)")
+        lines.append(roll_record.botch_note(die))
         roll = _record(c, die, 0, divisor=2 if c.spontaneous else 1)
         return (
             None,
@@ -317,7 +317,7 @@ def _total(
     if c.spontaneous:
         total = casting.spontaneous_total(c.score, die.value)
         roll = _record(c, die, total, divisor=2)
-        lines.append(f"{roll_record.casting_line(roll)}; it costs Fatigue")
+        lines.append(f"{roll_record.casting_line(roll)}; {roll_record.COSTS_FATIGUE}")
         return total, 1, roll
     total = casting.casting_total(c.score, die.value)
     roll = _record(c, die, total)
@@ -376,7 +376,7 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
                 total,
                 fatigue,
                 [],
-                f"{magus.name}'s spell falls short of level {c.level} ({total}).",
+                roll_record.short_sentence(roll),
                 lines,
                 roll=roll,
             )
@@ -386,21 +386,18 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
         fatigue += cost
         roll = roll_record.casting_verdict(roll, cast=outcome.cast, fatigue=cost)
         if not outcome.cast:
-            lines.append(
-                "More than 10 short: it fails, and costs Fatigue all the same."
-            )
+            lines.append(roll_record.FAILS_NOTE)
             return Cast(
                 False,
                 total,
                 fatigue,
                 [],
-                f"{magus.name} fails to cast {c.name}: {total} against level "
-                f"{c.level}.",
+                roll_record.failed_sentence(roll),
                 lines,
                 roll=roll,
             )
         if outcome.fatigue:
-            lines.append("Short of the level: it costs Fatigue.")
+            lines.append(roll_record.SHORT_NOTE)
     target = c.target
     if target is None:
         return Cast(
@@ -408,7 +405,7 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
             total,
             fatigue,
             [],
-            f"{magus.name} casts {c.name}: {total} against level {c.level}.",
+            roll_record.cast_sentence(roll),
             lines,
             roll=roll,
         )

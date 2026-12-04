@@ -464,9 +464,14 @@ def test_a_spell_cast_at_the_table_shows_its_working_on_the_roll_card(
 
     card = window.chronicle_pane.card_list()[-1]
     terms = card.findChild(QLabel, "terms")
-    assert isinstance(terms, QLabel) and "= Casting Score" in terms.text()
+    assert isinstance(terms, QLabel) and terms.text().startswith("Creo +")
+    what = card.findChild(QLabel, "what")
+    assert isinstance(what, QLabel) and what.text().startswith("Cast ")
     verdict = card.findChild(QLabel, "verdict")
-    assert isinstance(verdict, QLabel) and "+ 4 =" in verdict.text()
+    assert isinstance(verdict, QLabel) and verdict.text().startswith("die 4 + ")
+    assert " · vs " in verdict.text()
+    said = card.findChild(QLabel, "verdict-line")
+    assert isinstance(said, QLabel) and said.text().startswith("Cast")
     window.close()
 
 
