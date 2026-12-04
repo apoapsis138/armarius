@@ -14,6 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import open_chapter
 from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QFontMetricsF
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from support import everything_saga
@@ -22,7 +23,9 @@ from ars_magica_manager import artwork, catalog, hall, meeting, storage
 from ars_magica_manager.gui import hall as gui_hall
 from ars_magica_manager.gui import motion, pictures
 from ars_magica_manager.gui.hall import GrandHall
+from ars_magica_manager.gui.style.tokens import HINT
 from ars_magica_manager.gui.themes import PALETTES
+from ars_magica_manager.gui.widgets import serif
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.markup import plain
 from ars_magica_manager.models import Saga, Tribunal
@@ -211,3 +214,14 @@ def test_the_tally_bar_counts_the_vote(app) -> None:
     assert drawn.calling().startswith("Calling Keep")
     alone = GrandHall(saga, rhine, None, PALETTES[0])
     assert alone.calling().endswith("votes in the hall")
+
+
+def test_a_narrow_hall_still_has_room_for_the_tallys_words(app) -> None:
+    saga, rhine = _held()
+    drawn = GrandHall(saga, rhine, rhine.cases[0], PALETTES[0])
+    words = "120 undecided · 66 wins outright"
+    font = serif(HINT, italic=True)
+    for width in (470, 1100):
+        drawn.resize(width, drawn.heightForWidth(width))
+        room = drawn.tally_words_box().width()
+        assert QFontMetricsF(font).horizontalAdvance(words) <= room, width

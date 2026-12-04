@@ -13,6 +13,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import (
     QApplication,
     QLabel,
@@ -25,11 +26,13 @@ from support import everything_saga
 from ars_magica_manager import meeting, seat
 from ars_magica_manager.commands import Confirm, Form
 from ars_magica_manager.gui.forms import FieldsDialog
+from ars_magica_manager.gui.style.sheet import style_sheet
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.tribunal import TribunalPage
 from ars_magica_manager.gui.widgets import table_view
 from ars_magica_manager.markup import plain
 from ars_magica_manager.models import Saga, Tribunal
+from ars_magica_manager.style import fonts
 from ars_magica_manager.tables import Table
 
 
@@ -102,6 +105,21 @@ def test_hold_and_abandon_sit_over_the_page_and_act_on_the_step_in_hand(app) -> 
     assert isinstance(confirm, Confirm)
     confirm.apply()
     assert rhine.meeting is None
+
+
+def test_hold_reads_as_the_main_button_in_the_heading_ink(app) -> None:
+    saga, rhine = _rhine()
+    _save(meeting.hold(saga, rhine))
+    chapter = _chapter(saga, rhine, [])
+    p = PALETTES[0]
+    chapter.setStyleSheet(style_sheet(p, fonts.SERIF))
+    hold, abandon = _button(chapter, "Hold"), _button(chapter, "Abandon")
+    assert hold is not None and abandon is not None
+    for button in (hold, abandon):
+        button.ensurePolished()
+    ink = QPalette.ColorRole.ButtonText
+    assert hold.palette().color(ink) == QColor(p["heading"])
+    assert abandon.palette().color(ink) == QColor(p["label"])
 
 
 def test_a_read_only_seat_gets_no_hold_or_abandon(

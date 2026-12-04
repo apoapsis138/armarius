@@ -14,6 +14,8 @@ import math
 from collections.abc import Callable
 
 from PySide6.QtCore import (
+    QEvent,
+    QObject,
     QPointF,
     QRectF,
     QSize,
@@ -38,9 +40,16 @@ from PySide6.QtGui import (
     QResizeEvent,
     QShowEvent,
 )
-from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .. import artwork, hall, meeting
+from ..markup import plural
 from ..models import Case, Covenant, Saga, Tribunal
 from ..style.palettes import words_on
 from . import motion, pictures, shields
@@ -59,9 +68,15 @@ FLIP_MS = motion.SLOW
 
 #: The widest the hall is drawn (px): wider, it stands centred.
 WIDEST_PX = 1100
+#: The narrowest the hall is drawn to fit the page's height (px): on a
+#: page shorter still, the page scrolls.
+NARROWEST_PX = 320
 #: The tally bar's ends, as shares of the hall's width, and the height of
 #: the counts under it (px).
 BAR_LEFT, BAR_RIGHT = 0.1, 0.9
+#: Narrower than this (px), the tally bar takes the hall's whole width, so
+#: the words between the counts keep their room.
+BAR_FULL_PX = 640
 COUNTS_TALL = 36
 #: The counts' largest and least size in the display face (pt).
 COUNTS_SIZE, COUNTS_LEAST = 20, 12
@@ -142,6 +157,9 @@ class GrandHall(QWidget):
             None
         )
         self.on_mark: Callable[[hall.Bench, hall.Seat], None] | None = None
+        #: A click on an officer's disc while the roll is called, to mark
+        #: them absent or present (an officer answers with their covenant).
+        self.on_mark_officer: Callable[[hall.Speaker], None] | None = None
         #: The roll call: whether it is being called, and while it plays
         #: the covenant answering (None: every one has), how far its wedge
         #: has filled and how far through its pulse (0 to 1).
@@ -171,6 +189,11 @@ class GrandHall(QWidget):
             side: words_on(colour.name(), p)
             for side, colour in _side_colours(p).items()
         }
+        #: The most height the Hall and what is under it may take (px):
+        #: the page's view, once it is in one, so the tally shows with the
+        #: seats without scrolling. None: as tall as its width makes it.
+        self._room: int | None = None
+        self._view: QWidget | None = None
         self.setMouseTracking(True)
         self.setAccessibleName("The Hall")
         self._refresh()
@@ -242,7 +265,19 @@ class GrandHall(QWidget):
     # -- size and place --
 
     def _scale(self) -> float:
-        return float(min(self.width(), WIDEST_PX))
+        return self._fitted(self.width())
+
+    def _fitted(self, width: int) -> float:
+        """How wide the hall is drawn in `width` px: no wider than
+        WIDEST_PX, and no taller with what is under it than the page's
+        view, down to NARROWEST_PX."""
+        scale = float(min(width, WIDEST_PX))
+        if self._room is None:
+            return scale
+        for _ in range(2):  # what is under the hall grows a little with it
+            tall = (self._room - self._under(scale)) / self._layout.height
+            scale = min(scale, max(tall, float(NARROWEST_PX)))
+        return min(scale, float(width))
 
     def _left(self) -> float:
         return (self.width() - self._scale()) / 2
@@ -278,8 +313,37 @@ class GrandHall(QWidget):
         return True
 
     def heightForWidth(self, width: int) -> int:
-        scale = min(width, WIDEST_PX)
+        scale = self._fitted(width)
         return math.ceil(scale * self._layout.height + self._under(scale))
+
+    def _watch_the_view(self) -> None:
+        """Fit the hall to the scrolling page it is shown in, and again
+        whenever that page's view changes height."""
+        parent = self.parentWidget()
+        while parent is not None and not isinstance(parent, QScrollArea):
+            parent = parent.parentWidget()
+        view = parent.viewport() if parent is not None else None
+        if view is self._view:
+            return
+        if self._view is not None:
+            self._view.removeEventFilter(self)
+        self._view = view
+        if view is not None:
+            view.installEventFilter(self)
+            self._fit_to(view.height())
+
+    def _fit_to(self, height: int) -> None:
+        room = max(0, height - S)
+        if room != self._room:
+            self._room = room
+            self.updateGeometry()
+            self.update()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        view = self._view
+        if view is not None and watched is view and event.type() == QEvent.Type.Resize:
+            self._fit_to(view.height())
+        return super().eventFilter(watched, event)
 
     # -- calling the vote --
 
@@ -310,8 +374,8 @@ class GrandHall(QWidget):
         left = benches[self.called :]
         to_come = sum(len(hall.votes_in(b)) for b in left)
         return (
-            f"Calling {now} · {len(left)} covenant{'' if len(left) == 1 else 's'}, "
-            f"{to_come} vote{'' if to_come == 1 else 's'} to come"
+            f"Calling {now} · {plural(len(left), 'covenant')}, "
+            f"{plural(to_come, 'vote')} to come"
         )
 
     # -- the roll call --
@@ -322,6 +386,7 @@ class GrandHall(QWidget):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
+        self._watch_the_view()
         if self._roll_due:
             self.play_roll_call()
 
@@ -415,7 +480,7 @@ class GrandHall(QWidget):
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         here = event.position()
-        group = self._group_under(here.x(), here.y())
+        group = self._called(self._group_under(here.x(), here.y()))
         self.setToolTip(self._benches[group].covenant.name if group is not None else "")
         super().mouseMoveEvent(event)
 
@@ -424,6 +489,10 @@ class GrandHall(QWidget):
             super().mousePressEvent(event)
             return
         x, y = self._hall_point(event.position().x(), event.position().y())
+        officer = self._officer_at(x, y)
+        if officer is not None and self.on_mark_officer is not None:
+            self.on_mark_officer(officer)
+            return
         placed = hall.seat_at(self._layout, x, y)
         if placed is not None and self._called(placed.group) is None:
             placed = None
@@ -446,6 +515,17 @@ class GrandHall(QWidget):
         else:
             CHOSEN.pop(key, None)
             self.on_choose(None, None)
+
+    def _officer_at(self, x: float, y: float) -> hall.Speaker | None:
+        """The officer whose disc is at (x, y) in hall units, while the
+        roll is called and they answer it."""
+        if not self.rolling:
+            return None
+        figure = hall.figure_at(self._layout, x, y)
+        if figure is None or figure.role not in hall.OFFICERS:
+            return None
+        speaker = self._speakers.get(figure.role)
+        return speaker if speaker is not None and speaker.magus_id else None
 
     def chosen(self) -> tuple[hall.Bench, hall.Seat | None] | None:
         """The wedge (and seat) last chosen in this Tribunal's Hall, if it
@@ -524,56 +604,83 @@ class GrandHall(QWidget):
         p = self.p
         rule, panel = QColor(p["rule"]), QColor(p["panel"])
         thin = max(1.0, scale / 700)
+
+        def corner(box: QRectF) -> float:
+            return min(box.width(), box.height()) * 0.18
+
+        def arch(box: QRectF, _words: str) -> None:
+            path = QPainterPath(box.bottomLeft())
+            path.arcTo(
+                QRectF(box.left(), box.top(), box.width(), box.width()), 180, -180
+            )
+            path.lineTo(box.bottomRight())
+            painter.setPen(QPen(rule, 2 * thin))
+            painter.drawPath(path)
+
+        def rounded(box: QRectF, _words: str) -> None:
+            painter.drawRoundedRect(box, corner(box), corner(box))
+
+        def table(box: QRectF, _words: str) -> None:
+            painter.setBrush(panel)
+            painter.drawRoundedRect(box, corner(box), corner(box))
+
+        def throne(box: QRectF, _words: str) -> None:
+            painter.setPen(QPen(QColor(p["heading"]), thin))
+            painter.drawRoundedRect(box, corner(box), corner(box))
+
+        def cave(box: QRectF, _words: str) -> None:
+            painter.setPen(QPen(rule, 2 * thin))
+            painter.drawRoundedRect(box, scale * 0.05, scale * 0.05)
+
+        def wall(box: QRectF, _words: str) -> None:
+            painter.fillRect(box, rule)
+
+        def bank(box: QRectF, _words: str) -> None:
+            # Round at either end, straight between, as the rows run.
+            painter.drawRoundedRect(box, box.height() / 2, box.height() / 2)
+
+        def rampart(box: QRectF, words: str) -> None:
+            painter.setPen(QPen(rule, max(3.0, scale / 110)))
+            bank(box, words)
+
+        def stone(box: QRectF, _words: str) -> None:
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(rule)
+            painter.drawRoundedRect(box, box.width() / 2, box.width() / 2)
+
+        def banner(box: QRectF, _words: str) -> None:
+            # A swallowtail pennant, its tails pointing down.
+            pennant = QPainterPath(box.topLeft())
+            pennant.lineTo(box.topRight())
+            pennant.lineTo(box.bottomRight())
+            pennant.lineTo(box.center().x(), box.bottom() - box.height() * 0.3)
+            pennant.lineTo(box.bottomLeft())
+            pennant.closeSubpath()
+            painter.fillPath(pennant, QColor(p["mark"]))
+
+        def label(box: QRectF, words: str) -> None:
+            self._words(painter, box, words, serif(HINT, caps=True), p["label"])
+
+        #: How each kind of detail is drawn.
+        painters: dict[str, Callable[[QRectF, str], None]] = {
+            hall.ARCH: arch,
+            hall.DAIS: rounded,
+            hall.PLATFORM: rounded,
+            hall.TABLE: table,
+            hall.THRONE: throne,
+            hall.CAVE: cave,
+            hall.WALL: wall,
+            hall.BANK: bank,
+            hall.RAMPART: rampart,
+            hall.STONE: stone,
+            hall.BANNER: banner,
+            hall.LABEL: label,
+        }
         painter.save()
         for detail in self._layout.details:
-            box = self._box(detail.box, scale)
-            corner = min(box.width(), box.height()) * 0.18
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(rule, thin))
-            if detail.kind == hall.ARCH:
-                arch = QPainterPath(box.bottomLeft())
-                arch.arcTo(
-                    QRectF(box.left(), box.top(), box.width(), box.width()), 180, -180
-                )
-                arch.lineTo(box.bottomRight())
-                painter.setPen(QPen(rule, 2 * thin))
-                painter.drawPath(arch)
-            elif detail.kind in (hall.DAIS, hall.PLATFORM):
-                painter.drawRoundedRect(box, corner, corner)
-            elif detail.kind == hall.TABLE:
-                painter.setBrush(panel)
-                painter.drawRoundedRect(box, corner, corner)
-            elif detail.kind == hall.THRONE:
-                painter.setPen(QPen(QColor(p["heading"]), thin))
-                painter.drawRoundedRect(box, corner, corner)
-            elif detail.kind == hall.CAVE:
-                round_ = scale * 0.05
-                painter.setPen(QPen(rule, 2 * thin))
-                painter.drawRoundedRect(box, round_, round_)
-            elif detail.kind == hall.WALL:
-                painter.fillRect(box, rule)
-            elif detail.kind == hall.BANK:
-                painter.drawEllipse(box)
-            elif detail.kind == hall.RAMPART:
-                painter.setPen(QPen(rule, max(3.0, scale / 110)))
-                painter.drawEllipse(box)
-            elif detail.kind == hall.STONE:
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(rule)
-                painter.drawRoundedRect(box, box.width() / 2, box.width() / 2)
-            elif detail.kind == hall.BANNER:
-                # A swallowtail pennant, its tails pointing down.
-                pennant = QPainterPath(box.topLeft())
-                pennant.lineTo(box.topRight())
-                pennant.lineTo(box.bottomRight())
-                pennant.lineTo(box.center().x(), box.bottom() - box.height() * 0.3)
-                pennant.lineTo(box.bottomLeft())
-                pennant.closeSubpath()
-                painter.fillPath(pennant, QColor(p["mark"]))
-            elif detail.kind == hall.LABEL:
-                self._words(
-                    painter, box, detail.words, serif(HINT, caps=True), p["label"]
-                )
+            painters[detail.kind](self._box(detail.box, scale), detail.words)
         painter.restore()
 
     def _paint_dividers(self, painter: QPainter) -> None:
@@ -651,6 +758,9 @@ class GrandHall(QWidget):
         p = self.p
         centre = self.at(figure.point)
         radius = figure.radius * scale
+        painter.save()
+        # An officer marked absent from the roll is faded, as a seat is.
+        painter.setOpacity(OUT_OPACITY if speaker.out else 1.0)
         if figure.role in hall.OFFICERS:
             # An officer of the Tribunal: parchment, ringed in its heading.
             fill, ring, ink = QColor(p["panel"]), QColor(p["heading"]), p["heading"]
@@ -675,6 +785,8 @@ class GrandHall(QWidget):
             self._words(
                 painter, box, speaker.name, serif(LABEL, caps=True), p["heading"]
             )
+        painter.restore()
+        if figure.role in hall.OFFICERS:
             return
         half = box.height() / 2
         name_box = QRectF(box.left(), box.top(), box.width(), half)
@@ -743,8 +855,7 @@ class GrandHall(QWidget):
         scale = self._scale()
         yes, no, undecided = hall.tally_so_far(self._benches)
         total = max(1, yes + no + undecided)
-        left = self._left() + BAR_LEFT * scale
-        wide = (BAR_RIGHT - BAR_LEFT) * scale
+        left, wide = self._bar_span(scale)
         top = floor + S
         tall = self._bar_tall(scale)
         bar = QRectF(left, top, wide, tall)
@@ -765,9 +876,9 @@ class GrandHall(QWidget):
         painter.drawLine(QPointF(middle, top - XS), QPointF(middle, top + tall + XS))
         counts = QRectF(left, top + tall + XS, wide, COUNTS_TALL)
         painter.setPen(QColor(p["heading"]))
-        font = _display(max(COUNTS_LEAST, min(COUNTS_SIZE, scale / 40)))
+        font = self._counts_font(scale)
         painter.setFont(font)
-        for_words, against_words = f"{yes} For", f"Against {no}"
+        for_words, against_words = self._counts_words()
         painter.drawText(
             counts,
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
@@ -778,22 +889,39 @@ class GrandHall(QWidget):
             Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
             against_words,
         )
-        # What is left to decide fills the room between the counts.
-        count_wide = (
-            max(
-                QFontMetricsF(font).horizontalAdvance(words)
-                for words in (for_words, against_words)
-            )
-            + S
-        )
-        middle_words = QRectF(
-            left + count_wide,
-            counts.top(),
-            max(0.0, wide - 2 * count_wide),
-            COUNTS_TALL,
-        )
         self._words(
-            painter, middle_words, self.calling(), serif(HINT, italic=True), p["label"]
+            painter,
+            self.tally_words_box(),
+            self.calling(),
+            serif(HINT, italic=True),
+            p["label"],
+        )
+
+    def _bar_span(self, scale: float) -> tuple[float, float]:
+        """Where the tally bar starts across the widget, and its width."""
+        if scale < BAR_FULL_PX:
+            return self._left(), scale
+        return self._left() + BAR_LEFT * scale, (BAR_RIGHT - BAR_LEFT) * scale
+
+    @staticmethod
+    def _counts_font(scale: float) -> QFont:
+        return _display(max(COUNTS_LEAST, min(COUNTS_SIZE, scale / 40)))
+
+    def _counts_words(self) -> tuple[str, str]:
+        yes, no, _undecided = hall.tally_so_far(self._benches)
+        return f"{yes} For", f"Against {no}"
+
+    def tally_words_box(self) -> QRectF:
+        """Where the words between the tally's counts go: what is left to
+        decide fills the room between them."""
+        scale = self._scale()
+        left, wide = self._bar_span(scale)
+        top = scale * self._layout.height + S + self._bar_tall(scale) + XS
+        metrics = QFontMetricsF(self._counts_font(scale))
+        count_wide = max(metrics.horizontalAdvance(w) for w in self._counts_words())
+        count_wide += S
+        return QRectF(
+            left + count_wide, top, max(0.0, wide - 2 * count_wide), COUNTS_TALL
         )
 
 

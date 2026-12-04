@@ -349,9 +349,8 @@ class Tribunal:
         d["arguments"] = [Argument.from_dict(a) for a in d.get("arguments") or []]
         d["maps"] = [AtlasMap.from_dict(m) for m in d.get("maps") or []]
         d["meeting"] = _meeting(d.get("meeting"))
+        # A Hall this version doesn't draw (a newer save's) meets in the
+        # default rather than stopping the saga loading.
         if d.get("hall", HALL_LAYOUTS[0]) not in HALL_LAYOUTS:
-            raise ValueError(
-                f"Tribunal {d.get('name')!r}: Hall {d['hall']!r} is not one of "
-                + ", ".join(HALL_LAYOUTS)
-            )
+            d["hall"] = HALL_LAYOUTS[0]
         return cls(**d)

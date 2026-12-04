@@ -142,6 +142,87 @@ def test_the_case_in_hand_is_the_one_being_heard():
     assert meeting.case_in_hand(rhine) is step.case
 
 
+def test_an_officer_marked_absent_shows_so_on_the_floor():
+    saga, rhine = _rhine()
+    keep = saga.covenant("cov1")
+    assert keep is not None
+    praeco = world.covenant_magi(saga, keep)[0]
+    rhine.praeco_id = praeco.id
+    assert meeting.home_in_roll(saga, rhine, praeco.id) is keep
+
+    def floor() -> hall.Speaker:
+        record = meeting.record(saga, rhine)
+        found = {s.role: s for s in hall.speakers(saga, rhine, record, None)}
+        return found[hall.PRAECO]
+
+    assert (floor().magus_id, floor().out) == (praeco.id, "")
+    meeting.mark_absent(saga, rhine, keep, praeco.id)
+    assert floor().out == meeting.ABSENT
+    meeting.mark_absent(saga, rhine, keep, praeco.id, absent=False)
+    assert floor().out == ""
+    # An officer from beyond the Tribunal's roll answers no roll here.
+    assert meeting.home_in_roll(saga, rhine, "") is None
+
+
+def _sketch_bench(saga: Saga, rhine: Tribunal) -> hall.Bench:
+    record = meeting.record(saga, rhine)
+    return next(
+        b
+        for b in hall.benches(saga, rhine, record, None)
+        if b.covenant.id == "cov_sketch"
+    )
+
+
+def test_a_seat_clicked_at_the_roll_call_says_who_goes_or_comes_back():
+    saga, rhine = _rhine()
+    bench = _sketch_bench(saga, rhine)
+    unnamed = [i for i, s in enumerate(bench.seats) if not s.magus_id and not s.proxy]
+    assert len(unnamed) >= 2
+    # Unnamed magi are alike: whichever is clicked, the last present goes.
+    assert hall.marking(bench, bench.seats[unnamed[0]]) == (True, unnamed[-1])
+    sketch = saga.covenant("cov_sketch")
+    assert sketch is not None
+    meeting.mark_absent(saga, rhine, sketch, "")
+    bench = _sketch_bench(saga, rhine)
+    assert bench.seats[unnamed[-1]].out == meeting.ABSENT
+    # And the first away comes back, whichever is clicked.
+    assert hall.marking(bench, bench.seats[unnamed[0]]) == (True, unnamed[-2])
+    assert hall.marking(bench, bench.seats[unnamed[-1]]) == (False, unnamed[-1])
+    # A named magus is their own seat.
+    keep = hall.benches(saga, rhine, meeting.record(saga, rhine), None)[0]
+    named = next(s for s in keep.seats if s.magus_id)
+    assert hall.marking(keep, named) == (True, None)
+
+
+def test_the_votes_edit_holds_the_roll_call_until_it_is_held():
+    saga, rhine = _rhine()
+    keep = saga.covenant("cov1")
+    assert keep is not None
+    # A seat clicked in the Hall opens the meeting at its roll call.
+    meeting.mark_absent(saga, rhine, keep, world.covenant_magi(saga, keep)[0].id)
+    assert rhine.meeting is not None
+    form = meeting.vote_ops(saga, rhine).edit(0)
+    assert isinstance(form, Form)
+    assert "The roll call" in form.title
+    assert "The vote" not in form.title
+
+
+def test_a_case_settled_at_its_hearing_is_not_the_one_put_to_the_vote():
+    saga, rhine = _rhine()
+    _hold_next(saga, rhine)  # the roll call
+    assert rhine.meeting is not None
+    first = meeting.vote_case(saga, rhine)
+    assert first is not None
+    rhine.meeting.setdefault("debates", {})[first.id] = {"settled": True}
+    shown = meeting.vote_case(saga, rhine)
+    assert shown is not first
+    # Edit holds the vote on a case that has one, or else the step in hand.
+    form = meeting.vote_ops(saga, rhine).edit(0)
+    assert isinstance(form, Form)
+    if shown is not None:
+        assert shown.title in form.title
+
+
 def _older_save(saga: Saga, rhine: Tribunal):
     """Keep, its one magus joined by the Praeco and none unnamed, in a
     meeting an older save kept only the count absent of (one)."""
@@ -199,5 +280,7 @@ def test_the_roll_call_caption_counts_the_hall_so_far():
     assert answers == f"{benches[last].covenant.name} answers"
     total = sum(1 for b in benches for s in b.seats if not s.out)
     assert total > 1
-    magi = benches[last].in_person
+    # Both counts run on: every covenant's magi in person so far.
+    magi = sum(b.in_person for b in benches)
+    assert magi > benches[last].in_person
     assert every == (f"{magi} magi in person · {total} sigils in the hall so far")

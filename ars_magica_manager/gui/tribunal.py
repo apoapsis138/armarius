@@ -153,12 +153,23 @@ def roll_controls(
     settle = QTimer(box)
     settle.setSingleShot(True)
     settle.setInterval(PROXIES_SETTLE_MS)
-    settle.timeout.connect(
-        lambda: change(
-            lambda: meeting.set_proxies(saga, tribunal, covenant, proxies.value())
-        )
-    )
-    proxies.valueChanged.connect(lambda _count: settle.start())
+    #: The count waiting for the stepper to rest (None: nothing waits).
+    pending: list[int | None] = [None]
+
+    def keep() -> None:
+        count, pending[0] = pending[0], None
+        if count is not None:
+            change(lambda: meeting.set_proxies(saga, tribunal, covenant, count))
+
+    def stepped(count: int) -> None:
+        pending[0] = count
+        settle.start()
+
+    settle.timeout.connect(keep)
+    proxies.valueChanged.connect(stepped)
+    # Taken away before it rests (another wedge chosen), the count is
+    # still kept, once the inspector has moved on.
+    box.destroyed.connect(lambda: QTimer.singleShot(0, keep))
     label("Proxies", 0, proxies)
     ruling = QComboBox()
     ruling.addItems(list(meeting.RULINGS))
@@ -206,7 +217,9 @@ class TribunalPage(QWidget):
         )
         self.codex = Codex(p, page_summary.tribunal(saga, tribunal))
         self.ops = section_verbs.ops_of(saga, tribunal)
-        self.ops[BUSINESS_SECTION] = self._with_opening_card(self.ops[BUSINESS_SECTION])
+        # Either section's Hold may hold the roll call and open the meeting.
+        for opens in (BUSINESS_SECTION, VOTE_SECTION):
+            self.ops[opens] = self._with_opening_card(self.ops[opens])
         # Each chapter is built when first on show (Codex.add).
         self.codex.add("Roster", "tribunal", self._roster)
         self.codex.add("History", "history", self._history)
@@ -570,21 +583,32 @@ class TribunalPage(QWidget):
         present again."""
         saga, t, covenant = self.saga, self.tribunal, bench.covenant
         assert isinstance(covenant, Covenant)
-        away = chosen.out != meeting.ABSENT
-        if not chosen.magus_id:
-            # Unnamed magi are alike: the last of them present goes (or
-            # the first away comes back), and that seat is the one shown.
-            unnamed = [
-                i for i, s in enumerate(bench.seats) if not s.magus_id and not s.proxy
-            ]
-            here = sum(1 for i in unnamed if bench.seats[i].out != meeting.ABSENT)
-            place = unnamed[here - 1 if away else here]
+        away, place = hall.marking(bench, chosen)
+        if place is not None:
+            # The seat that changes is the one shown.
             gui_hall.CHOSEN[(saga.id, t.id)] = (covenant.id, place)
         self.run(
             meeting.at_the_roll(
                 t,
                 lambda: meeting.mark_absent(
                     saga, t, covenant, chosen.magus_id, absent=away
+                ),
+            )
+        )
+
+    def _mark_officer(self, speaker: hall.Speaker) -> None:
+        """The Praeco's or Presiding Quaesitor's disc clicked at the roll
+        call: they answer with their covenant, so are marked absent or
+        present again there."""
+        saga, t = self.saga, self.tribunal
+        home = meeting.home_in_roll(saga, t, speaker.magus_id)
+        if home is None:
+            return
+        self.run(
+            meeting.at_the_roll(
+                t,
+                lambda: meeting.mark_absent(
+                    saga, t, home, speaker.magus_id, absent=not speaker.out
                 ),
             )
         )
@@ -605,7 +629,12 @@ class TribunalPage(QWidget):
         if ops.edit is not None:
             hold = ops.edit
             buttons.append(
-                edit_button("Hold", p, lambda: self.run(hold(meeting.in_hand_row(t))))
+                edit_button(
+                    "Hold",
+                    p,
+                    lambda: self.run(hold(meeting.in_hand_row(t))),
+                    main=True,
+                )
             )
         return section(
             meeting.title(saga, t),
@@ -648,6 +677,7 @@ class TribunalPage(QWidget):
         grand.on_choose = self._show_in_hall
         if not seat.read_only():
             grand.on_mark = self._mark
+            grand.on_mark_officer = self._mark_officer
         # The inspector shows what was last chosen in the Hall, else what is
         # in hand, never nothing.
         self._show_in_hall(*(grand.chosen() or (None, None)))
