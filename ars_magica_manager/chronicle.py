@@ -2400,6 +2400,9 @@ class TurnBody(TypedDict):
     battle: NotRequired[bool]
     #: The +X of each damaging spell, by id: what the card fills in.
     damage: NotRequired[dict[str, int]]
+    #: The ids of its Personal spells, which the card aims at the unit
+    #: itself (DE p. 303).
+    personal: NotRequired[list[str]]
 
 
 # -- the kinds of entry --

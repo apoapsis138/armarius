@@ -310,6 +310,11 @@ it (Houses of Hermes: Societates pp. 32-33; Errata p. 58; DE p. 223).
   - Then Penetration (Casting Total - level + Penetration) against the
     target's Magic Resistance. Any damage is stress die + X against Soak,
     with the Form's Bonus, + stress die.
+  - A magus who knows a Personal spell finds themself in **Against** too,
+    as "(the caster)". Choosing a Personal spell aims it there, and
+    choosing anything else aims back at a foe. Their own Magic Resistance
+    doesn't stop it (DE p. 221; Errata p. 26). A Personal spell aimed at
+    anyone else is refused, since it affects only its caster (DE p. 303).
   - What the spell does once it gets through is its **effects**: damage, a
     named wound, or Fatigue lost. **Damage** is filled in from the spell's
     own damage, and you can change it. With the house rule The storyguide

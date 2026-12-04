@@ -227,6 +227,7 @@ def _turn(
         "spells": [list(s) for s in rules.spells_of(saga, character)],
         "effects": [list(e) for e in rules.device_effects(saga, character)],
         "damage": rules.spell_damages(saga, character),
+        "personal": rules.personal_spells(saga, character),
     }
     default = rules.default_target(saga, fight, who)
     if default is not None and default.id in {u.id for u in seen}:

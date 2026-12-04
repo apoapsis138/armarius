@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 from chronicle_support import HOST, begun
 
-from ars_magica_manager import chronicle, entered_dice, fights, scene_play
+from ars_magica_manager import catalog, chronicle, entered_dice, fights, scene_play
 from ars_magica_manager.commands import Act, Form, Question, drive
 from ars_magica_manager.entered_dice import ENTER
 from ars_magica_manager.models import (
@@ -28,6 +28,7 @@ from ars_magica_manager.models import (
     Fight,
     FightGroup,
     FightSide,
+    KnownSpell,
     Neighbour,
     Saga,
     Scene,
@@ -403,6 +404,25 @@ def test_the_next_turn_posts_for_the_player_who_acts_for_it() -> None:
     assert chronicle.for_whom(turn, session, saga) == {"ana"}
     # The card's first choice is Next Blow's: here, whoever struck last.
     assert turn.body["target"] == "wyrm-1"
+    assert turn.body.get("personal") == []
+
+
+def test_a_turn_names_the_personal_spells_its_caster_aims_at_themself() -> None:
+    saga, session, _book = begun()
+    session.coming = ["ana"]
+    fight = _fight(saga)
+    fight.sides[1].combatants[0].init = 40
+    aelfric = saga.character(fight.sides[0].combatants[0].ref_id)
+    assert aelfric is not None
+    fortitude = catalog.find_spell_by_name(saga, "Gift of the Bear's Fortitude")
+    assert fortitude is not None
+    aelfric.spells_known = [KnownSpell(fortitude.id)]
+
+    _round(saga, fight)
+
+    turn = _everything(saga, session)[-1]
+    assert turn.body["personal"] == [fortitude.id]
+    assert chronicle.TurnBody.__annotations__["personal"]
 
 
 def test_two_foes_the_player_doesnt_know_read_apart_on_the_card() -> None:

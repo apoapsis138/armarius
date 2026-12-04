@@ -22,7 +22,9 @@
   its Penetration the Penetration Mastery, an Arcane Connection and
   sympathetic connections; an indirect spell isn't resisted but is aimed
   like a missile; an invisible fighter can't be struck until located,
-  strikes with surprise and is harder to hit.
+  strikes with surprise and is harder to hit. A Personal spell is aimed
+  at its caster alone and isn't stopped by their own Magic Resistance
+  (DE pp. 221, 303; Errata p. 26).
 - **Options** (pp. 397-398): Exertion spends a Fatigue level (each member's,
   in a group) for the Combat Ability on the Attack; disengaging is a
   Defence Total against every attacker of the last round, +3 for each try
@@ -63,6 +65,7 @@ from ..models import (
     Possession,
     Saga,
     Session,
+    Spell,
     SpellEffect,
     Wounds,
 )
@@ -1320,7 +1323,9 @@ def play(saga: Saga, fight: Fight, blow: Blow, rng: random.Random) -> Played:
         target = every.get(blow.target) if blow.target else None
         if action == BREAK_FREE and grip is not None:
             target = every.get(grip.by)
-        if target is None or target.down() or target.side == who.side:
+        if aims_at_caster(saga, blow) and blow.target in ("", who.id):
+            target = who
+        elif target is None or target.down() or target.side == who.side:
             target = default_target(saga, fight, who)
         if target is None:
             played = Played(f"{who.name} finds nobody to strike.")
@@ -1469,6 +1474,24 @@ def spells_of(saga: Saga, character: Character | None) -> list[tuple[str, str]]:
             label = f"{spell.name} ({spell.level})"
         found.append((label, spell.id))
     return found
+
+
+def _personal(saga: Saga, spell_id: str) -> bool:
+    """Whether the spell `spell_id` is of Personal Range."""
+    spell = catalog.find_spell(saga, spell_id) if spell_id else None
+    return spell is not None and spell.range == penetration.PERSONAL
+
+
+def personal_spells(saga: Saga, character: Character | None) -> list[str]:
+    """The ids of the Personal spells a character knows: what Cast a Spell
+    aims at its caster (DE p. 303)."""
+    return [i for _label, i in spells_of(saga, character) if _personal(saga, i)]
+
+
+def aims_at_caster(saga: Saga, blow: Blow) -> bool:
+    """Whether `blow` casts a Personal spell, which affects only its
+    caster (DE p. 303): the one blow a unit may aim at itself."""
+    return blow.action == CAST and _personal(saga, blow.spell)
 
 
 def spell_damages(saga: Saga, character: Character | None) -> dict[str, int]:
@@ -1692,6 +1715,9 @@ class MagicOdds:
     #: reach ("" when it isn't).
     penetration_breakdown: Breakdown | None = None
     blocked: str = ""
+    #: A Personal spell on its caster: the line saying their own Magic
+    #: Resistance doesn't stop it (DE p. 221; Errata p. 26); "" otherwise.
+    own_note: str = ""
     #: Notes for the inspector: the target's doubled resistance, the
     #: caster's schools of magical combat.
     notes: list[str] = field(default_factory=list)
@@ -1780,9 +1806,12 @@ def spell_odds(
         requisites = (*spell.requisites, *blow.casting_requisites)
     abilities = magic_combat.mastery_abilities(known)
     pierce = _penetration(magus, target, blow, magic_combat.penetration_mastery(known))
-    resistance = resistance_of(saga, fight, target.vanguard, form)
-    notes: list[str] = []
     victim = target.vanguard.character
+    own = spell is not None and penetration.personal_on_caster(
+        spell.range, magus, victim
+    )
+    resistance = 0 if own else resistance_of(saga, fight, target.vanguard, form)
+    notes: list[str] = []
     if (
         spell is not None
         and resistance
@@ -1834,15 +1863,8 @@ def spell_odds(
         aim_botch_dice=magic_combat.aim_botch_dice(precise),
         mastery=known.mastery_score if known else 0,
         penetration_breakdown=pierce,
-        blocked=unset
-        or harmless
-        or _out_of_reach(
-            fight,
-            who,
-            target,
-            spell.range if spell else "",
-            spell.target if spell else "",
-        ),
+        blocked=unset or harmless or _unreached(fight, who, target, spell, own),
+        own_note=penetration.own_resistance_note(name, magus) if own else "",
         notes=notes,
         effects=tuple(spell.effects) if spell is not None else (),
         spell_id=spell.id if spell is not None else "",
@@ -1871,6 +1893,21 @@ def _penetration(magus: Character, target: Unit, blow: Blow, mastery: int) -> Br
         mastery=mastery,
         target=target.vanguard.character,
     )
+
+
+def _unreached(
+    fight: Fight, who: Unit, target: Unit, spell: Spell | None, own: bool
+) -> str:
+    """Why the spell can't be aimed at the target: a Personal spell at
+    anyone but its caster (DE p. 303), else what _out_of_reach says; a
+    Personal spell on its caster always reaches. "" when it can."""
+    if own:
+        return ""
+    if spell is None:
+        return _out_of_reach(fight, who, target, "", "")
+    if spell.range == penetration.PERSONAL:
+        return penetration.ONLY_ITS_CASTER
+    return _out_of_reach(fight, who, target, spell.range, spell.target)
 
 
 def _out_of_reach(
@@ -2113,8 +2150,11 @@ def _magic(
         pierce = total - odds_.level + odds_.penetration
     else:
         pierce = odds_.penetration
-    fight.attacked_by.setdefault(target.id, []).append(who.id)
-    if odds_.indirect:
+    if target.id != who.id:
+        fight.attacked_by.setdefault(target.id, []).append(who.id)
+    if odds_.own_note:
+        lines.append(odds_.own_note)
+    elif odds_.indirect:
         missed = _aim(saga, fight, who, target, odds_, rng, lines)
         if missed is not None:
             return Played(missed, lines)

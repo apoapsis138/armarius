@@ -183,12 +183,15 @@ def why_not_blow(
 ) -> str | None:
     """Why `who` may not strike `blow` on this turn, or None: only an
     action open to it, against a foe it sees still standing, with its own
-    spells and devices, and the choices Next Blow offers."""
+    spells and devices, and the choices Next Blow offers. A Personal spell
+    may also be aimed at the caster's own unit (DE p. 303)."""
     if (out := why_not_in_bounds(blow)) is not None:
         return out
     if blow.action not in rules.actions_for(saga, fight, who):
         return f"{who.name} can't {blow.action} now."
     foes = {u.id for u in rules.foes_seen(saga, fight, who)}
+    if rules.aims_at_caster(saga, blow):
+        foes.add(who.id)
     if blow.target and blow.target not in foes:
         return "Choose a foe this turn can see."
     character = who.vanguard.character
