@@ -957,15 +957,18 @@ The Lab work fields below the design add their own terms:
   total, and more rule lab work out.
 - any other modifier the troupe allows
 
-A **Magical Focus** counts the lower Art again (DE p. 94). The Focus Mythic
-Blood includes counts too (DE p. 99).
+A **Magical Focus** counts the lowest applicable Art again, and the line
+names it (DE p. 94). That's the lowest Art actually in the total, so it can
+be a requisite: a MuAn(Ig) spell with Muto 14, Animal 18 and Ignem 10
+counts Ignem again, and the same spell without the requisite counts Muto.
+The Focus Mythic Blood includes counts too (DE p. 99).
 
 - When the focus records the Arts it spans, on the Virtue's **The Arts it
   spans**, it applies **By its Arts** unless you choose otherwise. Choose
   otherwise for a focus narrower than its Arts, such as birds within
   Animal.
 - A requisite counts. A Creo Auram spell with an Ignem requisite falls in a
-  fire focus, and the lower Art counted again may be a requisite's.
+  fire focus.
 
 **Recreating a flawed creation** is offered to Invent a spell, the
 enchanting work and a Longevity Ritual. It's there when the magus has a

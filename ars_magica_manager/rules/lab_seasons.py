@@ -78,7 +78,7 @@ from . import (
 )
 from . import hybrid_magic as hybrid
 from .breakdown import Line
-from .casting import FOCUS_SOURCE, _lowest
+from .casting import FOCUS_SOURCE, _lowest, lowest_applicable_art
 from .lab_work import LabWork, vis_pool, whose_vis
 from .rounding import round_up
 
@@ -1444,8 +1444,9 @@ def _with_options(
     requisites: Sequence[str] = (),
 ) -> lab.LabTotal:
     """The Lab Total with the plan's options (`requisites`: the work's own
-    Arts besides `technique` and `form`, for its Magical Focus): a Magical Focus counts the
-    lower Art twice, a Magic Theory Specialty that applies adds 1, any
+    Arts besides `technique` and `form`, for its Magical Focus): a Magical
+    Focus counts the lowest applicable Art twice, a requisite included (DE
+    p. 94), a Magic Theory Specialty that applies adds 1, any
     other modifier the troupe allows, and the Virtues and Flaws of
     rules.lab_virtues (Potent Magic, a Laboratory Horoscope... and the
     halvings, last)."""
@@ -1499,11 +1500,9 @@ def _chosen_lines(
         plan.focus_by_arts and in_focus(magus, technique, form, requisites)
     )
     if focused and casting_virtues.has_focus(magus):
-        lower = min(
-            sum(lab.art_score(magus, technique)), sum(lab.art_score(magus, form))
-        )
+        art, score = lowest_applicable_art(magus, technique, form, requisites)
         extra.append(
-            Line("Magical Focus (lower Art again)", amount=lower, source=FOCUS_SOURCE)
+            Line(f"Magical Focus ({art} again)", amount=score, source=FOCUS_SOURCE)
         )
     if plan.theory_specialty and theory_specialty(magus):
         extra.append(

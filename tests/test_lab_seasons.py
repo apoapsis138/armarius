@@ -179,7 +179,7 @@ def test_lab_options_add_to_the_lab_total():
     _, work = _work(
         saga, _plan("bolt", focus=True, theory_specialty=True, other_modifier=2)
     )
-    # 15 + Focus 5 (the lower Art again) + Specialty 1 + Other 2.
+    # 15 + Focus 5 (the lowest applicable Art again) + Specialty 1 + Other 2.
     assert int(work.lab_total.total) == 23
 
 
@@ -188,8 +188,32 @@ def test_mythic_blood_s_focus_counts_in_the_lab():
     saga = _saga()
     saga.character("m").virtues_flaws = [VirtueFlawInstance("vf_mythic_blood")]
     _, work = _work(saga, _plan("bolt", focus=True))
-    # 15 + Focus 5 (the lower Art again).
+    # 15 + Focus 5 (the lowest applicable Art again).
     assert int(work.lab_total.total) == 20
+
+
+def _focus_line(requisites: list[str]) -> tuple[str, float | None]:
+    """The Focus line of a MuAn Lab Total (Mu 14, An 18, Ig 10)."""
+    saga = _saga()
+    magus = saga.character("m")
+    magus.virtues_flaws = [VirtueFlawInstance("vf_major_magical_focus")]
+    magus.arts = {
+        "muto": ArtScore(xp=art_xp(14)),
+        "animal": ArtScore(xp=art_xp(18)),
+        "ignem": ArtScore(xp=art_xp(10)),
+    }
+    saga.spells.append(
+        Spell("shift", "Shift", "Muto", "Animal", level=5, requisites=requisites)
+    )
+    _, work = _work(saga, _plan("shift", focus=True))
+    (line,) = (x for x in work.lab_total.lines if x.label.startswith("Magical Focus"))
+    return line.label, line.amount
+
+
+def test_the_focus_doubles_the_lowest_applicable_art_a_requisite_included():
+    """DE p. 94: MuAn(Ig) counts Ignem twice; MuAn counts Muto twice."""
+    assert _focus_line(["Ignem"]) == ("Magical Focus (Ignem again)", 10)
+    assert _focus_line([]) == ("Magical Focus (Muto again)", 14)
 
 
 def test_recreating_a_flawed_experiment_adds_magic_theory_again():
