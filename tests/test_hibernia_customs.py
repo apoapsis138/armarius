@@ -4,6 +4,7 @@ and one being founded is recognised a year after it began holding it."""
 from __future__ import annotations
 
 import random
+from typing import Any
 
 from support import everything_saga
 
@@ -14,7 +15,7 @@ from ars_magica_manager import (
     tribunal_packages,
     vis,
 )
-from ars_magica_manager.commands import Form
+from ars_magica_manager.commands import CANCELLED, Confirm, Form, Question, Then, drive
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import tribunal as tribunal_forms
 from ars_magica_manager.models import Saga
@@ -153,11 +154,29 @@ def test_hibernia_refuses_a_vassal_in_its_tribunal():
 # -- ambassadors, treaties and the tithe --
 
 
+def _debated(question: Question) -> Any:
+    """A debate played out at its defaults (Next round, then on); the
+    step after it left for the next hold."""
+    if isinstance(question, Confirm):
+        return question.yes_label != "Go on"
+    assert isinstance(question, Form)
+    if not question.title.startswith("Debate: "):
+        return CANCELLED
+    return {f.key: f.value for f in question.fields() if f.kind != "info"}
+
+
 def _held_to(saga: Saga, tribunal, key: str) -> None:
-    """Hold the meeting's steps until the one keyed `key` is in hand."""
+    """Hold the meeting's steps until the one keyed `key` is in hand; a
+    hearing's debate is played out round by round."""
     _save(meeting.hold(saga, tribunal))
     while meeting.current(tribunal, tribunal.meeting).key != key:
-        _save(meeting.hold(saga, tribunal))
+        held = meeting.hold(saga, tribunal)
+        if isinstance(held, Form) and not held.title.startswith("Debate: "):
+            _save(held)
+            continue
+        outcome = drive(held, _debated)
+        while isinstance(outcome, Then):
+            outcome = drive(outcome.step, _debated)
 
 
 def _ambassadors(tribunal) -> None:

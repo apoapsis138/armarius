@@ -130,6 +130,34 @@ class TreasuryEntry:
     id: str = field(default_factory=new_instance_id, compare=False)
 
 
+class DebateTactics(TypedDict):
+    """What a side chose for a debate's round in hand (meeting.py): its
+    Attack and Defence Ability, the testimony it uses (its place among the
+    side's testimony, -1 for none) and the storyguide's modifier."""
+
+    attack: str
+    defence: str
+    testimony: int
+    modifier: int
+
+
+class DebateProgress(TypedDict):
+    """A debate under way, played a round at a time (meeting.py): kept on
+    its debate record ("progress") until it ends, then taken off, so a
+    finished debate is saved as before. `testimony` is each side's
+    testimony as it stood when the debate began (an edit to the case
+    mid-debate doesn't move it), `used` the places in it used so far,
+    `tactics` the round in hand's choices once `chosen`, and `throws` each
+    side's dice for it ([] until thrown)."""
+
+    played: int
+    testimony: list[list[str]]
+    used: list[list[int]]
+    chosen: bool
+    tactics: list[DebateTactics]
+    throws: list[list[int]]
+
+
 class Meeting(TypedDict, total=False):
     """The meeting a Tribunal is holding (meeting.py), kept as a plain
     dict so a save holds it as it is. A step keeps what it decided under
