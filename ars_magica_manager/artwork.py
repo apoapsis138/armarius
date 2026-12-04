@@ -1,12 +1,11 @@
 """The app's artwork and where it lives: the registry of its symbols,
-icons, app icon and fonts, shared by every front-end.
+icons, app icon and fonts.
 
-A front-end asks for a concept ("covenant", "edit") or an Art or House by
+The desktop asks for a concept ("covenant", "edit") or an Art or House by
 name and gets the path of an SVG, so no screen names an image file and
-the two front-ends cannot drift apart. The terminal front-end draws no
-pictures today; the desktop one does.
+none can drift from another.
 
-Every SVG here is one colour, drawn in currentColor, so a front-end tints
+Every SVG here is one colour, drawn in currentColor, so the desktop tints
 it to its theme. Two sets:
 
 - symbols/: Atlas Games's released Technique, Form and House symbols,

@@ -5,7 +5,7 @@ for its bond and Cords (each in its metal), Virtues and Flaws, combat and health
 and Bond Powers, with the inspector beside them.
 
 What it says comes from the shared core (sheets/familiar.py and
-familiars.py), as the terminal's familiar sheet does, and its Edit, Add
+familiars.py), and its Edit, Add
 and Delete buttons run the core's forms (forms/familiar.py and
 forms/trait.py).
 """

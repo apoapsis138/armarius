@@ -139,7 +139,7 @@ def orders_facts(character: Character) -> list[tuple[str, str]]:
 
 
 def ladder(career: ChurchCareer, *, ticks: bool = True) -> str:
-    """The grades: those held in green (ticked, for the terminal), the
+    """The grades: those held in green (and ticked, with `ticks`), the
     next one marked, the rest dim."""
     held = cl.rank(career.grade)
     parts = []
@@ -177,7 +177,7 @@ def next_line(saga: Saga, character: Character) -> str:
 
 def priest_line(saga: Saga, character: Character, *, ticks: bool = True) -> str:
     """What stands between him and the priesthood (only before it); each
-    met is ticked for the terminal."""
+    met is ticked, with `ticks`."""
     if cl.rank(character.church.grade) >= cl.rank(cl.PRIEST):
         return ""
     parts = []
@@ -193,7 +193,7 @@ def priest_line(saga: Saga, character: Character, *, ticks: bool = True) -> str:
 
 
 def orders_text(saga: Saga, character: Character) -> str:
-    """The terminal's Holy Orders: the facts on two lines, the ladder, the
+    """Holy Orders as plain text: the facts on two lines, the ladder, the
     next grade and the priesthood's requirements."""
     facts = orders_facts(character)
     line = "  ·  ".join
@@ -286,12 +286,12 @@ def orders_ops(saga: Saga, character: Character) -> SectionOps:
     )
 
 
-# -- an entry, as both front-ends draw it --
+# -- an entry, as the desktop draws it --
 
 
 @dataclass(frozen=True)
 class Entry:
-    """One row of a list: the terminal's row, and the desktop's ledger
+    """One row of a list: its plain-text row, and the desktop's ledger
     entry (margin mark, heading, italic line, badge, words and a note)."""
 
     row: str

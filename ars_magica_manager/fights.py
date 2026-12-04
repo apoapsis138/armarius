@@ -1,11 +1,11 @@
 """The saga's fights: the list, the forms that set one up (its sides,
 combatants and groups) and the commands that play it (Next Blow, Next
 Round, Restart). The rules are rules.fight's; this is the record and its
-forms, for either front-end.
+forms.
 
 Pattern: a fight's side is a Composite of combatants and groups
-(rules.fight.Unit), and each command is a commands step, so the
-terminal's More menu and the desktop's buttons run the same code.
+(rules.fight.Unit), and each command is a commands step, which the
+desktop's buttons run.
 """
 
 from __future__ import annotations

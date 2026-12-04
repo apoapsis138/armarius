@@ -4,7 +4,7 @@ table of the store's items, with Add, Edit, Delete and Give, and the
 chosen item in the inspector, its holder a link that opens it.
 
 What it says comes from the core (stores.py), and what its buttons do
-from forms/stores.py and giving.py, as the terminal's store sheet does.
+from forms/stores.py and giving.py.
 The filters (not the search) are kept in the settings file, so they come
 back when the page is drawn again and after a restart.
 """

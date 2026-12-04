@@ -10,7 +10,7 @@ hazards are Take Harm's (rules.harm).
 Pattern: the third set of kinds in the Projects tab's registry (a
 Strategy, as hermetic_projects.KIND_TEXT keeps it): the shown project's
 kind picks the tab's sections, a block and two lists of neighbour_lists'
-KindTab pieces that each front-end already draws. A lab season spent on a
+KindTab pieces that the desktop already draws. A lab season spent on a
 stage is the season registry's own lab work (Strategy), its plan naming
 the stage."""
 

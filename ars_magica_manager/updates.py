@@ -1,11 +1,11 @@
-"""App updates: whether a newer Release of Armarius is out, and how each
-front-end should tell of it (the App update notice).
+"""App updates: whether a newer Release of Armarius is out, and how the
+desktop should tell of it (the App update notice).
 
 This module is the one place that knows GitHub's API (a Facade, as
 launch.py is for starting copies of the app): callers ask whether this copy
 checks, run a check, and get back a Notice describing what to show (the
 version, its date, the first lines of its notes, whether it brings
-security fixes). Each front-end draws the Notice its own way (ADR 0001).
+security fixes), which the desktop draws (ADR 0001).
 
 What a copy does is chosen by a small Strategy, `Copy`: a Build and a
 checkout both check, but a checkout is updated with `git pull` rather than
@@ -403,7 +403,7 @@ def outcome_text(result: Result, running: str = __version__) -> str:
 
 @dataclass(frozen=True)
 class Notice:
-    """An App update notice, or a Version mismatch's, as a front-end shows
+    """An App update notice, or a Version mismatch's, as the desktop shows
     it: the title page's line and the gear's badge (unless `skipped`), and
     Settings' Update row (always, faintly when skipped).
 

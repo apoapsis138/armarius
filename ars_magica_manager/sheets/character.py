@@ -1,9 +1,8 @@
 """What the Character sheet shows, independent of how it is drawn.
 
 Each function returns one section's text (in the app's markup, see
-markup.py) or its rows, from the saga and the character; a front-end lays
-them out. The terminal and desktop sheets both read these, so the two
-cannot disagree about what a character's sheet says.
+markup.py) or its rows, from the saga and the character; the desktop lays
+them out.
 """
 
 from __future__ import annotations
@@ -568,7 +567,7 @@ def subtitle(saga: Saga, character: Character) -> str:
     return "  ·  ".join(parts)
 
 
-#: A status's tone, which a front-end draws in its own colour.
+#: A status's tone, which the desktop draws in its own colour.
 GOOD, WARNING, BAD = "success", "warning", "error"
 
 
@@ -807,7 +806,7 @@ def spontaneous_cell_line(score: Breakdown, magus: Character | None) -> str:
 
 
 # The figures a graphical sheet draws: plain values rather than markup,
-# so a front-end can give each its own type and emphasis.
+# so the desktop can give each its own type and emphasis.
 
 
 def _fact(label: str, value: object) -> Fact:

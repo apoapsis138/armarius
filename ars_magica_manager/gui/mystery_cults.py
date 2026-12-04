@@ -4,8 +4,7 @@ degree's Script, each a ledger of entries ruled off on the page, with the
 chosen entry in the inspector and each section's Add, Edit and Delete. A
 Mystagogue's Experiment on a Script is on her own Deeds chapter.
 
-What it says and what its buttons do are forms/mystery_cults.py's, as on
-the terminal's Mystery Cults tab.
+What it says and what its buttons do are forms/mystery_cults.py's.
 """
 
 from __future__ import annotations

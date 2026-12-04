@@ -219,8 +219,9 @@ def lab_queue_info(
     saga: Saga, lab: Laboratory, index: int | None, *, plan_hint: str = "Press e"
 ) -> str:
     """The Planning tab's details panel: the chosen season's plan and its
-    Lab Total, line by line. `plan_hint` says how to plan a free season
-    ("Press e" on the terminal, "Click Plan" on the desktop)."""
+    Lab Total, line by line. `plan_hint` says how to plan a free season;
+    the desktop passes "Click Plan". The "Press e" default and the "e
+    plans" line are keyboard wording left from an older app."""
     if index is None:
         return (
             "[dim]Select an activity to see its plan and Lab Total; e plans a "

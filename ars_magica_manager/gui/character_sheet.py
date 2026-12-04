@@ -4,8 +4,7 @@ Characteristics as cards, a rail of chapters on the left and an
 inspector on the right that shows whatever was last chosen.
 
 What it says comes from the shared core (sheets/character.py and the
-modules it reads), the same text and figures the terminal sheet shows;
-only how it is drawn is here. The tables are Qt Model/View: a
+modules it reads); only how it is drawn is here. The tables are Qt Model/View: a
 QStandardItemModel of the core's rows, shown by a view (a proxy model
 sorts and filters the spells). Every choice is a signal the inspector
 listens to.
@@ -1262,8 +1261,8 @@ class CharacterSheet(QWidget):
                 "Health",
                 p,
                 *health,
-                # The Fatigue chips set the level; the form stays for the
-                # terminal.
+                # The Fatigue chips set the level, so only Wounds has an
+                # Edit button here.
                 edits=self._edit_buttons(forms, "Wounds", label="Wounds"),
                 buttons=self._placed("Health"),
             )

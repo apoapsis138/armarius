@@ -10,7 +10,7 @@ Projects pp. 36-41); the records models.hermetic_projects'.
 
 Pattern: the kind tabs' Strategy (neighbour_lists.KindTab), as the
 covenant's Manors tab uses it: the tab is a KindTab of lists and a block,
-drawn by each front-end's kind-tab code, the covenant adapted to a
+drawn by the desktop's kind-tab code, the covenant adapted to a
 neighbour's record (manors.manors_of). A kind of project is a dict entry
 (KIND_TEXT), not a class: the Menagerie joins it as a second kind, and
 the staged projects (staged_projects.py) as three more."""

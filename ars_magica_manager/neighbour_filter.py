@@ -5,7 +5,7 @@ and the words typed in its search.
 
 Pattern: Specification, as the page lists' are (page_lists.matching):
 each neighbour is an entry with its facets, and one test says whether it
-passes, whichever front-end's bar chose the filters. What is chosen is
+passes, however the bar chose the filters. What is chosen is
 kept for each saga while the app runs, in the core (page_lists.chosen),
 so the lists, their titles and the rows Edit and Delete act on always
 agree; it starts on the filters kept from the last launch."""
@@ -92,7 +92,7 @@ def words(saga: Saga) -> str:
 
 def choose(saga: Saga, chosen: dict[str, Any], typed: str = "") -> None:
     """Narrow the saga's lists to the filters `chosen` and the words
-    `typed`, as either front-end's bar does whenever either changes."""
+    `typed`, as the Region's bar does whenever either changes."""
     pls.choose(PAGE, saga.id, chosen, typed)
 
 

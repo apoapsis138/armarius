@@ -22,10 +22,10 @@ class MoreAction:
     key: str
     letter: str
     label: str
-    #: Its first step on a page (commands.py). None: each front-end draws
+    #: Its first step on a page (commands.py). None: the desktop draws
     #: and runs it itself (a row's own button, a list of its own).
     step: Callable[[Page], Command] | None = None
-    #: What it changes, for a front-end to save and redraw afterwards.
+    #: What it changes, for the desktop to save and redraw afterwards.
     refresh: Refresh | None = None
     #: "more", or "new" for an action that makes a record.
     menu: str = "more"

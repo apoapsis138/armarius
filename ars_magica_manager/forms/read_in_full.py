@@ -6,8 +6,7 @@ character's, in its Abilities or a tradition's chapter, or a familiar's)
 or Boon or Hook (a covenant's) shows its summary on the sheet; Read in
 full opens the whole entry on its reading page (entry_reading). Each
 section names the function that finds its chosen row's page, so More's
-one action, the terminal's link and the desktop's inspector button all
-ask the same table.
+one action and the desktop's inspector button both ask the same table.
 
 Pattern: Strategy, reduced to a dict: each section maps to the function
 that reads its row; Read in full is one Command for all of them.
@@ -85,13 +84,13 @@ def _found(
 def offered(record: object, section: str, index: int | None) -> bool:
     """Whether Read in full is offered in `section` on its chosen row (at
     `index`): a section that has it, and a long entry there. The one rule
-    both front-ends ask."""
+    More and the inspector ask."""
     return _found(record, section, index) is not None
 
 
 def read_in_full(record: object, section: str, index: int | None) -> Form | Refuse:
     """Read in full on the row at `index` of `section` of `record`: its
-    catalog entry on a reading page, each front-end drawing it in place of
+    catalog entry on a reading page, which the desktop draws in place of
     fields. Only a long entry is offered it; closing it changes nothing."""
     found = _found(record, section, index)
     if found is None:

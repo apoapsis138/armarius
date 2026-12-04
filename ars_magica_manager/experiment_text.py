@@ -1,4 +1,4 @@
-"""What experimenting left on a creation, as both front-ends show it
+"""What experimenting left on a creation, as the desktop shows it
 (markup): a spell's, an instilled effect's, a bond power's, a familiar's
 bond's or a Longevity Ritual's experimental effects."""
 

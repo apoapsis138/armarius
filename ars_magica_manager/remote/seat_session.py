@@ -1,4 +1,4 @@
-"""A Player's Remote seat as a front-end uses it: one call at a time, each
+"""A Player's Remote seat as the desktop uses it: one call at a time, each
 waiting for its answer, on the connection's own thread (bridge.py).
 
 It joins (redeem an Invite, wait for the Storyguide, sign in), reads the

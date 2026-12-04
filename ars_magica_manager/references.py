@@ -1,11 +1,11 @@
 """References from one record to another, as a page shows them: a fact
 that names another record (a neighbour's ruler, its liege, the place it
-is in, who answers to it) carries a `Ref` to each record it names, so a
-front-end can draw those names as links that open them.
+is in, who answers to it) carries a `Ref` to each record it names, so the
+desktop can draw those names as links that open them.
 
 Pattern: an id reference, resolved when shown (as a neighbour's
 answers_to). A Ref holds the record's kind and id, and the name it had
-when the page was drawn; each front-end maps a kind to the function that
+when the page was drawn; the desktop maps a kind to the function that
 opens such a record (Strategy, reduced to a dict).
 
 A neighbour's ruler (Neighbour.ruler) is a record's id or a typed name,
@@ -43,7 +43,7 @@ class Ref:
 @dataclass(frozen=True)
 class Fact:
     """One labelled value; `value` is plain text, "" when not set. `refs`
-    are the records named in it, which a front-end can draw as links
+    are the records named in it, which the desktop can draw as links
     (references.segments)."""
 
     label: str
@@ -198,7 +198,7 @@ def where_named(words: str, name: str) -> int:
 
 def segments(value: str, found: tuple[Ref, ...]) -> list[tuple[str, Ref | None]]:
     """`value` cut into its plain stretches and the names of `found` in
-    it, in order, each name with its Ref: what a front-end draws as text
+    it, in order, each name with its Ref: what the desktop draws as text
     and links. A name not in the value (after the ones before it) isn't
     linked."""
     parts: list[tuple[str, Ref | None]] = []

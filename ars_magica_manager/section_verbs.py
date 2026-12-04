@@ -1,9 +1,8 @@
 """The core's table from a record and a sheet section to the section's Add,
 Edit and Delete.
 
-Both front-ends draw what this returns: a section's verbs are built here,
-once, so the same key does the same thing in the terminal and on the
-desktop. `actions.SECTION_VERBS` says which verbs a section has; this says
+The desktop draws what this returns: a section's verbs are built here,
+once, in the core. `actions.SECTION_VERBS` says which verbs a section has; this says
 what they do.
 
 One builder per kind of record (a plain dict, as a Strategy keyed by the

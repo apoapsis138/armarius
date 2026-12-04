@@ -3,9 +3,8 @@ shield, a value object of six choices (how the field is divided, its two
 tinctures, the charge, how many of it and the charge's tincture) and a
 motto. The blazon is written
 from them, a colour laid on a colour (or a metal on a metal) is warned
-of, and the shield's shapes are given here as plain geometry, so each
-front-end paints the same shield its own way: the desktop with painter
-paths, the terminal in half-blocks."""
+of, and the shield's shapes are given here as plain geometry, which the
+desktop paints with painter paths."""
 
 from __future__ import annotations
 
@@ -23,7 +22,7 @@ from .form_spec import DialogField
 from .markup import escape
 
 #: The tinctures, metals first, then the colours, then the fur. Each
-#: front-end's themes give the colour each is painted in.
+#: desktop theme gives the colour each is painted in.
 TINCTURES = ("Or", "Argent", "Gules", "Azure", "Vert", "Sable", "Purpure", "Ermine")
 METALS = frozenset({"Or", "Argent"})
 

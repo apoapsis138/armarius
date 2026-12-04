@@ -1,6 +1,6 @@
 """The page on show as the core's actions ask about it (actions.ActionFacts):
 the saga, what kind of page and whose (a where.Where), the section asked
-about, and what only the front-end knows (where focus is, who may act, the
+about, and what only the desktop knows (where focus is, who may act, the
 chosen rows). Built with page_at.
 """
 
@@ -51,7 +51,7 @@ class Page:
     #: The Session on show, on a Session's own page.
     session: Session | None = None
     section: str | None = None
-    #: The chosen row of any section's list, when the front-end knows it
+    #: The chosen row of any section's list, when the desktop knows it
     #: (a section's buttons that open on its chosen row).
     rows: Callable[[str], int | None] | None = None
 
@@ -123,7 +123,7 @@ def row_in(section: str, row: int | None) -> Callable[[str], int | None]:
 def page_at(saga: Saga, where: Where, **extras: Any) -> Page:
     """The Page for `where`: a character's or laboratory's covenant comes
     with it, and a familiar's magus (Where.covenant, Where.character).
-    `extras` are the front-end's own: the section and its chosen rows."""
+    `extras` are the desktop's own: the section and its chosen rows."""
     return Page(
         saga,
         where.kind,

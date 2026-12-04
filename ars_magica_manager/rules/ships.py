@@ -1,5 +1,5 @@
-"""Ships: what a covenant's ship can take, carry and do, without a
-front-end. The record is models.ships.Ship, kept on a Possession of kind
+"""Ships: what a covenant's ship can take, carry and do, with no UI in
+here. The record is models.ships.Ship, kept on a Possession of kind
 "ship"; ship combat and, later, fleet battles pick ships from there.
 
 SOURCE: Hermetic Projects (HP), The Hermetic Shipyard: Ship Damage p. 53,

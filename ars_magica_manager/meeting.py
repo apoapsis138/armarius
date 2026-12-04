@@ -3515,7 +3515,7 @@ def vote_title(saga: Saga, tribunal: Tribunal) -> str:
 def vote_grid(saga: Saga, tribunal: Tribunal, *, tally_row: bool = False) -> Grid:
     """Each covenant as the Praeco calls it: its votes for, against and
     undecided, and those the debate swayed; then (`tally_row`) the
-    tally, for a front-end that draws no bar under it."""
+    tally, as a row of the grid."""
     case = vote_case(saga, tribunal)
     meeting = record(saga, tribunal)
     rows: list[list[str]] = []

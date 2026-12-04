@@ -1,7 +1,7 @@
 """A character's supernatural powers (rules.powers): the Powers section's
 rows and details, and the form that adds or edits one, with its inspector
-saying what the power costs and what its Virtue has left. Both front-ends
-draw them.
+saying what the power costs and what its Virtue has left, for the desktop
+to draw.
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ def table(character: Character) -> Table:
 
 
 def rows(character: Character) -> list[tuple[int | None, str]]:
-    """The same as a terminal list's rows: (index, row)."""
+    """The section's rows as plain text: (index, row)."""
     if not character.powers:
         return [
             (

@@ -36,7 +36,7 @@ class DialogField:
     among them is offered as "... (not in the list)"), "check" (a boolean),
     "area" (multi-line text, trailing whitespace dropped), "picker" (a
     button showing `display(value)` that opens its chooser, `choose` or
-    `items`, the core's command steps (commands.py), which the front-end
+    `items`, the core's command steps (commands.py), which the desktop
     draws; its result becomes the value; Delete clears it when
     `allow_blank`), "tiles" (one of `options`, as a "select", each drawn
     with its picture from `pictures`: the Roll form's dice), "toggle" (a
@@ -137,9 +137,9 @@ class ListEditor:
 
     row: Callable[[Any], str]
     entry: Callable[[Any], Any]
-    #: The title of the list, where a front-end shows it on its own.
+    #: The title of the list, where it is shown on its own.
     title: str = ""
-    #: `entry` given the form's other values too, which a front-end calls
+    #: `entry` given the form's other values too, which the desktop calls
     #: in its place when there is one (who takes part in an Aegis starts on
     #: the covenant chosen): `entry_given_values(item, values)`.
     entry_given_values: Callable[[Any, dict[str, Any]], Any] | None = None

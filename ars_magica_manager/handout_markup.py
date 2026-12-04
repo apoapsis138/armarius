@@ -1,5 +1,5 @@
 """A written Handout's text read into blocks (ADR 0021): the only way its
-text reaches a drawing, on either front-end.
+text reaches a drawing.
 
 The text is the app's own markup (markup.markdown_text: **bold**, *italic*,
 bullets) plus six handout tags, each starting a line:
@@ -22,7 +22,7 @@ escaped; a block never holds a file name or an address, only a picture's
 number among the Handout's own.
 
 Pattern: Interpreter, small: one function over a fixed table of tags, not
-a class per tag. Each front-end draws the blocks in its own look (ADR
+a class per tag. The desktop draws the blocks in its own look (ADR
 0008)."""
 
 from __future__ import annotations
@@ -195,7 +195,7 @@ def blocks(text: str, pictures: int = 0, *, tables: bool = False) -> list[Block]
 
 def plain(text: str, pictures: int = 0) -> str:
     """`text` without its tags or markup, a line or paragraph a block: what
-    the terminal shows and a list row quotes. A flourish is a blank line,
+    a list row quotes. A flourish is a blank line,
     a picture "(picture 2)"."""
     lines: list[str] = []
     for block in blocks(text, pictures):

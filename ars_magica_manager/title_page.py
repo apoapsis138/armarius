@@ -1,6 +1,6 @@
 """The title page the app opens on: its name and tagline, the version and
 the name of its major version, and the ways on (the saga opened last, every
-saga, a new saga, and Help). Both front-ends lay out the same TitlePage.
+saga, a new saga, and Help). The desktop lays out the TitlePage.
 
 The saga opened last is remembered in the settings, so Open Saga (and
 Enter) can go straight back to it.
@@ -106,7 +106,7 @@ def title_page(
     joined: Mapping[str, str] | None = None,
 ) -> TitlePage:
     """The title page for the sagas `saga_ids` (all saved ones by
-    default). A front-end that can join a saga hosted elsewhere (`joining`)
+    default). A copy that can join a saga hosted elsewhere (`joining`)
     offers Join a Saga in New Saga's place, which stays on the sagas'
     shelf; `joined` (saga id -> name) are the sagas this computer has a
     seat in, which Open Saga offers when one was played last. Only the

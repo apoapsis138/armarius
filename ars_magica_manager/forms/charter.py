@@ -2,8 +2,7 @@
 says what the charter is and how it is shown): Edit Charter, Seal the
 Charter, End Membership, the templates' Use, Save and Forget, Add and
 Edit Clause, Break a Clause, Censure and Charge at Tribunal, and the
-Charter and Clauses sections' Add, Edit and Delete. Both front-ends draw
-them.
+Charter and Clauses sections' Add, Edit and Delete.
 """
 
 from __future__ import annotations
@@ -50,7 +49,7 @@ from .grogs import leave_covenant
 
 COV = cc.COV
 
-#: More's titles, as both front-ends' buttons and menus name them.
+#: More's titles, as the desktop's buttons and menus name them.
 USE_TEMPLATE = "Use a Template"
 SAVE_TEMPLATE = "Save as Template"
 FORGET_TEMPLATE = "Forget a Template"

@@ -1,7 +1,7 @@
 """The desktop's Scenes lists (scenes.py): the saga's Scenes library in
 Saga Management, with Add, Edit and Delete and the chosen Scene in the
 inspector; and a Session page's Scenes, loaded in order, with Load, Edit
-and Take Out (the core's SectionOps, as the terminal draws them)."""
+and Take Out (the core's SectionOps)."""
 
 from __future__ import annotations
 

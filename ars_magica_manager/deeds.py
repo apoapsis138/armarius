@@ -5,8 +5,7 @@ Each action a supplement brings to the character sheet has one interest
 (a knight's tournament is Knightly, a disputation Scholarly). The desktop's
 Deeds chapter heads a section with each interest and sets out under it the
 actions done in a story, each with a line on what it does; the season-long
-ones stay on This Season. The terminal's More groups the same actions under
-the same headers. An interest names the kind of person who uses an action,
+ones stay on This Season. An interest names the kind of person who uses an action,
 not the book it comes from: the book decides only whether it is offered
 (action_books)."""
 

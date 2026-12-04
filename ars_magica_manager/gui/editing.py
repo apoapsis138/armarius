@@ -6,7 +6,7 @@ and Delete act on.
 The buttons run a commands.SectionOps' steps through the window. The row
 is the one last clicked in the section (a `Chooser`); with none clicked
 yet, the only row there is. Edit and Delete stay greyed out until there
-is a row to act on, as the terminal says "choose a row first".
+is a row to act on.
 
 Every step (a form, a list to choose from, a question) opens as a window
 over the page, one after another when a button asks several things.

@@ -131,7 +131,7 @@ def attitude_word(score: int) -> str:
 
 
 def attitude_colour(score: int) -> str:
-    """The theme colour an attitude is drawn in (both front-ends' palettes
+    """The theme colour an attitude is drawn in (the desktop's palettes
     name it)."""
     if score <= -2:
         return "text-error"

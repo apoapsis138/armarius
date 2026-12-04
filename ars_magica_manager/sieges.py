@@ -1,6 +1,6 @@
 """The saga's sieges: the list, the form that sets one up and the command
 that plays its next event (Lords of Men pp. 111-116). The rules are
-rules.siege's; this is the record and its forms, for either front-end.
+rules.siege's; this is the record and its forms, for the desktop.
 
 Pattern: each siege event is a Strategy, a small function kept in
 rules.siege by its name, which Next Siege Event picks from.

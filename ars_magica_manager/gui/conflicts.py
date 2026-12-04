@@ -9,8 +9,7 @@ garrison and the besiegers with gauges bound in cord, the castle's plan
 drawn from its walls, and the chronicle.
 
 What they say comes from the core (fights.py, sieges.py, rules.fight,
-rules.siege), and what their buttons do from conflicts.COMMANDS, as the
-terminal's Conflicts view does.
+rules.siege), and what their buttons do from conflicts.COMMANDS.
 """
 
 from __future__ import annotations

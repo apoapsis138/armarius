@@ -1,5 +1,5 @@
-"""A written Handout laid on its Stationery (ADR 0021): what each
-front-end draws, whether a storyguide's Preview or a player's copy.
+"""A written Handout laid on its Stationery (ADR 0021): what the
+desktop draws, whether a storyguide's Preview or a player's copy.
 
 `lay_out` reads the text into blocks through the one parser
 (handout_markup.blocks) and sets each on the page: where it stands
@@ -7,9 +7,8 @@ front-end draws, whether a storyguide's Preview or a player's copy.
 an initial's paragraph, and each placed picture named. The Stationery
 says how its page is made: how tall for its width, its margins, where
 the title goes, its edge, whether it is sealed and how often it was
-folded. Colours, paper and ornaments are each front-end's own look (ADR
-0008): the desktop draws the page from gui/style, the terminal reads it
-as lines under the Stationery's name.
+folded. Colours, paper and ornaments are the desktop's own look (ADR
+0008): it draws the page from gui/style.
 
 Like the blocks, a laid-out Handout never holds a file name or an
 address: a placed picture is its number among the Handout's own and the
@@ -17,9 +16,9 @@ name it is shown by. Where a picture's file is on this computer is the
 storyguide's alone (`Preview`).
 
 Pattern: Bridge, as ADR 0008 splits the look: `Laid` is the one
-abstraction, and each front-end's drawing of it an implementation, so a
-new Stationery is a row of STATIONERY and a new front-end one more
-drawing, neither touching the other."""
+abstraction, and the desktop's drawing of it an implementation, so a
+new Stationery is a row of STATIONERY and a new way to draw it one more
+implementation, neither touching the other."""
 
 from __future__ import annotations
 
@@ -128,8 +127,8 @@ class Placed:
     caption: str = ""
     #: A table's rows, the header first, each cell safe markup.
     rows: tuple[tuple[str, ...], ...] = ()
-    #: The records linked that its words name, each a whole word: what a
-    #: front-end draws as links (only those the reader may open are given).
+    #: The records linked that its words name, each a whole word: what
+    #: the desktop draws as links (only those the reader may open are given).
     links: tuple[Ref, ...] = ()
 
 

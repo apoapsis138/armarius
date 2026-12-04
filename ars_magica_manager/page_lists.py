@@ -2,7 +2,7 @@
 character's Spells, a laboratory's Lab Texts, the Armarium, the Custodia
 Mirabilium and The Region's neighbours and stories), each declared as a picker is:
 what it lists and the filters it offers, a catalog's
-(catalog_filters.CATALOGS) or its own. Both front-ends build the page's
+(catalog_filters.CATALOGS) or its own. The desktop builds the page's
 bar from the declaration (Builder), and narrow its entries (Choices with
 their facets) with commands.passes.
 
@@ -10,11 +10,11 @@ A facet of records (a holder, a Story, a Region, a Tribunal) has the
 record's id as its value and its name as its words, so two of one name
 are two choices (told_apart). The lists the core narrows itself (the
 Region's, the Handouts) keep what is chosen and typed here while the app
-runs (chosen, choose, let_through), for both front-ends.
+runs (chosen, choose, let_through).
 
 The filters chosen on a page list (never its typed search) are kept in
 the app settings file, under "page_filters" and the page list's key, on
-the computer running the front-end: never in the saga, so a Remote seat
+the computer running the desktop: never in the saga, so a Remote seat
 keeps its own and sends nothing to the host. Read back, a value no longer
 offered or of the wrong shape is any, so an old or damaged file still
 opens.
@@ -342,8 +342,7 @@ def matching(
 #: The filters chosen and the words typed on each list the core narrows
 #: (the Region's, the Handouts), by its key and the saga's id, while the
 #: app runs: kept here in the core, so the list, its title and the rows
-#: Edit and Delete act on always agree, whichever front-end's bar chose
-#: them.
+#: Edit and Delete act on always agree.
 _CHOSEN: dict[tuple[str, str], tuple[dict[str, Any], str]] = {}
 
 
@@ -374,7 +373,7 @@ def choose(
     page: PageList, saga_id: str, wanted: dict[str, Any], typed: str = ""
 ) -> None:
     """Narrow the saga's `page` to the filters `wanted` and the words
-    `typed` (both front-ends' bars call this whenever either changes)."""
+    `typed` (the page's bar calls this whenever either changes)."""
     _CHOSEN[(page.key, saga_id)] = (blank(page.filters) | wanted, typed)
 
 

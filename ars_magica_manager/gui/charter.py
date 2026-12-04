@@ -3,8 +3,7 @@ name, when it was sworn, the members' seals, the preamble) and its
 clauses ruled off on the page under their charter sections, with Edit
 Charter, Seal the Charter, Add, Edit, Delete and Break a Clause; the
 chosen clause shows in the inspector. What it says comes from the core
-(covenant_charter.py, forms/charter.py), as the terminal's Charter tab
-does.
+(covenant_charter.py, forms/charter.py).
 """
 
 from __future__ import annotations

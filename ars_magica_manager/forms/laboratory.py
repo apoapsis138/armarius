@@ -2,9 +2,8 @@
 asks for (form_spec.DialogField lists), what saving one does to the
 laboratory, and each list's Add, Edit and Delete (commands.SectionOps).
 
-The terminal draws the same fields in its FieldsDialogs; the desktop runs
-the commands. Its raw vis is vis_forms' (a character keeps raw vis too).
-Every change to what gives Specialization points (the hand-entered
+The desktop runs the commands. Its raw vis is vis_forms' (a character
+keeps raw vis too). Every change to what gives Specialization points (the hand-entered
 sources, the Features) goes through laboratories.reconcile_dropped, so a
 Specialization it newly makes count arrives turned off if it would break
 a cap.

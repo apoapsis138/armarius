@@ -1,6 +1,5 @@
 """Commanding a tamed animal (rules.tamed): More's Command the Beast on an
-animal's Personality Traits, where its Loyal trait is. Both front-ends
-draw it."""
+animal's Personality Traits, where its Loyal trait is."""
 
 from __future__ import annotations
 

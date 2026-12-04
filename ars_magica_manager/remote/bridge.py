@@ -1,5 +1,5 @@
-"""A background thread with its own asyncio loop, for a front-end whose own
-loop isn't asyncio's (the desktop's Qt loop).
+"""A background thread with its own asyncio loop, for the desktop, whose
+own loop isn't asyncio's (Qt's).
 
 The Remote seat's connection lives on this thread. The window hands it
 one short request at a time (`run`), waiting at most `timeout` seconds, so

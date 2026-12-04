@@ -1,12 +1,11 @@
 """The desktop Saga Content page in the Codex layout: what the saga's
 pickers offer. Chapters for the books in play and the saga's own sources,
 the shared catalogs and the single entries it hides, its House Rules,
-every spell (sorted and filtered as on the terminal) and its players,
+every spell (sorted and filtered) and its players,
 with the inspector beside them, and each section's Add, Edit and Delete.
 
 What it says comes from the shared core (sheets/saga_content.py and the
-modules behind it), and what its buttons do from forms/saga_content.py,
-as the terminal's Saga Content view does.
+modules behind it), and what its buttons do from forms/saga_content.py.
 """
 
 from __future__ import annotations

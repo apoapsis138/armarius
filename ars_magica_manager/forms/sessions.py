@@ -477,7 +477,7 @@ SESSION_REF = "sessions"
 
 
 def open_page(session: Session) -> Act:
-    """Open `session`'s own page (a commands.Go each front-end follows)."""
+    """Open `session`'s own page (a commands.Go the desktop follows)."""
     return Act(lambda: Go(Ref(SESSION_REF, session.id, ss.title(session))))
 
 

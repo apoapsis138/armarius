@@ -5,9 +5,8 @@ Lab Totals, Virtues & Flaws, Specializations and Features, the stores and
 the seasons, with the inspector beside them.
 
 What it says comes from the shared core (sheets/laboratory.py and the
-modules it reads), as the terminal's laboratory sheet does. Its Edit
-buttons and each list's Add, Edit and Delete run the core's forms
-(forms/laboratory.py, forms/vis.py), the same the terminal draws; Edit and
+modules it reads). Its Edit buttons and each list's Add, Edit and
+Delete run the core's forms (forms/laboratory.py, forms/vis.py); Edit and
 Delete act on the card or row last clicked.
 """
 

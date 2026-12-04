@@ -1,5 +1,5 @@
-"""Advance Season as the core's command steps (commands.py), so the
-terminal and the desktop play a season out the same way.
+"""Advance Season as the core's command steps (commands.py), which the
+desktop runs to play a season out.
 
 The question first (what the season's plans will do, and the new year's
 note), then, at the year's end with a covenant in deficit, whether to
@@ -11,7 +11,7 @@ take a Discovery its risk can reach), and whether each magus setting up a
 new laboratory spends the next season finishing it, and where each
 mobile covenant goes next. Only then is the season played out
 (seasons.finish_season) and the date moved on, and the moves logged. The last step ends with `Played`: what the season
-did and the line saying so, for the front-end to show the season's
+did and the line saying so, for the desktop to show the season's
 results.
 """
 

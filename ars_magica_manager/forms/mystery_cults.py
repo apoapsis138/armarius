@@ -1,9 +1,9 @@
 """Saga Content's Mystery Cults tab, independent of how it is drawn: the
 saga's own cults, the chosen cult's facts, its degrees and the chosen
-degree's Script, as the terminal's rows and the desktop's entries; their
+degree's Script, as plain-text rows and the desktop's entries; their
 details; Add, Edit and Delete on each; and More's Experiment on a Script.
 
-Which cult and degree are chosen is the front-end's to keep: the ops take
+Which cult and degree are chosen is the desktop's to keep: the ops take
 callables answering it. The rules are mystery_cults.py's; this module
 words them and builds the forms (FieldsDialogs, from the `_*_fields`
 builders here).
@@ -207,7 +207,7 @@ def cult_note(saga: Saga, cult: MysteryCult) -> str:
 
 
 def cult_text(saga: Saga, cult: Chosen) -> str:
-    """The chosen cult's section on the terminal: its facts in two lines,
+    """The chosen cult's section as plain text: its facts in two lines,
     then the note."""
     found = chosen_cult(saga, cult)
     if found is None:

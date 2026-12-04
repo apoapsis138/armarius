@@ -1,6 +1,6 @@
 """The desktop Seasons page: what is coming (Ahead), what is waiting on
-the storyguide (Needs You), the saga's past seasons, as the terminal's
-Seasons node lists them, and the results of the season just advanced.
+the storyguide (Needs You), the saga's past seasons, and the results of
+the season just advanced.
 
 It is a Codex: the rail starts with Ahead (gui/ahead.py) and Needs You
 (attention.py), then lists the seasons, newest first (the season just
