@@ -1114,6 +1114,35 @@ def test_house_pigments_and_opening_card_follow_the_theme() -> None:
     assert pal.opening_card(pal.SCRIPTORUM_DARK) == pal.OPENING_CARD
 
 
+#: How far round the colour wheel (a fraction of it) a quarter's hue keeps
+#: from the gold letter's, so the letter isn't lost in a gold-like ground:
+#: the lichen ochre it replaced was all but gold's own hue.
+_AWAY_FROM_GOLD = 25 / 360
+
+
+def test_ex_miscellaneas_initial_stands_off_the_dark_page() -> None:
+    """By night, In Play and In Creation, Ex Miscellanea's initial is
+    ground in a lighter lake slate, plain on the dark page, and a grey-green
+    lichen, its hue well away from the gold letter's; by day it keeps its
+    slate and ochre. (A quarter's deeper edge meets the gold rim, not the
+    page, so its centre colour is what must show.)"""
+    theme = liveries.named("Ex Miscellanea")
+    assert theme is not None
+    for p in theme.palettes:
+        pigment = pal.pigments(p)
+        if not p.dark:
+            assert pigment == {**pal.PIGMENTS, **pal.HOUSE_PIGMENTS[theme.name]}, p.name
+            continue
+        for key in ("lapis", "vermilion"):
+            assert pal.contrast(pigment[key], p["background"]) >= pal.VISIBLE, (
+                p.name,
+                key,
+            )
+        assert (
+            _hue_gap(pigment["vermilion"], pal.PIGMENTS["gold"]) >= _AWAY_FROM_GOLD
+        ), p.name
+
+
 def test_diedne_is_renounced_of_no_family_on_scriptorums_form() -> None:
     """Diedne is listed on its own, after the families, under Renounced;
     its look is Scriptorum's form (no family's), with uncial headings and

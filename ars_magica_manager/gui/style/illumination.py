@@ -5,7 +5,7 @@ small knot in each corner.
 
 Everything is painted here, in the manuscript's own pigments rather than
 the theme's colours: the gold, ink and pen-work are the same on any page.
-A House theme grinds its own ground (palettes.HOUSE_PIGMENTS), and the
+A House theme grinds its own ground (palettes.pigments), and the
 glow follows the theme, stronger by candlelight.
 """
 
@@ -522,7 +522,7 @@ def quartered_letter(
 ) -> None:
     """`letter` as a small illuminated initial, its ground's left edge at
     `baseline` and the letter on that baseline: a square ground quartered
-    in `pigment`'s two colours (a House's, palettes.HOUSE_PIGMENTS), each
+    in `pigment`'s two colours (a House's, palettes.pigments), each
     darker toward its edges, in a gold rim and an ink line, and the letter
     on it in burnished gold with an ink edge."""
     painter.save()
