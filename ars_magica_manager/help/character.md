@@ -969,8 +969,10 @@ opens after the cast, each effect ticked, and Confirm lands the ticked
 ones. The casting says its effects are for the storyguide to confirm.
 Once they are confirmed there, a Ritual's Diary line says what landed
 instead, or that nothing did; if Spell Effects is cancelled, the line keeps
-saying they wait. With the rule off, they land at once. A spell cast at a Remote seat always waits for the storyguide's
-Confirm, whatever the rule says. Struck,
+saying they wait. With the rule off, they land at once. A spell cast at a
+Remote seat always waits for the storyguide's Confirm, whatever the rule
+says, and a Condition or aid it leaves must be from a spell one of that
+player's characters can cast. Struck,
 the roll's effects are taken back; the caster's Fatigue is not.
 
 **At the table.** While a Session is under way, the host rolls the dice and
@@ -3361,7 +3363,8 @@ the spell is shown and chosen.
 The picker lists the spells under their Form, in the book's order, with
 the [filters](help:workspace-keys) above them: **Technique**, **Form**, a
 **Level** from and to (each from 0 to 100), a **Type** of Ritual or
-Formulaic, and **Book**. A General spell, which can be learnt at any
+Formulaic, and **Book** (a saga's own source among the books, by its
+title). A General spell, which can be learnt at any
 level, stays listed here whatever Level is set, unless from is above to:
 then nothing is listed, and the count says "The lowest level is above the
 highest." In the list above, a General spell the magus knows is known at

@@ -59,10 +59,22 @@ SOURCE = (
 
 def rituals_known(saga: Saga, magus: Character) -> list[tuple[KnownSpell, Spell]]:
     """The Rituals the magus knows, in their Known Spells' order."""
+    return _known(saga, magus, ritual=True)
+
+
+def formulaic_known(saga: Saga, magus: Character) -> list[tuple[KnownSpell, Spell]]:
+    """The Formulaic spells the magus knows (no Rituals), in their Known
+    Spells' order."""
+    return _known(saga, magus, ritual=False)
+
+
+def _known(
+    saga: Saga, magus: Character, *, ritual: bool
+) -> list[tuple[KnownSpell, Spell]]:
     found = []
     for known in magus.spells_known:
         spell = catalog.find_spell(saga, known.spell_id)
-        if spell is not None and spell.ritual:
+        if spell is not None and spell.ritual == ritual:
             found.append((known, spell))
     return found
 

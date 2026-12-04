@@ -28,7 +28,6 @@ from typing import Any
 from .. import (
     arts,
     cast_posts,
-    catalog,
     chronicle,
     scene_aura,
     seasons,
@@ -46,6 +45,7 @@ from ..rules import (
     general_spells,
     penetration,
     realms,
+    rituals,
     spell_effects,
     virtue_states,
 )
@@ -75,12 +75,7 @@ NO_CONNECTION = ""
 def spells_known(saga: Saga, magus: Character) -> list[tuple[KnownSpell, Spell]]:
     """The Formulaic spells the magus knows (no Rituals), in their Known
     Spells' order."""
-    found = []
-    for known in magus.spells_known:
-        spell = catalog.find_spell(saga, known.spell_id)
-        if spell is not None and not spell.ritual:
-            found.append((known, spell))
-    return found
+    return rituals.formulaic_known(saga, magus)
 
 
 def casters(saga: Saga, first: Character | None = None) -> list[Character]:

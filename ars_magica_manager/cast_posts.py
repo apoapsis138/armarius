@@ -24,8 +24,10 @@ from . import (
     chronicle,
     fight_posts,
     handout_access,
+    players,
     ritual_posts,
     shapes,
+    viewing,
 )
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
@@ -33,7 +35,7 @@ from .markup import escape
 from .models import Character, Condition, Saga, Spell
 from .models.common import wound_sources_fit
 from .models.traits import CONDITION, HEALABLE, HEALING, WOUND_LEVELS
-from .rules import fight, options, spell_effects, virtue_states
+from .rules import fight, options, rituals, spell_effects, virtue_states
 
 TITLE = "Spell Effects"
 #: The form whose roll keeps a spell's effects (forms.cast_spell's title):
@@ -336,7 +338,8 @@ def from_seat(
     again by the host, kept waiting for the storyguide; or why they can't
     be. Only a spell's roll keeps any, and a Ritual's its Aegis
     (ritual_posts) or, cast at a target, its effects as a spell's; a
-    Condition is made again from the spell in the host's catalog. A target
+    Condition or aid is made again from the spell in the host's catalog,
+    one a character the Player casts for can cast (`castable`). A target
     not in the Player's seat's saga (handout_access.in_view) is refused as
     if it weren't there, so the reply never tells them it is; `by` left
     empty reads as the Table, which knows least."""
@@ -365,18 +368,42 @@ def from_seat(
     if not 1 <= len(harms) <= MOST_EFFECTS:
         return f"A spell sends 1 to {MOST_EFFECTS} effects."
     made: list[spell_effects.Harm] = []
+    spells = castable(saga, viewer, form)
     for each in harms:
-        harm = _harm(saga, each)
+        harm = _harm(saga, each, spells)
         if isinstance(harm, str):
             return harm
         made.append(harm)
     return waiting_on(target, made)
 
 
-def _harm(saga: Saga, sent: SentHarm) -> spell_effects.Harm | str:
+def castable(saga: Saga, viewer: viewing.Viewer, form: str) -> set[str]:
+    """The spells (by id) a character `viewer` casts for can cast with
+    `form`, as its form offers them: Cast a Spell, a Formulaic spell they
+    know; Cast a Ritual, a Ritual they know or one on a tablet to hand
+    (rituals), Arts entered or not. Every character they run, for a
+    storyguide; none, for the Table."""
+    if viewer.player is None and not viewer.is_storyguide:
+        return set()
+    found: set[str] = set()
+    for magus in saga.characters:
+        if not players.may_change_as(saga, viewer, magus):
+            continue
+        if form == ritual_posts.RITUAL_ROLL:
+            found |= {s.id for _, s in rituals.rituals_known(saga, magus)}
+            found |= {s.id for _, s in rituals.ritual_tablets(saga, magus)}
+        elif magus.arts:
+            found |= {s.id for _, s in rituals.formulaic_known(saga, magus)}
+    return found
+
+
+def _harm(
+    saga: Saga, sent: SentHarm, spells: Container[str]
+) -> spell_effects.Harm | str:
     """One effect a seat sent, as the host words it, or why it can't be:
     exactly one part, each within the rules' range; wound sources only
-    beside a healed wound, each once (they only narrow it)."""
+    beside a healed wound, each once (they only narrow it); a Condition or
+    aid from one of `spells` (`castable`)."""
     wound, fatigue = sent.get("wound", ""), sent.get("fatigue", 0)
     heal, aid = sent.get("heal", ""), sent.get("aid", 0)
     sources = sent.get("sources", [])
@@ -393,9 +420,9 @@ def _harm(saga: Saga, sent: SentHarm) -> spell_effects.Harm | str:
     condition = None
     if "condition" in sent:
         condition = (
-            _aid(saga, sent["condition"], aid)
+            _aid(saga, sent["condition"], aid, spells)
             if aid
-            else _condition(saga, sent["condition"])
+            else _condition(saga, sent["condition"], spells)
         )
         if isinstance(condition, str):
             return condition
@@ -416,10 +443,13 @@ def _harm(saga: Saga, sent: SentHarm) -> spell_effects.Harm | str:
     )
 
 
-def _condition(saga: Saga, sent: SentCondition) -> Condition | str:
+def _condition(
+    saga: Saga, sent: SentCondition, spells: Container[str]
+) -> Condition | str:
     """The Condition a seat's spell leaves, made again from the spell in
-    the host's catalog (its modifiers and Duration), or why it can't be."""
-    spell = catalog.find_spell(saga, sent["spell_id"])
+    the host's catalog (its modifiers and Duration), one of `spells`; or
+    why it can't be."""
+    spell = _allowed_spell(saga, sent, spells)
     effect = next(
         (
             e
@@ -437,11 +467,13 @@ def _condition(saga: Saga, sent: SentCondition) -> Condition | str:
     )
 
 
-def _aid(saga: Saga, sent: SentCondition, amount: int) -> Condition | str:
+def _aid(
+    saga: Saga, sent: SentCondition, amount: int, spells: Container[str]
+) -> Condition | str:
     """The Condition holding a seat's spell's aid to Recovery rolls, made
-    again from the spell in the host's catalog, which must give that aid;
-    or why it can't be."""
-    spell = catalog.find_spell(saga, sent["spell_id"])
+    again from the spell in the host's catalog, one of `spells`, which must
+    give that aid; or why it can't be."""
+    spell = _allowed_spell(saga, sent, spells)
     gives = any(
         e.kind == HEALING and not e.wound and e.amount == amount
         for e in (spell.effects if spell is not None else [])
@@ -449,6 +481,16 @@ def _aid(saga: Saga, sent: SentCondition, amount: int) -> Condition | str:
     if spell is None or not gives or sent["name"] != spell_effects.AID_CONDITION:
         return "That spell gives no such aid."
     return spell_effects.aid_condition(_leaves(saga, spell), amount)
+
+
+def _allowed_spell(
+    saga: Saga, sent: SentCondition, spells: Container[str]
+) -> Spell | None:
+    """The host's spell a seat's Condition names, if it is one of `spells`:
+    any other is refused as if it had no such effect."""
+    if sent["spell_id"] not in spells:
+        return None
+    return catalog.find_spell(saga, sent["spell_id"])
 
 
 def _leaves(saga: Saga, spell: Spell) -> Condition:

@@ -1148,7 +1148,7 @@ ENTRY_FACETS: dict[str, Callable[[Any], tuple[tuple[str, str], ...]]] = {
     "lab_virtues_flaws": virtue_forms.lab_virtue_flaw_facets,
     "boons_hooks": covenant_forms.boon_hook_facets,
     "abilities": ability_forms.ability_facets,
-    "spells": lambda spell: spl.facets(spell, spell.source),
+    "spells": lambda spell: spl.facets(spell, spell.source, None),
     "shapes_materials": device_forms.shape_material_facets,
 }
 

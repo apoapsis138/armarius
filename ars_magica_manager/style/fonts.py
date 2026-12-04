@@ -27,14 +27,24 @@ RUNIC = "Noto Sans Runic"
 #: coloured emoji or nothing at all.
 SYMBOL = "Segoe UI Symbol"
 
-#: The bundled typefaces' files, by family name.
+#: The bundled typefaces' files, by family name. A variable font comes with
+#: a static Bold made from it at weight 700: Qt's PDF writer can't embed a
+#: variable font's bold, so without one a printed bold drops to the plain
+#: weight (Windows) or is faked by printing each line twice, which copies
+#: as doubled letters. Heavier weights (800, 900) have no static file: the
+#: app sets none.
 FONTS: dict[str, tuple[Path, ...]] = {
     SERIF: (
         ASSETS / "fonts" / "EBGaramond-wght.ttf",
         ASSETS / "fonts" / "EBGaramond-Italic-wght.ttf",
+        ASSETS / "fonts" / "EBGaramond-Bold.ttf",
+        ASSETS / "fonts" / "EBGaramond-BoldItalic.ttf",
     ),
     DISPLAY: (ASSETS / "fonts" / "UncialAntiqua-Regular.ttf",),
     TITLE: (ASSETS / "fonts" / "ManufacturingConsent-Regular.ttf",),
-    INSCRIPTION: (ASSETS / "fonts" / "Cinzel-wght.ttf",),
+    INSCRIPTION: (
+        ASSETS / "fonts" / "Cinzel-wght.ttf",
+        ASSETS / "fonts" / "Cinzel-Bold.ttf",
+    ),
     RUNIC: (ASSETS / "fonts" / "NotoSansRunic-Regular.ttf",),
 }

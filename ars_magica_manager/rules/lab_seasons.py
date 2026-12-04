@@ -78,7 +78,7 @@ from . import (
 )
 from . import hybrid_magic as hybrid
 from .breakdown import Line
-from .casting import FOCUS_SOURCE, _lowest
+from .casting import _lowest, focus_line
 from .lab_work import LabWork, vis_pool, whose_vis
 from .rounding import round_up
 
@@ -744,7 +744,15 @@ def _taught(
             activity="invent_spells",
             days_missed=max(0, plan.days_away),
         )
-        mine = _with_options(magus, plan, technique, form, mine, saga)
+        mine = _with_options(
+            magus,
+            plan,
+            technique,
+            form,
+            mine,
+            saga,
+            [spell.technique, spell.form, *spell.requisites],
+        )
         technique, form = requisite_arts(teacher, spell)
         theirs = lab.lab_total(
             saga, teacher, technique, form, lab_, activity="invent_spells"
@@ -1444,8 +1452,9 @@ def _with_options(
     requisites: Sequence[str] = (),
 ) -> lab.LabTotal:
     """The Lab Total with the plan's options (`requisites`: the work's own
-    Arts besides `technique` and `form`, for its Magical Focus): a Magical Focus counts the
-    lower Art twice, a Magic Theory Specialty that applies adds 1, any
+    Arts besides `technique` and `form`, for its Magical Focus): a Magical
+    Focus counts the lowest applicable Art twice, a requisite included (DE
+    p. 94), a Magic Theory Specialty that applies adds 1, any
     other modifier the troupe allows, and the Virtues and Flaws of
     rules.lab_virtues (Potent Magic, a Laboratory Horoscope... and the
     halvings, last)."""
@@ -1499,12 +1508,7 @@ def _chosen_lines(
         plan.focus_by_arts and in_focus(magus, technique, form, requisites)
     )
     if focused and casting_virtues.has_focus(magus):
-        lower = min(
-            sum(lab.art_score(magus, technique)), sum(lab.art_score(magus, form))
-        )
-        extra.append(
-            Line("Magical Focus (lower Art again)", amount=lower, source=FOCUS_SOURCE)
-        )
+        extra.append(focus_line(magus, technique, form, requisites))
     if plan.theory_specialty and theory_specialty(magus):
         extra.append(
             Line(

@@ -33,27 +33,58 @@ from .rules.rounding import round_up
 # ------------------------------------------------------------ where they live
 
 
+#: Where the saga's own spells are from, as pickable_spells and their
+#: Source column name it.
+SAGA = "Saga"
+
+
 def pickable_spells(saga: Saga) -> list[tuple[Spell, str]]:
     """Every spell a book or a magus can point at, with where it's from:
     the catalog, the saga's own, then each magus's invented spells."""
     found = [(s, s.source) for s in catalog.load_spell_catalog()]
-    found += [(s, "Saga") for s in saga.spells]
+    found += [(s, SAGA) for s in saga.spells]
     for character in saga.characters:
         found += [(s, f"{character.name}'s") for s in character.invented_spells]
     return found
 
 
-def facets(spell: Spell, origin: str) -> tuple[tuple[str, str], ...]:
+def facets(spell: Spell, origin: str, saga: Saga | None) -> tuple[tuple[str, str], ...]:
     """A spell's value for each of the spells catalog's filters
     (catalog_filters.CATALOGS), `origin` being where it's from as
-    pickable_spells gives it: a book's title, "Saga" or a magus's."""
+    pickable_spells gives it: a book's title, SAGA or a magus's. A spell
+    of `saga`'s own that cites a saga source is under that source's
+    title, beside the books, as its Source column names the source
+    (source_label). `saga` None: a catalog spell, with no saga's own."""
     return (
         (cf.TECHNIQUE, spell.technique),
         (cf.FORM, spell.form),
         (cf.LEVEL, "" if spell.level is None else str(spell.level)),
         (cf.TYPE, cf.RITUAL if spell.ritual else cf.FORMULAIC),
-        (cf.BOOK, sourcebooks.SOURCEBOOKS.get(origin, origin)),
+        (cf.BOOK, _book_facet(spell, origin, saga)),
     )
+
+
+def _book_facet(spell: Spell, origin: str, saga: Saga | None) -> str:
+    """A spell's Book filter value (facets): for one of the saga's own
+    citing a saga source, that source's title (its abbreviation if it has
+    none), with the abbreviation added where the title is a book's, SAGA
+    or another source's, so the source is a value of its own; else its
+    book's title or `origin`."""
+    if (
+        saga is None
+        or origin != SAGA
+        or spell.source not in sourcebooks.saga_sources(saga)
+    ):
+        return sourcebooks.SOURCEBOOKS.get(origin, origin)
+    title = sourcebooks.title_of(spell.source, saga)
+    others = {
+        s.title or s.abbreviation
+        for s in saga.sources
+        if s.abbreviation != spell.source
+    }
+    if title in {*sourcebooks.SOURCEBOOKS.values(), SAGA, *others}:
+        return f"{title} ({spell.source})"
+    return title
 
 
 def learn(character: Character, spell_id: str) -> bool:
@@ -248,7 +279,7 @@ def source_label(saga: Saga, spell: Spell) -> str:
     source it cites, else "Saga"."""
     if not is_own(saga, spell):
         return spell.source
-    return spell.source if spell.source in sourcebooks.saga_sources(saga) else "Saga"
+    return spell.source if spell.source in sourcebooks.saga_sources(saga) else SAGA
 
 
 def source_text(spell: Spell) -> str:

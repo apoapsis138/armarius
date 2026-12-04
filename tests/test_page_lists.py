@@ -12,6 +12,7 @@ from support import everything_saga
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import enchanted_devices as ed
 from ars_magica_manager import page_lists as pls
+from ars_magica_manager import saga_content as sc
 from ars_magica_manager import settings, stores
 from ars_magica_manager import spells as spl
 from ars_magica_manager.commands import (
@@ -21,6 +22,7 @@ from ars_magica_manager.commands import (
     filter_values,
     search_prompt,
 )
+from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.models import (
     Book,
     Character,
@@ -351,6 +353,54 @@ def test_a_known_spells_book_is_where_it_is_from() -> None:
     magus.spells_known = [KnownSpell(spell_id=own.id), KnownSpell(spell_id=pilum.id)]
     books = [dict(e.facets)[cf.BOOK] for e in pls.known_spell_entries(saga, magus)]
     assert books == ["Saga", "Ars Magica Definitive Edition"]
+
+
+def test_a_saga_spell_is_found_by_choosing_its_saga_source_as_book() -> None:
+    # A saga spell citing a Saga Source is under that source's title in the
+    # Book filter, beside the books; one citing none stays under "Saga".
+    saga = _sample_saga_with_covenant()
+    sc.add_source(saga, {"abbreviation": "RHR", "title": "Rhine House Rules"})
+    errand = spl.add_own_spell(saga, "The Raven's Errand", "Rego", "Animal")
+    errand.source = "RHR"
+    plain = spl.add_own_spell(saga, "Plain", "Creo", "Ignem")
+    page = pls.SAGA_CONTENT_SPELLS
+    entries = pls.spell_entries(saga, [errand, plain])
+    book = next(f for f in page.filters if f.name == cf.BOOK)
+    assert isinstance(book, cf.Facet)
+    assert facet_options(book, entries) == [
+        ("Rhine House Rules", "Rhine House Rules"),
+        ("Saga", "Saga"),
+    ]
+    chosen = blank(page.filters) | {cf.BOOK: "Rhine House Rules"}
+    assert [e.label for e in pls.matching(page, entries, "", chosen)] == [
+        "The Raven's Errand"
+    ]
+    # Add a spell and the other spell pickers file it under the same Book.
+    picked = spell_forms.spell_choices(saga, set())
+    errand_choice = next(c for c in picked if c.value == errand.id)
+    assert dict(errand_choice.facets)[cf.BOOK] == "Rhine House Rules"
+
+
+def test_a_saga_sources_book_is_its_abbreviation_or_told_apart() -> None:
+    # Untitled, a source is under its abbreviation; a title that is a
+    # book's, "Saga" or another source's has its abbreviation added, so
+    # choosing it never lists another book's spells too.
+    saga = _sample_saga_with_covenant()
+    for abbreviation, title in (
+        ("U", ""),
+        ("S", "Saga"),
+        ("C", "Covenants"),
+        ("T1", "Twins"),
+        ("T2", "Twins"),
+    ):
+        sc.add_source(saga, {"abbreviation": abbreviation, "title": title})
+    spells = []
+    for abbreviation in ("U", "S", "C", "T1", "T2"):
+        spell = spl.add_own_spell(saga, f"Of {abbreviation}", "Creo", "Ignem")
+        spell.source = abbreviation
+        spells.append(spell)
+    books = [dict(e.facets)[cf.BOOK] for e in pls.spell_entries(saga, spells)]
+    assert books == ["U", "Saga (S)", "Covenants (C)", "Twins (T1)", "Twins (T2)"]
 
 
 def test_known_spells_filter_a_general_spell_by_the_level_it_is_known_at() -> None:

@@ -33,6 +33,7 @@ from ars_magica_manager.forms.page import Page
 from ars_magica_manager.models import (
     Ability,
     ArtScore,
+    Background,
     Casting,
     Character,
     Characteristics,
@@ -1055,7 +1056,8 @@ def test_a_seat_sends_a_condition_by_its_spell_and_name_alone():
 
 
 def test_a_seat_s_condition_is_made_again_from_the_host_s_spell():
-    saga, _magus, _grog = _saga()
+    saga, magus, _grog = _saga()
+    magus.spells_known.append(KnownSpell("calm"))
     calm = Modifier(applies_to="casting_total", amount=-1)
     saga.spells.append(
         Spell(
@@ -1081,6 +1083,7 @@ def test_a_seat_s_condition_is_made_again_from_the_host_s_spell():
         saga,
         cast_spell.TITLE,
         json.dumps({"target": "g", "pending": [{"condition": forged}]}),
+        by=viewing.HOST,
     )
     assert not isinstance(kept, str)
     [harm] = kept["pending"]
@@ -1104,14 +1107,15 @@ def _purification(saga: Saga) -> None:
 
 
 def test_a_seat_s_aid_is_made_again_from_the_host_s_spell():
-    saga, _magus, grog = _saga()
+    saga, magus, grog = _saga()
+    magus.spells_known.append(KnownSpell("pfw"))
     _purification(saga)
     leaves = Condition("", spell_id="pfw", spell_name="Purification", duration="Sun")
     aid = spell_effects.worded(
         spell_effects.Harm(aid=9, condition=spell_effects.aid_condition(leaves, 9))
     )
     sent = cast_posts.for_host(cast_posts.waiting_on(grog, [aid]))
-    kept = cast_posts.from_seat(saga, cast_spell.TITLE, sent)
+    kept = cast_posts.from_seat(saga, cast_spell.TITLE, sent, by=viewing.HOST)
     assert not isinstance(kept, str)
     [harm] = fight_posts.pending(kept)
     assert (harm.aid, harm.text) == (9, "gets +9 to Recovery rolls")
@@ -1369,3 +1373,83 @@ def test_a_tradition_with_nothing_to_choose_rolls_its_answer_at_once(
     said = cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 0, 9, 0))
     assert isinstance(said, list)
     assert any("Faerie Calling" in line for line in said)
+
+
+def _calm(saga: Saga) -> None:
+    saga.spells.append(
+        Spell(
+            "calm",
+            "Calm the Mind",
+            "Rego",
+            "Mentem",
+            level=5,
+            duration="Sun",
+            effects=[SpellEffect(spell_effects.CONDITION, condition="Calmed")],
+        )
+    )
+
+
+def _ana_plays(saga: Saga, magus: Character) -> None:
+    saga.players = [Player("ana", "Ana")]
+    magus.background = Background(player_ids=["ana"])
+
+
+@pytest.mark.parametrize(
+    ("effect", "why"),
+    [
+        (
+            {"condition": {"spell_id": "calm", "name": "Calmed"}},
+            "That spell leaves no such Condition.",
+        ),
+        (
+            {
+                "aid": 9,
+                "condition": {"spell_id": "pfw", "name": spell_effects.AID_CONDITION},
+            },
+            "That spell gives no such aid.",
+        ),
+    ],
+)
+def test_a_seat_s_condition_or_aid_from_a_spell_no_caster_of_theirs_knows_is_refused(
+    effect: dict[str, Any], why: str
+):
+    # The spell is in the saga with that effect, but no one the Player casts
+    # for knows it: a modified seat could otherwise send any spell's.
+    saga, magus, _grog = _saga()
+    _calm(saga)
+    _purification(saga)
+    _ana_plays(saga, magus)
+    sent = json.dumps({"target": "g", "pending": [effect]})
+    assert cast_posts.from_seat(saga, cast_spell.TITLE, sent, by="ana") == why
+
+
+def test_a_seat_s_condition_from_a_spell_their_magus_knows_is_kept():
+    saga, magus, _grog = _saga()
+    _calm(saga)
+    _ana_plays(saga, magus)
+    magus.spells_known.append(KnownSpell("calm"))
+    sent = json.dumps(
+        {
+            "target": "g",
+            "pending": [{"condition": {"spell_id": "calm", "name": "Calmed"}}],
+        }
+    )
+    assert not isinstance(
+        cast_posts.from_seat(saga, cast_spell.TITLE, sent, by="ana"), str
+    )
+
+
+def test_a_seat_with_no_player_sends_no_spell_s_condition():
+    saga, magus, _grog = _saga()
+    _calm(saga)
+    magus.spells_known.append(KnownSpell("calm"))
+    sent = json.dumps(
+        {
+            "target": "g",
+            "pending": [{"condition": {"spell_id": "calm", "name": "Calmed"}}],
+        }
+    )
+    assert (
+        cast_posts.from_seat(saga, cast_spell.TITLE, sent)
+        == "That spell leaves no such Condition."
+    )
