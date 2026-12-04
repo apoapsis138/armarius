@@ -404,6 +404,30 @@ def test_a_row_s_cast_asks_about_twilight_too(monkeypatch: Any):
     assert "The magus regains control in two minutes." in said
 
 
+def test_a_botch_refused_at_a_session_keeps_no_warping_and_asks_nothing(
+    monkeypatch: Any,
+):
+    """A casting whose roll can't be kept in the Chronicle didn't happen:
+    its botch's Warping isn't kept, and no Twilight is asked."""
+    from tests.test_chronicle import Faces
+
+    saga, magus, _grog = _saga()
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    _session(saga, monkeypatch)
+    monkeypatch.setattr(table_rolls, "host_source", lambda: Faces(0, 0, 0))
+    monkeypatch.setattr(
+        table_rolls.HostRoll, "finish", lambda *_a: "The Chronicle couldn't be saved."
+    )
+    form = cast_spell.cast_form(saga, magus)
+    values = {f.key: f.value for f in form.fields()}
+    result = form.apply(values | {table_rolls.VISIBILITY: chronicle.PUBLIC})
+    assert isinstance(result, list)
+    assert "The roll isn't in the Chronicle" in " ".join(result)
+    assert magus.aging.warping_points == 0
+    assert magus.aging.warping_realms == {}
+    assert not any(e.name.startswith("Warping") for e in magus.diary)
+
+
 def test_a_botch_below_twilight_asks_nothing():
     saga, magus, _grog = _saga()
     said = cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0))

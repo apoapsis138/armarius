@@ -20,6 +20,7 @@ points returns this one, which answers them (`respond_or_ask`)."""
 
 from __future__ import annotations
 
+import copy
 import random
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -121,7 +122,7 @@ def _answered(
     except (ValueError, table_rolls.DiceUnavailable) as problem:
         return notes(escape(f"Nothing was rolled: {problem}"))
     if drawn.refused:
-        shown.append(escape(f"The roll isn't in the Chronicle: {drawn.refused}"))
+        shown.append(escape(table_rolls.unchronicled(drawn.refused)))
     return shown
 
 
@@ -190,6 +191,18 @@ def asked(
         suffered=True,
         closed_as={"answer": RESIST},
     )
+
+
+def unless_kept(character: Character) -> None:
+    """Before a Table roll adds Warping to `character`: if the Chronicle
+    can't keep the roll, the points and what answered them are taken back
+    with it, and nothing is asked (table_rolls.unless_kept)."""
+    aging, diary = copy.deepcopy(character.aging), list(character.diary)
+
+    def take_back() -> None:
+        character.aging, character.diary = aging, diary
+
+    table_rolls.unless_kept(take_back)
 
 
 def why_not_ask(saga: Saga, character_id: str) -> str | None:

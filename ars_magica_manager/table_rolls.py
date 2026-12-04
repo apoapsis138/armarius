@@ -203,6 +203,27 @@ def record(roll: roll_record.Roll) -> None:
         kept.append(roll)
 
 
+#: What the Table roll form being saved changed and takes back if its
+#: roll isn't kept (`unless_kept`); None while none is.
+_taking_back: ContextVar[list[Callable[[], None]] | None] = ContextVar(
+    "_taking_back", default=None
+)
+
+
+def unless_kept(take_back: Callable[[], None]) -> None:
+    """While a Table roll form is saved at a Session: `take_back` undoes
+    what it changed if the Chronicle can't keep its roll (a botch's
+    Warping); then no step follows it (`form`). Nothing anywhere else."""
+    found = _taking_back.get()
+    if found is not None:
+        found.append(take_back)
+
+
+def unchronicled(refused: str) -> str:
+    """The line saying a roll isn't kept, and why (`refused`)."""
+    return f"The roll isn't in the Chronicle: {refused}"
+
+
 class _TableDice(DrawnDice):
     """What a Table roll form takes instead of `random.Random()`: while a
     form roll is being saved under a Session, each draw comes from that
@@ -700,6 +721,8 @@ def form(
         _drawing, _seen_as = roll.dice, visibility
         rolls: list[roll_record.Roll] = []
         recording = _rolls.set(rolls)
+        taken: list[Callable[[], None]] = []
+        taking = _taking_back.set(taken)
         try:
             result, said = _watched(inner, rest)
         except DiceUnavailable as problem:
@@ -711,6 +734,7 @@ def form(
         finally:
             _drawing, _seen_as = None, ""
             _rolls.reset(recording)
+            _taking_back.reset(taking)
         lines = result_lines(result)
         posted = result if isinstance(result, Posted) else None
         kept = posted.kept if posted is not None else None
@@ -718,20 +742,39 @@ def form(
             refused = roll.finish(_chronicled(lines), kept, rolls)
         else:  # the host can't group a seat's dice, nor read its rolls
             refused = roll.finish(_chronicled(_saying(lines, said)), kept)
-        if refused and posted is not None:
-            posted.unless_kept()
-            refused += " Its effects don't land."
-        elif posted is not None:
-            posted.when_kept()
-        result = with_dice(result, said)
-        if refused and isinstance(result, list):
-            shown: list[str] = result
-            return [*shown, f"The roll isn't in the Chronicle: {refused}"]
-        if refused and isinstance(result, Then):
-            return result.telling(escape(f"The roll isn't in the Chronicle: {refused}"))
-        return result
+        if not refused:
+            if posted is not None:
+                posted.when_kept()
+            return with_dice(result, said)
+        return _refused(with_dice(result, said), refused, posted, taken)
 
     return dataclasses.replace(inner, fields=fields, apply=apply)
+
+
+def _refused(
+    result: Any,
+    refused: str,
+    posted: Posted | None,
+    taken: Sequence[Callable[[], None]],
+) -> Any:
+    """A Table roll form's `result` (its dice line said) once the
+    Chronicle `refused` its roll: what it changed taken back (`taken`,
+    and a Posted's effects), a step that followed it not asked, and the
+    reason said."""
+    for take_back in reversed(taken):
+        take_back()
+    if posted is not None:
+        posted.unless_kept()
+        refused += " Its effects don't land."
+    if isinstance(result, Then) and taken:
+        # What followed the roll followed what is taken back: not asked.
+        result = list(result.told)
+    if isinstance(result, list):
+        shown: list[str] = result
+        return [*shown, unchronicled(refused)]
+    if isinstance(result, Then):
+        return result.telling(escape(unchronicled(refused)))
+    return result
 
 
 # -- entered dice: one wrapper --

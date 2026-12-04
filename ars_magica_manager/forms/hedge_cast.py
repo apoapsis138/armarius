@@ -191,6 +191,7 @@ def cast(
         # A botch on a supernatural power: a Warping Point a zero (DE pp. 227,
         # 389). An infernalist is asked about Vituperation next (RoP: The
         # Infernal p. 95); a hedge tradition's own answer is rolled at once.
+        warping_response.unless_kept(character)
         warped = seasons.add_warping(saga, character, zeroes)
         told += warped.lines
         shown = [escape(t) for t in told]

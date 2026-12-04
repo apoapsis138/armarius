@@ -157,6 +157,7 @@ def _write(
     )
     told = list(lines)
     if zeroes:
+        warping_response.unless_kept(character)
         warped = seasons.add_warping(saga, character, zeroes)
         told += warped.lines
         shown = [escape(line) for line in told]

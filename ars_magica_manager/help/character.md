@@ -910,7 +910,8 @@ Twilight**: **Resist**, the roll to avoid it against the casting's aura,
 or **Enter Twilight willingly**, with no roll to avoid it and straight on
 to comprehension (DE p. 228). It shows their new Warping Score and starts
 on Resist, and closing it resists too. At a Session it's a Table roll of
-its own, after the casting's. The Diary keeps the Warping and what came
+its own, after the casting's. If the Chronicle can't keep the casting's
+roll, its Warping isn't kept either, and nothing is asked. The Diary keeps the Warping and what came
 of it. A character with a Might score is immune. An infernalist is asked
 about Vituperation instead: resist it, or accept it without the roll
 (RoP: The Infernal p. 95). Any other tradition's own answer to Warping is

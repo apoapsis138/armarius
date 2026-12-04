@@ -442,6 +442,7 @@ def cast(
         # at two, or one for a Twilight Prone magus (DE p. 148): the
         # player resists it or enters it willingly, asked next.
         gained = f"{zeros} Warping Point{'s' if zeros != 1 else ''}"
+        warping_response.unless_kept(magus)
         warped = seasons.add_warping(
             saga,
             magus,

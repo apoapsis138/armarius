@@ -6,6 +6,9 @@ they are asked, as a magus is about Twilight."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
+from ars_magica_manager import table_rolls
 from ars_magica_manager.commands import Form, Then
 from ars_magica_manager.entered_dice import EnteringDice
 from ars_magica_manager.forms import hedge_cast, warping_response
@@ -53,3 +56,20 @@ def test_an_infernalist_hedge_caster_is_asked_about_vituperation() -> None:
     values = {f.key: f.value for f in then.step.fields()}
     said = then.step.apply(values | {"answer": warping_response.ENTER})
     assert "The infernalist accepts Vituperation without the roll." in said
+
+
+def test_a_hedge_botch_s_warping_is_taken_back_if_its_roll_isn_t_kept() -> None:
+    """At a Session, a refused roll takes back the botch's Warping and
+    asks nothing (table_rolls.unless_kept), as Cast a Spell's does."""
+    saga, grete = _grete(realm_warping.FALSE_GIFT)
+    taken: list[Callable[[], None]] = []
+    token = table_rolls._taking_back.set(taken)
+    try:
+        _botched(saga, grete)
+    finally:
+        table_rolls._taking_back.reset(token)
+    assert grete.aging.warping_points >= 1
+    for take_back in taken:
+        take_back()
+    assert grete.aging.warping_points == 0
+    assert [e.name for e in grete.diary] == ["Cast: Healing"]
