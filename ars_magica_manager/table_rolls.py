@@ -64,6 +64,7 @@ TABLE: frozenset[str] = frozenset(
     {
         "baraka",
         "battle_muster",
+        "battles",
         "devotion",
         "disputations",
         "fight_morale",

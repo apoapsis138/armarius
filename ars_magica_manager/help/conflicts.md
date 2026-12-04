@@ -759,8 +759,9 @@ A roll made from a Remote seat is still rolled by the app, at the host,
 and so is the answer to a [Roll request](help:roll-requests), since a
 player answers from their seat. A seeded roll keeps its seed under any
 setting. A few rolls keep their own way under every setting for now: a
-Battle Event's Morale and rally are typed as totals. A Tribunal debate's dice are each side's own
-roll, rolled or entered like any other.
+Battle Event's Morale and rally for a commander with no sheet are typed
+as totals. A Tribunal debate's dice are each side's own roll, rolled or
+entered like any other.
 
 Changing the setting while a Session is under way puts a line in the
 Chronicle ("Who rolls the dice: Every die entered"). A Free roll or
@@ -786,7 +787,9 @@ These take entered dice:
 - a ship's **Stress Check** and **Ship Combat**, both captains' dice
 - **The Hunt**, every die of the day, and **Area Lore**, on a manor or on
   the road
-- a battle's **Raise Allies** and **Roll Deployment**; a fight's
+- a battle's **Raise Allies** and **Roll Deployment**; a **Battle
+  Event**'s Morale and rally, the losing commander's and a player
+  character's, from their sheets; a fight's
   **Morale and Discipline** and **Rally**; a siege's **Supplies Story or
   Spell**, **Run the Stockade** and **Raise the Siege**
 - a tournament's **Melee Event**; **House Acclaim** and the **Reputation

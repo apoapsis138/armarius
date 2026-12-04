@@ -12,18 +12,31 @@ lords of a battle never hold copies that could disagree.
 
 from __future__ import annotations
 
+import random
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from typing import Any
 
-from . import armies, diaries, fight_morale, stories, story_kinds
+from . import armies, diaries, fight_morale, stories, story_kinds, table_rolls
 from . import battle_fights as bf
+from . import entered_dice as entering
 from . import fleet_battles as fleet
-from .commands import Command, Confirm, Form, Refuse, SectionOps
+from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
+from .dice_text import dice_line, value_of
 from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
-from .models import SEASONS, Battle, BattleEvent, BattleSide, Fight, Neighbour, Saga
-from .rules import battle, confidence
+from .models import (
+    SEASONS,
+    Battle,
+    BattleEvent,
+    BattleSide,
+    Character,
+    Fight,
+    Neighbour,
+    Saga,
+)
+from .rules import battle, confidence, dice
 from .rules import fleet_battle as fleet_rules
 from .rules import options as rule_options
 from .rules import siege as siege_rules
@@ -647,10 +660,25 @@ def _event_fields(saga: Saga, entry: Battle) -> list[DialogField]:
             hint="Play the event out as a combat; then say who won it.",
         ),
         DialogField(
+            "commander",
+            "The losing commander",
+            "select",
+            was("commander", None),
+            options=[(escape(c.name), c.id) for c in saga.characters],
+            allow_blank=True,
+            placeholder="(no sheet: type their totals)",
+            hint=f"Their Morale is rolled from their sheet: Presence + Leadership "
+            f"+ stress die against {battle.MORALE_EASE}; failing it, their rally "
+            f"against {battle.RALLY_EASE} (Lords of Men p. 106). One who can't "
+            "act (Unconscious, Incapacitated or dead) rolls nothing at a "
+            "Session: leave it blank and type their totals.",
+        ),
+        DialogField(
             "morale",
             "The losing commander's Morale",
             "optint",
             None,
+            show_if=_typed,
             hint=f"Presence + Leadership + stress die, against "
             f"{battle.MORALE_EASE} (Lords of Men p. 106). Blank: not rolled.",
         ),
@@ -659,11 +687,17 @@ def _event_fields(saga: Saga, entry: Battle) -> list[DialogField]:
             "Their rally, if Morale failed",
             "optint",
             None,
+            show_if=_typed,
             hint=f"Presence + Leadership + stress die at the next event's "
             f"start, against {battle.RALLY_EASE}; failing it, the army routs "
             "and the battle ends.",
         ),
     ]
+
+
+def _typed(values: dict[str, Any]) -> bool:
+    """The commander has no sheet: their Morale and rally are typed."""
+    return not values.get("commander")
 
 
 def _rally_fields(saga: Saga, entry: Battle) -> list[DialogField]:
@@ -694,17 +728,14 @@ def _rally_fields(saga: Saga, entry: Battle) -> list[DialogField]:
             "select",
             "roll",
             options=[
-                ("A roll: Presence + Leadership + stress die against 9", "roll"),
+                (
+                    "A roll from their sheet: Presence + Leadership + stress "
+                    f"die against {PC_RALLY_EASE}",
+                    "roll",
+                ),
                 ("A story event played for it", "story"),
             ],
             show_if=rallied,
-        ),
-        DialogField(
-            "rally_roll",
-            "Roll",
-            "optint",
-            None,
-            show_if=lambda v: rallied(v) and v.get("rally_way") != "story",
         ),
         DialogField(
             "rally_story",
@@ -852,11 +883,100 @@ def _escalade_won(saga: Saga, entry: Battle, besiegers_won: bool) -> list[str]:
     return [f"The garrison falls to {siege.garrison} combat groups."]
 
 
-def event_form(saga: Saga, entry: Battle | None) -> Command:
+def _leader_roll(
+    saga: Saga, who: Character, what: str, ease: int, source: random.Random
+) -> tuple[int, str]:
+    """`who`'s Presence + Leadership + a stress die against `ease` (Lords of
+    Men pp. 106, 135): the total and its
+    line, named "<who>'s <what>". A botch's total is no higher than 0 (DE
+    p. 7)."""
+    named = f"{who.name}'s {what}"
+    dice.rolling(source, named)
+    lead = who.characteristics.presence + sum(ability_score(who, "Leadership"))
+    die = dice.stress_die(source, 1, saga=saga)
+    total = min(0, lead) if die.botched else lead + value_of(die)
+    terms = [("Presence + Leadership", lead)]
+    return total, f"{named}: {dice_line(die, terms, total, ease)}"
+
+
+@dataclass
+class _SpiritRolls:
+    """What an event's Morale and rallies came to: the player character's
+    rally, the commander's Morale and rally (rolled, or as typed), and the
+    lines that say the dice."""
+
+    rally_roll: int | None = None
+    morale: int | None = None
+    rally: int | None = None
+    lines: list[str] = field(default_factory=list)
+
+
+def _pc_rallies(entry: Battle, values: dict[str, Any]) -> bool:
+    """A player character rallies a disordered army with a roll."""
+    return (
+        any(s == DISORDERED for s in spirits(entry))
+        and bool(values.get("rally_by"))
+        and values.get("rally_way") != "story"
+    )
+
+
+def _roll_spirits(
+    saga: Saga, entry: Battle, values: dict[str, Any], source: random.Random
+) -> _SpiritRolls:
+    """The player character's rally at the event's start, then the losing
+    commander's Morale and, failing it, their rally (LoM p. 106): each
+    rolled from its sheet; a commander with none keeps the totals typed."""
+    made = _SpiritRolls(morale=values.get("morale"), rally=values.get("rally"))
+    if _pc_rallies(entry, values):
+        who = entering.found(saga.character(values["rally_by"]))
+        made.rally_roll, line = _leader_roll(saga, who, "rally", PC_RALLY_EASE, source)
+        made.lines.append(line)
+    if values.get("commander"):
+        commander = entering.found(saga.character(values["commander"]))
+        made.morale, line = _leader_roll(
+            saga, commander, "Morale", battle.MORALE_EASE, source
+        )
+        made.lines.append(line)
+        made.rally = None
+        if made.morale < battle.MORALE_EASE:
+            made.rally, line = _leader_roll(
+                saga, commander, "rally", battle.RALLY_EASE, source
+            )
+            made.lines.append(line)
+    return made
+
+
+def _rolls(entry: Battle, values: dict[str, Any]) -> bool:
+    """Whether the event's values roll a die: a player character's rally
+    rolled from their sheet, or a commander's Morale from theirs (none for
+    an event played out as a fight, which records nothing yet)."""
+    if values.get("play_fight") and not entry.at_sea:
+        return False
+    return bool(_rolling_for(entry, values))
+
+
+def _rolling_for(entry: Battle, values: dict[str, Any]) -> list[str]:
+    """The characters whose dice the event's values throw: the rallying
+    player character's (while an army is disordered) and the losing
+    commander's."""
+    whose: list[str] = []
+    if _pc_rallies(entry, values):
+        whose.append(str(values["rally_by"]))
+    if values.get("commander"):
+        whose.append(str(values["commander"]))
+    return whose
+
+
+def event_form(
+    saga: Saga, entry: Battle | None, rng: random.Random | None = None
+) -> Command:
     """Battle Event on a battle: the next event's focal character, the
     side they fight on, its Maneuver, Enemy and Size, its Event Total, and
     how it went; the losing side loses its groups, and the event is
-    written in each side's Diary and the character's."""
+    written in each side's Diary and the character's. A player character's
+    rally, and the losing commander's Morale and rally when the commander
+    has a sheet, are rolled on the one wrapper (table_rolls.rolled): Roll
+    for me, or I'll roll it."""
     if entry is None:
         return Refuse("Battle Event", "Choose a battle first.")
     fled = routed(entry)
@@ -870,11 +990,36 @@ def event_form(saga: Saga, entry: Battle | None) -> Command:
         return Refuse("Battle Event", f"The battle is over: {escape(entry.ended)}")
     stage = len(entry.events)
 
+    def build(on: Saga, source: random.Random) -> Form:
+        fought = on.battles[entering.place(saga.battles, entry)]
+        return _event_command(on, fought, stage, source)
+
+    def rolling(values: dict[str, Any]) -> list[str]:
+        return _rolling_for(entry, values) if _rolls(entry, values) else []
+
+    return table_rolls.rolled(
+        saga,
+        build,
+        rng=rng,
+        where=entry.name,
+        also=rolling,
+        dice_if=lambda values: _rolls(entry, values),
+    )
+
+
+def _event_command(
+    saga: Saga, entry: Battle, stage: int, source: random.Random
+) -> Form:
+    """The Battle Event form on `saga` (the real one, or a trial's copy),
+    its dice drawn from `source`."""
+
     def apply(values: dict[str, Any]) -> list[str] | None:
         event = event_of(saga, entry, values)
-        assert event is not None
+        if event is None:
+            raise entering.Gone(entering.GONE)
         if values.get("play_fight") and not entry.at_sea:
             return _make_fight(saga, entry, values, event)
+        made = _roll_spirits(saga, entry, values, source)
         side = int(values.get("side") or 0)
         condition = str(values.get(condition_key(event.maneuver)) or "")
         by_condition = bf.condition_won(event.maneuver, condition)
@@ -908,20 +1053,20 @@ def event_form(saga: Saga, entry: Battle | None) -> Command:
             event.total,
             won,
             lost,
-            values.get("morale"),
-            values.get("rally"),
+            made.morale,
+            made.rally,
         )
         record.win_condition = condition
         if playing is not None:
             record.fight_id = playing.id
-        if values.get("rally_by"):
-            failing = [i for i, s in enumerate(spirits(entry)) if s == DISORDERED]
+        failing = [i for i, s in enumerate(spirits(entry)) if s == DISORDERED]
+        if values.get("rally_by") and failing:
             record.rally_by = str(values["rally_by"])
-            record.rally_side = failing[0] if failing else side
+            record.rally_side = failing[0]
             if values.get("rally_way") == "story":
                 record.rally_story = str(values.get("rally_story") or "won")
             else:
-                record.rally_roll = values.get("rally_roll")
+                record.rally_roll = made.rally_roll
         if entry.at_sea:
             record.deed = str(values.get("deed") or fleet_rules.FLEET_EVENT_DEFAULT)
             record.engaged_ships = fleet.engaged_ids(saga, sides(entry), values)
@@ -944,7 +1089,12 @@ def event_form(saga: Saga, entry: Battle | None) -> Command:
                 else ""
             )
             + (f"; {side_name(saga, entry, losing)}: {spirit}" if spirit else "")
-            + ".",
+            + "."
+            + (
+                table_rolls.marked(" " + ". ".join(made.lines) + ".")
+                if made.lines
+                else ""
+            ),
             characters=[who] if who else [],
             neighbours=[
                 n for s in sides(entry) if (n := saga.neighbour(s.neighbour_id))
@@ -955,7 +1105,7 @@ def event_form(saga: Saga, entry: Battle | None) -> Command:
         if event.enemy == "Baggage" and who is not None:
             # Attacking the baggage earns 1 xp toward a bad Reputation (p. 106).
             confidence.deed_toward(who, BAGGAGE_REPUTATION, 1, bad=True)
-        return None
+        return notes(*(escape(line) for line in made.lines)) if made.lines else None
 
     return Form(
         f"Battle Event {stage + 1}"
