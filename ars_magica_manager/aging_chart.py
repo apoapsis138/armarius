@@ -16,6 +16,7 @@ from .models import Character, DiaryEntry, Saga, character_age
 from .rules import aging as aging_rules
 from .rules import creation_magus as magus
 from .rules import grog_aging as rules
+from .seasons import chance
 
 BOOK = "Grogs"
 
@@ -122,11 +123,14 @@ def apply(
         aging.apparent_age if aging.apparent_age is not None else found[0].first - 1
     )
     notes = [f"The Grogs Aging Chart, {kind} aging:"]
-    for decade, (die, years) in zip(
-        found, rules.roll_apparent(found, rng), strict=True
-    ):
+    for decade in found:
+        # Each decade's line is marked when its die was entered (or, under
+        # Every die entered, rolled by the app).
+        before = chance.counted(rng)
+        ((die, years),) = rules.roll_apparent([decade], rng, f"{character.name}'s ")
         apparent += years
-        notes.append(f"{rules.decade_text(decade)}; apparent age +{years} (die {die}).")
+        said = f"{rules.decade_text(decade)}; apparent age +{years} (die {die})."
+        notes.append(chance.marked_since(said, rng, before))
     aging.apparent_age = apparent
     notes.append(total_text(sum_up, take_crises))
     if applied.gained:

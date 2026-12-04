@@ -94,6 +94,7 @@ from ars_magica_manager.forms import church as church_forms
 from ars_magica_manager.forms import mystery_cults as cult_forms
 from ars_magica_manager.forms import polemic as polemic_forms
 from ars_magica_manager.forms import sin as sin_forms
+from ars_magica_manager.forms import worksheet as worksheet_forms
 from ars_magica_manager.models import (
     Ability,
     Agent,
@@ -173,6 +174,7 @@ from tests import test_menagerie as menagerie_tests
 from tests import test_mystic_paths as mystic_tests
 from tests import test_own_cults as cult_tests
 from tests import test_polemic as polemic_tests
+from tests import test_preplay_aging_dice as preplay_tests
 from tests import test_scholars as scholar_tests
 from tests import test_ships as ship_tests
 from tests import test_staged_projects as staged_tests
@@ -1578,6 +1580,25 @@ def _add_constant_effect(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _opened(command, name="Wings of the Soaring Wind", powerful=True)
 
 
+def _aging_grog() -> Saga:
+    """A grog of 36: one pre-play aging roll, at 35 (DE p. 391)."""
+    return preplay_tests._saga(36)
+
+
+def _chart_grog() -> Saga:
+    """A grog of 45: one decade of the Grogs Aging Chart (Grogs p. 65)."""
+    return preplay_tests._saga(45)
+
+
+def _pre_play_aging(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _opened(worksheet_forms.roll_pre_play_aging(saga, preplay_tests._paul(saga)))
+
+
+def _aging_chart(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = worksheet_forms.grog_aging_chart(saga, preplay_tests._paul(saga))
+    return _opened(command, kind="average")
+
+
 def _tomb_saga() -> Saga:
     """Gregor at the Giant's Grave (Lands of the Nile pp. 32-35)."""
     return tomb_tests._saga()[0]
@@ -1760,6 +1781,8 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "overcome a tomb's ward": (_tomb_saga, _overcome_ward),
     "experiment on a script": (_cult_saga, _experiment),
     "a mystagogue's experiment": (_cult_saga, _mystagogue_experiment),
+    "pre-play aging": (_aging_grog, _pre_play_aging),
+    "the grogs aging chart": (_chart_grog, _aging_chart),
 }
 
 
