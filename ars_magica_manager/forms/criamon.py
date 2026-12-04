@@ -593,16 +593,6 @@ def stations_title(character: Character) -> str:
     return f"Stations ({cr.station_reached(character, path)} of {len(path.stations)})"
 
 
-def stations_header() -> str:
-    return (
-        "  "
-        + fit("Station", W_ST)
-        + fit("Gives", W_GIVES)
-        + fit("Script", W_SCRIPT)
-        + "Reached"
-    )
-
-
 def stations_empty(character: Character) -> str:
     path = cr.path_of(character)
     if path is not None and not path.stations:
@@ -695,13 +685,6 @@ def stigma_rows(character: Character) -> list[tuple[int | None, str]]:
     if not found:
         return [(None, STIGMATA_EMPTY)]
     return [(n, stigma_entry(s).row) for n, s in enumerate(found)]
-
-
-def stigma_info(character: Character, index: int | None) -> str:
-    found = character.enigma.stigmata
-    if index is None or not 0 <= index < len(found):
-        return EMPTY_PANEL
-    return stigma_entry(found[index]).info
 
 
 def stigma_fields(existing: Stigma | None, saga: Saga) -> list[DialogField]:

@@ -370,14 +370,6 @@ def table_header(kind: str) -> str:
     return f"  {name}{'Art':<{_ART_WIDTH}}{'Pawns':>{_PAWNS_WIDTH}}"  # vis_store
 
 
-def group_header(kind: str, title: str) -> str:
-    """A header row naming one kind within a mixed list (a character's
-    Personal Gear), with that kind's column titles: `title` stands in the
-    selector marker and Name columns, the rest line up with `row_label`."""
-    name_columns = 2 + _NAME_WIDTH
-    return f"{title:<{name_columns}}{table_header(kind)[name_columns:]}"
-
-
 def row_label(entry: PossessionEntry) -> str:
     """One list row (markup), columns lined up with `table_header`. Trailing
     whitespace from an unset last column is stripped."""

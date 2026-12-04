@@ -21,7 +21,7 @@ from .. import catalog, table_rolls
 from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, SectionOps, delete, notes
 from ..form_spec import ChoiceReads, DialogField, pairs
-from ..markup import EmptyNote, add_title, escape, fit
+from ..markup import add_title, escape, fit
 from ..models import (
     SEASONS,
     CanonCase,
@@ -366,16 +366,6 @@ def ordinations_title(career: ChurchCareer) -> str:
     return f"Ordinations ({len(career.ordinations)})"
 
 
-def ordinations_header() -> str:
-    return (
-        "  "
-        + fit("Grade", W_GRADE)
-        + fit("Season", W_WHEN)
-        + fit("Examination", W_EXAM)
-        + "Result"
-    )
-
-
 def ordination_rows(character: Character) -> list[tuple[int | None, str]]:
     found = character.church.ordinations
     if not found:
@@ -387,13 +377,6 @@ def ordination_rows(character: Character) -> list[tuple[int | None, str]]:
             )
         ]
     return [(n, ordination_entry(o).row) for n, o in enumerate(found)]
-
-
-def ordination_info(character: Character, index: int | None) -> str:
-    found = character.church.ordinations
-    if index is None or not 0 <= index < len(found):
-        return EMPTY_PANEL
-    return ordination_entry(found[index]).info
 
 
 def ordination_fields(existing: Ordination | None, saga: Saga) -> list[DialogField]:
@@ -713,20 +696,6 @@ def petitions_title(career: ChurchCareer) -> str:
     )
     count = len(career.petitions)
     return f"Petitions ({granted} granted of {count})" if count else "Petitions"
-
-
-def petition_rows(character: Character) -> list[tuple[int | None, str]]:
-    found = character.church.petitions
-    if not found:
-        return [(None, EmptyNote("[dim]None yet.[/]"))]
-    return [(n, petition_entry(p).row) for n, p in enumerate(found)]
-
-
-def petition_info(character: Character, index: int | None) -> str:
-    found = character.church.petitions
-    if index is None or not 0 <= index < len(found):
-        return EMPTY_PANEL
-    return petition_entry(found[index]).info
 
 
 _FLAGS = (
@@ -1209,20 +1178,6 @@ def canon_title(career: ChurchCareer) -> str:
     return f"Canon Court ({len(career.cases)})"
 
 
-def canon_rows(character: Character) -> list[tuple[int | None, str]]:
-    found = character.church.cases
-    if not found:
-        return [(None, EmptyNote("[dim]None.[/]"))]
-    return [(n, case_entry(c).row) for n, c in enumerate(found)]
-
-
-def canon_info(character: Character, index: int | None) -> str:
-    found = character.church.cases
-    if index is None or not 0 <= index < len(found):
-        return EMPTY_PANEL
-    return case_entry(found[index]).info
-
-
 def canon_fields(
     saga: Saga, character: Character, case: CanonCase | None
 ) -> list[DialogField]:
@@ -1479,8 +1434,6 @@ def _exorcised(
 
 
 # -- the tab as a whole --
-
-EMPTY_PANEL = "[dim]Choose an ordination, a petition or a case to see it in full.[/]"
 
 
 def ordination_entries(character: Character) -> list[Entry]:

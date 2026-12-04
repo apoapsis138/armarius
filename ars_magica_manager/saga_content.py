@@ -202,10 +202,6 @@ def _dim(text: str, width: int) -> str:
     return f"[dim]{text.ljust(width)}[/]"
 
 
-def books_header() -> str:
-    return f"  {'In play':<8} {'Book':<{_ABBR_WIDTH}} Title"
-
-
 def book_row(saga: Saga, book: str) -> str:
     """One row of the Books in Play list (markup)."""
     if book == sourcebooks.CORE:
@@ -245,41 +241,6 @@ def traditions_title(saga: Saga) -> str:
     shown = traditions.in_play(saga)
     on = sum(1 for t in shown if traditions.is_on(saga, t.id))
     return f"Traditions Offered ({on} of {len(shown)})"
-
-
-def traditions_header() -> str:
-    return f"  {'On':<8} {'Book':<{_ABBR_WIDTH}} Tradition"
-
-
-def tradition_rows(saga: Saga) -> list[str]:
-    """One row per non-Hermetic tradition, by book (traditions.listed's
-    order), with whether the saga offers it (markup); a book out of play
-    has its traditions dimmed."""
-    rows = []
-    for tradition in traditions.listed(saga):
-        book = traditions.book_of(tradition, saga)
-        abbreviation = escape(fit(book, _ABBR_WIDTH))
-        if not is_in_play(saga, book):
-            rows.append(
-                f"[dim]{'-':<8} {abbreviation} {escape(tradition.name)}"
-                "  (book not in play)[/]"
-            )
-            continue
-        on = traditions.is_on(saga, tradition.id)
-        mark = _column("yes", 8) if on else _dim("no", 8)
-        rows.append(f"{mark} {abbreviation} {escape(tradition.name)}")
-    return rows
-
-
-def tradition_detail(saga: Saga, index: int | None) -> str:
-    """The chosen tradition (an index into traditions.listed)."""
-    shown = traditions.listed(saga)
-    if index is None or index >= len(shown):
-        return (
-            "[dim]Choose a tradition for its details; e picks the traditions "
-            "this saga offers.[/]"
-        )
-    return tradition_text(saga, shown[index])
 
 
 def _tradition_adds(tradition: TraditionDef) -> str:
@@ -327,10 +288,6 @@ def tradition_text(saga: Saga, tradition: TraditionDef) -> str:
     )
 
 
-def sources_header() -> str:
-    return f"  {'Source':<{_ABBR_WIDTH}} {'Title':<{_TITLE_WIDTH}} Entries"
-
-
 def source_row(saga: Saga, source: SagaSource) -> str:
     return (
         f"{escape(fit(source.abbreviation, _ABBR_WIDTH))} "
@@ -351,13 +308,6 @@ def source_detail(saga: Saga, source: SagaSource | None) -> str:
         + (escape(hr.cited_names(cited)) if cited else "(no entry yet)"),
     ]
     return "\n".join(lines)
-
-
-def catalogs_header() -> str:
-    return (
-        f"  {'Catalog':<{_LABEL_WIDTH}} {'Offered':<8} "
-        f"{'Entries':>{_COUNT_WIDTH}} {'Hidden':>{_COUNT_WIDTH}}"
-    )
 
 
 def catalog_row(saga: Saga, key: str) -> str:
@@ -388,14 +338,6 @@ def catalog_detail(saga: Saga, key: str | None) -> str:
         f"Single entries hidden: {len(hidden_ids(saga, key))}.",
     ]
     return "\n".join(lines)
-
-
-def hidden_header() -> str:
-    return f"  {'Entry':<{_TITLE_WIDTH}} Catalog"
-
-
-def hidden_row(key: str, entry: Any) -> str:
-    return f"{escape(fit(entry.name, _TITLE_WIDTH))} {CATALOGS[key].label}"
 
 
 def hidden_detail(chosen: tuple[str, Any] | None) -> str:

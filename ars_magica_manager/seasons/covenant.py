@@ -309,14 +309,6 @@ def season_board(saga: Saga, covenant: Covenant, kind: str) -> Grid:
     )
 
 
-def season_rows(
-    saga: Saga, covenant: Covenant, kind: str
-) -> list[tuple[int | None, str]]:
-    """The Seasons board as a list's rows (season_board): a heading of the
-    seasons, then a row per person."""
-    return season_board(saga, covenant, kind).lines()
-
-
 def season_table(saga: Saga, covenant: Covenant, kind: str) -> Table:
     """season_board as a table (markup)."""
     return season_board(saga, covenant, kind).table()
