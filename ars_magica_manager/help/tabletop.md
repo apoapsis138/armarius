@@ -103,7 +103,7 @@ The host's computer rolls every die the table doesn't type in (see [Who rolls th
 
 Choose a Session in the Sessions of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Begin Session** or **Chronicle**. End the Session with **End Session** in **Now playing**, at the top of the [Chronicle pane](help:chronicle-pane), or on the Session's page. The preview is turned on in the [Settings window](help:settings-window).
 
-**See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [How to run an evening online](help:guide-evening-online), [How to play from a Remote seat](help:guide-remote-seat), [How to write and show a Handout](help:guide-handouts)
+**See also:** [Sessions](help:tab-content-sessions), [Table rolls](help:table-rolls), [Messages and Whispers](help:chronicle-messages), [Show](help:chronicle-shows), [How to run an evening online](help:guide-evening-online), [How to play from a Remote seat](help:guide-remote-seat), [How to write and show a Handout](help:guide-handouts), [How to read back an evening](help:guide-read-back)
 
 ### Messages and Whispers
 <!-- help: chronicle-messages -->

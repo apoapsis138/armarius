@@ -2029,7 +2029,7 @@ Friday's game is set: Ana and Bruno are coming, Clara is away.
    **Steward**: the Player who keeps them between Sessions and plans
    their seasons, even from their own computer.
 
-**See also:** [Sessions](help:tab-content-sessions), [Players](help:tab-content-players), [How to run an evening online](help:guide-evening-online)
+**See also:** [Sessions](help:tab-content-sessions), [Players](help:tab-content-players), [How to run an evening online](help:guide-evening-online), [How to read back an evening](help:guide-read-back)
 
 # How to choose a theme
 <!-- help: guide-themes -->
