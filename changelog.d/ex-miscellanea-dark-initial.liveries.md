@@ -1,0 +1,1 @@
+**Ex Miscellanea by night: an initial that stands off the page.** In the dark Ex Miscellanea theme, a name's illuminated initial is now quartered in a lighter lake slate and a grey-green lichen, so its ground shows plainly on the dark page and the gold letter stands clear of both. The light theme is unchanged.
