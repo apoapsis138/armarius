@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 import pytest_asyncio
+from fake_table import pin_turn_dice
 
 from ars_magica_manager import (
     chronicle,
@@ -324,9 +325,12 @@ async def test_a_players_whisper_sends_no_recipients_id_to_any_seat(
     assert [got[0][1].for_you for got in (for_anna, for_bea)] == [False, True]
 
 
-async def test_a_turn_reaches_only_the_seat_that_acts_for_it(table: Table) -> None:
+async def test_a_turn_reaches_only_the_seat_that_acts_for_it(
+    table: Table, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Bea takes Brigit's turn from her seat; the next is Aelfric's, so
     only Anna's seat is sent it, marked for her, and no foe's figures."""
+    drawn = pin_turn_dice(monkeypatch)
     session = table.saga.sessions[0]
     session.coming = [table.id_of("Anna"), table.id_of("Bea")]
     wolf = Combatant("Grey Wolf", init=-40, id="c-wolf")
@@ -359,6 +363,7 @@ async def test_a_turn_reaches_only_the_seat_that_acts_for_it(table: Table) -> No
         )
     finally:
         await bea.close()
+    assert len(drawn) == 1  # the blow rolled the pinned dice
     anna, bea = await table.seat("Anna"), await table.seat("Bea")
     try:
         for_anna = await _gather(anna, 1, 10)

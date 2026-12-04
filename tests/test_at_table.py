@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 import pytest_asyncio
-from fake_table import FakeTable
+from fake_table import FakeTable, pin_turn_dice
 from test_remote_events import PASSCODE, Table, play_a_second_session
 
 from ars_magica_manager import (
@@ -250,10 +250,11 @@ def _fight_at(hosted: Table) -> Fight:
 
 @pytest.mark.parametrize("where", ["host", "seat"])
 async def test_a_turn_is_taken_the_same_at_the_host_or_a_seat(
-    hosted: Table, where: str
+    hosted: Table, where: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Anna takes Aelfric's turn; the host plays it and posts the blow,
     then the wolf's turn."""
+    drawn = pin_turn_dice(monkeypatch)
     fight = _fight_at(hosted)
     table, seat = await _table(hosted, where)
     call = fight_turns.ActCall(
@@ -266,6 +267,7 @@ async def test_a_turn_is_taken_the_same_at_the_host_or_a_seat(
             await asyncio.to_thread(seat.close)
 
     assert done is None
+    assert len(drawn) == 1  # the blow rolled the pinned dice
     book = chronicle.read(hosted.saga, hosted.saga.sessions[0])
     book.refresh()
     blow, turn = book.entries[-2:]
