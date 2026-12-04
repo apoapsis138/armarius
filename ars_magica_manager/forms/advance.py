@@ -565,10 +565,10 @@ def _dice(
     def then(dice: Callable[[], random.Random]) -> Any:
         return _discoveries(saga, answers, lost, backup, dice)
 
-    if isinstance(rng, Deferring) or not entered_dice.offered(saga):
+    if isinstance(rng, Deferring) or not entered_dice.offered(saga, seat_sends=False):
         return then(rng)
     trial = season_dice.season_trial(saga, answers.secured, answers.gathered, lost)
-    if entered_dice.every(saga):
+    if entered_dice.every(saga, seat_sends=False):
         return season_dice.every_die(trial, then, rng)
     return season_dice.ask(trial, then, rng)
 

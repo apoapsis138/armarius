@@ -4,6 +4,7 @@ opener given."""
 
 from __future__ import annotations
 
+import random
 from collections.abc import Callable
 
 from ars_magica_manager import (
@@ -39,6 +40,10 @@ class FakeTable:
         self.diced: list[chronicle.DiceRequest] = []
         self.spent: list[tuple[int, int]] = []
         self.answered: list[tuple[int, str, bool]] = []
+        #: The faces entered with each answer in `answered`.
+        self.answer_faces: list[tuple[int, ...]] = []
+        #: The entered dice each form roll was opened with (None: the host's).
+        self.entered: list[random.Random | None] = []
         self.said: list[tuple[str, tuple[str, ...]]] = []
         #: Who each Message in `said` was spoken as ("": out of character).
         self.speakers: list[str] = []
@@ -95,8 +100,15 @@ class FakeTable:
         self.spent.append((number, points))
         return self.refuse
 
-    def answer(self, number: int, character_id: str, specialty: bool) -> str | None:
+    def answer(
+        self,
+        number: int,
+        character_id: str,
+        specialty: bool,
+        faces: tuple[int, ...] = (),
+    ) -> str | None:
         self.answered.append((number, character_id, specialty))
+        self.answer_faces.append(faces)
         return self.refuse
 
     def say(
@@ -111,7 +123,10 @@ class FakeTable:
         self.speakers.append(speaker)
         return self.refuse
 
-    def open_form_roll(self, opening: table_rolls.Opening) -> table_rolls.FormRoll:
+    def open_form_roll(
+        self, opening: table_rolls.Opening, entered: random.Random | None = None
+    ) -> table_rolls.FormRoll:
+        self.entered.append(entered)
         if self.opener is None:
             raise ValueError("This table opens no form rolls.")
         return self.opener(opening)

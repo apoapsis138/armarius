@@ -491,7 +491,7 @@ class _Seat:
     """A Remote seat's Table, only as far as the choice looks."""
 
 
-def test_a_remote_seat_is_not_offered_the_choice(
+def test_a_remote_seat_is_offered_the_choice(
     session: tuple[Saga, chronicle.Chronicle],
 ) -> None:
     saga, _ = session
@@ -500,4 +500,4 @@ def test_a_remote_seat_is_not_offered_the_choice(
         keys = [f.key for f in table_rolls.rolled(saga, _build).fields()]
     finally:
         at_table.use_seat(None)
-    assert "dice" not in keys
+    assert "dice" in keys

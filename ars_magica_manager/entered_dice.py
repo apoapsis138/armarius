@@ -125,22 +125,26 @@ def setting(saga: Saga) -> WhoRolls:
         return APP_ROLLS
 
 
-def offered(saga: Saga) -> bool:
-    """Whether dice may be entered here: the saga allows it, and this is
-    no Remote seat, whose dice are the host's until a seat can send faces."""
-    return setting(saga) != APP_ROLLS and at_table.seat() is None
+def offered(saga: Saga, *, seat_sends: bool = True) -> bool:
+    """Whether dice may be entered here: the saga allows it, at a Remote
+    seat too (it sends the faces to the host, protocol 5) unless
+    `seat_sends` is False (a roll whose faces a seat never sends: a
+    fight's, a season's advance)."""
+    return setting(saga) != APP_ROLLS and (seat_sends or at_table.seat() is None)
 
 
-def every(saga: Saga) -> bool:
+def every(saga: Saga, *, seat_sends: bool = True) -> bool:
     """Whether every die is entered here: no Dice choice, always I'll
     roll it."""
-    return offered(saga) and setting(saga) == EVERY_DIE
+    return offered(saga, seat_sends=seat_sends) and setting(saga) == EVERY_DIE
 
 
-def dice_fields(saga: Saga, hint: str = "") -> list[DialogField]:
+def dice_fields(
+    saga: Saga, hint: str = "", *, seat_sends: bool = True
+) -> list[DialogField]:
     """The Dice choice, while the saga allows entered dice and leaves the
     choice to each roll (none else)."""
-    if not offered(saga) or every(saga):
+    if not offered(saga, seat_sends=seat_sends) or every(saga, seat_sends=seat_sends):
         return []
     return [
         DialogField(
@@ -156,10 +160,12 @@ def dice_fields(saga: Saga, hint: str = "") -> list[DialogField]:
     ]
 
 
-def chosen(saga: Saga, values: dict[str, Any]) -> bool:
+def chosen(saga: Saga, values: dict[str, Any], *, seat_sends: bool = True) -> bool:
     """Whether the person rolls this one: every die is entered, or the
     form's Dice says I'll roll it."""
-    return every(saga) or (offered(saga) and values.get("dice") == ENTER)
+    return every(saga, seat_sends=seat_sends) or (
+        offered(saga, seat_sends=seat_sends) and values.get("dice") == ENTER
+    )
 
 
 def enterer() -> str:

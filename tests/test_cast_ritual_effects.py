@@ -339,7 +339,7 @@ class _Seat:
     def __init__(self) -> None:
         self.roll = _SeatRoll()
 
-    def open_form_roll(self, opening: Any) -> _SeatRoll:
+    def open_form_roll(self, opening: Any, entered: Any = None) -> _SeatRoll:
         return self.roll
 
 

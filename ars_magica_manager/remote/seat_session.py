@@ -15,6 +15,7 @@ player's half of the Remote Proxy (saga_store.py).
 from __future__ import annotations
 
 import asyncio
+import random
 import secrets
 from collections.abc import Callable, Coroutine
 from typing import Any
@@ -29,6 +30,7 @@ from .. import (
     table_rolls,
 )
 from ..models import Saga, Session
+from ..rules import dice as dice_rules
 from ..saga_store import NotSaved
 from ..undo_season import Undo
 from .bridge import LoopThread
@@ -311,16 +313,21 @@ class SeatSession:
             raise NeedsPasscode("The passcode changed on the host.")
         return self._keys[salt]
 
-    def roll(self, request: chronicle.RollRequest) -> str | None:
-        """Ask the host to roll `request`; None once it is in the
-        Chronicle, else the host's reason (or why it can't be asked). It
-        goes on a short connection of its own, so it never crosses the
-        game's own talk with the host, and waits a few seconds at most."""
-        return self._ask_roll(lambda c: c.roll(request))
+    def roll(
+        self, request: chronicle.RollRequest, faces: tuple[int, ...] = ()
+    ) -> str | None:
+        """Ask the host to roll `request`, or to take the `faces` this
+        seat's person entered for it; None once it is in the Chronicle,
+        else the host's reason (or why it can't be asked). It goes on a
+        short connection of its own, so it never crosses the game's own
+        talk with the host, and waits a few seconds at most."""
+        return self._ask_roll(lambda c: c.roll(request, faces))
 
-    def roll_dice(self, request: chronicle.DiceRequest) -> str | None:
+    def roll_dice(
+        self, request: chronicle.DiceRequest, faces: tuple[int, ...] = ()
+    ) -> str | None:
         """Ask the host to roll other dice (`request`), as `roll`."""
-        return self._ask_roll(lambda c: c.roll_dice(request))
+        return self._ask_roll(lambda c: c.roll_dice(request, faces))
 
     def _ask_roll(
         self, ask: Callable[[RemoteClient], Coroutine[Any, Any, int]]
@@ -514,28 +521,25 @@ class SeatSession:
         return None
 
     def answer(
-        self, request: int, character_id: str, specialty: bool = False
+        self,
+        request: int,
+        character_id: str,
+        specialty: bool = False,
+        faces: tuple[int, ...] = (),
     ) -> str | None:
         """Ask the host to answer Roll request `request` for
-        `character_id`; None once it is in the Chronicle, else the host's
-        reason (as `roll`)."""
-        try:
-            self._loop.run(
-                self._own(lambda c: c.answer(request, character_id, specialty)),
-                timeout=ROLL_WAIT,
-            )
-        except RollRefused as refused:
-            return refused.why
-        except NeedsPasscode, NoCredential:
-            return "Sign in again to roll."
-        except ChannelError, SignInError, ConnectionError, TimeoutError:
-            return "The host can't be reached just now."
-        return None
+        `character_id`, with the `faces` entered for it if any; None once
+        it is in the Chronicle, else the host's reason (as `roll`)."""
+        return self._ask_roll(
+            lambda c: c.answer(request, character_id, specialty, faces)
+        )
 
-    def open_form_roll(self, opening: table_rolls.Opening) -> SeatFormRoll:
+    def open_form_roll(
+        self, opening: table_rolls.Opening, entered: random.Random | None = None
+    ) -> SeatFormRoll:
         """A Table roll made from a form at this seat: its dice drawn from
-        the host one at a time."""
-        return SeatFormRoll(self, opening)
+        the host one at a time, or the faces `entered` gives, sent there."""
+        return SeatFormRoll(self, opening, entered)
 
     def table(self, held: chronicle.HasEntries) -> SeatTable:
         """The table as this seat acts at it, its Chronicle being `held`."""
@@ -616,10 +620,6 @@ class SeatSession:
             await asyncio.sleep(CHRONICLE_RETRY)
 
 
-#: Why a seat sends no faces: its dice are the host's to roll.
-SEAT_FACES = "A Remote seat's dice are rolled at the host."
-
-
 class SeatTable:
     """The table as a Remote seat acts at it (at_table.Table): each verb
     asked of the host over the seat's connection, the Chronicle as the
@@ -631,22 +631,24 @@ class SeatTable:
     def roll(
         self, request: chronicle.RollRequest, faces: tuple[int, ...] = ()
     ) -> str | None:
-        if faces:
-            return SEAT_FACES
-        return self.seat.roll(request)
+        return self.seat.roll(request, faces)
 
     def roll_dice(
         self, request: chronicle.DiceRequest, faces: tuple[int, ...] = ()
     ) -> str | None:
-        if faces:
-            return SEAT_FACES
-        return self.seat.roll_dice(request)
+        return self.seat.roll_dice(request, faces)
 
     def spend(self, number: int, points: int) -> str | None:
         return self.seat.spend_confidence(number, points)
 
-    def answer(self, number: int, character_id: str, specialty: bool) -> str | None:
-        return self.seat.answer(number, character_id, specialty)
+    def answer(
+        self,
+        number: int,
+        character_id: str,
+        specialty: bool,
+        faces: tuple[int, ...] = (),
+    ) -> str | None:
+        return self.seat.answer(number, character_id, specialty, faces)
 
     def say(
         self,
@@ -657,8 +659,10 @@ class SeatTable:
     ) -> str | None:
         return self.seat.say(words, to, links, speaker)
 
-    def open_form_roll(self, opening: table_rolls.Opening) -> SeatFormRoll:
-        return self.seat.open_form_roll(opening)
+    def open_form_roll(
+        self, opening: table_rolls.Opening, entered: random.Random | None = None
+    ) -> SeatFormRoll:
+        return self.seat.open_form_roll(opening, entered)
 
     def show(self, call: chronicle.ShowCall) -> str | None:
         return self.seat.show(call)
@@ -704,10 +708,15 @@ class SeatFormRoll:
     the host, on a connection of its own kept open for this roll, so the
     host can write the dice drawn as cancelled if the seat drops."""
 
-    def __init__(self, seat: SeatSession, opening: table_rolls.Opening) -> None:
+    def __init__(
+        self,
+        seat: SeatSession,
+        opening: table_rolls.Opening,
+        entered: random.Random | None = None,
+    ) -> None:
         self._seat, self.opening = seat, opening
         self._client: RemoteClient | None = None
-        self.dice = _HostDice(self)
+        self.dice = _HostDice(self, entered)
 
     def _run[T](self, work: Callable[[RemoteClient], Coroutine[Any, Any, T]]) -> T:
         """Run `work` on this roll's connection, opened at its first die."""
@@ -719,9 +728,13 @@ class SeatFormRoll:
 
         return self._seat._loop.run(go(), timeout=ROLL_WAIT)
 
-    def draw(self, start: int, stop: int, step: int) -> int:
-        """One die from the host. DiceUnavailable says why it can't be."""
-        return self._asked(lambda c: c.form_die(self.opening, start, stop, step))
+    def draw(self, start: int, stop: int, step: int, face: int | None = None) -> int:
+        """One die from the host, or the `face` this seat's person entered
+        for it, sent for the host to write. DiceUnavailable says why it
+        can't be."""
+        return self._asked(
+            lambda c: c.form_die(self.opening, start, stop, step, face=face)
+        )
 
     def secret_invocation(self, rolled: int) -> bool:
         """Whether the storyguide's secret die, drawn by the host, hears
@@ -777,16 +790,45 @@ class SeatFormRoll:
 
 
 class _HostDice(table_rolls.DrawnDice):
-    """The source of chance a seat's form roll takes: every die the host's."""
+    """The source of chance a seat's form roll takes: every die the host's,
+    or, when the seat's person enters them, each face from `entered` (the
+    rules tell it which die they throw, so it can ask), sent to the host to
+    write."""
 
-    def __init__(self, roll: SeatFormRoll) -> None:
+    def __init__(
+        self, roll: SeatFormRoll, entered: random.Random | None = None
+    ) -> None:
         super().__init__()
-        self._roll = roll
+        self._roll, self._entered = roll, entered
 
     def randrange(self, start: int, stop: int | None = None, step: int = 1) -> int:
+        face = (
+            None
+            if self._entered is None
+            else self._entered.randrange(start, stop, step)
+        )
         if stop is None:
             start, stop = 0, start
-        return self._roll.draw(start, stop, step)
+        return self._roll.draw(start, stop, step, face)
+
+    def rolling(self, label: str) -> None:
+        if self._entered is not None:
+            dice_rules.rolling(self._entered, label)
+
+    def throwing(self, throw: dice_rules.Throw) -> None:
+        if (listener := self._listener()) is not None:
+            listener.throwing(throw)
+
+    def taking_botch_dice(self, count: int) -> None:
+        if (listener := self._listener()) is not None:
+            listener.taking_botch_dice(count)
+
+    def die_made(self, die: dice_rules.DieResult) -> None:
+        if (listener := self._listener()) is not None:
+            listener.die_made(die)
+
+    def _listener(self) -> dice_rules.Listening | None:
+        return None if self._entered is None else dice_rules.heard(self._entered)
 
     def randint(self, a: int, b: int) -> int:
         return self.randrange(a, b + 1)

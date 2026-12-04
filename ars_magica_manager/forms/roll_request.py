@@ -16,10 +16,11 @@ for the host to carry out."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
-from .. import catalog, chronicle, scene_aura
-from ..commands import Form, notes
+from .. import catalog, chronicle, entered_dice, scene_aura, table_rolls
+from ..commands import Act, Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Saga, Session
@@ -232,5 +233,62 @@ def outcome_form(
         ],
         apply,
         save_label="Note It",
+        help_id=HELP_ID,
+    )
+
+
+#: Hands an answer to the Table with the faces entered for it (none: the
+#: host rolls it); the reason it was refused, or None.
+AnswerSubmit = Callable[[tuple[int, ...]], str | None]
+
+
+def answer_roll(
+    book: chronicle.HasEntries,
+    saga: Saga,
+    session: Session,
+    number: int,
+    character_id: str,
+    who: str,
+    *,
+    specialty: bool,
+    submit: AnswerSubmit,
+) -> Command:
+    """`who` answering Roll request `number` for `character_id`: the Dice
+    choice while the saga allows entered dice, the die asked for under
+    Every die entered, else straight to `submit` for the host to roll. A
+    Blind request's dice are the storyguide's, so a player's answer to one
+    is rolled by the app. Pattern: the die's source is a Strategy
+    (entered_dice), chosen here once."""
+    try:
+        request = chronicle.answering(
+            book, saga, session, number, character_id, by=who, specialty=specialty
+        )
+    except ValueError as problem:
+        return Refuse("Roll", escape(str(problem)))
+
+    def sent(faces: tuple[int, ...] = ()) -> list[str]:
+        return notes(submit(faces) or "")
+
+    if table_rolls.why_not_enter(saga, session, request.visibility, who):
+        return Act(sent, "Roll")
+
+    def entered() -> Any:
+        return table_rolls.entered_roll(
+            saga, request, lambda _r, faces=(): submit(faces)
+        )
+
+    if entered_dice.every(saga):
+        return Act(entered, "Roll")
+
+    def apply(values: dict[str, Any]) -> Any:
+        return entered() if entered_dice.chosen(saga, values) else sent()
+
+    found = saga.character(character_id)
+    name = escape(found.name) if found is not None else "the character"
+    return Form(
+        f"Request {number}: {name}",
+        lambda: entered_dice.dice_fields(saga),
+        apply,
+        save_label="Roll",
         help_id=HELP_ID,
     )

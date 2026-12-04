@@ -267,7 +267,7 @@ class _RefusingSeat:
     def held(self) -> None:
         """No Chronicle held here: the host keeps it."""
 
-    def open_form_roll(self, _opening: Any) -> Any:
+    def open_form_roll(self, _opening: Any, _entered: Any = None) -> Any:
         if self.opening:
             raise ValueError(self.opening)
         seat = self

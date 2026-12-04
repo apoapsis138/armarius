@@ -73,19 +73,28 @@ class Table(Protocol):
         self, request: chronicle.RollRequest, faces: tuple[int, ...] = ()
     ) -> str | None:
         """A Free roll; with `faces`, the faces a person entered for it, in
-        the order thrown (the host's alone)."""
+        the order thrown (a seat sends them, protocol 5)."""
         ...
 
     def roll_dice(
         self, request: chronicle.DiceRequest, faces: tuple[int, ...] = ()
     ) -> str | None:
         """Other dice; with `faces`, the faces a person read off them, one
-        for each die (the host's alone)."""
+        for each die."""
         ...
 
     def spend(self, number: int, points: int) -> str | None: ...
 
-    def answer(self, number: int, character_id: str, specialty: bool) -> str | None: ...
+    def answer(
+        self,
+        number: int,
+        character_id: str,
+        specialty: bool,
+        faces: tuple[int, ...] = (),
+    ) -> str | None:
+        """Answer Roll request `number` for `character_id`; with `faces`,
+        the faces a person entered for it, in the order thrown."""
+        ...
 
     def say(
         self,
@@ -99,9 +108,12 @@ class Table(Protocol):
         character (table_rules.speaking_as says whom)."""
         ...
 
-    def open_form_roll(self, opening: Opening) -> FormRoll:
-        """A form's roll opened at the table; ValueError says why it
-        can't be made."""
+    def open_form_roll(
+        self, opening: Opening, entered: random.Random | None = None
+    ) -> FormRoll:
+        """A form's roll opened at the table, its dice the faces `entered`
+        gives when a person enters them; ValueError says why it can't be
+        made."""
         ...
 
     def show(self, call: chronicle.ShowCall) -> str | None: ...

@@ -788,6 +788,7 @@ def test_a_roll_request_gathers_its_answers_on_one_card() -> None:
     answer = card.findChild(QToolButton, "answer")
     assert isinstance(answer, QToolButton)
     answer.click()
+    assert commands.drive(ran[-1], _asks_nothing) == commands.Finished([])
 
     card = next(c for c in pane.card_list() if c.line.startswith("Roll request"))
     assert len(chronicle.answers(book, 2)) == 1
@@ -799,7 +800,7 @@ def test_a_roll_request_gathers_its_answers_on_one_card() -> None:
 
 @pytest.mark.usefixtures("app")
 def test_a_player_answers_for_their_own_character_and_asks_for_nothing() -> None:
-    pane, saga, session, book, _ran = _pane("ana")
+    pane, saga, session, book, ran = _pane("ana")
     assert not pane.more_action(ROLL_REQUEST).isVisible()
     chronicle.request_rolls(
         book,
@@ -817,10 +818,15 @@ def test_a_player_answers_for_their_own_character_and_asks_for_nothing() -> None
     answer = card.findChild(QToolButton, "answer")
     assert isinstance(answer, QToolButton)
     answer.click()
+    commands.drive(ran[-1], _asks_nothing)  # the app rolls: nothing asked
 
     roll = chronicle.answers(book, 2)[0]
     assert roll.author == "ana"
     assert card_outcome_hidden(pane)
+
+
+def _asks_nothing(question: commands.Question) -> object:
+    raise AssertionError(f"nothing to ask, asked {question}")
 
 
 def card_outcome_hidden(pane: ChroniclePane) -> bool:
