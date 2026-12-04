@@ -40,6 +40,7 @@ It's Friday, and the troupe meets online. You're Ana, playing Aelfric from your 
 11. **Find it again.** On Aelfric's sheet, open the **Diary** chapter and click **Open Handouts**. The letter is there, marked "Shared with you", read as it stands now. Your own Handouts, and **Write a Handout...**, are there too. See [A player's Handouts](help:handouts).
 12. **Invite a guest into the Aegis.** If Aelfric took part in casting the covenant's Aegis, open the covenant's **Hermetic Works** chapter and click **Invite** under **Invited**. Choose the guest, leave Aelfric as **Given by**, and click **Invite**. The host checks and saves it. See [Invited](help:section-cov-aegis-invited).
 13. **When the evening ends.** Once the storyguide ends the Session, **Chronicle** leaves the top bar and the pane closes. What you were shown stays in your [Handouts](help:handouts): a letter marked "Shared with you", a record marked "Shown to you".
+14. **Read the evening back.** Later, on the saga page's **The Troupe**, click the Session's card under **Sessions**, then **Chronicle** on its page. It holds what you could read that evening. See [The Chronicle at a Remote seat](help:chronicle-seats).
 
 **See also:** [How to join a saga as a player](help:guide-join-saga), [The Chronicle at a Remote seat](help:chronicle-seats), [What a host can and can't see or do](help:what-a-host-sees), [What keeps you safe](help:join-game-safety), [How to run an evening online](help:guide-evening-online)
 
@@ -142,7 +143,7 @@ It's Friday again, a week after the abbey gate. Clara came late last time and mi
 6. **Print it.** Click **Print Previously On**, choose the paper and click **Next**, then choose where to save the PDF. It prints as the Player view, ready to read at the table or send round.
 7. **Check what changed on a sheet.** On Aelfric's sheet, open the **Deeds** chapter and click **What Changed Since the Last Session**, under Session & Reputation. It names what changed since last Friday, such as a score, a spell or a wound, or says nothing did. See [Sessions](help:tab-content-sessions).
 8. **Catch up from a seat.** At Clara's Remote seat, Clara opens the saga page's **Seasons** chapter and clicks **Previously On**. A player reads it as the Player view, so Clara reads Last time as you did with the eye on. Ana and Ben can too, and each finds What Changed in their own character's Deeds chapter.
-9. **Go further back.** A Remote seat lists the recent Sessions on **The Troupe**, but can't open a Session's page yet. For an evening before last, open its page on your computer and read it out.
+9. **Go further back.** A Remote seat lists the three latest played Sessions on **The Troupe**, and clicking one opens its page and its **Chronicle**. For an evening before those, open its page on your computer and read it out.
 10. **Open the game.** Read Last time aloud, then begin tonight's Session as in [How to run an evening online](help:guide-evening-online).
 
 **See also:** [The evening](help:session-evening), [Previously On](help:previously-on), [A Session's page](help:session-page), [Sessions](help:tab-content-sessions), [How to run an evening online](help:guide-evening-online)

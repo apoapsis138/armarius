@@ -151,3 +151,51 @@ def test_the_save_guard_takes_back_what_a_player_may_not_change():
 
     assert pl.guard_changes(hedda, before, after) == (after, [])
     assert pl.guard_changes(None, before, after) == (after, [])
+
+
+def test_the_save_guard_leaves_the_save_s_own_bookkeeping_alone():
+    # Saving stamps who saved and with which version: neither is a change
+    # the player makes, so neither is taken back or told.
+    saga, ana, _hedda = _troupe()
+    before = asdict(saga)
+    saga.character("mag1").name = "Leandro the Wise"
+    after = asdict(saga) | {"saved_by": "Ana", "app_version": "9.9.9"}
+    kept, refused = pl.guard_changes(ana, before, after)
+    assert refused == []
+    assert (kept["saved_by"], kept["app_version"]) == ("Ana", "9.9.9")
+
+
+def test_what_a_save_took_back_is_named_in_words():
+    saga, _ana, _hedda = _troupe()
+    before = asdict(saga)
+    named = pl.refused_names(
+        before,
+        ["characters[comp1]", "current_year", "covenants[cov1]", "handouts[gone]"],
+    )
+    assert named == [
+        "Alys",
+        "the saga's own settings",
+        before["covenants"][0]["name"],
+        "a Handout",
+    ]
+
+
+def test_a_part_of_a_record_taken_back_names_the_record():
+    # Who plays a character is taken back on its own (_same_players).
+    saga, _ana, _hedda = _troupe()
+    named = pl.refused_names(asdict(saga), ["characters[comp1].background.player_ids"])
+    assert named == ["Alys"]
+
+
+def test_a_new_record_taken_back_is_named_as_the_player_named_it():
+    saga, _ana, _hedda = _troupe()
+    before = asdict(saga)
+    after = before | {
+        "characters": [*before["characters"], {"id": "new1", "name": "Gisela"}]
+    }
+    assert pl.refused_names(before, ["characters[new1]"], after) == ["Gisela"]
+
+
+def test_a_whole_save_the_host_refused_is_named_as_the_saga():
+    saga, _ana, _hedda = _troupe()
+    assert pl.refused_names(asdict(saga), ["saga"]) == ["the saga"]

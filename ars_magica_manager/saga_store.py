@@ -19,7 +19,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, Protocol
 
-from . import picture_files, storage
+from . import picture_files, players, storage
 from .models import Saga, season_order
 from .saga_delta import HOST_ONLY, saga_delta
 from .seat_changes import CHANGEABLE, record_key
@@ -234,7 +234,8 @@ class RemoteStore:
                 try:
                     overlaps += self.seat.send_change(kind, key, before, after)
                 except NotSaved:
-                    refused.append(f"{kind}:{key}")
+                    # As the save guard names it (players.refused_names).
+                    refused.append(f"{kind}[{key}]")
         self._base = now
         return Saved(overlaps, refused)
 
@@ -253,7 +254,7 @@ class RemoteStore:
             try:
                 overlaps = self.seat.send_saga(before, after)
             except NotSaved:
-                refused.append("saga")
+                refused.append(players.WHOLE_SAGA)
         self._base = now
         return Saved(overlaps, refused)
 

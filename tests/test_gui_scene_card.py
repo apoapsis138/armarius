@@ -175,6 +175,26 @@ def test_the_storyguide_runs_the_evening_from_now_playing() -> None:
 
 
 @pytest.mark.usefixtures("app")
+def test_a_scene_set_or_ended_tells_the_window_to_redraw_its_page() -> None:
+    """However the Scene changed (Now playing, the Session page's own
+    buttons, the host for a seat), the page on show draws it again, so a
+    Session's Scenes never read a Scene playing as Prepared."""
+    saga, session, book = _begun()
+    pane = ChroniclePane(SCRIPTORUM, lambda _c: None)
+    told: list[str] = []
+    pane.scene_changed = lambda: told.append("redraw")
+    pane.attach(saga, session, book, HOST)
+    assert told == []
+
+    _set(book, saga, session, "u-ford")
+    assert told == ["redraw"]
+    scene_play.end_scene(book, saga, session, by=HOST)
+    assert told == ["redraw", "redraw"]
+    scene_play.end_session(saga, session, by=HOST)  # the Session reads Played
+    assert told == ["redraw", "redraw", "redraw"]
+
+
+@pytest.mark.usefixtures("app")
 def test_attaching_the_same_chronicle_again_redraws_now_playing() -> None:
     """An edit to the Scene playing shows when the window attaches again."""
     saga, session, book = _begun()

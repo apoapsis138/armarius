@@ -1,0 +1,1 @@
+**Fixed: saving in Play as.** A player's own change saved while playing as them no longer warns that only the storyguide can change "saved_by". When a save does take something back, the warning names it in words, such as the character or "the saga's own settings".

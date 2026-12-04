@@ -98,6 +98,9 @@ guard: Guard | None = None
 #: storyguide's own window), recorded in the saga as Saga.saved_by.
 saved_by: str = ""
 
+#: The saga's own fields every save stamps (save_saga), not changes of play.
+BOOKKEEPING = frozenset({"app_version", "saved_by"})
+
 
 @dataclass(frozen=True)
 class Saver:
@@ -230,7 +233,7 @@ def _update_in_place(saga: Saga, fresh: Saga) -> list[tuple[str, str]]:
             old[:] = kept
         else:
             setattr(saga, f.name, new)
-            if f.name not in ("app_version", "saved_by"):
+            if f.name not in BOOKKEEPING:
                 changed.append(("saga", ""))
     return changed
 
