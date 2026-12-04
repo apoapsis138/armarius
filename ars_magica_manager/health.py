@@ -389,8 +389,15 @@ def take_harm_form(
             help_id="take-harm",
         )
 
+    # Harm falls on anyone, in any state (DE pp. 405, 407): suffered, not
+    # an action, so made at a Session whether or not they can act.
     return table_rolls.rolled(
-        saga, build, rng=rng, character_id=harmed_id, where=character.name
+        saga,
+        build,
+        rng=rng,
+        character_id=harmed_id,
+        where=character.name,
+        suffered=True,
     )
 
 
