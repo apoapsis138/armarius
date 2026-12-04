@@ -222,7 +222,8 @@ def open_chapter(page: QWidget | None, name: str) -> None:
 
 def section_buttons(page: QWidget, title: str) -> dict[str, QPushButton]:
     """The buttons beside the section titled `title` (its title's text,
-    any count in brackets left off), by their words."""
+    any count in brackets left off), by their words (an icon's, by its
+    accessible name)."""
     for label in page.findChildren(QLabel):
         if label.text().split(" (")[0] != title:
             continue
@@ -231,7 +232,7 @@ def section_buttons(page: QWidget, title: str) -> dict[str, QPushButton]:
         if holder is None:
             continue
         found = {
-            b.text().strip(): b
+            (b.text().strip() or b.accessibleName()): b
             for b in holder.findChildren(QPushButton)
             if b.objectName() == "edit" and b.parentWidget() is holder
         }

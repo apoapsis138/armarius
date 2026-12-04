@@ -34,11 +34,7 @@ ONLY_SOMETIMES = {
 }
 
 #: Places the desktop doesn't draw yet, each with what stands in meanwhile.
-NOT_DRAWN_YET = {
-    # Roll by Characteristics: the sheet's Roll by Abilities chooses any
-    # Characteristic meanwhile.
-    (NodeKind.CHARACTER, "Characteristics"),
-}
+NOT_DRAWN_YET: set[tuple[NodeKind, str]] = set()
 
 
 @pytest.fixture(scope="module")

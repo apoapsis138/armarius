@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
+from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QPushButton
 
 from ..actions import MenuItem
@@ -21,6 +22,7 @@ from ..commands import Command
 from ..forms import menu as menu_forms
 from ..forms import menu_refresh, more
 from ..forms.page import Page
+from . import pictures
 from .markup_html import plain
 from .themes import Palette
 from .widgets import NewCard, edit_button, set_anchor
@@ -86,6 +88,15 @@ ICONS: dict[str, str] = {
     "give_silver": "silver",
 }
 
+#: The actions set out as their icon alone, by the icon: the action's
+#: label is the button's tooltip and accessible name.
+ICON_ONLY: dict[str, str] = {
+    "sheet_roll": "d10",
+}
+
+#: An icon-only button's icon, in pixels.
+ICON_ONLY_SIZE = 18
+
 #: What each New card makes, as artwork.ICON_NAMES has it.
 NEW_ICONS: dict[str, str] = {
     "create_covenant": "covenant",
@@ -126,9 +137,29 @@ class Placer:
                 _choose(page, item.action, self.run, self.show),
                 ICONS.get(item.action, "edit"),
             )
+            icon = ICON_ONLY.get(item.action)
+            if icon is not None:
+                words = plain(item.label)
+                button.setText("")
+                button.setIcon(pictures.icon(icon, self.p["label"], ICON_ONLY_SIZE))
+                button.setIconSize(QSize(ICON_ONLY_SIZE, ICON_ONLY_SIZE))
+                button.setToolTip(words)
+                button.setAccessibleName(words)
             # A menu the action asks drops from here (Choose.anchor).
             placed.append((item, set_anchor(button, item.action)))
         return placed
+
+    def offers(self, spot: str, action: str) -> bool:
+        """Whether the page sets `action` out at `spot`."""
+        return any(item.action == action for item in self.items(spot))
+
+    def acting(self, action: str, section: str, row: int) -> Callable[[], None] | None:
+        """What choosing `action` does with `row` as `section`'s chosen
+        row: for a control drawn on the row it acts on."""
+        page = self.choosing(section, lambda: row).page
+        if page is None:
+            return None
+        return _choose(page, action, self.run, self.show)
 
     def buttons(self, spot: str) -> list[QPushButton]:
         """Every button at `spot`, for a section that draws them in one row."""

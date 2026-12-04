@@ -37,7 +37,7 @@ from ..markup import escape
 from ..rules import covenfolk
 from ..sections import FAITH_SECTION, LAB_TEXTS_SECTION
 from . import hosting as hosting_forms
-from . import more
+from . import more, sheet_roll
 from .menu_steps import OTHER_STEPS, delete_record, familiar_binder
 from .more import MORE_MENU, MORE_SECTIONS, NEW_MENU, available
 from .page import (
@@ -330,6 +330,10 @@ SPOT_SECTIONS: dict[str, str] = {
     deeds.SESSION: "section-reputations",
     "Health": "section-char-health",
     "Aging": "section-aging",
+    # Roll from the sheet answers as on the terminal's Abilities and
+    # Characteristics.
+    "Abilities": sheet_roll.ABILITIES,
+    "Characteristics": sheet_roll.CHARACTERISTICS,
 }
 
 

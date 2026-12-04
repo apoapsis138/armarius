@@ -85,6 +85,7 @@ from .widgets import (
     chip_row,
     clear_layout,
     discard,
+    roll_die,
     serif,
     text,
 )
@@ -161,6 +162,12 @@ Edit = Callable[[str, int, int], None]
 #: Told the score in a card being edited, not yet saved: the
 #: Characteristic and the score, as the field opens and at each change.
 Typed = Callable[[str, int], None]
+
+#: Rolls the Characteristic named (Roll from the sheet, on a chosen card).
+Roll = Callable[[str], None]
+
+#: A chosen card's d10, in from its bottom-right corner past the flourish.
+DIE_INSET_X, DIE_INSET_Y = 10, 5
 
 #: The field's bounds: no range the rules set (beasts go well below -3,
 #: DE p. 436), only what a spin box needs.
@@ -345,7 +352,8 @@ class CharacteristicCard(ClickableCard):
     hands `edit` the score typed and the move; a cancelled edit hands it
     nothing. While the field is open, `typed` is told its score as it
     opens and at each change; a cancelled edit shows the card again as a
-    click does."""
+    click does. With a `roll`, the card has a d10 (`die`) in its
+    bottom-right corner, shown while it is chosen, and R rolls too."""
 
     def __init__(
         self,
@@ -354,11 +362,23 @@ class CharacteristicCard(ClickableCard):
         number: QLabel,
         edit: Callable[[int, int], None] | None,
         typed: Callable[[int], None] | None = None,
+        roll: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(p, pad=6)
         self.score, self.number, self.edit = score, number, edit
-        self.typed = typed
+        self.typed, self.roll = typed, roll
         self.editing: ScoreField | None = None
+        self.die = roll_die(p, roll, self) if roll is not None else None
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if self.die is not None:
+            # Inside the frame, clear of its corner's flourish.
+            self.die.move(
+                self.width() - self.die.width() - DIE_INSET_X,
+                self.height() - self.die.height() - DIE_INSET_Y,
+            )
+            self.die.raise_()
 
     def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
         # Not Qt's own handling, which is one more press (a click, showing
@@ -371,6 +391,8 @@ class CharacteristicCard(ClickableCard):
         keys = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_F2)
         if self.edit is not None and event.key() in keys:
             self.start()
+        elif self.roll is not None and event.key() == Qt.Key.Key_R:
+            self.roll()
         else:
             super().keyPressEvent(event)
 
@@ -414,7 +436,8 @@ class CharacteristicCards(QWidget):
     outlines the card (`chooser`) until the inspector shows something
     else (let_go). With an `edit`, a card can be edited in place
     (CharacteristicCard), the finished edit told to `edit` and the score
-    being typed to `typed`, if given (it may show it in the inspector)."""
+    being typed to `typed`, if given (it may show it in the inspector).
+    With a `roll`, the chosen card's d10 (or R) rolls its Characteristic."""
 
     def __init__(
         self,
@@ -425,6 +448,7 @@ class CharacteristicCards(QWidget):
         inspect: Inspect,
         edit: Edit | None = None,
         typed: Typed | None = None,
+        roll: Roll | None = None,
     ) -> None:
         super().__init__()
         self.chooser = Chooser()
@@ -452,6 +476,7 @@ class CharacteristicCards(QWidget):
                 number,
                 partial(edit, name) if edit is not None else None,
                 partial(self._typed, typed, name) if typed is not None else None,
+                partial(roll, name) if roll is not None else None,
             )
             card.setFixedHeight(64)
             card.column.setSpacing(0)
@@ -466,6 +491,14 @@ class CharacteristicCards(QWidget):
         for column in range(per_row):
             grid.setColumnStretch(column, 1)
         choose_cards(list(self.cards.values()), self.chooser)
+        if roll is not None:
+            self.chooser.listeners.append(self._show_die)
+
+    def _show_die(self, index: int | None) -> None:
+        """The chosen card's d10 alone shows."""
+        for at, card in enumerate(self.cards.values()):
+            if card.die is not None:
+                card.die.setVisible(at == index)
 
     def _inspect(self, inspect: Inspect, name: str) -> None:
         self._own(lambda: inspect(name))
@@ -888,17 +921,27 @@ def cards_for(
     captions: dict[str, str] | None = None,
     edit: Edit | None = None,
     typed: Typed | None = None,
+    roll: Roll | None = None,
 ) -> CardsFor:
     """The page's cards in any layout: its Characteristics as they are
     when laid out, with any `captions` (an animal's or a creature's
     Cunning), a click showing one in the page's inspector (`inspect`), a
     finished edit told to `edit` and the score being typed to `typed`:
     neither where whoever sits here may not change the record
-    (seat.read_only), whose cards only inspect."""
+    (seat.read_only), whose cards only inspect. A `roll` (Roll from the
+    sheet, where the page offers it) is given the chosen card's
+    Characteristic."""
     if seat.read_only():
         edit = typed = None
     return lambda layout: CharacteristicCards(
-        characteristics(), p, captions, LAYOUTS[layout][1], inspect, edit, typed
+        characteristics(),
+        p,
+        captions,
+        LAYOUTS[layout][1],
+        inspect,
+        edit,
+        typed,
+        roll,
     )
 
 

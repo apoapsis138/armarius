@@ -65,6 +65,7 @@ from PySide6.QtWidgets import (
     QTableView,
     QTableWidget,
     QTableWidgetItem,
+    QToolButton,
     QVBoxLayout,
     QWidget,
     QWidgetItem,
@@ -146,6 +147,28 @@ def edit_button(
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.clicked.connect(lambda _checked=False: on_click())
     return button
+
+
+#: A roll die's side and its icon's, in pixels (roll_die).
+DIE_SIDE, DIE_ICON = 22, 16
+
+
+def roll_die(p: Palette, on_click: Callable[[], None], parent: QWidget) -> QToolButton:
+    """A small flat d10 that rolls (Roll from the sheet), drawn on the row
+    or card it rolls for: named "Roll", reached by Tab, hidden until
+    shown."""
+    die = QToolButton(parent)
+    die.setIcon(pictures.icon("d10", p["label"], DIE_ICON))
+    die.setIconSize(QSize(DIE_ICON, DIE_ICON))
+    die.setAutoRaise(True)
+    die.setFixedSize(DIE_SIDE, DIE_SIDE)
+    die.setToolTip("Roll")
+    die.setAccessibleName("Roll")
+    die.setCursor(Qt.CursorShape.PointingHandCursor)
+    die.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+    die.clicked.connect(lambda _checked=False: on_click())
+    die.hide()
+    return die
 
 
 def rule(p: Palette) -> QWidget:
