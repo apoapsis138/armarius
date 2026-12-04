@@ -181,8 +181,9 @@ def contrast_tokens(colours: dict[str, str]) -> dict[str, str]:
     """The colours drawn where contrast matters, from a palette's own:
     `rule-strong`, the rule that divides a page (the faint `rule` stays for
     flourishes); `track`, a gauge's empty track; `disabled`, a button's
-    words while it can't be clicked; and `on-season-*`, the words on each
-    season's fill."""
+    words while it can't be clicked; `on-season-*`, the words on each
+    season's fill; and `vote-for`, `vote-against` and `vote-undecided`,
+    the Hall's seats each way."""
     page = (colours["background"], colours["surface"])
     inks = (colours["foreground"], colours["background"])
     return {
@@ -199,6 +200,43 @@ def contrast_tokens(colours: dict[str, str]) -> dict[str, str]:
             f"on-{fill}": _ink_on(colours[fill], inks, READABLE)
             for fill in SEASON_FILLS
         },
+        **_vote_colours(colours),
+    }
+
+
+#: The pigments a Tribunal's votes are filled with, in every theme: gold
+#: For, crimson Against (they stand well apart in lightness, so they tell
+#: apart without hue).
+GOLD, CRIMSON = "#D4A63A", "#8B1A1A"
+#: How far a seat's edge stands from its fill: deeper on a light page,
+#: lighter on a dark one.
+EDGE_APART = 1.5
+
+
+def _vote_colours(colours: dict[str, str]) -> dict[str, str]:
+    """`vote-for` (gold) and `vote-against` (crimson), the seats' fills as
+    the picture has them; their edges, `vote-for-edge` (gold-brown on a
+    light page) and `vote-against-edge`, each in its fill's hue, EDGE_APART
+    from it and then as far as the mark's floor on the paper's worst patch
+    and on a card needs; and `vote-undecided`, the dashed outline, the
+    theme's rule moved in its own hue to the same floor. The edge, not the
+    fill, carries a seat's contrast."""
+    dark = luminance(colours["background"]) < 0.18
+    page = colours["background"]
+    paper = _stepped(page, (page,), PAPER_DEPTH[dark], lighter=dark)
+    grounds = (paper, mixed(paper, colours["surface"], CARD_OPACITY / 255))
+    floor = VISIBLE + FLOOR_MARGIN
+
+    def edge(fill: str) -> str:
+        apart = _stepped(fill, (fill,), EDGE_APART, lighter=dark)
+        return _stepped(apart, grounds, floor, lighter=dark)
+
+    return {
+        "vote-for": GOLD,
+        "vote-against": CRIMSON,
+        "vote-for-edge": edge(GOLD),
+        "vote-against-edge": edge(CRIMSON),
+        "vote-undecided": _stepped(colours["rule"], grounds, floor, lighter=dark),
     }
 
 

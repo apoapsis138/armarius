@@ -45,11 +45,11 @@ def test_before_it_opens_the_hall_shows_the_order_it_would_hold():
     saga = everything_saga()
     rhine = _rhine(saga)
     grid = meeting.business_grid(saga, rhine)
-    titles = [row[0] for row in grid.rows]
+    titles = [row[0] for row, key in zip(grid.rows, grid.keys) if key is not None]
     assert titles[:2] == ["The roll call and proxies", "Opening and the oaths"]
     assert "Fengheld v. Keep" in titles and "Motion: Gild dues" in titles
     assert titles[-3:] == ["Rulings and fines", "Treasury and vis", "Closing"]
-    assert grid.rows[0][1] == "The First Day"
+    assert grid.rows[0][0] == "The First Day" and grid.keys[0] is None
     assert rhine.meeting is None
     assert meeting.title(saga, rhine) == "The Next Meeting: Summer 1228"
 
@@ -60,7 +60,7 @@ def test_hold_calls_the_roll_and_each_step_opens_the_next():
     roll = meeting.hold(saga, rhine)
     assert isinstance(roll, Form) and roll.save_label == "Call the roll"
     head = [f.value for f in roll.fields() if f.kind == "info"]
-    assert str(head[0]).startswith("Step 1 of 10. Saving holds it and opens")
+    assert str(head[0]).startswith("Step 1 of 10. Next: ")
     assert any("Worked out for you" in str(v) for v in head)
     assert any("What you enter changes" in str(v) for v in head)
     opening = _opening(saga, rhine)
@@ -85,13 +85,112 @@ def test_hold_calls_the_roll_and_each_step_opens_the_next():
     # Holding it again resumes at the step in hand: the first hearing.
     step = meeting.hold(saga, rhine)
     assert isinstance(step, Form) and step.title.endswith("Fengheld v. Keep")
-    assert meeting.business_grid(saga, rhine).rows[3][2] == "▶ in hand"
+    assert _business_row(saga, rhine, 3)[1] == "▶ in hand"
     assert meeting.now_text(rhine, rhine.meeting) == (
         "The First Day › Fengheld v. Keep"
     )
     facts = {f.label: f.value for f in meeting.facts(saga, rhine)}
-    assert facts["Now"] == "Step 4 of 10: The First Day › Fengheld v. Keep"
     assert facts["Then"] == "The vote: Fengheld v. Keep"
+
+
+def _business_row(saga: Saga, tribunal, step: int) -> list[str]:
+    """The Order of Business's row for the `step`th step."""
+    grid = meeting.business_grid(saga, tribunal)
+    return grid.rows[grid.keys.index(step)]
+
+
+def test_the_step_bar_names_the_step_in_hand():
+    saga = everything_saga()
+    rhine = _rhine(saga)
+    bar = meeting.step_bar(saga, rhine)
+    assert not bar.opened
+    assert bar.words == "Not yet opened: Hold calls the roll and opens it."
+    case = rhine.cases[0]
+    _save(_save(_opening(saga, rhine), days=2, **{f"day_{case.id}": 1}).step)
+    bar = meeting.step_bar(saga, rhine)
+    assert bar.opened
+    assert bar.words == "Step 4 of 10: The First Day › Fengheld v. Keep"
+    assert meeting.current(rhine, rhine.meeting).title == "Fengheld v. Keep"
+    # The case in hand, in a line.
+    assert meeting.in_hand_line(rhine) == (
+        "Being heard · brought by Fengheld · against Keep"
+    )
+    # The bar says where the meeting stands; the facts no longer repeat it.
+    labels = [f.label for f in meeting.facts(saga, rhine)]
+    assert "Now" not in labels and "To go on" not in labels
+    assert labels[:2] == ["Held at", "Then"]
+
+
+def test_the_order_of_business_is_grouped_by_day():
+    saga = everything_saga()
+    rhine = _rhine(saga)
+    case = rhine.cases[0]
+    _save(_save(_opening(saga, rhine), days=2, **{f"day_{case.id}": 2}).step)
+    assert rhine.meeting is not None
+    grid = meeting.business_grid(saga, rhine)
+    found = meeting.steps(rhine, rhine.meeting)
+    # Each day is a heading row (no key) over its steps.
+    headings = [row[0] for row, key in zip(grid.rows, grid.keys) if key is None]
+    assert headings == ["The First Day", "The Second Day"]
+    assert grid.rows[0] == ["The First Day", ""] and grid.keys[0] is None
+    # The steps keep their order, each chosen by its place in it.
+    assert [k for k in grid.keys if k is not None] == list(range(len(found)))
+    for key, step in enumerate(found):
+        row = grid.rows[grid.keys.index(key)]
+        assert row[0] == step.title
+        under = grid.keys.index(key)
+        day = next(
+            grid.rows[i][0] for i in range(under, -1, -1) if grid.keys[i] is None
+        )
+        assert day == meeting.day_name(step.day)
+    # Each step is marked held, in hand or to come, in words.
+    assert _business_row(saga, rhine, 0)[1] == "✓ held"
+    assert _business_row(saga, rhine, 3)[1] == "▶ in hand"
+    assert _business_row(saga, rhine, len(found) - 1)[1] == "to come"
+
+
+def test_a_step_form_opens_with_one_line_and_what_happens_for_the_rest():
+    saga = everything_saga()
+    rhine = _rhine(saga)
+    roll = meeting.hold(saga, rhine)
+    assert isinstance(roll, Form)
+    fields = roll.fields()
+    toggle = next(f for f in fields if f.kind == "toggle")
+    assert toggle.label == "What happens" and toggle.value is False
+    head = [f for f in fields if f.kind == "info"]
+    assert head[0].value == "Step 1 of 10. Next: Opening and the oaths."
+    assert head[0].show_if is None
+    # The rest shows only while What happens is on.
+    rest = head[1:]
+    assert rest and all(f.show_if is not None for f in rest)
+    closed, opened = {toggle.key: False}, {toggle.key: True}
+    assert not any(f.show_if(closed) for f in rest if f.show_if)
+    assert all(f.show_if(opened) for f in rest if f.show_if)
+    words = " ".join(str(f.value) for f in rest)
+    assert "Worked out for you" in words and "What you enter changes" in words
+    assert "Cancel to stop" in words
+    # Saving with it on holds the step as with it off.
+    following = _save(roll, **{toggle.key: True})
+    assert isinstance(following, Then) and rhine.meeting is not None
+
+
+def test_a_step_with_nothing_after_it_says_so_once(monkeypatch):
+    saga = everything_saga()
+    rhine = _rhine(saga)
+    monkeypatch.setattr(meeting, "next_step", lambda *_: None)
+    roll = meeting.hold(saga, rhine)
+    assert isinstance(roll, Form)
+    words = [str(f.value) for f in roll.fields() if f.kind == "info"]
+    assert words[0] == "Step 1 of 10. Saving holds it."
+    assert not any("Saving holds it" in line for line in words[1:])
+
+
+def test_an_unheld_step_says_to_hold_it_with_hold_step():
+    saga = everything_saga()
+    rhine = _rhine(saga)
+    rhine.meeting = None
+    text = meeting.step_text(saga, rhine, 2)
+    assert "Hold step" in text and "Edit (e)" not in text
 
 
 def test_holding_an_earlier_step_again_goes_on_to_the_step_in_hand():
@@ -140,7 +239,7 @@ def test_the_roll_call_ticks_who_is_present_and_sets_the_votes():
     assert keep is not None
     assert meeting.named_present(saga, rhine.meeting, keep) == []
     assert rhine.proxies["cov_sketch"] == 2
-    rows = {r[0]: r for r in meeting.attendance_grid(saga, rhine).rows}
+    rows = {r[0]: r for r in meeting.vote_grid(saga, rhine).rows}
     assert rows["Fengheld"][2] == "1" and rows["Fengheld"][3] == "2 (set aside)"
     assert rows["Keep"][2] == "1"
     assert "Keep: 1 absent (Leandro)." in rhine.diary[-1].details
@@ -148,6 +247,48 @@ def test_the_roll_call_ticks_who_is_present_and_sets_the_votes():
         "2 magi from 1 covenant, and no Quaesitor: not quorate (it needs 12 "
         "magi and 4 covenants and a Quaesitor)"
     )
+
+
+def test_with_no_case_to_vote_on_the_vote_table_s_edit_calls_the_roll_again(
+    monkeypatch,
+):
+    """The table shows who is in the hall, so with no vote to hold its
+    Edit re-holds the roll call (as the Attendance table's did)."""
+    saga = everything_saga()
+    rhine = _open(saga)
+    monkeypatch.setattr(meeting, "vote_case", lambda *_: None)
+    form = meeting.vote_ops(saga, rhine).edit(0)
+    assert isinstance(form, Form)
+    assert "roll call" in form.title.lower()
+
+
+def test_the_vote_table_lists_each_covenant_once_with_noughts():
+    saga = everything_saga()
+    rhine = _rhine(saga)
+    _save(_opening(saga, rhine))
+    grid = meeting.vote_grid(saga, rhine, tally_row=True)
+    assert grid.columns == [
+        "Covenant",
+        "Magi",
+        "Absent",
+        "Proxies",
+        "Votes",
+        "For",
+        "Against",
+        "Undecided",
+        "Note",
+    ]
+    named = [row[0] for row, key in zip(grid.rows, grid.keys) if key is not None]
+    assert len(named) == len(set(named))
+    assert {"Keep", "Fengheld"} <= set(named)
+    assert not any("·" in cell for row in grid.rows for cell in row)
+    keep = next(row for row in grid.rows if row[0] == "Keep")
+    assert "0" in keep[5:8]
+    tally = grid.rows[-1]
+    assert tally[0] == "Tally" and grid.keys[-1] is None
+    # Before a case is in hand, the table is who is in the hall.
+    plain = meeting.vote_grid(saga, rhine)
+    assert plain.columns[:5] == grid.columns[:5]
 
 
 def test_an_older_save_with_only_a_count_absent_still_reads():

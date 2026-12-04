@@ -10,7 +10,7 @@ note."""
 
 from __future__ import annotations
 
-from . import TribunalPackage, register
+from . import HallPlan, TribunalPackage, register
 
 STONEHENGE = TribunalPackage(
     "stonehenge",
@@ -24,6 +24,10 @@ STONEHENGE = TribunalPackage(
         "have an unGifted Redcap cast their sigils, and unGifted Redcaps "
         "don't count toward the quorum."
     ),
+    # Blackthorn's cave hall: wooden tables and chairs, and a platform at
+    # one end for the Praeco and the presiding Quaesitor (Heirs to Merlin
+    # p. 118).
+    hall=HallPlan("tables", quaesitor=True),
 )
 
 register(STONEHENGE)

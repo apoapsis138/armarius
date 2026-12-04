@@ -16,7 +16,15 @@ from functools import partial
 from typing import Any
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QComboBox,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QSpinBox,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .. import (
     acta,
@@ -24,6 +32,7 @@ from .. import (
     hall,
     meeting,
     page_summary,
+    seat,
     section_verbs,
     tribunal_packages,
     tribunals,
@@ -35,9 +44,8 @@ from ..forms import secrets as secret_forms
 from ..forms import tribunal as tribunal_forms
 from ..forms import wizards_war
 from ..markup import aligned, escape, markdown_text
-from ..models import Case, Saga, Tribunal, TribunalDiaryEntry
+from ..models import Case, Covenant, Saga, Tribunal, TribunalDiaryEntry
 from ..sections import (
-    ATTENDANCE_SECTION,
     BUSINESS_SECTION,
     CASES_SECTION,
     CODE_SECTION,
@@ -51,6 +59,7 @@ from ..sheets import character as cs
 from ..sheets import tribunal as tribunal_sheet
 from ..sheets.tribunal import Grid
 from ..tribunal_packages.rhine import gild_tree
+from . import hall as gui_hall
 from . import marks, print_sheet
 from .bookmark import with_bookmark
 from .character_sheet import TextBlock, secrets_chapter, section
@@ -61,11 +70,14 @@ from .ledger_rows import ledger_rows
 from .manage import RecordControls
 from .pages import HeaderSymbol, RecordHeader, record_header
 from .polemic import ArgumentsChapter
-from .style.tokens import VALUE, L, M, S
+from .style.pieces import FILTER, PAGE_MARGIN, light_chip, pill
+from .style.tokens import LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .widgets import (
     Codex,
+    ToggleSwitch,
     changing_button,
+    edit_button,
     scrolling_page,
     serif,
     table_view,
@@ -75,6 +87,113 @@ from .widgets import (
 
 def _none(words: str, p: Palette) -> QLabel:
     return text(words, p["dim"], serif(VALUE, italic=True), wrap=True)
+
+
+#: How long the proxies stepper rests before its count is kept (ms).
+PROXIES_SETTLE_MS = 400
+
+
+def what_happens(markup: str, p: Palette) -> QWidget:
+    """A What happens toggle (a FILTER pill, as on each step's form) over
+    `markup`, which shows only while it is on."""
+    box = QWidget()
+    column = QVBoxLayout(box)
+    column.setContentsMargins(0, S, 0, 0)
+    column.setSpacing(S)
+    rest = TextBlock(markup, p)
+    rest.setFont(serif(VALUE))  # the inspector's own face, as the line above
+    rest.setVisible(False)
+
+    def flip() -> None:
+        on = rest.isHidden()
+        light_chip(button, on, p["label"], p)
+        rest.setVisible(on)
+
+    button = pill(FILTER, "What happens", p["label"], p, on_click=flip)
+    button.setObjectName("what-happens")
+    row = QHBoxLayout()
+    row.addWidget(button)
+    row.addStretch(1)
+    column.addLayout(row)
+    column.addWidget(rest)
+    return box
+
+
+def roll_controls(
+    saga: Saga, tribunal: Tribunal, covenant: Covenant, p: Palette, run: Run
+) -> QWidget:
+    """Under a covenant chosen at the roll call: a stepper for the proxies
+    it carries, the Presiding Quaesitor's ruling on them and, where the
+    Tribunal's customs ask one, a switch for whether it shows its
+    credential. Each change is kept at once."""
+    record = meeting.record(saga, tribunal)
+    box = QWidget()
+    grid = QGridLayout(box)
+    grid.setContentsMargins(0, S, 0, 0)
+    grid.setHorizontalSpacing(M)
+    grid.setVerticalSpacing(S)
+
+    def change(make: Callable[[], None]) -> None:
+        run(meeting.at_the_roll(tribunal, make))
+
+    def label(words: str, row: int, field: QWidget) -> None:
+        name = text(words, p["label"], serif(LABEL, caps=True))
+        name.setBuddy(field)
+        field.setAccessibleName(words)
+        grid.addWidget(name, row, 0)
+        grid.addWidget(field, row, 1, Qt.AlignmentFlag.AlignLeft)
+
+    proxies = QSpinBox()
+    proxies.setRange(0, 999)
+    proxies.setValue(meeting.carried(tribunal, record, covenant))
+    # Kept once typed, not at each figure typed, and once the arrows have
+    # rested, not at each step: keeping it draws the page (and the
+    # stepper) again.
+    proxies.setKeyboardTracking(False)
+    settle = QTimer(box)
+    settle.setSingleShot(True)
+    settle.setInterval(PROXIES_SETTLE_MS)
+    #: The count waiting for the stepper to rest (None: nothing waits).
+    pending: list[int | None] = [None]
+
+    def keep() -> None:
+        count, pending[0] = pending[0], None
+        if count is not None:
+            change(lambda: meeting.set_proxies(saga, tribunal, covenant, count))
+
+    def stepped(count: int) -> None:
+        pending[0] = count
+        settle.start()
+
+    settle.timeout.connect(keep)
+    proxies.valueChanged.connect(stepped)
+    # Taken away before it rests (another wedge chosen), the count is
+    # still kept, once the inspector has moved on.
+    box.destroyed.connect(lambda: QTimer.singleShot(0, keep))
+    label("Proxies", 0, proxies)
+    ruling = QComboBox()
+    ruling.addItems(list(meeting.RULINGS))
+    ruling.setCurrentText(meeting.ruling(record, covenant))
+    ruling.setEnabled(meeting.carried(tribunal, record, covenant) > 0)
+    ruling.currentTextChanged.connect(
+        lambda choice: change(
+            lambda: meeting.set_ruling(saga, tribunal, covenant, choice)
+        )
+    )
+    label("Quaesitor", 1, ruling)
+    credential = tribunal_packages.of(tribunal).credential
+    if credential:
+        showing = meeting.shows(saga, tribunal, record, covenant)
+        switch = ToggleSwitch(
+            showing,
+            p,
+            lambda: change(
+                lambda: meeting.set_shows(saga, tribunal, covenant, not showing)
+            ),
+        )
+        label(f"Shows its {credential}", 2, switch)
+    grid.setColumnStretch(2, 1)
+    return box
 
 
 class TribunalPage(QWidget):
@@ -98,7 +217,9 @@ class TribunalPage(QWidget):
         )
         self.codex = Codex(p, page_summary.tribunal(saga, tribunal))
         self.ops = section_verbs.ops_of(saga, tribunal)
-        self.ops[BUSINESS_SECTION] = self._with_opening_card(self.ops[BUSINESS_SECTION])
+        # Either section's Hold may hold the roll call and open the meeting.
+        for opens in (BUSINESS_SECTION, VOTE_SECTION):
+            self.ops[opens] = self._with_opening_card(self.ops[opens])
         # Each chapter is built when first on show (Codex.add).
         self.codex.add("Roster", "tribunal", self._roster)
         self.codex.add("History", "history", self._history)
@@ -406,9 +527,126 @@ class TribunalPage(QWidget):
             meeting.step_text(self.saga, self.tribunal, row),
         )
 
+    def _show_in_hall(self, bench: hall.Bench | None, chosen: hall.Seat | None) -> None:
+        """A seat or a covenant's wedge chosen in the Hall; with nothing
+        chosen, what is in hand. While the roll is called a covenant's
+        wedge has its proxies, the Quaesitor's ruling on them and (where
+        the customs ask one) its credential to set."""
+        if bench is None:
+            self._show_in_hand()
+            return
+        card = (
+            hall.seat_card(bench, chosen)
+            if chosen is not None
+            else hall.bench_card(bench)
+        )
+        facts = aligned([(label, escape(value)) for label, value in card.facts])
+        covenant = bench.covenant
+        controls = (
+            roll_controls(self.saga, self.tribunal, covenant, self.p, self.run)
+            if chosen is None
+            and isinstance(covenant, Covenant)
+            and meeting.at_roll_call(self.tribunal)
+            and not seat.read_only()
+            else None
+        )
+        # With the roll call's controls under the words, the covenant's
+        # account is left out so they stay in sight.
+        summary = (
+            f"\n\n{markdown_text(card.summary)}"
+            if card.summary and controls is None
+            else ""
+        )
+        self.codex.inspect(card.title, card.subtitle, facts + summary, extra=controls)
+
+    def _show_in_hand(self) -> None:
+        """The case being heard or voted on, else the step in hand."""
+        saga, t = self.saga, self.tribunal
+        case = meeting.case_in_hand(t)
+        if case is not None:
+            # One line; the case in full under What happens.
+            self.codex.inspect(
+                case.title,
+                f"{case.kind.title()}, in hand",
+                escape(meeting.in_hand_line(t)),
+                extra=what_happens(tribunal_sheet.case_text(saga, t, case), self.p),
+            )
+            return
+        self.codex.inspect(
+            meeting.title(saga, t),
+            "",
+            meeting.step_text(saga, t, meeting.in_hand_row(t)),
+        )
+
+    def _mark(self, bench: hall.Bench, chosen: hall.Seat) -> None:
+        """A seat clicked at the roll call: its magus marked absent, or
+        present again."""
+        saga, t, covenant = self.saga, self.tribunal, bench.covenant
+        assert isinstance(covenant, Covenant)
+        away, place = hall.marking(bench, chosen)
+        if place is not None:
+            # The seat that changes is the one shown.
+            gui_hall.CHOSEN[(saga.id, t.id)] = (covenant.id, place)
+        self.run(
+            meeting.at_the_roll(
+                t,
+                lambda: meeting.mark_absent(
+                    saga, t, covenant, chosen.magus_id, absent=away
+                ),
+            )
+        )
+
+    def _mark_officer(self, speaker: hall.Speaker) -> None:
+        """The Praeco's or Presiding Quaesitor's disc clicked at the roll
+        call: they answer with their covenant, so are marked absent or
+        present again there."""
+        saga, t = self.saga, self.tribunal
+        home = meeting.home_in_roll(saga, t, speaker.magus_id)
+        if home is None:
+            return
+        self.run(
+            meeting.at_the_roll(
+                t,
+                lambda: meeting.mark_absent(
+                    saga, t, home, speaker.magus_id, absent=not speaker.out
+                ),
+            )
+        )
+
+    def _step_bar(self) -> QWidget:
+        """Over the meeting, where the page doesn't scroll it away: the
+        step in hand, Abandon and Hold (the main button, at the end), which
+        holds the step in hand (with no meeting open, the roll call)."""
+        p, saga, t = self.p, self.saga, self.tribunal
+        bar = meeting.step_bar(saga, t)
+        ops = self.ops[BUSINESS_SECTION]
+        buttons = []
+        if bar.opened and ops.remove is not None:
+            remove = ops.remove
+            buttons.append(
+                edit_button("Abandon", p, lambda: self.run(remove(0)), "delete")
+            )
+        if ops.edit is not None:
+            hold = ops.edit
+            buttons.append(
+                edit_button(
+                    "Hold",
+                    p,
+                    lambda: self.run(hold(meeting.in_hand_row(t))),
+                    main=True,
+                )
+            )
+        return section(
+            meeting.title(saga, t),
+            p,
+            TextBlock(aligned([("Now", escape(bar.words))]), p),
+            buttons=buttons,
+        )
+
     def _meeting(self) -> QWidget:
-        """The meeting being held (or the next): where and what is in
-        hand, its order of business by day, and who is in the hall."""
+        """The meeting being held (or the next): the step bar over where
+        it is held, its order of business by day, and who is in the hall
+        and how they vote."""
         p, saga, t = self.p, self.saga, self.tribunal
         facts = aligned([(f.label, escape(f.value)) for f in meeting.facts(saga, t)])
         chooser = Chooser()
@@ -417,20 +655,32 @@ class TribunalPage(QWidget):
             chooser.choose(row)
             self._show_step(row)
 
+        # Hold and Abandon are on the step bar: the section's own verb holds
+        # the step chosen in it (again, if it was held).
         business = section(
             meeting.business_title(saga, t),
             p,
             table_view(meeting.business_grid(saga, t).table(), p, choose),
             buttons=verb_buttons(
-                self.ops[BUSINESS_SECTION],
+                replace(self.ops[BUSINESS_SECTION], remove=None, unchosen=None),
                 chooser,
                 self.run,
                 p,
-                nouns=("Add", "Hold", "Abandon"),
+                nouns=("Add", "Hold step", "Delete"),
             ),
         )
-        case = meeting.vote_case(saga, t)
-        grand = GrandHall(saga, t, case, p)
+        # At the roll call no case is in hand: the hall fills as the roll
+        # is called.
+        rolling = meeting.at_roll_call(t)
+        case = None if rolling else meeting.vote_case(saga, t)
+        grand = GrandHall(saga, t, case, p, rolling=rolling)
+        grand.on_choose = self._show_in_hall
+        if not seat.read_only():
+            grand.on_mark = self._mark
+            grand.on_mark_officer = self._mark_officer
+        # The inspector shows what was last chosen in the Hall, else what is
+        # in hand, never nothing.
+        self._show_in_hall(*(grand.chosen() or (None, None)))
         the_hall = section(
             "The Hall",
             p,
@@ -455,23 +705,33 @@ class TribunalPage(QWidget):
             if debating is not None
             else []
         )
-        return scrolling_page(
-            p,
-            section(meeting.title(saga, t), p, TextBlock(facts, p)),
-            *the_debate,
-            the_hall,
-            business,
-            self._grid(
-                meeting.vote_title(saga, t),
-                meeting.vote_grid(saga, t, tally_row=True),
-                VOTE_SECTION,
+        page = QWidget()
+        column = QVBoxLayout(page)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        bar = QWidget()
+        bar_column = QVBoxLayout(bar)
+        # In line with the chapter's parts under it (scrolling_page).
+        bar_column.setContentsMargins(PAGE_MARGIN, XS, PAGE_MARGIN, 0)
+        bar_column.setSpacing(0)
+        bar_column.addWidget(self._step_bar())
+        column.addWidget(bar)
+        column.addWidget(
+            scrolling_page(
+                p,
+                TextBlock(facts, p),
+                *the_debate,
+                the_hall,
+                business,
+                self._grid(
+                    meeting.vote_title(saga, t),
+                    meeting.vote_grid(saga, t, tally_row=True),
+                    VOTE_SECTION,
+                ),
             ),
-            self._grid(
-                meeting.attendance_title(saga, t),
-                meeting.attendance_grid(saga, t),
-                ATTENDANCE_SECTION,
-            ),
+            1,
         )
+        return page
 
     def _with_opening_card(self, ops: SectionOps) -> SectionOps:
         """Hold, when it opens the meeting, plays the opening card over the
@@ -482,17 +742,23 @@ class TribunalPage(QWidget):
             return ops
 
         def play(window: QWidget, following: Command | None) -> None:
-            if t.meeting is not None:
+            if not meeting.at_roll_call(t):
                 then = (lambda: run(following)) if following is not None else None
                 OpeningCard(window, hall.opening_card(saga, t), p, then).play()
 
         def edit(row: int) -> Command:
             step = hold(row)
-            if t.meeting is not None or not isinstance(step, Form):
+            # The meeting opens as its roll call is held (it may already
+            # be kept, a seat marked absent in the Hall).
+            if not meeting.at_roll_call(t) or not isinstance(step, Form):
                 return step
             window = self.window()
 
             def opened(ended: Any) -> Any:
+                # A later step held with the roll call still in hand opens
+                # no card: what follows it opens as it would.
+                if meeting.at_roll_call(t):
+                    return ended
                 # The step that follows the roll call opens once the card
                 # is closed, not under it.
                 following = ended.step if isinstance(ended, Then) else None

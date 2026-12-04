@@ -20,6 +20,17 @@ CORE_PACKAGE = "core"
 #: How often a Tribunal meets, in years, unless its package says otherwise.
 MEETS_EVERY = 7
 
+#: The Halls a Tribunal can meet in (hall.LAYOUTS draws each), the first
+#: the default: an amphitheatre, horseshoes round a dais, a ring of
+#: chairs in a walled courtyard, tables before a platform and a ring-fort.
+HALL_LAYOUTS: tuple[str, ...] = (
+    "amphitheatre",
+    "horseshoe",
+    "ring",
+    "tables",
+    "ringfort",
+)
+
 #: A case's kinds.
 CASE_KINDS: tuple[str, ...] = ("charge", "motion", "appeal")
 
@@ -193,6 +204,21 @@ def _meeting(meeting: Any) -> Meeting | None:
     return cast(Meeting, meeting)
 
 
+class RollEntry(TypedDict, total=False):
+    """A covenant's roll call at a meeting (Meeting.attendance): its named
+    magi present (ids) and unnamed ones, its absent, the proxies it carries
+    and the Presiding Quaesitor's ruling on them, and whether it shows the
+    credential its Tribunal's customs ask (Hibernia's cathach). An older
+    save kept only the count absent."""
+
+    present: list[str]
+    unnamed: int
+    absent: int
+    proxies: int
+    ruling: str
+    shows: bool
+
+
 class Meeting(TypedDict, total=False):
     """The meeting a Tribunal is holding (meeting.py), kept as a plain
     dict so a save holds it as it is. A step keeps what it decided under
@@ -207,9 +233,8 @@ class Meeting(TypedDict, total=False):
     done: list[str]
     #: Each case's day, by case id.
     day_of: dict[str, int]
-    #: Each covenant's roll call, by covenant id: "present" (magus ids),
-    #: "unnamed", "absent", "proxies", "ruling".
-    attendance: dict[str, dict[str, Any]]
+    #: Each covenant's roll call, by covenant id.
+    attendance: dict[str, RollEntry]
     #: What the storyguide noted at each step, by step key.
     notes: dict[str, str]
     #: The Diary entry each step's minutes went into, by step key.
@@ -301,6 +326,9 @@ class Tribunal:
     #: Its maps (the Atlas: atlas.py), each a picture of its region; the
     #: pins on them are the saga's. Older saves load without.
     maps: list[AtlasMap] = field(default_factory=list)
+    #: The Hall it meets in (HALL_LAYOUTS), when its customs leave that to
+    #: the record (the core rules'); a book's customs choose their own.
+    hall: str = HALL_LAYOUTS[0]
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Tribunal:
@@ -321,4 +349,8 @@ class Tribunal:
         d["arguments"] = [Argument.from_dict(a) for a in d.get("arguments") or []]
         d["maps"] = [AtlasMap.from_dict(m) for m in d.get("maps") or []]
         d["meeting"] = _meeting(d.get("meeting"))
+        # A Hall this version doesn't draw (a newer save's) meets in the
+        # default rather than stopping the saga loading.
+        if d.get("hall", HALL_LAYOUTS[0]) not in HALL_LAYOUTS:
+            d["hall"] = HALL_LAYOUTS[0]
         return cls(**d)

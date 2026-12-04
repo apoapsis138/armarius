@@ -291,9 +291,8 @@ CHAR_AHEAD_SECTION = "section-char-ahead"
 CHAR_CALENDAR_SECTION = "section-char-calendar"
 WORLD_TURNS_SECTION = "section-world-turns"
 #: A Tribunal's meeting being held (or the next): its order of
-#: business, who is in the hall, and the vote on the case in hand.
+#: business, and who is in the hall and how they vote on the case in hand.
 BUSINESS_SECTION = "section-meeting-business"
-ATTENDANCE_SECTION = "section-meeting-attendance"
 VOTE_SECTION = "section-meeting-vote"
 #: A record's Secrets chapter (forms/secrets.py): the same section on a
 #: covenant's, character's, Tribunal's, neighbour's and creature's sheet.
@@ -480,7 +479,6 @@ CORE_SECTIONS: dict[str, frozenset[str]] = {
     COV_AHEAD_SECTION: frozenset({"add", "edit", "remove"}),
     WORLD_TURNS_SECTION: frozenset({"remove"}),
     BUSINESS_SECTION: frozenset({"edit", "remove"}),
-    ATTENDANCE_SECTION: frozenset({"edit"}),
     VOTE_SECTION: frozenset({"edit"}),
     SECRETS_SECTION: frozenset({"add", "edit", "remove"}),
     NOTES_SECTION: frozenset({"add", "edit", "remove"}),

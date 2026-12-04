@@ -49,7 +49,7 @@ def test_in_thebes_the_archon_votes_and_redcaps_dont():
     assert meeting.officers(thebes) == set()
     redcap = Character(id="r", name="R", type="magus")
     redcap.hermetic.house = meeting.REDCAP_HOUSE
-    assert meeting._silent(Saga(id="s", name="S"), thebes, redcap)
+    assert meeting.is_silent(Saga(id="s", name="S"), thebes, redcap)
 
 
 def test_ungifted_redcaps_have_no_vote_at_any_tribunal_but_gifted_ones_do():
@@ -60,5 +60,5 @@ def test_ungifted_redcaps_have_no_vote_at_any_tribunal_but_gifted_ones_do():
     courier.hermetic.house = meeting.REDCAP_HOUSE
     magus = Character(id="m", name="M", type="magus")
     magus.hermetic.house = meeting.REDCAP_HOUSE
-    assert meeting._silent(saga, rhine, courier)
-    assert not meeting._silent(saga, rhine, magus)
+    assert meeting.is_silent(saga, rhine, courier)
+    assert not meeting.is_silent(saga, rhine, magus)

@@ -7,7 +7,7 @@ its note."""
 
 from __future__ import annotations
 
-from . import TribunalPackage, register
+from . import HallPlan, TribunalPackage, register
 
 LEVANT = TribunalPackage(
     "levant",
@@ -20,6 +20,10 @@ LEVANT = TribunalPackage(
         "a quaesitor of House Guernicus always presides, and the Tribunal "
         "meets every seven years at Domus Pacis."
     ),
+    # Chairs set up in a ring in the khan's walled courtyard, its main
+    # gate closed (Blood and Sand p. 105, a Fourth Edition book; The
+    # Cradle and the Crescent does not describe the hall).
+    hall=HallPlan("ring"),
 )
 
 register(LEVANT)

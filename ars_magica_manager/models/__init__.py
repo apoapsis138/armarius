@@ -405,12 +405,14 @@ from .tribunal import CASE_OPEN as CASE_OPEN
 from .tribunal import CASE_STATUSES as CASE_STATUSES
 from .tribunal import CASE_WITHDRAWN as CASE_WITHDRAWN
 from .tribunal import CORE_PACKAGE as CORE_PACKAGE
+from .tribunal import HALL_LAYOUTS as HALL_LAYOUTS
 from .tribunal import MEETS_EVERY as MEETS_EVERY
 from .tribunal import TREASURY_KINDS as TREASURY_KINDS
 from .tribunal import Case as Case
 from .tribunal import DebateProgress as DebateProgress
 from .tribunal import DebateTactics as DebateTactics
 from .tribunal import Meeting as Meeting
+from .tribunal import RollEntry as RollEntry
 from .tribunal import Ruling as Ruling
 from .tribunal import TreasuryEntry as TreasuryEntry
 from .tribunal import Tribunal as Tribunal

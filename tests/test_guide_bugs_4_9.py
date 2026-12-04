@@ -48,5 +48,4 @@ def test_the_meeting_s_first_step_names_no_terminal_key():
     saga = Saga(id="s", name="S")
     tribunal = Tribunal(id="t", name="Rhine")
     saga.tribunals.append(tribunal)
-    now = next(f.value for f in meeting.facts(saga, tribunal) if f.label == "Now")
-    assert "(e)" not in now
+    assert "(e)" not in meeting.step_bar(saga, tribunal).words

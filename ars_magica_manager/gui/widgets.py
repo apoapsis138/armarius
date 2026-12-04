@@ -139,11 +139,18 @@ Symbol = Path | QPixmap | None
 
 
 def edit_button(
-    words: str, p: Palette, on_click: Callable[[], None], concept: str = "edit"
+    words: str,
+    p: Palette,
+    on_click: Callable[[], None],
+    concept: str = "edit",
+    main: bool = False,
 ) -> QPushButton:
-    """A section's button (Edit, Add, Delete...), with its verb's icon."""
-    button = QPushButton(pictures.icon(concept, p["label"], 14), f" {words}")
+    """A section's button (Edit, Add, Delete...), with its verb's icon; the
+    `main` one is in the heading ink, as a dialog's default button is."""
+    ink = p["heading" if main else "label"]
+    button = QPushButton(pictures.icon(concept, ink, 14), f" {words}")
     button.setObjectName("edit")
+    button.setProperty("main", main)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.clicked.connect(lambda _checked=False: on_click())
     return button
@@ -1592,11 +1599,17 @@ def _table_model(table: Table, p: Palette) -> QStandardItemModel:
             if heading:
                 cell.setFlags(Qt.ItemFlag.ItemIsEnabled)
                 cell.setForeground(QBrush(QColor(colour or p["heading"])))
-            elif numeric[c]:
+            if numeric[c] and not (heading and c == 0):
+                # A heading row's numbers (a total) sit under their column
+                # too; its first cell, which may span the row, stays left.
                 cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            elif columns[c] == "Art" and shown.title() in ARTS:
+            elif not heading and columns[c] == "Art" and shown.title() in ARTS:
                 cell.setIcon(art_icon(shown.title(), p))
-            elif columns[c] == "Gild" and (tree := gild_tree(shown)) is not None:
+            elif (
+                not heading
+                and columns[c] == "Gild"
+                and (tree := gild_tree(shown)) is not None
+            ):
                 cell.setIcon(QIcon(marks.gild_pixmap(tree, p["foreground"], 18)))
             model.setItem(r, c, cell)
     return model
