@@ -198,7 +198,7 @@ def aside_text(character: Character) -> str:
 
 
 def path_text(saga: Saga, character: Character) -> str:
-    """The terminal's path section: the facts on two lines, the next
+    """The path section as plain text: the facts on two lines, the next
     avenue and the rule of one path at a time."""
     facts = path_facts(saga, character)
     line = "  ·  ".join

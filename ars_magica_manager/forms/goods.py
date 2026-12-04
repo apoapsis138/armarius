@@ -1,5 +1,5 @@
 """Saga Content's Goods tab, independent of how it is drawn: the list's
-rows (the terminal's) and table (the desktop's), the chosen good's
+plain-text rows and table (the desktop's), the chosen good's
 details, Add, Edit and Delete for the saga's own goods (a catalog good is
 hidden, not deleted), and More's Add a Purity.
 
@@ -27,9 +27,9 @@ CG = "C&G"
 #: A source's towns, in brackets after its region.
 _SHORT = re.compile(r" \([^)]*\)")
 COLUMNS = ["Good", "Class", "Sold by", *gd.QUALITIES]
-#: The terminal's columns: its group headings name each class, so its
-#: rows leave the Class column to the desktop's ledger, and the list fits
-#: beside the navigation at 120 columns.
+#: The plain-text list's columns: its group headings name each class, so
+#: its rows leave the Class column to the desktop's ledger, and the list
+#: fits in 120 characters.
 TERMINAL_COLUMNS = ["Good", "Sold by", *gd.QUALITIES]
 #: Their widths: Good and Sold by, then each quality's (right-aligned).
 WIDTHS = (23, 8)
@@ -113,7 +113,7 @@ def _padded(markup: str, plain: str, width: int, *, right: bool = False) -> str:
 
 
 def table_header() -> str:
-    """The terminal list's column titles (after its two-character marker)."""
+    """The plain-text list's column titles (after its two-character marker)."""
     return (
         "  "
         + "".join(fit(t, w) for t, w in zip(TERMINAL_COLUMNS[:2], WIDTHS, strict=True))
@@ -122,7 +122,7 @@ def table_header() -> str:
 
 
 def rows(saga: Saga) -> list[tuple[int | None, str]]:
-    """The terminal list's rows: a heading per group, then (index, row)."""
+    """The plain-text list's rows: a heading per group, then (index, row)."""
     found: list[tuple[int | None, str]] = []
     group = ""
     listed = gd.listed(saga)
@@ -303,7 +303,7 @@ def _commodity_lines(saga: Saga, good: GoodDef, wide: bool) -> list[str]:
 
 
 def info(saga: Saga, index: int | None, *, wide: bool) -> str:
-    """The details panel (wide: the terminal's) or the desktop Inspector."""
+    """The desktop Inspector's details, or with `wide` a plain-text panel."""
     listed = gd.listed(saga)
     if index is None or not 0 <= index < len(listed):
         return (

@@ -1,7 +1,7 @@
 """The desktop's dialogs for the steps a sheet's buttons run
-(commands.py): a form drawn from a list of form_spec.DialogFields, the
-same lists the terminal's FieldsDialog draws, and checked with form_spec,
-so both front-ends accept and refuse the same entries; a searchable list
+(commands.py): a form drawn from a list of form_spec.DialogFields and
+checked with form_spec, so the core's own rules accept and refuse its
+entries; a searchable list
 to choose from; and a yes-or-no question.
 
 A field's kind picks its widget: a line for text and numbers, a box for
@@ -9,7 +9,7 @@ multi-line text, a drop-down for a choice, a tick box for a check, and a
 plain line for read-only information. A "picker" field is a button
 showing its value that runs the field's chooser (its core steps, each as
 a window over the form), or, holding a list, the list with Add, Edit and
-Delete; one with only a terminal chooser is shown read-only.
+Delete; one with neither is shown read-only.
 
 `run_steps` runs a chain of steps as windows; the window runs a button's
 steps the same way, in place.
@@ -934,8 +934,8 @@ class ChooseDialog(FormWindow):
         self.bar = self._make_bar(step, choices)
         self.search = self.bar.search
         self.column.addWidget(self.bar)
-        #: Lists the entries not offered too, each marked with why (the
-        #: terminal's F3); only for a list that has any.
+        #: Lists the entries not offered too, each marked with why; only
+        #: for a list that has any.
         self.everything = QCheckBox("Show everything")
         self.everything.setToolTip(
             "Also list what isn't offered here (from books not in play, or "
@@ -1552,7 +1552,7 @@ class ConfirmDialog(FormWindow):
         self.question = plain(question)
         self.column.addWidget(_scrolled_if_long(words, question), 1)
         self.save.clicked.connect(self.accept)
-        # No by default, as on the terminal.
+        # No by default.
         self.save.setDefault(False)
         self.cancel.setDefault(True)
         self.finish()

@@ -15,7 +15,7 @@ handout_access's one rule (ADR 0038).
 Pattern: a record kind with its core Form and SectionOps
 (forms/handouts.py), its link fields one entry of the links list
 (record_links), the text read by one small Interpreter
-(handout_markup) and laid on its Stationery for each front-end to draw
+(handout_markup) and laid on its Stationery for the desktop to draw
 (handout_layout)."""
 
 from __future__ import annotations
@@ -365,7 +365,7 @@ def entries(saga: Saga) -> list[Choice]:
 
 def choose(saga: Saga, chosen: dict[str, Any], typed: str = "") -> None:
     """Narrow the list to the filters `chosen` and the words `typed`, as
-    either front-end's bar does whenever either changes. Pattern:
+    the list's bar does whenever either changes. Pattern:
     Specification, the chosen state kept in the core (page_lists.choose)."""
     pls.choose(pls.HANDOUTS, saga.id, chosen, typed)
 
@@ -411,7 +411,7 @@ def cells(saga: Saga, handout: Handout) -> list[str]:
 
 
 def blocks_markup(text: str, names: Sequence[str]) -> str:
-    """Handout `text` as the terminal shows it (markup), read only through
+    """Handout `text` as one block of markup, read only through
     the tag parser (handout_markup.blocks): a heading in bold, a flourish
     as a line of tildes, each picture by its place and its name in `names`
     (plain text; "" names none), one a picture of the Handout's."""
@@ -431,14 +431,14 @@ def blocks_markup(text: str, names: Sequence[str]) -> str:
 
 
 def text_markup(saga: Saga, handout: Handout) -> str:
-    """The Handout's text as the terminal shows it (markup), each picture
+    """The Handout's text as one block of markup, each picture
     named (blocks_markup)."""
     names = [picture_name(saga, p) for p in handout.pictures]
     return blocks_markup(handout.text, names)
 
 
 def copy_markup(stationery: str, text: str, pictures: int) -> str:
-    """A shown written Handout's copy as the terminal shows it (markup):
+    """A shown written Handout's copy as one block of markup:
     its text under its Stationery's name, its pictures by their place
     alone (a copy names no file)."""
     body = blocks_markup(text, [""] * pictures)

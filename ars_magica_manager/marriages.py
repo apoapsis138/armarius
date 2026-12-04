@@ -10,8 +10,8 @@ house it joins (a lord's), as a battle is on each lord it names. Ending
 one with the husband's death, when he is a lord of the Region, goes on to
 Settle an Inheritance with his widow ticked.
 
-Pattern: `_marriage_fields` is the form's builder (a FieldsDialog on the
-terminal, a form on the desktop); the dowry it works out live is
+Pattern: `_marriage_fields` is the form's builder (the fields the
+desktop's form draws); the dowry it works out live is
 rules.marriage's Strategy-as-a-dict, one function per kind of family.
 """
 
@@ -654,7 +654,7 @@ def end_form(saga: Saga, house: Neighbour, index: int) -> Command:
 
 # -- the tab --
 
-#: The list's columns' widest, on the terminal.
+#: The list's columns' widest, on its padded plain-text lines.
 CAPS = [44, 13, 26, 0]
 PANEL = "[dim]Choose a marriage.[/]"
 

@@ -1,5 +1,5 @@
 """The noble hunt, hawking, and Area Lore's use in finding things: plain
-rule functions, without a front-end. forms/hunting.py words them.
+rule functions, with no UI in here. forms/hunting.py words them.
 
 SOURCE: Lords of Men, The Hunt (pp. 48-49), Hounds and the hunting dogs'
 statistics (pp. 49-51), Hunting with Hounds (pp. 51-53, with the Terrain

@@ -10,7 +10,7 @@ The characters who belong to no covenant get the same page with only
 their people, laboratories and seasons.
 
 What it says comes from the shared core (sheets/covenant.py and
-saga_overview.py), as the terminal's covenant sheet does.
+saga_overview.py).
 """
 
 from __future__ import annotations

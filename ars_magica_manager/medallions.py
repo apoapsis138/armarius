@@ -1,8 +1,7 @@
 """The season medallions: six sets of roundels, one emblem per season (a
 flower for Spring, the sun for Summer, grapes for Autumn, a snow-star for
 Winter), each drawn in its own manner. The saga chooses its set
-(Saga.medallions); the desktop draws them (gui/medallions.py), and the
-terminal keeps to words.
+(Saga.medallions); the desktop draws them (gui/medallions.py).
 """
 
 from __future__ import annotations

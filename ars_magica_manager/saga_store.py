@@ -1,4 +1,4 @@
-"""Where a front-end loads and saves the saga it shows (ADR 0011).
+"""Where the desktop loads and saves the saga it shows (ADR 0011).
 
 Two kinds, the same three calls, so the pages never know which they have
 (Remote Proxy):

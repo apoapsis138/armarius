@@ -1,10 +1,10 @@
-"""What a Tribunal's sheet says, for either front-end: the facts under
+"""What a Tribunal's sheet says, for the desktop: the facts under
 its name, its roster of covenants and magi of note, its docket of cases,
 its Peripheral Code, its treasury and its Diary. The roster is worked
 out from the covenants and characters that belong to it (tribunals.py).
 
-Each list is a grids.Grid of plain words: the desktop draws it as a
-table, the terminal as padded lines, from the same cells. What a
+Each list is a grids.Grid of plain words, which the desktop draws as a
+table. What a
 Tribunal's package adds (tribunal_packages) is drawn the same way."""
 
 from __future__ import annotations

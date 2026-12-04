@@ -1,5 +1,5 @@
 """A covenant's Charter of Covenant (Covenants pp. 31-36, its blank
-charter in the Appendix pp. 125-128): what both front-ends show of it.
+charter in the Appendix pp. 125-128): what the desktop shows of it.
 
 The charter is the written Oath of Covenant and its bylaws: what a member
 is entitled to, what he owes, and what happens if he fails (p. 32). Its
@@ -58,8 +58,8 @@ COV = "Covenants"
 #: any clause has a section.
 OTHER = "Other"
 
-#: The terminal list's column widths (Clause, Text, Agreed); Status takes
-#: what is left.
+#: The plain-text list's column widths (Clause, Text, Agreed); Status
+#: takes what is left. No page draws that list.
 W_CLAUSE, W_TEXT, W_AGREED = 13, 44, 13
 COLUMNS = ("Clause", "Text", "Agreed", "Status")
 
@@ -267,7 +267,7 @@ def _sealed_name(shown: SealShown) -> str:
 
 
 def sealed_line(saga: Saga, covenant: Covenant) -> str:
-    """The terminal's line of seals: "Sealed by: Ilona (Spring 1115),
+    """The charter's line of seals, as plain text: "Sealed by: Ilona (Spring 1115),
     Matthaios (1115, probationary until 1117)  ·  Not yet sworn:
     Benedek  ·  Expelled: Wolfram (1121)"."""
     found = seals(saga, covenant)
@@ -375,8 +375,8 @@ def custom_note(saga: Saga, covenant: Covenant) -> str:
 
 
 def charter_text(saga: Saga, covenant: Covenant) -> str:
-    """The terminal's charter section: its facts, who sealed it, its
-    preamble, and what the law makes of it."""
+    """The charter as plain text: its facts, who sealed it, its preamble,
+    and what the law makes of it. No page draws it now."""
     charter = charter_of(covenant)
     lines = [facts_line(saga, covenant), sealed_line(saga, covenant), ""]
     lines.append(preamble_text(charter))
@@ -532,8 +532,9 @@ def gloss(clause: CharterClause, binds: bool) -> str:
 
 
 def info(saga: Saga, covenant: Covenant, index: int | None, *, wide: bool) -> str:
-    """The chosen clause in full: the inspector (desktop) or details panel
-    (terminal, `wide`)."""
+    """The chosen clause in full, for the desktop's inspector (`wide`
+    False, its section, date and status on lines of their own). `wide`
+    puts them on one heading line instead; no page asks for that now."""
     charter = charter_of(covenant)
     if index is None or not 0 <= index < len(charter.clauses):
         return (
@@ -575,7 +576,7 @@ def inspector_title(charter: CovenantCharter, index: int) -> tuple[str, str]:
 
 
 def table_header() -> str:
-    """The terminal list's column titles (after its two-character marker)."""
+    """The plain-text list's column titles (after its two-character marker)."""
     clause, text, agreed, status = COLUMNS
     return (
         "  "
@@ -591,7 +592,7 @@ def _short(words: str, width: int) -> str:
 
 
 def row(clause: CharterClause) -> str:
-    """One clause as the terminal lists it."""
+    """One clause as the plain-text list shows it."""
     words = escape(fit(_short(clause.text.strip(), W_TEXT - 2), W_TEXT))
     if clause.status == CLAUSE_BROKEN:
         plain = words.rstrip()
@@ -608,7 +609,7 @@ def row(clause: CharterClause) -> str:
 
 
 def rows(charter: CovenantCharter) -> list[tuple[int | None, str]]:
-    """The terminal list's rows: each clause (by its index), under a
+    """The plain-text list's rows: each clause (by its index), under a
     heading for its section once any clause has one."""
     if not charter.clauses:
         return [(None, EmptyNote("[dim]No clauses yet: a to add the first.[/]"))]

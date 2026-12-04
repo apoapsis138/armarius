@@ -4,8 +4,8 @@ its Loyalty, its inhabitants and possessions as tables, its treasury, its
 library as shelves, its Diary and its Build Points.
 
 Plain values rather than markup where a graphical page gives each its own
-type; the tables have the terminal sheet's columns, and the longer passages (an inhabitant's details, a Boon's rules)
-are the same markup the terminal sheet shows.
+type; the longer passages (an inhabitant's details, a Boon's rules) are
+markup.
 """
 
 from __future__ import annotations

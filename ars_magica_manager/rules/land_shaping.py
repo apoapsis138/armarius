@@ -57,7 +57,7 @@ as every Ritual is (DE p. 311), not the 10 printed. The Errata (p. 84) puts TME'
 canal spell at level 30.
 
 Pattern: plain functions over the project's design (models.LandProject),
-so both front-ends, the season's outcome and the tests ask the same.
+so the desktop, the season's outcome and the tests ask the same.
 """
 
 from __future__ import annotations

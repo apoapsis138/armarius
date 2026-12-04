@@ -2467,7 +2467,7 @@ class TurnBody(TypedDict):
 
 # -- the kinds of entry --
 
-#: How an entry is drawn as a card (each front-end keeps its own look):
+#: How an entry is drawn as a card (the desktop keeps its own look):
 #: a note (its line alone), a roll, a form's roll, other dice, a Roll
 #: request with its answers gathered, a Message, a Show (which opens its
 #: Handout), a Scene's banner, a fight's turn (its action card), or nothing

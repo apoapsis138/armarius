@@ -24,8 +24,8 @@ Transforming Mythic Europe p. 108). The Definitive Edition uses leagues
 for its ranges and transport spells but gives no length; its travel
 times are in miles (p. 408). The Errata says nothing of either.
 
-Pattern: a pin is a references.Ref drawn at a position, so each
-front-end opens it with the kind-to-opener dict it already has for
+Pattern: a pin is a references.Ref drawn at a position, so the
+desktop opens it with the kind-to-opener dict it already has for
 links (Strategy, reduced to a dict). For anyone but the storyguide
 (viewing.py: a player, or Player view on a screen the players watch) the
 pins are filtered: a secret pin, and every record shown at it, is left

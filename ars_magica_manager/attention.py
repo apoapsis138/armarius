@@ -11,7 +11,7 @@ its holder; a familiar's bond power); and the threats their dated stages
 still Pending after their season has passed.
 
 Each item names the record where it is dealt with (a references.Ref),
-which both front-ends open.
+which the desktop opens.
 
 Pattern: Registry, reduced to a list of functions (SOURCES) that each
 answer the same question, as Ahead's sources do; register() adds one."""
@@ -462,7 +462,7 @@ def text(saga: Saga, row: int) -> str:
 
 def ops(saga: Saga) -> SectionOps:
     """Needs You's one verb: Edit opens the chosen item's record (the
-    steps end in a commands.Go, which the front-end follows)."""
+    steps end in a commands.Go, which the desktop follows)."""
 
     def open_row(row: int) -> Command:
         found = items(saga)

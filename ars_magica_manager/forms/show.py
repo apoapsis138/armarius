@@ -401,7 +401,7 @@ def copy_form(shown: shows.Shown) -> Form:
     """A Show's Handout to read: a record's sheet as its reader may read it
     now; for a picture, its name (the desktop draws the picture itself); for a
     written Handout, its Reading (laid out only through the tag parser),
-    which each front-end draws in place of the fields, its text under its
+    which the desktop draws in place of the fields, its text under its
     Stationery's name (handouts.copy_markup) kept as the field's words."""
     reading = None
     if shown.picture is not None:
@@ -772,7 +772,7 @@ def why_not_handout(saga: Saga, row: int | None) -> str | None:
 def offers_handout(saga: Saga, row: int | None) -> bool:
     """Whether Show is offered on the Handouts list's row `row`: the
     Virtual Tabletop (Preview) on, and nothing in the way
-    (why_not_handout). The one rule both front-ends ask."""
+    (why_not_handout). The one rule More and the list's button ask."""
     return virtual_tabletop.on() and why_not_handout(saga, row) is None
 
 

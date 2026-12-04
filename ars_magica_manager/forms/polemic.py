@@ -1,13 +1,13 @@
-"""A Tribunal's Arguments tab, for either front-end: its arguments, the
+"""A Tribunal's Arguments tab, kept out of the GUI: its arguments, the
 chosen argument's reach, Argument Total and debate bonus, and its texts,
 each with Add, Edit and Delete (commands.SectionOps), and More's
 Circulate a Text (Transforming Mythic Europe pp. 27-35; the rules are
 rules.polemic's, read against the saga by polemic.py).
 
-The chosen argument is the front-end's to keep: each builder takes a
+The chosen argument is the desktop's to keep: each builder takes a
 `Chosen` (its index, or None for the first), as the Mystery Cults tab's
-do (the Strategy the two front-ends share is these builders; what they
-draw is theirs)."""
+do (the Strategy is these builders; what the desktop draws is its
+own)."""
 
 from __future__ import annotations
 
@@ -42,14 +42,14 @@ from ..tribunal_packages import LedgerCard
 #: The book, as the texts cite it.
 TME = "TME"
 
-#: The chosen row of a list, as the front-end keeps it (None: none).
+#: The chosen row of a list, as the desktop keeps it (None: none).
 Chosen = Callable[[], int | None]
 
 CIRCULATE_TITLE = "Circulate a Text"
 #: The form's own help page.
 CIRCULATE_HELP = "circulate-text"
 
-#: The terminal lists' column widths (the last takes what is left).
+#: The plain-text lists' column widths (the last takes what is left).
 ARGUMENT_CAPS = [48, 12, 12, 0]
 TEXT_CAPS = [9, 22, 32, 0]
 
@@ -274,7 +274,7 @@ def argument_facts(
 
 
 def argument_text(saga: Saga, tribunal: Tribunal, chosen: Chosen) -> str:
-    """The chosen argument's section on the terminal: its facts, three on
+    """The chosen argument's section as plain text: its facts, three on
     a line, then the rule."""
     argument = chosen_argument(tribunal, chosen)
     if argument is None:

@@ -3,8 +3,7 @@ each ship ruled off on the page as a ledger entry (a § rubric, her name
 in small capitals, what she is and her cargo, her damage as a badge, her
 quality, crew and captain, and her note), with Add, Edit, Delete, Stress
 Check and Ship Combat on the chosen one; the chosen ship shows in the
-inspector. What it says comes from the core (ships.py, forms/ships.py),
-as the terminal's Ships list does.
+inspector. What it says comes from the core (ships.py, forms/ships.py).
 """
 
 from __future__ import annotations

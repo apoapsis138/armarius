@@ -201,7 +201,8 @@ def subjects_table(found: list[Holding]) -> Table:
     )
 
 
-#: The terminal list's columns and their widths (subjects_table's, in text).
+#: The plain-text list's columns and their widths (subjects_table's, in
+#: text). No page draws that list.
 SUBJECT_COLUMNS: tuple[tuple[str, int], ...] = (
     ("Subject", 22),
     ("Holding", 9),
@@ -220,12 +221,12 @@ def _columns(cells: list[str]) -> str:
 
 
 def subject_header() -> str:
-    """The terminal list's column titles (plain text)."""
+    """The plain-text list's column titles."""
     return _columns([title for title, _ in SUBJECT_COLUMNS])
 
 
 def subject_label(holding: Holding) -> str:
-    """A subject's row in the terminal list (markup): subjects_table's
+    """A subject's row in the plain-text list (markup): subjects_table's
     cells in columns, greyed without a Holding."""
     return _dim(holding, escape(_columns(_cells(holding))))
 

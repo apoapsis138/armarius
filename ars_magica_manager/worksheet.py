@@ -5,7 +5,7 @@ and what its buttons and list rows do.
 A step's `Panel` has its budget text, its buttons (`Action`s) and its
 list (`StepList`: a heading line and `Row`s, with what Add does). Every
 button and row verb starts a command (commands.py), the same steps the
-sheets' own buttons run, so a front-end draws the worksheet once and runs
+sheets' own buttons run, so the desktop draws the worksheet once and runs
 its commands as it runs the sheets'. `PANELS` holds each step's panel; a
 step with none shows only its checks. The last step ends with
 worksheet_forms.move_to_play.
@@ -112,7 +112,7 @@ class Row:
     the details shown while it is chosen, and what Edit and Delete start
     (None: that verb does nothing on this row). A heading row has no
     verbs and can't be chosen. `cells` is the same row a cell per column
-    of its list's `columns`, for a front-end that draws a real table (a
+    of its list's `columns`, for the desktop's real table (a
     heading's other cells, when set, title the columns of the rows under
     it)."""
 

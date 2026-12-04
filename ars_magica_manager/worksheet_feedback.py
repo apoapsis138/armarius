@@ -1,4 +1,4 @@
-"""What the Creation Worksheet tells you as you go, for a front-end to draw:
+"""What the Creation Worksheet tells you as you go, for the desktop to draw:
 each step's budgets as meters (spent of how much), one ledger of the
 experience every step has put into each Ability and Art with its total and
 score, and the creation rules that are broken anywhere, each naming the

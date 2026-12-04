@@ -1,6 +1,6 @@
 """Raising an army and ending a battle (Lords of Men, Chapter Eight): the
 steps More's Muster and Aftermath gives a battle, as the core's command
-steps, so both front-ends ask the same questions.
+steps, which the desktop asks.
 
 - Raise Allies (p. 102): Presence + Leadership + Affinity + a simple die,
   with the Allied Troops Table's modifiers (p. 103); the proportion

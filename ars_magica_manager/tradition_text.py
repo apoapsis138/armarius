@@ -3,7 +3,7 @@ the tradition's casting rules, with the character's Casting Scores in
 their home aura), the Magical Defenses they have, and the tradition's
 seasons (Opening, initiation, advancement and its own work), its bonds,
 Warping and pools. Like the other domain modules it returns markup, which
-both front-ends show."""
+the desktop shows."""
 
 from __future__ import annotations
 

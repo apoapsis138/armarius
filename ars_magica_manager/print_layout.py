@@ -1,10 +1,10 @@
 """A record laid out for paper: the blocks of its printed sheet, in order,
 and where the pages break between them.
 
-This is the printed sheet's content and order, not its drawing: a front-end
-measures each block at its column width, asks `paginate` where the pages
-break, and draws them. So the paper is laid out once, here, for every
-front-end, as the forms are in form_spec.
+This is the printed sheet's content and order, not its drawing: the
+desktop measures each block at its column width, asks `paginate` where the
+pages break, and draws them. So the paper is laid out once, here, in the
+core, as the forms are in form_spec.
 
 The rules the pages keep: nothing is cut by a page edge (a block goes on a
 page whole, or on the next). A section may run on to the next page: a

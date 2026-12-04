@@ -1,9 +1,9 @@
 """The ids of the sheets' sections that actions refer to.
 
 A section id names one part of a sheet (a list, a panel, a tab). Both what
-a front-end draws and what actions.py says can be done there use these
-ids, so a front-end that draws a section under this id gets its add /
-edit / delete and More actions for free."""
+the desktop draws and what actions.py says can be done there use these
+ids, so a page that draws a section under this id gets its add / edit /
+delete and More actions for free."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ SESSION_SCENES_TAB = "tab-session-scenes"
 SESSION_INFO_SECTION = "section-session-info"
 
 #: A played Session page's account of the evening, by Scene (evening.py),
-#: and the terminal's tab that holds it.
+#: and the tab id that holds it.
 SESSION_EVENING_SECTION = "section-session-evening"
 SESSION_EVENING_TAB = "tab-session-evening"
 
@@ -141,7 +141,7 @@ SILVER_SECTIONS: dict[str, str] = {
 
 #: Sections whose Add, Edit and Delete come straight from the core
 #: (commands.SectionOps): the sheet showing one names the ops for its
-#: record, and each front-end runs their steps the same way.
+#: record, and the desktop runs their steps.
 ATTITUDE_SECTION = "section-attitudes"
 FAVOURS_SECTION = "section-favours"
 LINKS_SECTION = "section-links"

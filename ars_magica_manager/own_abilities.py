@@ -1,6 +1,6 @@
 """A saga's own Abilities, kept with the saga beside the Ability catalog:
 mostly a Supernatural Ability the troupe designs for a tradition of House
-Ex Miscellanea or for a storyguide's character, without a front-end.
+Ex Miscellanea or for a storyguide's character, with no UI in here.
 
 SOURCE: Houses of Hermes: Societates, Supernatural Abilities, pp. 103-106
 -- the Basics and the totals (p. 104), Designing a Supernatural Ability

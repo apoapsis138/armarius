@@ -368,8 +368,7 @@ class DiceRow(QWidget):
 
 
 class Card(QFrame):
-    """One entry of the feed. `line` is the Chronicle's own line for it,
-    what the terminal shows."""
+    """One entry of the feed. `line` is the Chronicle's own line for it."""
 
     def __init__(self, line: str, p: Palette) -> None:
         super().__init__()

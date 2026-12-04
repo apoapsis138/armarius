@@ -1,7 +1,7 @@
 """Direct edits to a record's health: what clicking a value on its Health
 section does, as a core command (ADR 0034). Each takes the record (a
 character, a familiar or a creature: anything holding wounds and a
-Fatigue Level) and returns the step a front-end runs, as an Edit form's
+Fatigue Level) and returns the step the desktop runs, as an Edit form's
 Save is run, or None when the click would change nothing. A click
 changes only the value it names: no Diary entry, no knock-on between
 Wounds and Fatigue, nothing else on the sheet, save that Unconscious ends
