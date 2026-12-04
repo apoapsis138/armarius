@@ -147,37 +147,33 @@ def test_every_file_title_names_a_help_file() -> None:
     assert not unknown, f"no help file has these names: {unknown}"
 
 
-def test_the_tabletop_has_its_part_of_the_help_and_its_guides() -> None:
-    """Its reference is a part of the help of its own, after the
-    workspace, and its guides a group after Playing together."""
+def test_the_tabletop_reference_is_a_part_of_the_help_after_the_workspace() -> None:
     titles = list(build_site.FILE_TITLES.values())
     assert titles.index("At the Virtual Tabletop") == titles.index("The workspace") + 1
+
+
+def test_the_tabletop_guides_are_a_group_after_playing_together() -> None:
+    """The whole evening first, then rolling round the storyguide's desk
+    and the player's evening at a Remote seat, then each part of it."""
     groups = dict(build_site.GUIDE_GROUPS)
     names = list(groups)
     assert names.index("At the Virtual Tabletop") == names.index("Playing together") + 1
-    # The whole evening first, then rolling round the storyguide's desk,
-    # then the player's evening at a Remote seat.
-    assert groups["At the Virtual Tabletop"][:3] == (
+    assert groups["At the Virtual Tabletop"] == (
         "guide-evening-online",
         "guide-rolling",
         "guide-remote-seat",
+        "guide-scenes",
+        "guide-handouts",
+        "guide-own-dice",
+        "guide-cast-at-table",
+        "guide-read-back",
     )
     assert "guide-rolling" not in groups["Playing together"]
-    # Setting a Scene comes after rolling in the group.
-    tabletop = groups["At the Virtual Tabletop"]
-    assert tabletop.index("guide-scenes") > tabletop.index("guide-rolling")
-    # Writing and showing a Handout comes after setting a Scene.
-    assert tabletop.index("guide-handouts") > tabletop.index("guide-scenes")
-    # Rolling your own dice follows setting a Scene.
-    assert tabletop.index("guide-own-dice") > tabletop.index("guide-scenes")
-    # Casting a spell at the table comes after rolling your own dice.
-    assert tabletop.index("guide-cast-at-table") > tabletop.index("guide-own-dice")
 
-    # Reading back an evening follows rolling your own dice.
-    assert tabletop.index("guide-read-back") > tabletop.index("guide-own-dice")
+
+def test_the_menu_names_the_tabletop_part_once() -> None:
     help_part = build_site.nav_yaml(help_text.book()).split("  - Help:\n", 1)[1]
     assert '    - "At the Virtual Tabletop":' in help_part
-    # Its first page isn't named twice over.
     assert '      - "At the Virtual Tabletop' not in help_part
 
 

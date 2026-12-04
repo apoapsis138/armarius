@@ -166,9 +166,8 @@ shows from both ends.
 
 A link goes when its record does: when the record is deleted, when a
 vis store is spent, or when an update from a file leaves the record
-out. Opening a saga saved by this version or an older one also drops
-any link left to a record that's gone, so the list can be shorter than
-it was.
+out. So the list can be shorter than you remember: a link to a record
+that's gone isn't kept.
 
 A neighbour's or place's links are cards on its
 [Overview](help:tab-nb-overview), where **Add Link**, **Edit** and

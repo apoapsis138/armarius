@@ -316,9 +316,9 @@ def needed(faces: Faces, trial: Trial) -> list[Row]:
 
 
 def ask(trial: Trial, then: Then, rng: Callable[[], random.Random]) -> Any:
-    """Enter any dice this season? Yes: the table, then the season played
-    with its faces; The app rolls them: the season as ever; Cancel: the
-    date stays. A season that throws no dice isn't asked about them."""
+    """Enter any dice this season? Enter dice: the table, then the season
+    played with its faces; The app rolls them: the season as ever; Cancel:
+    the date stays. A season that throws no dice isn't asked about them."""
     faces = Faces(rng())
     rows = needed(faces, trial)
     if not rows:

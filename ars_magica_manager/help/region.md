@@ -348,11 +348,7 @@ Every neighbour's page opens on its Overview, the record at a glance:
 
 Linked from and In stories show only when there are any.
 
-A link goes when its record does: when the record is deleted, when a
-vis store is spent, or when an update from a file leaves the record
-out. Opening a saga saved by this version or an older one also drops
-any link left to a record that's gone, so a card can be missing that
-it showed before (see [Links](help:section-links)).
+A link's card goes when its record does (see [Links](help:section-links)).
 
 Click a Links card to choose it: it is outlined, and the Inspector
 shows its kind, the link's note and the record's own Summary. Then

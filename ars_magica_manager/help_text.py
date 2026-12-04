@@ -15,6 +15,10 @@ Help and opens that tab or section of the record on show (Go there)
 `[Go there](go:tab-lab-totals)`. The comment lines don't show on screen or on
 GitHub, so the files read as plain Markdown there too.
 
+A level-1 page that gathers topics from elsewhere rather than describe one
+screen (At the Virtual Tabletop) is listed in GATHERING_PAGES with where its
+sections really are, so Go there names that place, not the help page.
+
 The help describes the one front-end, the desktop, so a topic is never
 marked for a front-end: a marker such as `<!-- help: x; gui -->` or a
 `<!-- gui -->` line is refused.
@@ -55,9 +59,11 @@ TRADITION_EFFECTS = "tradition-effects"
 TRADITION_BONDS = "tradition-bonds"
 TRADITION_WARPING = "tradition-warping"
 TRADITION_POOLS = "tradition-pools"
-#: Level-1 pages that gather topics from several screens rather than
-#: describe one: Go there names no screen for the topics under them.
-GATHERING_PAGES = frozenset({"virtual-tabletop"})
+#: Level-1 pages that gather topics rather than describe one screen, with
+#: where the sections under them really are, which Go there names.
+GATHERING_PAGES: dict[str, str] = {
+    "virtual-tabletop": "the saga page's Chronicle chapter",
+}
 
 
 @dataclass(frozen=True)
@@ -187,13 +193,12 @@ class HelpBook:
         if topic is None or not self.is_place(topic_id):
             return "There's no place to go to for this topic."
         sheet = self.sheet_of(topic_id)
-        where = (
-            f" It is on {_the(sheet.title)}."
-            if sheet is not None
-            and sheet is not topic
-            and sheet.id not in GATHERING_PAGES
-            else ""
-        )
+        if sheet is None or sheet is topic:
+            where = ""
+        elif sheet.id in GATHERING_PAGES:
+            where = f" It is on {GATHERING_PAGES[sheet.id]}."
+        else:
+            where = f" It is on {_the(sheet.title)}."
         what = _the(topic.title)
         return f"{what[0].upper()}{what[1:]} isn't on what Help was opened from.{where}"
 

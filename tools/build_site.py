@@ -219,7 +219,8 @@ _PACK_PREFIX = "Assumptions made for "
 #: A menu name in place of a page's title, by help id.
 MENU_TITLES = {
     "pack-overlay-through-the-aegis": "Through the Aegis",
-    # The part of the help it opens is named the same.
+    # The part of the help it opens is also "At the Virtual Tabletop", so
+    # the page takes another name rather than show that one twice over.
     "virtual-tabletop": "The evenings of play",
 }
 #: Files whose pages the menu lists elsewhere (the guides, Keys).
