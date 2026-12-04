@@ -103,12 +103,11 @@ def what_happens(markup: str, p: Palette) -> QWidget:
     rest = TextBlock(markup, p)
     rest.setFont(serif(VALUE))  # the inspector's own face, as the line above
     rest.setVisible(False)
-    shown = [False]
 
     def flip() -> None:
-        shown[0] = not shown[0]
-        light_chip(button, shown[0], p["label"], p)
-        rest.setVisible(shown[0])
+        on = rest.isHidden()
+        light_chip(button, on, p["label"], p)
+        rest.setVisible(on)
 
     button = pill(FILTER, "What happens", p["label"], p, on_click=flip)
     button.setObjectName("what-happens")
@@ -638,7 +637,7 @@ class TribunalPage(QWidget):
                 chooser,
                 self.run,
                 p,
-                nouns=("Add", "Hold step", "Abandon"),
+                nouns=("Add", "Hold step", "Delete"),
             ),
         )
         # At the roll call no case is in hand: the hall fills as the roll
@@ -681,11 +680,11 @@ class TribunalPage(QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(0)
         bar = QWidget()
-        held = QVBoxLayout(bar)
+        bar_column = QVBoxLayout(bar)
         # In line with the chapter's parts under it (scrolling_page).
-        held.setContentsMargins(PAGE_MARGIN, XS, PAGE_MARGIN, 0)
-        held.setSpacing(0)
-        held.addWidget(self._step_bar())
+        bar_column.setContentsMargins(PAGE_MARGIN, XS, PAGE_MARGIN, 0)
+        bar_column.setSpacing(0)
+        bar_column.addWidget(self._step_bar())
         column.addWidget(bar)
         column.addWidget(
             scrolling_page(

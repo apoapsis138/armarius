@@ -174,6 +174,25 @@ def test_a_step_form_opens_with_one_line_and_what_happens_for_the_rest():
     assert isinstance(following, Then) and rhine.meeting is not None
 
 
+def test_a_step_with_nothing_after_it_says_so_once(monkeypatch):
+    saga = everything_saga()
+    rhine = _rhine(saga)
+    monkeypatch.setattr(meeting, "next_step", lambda *_: None)
+    roll = meeting.hold(saga, rhine)
+    assert isinstance(roll, Form)
+    words = [str(f.value) for f in roll.fields() if f.kind == "info"]
+    assert words[0] == "Step 1 of 10. Saving holds it."
+    assert not any("Saving holds it" in line for line in words[1:])
+
+
+def test_an_unheld_step_says_to_hold_it_with_hold_step():
+    saga = everything_saga()
+    rhine = _rhine(saga)
+    rhine.meeting = None
+    text = meeting.step_text(saga, rhine, 2)
+    assert "Hold step" in text and "Edit (e)" not in text
+
+
 def test_holding_an_earlier_step_again_goes_on_to_the_step_in_hand():
     saga = everything_saga()
     rhine = _rhine(saga)
@@ -228,6 +247,19 @@ def test_the_roll_call_ticks_who_is_present_and_sets_the_votes():
         "2 magi from 1 covenant, and no Quaesitor: not quorate (it needs 12 "
         "magi and 4 covenants and a Quaesitor)"
     )
+
+
+def test_with_no_case_to_vote_on_the_vote_table_s_edit_calls_the_roll_again(
+    monkeypatch,
+):
+    """The table shows who is in the hall, so with no vote to hold its
+    Edit re-holds the roll call (as the Attendance table's did)."""
+    saga = everything_saga()
+    rhine = _open(saga)
+    monkeypatch.setattr(meeting, "vote_case", lambda *_: None)
+    form = meeting.vote_ops(saga, rhine).edit(0)
+    assert isinstance(form, Form)
+    assert "roll call" in form.title.lower()
 
 
 def test_the_vote_table_lists_each_covenant_once_with_noughts():

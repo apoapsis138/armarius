@@ -12,6 +12,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
     QLabel,
@@ -21,13 +22,15 @@ from PySide6.QtWidgets import (
 )
 from support import everything_saga
 
-from ars_magica_manager import meeting
+from ars_magica_manager import meeting, seat
 from ars_magica_manager.commands import Confirm, Form
 from ars_magica_manager.gui.forms import FieldsDialog
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.tribunal import TribunalPage
+from ars_magica_manager.gui.widgets import table_view
 from ars_magica_manager.markup import plain
 from ars_magica_manager.models import Saga, Tribunal
+from ars_magica_manager.tables import Table
 
 
 @pytest.fixture(scope="module")
@@ -101,6 +104,18 @@ def test_hold_and_abandon_sit_over_the_page_and_act_on_the_step_in_hand(app) -> 
     assert rhine.meeting is None
 
 
+def test_a_read_only_seat_gets_no_hold_or_abandon(
+    app, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(seat, "read_only", lambda _part="": True)
+    saga, rhine = _rhine()
+    _save(meeting.hold(saga, rhine))
+    chapter = _chapter(saga, rhine, [])
+    for words in ("Hold", "Abandon"):
+        button = _button(chapter, words)
+        assert button is None or button.isHidden(), words
+
+
 def test_the_order_of_business_holds_only_the_step_chosen_in_it(app) -> None:
     saga, rhine = _rhine()
     asked: list[object] = []
@@ -132,16 +147,24 @@ def test_what_happens_shows_the_rest_of_a_step_s_form(app) -> None:
     dialog.close()
 
 
+def _alignment(table: Table, row: int, column: int) -> object:
+    model = table_view(table, PALETTES[0], lambda _key: None).model()
+    return model.index(row, column).data(Qt.ItemDataRole.TextAlignmentRole)
+
+
 def test_a_tally_row_s_numbers_sit_under_their_columns(app) -> None:
-    from PySide6.QtCore import Qt
+    table = Table(["Covenant", "Votes"], [["Fengheld", "3"], ["Tally", "3"]], [0, None])
+    assert (
+        _alignment(table, 1, 1)
+        == _alignment(table, 0, 1)
+        == Qt.AlignmentFlag.AlignCenter
+    )
 
-    from ars_magica_manager.gui.widgets import _table_model
-    from ars_magica_manager.tables import Table
 
-    rows = [["Fengheld", "3"], ["Tally", "3"]]
-    model = _table_model(Table(["Covenant", "Votes"], rows, [0, None]), PALETTES[0])
-    assert model.item(1, 1).textAlignment() == Qt.AlignmentFlag.AlignCenter
-    assert model.item(0, 1).textAlignment() == Qt.AlignmentFlag.AlignCenter
+def test_a_heading_spanning_a_column_of_numbers_still_starts_at_the_left(app) -> None:
+    table = Table(["Year", "Pounds"], [["1220", ""], ["1220", "3"]], [None, 0])
+    assert _alignment(table, 1, 0) == Qt.AlignmentFlag.AlignCenter
+    assert _alignment(table, 0, 0) != Qt.AlignmentFlag.AlignCenter
 
 
 def test_the_case_in_hand_shows_in_a_line_with_the_rest_under_what_happens(

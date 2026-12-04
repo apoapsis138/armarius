@@ -705,6 +705,7 @@ covenants called (see [Hold Tribunal](help:hold-tribunal)).
 
 **Edit** holds the vote. There you can change each covenant's leaning,
 each saying why it leans as it does, and, on a tie, how the Praeco casts.
+With no case to vote on, **Edit** calls the roll again instead.
 
 ## Peripheral Code
 <!-- help: tab-trib-code -->

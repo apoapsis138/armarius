@@ -1592,8 +1592,9 @@ def _table_model(table: Table, p: Palette) -> QStandardItemModel:
             if heading:
                 cell.setFlags(Qt.ItemFlag.ItemIsEnabled)
                 cell.setForeground(QBrush(QColor(colour or p["heading"])))
-            if numeric[c]:
-                # A heading row's numbers (a total) too sit under their column.
+            if numeric[c] and not (heading and c == 0):
+                # A heading row's numbers (a total) sit under their column
+                # too; its first cell, which may span the row, stays left.
                 cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             elif not heading and columns[c] == "Art" and shown.title() in ARTS:
                 cell.setIcon(art_icon(shown.title(), p))

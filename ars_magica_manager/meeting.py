@@ -63,7 +63,7 @@ from .commands import (
 )
 from .form_spec import DialogField, pairs
 from .grids import Grid
-from .markup import escape
+from .markup import escape, plural
 from .models import (
     CASE_DECIDED,
     Attitude,
@@ -3385,28 +3385,29 @@ def _intro(
     guide."""
     number, count, _following = position(tribunal, meeting, step)
     following = next_step(tribunal, meeting, step)
+    # How saving goes on, under What happens; none where the line says it.
+    going_on: list[str] = []
     if isinstance(step, Closing):
         then = "Closing ends the meeting."
-        going_on = "Saving holds it and closes the meeting."
+        going_on = ["Saving holds it and closes the meeting."]
     elif following is None:
         then = "Saving holds it."
-        going_on = "Saving holds it."
     else:
         then = f"Next: {following.title}."
-        going_on = (
+        going_on = [
             "Saving holds it and opens the next step. "
             "Cancel to stop; the meeting waits at the step in hand."
-        )
-    lines = [going_on, *guide_lines(saga, tribunal, meeting, step, markup=False)]
+        ]
+    lines = [*going_on, *guide_lines(saga, tribunal, meeting, step, markup=False)]
 
-    def told(values: dict[str, Any]) -> bool:
+    def what_happens_on(values: dict[str, Any]) -> bool:
         return bool(values.get(WHAT_HAPPENS))
 
     return [
         DialogField(WHAT_HAPPENS, "What happens", "toggle", False),
         DialogField("_where", "", "info", f"Step {number} of {count}. {then}"),
         *(
-            DialogField(f"_guide_{i}", "", "info", line, show_if=told)
+            DialogField(f"_guide_{i}", "", "info", line, show_if=what_happens_on)
             for i, line in enumerate(lines)
         ),
     ]
@@ -3635,7 +3636,7 @@ def vote_title(saga: Saga, tribunal: Tribunal) -> str:
     """ "The Vote: Fengheld v. Keep (23 votes)", or with no case to vote
     on, "The Vote (23 votes in the hall)"."""
     votes, _ = hall(saga, tribunal, record(saga, tribunal))
-    counted = f"{votes} vote{'' if votes == 1 else 's'}"
+    counted = plural(votes, "vote")
     case = vote_case(saga, tribunal)
     if case is None:
         return f"The Vote ({counted} in the hall)"
@@ -3714,15 +3715,15 @@ def _join_words(first: str, second: str) -> str:
 
 def vote_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
     """Edit holds the vote on the case the section shows (opening the
-    meeting first if it isn't open)."""
+    meeting first if it isn't open); with no case, the table shows only
+    who is in the hall, and Edit holds the roll call again."""
 
     def edit(_row: int) -> Command:
-        case = vote_case(saga, tribunal)
-        if tribunal.meeting is None or case is None:
+        if tribunal.meeting is None:
             return hold(saga, tribunal)
-        step = next(
-            s for s in steps(tribunal, tribunal.meeting) if s.key == f"vote:{case.id}"
-        )
+        case = vote_case(saga, tribunal)
+        key = "attendance" if case is None else f"vote:{case.id}"
+        step = next(s for s in steps(tribunal, tribunal.meeting) if s.key == key)
         return step_form(saga, tribunal, step)
 
     return SectionOps(
@@ -3741,21 +3742,25 @@ def in_hand_row(tribunal: Tribunal) -> int:
     return next(i for i, step in enumerate(found) if step.key == key)
 
 
-def case_in_hand(tribunal: Tribunal) -> Case | None:
-    """The case being heard or voted on, if the step in hand is one."""
+def _case_step(tribunal: Tribunal) -> Hearing | Vote | None:
+    """The step in hand, if it hears a case or votes on one."""
     if tribunal.meeting is None:
         return None
     now = current(tribunal, tribunal.meeting)
-    return now.case if isinstance(now, (Hearing, Vote)) else None
+    return now if isinstance(now, (Hearing, Vote)) else None
+
+
+def case_in_hand(tribunal: Tribunal) -> Case | None:
+    """The case being heard or voted on, if the step in hand is one."""
+    now = _case_step(tribunal)
+    return None if now is None else now.case
 
 
 def in_hand_line(tribunal: Tribunal) -> str:
     """The case in hand in a line: being heard or put to the vote, and
     who brings it and against whom ("" with no case in hand)."""
-    if tribunal.meeting is None:
-        return ""
-    now = current(tribunal, tribunal.meeting)
-    if not isinstance(now, (Hearing, Vote)):
+    now = _case_step(tribunal)
+    if now is None:
         return ""
     case = now.case
     parts = ["Being heard" if isinstance(now, Hearing) else "Put to the vote"]
@@ -3782,7 +3787,7 @@ def step_text(saga: Saga, tribunal: Tribunal, index: int | None) -> str:
     body = step.text(saga, tribunal, meeting) if tribunal.meeting is not None else ""
     return _join(
         heading,
-        body or "[$label]Hold it with Edit (e).[/]",
+        body or "[$label]Hold it with Hold step.[/]",
         *guide_lines(saga, tribunal, meeting, step),
     )
 
