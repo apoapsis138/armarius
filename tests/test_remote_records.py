@@ -4,7 +4,9 @@ host's replies end the conversation, never the app."""
 
 from __future__ import annotations
 
+import base64
 import hashlib
+import json
 import os
 import zlib
 from collections.abc import AsyncIterator
@@ -29,12 +31,22 @@ from ars_magica_manager.remote.host import PATH, RemoteHost
 from ars_magica_manager.remote.invites import InviteBook, book_path
 from ars_magica_manager.remote.passcodes import RemotePasscodes, passcodes_path
 from ars_magica_manager.remote.plan import identity_name
-from ars_magica_manager.remote.protocol import MessageSpec, Reply, member_registry
+from ars_magica_manager.remote.protocol import (
+    MessageSpec,
+    Registry,
+    Reply,
+    Session,
+    member_registry,
+)
 from ars_magica_manager.remote.records import (
     MAX_SNAPSHOT,
+    MEMBER_MESSAGE,
     PART_BYTES,
+    PICTURES_PER_MINUTE,
+    SeatSnapshots,
     in_parts,
     picture_from_disk,
+    records_specs,
 )
 from ars_magica_manager.remote.serve import build
 from ars_magica_manager.remote.vault import DeviceVault
@@ -186,6 +198,66 @@ async def test_each_kind_of_picture_is_sent_up_to_its_own_limit(
         assert await client.picture("portraits", "anna.png") is None
     finally:
         await client.close()
+
+
+def _named_portrait(hosted: Hosted) -> bytes:
+    """Anna's character's portrait, on the host's disk and named in the saga."""
+    portrait = b"anna's portrait"
+    storage.portraits_dir().mkdir(parents=True, exist_ok=True)
+    (storage.portraits_dir() / "anna.png").write_bytes(portrait)
+    hosted.saga.characters[0].portrait = "anna.png"
+    storage.save_saga(hosted.saga)
+    _bump_mtime(hosted.saga)
+    return portrait
+
+
+async def test_pictures_past_the_seats_limit_are_answered_with_a_wait(
+    hosted: Hosted,
+) -> None:
+    """A seat may ask for a full sheet of portraits and a map in a minute;
+    past that it is told to wait, not refused as if the host hadn't the
+    picture (STORY-2822)."""
+    portrait = _named_portrait(hosted)
+    client = await hosted.signed_in()
+    try:
+        for _ in range(PICTURES_PER_MINUTE):
+            assert await client.picture("portraits", "anna.png") == portrait
+        with pytest.raises(picture_files.PictureWait) as wait:
+            await client.picture("portraits", "anna.png")
+    finally:
+        await client.close()
+    assert wait.value.why == "Too many pictures: wait a minute."
+
+
+def test_a_picture_waited_for_arrives_once_the_minute_is_up(hosted: Hosted) -> None:
+    portrait = _named_portrait(hosted)
+    now = [0.0]
+    registry = Registry(MEMBER_MESSAGE)
+    for spec in records_specs(
+        SeatSnapshots(hosted.saga.id), picture_from_disk, clock=lambda: now[0]
+    ):
+        registry.register(spec)
+    session = Session(label="c1", player_id=hosted.anna.id, device_id="laptop")
+    raw = json.dumps(
+        {"type": "picture", "body": {"folder": "portraits", "name": "anna.png"}}
+    ).encode()
+    for _ in range(PICTURES_PER_MINUTE):
+        assert registry.handle(session, raw)[0].type == "picture"
+    reply, acceptable = registry.handle(session, raw)
+    # Not a strike: the seat did nothing wrong.
+    assert (reply.type, reply.body, acceptable) == (
+        "picture_refused",
+        {"why": "Too many pictures: wait a minute."},
+        True,
+    )
+    now[0] = 60.0
+    reply, _ = registry.handle(session, raw)
+    assert reply.type == "picture"
+    assert b"".join(_part_bytes(part) for part in reply.then) == portrait
+
+
+def _part_bytes(part: Reply) -> bytes:
+    return base64.b64decode(str(part.body["data"]))
 
 
 def test_a_picture_is_never_looked_up_by_a_path() -> None:

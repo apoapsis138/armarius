@@ -16,6 +16,7 @@ folder asks `kind`, and a folder that isn't a kind is never read (ADR 0029).
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -92,10 +93,71 @@ def safe_name(name: str) -> bool:
     return PurePosixPath(name).suffix.lower() in SUFFIXES
 
 
+class PictureWait(Exception):
+    """A Joined game's host asked the seat to wait before asking for more
+    pictures (past the seat's limit): the picture is there, only not yet.
+    `why` is the host's words. Here rather than with the seat's other
+    refusals (remote/client.py), as the saga store, which never imports
+    the seat's connection, reads it too."""
+
+    def __init__(self, why: str) -> None:
+        super().__init__(why)
+        self.why = why
+
+
 #: Where a page reads a picture from, by (folder, name): None when it isn't
 #: there. The window's saga store (saga_store.SagaStore.picture) is one:
 #: this computer's folders, or a Joined game's host.
 PictureSource = Callable[[str, str], bytes | None]
+
+#: Seconds a Joined game's seat asks for no picture once its host says to
+#: wait: the host's limit is so many a minute.
+PICTURE_PAUSE = 60.0
+
+
+class HeldPictures:
+    """A Joined game's pictures, fetched from the host (`fetch`) the first
+    time a page needs each and kept for the session, never written to
+    disk. The seat holds one, which every page reads (a sheet's portrait,
+    a Handout's pictures), so each picture is asked for once. Pattern:
+    Proxy, a caching one, over the host.
+
+    One the host can't be reached for (ConnectionError, TimeoutError) is
+    asked again next time. Told to wait (PictureWait), it asks for none
+    until PICTURE_PAUSE has passed, so a page drawn again meanwhile spends
+    nothing. One the host hasn't is None until `forget_missing`: a new
+    snapshot may name it."""
+
+    def __init__(
+        self, fetch: PictureSource, clock: Callable[[], float] = time.monotonic
+    ) -> None:
+        self._fetch, self._clock = fetch, clock
+        self._held: dict[tuple[str, str], bytes | None] = {}
+        #: When the host last said to wait (None: it hasn't).
+        self._told_to_wait: float | None = None
+
+    def __call__(self, folder: str, name: str) -> bytes | None:
+        if kind(folder) is None or not safe_name(name):
+            return None
+        key = (folder, name)
+        if key in self._held:
+            return self._held[key]
+        told = self._told_to_wait
+        if told is not None and self._clock() - told < PICTURE_PAUSE:
+            return None
+        try:
+            found = self._fetch(folder, name)
+        except ConnectionError, TimeoutError:
+            return None
+        except PictureWait:
+            self._told_to_wait = self._clock()
+            return None
+        self._held[key] = found
+        return found
+
+    def forget_missing(self) -> None:
+        """Ask again for each picture the host hadn't (the saga changed)."""
+        self._held = {k: v for k, v in self._held.items() if v is not None}
 
 
 def local_picture(folder: str, name: str) -> bytes | None:

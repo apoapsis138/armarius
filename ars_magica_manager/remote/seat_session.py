@@ -110,6 +110,8 @@ class SeatSession:
         self.player_name = ""
         #: The Chronicle's events connection, while it runs (on the loop).
         self._follow_task: asyncio.Task[None] | None = None
+        #: The host's pictures, as every page at this seat reads them.
+        self.pictures = picture_files.HeldPictures(self.picture)
 
     # -- the connection --------------------------------------------------------
 
@@ -260,12 +262,16 @@ class SeatSession:
     def read(self, since: str = "") -> tuple[str, Saga | None]:
         """The saga, as the host's copy is: ValueError (naming the field)
         when it sends one this app can't read, which ends the conversation
-        (the next read connects again)."""
+        (the next read connects again). A new saga may name a picture the
+        host hadn't: it is asked for again."""
         try:
-            return self._loop.run(self._talk().read_saga(since), timeout=120)
+            revision, saga = self._loop.run(self._talk().read_saga(since), timeout=120)
         except UnreadableReply as problem:
             self.close_connection()
             raise ValueError(str(problem)) from None
+        if saga is not None:
+            self.pictures.forget_missing()
+        return revision, saga
 
     def send_change(
         self,
@@ -312,7 +318,9 @@ class SeatSession:
         """A picture the saga names, asked for while a page is drawn: a few
         seconds and time for its size at most, so a slow or lost host never
         holds the window for long (the page shows none; ConnectionError or
-        TimeoutError). A fetch that fails part way closes the connection,
+        TimeoutError; PictureWait when the host says to wait, the
+        connection kept). Pages read `pictures`, which keeps what this
+        sends. A fetch that fails part way closes the connection,
         so what is still on its way is never read as the next request's
         reply: that request finds it dropped and reconnects, as after any
         dropped connection."""
@@ -324,6 +332,8 @@ class SeatSession:
                 # A backstop only: the fetch's own wait ends first.
                 timeout=picture_wait(found.cap if found else 0) + 1,
             )
+        except picture_files.PictureWait:
+            raise  # a whole reply, read: nothing is on its way
         except Exception:
             # Whatever ended it (a timeout, a reply it can't read), parts
             # may still be on their way. Only this fetch's connection: a
@@ -709,11 +719,7 @@ class SeatTable:
         return self.seat.withdraw(number)
 
     def picture(self, folder: str, name: str) -> bytes | None:
-        try:
-            return self.seat.picture(folder, name)
-        # UnreadableReply is a ChannelError.
-        except ChannelError, ConnectionError, TimeoutError:
-            return None
+        return self.seat.pictures(folder, name)
 
     def arrangement(self, player_id: str) -> handout_arrangement.Arrangement | str:
         return self.seat.arrangement(player_id)
