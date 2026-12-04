@@ -340,6 +340,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
     aura, realm = _aura(values)
     arcane = values.get("arcane") or None
     aimed = bool(values.get("aimed"))
+    kind = realms.kind_of_aura(saga, magus, aura, realm)
     if _spontaneous(values):
         form = str(values.get("form") or arts.FORMS[0])
         return rules.spontaneous(
@@ -350,6 +351,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
             fatiguing=bool(values.get("fatiguing")),
             aura=aura,
             aura_realm=realm,
+            aura_kind=kind,
             arcane_connection=arcane,
             target=_target(saga, values, form),
             aimed=aimed,
@@ -357,16 +359,13 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
     chosen = _chosen(saga, values)
     assert chosen is not None
     known, spell = chosen
-    # The aura's kind is known only where the magus is: an aura typed in
-    # its place is one of no kind.
-    here = realms.present_aura(saga, magus) == (aura, realm)
     return rules.formulaic(
         magus,
         spell,
         known,
         aura=aura,
         aura_realm=realm,
-        aura_kind=realms.present_aura_kind(saga, magus) if here else "",
+        aura_kind=kind,
         arcane_connection=arcane,
         target=_target(saga, values, spell.form),
         aimed=aimed,
@@ -384,9 +383,9 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
     score = int(c.score.total)
     if c.spontaneous:
         words = (
-            f"(Casting Score {score} + stress die) / 2"
+            f"(Casting Score {score} + stress die) × ½"
             if c.fatiguing
-            else f"Casting Score {score} / 5"
+            else f"Casting Score {score} × ⅕"
         )
     else:
         words = f"Casting Score {score} + stress die"

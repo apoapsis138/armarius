@@ -7,7 +7,8 @@ Totals)."""
 
 from __future__ import annotations
 
-from typing import Any
+from dataclasses import replace
+from typing import Any, TypedDict
 
 from ars_magica_manager import chronicle, roll_record, table_rolls, viewing
 from ars_magica_manager.forms import cast_spell
@@ -33,10 +34,10 @@ def test_a_formulaic_cast_keeps_its_terms_die_total_and_verdict(monkeypatch: Any
     assert roll["who"] == "Flambeau"
     assert roll["what"] == "Pilum of Fire"
     assert roll["terms"] == [
-        ["Creo", 10],
-        ["Ignem", 8],
-        ["Stamina", 2],
-        ["Aura (Magic 3)", 3],
+        ("Creo", 10),
+        ("Ignem", 8),
+        ("Stamina", 2),
+        ("Aura (Magic 3)", 3),
     ]
     assert roll["score"] == 23
     assert roll["die"] == {"stress": True, "faces": [4], "botch_faces": []}
@@ -44,6 +45,49 @@ def test_a_formulaic_cast_keeps_its_terms_die_total_and_verdict(monkeypatch: Any
     assert roll["against"] == 20
     assert roll["verdict"] == "✓ Cast, 7 over"
     assert "Casting Score 23 + stress die 4 = Casting Total 27" in entry.body["lines"]
+
+
+def test_an_older_reader_takes_a_cast_with_its_rolls_and_reads_its_lines(
+    monkeypatch: Any,
+):
+    # A seat on a version from before the rolls were kept checks the entry
+    # against its own body type, which has no "rolls": it still fits.
+    import typing
+
+    from ars_magica_manager import shapes
+
+    saga, magus, _ = _saga()
+    _session(saga, monkeypatch, 4)
+    entry = _cast(saga, magus)
+    hints = typing.get_type_hints(chronicle.FormRollBody, include_extras=True)
+    older = {key: hint for key, hint in hints.items() if key != "rolls"}
+    assert shapes.why_not_fits(entry.body, TypedDict("Older", older)) is None
+    assert entry.body["lines"]
+
+
+def test_a_blind_cast_s_rolls_reach_no_player():
+    # A Blind roll's number is the storyguide's alone, and its rolls with it.
+    from tests.test_chronicle import _begun
+
+    saga, session, book = _begun()
+    roll = _roll(die=DieResult(value=4, faces=(4,))).as_body()
+    die = roll.get("die")
+    assert die is not None
+    chronicle.form_roll(
+        book,
+        saga,
+        session,
+        form="Cast a Spell",
+        character_id="aelfric",
+        visibility=chronicle.BLIND,
+        faces=[4],
+        thrown=chronicle.Thrown([dict(die)], rolls=[roll]),
+        lines=["Casting Score 18 + stress die 4 = Casting Total 22"],
+        by=viewing.HOST,
+    )
+    for who in ("ana", "ben", ""):
+        assert not any("rolls" in e.body for e in book.seen_by(who, session)), who
+    assert any("rolls" in e.body for e in book.seen_by(viewing.HOST, session))
 
 
 def test_fatigue_and_wound_penalties_are_terms_of_their_own(monkeypatch: Any):
@@ -54,8 +98,8 @@ def test_fatigue_and_wound_penalties_are_terms_of_their_own(monkeypatch: Any):
     magus.wounds.light = 1
     _session(saga, monkeypatch, 4)
     [roll] = _cast(saga, magus).body["rolls"]
-    assert ["Wounds", -1] in roll["terms"]
-    assert ["Fatigue", -1] in roll["terms"]
+    assert ("Wounds", -1) in roll["terms"]
+    assert ("Fatigue", -1) in roll["terms"]
     assert sum(amount for _, amount in roll["terms"]) == roll["score"] == 21
     assert roll["total"] == 25
 
@@ -81,6 +125,60 @@ def test_the_known_spell_s_score_is_the_score_it_is_cast_at():
     shown = known_spell_score(saga, magus, known, blaze)
     assert any(line.label.startswith("Aura aligned") for line in cast.score.lines)
     assert cast.score.total == shown.total
+
+
+def test_an_aligned_aura_counts_in_a_spontaneous_cast_too():
+    # RoP: Magic p. 16: the aligned aura adds to any casting of its Art.
+    from support import everything_saga
+
+    from tests.test_aura_kinds import _placed
+
+    saga = everything_saga()
+    magus = _placed(saga, "Ignem")
+    values = {f.key: f.value for f in cast_spell.fields(saga, magus)}
+    values |= _spontaneous(10, fatiguing=True)
+    cast = cast_spell.casting(saga, values)
+    assert any(line.label.startswith("Aura aligned") for line in cast.score.lines)
+
+
+def test_every_known_spell_is_cast_at_the_score_the_sheet_shows():
+    """Each known spell of every tutorial magus: the cast's Casting Score
+    is the one the Known Spells inspector shows, Rituals included."""
+    import json
+
+    from ars_magica_manager import catalog, storage, tutorials
+    from ars_magica_manager.casting_text import known_spell_score
+    from ars_magica_manager.forms import cast_ritual
+
+    differ: list[str] = []
+    rituals = 0
+    for tutorial in tutorials.listed():
+        text = tutorial.path.read_text(encoding="utf-8")
+        saga = storage.saga_from_data(json.loads(text))
+        for magus in saga.characters:
+            for known in magus.spells_known:
+                spell = catalog.find_spell(saga, known.spell_id)
+                if spell is None:
+                    continue
+                shown = int(known_spell_score(saga, magus, known, spell).total)
+                if spell.ritual:
+                    for art in (spell.technique, spell.form):
+                        magus.raw_vis[art.lower()] = 99  # vis enough to cast it
+                    found = cast_ritual.fields(saga, magus, spell_id=spell.id)
+                    said = cast_ritual.live(saga, {f.key: f.value for f in found})
+                    if "Casting Score" not in said:
+                        continue  # can't be cast at all (a missing Virtue)
+                    rituals += 1
+                    cast = int(said.split("Casting Score ")[1].split(" ")[0])
+                else:
+                    found = cast_spell.fields(saga, magus)
+                    values = {f.key: f.value for f in found}
+                    values[cast_spell.spell_key(magus)] = spell.id
+                    cast = int(cast_spell.casting(saga, values).score.total)
+                if cast != shown:
+                    differ.append(f"{tutorial.number} {magus.name}: {spell.name}")
+    assert not differ
+    assert rituals
 
 
 def test_a_ritual_keeps_its_terms_with_artes_liberales_and_philosophiae(
@@ -112,8 +210,8 @@ def test_a_ritual_keeps_its_terms_with_artes_liberales_and_philosophiae(
     # Philosophiae 2 = 22; + 9 = 31 against level 30.
     labels = [label for label, _ in roll["terms"]]
     assert labels[:3] == ["Creo", "Terram", "Stamina"]
-    assert ["Artes Liberales", 1] in roll["terms"]
-    assert ["Philosophiae", 2] in roll["terms"]
+    assert ("Artes Liberales", 1) in roll["terms"]
+    assert ("Philosophiae", 2) in roll["terms"]
     assert (roll["score"], roll["die"]["faces"], roll["total"]) == (22, [9], 31)
     assert roll["against"] == 30
     assert roll["verdict"].startswith("✓ Cast, 1 over: ")
@@ -133,22 +231,48 @@ def _roll(**kw: Any) -> roll_record.Roll:
 
 
 def test_the_working_shows_each_step_from_score_to_total():
+    # Each division is a step of its own after the die (DE p. 214).
     assert roll_record.working(_roll()) == "18 + 4 = 22"
-    assert roll_record.working(_roll(divisor=2, total=11)) == "(18 + 4) / 2 = 11"
-    assert roll_record.working(_roll(die=None, divisor=5, total=3)) == "18 / 5 = 3"
+    assert roll_record.working(_roll(divisor=2, total=11)) == "(18 + 4) × ½ = 11"
+    assert roll_record.working(_roll(die=None, divisor=5, total=3)) == "18 × ⅕ = 3"
     # A Deficient Art halves the total, die included (TtA p. 78).
     halved = _roll(multiplier="1/2", total=11)
-    assert roll_record.working(halved) == "(18 + 4) × 1/2 = 11"
+    assert roll_record.working(halved) == "(18 + 4) × ½ = 11"
     assert roll_record.casting_line(halved) == (
-        "(Casting Score 18 + stress die 4) × 1/2 = Casting Total 11"
+        "(Casting Score 18 + stress die 4) × ½ = Casting Total 11"
     )
 
 
-def test_the_terms_line_names_each_term_and_the_score():
+def test_a_botch_s_working_says_it_counts_as_zero():
+    # A botched casting roll's total counts as zero (DE p. 213), so its
+    # working names the botch, not a sum that doesn't add up.
+    botched = _roll(die=DieResult(value=0, faces=(0,), botch_faces=(0,)), total=0)
+    assert botched.botched and not _roll().botched
+    assert roll_record.working(botched) == "18 + botch = 0"
+    assert roll_record.working(replace(botched, divisor=2)) == "18 + botch = 0"
+
+
+def test_the_terms_line_says_what_the_roll_is_for_each_term_and_the_score():
     terms = (("Creo", 10), ("Ignem", 8), ("Fatigue", -1), ("Aura", 2.5))
     assert roll_record.terms_line(_roll(terms=terms, score=19)) == (
-        "Creo +10, Ignem +8, Fatigue −1, Aura +5/2 = Casting Score 19"
+        "Pilum of Fire: Creo +10, Ignem +8, Fatigue −1, Aura +5/2 = Casting Score 19"
     )
+
+
+def test_a_botched_ritual_s_verdict_keeps_its_long_term_fatigue():
+    # A botched Ritual still costs its long-term Fatigue: the verdict says so.
+    botched = _roll(
+        die=DieResult(value=0, faces=(0,), botch_faces=(0, 0)), total=0, against=30
+    )
+    judged = roll_record.casting_verdict(botched, cast=False, fatigue=3, long_term=True)
+    assert judged.verdict == "✸ Botch, 2 zeros: 3 long-term Fatigue levels"
+
+
+def test_a_roll_with_more_terms_than_the_card_draws_is_not_read():
+    many = tuple((f"Term {n}", 1) for n in range(roll_record.MOST_TERMS + 1))
+    assert roll_record.from_body(_roll(terms=many).as_body()) is None
+    enough = many[: roll_record.MOST_TERMS]
+    assert roll_record.from_body(_roll(terms=enough).as_body()) is not None
 
 
 def test_the_dice_no_roll_names_are_left_over():
@@ -200,7 +324,7 @@ def test_a_fatiguing_spontaneous_cast_keeps_its_halving_and_cost(monkeypatch: An
     assert (roll["score"], roll["die"]["faces"], roll["total"]) == (23, [5], 14)
     assert roll["divisor"] == 2
     assert roll["against"] == 10
-    assert roll["verdict"] == "✓ Cast, 4 over: a Fatigue level"
+    assert roll["verdict"] == "✓ Cast, 4 over: 1 Fatigue level"
 
 
 def test_a_non_fatiguing_spontaneous_cast_keeps_a_fifth_and_no_die(monkeypatch: Any):

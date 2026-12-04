@@ -929,11 +929,10 @@ def form_roll_card(
     what = text(str(body.get("form") or ""), ink, serif(VALUE, italic=True), wrap=True)
     what.setObjectName("what")
     card.column.addWidget(what)
-    rolls = _form_dice(card, body, p, quiet, strike)
+    rolls = _draw_dice(card, body, p, quiet, strike)
     lines = [str(said) for said in _list(body, "lines")]
     if rolls:  # the card shows each roll's Casting Total itself
-        shown_as = [roll_record.casting_line(roll) for roll in rolls]
-        lines = [s for s in lines if not any(s.startswith(c) for c in shown_as)]
+        lines = _without_casting_lines(lines, rolls)
     if body.get("cancelled"):
         lines = ["Drawn, then cancelled."]
     for said in lines:
@@ -957,16 +956,35 @@ def form_roll_card(
     return card
 
 
-def _form_dice(
+def _without_casting_lines(
+    lines: list[str], rolls: list[roll_record.Roll]
+) -> list[str]:
+    """The result lines less each roll's Casting Total, which the card
+    shows itself. A form may join its results with "; " into one line, so
+    only that part goes, and the rest of the line stays."""
+    shown_as = [roll_record.casting_line(roll) for roll in rolls]
+    kept: list[str] = []
+    for line in lines:
+        parts = line.split("; ")
+        left = [s for s in parts if not any(s.startswith(c) for c in shown_as)]
+        if not left:
+            continue
+        said = "; ".join(left)
+        kept.append(said[:1].upper() + said[1:] if left[0] != parts[0] else said)
+    return kept
+
+
+def _draw_dice(
     card: Card,
     body: dict[str, object],
     p: Palette,
     struck: bool,
     strike: Callable[[], None] | None,
 ) -> list[roll_record.Roll] | None:
-    """A form roll's dice on `card`: each roll it keeps on the standard
-    card, then the dice none of them names; or, with no rolls kept, every
-    die. Then the line of the whole dice left. The rolls drawn, or None."""
+    """Draw a form roll's dice on `card`: each roll it keeps on the
+    standard card, then the dice none of them names; or, with no rolls
+    kept, every die. Then the line of the whole dice left, with who
+    entered them. Returns the rolls drawn, or None."""
     rolls = None if body.get("cancelled") else roll_record.rolls_of(body)
     kept = [d for d in _list(body, "dice") if isinstance(d, dict)]
     entered_by = str(body.get("entered_by") or "")
@@ -974,9 +992,10 @@ def _form_dice(
         for index, roll in enumerate(rolls):
             _standard_roll(card, roll, p, struck, None if index else strike)
         kept = roll_record.leftover_dice(kept, rolls)
-        entered_by = ""  # each roll's own mark says it
-        if kept:
+        if kept:  # dice no roll names keep the entry's mark
             card.column.addWidget(DiceRow({"dice": kept}, p, struck, None, form=True))
+        else:
+            entered_by = ""  # each roll's own mark says it
     else:
         card.column.addWidget(DiceRow(body, p, struck, strike, form=True))
     wholes = [d for d in kept if "face" not in d]
@@ -1010,7 +1029,7 @@ def _standard_roll(
     made = text(roll_record.terms_line(roll), quiet_ink, serif(HINT), wrap=True)
     made.setObjectName("terms")
     card.column.addWidget(made)
-    die = roll.as_body()["die"]
+    die = roll.die_body()
     if die is None:
         row = QHBoxLayout()
         row.setSpacing(S)
@@ -1032,11 +1051,10 @@ def _standard_roll(
     row = QHBoxLayout(box)
     row.setContentsMargins(0, 0, 0, 0)
     row.setSpacing(S)
-    botched = roll.verdict.startswith(roll_record.BOTCH)
-    ink = p["dim"] if struck else (p["text-error"] if botched else p["foreground"])
+    ink = p["dim"] if struck else (p["text-error"] if roll.botched else p["foreground"])
     row.addWidget(_total(roll.total, ink, struck), 0, Qt.AlignmentFlag.AlignVCenter)
     said = " · ".join(s for s in (roll_record.working(roll), roll.verdict) if s)
-    words = text(said, p["label"], serif(HINT), wrap=True)
+    words = text(said, quiet_ink, serif(HINT), wrap=True)
     words.setObjectName("verdict")
     row.addWidget(words, 1, Qt.AlignmentFlag.AlignVCenter)
     card.column.addWidget(box)

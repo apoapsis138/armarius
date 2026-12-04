@@ -709,19 +709,21 @@ def _aegis_problem(saga: Saga, values: dict[str, Any]) -> str:
 
 
 class _Terms(NamedTuple):
-    """How the form says the Ritual is cast."""
+    """How the form says the Ritual is cast: in which aura, of what kind
+    (an aligned Magic aura counts again, RoP: Magic p. 16), and calmly."""
 
     aura: int
     aura_realm: str
     calm: bool
+    aura_kind: str = ""
 
 
-def _terms(values: dict[str, Any]) -> _Terms:
-    return _Terms(
-        values.get("aura") or 0,
-        values.get("aura_realm") or realms.HERMETIC,
-        bool(values.get("calm")),
-    )
+def _terms(saga: Saga, values: dict[str, Any]) -> _Terms:
+    aura = values.get("aura") or 0
+    realm = values.get("aura_realm") or realms.HERMETIC
+    magus = saga.character(values.get("caster"))
+    kind = realms.kind_of_aura(saga, magus, aura, realm) if magus else ""
+    return _Terms(aura, realm, bool(values.get("calm")), kind)
 
 
 def _paid(saga: Saga, choice: _Choice, values: dict[str, Any]) -> dict[str, int]:
@@ -763,6 +765,7 @@ def _score(magus: Character, choice: _Choice, terms: _Terms) -> Breakdown:
         spell.form,
         aura=terms.aura,
         aura_realm=terms.aura_realm,
+        aura_kind=terms.aura_kind,
         mastery=choice.known.mastery_score,
         requisites=list(spell.requisites),
         mastery_abilities=casting.mastery_counts(choice.known.mastery_abilities),
@@ -779,8 +782,8 @@ def total_words(score: Breakdown) -> str:
     """The Casting Score and the die to come, with any multiplier (a
     Deficient Art's) that acts on the die too (casting.casting_total)."""
     words = f"Casting Score {int(score.total)} + stress die"
-    times = roll_record.multiplier_of(score)
-    return f"({words}) × {times}" if times else words
+    times = casting.times_text(score)
+    return f"({words}){times}" if times else words
 
 
 def live(saga: Saga, values: dict[str, Any]) -> str:
@@ -792,7 +795,7 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
     choice = _chosen(saga, values)
     magus, spell = choice.magus, choice.spell
     assert magus is not None and spell is not None
-    terms = _terms(values)
+    terms = _terms(saga, values)
     paid = _paid(saga, choice, values)
     pawns = sum(paid.values())
     level = spell.level or 0
@@ -842,7 +845,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
     choice = _chosen(saga, values)
     magus, spell, known = choice.magus, choice.spell, choice.known
     assert magus is not None and spell is not None and spell.level is not None
-    terms = _terms(values)
+    terms = _terms(saga, values)
     paid_pawns = sum(_paid(saga, choice, values).values())
     level, members, vigils = spell.level, 0, []
     chosen_vigil = _vigil(saga, values)
@@ -900,6 +903,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
             rng=rng,
             aura=terms.aura,
             aura_realm=terms.aura_realm,
+            aura_kind=terms.aura_kind,
             mastery=known.mastery_score,
             calm=terms.calm,
             members=members,
@@ -991,7 +995,13 @@ def cast(
         _write_diary(saga, spell, line, members, [])
         return notes(escape(line))
     table_rolls.record(
-        _record(magus, spell, done, _score(magus, choice, _terms(values)), chosen_vigil)
+        _record(
+            magus,
+            spell,
+            done,
+            _score(magus, choice, _terms(saga, values)),
+            chosen_vigil,
+        )
     )
     vis.pay(_pool(saga, magus, values), paid)
     tired = _take_ritual_cost(magus, done, chosen_vigil, ended)
@@ -1078,22 +1088,14 @@ def _record(
     against = (
         vigil_rules.target(level, len(chosen.members)) if chosen is not None else level
     )
-    cost = roll_record.fatigue_words(done.fatigue, long_term=True)
-    verdict = (
-        roll_record.verdict(0, against, cast=False, botches=done.die.botches)
-        if done.botched
-        else roll_record.verdict(done.total, against, cast=done.outcome.cast, cost=cost)
+    roll = roll_record.casting_roll(
+        magus.name, spell.name, score, done.die, done.total, against=against
     )
-    return roll_record.Roll(
-        who=magus.name,
-        what=spell.name,
-        terms=roll_record.terms_of(score),
-        score=done.score,
-        die=done.die,
-        total=done.total,
-        multiplier=roll_record.multiplier_of(score),
-        against=against,
-        verdict=verdict,
+    return roll_record.casting_verdict(
+        roll,
+        cast=done.outcome.cast and not done.botched,
+        fatigue=done.fatigue,
+        long_term=True,
     )
 
 

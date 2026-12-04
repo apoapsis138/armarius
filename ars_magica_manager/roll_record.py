@@ -1,7 +1,7 @@
 """The roll record: one roll a form makes at the table, as the standard
 roll card draws it. Who rolled and for what, its terms (each named number
 the total adds up) in the Breakdown's order, the die (None: no die), any
-division of score and die (a Spontaneous spell's ½ or /5, DE p. 214) and
+division of score and die (a Spontaneous spell's ½ or ⅕, DE p. 214) and
 multiplier after it (a Deficient Art's ½), the total, what it was against
 (None: nothing) and the verdict, and who entered the die when someone did.
 
@@ -30,6 +30,10 @@ from .rules.dice import DieResult
 #: The verdict's shapes, so it never rests on colour alone.
 CAST, PARTLY, FAILS, BOTCH = "✓", "◐", "✗", "✸"
 
+#: The most terms a roll the card reads may have: a record with more is
+#: out of shape, and the entry keeps its text card.
+MOST_TERMS = 40
+
 #: One term: its label and amount.
 Term = tuple[str, float]
 
@@ -52,39 +56,74 @@ class Roll:
     verdict: str = ""
     entered_by: str = ""
 
+    @property
+    def botched(self) -> bool:
+        """Whether its die botched (its total then counts as zero)."""
+        return self.die is not None and self.die.botched
+
     def entered(self, by: str) -> Roll:
         """This roll, marked with who entered its die (none without one)."""
         return replace(self, entered_by=by) if self.die is not None and by else self
 
+    def die_body(self) -> DieBody | None:
+        """Its die as the entry keeps it, or None for no die."""
+        die = self.die
+        if die is None:
+            return None
+        return DieBody(
+            stress=die.stress, faces=list(die.faces), botch_faces=list(die.botch_faces)
+        )
+
     def as_body(self) -> RollBody:
         """The record as the Chronicle entry keeps it."""
-        die = self.die
-        body: dict[str, Any] = {
-            "who": self.who,
-            "what": self.what,
-            "terms": [[label, _number(amount)] for label, amount in self.terms],
-            "score": self.score,
-            "die": (
-                {
-                    "stress": die.stress,
-                    "faces": list(die.faces),
-                    "botch_faces": list(die.botch_faces),
-                }
-                if die is not None
-                else None
-            ),
-            "total": self.total,
-            **({"divisor": self.divisor} if self.divisor != 1 else {}),
-            **({"multiplier": self.multiplier} if self.multiplier else {}),
-            **({"against": self.against} if self.against is not None else {}),
-            "verdict": self.verdict,
-            **({"entered_by": self.entered_by} if self.entered_by else {}),
-        }
-        return cast(RollBody, body)
+        body = RollBody(
+            who=self.who,
+            what=self.what,
+            terms=[(label, _number(amount)) for label, amount in self.terms],
+            score=self.score,
+            die=self.die_body(),
+            total=self.total,
+            verdict=self.verdict,
+        )
+        if self.divisor != 1:
+            body["divisor"] = self.divisor
+        if self.multiplier:
+            body["multiplier"] = self.multiplier
+        if self.against is not None:
+            body["against"] = self.against
+        if self.entered_by:
+            body["entered_by"] = self.entered_by
+        return body
 
 
-def _number(amount: float) -> float | int:
+def _number(amount: float) -> float:
     return int(amount) if float(amount).is_integer() else amount
+
+
+def casting_roll(
+    who: str,
+    what: str,
+    score: Breakdown,
+    die: DieResult | None,
+    total: int,
+    *,
+    against: int,
+    divisor: int = 1,
+) -> Roll:
+    """A casting's roll from its Casting Score: the score's terms in its
+    Breakdown's order, and its multiplier as a step of its own. Its
+    verdict is to come (`casting_verdict`)."""
+    return Roll(
+        who=who,
+        what=what,
+        terms=terms_of(score),
+        score=int(score.total),
+        die=die,
+        total=total,
+        divisor=divisor,
+        multiplier=multiplier_of(score),
+        against=against,
+    )
 
 
 def terms_of(score: Breakdown) -> tuple[Term, ...]:
@@ -107,10 +146,10 @@ def verdict(
     """What came of a roll against `level`, in the book's words and with a
     shape: ✓ cast at or over the level, ◐ cast short of it, ✗ failed; ✸ a
     botch with its zeros (`botches`). `cost` (the Fatigue it took) follows."""
-    if botches is not None:
-        return f"{BOTCH} Botch, {botches} zero{'s' if botches != 1 else ''}"
     over = total - level
-    if cast and over >= 0:
+    if botches is not None:
+        said = f"{BOTCH} Botch, {botches} zero{'s' if botches != 1 else ''}"
+    elif cast and over >= 0:
         said = f"{CAST} Cast" + (f", {over} over" if over else "")
     elif cast:
         said = f"{PARTLY} Cast, {-over} short"
@@ -119,12 +158,29 @@ def verdict(
     return f"{said}: {cost}" if cost else said
 
 
+def casting_verdict(
+    roll: Roll, *, cast: bool, fatigue: int, long_term: bool = False
+) -> Roll:
+    """`roll` with its verdict against the level it was rolled against,
+    and the Fatigue levels it cost; a botch says its zeros."""
+    return replace(
+        roll,
+        verdict=verdict(
+            roll.total,
+            roll.against or 0,
+            cast=cast,
+            cost=fatigue_words(fatigue, long_term=long_term),
+            botches=roll.die.botches if roll.die is not None and roll.botched else None,
+        ),
+    )
+
+
 def fatigue_words(levels: int, *, long_term: bool = False) -> str:
     """Fatigue levels a roll cost, as its verdict says them ("" for none)."""
     if not levels:
         return ""
     kind = "long-term Fatigue" if long_term else "Fatigue"
-    return f"a {kind} level" if levels == 1 else f"{levels} {kind} levels"
+    return f"{levels} {kind} level{'s' if levels != 1 else ''}"
 
 
 class DieBody(TypedDict):
@@ -153,11 +209,13 @@ class RollBody(TypedDict):
 
 
 def from_body(kept: object) -> Roll | None:
-    """A roll as an entry keeps it, or None when it isn't one (the card
-    then shows the text lines alone)."""
+    """A roll as an entry keeps it, or None when it isn't one or has more
+    terms than the card draws (the card then shows the text lines alone)."""
     if shapes.why_not_fits(kept, RollBody) is not None:
         return None
     body = cast(RollBody, kept)
+    if len(body["terms"]) > MOST_TERMS:
+        return None
     die = body["die"]
     return Roll(
         who=body["who"],
@@ -190,9 +248,9 @@ def leftover_dice(
     face drawn outside the die helpers), each roll's die taken once."""
     left = list(kept)
     for roll in rolls:
-        body = roll.as_body()["die"]
-        if body is not None and body in left:
-            left.remove(body)
+        die = roll.die_body()
+        if die is not None and die in left:
+            left.remove(die)
     return left
 
 
@@ -200,10 +258,11 @@ def leftover_dice(
 
 
 def terms_line(roll: Roll) -> str:
-    """The terms in order and the score they make: "Creo +10, Ignem +8,
-    Fatigue −1 = Casting Score 17"."""
+    """What the roll is for, the terms in order and the score they make:
+    "Pilum of Fire: Creo +10, Ignem +8, Fatigue −1 = Casting Score 17"."""
     shown = ", ".join(f"{label} {_signed(amount)}" for label, amount in roll.terms)
-    return f"{shown} = Casting Score {roll.score}"
+    line = f"{shown} = Casting Score {roll.score}"
+    return f"{roll.what}: {line}" if roll.what else line
 
 
 def _signed(amount: float) -> str:
@@ -211,15 +270,18 @@ def _signed(amount: float) -> str:
     number = _number(amount)
     if isinstance(number, int):
         return dice_text.signed(number)
-    part = Fraction(number).limit_denominator(10)
+    part = casting.as_fraction(number)
     return f"+{part}" if part >= 0 else f"−{-part}"
 
 
 def working(roll: Roll) -> str:
-    """How score and die make the total: "23 + 4 = 27", "(23 + 5) / 2 =
-    14", "23 / 5 = 4", "(23 + 4) × 1/2 = 13"."""
+    """How score and die make the total: "23 + 4 = 27", "(23 + 5) × ½ =
+    14", "23 × ⅕ = 4", "(23 + 4) × ½ = 13"; a botch counts as zero,
+    "23 + botch = 0"."""
+    if roll.botched:
+        return f"{roll.score} + botch = {roll.total}"
     made = str(roll.score) if roll.die is None else f"{roll.score} + {roll.die.value}"
-    return _shaped(made, roll) + f" = {roll.total}"
+    return _with_steps(made, roll) + f" = {roll.total}"
 
 
 def casting_line(roll: Roll) -> str:
@@ -228,15 +290,25 @@ def casting_line(roll: Roll) -> str:
     made = f"Casting Score {roll.score}"
     if roll.die is not None:
         made += f" + stress die {roll.die.value}"
-    return _shaped(made, roll) + f" = Casting Total {roll.total}"
+    return _with_steps(made, roll) + f" = Casting Total {roll.total}"
 
 
-def _shaped(made: str, roll: Roll) -> str:
+#: Parts as the working says them.
+_GLYPHS = {"1/2": "½", "1/3": "⅓", "2/3": "⅔", "1/4": "¼", "3/4": "¾", "1/5": "⅕"}
+
+
+def _part(fraction: Fraction | str) -> str:
+    return _GLYPHS.get(str(fraction), str(fraction))
+
+
+def _with_steps(made: str, roll: Roll) -> str:
+    """`made` (score and die) with the steps after it: the division, then
+    the multiplier, each a multiplication by its part ("× ½")."""
     steps = ""
     if roll.divisor != 1:
-        steps += f" / {roll.divisor}"
+        steps += f" × {_part(Fraction(1, roll.divisor))}"
     if roll.multiplier:
-        steps += f" × {roll.multiplier}"
+        steps += f" × {_part(roll.multiplier)}"
     if not steps:
         return made
     return f"({made}){steps}" if roll.die is not None else f"{made}{steps}"

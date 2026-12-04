@@ -452,7 +452,7 @@ def test_a_fatiguing_spontaneous_spell_halves_score_and_die_for_a_fatigue_level(
     )
     said = " ".join(cast_spell.cast(saga, values, _Dice(5)))
     # Spontaneous: Creo 10 + Ignem 8 + Stamina 2 + aura 3 = 23; (23 + 5) / 2.
-    assert "(Casting Score 23 + stress die 5) / 2 = Casting Total 14" in said
+    assert "(Casting Score 23 + stress die 5) × ½ = Casting Total 14" in said
     assert "spends a Fatigue level" in said
     assert magus.fatigue_level == "winded"
 
@@ -469,7 +469,7 @@ def test_a_non_fatiguing_spontaneous_spell_is_a_fifth_of_the_score_with_no_die()
         fatiguing=False,
     )
     said = " ".join(cast_spell.cast(saga, values, _Dice()))
-    assert "Casting Score 23 / 5 = Casting Total 4" in said
+    assert "Casting Score 23 × ⅕ = Casting Total 4" in said
     assert "falls short of level 5 (4)" in said
     assert magus.fatigue_level == "fresh"
 

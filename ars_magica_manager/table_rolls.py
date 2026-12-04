@@ -189,14 +189,15 @@ _watching: RecordingDice | None = None
 
 #: The rolls the Table roll form being saved names (`record`), for its
 #: entry; None while none is (a trial on a copy, or off the table).
-_rolls: list[roll_record.Roll] | None = None
+_rolls: ContextVar[list[roll_record.Roll] | None] = ContextVar("_rolls", default=None)
 
 
 def record(roll: roll_record.Roll) -> None:
     """Keep `roll` in the Chronicle entry of the Table roll form being
     saved, for the standard roll card; nothing anywhere else."""
-    if _rolls is not None:
-        _rolls.append(roll)
+    kept = _rolls.get()
+    if kept is not None:
+        kept.append(roll)
 
 
 class _TableDice(DrawnDice):
@@ -638,7 +639,7 @@ def form(
         ]
 
     def apply(values: dict[str, Any]) -> Any:
-        global _drawing, _rolls
+        global _drawing
         visibility = _visibility(saga, session, values, character_id)
         rest = {k: v for k, v in values.items() if k != VISIBILITY}
         if not session.under_way:  # ended while the form was open
@@ -648,8 +649,8 @@ def form(
         except ValueError as problem:
             return notes(str(problem))
         _drawing = roll.dice
-        outer_rolls, rolls = _rolls, []
-        _rolls = rolls
+        rolls: list[roll_record.Roll] = []
+        recording = _rolls.set(rolls)
         try:
             result, said = _watched(inner, rest)
         except DiceUnavailable as problem:
@@ -660,7 +661,7 @@ def form(
             raise
         finally:
             _drawing = None
-            _rolls = outer_rolls
+            _rolls.reset(recording)
         lines = result_lines(result)
         posted = result if isinstance(result, Posted) else None
         kept = posted.kept if posted is not None else None

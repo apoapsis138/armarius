@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import random
 from collections.abc import Callable
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 
 from .. import roll_record
 from ..models import Character, Combatant, Condition, KnownSpell, Saga, Spell
@@ -185,17 +185,20 @@ def spontaneous(
     fatiguing: bool,
     aura: int,
     aura_realm: str,
+    aura_kind: str = "",
     arcane_connection: str | None = None,
     target: Target | None = None,
     aimed: bool = False,
 ) -> Casting:
-    """A Spontaneous spell of the Arts and level declared."""
+    """A Spontaneous spell of the Arts and level declared, cast in the aura
+    (of the kind `aura_kind`, as `formulaic`)."""
     score = casting.casting_score(
         magus,
         technique,
         form,
         aura=aura,
         aura_realm=aura_realm,
+        aura_kind=aura_kind,
         spontaneous=True,
     )
     return Casting(
@@ -285,16 +288,8 @@ def _record(
 ) -> roll_record.Roll:
     """The casting's roll as the standard card keeps it, its verdict to
     come once the total is read against the level."""
-    return roll_record.Roll(
-        who=c.magus.name,
-        what=c.name,
-        terms=roll_record.terms_of(c.score),
-        score=int(c.score.total),
-        die=die,
-        total=total,
-        divisor=divisor,
-        multiplier=roll_record.multiplier_of(c.score),
-        against=c.level,
+    return roll_record.casting_roll(
+        c.magus.name, c.name, c.score, die, total, against=c.level, divisor=divisor
     )
 
 
@@ -313,8 +308,11 @@ def _total(
     if die.botched:
         lines.append(f"Casting: a botch ({die.botches} on the botch dice)")
         roll = _record(c, die, 0, divisor=2 if c.spontaneous else 1)
-        verdict = roll_record.verdict(0, c.level, cast=False, botches=die.botches)
-        return None, die.botches, replace(roll, verdict=verdict)
+        return (
+            None,
+            die.botches,
+            roll_record.casting_verdict(roll, cast=False, fatigue=0),
+        )
     if c.spontaneous:
         total = casting.spontaneous_total(c.score, die.value)
         roll = _record(c, die, total, divisor=2)
@@ -370,12 +368,7 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
         cost = _cost(c, cost_or_zeros)
         fatigue += cost
         took = total >= c.level
-        roll = replace(
-            roll,
-            verdict=roll_record.verdict(
-                total, c.level, cast=took, cost=roll_record.fatigue_words(cost)
-            ),
-        )
+        roll = roll_record.casting_verdict(roll, cast=took, fatigue=cost)
         if not took:
             return Cast(
                 False,
@@ -390,15 +383,7 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
         outcome = casting.formulaic_outcome(total, c.level)
         cost = _cost(c, outcome.fatigue)
         fatigue += cost
-        roll = replace(
-            roll,
-            verdict=roll_record.verdict(
-                total,
-                c.level,
-                cast=outcome.cast,
-                cost=roll_record.fatigue_words(cost),
-            ),
-        )
+        roll = roll_record.casting_verdict(roll, cast=outcome.cast, fatigue=cost)
         if not outcome.cast:
             lines.append(
                 "More than 10 short: it fails, and costs Fatigue all the same."
