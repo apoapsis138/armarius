@@ -322,12 +322,12 @@ def test_masters_and_archmagi_carry_retired_magi_s_sigils():
     saga = RHINE.build()
     (tribunal,) = saga.tribunals
     held = {c.name: tribunal.proxies.get(c.id, 0) for c in saga.covenants}
-    # Murion, Caecilius and Philippus Niger two each, eight masters one;
-    # Fengheld's exarch also holds Triamore's two Tremere sigils, and
-    # Roznov's Hygwald Veritas's.
+    # Murion, Caecilius and Philippus Niger two each, eight masters one.
+    # The Tremere sigils the exarchs hold (Triamore's two at Fengheld,
+    # Hygwald Veritas's at Roznov) are seats of their own, not proxies.
     assert held["Durenmar"] == 12
-    assert held["Fengheld"] == 12
-    assert held["Roznov"] == 4
+    assert held["Fengheld"] == 10
+    assert held["Roznov"] == 3
     assert held["Waddenzee"] == 0
 
 

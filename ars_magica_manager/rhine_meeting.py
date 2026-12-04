@@ -6,7 +6,8 @@ masters and archmagi (pp. 24, 26). The magi made master or archmage
 since (the Gilds list's Mark of Approval and Archmage's Challenge,
 tribunal_packages.rhine.promotions) are each entrusted a sigil here: it
 is named for the retired magus it belonged to, typically his master's,
-and adds a proxy to his covenant's votes from this meeting on.
+and is his to cast from this meeting on (HermeticBackground.held_sigils),
+a seat beside his own wherever he sits.
 
 A meeting.Step (the Template Method the core's steps fill in),
 registered under the name the Rhine package lists. What it did is kept
@@ -22,7 +23,7 @@ from .form_spec import DialogField
 from .markup import escape
 from .models import Character, Meeting, Saga, Tribunal
 from .rules import rhine_ranks as ranks
-from .tribunal_packages.rhine import entrusted, promotions, tribunal_magi
+from .tribunal_packages.rhine import promotions, tribunal_magi
 
 SOURCE = "Guardians of the Forests pp. 24, 26-27"
 
@@ -101,41 +102,18 @@ def _undo(saga: Saga, tribunal: Tribunal, meeting: Meeting) -> None:
     """Take back what this meeting's rite conferred, so holding it again
     confers afresh."""
     listed = promotions(tribunal)
-    held = entrusted(tribunal)
     for index in _record(meeting).get("conferred", []):
         if not 0 <= index < len(listed):
             continue
         entry = listed[index]
         magus = saga.character(entry.get("character_id"))
         if magus is not None:
-            names = held.get(magus.id, [])
+            names = magus.hermetic.held_sigils
             for name in entry.get("names", []):
                 if name in names:
                     names.remove(name)
-            if not names:
-                held.pop(magus.id, None)
-            _add_proxies(tribunal, meeting, magus, -int(entry.get("sigils") or 0))
         entry["conferred"], entry["names"] = None, []
     _record(meeting)["conferred"] = []
-
-
-def _add_proxies(
-    tribunal: Tribunal, meeting: Meeting, magus: Character, count: int
-) -> None:
-    """The magus's covenant carries `count` more proxies (fewer, when
-    negative): from the next meeting on, and at this one when its roll
-    call counted them."""
-    ident = magus.covenant_id
-    if not ident or not count:
-        return
-    total = max(0, tribunal.proxies.get(ident, 0) + count)
-    if total:
-        tribunal.proxies[ident] = total
-    else:
-        tribunal.proxies.pop(ident, None)
-    entry = meeting.get("attendance", {}).get(ident)
-    if entry is not None and "proxies" in entry:
-        entry["proxies"] = max(0, int(entry.get("proxies") or 0) + count)
 
 
 class Rite(core.Step):
@@ -212,15 +190,13 @@ class Rite(core.Step):
         conferring = candidates(saga, tribunal, meeting)
         _undo(saga, tribunal, meeting)
         year = _year(saga, meeting)
-        held = entrusted(tribunal)
         conferred = []
         for index, entry, magus in conferring:
             if not values.get(f"confer_{index}"):
                 continue
             name = (values.get(f"sigil_{index}") or "").strip() or "a retired magus"
             entry["conferred"], entry["names"] = year, [name]
-            held.setdefault(magus.id, []).append(name)
-            _add_proxies(tribunal, meeting, magus, int(entry.get("sigils") or 0))
+            magus.hermetic.held_sigils.append(name)
             conferred.append(index)
         record["conferred"] = conferred
 
@@ -261,8 +237,8 @@ class Rite(core.Step):
             f"The magi Gauntleted since the last meeting, and {count} new "
             f"master{'' if count == 1 else 's'} or archmag"
             f"{'us' if count == 1 else 'i'} owed a sigil.",
-            "Each sigil conferred adds a proxy to its holder's covenant, at "
-            "this meeting and the next.",
+            "Each sigil conferred is its holder's to cast, a seat beside "
+            "theirs in the hall from this meeting on, wherever they sit.",
         )
 
     def minutes(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):

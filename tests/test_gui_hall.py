@@ -102,6 +102,33 @@ def test_a_click_on_a_seat_or_a_wedge_shows_it_in_the_inspector(app) -> None:
     window.close()
 
 
+def test_a_click_on_a_faded_seat_says_why_it_casts_no_vote(app) -> None:
+    saga, rhine = _held()
+    keep = saga.covenant("cov1")
+    assert keep is not None
+    leandro = next(c for c in saga.characters if c.name == "Leandro")
+    meeting.mark_absent(saga, rhine, keep, leandro.id)
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.resize(1440, 900)
+    window.open_tribunal("rhine")
+    page = window.page()
+    open_chapter(page, "Meeting")
+    drawn = page.findChild(GrandHall)
+    assert drawn is not None
+    drawn.resize(840, drawn.heightForWidth(840))
+    [faded] = [
+        p
+        for p in drawn.seat_layout().seats
+        if drawn.benches()[p.group].seats[p.seat].magus_id == leandro.id
+    ]
+    QTest.mouseClick(drawn, Qt.MouseButton.LeftButton, pos=_point(drawn, *faded.point))
+    inspector = page.codex.inspector
+    assert inspector.title.text() == "Leandro"
+    assert "None: absent" in plain(inspector.body.text())
+    window.close()
+
+
 def test_the_pointer_over_a_wedge_names_its_covenant(app) -> None:
     saga, rhine = _held()
     drawn = GrandHall(saga, rhine, rhine.cases[0], PALETTES[0])

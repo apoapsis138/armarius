@@ -10,7 +10,8 @@ no covenants, and its votes are its delegates', a vote each (as Envoys).
 Kept in the package's data: "delegates", each {"id", "name", "sent_by"
 (a regional Tribunal's id, or "" for a Primus), "house" (a Primus's
 House), "character_id" (optional), "covenant" (typed, for one not of the
-saga)}.
+saga), "proxies" (the sigils they carry for others)}. In the hall each
+regional Tribunal's delegates sit together, and the Primi apart.
 
 Its quorum is any legal Tribunal's (DE p. 22): at least twelve magi from
 at least four covenants, and a Quaesitor; here the delegates, a magus of
@@ -78,10 +79,21 @@ def _sent_by(saga: Saga, entry: dict[str, Any]) -> str:
     return f"Primus of House {_house_name(house)}" if house else "a Primus"
 
 
+#: Where the Primi sit: apart from the regional delegations.
+PRIMI = "The Primi"
+
+
 def envoys(saga: Saga, tribunal: Tribunal, _meeting: Meeting) -> list[Envoy]:
-    """Every delegate, a vote each."""
+    """Every delegate, a vote each, and one for each sigil they carry;
+    a regional Tribunal's sit together, and the Primi apart."""
     return [
-        Envoy(f"delegate_{d['id']}", d.get("name") or "(unnamed)", _sent_by(saga, d))
+        Envoy(
+            f"delegate_{d['id']}",
+            d.get("name") or "(unnamed)",
+            _sent_by(saga, d),
+            _sent_by(saga, d) if d.get("sent_by") else PRIMI,
+            int(d.get("proxies") or 0),
+        )
         for d in delegates(tribunal)
     ]
 
@@ -205,6 +217,13 @@ def delegate_fields(
             hint="For one not of the saga: the quorum counts covenants (DE p. 22).",
             show_if=lambda v: not v.get("character_id"),
         ),
+        DialogField(
+            "proxies",
+            "Sigils carried",
+            "int",
+            int(e.get("proxies") or 0),
+            hint="Other magi's sigils they carry by proxy, each a vote of its own.",
+        ),
     ]
 
 
@@ -228,7 +247,9 @@ def _problem(
 def delegate_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
     def form(entry: dict[str, Any] | None) -> Form:
         def apply(values: dict[str, Any]) -> None:
-            target = entry if entry is not None else {"id": new_instance_id()}
+            target: dict[str, Any] = (
+                entry if entry is not None else {"id": new_instance_id()}
+            )
             sender = values.get("sent_by") or ""
             target.update(
                 {
@@ -239,6 +260,7 @@ def delegate_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
                     "covenant": ""
                     if values.get("character_id")
                     else (values.get("covenant") or ""),
+                    "proxies": max(0, int(values.get("proxies") or 0)),
                 }
             )
             if entry is None:

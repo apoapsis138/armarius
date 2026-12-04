@@ -530,14 +530,13 @@ def test_a_magus_joins_one_gild_and_never_one_he_has_enmity_for():
 
 def test_a_tremere_whose_sigil_the_exarch_casts_has_no_vote_of_his_own():
     from ars_magica_manager import world
-    from ars_magica_manager.tribunal_packages import rhine
 
     saga = everything_saga()
     tribunal, covenant = _rhine(saga)
     _save(meeting.hold(saga, tribunal))
     before = meeting.present(saga, tribunal, tribunal.meeting, covenant)
     magus = world.covenant_magi(saga, covenant)[0]
-    rhine.sigil_held_by(tribunal)[magus.id] = "someone"
+    magus.hermetic.sigil_holder = "mag_sketch"
     after = meeting.present(saga, tribunal, tribunal.meeting, covenant)
     assert after[0] == before[0] - 1
 
@@ -581,6 +580,6 @@ def test_the_rhine_pack_seats_its_magi_in_gilds_and_counts_tremere_sigils_once()
     assert all("dues" not in g for g in rhine.gilds(tribunal))
     seated = [i for g in rhine.gilds(tribunal) for i in g["magi"]]
     assert len(seated) == len(set(seated))
-    held = rhine.sigil_held_by(tribunal)
-    assert held[by_name["Hygwald Veritas"].id] == by_name["Severicus"].id
-    assert held[by_name["Sicero"].id] == by_name["Stentorius"].id
+    held = by_name["Hygwald Veritas"].hermetic.sigil_holder
+    assert held == by_name["Severicus"].id
+    assert by_name["Sicero"].hermetic.sigil_holder == by_name["Stentorius"].id

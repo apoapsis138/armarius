@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 from ... import world
 from ...models import Character
 from ...rules import rhine_ranks
-from ...tribunal_packages import rhine as rhine_package
 from ...tribunal_packages.rhine import KEY
 from ..builder import paragraphs, titled
 from .history import ERAS, REGION_HISTORY
@@ -482,16 +481,9 @@ def _gilds(rhine: Rhine) -> None:
             leaders=[rhine.magi[k] for k in leader_keys if k in rhine.magi],
             magi=magi,
         )
-    held = rhine_package.sigil_held_by(tribunal)
     for owner, holder in SIGILS_HELD.items():
         if owner in rhine.magi and holder in rhine.magi:
-            held[rhine.magi[owner].id] = rhine.magi[holder].id
-
-
-#: Sigils of living Tremere magi their exarchs vote with, beyond those of
-#: their own covenant: Stentorius holds Triamore's two, Severicus holds
-#: Hygwald Veritas's of Waddenzee.
-TREMERE_SIGILS = {"fengheld": 2, "roznov": 1}
+            rhine.magi[owner].hermetic.sigil_holder = rhine.magi[holder].id
 
 
 def sigils_by_rank(summary: str) -> int:
@@ -522,15 +514,16 @@ def rank_sigils(character: Character) -> int:
 
 def _proxies(rhine: Rhine) -> None:
     """The proxies each covenant carries to the meeting of 1221: its
-    masters' and archmagi's retired sigils, and the Tremere sigils its
-    exarch holds for magi of other covenants."""
+    masters' and archmagi's retired sigils. The Tremere sigils an exarch
+    holds for magi of other covenants sit with him as held sigils
+    (SIGILS_HELD)."""
     tribunal = rhine.tribunal
     assert tribunal is not None
-    for key, covenant in rhine.covenants.items():
+    for covenant in rhine.covenants.values():
         held = sum(
             rank_sigils(c)
             for c in rhine.b.saga.characters
             if c.covenant_id == covenant.id and c.type == "magus"
-        ) + TREMERE_SIGILS.get(key, 0)
+        )
         if held:
             tribunal.proxies[covenant.id] = held

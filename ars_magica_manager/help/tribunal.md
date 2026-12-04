@@ -181,7 +181,10 @@ An unGifted Redcap has no vote of their own at any Tribunal, while a
 Gifted one votes (DE p. 15). A Redcap carrying an absent magus's sigil
 casts that vote, so count it among their covenant's proxies. Proxies
 change at every meeting, so they're kept here rather than on the
-covenant.
+covenant. A sigil held for good is kept on the magus instead: **Sigil
+held by** and **Sigils held** in their Hermetic Background (see
+[Hermetic Background](help:section-hermetic-background)). It sits with its
+holder's covenant, and isn't counted here.
 
 Choose a covenant to read about it beside the list, and **Edit** to set
 the proxies it holds. Choose a covenant's Tribunal in its Edit Covenant
@@ -554,9 +557,14 @@ See [Hold Tribunal](help:hold-tribunal) for how the steps run, and [How
 to hold a Tribunal](help:guide-tribunal).
 
 Under them is **The Hall**, the meeting drawn with one seat for each
-vote, in the hall the Tribunal meets in. Each covenant's seats fill one
-block (or sit at one table), sized to its votes, in the order of the
-roll; dashed lines part the blocks of a ring or a row. Each seat is a
+voting sigil, in the hall the Tribunal meets in. Each covenant's seats
+fill one block (or sit at one table), sized to its sigils, in the order of
+the roll; dashed lines part the blocks of a ring or a row. A sigil
+another magus holds sits with the holder's covenant. Those who vote but
+belong to no covenant sit together as the customs seat them: Hibernia's
+ambassadors and Stonehenge's Redcaps in one block, and at the Grand
+Tribunal each regional Tribunal's delegates in one block and the Primi
+in another. Each seat is a
 small shield showing its magus's House: gold for a vote For the case in
 hand, crimson Against, and a dashed outline while undecided. In a block,
 the votes For come first, the undecided next and the votes Against last,
@@ -591,7 +599,7 @@ Tribunal offers each of the five.
 - Point at a block or table to see its covenant's name.
 - Click a seat to see whose it is, their House and which of the
   covenant's votes it is one of in the inspector (votes are counted by
-  covenant); click between the seats of a block to see the covenant's
+  covenant), and who holds it if not its owner; click between the seats of a block to see the covenant's
   votes For, Against and undecided.
 - Click the floor, away from the seats, to choose nothing. With nothing
   chosen, the inspector shows the case being heard or voted on, or else
@@ -612,8 +620,11 @@ and magi may vote by proxy, p. 22). While the roll is called:
 
 - Click a seat to mark its magus absent, and again to mark them present.
   A seat out of the vote stays in its wedge, faded, and the inspector
-  says why: absent, a proxy the Presiding Quaesitor set aside, or a
-  covenant that didn't show what its customs ask of it.
+  says why: absent, held by a magus who is absent, a proxy the Presiding
+  Quaesitor set aside, a covenant that didn't show what its customs ask
+  of it, or a magus the customs don't let vote (a Rhine magus's retired
+  sigils beyond their rank, a Greater Alps magus with no chair or
+  ostracised, a Provençal magus not resident).
 - Click the Praeco's or the Presiding Quaesitor's disc on the floor to
   mark them absent, and again to mark them present. They answer with
   their own covenant, and an absent one is faded.
@@ -694,10 +705,20 @@ shows its cathach, ticked unless it was taken or the covenant is still
 being founded. A covenant that doesn't show it has no votes, not even the
 proxies it carries, and its line says so.
 
-In the Rhine, a Tremere whose sigil the House's exarch casts (Stentorius
-or Severicus) has no vote of their own. The exarch's covenant carries it
-as a proxy, and the Tremere's own covenant doesn't count them (Guardians
-of the Forests pp. 84, 109). Their sheet says who casts it.
+A magus whose sigil another holds (**Sigil held by** in their Hermetic
+Background) has no vote of their own: the holder's covenant counts it,
+and the magus's own covenant doesn't. In the Rhine, the Tremere have
+given their sigils to the House's exarchs, Stentorius and Severicus
+(Guardians of the Forests pp. 84, 109), and a master may hold one
+retired magus's sigil, an archmage two (p. 16). Their sheets say who
+casts each.
+
+Officers cast no vote: the Praeco (unless the customs let them vote)
+and the Presiding Quaesitor have no seat, and a sigil they hold for
+another keeps its seat, faded. At
+Stonehenge every Quaesitor present has an unGifted Redcap cast their
+sigil, so each Redcap has a seat and the Quaesitor has none (Heirs to
+Merlin p. 117).
 
 Each covenant starts from its leaning:
 
@@ -1234,6 +1255,8 @@ from each regional Tribunal of the saga, and the Primi of every House.
 Each has a name and the Tribunal they represent, or for a Primus, their
 House. Each also has the magus of the saga they are, if any, or else the
 covenant they come from. A Tribunal can't send more than three.
+**Sigils carried** counts the sigils of absent magi a delegate brings to
+cast, each a seat beside theirs.
 
 Holding the meeting counts the delegates for its quorum, as for any legal
 Tribunal. That's at least twelve magi from at least four covenants, with a

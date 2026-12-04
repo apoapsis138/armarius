@@ -23,7 +23,9 @@ ostracised chief Quaesitor's to his deputy.
 
 Kept in the package's data: "chairs", {covenant id: chairs registered};
 "ostracised", each {"character_id", "year", "sherds", "voters", "until",
-"why"}, in the order entered. The rest of the Tribunal's customs (the
+"why"}, in the order entered. Both say who may vote at the meeting
+(may_vote): each seat beyond the covenant's chairs, and an ostracised
+magus's own, keeps its place out of the vote. The rest of the Tribunal's customs (the
 pawn a year to the senior Guernicus and Mercere, no new covenants,
 disorder) are in its notes and Peripheral Code."""
 
@@ -41,6 +43,7 @@ from . import (
     PackageList,
     PackageTab,
     RosterColumn,
+    Sigil,
     TribunalPackage,
     data,
     entries,
@@ -300,6 +303,33 @@ def magus_facts(
     return []
 
 
+def may_vote(
+    saga: Saga, tribunal: Tribunal, covenant: Covenant, seats: list[Sigil]
+) -> list[str]:
+    """An ostracised magus may not vote, though the sigils he carries for
+    others still count (Sanctuary of Ice p. 12); and only as many of a
+    covenant's magi as it has bought chairs vote, in the order they sit
+    (pp. 9-10). A covenant with no chairs entered isn't counted."""
+    exiled = {
+        entry.get("character_id"): until(entry)
+        for entry in ostracised(tribunal)
+        if in_exile(saga, entry)
+    }
+    left = chairs(tribunal).get(covenant.id)
+    found = []
+    for seat in seats:
+        if seat.proxy:
+            found.append("")
+        elif seat.magus_id and seat.magus_id in exiled:
+            found.append(f"Ostracised until {exiled[seat.magus_id]} (SoI p. 12)")
+        elif left is None or left > 0:
+            found.append("")
+            left = None if left is None else left - 1
+        else:
+            found.append("No chair bought for them (SoI pp. 9-10)")
+    return found
+
+
 ALPS = TribunalPackage(
     KEY,
     "Greater Alps",
@@ -318,6 +348,7 @@ ALPS = TribunalPackage(
         ),
     ),
     magus_facts=magus_facts,
+    may_vote=may_vote,
     covenant_fields=covenant_chair_fields,
     save_covenant=save_covenant_chairs,
     about="A magus votes only if his covenant has bought him a chair, "

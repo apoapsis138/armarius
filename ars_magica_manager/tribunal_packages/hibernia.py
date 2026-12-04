@@ -29,6 +29,7 @@ from ..markup import escape
 from ..models import Covenant, Meeting, Saga, Tribunal, new_instance_id
 from ..sections import AMBASSADORS_SECTION, TREATIES_SECTION
 from . import (
+    ENVOYS_AND_REDCAPS,
     Envoy,
     HallPlan,
     PackageList,
@@ -191,7 +192,12 @@ def confirmed(tribunal: Tribunal, meeting: Meeting) -> list[dict[str, Any]]:
 def envoys(_saga: Saga, tribunal: Tribunal, meeting: Meeting) -> list[Envoy]:
     """Each ambassador confirmed for the meeting, a vote each."""
     return [
-        Envoy(f"envoy_{a['id']}", a.get("name") or a.get("faction", ""), a["faction"])
+        Envoy(
+            f"envoy_{a['id']}",
+            a.get("name") or a.get("faction", ""),
+            a["faction"],
+            ENVOYS_AND_REDCAPS,
+        )
         for a in confirmed(tribunal, meeting)
     ]
 

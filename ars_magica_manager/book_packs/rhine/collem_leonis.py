@@ -1367,11 +1367,7 @@ def stats(rhine: Rhine) -> None:
     ):
         gild = next(g for g in gilds if g["name"].startswith(tree))
         rhine_package.join(tribunal, rhine.magi[key].id, gild)
-    held = rhine_package.sigil_held_by(tribunal)
-    held[rhine.magi["julia"].id] = rhine.magi["stentorius"].id
-    fengheld = rhine.magi["stentorius"].covenant_id
-    if fengheld is not None:
-        tribunal.proxies[fengheld] = tribunal.proxies.get(fengheld, 0) + 1
+    rhine.magi["julia"].hermetic.sigil_holder = rhine.magi["stentorius"].id
     b.ruling(
         tribunal,
         "The right of veto",

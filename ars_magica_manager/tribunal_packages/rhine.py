@@ -14,10 +14,12 @@ column, the sheet a Gilds list, a covenant's form a gild for each of its
 magi, and a magus's sheet his gild. Saves made before the agenda had
 its name kept it as "dues".
 
-The Tremere of the Rhine have given their sigils to the House's two
-exarchs, Stentorius and Severicus, who cast them (pp. 84, 109); the
-package's "sigil_held_by" ({character id: holder's id}) says whose
-sigil another casts, so its owner casts no vote of his own."""
+A master holds one retired magus's sigil by proxy and an archmage a
+second (p. 16), on the magus (HermeticBackground.held_sigils), each a
+seat in the hall with its holder; those beyond his rank cast no vote
+(may_vote). The Tremere of the Rhine have given their sigils to the
+House's two exarchs, Stentorius and Severicus, who cast them (pp. 84,
+109): each records its holder (HermeticBackground.sigil_holder)."""
 
 from __future__ import annotations
 
@@ -38,6 +40,7 @@ from . import (
     PackageTab,
     PackageVerb,
     RosterColumn,
+    Sigil,
     TribunalPackage,
     data,
     entries,
@@ -91,14 +94,6 @@ def may_join(character: Character, gild: dict[str, Any]) -> bool:
     return gild_tree(gild.get("name", "")) not in enmities(character)
 
 
-def sigil_held_by(tribunal: Tribunal) -> dict[str, str]:
-    """Whose sigil another magus casts, by the owner's character id."""
-    found = data(tribunal, KEY).setdefault("sigil_held_by", {})
-    if not isinstance(found, dict):
-        raise ValueError(f"The sigils held should be a mapping, not {found!r}.")
-    return found
-
-
 def gild_leaning(
     saga: Saga, tribunal: Tribunal, case: Case, covenant: Covenant
 ) -> tuple[str, str] | None:
@@ -126,9 +121,75 @@ def gild_leaning(
     return None
 
 
-def casts_no_vote(_saga: Saga, tribunal: Tribunal, magus: Character) -> bool:
-    """A magus whose sigil another casts has no vote of his own."""
-    return magus.id in sigil_held_by(tribunal)
+#: Why a retired magus's sigil held beyond the holder's rank casts no vote
+#: (the Proxy sigils ruling, Guardians of the Forests p. 16).
+BEYOND_RANK = {
+    ranks.JOURNEYMAN: "A journeyman holds no retired magus's sigil (GotF p. 16)",
+    ranks.MASTER: "A master holds one retired magus's sigil (GotF p. 16)",
+    ranks.ARCHMAGE: "An archmage holds two retired magi's sigils (GotF p. 16)",
+}
+
+
+def may_vote(
+    saga: Saga, _tribunal: Tribunal, _covenant: Covenant, seats: list[Sigil]
+) -> list[str]:
+    """A master casts one retired magus's sigil, an archmage two, a
+    journeyman none (p. 16): those a magus holds by name beyond that cast
+    no vote. Sigils of magi of the saga he holds (a Tremere exarch's) are
+    not retired magi's."""
+    counted: dict[str, int] = {}
+    found = []
+    for seat in seats:
+        holder = saga.character(seat.holder_id or None)
+        if seat.magus_id or holder is None:
+            found.append("")
+            continue
+        rank = ranks.rank(holder)
+        counted[holder.id] = counted.get(holder.id, 0) + 1
+        allowed = ranks.RANK_SIGILS.get(rank, 0)
+        found.append(BEYOND_RANK.get(rank, "") if counted[holder.id] > allowed else "")
+    return found
+
+
+def _fewer_proxies(tribunal: Tribunal, covenant_id: str | None, count: int) -> None:
+    """`covenant_id` carries `count` fewer proxies, now that the sigils
+    they stood for are seats of their own (none fewer than none)."""
+    if not covenant_id or not count:
+        return
+    left = max(0, tribunal.proxies.get(covenant_id, 0) - count)
+    if left:
+        tribunal.proxies[covenant_id] = left
+    else:
+        tribunal.proxies.pop(covenant_id, None)
+    meeting = tribunal.meeting or {}
+    entry = meeting.get("attendance", {}).get(covenant_id)
+    if entry is not None and "proxies" in entry:
+        entry["proxies"] = max(0, int(entry.get("proxies") or 0) - count)
+
+
+def migrate_held_sigils(saga: Saga) -> None:
+    """Saves made before a magus kept the sigils he holds: the Rhine
+    package's "sigil_held_by" ({owner's id: holder's id}) moves to each
+    owner's sigil_holder, and its "entrusted" ({holder's id: [names]}) to
+    each holder's held_sigils. Each such sigil was counted as a proxy of
+    the holder's covenant, and is a seat of its own now, so the count
+    drops by as many."""
+    for tribunal in saga.tribunals:
+        kept = tribunal.package_data.get(KEY)
+        if not isinstance(kept, dict):
+            continue
+        for owner_id, holder_id in (kept.pop("sigil_held_by", None) or {}).items():
+            owner, holder = saga.character(owner_id), saga.character(holder_id)
+            if owner is not None and holder is not None:
+                owner.hermetic.sigil_holder = holder.id
+                _fewer_proxies(tribunal, holder.covenant_id, 1)
+        for holder_id, names in (kept.pop("entrusted", None) or {}).items():
+            holder = saga.character(holder_id)
+            if holder is not None:
+                holder.hermetic.held_sigils += [
+                    n for n in names if n not in holder.hermetic.held_sigils
+                ]
+                _fewer_proxies(tribunal, holder.covenant_id, len(names))
 
 
 #: The trees the Rhine's gilds are named for, each with its symbol.
@@ -409,12 +470,6 @@ def promotions(tribunal: Tribunal) -> list[dict[str, Any]]:
     {"character_id", "rank", "year", "sigils", "conferred" (the meeting's
     year, or None), "names" (the retired magi whose sigils)}."""
     return entries(tribunal, KEY, "promotions")
-
-
-def entrusted(tribunal: Tribunal) -> dict[str, list[str]]:
-    """The retired magi whose sigils each magus wields by proxy, by his
-    character id, as the rite conferred them."""
-    return _mapping(tribunal, "entrusted")
 
 
 def _promote(
@@ -780,22 +835,16 @@ def challenge_step(saga: Saga, tribunal: Tribunal, _row: int) -> Command:
 def magus_facts(
     saga: Saga, tribunal: Tribunal, character: Character
 ) -> list[tuple[str, str]]:
-    """A Rhine magus's gild, who casts his sigil when another does, the
-    marks of approval he holds, the retired magi's sigils he wields, and
-    an apprentice a journeyman may not formally take."""
+    """A Rhine magus's gild, the marks of approval he holds, and an
+    apprentice a journeyman may not formally take. (Who holds his sigil,
+    and the sigils he holds, every magus's sheet shows: rules.sigils.)"""
     found = []
     gild = gild_of(tribunal, character.id)
     if gild is not None:
         found.append(("Gild", gild["name"]))
-    holder = saga.character(sigil_held_by(tribunal).get(character.id))
-    if holder is not None:
-        found.append(("Sigil", f"cast by {viewing.name_of(holder)}"))
     held = _mapping(tribunal, "marks").get(character.id, [])
     if held and not ranks.is_master(character):
         found.append(("Marks", f"{len(held)} of {ranks.MARKS} toward master"))
-    proxies = entrusted(tribunal).get(character.id, [])
-    if proxies:
-        found.append(("Sigils by proxy", ", ".join(proxies)))
     if not ranks.is_master(character):
         for apprentice in ranks.apprentices_of(saga, character):
             found.append(
@@ -843,7 +892,7 @@ RHINE = TribunalPackage(
     covenant_fields=covenant_gild_fields,
     save_covenant=save_covenant_gilds,
     magus_facts=magus_facts,
-    casts_no_vote=casts_no_vote,
+    may_vote=may_vote,
     leaning=gild_leaning,
     # The Forum of Hermes, a miniature amphitheatre, and the stone arches
     # of the Mercere Portal (Guardians of the Forests pp. 25-26).
