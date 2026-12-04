@@ -335,6 +335,7 @@ def test_setting_a_scene_is_reached_from_the_scenes_pages():
     link = "(help:guide-scenes)"
     linking_pages = (
         "tab-content-scenes",
+        "section-scenes",
         "scenes",
         "scenes-play",
         "guide-evening-online",

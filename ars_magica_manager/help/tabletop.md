@@ -382,7 +382,7 @@ Each Scene of the library: its title, where it is, its aura, and who is usually 
 
 Deleting a Scene asks first, and takes it out of the planned Sessions it's loaded into. A Scene a Session has played can't be deleted: it stays, to read what happened there.
 
-**See also:** [A Session's Scenes](help:scenes), [A Session's page](help:session-page)
+**See also:** [A Session's Scenes](help:scenes), [A Session's page](help:session-page), [How to set and play a Scene](help:guide-scenes)
 
 ## Written Handouts
 <!-- help: tab-content-handouts -->

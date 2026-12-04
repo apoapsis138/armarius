@@ -161,7 +161,7 @@ def test_the_tabletop_has_its_part_of_the_help_and_its_guides() -> None:
         "guide-rolling",
     )
     assert "guide-rolling" not in groups["Playing together"]
-    # Setting a Scene comes after rolling, as the spec orders the guides.
+    # Setting a Scene comes after rolling in the group.
     tabletop = groups["At the Virtual Tabletop"]
     assert tabletop.index("guide-scenes") > tabletop.index("guide-rolling")
     help_part = build_site.nav_yaml(help_text.book()).split("  - Help:\n", 1)[1]
