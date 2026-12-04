@@ -7,13 +7,12 @@ from ...actions import NodeKind
 from ...commands import Command
 from ...sections import (
     HANDOUTS_SECTION,
-    PLAYERS_SECTION,
     SESSION_EVENING_SECTION,
     SESSION_INFO_SECTION,
     SESSION_SCENES_SECTION,
     SESSIONS_SECTION,
 )
-from .. import downtime, importing, player_handouts, scene_fight, scene_verbs
+from .. import downtime, importing, scene_fight, scene_verbs
 from .. import handouts as handout_forms
 from .. import hosting as hosting_forms
 from .. import message as message_forms
@@ -47,7 +46,6 @@ from .rules import (
     opens_show,
     previews_handout,
     reads_chronicle,
-    reads_player_handouts,
     sends_message,
     sets_scene,
     shares_handout,
@@ -244,17 +242,6 @@ ENTRIES: tuple[MoreAction, ...] = (
         on_page=False,
         places=_ON_NOW_PLAYING,
         in_section=ends_scene,
-    ),
-    # What a Player has been Shown, from their row in Players.
-    MoreAction(
-        "player_handouts",
-        "u",
-        "Handouts",
-        step=lambda page: player_handouts.of_player(page.saga, page.row),
-        refresh=calculator(),
-        section=PLAYERS_SECTION,
-        on_page=False,
-        in_section=reads_player_handouts,
     ),
     # Withdraw a Show still out (forms/show.py).
     MoreAction(

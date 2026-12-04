@@ -171,7 +171,7 @@ Every [Show](help:chronicle-shows) gives each Player shown **Reads** on a **Hand
 
 **Arrange them your way.** Choose a Handout in your own list to **Open** it, **Rename** it (your title, which only you see; blank puts back its own), **Pin** it (pinned ones come first) or **Move to folder** (folders are one level deep, and a folder no Handout is in goes away). Handouts in no folder come first, then each folder in turn. Filter the list by folder, kind (record, picture or written), Story, About (the character a Handout is about) or Owner (you, your storyguide, or the Player who Shared it), and type in its search to find a Handout by its title, its words or the Secrets shown to you with it. A folder can't be called "(no folder)". Your arrangement is yours alone: no other player, nor the storyguide, sees it, and a storyguide reading your Handouts sees them under their own titles. It is kept in a small file on the host's computer, beside the saga, so whoever hosts the game could open it there, as they could the saga.
 
-A player opens theirs with **Open Handouts**, at the top of the Diary chapter of any character they play. Opening another Player's Handouts from Saga Management's Players isn't offered yet.
+A player opens theirs with **Open Handouts**, at the top of the Diary chapter of any character they play. The storyguide opens any Player's from the Players list in the [Chronicle](help:chronicle-chapter) chapter: choose the player and click **Handouts** (see [Players](help:tab-content-players)).
 
 **Print one.** Any Handout you open, from this list or from a Show card in the Chronicle, has **Save as PDF...** beside Close. Choose the paper (US Letter or A4, kept for next time), then where to save it, and print the PDF or keep it.
 

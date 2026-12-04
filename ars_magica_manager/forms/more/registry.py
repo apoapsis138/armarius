@@ -83,7 +83,6 @@ ORDER: tuple[str, ...] = (
     "read_in_full",
     "show_record",
     "my_handouts",
-    "player_handouts",
     "withdraw_show",
     "open_show",
     "sheet_roll",
