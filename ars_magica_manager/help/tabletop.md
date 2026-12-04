@@ -151,7 +151,7 @@ The Handouts and their Reads are kept in the saga. An Export or a Content pack c
 
 To Show, choose **Show to the Table** in a record's Manage chapter, choose a written Handout in the Handouts of the saga page's [Chronicle](help:chronicle-chapter) chapter and click **Show**, or click **Show** in **Now playing** at the top of the [Chronicle pane](help:chronicle-pane). Click **Open** on a Show card to read its Handout, in a window of its own with **Close** at its foot, as a picture opens; a written Handout is drawn on its Stationery. The storyguide's card has **Withdraw** beside Open.
 
-**See also:** [The Chronicle](help:chronicle), [Messages and Whispers](help:chronicle-messages), [Handouts](help:handouts), [How to run an evening online](help:guide-evening-online)
+**See also:** [The Chronicle](help:chronicle), [Messages and Whispers](help:chronicle-messages), [Handouts](help:handouts), [How to run an evening online](help:guide-evening-online), [How to write and show a Handout](help:guide-handouts)
 
 ### Handouts
 <!-- help: handouts -->
@@ -179,7 +179,7 @@ A player opens theirs with **Open Handouts**, at the top of the Diary chapter of
 - **A record** prints on the printed sheet's page, as you may read it now.
 - **A picture** prints under its title, as large as fits the page.
 
-**See also:** [Show](help:chronicle-shows), [The Chronicle](help:chronicle)
+**See also:** [Show](help:chronicle-shows), [The Chronicle](help:chronicle), [How to write and show a Handout](help:guide-handouts)
 
 ### How a roll shows its dice
 <!-- help: dice-line -->
@@ -391,7 +391,7 @@ The letters, proclamations and pages the players' characters find, written ahead
 
 They're in the saga's **Saga Content**, under **Handouts**, or, with the Virtual Tabletop preview on, in the saga page's [Chronicle](help:chronicle-chapter) chapter. Choose one to read it beside the list.
 
-**See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written), [Sharing a Handout](help:handouts-sharing)
+**See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written), [Sharing a Handout](help:handouts-sharing), [How to write and show a Handout](help:guide-handouts)
 
 ### Handouts
 <!-- help: section-handouts -->
@@ -407,7 +407,7 @@ With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows t
 
 **Share** sets who reads the chosen Handout: see [Sharing a Handout](help:handouts-sharing). It's offered on a Handout you own.
 
-**See also:** [Writing a Handout](help:handouts-written), [Sharing a Handout](help:handouts-sharing)
+**See also:** [Writing a Handout](help:handouts-written), [Sharing a Handout](help:handouts-sharing), [How to write and show a Handout](help:guide-handouts)
 
 ### Writing a Handout
 <!-- help: handouts-written -->
@@ -447,7 +447,7 @@ The form's Preview draws linked names as plain words. Preview from the Handouts 
 
 On the night, [Show](help:chronicle-shows) it from the Handouts list. A Show gives its players Reads: what you change afterwards reaches them too.
 
-**See also:** [Handouts](help:section-handouts), [Show](help:chronicle-shows), [A player's Handouts](help:handouts)
+**See also:** [Handouts](help:section-handouts), [Show](help:chronicle-shows), [A player's Handouts](help:handouts), [How to write and show a Handout](help:guide-handouts)
 
 ### Sharing a Handout
 <!-- help: handouts-sharing -->
@@ -468,7 +468,7 @@ While a Session is under way, sharing a Handout with a Player who didn't read it
 
 Two people changing one Handout at once: the later save wins where both changed the same place, and the one who saved later is told.
 
-**See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written), [A player's Handouts](help:handouts)
+**See also:** [Handouts](help:section-handouts), [Writing a Handout](help:handouts-written), [A player's Handouts](help:handouts), [How to write and show a Handout](help:guide-handouts)
 
 # A Session's page
 <!-- help: session-page -->
