@@ -15,9 +15,10 @@ player's half of the Remote Proxy (saga_store.py).
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import random
 import secrets
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Generator
 from typing import Any
 
 from .. import (
@@ -34,7 +35,7 @@ from ..models import Saga, Session
 from ..rules import dice as dice_rules
 from ..saga_store import NotSaved
 from ..undo_season import Undo
-from .bridge import LoopThread
+from .bridge import TIMEOUT, LoopThread
 from .client import (
     ActRefused,
     AegisRefused,
@@ -82,11 +83,31 @@ class NeedsPasscode(Exception):
 
 #: Seconds before a dropped Chronicle connection is tried again.
 CHRONICLE_RETRY = 3.0
+#: The longest one exchange on the game's connection may take: reading or
+#: sending the whole saga.
+LONGEST_TURN = 120.0
+#: Turns a connection's opening takes: connecting, then greeting.
+OPEN_TURNS = 2
+#: The longest closing a connection is waited for.
+CLOSE_WAIT = 5.0
 #: The longest a roll may hold the window.
 ROLL_WAIT = 8.0
 #: The longest reading a played Session or an arrangement may hold the
 #: window: a lost host must not freeze the seat for long.
 OPEN_WAIT = 12.0
+
+
+@contextlib.contextmanager
+def _seat_ends_if_refused() -> Generator[None]:
+    """SeatEnded for a sign-in the host refuses outright: it no longer
+    knows this device (the one refusal it gives a credential it won't
+    take)."""
+    try:
+        yield
+    except SignInError as error:
+        if error.kind == "refused":
+            raise SeatEnded("This device's seat has ended.") from error
+        raise
 
 
 class SeatSession:
@@ -103,6 +124,8 @@ class SeatSession:
         self.vault = vault or DeviceVault()
         self._loop = loop or LoopThread()
         self._client: RemoteClient | None = None
+        #: Held for each exchange on `_client` (`_in_turn`).
+        self._turn = asyncio.Lock()
         #: The passcode's derived key under each salt the host has sent,
         #: for this session only.
         self._keys: dict[bytes, bytes] = {}
@@ -121,13 +144,73 @@ class SeatSession:
             raise ConnectionError("Not connected.")
         return self._client
 
+    def _exchange[T](
+        self,
+        work: Callable[[RemoteClient], Coroutine[Any, Any, T]],
+        timeout: float = TIMEOUT,
+    ) -> T:
+        """`work` on the game's connection, in its turn (`_in_turn`), given
+        `timeout` seconds once its turn comes; ConnectionError at once with
+        none open."""
+        self._talk()
+        # A backstop only: the longest turn ahead, then this one's own.
+        return self._loop.run(
+            self._in_turn(work, timeout), timeout=LONGEST_TURN + timeout
+        )
+
+    async def _in_turn[T](
+        self,
+        work: Callable[[RemoteClient], Coroutine[Any, Any, T]],
+        timeout: float,
+    ) -> T:
+        """`work` on the game's connection, alone, within `timeout` seconds
+        of its turn coming: the window's sync and the pictures' thread both
+        talk on it, and a request's reply (with any parts that follow it)
+        must be read by the one that asked. Each waits its turn here, on
+        the loop. One that ends part way (out of time, cancelled, a reply
+        it can't read) closes the connection before its turn ends, so what
+        is still on its way is never read as the next one's reply: that
+        one finds it dropped and reconnects, as after any dropped
+        connection. A refusal the host sent whole keeps it open. Pattern:
+        none classic, a mutual exclusion lock; a request and its reply are
+        one turn."""
+        async with self._turn:
+            client = self._talk()
+            try:
+                async with asyncio.timeout(timeout):
+                    return await work(client)
+            except asyncio.CancelledError, TimeoutError, ConnectionError:
+                await self._drop(client)
+                raise
+
+    async def _drop(self, client: RemoteClient) -> None:
+        """Close `client` if it is still the game's connection: a reconnect
+        on another thread may have opened a newer one."""
+        if self._client is not client:
+            return
+        self._client = None
+        try:
+            async with asyncio.timeout(CLOSE_WAIT):
+                await client.close()
+        except OSError, TimeoutError:
+            pass  # already gone
+
+    async def _open(self) -> RemoteClient:
+        """A new connection (the host's key checked against the pin),
+        greeted; the host's app version kept."""
+        client = await RemoteClient.connect(self.url, self.pin)
+        try:
+            self.host_version = await client.hello()
+        except BaseException:
+            await client.close()
+            raise
+        return client
+
     def connect(self) -> str:
-        """Open the connection (the host's key checked against the pin) and
-        greet; the host's app version. ChannelError (or VersionMismatch)
-        when it can't."""
+        """Open the connection and greet; the host's app version.
+        ChannelError (or VersionMismatch) when it can't."""
         self.close_connection()
-        self._client = self._loop.run(RemoteClient.connect(self.url, self.pin))
-        self.host_version = self._loop.run(self._talk().hello())
+        self._client = self._loop.run(self._open(), timeout=OPEN_TURNS * TIMEOUT)
         return self.host_version
 
     def close_connection(self) -> None:
@@ -161,7 +244,7 @@ class SeatSession:
         InviteRefused if the host won't take the code."""
         self.vault.ensure_available()
         secret = new_device_secret()
-        reply = self._loop.run(self._talk().redeem(code, device, secret, self.vault))
+        reply = self._exchange(lambda c: c.redeem(code, device, secret, self.vault))
         if reply.type != "pending":
             raise InviteRefused("The invite wasn't accepted.")
         return secret, " ".join(device_words(secret))
@@ -169,7 +252,7 @@ class SeatSession:
     def request_state(self, secret: str) -> str:
         """How the request stands: "pending", "approved" (the credential is
         now in the keychain), "rejected", or "gone" (lapsed or unknown)."""
-        reply = self._loop.run(self._talk().request_status(secret, self.vault))
+        reply = self._exchange(lambda c: c.request_status(secret, self.vault))
         state = reply.body.get("state")
         if reply.type != "state" or not isinstance(state, str):
             return "gone"
@@ -191,28 +274,30 @@ class SeatSession:
     def _signed_in(self, key: Any) -> str:
         """Sign in with `key`; SeatEnded when the host no longer knows this
         device (the one refusal it gives a credential it won't take)."""
-        try:
-            self.player_name = self._loop.run(
-                self._talk().sign_in_with(key, self.vault)
-            )
+        with _seat_ends_if_refused():
+            self.player_name = self._exchange(lambda c: c.sign_in_with(key, self.vault))
             return self.player_name
-        except SignInError as error:
-            if error.kind == "refused":
-                raise SeatEnded("This device's seat has ended.") from error
-            raise
 
     def reconnect(self) -> str:
         """Connect and sign in again with the key kept in memory; the
         Player's name. NeedsPasscode if the host's salt changed (a new
-        passcode); ChannelError while the host can't be reached."""
-        self.connect()
+        passcode); ChannelError while the host can't be reached. The new
+        connection is the game's only once signed in, so no picture is
+        asked for on it before."""
+        self.close_connection()
 
-        def key(salt: bytes) -> bytes:
-            if salt not in self._keys:
-                raise NeedsPasscode("The passcode changed on the host.")
-            return self._keys[salt]
+        async def opened() -> tuple[RemoteClient, str]:
+            client = await self._open()
+            try:
+                return client, await client.sign_in_with(self._key, self.vault)
+            except BaseException:
+                await client.close()
+                raise
 
-        return self._signed_in(key)
+        with _seat_ends_if_refused():
+            client, name = self._loop.run(opened(), timeout=(OPEN_TURNS + 1) * TIMEOUT)
+        self._client, self.player_name = client, name
+        return name
 
     def change_passcode(self, old: str, new: str) -> None:
         """Change this Player's passcode (ADR 0013): `new` checked here (the
@@ -250,7 +335,7 @@ class SeatSession:
         NoCredential or ChannelError otherwise."""
         self.connect()
         try:
-            self._loop.run(self._talk().ask_reset(self.vault))
+            self._exchange(lambda c: c.ask_reset(self.vault))
         except SignInError as error:
             raise SeatEnded("This device's seat has ended.") from error
 
@@ -266,7 +351,9 @@ class SeatSession:
         (the next read connects again). A new saga may name a picture the
         host hadn't: it is asked for again."""
         try:
-            revision, saga = self._loop.run(self._talk().read_saga(since), timeout=120)
+            revision, saga = self._exchange(
+                lambda c: c.read_saga(since), timeout=LONGEST_TURN
+            )
         except UnreadableReply as problem:
             self.close_connection()
             raise ValueError(str(problem)) from None
@@ -282,7 +369,7 @@ class SeatSession:
         after: dict[str, Any] | None,
     ) -> list[str]:
         try:
-            return self._loop.run(self._talk().send_change(kind, key, before, after))
+            return self._exchange(lambda c: c.send_change(kind, key, before, after))
         except ChangeNotSaved as refused:
             raise NotSaved(f"{kind}:{key}") from refused
 
@@ -290,13 +377,15 @@ class SeatSession:
         """A storyguide's change to the whole saga; the overlaps. NotSaved
         when the host refused it; AlreadyAdvanced as client.send_saga."""
         try:
-            return self._loop.run(self._talk().send_saga(before, after), timeout=120)
+            return self._exchange(
+                lambda c: c.send_saga(before, after), timeout=LONGEST_TURN
+            )
         except ChangeNotSaved as refused:
             raise NotSaved("saga") from refused
 
     def undo_offer(self) -> Undo | None:
         """What the host can undo (undo_season.HostUndo), or None."""
-        found = self._loop.run(self._talk().undo_offer())
+        found = self._exchange(lambda c: c.undo_offer())
         if found is None:
             return None
         back_to, now, lost = found
@@ -304,16 +393,16 @@ class SeatSession:
 
     def undo_season(self, now: str) -> str:
         """Ask the host to undo the advance that reached `now`."""
-        return self._loop.run(self._talk().undo_season(now), timeout=60)
+        return self._exchange(lambda c: c.undo_season(now), timeout=60)
 
     def switched(self, *, playing: bool) -> None:
         """Tell the host a storyguide switched to Playing or to their
         storyguide role, for its log (ADR 0015)."""
-        self._loop.run(self._talk().switched(playing))
+        self._exchange(lambda c: c.switched(playing))
 
     def here(self, record: str) -> list[str]:
         """Say which record this seat has open; who else has it open."""
-        return self._loop.run(self._talk().here(record))
+        return self._exchange(lambda c: c.here(record))
 
     def picture(self, folder: str, name: str) -> bytes | None:
         """A picture the saga names: a few seconds and time for its size at
@@ -321,27 +410,16 @@ class SeatSession:
         for long (ConnectionError or TimeoutError; PictureWait when the
         host says to wait, the connection kept). Pages read `pictures`,
         which runs this on a thread of its own and keeps what it sends.
-        A fetch that fails part way closes the connection,
-        so what is still on its way is never read as the next request's
-        reply: that request finds it dropped and reconnects, as after any
-        dropped connection."""
-        client = self._talk()
+        It takes its turn on the game's connection (`_in_turn`), so it
+        waits for a sync under way to finish first, and its wait starts
+        once its turn comes; one that fails part way closes the
+        connection, as any turn does."""
         found = picture_files.kind(folder)
-        try:
-            return self._loop.run(
-                self._fetch(client, folder, name),
-                # A backstop only: the fetch's own wait ends first.
-                timeout=picture_wait(found.cap if found else 0) + 1,
-            )
-        except picture_files.PictureWait:
-            raise  # a whole reply, read: nothing is on its way
-        except Exception:
-            # Whatever ended it (a timeout, a reply it can't read), parts
-            # may still be on their way. Only this fetch's connection: a
-            # reconnect on another thread may have opened a newer one.
-            if self._client is client:
-                self.close_connection()
-            raise
+        return self._exchange(
+            lambda c: self._fetch(c, folder, name),
+            # A backstop only: the fetch's own wait ends first.
+            timeout=picture_wait(found.cap if found else 0) + 1,
+        )
 
     @staticmethod
     async def _fetch(client: RemoteClient, folder: str, name: str) -> bytes | None:

@@ -137,6 +137,8 @@ async def test_a_revoked_seat_says_so_on_reconnect(hosted: Hosted) -> None:
         hosted.devices.revoke(device.id)
         with pytest.raises(SeatEnded):
             await _off(session.reconnect)
+        # Never the game's connection: nothing is asked on one not signed in.
+        assert session._client is None
     finally:
         await _off(session.close)
 
@@ -197,6 +199,81 @@ async def test_a_picture_given_up_leaves_the_next_request_working(
         assert await _off(session.reconnect) == "Anna"
         revision, saga = await _off(session.read)
         assert saga is not None and revision
+    finally:
+        await _off(session.close)
+
+
+async def _snapshot_held(
+    monkeypatch: pytest.MonkeyPatch, seconds: float
+) -> asyncio.Event:
+    """Hold each snapshot's parts `seconds` after its head is read; the
+    event is set once a snapshot is so held."""
+    parts = RemoteClient._parts
+    reading = asyncio.Event()
+    loop = asyncio.get_running_loop()
+
+    async def slow_snapshot(client: RemoteClient, head: Reply, cap: int) -> bytes:
+        if head.type == "snapshot":
+            loop.call_soon_threadsafe(reading.set)
+            await asyncio.sleep(seconds)
+        return await parts(client, head, cap)
+
+    monkeypatch.setattr(RemoteClient, "_parts", slow_snapshot)
+    return reading
+
+
+async def test_a_picture_fetched_during_a_snapshot_gets_its_own_reply(
+    hosted: Hosted, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pictures come in the background while the sync reads the saga: the
+    picture gets its own reply, and the snapshot reads cleanly."""
+    _portrait(hosted)
+    session = await _joined(hosted)
+    try:
+        reading = await _snapshot_held(monkeypatch, 0.5)
+        read = asyncio.ensure_future(_off(session.read))
+        await asyncio.wait_for(reading.wait(), 5)
+        assert await _off(session.picture, "portraits", "anna.png") == PORTRAIT
+        revision, saga = await read
+        assert saga is not None and revision
+    finally:
+        await _off(session.close)
+
+
+async def test_a_picture_waits_its_turn_behind_a_slow_snapshot(
+    hosted: Hosted, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The picture's own wait starts once its turn comes: a sync slower
+    than that wait doesn't make the picture give up."""
+    _portrait(hosted)
+    session = await _joined(hosted)
+    try:
+        monkeypatch.setattr(seat_session, "PICTURE_WAIT", 0.3)
+        reading = await _snapshot_held(monkeypatch, 1.0)
+        read = asyncio.ensure_future(_off(session.read))
+        await asyncio.wait_for(reading.wait(), 5)
+        assert await _off(session.picture, "portraits", "anna.png") == PORTRAIT
+        revision, saga = await read
+        assert saga is not None and revision
+    finally:
+        await _off(session.close)
+
+
+async def test_a_snapshot_given_up_part_way_is_never_read_by_a_picture(
+    hosted: Hosted, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A read out of time with its parts still coming closes the
+    connection before the picture waiting behind it takes its turn."""
+    _portrait(hosted)
+    session = await _joined(hosted)
+    try:
+        monkeypatch.setattr(seat_session, "LONGEST_TURN", 0.3)
+        await _snapshot_held(monkeypatch, 1.0)
+        with pytest.raises(TimeoutError):
+            await _off(session.read)
+        assert session._client is None
+        with pytest.raises(ConnectionError):
+            await _off(session.picture, "portraits", "anna.png")
     finally:
         await _off(session.close)
 
