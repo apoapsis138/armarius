@@ -761,6 +761,17 @@ stores. A player is offered only vis they may change: the covenant's needs
 covenant rights. The pawns are drawn from the Form first, then the Technique, at
 most the caster's score in each, and can be changed.
 
+**Extra pawns of the Form's vis** and **of the Technique's vis** add vis
+beyond what the Ritual takes, +2 to the Casting Score a pawn. The Ritual's
+own pawns add nothing but count toward the limit: each Art's pawns, the
+Ritual's and the extra together, are at most the caster's score in it, and
+the form says when they go over (DE p. 216). To make room in one Art, move
+the Ritual's own pawns to the other. Each pawn, the Ritual's own too, adds
+a botch die. The extra pawns come from the same vis; the roll card shows
+them as a term of their own, and the result and the Diary say how many
+were extra. Choosing another Ritual or caster clears them. A Casting
+Tablet takes none.
+
 The line under the form gives the Casting Total before the die, the level,
 the botch dice and the pawns. A Ritual always rolls a stress die, with
 botch dice for its vis and the aura, and none for a mastered Ritual cast
