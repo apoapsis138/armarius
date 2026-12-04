@@ -1,9 +1,9 @@
 # At the Virtual Tabletop
 <!-- help: virtual-tabletop -->
 
-The evenings of play. The [Sessions](help:tab-content-sessions) come first, with what happens at one, such as the [Chronicle](help:chronicle) and its rolls. Then come the [Scenes library](help:tab-content-scenes) and the [written Handouts](help:tab-content-handouts) you prepare, and [a Session's page](help:session-page).
+This page covers your evenings of play. The [Sessions](help:tab-content-sessions) come first, with what happens at one, such as the [Chronicle](help:chronicle) and its rolls. Then come the [Scenes library](help:tab-content-scenes) and the [written Handouts](help:tab-content-handouts) you prepare, and [a Session's page](help:session-page).
 
-With the Virtual Tabletop preview on, in the [Settings window](help:settings-window), the Sessions, the Scenes and the Handouts are in the saga page's [Chronicle](help:chronicle-chapter) chapter. A topic that needs the preview says so first.
+Turn on the Virtual Tabletop preview in the [Settings window](help:settings-window) to find the Sessions, the Scenes and the Handouts in the saga page's [Chronicle](help:chronicle-chapter) chapter. A topic that needs the preview says so first.
 
 **See also:** [The saga](help:saga), [Saga Content](help:saga-content), [How to roll at the table](help:guide-rolling)
 

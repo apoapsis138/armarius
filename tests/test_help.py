@@ -223,6 +223,14 @@ def test_the_tabletop_reference_has_a_page_of_its_own():
     assert "(help:virtual-tabletop)" in BOOK.pages["saga-content"].text
 
 
+def test_go_there_names_no_screen_for_a_page_that_gathers_topics():
+    """At the Virtual Tabletop is a help page, not a screen, so Go there
+    doesn't send anyone to it."""
+    assert BOOK.not_here("section-handouts") == (
+        "The Handouts isn't on what Help was opened from."
+    )
+
+
 def test_the_desktops_host_for_players_window_has_its_page():
     assert "host-for-players-window" in BOOK.pages
 

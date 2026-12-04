@@ -175,7 +175,6 @@ MENU_GLOSSES = {
     "custodia": "the saga's enchanted devices",
     "saga-content": "books, catalogs, house rules and spells in play",
     "saga-management": "import, export and hosting",
-    "virtual-tabletop": "Sessions, Scenes and Handouts",
     "tab-secrets": "what only the storyguide knows",
     "section-attention": "what's waiting on the storyguide",
     "section-ahead": "the seasons to come",
@@ -206,7 +205,11 @@ MENU_GLOSSES = {
 #: names the pack by its book alone.
 _PACK_PREFIX = "Assumptions made for "
 #: A menu name in place of a page's title, by help id.
-MENU_TITLES = {"pack-overlay-through-the-aegis": "Through the Aegis"}
+MENU_TITLES = {
+    "pack-overlay-through-the-aegis": "Through the Aegis",
+    # The part of the help it opens is named the same.
+    "virtual-tabletop": "The evenings of play",
+}
 #: Files whose pages the menu lists elsewhere (the guides, Keys).
 UNLISTED_FILES = ("reference.md",)
 #: The generated reference pages, by help id.

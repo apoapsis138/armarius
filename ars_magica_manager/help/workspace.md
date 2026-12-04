@@ -818,7 +818,7 @@ Open it from its card under **Content in Play** on the saga page's [Saga Setting
 
 **The app works out:** what every picker in the saga offers. An entry from a book out of play, or one hidden here, is left out of the pickers, and **Show everything** in a picker lists it, marked. An entry already on a character, laboratory or covenant stays there.
 
-The Sessions, the Scenes library and the written Handouts, with the Chronicle and everything else at a Session, have a page of their own: [At the Virtual Tabletop](help:virtual-tabletop).
+The Sessions, the Scenes library and the written Handouts have a page of their own, with the Chronicle: [At the Virtual Tabletop](help:virtual-tabletop).
 
 **See also:** [The saga](help:saga), [The workspace](help:workspace), [Getting started](help:guide-getting-started)
 
