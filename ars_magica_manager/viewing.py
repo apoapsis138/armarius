@@ -555,7 +555,6 @@ LOOKING_ACTIONS: frozenset[str] = frozenset(
         "export_record",
         # A sheet as Markdown: it only reads, as its copy's reader may.
         "export_markdown",
-        "go_to",
         "find",
         # A character's changes since the last Session: it only reads.
         "what_changed",

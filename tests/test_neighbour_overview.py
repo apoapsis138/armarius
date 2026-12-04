@@ -187,7 +187,7 @@ def test_the_header_keeps_short_facts_not_linked_from_nor_in_stories() -> None:
     _story(saga, Link("neighbours", "coven"))
     labels = [f.label for f in region_sheet.neighbour_facts(saga, coven)]
     assert "Linked from" not in labels and "In stories" not in labels
-    # Go To still names them: the page does, on its Overview.
+    # The page still names them, on its Overview.
     named = {label for label, _ in go_to.targets(saga, coven)}
     assert {"Linked from", "In stories"} <= named
 

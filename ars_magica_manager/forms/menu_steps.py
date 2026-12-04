@@ -75,6 +75,7 @@ from ..rules import covenfolk, creation_tradition, lab_seasons
 from ..rules import creation as creation_rules
 from ..rules import creation_covenant as cov_creation
 from ..rules import hedge_casting as hc
+from ..sections import AGENTS_SECTION, SESSIONS_SECTION
 from . import creation as creation_forms
 from . import importing as import_forms
 from . import interests as interests_forms
@@ -1005,9 +1006,10 @@ def on_session(page: Page, step: Callable[[Saga, Session], Command]) -> Command:
     if page.session is not None:
         return step(page.saga, page.session)
     shown = sessions.in_order(page.saga)
-    if page.row is None or not 0 <= page.row < len(shown):
+    row = page.chosen_row(SESSIONS_SECTION)
+    if row is None or not 0 <= row < len(shown):
         return Refuse("Sessions", "Choose a Session first.")
-    return step(page.saga, shown[page.row])
+    return step(page.saga, shown[row])
 
 
 def needs[T](
@@ -1065,12 +1067,13 @@ def sheet_roll_step(page: Page) -> Command:
 def on_agent(
     build: Callable[[Page, Character, int], Command],
 ) -> Callable[[Page], Command]:
-    """A More command on the Agents list's chosen agent (`page.row`)."""
+    """A More command on the Agents list's chosen agent."""
 
     def run(page: Page) -> Command:
-        if page.character is None or page.row is None:
+        row = page.chosen_row(AGENTS_SECTION)
+        if page.character is None or row is None:
             return Refuse("More", "Choose an agent first.")
-        return build(page, page.character, page.row)
+        return build(page, page.character, row)
 
     return run
 

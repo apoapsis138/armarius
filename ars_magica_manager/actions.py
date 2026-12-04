@@ -613,16 +613,6 @@ class ActionFacts(Protocol):
         """The record on show that has an In Creation / In Play mode."""
         ...
 
-    def device_action_enabled(self, action: str) -> bool:
-        """Whether Instill an Effect or Use a Charge can act on the chosen
-        device."""
-        ...
-
-    def to_give(self) -> giving.Gift | None:
-        """What Give would give: the chosen row of the section focus is
-        in, if that section lists things that can be given away."""
-        ...
-
     def record_to_export(self) -> Record | None: ...
 
     def record_to_delete(

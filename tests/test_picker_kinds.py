@@ -48,7 +48,7 @@ from ars_magica_manager.commands import (
     waiting,
 )
 from ars_magica_manager.forms import covenant as covenant_forms
-from ars_magica_manager.forms import go_to, travel
+from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.forms import worksheet as worksheet_forms
 from ars_magica_manager.forms.neighbour import choose_ruler
@@ -60,7 +60,6 @@ from ars_magica_manager.models import (
     Combatant,
     Creature,
     Laboratory,
-    Link,
     Neighbour,
     Saga,
 )
@@ -827,22 +826,6 @@ def test_no_picker_is_headed_by_kind():
         and by.id == "KIND"
     ]
     assert not headed, "a picker headed by Kind (list it A-Z): " + "; ".join(headed)
-
-
-def test_go_to_lists_what_a_page_names_a_to_z():
-    saga = Saga(id="s", name="Saga")
-    court = Neighbour(id="court", name="The Court", kind="faction")
-    for name in ("Wulfric", "Aelfgifu"):
-        saga.characters.append(Character(id=name.lower(), name=name, type="grog"))
-        court.links.append(Link("characters", name.lower()))
-    saga.neighbours.append(court)
-    step = go_to.go_to(saga, court)
-    assert isinstance(step, Choose) and not step.headings
-    entries = step.choices()
-    assert [entries[i].label for i in in_headings(step, entries)] == [
-        "Aelfgifu",
-        "Wulfric",
-    ]
 
 
 def test_a_record_picker_with_no_filter_keeps_its_own_order():

@@ -1,30 +1,23 @@
-"""Go To: the records a page names, to open one. No page opens it as a
-form: the desktop draws each name as a link instead, and gives a Links
-row an Open button (open_link).
+"""The records a page names, and opening one: a Links row's Open
+(open_link) and a card's (open_ref) end in a commands.Go, which the
+desktop follows.
 
 What a page names comes from its facts' references (references.Ref):
 a neighbour's ruler, liege and place, who answers to it, and what its
 kind works out (a place's claimant and what is found there); a
-character's, covenant's or laboratory's Connections; then its Links.
-Choosing one ends the steps with a commands.Go, which the front-end
-follows."""
+character's, covenant's or laboratory's Connections; then its Links."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from .. import connections, neighbours, references
-from ..catalog_filters import Facet
-from ..commands import Act, Choice, Choose, Command, Go, PickerKind, Refuse
-from ..markup import escape
+from ..commands import Act, Command, Go, Refuse
 from ..models import Creature, Neighbour, Saga
 from ..references import Fact, Ref
 from ..sheets import creature as creature_sheet
 from ..sheets import region as region_sheet
 from .world import links_title
-
-#: Go To's filter: what the page names each as (its list is A-Z).
-NAMED_AS = "Named as"
 
 
 def _facts(saga: Saga, record: Any) -> list[Fact]:
@@ -36,8 +29,8 @@ def _facts(saga: Saga, record: Any) -> list[Fact]:
     if not isinstance(record, Neighbour):
         return []
     # A neighbour's page names the records linking to it and its stories
-    # as cards on its Overview, not in its header facts, so Go To adds
-    # them to the header's.
+    # as cards on its Overview, not in its header facts, so they are added
+    # to the header's here.
     return (
         region_sheet.neighbour_facts(saga, record)
         + neighbours.worked_out(saga, record)
@@ -81,31 +74,6 @@ def record_kind(record: Any) -> str:
     return references.KINDS.get(type(record), "")
 
 
-def go_to(saga: Saga, record: Any) -> Command:
-    """Go To: choose one of the records `record`'s page names, and open
-    it."""
-    named = targets(saga, record)
-    if not named:
-        return Refuse("Go To", "This page names no other record.")
-    return Choose(
-        "Go To",
-        lambda: [
-            Choice(
-                escape(each.name),
-                each,
-                f"[$label]{escape(label)}[/]",
-                facets=((NAMED_AS, label),),
-            )
-            for label, each in named
-        ],
-        Go,
-        filters=(Facet(NAMED_AS, any_words="Any name"),),
-        help_id="go-to",
-        kind=PickerKind.RECORD,
-        picker="go_to",
-    )
-
-
 def open_link(saga: Saga, record: Any, row: int) -> Command:
     """A Links row's Open: the record it points at."""
     links = getattr(record, "links", [])
@@ -124,7 +92,3 @@ def opens(saga: Saga, record: Any, row: int) -> bool:
     """Whether a Links row's Open has a page to go to."""
     links = getattr(record, "links", [])
     return row < len(links) and link_ref(saga, links[row]) is not None
-
-
-def has_targets(saga: Saga, record: Any) -> bool:
-    return bool(targets(saga, record))

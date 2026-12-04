@@ -161,18 +161,13 @@ def test_parse_puts_level_three_topics_on_the_page_above():
 _WRITTEN_HELP_ID = re.compile(r"help_id\s*(?::\s*\w+\s*)?=\s*\"([\w-]+)\"")
 
 
-#: Help ids of core forms no page of the app opens (Go To: More's list of
-#: what a page names, which the desktop draws as links instead).
-_UNOPENED = frozenset({"go-to"})
-
-
 def test_every_help_id_written_in_the_source_has_its_topic():
     root = Path(ht.__file__).parent
     missing = []
     for path in sorted(root.rglob("*.py")):
         where = path.relative_to(root).as_posix()
         for found in _WRITTEN_HELP_ID.finditer(path.read_text(encoding="utf-8")):
-            if found.group(1) not in BOOK.topics.keys() | _UNOPENED:
+            if found.group(1) not in BOOK.topics:
                 missing.append(f"{where}: {found.group(1)}")
     assert not missing, "help ids with no Help topic: " + "; ".join(missing)
 
