@@ -93,7 +93,7 @@ start a saga from a sourcebook](help:guide-book-packs)).
     land, cattle and cathach. It's recognised a year later.
   - The roster gains a Cathach column, saying what it is, who took it, or
     when a new covenant is recognised. The roll call asks whether each
-    covenant shows it (see [Attendance](help:section-meeting-attendance)).
+    covenant shows it (see [The Vote](help:section-meeting-vote)).
   - New Covenant and Found a Covenant Here say what founding asks. Hibernia
     recognises no vassal covenants, so a covenant's Edit refuses a liege
     in the same Tribunal.
@@ -526,17 +526,28 @@ may roll for the circulator types it.
 <!-- help: tab-trib-meeting -->
 
 Holding the Tribunal: the meeting being held, or, before it opens, the
-order of business the next one would hold. At the top:
+order of business the next one would hold.
 
-- **Now** names the step in hand and its number ("Step 5 of 12").
-- **Then** names the step after it.
-- **To go on** says how to hold it.
+The **step bar** stays at the top of the chapter as the rest scrolls
+under it:
+
+- **Now** names the step in hand, its number and its day ("Step 5 of 12:
+  The First Day › Fengheld v. Keep"), or says the meeting isn't open yet.
+- **Hold**, the main button, holds the step in hand, and saving it opens
+  the next. Before the meeting opens, it calls the roll, which opens it.
+- **Abandon** gives up the meeting, keeping whatever its steps changed.
+  It is there only while a meeting is being held.
+
+Under the bar:
+
+- **Held at** says where it meets.
+- **Then** names the step after the one in hand.
 - **Present** and **Quorum** say who is in the hall.
 
 See [Hold Tribunal](help:hold-tribunal) for how the steps run, and [How
 to hold a Tribunal](help:guide-tribunal).
 
-At the top of the chapter is **The Hall**, the meeting drawn as an
+Under them is **The Hall**, the meeting drawn as an
 amphitheatre with one seat for each vote. Each covenant's seats fill one
 wedge, sized to its votes, in the order of the roll; dashed lines part
 the wedges. Each seat is a small shield showing its magus's House: gold
@@ -553,7 +564,9 @@ motion on).
   votes For, Against and undecided.
 - Click the floor, away from the seats, to choose nothing. With nothing
   chosen, the inspector shows the case being heard or voted on, or else
-  the step in hand.
+  the step in hand. A case shows in a line: whether it is being heard or
+  put to the vote, who brings it and against whom. Turn on **What
+  happens** under it to read the whole case.
 
 **The roll call.** Until the roll call is held, the Hall shows it. The
 Praeco calls each covenant in the order of the roll, and its wedge fills
@@ -597,34 +610,57 @@ covenants, and its numbers. A key or a click enters the hall.
 ### Order of Business
 <!-- help: section-meeting-business -->
 
-The meeting's steps, day by day:
+The meeting's steps, under a heading for each day:
 
 - the first day: the roll call and the Opening
 - each case and motion on the day the Opening set for it: its hearing,
   then its vote, unless it was settled at the private hearing
 - the last day: the rulings, the treasury and the Closing
 
-A step held is marked ✓, and the step in hand ▶. The chosen step is
-described under the list. First comes what was entered at it, then what
-the app works out at it and what each entry changes.
+Each step is marked **✓ held**, **▶ in hand** (in bold) or **to come**.
+The chosen step is described in the inspector. First comes what was
+entered at it, then what the app works out at it and what each entry
+changes.
 
 At a hearing each side's argument, one at most, adds its debate bonus or
 penalty, and the form lists them. Holding the hearing marks each won or
 lost (see [The chosen argument](help:section-trib-argument)).
 
-**Hold** holds the chosen step, again if it was held already, or with
-none chosen the step in hand, and saving it opens the next. Before the
-meeting opens, it calls the roll, which opens it. **Abandon** gives up
-the meeting, keeping whatever its steps changed. Choose a step to read
-what was entered at it beside the list.
+**Hold step** holds the step chosen in the list, again if it was held
+already (the roll call, to change who is present), and saving it opens
+the next. To go on from the step in hand, use **Hold** on the step bar
+at the top of the chapter; **Abandon** is beside it.
 
 ### The Vote
 <!-- help: section-meeting-vote -->
 
-The vote on the case in hand, or the last one voted on. Each covenant is
-listed as the Praeco calls it, in the order of the roll, with its votes
-for, against and undecided, and how many of them the debate swayed. Then
-comes the tally, with a bar for the hall.
+Who is in the hall, and the vote on the case in hand, or the last one
+voted on. Each covenant is listed once, as the Praeco calls it, in the
+order of the roll:
+
+- its magi, how many are absent, the proxies it carries, and its votes in
+  the hall;
+- with a case to vote on, its votes for, against and undecided, and how
+  many of them the debate swayed.
+
+Then comes the tally, with a bar for the hall. Before any case is in
+hand, the table has only who is in the hall.
+
+A covenant's votes are its magi present, and its proxies if the Presiding
+Quaesitor allowed them. Proxies set aside are shown but not counted. Who
+is present, and who votes, is set at the roll call (see [Hold
+Tribunal](help:hold-tribunal)); to change it later, choose the roll call
+in the Order of Business and use **Hold step**.
+
+Under Hibernia's customs the roll call also asks whether each covenant
+shows its cathach, ticked unless it was taken or the covenant is still
+being founded. A covenant that doesn't show it has no votes, not even the
+proxies it carries, and its line says so.
+
+In the Rhine, a Tremere whose sigil the House's exarch casts (Stentorius
+or Severicus) has no vote of their own. The exarch's covenant carries it
+as a proxy, and the Tremere's own covenant doesn't count them (Guardians
+of the Forests pp. 84, 109). Their sheet says who casts it.
 
 Each covenant starts from its leaning:
 
@@ -644,27 +680,6 @@ covenants called (see [Hold Tribunal](help:hold-tribunal)).
 
 **Edit** holds the vote. There you can change each covenant's leaning,
 each saying why it leans as it does, and, on a tie, how the Praeco casts.
-
-### Attendance
-<!-- help: section-meeting-attendance -->
-
-Each covenant's magi, how many are absent, the proxies it carries, and its
-votes in the hall. Its votes are its magi present, and its proxies if the
-Presiding Quaesitor allowed them. Proxies set aside are shown but not
-counted. Who is present, and who votes, is set at the roll call (see
-[Hold Tribunal](help:hold-tribunal)).
-
-Under Hibernia's customs the roll call also asks whether each covenant
-shows its cathach, ticked unless it was taken or the covenant is still
-being founded. A covenant that doesn't show it has no votes, not even the
-proxies it carries, and its line says so.
-
-In the Rhine, a Tremere whose sigil the House's exarch casts (Stentorius
-or Severicus) has no vote of their own. The exarch's covenant carries it
-as a proxy, and the Tremere's own covenant doesn't count them (Guardians
-of the Forests pp. 84, 109). Their sheet says who casts it.
-
-**Edit** holds the roll call again.
 
 ## Peripheral Code
 <!-- help: tab-trib-code -->

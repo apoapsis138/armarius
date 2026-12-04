@@ -1592,11 +1592,16 @@ def _table_model(table: Table, p: Palette) -> QStandardItemModel:
             if heading:
                 cell.setFlags(Qt.ItemFlag.ItemIsEnabled)
                 cell.setForeground(QBrush(QColor(colour or p["heading"])))
-            elif numeric[c]:
+            if numeric[c]:
+                # A heading row's numbers (a total) too sit under their column.
                 cell.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            elif columns[c] == "Art" and shown.title() in ARTS:
+            elif not heading and columns[c] == "Art" and shown.title() in ARTS:
                 cell.setIcon(art_icon(shown.title(), p))
-            elif columns[c] == "Gild" and (tree := gild_tree(shown)) is not None:
+            elif (
+                not heading
+                and columns[c] == "Gild"
+                and (tree := gild_tree(shown)) is not None
+            ):
                 cell.setIcon(QIcon(marks.gild_pixmap(tree, p["foreground"], 18)))
             model.setItem(r, c, cell)
     return model

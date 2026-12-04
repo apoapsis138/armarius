@@ -83,7 +83,7 @@ from .models import (
 from .references import Fact
 from .rules import debate, hermetic_law
 from .rules.apprentice_seasons import gifted
-from .sections import ATTENDANCE_SECTION, BUSINESS_SECTION, VOTE_SECTION
+from .sections import BUSINESS_SECTION, VOTE_SECTION
 from .sheets import tribunal as tribunal_sheet
 from .tribunal_packages import Envoy
 
@@ -3372,26 +3372,43 @@ def guide_lines(
     ]
 
 
+#: The key of a step form's What happens toggle among its values: on, the
+#: form shows how saving goes on and what the step works out and changes.
+WHAT_HAPPENS = "what_happens"
+
+
 def _intro(
     saga: Saga, tribunal: Tribunal, meeting: Meeting, step: Step
 ) -> list[DialogField]:
-    """The head of a step's form: where it stands and what follows, then
-    its guide."""
+    """The head of a step's form: one line, where it stands and what
+    follows; then, while What happens is on, how saving goes on and its
+    guide."""
     number, count, _following = position(tribunal, meeting, step)
     following = next_step(tribunal, meeting, step)
     if isinstance(step, Closing):
         then = "Closing ends the meeting."
+        going_on = "Saving holds it and closes the meeting."
     elif following is None:
         then = "Saving holds it."
+        going_on = "Saving holds it."
     else:
-        then = (
-            f"Saving holds it and opens the next: {following.title}. "
+        then = f"Next: {following.title}."
+        going_on = (
+            "Saving holds it and opens the next step. "
             "Cancel to stop; the meeting waits at the step in hand."
         )
-    lines = guide_lines(saga, tribunal, meeting, step, markup=False)
+    lines = [going_on, *guide_lines(saga, tribunal, meeting, step, markup=False)]
+
+    def told(values: dict[str, Any]) -> bool:
+        return bool(values.get(WHAT_HAPPENS))
+
     return [
+        DialogField(WHAT_HAPPENS, "What happens", "toggle", False),
         DialogField("_where", "", "info", f"Step {number} of {count}. {then}"),
-        *(DialogField(f"_guide_{i}", "", "info", line) for i, line in enumerate(lines)),
+        *(
+            DialogField(f"_guide_{i}", "", "info", line, show_if=told)
+            for i, line in enumerate(lines)
+        ),
     ]
 
 
@@ -3505,30 +3522,39 @@ def title(saga: Saga, tribunal: Tribunal) -> str:
     return f"{words}: {meeting.get('season', '')} {meeting.get('year', '')}"
 
 
+@dataclass(frozen=True)
+class StepBar:
+    """What the bar over the meeting says: the step in hand (or that the
+    meeting is not yet open), and whether there is a meeting to abandon."""
+
+    words: str
+    opened: bool
+
+
+def step_bar(saga: Saga, tribunal: Tribunal) -> StepBar:
+    """The bar over the meeting (Facade): it asks the meeting which step
+    is in hand rather than reading its steps."""
+    meeting = tribunal.meeting
+    if meeting is None:
+        return StepBar("Not yet opened: Hold calls the roll and opens it.", False)
+    number, count, _following = position(tribunal, meeting, current(tribunal, meeting))
+    return StepBar(f"Step {number} of {count}: {now_text(tribunal, meeting)}", True)
+
+
 def facts(saga: Saga, tribunal: Tribunal) -> list[Fact]:
-    """Where it is held, the step in hand and the one after it, how to go
-    on, the votes in the hall and the quorum."""
+    """Where it is held, the step after the one in hand (the step bar
+    names that one), the votes in the hall and the quorum."""
     meeting = record(saga, tribunal)
-    held_at = meeting.get("place") or "(not set)"
+    held_at = Fact("Held at", meeting.get("place") or "(not set)")
     if tribunal.meeting is None:
-        return [
-            Fact("Held at", held_at),
-            Fact(
-                "Now",
-                "Not yet opened: holding the first step calls the roll and opens it",
-            ),
-        ]
-    step = current(tribunal, meeting)
-    number, count, _following = position(tribunal, meeting, step)
-    following = next_step(tribunal, meeting, step)
+        return [held_at]
+    following = next_step(tribunal, meeting, current(tribunal, meeting))
     return [
-        Fact("Held at", held_at),
-        Fact("Now", f"Step {number} of {count}: {now_text(tribunal, meeting)}"),
+        held_at,
         Fact(
             "Then",
             following.title if following is not None else "the meeting closes",
         ),
-        Fact("To go on", "Edit (e) holds the step in hand; each opens the next"),
         Fact("Present", present_text(saga, tribunal, meeting)),
         Fact("Quorum", quorum(saga, tribunal, meeting)),
     ]
@@ -3540,70 +3566,52 @@ def business_title(saga: Saga, tribunal: Tribunal) -> str:
 
 
 def business_grid(saga: Saga, tribunal: Tribunal) -> Grid:
-    """Each step and its day (named on the day's first step): held ✓,
-    the one in hand ▶, the rest to come."""
+    """The steps by day, each day a heading over its steps (keyed by
+    their place in the order of business), each marked held ✓, in hand ▶
+    or to come."""
     meeting = record(saga, tribunal)
-    found = steps(tribunal, meeting)
     now = current(tribunal, meeting).key if tribunal.meeting is not None else None
     rows: list[list[str]] = []
+    keys: list[int | None] = []
     styles: dict[tuple[int, int], str] = {}
     shown_day = 0
-    for index, step in enumerate(found):
+    for index, step in enumerate(steps(tribunal, meeting)):
+        if step.day != shown_day:
+            rows.append([day_name(step.day), ""])
+            keys.append(None)
+            shown_day = step.day
+        row = len(rows)
         if held(meeting, step):
             mark = "✓ held"
         elif step.key == now:
             mark = "▶ in hand"
-            for column in range(3):
-                styles[(index, column)] = "b"
+            styles[(row, 0)] = styles[(row, 1)] = "b"
         else:
-            mark = ""
-        day = day_name(step.day) if step.day != shown_day else ""
-        rows.append([step.title, day, mark])
-        shown_day = step.day
-    return Grid(
-        ["Step", "Day", ""],
-        rows,
-        list(range(len(rows))),
-        "",
-        styles,
-        caps=[44, 17, 9],
-    )
+            mark = "to come"
+            styles[(row, 1)] = "$label"
+        rows.append([step.title, mark])
+        keys.append(index)
+    return Grid(["Step", ""], rows, keys, "", styles, caps=[44, 9])
 
 
-def attendance_title(saga: Saga, tribunal: Tribunal) -> str:
-    votes, _ = hall(saga, tribunal, record(saga, tribunal))
-    return f"Attendance ({votes} vote{'' if votes == 1 else 's'} in the hall)"
-
-
-def attendance_grid(saga: Saga, tribunal: Tribunal) -> Grid:
-    """Each covenant's magi, those absent, the proxies it carries and the
-    votes it has in the hall."""
-    meeting = record(saga, tribunal)
-    credential = tribunal_packages.of(tribunal).credential
-    rows = []
-    for covenant in tribunals.covenants_of(saga, tribunal):
-        proxies = carried(tribunal, meeting, covenant)
-        magi, allowed = present(saga, tribunal, meeting, covenant)
-        set_aside = proxies and ruling(meeting, covenant) == SET_ASIDE
-        votes = str(magi + allowed)
-        if not shows(saga, tribunal, meeting, covenant):
-            votes = f"0, no {credential}"
-        rows.append(
-            [
-                covenant.name,
-                str(world.votes(saga, covenant)),
-                str(absent(saga, meeting, covenant) or ""),
-                f"{proxies} (set aside)" if set_aside else str(proxies or ""),
-                votes,
-            ]
-        )
-    return Grid(
-        ["Covenant", "Magi", "Absent", "Proxies", "Votes"],
-        rows,
-        list(range(len(rows))),
-        "No covenant belongs to this Tribunal yet.",
-        caps=[22, 4, 6, 13, 0],
-    )
+def _attending(
+    saga: Saga, tribunal: Tribunal, meeting: Meeting, voter: Covenant | Envoy
+) -> list[str]:
+    """A voter's magi, those absent, the proxies it carries and its votes
+    in the hall (an envoy has its one vote and no roll)."""
+    if isinstance(voter, Envoy):
+        return ["", "", "", "1"]
+    proxies = carried(tribunal, meeting, voter)
+    set_aside = proxies and ruling(meeting, voter) == SET_ASIDE
+    votes = str(sum(present(saga, tribunal, meeting, voter)))
+    if not shows(saga, tribunal, meeting, voter):
+        votes = f"0, no {tribunal_packages.of(tribunal).credential}"
+    return [
+        str(world.votes(saga, voter)),
+        str(absent(saga, meeting, voter)),
+        f"{proxies} (set aside)" if set_aside else str(proxies),
+        votes,
+    ]
 
 
 def vote_case(saga: Saga, tribunal: Tribunal) -> Case | None:
@@ -3624,38 +3632,59 @@ def vote_case(saga: Saga, tribunal: Tribunal) -> Case | None:
 
 
 def vote_title(saga: Saga, tribunal: Tribunal) -> str:
+    """ "The Vote: Fengheld v. Keep (23 votes)", or with no case to vote
+    on, "The Vote (23 votes in the hall)"."""
+    votes, _ = hall(saga, tribunal, record(saga, tribunal))
+    counted = f"{votes} vote{'' if votes == 1 else 's'}"
     case = vote_case(saga, tribunal)
     if case is None:
-        return "The Vote"
-    votes, _ = hall(saga, tribunal, record(saga, tribunal))
-    return f"The Vote: {case.title} ({votes})"
+        return f"The Vote ({counted} in the hall)"
+    return f"The Vote: {case.title} ({counted})"
+
+
+#: The vote table's columns: who is in the hall, then how they vote.
+_HALL_COLUMNS = ["Covenant", "Magi", "Absent", "Proxies", "Votes"]
+_VOTE_COLUMNS = ["For", "Against", "Undecided", "Note"]
 
 
 def vote_grid(saga: Saga, tribunal: Tribunal, *, tally_row: bool = False) -> Grid:
-    """Each covenant as the Praeco calls it: its votes for, against and
-    undecided, and those the debate swayed; then (`tally_row`) the
-    tally, for a front-end that draws no bar under it."""
+    """Each covenant once, as the Praeco calls it: its magi, those absent,
+    the proxies it carries and its votes in the hall; then, with a case
+    to vote on, its votes for, against and undecided, and those the
+    debate swayed; then (`tally_row`) the tally, for a front-end that
+    draws no bar under it."""
     case = vote_case(saga, tribunal)
     meeting = record(saga, tribunal)
     rows: list[list[str]] = []
     styles: dict[tuple[int, int], str] = {}
-    called = list(call_the_vote(saga, tribunal, meeting, case)) if case else []
+    if case is None:
+        for voter in voters(saga, tribunal, meeting):
+            rows.append([voter.name, *_attending(saga, tribunal, meeting, voter)])
+        return Grid(
+            _HALL_COLUMNS,
+            rows,
+            list(range(len(rows))),
+            "No covenant belongs to this Tribunal yet.",
+            caps=[22, 4, 6, 13, 0],
+        )
+    called = list(call_the_vote(saga, tribunal, meeting, case))
+    note_column = len(_HALL_COLUMNS) + 3
     for index, c in enumerate(called):
         note = ""
-        if case is not None and _party(c.covenant, case.brought_by):
+        if _party(c.covenant, case.brought_by):
             note = "brings it"
-        elif case is not None and _party(c.covenant, case.against):
+        elif _party(c.covenant, case.against):
             note = "defends"
         if c.swayed:
             note = _join_words(note, f"{c.swayed} swayed")
-            styles[(index, 5)] = "$warning"
+            styles[(index, note_column)] = "$warning"
         rows.append(
             [
                 c.covenant.name,
-                str(c.votes),
-                str(c.yes or "·"),
-                str(c.no or "·"),
-                str(c.abstain or "·"),
+                *_attending(saga, tribunal, meeting, c.covenant),
+                str(c.yes),
+                str(c.no),
+                str(c.abstain),
                 note,
             ]
         )
@@ -3663,18 +3692,19 @@ def vote_grid(saga: Saga, tribunal: Tribunal, *, tally_row: bool = False) -> Gri
     if called and tally_row:
         yes, no, abstain = called[-1].tally
         rows.append(
-            ["Tally", str(yes + no + abstain), str(yes), str(no), str(abstain), ""]
+            ["Tally", "", "", "", str(yes + no + abstain), str(yes), str(no)]
+            + [str(abstain), ""]
         )
         keys.append(None)
-        for column in range(6):
+        for column in range(len(rows[-1])):
             styles[(len(rows) - 1, column)] = "b"
     return Grid(
-        ["Covenant", "Votes", "For", "Against", "Undecided", "Note"],
+        _HALL_COLUMNS + _VOTE_COLUMNS,
         rows,
         keys,
-        "No case to vote on.",
+        "No covenant belongs to this Tribunal yet.",
         styles,
-        caps=[22, 5, 3, 7, 9, 24],
+        caps=[22, 4, 6, 13, 5, 3, 7, 9, 24],
     )
 
 
@@ -3717,6 +3747,23 @@ def case_in_hand(tribunal: Tribunal) -> Case | None:
         return None
     now = current(tribunal, tribunal.meeting)
     return now.case if isinstance(now, (Hearing, Vote)) else None
+
+
+def in_hand_line(tribunal: Tribunal) -> str:
+    """The case in hand in a line: being heard or put to the vote, and
+    who brings it and against whom ("" with no case in hand)."""
+    if tribunal.meeting is None:
+        return ""
+    now = current(tribunal, tribunal.meeting)
+    if not isinstance(now, (Hearing, Vote)):
+        return ""
+    case = now.case
+    parts = ["Being heard" if isinstance(now, Hearing) else "Put to the vote"]
+    if case.brought_by.strip():
+        parts.append(f"brought by {case.brought_by.strip()}")
+    if case.against.strip():
+        parts.append(f"against {case.against.strip()}")
+    return " · ".join(parts)
 
 
 def step_text(saga: Saga, tribunal: Tribunal, index: int | None) -> str:
@@ -3775,29 +3822,10 @@ def business_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
     )
 
 
-def attendance_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
-    """Edit holds the roll call (which opens the meeting if it isn't
-    open)."""
-
-    def edit(_row: int) -> Command:
-        if tribunal.meeting is None:
-            return hold(saga, tribunal)
-        roll = next(
-            s for s in steps(tribunal, tribunal.meeting) if s.key == "attendance"
-        )
-        return step_form(saga, tribunal, roll)
-
-    return SectionOps(
-        edit=edit,
-        rows=lambda: [c.name for c in tribunals.covenants_of(saga, tribunal)],
-    )
-
-
 def ops(saga: Saga, tribunal: Tribunal) -> dict[str, SectionOps]:
     """The hall's sections the core edits, by id."""
     return {
         BUSINESS_SECTION: business_ops(saga, tribunal),
-        ATTENDANCE_SECTION: attendance_ops(saga, tribunal),
         VOTE_SECTION: vote_ops(saga, tribunal),
     }
 
