@@ -8,6 +8,8 @@ from __future__ import annotations
 import random
 
 from ars_magica_manager import deeds
+from ars_magica_manager import saga_content as sc
+from ars_magica_manager import spells as spl
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import gauntlet as gf
@@ -197,6 +199,20 @@ def test_learning_a_cantation_needs_the_option():
     offered = gf.cantation_spells(saga, hugo)
     assert any((s.level or 0) > 10 for s in offered)
     assert not any(s.ritual for s in offered)
+
+
+def test_a_cantation_leaves_out_a_saga_spell_whose_source_is_out_of_play():
+    # As the other spell pickers and Saga Content do (spells.out_of_play).
+    saga = _saga(cantations=True)
+    hugo = saga.character("a")
+    sc.add_source(saga, {"abbreviation": "RHR", "title": "Rhine House Rules"})
+    errand = spl.add_own_spell(saga, "The Raven's Errand", "Rego", "Animal")
+    errand.source, errand.level = "RHR", 10
+    plain = spl.add_own_spell(saga, "Plain", "Creo", "Ignem")
+    plain.level = 10
+    sc.set_books_in_play(saga, [])  # the core book only: RHR out
+    offered = {s.id for s in gf.cantation_spells(saga, hugo)}
+    assert errand.id not in offered and plain.id in offered
 
 
 def test_the_commands_are_offered_to_an_apprentice():

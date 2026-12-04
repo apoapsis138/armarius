@@ -98,6 +98,9 @@ def nothing_listed(
 OUT_OF_PLAY = "book not in play"
 #: Why Show everything marks an entry: the saga hides it.
 HIDDEN_HERE = "hidden in this saga"
+#: Why Show everything marks an entry of the saga's own: it cites one of
+#: the saga's own sources, out of play.
+SOURCE_OUT_OF_PLAY = "source not in play"
 
 
 @dataclass(frozen=True)

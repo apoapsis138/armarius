@@ -398,6 +398,24 @@ def test_a_picker_row_names_a_saga_spells_own_source() -> None:
     assert rows[booked.id].endswith("  Saga[/]")
 
 
+def test_a_picker_leaves_out_a_saga_spell_whose_source_is_out_of_play() -> None:
+    # As Saga Content does (spells.out_of_play): not offered, and Show
+    # everything lists it marked why.
+    saga = _sample_saga_with_covenant()
+    sc.add_source(saga, {"abbreviation": "RHR", "title": "Rhine House Rules"})
+    errand = spl.add_own_spell(saga, "The Raven's Errand", "Rego", "Animal")
+    errand.source = "RHR"
+    plain = spl.add_own_spell(saga, "Plain", "Creo", "Ignem")
+    sc.set_books_in_play(saga, [])  # the core book only: RHR out
+    offered = {c.value for c in spell_forms.spell_choices(saga, set())}
+    assert errand.id not in offered and plain.id in offered
+    others = {
+        c.value: c.label for c in spell_forms.spell_choices(saga, set(), in_play=False)
+    }
+    assert others[errand.id].endswith("[dim](source not in play)[/]")
+    assert plain.id not in others
+
+
 def test_a_saga_sources_book_is_its_abbreviation_or_told_apart() -> None:
     # Untitled, a source is under its abbreviation; a title that is a
     # book's, "Saga" or another source's has its abbreviation added, so
