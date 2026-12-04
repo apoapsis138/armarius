@@ -18,6 +18,10 @@ Magic Resistance), halve Parma's part against one (Flawed Parma Magica), or
 halve the Penetration Total (Weak Magic). Against a target with Secret
 Name no sympathetic connection works (DE p. 235).
 
+A spell of Personal Range needn't overcome its own caster's Magic
+Resistance; one of any other Range cast on themselves must (DE p. 221;
+Errata p. 26). A Personal spell affects only its caster (DE p. 303).
+
 No screen uses aegis_penalty() yet: it is a rule for a screen still to come,
 and only the tests call it.
 """
@@ -38,7 +42,8 @@ from .scores import character_source
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Penetration, "
-    "Arcane Connections and Magic Resistance, pp. 215, 219-221"
+    "Arcane Connections and Magic Resistance, pp. 215, 219-221; Range, "
+    "p. 303; Errata, p. 26"
 )
 FAITH_SOURCE = "Realms of Power: The Divine, True Faith, pp. 56-61"
 
@@ -167,6 +172,31 @@ def penetrates(penetration: int, magic_resistance: int | None) -> bool:
     """Whether a Penetration Total beats Magic Resistance (strictly); a
     target with none (None) is always affected."""
     return magic_resistance is None or penetration > magic_resistance
+
+
+#: The Range whose spell its caster's own Magic Resistance doesn't stop.
+PERSONAL = "Personal"
+OWN_RESISTANCE_SOURCE = "DE p. 221; Errata p. 26"
+#: Why a Personal spell is refused at anyone else (DE p. 303).
+ONLY_ITS_CASTER = "A Personal spell affects only its caster (DE p. 303)."
+
+
+def personal_on_caster(
+    spell_range: str, caster: Character, target: Character | None
+) -> bool:
+    """Whether a spell skips its target's Magic Resistance for being of
+    Personal Range and cast on its own caster. A spell of any other Range
+    must penetrate the caster's resistance even cast on themselves (DE p.
+    221; Errata p. 26)."""
+    return spell_range == PERSONAL and target is not None and target.id == caster.id
+
+
+def own_resistance_note(spell_name: str, caster: Character) -> str:
+    """The working's line for a Personal spell on its caster."""
+    return (
+        f"{spell_name} is Personal: {caster.name}'s own Magic Resistance doesn't "
+        f"stop it ({OWN_RESISTANCE_SOURCE})."
+    )
 
 
 def magic_resistance(

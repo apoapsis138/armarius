@@ -797,6 +797,20 @@ unconsciousness (DE p. 213). A failure or a botch still
 spends its vis and Fatigue. What a botch does is the storyguide's to
 decide. The casting goes in the Diary.
 
+**A Ritual with effects.** A Ritual whose effects the app knows, such as
+The Chirurgeon's Healing Touch, also asks for its **Target**: No one, a
+character in the saga, or **Another target** with its **Magic
+Resistance**, **Soak** and **Size**, as [Cast a Spell](help:cast-spell)
+does. A Ritual isn't aimed. When it's cast, its Penetration, the Casting
+Total less the level plus the caster's Penetration (less the level alone
+from a tablet), must beat the target's Magic Resistance (DE p. 221), and
+then its effects do what a spell's do: they land at once, or wait for the
+storyguide's tick while **The storyguide confirms spell effects** is on
+(see [Spell effects](help:spell-effects)). At a Session they are kept on
+the roll as a spell's are. A Personal Ritual starts aimed at its caster, as
+a Personal spell does. By the rules, only a Momentary Ritual heals a wound
+for good (DE p. 331).
+
 **From a Casting Tablet.** **Cast from** A Casting Tablet lists the Ritual
 tablets the magus, their laboratory or their covenant holds, for a caster
 whose Arts are opened. Reading one needs Artes Liberales 1 and Latin 4 (DE
@@ -888,7 +902,11 @@ The **Target** is No one, a character in the saga, or **Another target**,
 which asks for its **Magic Resistance** (blank for none; a Magic Resistance
 of 0 still needs a Penetration of 1, DE p. 221), **Soak**, **Size** and
 **Defence**. A character's Magic Resistance is their Parma Magica and
-Form, or their faith, whichever is higher. Tick **Aimed** for
+Form, or their faith, whichever is higher. A spell of Personal Range
+affects only its caster: the Target starts on them, and any other target
+is refused (DE p. 303). Their own Magic Resistance doesn't stop it, though
+a spell of any other Range cast on themselves must penetrate it (DE p.
+221; errata p. 26). Tick **Aimed** for
 a spell that must be aimed, rolled against the target's Defence instead of
 their Magic Resistance (DE p. 223); a spell *Houses of Hermes: Societates*
 calls indirect is aimed without the tick. An **Arcane Connection** to the target adds to its
