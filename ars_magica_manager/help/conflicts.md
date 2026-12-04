@@ -512,7 +512,7 @@ Aegis** ticked: leave it ticked to raise it on the covenant, or untick it
 and nothing changes. A Strike puts back the Aegis it replaced, unless
 another has been raised on the covenant since.
 
-**See also:** [Fights](help:fights), [Saga Settings](help:saga-settings)
+**See also:** [Fights](help:fights), [Saga Settings](help:saga-settings), [How to cast a spell at the table](help:guide-cast-at-table)
 
 # A siege
 <!-- help: sieges -->
@@ -870,3 +870,5 @@ Roll for me or ask the storyguide. A roll with another side's dice (a
 Certamen rival, the other disputant, both captains) is made, either way,
 only by someone who may roll for every side. At a Remote seat the choice
 isn't offered yet: a seat's rolls are the host's.
+
+**See also:** [How to roll your own dice](help:guide-own-dice)

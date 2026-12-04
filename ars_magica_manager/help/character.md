@@ -854,6 +854,8 @@ Artes Liberales and Philosophiae among them, the die, the total and the
 verdict with the long-term Fatigue it cost (see [The Chronicle
 pane](help:chronicle-pane)). See [Table rolls](help:table-rolls).
 
+**See also:** [How to cast a spell at the table](help:guide-cast-at-table)
+
 ## Cast a Spell
 <!-- help: cast-spell -->
 
@@ -936,6 +938,8 @@ in words (Cast, Cast short, Failed or Botch) with the Fatigue it cost (see [The 
 pane](help:chronicle-pane)). A player casts at their Remote seat like any
 rolling form; a cast made there keeps the card of its words for now. See
 [Table rolls](help:table-rolls).
+
+**See also:** [How to cast a spell at the table](help:guide-cast-at-table)
 
 ## Boost a Spell
 <!-- help: boost-spell -->
@@ -3281,7 +3285,8 @@ spell stays shared.
 [Cast a Ritual](help:cast-ritual) and any other with
 [Cast a Spell](help:cast-spell), the caster and the spell already chosen.
 Tab reaches it and Enter or Space presses it. It's there for a magus with
-Arts whom whoever sits here may act for; a read-only seat sees none.
+Arts whom whoever sits here may act for; a read-only seat sees none. See
+[How to cast a spell at the table](help:guide-cast-at-table).
 
 **Cast a Spell**, which casts one of them or a spontaneous spell now, and,
 while the magus knows a Ritual or holds a Ritual's Casting Tablet, **Cast

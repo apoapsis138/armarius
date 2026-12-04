@@ -118,6 +118,59 @@ def test_a_commander_s_rally_that_holds_leaves_the_army_steady() -> None:
 
     assert entry.rallies[0].total == 9
     assert battles.spirits(entry) == [battles.STEADY, battles.STEADY]
+    assert (
+        "Before event 2: Raiders's rally (9 against 9) holds: the army is steady"
+        in (battles.info(saga, entry))
+    )
+
+
+def _disordered_awaiting() -> tuple[Saga, Battle]:
+    """The Raiders disordered after the first event, and Wulf's Morale
+    failed again at the second: their rally awaits (LoM p. 106)."""
+    saga, entry = _awaiting()
+    entry.rallies.append(BattleRally(before=1, side=1, total=3))  # failed
+    entry.events.append(BattleEvent("k", 0, won=True, morale=3))
+    assert battles.spirits(entry) == [battles.STEADY, battles.DISORDERED]
+    return saga, entry
+
+
+@pytest.mark.parametrize(
+    ("faces", "more"),
+    [
+        ((9,), {}),
+        ((5,), {"command_by": "k", "command_way": "roll"}),
+        ((), {"command_by": "k", "command_way": "story", "command_story": "won"}),
+        ((), {"rally_typed": True, "rally": 10}),
+    ],
+    ids=["commander", "taking-command-roll", "taking-command-story", "typed"],
+)
+def test_an_awaited_rally_that_holds_restores_a_disordered_army(
+    faces: tuple[int, ...], more: dict[str, Any]
+) -> None:
+    """Wulf's rally (0 + 9, or 10 typed) or Sir Konrad's taking command
+    (2 + 4 + 5 = 11, or a story event won) holds against 9: a successful
+    rally restores a disordered group to normal (LoM p. 135)."""
+    saga, entry = _disordered_awaiting()
+    form = _event(saga, entry, faces)
+
+    form.apply(_values(form, **more))
+
+    made = entry.rallies[-1]
+    assert made.before == 2
+    assert battles.opening_held(made)
+    assert battles.spirits(entry) == [battles.STEADY, battles.STEADY]
+    assert battles.rally_text(saga, entry, made).endswith(": the army is steady")
+
+
+def test_an_older_save_s_rally_that_held_restores_a_disordered_army() -> None:
+    """A save from before the mark kept the rally on the event: one that
+    held (10 against 9) after the Raiders were disordered lifts them too
+    (LoM p. 135)."""
+    _, entry = _awaiting()
+    entry.events[0].rally = 3
+    entry.events.append(BattleEvent("k", 0, won=True, morale=3, rally=10))
+
+    assert battles.spirits(entry) == [battles.STEADY, battles.STEADY]
 
 
 def test_a_player_character_takes_command_and_rallies_in_their_place() -> None:

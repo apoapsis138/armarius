@@ -539,7 +539,8 @@ def cooled(p: Palette) -> Palette:
 
 #: House Bonisagus: the theorists' and Trianoma's House, keepers of the
 #: Order (DE p. 13; Houses of Hermes: True Lineages p. 4, two keys
-#: crossed). A clean, cool vellum and lapis ink, gold for the keys.
+#: crossed). A clean, cool vellum and lapis ink, gold for the keys, the
+#: lapis far darker than the gold.
 BONISAGUS = house(
     "Bonisagus",
     SCRIPTORUM,
@@ -548,9 +549,9 @@ BONISAGUS = house(
         "surface": "#E8E3D4",
         "panel": "#D9D2BC",
         "foreground": "#1D2230",
-        "primary": "#1E3F8A",
-        "accent": "#A07C1E",
-        "heading": "#1E3F8A",
+        "primary": "#1B3A7E",
+        "accent": "#A88220",
+        "heading": "#1B3A7E",
         "label": "#4A5062",
         "rule": "#C4BCA4",
         "dim": "#5A5F6E",
@@ -594,7 +595,8 @@ BONISAGUS_DARK = house(
 #: signs and hold that time is a circle (DE p. 13; Houses of Hermes:
 #: Mystery Cults p. 44, the Loop of the Infinite in the Eye of Time; the
 #: domus magna is the Cave of Twisting Shadows). A cave's violet dark,
-#: bone-pale ink and the amber of a lamp.
+#: bone-pale ink, lamp-amber headings and a darker bronze for frames and
+#: rules, the amber far lighter than the bronze.
 CRIAMON = house(
     "Criamon",
     SCRIPTORUM_DARK,
@@ -604,7 +606,7 @@ CRIAMON = house(
         "panel": "#272333",
         "foreground": "#DDD5C4",
         "primary": "#E3B07A",
-        "accent": "#B98A4E",
+        "accent": "#866335",
         "heading": "#E3B07A",
         "label": "#A99DB5",
         "rule": "#3B344D",
@@ -770,9 +772,9 @@ MERCERE = house(
         "surface": "#E9E0CB",
         "panel": "#DCD0B4",
         "foreground": "#221C14",
-        "primary": "#6E1414",
-        "accent": "#4F78BA",
-        "heading": "#6E1414",
+        "primary": "#671313",
+        "accent": "#557DBC",
+        "heading": "#671313",
         "label": "#55493A",
         "rule": "#C9BB98",
         "dim": "#645849",
@@ -883,9 +885,9 @@ BJORNAER = house(
         "surface": "#E4DECF",
         "panel": "#D6CEBA",
         "foreground": "#25211B",
-        "primary": "#22402C",
+        "primary": "#213E2B",
         "accent": "#A9773C",
-        "heading": "#22402C",
+        "heading": "#213E2B",
         "label": "#504A3F",
         "rule": "#BFB59E",
         "dim": "#5F584C",

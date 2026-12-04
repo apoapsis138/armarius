@@ -164,6 +164,11 @@ linked to lists this one in its own
 neighbour's, place's or creature's page. So a link is made once and
 shows from both ends.
 
+A link goes when its record does: when the record is deleted, when a
+vis store is spent, or when an update from a file leaves the record
+out. So the list can be shorter than you remember: a link to a record
+that's gone isn't kept.
+
 A neighbour's or place's links are cards on its
 [Overview](help:tab-nb-overview), where **Add Link**, **Edit** and
 **Delete** change them. A story's are its **Involves**, the records the
@@ -1345,9 +1350,10 @@ The storyguide, and a player with covenant rights, may invite or revoke
 as any participating magus. A player without covenant rights sees Invite
 and Revoke only when they play a participating magus, and acts as that
 magus: Given by offers only the magi they play, and they may revoke an
-invitation whoever gave it. This works the same at the host's window and
-from a Remote seat, whose ask the host checks and saves. A player sees
-only the invitations of characters they know of.
+invitation whoever gave it. A Remote seat sees Invite and Revoke when
+its player may invite. The buttons work there as at the host's window,
+and the host checks and saves each invitation or revocation. A player
+sees only the invitations of characters they know of.
 
 Casting the Aegis again, losing it or setting it to level 0 ends every
 invitation, and the troupe hands out new tokens (DE p. 371).
@@ -1355,9 +1361,6 @@ invitation, and the troupe hands out new tokens (DE p. 371).
 **Enchanted items** aren't listed and can't be invited. An item is native
 when it was inside the boundary when the Aegis was cast, was made inside it
 by a native, or is used by a native (DE p. 371).
-
-Invite and Revoke need the right to change the covenant. A Remote seat
-sees the invited it may read, without the buttons.
 
 ### Hermetic Projects
 <!-- help: section-cov-projects -->

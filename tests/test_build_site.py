@@ -141,6 +141,42 @@ def test_every_guide_has_a_group_in_the_menu() -> None:
     assert not ungrouped, f"add these to build_site.GUIDE_GROUPS: {ungrouped}"
 
 
+def test_every_file_title_names_a_help_file() -> None:
+    files = {p.file for p in help_text.book().pages.values()}
+    unknown = sorted(set(build_site.FILE_TITLES) - files)
+    assert not unknown, f"no help file has these names: {unknown}"
+
+
+def test_the_tabletop_reference_is_a_part_of_the_help_after_the_workspace() -> None:
+    titles = list(build_site.FILE_TITLES.values())
+    assert titles.index("At the Virtual Tabletop") == titles.index("The workspace") + 1
+
+
+def test_the_tabletop_guides_are_a_group_after_playing_together() -> None:
+    """The whole evening first, then rolling round the storyguide's desk
+    and the player's evening at a Remote seat, then each part of it."""
+    groups = dict(build_site.GUIDE_GROUPS)
+    names = list(groups)
+    assert names.index("At the Virtual Tabletop") == names.index("Playing together") + 1
+    assert groups["At the Virtual Tabletop"] == (
+        "guide-evening-online",
+        "guide-rolling",
+        "guide-remote-seat",
+        "guide-scenes",
+        "guide-handouts",
+        "guide-own-dice",
+        "guide-cast-at-table",
+        "guide-read-back",
+    )
+    assert "guide-rolling" not in groups["Playing together"]
+
+
+def test_the_menu_names_the_tabletop_part_once() -> None:
+    help_part = build_site.nav_yaml(help_text.book()).split("  - Help:\n", 1)[1]
+    assert '    - "At the Virtual Tabletop":' in help_part
+    assert '      - "At the Virtual Tabletop' not in help_part
+
+
 def test_the_menu_glosses_screens_and_names_packs_by_their_book() -> None:
     book = help_text.book()
     named = set(build_site.MENU_GLOSSES) | set(build_site.MENU_TITLES)

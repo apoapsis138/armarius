@@ -182,6 +182,56 @@ def test_a_story_s_stages_say_what_a_stage_gives_away():
     assert "**Gives away**" in BOOK.topics["guide-story-hook"].text
 
 
+#: The Virtual Tabletop's reference, on its own page: the Sessions and
+#: what happens at one, the Scenes library and the written Handouts.
+_TABLETOP_TOPICS = (
+    "tab-content-sessions",
+    "previously-on",
+    "cast-glance",
+    "chronicle",
+    "chronicle-messages",
+    "chronicle-shows",
+    "handouts",
+    "dice-line",
+    "table-rolls",
+    "chronicle-pane",
+    "chronicle-commands",
+    "free-roll",
+    "roll-requests",
+    "sheet-roll",
+    "section-sessions",
+    "tab-content-scenes",
+    "section-scenes",
+    "tab-content-handouts",
+    "section-handouts",
+    "handouts-written",
+    "handouts-sharing",
+    "session-page",
+    "session-evening",
+    "scenes",
+    "scenes-play",
+)
+
+
+def test_the_tabletop_reference_has_a_page_of_its_own():
+    """Its topics keep their ids, so links and the desktop's help still
+    land on them; Saga Content, where they were, points to the page."""
+    page = BOOK.topics["virtual-tabletop"]
+    assert page.level == 1 and page.title == "At the Virtual Tabletop"
+    elsewhere = [t for t in _TABLETOP_TOPICS if BOOK.topics[t].file != page.file]
+    assert not elsewhere, elsewhere
+    assert "(help:virtual-tabletop)" in BOOK.pages["saga-content"].text
+
+
+def test_go_there_names_where_a_gathering_page_s_places_really_are():
+    """At the Virtual Tabletop is a help page, not a screen, so Go there
+    names the chapter its sections are on instead."""
+    assert BOOK.not_here("section-handouts") == (
+        "The Handouts isn't on what Help was opened from. "
+        "It is on the saga page's Chronicle chapter."
+    )
+
+
 def test_the_desktops_host_for_players_window_has_its_page():
     assert "host-for-players-window" in BOOK.pages
 
@@ -251,6 +301,13 @@ GUIDES = [
     "guide-restore-backup",
     "guide-player-goals",
     "guide-report-bug",
+    "guide-evening-online",
+    "guide-remote-seat",
+    "guide-scenes",
+    "guide-handouts",
+    "guide-own-dice",
+    "guide-cast-at-table",
+    "guide-read-back",
     "guide-atlas",
     "guide-window-size",
     "guide-my-sheet",
@@ -259,6 +316,113 @@ GUIDES = [
 
 def test_the_guides_are_there_in_order():
     assert [p for p in BOOK.pages if p.startswith("guide-")] == GUIDES
+
+
+#: The tabletop guides, each with the pages that lead to it: the guides
+#: it gathers, the reference topics it walks through and the steps of
+#: other guides that hand over to it.
+GUIDE_LINKS: dict[str, tuple[str, ...]] = {
+    "guide-evening-online": (
+        "guide-sessions",
+        "guide-hosting-internet",
+        "guide-rolling",
+        "chronicle",
+        "chronicle-shows",
+        "scenes-play",
+    ),
+    "guide-remote-seat": (
+        "guide-join-saga",
+        "chronicle-seats",
+        "chronicle",
+        "chronicle-shows",
+        "handouts",
+        "free-roll",
+    ),
+    "guide-scenes": (
+        "tab-content-scenes",
+        "section-scenes",
+        "scenes",
+        "scenes-play",
+        "guide-evening-online",
+    ),
+    "guide-handouts": (
+        "chronicle",
+        "tab-content-handouts",
+        "section-handouts",
+        "handouts-written",
+        "handouts-sharing",
+        "handouts",
+        "chronicle-shows",
+        "guide-evening-online",
+    ),
+    "guide-own-dice": ("entered-dice", "advance-season-dice", "free-roll"),
+    "guide-cast-at-table": (
+        "cast-spell",
+        "cast-ritual",
+        "section-known-spells",
+        "spell-effects",
+    ),
+    "guide-read-back": (
+        "previously-on",
+        "session-evening",
+        "session-page",
+        "chronicle",
+        "guide-sessions",
+        "guide-evening-online",
+    ),
+}
+
+
+@pytest.mark.parametrize(("guide", "pages"), GUIDE_LINKS.items())
+def test_a_tabletop_guide_is_reached_from_the_pages_that_lead_to_it(
+    guide: str, pages: tuple[str, ...]
+):
+    link = f"(help:{guide})"
+    missing = [t for t in pages if link not in BOOK.topics[t].text]
+    assert not missing, missing
+
+
+def test_the_season_s_dice_names_the_question_s_buttons_as_drawn():
+    """Enter any dice this season? is answered Enter dice, The app rolls
+    them or Cancel, as the desktop's question draws them."""
+    text = BOOK.topics["advance-season-dice"].text
+    for button in ("**Enter dice**", "**The app rolls them**", "**Cancel**"):
+        assert button in text, button
+    assert "**No**" not in text
+
+
+def test_casting_at_the_table_links_its_reference_topics():
+    """The casting guide links each reference topic whose rules it
+    follows: casting, Rituals, effects, Conditions and table rolls."""
+    text = BOOK.topics["guide-cast-at-table"].text
+    cited = (
+        "cast-spell",
+        "cast-ritual",
+        "spell-effects",
+        "table-rolls",
+        "section-char-conditions",
+        "chronicle-pane",
+    )
+    missing = [t for t in cited if f"(help:{t})" not in text]
+    assert not missing, missing
+
+
+def test_reading_back_sends_the_player_view_to_the_seasons_chapter():
+    """The Player view hides the Chronicle chapter's Sessions, so the
+    guide reads Previously On again from the Seasons chapter."""
+    text = BOOK.topics["guide-read-back"].text
+    step = next(line for line in text.splitlines() if "Player view" in line)
+    assert "**Seasons** chapter" in step
+
+
+def test_what_changed_is_found_in_the_deeds_chapter():
+    """What Changed Since the Last Session is a button under Session &
+    Reputation in a character's Deeds chapter, not a chapter of its own."""
+    wrong = re.compile(r"Session & Reputation\W*\s+chapter")
+    named = [t for t, topic in BOOK.topics.items() if wrong.search(topic.text)]
+    assert not named, named
+    for page in ("tab-content-sessions", "guide-read-back"):
+        assert "**Deeds** chapter" in BOOK.topics[page].text, page
 
 
 # -- What's New -------------------------------------------------
