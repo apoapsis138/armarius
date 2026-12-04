@@ -147,8 +147,8 @@ class SeasonPlan:
     days_away: int = 0
     #: Inventing: the spell being designed (the Invent Spell screen).
     design: SpellDesign | None = None
-    #: Lab work: the magus's Magical Focus applies (the lower Art counts
-    #: twice), their Magic Theory Specialty applies (+1), and any other
+    #: Lab work: the magus's Magical Focus applies (the lowest applicable
+    #: Art, a requisite included, counts twice), their Magic Theory Specialty applies (+1), and any other
     #: modifier the troupe allows.
     focus: bool = False
     #: The Magical Focus applies when the work's Arts are among those the
