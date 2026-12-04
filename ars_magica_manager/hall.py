@@ -10,10 +10,10 @@ from __future__ import annotations
 import heapq
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import NamedTuple
 
-from . import arms, catalog, meeting, tribunals, world
+from . import arms, catalog, meeting, tribunal_packages, tribunals, world
 from .arms import Arms
 from .models import Case, Covenant, Meeting, Saga, Tribunal
 from .sheets import tribunal as tribunal_sheet
@@ -22,35 +22,90 @@ from .tribunal_packages import Envoy
 
 @dataclass(frozen=True)
 class Seat:
-    """One vote in the hall: whose (a named magus's, an unnamed one's or a
+    """One seat in the hall: whose (a named magus's, an unnamed one's or a
     proxy's), their House (None when it isn't known), and the side it
-    voted (meeting.FOR, AGAINST or UNDECIDED)."""
+    voted (meeting.FOR, AGAINST or UNDECIDED). A named magus's seat keeps
+    their id. `out` says why a seat casts no vote (meeting.ABSENT, a
+    proxy the Presiding Quaesitor set aside, a credential not shown): such
+    a seat still shows, faded, and is counted in no tally."""
 
     who: str
     house_id: str | None
     side: str
     proxy: bool = False
+    magus_id: str = ""
+    out: str = ""
 
 
 @dataclass(frozen=True)
 class Bench:
     """A covenant's seats (or an envoy's one), and its arms for the
-    pennant over them; `called` is False until the Praeco has called it."""
+    pennant over them; `called` is False until the Praeco has called it.
+    `in_person` counts the magi in the hall, whether they vote or not."""
 
     covenant: Covenant | Envoy
     seats: tuple[Seat, ...]
     arms: Arms | None
     called: bool = True
+    in_person: int = 0
 
 
-def _members(saga: Saga, tribunal: Tribunal, meeting_: Meeting, covenant: Covenant):
-    """Who sits for `covenant`: its named magi, then its unnamed ones,
-    less those absent, then the proxies it carries."""
-    magi, proxies = meeting.present(saga, tribunal, meeting_, covenant)
-    named = [(m.name, m.hermetic.house) for m in world.covenant_magi(saga, covenant)]
-    unnamed = [(f"A magus of {covenant.name}", None)] * covenant.unnamed_magi
-    seats = (named + unnamed)[:magi]
-    return seats + [(f"A proxy carried by {covenant.name}", None)] * proxies, magi
+def votes_in(bench: Bench) -> list[Seat]:
+    """The bench's seats that cast a vote."""
+    return [s for s in bench.seats if not s.out]
+
+
+def _members(
+    saga: Saga, tribunal: Tribunal, meeting_: Meeting, covenant: Covenant
+) -> list[Seat]:
+    """Who sits for `covenant`, every side undecided: its named magi
+    (but the officers, who stand on the floor), then its unnamed ones,
+    then the proxies it carries. The absent, proxies set aside and a
+    covenant without its credential keep their seats, out of the vote."""
+    here = meeting.named_present(saga, meeting_, covenant)
+    in_person = meeting.in_person(saga, meeting_, covenant)
+    credential = tribunal_packages.of(tribunal).credential
+    lacking = (
+        ""
+        if meeting.shows(saga, tribunal, meeting_, covenant)
+        else f"Did not show its {credential}"
+    )
+    # An older save kept only a count of the absent: the last magi go.
+    gone = max(0, len(here) - in_person)
+    answering = here[: len(here) - gone]
+    seats = [
+        Seat(
+            m.name,
+            m.hermetic.house,
+            meeting.UNDECIDED,
+            magus_id=m.id,
+            out=lacking if m in answering else meeting.ABSENT,
+        )
+        for m in world.covenant_magi(saga, covenant)
+        if not meeting.is_silent(saga, tribunal, m)
+    ]
+    unnamed_here = in_person - len(answering)
+    seats += [
+        Seat(
+            f"A magus of {covenant.name}",
+            None,
+            meeting.UNDECIDED,
+            out=lacking if i < unnamed_here else meeting.ABSENT,
+        )
+        for i in range(covenant.unnamed_magi)
+    ]
+    set_aside = meeting.ruling(meeting_, covenant) != meeting.ALLOWED
+    proxy_out = lacking or (meeting.PROXY_SET_ASIDE if set_aside else "")
+    seats += [
+        Seat(
+            f"A proxy carried by {covenant.name}",
+            None,
+            meeting.UNDECIDED,
+            proxy=True,
+            out=proxy_out,
+        )
+    ] * meeting.carried(tribunal, meeting_, covenant)
+    return seats
 
 
 def benches(
@@ -75,36 +130,54 @@ def benches(
             who = covenant.name
             if covenant.speaks_for:
                 who += f", for {covenant.speaks_for}"
-            members = [(who, None)]
-            magi = 1
+            members = [Seat(who, None, meeting.UNDECIDED)]
+            in_person = 1
         else:
-            members, magi = _members(saga, tribunal, meeting_, covenant)
+            members = _members(saga, tribunal, meeting_, covenant)
+            in_person = meeting.in_person(saga, meeting_, covenant)
         shown = called is None or index < called
         yes = no = 0
         if shown and index < len(calls):
             yes, no = calls[index].yes, calls[index].no
-        # For, undecided, Against: the order a wedge fills from its left.
-        sides = (
+        # For, undecided, Against: the order a wedge's votes fill from its
+        # left; a seat out of the vote keeps its place.
+        voting = sum(1 for s in members if not s.out)
+        sides = iter(
             [meeting.FOR] * yes
-            + [meeting.UNDECIDED] * (len(members) - yes - no)
+            + [meeting.UNDECIDED] * (voting - yes - no)
             + [meeting.AGAINST] * no
         )
         seats = tuple(
-            Seat(who, house, side, i >= magi)
-            for i, ((who, house), side) in enumerate(zip(members, sides))
+            s if s.out else replace(s, side=next(sides, meeting.UNDECIDED))
+            for s in members
         )
         shield = None if isinstance(covenant, Envoy) else arms.arms_of(covenant)
-        found.append(Bench(covenant, seats, shield, shown))
+        found.append(Bench(covenant, seats, shield, shown, in_person))
     return found
 
 
 def tally_so_far(benches_: list[Bench]) -> tuple[int, int, int]:
-    """For, against and undecided among the seats shown."""
+    """For, against and undecided among the votes shown."""
     counts = {meeting.FOR: 0, meeting.AGAINST: 0, meeting.UNDECIDED: 0}
     for bench in benches_:
-        for seat in bench.seats:
+        for seat in votes_in(bench):
             counts[seat.side] += 1
     return counts[meeting.FOR], counts[meeting.AGAINST], counts[meeting.UNDECIDED]
+
+
+def roll_caption(benches_: list[Bench], answered: int) -> tuple[str, str]:
+    """The caption under the hall as the roll is called, the covenant at
+    `answered` the last to answer: "Keep answers", and "4 magi in person ·
+    9 sigils in the hall so far" (the magi in person its, the sigils every
+    covenant's so far)."""
+    bench = benches_[answered]
+    magi = bench.in_person
+    sigils = sum(len(votes_in(b)) for b in benches_[: answered + 1])
+    return (
+        f"{bench.covenant.name} answers",
+        f"{magi} {'magus' if magi == 1 else 'magi'} in person · "
+        f"{sigils} sigil{'' if sigils == 1 else 's'} in the hall so far",
+    )
 
 
 # -- the floor --
@@ -199,14 +272,14 @@ class Card(NamedTuple):
 def _counts(bench: Bench) -> dict[str, int]:
     """How many of the bench's seats went each way."""
     counts = {side: 0 for side in SIDE_WORDS}
-    for seat in bench.seats:
+    for seat in votes_in(bench):
         counts[seat.side] += 1
     return counts
 
 
 def bench_card(bench: Bench) -> Card:
     """A covenant's wedge: its votes, and how many went each way."""
-    votes = len(bench.seats)
+    votes = len(votes_in(bench))
     covenant = bench.covenant
     summary = covenant.summary.strip() if isinstance(covenant, Covenant) else ""
     return Card(
@@ -222,7 +295,9 @@ def seat_card(bench: Bench, seat: Seat) -> Card:
     one of (votes are counted by covenant, not by magus)."""
     house = catalog.load_house_catalog_by_id().get(seat.house_id or "")
     vote = "Not yet called"
-    if bench.called:
+    if seat.out:
+        vote = f"None: {seat.out[0].lower()}{seat.out[1:]}"
+    elif bench.called:
         vote = f"{SIDE_WORDS[seat.side]}, one of {_counts(bench)[seat.side]}"
     facts = (
         ("House", house.name if house is not None else "Not known"),

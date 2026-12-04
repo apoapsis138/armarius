@@ -193,7 +193,7 @@ def officers(tribunal: Tribunal) -> set[str]:
     return {i for i in (praeco, tribunal.quaesitor_id) if i}
 
 
-def _silent(saga: Saga, tribunal: Tribunal, magus: Character) -> bool:
+def is_silent(saga: Saga, tribunal: Tribunal, magus: Character) -> bool:
     """Whether a magus present casts no vote: an officer; an unGifted
     Redcap, at every Tribunal (DE p. 15), where a Gifted one votes; or any
     Redcap where the customs say Redcaps don't vote. A Redcap carrying a
@@ -304,7 +304,7 @@ def present(
     if not shows(saga, tribunal, meeting, covenant):
         return 0, 0
     magi = in_person(saga, meeting, covenant) - sum(
-        _silent(saga, tribunal, m) for m in named_present(saga, meeting, covenant)
+        is_silent(saga, tribunal, m) for m in named_present(saga, meeting, covenant)
     )
     proxies = carried(tribunal, meeting, covenant)
     allowed = proxies if ruling(meeting, covenant) == ALLOWED else 0
@@ -346,6 +346,114 @@ def present_text(saga: Saga, tribunal: Tribunal, meeting: Meeting) -> str:
     votes, proxies = hall(saga, tribunal, meeting)
     words = f"{votes} vote{'' if votes == 1 else 's'}"
     return f"{words}, {proxies} by proxy" if proxies else words
+
+
+# -- the roll call in the hall --
+
+#: Why a seat in the hall casts no vote.
+ABSENT = "Absent"
+PROXY_SET_ASIDE = "Proxy set aside by the Presiding Quaesitor"
+
+
+def at_roll_call(tribunal: Tribunal) -> bool:
+    """Whether the roll is being called: no meeting opened yet, or one
+    whose roll call is still the step in hand."""
+    meeting = tribunal.meeting
+    return meeting is None or current(tribunal, meeting).key == "attendance"
+
+
+def _roll_entry(saga: Saga, tribunal: Tribunal, covenant: Covenant) -> dict[str, Any]:
+    """`covenant`'s attendance in the meeting, written out in full from
+    how it stands (opening the meeting at its roll call if none is yet),
+    ready for a change made in the hall."""
+    if tribunal.meeting is None:
+        tribunal.meeting = _begin(saga, tribunal)
+    meeting = tribunal.meeting
+    kept = _attendance(meeting, covenant)
+    entry: dict[str, Any] = {
+        "present": [m.id for m in named_present(saga, meeting, covenant)],
+        "unnamed": in_person(saga, meeting, covenant)
+        - len(named_present(saga, meeting, covenant)),
+        "proxies": carried(tribunal, meeting, covenant),
+        "ruling": ruling(meeting, covenant),
+    }
+    if "shows" in kept:
+        entry["shows"] = bool(kept["shows"])
+    meeting.setdefault("attendance", {})[covenant.id] = entry
+    return entry
+
+
+def _settle(saga: Saga, tribunal: Tribunal, covenant: Covenant) -> None:
+    """Counts `covenant`'s absent magi again and keeps its proxies on the
+    roster, as holding the roll call does."""
+    assert tribunal.meeting is not None
+    entry = _attendance(tribunal.meeting, covenant)
+    entry["absent"] = (
+        world.votes(saga, covenant) - len(entry["present"]) - int(entry["unnamed"])
+    )
+    if entry["proxies"]:
+        tribunal.proxies[covenant.id] = entry["proxies"]
+    else:
+        tribunal.proxies.pop(covenant.id, None)
+
+
+def mark_absent(
+    saga: Saga,
+    tribunal: Tribunal,
+    covenant: Covenant,
+    magus_id: str,
+    absent: bool = True,
+) -> None:
+    """Marks one of `covenant`'s magi absent from the roll (or present
+    again): a named magus by id, or with no id one of its unnamed magi."""
+    entry = _roll_entry(saga, tribunal, covenant)
+    if magus_id:
+        here = [i for i in entry["present"] if i != magus_id]
+        if not absent:
+            order = [m.id for m in world.covenant_magi(saga, covenant)]
+            here = [i for i in order if i in {*here, magus_id}]
+        entry["present"] = here
+    else:
+        step = -1 if absent else 1
+        entry["unnamed"] = max(
+            0, min(covenant.unnamed_magi, int(entry["unnamed"]) + step)
+        )
+    _settle(saga, tribunal, covenant)
+
+
+def set_proxies(saga: Saga, tribunal: Tribunal, covenant: Covenant, count: int) -> None:
+    """The proxies `covenant` carries into the hall (never fewer than
+    none)."""
+    _roll_entry(saga, tribunal, covenant)["proxies"] = max(0, int(count))
+    _settle(saga, tribunal, covenant)
+
+
+def set_ruling(saga: Saga, tribunal: Tribunal, covenant: Covenant, choice: str) -> None:
+    """The Presiding Quaesitor's ruling on `covenant`'s proxies."""
+    _roll_entry(saga, tribunal, covenant)["ruling"] = (
+        choice if choice in RULINGS else ALLOWED
+    )
+    _settle(saga, tribunal, covenant)
+
+
+def set_shows(
+    saga: Saga, tribunal: Tribunal, covenant: Covenant, showing: bool
+) -> None:
+    """Whether `covenant` shows what its Tribunal's customs ask of it (its
+    cathach)."""
+    _roll_entry(saga, tribunal, covenant)["shows"] = bool(showing)
+    _settle(saga, tribunal, covenant)
+
+
+def at_the_roll(tribunal: Tribunal, change: Callable[[], Any]) -> Command:
+    """A change made in the hall to the roll: made while the roll is
+    called, refused once it has been held."""
+    if not at_roll_call(tribunal):
+        return Refuse(
+            "The roll call",
+            "The roll has been called: who is present can't change now.",
+        )
+    return Act(change)
 
 
 # -- the debate and the vote --
@@ -3584,6 +3692,24 @@ def vote_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
     )
 
 
+def in_hand_row(tribunal: Tribunal) -> int:
+    """The step in hand's place in the order of business (the roll call's,
+    with no meeting open)."""
+    if tribunal.meeting is None:
+        return 0
+    key = current(tribunal, tribunal.meeting).key
+    found = steps(tribunal, tribunal.meeting)
+    return next(i for i, step in enumerate(found) if step.key == key)
+
+
+def case_in_hand(tribunal: Tribunal) -> Case | None:
+    """The case being heard or voted on, if the step in hand is one."""
+    if tribunal.meeting is None:
+        return None
+    now = current(tribunal, tribunal.meeting)
+    return now.case if isinstance(now, (Hearing, Vote)) else None
+
+
 def step_text(saga: Saga, tribunal: Tribunal, index: int | None) -> str:
     """The details panel: the chosen step, what was entered at it and
     what it worked out."""
@@ -3611,11 +3737,7 @@ def business_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
     abandons the meeting, keeping what its steps changed."""
 
     def in_hand() -> int:
-        if tribunal.meeting is None:
-            return 0
-        key = current(tribunal, tribunal.meeting).key
-        found = steps(tribunal, tribunal.meeting)
-        return next(i for i, step in enumerate(found) if step.key == key)
+        return in_hand_row(tribunal)
 
     def edit(row: int) -> Command:
         if tribunal.meeting is None:

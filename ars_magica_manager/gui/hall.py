@@ -18,6 +18,7 @@ from PySide6.QtCore import (
     QSize,
     Qt,
     QTimer,
+    QVariantAnimation,
 )
 from PySide6.QtGui import (
     QCloseEvent,
@@ -33,16 +34,18 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
     QRadialGradient,
+    QResizeEvent,
+    QShowEvent,
 )
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from .. import artwork, hall, meeting
-from ..models import Case, Saga, Tribunal
+from ..models import Case, Covenant, Saga, Tribunal
 from ..style.palettes import words_on
 from . import motion, pictures, shields
 from .style.tokens import HINT, LABEL, VALUE, XS, S
 from .themes import Palette, opening_card
-from .widgets import serif, text
+from .widgets import edit_button, serif, text
 
 #: How long the Praeco takes over each covenant when calling the vote,
 #: and how long each arms takes to be hung on the opening card (ms).
@@ -68,6 +71,28 @@ COUNTS_SIZE, COUNTS_LEAST = 20, 12
 #: whose vote has changed since turns over in the next. It holds one
 #: entry for each case shown in this run of the app.
 SEEN: dict[tuple[str, str, str], dict[str, tuple[str, ...]]] = {}
+
+#: The roll calls played in this run of the app, by saga, Tribunal and
+#: the meeting's year and season: a roll call plays once, not again each
+#: time the page is drawn.
+ROLLED: set[tuple[str, str, str]] = set()
+#: As the roll is called, how long a covenant's wedge takes to fill, and
+#: then to pulse (ms): about half a second a covenant.
+FILL_MS = motion.SLOW
+PULSE_MS = motion.SLOW
+#: How much larger a wedge's seats swell at the height of its pulse.
+PULSE_SWELL = 0.15
+#: How faint a seat out of the vote is drawn.
+OUT_OPACITY = 0.35
+#: The roll call's caption under the hall: its arms' width and its two
+#: lines' height (px).
+CAPTION_ARMS = 22
+CAPTION_TALL = 46
+
+#: What was last chosen in each Tribunal's Hall, by saga and Tribunal: a
+#: covenant's id and a seat's place in its wedge (None: the wedge). The
+#: Meeting page is drawn again after every change, and shows it again.
+CHOSEN: dict[tuple[str, str], tuple[str, int | None]] = {}
 
 
 def _display(size: float) -> QFont:
@@ -95,16 +120,38 @@ def _edge_colours(p: Palette) -> dict[str, QColor]:
 
 class GrandHall(QWidget):
     """The hall for `case` (None: the meeting's seats, every vote yet
-    undecided). `on_choose` is given what a click on a seat or a wedge
-    shows (hall.Card)."""
+    undecided). `on_choose` is given the wedge and seat a click chose (the
+    seat None for a wedge; both None for the floor). While the roll is
+    called (`rolling`) the caption under the hall follows it, and a click
+    on a seat gives `on_mark` the wedge and seat instead, to mark its
+    magus absent or present."""
 
     def __init__(
-        self, saga: Saga, tribunal: Tribunal, case: Case | None, p: Palette
+        self,
+        saga: Saga,
+        tribunal: Tribunal,
+        case: Case | None,
+        p: Palette,
+        rolling: bool = False,
     ) -> None:
         super().__init__()
         self.saga, self.tribunal, self.case, self.p = saga, tribunal, case, p
         self.record = meeting.record(saga, tribunal)
-        self.on_choose: Callable[[hall.Card], None] | None = None
+        self.on_choose: Callable[[hall.Bench | None, hall.Seat | None], None] | None = (
+            None
+        )
+        self.on_mark: Callable[[hall.Bench, hall.Seat], None] | None = None
+        #: The roll call: whether it is being called, and while it plays
+        #: the covenant answering (None: every one has), how far its wedge
+        #: has filled and how far through its pulse (0 to 1).
+        self.rolling = rolling
+        self.rolled: int | None = None
+        self.fill, self.pulse = 1.0, 0.0
+        self._roll_due = rolling
+        self.skip = edit_button("Skip", p, self.skip_roll_call, "season")
+        self.skip.setParent(self)
+        self.skip.setToolTip("Skip the roll call")
+        self.skip.hide()
         #: How many covenants the Praeco has called (None: all of them).
         self.called: int | None = None
         self.timer = QTimer(self)
@@ -213,7 +260,10 @@ class GrandHall(QWidget):
 
     def _under(self, scale: float) -> float:
         """The height of what is drawn under the seats: the tally bar and
-        its counts with a case in hand, else the line of words."""
+        its counts with a case in hand, the roll call's caption and Skip
+        while the roll is called, else the line of words."""
+        if self.rolling:
+            return S + CAPTION_TALL + XS + self.skip.sizeHint().height() + S
         if self.case is None:
             return S + 24 + S
         return S + self._bar_tall(scale) + XS + COUNTS_TALL + S
@@ -255,10 +305,95 @@ class GrandHall(QWidget):
             return hall.tally_words(votes)
         now = benches[self.called].covenant.name
         left = benches[self.called :]
-        to_come = sum(len(b.seats) for b in left)
+        to_come = sum(len(hall.votes_in(b)) for b in left)
         return (
             f"Calling {now} · {len(left)} covenant{'' if len(left) == 1 else 's'}, "
             f"{to_come} vote{'' if to_come == 1 else 's'} to come"
+        )
+
+    # -- the roll call --
+
+    def _roll_key(self) -> tuple[str, str, str]:
+        when = f"{self.record.get('year', '')} {self.record.get('season', '')}"
+        return self.saga.id, self.tribunal.id, when
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        if self._roll_due:
+            self.play_roll_call()
+
+    def play_roll_call(self) -> None:
+        """The Praeco calls each covenant in turn, its wedge filling and
+        then pulsing as it answers; once a meeting (a Hall drawn again
+        after a change shows the roll called), and at once with movement
+        off."""
+        self._roll_due = False
+        key = self._roll_key()
+        if key in ROLLED or not motion.moving() or not self._benches:
+            ROLLED.add(key)
+            self._rolled_all()
+            return
+        ROLLED.add(key)
+        self.rolled = 0
+        self.skip.show()
+        self._answer()
+
+    def _answer(self) -> None:
+        motion.tween(self, self._filling, FILL_MS, name="roll", done=self._swell)
+
+    def _filling(self, value: float) -> None:
+        self.fill, self.pulse = value, 0.0
+        self.update()
+
+    def _swell(self) -> None:
+        motion.tween(self, self._pulsing, PULSE_MS, name="roll", done=self._answered)
+
+    def _pulsing(self, value: float) -> None:
+        self.pulse = value
+        self.update()
+
+    def _answered(self) -> None:
+        if self.rolled is None:
+            return
+        self.rolled += 1
+        if self.rolled >= len(self._benches):
+            self._rolled_all()
+        else:
+            self._answer()
+
+    def skip_roll_call(self) -> None:
+        """Every covenant answers at once."""
+        running = self.findChild(
+            QVariantAnimation, "roll", Qt.FindChildOption.FindDirectChildrenOnly
+        )
+        if running is not None:
+            running.setObjectName("")
+            running.stop()
+        self._rolled_all()
+
+    def _rolled_all(self) -> None:
+        self.rolled = None
+        self.fill, self.pulse = 1.0, 0.0
+        self.skip.hide()
+        self.update()
+
+    def caption(self) -> tuple[str, str] | None:
+        """The roll call's caption: the covenant answering (the last, once
+        all have) and the hall so far; None when the roll isn't called."""
+        if not self.rolling or not self._benches:
+            return None
+        answering = self.rolled if self.rolled is not None else len(self._benches) - 1
+        return hall.roll_caption(self._benches, answering)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        hint = self.skip.sizeHint()
+        top = self._scale() * self._layout.height + S + CAPTION_TALL + XS
+        self.skip.setGeometry(
+            round((self.width() - hint.width()) / 2),
+            round(top),
+            hint.width(),
+            hint.height(),
         )
 
     # -- the pointer --
@@ -278,13 +413,41 @@ class GrandHall(QWidget):
             return
         x, y = self._hall_point(event.position().x(), event.position().y())
         placed = hall.seat_at(self._layout, x, y)
+        key = (self.saga.id, self.tribunal.id)
         if placed is not None:
             bench = self._benches[placed.group]
-            self.on_choose(hall.seat_card(bench, bench.seats[placed.seat]))
+            seat = bench.seats[placed.seat]
+            CHOSEN[key] = (bench.covenant.id, placed.seat)
+            marks = self.rolling and not seat.proxy and self.on_mark is not None
+            if marks and isinstance(bench.covenant, Covenant):
+                assert self.on_mark is not None
+                self.on_mark(bench, seat)
+            else:
+                self.on_choose(bench, seat)
             return
         group = hall.group_at(self._layout, x, y)
         if group is not None:
-            self.on_choose(hall.bench_card(self._benches[group]))
+            CHOSEN[key] = (self._benches[group].covenant.id, None)
+            self.on_choose(self._benches[group], None)
+        else:
+            CHOSEN.pop(key, None)
+            self.on_choose(None, None)
+
+    def chosen(self) -> tuple[hall.Bench, hall.Seat | None] | None:
+        """The wedge (and seat) last chosen in this Tribunal's Hall, if it
+        is still there."""
+        found = CHOSEN.get((self.saga.id, self.tribunal.id))
+        if found is None:
+            return None
+        covenant_id, place = found
+        for bench in self._benches:
+            if bench.covenant.id != covenant_id:
+                continue
+            if place is None:
+                return bench, None
+            if place < len(bench.seats):
+                return bench, bench.seats[place]
+        return None
 
     # -- drawing --
 
@@ -309,13 +472,18 @@ class GrandHall(QWidget):
         self._paint_dividers(painter)
         colours = _side_colours(self.p)
         for placed in self._layout.seats:
-            self._paint_seat(painter, placed, scale, colours)
+            # A covenant not yet called to the roll has no one seated.
+            if self.rolled is None or placed.group <= self.rolled:
+                self._paint_seat(painter, placed, scale, colours)
         for figure in self._layout.figures:
             speaker = self._speakers.get(figure.role)
             if speaker is not None:
                 self._paint_figure(painter, figure, speaker, scale)
         floor = scale * self._layout.height
-        if self.case is not None:
+        caption = self.caption()
+        if caption is not None:
+            self._paint_caption(painter, floor, caption)
+        elif self.case is not None:
             self._paint_tally(painter, floor)
         else:
             painter.setPen(QColor(self.p["label"]))
@@ -351,6 +519,13 @@ class GrandHall(QWidget):
         centre = self.at(placed.point)
         painter.save()
         painter.translate(centre)
+        shown = OUT_OPACITY if seat.out else 1.0
+        if placed.group == self.rolled:
+            # Answering the roll: its wedge fills in, then swells and settles.
+            shown *= self.fill
+            swell = 1.0 + PULSE_SWELL * math.sin(math.pi * self.pulse)
+            painter.scale(swell, swell)
+        painter.setOpacity(shown)
         if turning:
             # Turned edge-on half-way, the shield shows its new side after.
             painter.scale(max(0.05, abs(math.cos(math.pi * self.flip))), 1.0)
@@ -443,6 +618,46 @@ class GrandHall(QWidget):
             words, Qt.TextElideMode.ElideRight, box.width()
         )
         painter.drawText(box, Qt.AlignmentFlag.AlignCenter, fitted)
+
+    def _paint_caption(
+        self, painter: QPainter, floor: float, caption: tuple[str, str]
+    ) -> None:
+        """The roll call's caption under the hall: the covenant answering
+        with its arms, and the hall so far under it."""
+        p = self.p
+        answers, counts = caption
+        scale = self._scale()
+        bench = self._benches[
+            self.rolled if self.rolled is not None else len(self._benches) - 1
+        ]
+        top = floor + S
+        half = CAPTION_TALL / 2
+        font = serif(VALUE, italic=True)
+        wide = QFontMetricsF(font).horizontalAdvance(answers)
+        arms_wide = CAPTION_ARMS + S if bench.arms is not None else 0
+        left = self._left() + (scale - wide - arms_wide) / 2
+        if bench.arms is not None:
+            tall = CAPTION_ARMS * shields.HEIGHT
+            shields.paint(
+                painter,
+                bench.arms,
+                QRectF(left, top + (half - tall) / 2, CAPTION_ARMS, tall),
+                p["heading"],
+            )
+        painter.setFont(font)
+        painter.setPen(QColor(p["heading"]))
+        painter.drawText(
+            QRectF(left + arms_wide, top, wide + 1, half),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            answers,
+        )
+        self._words(
+            painter,
+            QRectF(self._left(), top + half, scale, half),
+            counts,
+            serif(HINT, italic=True),
+            p["label"],
+        )
 
     def _paint_tally(self, painter: QPainter, floor: float) -> None:
         """The tally bar: For filling from its left, Against from its

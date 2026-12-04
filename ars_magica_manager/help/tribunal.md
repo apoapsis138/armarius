@@ -551,6 +551,36 @@ motion on).
   covenant's votes it is one of in the inspector (votes are counted by
   covenant); click between the seats of a wedge to see the covenant's
   votes For, Against and undecided.
+- Click the floor, away from the seats, to choose nothing. With nothing
+  chosen, the inspector shows the case being heard or voted on, or else
+  the step in hand.
+
+**The roll call.** Until the roll call is held, the Hall shows it. The
+Praeco calls each covenant in the order of the roll, and its wedge fills
+and pulses as it answers. The caption under the hall names the covenant
+answering, with its arms, and counts its magi in person and the sigils
+in the hall so far. **Skip** fills every wedge at once, and with Reduce
+motion on the roll call is over at once. It plays once a meeting.
+
+Everyone is present unless marked absent (the Definitive Edition's
+quorum is twelve magi in person from four covenants and a Quaesitor,
+and magi may vote by proxy, p. 22). While the roll is called:
+
+- Click a seat to mark its magus absent, and again to mark them present.
+  A seat out of the vote stays in its wedge, faded, and the inspector
+  says why: absent, a proxy the Presiding Quaesitor set aside, or a
+  covenant that didn't show what its customs ask of it.
+- Click between a wedge's seats to set, in the inspector, the proxies
+  the covenant carries, the Presiding Quaesitor's ruling on them
+  (Allowed unless ruled otherwise; set aside, they are faded: a Presiding
+  Quaesitor who doubts a sigil's owner still lives can refuse it, Houses
+  of Hermes: True Lineages p. 50) and, under
+  Hibernia's customs, whether it shows its cathach.
+
+Each change is kept at once and opens the meeting at its roll call.
+**Hold** then holds the roll call with these answers already in it; its
+form lists every covenant for the keyboard. Once it is held, who is
+present no longer changes in the Hall.
 
 On the floor stand the Praeco and, with a case in hand, its prosecutor
 (on the left) and its defender (on the right), or for a motion the
@@ -560,7 +590,7 @@ tally bar fills with the votes For from its left and Against from its
 right; its mark is half-way. Under it are the counts, and how many are
 undecided with how many votes make a majority. **Call the Vote** calls
 the covenants one by one in the order of the roll, filling their seats
-as the Praeco calls them. When **Hold** opens a meeting, a card
+as the Praeco calls them. When **Hold** holds the roll call, a card
 announces the year, the Tribunal and where it meets, the arms of its
 covenants, and its numbers. A key or a click enters the hall.
 
