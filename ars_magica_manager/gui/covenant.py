@@ -78,6 +78,7 @@ from ..models import (
     INHABITANT_KINDS,
     LINE,
     POSSESSION_KINDS,
+    Book,
     Covenant,
     IncomeSource,
     Possession,
@@ -1394,10 +1395,12 @@ class CovenantPage(QWidget):
         p, saga = self.p, self.saga
         books = library.books_in_covenant(saga, covenant)
         chooser = Chooser()
+
+        def listed() -> list[Book]:
+            return library.books_in_covenant(saga, covenant)
+
         ops = library_forms.book_ops(
-            saga,
-            lambda: library.books_in_covenant(saga, covenant),
-            bk.owner_value("covenant", covenant.id),
+            saga, listed, bk.owner_value("covenant", covenant.id)
         )
 
         def show(spine: cvs.Spine) -> None:
@@ -1422,37 +1425,20 @@ class CovenantPage(QWidget):
                         chooser,
                         self.run,
                         p,
-                        more=[
-                            give_verb(
-                                saga,
-                                giving.BOOK,
-                                covenant,
-                                lambda: library.books_in_covenant(saga, covenant),
-                            )
-                        ],
+                        more=[give_verb(saga, giving.BOOK, covenant, listed)],
                     ),
                     *(
                         [
                             edit_button(
-                                "Change Owner",
+                                label,
                                 p,
-                                lambda: self.run(
-                                    library_forms.change_owner(
-                                        saga, library.books_in_covenant(saga, covenant)
-                                    )
-                                ),
+                                lambda form=form: self.run(form(saga, listed())),
                                 "library",
-                            ),
-                            edit_button(
-                                "Delete Several",
-                                p,
-                                lambda: self.run(
-                                    library_forms.delete_books(
-                                        saga, library.books_in_covenant(saga, covenant)
-                                    )
-                                ),
-                                "library",
-                            ),
+                            )
+                            for label, form in (
+                                ("Change Owner", library_forms.change_owner),
+                                ("Delete Several", library_forms.delete_books),
+                            )
                         ]
                         if len(books) > 1
                         else []

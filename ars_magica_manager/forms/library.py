@@ -1080,11 +1080,21 @@ def delete_book(saga: Saga, book: Book) -> Confirm:
     )
 
 
-def _book_ticks(books: Sequence[Book]) -> list[DialogField]:
+def _book_ticks(saga: Saga, books: Sequence[Book]) -> list[DialogField]:
     """A tick for each of `books`, keyed by its index."""
     return [
-        DialogField(f"book_{index}", book.name or "(untitled)", "check", False)
-        for index, book in enumerate(books)
+        DialogField(f"book_{index}", label, "check", False)
+        for index, label in enumerate(_book_labels(saga, books))
+    ]
+
+
+def _book_labels(saga: Saga, books: Sequence[Book]) -> list[str]:
+    """Each of `books` by name, with its holder (books.owner_label) when
+    another of them has the same name."""
+    names = [book.name or "(untitled)" for book in books]
+    return [
+        f"{name} ({bk.owner_label(saga, book)})" if names.count(name) > 1 else name
+        for name, book in zip(names, books, strict=True)
     ]
 
 
@@ -1129,7 +1139,7 @@ def change_owner_fields(saga: Saga, books: Sequence[Book]) -> list[DialogField]:
             allow_blank=True,
             placeholder="(choose one)",
         ),
-        *_book_ticks(books),
+        *_book_ticks(saga, books),
     ]
 
 
@@ -1165,15 +1175,17 @@ def change_owner(saga: Saga, books: Sequence[Book]) -> Form:
 
 def delete_books(saga: Saga, books: Sequence[Book]) -> Form:
     """Delete several of `books` at once, after one Confirm naming each
-    ticked book with what its single Delete (delete_book) would warn of;
-    each goes through that same delete."""
+    ticked book with what deleting it changes besides, as its single
+    Delete (delete_book) warns, each change told once
+    (record_links.warnings); each goes through that same delete."""
+    labels = dict(zip(map(id, books), _book_labels(saga, books), strict=True))
 
     def apply(chosen: list[Book], _values: dict[str, Any]) -> Confirm:
         plural = "s" if len(chosen) != 1 else ""
-        lines = [f"Delete {len(chosen)} book{plural}?", ""]
-        for book in chosen:
-            lines.append(f"[b]{escape(book.name or '(untitled)')}[/]")
-            lines += map(escape, record_links.warning(saga, book, bk.delete))
+        lines = [f"Delete {len(chosen)} book{plural}?"]
+        warned = record_links.warnings(saga, chosen, bk.delete)
+        for book, warning in zip(chosen, warned, strict=True):
+            lines += ["", f"[b]{escape(labels[id(book)])}[/]", *map(escape, warning)]
 
         def remove() -> None:
             for book in chosen:
@@ -1182,7 +1194,11 @@ def delete_books(saga: Saga, books: Sequence[Book]) -> Form:
         return Confirm("\n".join(lines), remove, yes_label="Delete")
 
     return _several_books_form(
-        "Delete several books", lambda: _book_ticks(books), books, apply, "Delete"
+        "Delete several books",
+        lambda: _book_ticks(saga, books),
+        books,
+        apply,
+        "Delete",
     )
 
 
