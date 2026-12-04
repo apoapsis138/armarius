@@ -678,9 +678,10 @@ can't find.
   again with `sudo chmod 700 PATH`.
 - **Testing as the app's user.** `sudo -u` can't, since the NAS has no
   account 10001. Ask the image instead, from the `armarius` folder:
-  `sudo docker compose run --rm --entrypoint sh armarius -c 'ls -lnd
-  /keys; touch /keys/t && ls -ln /keys/t; rm -f /keys/t'`. It runs as the
-  app's user, with the key folder `.env` names at `/keys`.
+  `sudo KEYS_DIR=PATH docker compose run --rm --entrypoint sh armarius -c
+  'ls -lnd /keys; touch /keys/t && ls -ln /keys/t; rm -f /keys/t'`. It
+  runs as the app's user, with PATH at `/keys`. Leave out `KEYS_DIR=PATH`
+  to try the key folder that `.env` names.
 - **`\\NAS-ADDRESS\armarius` won't open in Explorer.** The shared
   folder doesn't exist yet, or Windows file sharing (SMB) is off on the
   NAS. Upload through the NAS's Files app instead.

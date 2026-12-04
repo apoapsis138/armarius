@@ -1,6 +1,6 @@
 """The headless host's container (deploy/): the hardening the threat model
-counts on stays in the files, and the listener takes its saga from the
-container's setting."""
+counts on stays in the files, the listener takes its saga from the
+container's setting, and help's commands run the image it pulls."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from ars_magica_manager import ROOT
+from ars_magica_manager.help_text import HELP_DIR
 from ars_magica_manager.remote import serve
 from ars_magica_manager.remote.plan import SAGA_VARIABLE
 
@@ -104,15 +105,25 @@ def test_the_image_is_published_by_version_only() -> None:
     assert len(tags) == 2  # the trigger's, and the one image tag pushed
 
 
-def test_the_self_hosting_guide_names_only_the_published_image() -> None:
-    """A command in the guide runs the image the compose file pulled: a bare
+def test_help_never_names_a_bare_image_tag() -> None:
+    """A command in help runs the image the compose file pulled: a bare
     `armarius:TAG` exists on no host, so Docker would go looking on Docker
     Hub instead."""
-    guide = _text(ROOT / "ars_magica_manager" / "help" / "guides-4.md")
-    bare = re.findall(r"(?<![\w./-])armarius:[\w.${}-]+", guide)
-    assert bare == []
-    testing = guide.split("**Testing as the app's user.**", 1)[1].split("\n- ", 1)[0]
-    assert "docker compose run --rm --entrypoint sh armarius" in testing
+    # The lookbehind lets `ghcr.io/apoapsis138/armarius:TAG` through.
+    bare = re.compile(r"(?<![\w./-])armarius:[\w.${}-]+")
+    for page in sorted(HELP_DIR.glob("*.md")):
+        assert bare.findall(_text(page)) == [], page.name
+
+
+def test_testing_as_the_apps_user_tries_the_folder_given() -> None:
+    """The troubleshooting command runs through the compose file, and takes
+    the folder to try in KEYS_DIR: compose's own `/keys` mount wins over a
+    `-v` given to `docker compose run`."""
+    guide = " ".join(_text(HELP_DIR / "guides-4.md").split())
+    testing = guide.split("**Testing as the app's user.**", 1)[1].split(" - **", 1)[0]
+    assert (
+        "sudo KEYS_DIR=PATH docker compose run --rm --entrypoint sh armarius" in testing
+    )
 
 
 def test_the_listener_takes_its_saga_from_the_container(
