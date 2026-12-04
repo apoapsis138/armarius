@@ -1,0 +1,1 @@
+**The Region's filter keeps hidden places hidden.** A player is offered a region or a Tribunal's lands on the Neighbours' bar only where they know of every place on the way there, so a known lord at a hidden glade no longer gives away where it lies. A region holding only a story isn't offered there either.
