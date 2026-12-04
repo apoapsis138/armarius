@@ -396,24 +396,23 @@ def test_a_rolled_hearing_adds_the_bonus_to_every_roll(monkeypatch: pytest.Monke
     backing = Argument("For it", case_id=case.id)
     backing.texts.append(PolemicText(book_id="pol", circulated=True))
     rhine.arguments.append(backing)
-    seen: list[tuple[int, int]] = []
-    real = debate.run
-
-    def run(sides, *args, **kwargs):
-        seen.append((sides[0].polemic, sides[1].polemic))
-        return real(sides, *args, **kwargs)
-
-    monkeypatch.setattr(debate, "run", run)
-    monkeypatch.setattr(meeting, "rng", lambda: random.Random(3))
+    # Saved with no levels lost, the debate begins with the bonuses kept.
     _save(_hearing(saga, case.id))
-    assert seen == [(4, 0)]
     assert rhine.meeting is not None
     assert rhine.meeting["debates"][case.id]["polemic"] == [4, 0]
     assert "Polemic:" in meeting.debate_text(rhine.meeting, case)
-    # A polemic bonus raises the speaker's Attack and Defense totals.
-    strong = debate.Debater("A", polemic=10)
-    weak = debate.Debater("B")
-    assert debate.run((strong, weak), ([], []), 5, random.Random(1)).victor == 0
+    # A polemic bonus raises the speaker's Attack and Defense totals: the
+    # same dice, 4 more on each.
+    tactics = (debate.Tactics("Folk Ken", "Charm"), debate.Tactics("Folk Ken", "Charm"))
+    throws = (debate.Throws(9, 5, 5), debate.Throws(0, 5, 5))
+
+    def line(bonus: int) -> str:
+        sides = (debate.Debater("A", polemic=bonus), debate.Debater("B"))
+        return debate.play_round(1, sides, tactics, throws, (0, 0)).lines[0]
+
+    # Folk Ken against Charm (+3) and a die of 5: 8, or 12 with the bonus.
+    assert "Folk Ken (8)" in line(0)
+    assert "Folk Ken (12)" in line(4)
 
 
 # -- Charter Strength --

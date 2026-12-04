@@ -1288,11 +1288,11 @@ A card announces the meeting as it opens. Close it, and the next step opens.
 1. **Choose the speakers.** Fengheld v. Keep comes on its day. Choose the **Prosecutor** and **Defender** from the drop-downs, which list the magi present, each with their covenant.
 2. **Fill an empty side.** Leandro is absent, so the defence starts as **A Guernicus advocate**, who defends an accused who didn't come. A charge no one else will prosecute can be brought by **The Presiding Quaesitor**.
 3. **Rate a speaker with no scores.** A speaker with no debate scores written down, such as the advocate or a sketch magus, gets **debates as**: Middling, Able or Formidable.
-4. **Debate.** Leave **Levels lost** blank and the debate is rolled, round by round. Or play the debate out at the table and enter both sides' levels lost. Either way, the side that loses fewer wins, and the difference is its Argument Strength.
+4. **Debate.** Leave **Levels lost** blank and the debate is played round by round. Before each round, choose what each side **attacks with**, **defends with** and which testimony it **uses**, set the **storyguide's modifier** if you like, and **Throw the dice**. The round's result offers **Next round** or **End debate**. Or play the debate out at the table and enter both sides' levels lost. Either way, the side that loses fewer wins, and the difference is its Argument Strength.
 5. **Or settle it in private.** If both sides accept the Presiding Quaesitor's view at the private hearing, tick **Settled in private** instead. The case has no debate and no vote, and goes straight on to its ruling.
 6. **Hear the motion.** For the motion, the proposer speaks for it and **The Tribunal** against, since a motion is debated against the whole hall.
 
-The book has a Quaesitor step in only for a high crime, and drops a low crime no one prosecutes (True Lineages p. 56). The app offers the Quaesitor for any charge. How a rolled debate goes is in [Hold Tribunal](help:hold-tribunal).
+The book has a Quaesitor step in only for a high crime, and drops a low crime no one prosecutes (True Lineages p. 56). The app offers the Quaesitor for any charge. How a debate played round by round goes is in [Hold Tribunal](help:hold-tribunal).
 
 ### Calling the vote
 <!-- help: guide-tribunal-vote -->
