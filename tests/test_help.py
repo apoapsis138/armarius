@@ -305,6 +305,7 @@ GUIDES = [
     "guide-scenes",
     "guide-handouts",
     "guide-own-dice",
+    "guide-cast-at-table",
     "guide-read-back",
     "guide-atlas",
     "guide-window-size",
@@ -401,6 +402,20 @@ def test_the_season_s_dice_names_the_question_s_buttons_as_drawn():
     assert "**No**" not in text
 
 
+def test_casting_at_the_table_is_reached_from_the_casting_pages():
+    """The guide to casting a spell at the table is linked from Cast a
+    Spell, Cast a Ritual, the Known Spells section and Spell effects."""
+    link = "(help:guide-cast-at-table)"
+    linking_pages = (
+        "cast-spell",
+        "cast-ritual",
+        "section-known-spells",
+        "spell-effects",
+    )
+    missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
+    assert not missing, missing
+
+
 def test_reading_back_an_evening_is_reached_from_the_pages_it_reads():
     """The guide to reading back an evening is linked from Previously On,
     the evening, a Session's page, the Chronicle, planning a Session and
@@ -415,6 +430,22 @@ def test_reading_back_an_evening_is_reached_from_the_pages_it_reads():
         "guide-evening-online",
     )
     missing = [t for t in linking_pages if link not in BOOK.topics[t].text]
+    assert not missing, missing
+
+
+def test_casting_at_the_table_links_its_reference_topics():
+    """The casting guide links each reference topic whose rules it
+    follows: casting, Rituals, effects, Conditions and table rolls."""
+    text = BOOK.topics["guide-cast-at-table"].text
+    cited = (
+        "cast-spell",
+        "cast-ritual",
+        "spell-effects",
+        "table-rolls",
+        "section-char-conditions",
+        "chronicle-pane",
+    )
+    missing = [t for t in cited if f"(help:{t})" not in text]
     assert not missing, missing
 
 

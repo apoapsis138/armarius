@@ -512,7 +512,7 @@ Aegis** ticked: leave it ticked to raise it on the covenant, or untick it
 and nothing changes. A Strike puts back the Aegis it replaced, unless
 another has been raised on the covenant since.
 
-**See also:** [Fights](help:fights), [Saga Settings](help:saga-settings)
+**See also:** [Fights](help:fights), [Saga Settings](help:saga-settings), [How to cast a spell at the table](help:guide-cast-at-table)
 
 # A siege
 <!-- help: sieges -->

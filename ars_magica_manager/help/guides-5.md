@@ -105,6 +105,29 @@ Your troupe likes real dice. On Friday the magi reach the abbey of St Gall, and 
 
 **See also:** [Who rolls the dice](help:entered-dice), [The season's dice](help:advance-season-dice), [Free roll](help:free-roll), [Table rolls](help:table-rolls), [How to roll at the table](help:guide-rolling), [How to run an evening online](help:guide-evening-online)
 
+# How to cast a spell at the table
+<!-- help: guide-cast-at-table -->
+
+Preview: the storyguide turns on Virtual Tabletop in Settings.
+
+It's Friday, and the magi stand at the abbey of St Gall. You're Ana, playing Aelfric from your Remote seat. The porter is lying about the abbot, and Wulf, the grog who carried the bags, took a Light Wound on the road.
+
+1. **Open Aelfric's spells.** On Aelfric's sheet, open the **Hermetic Magic** chapter. Each row of [Known Spells](help:section-known-spells) ends in **Cast**. In a fight, cast from the action card instead (see [Fights](help:fights)).
+2. **Cast from the row.** Click **Cast** on Frosty Breath of the Spoken Lie. [Cast a Spell](help:cast-spell) opens with Aelfric as the caster and the spell chosen, cast Formulaic. Its **Aura** is the Scene's, when the table was told it.
+3. **Choose the target.** The porter has no sheet, so choose **Another target** in **Target**, and leave **Magic Resistance** blank for none. A character in the saga is in the list by name. The line under the form gives the Casting Total before the die and the Penetration.
+4. **Choose who sees it.** **Who sees the roll** starts at Public; choose Private to keep it between you and the storyguide (see [Table rolls](help:table-rolls)).
+5. **Cast.** Click **Cast**, and the host rolls. The [Chronicle](help:chronicle-pane) shows your total and the verdict: cast, cast short for a Fatigue level, failed, or botched. The Fatigue is taken from Aelfric at once.
+6. **Ease Wulf's wound.** Cast Purification of the Festering Wounds with Wulf as the **Target**. Its [effects](help:spell-effects) give Wulf +9 to Recovery rolls while it lasts. A spell cast at a Remote seat waits for the storyguide's Confirm before its effects land.
+7. **The storyguide confirms.** On the host, the storyguide clicks **Confirm** on the cast's card. **Spell Effects** opens with each effect ticked; the storyguide unticks any that don't land and clicks **Confirm**. The Chronicle says "Wulf gets +9 to Recovery rolls."
+8. **Find the Condition.** The bonus is the Condition Magical aid, in [Conditions](help:section-char-conditions) on Wulf's **Description** chapter. If Aelfric renews the spell before it ends, the storyguide ticks **Kept up** with **Edit**.
+9. **The storyguide ends a Condition.** When a Condition a spell left runs out, the storyguide clicks **End** on it in the target's Conditions (see [Spell effects](help:spell-effects)).
+10. **Cast a Ritual.** Click **Cast** on The Chirurgeon's Healing Touch, a Ritual: [Cast a Ritual](help:cast-ritual) opens. Choose **Vis from**, check the pawns, leave **Cast calmly** ticked unless Aelfric is under stress, and click **Cast**. The vis and the long-term Fatigue are spent at once, even if it fails.
+11. **Ask for the Ritual's healing.** Cast a Ritual has no Target, so the healing isn't put on Wulf's sheet. Ask the storyguide to heal the wound there.
+12. **If a spell botches.** The verdict says botched, with the zeros rolled. Each zero gives Aelfric a Warping Point at once, and enough of them take Aelfric to the edge of Wizard's Twilight, which the app rolls straight away (see [Cast a Spell](help:cast-spell)). What else a botch does is the storyguide's to tell, and a Ritual's botch is wholly the storyguide's.
+13. **Leave the Vigil for later.** Cast a Ritual offers no **Through a Wizard's Vigil** while a Session is under way. Between Sessions, tick it to cast with other magi (see [Cast a Ritual](help:cast-ritual)).
+
+**See also:** [Cast a Spell](help:cast-spell), [Cast a Ritual](help:cast-ritual), [Spell effects](help:spell-effects), [Conditions](help:section-char-conditions), [Table rolls](help:table-rolls), [How to play from a Remote seat](help:guide-remote-seat)
+
 # How to read back an evening
 <!-- help: guide-read-back -->
 
