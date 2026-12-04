@@ -892,12 +892,16 @@ against their Defence.
 A botched Casting Total gives the caster a Warping Point for each zero on
 the botch dice, taken at once, as the Fatigue they spend is (DE p. 228).
 Two or more points, or one for a Twilight Prone magus (DE p. 148), take
-them to the edge of Wizard's Twilight, which the app rolls straight away
-against the casting's aura, as **Gain Warping Points now** does; the
-Diary keeps the Warping and what came of it. A character with a Might
-score is immune. A botched aim gives no Warping (DE p. 122). When the
-spell's dice are entered (see [Who rolls the dice](help:entered-dice)),
-the Twilight dice are asked for after them. What else a botch does is the
+them to the edge of Wizard's Twilight. The app then asks **Wizard's
+Twilight**: **Resist**, the roll to avoid it against the casting's aura,
+or **Enter Twilight willingly**, with no roll to avoid it and straight on
+to comprehension (DE p. 228). It shows their new Warping Score and starts
+on Resist, and closing it resists too. At a Session it's a Table roll of
+its own, after the casting's. The Diary keeps the Warping and what came
+of it. A character with a Might score is immune, and a hedge tradition's
+own answer to Warping is rolled at once, unasked. A botched aim gives no
+Warping (DE p. 122). Its dice can be entered like the spell's (see [Who
+rolls the dice](help:entered-dice)). What else a botch does is the
 storyguide's to tell.
 
 **Effects.** A Formulaic spell that gets through does what its effects say

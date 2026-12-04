@@ -17,6 +17,7 @@ import pytest_asyncio
 from test_remote_events import PASSCODE, Faces, Table
 
 from ars_magica_manager import chronicle, storage, table_rolls, table_rules
+from ars_magica_manager.forms import warping_response
 from ars_magica_manager.models import Covenant, KnownSpell, Spell
 from ars_magica_manager.remote import protocol
 from ars_magica_manager.remote.client import RollRefused
@@ -144,6 +145,23 @@ async def test_only_a_spell_s_roll_keeps_effects_from_a_seat(table: Table) -> No
     assert refused.value.why == "Only a spell's roll keeps effects."
     [entry] = _form_rolls(table)
     assert entry.body["cancelled"]
+
+
+async def test_a_seat_opens_no_twilight_for_a_character_another_plays(
+    table: Table,
+) -> None:
+    """A botch's second roll, Wizard's Twilight, is a form roll like any:
+    the host refuses it for a character the seat's Player doesn't play."""
+    twilight = table_rolls.Opening(warping_response.ROLL, "brigit", chronicle.PUBLIC)
+    seat = await table.seat("Anna")
+    try:
+        with pytest.raises(RollRefused) as refused:
+            await seat.form_die(twilight, 0, 10)
+    finally:
+        await seat.close()
+
+    assert refused.value.why == table_rules.NOT_YOURS_TO_ROLL
+    assert _form_rolls(table) == []
 
 
 async def test_a_seats_aegis_waits_on_its_roll_worded_by_the_host(

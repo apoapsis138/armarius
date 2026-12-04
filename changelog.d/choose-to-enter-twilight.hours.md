@@ -1,0 +1,1 @@
+**Enter Twilight willingly after a botched spell.** When a botched spell risks Wizard's Twilight, Cast a Spell now asks whether to resist it or enter it willingly, showing the new Warping Score. Resist is the default, and closing the question resists too. At a Session the Twilight is a Table roll of its own, after the casting's.

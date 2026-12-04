@@ -22,9 +22,12 @@ from .advance import record_text as record_text
 from .advance import resolve as resolve
 from .advance import year_end_aging as year_end_aging
 from .advance import year_end_grogs as year_end_grogs
+from .character_effects import Warped as Warped
+from .character_effects import add_warping as add_warping
 from .character_effects import age_character as age_character
 from .character_effects import gain_warping as gain_warping
 from .character_effects import living_conditions as living_conditions
+from .character_effects import respond_to_warping as respond_to_warping
 from .character_effects import sets_off as sets_off
 from .covenant import SEASON_KINDS as SEASON_KINDS
 from .covenant import covenant_people as covenant_people

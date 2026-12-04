@@ -49,7 +49,7 @@ from typing import Any, Protocol
 from . import at_table, chronicle, dice_text, roll_record, table_rules
 from . import entered_dice as entering
 from .at_table import FormRoll, Opening
-from .commands import Confirm, Form, notes
+from .commands import Confirm, Form, Then, notes
 from .form_spec import DialogField
 from .markup import escape, plain
 from .models import Character, Saga, Session
@@ -96,6 +96,7 @@ TABLE: frozenset[str] = frozenset(
         "forms.trait_roll",
         "forms.tunnel",
         "forms.turbulence",
+        "forms.warping_response",
         "health",
         "meeting",
         "melee_events",
@@ -474,14 +475,18 @@ def drawing(
     *,
     character_id: str = "",
     own: random.Random | None = None,
+    visibility: str = "",
+    suffered: bool = False,
 ) -> Iterator[Drawing]:
     """Roll `name` (markup) with the Session's dice when one is Under way:
-    seen as `table_rules.default_visibility` says, and written to the Chronicle with
-    its faces and the lines given when the block ends; drawn, then
-    cancelled, if the block fails. Outside a Session, `own` (a source of
-    its own unless given). ValueError or DiceUnavailable when the dice
-    can't be drawn. With entered dice (`rolled`), its dice are theirs; on
-    the trial's copy nothing is written."""
+    seen as `visibility` (else as `table_rules.default_visibility` says),
+    and written to the Chronicle with its faces and the lines given when
+    the block ends; drawn, then cancelled, if the block fails. A roll its
+    character `suffered` is made whether or not they can act. Outside a
+    Session, `own` (a source of its own unless given). ValueError or
+    DiceUnavailable when the dice can't be drawn. With entered dice
+    (`rolled`), its dice are theirs; on the trial's copy nothing is
+    written."""
     session = chronicle.under_way(saga)
     play = _play()
     if play.entered is not None and (session is None or play.trying):
@@ -494,7 +499,8 @@ def drawing(
     opening = Opening(
         plain(name),
         character_id,
-        table_rules.default_visibility(saga, session, who, character_id),
+        visibility or table_rules.default_visibility(saga, session, who, character_id),
+        suffered,
     )
     roll = _open(saga, session, opening, who)
     drawn = Drawing(roll.dice)
@@ -535,6 +541,17 @@ def _saying(lines: list[str], said: str, mark: str = "") -> list[str]:
 VISIBILITY = "table_visibility"
 
 
+#: Who sees the Table roll being saved now ("" for none): for a roll that
+#: follows it (a Then's step) to be seen alike.
+_seen_as = ""
+
+
+def seen_as() -> str:
+    """Who sees the Table roll being saved now, as chosen ("" outside
+    one): a roll that follows it, drawn later, is seen alike."""
+    return _seen_as
+
+
 def _visibility(
     saga: Saga, session: Session, values: dict[str, Any], character_id: str
 ) -> str:
@@ -570,9 +587,12 @@ class Posted(list[str]):
 def result_lines(result: Any) -> list[str]:
     """A form's result as the Chronicle keeps it: its notes, as plain
     text; a question marked as the roll's result (Health, Disputations)
-    line by line; nothing for any other further step."""
+    line by line; a step kept with another to follow (Then) by what it
+    said; nothing for any other further step."""
     if isinstance(result, Confirm) and result.roll_result:
         return [plain(line) for line in result.question.splitlines() if line.strip()]
+    if isinstance(result, Then):
+        return [plain(line) for line in result.told]
     if isinstance(result, list) and all(isinstance(line, str) for line in result):
         lines: list[str] = result
         return [plain(line) for line in lines]
@@ -584,15 +604,21 @@ dice_said = dice_text.whole_dice_text
 
 
 def with_dice(result: Any, said: str) -> Any:
-    """A form's result with its dice line last: under its notes, or under
-    a Keep question's result; any other further step unchanged. With
-    entered dice the line is marked with who entered them."""
+    """A form's result with its dice line last: under its notes, under
+    a Keep question's result, or told by a step kept with another to
+    follow (Then); any other further step unchanged. With entered dice
+    the line is marked with who entered them."""
     if not said:
         return result
     mark = escape(_mark())
     if isinstance(result, Confirm) and result.roll_result:
         line = _ending(said, mark)
         return dataclasses.replace(result, question=f"{result.question}\n\n{line}")
+    if isinstance(result, Then):
+        told = _saying(list(result.told), said, mark)
+        if len(told) > len(result.told):
+            return result.telling(*told[len(result.told) :])
+        return dataclasses.replace(result, told=tuple(told))
     if isinstance(result, list) and all(isinstance(line, str) for line in result):
         lines: list[str] = result
         return _saying(lines, said, mark)
@@ -659,7 +685,7 @@ def form(
         ]
 
     def apply(values: dict[str, Any]) -> Any:
-        global _drawing
+        global _drawing, _seen_as
         visibility = _visibility(saga, session, values, character_id)
         rest = {k: v for k, v in values.items() if k != VISIBILITY}
         if not session.under_way:  # ended while the form was open
@@ -669,7 +695,7 @@ def form(
             roll = _open(saga, session, opening, who)
         except ValueError as problem:
             return notes(str(problem))
-        _drawing = roll.dice
+        _drawing, _seen_as = roll.dice, visibility
         rolls: list[roll_record.Roll] = []
         recording = _rolls.set(rolls)
         try:
@@ -681,7 +707,7 @@ def form(
             roll.cancel()
             raise
         finally:
-            _drawing = None
+            _drawing, _seen_as = None, ""
             _rolls.reset(recording)
         lines = result_lines(result)
         posted = result if isinstance(result, Posted) else None
@@ -699,6 +725,8 @@ def form(
         if refused and isinstance(result, list):
             shown: list[str] = result
             return [*shown, f"The roll isn't in the Chronicle: {refused}"]
+        if refused and isinstance(result, Then):
+            return result.telling(escape(f"The roll isn't in the Chronicle: {refused}"))
         return result
 
     return dataclasses.replace(inner, fields=fields, apply=apply)
@@ -1032,6 +1060,8 @@ def rolled(
         if source.unused() and isinstance(result, list):
             shown: list[str] = result
             return [*shown, FACES_LEFT_OVER]
+        if source.unused() and isinstance(result, Then):
+            return result.telling(escape(FACES_LEFT_OVER))
         return result
 
     @_unless_gone
