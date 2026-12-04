@@ -16,8 +16,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from .. import entered_dice as entering
 from .. import mystery_cults as mc
-from .. import world
+from .. import table_rolls, world
 from ..commands import (
     Choice,
     Choose,
@@ -52,6 +53,7 @@ from ..models.mystery_cults import (
     ORDEAL_KINDS,
     needs_lore_ability,
 )
+from ..recorded_dice import RecordingDice
 from ..rules import mysteries
 from ..sections import (
     CULT_DEGREES_SECTION,
@@ -1206,6 +1208,8 @@ def script_ops(saga: Saga, cult: Chosen, degree: Chosen) -> SectionOps:
 
 # -- More: Experiment on a Script -------------------------------------------------
 
+EXPERIMENT = "Experiment on a Script"
+
 
 def offers_experiment(saga: Saga, cult: Chosen, row: int | None) -> bool:
     """Whether Experiment on a Script can act on row `row` of the degrees:
@@ -1516,7 +1520,7 @@ def _disaster_form(
         guide_flaw = str(values.get("guide_flaw") or "")
         initiate_flaw = guide_flaw if same else str(values.get("initiate_flaw") or "")
         return [
-            *rolled,
+            *(escape(n) for n in rolled),
             *mc.disaster(saga, guide, initiate, guide_flaw, initiate_flaw, rite_flaw),
         ]
 
@@ -1579,7 +1583,7 @@ def _sympathy_form(
             *_findings_fields(rolled),
         ],
         lambda values: [
-            *notes,
+            *(escape(n) for n in notes),
             *mc.finish_experiment(
                 saga,
                 cult,
@@ -1604,15 +1608,22 @@ def experiment_form(
     saga: Saga,
     cult: Chosen,
     row: int | None,
-    rng: Callable[[], random.Random] = random.Random,
+    rng: random.Random | None = None,
     guide: Character | None = None,
 ) -> Form | Refuse:
     """More's Experiment on a Script, on the chosen degree (one with no
     Script, or one whose Script won't do for a Mystagogue): the chart and
     the validity are rolled, then the storyguide gives the sympathy and
     the troupe what the chart's results become, and the Initiation Total
-    decides (TMRE p. 18)."""
-    title = "Experiment on a Script"
+    decides (TMRE p. 18).
+
+    The chart's and the validity's dice are rolled on the one wrapper away
+    from any scene (the wrapper's `away`), for the person or with the dice
+    they enter; the sympathy and Disaster forms follow the roll, outside
+    its trial, as further steps. Whoever rolls must be one who may roll
+    for the chosen Mystagogue and Initiate, whose sheets it may change; one
+    deleted while the dice are entered ends the roll saying so."""
+    title = EXPERIMENT
     found = chosen_cult(saga, cult)
     degree = _at(found.degrees, row) if found is not None else None
     if found is None or degree is None:
@@ -1633,49 +1644,86 @@ def experiment_form(
             "Mystagogue: follow it, or vary it, in an Initiation season "
             "(DE p. 388).",
         )
-    cult_found = found
+    cult_id, degree_id = found.id, degree.id
+    guide_id = guide.id if guide is not None else ""
+
+    def build(on: Saga, source: random.Random) -> Form:
+        cult_on = entering.found(
+            next((c for c in on.custom_cults if c.id == cult_id), None)
+        )
+        degree_on = entering.found(
+            next((d for d in cult_on.degrees if d.id == degree_id), None)
+        )
+        return _experiment(on, cult_on, degree_on, source, on.character(guide_id))
+
+    return table_rolls.away(
+        saga,
+        build,
+        rng=rng,
+        also=lambda values: [
+            str(values.get(chosen) or "") for chosen in ("mystagogue", "initiate")
+        ],
+    )
+
+
+def _experiment(
+    saga: Saga,
+    cult: MysteryCult,
+    degree: CultDegree,
+    source: random.Random,
+    guide: Character | None,
+) -> Form:
+    """The experiment's form on `saga` (the real one, or the wrapper's
+    trial copy), its chart and validity rolled with `source`; the dice
+    line, marked when entered, is the last of the rolls' notes, so the
+    sympathy or Disaster form that follows shows it too."""
 
     def apply(values: dict[str, Any]) -> Any:
-        terms = _terms(saga, cult_found, values)
+        for chosen in ("mystagogue", "initiate"):
+            if values.get(chosen):
+                entering.found(saga.character(values[chosen]))
+        terms = _terms(saga, cult, values)
         if terms is None:
             return ["Choose the degree and the Mystagogue."]
-        degree_, guide, initiate = terms
+        degree_, mystagogue, initiate = terms
         proposed = int(values.get("proposed") or 0)
         risk = int(values.get("risk") or 0)
         rite_flaw = str(values.get("rite_flaw") or "")
+        recorded = RecordingDice(source)
         rolled = mc.experiment(
-            rng(), saga, cult_found, guide, initiate is guide, proposed, risk
+            recorded, saga, cult, mystagogue, initiate is mystagogue, proposed, risk
         )
+        rolled.notes.append(table_rolls.marked(recorded.said))
         if rolled.disaster:
             return _disaster_form(
-                saga, (degree_, guide, initiate), rite_flaw, rolled.notes
+                saga, (degree_, mystagogue, initiate), rite_flaw, rolled.notes
             )
         if not rolled.goes_on:
             suffered = mc.suffer_ordeals(
                 initiate, [rite_flaw] if rite_flaw else [], False
             )
-            mc.changed(saga)
             return [
-                *rolled.notes,
+                *(escape(n) for n in rolled.notes),
                 f"No Virtue is gained; the Ordeals are still suffered ({T} p. 18).",
                 *suffered,
             ]
         return _sympathy_form(
             saga,
-            cult_found,
-            (degree_, guide, initiate),
+            cult,
+            (degree_, mystagogue, initiate),
             proposed,
             risk if rolled.risk_counts else 0,
             rolled,
             rite_flaw,
         )
 
+    guides = mc.mystagogues(saga, cult)
     return Form(
-        f"{title}: {escape(degree.name)}",
-        lambda: _experiment_fields(saga, cult_found, degree, guides, guide),
+        f"{EXPERIMENT}: {escape(degree.name)}",
+        lambda: _experiment_fields(saga, cult, degree, guides, guide),
         apply,
-        validate=experiment_problem(saga, cult_found),
-        live=experiment_live(saga, cult_found),
+        validate=experiment_problem(saga, cult),
+        live=experiment_live(saga, cult),
         inspector="The Experiment",
         save_label="Roll",
         help_id=CULT_DEGREES_SECTION,
@@ -1685,12 +1733,12 @@ def experiment_form(
 def mystagogue_experiment(
     saga: Saga,
     character: Character,
-    rng: Callable[[], random.Random] = random.Random,
+    rng: random.Random | None = None,
 ) -> Command:
     """Experiment on a Script from the Mystagogue's own Deeds: his cult
     (asked first when he leads several), its first degree open to an
     experiment chosen, and he the Mystagogue (TMRE p. 18)."""
-    title = "Experiment on a Script"
+    title = EXPERIMENT
     found = mc.experiments_for(saga, character)
     if not found:
         return Refuse(
