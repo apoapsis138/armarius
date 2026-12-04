@@ -28,7 +28,7 @@ import zlib
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 
-from .. import picture_files, presence, storage, viewing
+from .. import picture_files, presence, shapes, storage, viewing
 from ..models import Saga
 from ..picture_files import safe_name
 from ..seat_view import seat_view
@@ -43,6 +43,7 @@ from .protocol import (
     Registry,
     Reply,
     Session,
+    Unlimited,
     member_registry,
 )
 
@@ -90,6 +91,12 @@ def _records_in(data: dict[str, object]) -> frozenset[str]:
                 if isinstance(record, dict) and isinstance(record.get("id"), str):
                     found.add(f"{kind}:{record['id']}")
     return frozenset(found)
+
+
+def _record_name(text: str) -> bool:
+    """Whether `text` names a record as presence does ("characters:mag1")."""
+    kind, _, record_id = text.partition(":")
+    return kind in _PRESENT_KINDS and shapes.is_plain_id(record_id)
 
 
 def pack(data: dict[str, object]) -> tuple[str, bytes]:
@@ -235,6 +242,8 @@ def records_specs(
         except LookupError, ValueError:
             raise Refused from None
         record = str(body.get("record") or "")
+        if record and not _record_name(record):
+            raise Refused  # not "kind:plain-id": no record is named so
         record = record if record in found.records else ""
         me = f"seat-{session.label}"
         presence.note(
@@ -248,6 +257,10 @@ def records_specs(
             "snapshot",
             {"since": Field(str, max_length=REVISION_LENGTH, required=False)},
             snapshot,
+            Unlimited(
+                "Built once for each change to the saga and kept, so asking "
+                "again costs only the sending: the connection's pace bounds it."
+            ),
         ),
         MessageSpec(
             "picture",
@@ -256,11 +269,20 @@ def records_specs(
                 "name": Field(str, max_length=PICTURE_NAME_MAX),
             },
             picture,
+            Unlimited(
+                "Only a picture the seat's saga names, within its kind's size; "
+                "a seat keeps each one it is sent: the connection's pace "
+                "bounds it."
+            ),
         ),
         MessageSpec(
             "here",
             {"record": Field(str, max_length=PICTURE_NAME_MAX, required=False)},
             here,
+            Unlimited(
+                "Rewrites the one small presence note this connection keeps: "
+                "the connection's pace bounds it."
+            ),
         ),
     ]
 

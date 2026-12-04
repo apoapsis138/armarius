@@ -15,8 +15,7 @@ from collections.abc import Callable
 from .. import chronicle, models, scene_play
 from ..models import Saga
 from .events import Act, table_verb
-from .limits import RateLimiter
-from .protocol import Body, Field, MessageSpec, Reply, Session
+from .protocol import Body, Field, Limit, MessageSpec, Reply, Session
 
 #: Scenes one seat may set or end in a minute.
 SCENES_PER_MINUTE = 30
@@ -51,15 +50,15 @@ def scene_specs(
     saga_id: str, clock: Callable[[], float] = time.monotonic
 ) -> list[MessageSpec]:
     """`set_scene` and `end_scene`, for a signed-in seat."""
-    limiter = RateLimiter(SCENES_PER_MINUTE, 60.0, clock)
+    scenes = Limit.per_minute(
+        SCENES_PER_MINUTE, "scene_refused", "Too many Scenes: wait a minute.", clock
+    )
 
     def verb(act: Act, unsaved: str) -> Callable[[Session, Body], Reply]:
         return table_verb(
             saga_id,
-            limiter,
             refused="scene_refused",
             done="scene_moved",
-            too_many="Too many Scenes: wait a minute.",
             unsaved=unsaved,
             act=act,
         )
@@ -72,6 +71,9 @@ def scene_specs(
                 "tell_aura": Field(bool, required=False),
             },
             verb(_set, "The Scene couldn't be saved."),
+            scenes,
         ),
-        MessageSpec("end_scene", {}, verb(_end, "The Scene's end couldn't be saved.")),
+        MessageSpec(
+            "end_scene", {}, verb(_end, "The Scene's end couldn't be saved."), scenes
+        ),
     ]

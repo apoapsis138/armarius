@@ -15,8 +15,7 @@ from collections.abc import Callable
 from .. import chronicle, fight_turns, models, players, storage
 from ..models import Saga
 from .events import table_verb
-from .limits import RateLimiter
-from .protocol import Body, Field, MessageSpec
+from .protocol import Body, Field, Limit, MessageSpec
 
 #: Turns one seat may take in a minute.
 TURNS_PER_MINUTE = 30
@@ -85,12 +84,13 @@ def act_specs(
             },
             table_verb(
                 saga_id,
-                RateLimiter(TURNS_PER_MINUTE, 60.0, clock),
                 refused="act_refused",
                 done="acted",
-                too_many="Too many turns: wait a minute.",
                 unsaved="The blow couldn't be saved.",
                 act=_act,
+            ),
+            Limit.per_minute(
+                TURNS_PER_MINUTE, "act_refused", "Too many turns: wait a minute.", clock
             ),
         )
     ]

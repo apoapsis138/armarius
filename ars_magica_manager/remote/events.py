@@ -67,16 +67,25 @@ from typing import Any
 
 from .. import cast_posts, chronicle, models, references, shapes, storage, table_rolls
 from ..models import Saga
-from .limits import RateLimiter
-from .protocol import Body, Field, MessageSpec, Reply, Session
+from .protocol import (
+    CHEAP,
+    Body,
+    Field,
+    Limit,
+    MessageSpec,
+    Refused,
+    Reply,
+    Session,
+    Unlimited,
+)
 from .records import in_parts
 
 #: The reply that turns a connection into an events connection.
 EVENTS = "events"
 #: One Chronicle entry, sent unasked down an events connection.
 CHRONICLE = "chronicle"
-#: Rolls one seat may ask for in a minute (other requests have their own
-#: limit, Limits.messages_per_window).
+#: Rolls one seat may ask for in a minute (every message is also held to
+#: its connection's pace, Limits.messages_per_window).
 ROLLS_PER_MINUTE = 30
 #: Messages and Whispers one seat may send in a minute.
 MESSAGES_PER_MINUTE = 30
@@ -251,21 +260,17 @@ Act = Callable[[chronicle.Chronicle, Saga, models.Session, str, Body], chronicle
 
 def table_verb(
     saga_id: str,
-    limiter: RateLimiter,
     *,
     refused: str,
     done: str,
-    too_many: str,
     unsaved: str,
     act: Act,
 ) -> Callable[[Session, Body], Reply]:
-    """A seat's verb at the table, its steps said once: within the seat's
-    limit, the saga read afresh, a Session under way, its Chronicle caught
-    up, then `act`; its entry's number, or why not (`refused`)."""
+    """A seat's verb at the table, its steps said once: the saga read
+    afresh, a Session under way, its Chronicle caught up, then `act`; its
+    entry's number, or why not (`refused`). Its limit is its spec's."""
 
     def handle(session: Session, body: Body) -> Reply:
-        if not limiter.allow(session.device_id or session.player_id):
-            return Reply(refused, {"why": too_many})
         try:
             saga = storage.load_saga(saga_id)
         except OSError, ValueError:
@@ -408,11 +413,16 @@ def _cancel(session: Session) -> None:
 def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSpec]:
     """`form_die`, `form_done`, `form_cancel` and `form_secret`: a seat's
     Table roll made from a form, its dice drawn by the host one at a time."""
-    dice = RateLimiter(DICE_PER_MINUTE, 60.0, clock)
+    # form_die and form_secret draw dice alike: one allowance for both.
+    dice = Limit.per_minute(
+        DICE_PER_MINUTE, "roll_refused", "Too many dice: wait a minute.", clock
+    )
+    drawn = Unlimited(
+        "Finishes or cancels the roll whose dice this connection drew, once, "
+        "and clears them: the dice are drawn under their own limit."
+    )
 
     def form_die(session: Session, body: Body) -> Reply:
-        if not dice.allow(session.device_id or session.player_id):
-            return Reply("roll_refused", {"why": "Too many dice: wait a minute."})
         roll = session.form_roll
         if not isinstance(roll, table_rolls.HostRoll):
             try:
@@ -472,8 +482,6 @@ def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSp
         # stay in the host's Blind roll, written after the seat's roll. The
         # total itself is the seat's: the host holds none of its form's
         # values to check it against.
-        if not dice.allow(session.device_id or session.player_id):
-            return Reply("roll_refused", {"why": "Too many dice: wait a minute."})
         roll = session.form_roll
         if not isinstance(roll, table_rolls.HostRoll) or not roll.faces:
             return Reply("roll_refused", {"why": "No dice were drawn for that roll."})
@@ -496,6 +504,7 @@ def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSp
                 "step": Field(int, low=-(2**31), high=2**31 - 1),
             },
             form_die,
+            dice,
         ),
         MessageSpec(
             "form_done",
@@ -504,12 +513,14 @@ def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSp
                 "kept": Field(str, max_length=MAX_KEPT, required=False),
             },
             form_done,
+            drawn,
         ),
-        MessageSpec("form_cancel", {}, form_cancel),
+        MessageSpec("form_cancel", {}, form_cancel, drawn),
         MessageSpec(
             "form_secret",
             {"rolled": Field(int, low=-MOST_ROLLED, high=MOST_ROLLED)},
             form_secret,
+            dice,
         ),
     ]
 
@@ -519,10 +530,8 @@ def _message_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSpec
     Player."""
     say = table_verb(
         saga_id,
-        RateLimiter(MESSAGES_PER_MINUTE, 60.0, clock),
         refused="message_refused",
         done="said",
-        too_many="Too many Messages: wait a minute.",
         unsaved="The Message couldn't be saved.",
         act=_say,
     )
@@ -537,6 +546,12 @@ def _message_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSpec
                 "speaker": Field(str, max_length=64, required=False),
             },
             say,
+            Limit.per_minute(
+                MESSAGES_PER_MINUTE,
+                "message_refused",
+                "Too many Messages: wait a minute.",
+                clock,
+            ),
         ),
     ]
 
@@ -557,14 +572,8 @@ def played(saga: Saga, player_id: str, session_id: str) -> list[Reply] | str:
 def _past_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSpec]:
     """`played_session`: a played Session's Chronicle, for a seat to read
     (protocol 4), as its Player may see it."""
-    reads = RateLimiter(PAST_PER_MINUTE, 60.0, clock)
 
     def played_session(session: Session, body: Body) -> Reply:
-        if not reads.allow(session.device_id or session.player_id):
-            return Reply(
-                "chronicle_refused",
-                {"why": "Too many Chronicles asked for: wait a minute."},
-            )
         try:
             saga = storage.load_saga(saga_id)
             found = played(saga, session.player_id, str(body["session"]))
@@ -584,6 +593,12 @@ def _past_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSpec]:
             "played_session",
             {"session": Field(str, max_length=64)},
             played_session,
+            Limit.per_minute(
+                PAST_PER_MINUTE,
+                "chronicle_refused",
+                "Too many Chronicles asked for: wait a minute.",
+                clock,
+            ),
         )
     ]
 
@@ -592,22 +607,22 @@ def event_specs(
     saga_id: str, clock: Callable[[], float] = time.monotonic
 ) -> list[MessageSpec]:
     """`events_since`, `played_session` and `roll`, for a signed-in seat."""
-    rolls = RateLimiter(ROLLS_PER_MINUTE, 60.0, clock)
+    # Every roll a seat makes at the table shares one allowance.
+    rolls = Limit.per_minute(
+        ROLLS_PER_MINUTE, "roll_refused", "Too many rolls: wait a minute.", clock
+    )
 
     def events_since(_session: Session, body: Body) -> Reply:
-        return Reply(
-            EVENTS, {"session": body.get("session", ""), "since": body["since"]}
-        )
+        # A Session the saga no longer has is followed from the one under
+        # way (chronicle.feed); one no Session's id could be is refused.
+        session_id = str(body.get("session", ""))
+        if session_id and not shapes.is_plain_id(session_id):
+            raise Refused
+        return Reply(EVENTS, {"session": session_id, "since": body["since"]})
 
     def rolling(act: Act, unsaved: str) -> Callable[[Session, Body], Reply]:
         return table_verb(
-            saga_id,
-            rolls,
-            refused="roll_refused",
-            done="rolled",
-            too_many="Too many rolls: wait a minute.",
-            unsaved=unsaved,
-            act=act,
+            saga_id, refused="roll_refused", done="rolled", unsaved=unsaved, act=act
         )
 
     roll = rolling(_roll, "The roll couldn't be saved.")
@@ -626,6 +641,8 @@ def event_specs(
                 "since": Field(int, low=0, high=10**6),
             },
             events_since,
+            # It turns this connection into an events one, which sends nothing more.
+            CHEAP,
         ),
         MessageSpec(
             "roll",
@@ -646,6 +663,7 @@ def event_specs(
                 "aura_regio": Field(bool, required=False),
             },
             roll,
+            rolls,
         ),
         MessageSpec(
             # Other tabletops' dice: what to roll, never a face (the host
@@ -664,6 +682,7 @@ def event_specs(
                 "visibility": Field(str, max_length=16),
             },
             dice,
+            rolls,
         ),
         MessageSpec(
             "confidence",
@@ -672,6 +691,7 @@ def event_specs(
                 "points": Field(int, low=1, high=99),
             },
             confidence,
+            rolls,
         ),
         MessageSpec(
             "answer",
@@ -681,5 +701,6 @@ def event_specs(
                 "specialty": Field(bool, required=False),
             },
             answer,
+            rolls,
         ),
     ]

@@ -17,8 +17,7 @@ import time
 from collections.abc import Callable
 
 from .. import handout_arrangement, storage
-from .limits import RateLimiter
-from .protocol import Body, Field, MessageSpec, Refused, Reply, Session
+from .protocol import Body, Field, Limit, MessageSpec, Refused, Reply, Session
 from .records import in_parts
 
 #: Arrangements one seat may read in a minute.
@@ -28,21 +27,15 @@ ARRANGES_PER_MINUTE = 60
 #: The longest Player id a seat may name.
 PLAYER_ID_MAX = 64
 
-_TOO_MANY = "Too many asked for: wait a minute."
-
 
 def handout_specs(
     saga_id: str, clock: Callable[[], float] = time.monotonic
 ) -> list[MessageSpec]:
     """`handout_arrangement` and `arrange_handouts`, for a signed-in seat."""
-    reads = RateLimiter(READS_PER_MINUTE, 60.0, clock)
-    arranging = RateLimiter(ARRANGES_PER_MINUTE, 60.0, clock)
 
     def arrangement(session: Session, body: Body) -> Reply:
         """A Player's own arrangement, to that Player's seat alone."""
         player_id = str(body["player"])
-        if not reads.allow(session.device_id or session.player_id):
-            return Reply("show_refused", {"why": _TOO_MANY})
         try:
             found = handout_arrangement.arrangement_of(
                 saga_id, player_id, session.player_id
@@ -57,8 +50,6 @@ def handout_specs(
     def arrange(session: Session, body: Body) -> Reply:
         """One change to a Player's own arrangement, from that Player's
         seat alone, carried out here (handout_arrangement.arrange)."""
-        if not arranging.allow(session.device_id or session.player_id):
-            return Reply("show_refused", {"why": "Too many changes: wait a minute."})
         try:
             saga = storage.load_saga(saga_id)
         except OSError, ValueError:
@@ -77,7 +68,17 @@ def handout_specs(
 
     player = Field(str, max_length=PLAYER_ID_MAX)
     return [
-        MessageSpec("handout_arrangement", {"player": player}, arrangement),
+        MessageSpec(
+            "handout_arrangement",
+            {"player": player},
+            arrangement,
+            Limit.per_minute(
+                READS_PER_MINUTE,
+                "show_refused",
+                "Too many asked for: wait a minute.",
+                clock,
+            ),
+        ),
         MessageSpec(
             "arrange_handouts",
             {
@@ -94,5 +95,11 @@ def handout_specs(
                 ),
             },
             arrange,
+            Limit.per_minute(
+                ARRANGES_PER_MINUTE,
+                "show_refused",
+                "Too many changes: wait a minute.",
+                clock,
+            ),
         ),
     ]

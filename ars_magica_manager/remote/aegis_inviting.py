@@ -19,8 +19,7 @@ from collections.abc import Callable
 
 from .. import aegis_invites
 from . import audit
-from .limits import RateLimiter
-from .protocol import Body, Field, MessageSpec, Refused, Reply, Session
+from .protocol import Body, Field, Limit, MessageSpec, Refused, Reply, Session
 
 #: Invitations and revocations one seat may ask for in a minute.
 AEGIS_PER_MINUTE = 30
@@ -40,7 +39,10 @@ def aegis_specs(
     log: audit.AuditLog | None = None,
 ) -> list[MessageSpec]:
     """`aegis_invite` and `aegis_revoke`, for a signed-in seat."""
-    limiter = RateLimiter(AEGIS_PER_MINUTE, 60.0, clock)
+    # Invitations and revocations share one allowance.
+    calls = Limit.per_minute(
+        AEGIS_PER_MINUTE, "aegis_refused", "Too many asked for: wait a minute.", clock
+    )
     text = Field(str, max_length=ID_MAX)
     fields = {"covenant": text, "invited": text, "magus": text}
 
@@ -57,10 +59,6 @@ def aegis_specs(
         name = MESSAGES[kind]
 
         def handle(session: Session, body: Body) -> Reply:
-            if not limiter.allow(session.device_id or session.player_id):
-                return Reply(
-                    "aegis_refused", {"why": "Too many asked for: wait a minute."}
-                )
             call = aegis_invites.AegisCall(
                 kind,
                 str(body["covenant"]),
@@ -80,4 +78,7 @@ def aegis_specs(
 
         return handle
 
-    return [MessageSpec(name, fields, handler(kind)) for kind, name in MESSAGES.items()]
+    return [
+        MessageSpec(name, fields, handler(kind), calls)
+        for kind, name in MESSAGES.items()
+    ]
