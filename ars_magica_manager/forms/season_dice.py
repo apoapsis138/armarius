@@ -228,6 +228,23 @@ class SeasonDice(DrawnDice):
             self.app_rolled += 1
         return known[at]
 
+    def passing_over(self, dice: int) -> bool:
+        """Set aside the next `dice` dice of the roll under way, which the
+        copy threw but the real play makes no roll for (a Twilight entered
+        willingly makes no roll to avoid it); whether any had typed faces.
+        The roll's later dice keep their own faces, and those set aside
+        aren't told as astray."""
+        typed = False
+        for _ in range(dice):
+            count = self._counts.get(self.label, 0)
+            self._counts[self.label] = count + 1
+            key = (self.label, count)
+            if key in self._faces.typed:
+                self._served[key] = self._faces.typed[key]
+                typed = True
+        self._key = None
+        return typed
+
     def _typed_under(self, label: str) -> bool:
         return any(key[0] == label for key in self._faces.typed)
 

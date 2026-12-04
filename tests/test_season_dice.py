@@ -677,3 +677,32 @@ def test_the_examination_s_die_is_asked_in_advance_season_s_table():
     [examined] = saga.characters[0].church.ordinations
     assert examined.die == FACE
     assert MARK in _magus_diary(saga)
+
+
+def test_entering_twilight_sets_aside_the_faces_typed_for_the_avoidance_roll():
+    """The tables play a held Twilight as resisted, so they ask for the
+    two dice of the roll to avoid it (DE p. 228). Entered willingly, no
+    such roll is made: those faces are set aside, said so, and the
+    comprehension takes its own."""
+    from ars_magica_manager.rules import realm_warping
+
+    magus = Character(id="m", name="Tiberius", type="magus")
+    saga = Saga(id="s", name="S", characters=[magus], who_rolls=ALLOWED)
+    warped = seasons.add_warping(saga, magus, 2)
+    label = f"Tiberius's Warping: {realm_warping.NAMES[realm_warping.MAGIC]}"
+    faces = season_dice.Faces(random.Random(1))
+    for at, (why, face) in enumerate(
+        [
+            (dice_rules.STRESS, 9),
+            (dice_rules.STRESS, 9),
+            (dice_rules.SIMPLE, 3),
+            (dice_rules.STRESS, 5),
+            (dice_rules.STRESS, 2),
+        ]
+    ):
+        faces.give(season_dice.Row((label, at), why), [face])
+    dice = season_dice.SeasonDice(faces)
+    said = seasons.respond_to_warping(saga, magus, warped, dice, enter=True)
+    assert "(5 against 2" in " ".join(said)
+    assert any("weren't used" in line for line in said)
+    assert dice.astray() == []

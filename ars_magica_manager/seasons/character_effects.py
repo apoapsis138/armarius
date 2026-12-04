@@ -336,6 +336,12 @@ def _written(character: Character, warped: Warped) -> DiaryEntry | None:
     return (mine or alike or [None])[0]
 
 
+#: The dice of the roll to avoid Wizard's Twilight or Vituperation: the
+#: character's stress die and the one against it (DE p. 228; RoP: The
+#: Infernal p. 95).
+_AVOIDANCE_DICE = 2
+
+
 def respond_to_warping(
     saga: Saga,
     character: Character,
@@ -373,6 +379,19 @@ def respond_to_warping(
     entered_before = chance.counted(rng)
     label = f"{character.name}'s Warping: {realm_warping.NAMES[answer]}"
     with chance.rolling(rng, label):
+        # A season's tables play the answer as resisted, so they ask for
+        # the two dice of the roll to avoid it (DE p. 228; RoP: The
+        # Infernal p. 95); entered willingly, that roll isn't made.
+        if (
+            enter
+            and answer in realm_warping.CHOSEN
+            and chance.pass_over(rng, _AVOIDANCE_DICE)
+        ):
+            notes.append(
+                f"The faces entered for {character.name}'s roll to avoid "
+                f"{realm_warping.NAMES[answer]} weren't used: entered "
+                "willingly, no such roll is made."
+            )
         result = realm_warping.respond(
             answer, character, warped.points, aura, recorded, saga, enter=enter
         )

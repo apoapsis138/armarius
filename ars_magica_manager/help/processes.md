@@ -527,6 +527,7 @@ Some seasons bring Warping Points all at once: a lab botch's Disaster (everyone 
 - Each row is **Resist: roll to avoid Twilight**, the default, or **Enter Twilight willingly**. Resisting rolls to avoid it as usual. Entering makes no roll to avoid it and goes straight to comprehension, perhaps to come out sooner.
 - An infernalist in the laboratory has a row too, **Resist: roll to avoid Vituperation** or **Accept Vituperation without the roll** (RoP: The Infernal p. 95).
 - A Disaster's wounds wait for a magus's answer. A magus who enters willingly goes into Twilight before the Disaster's other effects and takes none of its wounds (DE p. 275, Errata p. 31). One who resists takes them. Everyone else in the laboratory takes them as the season plays, an infernalist too.
+- With [the season's dice entered](help:advance-season-dice), the tables ask for the roll to avoid it, since they play every answer as resisted. A row answered **Enter** makes no such roll: the faces typed for it aren't used, its Diary entry says so, and comprehension takes the faces typed for its own dice.
 - **Choose** rolls every answer with the season's own dice. Closing the form resists, for everyone, so no Warping is left without its roll.
 - The answer goes in the Warping's Diary entry, dated the season the points came, and a Twilight that lasts seasons starts then.
 
