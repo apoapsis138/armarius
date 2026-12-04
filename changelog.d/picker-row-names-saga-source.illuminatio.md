@@ -1,0 +1,1 @@
+**Spell pickers name the saga's own sources.** In Add a spell and the other spell pickers, a saga spell that cites one of the saga's own sources ends its row with that source's abbreviation, as Saga Content's Source column does, instead of "Saga".
