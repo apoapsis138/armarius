@@ -10,11 +10,22 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from ars_magica_manager import chronicle, commands, table_rolls, viewing
+from test_chronicle import Faces
+
+from ars_magica_manager import (
+    chronicle,
+    commands,
+    form_spec,
+    table_rolls,
+    table_rules,
+    viewing,
+)
 from ars_magica_manager.commands import Form, Then
+from ars_magica_manager.entered_dice import ALLOWED
 from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.forms import warping_response
 from ars_magica_manager.models import (
+    Ability,
     Casting,
     Character,
     Characteristics,
@@ -24,7 +35,7 @@ from ars_magica_manager.models import (
     Session,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import realm_warping
+from ars_magica_manager.rules import hybrid_magic, realm_warping
 
 
 class _Dice(random.Random):
@@ -146,11 +157,44 @@ def test_a_tradition_s_answer_is_rolled_at_once() -> None:
     assert any(line.startswith("Resisting Vituperation") for line in said)
 
 
+def test_seeking_the_ascent_in_the_same_save_rolls_it_with_the_form_s_dice() -> None:
+    # Ticked with the points, the Ascent replaces Twilight (RoP: The Divine
+    # p. 63): the form's own Dice choice shows for it.
+    saga, magus = _saga()
+    saga.who_rolls = ALLOWED
+    _, powers = hybrid_magic.methods_and_powers("Divine")
+    magus.abilities.append(Ability(min(powers), xp=5))
+    form = character_forms.description_edits(saga, magus)["Aging"]
+    [dice] = [f for f in form.fields() if f.key == "dice"]
+    values = {"gain_warping": 2, "seeks_ascent": True}
+    assert form_spec.shown(dice, values)
+    assert not form_spec.shown(dice, values | {"seeks_ascent": False})
+
+
+def test_at_a_session_one_who_may_not_roll_for_them_changes_nothing() -> None:
+    # Ana plays only Odo: the Warping isn't kept with its Twilight unrolled.
+    saga, magus = _saga()
+    ana = Player("ana", "Ana", "player")
+    saga.players = [ana, Player("ben", "Ben", "player")]
+    saga.characters.append(Character(id="o", name="Odo", type="companion"))
+    tonight = Session("s1", castings=[Casting("ana", "o"), Casting("ben", "m")])
+    saga.sessions = [tonight]
+    chronicle.begin(saga, tonight, by=viewing.HOST)
+    form = character_forms.description_edits(saga, magus)["Aging"]
+    values = {f.key: f.value for f in form.fields() if f.kind != "info"}
+    viewing.use(viewing.Viewer(viewing.PLAYER, ana))
+    try:
+        said = form.apply(values | {"gain_warping": 2, "warping_aura": 5})
+    finally:
+        viewing.use(viewing.STORYGUIDE_VIEWER)
+    assert said == [table_rules.NOT_YOURS_TO_ROLL]
+    assert magus.aging.warping_points == 0
+    assert magus.diary == []
+
+
 def test_at_a_session_the_twilight_is_a_table_roll_drawn_by_the_host(
     monkeypatch: Any,
 ) -> None:
-    from tests.test_chronicle import Faces
-
     saga, magus = _saga()
     saga.players = [Player("ana", "Ana")]
     saga.sessions = [

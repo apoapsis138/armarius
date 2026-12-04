@@ -37,6 +37,7 @@ from ..commands import (
     Then,
     delete,
     names,
+    notes,
 )
 from ..form_spec import (
     EMPHASIS_HINT,
@@ -444,6 +445,21 @@ def _regimen_fields(aging: Aging, saga: Saga | None) -> list[DialogField]:
     ]
 
 
+#: The Aging & Warping section's help, which the Twilight question opens.
+AGING_HELP_ID = "section-aging"
+
+
+def _sets_off(character: Character, values: dict[str, Any]) -> str | None:
+    """The realm whose answer the Warping typed on the Aging & Warping
+    form sets off (seasons.sets_off), with Seeks Divine Ascent as the
+    form has it, so ticking it in the same save counts."""
+    gained = values.get("gain_warping") or 0
+    at_once = (values.get("warping_cause") or ONE_EVENT) == ONE_EVENT
+    seeks = bool(values.get("seeks_ascent", character.aging.seeks_ascent))
+    saved = replace(character, aging=replace(character.aging, seeks_ascent=seeks))
+    return seasons.sets_off(saved, gained, at_once=at_once)
+
+
 def apply_aging(
     saga: Saga,
     character: Character,
@@ -454,7 +470,13 @@ def apply_aging(
     Points that risk Wizard's Twilight are added, then the player is asked
     next whether to resist it or enter it willingly (warping_response, DE
     p. 228), the notes kept with the question; a tradition's answer is
-    rolled at once, from `rng`."""
+    rolled at once, from `rng`. At a Session, one who may not roll that
+    question for the character changes nothing, so no Warping is kept
+    without its roll."""
+    if _sets_off(character, result) == realm_warping.MAGIC and (
+        problem := warping_response.why_not_ask(saga, character.id)
+    ):
+        return notes(problem)
     result = dict(result)
     gained = result.pop("gain_warping", 0) or 0
     aura = result.pop("warping_aura", None)
@@ -496,10 +518,6 @@ def apply_aging(
     return [*warped.lines, *follow]
 
 
-#: The Aging & Warping section's help, which the Twilight question opens.
-AGING_HELP_ID = "section-aging"
-
-
 def aging_form(saga: Saga, character: Character) -> Form:
     """The Aging & Warping form, on the one wrapper away from any scene:
     Warping gained now rolls a tradition's answer for them or with the dice
@@ -517,10 +535,7 @@ def aging_form(saga: Saga, character: Character) -> Form:
         )
 
     def rolls(values: dict[str, Any]) -> bool:
-        cause = values.get("warping_cause") or ONE_EVENT
-        gained = values.get("gain_warping") or 0
-        at_once = cause == ONE_EVENT
-        answer = seasons.sets_off(character, gained, at_once=at_once)
+        answer = _sets_off(character, values)
         return answer is not None and answer != realm_warping.MAGIC
 
     return table_rolls.away_for(saga, character, None, build, dice_if=rolls)
