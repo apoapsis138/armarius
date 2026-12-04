@@ -342,11 +342,11 @@ def test_the_meeting_page_shows_the_debate_so_far(monkeypatch: pytest.MonkeyPatc
         return answered(question)
 
     _play(following, stop_after_one)
-    shown = meeting.debate_so_far(saga, rhine)
-    assert shown.startswith(
+    # The rounds' lines are the case panel's rows, not repeated here.
+    assert meeting.debate_so_far(saga, rhine) == (
         "[$label]Next:[/] round 2 of 3. [$label]Levels lost:[/] Ana 1, Bero 1."
     )
-    assert _record(rhine, case)["lines"][0] in shown
+    assert _record(rhine, case)["lines"]
     # Once it ends, nothing is under way.
     drive(meeting.end_debate(saga, rhine), lambda _q: True)
     assert meeting.debate_so_far(saga, rhine) == ""

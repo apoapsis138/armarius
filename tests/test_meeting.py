@@ -74,9 +74,9 @@ def test_hold_calls_the_roll_and_each_step_opens_the_next():
     assert isinstance(following, Then)
     # The Rhine's customs add their rite after the Opening.
     assert following.step.title.endswith("The new magi and the sigils by proxy")
-    following = _save(following.step)
-    assert isinstance(following, Then)
-    assert following.step.title.endswith("Fengheld v. Keep")
+    # The first case is next: its panel on the Meeting page holds it, so
+    # no form opens.
+    assert _save(following.step) is None
     assert rhine.meeting["days"] == 2 and meeting.days(rhine.meeting) == 2
     # Saved with the saga, the meeting is still there when it is loaded.
     storage.save_saga(saga)
@@ -376,9 +376,13 @@ def test_a_case_settled_at_the_private_hearing_has_no_debate_or_vote():
     assert meeting.settled(rhine.meeting, case)
     keys = [s.key for s in meeting.steps(rhine, rhine.meeting)]
     assert f"vote:{case.id}" not in keys
-    # The next step is the motion's hearing, not this case's vote.
-    assert isinstance(following, Then)
-    assert following.step.title.endswith("Motion: Gild dues")
+    # The next step is the motion's hearing, not this case's vote: its
+    # panel holds it, so no form opens.
+    assert following is None
+    hearing_next = meeting.next_step(
+        rhine, rhine.meeting, _step(rhine, f"case:{case.id}")
+    )
+    assert hearing_next is not None and hearing_next.title == "Motion: Gild dues"
     assert "settled before the Presiding Quaesitor" in rhine.diary[-1].details
     rulings = meeting.step_form(saga, rhine, _step(rhine, "rulings"))
     assert _values(rulings)[f"outcome_{case.id}"] == "Settled at the private hearing."

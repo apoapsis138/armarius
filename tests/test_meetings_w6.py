@@ -12,7 +12,7 @@ from dataclasses import replace
 from support import everything_saga
 
 from ars_magica_manager import meeting, normandy_meeting, tribunal_packages
-from ars_magica_manager.commands import Form, Then
+from ars_magica_manager.commands import Form
 from ars_magica_manager.models import Book, Character, Covenant, Saga, Tribunal
 from ars_magica_manager.models.traits import ScoredTrait
 from ars_magica_manager.rules import debate
@@ -120,7 +120,8 @@ def test_certamen_in_the_debates_place_binds_the_case_with_no_vote():
     assert meeting.certamen_winner(rhine.meeting, case) == meeting.AGAINST
     keys = [s.key for s in meeting.steps(rhine, rhine.meeting)]
     assert f"vote:{case.id}" not in keys
-    assert isinstance(following, Then)
+    # The next case is held on its own panel, so no form opens after it.
+    assert following is None
     assert "decided by certamen" in rhine.diary[-1].details
     rulings = _form(saga, rhine, "rulings")
     assert _values(rulings)[f"outcome_{case.id}"] == (

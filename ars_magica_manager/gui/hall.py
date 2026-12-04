@@ -166,6 +166,11 @@ class GrandHall(QWidget):
         self.rolling = rolling
         self.rolled: int | None = None
         self.fill, self.pulse = 1.0, 0.0
+        #: The speaker on the floor whose attack in the debate just cost
+        #: the other side levels (FOR or AGAINST), and how far through
+        #: their disc's pulse (0 to 1).
+        self.speaking: str | None = None
+        self.speech = 0.0
         self._roll_due = rolling
         self.skip = edit_button("Skip", p, self.skip_roll_call, "season")
         self.skip.setParent(self)
@@ -253,6 +258,39 @@ class GrandHall(QWidget):
     def _turned(self) -> None:
         self.flipping = {}
         self.flip = 1.0
+        self.update()
+
+    def hold_flips(self) -> None:
+        """Keep the seats turning over on their old side until
+        let_flips_go: a debate's rows come in first."""
+        running = self.findChild(
+            QVariantAnimation, "flip", Qt.FindChildOption.FindDirectChildrenOnly
+        )
+        if running is not None:
+            running.setObjectName("")
+            running.stop()
+        if self.flipping:
+            self.flip = 0.0
+            self.update()
+
+    def let_flips_go(self) -> None:
+        """Turn over the seats hold_flips kept."""
+        if self.flipping:
+            motion.tween(self, self._turn, FLIP_MS, name="flip", done=self._turned)
+
+    def pulse_speaker(self, role: str) -> None:
+        """Swell the disc of the speaker `role` (FOR or AGAINST) and let it
+        settle, as the roll call's seats do, when their attack costs the
+        other side levels; with no motion, nothing moves."""
+        self.speaking = role
+        motion.tween(self, self._speaking, PULSE_MS, name="speaker", done=self._spoken)
+
+    def _speaking(self, value: float) -> None:
+        self.speech = value
+        self.update()
+
+    def _spoken(self) -> None:
+        self.speaking, self.speech = None, 0.0
         self.update()
 
     def benches(self) -> list[hall.Bench]:
@@ -759,6 +797,12 @@ class GrandHall(QWidget):
         centre = self.at(figure.point)
         radius = figure.radius * scale
         painter.save()
+        if figure.role == self.speaking:
+            # A speaker's attack has told: their disc swells and settles.
+            swell = 1.0 + PULSE_SWELL * math.sin(math.pi * self.speech)
+            painter.translate(centre)
+            painter.scale(swell, swell)
+            painter.translate(-centre)
         # An officer marked absent from the roll is faded, as a seat is.
         painter.setOpacity(OUT_OPACITY if speaker.out else 1.0)
         if figure.role in hall.OFFICERS:

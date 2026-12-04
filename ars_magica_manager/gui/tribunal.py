@@ -60,7 +60,7 @@ from ..sheets import tribunal as tribunal_sheet
 from ..sheets.tribunal import Grid
 from ..tribunal_packages.rhine import gild_tree
 from . import hall as gui_hall
-from . import marks, print_sheet
+from . import marks, motion, print_sheet
 from .bookmark import with_bookmark
 from .character_sheet import TextBlock, secrets_chapter, section
 from .editing import Chooser, RowVerb, Run, empty_line, verb_buttons
@@ -91,6 +91,12 @@ def _none(words: str, p: Palette) -> QLabel:
 
 #: How long the proxies stepper rests before its count is kept (ms).
 PROXIES_SETTLE_MS = 400
+
+#: How many of each debate's rows its case panel has shown, by saga,
+#: Tribunal, case and first line: a row comes in once, and is there after.
+SHOWN: dict[tuple[str, str, str, str], int] = {}
+#: The pause before each new row of a debate comes in (ms).
+ROW_MS = 600
 
 
 def what_happens(markup: str, p: Palette) -> QWidget:
@@ -627,15 +633,19 @@ class TribunalPage(QWidget):
                 edit_button("Abandon", p, lambda: self.run(remove(0)), "delete")
             )
         if ops.edit is not None:
-            hold = ops.edit
-            buttons.append(
-                edit_button(
-                    "Hold",
-                    p,
-                    lambda: self.run(hold(meeting.in_hand_row(t))),
-                    main=True,
-                )
-            )
+            edit = ops.edit
+
+            def hold() -> None:
+                # A case is held with no form: its hearing's debate rolled,
+                # its vote held as it stands. Any other step opens its form.
+                if meeting.case_in_hand(t) is not None:
+                    self.run(meeting.hold_the_case(saga, t))
+                else:
+                    self.run(edit(meeting.in_hand_row(t)))
+
+            button = edit_button("Hold", p, hold, main=True)
+            button.setToolTip(meeting.hold_tip(t))
+            buttons.append(button)
         return section(
             meeting.title(saga, t),
             p,
@@ -687,22 +697,19 @@ class TribunalPage(QWidget):
             grand,
             edits={"Call the Vote": grand.call_the_vote} if case is not None else None,
         )
-        # A debate played round by round shows until it ends, with the
-        # buttons that play its next round or end it.
-        debating = meeting.debate_under_way(t)
-        the_debate = (
+        # The case in hand is one panel under the Hall, its vote with it;
+        # with none, the Vote under the business shows the last case voted
+        # on.
+        panel = self._case_panel(grand)
+        the_vote = (
             [
-                section(
-                    f"The Debate: {debating.title}",
-                    p,
-                    TextBlock(meeting.debate_so_far(saga, t), p),
-                    edits={
-                        "Next round": lambda: self.run(meeting.next_round(saga, t)),
-                        "End debate": lambda: self.run(meeting.end_debate(saga, t)),
-                    },
+                self._grid(
+                    meeting.vote_title(saga, t),
+                    meeting.vote_grid(saga, t, tally_row=True),
+                    VOTE_SECTION,
                 )
             ]
-            if debating is not None
+            if panel is None
             else []
         )
         page = QWidget()
@@ -720,18 +727,108 @@ class TribunalPage(QWidget):
             scrolling_page(
                 p,
                 TextBlock(facts, p),
-                *the_debate,
                 the_hall,
+                *([panel] if panel is not None else []),
                 business,
-                self._grid(
-                    meeting.vote_title(saga, t),
-                    meeting.vote_grid(saga, t, tally_row=True),
-                    VOTE_SECTION,
-                ),
+                *the_vote,
             ),
             1,
         )
         return page
+
+    def _case_panel(self, grand: GrandHall) -> QWidget | None:
+        """The case in hand as one panel (None with no case in hand): who
+        brings it, its debate a row a line, how it came out, and how the
+        hall votes. Its buttons follow the step: a hearing is edited or
+        its debate rolled; a debate under way plays its next round, is
+        rolled to its end, or is ended; a vote is edited (the step bar's
+        Hold holds it)."""
+        p, saga, t = self.p, self.saga, self.tribunal
+        case = meeting.case_in_hand(t)
+        if case is None or t.meeting is None:
+            return None
+        voting = isinstance(meeting.current(t, t.meeting), meeting.Vote)
+        parts: list[QWidget] = [TextBlock(escape(meeting.in_hand_line(t)), p)]
+        if so_far := meeting.debate_so_far(saga, t):
+            parts.append(TextBlock(so_far, p))
+        if rows := meeting.debate_rows(saga, t.meeting, case):
+            parts.append(self._debate_rows(case, rows, grand))
+        outcome = meeting.debate_outcome(t.meeting, case) if voting else ""
+        if outcome:
+            parts.append(TextBlock(outcome, p))
+        votes = meeting.vote_grid(saga, t, tally_row=True)
+        title = meeting.vote_title(saga, t)
+
+        def inspect_vote(row: int) -> None:
+            # A covenant chosen shows its row in full, as the Vote does.
+            if text := votes.row_text(row):
+                self.codex.inspect(votes.rows[votes.keys.index(row)][0], title, text)
+
+        parts.append(table_view(votes.table(), p, inspect_vote))
+        run, edit = self.run, self.ops[BUSINESS_SECTION].edit
+        buttons: list[QWidget] = []
+        if meeting.debate_under_way(t) is not None:
+            buttons += [
+                edit_button(
+                    "Next round", p, lambda: run(meeting.next_round(saga, t)), "season"
+                ),
+                edit_button(
+                    "End debate", p, lambda: run(meeting.end_debate(saga, t)), "delete"
+                ),
+            ]
+        elif edit is not None:
+            buttons.append(
+                edit_button("Edit", p, lambda: run(edit(meeting.in_hand_row(t))))
+            )
+        # The vote is held by the step bar's Hold.
+        if not voting:
+            buttons.append(
+                edit_button(
+                    "Roll the debate",
+                    p,
+                    lambda: run(meeting.roll_the_debate(saga, t)),
+                    main=True,
+                )
+            )
+        return section(f"The Case: {case.title}", p, *parts, buttons=buttons)
+
+    def _debate_rows(
+        self, case: Case, rows: list[meeting.DebateRow], grand: GrandHall
+    ) -> QWidget:
+        """The debate as a table, a row a line. A row not shown before
+        comes in after the one above it, a hit swelling its speaker's
+        disc in the Hall, and the Hall's seats turn over once the last is
+        in; with no motion, all show at once."""
+        view = table_view(meeting.debate_grid(rows).table(), self.p, lambda _row: None)
+        # Keyed on the first line too: a debate played again starts afresh.
+        key = (self.saga.id, self.tribunal.id, case.id, rows[0].text)
+        start = min(SHOWN.get(key, 0), len(rows))
+        for index in range(start, len(rows)):
+            view.setRowHidden(index, True)
+
+        def show(index: int) -> None:
+            if index >= len(rows):
+                grand.let_flips_go()
+                return
+            if motion.moving() and not view.isVisible():
+                # Out of sight (another chapter, or a page being redrawn):
+                # the rest show at once, and stay to come in on the page
+                # that shows them next.
+                for rest in range(index, len(rows)):
+                    view.setRowHidden(rest, False)
+                grand.let_flips_go()
+                return
+            view.setRowHidden(index, False)
+            SHOWN[key] = index + 1
+            row = rows[index]
+            if row.scored and row.side is not None:
+                grand.pulse_speaker((meeting.FOR, meeting.AGAINST)[row.side])
+            motion.hold(view, ROW_MS, lambda: show(index + 1))
+
+        if start < len(rows):
+            grand.hold_flips()
+            motion.hold(view, ROW_MS, lambda: show(start))
+        return view
 
     def _with_opening_card(self, ops: SectionOps) -> SectionOps:
         """Hold, when it opens the meeting, plays the opening card over the
