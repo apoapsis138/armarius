@@ -496,6 +496,16 @@ class BattleRally:
     roll: int | None = None
     story: str = ""
 
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> BattleRally:
+        made = cls(**known_fields(cls, data))
+        if made.side not in (0, 1) or made.before < 0:
+            raise ValueError(
+                f"A battle's rally must be of army 0 or 1 at an event's place, "
+                f"not army {made.side!r} at {made.before!r}"
+            )
+        return made
+
 
 @dataclass
 class Battle:
@@ -537,9 +547,7 @@ class Battle:
         d = dict(data)
         d["sides"] = [BattleSide.from_dict(s) for s in d.get("sides") or []]
         d["events"] = [BattleEvent.from_dict(e) for e in d.get("events") or []]
-        d["rallies"] = [
-            BattleRally(**known_fields(BattleRally, r)) for r in d.get("rallies") or []
-        ]
+        d["rallies"] = [BattleRally.from_dict(r) for r in d.get("rallies") or []]
         due = d.get("rally_due")
         if due is not None and (isinstance(due, bool) or due not in (0, 1)):
             raise ValueError(f"A battle's rally_due must be 0, 1 or empty, not {due!r}")

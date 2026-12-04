@@ -152,13 +152,17 @@ _SPIRIT = (STEADY, DISORDERED, ROUTED)
 PC_RALLY_EASE = 9
 
 
+def _taken_command(story: str, roll: int | None) -> bool:
+    """Whether a player character's rally held: the story event played for
+    it won, or their roll against 9 (p. 135)."""
+    if story:
+        return story == "won"
+    return roll is not None and roll >= PC_RALLY_EASE
+
+
 def rally_held(event: BattleEvent) -> bool:
     """Whether a player character's rally at the event succeeded."""
-    if not event.rally_by:
-        return False
-    if event.rally_story:
-        return event.rally_story == "won"
-    return event.rally_roll is not None and event.rally_roll >= PC_RALLY_EASE
+    return bool(event.rally_by) and _taken_command(event.rally_story, event.rally_roll)
 
 
 def opening_held(rally: BattleRally) -> bool:
@@ -166,10 +170,13 @@ def opening_held(rally: BattleRally) -> bool:
     commander's total, or the roll or story of a player character who took
     command, against 9; a rally not attempted fails."""
     if rally.by:
-        if rally.story:
-            return rally.story == "won"
-        return rally.roll is not None and rally.roll >= PC_RALLY_EASE
+        return _taken_command(rally.story, rally.roll)
     return rally.total is not None and rally.total >= battle.RALLY_EASE
+
+
+def rallies_opening(entry: Battle, stage: int) -> list[BattleRally]:
+    """The rallies made as the event at `stage` (its place) began."""
+    return [rally for rally in entry.rallies if rally.before == stage]
 
 
 def spirits(entry: Battle) -> list[str]:
@@ -181,13 +188,13 @@ def spirits(entry: Battle) -> list[str]:
     found = [0, 0]
 
     def opened(stage: int) -> None:
-        for rally in entry.rallies:
-            if rally.before == stage and not opening_held(rally):
+        for rally in rallies_opening(entry, stage):
+            if not opening_held(rally):
                 found[rally.side] = min(2, found[rally.side] + 1)
 
     for stage, event in enumerate(entry.events):
         opened(stage)
-        if event.rally_by and rally_held(event):
+        if rally_held(event):
             side = event.rally_side
             found[side] = max(0, found[side] - 1)
         if battle.morale_result(event.morale, event.rally) == battle.ROUTS:
@@ -197,10 +204,21 @@ def spirits(entry: Battle) -> list[str]:
     return [_SPIRIT[n] for n in found]
 
 
-def _opened_now(entry: Battle) -> bool:
-    """A rally has opened the event about to be recorded (one played out
-    as a fight rallies as it begins)."""
-    return any(r.before == len(entry.events) for r in entry.rallies)
+def _rally_side(entry: Battle) -> int | None:
+    """The disordered army a player character may rally at the event about
+    to be recorded (None: none): one with no rally of its own awaited or
+    made as the event begins (pp. 106, 135)."""
+    busy = {entry.rally_due} | {
+        r.side for r in rallies_opening(entry, len(entry.events))
+    }
+    return next(
+        (
+            side
+            for side, spirit in enumerate(spirits(entry))
+            if spirit == DISORDERED and side not in busy
+        ),
+        None,
+    )
 
 
 def rally_text(saga: Saga, entry: Battle, rally: BattleRally) -> str:
@@ -537,8 +555,7 @@ def info(saga: Saga, entry: Battle) -> str:
     def opened(stage: int) -> None:
         lines.extend(
             f"Before event {stage + 1}: {escape(rally_text(saga, entry, r))}."
-            for r in entry.rallies
-            if r.before == stage
+            for r in rallies_opening(entry, stage)
         )
 
     for stage, event in enumerate(entry.events):
@@ -563,7 +580,7 @@ def info(saga: Saga, entry: Battle) -> str:
             + "."
         )
     opened(len(entry.events))
-    if entry.rally_due is not None:
+    if entry.rally_due is not None and not entry.ended:
         lines.append(
             f"{escape(side_name(saga, entry, entry.rally_due))}'s commander failed "
             f"Morale: their rally (against {battle.RALLY_EASE}) begins the next "
@@ -764,21 +781,27 @@ def _typed(values: dict[str, Any]) -> bool:
 
 
 def _rallied(values: dict[str, Any]) -> bool:
+    """A player character rallies a disordered army."""
     return bool(values.get("rally_by"))
+
+
+def _commanding(values: dict[str, Any]) -> bool:
+    """A player character takes command for the awaited rally."""
+    return bool(values.get("command_by"))
 
 
 def _awaited_fields(saga: Saga, entry: Battle) -> list[DialogField]:
     """The rally a failed Morale left awaited, which begins this event:
-    the commander's, rolled from their sheet or typed for one with none,
-    or a player character's who takes command instead (Lords of Men p.
-    106)."""
+    the commander's, rolled from their sheet or typed (one with none, or
+    who can't act), or a player character's who takes command instead
+    (Lords of Men p. 106)."""
     if entry.rally_due is None:
         return []
     army = escape(side_name(saga, entry, entry.rally_due))
     commander = saga.character(entry.rally_commander)
     return [
         DialogField(
-            "rally_by",
+            "command_by",
             f"Rallying {army}",
             "select",
             None,
@@ -794,23 +817,36 @@ def _awaited_fields(saga: Saga, entry: Battle) -> list[DialogField]:
             "take command instead.",
         ),
         DialogField(
+            "rally_typed",
+            "Type their total",
+            "check",
+            commander is None,
+            show_if=lambda v: bool(entry.rally_commander) and not _commanding(v),
+            hint="For a commander who can't act at a Session, or whose sheet "
+            "is gone: their rally is typed, not rolled.",
+        ),
+        DialogField(
             "rally",
             "Their commander's rally",
             "optint",
             None,
-            show_if=lambda v: commander is None and not _rallied(v),
+            show_if=lambda v: (
+                not _commanding(v)
+                and (not entry.rally_commander or bool(v.get("rally_typed")))
+            ),
             hint=f"Presence + Leadership + stress die, against "
             f"{battle.RALLY_EASE}. Blank: no rally made, which fails.",
         ),
-        *_rally_ways(),
+        *_rally_ways("command"),
     ]
 
 
 def _rally_fields(saga: Saga, entry: Battle) -> list[DialogField]:
     """A player character's rally of a disordered army, offered while one
-    is and no rally has begun the event (Lords of Men pp. 106, 135)."""
-    failing = [i for i, s in enumerate(spirits(entry)) if s == DISORDERED]
-    if not failing or entry.rally_due is not None or _opened_now(entry):
+    is with no rally of its own awaited or made as the event begins
+    (Lords of Men pp. 106, 135)."""
+    side = _rally_side(entry)
+    if side is None:
         return []
     return [
         DialogField(
@@ -822,17 +858,22 @@ def _rally_fields(saga: Saga, entry: Battle) -> list[DialogField]:
             allow_blank=True,
             placeholder="(no one)",
             hint="A player character takes command of the disordered army: "
-            f"{escape(side_name(saga, entry, failing[0]))}'s.",
+            f"{escape(side_name(saga, entry, side))}'s.",
         ),
-        *_rally_ways(),
+        *_rally_ways("rally"),
     ]
 
 
-def _rally_ways() -> list[DialogField]:
-    """How a player character's rally is made: a roll, or a story event."""
+def _rally_ways(prefix: str) -> list[DialogField]:
+    """How a player character's rally is made, a roll or a story event,
+    under `prefix`_way and `prefix`_story once `prefix`_by names them."""
+
+    def chosen(values: dict[str, Any]) -> bool:
+        return bool(values.get(f"{prefix}_by"))
+
     return [
         DialogField(
-            "rally_way",
+            f"{prefix}_way",
             "The rally is",
             "select",
             "roll",
@@ -844,15 +885,15 @@ def _rally_ways() -> list[DialogField]:
                 ),
                 ("A story event played for it", "story"),
             ],
-            show_if=_rallied,
+            show_if=chosen,
         ),
         DialogField(
-            "rally_story",
+            f"{prefix}_story",
             "The story",
             "select",
             "won",
             options=pairs(("won", "lost")),
-            show_if=lambda v: _rallied(v) and v.get("rally_way") == "story",
+            show_if=lambda v: chosen(v) and v.get(f"{prefix}_way") == "story",
         ),
     ]
 
@@ -1020,12 +1061,9 @@ class _SpiritRolls:
 
 
 def _pc_rallies(entry: Battle, values: dict[str, Any]) -> bool:
-    """A player character rallies a disordered army with a roll: offered
-    while no rally awaits or has begun the event."""
+    """A player character rallies a disordered army with a roll."""
     return (
-        entry.rally_due is None
-        and not _opened_now(entry)
-        and any(s == DISORDERED for s in spirits(entry))
+        _rally_side(entry) is not None
         and _rallied(values)
         and values.get("rally_way") != "story"
     )
@@ -1034,12 +1072,14 @@ def _pc_rallies(entry: Battle, values: dict[str, Any]) -> bool:
 def _awaited_roller(saga: Saga, entry: Battle, values: dict[str, Any]) -> str:
     """Whose dice the awaited rally throws ("" for none): the player
     character's taking command with a roll, or the commander's when they
-    have a sheet."""
+    have a sheet and their total isn't typed."""
     if entry.rally_due is None:
         return ""
-    if _rallied(values):
-        return "" if values.get("rally_way") == "story" else str(values["rally_by"])
-    return entry.rally_commander if saga.character(entry.rally_commander) else ""
+    if _commanding(values):
+        return "" if values.get("command_way") == "story" else str(values["command_by"])
+    if values.get("rally_typed") or saga.character(entry.rally_commander) is None:
+        return ""
+    return entry.rally_commander
 
 
 def _open_with_rally(
@@ -1052,21 +1092,20 @@ def _open_with_rally(
         return []
     made = BattleRally(before=len(entry.events), side=side)
     lines: list[str] = []
-    if _rallied(values):
-        made.by = str(values["rally_by"])
-        if values.get("rally_way") == "story":
-            made.story = str(values.get("rally_story") or "won")
+    if _commanding(values):
+        made.by = str(values["command_by"])
+        if values.get("command_way") == "story":
+            made.story = str(values.get("command_story") or "won")
         else:
             who = entering.found(saga.character(made.by))
             made.roll, line = _leader_roll(saga, who, "rally", PC_RALLY_EASE, source)
             lines.append(line)
-    elif (commander := saga.character(entry.rally_commander)) is not None:
+    elif entry.rally_commander and not values.get("rally_typed"):
+        commander = entering.found(saga.character(entry.rally_commander))
         made.total, line = _leader_roll(
             saga, commander, "rally", battle.RALLY_EASE, source
         )
         lines.append(line)
-    elif entry.rally_commander and values.get("rally") is None:
-        raise entering.Gone(entering.GONE)  # their sheet went mid-entry
     else:
         made.total = values.get("rally")
     entry.rallies.append(made)
@@ -1256,10 +1295,10 @@ def _event_command(
         record.win_condition = condition
         if playing is not None:
             record.fight_id = playing.id
-        failing = [i for i, s in enumerate(spirits(entry)) if s == DISORDERED]
-        if _rallied(values) and failing and not _opened_now(entry):
+        failing = _rally_side(entry)
+        if _rallied(values) and failing is not None:
             record.rally_by = str(values["rally_by"])
-            record.rally_side = failing[0]
+            record.rally_side = failing
             if values.get("rally_way") == "story":
                 record.rally_story = str(values.get("rally_story") or "won")
             else:

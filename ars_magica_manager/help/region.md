@@ -1136,6 +1136,8 @@ on Conflicts (Lords of Men pp. 105-108).
     rally is rolled from their sheet, through the same Dice choice, or
     typed as **Their commander's rally** for one with no sheet. Blank
     there means no rally was made, which fails.
+  - For a commander who can't act at a Session, or whose sheet has gone
+    since, tick **Type their total** and type it instead.
   - Or a player character takes command instead (p. 106): choose them.
     Their rally (Presence + Leadership + a stress die against 9, p. 135)
     is rolled from their sheet, or a story event is played for it, won
@@ -1145,10 +1147,10 @@ on Conflicts (Lords of Men pp. 105-108).
 - A failed rally disorders the army. A second, while it's still
   disordered, routs it: the battle is over, and the event isn't fought
   (Lords of Men p. 106).
-- While an army is disordered and no rally awaits, the next Battle Event
-  offers **A rally by** a player character who takes command, rolled or
-  played the same way. A rally lifts the army a step, routed to
-  disordered, disordered to steady.
+- While an army is disordered and no rally of its own awaits, the next
+  Battle Event offers **A rally by** a player character who takes
+  command, rolled or played the same way. A rally lifts the army a step,
+  routed to disordered, disordered to steady.
 - While a Session is under way, the event's dice go to the Chronicle as
   a Table roll. An event with no die to roll posts nothing.
 - With Morale and Discipline on, a disordered or routed army's groups

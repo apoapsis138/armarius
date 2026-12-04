@@ -7,6 +7,7 @@ taking command; a total typed for a lord with no sheet (Lords of Men pp.
 
 from __future__ import annotations
 
+import dataclasses
 from typing import Any
 
 import pytest
@@ -98,7 +99,7 @@ def test_the_next_event_begins_with_the_commander_s_rally_from_their_sheet() -> 
     saga, entry = _awaiting()
     form = _event(saga, entry, (8,))
     first = form.fields()[0]
-    assert (first.key, first.label) == ("rally_by", "Rallying Raiders")
+    assert (first.key, first.label) == ("command_by", "Rallying Raiders")
 
     told = form.apply(_values(form))
 
@@ -125,7 +126,7 @@ def test_a_player_character_takes_command_and_rallies_in_their_place() -> None:
     saga, entry = _awaiting()
     form = _event(saga, entry, (5,))
 
-    told = form.apply(_values(form, rally_by="k", rally_way="roll"))
+    told = form.apply(_values(form, command_by="k", command_way="roll"))
 
     assert entry.rallies == [BattleRally(before=1, side=1, by="k", roll=11)]
     assert battles.spirits(entry) == [battles.STEADY, battles.STEADY]
@@ -138,7 +139,7 @@ def test_a_story_event_lost_for_the_rally_disorders_the_army() -> None:
     form = _event(saga, entry, ())
 
     told = form.apply(
-        _values(form, rally_by="k", rally_way="story", rally_story="lost")
+        _values(form, command_by="k", command_way="story", command_story="lost")
     )
 
     assert entry.rallies[0].story == "lost"
@@ -170,6 +171,71 @@ def test_no_rally_made_counts_as_a_failed_one() -> None:
     assert battles.spirits(entry) == [battles.STEADY, battles.DISORDERED]
 
 
+def test_a_commander_whose_sheet_went_has_their_rally_typed() -> None:
+    """Wulf's sheet was removed before the event opened: the rally is
+    typed, and left blank it was not made, which fails (LoM p. 106)."""
+    saga, entry = _awaiting()
+    saga.characters = [c for c in saga.characters if c.id != "r"]
+    form = _event(saga, entry, ())
+
+    told = form.apply(_values(form, rally=None))
+
+    assert entry.rallies == [BattleRally(before=1, side=1, total=None)]
+    assert battles.spirits(entry) == [battles.STEADY, battles.DISORDERED]
+    assert told is None
+
+
+def test_a_commander_who_cannot_act_has_their_rally_typed_at_a_session() -> None:
+    """Wulf is Unconscious at the table, so their rally isn't rolled from
+    the sheet: its total is typed, and the event is recorded."""
+    saga, entry = _awaiting()
+    captain = saga.character("r")
+    assert captain is not None
+    captain.fatigue_level = "unconscious"
+    fight_tests._begin(saga)
+    form = battles.event_form(saga, entry)
+    assert isinstance(form, Form)
+
+    form.apply(fight_tests._public(_values(form, rally_typed=True, rally=10)))
+
+    assert entry.rallies == [BattleRally(before=1, side=1, total=10)]
+    assert len(entry.events) == 2
+
+
+def test_the_other_army_s_rally_is_offered_while_one_awaits() -> None:
+    """The first army is disordered and the Raiders await their rally:
+    Wulf's rally (0 + 9) holds, and Sir Konrad rallies the first army
+    (2 + 4 + 5 = 11 against 9), both at the one event (LoM pp. 106, 135)."""
+    saga, entry = _with_captain()
+    entry.events.append(BattleEvent("k", 1, won=True, morale=3, rally=3))
+    entry.events.append(BattleEvent("k", 0, won=True, morale=3))
+    entry.rally_due, entry.rally_commander = 1, "r"
+    assert battles.spirits(entry) == [battles.DISORDERED, battles.STEADY]
+    form = _event(saga, entry, (9, 5))
+    assert {"rally_by", "command_by"} <= {f.key for f in form.fields()}
+
+    form.apply(_values(form, rally_by="k", rally_way="roll"))
+
+    assert entry.rallies == [BattleRally(before=2, side=1, total=9)]
+    assert (entry.events[-1].rally_side, entry.events[-1].rally_roll) == (0, 11)
+    assert battles.spirits(entry) == [battles.STEADY, battles.STEADY]
+
+
+def test_a_battle_over_tells_of_no_rally_awaited() -> None:
+    saga, entry = _awaiting()
+    entry.ended = "Dusk falls."
+
+    assert "failed Morale" not in battles.info(saga, entry)
+
+
+def test_a_save_with_a_rally_of_a_third_army_is_refused() -> None:
+    _, entry = _awaiting()
+    entry.rallies.append(BattleRally(before=1, side=2))
+
+    with pytest.raises(ValueError, match="rally"):
+        Battle.from_dict(dataclasses.asdict(entry))
+
+
 def test_a_failed_rally_of_a_disordered_army_routs_it_and_ends_the_battle() -> None:
     """Disordered already, the Raiders fail their rally (0 + 2) and rout:
     the event is not fought, and the battle is over (LoM p. 106)."""
@@ -193,7 +259,7 @@ def test_an_older_save_s_failed_morale_awaits_no_rally() -> None:
 
     form = _event(saga, entry, ())
 
-    assert "rally_by" not in [f.key for f in form.fields()]
+    assert "command_by" not in [f.key for f in form.fields()]
 
 
 def test_reloading_the_saga_keeps_the_awaited_rally() -> None:
@@ -218,7 +284,7 @@ def test_an_event_played_out_as_a_fight_rallies_as_it_begins() -> None:
     assert entry.rallies == [BattleRally(before=1, side=1, total=8)]
     assert len(entry.events) == 1 and saga.fights
     again = _event(saga, entry, ())
-    assert "rally_by" not in [f.key for f in again.fields()]
+    assert "command_by" not in [f.key for f in again.fields()]
 
 
 def test_the_battle_tells_of_the_awaited_rally_and_the_rally_made() -> None:

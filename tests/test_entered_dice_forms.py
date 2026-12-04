@@ -955,7 +955,7 @@ def _commanders_rally(saga: Saga) -> tuple[Command, dict[str, Any]]:
 
 def _taking_command(saga: Saga) -> tuple[Command, dict[str, Any]]:
     """Sir Konrad takes command of the Raiders and rallies them instead."""
-    return _battle_event(saga, rally_by="k", rally_way="roll")
+    return _battle_event(saga, command_by="k", command_way="roll")
 
 
 def _skirmish_saga(state: str = "") -> Saga:
