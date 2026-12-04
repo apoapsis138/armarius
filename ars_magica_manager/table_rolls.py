@@ -64,6 +64,7 @@ TABLE: frozenset[str] = frozenset(
     {
         "baraka",
         "battle_muster",
+        "battles",
         "devotion",
         "disputations",
         "fight_morale",
@@ -104,6 +105,7 @@ TABLE: frozenset[str] = frozenset(
         "siege_actions",
         "sieges",
         "theban_customs",
+        "tombs",
         "town_court",
     }
 )
@@ -119,6 +121,7 @@ NOT_TABLE: frozenset[str] = frozenset(
         "forms.charter_strength",
         "forms.constant_effect",
         "forms.gauntlet",
+        "forms.mystery_cults",
         "forms.season_dice",
         "forms.ship_build",
         "forms.tmre_alchemy",
@@ -132,7 +135,6 @@ NOT_TABLE: frozenset[str] = frozenset(
         "seasons.chance",
         "seasons.experiment_results",
         "staged_projects",
-        "tombs",
         "towns",
         "tribunal_packages.rhine_library",
     }
@@ -796,6 +798,24 @@ def _why_not_roll(
     return None
 
 
+def _copied(saga: Saga) -> Saga:
+    """A deep copy of the saga for a trial to play on."""
+    return copy.deepcopy(saga)
+
+
+def why_not_draw(
+    saga: Saga, character_ids: Sequence[str], values: dict[str, Any]
+) -> str | None:
+    """Why the person here may not draw the dice of each of
+    `character_ids` at a Session, each seen as its own roll would be, or
+    None: for a form whose rolls follow one another (a tomb's Overcome
+    It), to refuse before its first die rather than part way."""
+    for one in character_ids:
+        if problem := _why_not_roll(saga, values, one, (one,), Posting.AS_BUILT):
+            return problem
+    return None
+
+
 def _trial(
     saga: Saga, build: Build, values: dict[str, Any], faces: tuple[int, ...]
 ) -> int:
@@ -806,8 +826,54 @@ def _trial(
     posts = chronicle.under_way(saga) is not None  # never at a seat: no choice
     source = entering.EnteringDice(faces)
     with _playing(source, trying=True, posts=posts):
-        build(copy.deepcopy(saga), dice()).apply(tried)
+        build(_copied(saga), dice()).apply(tried)
     return source.unused()
+
+
+@dataclasses.dataclass(frozen=True)
+class Tabled:
+    """A roll whose dice a person enters in a table of their own (Advance
+    Season's, forms/season_dice) rather than die by die: whether every die
+    is theirs (`every`, Every die entered), a play on a fresh copy of the
+    saga drawing from the source given (`trial`), the real play on the
+    saga drawing from the source the table serves (`play`), and where the
+    dice the app rolls come from (`source`)."""
+
+    every: bool
+    trial: Callable[[random.Random], object]
+    play: Callable[[random.Random], Any]
+    source: Callable[[], random.Random]
+
+
+def _tabled(
+    saga: Saga,
+    build: Build,
+    made: Callable[[random.Random], Form],
+    why_not: Callable[[dict[str, Any]], str | None],
+    values: dict[str, Any],
+    to: Callable[[Tabled], Any],
+) -> Any:
+    """I'll roll it for a roll that asks for its dice in a table (`to`):
+    its trials play on a fresh copy with no record gone (the real play
+    says so), and the real play asks again whether the person may roll."""
+    if problem := why_not(values):
+        return notes(problem)
+
+    def tried(source: random.Random) -> None:
+        with _playing(source, trying=True):
+            try:
+                build(_copied(saga), source).apply(values)
+            except entering.Gone:
+                pass  # nothing to ask for: the real play says it is gone
+
+    @_unless_gone
+    def played(source: random.Random) -> Any:
+        if problem := why_not(values):
+            return notes(problem)
+        with _playing(source):
+            return made(source).apply(values)
+
+    return to(Tabled(entering.every(saga), tried, played, plain_source))
 
 
 def _first_need(
@@ -848,6 +914,7 @@ def rolled(
     also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
     dice_if: Callable[[dict[str, Any]], bool] | None = None,
     suffered: bool = False,
+    tabled: Callable[[Tabled], Any] | None = None,
 ) -> Form:
     """The rolling form `build` makes, with the Dice choice while the saga
     allows entered dice (ADR 0032, as amended), shown only while `dice_if`
@@ -868,7 +935,10 @@ def rolled(
     that, not whether its character can act or who sees it; a roll its
     character `suffered` (Take Harm) is made at the table whether or not
     they can act. A record gone (`entered_dice.Gone`) ends either way
-    saying so."""
+    saying so. A long run of rolls (pre-play aging's years) asks for its
+    dice in a table instead (`tabled`, given the trial and the real play):
+    its trials play no record gone, and its real play asks again whether
+    the person may roll."""
 
     def made(source: random.Random) -> Form:
         built = build(saga, source)
@@ -971,6 +1041,8 @@ def rolled(
             return for_me(rest, draws=False)
         if not entering.chosen(saga, values):
             return for_me(rest)
+        if tabled is not None:
+            return _tabled(saga, build, made, why_not, rest, tabled)
         need = _first_need(saga, build, rest)
         if need is None:
             return for_me(rest, draws=False)  # no die to enter
@@ -992,6 +1064,7 @@ def away(
     where: str = "",
     also: Callable[[dict[str, Any]], Sequence[str]] | None = None,
     dice_if: Callable[[dict[str, Any]], bool] | None = None,
+    tabled: Callable[[Tabled], Any] | None = None,
 ) -> Form:
     """A roll a person starts away from any scene (a season's business, a
     workshop, a laboratory, a sickbed), on the one wrapper (`rolled`):
@@ -1006,6 +1079,7 @@ def away(
         posting=Posting.AWAY,
         also=also,
         dice_if=dice_if,
+        tabled=tabled,
     )
 
 
@@ -1016,6 +1090,7 @@ def away_for(
     form: Callable[[Saga, Character, random.Random], Form],
     *,
     dice_if: Callable[[dict[str, Any]], bool] | None = None,
+    tabled: Callable[[Tabled], Any] | None = None,
 ) -> Form:
     """`form(on, character, source)`, a roll of `character`'s away from
     any scene (`away`), the character looked up afresh on the saga each
@@ -1032,6 +1107,7 @@ def away_for(
         character_id=character_id,
         where=character.name,
         dice_if=dice_if,
+        tabled=tabled,
     )
 
 

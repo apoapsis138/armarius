@@ -15,6 +15,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import test_own_cults
 from gui_steps import answering, click, section_buttons
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 from sagas import _sample_saga_with_covenant
@@ -26,6 +27,7 @@ from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import (
+    BattleEvent,
     Combatant,
     Fight,
     FightGroup,
@@ -179,6 +181,45 @@ def test_a_deployment_total_takes_the_die_typed() -> None:
     assert _marked(window)
 
 
+@pytest.mark.usefixtures("app")
+def test_a_losing_commander_s_morale_takes_the_die_typed() -> None:
+    """Presence + Leadership + a stress die against 6 (Lords of Men p. 106)."""
+    saga = everything_saga()
+    window = _allowed(saga)
+    window.go(window.trail)
+    page = window.page()
+    assert page is not None
+    page.codex.open_chapter("Conflicts")
+    who = saga.characters[0].id
+    event = {"who": who, "commander": who, "dice": ENTER}
+    asked = answering(window, event, FACE, FACE)  # a rally too, should it fail
+    click(_button(page, "Battle Event"))
+    assert asked[0].windowTitle().startswith("Battle Event")
+    assert len(asked) > 1  # a die was asked for
+    assert _marked(window)
+
+
+@pytest.mark.usefixtures("app")
+def test_a_player_character_s_rally_takes_the_die_typed() -> None:
+    """A disordered army rallied: Presence + Leadership + a stress die
+    against 9 (Lords of Men pp. 106, 135)."""
+    saga = everything_saga()
+    who = saga.characters[0].id
+    # The second army's commander failed Morale and the rally: disordered.
+    saga.battles[0].events.append(BattleEvent(who, 0, won=True, morale=3, rally=3))
+    window = _allowed(saga)
+    window.go(window.trail)
+    page = window.page()
+    assert page is not None
+    page.codex.open_chapter("Conflicts")
+    event = {"who": who, "rally_by": who, "rally_way": "roll", "dice": ENTER}
+    asked = answering(window, event, FACE)
+    click(_button(page, "Battle Event"))
+    assert asked[0].windowTitle().startswith("Battle Event")
+    assert len(asked) == 2  # the rally's die
+    assert _marked(window)
+
+
 def _deed(window: MainWindow, character_id: str, words: str) -> QPushButton:
     page = _sheet(window, character_id)
     page.open_chapter("Deeds")
@@ -213,6 +254,24 @@ def test_a_reputation_roll_takes_the_die_typed() -> None:
     assert asked[0].windowTitle().startswith("Reputation Roll")
     diary = storage.load_saga(saga.id).characters[0].diary[-1]
     assert "(entered by" in diary.details
+
+
+@pytest.mark.usefixtures("app")
+def test_a_mystagogue_s_experiment_takes_the_dice_typed() -> None:
+    """The chart's stress die, then the validity's simple die: 7 + 0 + Int
+    3 + Lore 5 = 15 against 9 + 6, so the sympathy follows (TMRE p. 18)."""
+    saga = _sample_saga_with_covenant()
+    saga.characters.append(
+        test_own_cults._person("h", "Hildegund", 5, test_own_cults.AFFINITY)
+    )
+    saga.custom_cults = [test_own_cults._cult()]
+    window = _allowed(saga)
+    button = _deed(window, "h", "Experiment on a Script")
+    asked = answering(window, {"risk": 0, "dice": ENTER}, FACE, FACE, {"sympathy": 1})
+    button.click()
+    assert asked[0].windowTitle().startswith("Experiment on a Script")
+    assert asked[-1].windowTitle().startswith("The Storyguide's Sympathy")
+    assert _marked(window)
 
 
 @pytest.mark.usefixtures("app")

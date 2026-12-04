@@ -1124,16 +1124,29 @@ on Conflicts (Lords of Men pp. 105-108).
   winner has the greater army, it loses as many more as the event's
   Size times the winner's Numbers.
 - The next event's Numbers are worked out from what is left.
-- After an event, type the losing commander's **Morale** roll: Presence
-  + Leadership + a stress die, against 6. If it fails, type their
-  **rally** at the next event, against 9.
+- After an event, the losing commander makes a **Morale** roll:
+  Presence + Leadership + a stress die, against 6. If it fails, they
+  **rally** against 9 (Lords of Men pp. 106, 135).
+  - Choose them as **The losing commander** when they have a sheet. The
+    form rolls their Morale, and their rally if it fails, from the
+    sheet. The **Dice** choice says who rolls: Roll for me, or I'll roll
+    it to type the faces of your own dice.
+  - A commander with no sheet, such as a lord the troupe hasn't written
+    up, leaves it blank: type their **Morale** total, and their
+    **rally**.
+  - At a Session, a commander who can't act (Unconscious, Incapacitated
+    or dead) rolls nothing: leave them out and type the totals.
+  - A botched roll's total is no higher than 0 (DE p. 7).
 - A failed rally disorders the army. A second, while it's still
   disordered, routs it and ends the battle (Lords of Men p. 106).
 - While an army is disordered, the next Battle Event offers **A rally
-  by** a player character who takes command. Type their roll (Presence
-  + Leadership + a stress die against 9, p. 135), or a story event
-  played for it, won or lost. A rally lifts the army a step, routed to
-  disordered, disordered to steady.
+  by** a player character who takes command. Their roll (Presence +
+  Leadership + a stress die against 9, p. 135) is rolled from their
+  sheet, through the same Dice choice, or a story event is played for
+  it, won or lost. A rally lifts the army a step, routed to disordered,
+  disordered to steady.
+- While a Session is under way, the event's dice go to the Chronicle as
+  a Table roll. An event with no die to roll posts nothing.
 - With Morale and Discipline on, a disordered or routed army's groups
   start its event's fight that way (see [Discipline, Morale and
   rallying](help:group-morale)).
@@ -2446,7 +2459,8 @@ which the same rules resolve (pp. 35, 42).
 2. **Look for it.** Ticking **They look for it first** rolls Per +
    Awareness for each of them against the Ease Factor to spot it. It's
    3 less in perfect light, 3 more by a single flame, 6 more in near
-   darkness.
+   darkness. **Dice** offers **Roll for me** or **I'll roll it**, which
+   asks for each looker's stress die in turn.
 3. **If someone sees it.** They have combat rounds to deal with it, and
    magi time for formulaic or ritual magic. Say whether they deal with
    it, leave it be, or it springs all the same.
@@ -2455,6 +2469,8 @@ which the same rules resolve (pp. 35, 42).
    they do. The troupe agrees **Roll**, a Characteristic + Ability,
    `- Encumbrance` if it counts, or blank if the action needs none. The
    storyguide moves the Ease Factor by 3, 6 or more for that action.
+   While there is a roll, **Dice** offers **Roll for me** or **I'll roll
+   it**, the stress die rolled for the one acting.
 5. **A magus casts.** A magus answers with **a Fast-Cast spell**, judged
    on its own. Cast it from their sheet, and tick **The spell worked**
    if it did, which clears them of the trap. Magic Resistance passes a
@@ -2466,7 +2482,15 @@ which the same rules resolve (pp. 35, 42).
    out of its reach. The rest suffer it. The app says what the record
    says of the harm, and the storyguide rolls any damage.
 8. **Write it.** Say what came of it, and whether the trap stays sprung
-   or is reset. **Write** puts it all in the place's diary.
+   or is reset. **Write** puts it all in the place's diary and shows
+   it. A line whose die was typed is marked as entered.
+
+At a Session, each look and each character's roll is posted to the
+Chronicle as it is made, naming the character and the trap or ward, so
+cancelling a later step leaves the rolls already made there. Looking
+asks first that you may roll for every looker; a character who can't
+roll (Unconscious, say) is asked again, with a blank **Roll** to go on.
+A roll the Chronicle couldn't keep is said at the end.
 
 A trap left sprung can't spring again. Overcome It offers to reset it
 first, unless it works only once. With Lords of Men's Evasion, a trap's

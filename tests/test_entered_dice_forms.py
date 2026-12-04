@@ -16,6 +16,7 @@ import pytest
 from ars_magica_manager import (
     baraka,
     battle_muster,
+    battles,
     chronicle,
     churches,
     devotion,
@@ -36,6 +37,7 @@ from ars_magica_manager import (
     table_rolls,
     table_rules,
     theban_customs,
+    tombs,
     town_charter,
     town_court,
     towns,
@@ -89,14 +91,17 @@ from ars_magica_manager.forms import (
 from ars_magica_manager.forms import agents as agent_forms
 from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.forms import church as church_forms
+from ars_magica_manager.forms import mystery_cults as cult_forms
 from ars_magica_manager.forms import polemic as polemic_forms
 from ars_magica_manager.forms import sin as sin_forms
+from ars_magica_manager.forms import worksheet as worksheet_forms
 from ars_magica_manager.models import (
     Ability,
     Agent,
     AnimalForm,
     Argument,
     ArtScore,
+    BattleEvent,
     Book,
     BoundBeing,
     Casting,
@@ -167,7 +172,9 @@ from tests import test_labor_merchants as labor_tests
 from tests import test_manors as manors_tests
 from tests import test_menagerie as menagerie_tests
 from tests import test_mystic_paths as mystic_tests
+from tests import test_own_cults as cult_tests
 from tests import test_polemic as polemic_tests
+from tests import test_preplay_aging_dice as preplay_tests
 from tests import test_scholars as scholar_tests
 from tests import test_ships as ship_tests
 from tests import test_staged_projects as staged_tests
@@ -177,6 +184,7 @@ from tests import test_tmre_alchemy as alchemy_tests
 from tests import test_tmre_divination as divination_tests
 from tests import test_tmre_dreams as dream_tests
 from tests import test_tmre_spirits as spirit_tests
+from tests import test_tombs_entered_dice as tomb_tests
 from tests import test_turbulence as turbulence_tests
 from tests import test_verditius_2 as verditius_tests
 from tests.support import everything_saga
@@ -905,6 +913,33 @@ def _deployment(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return battle_muster.roll_deployment(saga, saga.battles[0]), values
 
 
+def _shaken_battle_saga() -> Saga:
+    """The Raiders disordered after the first event, led by Wulf (Presence
+    -3, no Leadership): Morale fails on any die short of 9 (LoM p. 106)."""
+    saga = _battle_saga()
+    saga.battles[0].events.append(BattleEvent("k", 0, won=True, morale=3, rally=3))
+    wulf = Character(id="r", name="Wulf", type="grog")
+    wulf.characteristics = Characteristics(presence=-3)
+    saga.characters.append(wulf)
+    return saga
+
+
+def _battle_event(saga: Saga, **more: Any) -> tuple[Command, dict[str, Any]]:
+    command = battles.event_form(saga, saga.battles[0])
+    values = {f.key: f.value for f in _form(command).fields() if f.key != "dice"}
+    return command, {**values, "who": "k", **more}
+
+
+def _commanders_morale(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """The losing commander's Morale, then their rally (LoM p. 106)."""
+    return _battle_event(saga, commander="r")
+
+
+def _rally_by_a_character(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Sir Konrad rallies the disordered Raiders (LoM pp. 106, 135)."""
+    return _battle_event(saga, rally_by="k", rally_way="roll")
+
+
 def _skirmish_saga(state: str = "") -> Saga:
     """A group of five levies under the Morale and Discipline option (LoM
     pp. 134-135), every id fixed so two sagas made alike compare alike."""
@@ -1525,6 +1560,85 @@ def _add_constant_effect(saga: Saga) -> tuple[Command, dict[str, Any]]:
     return _opened(command, name="Wings of the Soaring Wind", powerful=True)
 
 
+def _aging_grog() -> Saga:
+    """A grog of 36: one pre-play aging roll, at 35 (DE p. 391)."""
+    return preplay_tests._saga(36)
+
+
+def _chart_grog() -> Saga:
+    """A grog of 45: one decade of the Grogs Aging Chart (Grogs p. 65)."""
+    return preplay_tests._saga(45)
+
+
+def _pre_play_aging(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    return _opened(worksheet_forms.roll_pre_play_aging(saga, preplay_tests._paul(saga)))
+
+
+def _aging_chart(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    command = worksheet_forms.grog_aging_chart(saga, preplay_tests._paul(saga))
+    return _opened(command, kind="average")
+
+
+def _tomb_saga() -> Saga:
+    """Gregor at the Giant's Grave (Lands of the Nile pp. 32-35)."""
+    return tomb_tests._saga()[0]
+
+
+def _overcome_trap(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Gregor's Qik + Athletics against Drop as it springs (p. 33)."""
+    command = tombs.overcome_trap(saga, saga.neighbours[0], 0)
+    return _opened(command, who="gregor", roll="Qik + Athletics")
+
+
+def _look_for_trap(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Gregor looks for Drop first (p. 33), then it springs all the same."""
+    command = tombs.overcome_trap(saga, saga.neighbours[0], 0)
+    return _opened(
+        command,
+        who="gregor",
+        look=True,
+        light="Torches or lanterns",
+        then=tombs.SPRINGS,
+        roll="Qik + Athletics",
+    )
+
+
+def _overcome_ward(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Gregor's Stamina against the ward Turn (p. 42)."""
+    command = tombs.overcome_ward(saga, saga.neighbours[0], 1)
+    return _opened(command, who="gregor", roll="Sta")
+
+
+def _cult_saga() -> Saga:
+    """Hildegund (Presence +2, Int +3, Lore 5) leads the Spinner's Thread,
+    whose Thread-reader degree has no Script (TMRE p. 18)."""
+    return Saga(
+        id="s",
+        name="S",
+        characters=[
+            cult_tests._person("h", "Hildegund", 5, cult_tests.AFFINITY),
+            cult_tests._person("m", "Matthaios", 1),
+        ],
+        custom_cults=[cult_tests._cult()],
+        who_rolls=ALLOWED,
+    )
+
+
+def _experiment(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """Experiment on a Script for the Thread-reader, proposing +6 at no
+    risk: the chart's stress die (a 7, no benefit) and the validity's
+    simple die (TMRE p. 18)."""
+    return _opened(cult_forms.experiment_form(saga, lambda: 0, 2), risk=0)
+
+
+def _mystagogue_experiment(saga: Saga) -> tuple[Command, dict[str, Any]]:
+    """The same, from Matthaios's own Deeds: the Spinner's Script falls
+    short for him."""
+    matthaios = saga.character("m")
+    assert matthaios is not None
+    return _opened(cult_forms.mystagogue_experiment(saga, matthaios))
+
+
 FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "cast a spell": (_magus_saga, _cast_spell),
     "cast a ritual": (_magus_saga, _cast_ritual),
@@ -1576,6 +1690,11 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "area lore": (_hunting_saga, _area_lore),
     "raise allies": (_battle_saga, _raise_allies),
     "roll deployment": (_battle_saga, _deployment),
+    "a battle's losing commander's morale": (_shaken_battle_saga, _commanders_morale),
+    "a battle's rally by a player character": (
+        _shaken_battle_saga,
+        _rally_by_a_character,
+    ),
     "a group's morale": (_skirmish_saga, _morale),
     "rally a group": (_routed_saga, _rally),
     "raise the siege": (_siege_saga, _raise_the_siege),
@@ -1632,6 +1751,13 @@ FORMS: dict[str, tuple[Callable[[], Saga], Callable[[Saga], Any]]] = {
     "search the great library": (_library_saga, _search_the_library),
     "gain warping in edit aging": (_magus_saga, _gain_warping),
     "add a constant effect": (_mystic_saga, _add_constant_effect),
+    "overcome a tomb's trap": (_tomb_saga, _overcome_trap),
+    "look for a tomb's trap first": (_tomb_saga, _look_for_trap),
+    "overcome a tomb's ward": (_tomb_saga, _overcome_ward),
+    "experiment on a script": (_cult_saga, _experiment),
+    "a mystagogue's experiment": (_cult_saga, _mystagogue_experiment),
+    "pre-play aging": (_aging_grog, _pre_play_aging),
+    "the grogs aging chart": (_chart_grog, _aging_chart),
 }
 
 
@@ -1739,7 +1865,11 @@ def test_faces_entered_play_as_the_same_faces_rolled(
     else:
         assert isinstance(outcome.end, list)
         said = " ".join(outcome.end)
-    assert said.count(MARK) == 1
+    assert said.count(MARK) == MARKED.get(name, 1)
+
+
+#: Forms whose account says more than one roll, each marked: why.
+MARKED = {"look for a tomb's trap first": 2}  # the look, then the turn
 
 
 @pytest.mark.parametrize(
@@ -1843,6 +1973,8 @@ def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
         (_hunting_saga, _area_lore, 0),
         (_battle_saga, _raise_allies, 0),
         (_battle_saga, _deployment, 0),
+        (_shaken_battle_saga, _commanders_morale, 1),
+        (_shaken_battle_saga, _rally_by_a_character, 0),
         (_knight_saga, _melee_event, 0),
         (_bonisagus_saga, _folio, 0),
         (_bonisagus_saga, _reputation_roll, 0),
@@ -1867,6 +1999,8 @@ def test_a_caster_gone_while_the_dice_are_entered_casts_nothing(
         (_mystic_saga, _revelation, 0),
         (_mystic_saga, _gods_aid, 0),
         (_mystic_saga, _font, 0),
+        (_cult_saga, _experiment, 0),
+        (_cult_saga, _mystagogue_experiment, 1),
     ],
 )
 def test_one_gone_while_the_dice_are_entered_changes_nothing(
@@ -1975,11 +2109,14 @@ def test_a_manor_gone_while_the_dice_are_entered_holds_no_hunt(
     [
         (_battle_saga, _raise_allies, "battles"),
         (_battle_saga, _deployment, "battles"),
+        (_shaken_battle_saga, _commanders_morale, "battles"),
         (_skirmish_saga, _morale, "fights"),
         (_routed_saga, _rally, "fights"),
         (_siege_saga, _raise_the_siege, "sieges"),
         (_stockade_saga, _run_stockade, "sieges"),
         (_bonded_saga, _rescue, "familiars"),
+        (_cult_saga, _experiment, "custom_cults"),
+        (_cult_saga, _mystagogue_experiment, "custom_cults"),
     ],
 )
 def test_a_record_gone_while_the_dice_are_entered_changes_nothing(

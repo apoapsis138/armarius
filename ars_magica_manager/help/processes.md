@@ -930,7 +930,7 @@ The review also advises:
 ### The Grogs Aging Chart
 <!-- help: creation-worksheet-aging-chart -->
 
-A character older than 35 makes an aging roll for each year from 35 before play. **Roll pre-play aging** makes them all, each written in the Diary.
+A character older than 35 makes an aging roll for each year from 35 before play. **Roll pre-play aging** makes them all, each written in the Diary. With entered dice allowed you can type them (see [Pre-play aging's dice](help:creation-worksheet-aging-dice)).
 
 While the Grogs book is in play, a grog can instead **Use the Grogs Aging Chart**, on the Finishing Touches step. So can a companion, and a grog promoted from a Line or Sketch, not only a new grog (Grogs p. 65). It gives the expected Aging Points for each decade, from the chart in Grogs, Chapter 5 (Aging, the Easy Way, pp. 65-66).
 
@@ -947,10 +947,26 @@ The line under the form shows each decade and the total as you choose.
 - **The decades**: ten years each from the first roll still to make, the last one shorter. Each takes the highest Aging Score of its years. That's age / 10 (rounded up), less the covenant's Living Conditions (with Mild Aging +1 or Poor Living Conditions -1) and any Longevity Ritual, plus the Virtues that change aging rolls. A score above 10 reads the chart's last row, below 1 its first. A shorter decade takes its share of the chart's points and crises, rounded up.
 - **With crises**: the Decrepitude score rises by one for each crisis, with the points that score needs. The chart's points are divided by one more than the crises, rounded up. Paul, 45, with average aging at Aging Score 5, takes 5 points, or 5 + 3 = 8 with his crisis. No Crisis is rolled.
 - **Where the points go**: a crisis's are spread over the Characteristics, highest first. Of the chart's, 45% go to the highest Characteristic. Of the rest, about half go to Quickness or Stamina, 30% to Perception or Presence, 15% to Strength or Dexterity and the remainder to Intelligence or Communication. A Characteristic with more Aging Points than its score, ignoring any minus sign, falls by 1, as with the yearly roll.
-- **The apparent age**: a simple die for each decade. The decade ages it fully if the die is no more than the decade's Aging Points, otherwise by the die.
+- **The apparent age**: a simple die for each decade. The decade ages it fully if the die is no more than the decade's Aging Points, otherwise by the die. With entered dice allowed you can type each decade's die (see [Pre-play aging's dice](help:creation-worksheet-aging-dice)).
 - **The Ability cap**: 1 higher after harsh aging, 1 lower after mild, when you chose to move it. The Later Life step's cap and checks use it, and Finishing Touches notes the chart's use.
 
 It's written in the Diary as one entry and can't be undone.
+
+### Pre-play aging's dice
+<!-- help: creation-worksheet-aging-dice -->
+
+With **Who rolls the dice** at **Entered dice allowed** in the saga's settings, **Roll pre-play aging** and **Use the Grogs Aging Chart** each ask **Roll for me** or **I'll roll it**, like any roll (see [Who rolls the dice](help:entered-dice)). With **Every die entered**, they don't ask: the dice are yours.
+
+**I'll roll it** opens a table, as Advance Season does (see [The season's dice](help:advance-season-dice)), instead of asking for one die at a time:
+
+- **Pre-play Aging Dice** has a row for each year's aging roll, such as "Paul's aging roll at 35: stress die" (DE p. 391). A Crisis follows an aging roll of 13, or of 22 or more (DE p. 392). Its roll comes as a further table, **More Pre-play Aging Dice**, after **Continue**.
+- **The Aging Chart's Dice** has a row for each decade's apparent age, such as "Paul's apparent age, ages 35-44: simple die" (Grogs p. 65).
+
+Each row is **Roll for me** or **I'll roll it**, and **Set all** sets every row at once. With Every die entered, **Let the app roll the rest this time** has the app roll any row left empty and every die those rows bring.
+
+An animal that ages in several seasons has a row for each of its rolls, such as "Paul's aging roll at 7 in Winter, roll 2: stress die".
+
+The aging is then played once, with every face you gave. Cancelling any table leaves the character as they were. If a year was rolled in another window while you typed, its face goes unused, and the result names the roll to check in the Diary. Each year or decade with a die you typed ends with who entered it, such as "(entered by the storyguide)", in the result and in the Diary. Under Every die entered, one the app rolled ends "(rolled by the app)".
 
 ### Moving to In Play
 <!-- help: creation-worksheet-play -->

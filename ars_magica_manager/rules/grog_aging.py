@@ -266,10 +266,15 @@ def apparent_years(decade: Decade, die: int) -> int:
     return min(decade.years, round_up(die * decade.years / YEARS_A_DECADE))
 
 
-def roll_apparent(found: Sequence[Decade], rng: random.Random) -> list[tuple[int, int]]:
-    """Each decade's (die, years the apparent age moves)."""
+def roll_apparent(
+    found: Sequence[Decade], rng: random.Random, whose: str = ""
+) -> list[tuple[int, int]]:
+    """Each decade's (die, years the apparent age moves), each die named
+    for its decade (`whose` first: "Paul's apparent age, ages 35-44") for
+    a source that listens."""
     rolled = []
     for decade in found:
+        dice.rolling(rng, f"{whose}apparent age, ages {decade.first}-{decade.last}")
         die = dice.simple_die(rng)
         rolled.append((die, apparent_years(decade, die)))
     return rolled

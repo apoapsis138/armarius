@@ -290,5 +290,14 @@ def condition_won(maneuver: str, key: str) -> bool | None:
 
 def template_values(values: dict[str, Any]) -> dict[str, Any]:
     """The event's choices kept with its fight, to fill the form again."""
-    keys = ("who", "side", "maneuver", "enemy", "size", "initiative", "weapon")
+    keys = (
+        "who",
+        "side",
+        "maneuver",
+        "enemy",
+        "size",
+        "initiative",
+        "weapon",
+        "commander",
+    )
     return {k: values.get(k) for k in keys if values.get(k) is not None}

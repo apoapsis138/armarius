@@ -43,7 +43,7 @@ def test_a_formulaic_cast_keeps_its_terms_die_total_and_verdict(monkeypatch: Any
     assert roll["die"] == {"stress": True, "faces": [4], "botch_faces": []}
     assert roll["total"] == 27
     assert roll["against"] == 20
-    assert roll["verdict"] == "✓ Cast, 7 over"
+    assert roll["verdict"] == "Cast, 7 over"
     assert "Casting Score 23 + stress die 4 = Casting Total 27" in entry.body["lines"]
 
 
@@ -214,7 +214,7 @@ def test_a_ritual_keeps_its_terms_with_artes_liberales_and_philosophiae(
     assert ("Philosophiae", 2) in roll["terms"]
     assert (roll["score"], roll["die"]["faces"], roll["total"]) == (22, [9], 31)
     assert roll["against"] == 30
-    assert roll["verdict"].startswith("✓ Cast, 1 over: ")
+    assert roll["verdict"].startswith("Cast, 1 over: costs ")
     assert "long-term Fatigue" in roll["verdict"]
 
 
@@ -230,17 +230,21 @@ def _roll(**kw: Any) -> roll_record.Roll:
     return roll_record.Roll(**fields | kw)
 
 
-def test_the_working_shows_each_step_from_score_to_total():
-    # Each division is a step of its own after the die (DE p. 214).
-    assert roll_record.working(_roll()) == "18 + 4 = 22"
-    assert roll_record.working(_roll(divisor=2, total=11)) == "(18 + 4) × ½ = 11"
-    assert roll_record.working(_roll(die=None, divisor=5, total=3)) == "18 × ⅕ = 3"
+def test_the_working_shows_the_die_then_the_score_and_each_step():
+    # As a sheet roll's card: the die first, then what it adds to. Each
+    # division is a step of its own after the die (DE p. 214).
+    assert roll_record.working(_roll()) == "die 4 + 18"
+    assert roll_record.working(_roll(divisor=2, total=11)) == "(die 4 + 18) × ½"
+    assert roll_record.working(_roll(die=None, divisor=5, total=3)) == "18 × ⅕"
     # A Deficient Art halves the total, die included (TtA p. 78).
     halved = _roll(multiplier="1/2", total=11)
-    assert roll_record.working(halved) == "(18 + 4) × ½ = 11"
+    assert roll_record.working(halved) == "(die 4 + 18) × ½"
     assert roll_record.casting_line(halved) == (
         "(Casting Score 18 + stress die 4) × ½ = Casting Total 11"
     )
+    # A die that doubled shows how, as a sheet roll's does.
+    doubled = DieResult(value=20, faces=(1, 1, 5))
+    assert roll_record.working(_roll(die=doubled, total=38)) == "die 5 × 4 = 20 + 18"
 
 
 def test_a_botch_s_working_says_it_counts_as_zero():
@@ -248,14 +252,78 @@ def test_a_botch_s_working_says_it_counts_as_zero():
     # working names the botch, not a sum that doesn't add up.
     botched = _roll(die=DieResult(value=0, faces=(0,), botch_faces=(0,)), total=0)
     assert botched.botched and not _roll().botched
-    assert roll_record.working(botched) == "18 + botch = 0"
-    assert roll_record.working(replace(botched, divisor=2)) == "18 + botch = 0"
+    assert roll_record.working(botched) == "botch"
+    assert roll_record.working(replace(botched, divisor=2)) == "botch"
 
 
-def test_the_terms_line_says_what_the_roll_is_for_each_term_and_the_score():
+def test_the_outcome_reads_against_the_level_like_a_sheet_roll():
+    assert roll_record.outcome(_roll(against=20)) == "die 4 + 18 · vs 20: succeeds by 2"
+    assert roll_record.outcome(_roll(against=22)) == "die 4 + 18 · vs 22: succeeds by 0"
+    assert roll_record.outcome(_roll(against=25)) == "die 4 + 18 · vs 25: fails by 3"
+    botched = _roll(
+        die=DieResult(value=0, faces=(0,), botch_faces=(0,)), total=0, against=20
+    )
+    assert roll_record.outcome(botched) == "botch · vs 20: fails by 20"
+    # Nothing to read it against: the working alone.
+    assert roll_record.outcome(_roll()) == "die 4 + 18"
+
+
+def test_the_terms_line_is_the_terms_alone():
     terms = (("Creo", 10), ("Ignem", 8), ("Fatigue", -1), ("Aura", 2.5))
     assert roll_record.terms_line(_roll(terms=terms, score=19)) == (
-        "Pilum of Fire: Creo +10, Ignem +8, Fatigue −1, Aura +5/2 = Casting Score 19"
+        "Creo +10, Ignem +8, Fatigue −1, Aura +5/2"
+    )
+
+
+def test_the_title_names_the_spell_and_the_level_it_was_cast_against():
+    assert roll_record.title(_roll(against=20)) == "Cast Pilum of Fire (20)"
+    assert roll_record.title(_roll()) == "Cast Pilum of Fire"
+
+
+def test_the_verdict_is_in_words_alone():
+    # DE p. 213: at or over the level it is cast; 1 to 10 short of it, cast
+    # for a Fatigue level; more than 10 short, it fails and costs one still.
+    assert roll_record.verdict(27, 20, cast=True) == "Cast, 7 over"
+    assert roll_record.verdict(20, 20, cast=True) == "Cast"
+    assert roll_record.verdict(26, 35, cast=True, cost="1 Fatigue level") == (
+        "Cast short by 9: costs 1 Fatigue level"
+    )
+    assert roll_record.verdict(
+        28, 40, cast=False, cost="4 long-term Fatigue levels"
+    ) == ("Failed by 12: costs 4 long-term Fatigue levels")
+    assert roll_record.verdict(0, 20, cast=False, botch=(2, 3)) == (
+        "Botch: 2 zeros on 3 botch dice"
+    )
+
+
+def test_a_spontaneous_spell_s_notes_are_the_card_s_too() -> None:
+    roll = _roll(divisor=2, total=8, against=10)
+
+    said = roll_record.said_by_card(roll)
+
+    assert roll_record.COSTS_FATIGUE in said
+    assert roll_record.short_sentence(roll) in said
+    assert roll_record.short_sentence(roll) == (
+        "Flambeau's spell falls short of level 10 (8)."
+    )
+
+
+def test_the_lines_the_card_says_itself_are_named_from_the_record():
+    # What the form writes and the card shows come from one place, so the
+    # card can leave them out of the words without the two drifting apart.
+    roll = _roll(against=20, total=22)
+    says = roll_record.said_by_card(roll)
+    assert roll_record.casting_line(roll) in says
+    assert roll_record.cast_sentence(roll) == (
+        "Flambeau casts Pilum of Fire: 22 against level 20."
+    )
+    assert roll_record.cast_sentence(roll) in says
+    assert roll_record.failed_sentence(roll) in says
+    assert roll_record.SHORT_NOTE in says and roll_record.FAILS_NOTE in says
+    die = DieResult(value=0, faces=(0,), botch_faces=(0, 4))
+    assert roll_record.botch_note(die) == "Casting: a botch (1 on the botch dice)"
+    assert roll_record.botch_note(die) in roll_record.said_by_card(
+        _roll(die=die, total=0)
     )
 
 
@@ -265,7 +333,9 @@ def test_a_botched_ritual_s_verdict_keeps_its_long_term_fatigue():
         die=DieResult(value=0, faces=(0,), botch_faces=(0, 0)), total=0, against=30
     )
     judged = roll_record.casting_verdict(botched, cast=False, fatigue=3, long_term=True)
-    assert judged.verdict == "✸ Botch, 2 zeros: 3 long-term Fatigue levels"
+    assert judged.verdict == (
+        "Botch: 2 zeros on 2 botch dice, costs 3 long-term Fatigue levels"
+    )
 
 
 def test_a_roll_with_more_terms_than_the_card_draws_is_not_read():
@@ -287,7 +357,7 @@ def test_the_dice_no_roll_names_are_left_over():
 
 
 def test_a_kept_roll_reads_back_as_it_was_written():
-    roll = _roll(divisor=2, against=10, verdict="✓ Cast", entered_by="Ana")
+    roll = _roll(divisor=2, against=10, verdict="Cast", entered_by="Ana")
     assert roll_record.from_body(roll.as_body()) == roll
     assert roll_record.rolls_of({"rolls": [roll.as_body()]}) == [roll]
 
@@ -324,7 +394,7 @@ def test_a_fatiguing_spontaneous_cast_keeps_its_halving_and_cost(monkeypatch: An
     assert (roll["score"], roll["die"]["faces"], roll["total"]) == (23, [5], 14)
     assert roll["divisor"] == 2
     assert roll["against"] == 10
-    assert roll["verdict"] == "✓ Cast, 4 over: 1 Fatigue level"
+    assert roll["verdict"] == "Cast, 4 over: costs 1 Fatigue level"
 
 
 def test_a_non_fatiguing_spontaneous_cast_keeps_a_fifth_and_no_die(monkeypatch: Any):
@@ -337,7 +407,7 @@ def test_a_non_fatiguing_spontaneous_cast_keeps_a_fifth_and_no_die(monkeypatch: 
     [roll] = entry.body["rolls"]
     assert roll["die"] is None
     assert (roll["divisor"], roll["total"]) == (5, 4)
-    assert roll["verdict"] == "✓ Cast"
+    assert roll["verdict"] == "Cast"
 
 
 def test_a_botched_cast_counts_as_zero(monkeypatch: Any):
@@ -347,4 +417,4 @@ def test_a_botched_cast_counts_as_zero(monkeypatch: Any):
     [roll] = _cast(saga, magus).body["rolls"]
     assert roll["die"] == {"stress": True, "faces": [0], "botch_faces": [0]}
     assert roll["total"] == 0
-    assert roll["verdict"] == "✸ Botch, 1 zero"
+    assert roll["verdict"] == "Botch: 1 zero on 1 botch die"

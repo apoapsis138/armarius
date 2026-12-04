@@ -758,13 +758,10 @@ three settings, which only the host changes:
 A roll made from a Remote seat is still rolled by the app, at the host,
 and so is the answer to a [Roll request](help:roll-requests), since a
 player answers from their seat. A seeded roll keeps its seed under any
-setting. A few rolls keep
-their own way under every setting for now: aging rolled on a new
-character's worksheet, Warping rolled from **Edit Aging** or a Constant
-Effect, a tomb's **Overcome It** and **Experiment on a Script** are the
-app's, and a Battle Event's Morale and rally are typed as totals. A
-Tribunal debate's dice are each side's own roll, rolled or entered like
-any other.
+setting. A few rolls keep their own way under every setting for now: a
+Battle Event's Morale and rally for a commander with no sheet are typed
+as totals. A Tribunal debate's dice are each side's own roll, rolled or
+entered like any other.
 
 Changing the setting while a Session is under way puts a line in the
 Chronicle ("Who rolls the dice: Every die entered"). A Free roll or
@@ -785,10 +782,14 @@ These take entered dice:
   **Ars Goetia**
 - **Command the Beast**, **Open a Tunnel**, **Sell Finished Goods**, the
   **Disguise Roll**, **Turbulence** and a town's **Court Roll**
+- a tomb's **Overcome It**, on a trap or a talisman or ward: each look
+  for it and each character's roll, named for the one rolling
 - a ship's **Stress Check** and **Ship Combat**, both captains' dice
 - **The Hunt**, every die of the day, and **Area Lore**, on a manor or on
   the road
-- a battle's **Raise Allies** and **Roll Deployment**; a fight's
+- a battle's **Raise Allies** and **Roll Deployment**; a **Battle
+  Event**'s Morale and rally, the losing commander's and a player
+  character's, from their sheets; a fight's
   **Morale and Discipline** and **Rally**; a siege's **Supplies Story or
   Spell**, **Run the Stockade** and **Raise the Siege**
 - a tournament's **Melee Event**; **House Acclaim** and the **Reputation
@@ -812,7 +813,8 @@ These take entered dice:
   Roll**; the **Winter Roll**, a fair's **Roll Income**, **Build a Ship**
   and **Search the Great Library**; Warping gained in **Edit Aging &
   Warping** and a powerful effect added among **Constant Effects**, shown
-  only while the Warping they gain sets off a roll
+  only while the Warping they gain sets off a roll; and a Mystagogue's
+  **Experiment on a Script**, its chart and validity dice
 
 **Advance Season** asks once for the whole season instead: "Enter any
 dice this season?", then a table of the season's rolls, each Roll for me
@@ -820,7 +822,11 @@ or I'll roll it. Under Every die entered it skips the question and every
 row is I'll roll it, with **Let the app roll the rest this time** to hand
 the season's dice still to come to the app, those dice marked "(rolled
 by the app)" (see
-[The season's dice](help:advance-season-dice)).
+[The season's dice](help:advance-season-dice)). A new character's
+**Roll pre-play aging** and **Use the Grogs Aging Chart** ask Roll for
+me or I'll roll it, and I'll roll it opens the same kind of table, a row
+for each year's aging roll or each decade's apparent age (see
+[Pre-play aging's dice](help:creation-worksheet-aging-dice)).
 
 **Typing a roll.** I'll roll it asks for each die the roll needs, in a
 window named for whose roll it is ("Bero's Defence"). Type the face your
