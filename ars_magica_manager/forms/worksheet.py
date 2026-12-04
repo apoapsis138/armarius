@@ -1016,9 +1016,11 @@ def grog_aging_chart_form(
 
 
 def power_label(power: cov.PowerLevel) -> str:
-    top = f"{power.most}" if power.most is not None else "+"
+    band = (
+        f"{power.least}-{power.most}" if power.most is not None else f"{power.least}+"
+    )
     cap = f"level {power.max_level}" if power.max_level is not None else "any level"
-    return f"{power.name} ({power.least}-{top} BP, {cap})"
+    return f"{power.name} ({band} BP, {cap})"
 
 
 def power_level_fields(covenant: Covenant) -> list[DialogField]:
