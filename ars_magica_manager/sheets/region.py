@@ -1,5 +1,5 @@
 """What the Region and a neighbour's sheet show, worked out from the
-saga's records for either front-end: the Region's facts, a list per
+saga's records for the desktop: the Region's facts, a list per
 group of neighbours and the covenants the troupe doesn't play, and a
 neighbour's own facts and details. The stories are the Stories
 chapter's (sheets/stories.py)."""
@@ -57,7 +57,7 @@ def _next_meeting(tribunal: Tribunal | None) -> str:
 def facts(saga: Saga, showing: bool = True) -> list[Fact]:
     """The home covenant, its Tribunal, the neighbours and how they
     stand, and when the Tribunal next meets; then what the lists are
-    narrowed to, unless `showing` is False (a front-end whose filter
+    narrowed to, unless `showing` is False (a page whose filter
     controls say so themselves)."""
     home = neighbours.home(saga)
     tribunal = tribunals.of(saga, home) if home is not None else None
@@ -164,7 +164,7 @@ def _empty(saga: Saga, group_key: str, words: str) -> str:
 
 def _filtered(saga: Saga, group_key: str) -> bool:
     """Whether the filter hides some of the group's list (its grid's
-    `filtered`: an empty line then says so in the terminal, not the
+    `filtered`: the grid's own empty line then says so, not the
     section's sentence). A list with nothing in it has nothing to hide."""
     return neighbour_filter.active(saga) and bool(neighbours.members(saga, group_key))
 

@@ -81,7 +81,7 @@ def mastery_fields(
     spell_name: str = "",
 ) -> list[DialogField]:
     """A known spell's Mastery: its score, its xp and its Mastery
-    Abilities. `abilities` is the front-end's own field for the list
+    Abilities. `abilities` is the desktop's own field for the list
     (one that opens a list to add to); by default the list is shown as it
     stands and kept as it is."""
     if abilities is None:

@@ -399,16 +399,16 @@ def _preview(saga: Saga, values: dict[str, Any]) -> Preview:
 
 def offers_preview(saga: Saga, row: int | None) -> bool:
     """Whether Preview is offered on the Handouts list's row `row` (as
-    narrowed now): a Handout is there. The one rule both front-ends ask;
+    narrowed now): a Handout is there. The one rule the desktop asks;
     who may is viewing's (the storyguide only)."""
     return row is not None and 0 <= row < len(handouts.shown(saga))
 
 
 def preview_handout(saga: Saga, row: int | None) -> Form | Refuse:
     """Preview, from the Handouts list: the saved Handout at `row` laid on
-    its Stationery (a record or picture one as its Show opens it: read_now), as a Reading each front-end draws in place of fields
-    (the window a player's Handout opens in, on the desktop; its text
-    under its Stationery's name, in the terminal), its pictures named.
+    its Stationery (a record or picture one as its Show opens it:
+    read_now), as a Reading the desktop draws in place of fields (the
+    window a player's Handout opens in), its pictures named.
     Closing it changes nothing, and nobody else sees it; following one of
     its links opens that record (the reading's values carry FOLLOW)."""
     listed = handouts.shown(saga)
@@ -469,7 +469,7 @@ def reading(saga: Saga, handout: Handout, title: str, help_id: str) -> Form:
 def offers_share(saga: Saga, row: int | None) -> bool:
     """Whether Share is offered on the Handouts list's row `row` (as
     narrowed now): a Handout is there that whoever sits at this copy owns
-    (handout_access). The one rule both front-ends ask."""
+    (handout_access). The one rule the desktop asks."""
     listed = handouts.shown(saga)
     return (
         row is not None

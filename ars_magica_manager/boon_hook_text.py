@@ -1,4 +1,4 @@
-"""The text of a covenant's Boons and Hooks, for any front-end: the list
+"""The text of a covenant's Boons and Hooks, kept out of the GUI: the list
 titles with their point totals, a row per attached Boon or Hook, and the
 details shown for one, chosen from the covenant or from the catalog.
 

@@ -1,6 +1,6 @@
-"""The figures a graphical Saga Content page draws, without a front-end.
+"""The figures a graphical Saga Content page draws, with no UI in here.
 
-The terminal view's text is in saga_content.py; these are the same facts
+The page's text (markup) is in saga_content.py; these are the same facts
 as plain values (character_sheet.Fact, cards, covenant_sheet.Table), so
 the desktop page can give each its own type.
 """

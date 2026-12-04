@@ -1,6 +1,6 @@
 """SVG path data ("M10 20 C ...") flattened into polygons, so a drawing
-made of curves can be drawn by any front-end (painter paths on the
-desktop, half-blocks in the terminal) and tested by point, with no
+made of curves can be drawn (painter paths on the desktop) and tested
+by point, with no
 graphics library.
 
 Every command of the path grammar is read, absolute and relative: moves

@@ -1,5 +1,5 @@
 """Managing the sagas themselves, as the core's command steps
-(commands.py), for the list of sagas each front-end opens on: a new saga,
+(commands.py), for the list of sagas the desktop opens on: a new saga,
 deleting one, and the folder the saves are kept in.
 """
 
@@ -131,8 +131,8 @@ def use_save_folder(old: Path, folder: Path, move: bool) -> list[str]:
 
 
 def save_folder_form(current: Path, folder: Path) -> Form:
-    """Change save folder, once the new `folder` is chosen (each front-end
-    chooses folders its own way): whether to move the saves there."""
+    """Change save folder, once the new `folder` is chosen (in the
+    desktop's own folder window): whether to move the saves there."""
     return Form(
         "Change save folder",
         lambda: [

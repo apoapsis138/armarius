@@ -4,9 +4,9 @@ can be found by.
 
 Each kind of record lists itself: a function from the saga to its
 entries, kept in KINDS by the kind's name (Strategy, reduced to a dict of
-functions, as references.py keeps its openers). A front-end builds the
+functions, as references.py keeps its openers). The desktop builds the
 index once when its finder opens (`entries`) and asks `search` again on
-each keystroke, so neither front-end knows how a kind is found.
+each keystroke, so it never knows how a kind is found.
 
 A record is found by its name first; then a faction by its members'
 names, a record by the place it is in, and by the Tribunal whose lands
@@ -21,7 +21,7 @@ opens the page that holds it (its owner, the magus who knows it, its
 holder) at its row, the entry's Spot, and one held by nobody is left out;
 for the storyguide, every book and device opens its store (stores.py),
 the Armarium or the Custodia Mirabilium, at its row, held or not.
-A Spot names the list, not a front-end's tab or chapter: each front-end
+A Spot names the list, not the desktop's tab or chapter: the desktop
 keeps its own table of where a page shows each list (a parameter object
 the openers take, as Help's Go there takes a place)."""
 
@@ -434,8 +434,8 @@ def spell_row(character: Character, spell_id: str) -> int | None:
 
 
 def spot_row(saga: Saga, opens: Ref, spot: Spot) -> int | None:
-    """The data index of `spot`'s row in the list both front-ends keep
-    in the same order, a holder's devices and a magus's Known Spells;
+    """The data index of `spot`'s row in the list the desktop keeps in
+    the data's order, a holder's devices and a magus's Known Spells;
     None for one not in it, and for books, whose order each page sets."""
     if spot.list == DEVICES and opens.kind in _HOLDER_KINDS:
         return device_row(saga, _HOLDER_KINDS[opens.kind], opens.id, spot.record_id)

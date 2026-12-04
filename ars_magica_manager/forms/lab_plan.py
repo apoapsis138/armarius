@@ -8,9 +8,7 @@ One form plans every kind of lab work, each field shown only for the
 work that uses it: inventing a spell (from any spell as its template,
 the magus's own known spells first, or a blank design), learning one from a Lab Text, decoding a text, extracting
 vis, fixing an Arcane Connection, a Longevity Ritual, enchanting, binding
-and empowering a familiar, taming, moving the lab and the rest. The
-terminal draws this same form on its own full screen (InventSpellScreen),
-which needs more than one field per row.
+and empowering a familiar, taming, moving the lab and the rest.
 """
 
 from __future__ import annotations
@@ -2119,7 +2117,7 @@ def planning_ops(
 ) -> SectionOps:
     """The laboratory's Planning list: New Spell (in the chosen season, or
     the current one), and Plan and Clear for the row chosen. `chosen` is
-    the row the front-end has chosen, for New Spell."""
+    the row chosen on the page, for New Spell."""
     return SectionOps(
         add=lambda: new_spell(saga, lab, chosen()),
         edit=lambda index: plan_lab_season(saga, lab, index),

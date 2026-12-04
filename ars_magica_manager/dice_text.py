@@ -1,7 +1,7 @@
 """One dice line for every roll the app makes: the die, each
 stress doubling, the botch dice, the modifiers, the total and any Ease
-Factor, in the words the Chronicle card uses. The Chronicle, its desktop
-pane and terminal, Diary lines, reports and every rolling form's result
+Factor, in the words the Chronicle card uses. The Chronicle and its
+desktop pane, Diary lines, reports and every rolling form's result
 call it, so a roll reads the same wherever it shows.
 
     Stress die 1, 1, 5 → 5 × 4 = 20, Characteristic + Ability +9 = 29

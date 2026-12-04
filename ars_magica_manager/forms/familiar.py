@@ -361,8 +361,8 @@ def parameter_fields(parameters: Sequence[str]) -> list[DialogField]:
 
 
 def _ability_label(entry: AbilityDef) -> str:
-    """A catalog Ability as the list of them names it, as the terminal's
-    picker does: "Craft: (Craft)  [General]"."""
+    """A catalog Ability as the list of them names it:
+    "Craft: (Craft)  [General]"."""
     needs = catalog.needs_note(entry.name, entry.parameters)
     return f"{catalog.blank_name(entry.name)}  [{entry.category}]{needs}"
 

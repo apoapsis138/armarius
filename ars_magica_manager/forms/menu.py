@@ -1,8 +1,7 @@
-"""The More and New menus and deleting a record, for a front-end that
-shows one record's page at a time (the desktop), independent of how they
-are drawn.
+"""The More and New menus and deleting a record, for the desktop, which
+shows one record's page at a time, independent of how they are drawn.
 
-A `Page` is actions.ActionFacts for such a front-end: the record on show,
+A `Page` is actions.ActionFacts for the desktop: the record on show,
 and no focused section. Its menus offer what more.available offers
 anywhere on the page: each More command is asked about with the page's
 sections (PAGE_SECTIONS) one by one, and kept if any offers it. Every
@@ -102,7 +101,7 @@ def _anything(_page: Page) -> bool:
 
 
 #: More commands the page's menu leaves out while they have nothing to act
-#: on (the terminal offers them in their section and then says so).
+#: on.
 _PAGE_CHECKS: dict[str, Callable[[Page], bool]] = {
     "improve": lambda page: bool(
         page.covenant is not None and page.covenant.economics.income_sources
@@ -227,8 +226,7 @@ def manage_items(page: Page) -> list[ManageItem]:
     return items
 
 
-#: Edit Saga: in the saga page's Saga Settings, where the terminal's e
-#: edits it.
+#: Edit Saga: in the saga page's Saga Settings.
 EDIT_SAGA = MenuItem("e", "edit_saga", "Edit Saga")
 
 # Where a page sets out what isn't a More or New action.
@@ -277,7 +275,7 @@ def lives_at(action: str, kind: NodeKind, spot: str) -> bool:
 
 
 #: Whether the page offers a placed action where `available`, which
-#: answers for the terminal's New and More, doesn't say.
+#: answers for a section's New and More, doesn't say.
 _PLACED_CHECKS: dict[str, Callable[[Page], bool]] = {
     "edit_saga": lambda page: page.kind == NodeKind.SAGA,
     "create_familiar": lambda page: familiar_binder(page) is not None,

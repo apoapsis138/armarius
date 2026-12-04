@@ -6,8 +6,8 @@ says when they learned of it; hiding it again unticks it and takes that
 line out. Hide from the Players on the Region marks many at once: every
 record of one of its lists, or those in one Tribunal's lands.
 
-Pattern: Command (commands.Confirm and Form), the same steps on both
-front-ends."""
+Pattern: Command (commands.Confirm and Form), steps the core gives and
+the desktop runs."""
 
 from __future__ import annotations
 

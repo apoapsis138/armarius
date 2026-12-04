@@ -2,7 +2,7 @@
 are drawn: a saga's covenants, a covenant's people and laboratories as
 cards, and the seasons each character spent or plans as a timeline.
 
-Plain values rather than markup, so a front-end gives each its own type.
+Plain values rather than markup, so the desktop gives each its own type.
 """
 
 from __future__ import annotations
@@ -361,7 +361,7 @@ def calendar(saga: Saga, character: Character) -> list[tuple[int, list[Season | 
 
 
 def calendar_text(saga: Saga, character: Character, years: int = 3) -> str:
-    """The calendar as text (markup) for the terminal: a line per year,
+    """The calendar as one block of markup: a line per year,
     newest first, the year's four seasons across, each the activity
     (italic while only planned, bold for the current season) and, under
     it, a planned season's result; the years with plans and the `years`
@@ -390,8 +390,8 @@ def calendar_text(saga: Saga, character: Character, years: int = 3) -> str:
     return "\n".join(lines)
 
 
-#: A season's column in the terminal's calendar: four, after the year,
-#: fit the Planning tab at 120 columns (76 wide).
+#: A season's column in calendar_text: four, after the year, fit 76
+#: characters. No page draws that calendar.
 CALENDAR_WIDTH = 17
 
 

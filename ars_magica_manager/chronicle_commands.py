@@ -54,7 +54,7 @@ class At:
 class Done:
     """What a line did: refused (the reason, said under the line, with
     nothing sent), else sent, a new Speaking as chosen (`speaker`), a
-    form for the front-end to open (`opens`: REQUEST, SHOW or SCENE), or a
+    form for the desktop to open (`opens`: REQUEST, SHOW or SCENE), or a
     step for it to run (`then`: a `/roll` whose die is to be entered)."""
 
     refused: str | None = None
@@ -431,7 +431,7 @@ def _why_not_request(at: At) -> str | None:
 def _form_command(
     name: str, form: str, does: str, why_not: Callable[[At], str | None]
 ) -> ChronicleCommand:
-    """A command that opens the storyguide's `form` for the front-end,
+    """A command that opens the storyguide's `form` on the desktop,
     sending nothing, for those `why_not` lets; it takes nothing after its
     name, since the form asks."""
     words = f"Write /{name} alone; the form asks the rest."

@@ -8,7 +8,7 @@ models.menagerie's, held on the project.
 Pattern: the second kind in the Projects tab's registry (a Strategy, as
 hermetic_projects.KIND_TEXT keeps it): the shown project's kind picks the
 tab's sections, here a block and two lists of neighbour_lists' KindTab
-pieces that each front-end already draws. Taming is not a season of its
+pieces that the desktop already draws. Taming is not a season of its
 own: Tame a Beast plans the tamer's existing taming season (the activity
 registry's Strategy), whose progress record the beast's state reads."""
 

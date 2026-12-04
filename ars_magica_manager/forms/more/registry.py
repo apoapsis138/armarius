@@ -1,6 +1,6 @@
 """The registry: one MoreAction per More and New action (the area modules
 beside this one hold them), and what the menus, the pages and the
-front-ends read from it -- each action's menu line, the one section it is
+desktop read from it -- each action's menu line, the one section it is
 offered in, where pages set it out, its first step, what it changes -- and
 `available`, which asks the generic gates and then the action's own rule.
 """

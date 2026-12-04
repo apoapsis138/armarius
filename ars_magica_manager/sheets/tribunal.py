@@ -1,10 +1,10 @@
-"""What a Tribunal's sheet says, for either front-end: the facts under
+"""What a Tribunal's sheet says, for the desktop: the facts under
 its name, its roster of covenants and magi of note, its docket of cases,
 its Peripheral Code, its treasury and its Diary. The roster is worked
 out from the covenants and characters that belong to it (tribunals.py).
 
-Each list is a grids.Grid of plain words: the desktop draws it as a
-table, the terminal as padded lines, from the same cells. What a
+Each list is a grids.Grid of plain words, which the desktop draws as a
+table. What a
 Tribunal's package adds (tribunal_packages) is drawn the same way."""
 
 from __future__ import annotations
@@ -67,11 +67,16 @@ def _officer(saga: Saga, character_id: str | None) -> str:
     return character.name if character is not None else "(not chosen)"
 
 
+#: The package steps that fill an empty Praeco's seat at the next
+#: meeting: Normandy's succession by age, Transylvania's election.
+PRAECO_STEPS = frozenset({"succession", "praeco_election"})
+
+
 def _praeco(saga: Saga, tribunal: Tribunal) -> str:
-    """The Praeco; "Vacant" where the customs name the eldest magus at
-    the next meeting."""
+    """The Praeco; "Vacant" where the customs fill the seat at the next
+    meeting."""
     if saga.character(tribunal.praeco_id) is None and (
-        "succession" in tribunal_packages.of(tribunal).meeting_steps
+        PRAECO_STEPS & set(tribunal_packages.of(tribunal).meeting_steps)
     ):
         return "Vacant"
     return _officer(saga, tribunal.praeco_id)

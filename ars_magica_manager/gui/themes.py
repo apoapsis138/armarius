@@ -62,7 +62,8 @@ __all__ = [
 ]
 
 #: The settings key the desktop's theme is remembered under, by its name
-#: (not "theme", which older versions kept for the terminal app).
+#: (not "theme", the key of a second app that older versions had, which
+#: older settings files may still hold).
 THEME = "desktop_theme"
 #: The settings key for whether the desktop is drawn dark (not "mode",
 #: which is a record's In Creation or In Play).

@@ -1,5 +1,5 @@
 """What the Bestiary and a creature's sheet show, worked out from the
-saga's records for either front-end: the Bestiary's facts and list, and
+saga's records for the desktop: the Bestiary's facts and list, and
 a creature's facts, Characteristics, combat, powers and vis, and its
 whole stat block as the books print one."""
 

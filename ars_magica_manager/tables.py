@@ -1,7 +1,7 @@
-"""A list as columns and cells, for a front-end that draws real tables
-(the desktop) rather than padding each row into a line of text (the
-terminal). The same values fill both: a module's `*_table` function sits
-beside its padded `*_rows` and reads the record the same way.
+"""A list as columns and cells, for the desktop, which draws real tables
+rather than padding each row into a line of plain text. A module's
+`*_table` function sits beside its padded `*_rows` and reads the record
+the same way.
 """
 
 from __future__ import annotations

@@ -2,8 +2,8 @@
 fields each asks for (form_spec.DialogField lists) and what saving one
 does to the character.
 
-Either front-end draws a form from its fields and hands the result to its
-`apply`, so the terminal and the desktop edit a character the same way.
+The desktop draws a form from its fields and hands the result to its
+`apply`.
 A commands.Form bundles the two as the step a sheet's Edit button runs.
 """
 

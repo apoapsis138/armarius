@@ -1,5 +1,5 @@
 """A record's Overview: the first chapter of its page, worked out as plain
-data for whoever is looking, which each front-end draws. It holds the
+data for whoever is looking, which the desktop draws. It holds the
 record's Summary, a box of facts beside it, a line or two under the
 Summary, rows of cards for the records it names, and hint lines.
 

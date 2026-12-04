@@ -49,7 +49,7 @@ class Undo:
 
 @dataclass(frozen=True)
 class Undone:
-    """What an undo ended with, for the front-end: the season the saga is
+    """What an undo ended with, for the desktop: the season the saga is
     back to (its dial turns back), and the line saying so. `remote`: done
     by the host, so the window reads the saga again to see it."""
 
@@ -189,7 +189,7 @@ def question(found: Undo) -> str:
 
 def undo_command(saga: Saga) -> Command:
     """Undo Last Season: asked first, then done (the saga changed in place;
-    the front-end saves it and turns the season's dial back). In a Joined
+    the desktop saves it and turns the season's dial back). In a Joined
     game it is asked of the host, which keeps the backups."""
     host = _host
     if host is not None:

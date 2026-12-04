@@ -1,4 +1,4 @@
-"""The Goods catalog's rules, without a front-end: which goods a saga lists,
+"""The Goods catalog's rules, with no UI in here: which goods a saga lists,
 what a printed price is worth, a purity's price, and money in pounds,
 shillings and pence.
 

@@ -1,6 +1,6 @@
-"""A list as columns of plain words, drawn by either front-end: the
-desktop as a table (tables.Table), the terminal as a list's padded
-lines. Both come from the same cells, so the two can't disagree."""
+"""A list as columns of plain words: the desktop draws it as a table
+(tables.Table), and `lines` gives it as padded plain-text rows from the
+same cells, so the two can't disagree."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ class Grid:
         return f"[{style}]{words}[/]" if style else words
 
     def table(self) -> Table:
-        """The grid as a table, for a front-end that draws columns."""
+        """The grid as a table, as the desktop draws it."""
         return Table(
             self.columns,
             [

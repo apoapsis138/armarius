@@ -1,5 +1,5 @@
 """How long a journey takes, what passage costs, and what hurrying does
-to the travellers: the Travel calculator's rules, without a front-end.
+to the travellers: the Travel calculator's rules, with no UI in here.
 
 SOURCE: City & Guild, Chapter V: Travel -- the means of transport and
 their costs against sea travel (p. 80), the comparison of travelling

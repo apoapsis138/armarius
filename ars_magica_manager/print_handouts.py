@@ -1,7 +1,6 @@
 """Any Handout a player holds laid out for paper (print_layout's blocks):
 a written Handout on its Stationery, a record's copy as it was shown, a
-picture on a page of its own. The desktop draws them (gui.handout_print);
-the terminal doesn't print.
+picture on a page of its own. The desktop draws them (gui.handout_print).
 
 A written Handout's words reach the page only through the one tag parser
 (handout_layout.reading, handout_markup.blocks), as on screen. A record's

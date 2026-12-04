@@ -206,7 +206,7 @@ def why_not_here(saga: Saga, session: Session) -> str | None:
 
 def message_here(saga: Saga, session: Session) -> Form | Refuse:
     """A Message by whoever uses this copy, written to the Chronicle open
-    here (the host's own copy, or the terminal it serves)."""
+    here."""
     problem = why_not_here(saga, session)
     if problem:
         return Refuse("Message", problem)

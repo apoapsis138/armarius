@@ -900,7 +900,7 @@ _NAME_WIDTH = 20
 _FIRST_WIDTH = 8
 _SAVINGS_WIDTH = 9
 _NOTES_WIDTH = 34
-#: A status warning may run longer than a note (it fits a 140-wide terminal).
+#: A status warning may run longer than a note (it fits a 140-character line).
 _STATUS_WIDTH = 48
 
 

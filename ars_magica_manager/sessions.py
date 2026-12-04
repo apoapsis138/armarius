@@ -210,7 +210,8 @@ _STATUS_WIDTH = 8
 
 
 def table_header() -> str:
-    """The terminal list's column titles (after its two-character marker)."""
+    """The plain-text list's column titles (after its two-character
+    marker). No page draws that list."""
     return (
         f"{'Date':<{_WHEN_WIDTH}} {'Game date':<{_GAME_WIDTH}} "
         f"{'Status':<{_STATUS_WIDTH}} Storyguide"

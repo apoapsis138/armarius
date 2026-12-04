@@ -4,11 +4,11 @@ panel or an inspector, and the page it is read on instead.
 A long entry's panel shows its summary; Read in full opens the whole of it
 in the reading window a shown Handout opens in (handout_layout.Reading),
 its text read into blocks by the one parser (handout_markup.blocks), so a
-paragraph, a bold heading line and a list are drawn as each front-end
+paragraph, a bold heading line and a list are drawn as the desktop
 draws a Handout's.
 
 Pattern: Interpreter, reused: the Handout's block parser reads the entry's
-text, and each front-end's reading window draws it (the Bridge of
+text, and the desktop's reading window draws it (the Bridge of
 handout_layout). The long rule is a plain function and a constant."""
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from .models import VELLUM
 LONG = 750
 
 #: The line a long entry's panel ends its summary with (markup); a
-#: front-end can give its own, naming its key or button.
+#: caller can give its own, naming its button.
 READ_HINT = "[dim]A long entry: Read in full shows all of it.[/]"
 
 #: Read in full's title, its help page, and what it says with no long

@@ -1,6 +1,6 @@
 """The seat: who is sitting at this copy of the app, and what that allows.
 
-A front-end seats someone once, when a saga opens (`sign_in`), and again
+The desktop seats someone once, when a saga opens (`sign_in`), and again
 when the storyguide turns Player view on or off; every menu, button and
 save then asks the same three things, so no screen decides for itself:
 
@@ -10,8 +10,7 @@ save then asks the same three things, so no screen decides for itself:
   the file, which takes back what the player may not change).
 
 Pattern: Facade over viewing (reads), players (changes) and storage (saves)
-for the front-ends, which the terminal and the desktop share. The storyguide's
-own window is seated with no player."""
+for the desktop. The storyguide's own window is seated with no player."""
 
 from __future__ import annotations
 
@@ -66,7 +65,7 @@ def sign_out() -> None:
 # -- the record on show --
 
 #: The saga and the record the page on show is of (None: the saga's own
-#: pages), set by the front-end each time it builds a page.
+#: pages), set by the desktop each time it builds a page.
 _on_show: tuple[Saga, Any] | None = None
 
 

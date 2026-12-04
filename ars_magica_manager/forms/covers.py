@@ -1,6 +1,6 @@
 """A character's deep covers and personae (Houses of Hermes: Societates
 pp. 87-90): the Covers section's rows and details, and the form that
-adds or edits one, with its inspector. Both front-ends draw them.
+adds or edits one, with its inspector.
 
 A deep cover is an identity built in a community: a name, a role, and a
 Reputation in it that rises as an Ability does (rules.house_magic.

@@ -1,4 +1,4 @@
-"""A saga's own Mystery Cults, without a front-end: who belongs to one,
+"""A saga's own Mystery Cults, with no UI in here: who belongs to one,
 what each degree's Initiation needs, a Script's components and bonus, and
 an experiment to find a degree's first Script.
 

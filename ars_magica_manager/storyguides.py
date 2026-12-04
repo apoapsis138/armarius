@@ -11,7 +11,7 @@ its Secrets. What each storyguide may read and change is viewing.py's and
 seat.py's to say; this module is the form that assigns a record, the
 words a page shows, and the log of each switch.
 
-Pattern: Command (a commands.Form, the same on both front-ends), beside
+Pattern: Command (a commands.Form, which the desktop runs), beside
 the Protection Proxy viewing.py, which reads who runs a record."""
 
 from __future__ import annotations

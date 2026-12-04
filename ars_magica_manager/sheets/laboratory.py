@@ -4,9 +4,8 @@ from, its Virtues and Flaws as cards, every Lab Total, its Specializations,
 Features, rooms and stores, and its seasons.
 
 Plain values rather than markup where a graphical page gives each its own
-type; the longer passages (a Virtue's rules, the Base Lab Total) are the
-same markup the terminal sheet shows, from laboratories.py and
-lab_planning.py.
+type; the longer passages (a Virtue's rules, the Base Lab Total) are
+markup, from laboratories.py and lab_planning.py.
 """
 
 from __future__ import annotations

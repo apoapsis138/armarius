@@ -10,8 +10,8 @@ Ship Combat rolls the two captains against each other and says what
 winning does: boarding sets up a Fight for the two crews (DE pp.
 395-396). Both write to the covenant's Diary.
 
-Pattern: each is a commands.Form over the ship's record, so the
-terminal's More menu and the desktop's buttons run the same code.
+Pattern: each is a commands.Form over the ship's record, so the More
+menu and the section's buttons run the same code.
 """
 
 from __future__ import annotations

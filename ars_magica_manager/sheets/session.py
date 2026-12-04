@@ -1,4 +1,4 @@
-"""What a Session's own page shows, worked out for either front-end: its
+"""What a Session's own page shows, worked out for the desktop: its
 title and line under it (planned, under way or played, and its game
 date), and its facts (who storyguides it, who is coming and who is Away,
 who plays whom, its notes). The Session's later sections (its Scenes, the

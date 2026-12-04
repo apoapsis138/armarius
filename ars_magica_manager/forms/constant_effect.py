@@ -1,7 +1,7 @@
 """The supernatural effects a character is under all the time
 (rules.warping.constant_points): the Constant Effects section's rows and
 details, and the form that adds or edits one, with its inspector saying
-the Warping it gives. Both front-ends draw them.
+the Warping it gives.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ EMPTY = (
 
 
 def rows(character: Character) -> list[tuple[int | None, str]]:
-    """The same as a terminal list's rows: (index, row)."""
+    """The section's rows as plain text: (index, row)."""
     if not character.constant_effects:
         return [(None, EMPTY)]
     return [
