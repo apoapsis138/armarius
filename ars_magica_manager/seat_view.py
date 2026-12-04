@@ -320,13 +320,10 @@ def _hide_unknown(view: Saga, viewer: viewing.Viewer) -> None:
     """The records the reader doesn't know of, gone; but a record a Show
     made a Handout of, which the reader reads (_hide_handouts has left
     only those), stays, for the Handout to be drawn from."""
-    shown = {h.source for h in view.handouts if h.source and not h.owner}
+    shown = handout_access.shown(viewer, view)
 
     def kept(record: object) -> bool:
-        found = references.ref(record)
-        return viewing.readable(viewer, record, view) or (
-            found is not None and references.key(found) in shown
-        )
+        return handout_access.in_view(viewer, record, view, shown)
 
     view.characters = [c for c in view.characters if kept(c)]
     view.covenants = [c for c in view.covenants if kept(c)]
