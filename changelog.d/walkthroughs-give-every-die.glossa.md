@@ -1,0 +1,1 @@
+**The Walkthroughs give every die they rely on.** Every roll a guide quotes or builds on has its dice in the text: choose **I'll roll it** and type them in. Rolls whose result doesn't matter say "Roll for me; your result may differ". The tutorial sagas start with Entered dice allowed. The guides also show the current forms and screens.
