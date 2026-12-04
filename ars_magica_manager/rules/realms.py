@@ -301,6 +301,14 @@ def present_aura_kind(saga: Saga, character: Character) -> str:
     return home_aura_kind(saga, character)
 
 
+def kind_of_aura(saga: Saga, character: Character, aura: int, realm: str) -> str:
+    """The kind of the aura (`aura`, `realm`) a casting names: the kind of
+    the aura the character is in when it is that one; none for an aura
+    typed in its place."""
+    here = present_aura(saga, character) == (aura, realm)
+    return present_aura_kind(saga, character) if here else ""
+
+
 def away(character: Character) -> bool:
     """Whether he is away from home (a place or an aura set)."""
     return bool(character.away_place_id) or character.away_aura is not None

@@ -462,6 +462,10 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_polemic.py",
         "test_town_charter.py",
     ),
+    # A Tribunal debate played round by round (HoH: Societates): the
+    # meeting's round panel and the Meeting chapter's The Debate.
+    "ars_magica_manager/meeting.py": ("test_gui_debate_rounds.py",),
+    "ars_magica_manager/gui/tribunal.py": ("test_gui_debate_rounds.py",),
 }
 
 

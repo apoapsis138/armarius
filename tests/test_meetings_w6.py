@@ -7,7 +7,6 @@ a proposer, and certamen in a debate's place."""
 
 from __future__ import annotations
 
-import random
 from dataclasses import replace
 
 from support import everything_saga
@@ -154,14 +153,9 @@ def test_a_flawed_thesis_starts_levels_down():
     able = debate.skilled("Able", debate.ABLE)
     flawed = debate.arguing(able, "flawed_2", None)
     assert flawed.handicap == 2
-    held = debate.run((flawed, able), ([], []), 1, random.Random(1))
-    assert held.lost[0] >= 2
-    beaten = debate.run(
-        (debate.arguing(able, "flawed_3", None), able), ([], []), 0, random.Random(1)
-    )
-    assert beaten.lost[0] >= 3
-    knocked = replace(able, handicap=5)
-    assert debate.run((knocked, able), ([], []), 5, random.Random(1)).rounds == 0
+    assert debate.starting_levels(flawed) == 2
+    assert debate.starting_levels(debate.arguing(able, "flawed_3", None)) == 3
+    assert debate.starting_levels(replace(able, handicap=9)) == debate.KNOCKED_OUT
 
 
 def test_arguing_a_known_falsehood_costs_the_truthful_trait():
@@ -179,48 +173,14 @@ def test_arguing_a_known_falsehood_costs_the_truthful_trait():
     # A great penalty to Defence makes every attack land.
     plain = debate.skilled("Plain", debate.ABLE)
     lying = replace(plain, falsehood=60)
-    held = debate.run((plain, lying), ([], []), 3, random.Random(2))
-    assert held.lost[1] == debate.KNOCKED_OUT
-
-
-def test_the_whole_tribunal_questions_a_proposer_in_turn():
-    # No one can be worn down, so every round is debated.
-    panel = [
-        replace(debate.skilled(name), resistance=99) for name in ("Ana", "Bero", "Cass")
-    ]
-    held = debate.run(
-        (
-            replace(debate.skilled("Proposer"), resistance=99),
-            debate.skilled("The Tribunal"),
-        ),
-        ([], []),
-        3,
-        random.Random(3),
-        panel=panel,
+    played = debate.play_round(
+        1,
+        (plain, lying),
+        (debate.Tactics("Folk Ken", "Charm"), debate.Tactics("Folk Ken", "Charm")),
+        (debate.Throws(5, 0, 0), debate.Throws(0, 0, 0)),
+        (0, 0),
     )
-    for number, name in enumerate(("Ana", "Bero", "Cass"), start=1):
-        assert any(
-            line.startswith(f"Round {number}:") and name in line for line in held.lines
-        )
-    assert not any("The Tribunal" in line for line in held.lines)
-
-
-def test_a_motion_the_tribunal_opposes_is_questioned_by_those_present(monkeypatch):
-    saga = everything_saga()
-    rhine = _rhine(saga)
-    motion = rhine.cases[1]
-    monkeypatch.setattr(meeting, "rng", lambda: random.Random(5))
-    _save(
-        _form(saga, rhine, f"case:{motion.id}"),
-        prosecutor="mag1",
-        defender=meeting.THE_TRIBUNAL,
-        rounds=4,
-    )
-    lines = rhine.meeting["debates"][motion.id]["lines"]
-    assert lines and not any("The Tribunal" in line for line in lines)
-    others = [m.name for m, _c in meeting.magi_present(saga, rhine, rhine.meeting)]
-    others = [name for name in others if name != "Leandro"]
-    assert any(name in line for line in lines for name in others)
+    assert played.lost[1] == debate.KNOCKED_OUT
 
 
 # -- Normandy: the Library of the Tribunal (L&L pp. 22-23) --

@@ -37,7 +37,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field, replace
 
-from ..models import Character
+from ..models import Character, Saga
 from . import code_of_hermes, dice, hermetic_law, reputations, work_virtues
 from .lab import ability_score
 from .rounding import round_nearest, round_up
@@ -134,30 +134,12 @@ class Debater:
     polemic: int = 0
 
     def attack(self) -> str:
-        """The Attack Ability it is best at (the first on a tie)."""
+        """The Attack Ability it is best at (the first on a tie): where a
+        round's choice starts, for the side's person to change (p. 90)."""
         return max(ATTACKS, key=lambda a: self.attacks.get(a, 0))
 
     def defence(self) -> str:
         return max(DEFENCES, key=lambda d: self.defences.get(d, 0))
-
-    def choose_attack(self, rng: random.Random) -> str:
-        """This round's Attack Ability: one of those it is best at, by lot
-        among equals. The book has each debater choose an Attack and a
-        Defense Ability each round (p. 90), and the attack modifier depends
-        on the pair (p. 91); picking by lot is the app's stand-in for that
-        choice. Taking the first every time gave two speakers of equal
-        Abilities the same pairing, and its +3, in every round."""
-        return _pick(ATTACKS, self.attacks, rng)
-
-    def choose_defence(self, rng: random.Random) -> str:
-        return _pick(DEFENCES, self.defences, rng)
-
-
-def _pick(names: tuple[str, ...], scores: dict[str, int], rng: random.Random) -> str:
-    """One of the names with the best score, by lot among equals."""
-    best = max(scores.get(n, 0) for n in names)
-    tied = [n for n in names if scores.get(n, 0) == best]
-    return tied[0] if len(tied) == 1 else rng.choice(tied)
 
 
 #: A magus at Tribunal with nothing written down: 2 in each Ability.
@@ -240,114 +222,140 @@ def fatigue_penalty(lost: int, clear_thinker: bool) -> int:
     return penalty
 
 
-@dataclass
-class Debate:
-    """A debate worked out round by round: the levels each side lost (the
-    prosecution's first), the rounds it ran and a line for each."""
-
-    lost: list[int]
-    rounds: int
-    lines: list[str]
-
-    @property
-    def victor(self) -> int | None:
-        """0 the prosecution, 1 the defence, None a tie."""
-        if self.lost[0] == self.lost[1]:
-            return None
-        return 0 if self.lost[0] < self.lost[1] else 1
-
-    @property
-    def strength(self) -> int:
-        return abs(self.lost[0] - self.lost[1])
+def starting_levels(side: Debater) -> int:
+    """The levels a side has lost before the first round: its thesis's
+    handicap (The Power of Truth, p. 91), at most a knockout."""
+    return min(KNOCKED_OUT, max(0, side.handicap))
 
 
-def _roll(rng: random.Random) -> int:
-    die = dice.stress_die(rng)
+@dataclass(frozen=True)
+class Throws:
+    """One side's dice in a round: its Initiative, Attack and Defence
+    stress dice, a botch counting 0."""
+
+    initiative: int
+    attack: int
+    defence: int
+
+
+def _stress(rng: random.Random, label: str, saga: Saga | None) -> int:
+    dice.rolling(rng, label)
+    die = dice.stress_die(rng, saga=saga)
     return 0 if die.botched else die.value
 
 
-def run(
-    sides: tuple[Debater, Debater],
-    testimony: tuple[list[int], list[int]],
-    rounds: int,
-    rng: random.Random,
-    panel: list[Debater] | None = None,
-) -> Debate:
-    """Debate `rounds` rounds (or until a side is knocked out). Each side
-    attacks with its best Attack Ability and defends with its best Defence
-    Ability, and uses its best unused testimony in each round (the
-    prosecution on attack, the defence on defence). A side starts with its
-    handicap's levels lost, and a side arguing what it knows is false
-    loses its falsehood from each Defence Total.
+def throw(rng: random.Random, name: str, *, saga: Saga | None = None) -> Throws:
+    """`name`'s three dice for a round, each named for what it is for."""
+    return Throws(
+        _stress(rng, f"{name}'s Initiative", saga),
+        _stress(rng, f"{name}'s Attack", saga),
+        _stress(rng, f"{name}'s Defence", saga),
+    )
 
-    With a `panel`, the second side is the whole Tribunal facing a
-    proposal (p. 92): each round a different one of the panel questions
-    the proposer, in turn, and the levels it loses are the Tribunal's."""
-    lost = [
-        min(KNOCKED_OUT, max(0, sides[0].handicap)),
-        min(KNOCKED_OUT, max(0, sides[1].handicap)),
+
+@dataclass(frozen=True)
+class Tactics:
+    """What a side chose for a round (p. 90): its Attack and Defence
+    Ability, the bonus of the testimony it uses (0 for none: the
+    prosecution's raises its Attack, the defence's its Defence) and the
+    storyguide's modifier on both its totals."""
+
+    attack: str
+    defence: str
+    testimony: int = 0
+    modifier: int = 0
+
+
+@dataclass(frozen=True)
+class Played:
+    """A round played: the levels each side has lost after it (the
+    prosecution's first), a line for each attack, and whether a knockout
+    ended the debate."""
+
+    lost: tuple[int, int]
+    lines: list[str]
+    ended: bool
+
+
+def _total(value: int, testimony: int, modifier: int) -> str:
+    """A total as a round's line shows it, with what changed it."""
+    parts = [
+        *([f"testimony {testimony:+d}"] if testimony else []),
+        *([f"storyguide {modifier:+d}"] if modifier else []),
     ]
-    left = [sorted(testimony[0], reverse=True), sorted(testimony[1], reverse=True)]
+    return f"{value}: {', '.join(parts)}" if parts else str(value)
+
+
+def play_round(
+    number: int,
+    speaking: tuple[Debater, Debater],
+    tactics: tuple[Tactics, Tactics],
+    throws: tuple[Throws, Throws],
+    lost: tuple[int, int],
+) -> Played:
+    """Round `number` between the two sides `speaking` (in a proposal the
+    second is that round's questioner, p. 92), from what each chose and
+    threw, starting with the levels already `lost`. The higher Initiative
+    (the prosecution on a tie) attacks first, then the other side; levels
+    lost are penalties to both totals, a side arguing what it knows is
+    false loses its falsehood from its Defence, and a knockout (5 levels)
+    ends the round, and the debate, at once."""
+    now = list(lost)
     lines: list[str] = []
-    played = 0
-    if KNOCKED_OUT in lost:
-        return Debate(lost, played, lines)
-    for number in range(1, max(1, rounds) + 1):
-        played = number
-        second = panel[(number - 1) % len(panel)] if panel else sides[1]
-        speaking = (sides[0], second)
-        first = (
-            0
-            if speaking[0].perception + _roll(rng) >= second.perception + _roll(rng)
-            else 1
+    first = (
+        0
+        if speaking[0].perception + throws[0].initiative
+        >= speaking[1].perception + throws[1].initiative
+        else 1
+    )
+    for attacker in (first, 1 - first):
+        defender = 1 - attacker
+        a, d = speaking[attacker], speaking[defender]
+        chose, faced = tactics[attacker], tactics[defender]
+        boost = chose.testimony if attacker == 0 else 0
+        guard = faced.testimony if defender == 1 else 0
+        attack = (
+            a.communication
+            + a.attacks.get(chose.attack, 0)
+            + ATTACK_MODIFIERS[(chose.attack, faced.defence)]
+            + fatigue_penalty(now[attacker], a.clear_thinker)
+            + boost
+            + chose.modifier
+            + a.polemic
+            + throws[attacker].attack
         )
-        for attacker in (first, 1 - first):
-            defender = 1 - attacker
-            a, d = speaking[attacker], speaking[defender]
-            attack_ability = a.choose_attack(rng)
-            defence_ability = d.choose_defence(rng)
-            boost = left[0].pop(0) if attacker == 0 and left[0] else 0
-            guard = left[1].pop(0) if defender == 1 and left[1] else 0
-            attack = (
-                a.communication
-                + a.attacks.get(attack_ability, 0)
-                + ATTACK_MODIFIERS[(attack_ability, defence_ability)]
-                + fatigue_penalty(lost[attacker], a.clear_thinker)
-                + boost
-                + a.polemic
-                + _roll(rng)
-            )
-            defence = (
-                d.intelligence
-                + d.defences.get(defence_ability, 0)
-                + fatigue_penalty(lost[defender], d.clear_thinker)
-                + guard
-                + d.polemic
-                - d.falsehood
-                + _roll(rng)
-            )
-            if attack <= defence:
-                lines.append(
-                    f"Round {number}: {a.name}'s {attack_ability} ({attack}) "
-                    f"fails against {d.name}'s {defence_ability} ({defence})."
-                )
-                continue
-            weakening = a.presence + attack - defence
-            hit = (
-                0
-                if weakening <= d.resistance
-                else round_up((weakening - d.resistance) / 5)
-            )
-            # Knocked out at five levels: no more can be lost.
-            lost[defender] = min(KNOCKED_OUT, lost[defender] + hit)
-            lines.append(
-                f"Round {number}: {a.name}'s {attack_ability} ({attack}) beats "
-                f"{d.name}'s {defence_ability} ({defence}): "
-                f"{hit} level{'' if hit == 1 else 's'} lost."
-            )
-            if lost[defender] >= KNOCKED_OUT:
-                return Debate(lost, played, lines)
-    return Debate(lost, played, lines)
+        defence = (
+            d.intelligence
+            + d.defences.get(faced.defence, 0)
+            + fatigue_penalty(now[defender], d.clear_thinker)
+            + guard
+            + faced.modifier
+            + d.polemic
+            - d.falsehood
+            + throws[defender].defence
+        )
+        said = (
+            f"Round {number}: {a.name}'s {chose.attack} "
+            f"({_total(attack, boost, chose.modifier)})"
+        )
+        against = (
+            f"{d.name}'s {faced.defence} ({_total(defence, guard, faced.modifier)})"
+        )
+        if attack <= defence:
+            lines.append(f"{said} fails against {against}.")
+            continue
+        weakening = a.presence + attack - defence
+        hit = (
+            0 if weakening <= d.resistance else round_up((weakening - d.resistance) / 5)
+        )
+        # Knocked out at five levels: no more can be lost.
+        now[defender] = min(KNOCKED_OUT, now[defender] + hit)
+        lines.append(
+            f"{said} beats {against}: {hit} level{'' if hit == 1 else 's'} lost."
+        )
+        if now[defender] >= KNOCKED_OUT:
+            return Played((now[0], now[1]), lines, True)
+    return Played((now[0], now[1]), lines, False)
 
 
 def sway(strength: int) -> tuple[str, int, int]:

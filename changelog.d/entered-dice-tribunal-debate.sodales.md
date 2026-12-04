@@ -1,0 +1,1 @@
+**A Tribunal debate played round by round, with your own dice.** Each round, each side chooses its Attack, Defense and testimony, and the storyguide may set modifiers; each side's dice are rolled or entered, then posted to the Chronicle at a Session. Nothing is drawn by lot. Next round and End debate carry it on, also from the Meeting chapter.

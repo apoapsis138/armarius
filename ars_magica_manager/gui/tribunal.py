@@ -437,9 +437,28 @@ class TribunalPage(QWidget):
             grand,
             edits={"Call the Vote": grand.call_the_vote} if case is not None else None,
         )
+        # A debate played round by round shows until it ends, with the
+        # buttons that play its next round or end it.
+        debating = meeting.debate_under_way(t)
+        the_debate = (
+            [
+                section(
+                    f"The Debate: {debating.title}",
+                    p,
+                    TextBlock(meeting.debate_so_far(saga, t), p),
+                    edits={
+                        "Next round": lambda: self.run(meeting.next_round(saga, t)),
+                        "End debate": lambda: self.run(meeting.end_debate(saga, t)),
+                    },
+                )
+            ]
+            if debating is not None
+            else []
+        )
         return scrolling_page(
             p,
             section(meeting.title(saga, t), p, TextBlock(facts, p)),
+            *the_debate,
             the_hall,
             business,
             self._grid(
