@@ -14,7 +14,6 @@ from typing import Any
 from . import diaries, table_rolls
 from . import entered_dice as entering
 from .commands import Command, Form, Refuse, notes
-from .dice_text import invocation_line
 from .form_spec import DialogField
 from .markup import escape
 from .models import Character, Saga
@@ -217,14 +216,11 @@ def _sought(
     """The blessing asked: given or not, written in the Diary."""
     forbear = bk.FORBEARS[str(values["forbear"])]
     found = _asking(character, values)
-    rolled = bk.ask(found.total, rng, character.name)
-    lines = [
-        table_rolls.marked(
-            f"{invocation_line(rolled.die, found.total, rolled.ease_die)}."
-        )
-    ]
+    die = bk.ask(rng, character.name)
+    secret = table_rolls.invoked(saga, rng, die, found.total, character.name)
+    lines = [secret.kept]
     power = sr.POWERS.get(str(values.get("power") or ""))
-    if rolled.heard:
+    if secret.heard:
         asked = f": {power.name}" if power is not None else ""
         lines.append(f"The baraka of {forbear.name} aids them{asked}.")
         title = f"Baraka of {forbear.name}"
@@ -232,7 +228,7 @@ def _sought(
         lines.append("No blessing comes; they may ask again another day.")
         title = f"Sought the baraka of {forbear.name}"
     _diary(saga, character, title, " ".join(lines))
-    return notes(*map(escape, lines))
+    return notes(*map(escape, [secret.shown, *lines[1:]]))
 
 
 # -- the Hajj (p. 108) --

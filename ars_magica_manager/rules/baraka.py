@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from ..models import Character, ScoredTrait
 from . import devotion as dv
 from .scores import ability_level
-from .theban_customs import Invocation, pious
+from .theban_customs import pious
 
 SOURCE = "Realms of Power: The Divine pp. 103-105, 108"
 BOOK = "RoP:D"
@@ -249,10 +249,11 @@ def asking(
     return Asking(total, tuple(terms))
 
 
-def ask(total: int, rng: random.Random, who: str) -> Invocation:
-    """Their simple die and the storyguide's, against 15 + it (p. 87);
-    `who` names the one asking, for a source that asks for faces."""
-    return dv.invoke(total, rng, who)
+def ask(rng: random.Random, who: str) -> int:
+    """Their simple die, rolled as invoking a saint (p. 87), against the
+    storyguide's secret die; `who` names the one asking, for a source that
+    asks for faces."""
+    return dv.invocation_die(rng, who)
 
 
 def chance(total: int) -> float:

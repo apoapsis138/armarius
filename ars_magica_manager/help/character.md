@@ -1805,9 +1805,15 @@ acts of piety:
 
 While the saga allows entered dice, **Dice** offers I'll roll it on Invoke
 a Saint and Threaten a Saint, at a Session too, which asks for each die in
-turn (see [Who rolls the dice](help:entered-dice)). An invocation asks the
-petitioner's die, then the storyguide's: whoever enters the dice types
-both, so the storyguide's is no longer secret.
+turn (see [Who rolls the dice](help:entered-dice)). The storyguide's die
+against an invocation is rolled in secret (RoP: The Divine p. 87). A
+player is asked only for the petitioner's die and sees only whether the
+saint answers, never the storyguide's die or the total it had to reach.
+The storyguide entering the dice types both. At a Session, a Remote seat's
+roll included, the host rolls the storyguide's die as a
+[Blind roll](help:table-rolls), which keeps the die and the total for the
+storyguide alone. The Diary keeps the petitioner's die and total and
+whether the saint answered, never the storyguide's die.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
@@ -4685,10 +4691,11 @@ and their powers:
 
 **The Baraka** shows the total, the chance and the forbear's powers.
 **Pray** rolls it, and the Diary records it. While the saga allows entered
-dice, **Dice** offers I'll roll it, at a Session too, which asks for the
-petitioner's die, then the storyguide's (see
-[Who rolls the dice](help:entered-dice)): whoever enters the dice types
-both, so the storyguide's is no longer secret.
+dice, **Dice** offers I'll roll it, at a Session too (see
+[Who rolls the dice](help:entered-dice)). The storyguide's die stays
+secret as it does for [a saint](help:devotion): a player is asked only
+for their own die and sees only whether the blessing comes, and at a
+Session the host rolls the storyguide's as a Blind roll.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
 
