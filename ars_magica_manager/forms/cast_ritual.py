@@ -33,7 +33,7 @@ members as participants.
 from __future__ import annotations
 
 import random
-from collections.abc import MutableMapping, Sequence
+from collections.abc import Callable, MutableMapping, Sequence
 from typing import Any, NamedTuple
 
 from .. import (
@@ -1170,32 +1170,21 @@ def cast(
     written: list[DiaryEntry | CovenantDiaryEntry] = []
 
     def write_diary() -> None:
-        _write_diary(saga, spell, line, members, list(did.done.covenants))
-        records = [*members, *did.done.covenants]
-        written[:] = list({id(r.diary[-1]): r.diary[-1] for r in records}.values())
+        written[:] = _write_diary(saga, spell, line, members, list(did.done.covenants))
 
     if did.posted is not None:
         return table_rolls.Posted(
             notes(escape(line)), did.posted.kept, did.posted.unless_kept, write_diary
         )
-    if (settled_ := did.landed) is not None:
+    if did.landed is not None:
         target = saga.character(values.get("target"))
-        name = target.name if target is not None else ""
-
-        def when_confirmed(landed: str) -> None:
-            # The line said the effects wait; once confirmed, it says what
-            # landed instead, so the Diary keeps what happened.
-            told = spell_effects.told_confirmed(line, name, settled_.to_confirm, landed)
-            for entry in written:
-                entry.details = told
-
         return spell_target.result(
             saga,
             target,
-            settled_,
+            did.landed,
             notes(escape(line), escape(" ".join(working))),
             write_diary,
-            when_confirmed,
+            _rewritten(written, line, target, did.landed.to_confirm),
         )
     write_diary()
     return notes(escape(line))
@@ -1406,9 +1395,10 @@ def _write_diary(
     line: str,
     members: list[Character],
     covenants: list[Covenant],
-) -> None:
+) -> list[DiaryEntry | CovenantDiaryEntry]:
     """The casting's line in the Diary of the caster and each Vigil member
-    (`members`, the caster first), and of what it changed."""
+    (`members`, the caster first), and of what it changed: the entries
+    written, each once."""
     diaries.write(
         saga.current_year,
         saga.current_season,
@@ -1417,6 +1407,27 @@ def _write_diary(
         characters=members,
         covenants=covenants,
     )
+    records: list[Character | Covenant] = [*members, *covenants]
+    return list({id(r.diary[-1]): r.diary[-1] for r in records}.values())
+
+
+def _rewritten(
+    written: list[DiaryEntry | CovenantDiaryEntry],
+    line: str,
+    target: Character | None,
+    harms: Sequence[spell_effects.Harm],
+) -> Callable[[str], None]:
+    """What the storyguide's Confirm does to the casting's Diary entries
+    (`written`), whose `line` said `harms` wait: once confirmed, it says
+    what landed instead, so the Diary keeps what happened."""
+    name = target.name if target is not None else ""
+
+    def when_confirmed(landed: str) -> None:
+        told = spell_effects.told_confirmed(line, name, harms, landed)
+        for entry in written:
+            entry.details = told
+
+    return when_confirmed
 
 
 def _participants(
