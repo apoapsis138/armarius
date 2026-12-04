@@ -692,7 +692,10 @@ Revised Edition p. 42).
 
 The laboratory's other books (everything kept here that isn't a Lab Text),
 as cards at the foot of the Stores chapter. Clicking one shows it in the
-inspector. They can't be added, edited or deleted here yet.
+inspector. **Add**, **Edit** and **Delete** work as they do for Lab Texts:
+a book added here is kept in the laboratory, and you choose its type (one
+made a Lab Text is listed under Lab Texts). Edit and Delete act on the card
+clicked.
 
 ## Diary
 <!-- help: tab-lab-diary -->
