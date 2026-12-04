@@ -245,11 +245,52 @@ def test_a_chosen_chip_and_a_status_pill_read_in_every_theme() -> None:
     assert not failing, "\n".join(failing)
 
 
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize("theme", liveries.THEMES, ids=lambda t: t.name)
+def test_the_halls_for_against_and_undecided_seats_read_in_every_theme(
+    theme: liveries.Theme,
+) -> None:
+    """A Hall seat For (gold), Against (crimson) and undecided (a dashed
+    outline) each stand the non-text floor (WCAG 2.2 AA, Success Criterion
+    1.4.11: 3:1) plus FLOOR_MARGIN on the paper's worst patch and on a card,
+    light and dark; and For and Against stand apart in lightness, so they
+    tell apart without hue."""
+    floor = 3.0 + pal.FLOOR_MARGIN
+    failing = []
+    for p in theme.palettes:
+        paper = worst_ground(theme.look.paper(p), p.dark)
+        card = pal.mixed(paper, p["surface"], pal.CARD_OPACITY / 255)
+        for key in ("vote-for", "vote-against", "vote-undecided"):
+            for name, ground in (("page", paper), ("card", card)):
+                ratio = pal.contrast(p[key], ground)
+                if ratio < floor:
+                    failing.append(f"{p.name}: {key} on {name} {ratio:.2f}")
+        apart = pal.contrast(p["vote-for"], p["vote-against"])
+        if apart < 2.5:
+            failing.append(f"{p.name}: For against Against {apart:.2f}")
+    assert not failing, "\n".join(failing)
+
+
+def _reddish(colour: str) -> bool:
+    return pal.hue(colour) < 0.03 or pal.hue(colour) > 0.97
+
+
+def test_the_hall_is_gold_for_and_crimson_against() -> None:
+    """For keeps a gold hue and Against a crimson one in every palette."""
+    for theme in liveries.THEMES:
+        for p in theme.palettes:
+            assert 0.09 <= pal.hue(p["vote-for"]) <= 0.15, (p.name, p["vote-for"])
+            assert _reddish(p["vote-against"]), (p.name, p["vote-against"])
+
+
 def test_every_palette_has_the_contrast_tokens() -> None:
     tokens = {
         "rule-strong",
         "track",
         "disabled",
+        "vote-for",
+        "vote-against",
+        "vote-undecided",
         *(f"on-{fill}" for fill in pal.SEASON_FILLS),
     }
     for theme in liveries.THEMES:

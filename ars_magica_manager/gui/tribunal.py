@@ -406,6 +406,12 @@ class TribunalPage(QWidget):
             meeting.step_text(self.saga, self.tribunal, row),
         )
 
+    def _show_in_hall(self, card: hall.Card) -> None:
+        """A seat or a covenant's wedge chosen in the Hall."""
+        facts = aligned([(label, escape(value)) for label, value in card.facts])
+        summary = f"\n\n{markdown_text(card.summary)}" if card.summary else ""
+        self.codex.inspect(card.title, card.subtitle, facts + summary)
+
     def _meeting(self) -> QWidget:
         """The meeting being held (or the next): where and what is in
         hand, its order of business by day, and who is in the hall."""
@@ -431,6 +437,7 @@ class TribunalPage(QWidget):
         )
         case = meeting.vote_case(saga, t)
         grand = GrandHall(saga, t, case, p)
+        grand.on_choose = self._show_in_hall
         the_hall = section(
             "The Hall",
             p,

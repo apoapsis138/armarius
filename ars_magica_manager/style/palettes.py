@@ -199,6 +199,41 @@ def contrast_tokens(colours: dict[str, str]) -> dict[str, str]:
             f"on-{fill}": _ink_on(colours[fill], inks, READABLE)
             for fill in SEASON_FILLS
         },
+        **_vote_colours(colours),
+    }
+
+
+#: The pigments a Tribunal's votes are drawn in, in every theme: gold For,
+#: crimson Against.
+GOLD, CRIMSON = "#D4A63A", "#8B1A1A"
+#: How far For and Against stand apart in lightness, so they tell apart
+#: without hue.
+VOTES_APART = 2.5
+
+
+def _vote_colours(colours: dict[str, str]) -> dict[str, str]:
+    """`vote-for` (gold), `vote-against` (crimson) and `vote-undecided` (a
+    greyed rule), each moved in lightness only as far as it must be to
+    stand the mark's floor on the paper's worst patch and on a card; then
+    crimson deepened (on a light page) or gold lightened (on a dark one)
+    until the two stand VOTES_APART."""
+    dark = luminance(colours["background"]) < 0.18
+    page = colours["background"]
+    paper = _stepped(page, (page,), PAPER_DEPTH[dark], lighter=dark)
+    grounds = (paper, mixed(paper, colours["surface"], CARD_OPACITY / 255))
+    floor = VISIBLE + FLOOR_MARGIN
+    gold = _stepped(GOLD, grounds, floor, lighter=dark)
+    crimson = _stepped(CRIMSON, grounds, floor, lighter=dark)
+    if dark:
+        gold = _stepped(gold, (crimson,), VOTES_APART, lighter=True)
+    else:
+        crimson = _stepped(crimson, (gold,), VOTES_APART, lighter=False)
+    return {
+        "vote-for": gold,
+        "vote-against": crimson,
+        "vote-undecided": _stepped(
+            _greyed(colours["rule"]), grounds, floor, lighter=dark
+        ),
     }
 
 

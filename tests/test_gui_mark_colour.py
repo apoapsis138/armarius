@@ -294,19 +294,27 @@ def _rhine() -> tuple[Saga, Tribunal]:
     return saga, rhine
 
 
-def test_the_halls_called_seats_are_edged_in_the_mark() -> None:
-    saga, rhine = _rhine()
-    drawn = GrandHall(saga, rhine, None, P)
-    drawn.resize(800, 560)
-    assert _marked(drawn) > 20
+def _tally_bar_only(drawn: GrandHall) -> QImage:
+    """The Hall's picture below its floor: the tally bar and its counts."""
+    image = drawn.grab().toImage()
+    floor = round(drawn.width() * drawn.layout_().height)
+    return image.copy(0, floor, image.width(), image.height() - floor)
 
 
-def test_the_halls_vote_beam_is_drawn_in_the_mark() -> None:
+def test_the_halls_decided_seats_are_edged_in_the_mark() -> None:
     saga, rhine = _rhine()
     drawn = GrandHall(saga, rhine, rhine.cases[0], P)
-    drawn.called = 0  # no covenant called yet: only the scales are marked
-    drawn.resize(800, 560)
-    assert _marked(drawn) > 20
+    drawn.resize(800, drawn.heightForWidth(800))
+    image = drawn.grab().toImage()
+    floor = round(drawn.width() * drawn.layout_().height)
+    assert _marked_in(image.copy(0, 0, image.width(), floor)) > 20
+
+
+def test_the_halls_tally_bar_is_outlined_in_the_mark() -> None:
+    saga, rhine = _rhine()
+    drawn = GrandHall(saga, rhine, rhine.cases[0], P)
+    drawn.resize(800, drawn.heightForWidth(800))
+    assert _marked_in(_tally_bar_only(drawn)) > 20
 
 
 def test_a_map_pin_is_ringed_in_the_mark(monkeypatch: pytest.MonkeyPatch) -> None:
