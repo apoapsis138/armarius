@@ -168,15 +168,42 @@ class GiltName(QLabel):
     initial in the display face with a gilt edge, as a chapter of a
     manuscript opens. Its text is
     the name as rich text, so it reads (and is read) as a plain label;
-    only its painting is its own."""
+    only its painting is its own. Once `cut` is set (set_cut) it asks for
+    no more than its initial and "…", and is cut short with "…" where room
+    runs out, the whole name in its tooltip."""
+
+    #: The room it leaves past the name, so the last letter isn't clipped.
+    SLACK = 4
 
     def __init__(self, name: str, p: Palette, size: float) -> None:
         super().__init__()
         self.name, self.p = name, p
+        self.cut = False
         self.initial = QFont(fonts.DISPLAY)
         self.setObjectName("sheetName")
         self.setTextFormat(Qt.TextFormat.RichText)
         self._set_initial(size)
+
+    def set_cut(self, cut: bool) -> None:
+        self.cut = cut
+        self.updateGeometry()
+        self._fit()
+
+    def shown(self) -> str:
+        """The name as it is painted: whole, or cut short with "…"."""
+        if not self.cut:
+            return self.name
+        room = self.contentsRect().width() - self.SLACK - self._initial_advance()
+        return self.name[0] + QFontMetricsF(self.font()).elidedText(
+            self.name[1:], Qt.TextElideMode.ElideRight, max(0.0, room)
+        )
+
+    def _fit(self) -> None:
+        self.setToolTip(self.name if self.shown() != self.name else "")
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._fit()
 
     def _set_initial(self, size: float) -> None:
         first, rest = html.escape(self.name[0]), html.escape(self.name[1:])
@@ -197,6 +224,7 @@ class GiltName(QLabel):
         self._set_initial(role.size * INITIAL_SCALE)
         self.updateGeometry()
         self.update()
+        self._fit()
 
     def _initial_advance(self) -> float:
         return gilding.initial_advance(self.name[0], self.initial, self.p)
@@ -209,18 +237,26 @@ class GiltName(QLabel):
         box = liveries.look(self.p).initial_box(self.name[0], self.initial)
         return max(-box.top(), small.ascent()), max(box.bottom(), small.descent())
 
-    def sizeHint(self) -> QSize:
+    def _size(self, rest: str) -> QSize:
+        """Its size showing its initial and then `rest`."""
         small = QFontMetricsF(self.font())
-        width = self._initial_advance() + small.horizontalAdvance(self.name[1:])
+        width = self._initial_advance() + small.horizontalAdvance(rest)
         height = sum(self._reach())
         margins = self.contentsMargins()
         return QSize(
-            ceil(width) + 4 + margins.left() + margins.right(),
+            ceil(width) + self.SLACK + margins.left() + margins.right(),
             ceil(height) + margins.top() + margins.bottom(),
         )
 
+    def sizeHint(self) -> QSize:
+        return self._size(self.name[1:])
+
     def minimumSizeHint(self) -> QSize:
-        return self.sizeHint()
+        hint = self.sizeHint()
+        if not self.cut:
+            return hint
+        least = self._size("…")
+        return QSize(min(least.width(), hint.width()), hint.height())
 
     def paintEvent(self, _event: QPaintEvent) -> None:
         box = QRectF(self.contentsRect())
@@ -234,7 +270,7 @@ class GiltName(QLabel):
         painter.setPen(self.palette().color(self.foregroundRole()))
         painter.drawText(
             QPointF(box.left() + self._initial_advance(), baseline),
-            self.name[1:],
+            self.shown()[1:],
         )
         painter.end()
 
@@ -338,12 +374,18 @@ class EndLine(QLabel):
 
 class NameTitle(QWidget):
     """A record's name (display_name) with its line under it (`line`, if
-    it has one): compact (set_compact), the name at a heading's size with
-    the line beside it, cut short where room runs out, so the header
-    takes one row."""
+    it has one). Where it `cuts` (a header whose name row keeps clear of
+    the portrait, sheet_header.HeaderGrid) each is cut short with "…"
+    where room runs out: the line first, being as wide as the name or
+    wider, and then the name. Compact (set_compact), the name is at a
+    heading's size with the line beside it and only the line is cut, so
+    the header takes one row."""
 
-    def __init__(self, name: str, subtitle: str, p: Palette) -> None:
+    def __init__(
+        self, name: str, subtitle: str, p: Palette, cuts: bool = False
+    ) -> None:
         super().__init__()
+        self.cuts = cuts
         self.name = display_name(name, p)
         self.line = (
             EndLine(subtitle, p["label"], serif(VALUE, italic=True))
@@ -357,10 +399,17 @@ class NameTitle(QWidget):
         if self.line is not None:
             self.box.addWidget(self.line)
         self.compact = False
+        self._cut()
+
+    def _cut(self) -> None:
+        if self.line is not None:
+            self.line.set_cut(self.cuts or self.compact)
+        self.name.set_cut(self.cuts and not self.compact)
 
     def set_compact(self, compact: bool) -> None:
         self.compact = compact
         self.name.set_role(HEADING if compact else PAGE_TITLE)
+        self._cut()
         self.box.setDirection(
             QBoxLayout.Direction.LeftToRight
             if compact
@@ -368,7 +417,6 @@ class NameTitle(QWidget):
         )
         self.box.setSpacing(S if compact else 0)
         if self.line is not None:
-            self.line.set_cut(compact)
             self.box.setStretchFactor(self.line, 1 if compact else 0)
             # Beside the name, the line sits on the name's baseline.
             self.box.setAlignment(

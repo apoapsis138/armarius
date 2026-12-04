@@ -680,12 +680,20 @@ class HeaderGrid(QLayout):
         side = self._size("side", False).width()
         return (side + S if side else 0) + PAGE_MARGIN
 
+    def _left(self, width: int) -> int:
+        """The portrait's track, at a header `width` wide: the rail's, and
+        never narrower than its least, even with the rail dragged shut."""
+        return max(self._least("portrait", FOOT_GAP), min(self.rail, width))
+
     def _info_start(self, width: int) -> int:
-        """Where the name's row starts, at a header `width` wide: over the
-        chapter, or further left, over the portrait's track, when there
-        isn't room for it there."""
+        """Where the name's row starts, at a header `width` wide: past the
+        portrait's track, which the row leaves alone (its name and the
+        line under it are cut short instead, NameTitle); in the compact
+        header, further left, over the track, when there isn't room."""
+        left = self._left(width)
+        if not self.compact:
+            return left
         portrait_least = self._least("portrait", FOOT_GAP)
-        left = max(portrait_least, min(self.rail, width))
         info_least = self._least("info", PAGE_MARGIN) + self._side_room()
         return max(portrait_least, min(left, width - info_least))
 
@@ -709,10 +717,15 @@ class HeaderGrid(QLayout):
         height = max(top + ROW_GAP + lower, self._size("portrait", True).height())
         below = self.rail + self._size("cards", minimum).width() + 2 * PAGE_MARGIN
         info = self._size("info", minimum).width() + PAGE_MARGIN + self._side_room()
-        # Where room is short the name's row runs on over the portrait's
-        # track (setGeometry), so at its least it needs no more than it
-        # would beside the portrait at its least.
-        start = self._least("portrait", FOOT_GAP) if minimum else self.rail
+        # The row starts past the portrait's track; only the compact
+        # header's runs on over it where room is short (_info_start), so
+        # at its least it needs no more than beside the portrait at its
+        # least.
+        start = (
+            self._least("portrait", FOOT_GAP)
+            if minimum and self.compact
+            else self._left(self.rail)
+        )
         return QSize(max(start + info, below), height)
 
     def sizeHint(self) -> QSize:
@@ -725,9 +738,7 @@ class HeaderGrid(QLayout):
         super().setGeometry(rect)
         x, y, width, height = rect.x(), rect.y(), rect.width(), rect.height()
         top, lower = self._rows(width)
-        # The portrait's track is never narrower than its least, even with
-        # the rail dragged shut.
-        left = max(self._least("portrait", FOOT_GAP), min(self.rail, width))
+        left = self._left(width)
         start = self._info_start(width)
         end = x + width - PAGE_MARGIN
         side = self._size("side", False).width()

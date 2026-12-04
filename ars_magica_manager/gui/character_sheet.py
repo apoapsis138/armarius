@@ -187,6 +187,7 @@ from .widgets import (
     Pips,
     Symbol,
     TallRows,
+    WrapBeforeCut,
     XpBarDelegate,
     arts_heat_grid,
     changing_button,
@@ -898,10 +899,10 @@ class CharacterSheet(QWidget):
         Confidence, Warping, Decrepitude and condition."""
         p, c = self.p, self.character
         box = QWidget()
-        row = QHBoxLayout(box)
+        row = WrapBeforeCut(box)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(M)
-        self.title = NameTitle(c.name, cs.subtitle(self.saga, c), p)
+        self.title = NameTitle(c.name, cs.subtitle(self.saga, c), p, cuts=True)
         row.addWidget(self.title, 1, Qt.AlignmentFlag.AlignTop)
 
         b = c.background
@@ -929,10 +930,11 @@ class CharacterSheet(QWidget):
         status.addStretch(1)
         row.addLayout(status)
         # The buttons in a block that wraps onto further lines where the
-        # row is short of room, so the portrait over the rail keeps its
-        # width (sheet_header.HeaderGrid); never taller than the dials, so
-        # the header is never taller for it.
+        # row is short of room, before the name and the line under it are
+        # cut short (WrapBeforeCut); never taller than the dials, so the
+        # header is never taller for it.
         buttons = FlowBlock(tallest=warping.minimumHeight())
+        row.keep(self.title, buttons)
         mode = self.controls.mode(p) if self.controls is not None else None
         if mode is not None:
             buttons.flow.addWidget(mode)

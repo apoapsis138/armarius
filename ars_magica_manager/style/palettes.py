@@ -1478,10 +1478,25 @@ HOUSE_PIGMENTS: dict[str, dict[str, str]] = {
 }
 
 
+#: Where a House's initial is ground otherwise by night, over its
+#: HOUSE_PIGMENTS: colours that stand off the dark page.
+DARK_HOUSE_PIGMENTS: dict[str, dict[str, str]] = {
+    # A lighter lake slate, and the lichen grey-green, its hue away from
+    # the gold letter's.
+    EX_MISCELLANEA.name: {
+        "lapis": "#5A7A98",
+        "lapis-deep": "#3A566F",
+        "vermilion": "#8A9868",
+        "vermilion-deep": "#56603E",
+    },
+}
+
+
 def pigments(p: Palette) -> dict[str, str]:
     """An illuminated initial's pigments on palette `p`'s page."""
     own = HOUSE_PIGMENTS.get(theme_of(p), {})
-    return {**PIGMENTS, **own}
+    night = DARK_HOUSE_PIGMENTS.get(theme_of(p), {}) if p.dark else {}
+    return {**PIGMENTS, **own, **night}
 
 
 #: A House theme's metal for the frames, rods and rims the desktop gilds,
@@ -1585,8 +1600,10 @@ def metal(p: Palette) -> tuple[tuple[float, str], ...]:
     return HOUSE_METAL.get(theme_of(p), BURNISH)
 
 
-#: An illuminated initial's pigments (illumination.py): the same in either
-#: theme, as a painted letter is the same colours on any page.
+#: An illuminated initial's pigments (illumination.py): Scriptorum's, the
+#: same in either brightness, as a painted letter is the same colours on
+#: any page. A House's theme may grind its own (HOUSE_PIGMENTS), and its
+#: night its own again (DARK_HOUSE_PIGMENTS).
 PIGMENTS = {
     "lapis": "#1E3F8A",
     "lapis-deep": "#132A5E",

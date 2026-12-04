@@ -719,6 +719,8 @@ def _saga_with_every_record() -> Saga:  # noqa: PLR0915
             grips=[Grip("g2", "g1", 3)],
         )
     )
+    # A rally made as a Battle Event began (Lords of Men p. 106).
+    saga.battles[0].rallies.append(models.BattleRally(before=1, side=1, total=8))
     saga.sieges.append(
         Siege(
             "A siege",
