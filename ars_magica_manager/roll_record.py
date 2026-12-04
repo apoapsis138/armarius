@@ -27,9 +27,6 @@ from .rules import casting
 from .rules.breakdown import Breakdown
 from .rules.dice import DieResult
 
-#: The verdict's shapes, so it never rests on colour alone.
-CAST, PARTLY, FAILS, BOTCH = "✓", "◐", "✗", "✸"
-
 #: The most terms a roll the card reads may have: a record with more is
 #: out of shape, and the entry keeps its text card.
 MOST_TERMS = 40
@@ -141,21 +138,31 @@ def multiplier_of(score: Breakdown) -> str:
 
 
 def verdict(
-    total: int, level: int, *, cast: bool, cost: str = "", botches: int | None = None
+    total: int,
+    level: int,
+    *,
+    cast: bool,
+    cost: str = "",
+    botch: tuple[int, int] | None = None,
 ) -> str:
-    """What came of a roll against `level`, in the book's words and with a
-    shape: ✓ cast at or over the level, ◐ cast short of it, ✗ failed; ✸ a
-    botch with its zeros (`botches`). `cost` (the Fatigue it took) follows."""
+    """What came of a roll against `level`, in words: "Cast, 7 over",
+    "Cast short by 9", "Failed by 12", or a botch's zeros on its botch
+    dice (`botch`: zeros, dice). What it cost (`cost`, the Fatigue) follows."""
     over = total - level
-    if botches is not None:
-        said = f"{BOTCH} Botch, {botches} zero{'s' if botches != 1 else ''}"
-    elif cast and over >= 0:
-        said = f"{CAST} Cast" + (f", {over} over" if over else "")
+    if botch is not None:
+        zeros, dice = botch
+        said = (
+            f"Botch: {zeros} zero{'s' if zeros != 1 else ''} on {dice} "
+            f"botch {'die' if dice == 1 else 'dice'}"
+        )
+        return f"{said}, costs {cost}" if cost else said
+    if cast and over >= 0:
+        said = "Cast" + (f", {over} over" if over else "")
     elif cast:
-        said = f"{PARTLY} Cast, {-over} short"
+        said = f"Cast short by {-over}"
     else:
-        said = f"{FAILS} Fails" + (f", {-over} short" if over < 0 else "")
-    return f"{said}: {cost}" if cost else said
+        said = "Failed" + (f" by {-over}" if over < 0 else "")
+    return f"{said}: costs {cost}" if cost else said
 
 
 def casting_verdict(
@@ -163,6 +170,7 @@ def casting_verdict(
 ) -> Roll:
     """`roll` with its verdict against the level it was rolled against,
     and the Fatigue levels it cost; a botch says its zeros."""
+    die = roll.die
     return replace(
         roll,
         verdict=verdict(
@@ -170,7 +178,11 @@ def casting_verdict(
             roll.against or 0,
             cast=cast,
             cost=fatigue_words(fatigue, long_term=long_term),
-            botches=roll.die.botches if roll.die is not None and roll.botched else None,
+            botch=(
+                (die.botches, len(die.botch_faces))
+                if die is not None and roll.botched
+                else None
+            ),
         ),
     )
 
@@ -257,12 +269,16 @@ def leftover_dice(
 # -- the working, as a line and as the card's step --
 
 
+def title(roll: Roll) -> str:
+    """What was cast and the level it was cast against: "Cast Pilum of
+    Fire (20)"."""
+    level = f" ({roll.against})" if roll.against is not None else ""
+    return f"Cast {roll.what}{level}"
+
+
 def terms_line(roll: Roll) -> str:
-    """What the roll is for, the terms in order and the score they make:
-    "Pilum of Fire: Creo +10, Ignem +8, Fatigue −1 = Casting Score 17"."""
-    shown = ", ".join(f"{label} {_signed(amount)}" for label, amount in roll.terms)
-    line = f"{shown} = Casting Score {roll.score}"
-    return f"{roll.what}: {line}" if roll.what else line
+    """The terms in order: "Creo +10, Ignem +8, Fatigue −1"."""
+    return ", ".join(f"{label} {_signed(amount)}" for label, amount in roll.terms)
 
 
 def _signed(amount: float) -> str:
@@ -275,13 +291,79 @@ def _signed(amount: float) -> str:
 
 
 def working(roll: Roll) -> str:
-    """How score and die make the total: "23 + 4 = 27", "(23 + 5) × ½ =
-    14", "23 × ⅕ = 4", "(23 + 4) × ½ = 13"; a botch counts as zero,
-    "23 + botch = 0"."""
+    """How die and score make the total, the die first as a sheet roll's
+    card has it: "die 4 + 23", "(die 5 + 23) × ½", "23 × ⅕"; a botch,
+    which counts as zero, "botch"."""
     if roll.botched:
-        return f"{roll.score} + botch = {roll.total}"
-    made = str(roll.score) if roll.die is None else f"{roll.score} + {roll.die.value}"
-    return _with_steps(made, roll) + f" = {roll.total}"
+        return "botch"
+    die = roll.die
+    made = (
+        str(roll.score)
+        if die is None
+        else f"die {dice_text.doubled(die)} + {roll.score}"
+    )
+    return _with_steps(made, roll)
+
+
+def outcome(roll: Roll) -> str:
+    """The working, then against what the total was read, as a sheet
+    roll's card says it: "die 4 + 23 · vs 20: succeeds by 7"."""
+    made = working(roll)
+    if roll.against is None:
+        return made
+    margin = roll.total - roll.against
+    said = "succeeds" if margin >= 0 else "fails"
+    return f"{made} · vs {roll.against}: {said} by {abs(margin)}"
+
+
+# -- what the form's words say that the card shows itself --
+
+#: A Formulaic spell cast short of its level, and one too far short.
+SHORT_NOTE = "Short of the level: it costs Fatigue."
+FAILS_NOTE = "More than 10 short: it fails, and costs Fatigue all the same."
+#: A fatiguing Spontaneous spell's note after its Casting Total.
+COSTS_FATIGUE = "it costs Fatigue"
+
+
+def cast_sentence(roll: Roll) -> str:
+    """The form's sentence for a spell cast: "Flambeau casts Pilum of
+    Fire: 27 against level 20."."""
+    return f"{roll.who} casts {roll.what}: {roll.total} against level {roll.against}."
+
+
+def failed_sentence(roll: Roll) -> str:
+    """The form's sentence for a spell that failed."""
+    return (
+        f"{roll.who} fails to cast {roll.what}: {roll.total} against level "
+        f"{roll.against}."
+    )
+
+
+def short_sentence(roll: Roll) -> str:
+    """The form's sentence for a Spontaneous spell short of its level."""
+    return f"{roll.who}'s spell falls short of level {roll.against} ({roll.total})."
+
+
+def botch_note(die: DieResult) -> str:
+    """The form's note of a botched casting roll."""
+    return f"Casting: a botch ({die.botches} on the botch dice)"
+
+
+def said_by_card(roll: Roll) -> tuple[str, ...]:
+    """The words a form writes for `roll` that its card says itself, so
+    the card leaves them out of the form's lines."""
+    said = [
+        casting_line(roll),
+        cast_sentence(roll),
+        failed_sentence(roll),
+        short_sentence(roll),
+        SHORT_NOTE,
+        FAILS_NOTE,
+        COSTS_FATIGUE,
+    ]
+    if roll.die is not None and roll.botched:
+        said.append(botch_note(roll.die))
+    return tuple(said)
 
 
 def casting_line(roll: Roll) -> str:

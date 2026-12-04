@@ -988,7 +988,7 @@ def _cast_roll(**kw: object) -> dict[str, object]:
         "die": DieResult(value=4, faces=(4,), stress=True),
         "total": 21,
         "against": 20,
-        "verdict": "✓ Cast, 1 over",
+        "verdict": "Cast, 1 over",
     }
     return dict(roll_record.Roll(**fields | kw).as_body())  # type: ignore[arg-type]
 
@@ -1027,12 +1027,12 @@ def test_a_roll_with_its_record_is_drawn_as_the_standard_card() -> None:
     _standard_roll(saga, session, book, _cast_roll())
 
     card = pane.card_list()[-1]
-    assert _text(card, "terms") == (
-        "Pilum of Fire: Creo +10, Ignem +8, Fatigue −1 = Casting Score 17"
-    )
+    assert _text(card, "what") == "Cast Pilum of Fire (20)"
+    assert _text(card, "terms") == "Creo +10, Ignem +8, Fatigue −1"
     assert [d.face for d in card.findChildren(Die, "die")] == [4, 7]
     assert _text(card, "total") == "21"
-    assert _text(card, "verdict") == "17 + 4 = 21 · ✓ Cast, 1 over"
+    assert _text(card, "verdict") == "die 4 + 17 · vs 20: succeeds by 1"
+    assert _text(card, "verdict-line") == "Cast, 1 over"
     # The Casting Total's line is the card's own now; the story stays.
     assert [w.text() for w in card.findChildren(QLabel, "result")] == [
         "The bolt strikes home."
@@ -1049,7 +1049,7 @@ def test_a_roll_without_a_die_says_so_and_an_entered_die_is_marked() -> None:
         saga,
         session,
         book,
-        _cast_roll(die=None, divisor=5, total=3, verdict="✓ Cast"),
+        _cast_roll(die=None, divisor=5, total=3, against=3, verdict="Cast"),
         _cast_roll(what="Second", entered_by="Ana"),
     )
 
@@ -1059,9 +1059,15 @@ def test_a_roll_without_a_die_says_so_and_an_entered_die_is_marked() -> None:
         "(entered by Ana)"
     ]
     assert [w.text() for w in card.findChildren(QLabel, "verdict")] == [
-        "17 × ⅕ = 3 · ✓ Cast",
-        "17 + 4 = 21 · ✓ Cast, 1 over",
+        "17 × ⅕ · vs 3: succeeds by 0",
+        "die 4 + 17 · vs 20: succeeds by 1",
     ]
+    assert [w.text() for w in card.findChildren(QLabel, "verdict-line")] == [
+        "Cast",
+        "Cast, 1 over",
+    ]
+    # Two rolls: the form's own name stays its title.
+    assert _text(card, "what") == "Cast a Spell"
     # A row for each roll, the Strike on the first, and one for the 7 left over.
     rows = card.findChildren(DiceRow, "dice")
     assert [row.can_strike for row in rows] == [True, False, False]
@@ -1082,6 +1088,28 @@ def test_a_joined_result_line_loses_only_its_casting_total() -> None:
 
     card = pane.card_list()[-1]
     assert [w.text() for w in card.findChildren(QLabel, "result")] == ["Penetration 1"]
+
+
+@pytest.mark.usefixtures("app")
+def test_the_form_s_words_the_card_says_itself_go_and_its_story_stays() -> None:
+    pane, saga, session, book, _ran = _pane()
+
+    _standard_roll(
+        saga,
+        session,
+        book,
+        _cast_roll(),
+        lines=(
+            "Casting Score 17 + stress die 4 = Casting Total 21",
+            "Short of the level: it costs Fatigue.",
+            "Aelfric casts Pilum of Fire: 21 against level 20. Aelfric is now Dazed.",
+        ),
+    )
+
+    card = pane.card_list()[-1]
+    assert [w.text() for w in card.findChildren(QLabel, "result")] == [
+        "Aelfric is now Dazed."
+    ]
 
 
 @pytest.mark.usefixtures("app")
@@ -1115,7 +1143,7 @@ def test_a_struck_standard_card_writes_its_words_dim() -> None:
     chronicle.strike(book, session, number, "Wrong spell", by=HOST)
 
     card = pane.card_list()[-1]
-    for name in ("terms", "verdict", "total"):
+    for name in ("terms", "verdict", "verdict-line", "total"):
         shown = card.findChild(QLabel, name)
         assert isinstance(shown, QLabel)
         assert SCRIPTORUM["dim"] in shown.styleSheet(), name
@@ -1124,7 +1152,7 @@ def test_a_struck_standard_card_writes_its_words_dim() -> None:
 @pytest.mark.usefixtures("app")
 def test_a_botched_roll_s_total_is_inked_as_an_error() -> None:
     pane, saga, session, book, _ran = _pane()
-    botched = _cast_roll(total=0, verdict="✸ Botch, 1 zero")
+    botched = _cast_roll(total=0, verdict="Botch: 1 zero on 1 botch die")
     botched["die"] = {"stress": True, "faces": [0], "botch_faces": [0]}
 
     _standard_roll(saga, session, book, botched)
@@ -1147,17 +1175,17 @@ def test_the_standard_card_s_words_read_in_every_theme() -> None:
             session = saga.sessions[0]
             book = chronicle.begin(saga, session, by=HOST)
             pane.attach(saga, session, book, HOST)
-            botched = _cast_roll(total=0, verdict="✸ Botch, 1 zero")
+            botched = _cast_roll(total=0, verdict="Botch: 1 zero on 1 botch die")
             botched["die"] = {"stress": True, "faces": [0], "botch_faces": [0]}
             _standard_roll(saga, session, book, _cast_roll(), botched)
             card = pane.card_list()[-1]
-            for name in ("terms", "verdict", "total", "result"):
+            for name in ("terms", "verdict", "verdict-line", "total", "result"):
                 for label in card.findChildren(QLabel, name):
                     ink = label.styleSheet().split("color:")[1].split(";")[0]
                     checked.add(name)
                     if _contrast(ink.strip(), p["background"]) < 4.5:
                         weak.append(f"{p.name} {name}")
-    assert checked == {"terms", "verdict", "total", "result"}
+    assert checked == {"terms", "verdict", "verdict-line", "total", "result"}
     assert not weak, weak
 
 
