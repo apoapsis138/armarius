@@ -5443,8 +5443,8 @@ its level may be bought as a formulaic spell with that adventure's
 experience, one point a level.
 
 Choose the spell and how often the magus cast it. It can be any formulaic
-spell they don't know, since the book sets no level cap, only the times
-cast. It's never a Ritual spell, whose effects spontaneous magic can never
+spell in play they don't know, as in Add a spell, since the book sets no
+level cap, only the times cast. It's never a Ritual spell, whose effects spontaneous magic can never
 replicate (DE p. 311). **Learn** adds it to their Known Spells. Give that
 much less of the adventure's experience to their Abilities and Arts.
 

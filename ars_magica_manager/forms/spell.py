@@ -161,7 +161,7 @@ def spell_choices(
     for spell, origin in spl.pickable_spells(saga):
         if spell.id in exclude:
             continue
-        why = _not_in_play(saga, spell, origin, books)
+        why = spl.why_not_pickable(saga, spell, origin, books)
         if (not why) != in_play:
             continue
         choice = _spell_choice(saga, spell, origin)
@@ -170,20 +170,6 @@ def spell_choices(
     # invented spells among the catalog's.
     rank = {form: i for i, form in enumerate(FORMS)}
     return sorted(found, key=lambda c: rank.get(facet(c, cf.FORM), len(rank)))
-
-
-def _not_in_play(
-    saga: Saga, spell: Spell, origin: str, books: frozenset[str] | None
-) -> str:
-    """Why a picker leaves the spell out, or "" if it offers it: a catalog
-    spell's book out of play; one of the saga's own citing a saga source
-    out of play, as Saga Content has it (spells.out_of_play). A magus's
-    invented spell is always in play."""
-    if origin == spl.SAGA:
-        return spl.out_of_play(saga, spell)
-    if origin == spell.source and not sourcebooks.in_play(spell.source, books):
-        return cf.OUT_OF_PLAY
-    return ""
 
 
 def _spell_choice(saga: Saga, spell: Spell, origin: str) -> Choice:

@@ -304,14 +304,29 @@ def out_of_play(saga: Saga, spell: Spell) -> str:
     spells are, unless they cite one of its own sources out of play."""
     if is_own(saga, spell):
         return (
-            "source not in play"
+            cf.SOURCE_OUT_OF_PLAY
             if sourcebooks.own_source_out(saga, spell.source)
             else ""
         )
     if not sourcebooks.in_play(spell.source, sourcebooks.saga_books(saga)):
-        return "book not in play"
+        return cf.OUT_OF_PLAY
     if catalog.hidden(spell):
-        return "hidden in this saga"
+        return cf.HIDDEN_HERE
+    return ""
+
+
+def why_not_pickable(
+    saga: Saga, spell: Spell, origin: str, books: frozenset[str] | None
+) -> str:
+    """Why a spell picker leaves out a spell pickable_spells gives with
+    `origin`, `books` in play, or "" if it offers it: a catalog spell's
+    book out of play; one of the saga's own citing a saga source out of
+    play, as Saga Content has it (out_of_play). A magus's invented spell
+    is always in play."""
+    if origin == SAGA:
+        return out_of_play(saga, spell)
+    if origin == spell.source and not sourcebooks.in_play(spell.source, books):
+        return cf.OUT_OF_PLAY
     return ""
 
 
