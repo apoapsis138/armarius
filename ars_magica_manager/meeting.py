@@ -1060,7 +1060,7 @@ def default_speaker(
     held, else the case's speaker, else the magus (or a magus of the
     covenant) the case names, else the Quaesitor prosecuting, a Guernicus
     advocate defending an absent accused, and the Tribunal opposing a
-    motion."""
+    motion; "" for a motion no one present can speak for."""
     options = [v for _l, v in speaker_options(saga, tribunal, meeting, case, side)]
     index = 0 if side == FOR else 1
     kept = (debate_of(meeting, case) or {}).get("speakers")
@@ -1083,7 +1083,9 @@ def default_speaker(
                 return m.id
     if side == AGAINST:
         return THE_TRIBUNAL if case.kind == "motion" else ADVOCATE
-    return QUAESITOR if QUAESITOR in options else options[0]
+    if QUAESITOR in options:
+        return QUAESITOR
+    return options[0] if options else ""
 
 
 def unscored(saga: Saga, options: list[tuple[str, str]]) -> set[str]:

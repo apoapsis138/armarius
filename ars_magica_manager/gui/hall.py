@@ -1,9 +1,11 @@
-"""The grand hall on the desktop: the meeting's hemicycle of seats, each a
-small shield with its magus's House, coloured by how its vote went; the
-covenants' pennants round it; the Praeco between the case's two
-speakers; and the scales of the vote under it. Calling the vote fills
-the hall bloc by bloc. The opening card plays once over the page as a
-meeting opens: a one-shot presentation, keeping nothing."""
+"""The grand hall on the desktop: the meeting's seats, each a small
+shield with its magus's House, gold For, crimson Against and a dashed
+outline while undecided, in one wedge for each covenant; the Praeco and
+the case's two speakers on the floor; and the tally bar under it. The
+Hall draws, hit-tests and turns its shields over from the placed seats a
+layout (hall.amphitheatre) returns. Calling the vote fills the hall bloc
+by bloc. The opening card plays once over the page as a meeting opens: a
+one-shot presentation, keeping nothing."""
 
 from __future__ import annotations
 
@@ -26,15 +28,19 @@ from PySide6.QtGui import (
     QMouseEvent,
     QPainter,
     QPainterPath,
+    QPainterPathStroker,
     QPaintEvent,
     QPen,
+    QPixmap,
     QRadialGradient,
 )
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QVBoxLayout, QWidget
 
 from .. import artwork, hall, meeting
 from ..models import Case, Saga, Tribunal
+from ..style.palettes import words_on
 from . import motion, pictures, shields
+from .style.tokens import HINT, LABEL, VALUE, XS, S
 from .themes import Palette, opening_card
 from .widgets import serif, text
 
@@ -44,21 +50,24 @@ CALL_STEP = 450
 HANG_STEP = 160
 #: How long the opening card takes to fade in (ms).
 FADE_MS = 600
+#: How long a shield takes to turn over when its vote changes (ms).
+FLIP_MS = motion.SLOW
 
+#: The widest the hall is drawn (px): wider, it stands centred.
+WIDEST_PX = 1100
+#: The tally bar's ends, as shares of the hall's width, and the height of
+#: the counts under it (px).
+BAR_LEFT, BAR_RIGHT = 0.1, 0.9
+COUNTS_TALL = 36
+#: The counts' largest and least size in the display face (pt).
+COUNTS_SIZE, COUNTS_LEAST = 20, 12
 
-#: Room above the hemicycle for the pennants (px), and the hall's height
-#: as a multiple of its radius: the pennants, the seats, the speakers and
-#: the scales under them.
-_TOP = 46
-_TALL = 2.25
-
-
-def _side_colours(p: Palette) -> dict[str, QColor]:
-    return {
-        meeting.FOR: QColor(p["text-error"]),
-        meeting.AGAINST: QColor(p["text-success"]),
-        meeting.UNDECIDED: QColor(p["rule"]),
-    }
+#: How each covenant's seats were last drawn (their sides, by covenant
+#: id), for each saga, Tribunal and case. The Meeting page builds a new
+#: Hall whenever it is drawn again, so this outlives each Hall: a seat
+#: whose vote has changed since turns over in the next. It holds one
+#: entry for each case shown in this run of the app.
+SEEN: dict[tuple[str, str, str], dict[str, tuple[str, ...]]] = {}
 
 
 def _display(size: float) -> QFont:
@@ -67,9 +76,27 @@ def _display(size: float) -> QFont:
     return font
 
 
+def _side_colours(p: Palette) -> dict[str, QColor]:
+    return {
+        meeting.FOR: QColor(p["vote-for"]),
+        meeting.AGAINST: QColor(p["vote-against"]),
+        meeting.UNDECIDED: QColor(p["vote-undecided"]),
+    }
+
+
+def _edge_colours(p: Palette) -> dict[str, QColor]:
+    """The edge a decided seat or speaker's disc is drawn with: it, not
+    the fill, stands out from the page."""
+    return {
+        meeting.FOR: QColor(p["vote-for-edge"]),
+        meeting.AGAINST: QColor(p["vote-against-edge"]),
+    }
+
+
 class GrandHall(QWidget):
     """The hall for `case` (None: the meeting's seats, every vote yet
-    undecided)."""
+    undecided). `on_choose` is given what a click on a seat or a wedge
+    shows (hall.Card)."""
 
     def __init__(
         self, saga: Saga, tribunal: Tribunal, case: Case | None, p: Palette
@@ -77,53 +104,156 @@ class GrandHall(QWidget):
         super().__init__()
         self.saga, self.tribunal, self.case, self.p = saga, tribunal, case, p
         self.record = meeting.record(saga, tribunal)
+        self.on_choose: Callable[[hall.Card], None] | None = None
         #: How many covenants the Praeco has called (None: all of them).
         self.called: int | None = None
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._call_next)
-        self.setMinimumHeight(360)
+        #: The seats turning over, each with the side it showed before,
+        #: and how far they have turned (0 to 1).
+        self.flipping: dict[tuple[int, int], str] = {}
+        self.flip = 1.0
+        self._symbols: dict[tuple[str, str, int, float], QPixmap] = {}
+        self._shields: (
+            tuple[float, tuple[QPainterPath, QPainterPath, QPainterPath]] | None
+        ) = None
+        self._edges = _edge_colours(p)
+        #: The ink a House's symbol takes on each side's fill.
+        self._inks = {
+            side: words_on(colour.name(), p)
+            for side, colour in _side_colours(p).items()
+        }
+        self.setMouseTracking(True)
+        self.setAccessibleName("The Hall")
+        self._refresh()
+
+    # -- what is drawn --
+
+    def _refresh(self) -> None:
+        """Work out the benches and where their seats sit, and turn over
+        any seat whose side has changed since it was last drawn."""
+        self._benches = hall.benches(
+            self.saga, self.tribunal, self.record, self.case, self.called
+        )
+        self._layout = hall.amphitheatre([len(b.seats) for b in self._benches])
+        self._speakers = {
+            s.role: s
+            for s in hall.speakers(self.saga, self.tribunal, self.record, self.case)
+        }
+        # While the vote is called the hall fills covenant by covenant:
+        # nothing has changed its vote, so nothing turns over.
+        if self.called is None:
+            self._turn_changed()
+        self.update()
+
+    def _turn_changed(self) -> None:
+        """Turn over each seat whose covenant's vote has changed since the
+        Hall was last drawn (a covenant whose seats changed in number is
+        drawn afresh)."""
+        key = (
+            self.saga.id,
+            self.tribunal.id,
+            self.case.id if self.case is not None else "",
+        )
+        before = SEEN.get(key, {})
+        now = {b.covenant.id: tuple(s.side for s in b.seats) for b in self._benches}
+        SEEN[key] = now
+        changed: dict[tuple[int, int], str] = {}
+        for group, bench in enumerate(self._benches):
+            was = before.get(bench.covenant.id)
+            sides = now[bench.covenant.id]
+            if was is None or len(was) != len(sides):
+                continue
+            changed |= {
+                (group, index): old
+                for index, (old, side) in enumerate(zip(was, sides))
+                if old != side
+            }
+        if changed:
+            self.flipping = changed
+            motion.tween(self, self._turn, FLIP_MS, name="flip", done=self._turned)
+
+    def _turn(self, value: float) -> None:
+        self.flip = value
+        self.update()
+
+    def _turned(self) -> None:
+        self.flipping = {}
+        self.flip = 1.0
+        self.update()
+
+    def benches(self) -> list[hall.Bench]:
+        return self._benches
+
+    def seat_layout(self) -> hall.Layout:
+        """Where every seat and figure sits, in hall units."""
+        return self._layout
+
+    # -- size and place --
+
+    def _scale(self) -> float:
+        return float(min(self.width(), WIDEST_PX))
+
+    def _left(self) -> float:
+        return (self.width() - self._scale()) / 2
+
+    def at(self, point: hall.Point) -> QPointF:
+        """Where a point in hall units is on the widget."""
+        scale = self._scale()
+        return QPointF(self._left() + point[0] * scale, point[1] * scale)
+
+    def _hall_point(self, x: float, y: float) -> hall.Point:
+        scale = self._scale()
+        return ((x - self._left()) / scale, y / scale)
+
+    @staticmethod
+    def _bar_tall(scale: float) -> float:
+        """The tally bar's height in a hall `scale` px wide."""
+        return max(12.0, round(scale * 0.022))
+
+    def _under(self, scale: float) -> float:
+        """The height of what is drawn under the seats: the tally bar and
+        its counts with a case in hand, else the line of words."""
+        if self.case is None:
+            return S + 24 + S
+        return S + self._bar_tall(scale) + XS + COUNTS_TALL + S
 
     def sizeHint(self) -> QSize:
-        return QSize(760, 520)
+        return QSize(760, self.heightForWidth(760))
 
     def hasHeightForWidth(self) -> bool:
         return True
 
     def heightForWidth(self, width: int) -> int:
-        return max(360, int(_TOP + width * 0.40 * _TALL))
-
-    def benches(self) -> list[hall.Bench]:
-        return hall.benches(
-            self.saga, self.tribunal, self.record, self.case, self.called
-        )
+        scale = min(width, WIDEST_PX)
+        return math.ceil(scale * self._layout.height + self._under(scale))
 
     # -- calling the vote --
 
     def call_the_vote(self) -> None:
         """Call the covenants one by one, the hall filling as each votes."""
         self.called = 0
+        self._refresh()
         self.timer.start(CALL_STEP)
-        self.update()
 
     def _call_next(self) -> None:
-        members = len(self.benches())
+        members = len(self._benches)
         if self.called is None or self.called >= members:
             self.timer.stop()
             self.called = None
         else:
             self.called += 1
-        self.update()
+        self._refresh()
 
     def calling(self) -> str:
-        """What the Praeco is doing, under the scales."""
-        benches = self.benches()
+        """What the Praeco is doing, under the tally bar."""
+        benches = self._benches
         if self.called is None or self.called >= len(benches):
             votes = hall.tally_so_far(benches)
             if self.case is None:
                 return f"{sum(votes)} votes in the hall"
-            undecided = f"{votes[2]} undecided" if votes[2] else "none undecided"
-            return undecided
-        now = benches[self.called].covenant.name if self.called < len(benches) else ""
+            return hall.tally_words(votes)
+        now = benches[self.called].covenant.name
         left = benches[self.called :]
         to_come = sum(len(b.seats) for b in left)
         return (
@@ -131,286 +261,249 @@ class GrandHall(QWidget):
             f"{to_come} vote{'' if to_come == 1 else 's'} to come"
         )
 
+    # -- the pointer --
+
+    def _group_under(self, x: float, y: float) -> int | None:
+        return hall.group_at(self._layout, *self._hall_point(x, y))
+
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        here = event.position()
+        group = self._group_under(here.x(), here.y())
+        self.setToolTip(self._benches[group].covenant.name if group is not None else "")
+        super().mouseMoveEvent(event)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if event.button() != Qt.MouseButton.LeftButton or self.on_choose is None:
+            super().mousePressEvent(event)
+            return
+        x, y = self._hall_point(event.position().x(), event.position().y())
+        placed = hall.seat_at(self._layout, x, y)
+        if placed is not None:
+            bench = self._benches[placed.group]
+            self.on_choose(hall.seat_card(bench, bench.seats[placed.seat]))
+            return
+        group = hall.group_at(self._layout, x, y)
+        if group is not None:
+            self.on_choose(hall.bench_card(self._benches[group]))
+
     # -- drawing --
 
+    def _symbol(self, house_id: str | None, colour: str, px: int) -> QPixmap | None:
+        """The House's symbol, `px` square in `colour`, drawn once for
+        each screen's pixel ratio."""
+        path = artwork.house_symbol(house_id)
+        if path is None or px < 6:
+            return None
+        ratio = self.devicePixelRatioF() or 1.0
+        key = (str(path), colour, px, ratio)
+        found = self._symbols.get(key)
+        if found is None:
+            found = pictures.pixmap(path, colour, px, ratio)
+            self._symbols[key] = found
+        return found
+
     def paintEvent(self, event: QPaintEvent) -> None:
-        p = self.p
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        width, height = self.width(), self.height()
-        radius = min(width * 0.40, (height - _TOP) / _TALL)
-        centre = QPointF(width / 2, _TOP + radius * 1.2)
-        benches = self.benches()
-        self._paint_bands(painter, centre, radius)
-        seats = [(b, s) for b in benches for s in b.seats]
-        places = hall.seat_places(len(seats))
-        size = max(9.0, min(22.0, radius * 1.9 / max(8, math.sqrt(len(seats) * 7))))
-        colours = _side_colours(p)
-        spans: dict[str, list[float]] = {}
-        for (bench, seat), (angle, r) in zip(seats, places):
-            x = centre.x() + math.cos(angle) * r * radius
-            y = centre.y() - math.sin(angle) * r * radius
-            self._paint_seat(painter, QPointF(x, y), size, seat, bench.called, colours)
-            spans.setdefault(bench.covenant.id, []).append(angle)
-        for index, bench in enumerate(benches):
-            angles = spans.get(bench.covenant.id)
-            if angles:
-                # Every other pennant hangs further out, so neighbours'
-                # never overlap.
-                out = 1.08 if index % 2 == 0 else 1.17
-                self._paint_pennant(
-                    painter, centre, radius * out, bench, sum(angles) / len(angles)
-                )
-        self._paint_speakers(painter, centre, radius)
-        self._paint_scales(painter, centre, radius, hall.tally_so_far(benches))
+        scale = self._scale()
+        self._paint_dividers(painter)
+        colours = _side_colours(self.p)
+        for placed in self._layout.seats:
+            self._paint_seat(painter, placed, scale, colours)
+        for figure in self._layout.figures:
+            speaker = self._speakers.get(figure.role)
+            if speaker is not None:
+                self._paint_figure(painter, figure, speaker, scale)
+        floor = scale * self._layout.height
+        if self.case is not None:
+            self._paint_tally(painter, floor)
+        else:
+            painter.setPen(QColor(self.p["label"]))
+            painter.setFont(serif(HINT, italic=True))
+            painter.drawText(
+                QRectF(self._left(), floor + S, scale, 24),
+                Qt.AlignmentFlag.AlignCenter,
+                self.calling(),
+            )
         painter.end()
 
-    def _paint_bands(self, painter: QPainter, centre: QPointF, radius: float) -> None:
-        p = self.p
-        floor = QRadialGradient(centre, radius)
-        gold = QColor(p["accent"])
-        floor.setColorAt(0, QColor(gold.red(), gold.green(), gold.blue(), 50))
-        floor.setColorAt(1, QColor(gold.red(), gold.green(), gold.blue(), 12))
-        path = QPainterPath()
-        path.moveTo(centre)
-        path.arcTo(
-            QRectF(centre.x() - radius, centre.y() - radius, 2 * radius, 2 * radius),
-            0,
-            180,
-        )
-        path.closeSubpath()
-        painter.fillPath(path, floor)
-        pen = QPen(QColor(p["accent"]), max(1.5, radius / 120))
+    def _paint_dividers(self, painter: QPainter) -> None:
+        pen = QPen(QColor(self.p["rule"]), 1.0, Qt.PenStyle.DashLine)
         painter.setPen(pen)
-        for fraction in (hall.INNER - 0.06, 1.0):
-            r = radius * fraction
-            painter.drawArc(
-                QRectF(centre.x() - r, centre.y() - r, 2 * r, 2 * r), 0, 180 * 16
-            )
-        painter.drawLine(
-            QPointF(centre.x() - radius, centre.y()),
-            QPointF(centre.x() + radius, centre.y()),
-        )
+        for start, end in self._layout.dividers:
+            painter.drawLine(self.at(start), self.at(end))
 
     def _paint_seat(
         self,
         painter: QPainter,
-        at: QPointF,
-        size: float,
-        seat: hall.Seat,
-        called: bool,
+        placed: hall.Placed,
+        scale: float,
         colours: dict[str, QColor],
     ) -> None:
-        rect = QRectF(at.x() - size / 2, at.y() - size * 0.6, size, size)
-        outline = shields.shield_path(rect)
-        fill = QColor(colours[seat.side if called else meeting.UNDECIDED])
-        if not called:
-            fill.setAlpha(90)
-        painter.fillPath(outline, fill)
-        edge = QColor(self.p["mark"]) if called else QColor(self.p["rule"])
-        painter.strokePath(outline, QPen(edge, max(0.8, size / 14)))
-        symbol = artwork.house_symbol(seat.house_id)
-        if symbol is not None and size >= 12:
-            mark = int(size * 0.62)
-            shade = (
-                self.p["background"]
-                if called and seat.side != meeting.UNDECIDED
-                else self.p["label"]
-            )
-            painter.drawPixmap(
-                QPointF(at.x() - mark / 2, at.y() - size * 0.6 + size * 0.18),
-                pictures.pixmap(symbol, shade, mark, 2.0),
-            )
-        elif seat.proxy:
-            painter.setPen(QPen(QColor(self.p["background"]), max(0.8, size / 12)))
-            painter.drawLine(
-                QPointF(at.x() - size * 0.22, at.y() - size * 0.1),
-                QPointF(at.x() + size * 0.22, at.y() - size * 0.1),
-            )
-
-    def _paint_pennant(
-        self,
-        painter: QPainter,
-        centre: QPointF,
-        radius: float,
-        bench: hall.Bench,
-        angle: float,
-    ) -> None:
-        p = self.p
-        r = radius
-        x = centre.x() + math.cos(angle) * r
-        y = centre.y() - math.sin(angle) * r
+        bench = self._benches[placed.group]
+        seat = bench.seats[placed.seat]
+        key = (placed.group, placed.seat)
+        side = seat.side if bench.called else meeting.UNDECIDED
+        turning = key in self.flipping and self.flip < 1.0
+        if turning and self.flip < 0.5:
+            side = self.flipping[key]
+        size = placed.size * scale
+        centre = self.at(placed.point)
         painter.save()
-        painter.translate(x, y)
-        painter.rotate(90 - math.degrees(angle))
-        name = bench.covenant.name
-        font = serif(9.5, caps=True)
-        painter.setFont(font)
-        metrics = QFontMetricsF(font)
-        wide = metrics.horizontalAdvance(name) + 14
-        banner = QRectF(-wide / 2, -9, wide, 18)
-        painter.fillPath(_ribbon(banner), QColor(p["panel"]))
-        painter.strokePath(_ribbon(banner), QPen(QColor(p["accent"]), 1.0))
-        painter.setPen(QColor(p["heading"] if bench.called else p["dim"]))
-        painter.drawText(banner, Qt.AlignmentFlag.AlignCenter, name)
-        if bench.arms is not None:
-            shield = 20.0
-            shields.paint(
-                painter,
-                bench.arms,
-                QRectF(
-                    -shield / 2,
-                    -9 - shield * shields.HEIGHT - 4,
-                    shield,
-                    shield * shields.HEIGHT,
-                ),
-                p["accent"],
-            )
+        painter.translate(centre)
+        if turning:
+            # Turned edge-on half-way, the shield shows its new side after.
+            painter.scale(max(0.05, abs(math.cos(math.pi * self.flip))), 1.0)
+        outline, dashed, edge = self._shield(size)
+        if side == meeting.UNDECIDED:
+            painter.fillPath(dashed, colours[side])
+            ink = self.p["vote-undecided"]
+        else:
+            painter.fillPath(outline, colours[side])
+            painter.fillPath(edge, self._edges[side])
+            ink = self._inks[side]
+        mark = int(size * 0.6)
+        symbol = self._symbol(seat.house_id, ink, mark) if size >= 12 else None
+        if symbol is not None:
+            top = -size * hall.SHIELD_HEIGHT / 2
+            painter.drawPixmap(QPointF(-mark / 2, top + size * 0.2), symbol)
         painter.restore()
 
-    def _paint_speakers(
-        self, painter: QPainter, centre: QPointF, radius: float
-    ) -> None:
-        p = self.p
-        case = self.case
-        praeco = self.saga.character(self.tribunal.praeco_id)
-        spots = [(0.0, praeco.name if praeco else "The Praeco", "Praeco", p["heading"])]
-        if case is not None:
-            spots += [
-                (
-                    -0.55,
-                    case.prosecutor or "Its speaker",
-                    "prosecutes" if case.kind != "motion" else "speaks for",
-                    p["text-error"],
-                ),
-                (
-                    0.55,
-                    case.defender or "None",
-                    "defends" if case.kind != "motion" else "speaks against",
-                    p["text-success"],
-                ),
-            ]
-        for offset, name, role, colour in spots:
-            at = QPointF(centre.x() + offset * radius, centre.y() + radius * 0.1)
-            size = radius * (0.17 if offset == 0 else 0.11)
-            disc = QRadialGradient(at, size)
-            disc.setColorAt(0, QColor(p["panel"]))
-            disc.setColorAt(1, QColor(colour))
-            painter.setBrush(disc)
-            painter.setPen(QPen(QColor(p["accent"]), 2))
-            painter.drawEllipse(at, size, size)
-            symbol = artwork.house_symbol(self._house_of(name))
-            if symbol is not None:
-                mark = int(size * 1.1)
-                painter.drawPixmap(
-                    QPointF(at.x() - mark / 2, at.y() - mark / 2),
-                    pictures.pixmap(symbol, p["background"], mark, 2.0),
-                )
-            painter.setPen(QColor(colour))
-            painter.setFont(
-                serif(12 if offset == 0 else 11.5, italic=offset != 0, caps=offset == 0)
+    def _shield(self, size: float) -> tuple[QPainterPath, QPainterPath, QPainterPath]:
+        """A seat's shield `size` wide centred on the origin: its outline,
+        its dashed edge (undecided) and its solid edge, worked out once."""
+        if self._shields is None or self._shields[0] != size:
+            outline = shields.shield_path(QRectF(*hall.seat_box(0.0, 0.0, size)))
+            dashed = QPainterPathStroker()
+            dashed.setWidth(max(1.0, size / 14))
+            dashed.setDashPattern(Qt.PenStyle.DashLine)
+            solid = QPainterPathStroker()
+            solid.setWidth(max(1.0, size / 16))
+            self._shields = (
+                size,
+                (outline, dashed.createStroke(outline), solid.createStroke(outline)),
             )
-            words = f"{name}, {role}" if offset == 0 else f"{name} {role}"
-            painter.drawText(
-                QRectF(at.x() - 140, at.y() + size + 4, 280, 22),
-                Qt.AlignmentFlag.AlignHCenter,
-                words,
-            )
+        return self._shields[1]
 
-    def _house_of(self, name: str) -> str | None:
-        wanted = name.strip().casefold()
-        found = next(
-            (c for c in self.saga.characters if c.name.casefold() == wanted), None
-        )
-        return found.hermetic.house if found is not None else None
-
-    def _paint_scales(
+    def _paint_figure(
         self,
         painter: QPainter,
-        centre: QPointF,
-        radius: float,
-        votes: tuple[int, int, int],
+        figure: hall.Figure,
+        speaker: hall.Speaker,
+        scale: float,
     ) -> None:
-        if self.case is None:
-            return
         p = self.p
-        yes, no, _undecided = votes
-        beam_y = centre.y() + radius * 0.62
-        half = radius * 0.42
-        total = max(1, yes + no)
-        tilt = (yes - no) / total * 0.22
-        left = QPointF(centre.x() - half, beam_y + tilt * half)
-        right = QPointF(centre.x() + half, beam_y - tilt * half)
-        pivot = QPointF(centre.x(), beam_y)
-        mark = QColor(p["mark"])
-        painter.setPen(QPen(mark, 3))
-        painter.drawLine(left, right)
-        painter.drawLine(pivot, QPointF(pivot.x(), pivot.y() + radius * 0.16))
-        painter.drawLine(
-            QPointF(pivot.x() - radius * 0.07, pivot.y() + radius * 0.16),
-            QPointF(pivot.x() + radius * 0.07, pivot.y() + radius * 0.16),
+        centre = self.at(figure.point)
+        radius = figure.radius * scale
+        if figure.role == hall.PRAECO:
+            # An officer of the Tribunal: parchment, ringed in its heading.
+            fill, ring, ink = QColor(p["panel"]), QColor(p["heading"]), p["heading"]
+        else:
+            fill = _side_colours(p)[figure.role]
+            ring = self._edges[figure.role]
+            ink = words_on(fill.name(), p)
+        painter.setPen(QPen(ring, max(1.5, radius / 14)))
+        painter.setBrush(fill)
+        painter.drawEllipse(centre, radius, radius)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(QColor(ink), max(1.0, radius / 22)))
+        painter.drawEllipse(centre, radius * 0.8, radius * 0.8)
+        mark = int(radius * 1.05)
+        symbol = self._symbol(speaker.house_id, ink, mark)
+        if symbol is not None:
+            painter.drawPixmap(
+                QPointF(centre.x() - mark / 2, centre.y() - mark / 2), symbol
+            )
+        left, top, wide, tall = figure.label
+        box = QRectF(
+            self.at((left, top)), QSize(round(wide * scale), round(tall * scale))
         )
-        painter.setBrush(mark)
-        painter.drawEllipse(pivot, 5, 5)
-        for end, count, label, colour in (
-            (left, yes, "For", p["text-error"]),
-            (right, no, "Against", p["text-success"]),
-        ):
-            pan = QPainterPath()
-            pan_rect = QRectF(
-                end.x() - radius * 0.13, end.y() + 4, radius * 0.26, radius * 0.08
+        if figure.role == hall.PRAECO:
+            self._words(
+                painter, box, speaker.name, serif(LABEL, caps=True), p["heading"]
             )
-            pan.moveTo(pan_rect.topLeft())
-            pan.lineTo(pan_rect.topRight())
-            pan.arcTo(
-                QRectF(
-                    pan_rect.left(),
-                    pan_rect.top() - pan_rect.height(),
-                    pan_rect.width(),
-                    pan_rect.height() * 2,
-                ),
-                0,
-                -180,
-            )
-            fill = QColor(colour)
-            fill.setAlpha(110)
-            painter.fillPath(pan, fill)
-            painter.strokePath(pan, QPen(mark, 2))
-            painter.setPen(QColor(colour))
-            painter.setFont(_display(20))
-            painter.drawText(
-                QRectF(end.x() - 60, end.y() - 34, 120, 36),
-                Qt.AlignmentFlag.AlignCenter,
-                str(count),
-            )
-            painter.setFont(serif(10.5, caps=True))
-            painter.setPen(QColor(p["label"]))
-            painter.drawText(
-                QRectF(end.x() - 80, end.y() + radius * 0.09 + 6, 160, 18),
-                Qt.AlignmentFlag.AlignCenter,
-                label,
-            )
-        painter.setPen(QColor(p["label"]))
-        painter.setFont(serif(11.5, italic=True))
+            return
+        half = box.height() / 2
+        name_box = QRectF(box.left(), box.top(), box.width(), half)
+        words_box = QRectF(box.left(), box.top() + half, box.width(), half)
+        self._words(
+            painter, name_box, speaker.name, serif(VALUE, italic=True), p["heading"]
+        )
+        self._words(
+            painter, words_box, speaker.words, serif(HINT, caps=True), p["label"]
+        )
+
+    def _words(
+        self, painter: QPainter, box: QRectF, words: str, font: QFont, colour: str
+    ) -> None:
+        """`words` centred in `box`, cut short to fit its width."""
+        painter.setFont(font)
+        painter.setPen(QColor(colour))
+        fitted = QFontMetricsF(font).elidedText(
+            words, Qt.TextElideMode.ElideRight, box.width()
+        )
+        painter.drawText(box, Qt.AlignmentFlag.AlignCenter, fitted)
+
+    def _paint_tally(self, painter: QPainter, floor: float) -> None:
+        """The tally bar: For filling from its left, Against from its
+        right, the undecided between, a mark half-way; the counts under
+        its ends and what is left to decide between them."""
+        p = self.p
+        scale = self._scale()
+        yes, no, undecided = hall.tally_so_far(self._benches)
+        total = max(1, yes + no + undecided)
+        left = self._left() + BAR_LEFT * scale
+        wide = (BAR_RIGHT - BAR_LEFT) * scale
+        top = floor + S
+        tall = self._bar_tall(scale)
+        bar = QRectF(left, top, wide, tall)
+        painter.fillRect(bar, QColor(p["panel"]))
+        colours = _side_colours(p)
+        painter.fillRect(
+            QRectF(left, top, wide * yes / total, tall), colours[meeting.FOR]
+        )
+        against = wide * no / total
+        painter.fillRect(
+            QRectF(left + wide - against, top, against, tall), colours[meeting.AGAINST]
+        )
+        painter.setPen(QPen(QColor(p["mark"]), 1.0))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRect(bar)
+        middle = left + wide / 2
+        painter.setPen(QPen(QColor(p["heading"]), 2.0))
+        painter.drawLine(QPointF(middle, top - XS), QPointF(middle, top + tall + XS))
+        counts = QRectF(left, top + tall + XS, wide, COUNTS_TALL)
+        painter.setPen(QColor(p["heading"]))
+        font = _display(max(COUNTS_LEAST, min(COUNTS_SIZE, scale / 40)))
+        painter.setFont(font)
+        for_words, against_words = f"{yes} For", f"Against {no}"
         painter.drawText(
-            QRectF(centre.x() - radius, beam_y + radius * 0.34, 2 * radius, 22),
-            Qt.AlignmentFlag.AlignCenter,
-            self.calling(),
+            counts,
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            for_words,
         )
-
-
-def _ribbon(rect: QRectF) -> QPainterPath:
-    """A banner with notched ends."""
-    notch = rect.height() * 0.35
-    path = QPainterPath()
-    path.moveTo(rect.left() - notch, rect.top())
-    path.lineTo(rect.right() + notch, rect.top())
-    path.lineTo(rect.right(), rect.center().y())
-    path.lineTo(rect.right() + notch, rect.bottom())
-    path.lineTo(rect.left() - notch, rect.bottom())
-    path.lineTo(rect.left(), rect.center().y())
-    path.closeSubpath()
-    return path
+        painter.drawText(
+            counts,
+            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
+            against_words,
+        )
+        # What is left to decide fills the room between the counts.
+        count_wide = (
+            max(
+                QFontMetricsF(font).horizontalAdvance(words)
+                for words in (for_words, against_words)
+            )
+            + S
+        )
+        middle_words = QRectF(
+            left + count_wide,
+            counts.top(),
+            max(0.0, wide - 2 * count_wide),
+            COUNTS_TALL,
+        )
+        self._words(
+            painter, middle_words, self.calling(), serif(HINT, italic=True), p["label"]
+        )
 
 
 # ------------------------------------------------------- the opening card

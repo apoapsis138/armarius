@@ -536,16 +536,33 @@ order of business the next one would hold. At the top:
 See [Hold Tribunal](help:hold-tribunal) for how the steps run, and [How
 to hold a Tribunal](help:guide-tribunal).
 
-At the top of the chapter is **The Hall**, the meeting drawn as a
-hemicycle with one seat for each vote. A covenant's seats sit together
-under its pennant, showing its arms if it bears any. Each seat shows its
-magus's House and is coloured by the side its vote went on the case in
-hand. The magi who spoke in the debate stand at the centre, with a pair
-of scales weighing the tally. **Call the Vote** calls the covenants one by
-one in the order of the roll, filling their seats as the Praeco calls
-them. When **Hold** opens a meeting, a card announces the year, the
-Tribunal and where it meets, the arms of its covenants, and its numbers.
-A key or a click enters the hall.
+At the top of the chapter is **The Hall**, the meeting drawn as an
+amphitheatre with one seat for each vote. Each covenant's seats fill one
+wedge, sized to its votes, in the order of the roll; dashed lines part
+the wedges. Each seat is a small shield showing its magus's House: gold
+for a vote For the case in hand, crimson Against, and a dashed outline
+while undecided. In a wedge, the votes For sit on its left, the undecided
+in the middle and the votes Against on its right. When a covenant's vote
+changes, the shields that change side turn over (at once with Reduce
+motion on).
+
+- Point at a wedge to see its covenant's name.
+- Click a seat to see whose it is, their House and which of the
+  covenant's votes it is one of in the inspector (votes are counted by
+  covenant); click between the seats of a wedge to see the covenant's
+  votes For, Against and undecided.
+
+On the floor stand the Praeco and, with a case in hand, its prosecutor
+(on the left) and its defender (on the right), or for a motion the
+magus who speaks for it and the one who speaks against it, each on a
+disc with their House's symbol. Under the hall, the
+tally bar fills with the votes For from its left and Against from its
+right; its mark is half-way. Under it are the counts, and how many are
+undecided with how many votes make a majority. **Call the Vote** calls
+the covenants one by one in the order of the roll, filling their seats
+as the Praeco calls them. When **Hold** opens a meeting, a card
+announces the year, the Tribunal and where it meets, the arms of its
+covenants, and its numbers. A key or a click enters the hall.
 
 ### Order of Business
 <!-- help: section-meeting-business -->
