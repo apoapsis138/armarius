@@ -42,7 +42,10 @@ character, who sees it), the host draws and keeps every face, and
 entry with the faces it drew itself; a spell cast at the seat adds its
 target and effects, which the host checks and keeps waiting for its
 storyguide to confirm. `form_cancel`, or the connection
-closing first, writes the dice drawn as cancelled. Dice count toward the
+closing first, writes the dice drawn as cancelled. An invocation (RoP: The
+Divine p. 87) sends its total with `form_secret`, once a roll: the host
+draws the storyguide's die against it as a Blind roll and answers only
+whether it is heard, never the die or the target. Dice count toward the
 seat's DICE_PER_MINUTE.
 
 A seat reads a played Session's Chronicle with `played_session` (protocol
@@ -81,6 +84,9 @@ MESSAGES_PER_MINUTE = 30
 #: doublings and botch dice draws several. Kept below a connection's own
 #: limit on messages, so the seat is told why rather than cut off.
 DICE_PER_MINUTE = 50
+#: The farthest from 0 an invocation total a seat sends may be, against
+#: the storyguide's secret die (`form_secret`).
+MOST_ROLLED = 999
 #: The longest result a seat sends back for a form roll (its lines,
 #: joined by newlines).
 MAX_LINES = 2_000
@@ -400,8 +406,8 @@ def _cancel(session: Session) -> None:
 
 
 def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSpec]:
-    """`form_die`, `form_done` and `form_cancel`: a seat's Table roll made
-    from a form, its dice drawn by the host one at a time."""
+    """`form_die`, `form_done`, `form_cancel` and `form_secret`: a seat's
+    Table roll made from a form, its dice drawn by the host one at a time."""
     dice = RateLimiter(DICE_PER_MINUTE, 60.0, clock)
 
     def form_die(session: Session, body: Body) -> Reply:
@@ -460,6 +466,22 @@ def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSp
         _cancel(session)
         return Reply("noted")
 
+    def form_secret(session: Session, body: Body) -> Reply:
+        # The storyguide's secret die against the seat's invocation total:
+        # the die and the target stay in the host's Blind roll.
+        if not dice.allow(session.device_id or session.player_id):
+            return Reply("roll_refused", {"why": "Too many dice: wait a minute."})
+        roll = session.form_roll
+        if not isinstance(roll, table_rolls.HostRoll) or not roll.faces:
+            return Reply("roll_refused", {"why": "No dice were drawn for that roll."})
+        try:
+            heard = roll.secret_invocation(int(body["rolled"]))
+        except table_rolls.DiceUnavailable as problem:
+            return Reply("roll_refused", {"why": str(problem)[:200]})
+        except OSError:
+            return Reply("roll_refused", {"why": "The Chronicle couldn't be saved."})
+        return Reply("secret", {"heard": heard})
+
     return [
         MessageSpec(
             "form_die",
@@ -483,6 +505,11 @@ def _form_roll_specs(saga_id: str, clock: Callable[[], float]) -> list[MessageSp
             form_done,
         ),
         MessageSpec("form_cancel", {}, form_cancel),
+        MessageSpec(
+            "form_secret",
+            {"rolled": Field(int, low=-MOST_ROLLED, high=MOST_ROLLED)},
+            form_secret,
+        ),
     ]
 
 

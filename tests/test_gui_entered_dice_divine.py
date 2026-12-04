@@ -97,7 +97,7 @@ def test_invoke_a_saint_asks_both_dice_in_turn(app: object) -> None:
     name = saga.characters[0].name
     assert [d.windowTitle() for d in asked[1:]] == [
         f"{name}'s invocation",
-        f"The storyguide's die against {name} (15 + a simple die)",
+        f"The storyguide's secret die against {name} (15 + a simple die)",
     ]
     assert _marked(window)
 

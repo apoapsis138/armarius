@@ -721,8 +721,18 @@ class SeatFormRoll:
 
     def draw(self, start: int, stop: int, step: int) -> int:
         """One die from the host. DiceUnavailable says why it can't be."""
+        return self._asked(lambda c: c.form_die(self.opening, start, stop, step))
+
+    def secret_invocation(self, rolled: int) -> bool:
+        """Whether the storyguide's secret die, drawn by the host, hears
+        `rolled`; the seat never sees the die."""
+        return self._asked(lambda c: c.form_secret(rolled))
+
+    def _asked[T](self, work: Callable[[RemoteClient], Coroutine[Any, Any, T]]) -> T:
+        """`work` on this roll's connection; DiceUnavailable says why it
+        couldn't be done."""
         try:
-            return self._run(lambda c: c.form_die(self.opening, start, stop, step))
+            return self._run(work)
         except RollRefused as refused:
             raise table_rolls.DiceUnavailable(refused.why) from None
         except NeedsPasscode, NoCredential:
