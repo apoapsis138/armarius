@@ -285,8 +285,16 @@ def _focus_lines(
     """A spell within the Magical Focus: its lowest applicable Art again."""
     if not (focus and casting_virtues.has_focus(magus)):
         return []
+    return [focus_line(magus, technique, form, requisites)]
+
+
+def focus_line(
+    magus: Character, technique: str, form: str, requisites: Sequence[str]
+) -> Line:
+    """The Magical Focus's line in a Casting or Lab Total: the lowest
+    applicable Art again, named (DE p. 94)."""
     art, score = lowest_applicable_art(magus, technique, form, requisites)
-    return [Line(f"Magical Focus ({art} again)", amount=score, source=FOCUS_SOURCE)]
+    return Line(f"Magical Focus ({art} again)", amount=score, source=FOCUS_SOURCE)
 
 
 def _body_lines(magus: Character) -> list[Line]:

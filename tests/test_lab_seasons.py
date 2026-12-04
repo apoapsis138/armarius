@@ -210,7 +210,7 @@ def _focus_line(requisites: list[str]) -> tuple[str, float | None]:
     return line.label, line.amount
 
 
-def test_the_focus_doubles_the_lowest_applicable_art_a_requisite_included():
+def test_the_focus_line_names_the_lowest_applicable_art_a_requisite_included():
     """DE p. 94: MuAn(Ig) counts Ignem twice; MuAn counts Muto twice."""
     assert _focus_line(["Ignem"]) == ("Magical Focus (Ignem again)", 10)
     assert _focus_line([]) == ("Magical Focus (Muto again)", 14)
@@ -526,6 +526,39 @@ def test_learning_spells_from_a_teacher():
     seasons.apply(saga, seasons.resolve(saga, random.Random(1)))
     known = {k.spell_id for k in saga.character("m").spells_known}
     assert {"bolt", "spark"} <= known
+
+
+def test_a_taught_spell_s_requisite_counts_for_a_focus_by_its_arts():
+    """DE p. 94: a MuAn(Ig) spell falls in an Animal focus, though Ignem,
+    its requisite, stands in for Animal in the Lab Total."""
+    saga = _saga()
+    magus = saga.character("m")
+    magus.virtues_flaws = [
+        VirtueFlawInstance("vf_major_magical_focus", params={"arts": "Animal"})
+    ]
+    magus.arts = {
+        "muto": ArtScore(xp=art_xp(14)),
+        "animal": ArtScore(xp=art_xp(18)),
+        "ignem": ArtScore(xp=art_xp(10)),
+    }
+    teacher = _teacher(saga)
+    teacher.arts = {a: ArtScore(xp=art_xp(20)) for a in ("muto", "animal", "ignem")}
+    saga.spells.append(
+        Spell("shift", "Shift", "Muto", "Animal", level=5, requisites=["Ignem"])
+    )
+    teacher.spells_known.append(KnownSpell("shift"))
+    plan = _plan(
+        activity=lab_seasons.TAUGHT_SPELLS,
+        teacher_id="t",
+        taught_spell_ids=["shift"],
+        focus_by_arts=True,
+    )
+    seasons.set_plan(saga, plan)
+    pairs.make_pairs(saga, magus, plan)
+    found, work = _work(saga, plan)
+    assert found == []
+    labels = [line.label for line in work.lab_total.lines]
+    assert "Magical Focus (Ignem again)" in labels
 
 
 def test_a_taught_spell_is_within_both_lab_totals():

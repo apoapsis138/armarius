@@ -78,7 +78,7 @@ from . import (
 )
 from . import hybrid_magic as hybrid
 from .breakdown import Line
-from .casting import FOCUS_SOURCE, _lowest, lowest_applicable_art
+from .casting import _lowest, focus_line
 from .lab_work import LabWork, vis_pool, whose_vis
 from .rounding import round_up
 
@@ -744,7 +744,15 @@ def _taught(
             activity="invent_spells",
             days_missed=max(0, plan.days_away),
         )
-        mine = _with_options(magus, plan, technique, form, mine, saga)
+        mine = _with_options(
+            magus,
+            plan,
+            technique,
+            form,
+            mine,
+            saga,
+            [spell.technique, spell.form, *spell.requisites],
+        )
         technique, form = requisite_arts(teacher, spell)
         theirs = lab.lab_total(
             saga, teacher, technique, form, lab_, activity="invent_spells"
@@ -1500,10 +1508,7 @@ def _chosen_lines(
         plan.focus_by_arts and in_focus(magus, technique, form, requisites)
     )
     if focused and casting_virtues.has_focus(magus):
-        art, score = lowest_applicable_art(magus, technique, form, requisites)
-        extra.append(
-            Line(f"Magical Focus ({art} again)", amount=score, source=FOCUS_SOURCE)
-        )
+        extra.append(focus_line(magus, technique, form, requisites))
     if plan.theory_specialty and theory_specialty(magus):
         extra.append(
             Line(

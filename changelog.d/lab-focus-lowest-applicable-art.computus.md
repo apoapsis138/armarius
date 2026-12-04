@@ -1,1 +1,1 @@
-**The lab's Magical Focus counts a requisite.** A Lab Total within the Focus now counts the lowest Art actually in it again, which can be a requisite, and its line names that Art: a MuAn(Ig) spell with Ignem lowest counts Ignem twice, as the book's example does.
+**The lab's Magical Focus names the Art it counts.** A Lab Total within the Focus shows which Art counts again, the lowest in the total, which can be a requisite: "Ignem again" for a MuAn(Ig) spell with Ignem lowest. A spell learned from a teacher now finds a Focus by its Arts through its requisites too.
