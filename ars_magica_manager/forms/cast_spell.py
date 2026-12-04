@@ -22,7 +22,6 @@ from typing import Any
 
 from .. import (
     arts,
-    at_table,
     cast_posts,
     catalog,
     chronicle,
@@ -40,13 +39,13 @@ from ..models import Character, KnownSpell, Saga, Spell
 from ..rules import (
     casting_virtues,
     general_spells,
-    options,
     penetration,
     realms,
     spell_effects,
     virtue_states,
 )
 from ..rules import table_cast as rules
+from . import spell_target
 from .page import Page
 from .settled import settled
 from .spell_start import chosen_known_spell, start_spell
@@ -60,7 +59,7 @@ FORMULAIC, SPONTANEOUS = "formulaic", "spontaneous"
 HOW = [("Formulaic: a spell they know", FORMULAIC), ("Spontaneous", SPONTANEOUS)]
 
 #: The target choice for one typed in.
-OTHER = "other"
+OTHER = spell_target.OTHER
 
 NO_CONNECTION = ""
 
@@ -102,10 +101,6 @@ def _spontaneous(values: dict[str, Any]) -> bool:
     return values.get("how") == SPONTANEOUS
 
 
-def _other(values: dict[str, Any]) -> bool:
-    return values.get("target") == OTHER
-
-
 def _chosen(saga: Saga, values: dict[str, Any]) -> tuple[KnownSpell, Spell] | None:
     magus = saga.character(values.get("caster"))
     if magus is None:
@@ -145,17 +140,17 @@ def _spell_fields(
                 show_if=lambda values, magus_id=magus.id: (
                     values.get("caster") == magus_id and not _spontaneous(values)
                 ),
+                # A Personal spell aims at its caster.
+                fills=lambda values, magus=magus, known=known: spell_target.fills(
+                    magus.id,
+                    next(
+                        (s for _k, s in known if s.id == values.get(spell_key(magus))),
+                        None,
+                    ),
+                ),
             )
         )
     return found
-
-
-def _targets(saga: Saga) -> list[tuple[str, str]]:
-    return [
-        ("No one", ""),
-        *((escape(c.name), c.id) for c in saga.characters),
-        ("Another target", OTHER),
-    ]
 
 
 def fields(
@@ -166,6 +161,7 @@ def fields(
     casts: the roll is theirs in the Chronicle."""
     who = [caster] if chronicle.under_way(saga) else (casters(saga, caster) or [caster])
     aura, realm = scene_aura.aura_now(saga, caster)
+    first = start_spell(spells_known(saga, caster), spell_id)
 
     def caster_fills(values: dict[str, Any]) -> dict[str, Any]:
         magus = saga.character(values.get("caster"))
@@ -217,34 +213,7 @@ def fields(
             "Fatigue level; otherwise score / 5, with no die (DE p. 214).",
             show_if=_spontaneous,
         ),
-        DialogField(
-            "target",
-            "Target",
-            "select",
-            "",
-            options=_targets(saga),
-            hint="Whom the spell must penetrate or hit. Another target's "
-            "figures are typed below.",
-        ),
-        DialogField(
-            "resistance",
-            "Magic Resistance",
-            "optint",
-            None,
-            hint="Blank for none. A Magic Resistance of 0 still needs a "
-            "Penetration of 1 (DE p. 221).",
-            show_if=_other,
-        ),
-        DialogField("soak", "Soak", "int", 0, show_if=_other),
-        DialogField("size", "Size", "int", 0, show_if=_other),
-        DialogField(
-            "defence",
-            "Defence",
-            "int",
-            0,
-            hint="Against a missile: what an aimed spell rolls against.",
-            show_if=_other,
-        ),
+        *spell_target.fields(saga, start=spell_target.start(caster, first)),
         DialogField(
             "aimed",
             "Aimed",
@@ -305,10 +274,10 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
         requisites = tuple(spell.requisites)
     if casting_virtues.incompatible(magus, technique, form, requisites):
         return "Incompatible Arts: these Arts can't be used together (DE p. 134)."
-    target = values.get("target") or ""
-    if target and target != OTHER and saga.character(target) is None:
-        return "Choose the target again: that character is no longer in the saga."
-    return None
+    chosen = None if _spontaneous(values) else _chosen(saga, values)
+    return spell_target.problem(
+        saga, values, magus, chosen[1] if chosen is not None else None
+    )
 
 
 def _aura(values: dict[str, Any]) -> tuple[int, str]:
@@ -317,20 +286,7 @@ def _aura(values: dict[str, Any]) -> tuple[int, str]:
 
 
 def _target(saga: Saga, values: dict[str, Any], form: str) -> rules.Target | None:
-    aura, realm = _aura(values)
-    target = values.get("target") or ""
-    if target == OTHER:
-        return rules.Target(
-            "The target",
-            values.get("resistance"),
-            values.get("soak") or 0,
-            values.get("size") or 0,
-            values.get("defence") or 0,
-        )
-    character = saga.character(target) if target else None
-    if character is None:
-        return None
-    return rules.character_target(saga, character, form, aura, realm)
+    return spell_target.target_of(saga, values, form, *_aura(values))
 
 
 def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
@@ -395,9 +351,8 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
         if c.aimed:
             line += f"; aimed against {escape(target.name)}'s Defence {target.defence}"
         else:
-            line += (
-                f"; Penetration bonus {int(c.penetration.total)} against "
-                f"{escape(target.name)}'s {rules.against(target.resistance)}"
+            line += "; " + spell_target.against(
+                c.magus, c.spell, target, int(c.penetration.total)
             )
     return line + "."
 
@@ -449,38 +404,10 @@ def cast(
             ]
         )
     target = saga.character(values.get("target")) if done.harms else None
-    if target is None:
-        return notes(escape(said), escape(working))
-    if not table_rolls.posting():
-        if options.is_on(saga, options.CONFIRM_SPELL_EFFECTS):
-            told = notes(escape(said), escape(working))
-            return Then(cast_posts.effects_form(saga, target, done.harms, told, None))
-        applied = [spell_effects.apply(harm, target) for harm in done.harms]
-        said = spell_effects.retold(said, target.name, done.harms, applied)
-        said = " ".join([said, *virtue_states.end_at_unconscious(target)])
-        return notes(escape(said), escape(working))
-    # A Table roll: the effects are kept on it. A seat's always wait for the
-    # storyguide, who checks them.
-    kept = (
-        cast_posts.waiting_on(target, done.harms)
-        if at_table.seat() is not None
-        else cast_posts.settle(saga, target, done.harms)
+    settled_ = spell_target.settle(saga, target, done.harms, said)
+    return spell_target.result(
+        saga, target, settled_, notes(escape(settled_.said), escape(working))
     )
-    held = list(target.conditions)
-    if "pending" in kept:
-        said += " The storyguide confirms its effects in the Chronicle."
-    else:
-        said = spell_effects.retold(
-            said, target.name, done.harms, kept.get("applied", [])
-        )
-        said = " ".join([said, *virtue_states.end_at_unconscious(target)])
-
-    def unless_kept() -> None:
-        """The roll refused: its effects don't land, nor what they ended."""
-        cast_posts.take_back(saga, kept.get("applied", []))
-        target.conditions = held
-
-    return table_rolls.Posted(notes(escape(said), escape(working)), kept, unless_kept)
 
 
 def _form(

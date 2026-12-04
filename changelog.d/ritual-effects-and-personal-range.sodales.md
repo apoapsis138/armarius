@@ -1,0 +1,1 @@
+**A Ritual's effects, and Personal spells.** Cast a Ritual asks for the target of a Ritual with effects, so The Chirurgeon's Healing Touch heals, once it penetrates. A Personal spell starts aimed at its caster, is refused at anyone else, and their own Parma no longer stops it.

@@ -1783,7 +1783,10 @@ def spell_odds(
     resistance = resistance_of(saga, fight, target.vanguard, form)
     notes: list[str] = []
     victim = target.vanguard.character
-    if (
+    if spell is not None and penetration.personal_on_caster(spell.range, magus, victim):
+        resistance = 0
+        notes.append(penetration.own_resistance_note(spell.name, magus))
+    elif (
         spell is not None
         and resistance
         and magic_combat.resists_doubly(victim, spell.id)
@@ -1879,7 +1882,9 @@ def _out_of_reach(
     """Why a spell or effect can't be aimed at the target: Eye range needs
     both to see each other; an unlocated invisible foe is reached only by
     an area spell or through an Arcane Connection (HoH:S p. 32). "" when
-    it can."""
+    it can. A Personal spell reaches only its caster (DE p. 303)."""
+    if range_ == penetration.PERSONAL and target.id != who.id:
+        return penetration.ONLY_ITS_CASTER
     if range_ == magic_combat.EYE_RANGE and (
         who.vanguard.signs() is not None or target.vanguard.signs() is not None
     ):

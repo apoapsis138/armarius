@@ -1,0 +1,264 @@
+"""A Ritual's own effects, cast at the table: Cast a Ritual aims a Ritual
+the app knows the effects of (a healing Ritual's, DE pp. 331-332) at a
+target, and on a success its effects land, wait for the storyguide, or are
+kept on the roll at a Session, as Cast a Spell's do; Magic Resistance stops
+them unless the Ritual's Penetration gets through (DE p. 221)."""
+
+from __future__ import annotations
+
+import json
+import random
+from typing import Any
+
+from ars_magica_manager import at_table, cast_posts, chronicle, table_rolls, viewing
+from ars_magica_manager.commands import Form, Then
+from ars_magica_manager.forms import cast_ritual
+from ars_magica_manager.models import (
+    Ability,
+    ArtScore,
+    Casting,
+    Character,
+    Characteristics,
+    Covenant,
+    KnownSpell,
+    Player,
+    Saga,
+    Session,
+    Spell,
+    SpellEffect,
+)
+from ars_magica_manager.rules import options, spell_effects
+from ars_magica_manager.rules.xp import ability_xp, art_xp
+
+
+class _Dice(random.Random):
+    """A Random whose d10s come out as given."""
+
+    def __init__(self, *faces: int) -> None:
+        super().__init__(0)
+        self.faces = list(faces)
+
+    def randrange(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        return self.faces.pop(0) if self.faces else 5
+
+
+#: The Chirurgeon's Healing Touch (DE p. 332): a Momentary Ritual that heals
+#: a Light Wound for good (DE p. 331).
+TOUCH = Spell(
+    "touch",
+    "The Chirurgeon's Healing Touch",
+    "Creo",
+    "Corpus",
+    level=20,
+    range="Touch",
+    duration="Momentary",
+    target="Individual",
+    ritual=True,
+    effects=[
+        SpellEffect(
+            spell_effects.HEALING, wound="light", sources=["injury", "deprivation"]
+        )
+    ],
+)
+WALL = Spell("wall", "The Stone Wall", "Creo", "Terram", level=20, ritual=True)
+
+
+def _saga(confirming: bool = False) -> tuple[Saga, Character, Character]:
+    magus = Character(
+        id="m",
+        name="Medica",
+        type="magus",
+        covenant_id="c",
+        characteristics=Characteristics(stamina=2),
+        arts={
+            "creo": ArtScore(xp=art_xp(10)),
+            "corpus": ArtScore(xp=art_xp(5)),
+            "terram": ArtScore(xp=art_xp(5)),
+        },
+        abilities=[Ability("Parma Magica", xp=ability_xp(2))],
+        spells_known=[KnownSpell("touch"), KnownSpell("wall")],
+        raw_vis={"creo": 10, "corpus": 10, "terram": 10},
+    )
+    grog = Character(id="g", name="Bertrand", type="grog")
+    grog.wounds.light = 1
+    saga = Saga(
+        id="s",
+        name="S",
+        covenants=[Covenant(id="c", saga_id="s", name="Keep", aura=0)],
+        characters=[magus, grog],
+        spells=[TOUCH, WALL],
+        rule_options={options.CONFIRM_SPELL_EFFECTS: confirming},
+    )
+    return saga, magus, grog
+
+
+def _values(saga: Saga, magus: Character, **kw: Any) -> dict[str, Any]:
+    values = {f.key: f.value for f in cast_ritual.fields(saga, magus)}
+    return values | {cast_ritual.spell_key(magus): "touch", "aura": 0} | kw
+
+
+def _said(result: Any) -> str:
+    assert isinstance(result, list)
+    return " ".join(result)
+
+
+def test_a_healing_ritual_heals_its_target():
+    saga, magus, grog = _saga()
+    said = _said(cast_ritual.cast(saga, _values(saga, magus, target="g"), _Dice(5)))
+    assert "is cast" in said
+    assert "Bertrand is healed of a Light Wound" in said
+    assert grog.wounds.light == 0
+    # The line, healing and all, goes in the caster's Diary.
+    assert any("healed" in e.details for e in magus.diary)
+
+
+def test_a_failed_ritual_heals_no_one():
+    saga, magus, grog = _saga()
+    # Without Creo: Casting Score 7 + 2 is more than 10 short of level 20
+    # (DE p. 214).
+    del magus.arts["creo"]
+    said = _said(cast_ritual.cast(saga, _values(saga, magus, target="g"), _Dice(2)))
+    assert "fails" in said
+    assert grog.wounds.light == 1
+
+
+def test_the_target_is_asked_only_for_a_ritual_with_effects():
+    saga, magus, _grog = _saga()
+    fields = {f.key: f for f in cast_ritual.fields(saga, magus)}
+    target = fields["target"]
+    assert target.show_if is not None
+    assert target.show_if(_values(saga, magus))
+    assert not target.show_if(
+        _values(saga, magus) | {cast_ritual.spell_key(magus): "wall"}
+    )
+    # Nor the typed figures' Defence: a Ritual isn't aimed.
+    assert "defence" not in fields
+
+
+def test_a_ritual_s_target_resists_with_magic_resistance():
+    saga, magus, _grog = _saga()
+    other = Character(
+        id="o",
+        name="Aurelia",
+        type="magus",
+        arts={"corpus": ArtScore(xp=art_xp(5))},
+        abilities=[Ability("Parma Magica", xp=ability_xp(5))],
+    )
+    other.wounds.light = 1
+    saga.characters.append(other)
+    said = _said(cast_ritual.cast(saga, _values(saga, magus, target="o"), _Dice(5)))
+    assert "Aurelia resists" in said
+    assert other.wounds.light == 1
+
+
+def test_with_confirming_on_the_storyguide_ticks_the_healing():
+    saga, magus, grog = _saga(confirming=True)
+    then = cast_ritual.cast(saga, _values(saga, magus, target="g"), _Dice(5))
+    assert isinstance(then, Then) and isinstance(then.step, Form)
+    assert grog.wounds.light == 1
+    # The vis and the Diary don't wait for the tick.
+    assert magus.raw_vis["corpus"] < 10
+    assert magus.diary
+    then.step.apply({f.key: f.value for f in then.step.fields()})
+    assert grog.wounds.light == 0
+
+
+def _session(saga: Saga, monkeypatch: Any) -> chronicle.Chronicle:
+    from tests.test_chronicle import Faces
+
+    saga.players = [Player("ana", "Ana")]
+    saga.sessions = [
+        Session(
+            "s1", coming=["ana"], castings=[Casting(player_id="ana", character_id="m")]
+        )
+    ]
+    book = chronicle.begin(saga, saga.sessions[0], by=viewing.HOST)
+    monkeypatch.setattr(table_rolls, "host_source", lambda: Faces(5))
+    return book
+
+
+def _cast_at_table(saga: Saga, magus: Character) -> chronicle.Entry:
+    form = cast_ritual.cast_form(saga, magus)
+    values = {f.key: f.value for f in form.fields()}
+    values |= {cast_ritual.spell_key(magus): "touch", "target": "g", "aura": 0}
+    form.apply(values | {table_rolls.VISIBILITY: chronicle.PUBLIC})
+    book = chronicle.read(saga, saga.sessions[0])
+    return [e for e in book.entries if e.kind == chronicle.FORM_ROLL][-1]
+
+
+def test_at_a_session_the_healing_waits_on_the_roll_for_the_storyguide(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga(confirming=True)
+    book = _session(saga, monkeypatch)
+    entry = _cast_at_table(saga, magus)
+    assert entry.body["target"] == "g"
+    assert [h["heal"] for h in entry.body["pending"]] == ["light"]
+    assert grog.wounds.light == 1
+    assert cast_posts.waiting(saga, book) == {entry.number}
+    confirm = cast_posts.confirm_effects(saga, book, entry.number)
+    assert isinstance(confirm, Form)
+    confirm.apply({f.key: f.value for f in confirm.fields()})
+    assert grog.wounds.light == 0
+
+
+def test_at_a_session_with_confirming_off_the_healing_lands_and_is_kept(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga()
+    _session(saga, monkeypatch)
+    entry = _cast_at_table(saga, magus)
+    assert grog.wounds.light == 0
+    assert entry.body["applied"]
+
+
+class _SeatRoll:
+    def __init__(self) -> None:
+        from tests.test_chronicle import Faces
+
+        self.dice = Faces(5)
+        self.kept: Any = None
+
+    def finish(self, lines: list[str], kept: Any = None) -> str | None:
+        self.kept = kept
+        return None
+
+    def cancel(self) -> None:
+        pass
+
+
+class _Seat:
+    def __init__(self) -> None:
+        self.roll = _SeatRoll()
+
+    def open_form_roll(self, opening: Any) -> _SeatRoll:
+        return self.roll
+
+
+def test_a_seat_s_ritual_sends_its_healing_and_the_host_keeps_it_waiting(
+    monkeypatch: Any,
+):
+    saga, magus, grog = _saga()
+    _session(saga, monkeypatch)
+    seat = _Seat()
+    monkeypatch.setattr(at_table, "seat", lambda: seat)
+    form = cast_ritual.cast_form(saga, magus)
+    values = {f.key: f.value for f in form.fields()}
+    values |= {cast_ritual.spell_key(magus): "touch", "target": "g", "aura": 0}
+    said = form.apply(values | {table_rolls.VISIBILITY: chronicle.PUBLIC})
+    assert "The storyguide confirms its effects in the Chronicle." in " ".join(said)
+    assert grog.wounds.light == 1
+    sent = cast_posts.for_host(seat.roll.kept)
+    kept = cast_posts.from_seat(saga, cast_ritual.TITLE, sent, character_id="m")
+    assert not isinstance(kept, str)
+    assert [h.get("heal") for h in kept.get("pending", [])] == ["light"]
+    assert "applied" not in kept
+
+
+def test_a_seat_s_ritual_effects_out_of_shape_are_refused():
+    saga, _magus, _grog = _saga()
+    bad = json.dumps({"target": "nobody", "pending": [{"heal": "light"}]})
+    assert (
+        cast_posts.from_seat(saga, cast_ritual.TITLE, bad, character_id="m")
+        == "The spell's target isn't in the saga."
+    )

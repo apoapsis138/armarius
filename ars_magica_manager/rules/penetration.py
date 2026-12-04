@@ -169,6 +169,31 @@ def penetrates(penetration: int, magic_resistance: int | None) -> bool:
     return magic_resistance is None or penetration > magic_resistance
 
 
+#: The Range whose spell its caster's own Magic Resistance doesn't stop.
+PERSONAL = "Personal"
+OWN_RESISTANCE_SOURCE = "DE p. 221; Errata p. 26"
+#: Why a Personal spell is refused at anyone else (DE p. 303).
+ONLY_ITS_CASTER = "A Personal spell affects only its caster (DE p. 303)."
+
+
+def personal_on_caster(
+    spell_range: str, caster: Character, target: Character | None
+) -> bool:
+    """Whether a spell skips its target's Magic Resistance for being of
+    Personal Range and cast on its own caster. A spell of any other Range
+    must penetrate the caster's resistance even cast on themselves (DE p.
+    221; Errata p. 26)."""
+    return spell_range == PERSONAL and target is not None and target.id == caster.id
+
+
+def own_resistance_note(spell_name: str, caster: Character) -> str:
+    """The working's line for a Personal spell on its caster."""
+    return (
+        f"{spell_name} is Personal: {caster.name}'s own Magic Resistance doesn't "
+        f"stop it ({OWN_RESISTANCE_SOURCE})."
+    )
+
+
 def magic_resistance(
     magus: Character,
     form: str,
