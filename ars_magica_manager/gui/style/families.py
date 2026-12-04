@@ -27,7 +27,7 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Callable
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QLineF, QPointF, QRectF, QSize, Qt
@@ -2213,16 +2213,36 @@ class ExMiscellanea(Societas):
             x += width
 
         # Mist off the lake.
-        def mist(at_painter: QPainter, at: QPointF, rng: random.Random) -> None:
-            reach = rng.uniform(60, 120)
-            glow = QRadialGradient(at, reach)
-            glow.setColorAt(0, shade(p["paper-sheen"], round(110 * strength)))
-            glow.setColorAt(1, shade(p["paper-sheen"], 0))
-            at_painter.setPen(Qt.PenStyle.NoPen)
-            at_painter.setBrush(QBrush(glow))
-            at_painter.drawEllipse(at, reach, reach * 0.45)
+        _wrapped_marks(painter, chance, 5, partial(_lake_mist, p=p, strength=strength))
 
-        _wrapped_marks(painter, chance, 5, mist)
+
+def _lake_mist(
+    painter: QPainter, at: QPointF, rng: random.Random, p: Palette, strength: float
+) -> None:
+    """One drift of mist off Cad Gadu's lake over Ex Miscellanea's
+    patchwork, centred at `at`: a soft bank by day; by night a long, low,
+    faint streak of fog, since a round glow on the dark page reads as a
+    stray oval. A streak stays well short of a tile across, so it never
+    meets its own repeat and joins into a ruled band."""
+    painter.setPen(Qt.PenStyle.NoPen)
+    if not p.dark:
+        reach = rng.uniform(60, 120)
+        glow = QRadialGradient(at, reach)
+        glow.setColorAt(0, shade(p["paper-sheen"], round(110 * strength)))
+        glow.setColorAt(1, shade(p["paper-sheen"], 0))
+        painter.setBrush(QBrush(glow))
+        painter.drawEllipse(at, reach, reach * 0.45)
+        return
+    reach = rng.uniform(130, 200)
+    glow = QRadialGradient(QPointF(0, 0), reach)
+    glow.setColorAt(0, shade(p["paper-sheen"], round(80 * strength)))
+    glow.setColorAt(1, shade(p["paper-sheen"], 0))
+    painter.setBrush(QBrush(glow))
+    painter.save()
+    painter.translate(at)
+    painter.scale(1.0, 0.1)
+    painter.drawEllipse(QPointF(0, 0), reach, reach)
+    painter.restore()
 
 
 def _patch(
