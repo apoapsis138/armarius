@@ -61,7 +61,9 @@ def last_characteristic(
     book: chronicle.HasEntries, character_id: str, ability: str
 ) -> str:
     """The Characteristic last rolled with `ability` by `character_id` in
-    this Chronicle, else the first of the book's list."""
+    this Chronicle, else the first of the book's list. A roll keeps the
+    Characteristic's name apart from its term's label (Cunning for an
+    animal); an older one has only the label, the book's name then."""
     for entry in reversed(book.entries):
         if entry.kind != chronicle.ROLL:
             continue
@@ -69,11 +71,12 @@ def last_characteristic(
             continue
         terms = chronicle.terms_of(entry.body)
         names = [term[0] for term in terms]
-        if not names or names[0] not in ROLL_CHARACTERISTICS:
+        rolled_with = entry.body.get("characteristic") or (names[0] if names else "")
+        if rolled_with not in ROLL_CHARACTERISTICS:
             continue
         rolled = names[1] if len(names) > 1 and names[1] not in _PENALTIES else ""
         if rolled.removesuffix(" (no score)") == ability:
-            return names[0]
+            return rolled_with
     return ROLL_CHARACTERISTICS[0]
 
 
@@ -285,7 +288,7 @@ def roll_form(
         return chronicle.why_not_roll(saga, session, request_of(values), who)
 
     def the_roll(values: dict[str, Any]) -> str:
-        return roll_words(saga, character, request_of(values))
+        return roll_words(saga, request_of(values))
 
     def apply(values: dict[str, Any]) -> Any:
         return free_roll.rolled_here(saga, values, request_of(values), table.roll)
@@ -306,17 +309,15 @@ def roll_form(
 _COUNTS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
 
 
-def roll_words(saga: Saga, character: Character, request: chronicle.RollRequest) -> str:
+def roll_words(saga: Saga, request: chronicle.RollRequest) -> str:
     """The roll as the form will make it, from the terms the Chronicle's
     card shows (chronicle.sheet_terms), in markup: "[b]Stress die +5[/]
-    against Ease Factor 9: Strength +1, Athletics +3." Cunning stands for an animal's
-    Intelligence; "" when the sheet can't be rolled (the form says why)."""
+    against Ease Factor 9: Strength +1, Athletics +3."; "" when the sheet
+    can't be rolled (the form says why)."""
     try:
         terms, extra = chronicle.sheet_terms(saga, request)
     except ValueError:
         return ""
-    if character.animal is not None:
-        terms = [("Cunning", n) if t == "Intelligence" else (t, n) for t, n in terms]
     die = "Stress die" if request.stress else "Simple die"
     total = sum(amount for _label, amount in terms)
     said = f"[b]{die} {dice_text.signed(total)}[/]"
