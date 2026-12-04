@@ -25,16 +25,21 @@ KindLists, each with its `_*_fields` builder. Build Points are small
 rule functions over the book's two tables, which the lists, the forms'
 inspectors and the tomb's total all read. Overcome It is one form a step:
 each builds the next from a Springing, which keeps what has been said so
-far (Command, as every multi-step action here)."""
+far (Command, as every multi-step action here). Each step that rolls (the
+look for it, and each character's action) is a Table roll on the one
+wrapper (`table_rolls.rolled`, a Decorator): Roll for me or I'll roll it,
+rolled for the character facing it and, at a Session, posted to the
+Chronicle naming them and the trap or ward."""
 
 from __future__ import annotations
 
 import random
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Required, TypedDict, cast
 
-from . import place_events, sourcebooks
+from . import entered_dice as entering
+from . import place_events, sourcebooks, table_rolls
 from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
@@ -1144,6 +1149,8 @@ class Obstacle:
     penetration: int | None = None
     #: The trap itself, to mark sprung or reset.
     trap: TombTrap | None = None
+    #: The talisman or ward itself, to find again on a trial's copy.
+    ward: TombWard | None = None
 
 
 def _trap_obstacle(trap: TombTrap) -> Obstacle:
@@ -1166,6 +1173,7 @@ def _ward_obstacle(ward: TombWard, ease: int) -> Obstacle:
         "its effect",
         ward.get("effect") or "",
         penetration=whole_number(ward.get("penetration")),
+        ward=ward,
     )
 
 
@@ -1188,10 +1196,77 @@ class Springing:
     place: Neighbour
     obstacle: Obstacle
     party: list[Character]
-    rng: random.Random
+    #: The source of chance Overcome It was given, which each of its
+    #: rolls draws from under Roll for me (None: the table's dice).
+    rng: random.Random | None = None
     acted: list[Acted] = field(default_factory=list)
     #: How the look for it went, as plain lines.
     spotting: list[str] = field(default_factory=list)
+    #: Which rolls the Chronicle couldn't keep, and why, as plain lines.
+    unkept: list[str] = field(default_factory=list)
+
+
+def _replayed(spring: Springing, saga: Saga) -> Springing:
+    """`spring` as a roll plays it on `saga`: itself on its own saga; on
+    the trial's copy, its place, trap or ward and party looked up there
+    afresh, and what has happened so far copied (entered_dice.Gone if one
+    of them was deleted while the dice were entered)."""
+    if saga is spring.saga:
+        return spring
+    place = saga.neighbours[entering.place(spring.saga.neighbours, spring.place)]
+    obstacle = spring.obstacle
+    if obstacle.trap is not None:
+        trap = traps(place)[entering.place(traps(spring.place), obstacle.trap)]
+        obstacle = replace(obstacle, trap=trap)
+    if obstacle.ward is not None:
+        ward = wards(place)[entering.place(wards(spring.place), obstacle.ward)]
+        obstacle = replace(obstacle, ward=ward)
+    return replace(
+        spring,
+        saga=saga,
+        place=place,
+        obstacle=obstacle,
+        party=[entering.found(saga.character(c.id)) for c in spring.party],
+        acted=list(spring.acted),
+        spotting=list(spring.spotting),
+        unkept=list(spring.unkept),
+    )
+
+
+def _stress(
+    spring: Springing,
+    who: Character,
+    label: str,
+    source: random.Random,
+    said: Callable[[dice.DieResult], str],
+) -> tuple[dice.DieResult, str]:
+    """`who`'s stress die for the roll `label` names ("Gregor Acts:
+    Drop"), drawn from `source` or, at a Session, posted to the Chronicle
+    with the line `said` makes of it: the die, and that line, marked when
+    its die was entered; a roll the Chronicle couldn't keep is noted in
+    `spring.unkept`. ValueError or DiceUnavailable when it can't be
+    drawn."""
+    with table_rolls.drawing(
+        spring.saga, escape(label), character_id=who.id, own=source
+    ) as drawn:
+        dice.rolling(drawn.dice, label)
+        die = dice.stress_die(drawn.dice, saga=spring.saga)
+        line = said(die)
+        drawn.lines = [line]
+    if drawn.refused:
+        spring.unkept.append(f"{label} isn't in the Chronicle: {drawn.refused}")
+    return die, table_rolls.marked(line)
+
+
+def _die_words(die: dice.DieResult) -> str:
+    """The die as a roll's line says it: its value, or a botch."""
+    return "a botch" if die.botched else str(die.value)
+
+
+def _shown(spring: Springing, words: list[str]) -> list[str]:
+    """What Overcome It shows at its end: `words`, and any roll the
+    Chronicle couldn't keep."""
+    return notes(*(escape(line) for line in [*words, *spring.unkept]))
 
 
 def _party(saga: Saga) -> list[Character]:
@@ -1282,26 +1357,68 @@ def _opening_live(saga: Saga, obstacle: Obstacle, values: dict[str, Any]) -> str
     return "\n".join(lines)
 
 
+def _looks(obstacle: Obstacle, values: dict[str, Any]) -> bool:
+    """Whether they look for it first, rolling Per + Awareness each."""
+    return bool(values.get("look")) and obstacle.spot is not None
+
+
 def _opening(
-    saga: Saga, place: Neighbour, obstacle: Obstacle, rng: random.Random
+    saga: Saga, place: Neighbour, obstacle: Obstacle, rng: random.Random | None
 ) -> Form:
+    """Who is there, and whether they look for it first: each look a
+    roll of the looker's, on the wrapper."""
+    start = Springing(saga, place, obstacle, [], rng)
+
+    def lookers(values: dict[str, Any]) -> list[str]:
+        if not _looks(obstacle, values):
+            return []
+        return [c.id for c in _chosen(saga, values)[1]]
+
+    return table_rolls.rolled(
+        saga,
+        lambda on, source: _opening_step(_replayed(start, on), source),
+        rng=rng,
+        posting=table_rolls.Posting.AS_BUILT,
+        also=lookers,
+        dice_if=lambda values: _looks(obstacle, values),
+    )
+
+
+def _opening_step(start: Springing, source: random.Random) -> Form:
+    saga, obstacle = start.saga, start.obstacle
+
     def apply(values: dict[str, Any]) -> Any:
         danger, party = _chosen(saga, values)
         if danger is None:
             return Refuse("Overcome It", "Choose who is in danger.")
-        spring = Springing(saga, place, obstacle, party, rng)
-        if not values.get("look") or obstacle.spot is None:
+        spring = replace(start, party=party, acted=[], spotting=[], unkept=[])
+        # (`_looks` says spot is set; the test again is for the type.)
+        if not _looks(obstacle, values) or obstacle.spot is None:
             return action_form(spring)
         ease = et.spot_ease(obstacle.spot, values.get("light") or "")
-        seen = [c for c in party if _spots(spring, c, ease)]
+        try:
+            seen = [c for c in party if _spots(spring, c, ease, source)]
+        except entering.Gone:
+            raise
+        except (ValueError, table_rolls.DiceUnavailable) as problem:
+            return notes(escape(str(problem)))
         if seen:
             return seen_form(spring, seen)
         return action_form(spring)
+
+    def problem(values: dict[str, Any]) -> str | None:
+        # Every looker asked before the first look is posted.
+        if not _looks(obstacle, values):
+            return None
+        return table_rolls.why_not_draw(
+            saga, [c.id for c in _chosen(saga, values)[1]], values
+        )
 
     return Form(
         f"Overcome It: {escape(obstacle.name)}",
         lambda: _opening_fields(saga, obstacle),
         apply,
+        validate=problem,
         live=lambda values: _opening_live(saga, obstacle, values),
         inspector="It Stands in the Way",
         save_label="Next",
@@ -1309,17 +1426,24 @@ def _opening(
     )
 
 
-def _spots(spring: Springing, who: Character, ease: int) -> bool:
+def _spots(spring: Springing, who: Character, ease: int, source: random.Random) -> bool:
     """Rolls `who`'s Per + Awareness against `ease`, noting how it went."""
     score, words = roll_score(who, "Per + Awareness")
-    die = dice.stress_die(spring.rng, saga=spring.saga)
-    total = score + die.value
-    seen = total >= ease and not die.botched
-    spring.spotting.append(
-        f"{who.name}: {words} + {'a botch' if die.botched else die.value} = "
-        f"{total} against {ease}: {'spots it' if seen else 'sees nothing'}."
-    )
-    return seen
+
+    def seen(die: dice.DieResult) -> bool:
+        return score + die.value >= ease and not die.botched
+
+    def said(die: dice.DieResult) -> str:
+        return (
+            f"{who.name}: {words} + {_die_words(die)} = "
+            f"{score + die.value} against {ease}: "
+            f"{'spots it' if seen(die) else 'sees nothing'}."
+        )
+
+    label = f"{who.name} looks for {spring.obstacle.name}"
+    die, line = _stress(spring, who, label, source, said)
+    spring.spotting.append(line)
+    return seen(die)
 
 
 LEAVE, DEAL, SPRINGS = "leave", "deal", "springs"
@@ -1340,8 +1464,9 @@ def seen_form(spring: Springing, seen: list[Character]) -> Form:
             line = f"{who} found {obstacle.name} before it sprang, and dealt with it."
         else:
             line = f"{who} found {obstacle.name} before it sprang, and left it be."
-        _write(spring, line)
-        return notes(line)
+        words = [*spring.spotting, line]
+        _write(spring, " ".join(words))
+        return _shown(spring, words)
 
     return Form(
         f"Spotted: {escape(obstacle.name)}",
@@ -1464,8 +1589,21 @@ def _passes(obstacle: Obstacle, values: dict[str, Any]) -> bool:
     )
 
 
-def _acted(spring: Springing, who: Character, values: dict[str, Any]) -> Acted:
-    """What `who`'s turn came to: rolled, unless he needs no roll."""
+def _rolls(obstacle: Obstacle, values: dict[str, Any]) -> bool:
+    """Whether a turn rolls: not passing untouched, nor a Fast-Cast spell,
+    nor an action that needs no roll."""
+    return (
+        not _passes(obstacle, values)
+        and not values.get("fast_cast")
+        and bool(str(values.get("roll") or "").strip())
+    )
+
+
+def _acted(
+    spring: Springing, who: Character, values: dict[str, Any], source: random.Random
+) -> Acted:
+    """What `who`'s turn came to: rolled from `source`, unless they need
+    no roll."""
     doing = str(values.get("action") or "").strip()
     name = f"{who.name}, {doing}," if doing else who.name
     obstacle = spring.obstacle
@@ -1480,23 +1618,48 @@ def _acted(spring: Springing, who: Character, values: dict[str, Any]) -> Acted:
         return Acted(who, f"{name} makes no roll.", False)
     ease = et.action_ease(obstacle.ease, values.get("adjust") or 0)
     score, words = roll_score(who, roll)
-    die = dice.stress_die(spring.rng, saga=spring.saga)
-    total = score + die.value
-    rolled = f"{words} + {'a botch' if die.botched else die.value}"
-    if die.botched:
-        return Acted(who, f"{name} botches ({rolled}).", False)
-    clear = total >= ease
-    verb = "succeeds" if clear else "fails"
-    return Acted(who, f"{name} {verb} ({rolled} = {total} against {ease}).", clear)
+
+    def clear(die: dice.DieResult) -> bool:
+        return not die.botched and score + die.value >= ease
+
+    def said(die: dice.DieResult) -> str:
+        rolled = f"{words} + {_die_words(die)}"
+        if die.botched:
+            return f"{name} botches ({rolled})."
+        verb = "succeeds" if clear(die) else "fails"
+        return f"{name} {verb} ({rolled} = {score + die.value} against {ease})."
+
+    label = f"{who.name} Acts: {obstacle.name}"
+    die, line = _stress(spring, who, label, source, said)
+    return Acted(who, line, clear(die))
 
 
 def action_form(spring: Springing) -> Form:
-    """The next character's turn: what he does and rolls; his roll is made
-    when he goes on, so those after him see how it went."""
+    """The next character's turn, a roll of theirs on the wrapper: what
+    they do and roll; the roll is made when they go on, so those after them
+    see how it went."""
+    who = spring.party[len(spring.acted)]
+    return table_rolls.rolled(
+        spring.saga,
+        lambda on, source: _action_step(_replayed(spring, on), source),
+        rng=spring.rng,
+        character_id=who.id,
+        posting=table_rolls.Posting.AS_BUILT,
+        dice_if=lambda values: _rolls(spring.obstacle, values),
+    )
+
+
+def _action_step(spring: Springing, source: random.Random) -> Form:
     who = spring.party[len(spring.acted)]
 
     def apply(values: dict[str, Any]) -> Any:
-        spring.acted.append(_acted(spring, who, values))
+        try:
+            acted = _acted(spring, who, values, source)
+        except entering.Gone:
+            raise
+        except (ValueError, table_rolls.DiceUnavailable) as problem:
+            return notes(escape(str(problem)))
+        spring.acted.append(acted)
         if len(spring.acted) < len(spring.party):
             return action_form(spring)
         return it_acts(spring)
@@ -1504,7 +1667,11 @@ def action_form(spring: Springing) -> Form:
     def problem(values: dict[str, Any]) -> str | None:
         if values.get("fast_cast") or _passes(spring.obstacle, values):
             return None
-        return roll_problem(str(values.get("roll") or ""))
+        wrong = roll_problem(str(values.get("roll") or ""))
+        if wrong or not _rolls(spring.obstacle, values):
+            return wrong
+        # One who can't roll is asked again, not the whole account ended.
+        return table_rolls.why_not_draw(spring.saga, [who.id], values)
 
     return Form(
         f"{escape(who.name)} Acts: {escape(spring.obstacle.name)}",
@@ -1585,13 +1752,13 @@ def _it_acts_live(spring: Springing, values: dict[str, Any]) -> str:
 
 def it_acts(spring: Springing) -> Form:
     """The last step: it acts on those who failed and weren't helped, and
-    the outcome goes in the place's diary."""
+    the whole account goes in the place's diary and is shown."""
     obstacle = spring.obstacle
 
     def apply(values: dict[str, Any]) -> Any:
         hurt = _suffering(spring, values)
         trap = obstacle.trap
-        words = [acted.line for acted in spring.acted]
+        words = [*spring.spotting, *(acted.line for acted in spring.acted)]
         words.append(
             f"{', '.join(hurt)} suffered {obstacle.name}."
             if hurt
@@ -1606,7 +1773,7 @@ def it_acts(spring: Springing) -> Form:
             else:
                 trap.pop("sprung", None)
         _write(spring, " ".join(words))
-        return notes(words[-2] if outcome else words[-1])
+        return _shown(spring, words)
 
     return Form(
         f"It Acts: {escape(obstacle.name)}",
@@ -1660,7 +1827,7 @@ def overcome_trap(
     trap = listed[index]
     if trap.get("sprung"):
         return _reset_step(trap)
-    return _opening(saga, place, _trap_obstacle(trap), rng or random.Random())
+    return _opening(saga, place, _trap_obstacle(trap), rng)
 
 
 def overcome_ward(
@@ -1678,9 +1845,7 @@ def overcome_ward(
         return Refuse(
             "Overcome It", f"{escape(listed[index]['name'])} stands in nobody's way."
         )
-    return _opening(
-        saga, place, _ward_obstacle(listed[index], ease), rng or random.Random()
-    )
+    return _opening(saga, place, _ward_obstacle(listed[index], ease), rng)
 
 
 # -- marking a place as a tomb, and its tab --
