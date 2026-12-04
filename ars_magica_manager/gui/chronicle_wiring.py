@@ -18,7 +18,7 @@ from PySide6.QtCore import QFileSystemWatcher, QObject, Signal
 from .. import at_table, chronicle, virtual_tabletop
 from ..markup import escape
 from ..models import Saga, Session
-from .chronicle_pane import ChroniclePane, remembered_collapsed
+from .chronicle_pane import ChroniclePane
 
 if TYPE_CHECKING:
     # The seat's connection libraries stay unloaded until a game is joined.
@@ -105,7 +105,10 @@ class ChronicleWiring(QObject):
         self._watch(book.path)
         if fresh:
             begun_now = session.id != self.under_way_at_open
-            self.pane.set_collapsed(False if begun_now else remembered_collapsed())
+            if begun_now:
+                self.pane.set_collapsed(False)
+            else:
+                self.pane.restore()
             # Opened once on Begin; from then on as it was left.
             self.under_way_at_open = session.id
 
@@ -163,7 +166,7 @@ class ChronicleWiring(QObject):
         at_table.use_seat(table)
         self.pane.attach(saga, session, held, player_id, table)
         if fresh:
-            self.pane.set_collapsed(remembered_collapsed())
+            self.pane.restore()
 
     def _held(self, seat: SeatSession, session: Session) -> chronicle.SeatChronicle:
         """The seat's Chronicle, its events connection followed once."""

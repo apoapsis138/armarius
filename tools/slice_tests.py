@@ -256,6 +256,12 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     ),
     # A form's Die tiles, and the die drawn on them and in the Chronicle.
     "ars_magica_manager/gui/form_tiles.py": ("test_gui_roll_form.py",),
+    # The fold both the Chronicle pane and every Inspector use.
+    "ars_magica_manager/gui/fold.py": (
+        "test_gui_inspector_fold.py",
+        "test_gui_chronicle_pane.py",
+        "test_chronicle_wiring.py",
+    ),
     "ars_magica_manager/gui/drawn_die.py": (
         "test_gui_chronicle_pane.py",
         "test_gui_roll_form.py",
