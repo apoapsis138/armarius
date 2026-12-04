@@ -21,14 +21,15 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..models import Character, Saga, Tribunal
+from ..models import Character, Covenant, Saga, Tribunal
 from ..rules.rhine_ranks import gauntlet_year
-from . import CharterCustom, TribunalPackage, data, register
+from . import CharterCustom, Sigil, TribunalPackage, data, register
 
 KEY = "provence"
 
 #: How many of the latest meetings a magus must have attended.
 LAST_MEETINGS = 3
+NOT_GRANTED = "a newcomer not granted residency at this meeting"
 
 
 def _dict(tribunal: Tribunal, name: str) -> dict[str, Any]:
@@ -96,6 +97,26 @@ def magus_facts(
     return [("Residency", f"{'Resident' if resident else 'Not resident'}: {why}")]
 
 
+def may_vote(
+    saga: Saga, tribunal: Tribunal, _covenant: Covenant, seats: list[Sigil]
+) -> list[str]:
+    """Only a resident votes at the Tribunal's meeting (p. 22): a magus's
+    own sigil; those he holds for others are theirs. A newcomer the
+    residency step didn't grant residency is no resident, though it wrote
+    them down as attending."""
+    step = (tribunal.meeting or {}).get("provence_residency", {})
+    refused = set(step.get("newcomers", [])) - set(step.get("granted", []))
+    found = []
+    for seat in seats:
+        magus = saga.character(seat.magus_id or None) if not seat.proxy else None
+        if magus is not None and magus.id in refused:
+            resident, why = False, NOT_GRANTED
+        else:
+            resident, why = residency(tribunal, magus) if magus else (True, "")
+        found.append("" if resident else f"Not resident: {why} (F&F p. 22)")
+    return found
+
+
 PROVENCE = TribunalPackage(
     KEY,
     "Provence",
@@ -103,6 +124,7 @@ PROVENCE = TribunalPackage(
     book="F&F",
     meeting_steps=("residency",),
     magus_facts=magus_facts,
+    may_vote=may_vote,
     about="Any magus may found a covenant, with no leave from the Tribunal. "
     "A magus is a resident who attended one of its last three meetings or "
     "was granted residency by vote at his first.",

@@ -10,26 +10,27 @@ from __future__ import annotations
 
 import heapq
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from typing import NamedTuple
 
-from . import arms, catalog, meeting, tribunal_packages, tribunals, world
+from . import arms, catalog, meeting, tribunal_packages, tribunals
 from .arms import Arms
 from .markup import plural
 from .models import HALL_LAYOUTS, Case, Covenant, Meeting, Saga, Tribunal
 from .sheets import tribunal as tribunal_sheet
-from .tribunal_packages import Envoy, HallPlan
+from .tribunal_packages import Envoy, HallPlan, Sigil
 
 
 @dataclass(frozen=True)
 class Seat:
-    """One seat in the hall: whose (a named magus's, an unnamed one's or a
-    proxy's), their House (None when it isn't known), and the side it
-    voted (meeting.FOR, AGAINST or UNDECIDED). A named magus's seat keeps
-    their id. `out` says why a seat casts no vote (meeting.ABSENT, a
-    proxy the Presiding Quaesitor set aside, a credential not shown): such
-    a seat still shows, faded, and is counted in no tally."""
+    """One seat in the hall, one sigil: whose (a named magus's, an unnamed
+    one's or a proxy's), their House (None when it isn't known), and the
+    side it voted (meeting.FOR, AGAINST or UNDECIDED). A named magus's
+    seat keeps their id; a sigil another holds names its `holder`. `out`
+    says why a seat casts no vote (meeting.ABSENT, a proxy the Presiding
+    Quaesitor set aside, a credential not shown, the customs): such a
+    seat still shows, faded, and is counted in no tally."""
 
     who: str
     house_id: str | None
@@ -37,13 +38,15 @@ class Seat:
     proxy: bool = False
     magus_id: str = ""
     out: str = ""
+    holder: str = ""
 
 
 @dataclass(frozen=True)
 class Bench:
-    """A covenant's seats (or an envoy's one), and its arms for the
-    pennant over them; `called` is False until the Praeco has called it.
-    `in_person` counts the magi in the hall, whether they vote or not."""
+    """One group's seats (a covenant's, an envoy's, or the envoys the
+    customs seat together), and its arms for the pennant over them;
+    `called` is False until the Praeco has called it. `in_person` counts
+    the magi in the hall, whether they vote or not."""
 
     covenant: Covenant | Envoy
     seats: tuple[Seat, ...]
@@ -57,52 +60,38 @@ def votes_in(bench: Bench) -> list[Seat]:
     return [s for s in bench.seats if not s.out]
 
 
-def _members(
-    saga: Saga, tribunal: Tribunal, meeting_: Meeting, covenant: Covenant
-) -> list[Seat]:
-    """Who sits for `covenant`, every side undecided: its named magi
-    (but the officers, who stand on the floor), then its unnamed ones,
-    then the proxies it carries. The absent, proxies set aside and a
-    covenant without its credential keep their seats, out of the vote."""
-    here, unnamed_here = meeting.answering(saga, tribunal, meeting_, covenant)
-    credential = tribunal_packages.of(tribunal).credential
-    lacking = (
-        ""
-        if meeting.shows(saga, tribunal, meeting_, covenant)
-        else f"Did not show its {credential}"
+def _seat(sigil: Sigil) -> Seat:
+    return Seat(
+        sigil.who,
+        sigil.house_id,
+        meeting.UNDECIDED,
+        sigil.proxy,
+        sigil.magus_id,
+        sigil.out,
+        sigil.holder,
     )
-    seats = [
-        Seat(
-            m.name,
-            m.hermetic.house,
-            meeting.UNDECIDED,
-            magus_id=m.id,
-            out=lacking if m in here else meeting.ABSENT,
+
+
+def _sided(sigils: list[Sigil], calls: dict[str, meeting.Called]) -> tuple[Seat, ...]:
+    """The group's seats, each voter's (a covenant's, an envoy's) taking
+    the sides its call gave: For, undecided, Against, the order its votes
+    fill from its first seat; a seat out of the vote keeps its place."""
+    sides: dict[str, Iterator[str]] = {}
+    for voter in dict.fromkeys(s.voter for s in sigils):
+        call = calls.get(voter)
+        yes, no = (call.yes, call.no) if call is not None else (0, 0)
+        voting = sum(1 for s in sigils if s.voter == voter and not s.out)
+        sides[voter] = iter(
+            [meeting.FOR] * yes
+            + [meeting.UNDECIDED] * (voting - yes - no)
+            + [meeting.AGAINST] * no
         )
-        for m in world.covenant_magi(saga, covenant)
-        if not meeting.is_silent(saga, tribunal, m)
-    ]
-    seats += [
-        Seat(
-            f"A magus of {covenant.name}",
-            None,
-            meeting.UNDECIDED,
-            out=lacking if i < unnamed_here else meeting.ABSENT,
-        )
-        for i in range(covenant.unnamed_magi)
-    ]
-    set_aside = meeting.ruling(meeting_, covenant) != meeting.ALLOWED
-    proxy_out = lacking or (meeting.PROXY_SET_ASIDE if set_aside else "")
-    seats += [
-        Seat(
-            f"A proxy carried by {covenant.name}",
-            None,
-            meeting.UNDECIDED,
-            proxy=True,
-            out=proxy_out,
-        )
-    ] * meeting.carried(tribunal, meeting_, covenant)
-    return seats
+    return tuple(
+        _seat(s)
+        if s.out
+        else replace(_seat(s), side=next(sides[s.voter], meeting.UNDECIDED))
+        for s in sigils
+    )
 
 
 def benches(
@@ -112,44 +101,28 @@ def benches(
     case: Case | None,
     called: int | None = None,
 ) -> list[Bench]:
-    """The hall, covenant by covenant in the order of the roll: each
-    seat's side as the vote on `case` goes (every seat undecided with no
-    case). With `called`, only the first `called` covenants have been
+    """The hall, group by group in the order of the roll (meeting.seating):
+    each seat's side as the vote on `case` goes (every seat undecided with
+    no case). With `called`, only the first `called` groups have been
     called; the others' seats are not yet decided."""
-    found: list[Bench] = []
     calls = (
-        list(meeting.call_the_vote(saga, tribunal, meeting_, case))
+        {
+            c.covenant.id: c
+            for c in meeting.call_the_vote(saga, tribunal, meeting_, case)
+        }
         if case is not None
-        else []
+        else {}
     )
-    for index, covenant in enumerate(meeting.voters(saga, tribunal, meeting_)):
-        if isinstance(covenant, Envoy):
-            who = covenant.name
-            if covenant.speaks_for:
-                who += f", for {covenant.speaks_for}"
-            members = [Seat(who, None, meeting.UNDECIDED)]
-            in_person = 1
-        else:
-            members = _members(saga, tribunal, meeting_, covenant)
-            in_person = meeting.in_person(saga, meeting_, covenant)
+    found: list[Bench] = []
+    for index, (group, sigils) in enumerate(meeting.seating(saga, tribunal, meeting_)):
         shown = called is None or index < called
-        yes = no = 0
-        if shown and index < len(calls):
-            yes, no = calls[index].yes, calls[index].no
-        # For, undecided, Against: the order a block's votes fill from its
-        # start; a seat out of the vote keeps its place.
-        voting = sum(1 for s in members if not s.out)
-        sides = iter(
-            [meeting.FOR] * yes
-            + [meeting.UNDECIDED] * (voting - yes - no)
-            + [meeting.AGAINST] * no
-        )
-        seats = tuple(
-            s if s.out else replace(s, side=next(sides, meeting.UNDECIDED))
-            for s in members
-        )
-        shield = None if isinstance(covenant, Envoy) else arms.arms_of(covenant)
-        found.append(Bench(covenant, seats, shield, shown, in_person))
+        seats = _sided(sigils, calls if shown else {})
+        if isinstance(group, Envoy):
+            shield, in_person = None, sum(1 for s in seats if not s.proxy)
+        else:
+            shield = arms.arms_of(group)
+            in_person = meeting.in_person(saga, meeting_, group)
+        found.append(Bench(group, seats, shield, shown, in_person))
     return found
 
 
@@ -334,7 +307,9 @@ def seat_card(bench: Bench, seat: Seat) -> Card:
         ("House", house.name if house is not None else "Not known"),
         ("Vote", vote),
     )
-    if seat.proxy:
+    if seat.holder:
+        facts += (("Held by", seat.holder),)
+    elif seat.proxy:
         facts += (("Sits as", "A proxy"),)
     return Card(seat.who, bench.covenant.name, facts)
 

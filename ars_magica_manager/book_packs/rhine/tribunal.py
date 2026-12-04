@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 from ... import world
 from ...models import Character
 from ...rules import rhine_ranks
-from ...tribunal_packages import rhine as rhine_package
 from ...tribunal_packages.rhine import KEY
 from ..builder import paragraphs, titled
 from .history import ERAS, REGION_HISTORY
@@ -452,7 +451,7 @@ def finish(rhine: Rhine) -> None:
             "too.",
         )
     _gilds(rhine)
-    _proxies(rhine)
+    _retired_sigils(rhine)
     for year, title, says in RULINGS:
         b.ruling(tribunal, title, year, says)
     _case_text(rhine)
@@ -482,16 +481,9 @@ def _gilds(rhine: Rhine) -> None:
             leaders=[rhine.magi[k] for k in leader_keys if k in rhine.magi],
             magi=magi,
         )
-    held = rhine_package.sigil_held_by(tribunal)
     for owner, holder in SIGILS_HELD.items():
         if owner in rhine.magi and holder in rhine.magi:
-            held[rhine.magi[owner].id] = rhine.magi[holder].id
-
-
-#: Sigils of living Tremere magi their exarchs vote with, beyond those of
-#: their own covenant: Stentorius holds Triamore's two, Severicus holds
-#: Hygwald Veritas's of Waddenzee.
-TREMERE_SIGILS = {"fengheld": 2, "roznov": 1}
+            rhine.magi[owner].hermetic.sigil_holder = rhine.magi[holder].id
 
 
 def sigils_by_rank(summary: str) -> int:
@@ -520,17 +512,26 @@ def rank_sigils(character: Character) -> int:
     return max(held) if held else sigils_by_rank(character.summary)
 
 
-def _proxies(rhine: Rhine) -> None:
-    """The proxies each covenant carries to the meeting of 1221: its
-    masters' and archmagi's retired sigils, and the Tremere sigils its
-    exarch holds for magi of other covenants."""
-    tribunal = rhine.tribunal
-    assert tribunal is not None
-    for key, covenant in rhine.covenants.items():
-        held = sum(
-            rank_sigils(c)
-            for c in rhine.b.saga.characters
-            if c.covenant_id == covenant.id and c.type == "magus"
-        ) + TREMERE_SIGILS.get(key, 0)
-        if held:
-            tribunal.proxies[covenant.id] = held
+#: The retired magi whose sigils the book names their holders casting
+#: (Guardians of the Forests p. 26).
+RETIRED_SIGILS = {
+    "murion": ("Bonisagus", "Notatus"),
+    "urgen": ("Bjornaer",),
+    "vinaria": ("Merinita",),
+}
+#: A retired magus the book doesn't name, as the rite of promotion
+#: writes them.
+UNNAMED_RETIRED = "a retired magus"
+
+
+def _retired_sigils(rhine: Rhine) -> None:
+    """Each master and archmage holds the retired magi's sigils their rank
+    confers (p. 16), named where the book names them (p. 26): seats of
+    their own in the hall, sitting with them."""
+    ids = {magus.id: key for key, magus in rhine.magi.items()}
+    for magus in rhine.b.saga.characters:
+        count = rank_sigils(magus) if magus.type == "magus" else 0
+        if not count:
+            continue
+        named = list(RETIRED_SIGILS.get(ids.get(magus.id, ""), ()))[:count]
+        magus.hermetic.held_sigils = named + [UNNAMED_RETIRED] * (count - len(named))

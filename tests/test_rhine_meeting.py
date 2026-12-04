@@ -398,14 +398,13 @@ def test_the_rite_introduces_the_new_magi_and_confers_the_sigils():
     assert {"intro_felicia", "intro_arn"} <= set(fields) and "intro_old" not in fields
     assert "recruited hedge wizard" in fields["intro_arn"].hint
     assert fields["sigil_0"].value == "Notatus"
-    assert tribunal.proxies.get("cov1", 0) == 0
-    keep_at_roll = tribunal.meeting["attendance"]["cov1"]["proxies"]
     _save(rite, sigil_0="Notatus")
-    assert tribunal.proxies["cov1"] == 1
-    assert tribunal.meeting["attendance"]["cov1"]["proxies"] == keep_at_roll + 1
-    assert rhine.entrusted(tribunal)["mag1"] == ["Notatus"]
+    # The sigil is Leandro's to cast, a seat of its own beside his, not
+    # a proxy his covenant carries.
+    assert tribunal.proxies.get("cov1", 0) == 0
+    assert leandro.hermetic.held_sigils == ["Notatus"]
     assert rhine.promotions(tribunal)[0]["conferred"] == 1228
-    assert ("Sigils by proxy", "Notatus") in rhine.magus_facts(saga, tribunal, leandro)
+    assert ("Sigils held", "Notatus") in tribunal_packages.magus_facts(saga, leandro)
     minutes = tribunal.diary[-1].details
     assert "Introduced: Felicia, trained by Murion" in minutes
     assert "the sigil of Notatus" in minutes
@@ -417,12 +416,10 @@ def test_the_rite_introduces_the_new_magi_and_confers_the_sigils():
     fields = {f.key: f for f in again.fields()}
     assert fields["confer_0"].value is True and fields["intro_felicia"].value is True
     _save(again, sigil_0="Bonisagus", intro_arn=False)
-    assert tribunal.proxies["cov1"] == 1
-    assert rhine.entrusted(tribunal)["mag1"] == ["Bonisagus"]
+    assert leandro.hermetic.held_sigils == ["Bonisagus"]
     assert tribunal.meeting["rhine_rite"]["introduced"] == ["felicia"]
     _save(meeting.step_form(saga, tribunal, step), confer_0=False)
-    assert tribunal.proxies.get("cov1", 0) == 0
-    assert "mag1" not in rhine.entrusted(tribunal)
+    assert leandro.hermetic.held_sigils == []
     assert rhine.promotions(tribunal)[0]["conferred"] is None
 
 

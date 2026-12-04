@@ -81,11 +81,11 @@ from .models import (
     TribunalDiaryEntry,
 )
 from .references import Fact
-from .rules import debate, hermetic_law
+from .rules import debate, hermetic_law, sigils
 from .rules.apprentice_seasons import gifted
 from .sections import BUSINESS_SECTION, VOTE_SECTION
 from .sheets import tribunal as tribunal_sheet
-from .tribunal_packages import Envoy
+from .tribunal_packages import Envoy, Sigil
 
 #: How many days a meeting lasts unless the storyguide says otherwise.
 DEFAULT_DAYS = 3
@@ -212,6 +212,13 @@ def is_silent(saga: Saga, tribunal: Tribunal, magus: Character) -> bool:
     return not tribunal_packages.of(tribunal).redcaps_vote or not gifted(magus)
 
 
+def _held_in(saga: Saga, magus: Character, roll: set[str]) -> bool:
+    """Whether a magus of one of the `roll`'s covenants holds `magus`'s
+    sigil (so it sits with them, not with `magus`)."""
+    _name, holder = sigils.sigil_holder(saga, magus)
+    return holder is not None and holder.covenant_id in roll
+
+
 def answering(
     saga: Saga, tribunal: Tribunal, meeting: Meeting, covenant: Covenant
 ) -> tuple[list[Character], int]:
@@ -223,7 +230,12 @@ def answering(
     here = in_person(saga, meeting, covenant)
     if "present" in _attendance(meeting, covenant):
         return named, max(0, min(covenant.unnamed_magi, here - len(named)))
-    voting = [m for m in named if not is_silent(saga, tribunal, m)]
+    roll = {c.id for c in tribunals.covenants_of(saga, tribunal)}
+    voting = [
+        m
+        for m in named
+        if not is_silent(saga, tribunal, m) and not _held_in(saga, m, roll)
+    ]
     away = max(0, len(named) + covenant.unnamed_magi - here)
     unnamed_away = min(away, covenant.unnamed_magi)
     gone = voting[len(voting) - min(len(voting), away - unnamed_away) :]
@@ -332,21 +344,159 @@ def shows(saga: Saga, tribunal: Tribunal, meeting: Meeting, covenant: Covenant) 
     return not tribunal_packages.lacks_credential(saga, tribunal, covenant)
 
 
-def present(
-    saga: Saga, tribunal: Tribunal, meeting: Meeting, covenant: Covenant
-) -> tuple[int, int]:
-    """`covenant`'s votes in the hall: its magi present (but the Praeco
-    and the Presiding Quaesitor, who don't vote), and the proxies it
-    carries that the Quaesitor allowed; none for a covenant that doesn't
-    show what its Tribunal's customs ask (its cathach)."""
+# -- seats: one for each sigil --
+#
+# Each seat in the hall is one voting sigil (tribunal_packages.Sigil): a
+# magus's own, a sigil held for another, or a proxy a covenant carries.
+# A held sigil sits with its holder's covenant, so it moves with them. A
+# seat that casts no vote keeps its place with its reason: its magus
+# absent, its holder absent or an officer, the proxies set aside, the
+# covenant's credential not shown, or as the customs say (may_vote).
+
+
+def held_by(saga: Saga, tribunal: Tribunal) -> dict[str, list[Character]]:
+    """The magi of the Tribunal's roll whose sigils another holds, by the
+    holder's id, in the order of the roll."""
+    found: dict[str, list[Character]] = {}
+    for covenant in tribunals.covenants_of(saga, tribunal):
+        for magus in world.covenant_magi(saga, covenant):
+            if is_silent(saga, tribunal, magus):
+                continue
+            _name, holder = sigils.sigil_holder(saga, magus)
+            if holder is not None:
+                found.setdefault(holder.id, []).append(magus)
+    return found
+
+
+def _holder_out(magus: Character, here: set[str], set_aside: bool) -> str:
+    """Why the sigils `magus` holds cast no vote ("" when they do). An
+    officer, who casts no vote of their own, still casts those."""
+    if magus.id not in here:
+        return f"Its holder, {magus.name}, is absent"
+    return PROXY_SET_ASIDE if set_aside else ""
+
+
+def seats_of(
+    saga: Saga,
+    tribunal: Tribunal,
+    meeting: Meeting,
+    covenant: Covenant,
+    held: dict[str, list[Character]] | None = None,
+) -> list[Sigil]:
+    """`covenant`'s seats, one for each sigil, in order: its named magi
+    (but the officers, who stand on the floor, and those who cast no vote
+    of their own, who have none), its unnamed ones, the sigils its magi
+    hold for others, then the proxies it carries. `held` is held_by's,
+    when worked out already."""
+    if held is None:
+        held = held_by(saga, tribunal)
+    roll = {c.id for c in tribunals.covenants_of(saga, tribunal)}
+    named, unnamed_here = answering(saga, tribunal, meeting, covenant)
+    here = {m.id for m in named}
+    magi = world.covenant_magi(saga, covenant)
+    seats: list[Sigil] = []
+    for magus in magi:
+        if is_silent(saga, tribunal, magus):
+            continue
+        if _held_in(saga, magus, roll):
+            continue
+        name, holder = sigils.sigil_holder(saga, magus)
+        house = magus.hermetic.house
+        out = "" if magus.id in here else ABSENT
+        if holder is not None:
+            away = f"Held by {name}, who doesn't sit at this Tribunal"
+            seats.append(
+                Sigil(
+                    magus.name,
+                    house,
+                    covenant.id,
+                    magus.id,
+                    holder=name,
+                    proxy=True,
+                    out=away,
+                )
+            )
+        else:
+            # Their own, or a parens the saga doesn't have: the sigil sits
+            # where it always has, cast as its owner's covenant casts it.
+            seats.append(
+                Sigil(magus.name, house, covenant.id, magus.id, holder=name, out=out)
+            )
+    seats += [
+        Sigil(
+            f"A magus of {covenant.name}",
+            None,
+            covenant.id,
+            out="" if i < unnamed_here else ABSENT,
+        )
+        for i in range(covenant.unnamed_magi)
+    ]
+    set_aside = ruling(meeting, covenant) != ALLOWED
+    for magus in magi:
+        owners = held.get(magus.id, [])
+        if not owners and not magus.hermetic.held_sigils:
+            continue
+        out = _holder_out(magus, here, set_aside)
+        owned = [(o.name, o.hermetic.house, o.id) for o in owners]
+        owned += [(n, None, "") for n in magus.hermetic.held_sigils]
+        seats += [
+            Sigil(
+                who,
+                house,
+                covenant.id,
+                ident,
+                holder=magus.name,
+                proxy=True,
+                out=out,
+                holder_id=magus.id,
+            )
+            for who, house, ident in owned
+        ]
+    seats += [
+        Sigil(
+            f"A proxy carried by {covenant.name}",
+            None,
+            covenant.id,
+            proxy=True,
+            out=PROXY_SET_ASIDE if set_aside else "",
+        )
+    ] * carried(tribunal, meeting, covenant)
     if not shows(saga, tribunal, meeting, covenant):
-        return 0, 0
-    magi = in_person(saga, meeting, covenant) - sum(
-        is_silent(saga, tribunal, m) for m in named_present(saga, meeting, covenant)
-    )
-    proxies = carried(tribunal, meeting, covenant)
-    allowed = proxies if ruling(meeting, covenant) == ALLOWED else 0
-    return magi, allowed
+        lacking = f"Did not show its {tribunal_packages.of(tribunal).credential}"
+        seats = [s if s.out else replace(s, out=lacking) for s in seats]
+    return _may_vote(saga, tribunal, covenant, seats)
+
+
+def _may_vote(
+    saga: Saga, tribunal: Tribunal, covenant: Covenant, seats: list[Sigil]
+) -> list[Sigil]:
+    """`seats` with the Tribunal's customs' reasons any still voting may
+    not (Specification: the package's may_vote)."""
+    check = tribunal_packages.of(tribunal).may_vote
+    if check is None:
+        return seats
+    voting = [i for i, s in enumerate(seats) if not s.out]
+    reasons = check(saga, tribunal, covenant, [seats[i] for i in voting])
+    found = list(seats)
+    for i, why in zip(voting, reasons):
+        if why:
+            found[i] = replace(found[i], out=why)
+    return found
+
+
+def present(
+    saga: Saga,
+    tribunal: Tribunal,
+    meeting: Meeting,
+    covenant: Covenant,
+    held: dict[str, list[Character]] | None = None,
+) -> tuple[int, int]:
+    """`covenant`'s votes in the hall: its seats that vote, its magi's own
+    and its proxies (the sigils its magi hold for others and those it
+    carries)."""
+    seats = [s for s in seats_of(saga, tribunal, meeting, covenant, held) if not s.out]
+    proxies = sum(1 for s in seats if s.proxy)
+    return len(seats) - proxies, proxies
 
 
 def voters(saga: Saga, tribunal: Tribunal, meeting: Meeting) -> list[Covenant | Envoy]:
@@ -359,23 +509,71 @@ def voters(saga: Saga, tribunal: Tribunal, meeting: Meeting) -> list[Covenant | 
 
 
 def votes_of(
-    saga: Saga, tribunal: Tribunal, meeting: Meeting, voter: Covenant | Envoy
+    saga: Saga,
+    tribunal: Tribunal,
+    meeting: Meeting,
+    voter: Covenant | Envoy,
+    held: dict[str, list[Character]] | None = None,
 ) -> int:
-    """A voter's votes in the hall: a covenant's magi present and allowed
-    proxies, an envoy's one."""
+    """A voter's votes in the hall: a covenant's seats that vote, an
+    envoy's own and the sigils they carry."""
     if isinstance(voter, Envoy):
-        return 1
-    return sum(present(saga, tribunal, meeting, voter))
+        return 1 + voter.proxies
+    return sum(present(saga, tribunal, meeting, voter, held))
+
+
+def envoy_seats(envoy: Envoy) -> list[Sigil]:
+    """An envoy's seat, and one for each sigil they carry."""
+    who = f"{envoy.name}, for {envoy.speaks_for}" if envoy.speaks_for else envoy.name
+    return [Sigil(who, None, envoy.id)] + [
+        Sigil(
+            f"A sigil carried by {envoy.name}",
+            None,
+            envoy.id,
+            holder=envoy.name,
+            proxy=True,
+        )
+    ] * envoy.proxies
+
+
+def seating(
+    saga: Saga, tribunal: Tribunal, meeting: Meeting
+) -> list[tuple[Covenant | Envoy, list[Sigil]]]:
+    """The hall, group by group in the order the Praeco calls them, each
+    with its seats (Composite: the seats are the leaves, a group the node
+    the Hall draws as one block): each covenant of the roll, then the
+    envoys, those the customs seat together (a delegation, "Envoys and
+    Redcaps") as one group named for it."""
+    held = held_by(saga, tribunal)
+    found: list[tuple[Covenant | Envoy, list[Sigil]]] = [
+        (c, seats_of(saga, tribunal, meeting, c, held))
+        for c in tribunals.covenants_of(saga, tribunal)
+    ]
+    groups: dict[str, list[Sigil]] = {}
+    for envoy in tribunal_packages.envoys(saga, tribunal, meeting):
+        if not envoy.group:
+            found.append((envoy, envoy_seats(envoy)))
+        elif envoy.group in groups:
+            groups[envoy.group] += envoy_seats(envoy)
+        else:
+            groups[envoy.group] = envoy_seats(envoy)
+            found.append(
+                (Envoy(f"group_{envoy.group}", envoy.group), groups[envoy.group])
+            )
+    return found
 
 
 def hall(saga: Saga, tribunal: Tribunal, meeting: Meeting) -> tuple[int, int]:
     """Every vote in the hall, and how many of them are proxies."""
     magi = proxies = 0
+    held = held_by(saga, tribunal)
     for covenant in tribunals.covenants_of(saga, tribunal):
-        m, p = present(saga, tribunal, meeting, covenant)
+        m, p = present(saga, tribunal, meeting, covenant, held)
         magi += m
         proxies += p
-    magi += len(tribunal_packages.envoys(saga, tribunal, meeting))
+    for envoy in tribunal_packages.envoys(saga, tribunal, meeting):
+        magi += 1
+        proxies += envoy.proxies
     return magi + proxies, proxies
 
 
@@ -638,7 +836,8 @@ def call_the_vote(
     opponents taken from the first covenants called."""
     lean = leaning if leaning is not None else leanings(saga, tribunal, meeting, case)
     members = voters(saga, tribunal, meeting)
-    hall_votes = {c.id: votes_of(saga, tribunal, meeting, c) for c in members}
+    held = held_by(saga, tribunal)
+    hall_votes = {c.id: votes_of(saga, tribunal, meeting, c, held) for c in members}
     side, margin = strength(meeting, case)
     hostile_side = AGAINST if side == FOR else FOR
     neutral = sum(
@@ -3617,9 +3816,11 @@ def _attending(
     saga: Saga, tribunal: Tribunal, meeting: Meeting, voter: Covenant | Envoy
 ) -> list[str]:
     """A voter's magi, those absent, the proxies it carries and its votes
-    in the hall (an envoy has its one vote and no roll)."""
+    in the hall (an envoy has no roll: its own vote and the sigils it
+    carries)."""
     if isinstance(voter, Envoy):
-        return ["", "", "", "1"]
+        carries = str(voter.proxies) if voter.proxies else ""
+        return ["", "", carries, str(votes_of(saga, tribunal, meeting, voter))]
     proxies = carried(tribunal, meeting, voter)
     set_aside = proxies and ruling(meeting, voter) == SET_ASIDE
     votes = str(sum(present(saga, tribunal, meeting, voter)))

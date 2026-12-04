@@ -425,6 +425,14 @@ class HermeticBackground:
     #: a time of his choosing; later ones wait for the House's Decennials
     #: (rules.sigils, HoH: TL p. 123).
     sigil_challenged: bool = False
+    #: The character id of whoever holds the magus's voting sigil as a
+    #: standing free proxy, casting it in their place ("" for none: a
+    #: Tremere's parens then holds it as rules.sigils says).
+    sigil_holder: str = ""
+    #: The sigils of magi not of the saga the magus holds by proxy (a
+    #: Rhine master's retired magus's, a liege's representative's), each
+    #: by its owner's name.
+    held_sigils: list[str] = field(default_factory=list)
     #: The school of certamen he was trained in, one of CERTAMEN_STYLES
     #: ("" for none recorded; HoH: TL p. 135).
     certamen_school: str = ""

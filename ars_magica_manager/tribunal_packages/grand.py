@@ -10,7 +10,8 @@ no covenants, and its votes are its delegates', a vote each (as Envoys).
 Kept in the package's data: "delegates", each {"id", "name", "sent_by"
 (a regional Tribunal's id, or "" for a Primus), "house" (a Primus's
 House), "character_id" (optional), "covenant" (typed, for one not of the
-saga)}.
+saga), "proxies" (the sigils they carry for others)}. In the hall each
+regional Tribunal's delegates sit together, and the Primi apart.
 
 Its quorum is any legal Tribunal's (DE p. 22): at least twelve magi from
 at least four covenants, and a Quaesitor; here the delegates, a magus of
@@ -22,7 +23,7 @@ Quaesitor, as the book has it.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypedDict, cast
 
 from .. import catalog
 from ..commands import Command, Confirm, Form, SectionOps
@@ -53,8 +54,24 @@ QUORUM_COVENANTS = 4
 BONISAGUS, GUERNICUS = "house_bonisagus", "house_guernicus"
 
 
-def delegates(tribunal: Tribunal) -> list[dict[str, Any]]:
-    found = entries(tribunal, KEY, "delegates")
+class Delegate(TypedDict, total=False):
+    """One delegate, as the package's data keeps them."""
+
+    id: str
+    name: str
+    #: A regional Tribunal's id, or "" for a Primus.
+    sent_by: str
+    #: A Primus's House.
+    house: str
+    character_id: str
+    #: Typed, for one not of the saga.
+    covenant: str
+    #: The sigils they carry for others.
+    proxies: int
+
+
+def delegates(tribunal: Tribunal) -> list[Delegate]:
+    found = cast(list[Delegate], entries(tribunal, KEY, "delegates"))
     for entry in found:
         entry.setdefault("id", new_instance_id())
     return found
@@ -70,23 +87,34 @@ def _house_name(house_id: str) -> str:
     return found.name if found is not None else house_id
 
 
-def _sent_by(saga: Saga, entry: dict[str, Any]) -> str:
-    if entry.get("sent_by"):
-        sender = saga.tribunal(entry["sent_by"])
+def _sent_by(saga: Saga, entry: Delegate) -> str:
+    if sent_by := entry.get("sent_by"):
+        sender = saga.tribunal(sent_by)
         return sender.name if sender is not None else "a Tribunal no longer kept"
     house = entry.get("house") or ""
     return f"Primus of House {_house_name(house)}" if house else "a Primus"
 
 
+#: Where the Primi sit: apart from the regional delegations.
+PRIMI = "The Primi"
+
+
 def envoys(saga: Saga, tribunal: Tribunal, _meeting: Meeting) -> list[Envoy]:
-    """Every delegate, a vote each."""
+    """Every delegate, a vote each, and one for each sigil they carry;
+    a regional Tribunal's sit together, and the Primi apart."""
     return [
-        Envoy(f"delegate_{d['id']}", d.get("name") or "(unnamed)", _sent_by(saga, d))
+        Envoy(
+            f"delegate_{d.get('id', '')}",
+            d.get("name") or "(unnamed)",
+            _sent_by(saga, d),
+            _sent_by(saga, d) if d.get("sent_by") else PRIMI,
+            int(d.get("proxies") or 0),
+        )
         for d in delegates(tribunal)
     ]
 
 
-def _covenant(saga: Saga, entry: dict[str, Any]) -> str:
+def _covenant(saga: Saga, entry: Delegate) -> str:
     """The delegate's covenant: his of the saga, or as typed ("" unknown)."""
     character = saga.character(entry.get("character_id") or "")
     if character is not None and character.covenant_id:
@@ -96,7 +124,7 @@ def _covenant(saga: Saga, entry: dict[str, Any]) -> str:
     return str(entry.get("covenant") or "").strip()
 
 
-def _quaesitor(saga: Saga, entry: dict[str, Any]) -> bool:
+def _quaesitor(saga: Saga, entry: Delegate) -> bool:
     if not entry.get("sent_by") and entry.get("house") == GUERNICUS:
         return True
     character = saga.character(entry.get("character_id") or "")
@@ -131,12 +159,13 @@ def officers(tribunal: Tribunal) -> None:
     """The Primus of Bonisagus is the Praeco, the Primus of Guernicus the
     Presiding Quaesitor (DE p. 22), when named as magi of the saga."""
     for entry in delegates(tribunal):
-        if entry.get("sent_by") or not entry.get("character_id"):
+        character = entry.get("character_id")
+        if entry.get("sent_by") or not character:
             continue
         if entry.get("house") == BONISAGUS:
-            tribunal.praeco_id = entry["character_id"]
+            tribunal.praeco_id = character
         elif entry.get("house") == GUERNICUS:
-            tribunal.quaesitor_id = entry["character_id"]
+            tribunal.quaesitor_id = character
 
 
 def delegates_title(_saga: Saga, tribunal: Tribunal) -> str:
@@ -158,7 +187,7 @@ def delegates_grid(saga: Saga, tribunal: Tribunal) -> Grid:
 
 
 def delegate_fields(
-    saga: Saga, tribunal: Tribunal, entry: dict[str, Any] | None
+    saga: Saga, tribunal: Tribunal, entry: Delegate | None
 ) -> list[DialogField]:
     e = entry or {}
     tribunals = [(escape(t.name), t.id) for t in regional(saga, tribunal)]
@@ -205,11 +234,18 @@ def delegate_fields(
             hint="For one not of the saga: the quorum counts covenants (DE p. 22).",
             show_if=lambda v: not v.get("character_id"),
         ),
+        DialogField(
+            "proxies",
+            "Sigils carried",
+            "int",
+            int(e.get("proxies") or 0),
+            hint="Other magi's sigils they carry by proxy, each a vote of its own.",
+        ),
     ]
 
 
 def _problem(
-    tribunal: Tribunal, entry: dict[str, Any] | None, values: dict[str, Any]
+    tribunal: Tribunal, entry: Delegate | None, values: dict[str, Any]
 ) -> str | None:
     sender = values.get("sent_by")
     if sender:
@@ -226,9 +262,9 @@ def _problem(
 
 
 def delegate_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
-    def form(entry: dict[str, Any] | None) -> Form:
+    def form(entry: Delegate | None) -> Form:
         def apply(values: dict[str, Any]) -> None:
-            target = entry if entry is not None else {"id": new_instance_id()}
+            target: Delegate = entry if entry is not None else {"id": new_instance_id()}
             sender = values.get("sent_by") or ""
             target.update(
                 {
@@ -239,6 +275,7 @@ def delegate_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
                     "covenant": ""
                     if values.get("character_id")
                     else (values.get("covenant") or ""),
+                    "proxies": max(0, int(values.get("proxies") or 0)),
                 }
             )
             if entry is None:

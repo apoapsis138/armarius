@@ -959,6 +959,21 @@ p. 105, 4th Ed.); Stonehenge's cave hall of tables (Heirs to Merlin p. 118,
 p. 32). A motion carries by a simple majority of the votes cast. (DE p. 22;
 Houses of Hermes: True Lineages p. 58)
 
+**Voting sigil**:
+A magus's token of their vote at Tribunal. Its owner casts it, or another
+magus who holds it: as a proxy for one meeting, or for good (a Tremere's
+parens or exarch, a Rhine master holding a retired magus's). The holder
+casts it with their own covenant. (DE pp. 16, 22; Guardians of the
+Forests p. 16)
+_Avoid_: vote (a sigil casts one vote, but a vote is also its side)
+
+**Seat**:
+One voting sigil in the Hall: whose it is, who holds it, and the side it
+voted. A seat that may not vote (its holder absent, a proxy set aside, a
+custom that bars it) keeps its place, faded, with the reason. Seats are
+worked out from the meeting, never stored. A covenant's seats, or those
+of envoys the customs seat together, make one bench.
+
 **Code of Hermes**:
 The oath every member swears on joining, which sets the Order's structure
 and the limits on what magi may do; also called the Hermetic Oath.

@@ -18,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
-from .. import sourcebooks
+from .. import sourcebooks, viewing
 from ..commands import Command, SectionOps
 from ..form_spec import DialogField
 from ..grids import Grid
@@ -32,6 +32,7 @@ from ..models import (
     Saga,
     Tribunal,
 )
+from ..rules import sigils
 
 
 @dataclass(frozen=True)
@@ -125,12 +126,41 @@ class PackageTab:
 @dataclass(frozen=True)
 class Envoy:
     """One who votes in the hall without a covenant (Hibernia's
-    ambassadors): an id unlike any covenant's, a name, and what they
-    speak for."""
+    ambassadors, the Grand Tribunal's delegates): an id unlike any
+    covenant's, a name, what they speak for, the group the Hall seats
+    them in ("" for one of their own: "Envoys and Redcaps", a delegation)
+    and the sigils they carry besides their own."""
 
     id: str
     name: str
     speaks_for: str = ""
+    group: str = ""
+    proxies: int = 0
+
+
+@dataclass(frozen=True)
+class Sigil:
+    """One seat in the hall, one sigil: whose (`who`, their House, a
+    magus of the saga's id), the voter who casts it (a covenant's id or an
+    envoy's), who holds it when not its owner (a proxy: their name, and a
+    magus of the saga's id), and why it casts no vote ("" when it does).
+    A held sigil sits with its holder's covenant, so it moves with them.
+
+    Pattern: Composite: a Sigil is the leaf, a covenant's (or a group of
+    envoys') seats the node the Hall draws as one block."""
+
+    who: str
+    house_id: str | None
+    voter: str
+    magus_id: str = ""
+    holder: str = ""
+    proxy: bool = False
+    out: str = ""
+    holder_id: str = ""
+
+
+#: The group the Hall seats a Tribunal's envoys and Redcaps in together.
+ENVOYS_AND_REDCAPS = "Envoys and Redcaps"
 
 
 @dataclass(frozen=True)
@@ -240,9 +270,14 @@ class TribunalPackage:
     #: office's name, "Praeco"), "" when they allow it (Transylvania's
     #: privileges).
     office_problem: Callable[[Saga, Tribunal, str, str], str] | None = None
-    #: Whether a magus present casts no vote of his own (the Rhine's
-    #: Tremere, whose sigils their exarchs cast).
+    #: Whether a magus present casts no vote of his own and takes no seat
+    #: (Stonehenge's Quaesitores, whose sigils a Redcap casts).
     casts_no_vote: Callable[[Saga, Tribunal, Character], bool] | None = None
+    #: Who may vote, as its customs say (Specification): given a
+    #: covenant's seats that may vote by the core rules, why each may not
+    #: ("" for one that may), in their order (the Alps' chairs, Provence's
+    #: residency, the Rhine's retired sigils).
+    may_vote: Callable[[Saga, Tribunal, Covenant, list[Sigil]], list[str]] | None = None
     #: How a covenant leans before the debate because of the Tribunal's own
     #: customs: which party's side ("brought_by" or "against") and why, or
     #: None to lean as the core rules say (the Rhine's gilds).
@@ -315,16 +350,40 @@ def place_word(saga: Saga, covenant: Covenant | None, plural: bool = False) -> s
     return package.places if plural else package.place
 
 
+def sigil_facts(saga: Saga, character: Character) -> list[tuple[str, str]]:
+    """Who casts the magus's sigil, when they gave it to another, and the
+    sigils they hold for others (a Tremere parens's filii's among them):
+    each a seat in the hall beside the holder's own."""
+    if character.type != "magus":
+        return []
+    found = []
+    given = saga.character(character.hermetic.sigil_holder or None)
+    _name, holder = sigils.sigil_holder(saga, character)
+    if given is not None and holder is given:
+        found.append(("Sigil", f"cast by {viewing.name_of(given)}"))
+    held = [
+        viewing.name_of(m)
+        for m in saga.characters
+        if sigils.sigil_holder(saga, m)[1] is character
+    ]
+    held += character.hermetic.held_sigils
+    if held:
+        found.append(("Sigils held", ", ".join(held)))
+    return found
+
+
 def magus_facts(saga: Saga, character: Character) -> list[tuple[str, str]]:
-    """What the magus's Tribunal's customs add to their sheet."""
+    """Who casts the magus's sigil and which they hold, then what their
+    Tribunal's customs add to their sheet."""
+    found = sigil_facts(saga, character)
     covenant = saga.covenant(character.covenant_id)
     tribunal = saga.tribunal(covenant.tribunal_id) if covenant is not None else None
     if tribunal is None or character.type != "magus":
-        return []
+        return found
     package = of(tribunal)
     if package.magus_facts is None:
-        return []
-    return package.magus_facts(saga, tribunal, character)
+        return found
+    return found + package.magus_facts(saga, tribunal, character)
 
 
 def office_problem(

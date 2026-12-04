@@ -414,6 +414,8 @@ def apply(b: Builder, character: Character, profile: Profile) -> None:
         return
     if not profile.gifted:
         character.type = "companion"
+        # Not a magus, so no voting sigil of the Order's to hold.
+        character.hermetic.held_sigils = []
     b.sketches[character.id] = deepcopy(character)
     block, age = stat_block(character, profile, b.year, b.source)
     assumed = character.background.year_born is None

@@ -129,9 +129,7 @@ def _played_by_pat(saga: Saga) -> None:
         character.background.player = "Pat"
         character.links.append(Link("covenants", "cov_sketch", "Home"))
     alys.covenant_id = "cov_sketch"
-    rhine = saga.tribunal("rhine")
-    assert rhine is not None
-    rhine.package_data["rhine"]["sigil_held_by"] = {leandro.id: "mag_sketch"}
+    leandro.hermetic.sigil_holder = "mag_sketch"
     pupil = Character(id="pupil", name="Pupil", type="companion")
     pupil.hermetic.parens = leandro.name
     saga.characters.append(pupil)

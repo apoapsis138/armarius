@@ -30,6 +30,7 @@ from .merge import merge
 from .models import Saga
 from .rules import siege as siege_rules
 from .story_kinds import old_threat_ids
+from .tribunal_packages import rhine as rhine_package
 
 #: The record makers name ids through storage (the rules are in ids.py).
 slugify = ids.slugify
@@ -493,6 +494,8 @@ def _from_data(data: object, *, strict: bool = False) -> Saga:
     for story in saga.neighbours:
         if story.id in threats:
             stories.link_typed_lead(saga, story)
+    # The Rhine's held sigils, kept on the magi since each is a seat.
+    rhine_package.migrate_held_sigils(saga)
     shapes.check_built(saga)
     return saga
 

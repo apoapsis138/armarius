@@ -247,6 +247,15 @@ Decennials, every ten years (1218, 1228...), and the sheet says when the
 next falls. Winning the certamen gives them their own sigil (Houses of
 Hermes: True Lineages p. 123).
 
+**Sigil held by** names the magus of the saga who casts this magus's
+voting sigil in their place, for good rather than for one meeting. At a
+Tribunal their seat sits with the holder's covenant, and their sheet
+says who casts it. Left blank, they hold it themselves (or, for a
+Tremere, their parens does, as above). **Sigils held** lists, one name a
+line, the sigils this magus holds for magi who aren't in the saga, such
+as a retired Rhine magus's. Each is a seat with theirs. The sheet's
+**Sigils held** names both kinds.
+
 **School of certamen** records the style they were trained in, or joined by
 a season's study with a member of the school (True Lineages p. 135). The
 Casting Totals section then names it and what its followers can do.

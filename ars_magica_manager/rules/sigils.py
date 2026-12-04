@@ -1,4 +1,6 @@
-"""Who holds a Tremere magus's voting sigil (DE p. 16).
+"""Who holds a magus's voting sigil: whoever they have given it to as a
+standing proxy (DE p. 22), else, for a Tremere, as the House's custom says
+(DE p. 16).
 
 A Tremere parens holds his filius's voting sigil until the filius beats him
 in certamen or the parens dies. A parens who doesn't hold his own sigil
@@ -17,7 +19,9 @@ from dataclasses import dataclass
 
 from ..models import Character, Saga
 
-SOURCE = "Ars Magica Definitive Edition, House Tremere, p. 16"
+SOURCE = (
+    "Ars Magica Definitive Edition, Tribunals (proxies), p. 22; House Tremere, p. 16"
+)
 TREMERE = "house_tremere"
 #: How far up the line of parentes to look (a loop in the records stops).
 MAX_GENERATIONS = 50
@@ -44,10 +48,17 @@ def _holds_own(saga: Saga, magus: Character) -> bool:
 
 
 def sigil_holder(saga: Saga, magus: Character) -> tuple[str, Character | None]:
-    """Who holds a Tremere magus's voting sigil: ("", None) when he holds
-    his own (or isn't Tremere), else the holder's name and character (None
-    for a parens the saga doesn't have)."""
-    if magus.type != "magus" or _holds_own(saga, magus):
+    """Who holds the magus's voting sigil: ("", None) when they hold their
+    own, else the holder's name and character (None for a parens the saga
+    doesn't have). Whoever the magus has given it to as a standing proxy
+    (`HermeticBackground.sigil_holder`), whatever their House; else a
+    Tremere's parens, as the House's custom says."""
+    if magus.type != "magus":
+        return "", None
+    given = saga.character(magus.hermetic.sigil_holder or None)
+    if given is not None and given is not magus and not given.wounds.dead:
+        return given.name, given
+    if _holds_own(saga, magus):
         return "", None
     name, holder = magus.hermetic.parens.strip(), _parens(saga, magus)
     for _ in range(MAX_GENERATIONS):
@@ -59,10 +70,13 @@ def sigil_holder(saga: Saga, magus: Character) -> tuple[str, Character | None]:
 
 def sigil_text(saga: Saga, magus: Character) -> str:
     """The sheet's line on a Tremere magus's voting sigil ("" for anyone
-    else)."""
+    else, and for one who gave it to another as a standing proxy: the
+    sheet's Sigil fact says who casts it)."""
     if magus.hermetic.house != TREMERE or magus.type != "magus":
         return ""
-    name, _ = sigil_holder(saga, magus)
+    name, holder = sigil_holder(saga, magus)
+    if holder is not None and holder.id == magus.hermetic.sigil_holder:
+        return ""
     if not name:
         return "Voting sigil: their own."
     _, when = sigil_challenge(magus, saga.current_year)

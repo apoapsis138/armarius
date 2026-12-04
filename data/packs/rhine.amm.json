@@ -1579,17 +1579,7 @@
         "quaesitor_id": "caecilius",
         "covenants_total": 10,
         "magi_total": 130,
-        "proxies": {
-          "durenmar": 12,
-          "dankmar": 3,
-          "triamore": 2,
-          "oculus_septentrionalis": 3,
-          "fengheld": 12,
-          "heorot": 1,
-          "crintera": 7,
-          "irencillia": 5,
-          "roznov": 4
-        },
+        "proxies": {},
         "cases": [
           {
             "title": "Heorot asks to join the Tribunal",
@@ -2949,12 +2939,7 @@
                   "fengheld"
                 ]
               }
-            ],
-            "sigil_held_by": {
-              "daria_la_gris": "stentorius",
-              "sicero": "stentorius",
-              "hygwald_veritas": "severicus"
-            }
+            ]
           }
         },
         "meeting": null,
@@ -2986,7 +2971,8 @@
         ],
         "storyguide_id": "",
         "arguments": [],
-        "maps": []
+        "maps": [],
+        "hall": "amphitheatre"
       }
     ],
     "neighbours": [
@@ -14604,6 +14590,11 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "Bonisagus",
+            "Notatus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -15245,6 +15236,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -15938,6 +15933,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -16833,6 +16832,11 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus",
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -17483,6 +17487,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -18088,6 +18096,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -18670,6 +18682,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -19244,6 +19258,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -20407,6 +20423,11 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus",
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -21030,6 +21051,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -21611,6 +21636,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -21809,6 +21838,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -22679,6 +22710,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -23487,6 +23522,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -24179,6 +24218,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -24672,6 +24715,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -25361,6 +25406,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "stentorius",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -26010,6 +26059,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -26522,6 +26575,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "stentorius",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -27167,6 +27222,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "severicus",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -27833,6 +27890,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -28419,6 +28478,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -28997,6 +29058,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -29195,6 +29258,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -29393,6 +29458,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -29591,6 +29658,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -29789,6 +29858,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -30453,6 +30524,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -31014,6 +31089,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -31618,6 +31695,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -32278,6 +32357,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -33186,6 +33269,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -33802,6 +33889,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -34175,6 +34264,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -34373,6 +34464,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -34571,6 +34664,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -35376,6 +35471,11 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus",
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -35779,6 +35879,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -36655,6 +36757,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -37331,6 +37437,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -38006,6 +38116,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -38645,6 +38759,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -39221,6 +39339,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -39795,6 +39915,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -40302,6 +40424,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -40856,6 +40980,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -41425,6 +41551,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -41975,6 +42105,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -42572,6 +42704,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -43109,6 +43245,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -43722,6 +43860,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -44341,6 +44483,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -44969,6 +45113,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -45552,6 +45700,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -46087,6 +46237,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -46956,6 +47108,11 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "Bjornaer",
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -47685,6 +47842,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -48406,6 +48567,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -49040,6 +49205,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -49730,6 +49899,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -50347,6 +50520,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -50940,6 +51117,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -51138,6 +51317,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -51336,6 +51517,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -52065,6 +52248,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -52740,6 +52927,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -53506,6 +53695,11 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "Merinita",
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -54168,6 +54362,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -54794,6 +54992,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -55362,6 +55564,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -55957,6 +56161,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -56716,6 +56922,11 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus",
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -57392,6 +57603,10 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [
+            "a retired magus"
+          ],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -57590,6 +57805,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -58003,6 +58220,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -58396,6 +58615,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -58911,6 +59132,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -59370,6 +59593,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -59577,6 +59802,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -59792,6 +60019,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -60237,6 +60466,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -60435,6 +60666,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -60960,6 +61193,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -61158,6 +61393,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -61356,6 +61593,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -62078,6 +62317,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -62758,6 +62999,8 @@
           "wizards_sigil": "",
           "holds_own_sigil": false,
           "sigil_challenged": false,
+          "sigil_holder": "",
+          "held_sigils": [],
           "certamen_school": "",
           "road_magic": false,
           "renounced_year": null,
@@ -66923,6 +67166,11 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "Bonisagus",
+          "Notatus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -67164,6 +67412,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -67396,6 +67648,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -67628,6 +67884,11 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus",
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -67860,6 +68121,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -68101,6 +68366,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -68333,6 +68602,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -68582,6 +68853,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -68780,6 +69053,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -68978,6 +69255,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -69210,6 +69491,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -69442,6 +69727,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -69674,6 +69963,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -69884,6 +70177,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -70116,6 +70411,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "stentorius",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -70348,6 +70647,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -70580,6 +70883,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "stentorius",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -70812,6 +71117,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "severicus",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -71044,6 +71351,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -71276,6 +71585,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -71508,6 +71819,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -71740,6 +72053,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -71972,6 +72289,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -72204,6 +72523,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -72436,6 +72757,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -72677,6 +73002,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -72909,6 +73236,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -73141,6 +73470,11 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus",
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -73373,6 +73707,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -73605,6 +73941,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -73862,6 +74202,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -74094,6 +74438,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -74292,6 +74640,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -74490,6 +74842,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -74731,6 +75085,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -74963,6 +75319,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -75161,6 +75519,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -75359,6 +75719,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -75557,6 +75921,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -75755,6 +76121,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -75953,6 +76323,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -76151,6 +76523,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -76349,6 +76725,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -76598,6 +76976,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -76830,6 +77212,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -77062,6 +77446,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -77294,6 +77680,11 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "Bjornaer",
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -77504,6 +77895,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -77736,6 +78131,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -77968,6 +78367,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -78200,6 +78603,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -78398,6 +78805,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -78630,6 +79039,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -78879,6 +79292,11 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "Merinita",
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -79120,6 +79538,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -79352,6 +79774,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -79593,6 +80019,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -79825,6 +80253,8 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -80057,6 +80487,11 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus",
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -80289,6 +80724,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [
+          "a retired magus"
+        ],
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
