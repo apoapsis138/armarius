@@ -1255,19 +1255,19 @@ The rules are Ars Magica Definitive Edition, Chapter 2: The Order of Hermes, Tri
 
 1. **Put the cases on the Docket.** On the Tribunal's [Docket](help:tab-trib-docket), add each case with who brings it, who it's against, and its Evidence, one testimony a line. Add its prosecutor and defender if you know them. Notice of a case is due a season before the meeting.
 2. **Name the officers.** Set the Tribunal's Praeco and Presiding Quaesitor on its sheet. Neither votes at the meeting.
-3. **Open the Meeting.** Open the Tribunal's page and its [Meeting](help:tab-trib-meeting) chapter. Before the meeting opens, the [Order of Business](help:section-meeting-business) lists the steps it would hold, day by day, and the top says "Not yet opened".
+3. **Open the Meeting.** Open the Tribunal's page and its [Meeting](help:tab-trib-meeting) chapter. Before the meeting opens, the [Order of Business](help:section-meeting-business) lists the steps it would hold, day by day, and the step bar at the top says "Not yet opened".
 
 ### Moving through the meeting
 <!-- help: guide-tribunal-moving -->
 
-1. **Start holding it.** Click **Hold** under the Order of Business.
-2. **Read where you are.** Each step is a form that starts by saying where you are ("Step 3 of 9") and what comes next. Then come **Worked out for you**, what the app does at this step, and **What you enter changes**.
+1. **Start holding it.** Click **Hold** on the step bar at the top of the chapter.
+2. **Read where you are.** Each step is a form that opens with one line saying where you are ("Step 3 of 9") and what comes next. Turn on **What happens** for **Worked out for you**, what the app does at this step, and **What you enter changes**.
 3. **Save to go on.** Saving a step holds it and opens the next straight away, so you can go from the roll call to the Closing in one sitting.
 4. **Stop when you like.** Cancel stops. The meeting is saved after every step and waits at the step in hand, and **Hold** later carries on from there.
 
-At the top of the chapter, **Now** names the step in hand and **Then** the one after it.
+The step bar stays at the top of the chapter: **Now** names the step in hand, and **Then**, under it, the one after it.
 
-To change a step already held, choose it in the Order of Business and hold it again. It's held anew, and saving it goes on to the step in hand.
+To change a step already held, choose it in the Order of Business and click **Hold step**. It's held anew, and saving it goes on to the step in hand.
 
 ### The roll call
 <!-- help: guide-tribunal-roll -->

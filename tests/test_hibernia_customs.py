@@ -104,9 +104,7 @@ def test_a_covenant_without_its_cathach_has_no_vote():
     _save(attendance)
     after, _ = meeting.hall(saga, tribunal, tribunal.meeting)
     assert after == before - keeps
-    row = next(
-        r for r in meeting.attendance_grid(saga, tribunal).rows if r[0] == keep.name
-    )
+    row = next(r for r in meeting.vote_grid(saga, tribunal).rows if r[0] == keep.name)
     assert row[4] == "0, no cathach"
     step = meeting.steps(tribunal, tribunal.meeting)[0]
     words, _ = step.minutes(saga, tribunal, tribunal.meeting)

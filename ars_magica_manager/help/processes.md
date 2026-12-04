@@ -543,9 +543,9 @@ The date moves on. When anything happened, the [Seasons](help:seasons) page open
 # Hold Tribunal
 <!-- help: hold-tribunal -->
 
-A Tribunal's meeting, held a step at a time from the Tribunal's **Meeting**. Each step is a short form: you make the decisions and enter the rolls, and the app works out the rest.
+A Tribunal's meeting, held a step at a time from the Tribunal's **Meeting**. **Hold**, on the step bar at the top of the chapter, holds the step in hand; before the meeting opens, it calls the roll. Each step is a short form: you make the decisions and enter the rolls, and the app works out the rest.
 
-Every form says which step it is ("Step 3 of 12"), what comes next, **what the app works out for you** and **what each thing you enter changes**. The details panel says the same when you choose a step.
+Every form opens with one line: which step it is and what comes next ("Step 3 of 12. Next: …"). Turn on **What happens**, above its fields, to read how saving goes on, **what the app works out for you** and **what each thing you enter changes**. The inspector says the same when you choose a step in the Order of Business.
 
 Saving a step holds it and opens the next, so a meeting can run from roll call to Closing in one go. Cancel stops, and the meeting waits at the step in hand. It's saved after every step, so you can leave it, and holding it again resumes there. For a meeting walked through from start to finish, see [How to hold a Tribunal](help:guide-tribunal).
 

@@ -45,9 +45,7 @@ ACTION_ADDS: dict[str, str] = {
 }
 
 #: Sections whose Edit is an action of its own (holding the Tribunal).
-ACTION_EDITS = frozenset(
-    {"section-meeting-business", "section-meeting-attendance", "section-meeting-vote"}
-)
+ACTION_EDITS = frozenset({"section-meeting-business", "section-meeting-vote"})
 
 #: A form that leads to another (a Feature's second step) says Next.
 _STEP = "Next"

@@ -19,6 +19,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QComboBox,
     QGridLayout,
+    QHBoxLayout,
     QLabel,
     QSpinBox,
     QVBoxLayout,
@@ -45,7 +46,6 @@ from ..forms import wizards_war
 from ..markup import aligned, escape, markdown_text
 from ..models import Case, Covenant, Saga, Tribunal, TribunalDiaryEntry
 from ..sections import (
-    ATTENDANCE_SECTION,
     BUSINESS_SECTION,
     CASES_SECTION,
     CODE_SECTION,
@@ -70,12 +70,14 @@ from .ledger_rows import ledger_rows
 from .manage import RecordControls
 from .pages import HeaderSymbol, RecordHeader, record_header
 from .polemic import ArgumentsChapter
-from .style.tokens import LABEL, VALUE, L, M, S
+from .style.pieces import FILTER, PAGE_MARGIN, light_chip, pill
+from .style.tokens import LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .widgets import (
     Codex,
     ToggleSwitch,
     changing_button,
+    edit_button,
     scrolling_page,
     serif,
     table_view,
@@ -89,6 +91,32 @@ def _none(words: str, p: Palette) -> QLabel:
 
 #: How long the proxies stepper rests before its count is kept (ms).
 PROXIES_SETTLE_MS = 400
+
+
+def what_happens(markup: str, p: Palette) -> QWidget:
+    """A What happens toggle (a FILTER pill, as on each step's form) over
+    `markup`, which shows only while it is on."""
+    box = QWidget()
+    column = QVBoxLayout(box)
+    column.setContentsMargins(0, S, 0, 0)
+    column.setSpacing(S)
+    rest = TextBlock(markup, p)
+    rest.setFont(serif(VALUE))  # the inspector's own face, as the line above
+    rest.setVisible(False)
+
+    def flip() -> None:
+        on = rest.isHidden()
+        light_chip(button, on, p["label"], p)
+        rest.setVisible(on)
+
+    button = pill(FILTER, "What happens", p["label"], p, on_click=flip)
+    button.setObjectName("what-happens")
+    row = QHBoxLayout()
+    row.addWidget(button)
+    row.addStretch(1)
+    column.addLayout(row)
+    column.addWidget(rest)
+    return box
 
 
 def roll_controls(
@@ -523,10 +551,12 @@ class TribunalPage(QWidget):
         saga, t = self.saga, self.tribunal
         case = meeting.case_in_hand(t)
         if case is not None:
+            # One line; the case in full under What happens.
             self.codex.inspect(
                 case.title,
                 f"{case.kind.title()}, in hand",
-                tribunal_sheet.case_text(saga, t, case),
+                escape(meeting.in_hand_line(t)),
+                extra=what_happens(tribunal_sheet.case_text(saga, t, case), self.p),
             )
             return
         self.codex.inspect(
@@ -559,9 +589,35 @@ class TribunalPage(QWidget):
             )
         )
 
+    def _step_bar(self) -> QWidget:
+        """Over the meeting, where the page doesn't scroll it away: the
+        step in hand, Abandon and Hold (the main button, at the end), which
+        holds the step in hand (with no meeting open, the roll call)."""
+        p, saga, t = self.p, self.saga, self.tribunal
+        bar = meeting.step_bar(saga, t)
+        ops = self.ops[BUSINESS_SECTION]
+        buttons = []
+        if bar.opened and ops.remove is not None:
+            remove = ops.remove
+            buttons.append(
+                edit_button("Abandon", p, lambda: self.run(remove(0)), "delete")
+            )
+        if ops.edit is not None:
+            hold = ops.edit
+            buttons.append(
+                edit_button("Hold", p, lambda: self.run(hold(meeting.in_hand_row(t))))
+            )
+        return section(
+            meeting.title(saga, t),
+            p,
+            TextBlock(aligned([("Now", escape(bar.words))]), p),
+            buttons=buttons,
+        )
+
     def _meeting(self) -> QWidget:
-        """The meeting being held (or the next): where and what is in
-        hand, its order of business by day, and who is in the hall."""
+        """The meeting being held (or the next): the step bar over where
+        it is held, its order of business by day, and who is in the hall
+        and how they vote."""
         p, saga, t = self.p, self.saga, self.tribunal
         facts = aligned([(f.label, escape(f.value)) for f in meeting.facts(saga, t)])
         chooser = Chooser()
@@ -570,16 +626,18 @@ class TribunalPage(QWidget):
             chooser.choose(row)
             self._show_step(row)
 
+        # Hold and Abandon are on the step bar: the section's own verb holds
+        # the step chosen in it (again, if it was held).
         business = section(
             meeting.business_title(saga, t),
             p,
             table_view(meeting.business_grid(saga, t).table(), p, choose),
             buttons=verb_buttons(
-                self.ops[BUSINESS_SECTION],
+                replace(self.ops[BUSINESS_SECTION], remove=None, unchosen=None),
                 chooser,
                 self.run,
                 p,
-                nouns=("Add", "Hold", "Abandon"),
+                nouns=("Add", "Hold step", "Delete"),
             ),
         )
         # At the roll call no case is in hand: the hall fills as the roll
@@ -617,23 +675,33 @@ class TribunalPage(QWidget):
             if debating is not None
             else []
         )
-        return scrolling_page(
-            p,
-            section(meeting.title(saga, t), p, TextBlock(facts, p)),
-            *the_debate,
-            the_hall,
-            business,
-            self._grid(
-                meeting.vote_title(saga, t),
-                meeting.vote_grid(saga, t, tally_row=True),
-                VOTE_SECTION,
+        page = QWidget()
+        column = QVBoxLayout(page)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        bar = QWidget()
+        bar_column = QVBoxLayout(bar)
+        # In line with the chapter's parts under it (scrolling_page).
+        bar_column.setContentsMargins(PAGE_MARGIN, XS, PAGE_MARGIN, 0)
+        bar_column.setSpacing(0)
+        bar_column.addWidget(self._step_bar())
+        column.addWidget(bar)
+        column.addWidget(
+            scrolling_page(
+                p,
+                TextBlock(facts, p),
+                *the_debate,
+                the_hall,
+                business,
+                self._grid(
+                    meeting.vote_title(saga, t),
+                    meeting.vote_grid(saga, t, tally_row=True),
+                    VOTE_SECTION,
+                ),
             ),
-            self._grid(
-                meeting.attendance_title(saga, t),
-                meeting.attendance_grid(saga, t),
-                ATTENDANCE_SECTION,
-            ),
+            1,
         )
+        return page
 
     def _with_opening_card(self, ops: SectionOps) -> SectionOps:
         """Hold, when it opens the meeting, plays the opening card over the
