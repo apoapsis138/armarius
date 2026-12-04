@@ -31,9 +31,10 @@ def choose_display(env: MutableMapping[str, str], platform: str = sys.platform) 
 def settle_saves(legacy: Path | None = None) -> str:
     """Settle the data folder, then keep to it: an older version's default
     folder is kept as the chosen one, and one that can't be used falls back
-    to another. Saves an older version left in the repo's data/ folder
-    (`legacy`) then move to the data folder, once, unless it fell back.
-    Returns what the app says about it as it opens ("" for nothing)."""
+    to another. An old SSH host key is then removed from it, and, unless it
+    fell back, saves an older version left in the repo's data/ folder
+    (`legacy`) move to it on the first start only. Returns what the app says
+    about it as it opens ("" for nothing)."""
     # start-up: the data folder is settled before the app's modules load.
     from .. import paths
 
@@ -41,9 +42,14 @@ def settle_saves(legacy: Path | None = None) -> str:
     paths.keep_old_default_folder()
     problem = paths.settle_data_dir(legacy)
     paths.use_data_dir(paths.data_dir())
+    # start-up: start_up loads settings, which may load only once the data
+    # folder is settled (above).
+    from .. import start_up
+
+    start_up.remove_ssh_host_key()
     if problem:
         return problem
-    return "; ".join(paths.move_legacy_data(legacy))
+    return "; ".join(start_up.move_legacy_data_once(legacy))
 
 
 def main() -> int:
