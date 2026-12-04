@@ -745,6 +745,7 @@ def test_once_confirmed_the_waiting_words_give_way_to_what_landed():
         "It takes Bo: Bo tires. Then more."
     )
     waiting = spell_effects.told_waiting("Bo tires.", "Bo", harms)
-    assert spell_effects.told_confirmed(waiting, "Bo", harms, "No effects land.") == (
-        "Bo tires. No effects land."
-    )
+    # Worded otherwise, its words stay, told what was confirmed after them.
+    assert spell_effects.told_confirmed(
+        waiting, "Bo", harms, "no effects land on Bo."
+    ) == ("Bo tires. The storyguide confirmed: no effects land on Bo.")

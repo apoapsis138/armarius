@@ -225,12 +225,14 @@ def told_waiting(text: str, name: str, harms: Sequence[Harm]) -> str:
 
 def told_confirmed(text: str, name: str, harms: Sequence[Harm], landed: str) -> str:
     """`text`, which `told_waiting` said `harms` after `name` in as waiting,
-    with `landed` (what the storyguide confirmed, a sentence or more) in
-    their place."""
+    with `landed` (what the storyguide confirmed, after `name`'s clause or
+    on its own) in their place. A sentence worded otherwise keeps its words
+    and is told what was confirmed after them; `text` without either is
+    returned as it is."""
     waiting = f"{said_of(name, harms)}{FOR_CONFIRM}"
     if waiting in text:
         return text.replace(waiting, landed, 1)
-    return text.replace(WAITING, landed, 1)
+    return text.replace(WAITING, f"The storyguide confirmed: {landed}", 1)
 
 
 def worded(harm: Harm) -> Harm:

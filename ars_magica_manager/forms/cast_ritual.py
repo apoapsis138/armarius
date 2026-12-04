@@ -55,7 +55,17 @@ from ..commands import Command, Form, Refuse, Then, notes
 from ..dice_text import die_text
 from ..form_spec import DialogField
 from ..markup import escape
-from ..models import Book, Character, Covenant, KnownSpell, Laboratory, Saga, Spell
+from ..models import (
+    Book,
+    Character,
+    Covenant,
+    CovenantDiaryEntry,
+    DiaryEntry,
+    KnownSpell,
+    Laboratory,
+    Saga,
+    Spell,
+)
 from ..rules import (
     casting,
     dice,
@@ -1157,32 +1167,35 @@ def cast(
     # Entered dice: the whole line, the Diary's too, ends with who entered them.
     line = table_rolls.marked(line)
 
+    written: list[DiaryEntry | CovenantDiaryEntry] = []
+
     def write_diary() -> None:
         _write_diary(saga, spell, line, members, list(did.done.covenants))
+        records = [*members, *did.done.covenants]
+        written[:] = list({id(r.diary[-1]): r.diary[-1] for r in records}.values())
 
     if did.posted is not None:
         return table_rolls.Posted(
             notes(escape(line)), did.posted.kept, did.posted.unless_kept, write_diary
         )
-    if (landed_on := did.landed) is not None:
+    if (settled_ := did.landed) is not None:
         target = saga.character(values.get("target"))
+        name = target.name if target is not None else ""
 
-        def confirmed(landed: str) -> None:
+        def when_confirmed(landed: str) -> None:
             # The line said the effects wait; once confirmed, it says what
             # landed instead, so the Diary keeps what happened.
-            if target is not None:
-                told = spell_effects.told_confirmed(
-                    line, target.name, landed_on.to_confirm, landed
-                )
-                _rewrite_diary(spell, line, told, members, did.done.covenants)
+            told = spell_effects.told_confirmed(line, name, settled_.to_confirm, landed)
+            for entry in written:
+                entry.details = told
 
         return spell_target.result(
             saga,
             target,
-            landed_on,
+            settled_,
             notes(escape(line), escape(" ".join(working))),
             write_diary,
-            confirmed,
+            when_confirmed,
         )
     write_diary()
     return notes(escape(line))
@@ -1404,25 +1417,6 @@ def _write_diary(
         characters=members,
         covenants=covenants,
     )
-
-
-def _rewrite_diary(
-    spell: Spell,
-    line: str,
-    told: str,
-    members: list[Character],
-    covenants: Sequence[Covenant],
-) -> None:
-    """The casting's `line`, which `_write_diary` wrote, told as `told`
-    in each Diary it went in: its latest entry with that line."""
-    name = f"{TITLE}: {spell.name}"
-    for record in [*members, *covenants]:
-        entry = next(
-            (e for e in reversed(record.diary) if e.name == name and e.details == line),
-            None,
-        )
-        if entry is not None:
-            entry.details = told
 
 
 def _participants(
