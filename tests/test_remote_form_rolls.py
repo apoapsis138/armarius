@@ -438,3 +438,31 @@ async def test_a_seat_speaking_protocol_2_is_told_to_update(table: Table) -> Non
         reply = await client.request("hello", {"protocol": 2})
 
     assert reply.type == protocol.UPDATE
+
+
+async def test_a_seat_cannot_send_the_points_its_twilight_rolls_against(
+    table: Table,
+) -> None:
+    """The Wizard's Twilight roll's opening has no field for Warping Points
+    (docs/threat-model-remote-seats.md): a seat that sends some anyway is
+    refused by the message's shape, and draws no die."""
+    seat = await table.seat("Anna")
+    try:
+        reply = await seat.request(
+            "form_die",
+            {
+                "form": warping_response.ROLL,
+                "character_id": "aelfric",
+                "visibility": chronicle.PUBLIC,
+                "suffered": True,
+                "points": 2,
+                "start": 0,
+                "stop": 10,
+                "step": 1,
+            },
+        )
+    finally:
+        await seat.close()
+
+    assert reply.type not in ("die", "roll_refused")
+    assert _form_rolls(table) == []

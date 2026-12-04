@@ -255,3 +255,88 @@ def test_a_divine_ascent_is_rolled_at_once_with_no_question() -> None:
     said = _saved(saga, magus, _Dice(), gain_warping=2, warping_aura=5)
     assert isinstance(said, list)
     assert any("Divine Ascension" in line for line in said)
+
+
+class _RefusingSeat:
+    """A Remote seat whose host refuses the form roll it opens, or keeps it
+    and then refuses to keep its lines (`refused`)."""
+
+    def __init__(self, refused: str = "", opening: str = "") -> None:
+        self.refused, self.opening = refused, opening
+
+    def held(self) -> None:
+        """No Chronicle held here: the host keeps it."""
+
+    def open_form_roll(self, _opening: Any) -> Any:
+        if self.opening:
+            raise ValueError(self.opening)
+        seat = self
+
+        class Roll:
+            dice = Faces(9, 3, 3, 3, 3)
+
+            def finish(self, _lines: list[str], _kept: Any = None) -> str | None:
+                return seat.refused or None
+
+            def cancel(self) -> None:
+                pass
+
+        return Roll()
+
+
+def _at_a_seat(saga: Saga, monkeypatch: Any, seat: _RefusingSeat) -> None:
+    from ars_magica_manager import at_table
+
+    saga.players = [Player("ana", "Ana")]
+    saga.sessions = [
+        Session(
+            "s1", coming=["ana"], castings=[Casting(player_id="ana", character_id="m")]
+        )
+    ]
+    chronicle.begin(saga, saga.sessions[0], by=viewing.HOST)
+    monkeypatch.setattr(at_table, "seat", lambda: seat)
+
+
+def test_at_a_seat_a_twilight_roll_the_host_refuses_rolls_nothing(
+    monkeypatch: Any,
+) -> None:
+    saga, magus = _saga()
+    _at_a_seat(saga, monkeypatch, _RefusingSeat(opening=table_rules.NOT_YOURS_TO_ROLL))
+    result = _saved(saga, magus, _Dice(), gain_warping=2, warping_aura=5)
+    said = _answering(_asked(result), warping_response.RESIST)
+    assert said == [f"Nothing was rolled: {table_rules.NOT_YOURS_TO_ROLL}"]
+    assert "Avoiding Twilight" not in magus.diary[-1].details
+
+
+def test_at_a_seat_a_twilight_roll_the_chronicle_can_t_keep_says_so(
+    monkeypatch: Any,
+) -> None:
+    saga, magus = _saga()
+    _at_a_seat(saga, monkeypatch, _RefusingSeat(refused="The host is busy."))
+    result = _saved(saga, magus, _Dice(), gain_warping=2, warping_aura=5)
+    said = _answering(_asked(result), warping_response.RESIST)
+    assert said[0].startswith("Avoiding Twilight")
+    assert said[-1] == table_rolls.unchronicled("The host is busy.")
+
+
+def test_at_a_session_the_storyguide_answers_for_their_own_character(
+    monkeypatch: Any,
+) -> None:
+    """Terrena is no player's tonight: the Session's storyguide answers
+    for her, and the roll is kept as theirs."""
+    saga, magus = _saga()
+    saga.players = [Player("ana", "Ana")]
+    saga.characters.append(Character(id="o", name="Odo", type="companion"))
+    tonight = Session("s1", coming=["ana"], castings=[Casting("ana", "o")])
+    saga.sessions = [tonight]
+    chronicle.begin(saga, tonight, by=viewing.HOST)
+    monkeypatch.setattr(table_rolls, "host_source", lambda: Faces(9, 3, 3, 3, 3))
+    form = character_forms.description_edits(saga, magus)["Aging"]
+    values = {f.key: f.value for f in form.fields() if f.kind != "info"}
+    result = form.apply(values | {"gain_warping": 2, "warping_aura": 5})
+    said = _answering(_asked(result), warping_response.RESIST)
+    assert "The magus regains control in two minutes." in said
+    book = chronicle.read(saga, tonight)
+    [twilight] = [e for e in book.entries if e.kind == chronicle.FORM_ROLL]
+    assert twilight.body["form"] == "Wizard's Twilight"
+    assert twilight.author == chronicle.storyguide_of(tonight, saga)

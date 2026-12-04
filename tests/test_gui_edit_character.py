@@ -618,3 +618,28 @@ def test_the_deeds_chapter_sets_out_each_interest(app: object):
     assert "Confidence for the Evening" in buttons
     page.open_chapter("Abilities")
     assert "Turbulence" not in section_buttons(page, "Abilities")
+
+
+def test_a_row_s_botched_cast_asks_about_twilight_and_closing_it_resists(
+    app: object, monkeypatch: pytest.MonkeyPatch
+):
+    """A spell row's own Cast asks as the section's does; closing the
+    question resists (DE p. 228)."""
+    from ars_magica_manager import table_rolls
+    from tests.test_chronicle import Faces
+
+    # The casting's 0 and two botch 0s; then 9 and 0 to avoid Twilight.
+    faces = Faces(0, 0, 0, 9, 0, *[3] * 20)
+    monkeypatch.setattr(table_rolls, "plain_source", lambda: faces)
+    monkeypatch.setattr(cast_spell_forms.rules, "botch_dice", lambda *_: 2)
+    window, saga_id = _window(_knows_a_spell_and_a_ritual)
+    page = _page_on_magic(window)
+    asked = answering(window, {}, None)
+
+    _row_casts(page)["Pilum of Fire"].click()
+
+    assert [plain(d.windowTitle()) for d in asked][1] == "Wizard's Twilight"
+    magus = _saved(saga_id)
+    assert magus.diary[-1].name == "Warping +2"
+    assert "The magus regains control in two minutes." in magus.diary[-1].details
+    window.close()

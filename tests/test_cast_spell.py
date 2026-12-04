@@ -1328,3 +1328,30 @@ def test_closing_the_question_at_a_seat_resists_and_is_kept_at_the_host(
     assert "The magus regains control in two minutes." in " ".join(outcome.end)
     _cast, twilight = seat.finished
     assert any(line.startswith("Avoiding Twilight") for line in twilight)
+
+
+def test_an_infernalist_s_botched_casting_asks_about_vituperation(monkeypatch: Any):
+    """An infernalist may accept Vituperation without the roll to avoid it
+    (RoP: The Infernal p. 95): a botch asks, as a magus is about Twilight."""
+    from ars_magica_manager.rules import realm_warping
+
+    saga, magus, _grog = _saga()
+    magus.virtues_flaws = [VirtueFlawInstance(realm_warping.FALSE_GIFT)]
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    asked = _asked(cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 0)))
+    assert asked.title == "Vituperation"
+
+
+def test_a_tradition_with_nothing_to_choose_rolls_its_answer_at_once(
+    monkeypatch: Any,
+):
+    """A homunculus wizard's Faerie Calling has no roll to avoid it (RoP:
+    Faerie p. 120): the botch asks nothing."""
+    from ars_magica_manager.rules import realm_warping
+
+    saga, magus, _grog = _saga()
+    magus.virtues_flaws = [VirtueFlawInstance(realm_warping.HOMUNCULUS_WIZARD)]
+    monkeypatch.setattr(cast_spell.rules, "botch_dice", lambda *_: 2)
+    said = cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0, 0, 9, 0))
+    assert isinstance(said, list)
+    assert any("Faerie Calling" in line for line in said)
