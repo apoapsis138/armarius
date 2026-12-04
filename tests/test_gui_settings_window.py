@@ -4,6 +4,8 @@ Motion."""
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 pytest.importorskip("PySide6")
@@ -14,6 +16,7 @@ from PySide6.QtGui import QKeyEvent, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox
 
+from ars_magica_manager import help_text as ht
 from ars_magica_manager import settings
 from ars_magica_manager.gui import motion, pictures, sounds
 from ars_magica_manager.gui.settings_window import SettingsWindow
@@ -80,6 +83,40 @@ def test_the_themes_are_offered_under_their_groups_scriptorum_first() -> None:
     # (a list of every theme would be twice this).
     assert window.height() < 560
     window.close()
+
+
+def _steps(guide: str) -> dict[int, str]:
+    """A how-to's numbered steps, by their number."""
+    step = r"^(\d+)\. (.*?)(?=^\d+\. |^\*\*See also|\Z)"
+    found = re.findall(step, guide, re.MULTILINE | re.DOTALL)
+    return {int(number): " ".join(text.split()) for number, text in found}
+
+
+@pytest.mark.usefixtures("app")
+def test_the_theme_guide_walks_the_settings_window_as_it_is() -> None:
+    """How to choose a theme opens the drop-down on its headings as the
+    window draws them, in order, and has a step for its Light | Dark
+    switch."""
+    window = SettingsWindow(SCRIPTORUM, THEMES[0], _ignore)
+    model = window.themes.model()
+    headings = [
+        model.index(i, 0).data()
+        for i, name in enumerate(window.names())
+        if name is None
+    ]
+    switch = (
+        window.brightness.light_button.text(),
+        window.brightness.dark_button.text(),
+    )
+    window.close()
+    steps = _steps(ht.load().topics["guide-themes"].text)
+    opening = next(text for text in steps.values() if "Theme drop-down" in text)
+    at = [opening.find(heading) for heading in headings]
+    assert -1 not in at, dict(zip(headings, at, strict=True))
+    assert at == sorted(at), "the headings out of the window's order"
+    assert any(
+        all(f"**{label}**" in text for label in switch) for text in steps.values()
+    )
 
 
 @pytest.mark.usefixtures("app")

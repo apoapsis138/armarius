@@ -164,9 +164,11 @@ linked to lists this one in its own
 neighbour's, place's or creature's page. So a link is made once and
 shows from both ends.
 
-A link goes when its record does: when it's deleted, when a vis store
-is spent, or when an update replaces it. A saga also drops any link to a record that's
-gone when it opens, so a link list can be shorter than an older save's.
+A link goes when its record does: when the record is deleted, when a
+vis store is spent, or when an update from a file leaves the record
+out. Opening a saga saved by this version or an older one also drops
+any link left to a record that's gone, so the list can be shorter than
+it was.
 
 A neighbour's or place's links are cards on its
 [Overview](help:tab-nb-overview), where **Add Link**, **Edit** and
@@ -1350,9 +1352,9 @@ as any participating magus. A player without covenant rights sees Invite
 and Revoke only when they play a participating magus, and acts as that
 magus: Given by offers only the magi they play, and they may revoke an
 invitation whoever gave it. A Remote seat sees Invite and Revoke when
-its player may invite, and they work there as at the host's window: the
-host checks each ask and saves it. A player sees only the invitations
-of characters they know of.
+its player may invite. The buttons work there as at the host's window,
+and the host checks and saves each invitation or revocation. A player
+sees only the invitations of characters they know of.
 
 Casting the Aegis again, losing it or setting it to level 0 ends every
 invitation, and the troupe hands out new tokens (DE p. 371).

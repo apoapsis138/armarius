@@ -2038,15 +2038,16 @@ books.
 1. **Open Settings.** Click the **gear** at the right of the top bar. The
    Settings window opens beside the page, and stays open while you work.
 2. **Open the Theme drop-down.** Scriptorum comes first, under its own
-   heading. The House themes follow under their families, True Lineages,
-   Mystery Cults and Societates, and Diedne comes last, under Renounced
-   (see [The Settings window](help:settings-window)).
+   heading. Then come the House themes under True Lineages,
+   Mystery Cults and Societates, and last Diedne, under Renounced (see
+   [The Settings window](help:settings-window)).
 3. **Choose one.** The whole app is drawn in it at once. To compare,
    leave the drop-down closed and step through with the up and down
-   arrow keys. Choose Scriptorum to go back.
+   arrow keys.
 4. **Choose Light or Dark.** Click **Light** or **Dark**, beside the
    theme. Every theme has both, and the app and the drop-down's samples
-   are drawn in your choice at once.
+   are drawn in your choice at once. Scriptorum and Light take you back
+   to where you started.
 5. **Close the window.** The app remembers the theme and its brightness
    on this computer and opens in them next time.
 
