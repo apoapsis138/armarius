@@ -381,6 +381,78 @@ def test_the_form_begins_records_and_claims_a_pilgrimage():
     assert pilgrim.diary[-1].name == "Pilgrimage's aim: Canterbury"
 
 
+def test_the_form_asks_only_begin_until_a_pilgrimage_is_under_way():
+    pilgrim = Character(id="p", name="Siderius", type="grog")
+    form = pilgrimage_forms.pilgrimage_form(_saga(pilgrim), pilgrim)
+    assert isinstance(form, Form) and form.live is not None
+    fields = {f.key: f for f in form.fields()}
+    assert set(fields) == {"what", "name", "target"}
+    assert fields["what"].options == [("Begin a pilgrimage", "begin")]
+    name = fields["name"].show_if
+    assert name is not None and name({}) and not name({"what": "overcome"})
+    said = form.live({"what": "begin", "target": "30"})
+    assert "Target Level 30: Oppositional Elements worth 30 in all" in said
+    assert "Ask for a miracle" in said.split("\n")[1]
+
+
+def test_the_form_asks_for_the_aim_of_the_pilgrimage_under_way():
+    pilgrim = _pilgrim(target=pil.MINOR, points=15)
+    flaw = next(
+        d
+        for d in catalog.load_virtue_flaw_catalog()
+        if d.category == "General" and d.tier == "Minor" and d.type == "Flaw"
+    )
+    pilgrim.virtues_flaws = [VirtueFlawInstance(flaw.id)]
+    pilgrim.personality_traits = [ScoredTrait("Cruel", 3)]
+    form = pilgrimage_forms.pilgrimage_form(_saga(pilgrim), pilgrim)
+    assert isinstance(form, Form)
+    fields = {f.key: f for f in form.fields()}
+    assert fields["what"].value == "overcome"
+    assert fields["vf_18"].options == [(flaw.name, f"0:{flaw.id}")]
+    assert fields["trait"].options == [("Cruel +3", "Cruel")]
+
+    def shown(key: str, **values: str) -> bool:
+        show_if = fields[key].show_if
+        assert show_if is not None
+        return show_if({"pilgrimage": "Jerusalem", **values})
+
+    assert shown("element", what="failed") and not shown("element", what="claim")
+    assert shown("virtue_18", what="claim", aim="gain_virtue")
+    assert not shown("virtue_30", what="claim", aim="gain_virtue")
+    assert not shown("virtue_18", what="overcome", aim="gain_virtue")
+    assert shown("vf_18", what="claim", aim="lose_vf")
+    assert shown("trait", what="claim", aim="lose_trait")
+    assert shown("detail", what="claim", aim="penance")
+    assert not shown("detail", what="claim", aim="gain_virtue")
+
+
+def test_the_forms_live_lines_count_the_road_so_far():
+    pilgrim = _pilgrim(target=pil.MINOR, points=15)
+    record = pil.find(pilgrim, "Jerusalem")
+    assert record is not None
+    pil.overcome(record, pilgrim, pil.CHRISTIAN_ABROAD)
+    pil.failed(pilgrim, record)
+    form = pilgrimage_forms.pilgrimage_form(_saga(pilgrim), pilgrim)
+    assert isinstance(form, Form) and form.live is not None
+    road = {"pilgrimage": "Jerusalem"}
+    said = form.live({**road, "what": "overcome", "element": "bandits"})
+    for line in (
+        "Jerusalem: 18 of 18.",
+        "Travel counted: +3.",
+        "1 element(s) failed, not yet remedied.",
+        "Overcome: +6, to 24 of 18.",
+        "Devoted to the saint",
+    ):
+        assert line in said
+    heathen = form.live({**road, "what": "overcome", "element": pil.HEATHEN_LANDS})
+    assert "Overcome: +3, to 21 of 18." in heathen
+    assert "the aim fails unless" in form.live({**road, "what": "failed"})
+    assert "not remedied" in form.live({**road, "what": "claim"})
+    assert "Choose the pilgrimage." in form.live(
+        {"what": "claim", "pilgrimage": "Rome"}
+    )
+
+
 def test_a_claimed_virtue_is_added():
     pilgrim = _pilgrim(target=pil.MINOR, points=18)
     pilgrim.progress[0].done = True

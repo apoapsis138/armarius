@@ -380,6 +380,44 @@ def test_a_typed_enemy_and_losing():
     assert not saga.fights
 
 
+def test_sunk_or_taken_asks_by_whom_only_when_taken():
+    saga, covenant = _saga()
+    form = _form(sf.mark_fate(saga, covenant, 0))
+    fields = {f.key: f for f in form.fields()}
+    assert fields["fate"].value == sf.AFLOAT
+    assert fields["captor"].options == [("Oculus Septentrionalis", "oculus")]
+    for key in ("by", "captor"):
+        shown = fields[key].show_if
+        assert shown is not None
+        assert shown({"fate": sf.TAKEN}) and not shown({"fate": sf.SUNK})
+
+
+def test_build_a_ship_shows_each_methods_roll_and_her_opening():
+    from ars_magica_manager.forms import ship_build
+    from ars_magica_manager.rules import ship_building as sb
+
+    saga, covenant = _saga()
+    bjorn = saga.characters[0]
+    bjorn.abilities.append(Ability(sb.PROFESSION, "General", 50))
+    form = _form(ship_build.build_form(saga, covenant))
+    assert form.live is not None
+    values = _values(form)
+    assert values["builder"] == "bjorn"
+    said = form.live(values)
+    assert said.startswith("Workshop Total 6: ") and "season(s) to build her." in said
+    assert "Opened as her hull alone" in said
+    with_parts = form.live(values | {"part_mast": True})
+    assert "As a compound device with her" in with_parts
+    craft = form.live(values | {"method": sb.CRAFT_MAGIC, "ship_type": "medium_cog"})
+    assert craft.startswith("Perception + Finesse 0 + a stress die against the Ease")
+    ritual = form.live(values | {"method": sb.CREO_RITUAL})
+    assert ritual.startswith(
+        f"Intelligence + Finesse 2 + a stress die against {sb.RITUAL_EASE}."
+    )
+    bjorn.abilities.pop()
+    assert f"Bjorn Ironside has no {sb.PROFESSION}." in form.live(values)
+
+
 def test_editing_a_ship_keeps_her_fate():
     sunk = dataclasses.replace(sf.Ship(), fate=sf.SUNK, fate_when="Summer 1219")
     edited = sf.ship_from({"tons": 40}, sunk)

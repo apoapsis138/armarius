@@ -292,6 +292,24 @@ def test_ars_fabulosa_form_rolls_spends_fatigue_and_keeps_a_diary():
     assert "Fatigue" in (form.validate({**values, "might": 8}) or "")
 
 
+def test_ars_fabulosa_asks_what_is_dismissed_only_for_dismissing():
+    saga = _saga()
+    who = saga.character("b")
+    assert who is not None
+    who.abilities.append(Ability("Dismissing", xp=0, xp_table="art"))
+    fields = forms.ars_fields(saga, who)
+
+    def shown(values: dict) -> set[str]:
+        return {f.key for f in fields if f.show_if is None or f.show_if(values)}
+
+    dismissal = {"dismissal", "effect_level", "dismissed", "deflect"}
+    assert not dismissal & shown({"power": fd.BONDING})
+    assert dismissal <= shown({"power": fd.DISMISSING})
+    released = shown({"power": fd.DISMISSING, "dismissal": fd.RELEASE})
+    assert "effect_level" not in released and "deflect" not in released
+    assert "initiative" in shown({"power": fd.DISMISSING, "deflect": True})
+
+
 def test_bargain_form_moves_the_trait_or_adds_the_broken_one():
     saga = _saga()
     who = saga.character("b")

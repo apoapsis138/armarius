@@ -4,8 +4,11 @@ order; its eras; and leaving an entry out and putting it back."""
 
 from __future__ import annotations
 
+from typing import Any
+
 from support import everything_saga
 
+from ars_magica_manager import form_spec
 from ars_magica_manager.commands import Confirm, Form
 from ars_magica_manager.forms import covenant_history as ch
 from ars_magica_manager.manors import manors_of
@@ -79,6 +82,24 @@ def _saga():
     ]
     saga.current_year, saga.current_season = 1220, "Spring"
     return saga, covenant
+
+
+def _answer(form: Any, typed: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
+    """The values `form` saves with `typed` over its fields' own, shown
+    fields only, and its validation's refusal (or None)."""
+    assert isinstance(form, Form)
+    fields = form.fields()
+    raw = {f.key: f.value for f in fields} | typed
+    shown = [f for f in fields if f.kind != "info" and form_spec.shown(f, raw)]
+    values = form_spec.result(shown, lambda f: raw[f.key])
+    problem = form.validate(values) if form.validate else None
+    return values, problem
+
+
+def _save(form: Any, typed: dict[str, Any]) -> Any:
+    values, problem = _answer(form, typed)
+    assert problem is None, problem
+    return form.apply(values)
 
 
 def _texts(saga, covenant: Covenant) -> list[str]:
@@ -244,3 +265,69 @@ def test_the_source_filter_hides_a_records_entries_unless_another_keeps_them():
     assert ticks["Entries of The Cave"] is False
     form.apply({"show_left_out": False, "from_1": True, "from_3": False})
     assert covenant.history["hidden_sources"] == ["place:founders"]
+
+
+def test_the_history_grid_and_a_rows_inspector():
+    saga, covenant = _saga()
+    holder = manors_of(covenant)
+    grid = ch.history_grid(saga, holder)
+    assert grid.columns == ["When", "What happened", "Written in"]
+    by_text = {row[1]: (row, key) for row, key in zip(grid.rows, grid.keys)}
+    row, key = by_text["The last night"]
+    assert row[2] == "The Cave, The Founders"  # each record named once
+    assert key is not None
+    info = ch.history_info(saga, holder, key)
+    assert "Written in:[/] The Cave, The Founders" in info
+    assert "Edit changes it in the first record named" in info
+    pact = by_text["The pact, unpaid"][1]
+    assert pact is not None
+    assert "Status:[/] Open" in ch.history_info(saga, holder, pact)
+    assert ch.history_info(saga, holder, len(grid.rows) + 5) == ""
+    # Left out, its row is dimmed and its inspector says how to put it back.
+    ops = ch.covenant_ops(saga, covenant)
+    ops[HISTORY_SECTION].remove(pact).apply()
+    _save(ops[HISTORY_VIEW_SECTION].edit(0), {"show_left_out": True})
+    grid = ch.history_grid(saga, holder)
+    out = next(i for i, row in enumerate(grid.rows) if row[1] == "The pact, unpaid")
+    assert grid.styles[(out, 1)] == "dim"
+    key = grid.keys[out]
+    assert key is not None
+    assert "Left out of the history" in ch.history_info(saga, holder, key)
+
+
+def test_eras_are_listed_in_order_and_edited():
+    saga, covenant = _saga()
+    holder = manors_of(covenant)
+    ops = ch.covenant_ops(saga, covenant)[ERAS_SECTION]
+    assert ch.eras_title(saga, holder) == "Eras (0)"
+    assert ch.eras_grid(saga, holder).rows == []
+    _save(ops.add(), {"name": "The Breaking", "year": 1200})
+    _save(ops.add(), {"name": "The Founders", "year": 1115})
+    assert ch.eras_title(saga, holder) == "Eras (2)"
+    grid = ch.eras_grid(saga, holder)
+    assert [row[0] for row in grid.rows] == ["The Founders", "The Breaking"]
+    assert grid.keys == [1, 0]  # the rows in year order, keyed as saved
+    edit = ops.edit(0)
+    assert {f.key: f.value for f in edit.fields()} == {
+        "name": "The Breaking",
+        "year": 1200,
+    }
+    # Its own year is no clash; the other era's is.
+    _save(edit, {"name": "The Sundering"})
+    _, problem = _answer(ops.edit(0), {"year": 1115})
+    assert problem == "An era already begins in 1115."
+    assert covenant.history["eras"][0] == {"name": "The Sundering", "year": 1200}
+
+
+def test_what_it_shows_says_what_is_left_out():
+    saga, covenant = _saga()
+    holder = manors_of(covenant)
+    assert "Nothing is left out" in ch.view_text(saga, holder)
+    ops = ch.covenant_ops(saga, covenant)
+    ops[HISTORY_SECTION].remove(0).apply()
+    assert ch.view_text(saga, holder).startswith("1 left out, hidden.")
+    _save(ops[HISTORY_VIEW_SECTION].edit(0), {"show_left_out": True, "from_1": False})
+    text = ch.view_text(saga, holder)
+    assert text.startswith("1 left out, listed at the foot")
+    assert text.endswith("Not showing the entries of The Cave.")
+    assert ch.view_text(saga, Neighbour("x", "Nowhere")) == ""

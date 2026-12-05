@@ -461,6 +461,25 @@ def test_no_hunting_spot_no_hunt():
     assert konrad.diary[-1].name == "The Hunt: no game found"
 
 
+def test_a_household_huntsman_is_asked_for_only_when_none_is_named():
+    saga = _saga()
+    lord = saga.neighbour("dieter")
+    assert lord is not None
+    fields = _form(hf.hunt_on_manor(saga, lord, 0, Fixed())).fields()
+
+    def shown(values: dict) -> set[str]:
+        return {f.key for f in fields if f.show_if is None or f.show_if(values)}
+
+    household = {"huntsman_hunt", "huntsman_lore"}
+    assert household <= shown({"kind": hf.HOUNDS, "huntsmen": []})
+    assert not household & shown({"kind": hf.HOUNDS, "huntsmen": ["konrad"]})
+    assert not household & shown({"kind": hf.HAWKING, "huntsmen": []})
+    road = _form(hf.hunt_on_journey(saga, rng=Fixed())).fields()
+    asked = next(f for f in road if f.key == "huntsman_hunt")
+    assert asked.show_if is not None
+    assert not asked.show_if({"kind": hf.HOUNDS, "huntsmen": []})  # hunters do
+
+
 def test_long_term_fatigue_is_taken_from_the_hunters():
     saga = _saga()
     konrad = saga.character("konrad")
