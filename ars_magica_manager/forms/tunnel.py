@@ -13,7 +13,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
-from .. import dice_text, table_rolls
+from .. import dice_text, roll_record, table_rolls
 from .. import entered_dice as entering
 from ..catalog import find_spell
 from ..commands import Command, Form, Refuse, notes
@@ -302,26 +302,46 @@ def cast(
     dice.rolling(rng, spell.name)
     die = dice.stress_die(rng, saga=saga)
     resistance, whose = _resistance(saga, values, "Vim")
-    if die.botched:
-        return notes(
-            f"A botch ({die.botches}): the tunnel doesn't open, and a botched "
-            "tunnel may briefly open onto the Magic Realm (HP p. 81)."
-        )
     # Penetration is the Casting Total, which a Deficient Art halves after
     # the die (TtA p. 78), less the level (DE p. 219).
     total = casting.casting_total(found, die.value)
     pen = total + bonus - level
-    opens = hp.penetrates(pen, resistance, aegis)
+    opens = not die.botched and hp.penetrates(pen, resistance, aegis)
     terms = [("Casting Score", score)]
     if times := casting.times_text(found):
         terms.append((f"After the die{times}", total - score - die.value))
     terms += [("Penetration", bonus), ("Level", -level)]
-    return notes(
-        f"{escape(spell.name)}: {dice_text.dice_line(die, terms, pen)} "
-        f"against {whose} (Vim) {resistance}"
-        + (f" and the Aegis {aegis}" if aegis else "")
-        + (": the tunnel opens." if opens else ": it fails to Penetrate."),
+    if die.botched:
+        said = (
+            f"A botch ({die.botches}): the tunnel doesn't open, and a botched "
+            "tunnel may briefly open onto the Magic Realm (HP p. 81)."
+        )
+    else:
+        said = (
+            f"{escape(spell.name)}: {dice_text.dice_line(die, terms, pen)} "
+            f"against {whose} (Vim) {resistance}"
+            + (f" and the Aegis {aegis}" if aegis else "")
+            + (": the tunnel opens." if opens else ": it fails to Penetrate.")
+        )
+    # Penetration must beat both the Magic Resistance and the Aegis: the
+    # higher wins, a tie fails (HP p. 79).
+    table_rolls.record(
+        roll_record.opposed_roll(
+            magus.name,
+            spell.name,
+            terms,
+            die,
+            pen,
+            theirs=max(resistance, aegis or 0),
+            then="the tunnel opens"
+            if opens
+            else "the tunnel doesn't open"
+            if die.botched
+            else "it fails to Penetrate",
+            said=(said,),
+        )
     )
+    return notes(said)
 
 
 def tunnel_form(

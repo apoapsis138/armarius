@@ -36,6 +36,14 @@ MOST_TERMS = 40
 #: One term: its label and amount.
 Term = tuple[str, float]
 
+#: What a roll is, which says how the card names and reads it: a spell
+#: cast against its level (the card's title is the spell), a roll against
+#: an Ease Factor or none (a heading of its own), or one side of an
+#: opposed roll against the other side's total (higher wins, DE p. 7).
+CAST = "cast"
+CHECK = "check"
+OPPOSED = "opposed"
+
 
 @dataclass(frozen=True)
 class Roll:
@@ -54,6 +62,10 @@ class Roll:
     against: int | None = None
     verdict: str = ""
     entered_by: str = ""
+    kind: str = CAST
+    #: The form's own words for this roll that its card says itself (its
+    #: total against what it was against), left out of the card's lines.
+    said: tuple[str, ...] = ()
 
     @property
     def botched(self) -> bool:
@@ -92,6 +104,10 @@ class Roll:
             body["against"] = self.against
         if self.entered_by:
             body["entered_by"] = self.entered_by
+        if self.kind != CAST:  # a cast's record reads as it did before
+            body["kind"] = self.kind
+        if self.said:
+            body["said"] = list(self.said)
         return body
 
 
@@ -196,6 +212,107 @@ def ease_roll(
     )
 
 
+def check_roll(
+    who: str,
+    what: str,
+    terms: Sequence[Term],
+    die: DieResult | None,
+    total: int,
+    *,
+    against: int | None,
+    then: str = "",
+    said: Sequence[str] = (),
+) -> Roll:
+    """A form's roll against an Ease Factor (`against`; None for none):
+    its verdict is the Ease Factor's (`ease_verdict`) and what came of it
+    in the form's words (`then`: "the disguise holds"). `said`: the form's
+    own words for it that the card says itself."""
+    return Roll(
+        who=who,
+        what=what,
+        terms=_terms(terms),
+        score=_score(terms),
+        die=die,
+        total=total,
+        against=against,
+        verdict=followed(ease_verdict(total, against, botch=botch_of(die)), then),
+        kind=CHECK,
+        said=tuple(said),
+    )
+
+
+def opposed_roll(
+    who: str,
+    what: str,
+    terms: Sequence[Term],
+    die: DieResult | None,
+    total: int,
+    *,
+    theirs: int,
+    then: str = "",
+    said: Sequence[str] = (),
+) -> Roll:
+    """One side of an opposed roll, read against the other side's total
+    (`theirs`): the higher wins (`opposed_verdict`), then what came of it
+    in the form's words (`then`). The other side, if it was rolled too, is
+    a roll of its own with no verdict (`side_roll`)."""
+    return Roll(
+        who=who,
+        what=what,
+        terms=_terms(terms),
+        score=_score(terms),
+        die=die,
+        total=total,
+        against=theirs,
+        verdict=followed(opposed_verdict(total, theirs, botch=botch_of(die)), then),
+        kind=OPPOSED,
+        said=tuple(said),
+    )
+
+
+def side_roll(
+    who: str, what: str, terms: Sequence[Term], die: DieResult | None, total: int
+) -> Roll:
+    """The other side of an opposed roll: its total, which the first
+    side's verdict is read against."""
+    return Roll(
+        who=who,
+        what=what,
+        terms=_terms(terms),
+        score=_score(terms),
+        die=die,
+        total=total,
+        kind=CHECK,
+    )
+
+
+def _terms(terms: Sequence[Term]) -> tuple[Term, ...]:
+    return tuple((label, float(amount)) for label, amount in terms)
+
+
+def _score(terms: Sequence[Term]) -> int:
+    return int(sum(amount for _label, amount in terms))
+
+
+def followed(verdict: str, then: str) -> str:
+    """A verdict followed by what came of it: "Succeeds, 2 over: the
+    disguise holds"."""
+    return f"{verdict}: {then}" if verdict and then else verdict or then
+
+
+def opposed_verdict(
+    total: int, theirs: int, *, botch: tuple[int, int] | None = None
+) -> str:
+    """What came of an opposed roll, in words: "Higher by 3", "Lower by
+    2", "Tied" (DE p. 7: the higher total wins); a botch says its zeros."""
+    if botch is not None:
+        return botch_words(*botch)
+    over = total - theirs
+    if over > 0:
+        return f"Higher by {over}"
+    return "Tied" if over == 0 else f"Lower by {-over}"
+
+
 def botch_of(die: DieResult | None) -> tuple[int, int] | None:
     """A botched die's zeros and botch dice, as a verdict says them; None
     for a die that didn't botch, or no die."""
@@ -277,6 +394,12 @@ class RollBody(TypedDict):
     against: NotRequired[int]
     verdict: str
     entered_by: NotRequired[str]
+    kind: NotRequired[str]
+    said: NotRequired[list[str]]
+
+
+#: The kinds of roll the card reads.
+KINDS = (CAST, CHECK, OPPOSED)
 
 
 def from_body(kept: object) -> Roll | None:
@@ -285,7 +408,7 @@ def from_body(kept: object) -> Roll | None:
     if shapes.why_not_fits(kept, RollBody) is not None:
         return None
     body = cast(RollBody, kept)
-    if len(body["terms"]) > MOST_TERMS:
+    if len(body["terms"]) > MOST_TERMS or body.get("kind", CAST) not in KINDS:
         return None
     die = body["die"]
     return Roll(
@@ -300,6 +423,8 @@ def from_body(kept: object) -> Roll | None:
         against=body.get("against"),
         verdict=body["verdict"],
         entered_by=body.get("entered_by", ""),
+        kind=body.get("kind", CAST),
+        said=tuple(body.get("said", ())),
     )
 
 
@@ -373,6 +498,12 @@ def outcome(roll: Roll) -> str:
     if roll.against is None:
         return made
     margin = roll.total - roll.against
+    if roll.kind == OPPOSED:  # the higher total wins (DE p. 7)
+        if margin < 0:
+            return f"{made} · vs {roll.against}: lower by {-margin}"
+        return f"{made} · vs {roll.against}: " + (
+            f"higher by {margin}" if margin else "tied"
+        )
     if roll.botched:
         by = f" by {-margin}" if margin < 0 else ""
         return f"{made} · vs {roll.against}: fails{by}"
@@ -415,7 +546,10 @@ def botch_note(die: DieResult) -> str:
 
 def said_by_card(roll: Roll) -> tuple[str, ...]:
     """The words a form writes for `roll` that its card says itself, so
-    the card leaves them out of the form's lines."""
+    the card leaves them out of the form's lines: a cast's sentences, or
+    the words the form named for any other roll."""
+    if roll.kind != CAST:
+        return roll.said
     said = [
         casting_line(roll),
         cast_sentence(roll),

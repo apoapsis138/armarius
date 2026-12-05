@@ -22,14 +22,15 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from .. import bestiary_book, diaries, manors, table_rolls
+from .. import bestiary_book, diaries, manors, roll_record, table_rolls
 from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, ListEditor
 from ..markup import BULLET, escape, plural
 from ..models import Character, Covenant, Neighbour, Saga
-from ..rules import harm
+from ..rules import harm, scores
 from ..rules import hunting as hr
+from ..rules.study import gift_social_penalty
 from ..sections import MANORS_SECTION
 from . import travel as travel_forms
 
@@ -401,6 +402,20 @@ def _hawker(ground: Ground, values: dict[str, Any]) -> tuple[str, int]:
     return "The falconer", _int(values.get("falconer"), DEFAULT_FALCONER)
 
 
+def _hawker_terms(ground: Ground, values: dict[str, Any]) -> list[tuple[str, int]]:
+    """Presence + Animal Handling less the Gift, as `hr.hawker_total` adds
+    them (Lords of Men p. 58); a falconer without a sheet, as typed."""
+    character = ground.saga.character(values.get("hawker") or "")
+    if character is None:
+        return [("Presence + Animal Handling", _hawker(ground, values)[1])]
+    gift = gift_social_penalty(character)
+    return [
+        ("Presence", character.characteristics.presence),
+        ("Animal Handling", scores.ability_level(character, hr.ANIMAL_HANDLING)),
+        *([("The Gift", -gift)] if gift else []),
+    ]
+
+
 def _establishment(ground: Ground, kind: str) -> manors.Establishment | None:
     if ground.holder is None:
         return None
@@ -596,10 +611,16 @@ class Outcome:
     title: str
     lines: list[str] = field(default_factory=list)
     long_term: dict[str, int] = field(default_factory=dict)
+    #: The rolls for the roll card: the hunting spot, the quest or the
+    #: hawker's; the chase's many dice stay the card's leftover dice.
+    rolls: list[roll_record.Roll] = field(default_factory=list)
 
 
 def _find_spot(
-    ground: Ground, values: dict[str, Any], rng: random.Random
+    ground: Ground,
+    values: dict[str, Any],
+    rng: random.Random,
+    rolls: list[roll_record.Roll],
 ) -> tuple[bool, str]:
     """On a journey: the party's best Intelligence + Area Lore finds a
     hunting spot (C&G p. 83)."""
@@ -623,6 +644,17 @@ def _find_spot(
         saga=ground.saga,
         label=f"{best.name}'s Area Lore: a hunting spot",
     )
+    rolls.append(
+        hr.card(
+            roll,
+            best.name,
+            "Area Lore: a hunting spot",
+            _lore_terms(best, area),
+            "they know where game is to be had"
+            if roll.succeeded
+            else "no hunting ground hereabouts",
+        )
+    )
     if roll.succeeded:
         return True, f"{best.name} knows where game is to be had ({hr.said(roll)})."
     return False, f"{best.name} finds no hunting ground hereabouts ({hr.said(roll)})."
@@ -631,18 +663,23 @@ def _find_spot(
 def hunt_outcome(ground: Ground, values: dict[str, Any], rng: random.Random) -> Outcome:
     """Roll the hunt: the hawk's flight, or the quest, the assembly and the
     chase."""
+    rolls: list[roll_record.Roll] = []
     if ground.on_journey:
-        found, line = _find_spot(ground, values, rng)
+        found, line = _find_spot(ground, values, rng, rolls)
         if not found:
-            return Outcome("The Hunt: no game found", [line])
+            return Outcome("The Hunt: no game found", [line], rolls=rolls)
         lines = [line] if line else []
     else:
         lines = []
     if values.get("reserved"):
         lines.append("Poached in a lord's reserve.")
-    if _hawking(values):
-        return _fly(ground, values, rng, lines)
-    return _ride(ground, values, rng, lines)
+    done = (
+        _fly(ground, values, rng, lines)
+        if _hawking(values)
+        else _ride(ground, values, rng, lines)
+    )
+    done.rolls[:0] = rolls
+    return done
 
 
 def _fly(
@@ -660,6 +697,7 @@ def _fly(
         trained=bool(values.get("trained")),
         saga=ground.saga,
         hawker=who,
+        terms=_hawker_terms(ground, values),
     )
     lines.append(f"{who} flies the {bird.name.lower()} at a {prey.name.lower()}.")
     lines += flown.lines
@@ -669,7 +707,7 @@ def _fly(
         result = f"the {bird.name.lower()} lost"
     else:
         result = "nothing taken"
-    return Outcome(f"Hawking: {result}", lines)
+    return Outcome(f"Hawking: {result}", lines, rolls=flown.rolls)
 
 
 def _ride(
@@ -685,7 +723,7 @@ def _ride(
     name = quarry.name.lower()
     if not quest.found:
         lines.append("No fit beast is found: there is no chase today.")
-        return Outcome(f"The Hunt: no {name} found", lines)
+        return Outcome(f"The Hunt: no {name} found", lines, rolls=quest.rolls)
     done = hr.chase(
         hound,
         quarry,
@@ -721,7 +759,7 @@ def _ride(
             )
             + "."
         )
-    return Outcome(title, lines, done.long_term)
+    return Outcome(title, lines, done.long_term, quest.rolls)
 
 
 def hunt(
@@ -731,6 +769,8 @@ def hunt(
     lord's or covenant's, and the hunters' Long-Term Fatigue."""
     saga = ground.saga
     done = hunt_outcome(ground, values, rng or table_rolls.dice())
+    for rolled in done.rolls:
+        table_rolls.record(rolled)
     note = str(values.get("note") or "")
     text = table_rolls.marked(
         f"{ground.place}: " + " ".join(done.lines) + (f" {note}" if note else "")
@@ -971,6 +1011,18 @@ def lore_problem(values: dict[str, Any]) -> str | None:
     return None
 
 
+def _lore_terms(
+    who: Character, area: str | None, where: str = hr.AT_HOME
+) -> list[tuple[str, int]]:
+    """Intelligence + Area Lore, and 3 off away from home (C&G p. 82)."""
+    away = hr.away_penalty(where)
+    return [
+        ("Intelligence", who.characteristics.intelligence),
+        ("Area Lore", hr.area_lore(who, area)),
+        *([("Away from their own ground", away)] if away else []),
+    ]
+
+
 def seek(
     ground: Ground, values: dict[str, Any], rng: random.Random | None = None
 ) -> list[str]:
@@ -990,6 +1042,17 @@ def seek(
     )
     what = str(values.get("what") or "") or words
     found = bool(roll.succeeded)
+    table_rolls.record(
+        hr.card(
+            roll,
+            who.name,
+            f"Area Lore: {what}",
+            _lore_terms(
+                who, values.get("area") or None, values.get("away") or hr.AT_HOME
+            ),
+            "they know where, or whom to ask" if found else "they don't know",
+        )
+    )
     text = table_rolls.marked(
         f"{ground.place}, looking for {what}: "
         + ("they know where, or whom to ask" if found else "they don't know")
