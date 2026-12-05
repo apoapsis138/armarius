@@ -515,8 +515,9 @@ def export_target(path: Path, carries: bool) -> Path:
     """The file an export typed as `path` is written to: `path` itself,
     or when it carries pictures (carries_pictures) a zip named with
     ZIP_SUFFIX in place of the JSON one. The line above an export form's
-    Export names it, and write_export writes it."""
-    if not carries:
+    Export names it, and write_export writes it. A drive or root, which
+    names no file, is kept as it is (the form refuses it)."""
+    if not carries or not path.name:
         return path
     stem = _without_ending(path.name, (SUFFIX, ZIP_SUFFIX))
     return path.with_name(_without_ending(stem, (".json", ".zip")) + ZIP_SUFFIX)

@@ -1,0 +1,1 @@
+**A drive in an export's File no longer crashes the form.** Typing just a drive or a root, such as `C:`, `C:\` or `/`, into the File of Export, Export Saga, Export Pack, Export a Cult or Export as Markdown is now refused as a folder, asking for a file name, instead of stopping the form part-way through typing.
