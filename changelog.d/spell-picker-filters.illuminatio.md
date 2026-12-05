@@ -1,1 +1,0 @@
-**Filter the spells you add.** Add a spell has a filter bar: Technique, Form, Level from and to, Type (Ritual or Formulaic) and Book, a count and Clear filters. Spells are headed by Form in the book's order. Show everything adds spells from books out of play, never one already known; a search finding nothing says how to widen it.

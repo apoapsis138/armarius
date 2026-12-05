@@ -1,1 +1,0 @@
-**You can see where Tab is.** Whatever Tab lands on, cards too, wears a ring in the theme's heading ink until the next click. Tab goes through a page's chapters, the chapter, the Inspector, then the header and the window's buttons. Enter or Space opens a card. In a form, Alt and a label's underlined letter jump to its field.

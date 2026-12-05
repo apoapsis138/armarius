@@ -1,1 +1,0 @@
-**A spell cast again refreshes its Condition.** Casting the same spell on a target that already holds its Condition now starts that Condition anew instead of adding a second, so two castings of Gift of the Bear's Fortitude no longer give Soak +6. Different spells still add up, and striking the second casting gives the first back.

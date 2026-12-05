@@ -1,1 +1,0 @@
-**The Region stays put when you switch views.** Choosing By place or By kind in the Region no longer throws the page far down to the New Neighbour card; it stays where it was, with the chip you clicked still chosen.

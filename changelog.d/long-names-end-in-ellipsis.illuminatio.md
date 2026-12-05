@@ -1,1 +1,0 @@
-**A long name no longer squeezes the portrait.** On a character's or familiar's sheet the portrait always keeps the rail's width. When the name row runs short of room the buttons beside the name wrap first; after that the line under the name, and then a long name itself, end in "…", and hovering over them shows the whole.

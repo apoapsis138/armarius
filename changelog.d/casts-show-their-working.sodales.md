@@ -1,1 +1,0 @@
-**Casts show their working.** A spell or Ritual cast at the table gets a standard roll card in the Chronicle, drawn like a sheet roll: the spell and its level, each term of the Casting Score, the die (or "no die"), the total against the level, and the verdict in words (Cast, Cast short, Failed or Botch) with its Fatigue.

@@ -1,1 +1,0 @@
-**Conditions and healing spells.** A spell can leave a Condition, such as Slowed, whose changes count on the target's totals while it holds; the storyguide ends it, or its Duration does. A Diameter one ends after 20 rounds of its fight, or when the fight ends. A spell can also heal a wound or add to Recovery rolls.

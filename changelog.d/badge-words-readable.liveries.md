@@ -1,1 +1,0 @@
-**Badge words that read on their badge.** The words on a solid badge, such as a Free tier, a familiar power's Level or the current Fatigue level, now read clearly in every theme, light and dark. Where the page colour was faint on the badge, the words take a shade that reads; the badge keeps its colour.

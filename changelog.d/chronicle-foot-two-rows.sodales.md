@@ -1,1 +1,0 @@
-**The Chronicle line runs the whole width of the pane.** Speaking as and the die now sit above it, Speaking as shows whole names, and the line is set in the same type as a Message. The die's ▾ holds Link a record and Roll Request; with no character to roll for, the die is drawn faint and says why.

@@ -1,1 +1,0 @@
-**Type the dice you threw.** I'll roll it asks for a whole die at once: type its face, and a 1 opens a box for the next throw, a first 0 one per botch die. It's offered during a Session too, and lines with typed dice end "(entered by" and who typed them. A fight's die is typed too.

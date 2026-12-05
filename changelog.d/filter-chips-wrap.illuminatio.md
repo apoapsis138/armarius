@@ -1,1 +1,0 @@
-**Filter chips wrap instead of widening the page.** A row of Show chips too long for the window, such as a covenant's History on a laptop, now goes on to a second line under the first chip, so the chapter no longer scrolls sideways.

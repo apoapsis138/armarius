@@ -1,1 +1,0 @@
-**Cast from a spell's row.** Each Known Spells row has its own Cast, in the column that held Shared, opening Cast a Ritual or Cast a Spell with the caster and spell already chosen. The inspector now says whether an invented spell is shared with the saga.

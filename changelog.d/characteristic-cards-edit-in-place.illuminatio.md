@@ -1,1 +1,0 @@
-**Edit a Characteristic on its card.** Double-click a Characteristic card on a character's, familiar's or creature's sheet, or press Enter or F2 on it, and type the new score there: Enter or clicking away saves, Esc cancels, Tab moves to the next card. An In Play character's or a familiar's change asks first.

@@ -1,1 +1,0 @@
-**How to cast a spell at the table.** A new guide takes a player from a Known Spells row's Cast to the verdict in the Chronicle: the target, who sees the roll, an effect the storyguide confirms, the Condition it leaves, a Ritual, and a botch. It joins the At the Virtual Tabletop guides.

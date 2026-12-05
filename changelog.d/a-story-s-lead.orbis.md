@@ -1,1 +1,0 @@
-**A story's lead.** Edit Story's Lead picks a record the story involves, or a typed name, and the story's page links to it; an older threat's antagonist becomes the record of that name. Who a story concerns it now involves, so Connections list it under In stories. Changing a story's kind keeps what its stages say.

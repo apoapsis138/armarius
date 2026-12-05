@@ -1,1 +1,0 @@
-**Fewer wounds leave nothing behind.** Lowering a wound count in the Wounds form now takes away plain injuries first and forgets the removed wound's source, stable-roll bonus and first aid, so a wound added later starts as a plain injury. Clearing Incapacitated forgets its rolls' penalties too. This holds for characters, familiars and creatures.

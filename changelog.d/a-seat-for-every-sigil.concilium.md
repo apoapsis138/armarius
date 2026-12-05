@@ -1,1 +1,0 @@
-**A seat for every sigil.** The Hall seats each voting sigil. A sigil another magus holds (**Sigil held by**, **Sigils held**) sits with its holder. A seat the customs bar from the vote stays, faded, and says why. Hibernia's ambassadors and Stonehenge's Redcaps sit together, and the Grand Tribunal's delegates by their Tribunal.

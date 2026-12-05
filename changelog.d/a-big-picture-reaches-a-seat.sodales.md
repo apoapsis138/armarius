@@ -1,1 +1,0 @@
-**A big map reaches a Remote seat over a slow connection.** A seat now waits for a picture in proportion to its size, so a large hand-drawn map arrives instead of being given up after a few seconds. A picture that still runs out of time no longer garbles the seat's connection: the seat connects again by itself.

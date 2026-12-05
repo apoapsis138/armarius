@@ -1,1 +1,0 @@
-**`armarius-terminal` is now `armarius-host`.** A Build's console program only hosts now: `armarius-host seats` and `armarius-host admin` work as before, so a script that starts `armarius-terminal` needs the new name. Started with no word it points to the desktop app, and a word it doesn't know, such as `play`, is refused by name.

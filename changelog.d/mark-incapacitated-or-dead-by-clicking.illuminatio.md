@@ -1,1 +1,0 @@
-**Mark Incapacitated or Dead with one click.** On the desktop, clicking the Incapacitating or Dead box on a character's, familiar's or creature's Health section marks it, and clicking again clears it. Marking Dead asks first, in case of a misclick; clearing it doesn't. A click changes nothing else.

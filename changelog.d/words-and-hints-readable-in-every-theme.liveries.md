@@ -1,1 +1,0 @@
-**Hints readable in every theme.** Labels, grey hints and rust-coloured words now read clearly on panels, cards and chosen rows as well as the page, in every theme, light and dark, In Play and In Creation. Only faint colours moved, a shade darker on a light page or lighter on a dark one, each in its own hue.

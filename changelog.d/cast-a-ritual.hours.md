@@ -1,1 +1,0 @@
-**Cast a Ritual.** A magus casts a Ritual spell they know now, from Known Spells or their laboratory, and the season stays free. The form shows the Casting Total, botch dice and vis before the roll. Casting pays the vis from the magus, laboratory or covenant, takes the long-term Fatigue and any wound, and writes the Diary.

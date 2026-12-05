@@ -1,1 +1,0 @@
-**Your own dice for war, tournaments and the sheet.** Raise Allies, Roll Deployment, Morale and Rally, a siege's actions, Melee Events, House Acclaim, Reputation Rolls, the sheet's trait Roll, Take Harm and Recovery Roll now offer I'll roll it, at a Session too, and lose their own die fields. Each Recovery and Stamina die says whose roll it is.

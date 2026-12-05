@@ -1,1 +1,0 @@
-**Flambeau, Tytalus and Diedne by day.** With the switch on Light, these three Houses are drawn in their own light colours: Flambeau on pale parchment smudged with soot and charred at its edges, Tytalus on sea-washed slate after the storm, Diedne's palimpsest on scraped pale vellum. Each keeps its texture and mark, and prints in these colours on plain white.

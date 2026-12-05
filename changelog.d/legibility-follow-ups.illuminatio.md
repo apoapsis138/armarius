@@ -1,1 +1,0 @@
-**Smaller legibility fixes.** Focus rings sit outside a card's edge; "New" cards take Tab, Enter and Space; a card's status no longer blocks its click. Players see locked switches as they stand. Summaries skip what their header shows. "Write a Handout" is "Add a Handout". Enter presses Save after clicking a card. Players' Seasons Recorded shows what they know of.

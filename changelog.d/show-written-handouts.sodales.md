@@ -1,1 +1,0 @@
-**Show a written Handout.** In the Virtual Tabletop preview, choose a Handout in Saga Content's Handouts and Show it to the Table or chosen Players. They keep it in their Handouts, drawn on its Stationery on the desktop, and the kind filter offers Written.

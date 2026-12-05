@@ -1,1 +1,0 @@
-**Take Harm on anyone at a Session.** Harm falls on a character whatever state they're in, so at a Session Take Harm is no longer refused for an Incapacitated or Unconscious character. The storyguide may Take Harm on any character, and a player on a character they play tonight, but never on one someone else plays.

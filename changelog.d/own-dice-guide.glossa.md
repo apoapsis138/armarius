@@ -1,1 +1,0 @@
-**How to roll your own dice.** A new guide shows a troupe with real dice how to type them in, from the saga's Who Rolls the Dice to a Free roll, a form and Advance Season's table, with each typed roll's mark and what a Remote seat still leaves to the app. It joins the At the Virtual Tabletop guides.

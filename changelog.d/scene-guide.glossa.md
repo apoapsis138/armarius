@@ -1,1 +1,0 @@
-**How to set and play a Scene.** A new guide takes the storyguide from a Scene in the library to the end of the evening: load it into a Session, say who's there, set it with or without telling the table its aura, See the map, load another, and end it. It joins the At the Virtual Tabletop guides.

@@ -1,1 +1,0 @@
-**Played follows the Chronicle.** Once a Session has been begun, End Session decides whether it was played: its Edit shows Played without a tick box while it's under way and after it ends. In the Virtual Tabletop preview, ticking Played on a Session never begun asks first, since it has no Chronicle.

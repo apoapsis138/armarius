@@ -1,1 +1,0 @@
-**The Rhine Tribunal's stories, retold.** Each Guardians of the Forests story is now a Tale, Threat or Opportunity, led by the record the book names and Involving every record tied to it. Secrets about a covenant, magus or place live on that record, Part of the story, and where a stage's clues lead to one, that stage Gives it away.

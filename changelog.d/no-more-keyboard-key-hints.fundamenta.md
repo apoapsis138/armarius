@@ -1,1 +1,0 @@
-**No more hints to press a key.** Notes left over from the old terminal app told you to press e or a. The Planning tab, a grog's yearly update, income, spells, a laboratory's Specialization, the Tribunal meeting and empty lists (petitions, cults, stigmata, marriages, players, scenes and others) now name the button to click, or say nothing.

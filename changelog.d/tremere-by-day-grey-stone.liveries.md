@@ -1,1 +1,0 @@
-**Tremere by day on grey stone.** Tremere's light page is now a grey limestone with a hint of blue, a shade darker, with iron-blue headings, so it reads less like the pale drafting paper of a record In Creation.

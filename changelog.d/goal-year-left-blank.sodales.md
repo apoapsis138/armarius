@@ -1,1 +1,0 @@
-**A goal's year can be left blank.** A goal of a score to reach in Notes & Goals saves with its "By the end of" box empty, and emptying the box on an edit clears the year, instead of asking for a whole number.

@@ -1,1 +1,0 @@
-**The Inspector says something before you click.** On the desktop, the Inspector no longer sits on a stock line until you choose something: it shows a short summary of the page, such as a character's age and laboratory, a covenant's aura and people, or the season and how many are recorded on the Seasons page.

@@ -1,1 +1,0 @@
-**Spells within the Magical Focus.** A known spell's Mastery form has a Within the Magical Focus tick for a magus with a Focus, Mythic Blood's included. A ticked spell counts its lowest applicable Art again, a requisite's if lower, wherever it's cast. Mythic Blood's Focus counts in the lab too. The Ex Miscellanea template's stone spells come ticked.

@@ -1,1 +1,0 @@
-**One section per case.** The case in hand has its own section on the Meeting: its debate, an attack to a row with each hit in bold and its speaker swelling, then its vote. **Roll the debate** plays it out. At a case, **Hold** opens no form: it rolls the debate or holds the vote as it stands.

@@ -1,1 +1,0 @@
-**Every list to choose from works the same way.** It opens in its search box, saying what it searches ("Search spells by name or Arts…"). Up, Down, PgUp and PgDn move while you type, F3 shows everything, and one key clears the search. Pickers share one size. Books' None is F4.

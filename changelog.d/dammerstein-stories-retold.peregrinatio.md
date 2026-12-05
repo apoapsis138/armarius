@@ -1,1 +1,0 @@
-**The Dammërstein starter's stories, retold.** Each of its nine stories is now a Tale, Threat or Opportunity, led by its record and Involving the places and people it touches. The two threats' Secrets live on their records, and each stage Gives away what it uncovers. No story or Diary line tells the players a Secret any more.

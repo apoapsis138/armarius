@@ -1,1 +1,0 @@
-**Cast a Ritual through a Wizard's Vigil.** Cast a Ritual can join other magi in a Wizard's Vigil. Their Vigils must reach twice the Ritual's level; then the caster rolls against its level shared by the members, with a botch die more for each. A botch warps them all, and the casting goes in every member's Diary.

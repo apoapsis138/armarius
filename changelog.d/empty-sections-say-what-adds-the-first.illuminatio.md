@@ -1,1 +1,0 @@
-**Empty sections say what goes there.** An empty section names what it holds and, where you may add, what adds the first, as in "No Favours yet: Add adds the first." Every section's heading looks the same, Battles, Fights, Sieges and the Laboratory's Seasons included.

@@ -1,1 +1,0 @@
-**Brawl specialties and shields by the book.** A Brawl specialty worded "dodging", "kicking" or "punching" now counts. Only a Single Weapon is fought with a shield, so Fist, Kick, Dodge, a dagger, a crossbow or a thrown weapon no longer add one. A specialty naming a shield counts with any weapon fought with it, and against missiles.

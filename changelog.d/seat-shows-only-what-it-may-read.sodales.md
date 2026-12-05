@@ -1,1 +1,0 @@
-**Security:** a Remote seat leading a Session Shows only a record, story, written Handout or picture its Player may read. Anything else is refused exactly as something that isn't there, so the reply no longer tells them it exists, and a record a seat was only shown stays its storyguide's to Show.

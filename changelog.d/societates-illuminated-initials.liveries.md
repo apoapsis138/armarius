@@ -1,1 +1,0 @@
-**Illuminated initials across the Societates.** Ex Miscellanea and Jerbiton now open a name or a passage on the same small illuminated initial as Flambeau and Tytalus, light and dark: a gold letter on a ground quartered in the House's pigments. Every House of the family sets its initials alike, and no initial is cut off at its edges.

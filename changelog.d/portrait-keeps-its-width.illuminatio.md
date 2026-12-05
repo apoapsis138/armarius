@@ -1,1 +1,0 @@
-**A character's portrait keeps its width.** On a laptop the portrait over the rail was squeezed to a strip, most of all in the Houses' themes. The buttons beside the name now wrap when the row is short of room, **Characteristics** sits after **Edit**, and the portrait is never under 120 pixels wide.

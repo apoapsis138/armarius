@@ -1,1 +1,0 @@
-**A file name alone goes in the exports folder.** Export, Export Saga, Export a Cult, Export Pack and Export as Markdown now write a name that isn't a full path, such as `notes`, to the exports folder, where each form's own file starts, not the folder the app was started in. Each refuses a folder alike.

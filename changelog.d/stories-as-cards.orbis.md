@@ -1,1 +1,0 @@
-**Stories as cards.** The Stories chapter shows each story as a card, two across, in place of the table: its kind and state, its lead and its next stage, and its kind's icon (a feather for a Tale, a skull for a Threat, an open door for an Opportunity). Twelve are drawn, then Show n more draws the rest.

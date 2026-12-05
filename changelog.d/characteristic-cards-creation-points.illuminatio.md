@@ -1,1 +1,0 @@
-**Creation points beside the card you're editing.** While an In Creation character's Characteristic card is edited, the inspector shows the points spent and left as the score changes, with any warning, never refusing the score. A character's all-in-one Edit beside the cards now shows only In Creation; In Play, change one card at a time.

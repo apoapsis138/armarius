@@ -1,1 +1,0 @@
-**Every viewer wears the app's frame.** A shown picture, a shown record and a Handout open with the app's title bar on the theme's paper. A picture or record has its title as a heading, once; a Handout's stays on its Stationery. Each has **Close** at the bottom, and a large picture shrinks to fit a short screen.

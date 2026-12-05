@@ -1,1 +1,0 @@
-**Release no longer asks for an Initiative.** In Ars Fabulosa, ticking Deflecting and then choosing Release left the being's Initiative Total on the form and a Deflecting line beneath it. Deflecting goes with cancelling an effect, so Release now hides both.

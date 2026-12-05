@@ -1,1 +1,0 @@
-**Secret ballots and sherds.** A Tribunal on the core rules may tick Secret ballot in Edit Tribunal: the Hall then shows only the tally, and players' Remote seats get the counts alone. The Greater Alps' ostracism is now held at the meeting, and the Theban ostrakismos counts its sherds and votes again on a draw.

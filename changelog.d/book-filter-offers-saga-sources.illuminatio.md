@@ -1,1 +1,0 @@
-**Find the saga's own spells by their source.** The Book filter on Saga Content's Spells, Known Spells and every spell picker offers each of the saga's own sources by its title, beside the books, so choosing one lists the spells that cite it.

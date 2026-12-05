@@ -1,1 +1,0 @@
-**Dialog titles and buttons that agree.** A list's Add opens a form titled "Add a Clause" or "Add an Effect or Item", whose button says Add; an Edit's button says Save; a refused Add reads "Can't add a Work", with the reason below. What an empty field means ("Rolled", "n/a") shows inside the field, not in its label.

@@ -1,1 +1,0 @@
-**Security:** every message a Remote seat can send now has its own limit a minute, or the host records why it needs none. A Remote seat that names a Session, an open record or a Show's picture by a malformed name is now refused rather than taken as naming nothing.

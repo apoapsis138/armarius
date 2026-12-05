@@ -1,1 +1,0 @@
-**Your own dice for the covenant, manors and town.** Command the Beast, Open a Tunnel, selling goods, the Disguise and Court Rolls, Turbulence, ships, The Hunt and Area Lore now offer I'll roll it, at a Session too. Selling and the Disguise Roll lose their own die fields.

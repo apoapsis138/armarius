@@ -1,1 +1,0 @@
-**A Remote seat's pictures and its sync no longer cross.** A portrait or map arriving while the seat checks for changes now waits its turn, so the check no longer finds the saga unreadable, or loses the connection, because the two read each other's replies.

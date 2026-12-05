@@ -1,1 +1,0 @@
-**A plain page, and links in a Handout.** A written Handout can be drawn on a fourth Stationery, a plain page for notes. It can also link up to 20 records: each one's name goes into its text, and Preview from the Handouts list draws that name as a link to the record, for a reader who may open it.

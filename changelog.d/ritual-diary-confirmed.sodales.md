@@ -1,1 +1,0 @@
-**A confirmed Ritual's Diary line says what landed.** With the storyguide confirming spell effects and no Session under way, a Ritual cast at a target used to keep "for the storyguide to confirm" in its Diary for good; once confirmed, the line now says what landed, or that nothing did.

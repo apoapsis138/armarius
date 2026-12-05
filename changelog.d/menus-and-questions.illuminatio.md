@@ -1,1 +1,0 @@
-**Menus drop from their button.** A short choice of what to do next, such as Add's Weapon, Armor or Item, drops from its own button, even when asked by a key. Import's duplicates, Emergency Savings, deleting a story with chapters and changing a portrait ask a plain question; Enter on a duplicate takes Skip, not Cancel.

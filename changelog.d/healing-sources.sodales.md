@@ -1,1 +1,0 @@
-**Healing by where a wound came from.** A healing effect can name the wounds it reaches: injury, disease, poison or deprivation. The Chirurgeon's Healing Touch no longer heals a wound from poison or disease, Gentle Touch of the Purified Body now heals one, and the troupe's own spells can tick theirs on their Effects.

@@ -1,1 +1,0 @@
-**Old Links to nothing are mended.** Opening a saga now drops any Link whose record is gone, left by an older save, and the next save keeps it that way. Links to records still there, and Links of no kind, stay.

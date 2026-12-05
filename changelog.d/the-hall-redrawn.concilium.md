@@ -1,1 +1,0 @@
-**The Hall, redrawn.** The Meeting's Hall is an amphitheatre: one wedge per covenant, gold For, crimson Against, dashed while undecided. Point at a wedge for its covenant; click a seat or wedge to see it in the inspector. The Praeco and speakers stand on the floor, a tally bar counts the vote, and a swayed shield turns over.

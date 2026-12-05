@@ -1,1 +1,0 @@
-**Export a Cult names its file after the cult you pick.** With File left blank, the file is named after the cult chosen, not always the first one, so exporting a second cult no longer replaces the first cult's file. A name you type is kept whichever cult you pick.

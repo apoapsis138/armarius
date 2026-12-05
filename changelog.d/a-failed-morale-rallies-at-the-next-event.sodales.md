@@ -1,1 +1,0 @@
-**A failed Morale's rally waits for the next Battle Event.** As Lords of Men has it, the losing commander's rally begins the next event, not the one their Morale failed in. It opens that event: the commander's, rolled or typed, or a player character's who takes command, by a roll or a story. A failed rally disorders or routs them.

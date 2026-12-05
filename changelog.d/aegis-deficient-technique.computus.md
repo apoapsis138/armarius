@@ -1,1 +1,0 @@
-**Deficient Technique halves for Through the Aegis magi.** The Through the Aegis pack's magi with Deficient Technique now have every total in that Technique halved, Casting, Spontaneous and Lab. A saga that imported them before is repaired when it opens.

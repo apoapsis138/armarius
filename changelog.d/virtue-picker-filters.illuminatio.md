@@ -1,1 +1,0 @@
-**Filter the Virtues and Flaws you add.** Every Virtue and Flaw picker has the same filters, listed A to Z: Type, Tier, Category and Book, each finding an entry under every category or book it's printed in. In the Add list, Show everything lists what's not allowed or out of play, saying why.
