@@ -14,6 +14,8 @@ from ars_magica_manager.forms import season as sf
 from ars_magica_manager.models import (
     Ability,
     Character,
+    Covenant,
+    Laboratory,
     SeasonPlan,
     SpellDesign,
     VirtueFlawInstance,
@@ -160,6 +162,47 @@ def test_the_initiation_virtue_is_chosen_by_the_cores_list():
         saga, magus, values | {"mystery_virtue": picked_instance}, existing
     )
     assert plan.effect_params == {"art": "ignem"}
+    assert virtue.display is not None
+    assert virtue.display(picked_instance).endswith("(Minor)")
+
+
+def test_a_laboratory_to_take_over_names_another_covenants():
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    saga.covenants.append(Covenant(id="far", saga_id=saga.id, name="Durenmar"))
+    saga.laboratories += [
+        Laboratory(id="near", covenant_id=magus.covenant_id, name="Crucible"),
+        Laboratory(id="away", covenant_id="far", name="Tower"),
+    ]
+    by_key = {f.key: f for f in sf.season_plan_fields(saga, magus, None)}
+    assert by_key["take_over_lab_id"].options == [
+        ("Crucible", "near"),
+        ("Tower (Durenmar)", "away"),
+    ]
+
+
+def test_a_grogs_copying_is_planned_as_a_season_and_cleared():
+    saga = _saga_with_grog()
+    grog = saga.character("g")
+    assert grog is not None
+    copying = sf.copying_form(saga, grog)
+    assert isinstance(copying, commands.Form)
+    assert copying.title == sf.season_plan_title(
+        saga, grog, (saga.current_season, saga.current_year)
+    )
+    nothing = sf.clear_copying_form(saga, grog)
+    assert isinstance(nothing, commands.Refuse)
+    assert nothing.why == "Nothing is planned for Hugo in Spring 1220."
+    seasons.set_plan(
+        saga, SeasonPlan("g", saga.current_year, saga.current_season, "copy")
+    )
+    clear = sf.clear_copying_form(saga, grog)
+    assert isinstance(clear, commands.Confirm)
+    clear.apply()
+    assert seasons.plan_for(saga, grog) is None
+    for step in (sf.copying_form(saga, None), sf.clear_copying_form(saga, None)):
+        assert isinstance(step, commands.Refuse)
+        assert step.why == "Choose a character first."
 
 
 # -- the covenant's Seasons lists ------------------------------------------------
@@ -171,7 +214,9 @@ def test_the_covenant_lists_plan_and_clear_the_person_chosen():
     magi = sf.covenant_season_ops(saga, covenant, "magus")
     assert magi.add is None and magi.edit is not None and magi.remove is not None
     assert magi.rows() == ["Leandro"]
-    _saved(magi.edit(0), {"activity": "other", "details": "Hunting"})
+    edit = magi.edit(0)
+    assert isinstance(edit, commands.Form)
+    _saved(edit, {"activity": "other", "details": "Hunting"})
     assert seasons.plan_for(saga, saga.characters[0]) is not None
     confirm = magi.remove(0)
     assert isinstance(confirm, commands.Confirm)
