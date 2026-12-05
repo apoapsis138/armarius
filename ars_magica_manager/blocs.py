@@ -120,11 +120,6 @@ def stance(
     return default_stance(saga, tribunal, case, bloc)[0]
 
 
-def chosen(meeting: Meeting, case: Case, bloc: Bloc) -> bool:
-    """Whether the storyguide set the bloc's stance on `case`."""
-    return bool(meeting.get("stances", {}).get(case.id, {}).get(bloc.id))
-
-
 def set_stance(meeting: Meeting, case: Case, bloc: Bloc, chosen: str) -> None:
     """The storyguide's stance for the bloc on `case` ("" back to its
     default)."""

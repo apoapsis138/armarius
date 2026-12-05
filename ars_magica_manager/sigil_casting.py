@@ -11,8 +11,9 @@ Each seat goes down one chain, the first link with an answer deciding it:
    the chain goes on with the holder as the magus casting it;
 3. the magus's standing leaning: for or against a covenant, whenever it
    is a party;
-4. their bloc's stance on the case (blocs.py), unless the bloc takes its
-   own stance and the storyguide set their covenant's leaning by hand;
+4. their bloc's stance on the case (blocs.py): a covenant's leaning, even
+   one the storyguide set by hand, gives way to it unless the storyguide
+   frees the bloc's vote;
 5. their covenant's leaning (meeting.leaning_why: the app's reading of its
    attitude to the parties, not a rule);
 6. undecided.
@@ -80,8 +81,7 @@ class Cast:
 @dataclass(frozen=True)
 class Room:
     """What every seat is cast from: the case, each voter's leaning (by
-    covenant or envoy id) and why, the Tribunal's blocs, and the voters
-    whose leaning the storyguide set by hand."""
+    covenant or envoy id) and why, and the Tribunal's blocs."""
 
     saga: Saga
     tribunal: Tribunal
@@ -90,7 +90,6 @@ class Room:
     lean: dict[str, str]
     whys: dict[str, str]
     blocs: list[Bloc]
-    by_hand: frozenset[str] = frozenset()
 
 
 def seat_key(sigil: Sigil, index: int) -> str:
@@ -104,23 +103,21 @@ def _covenant_id(magus: Character | None, voter: str) -> str:
     return (magus.covenant_id or voter) if magus is not None else voter
 
 
-def _judge(room: Room, magus: Character | None, voter: str) -> tuple[str, str, bool]:
-    """The bloc `magus` (or a nameless seat of `voter`) votes with, the
-    side it asks ("" for a free vote), and whether the storyguide chose
-    that stance: ("", "", False) with none."""
+def _judge(room: Room, magus: Character | None, voter: str) -> tuple[str, str]:
+    """The bloc `magus` (or a nameless seat of `voter`) votes with and the
+    side it asks ("" for a free vote): ("", "") with none."""
     who = magus.id if magus is not None else ""
     bloc = bloc_rules.bloc_of(room.blocs, who, _covenant_id(magus, voter))
     if bloc is None:
-        return "", "", False
+        return "", ""
     chosen = bloc_rules.stance(room.saga, room.tribunal, room.meeting, room.case, bloc)
-    asked = bloc_rules.resolved(chosen, room.lean) or ""
-    return bloc.name, asked, bloc_rules.chosen(room.meeting, room.case, bloc)
+    return bloc.name, bloc_rules.resolved(chosen, room.lean) or ""
 
 
 def _direction(room: Room, owner: Character, key: str, holder_id: str) -> Cast | None:
     """Link 2: the owner's direction for the case, if one decides it."""
     how = owner.hermetic.proxy_directions.get(room.case.id, "")
-    bloc, asked, _chosen = _judge(room, owner, "")
+    bloc, asked = _judge(room, owner, "")
     side: str | None = None
     why = ""
     if how == DIRECT_FOR:
@@ -215,13 +212,11 @@ def _cast(room: Room, sigil: Sigil, index: int) -> Cast:
             directed = _direction(room, owner, key, holder.id)
             if directed is not None:
                 return directed if not fixed else _fixed(directed, fixed)
-            # With gild and no gild side is the holder's choice, but still
-            # directed: no free proxy for the owner to disown.
-            free = not owner.hermetic.proxy_directions.get(room.case.id)
-    bloc, asked, chosen = _judge(room, acting, sigil.voter)
-    if asked and not chosen and sigil.voter in room.by_hand:
-        # The storyguide's hand on the covenant beats the bloc's own lean.
-        asked = ""
+            # No direction, or With gild where the gild leaves the vote
+            # free: the holder's choice, a free proxy (part directed, part
+            # free, HoH: TL p. 48), which the owner may disown.
+            free = True
+    bloc, asked = _judge(room, acting, sigil.voter)
     held = {
         "owner_id": owner.id if owner is not None and holder is not None else "",
         "holder_id": holder.id if holder is not None else "",

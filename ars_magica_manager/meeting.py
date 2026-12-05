@@ -834,23 +834,12 @@ def _room(
     members = voters(saga, tribunal, meeting)
     lean = leaning if leaning is not None else leanings(saga, tribunal, meeting, case)
     whys: dict[str, str] = {}
-    by_hand: set[str] = set()
     for voter in members:
         side, why = leaning_why(saga, case, voter, tribunal)
-        if lean.get(voter.id, side) == side:
-            whys[voter.id] = why
-        else:
-            whys[voter.id] = "as the storyguide set it"
-            by_hand.add(voter.id)
+        same = lean.get(voter.id, side) == side
+        whys[voter.id] = why if same else "as the storyguide set it"
     return Room(
-        saga,
-        tribunal,
-        meeting,
-        case,
-        lean,
-        whys,
-        blocs.blocs_of(saga, tribunal),
-        frozenset(by_hand),
+        saga, tribunal, meeting, case, lean, whys, blocs.blocs_of(saga, tribunal)
     )
 
 

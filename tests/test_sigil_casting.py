@@ -314,15 +314,17 @@ def test_a_seat_fixed_by_hand_may_not_be_marked_betrayed():
     assert not sigil_casting.may_be_betrayed(fixed)
 
 
-def test_with_gild_and_no_gild_side_is_the_holders_choice_but_no_free_proxy():
+def test_with_gild_and_no_gild_side_is_a_free_proxy_the_owner_may_disown():
+    # A proxy may be part directed, part free (HoH: TL p. 48): where the
+    # gild leaves the vote free, the holder's choice is free.
     saga = hall("rhine")
     char(saga, "n").hermetic.proxy_directions["k"] = DIRECT_GILD
     found = sigil_casting.cast(room(saga), held(saga, "n", "h"), 0)
-    assert not found.free and found.link == sigil_casting.COVENANT
+    assert found.free and found.link == sigil_casting.COVENANT
     assert (found.owner_id, found.holder_id) == ("n", "h")
 
 
-def test_a_leaning_set_by_hand_beats_a_blocs_own_stance_but_not_a_chosen_one():
+def test_a_blocs_stance_beats_a_leaning_set_by_hand_until_the_storyguide_frees_it():
     saga = hall()
     tribunal = saga.tribunals[0]
     case = tribunal.cases[0]
@@ -330,11 +332,11 @@ def test_a_leaning_set_by_hand_beats_a_blocs_own_stance_but_not_a_chosen_one():
     bloc = ally(saga, covenants=("c", "e"))
     lean = {"c": FOR, "d": AGAINST, "e": AGAINST}  # Crintera's set by hand
     crintera = meeting.seat_casts(saga, tribunal, {}, case, lean)[2][2]
-    assert [c.side for c in crintera] == [AGAINST, AGAINST]
-    met: Meeting = {}
-    blocs.set_stance(met, case, bloc, FOR)
-    crintera = meeting.seat_casts(saga, tribunal, met, case, lean)[2][2]
     assert [c.side for c in crintera] == [FOR, FOR]
+    met: Meeting = {}
+    blocs.set_stance(met, case, bloc, blocs.FREE)
+    crintera = meeting.seat_casts(saga, tribunal, met, case, lean)[2][2]
+    assert [c.side for c in crintera] == [AGAINST, AGAINST]
 
 
 def test_a_betrayed_direction_is_cast_the_other_way_and_is_no_rebellion():

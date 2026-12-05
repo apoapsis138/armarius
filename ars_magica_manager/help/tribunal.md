@@ -819,9 +819,9 @@ that has an answer:
    mind before the meeting (The Contested Isle p. 32), and a Normandy
    liege with the vassals sworn to vote as it directs (The Lion and the
    Lily p. 27). A magus belongs to the bloc that names them, else to
-   their covenant's. A bloc left to **Its own** stance doesn't sway a
-   covenant whose leaning you changed in the vote's form; a stance you
-   chose in **Blocs** does.
+   their covenant's. A bloc's stance comes before their covenant's
+   leaning, even one you changed in the vote's form; to let the covenant
+   decide, choose **A free vote** for the bloc in **Blocs**.
 5. Their covenant's leaning: a party votes its own side, and any other
    covenant leans by its attitude toward a troupe covenant that is a
    party, Warm or better with it, Wary or worse against it. This is the

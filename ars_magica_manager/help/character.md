@@ -294,8 +294,8 @@ says whose hand casts it and, for each case, how.
   direction: **For** or **Against** binds the holder, and casting it
   otherwise is a high crime. **Holder's choice** leaves it to the holder,
   a free proxy. In the Rhine, **With gild** casts it as their gild asks;
-  when the gild leaves the vote free, the holder chooses, but the sigil
-  is still directed, not a free proxy.
+  when the gild leaves the vote free, the holder chooses, as with a free
+  proxy, and the vote may be disowned.
 - For the storyguide alone, a **standing view** of each other covenant of
   their Tribunal: whenever it is a party, the magus votes with it or
   against it, whatever their bloc asks.
