@@ -247,6 +247,13 @@ Decennials, every ten years (1218, 1228...), and the sheet says when the
 next falls. Winning the certamen gives them their own sigil (Houses of
 Hermes: True Lineages p. 123).
 
+A player at a [Remote seat](help:guide-hosting-internet) can't give a magus
+already in the saga a sigil this way: its **Holds own voting sigil** and
+**Has challenged for their sigil** stay as the host's saga has them, and a
+change of House, parens or sigils held that would let it cast more sigils
+is refused. The host's saga decides. A new magus keeps what its worksheet
+set.
+
 **Sigils held** lists, one name a line, the sigils this magus holds for
 magi who aren't in the saga, such as a retired Rhine magus's. Each is a
 seat with theirs. The sheet's **Sigils held** names both kinds: these,

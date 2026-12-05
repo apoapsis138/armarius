@@ -551,7 +551,7 @@ under it:
   stands, and stops at the first that does: a hearing, a vote that ties
   or casts a sigil against its holder's word, the rulings, the Closing,
   or a step whose choices are the storyguide's. That step opens as
-  **Hold** would open it. At the roll call, and while a debate is under
+  **Hold** would open it, except a hearing, which waits in The Case. At the roll call, and while a debate is under
   way, it is **Hold**.
 - **Hold unattended**, for a meeting no player magus attends, holds the
   whole meeting with no forms, each step as the book has it, after a form

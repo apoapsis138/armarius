@@ -10,7 +10,7 @@ Nothing changes while you plan. Every plan waits until the season is advanced, a
 
 - **A magus's lab work**, such as inventing a spell, enchanting or a Longevity Ritual, is planned in the **Planning** section of their laboratory's **Seasons** chapter (see [Planning](help:tab-lab-planning)).
 - **A magus's other activities**, such as reading, practice or teaching, and **every season of a companion or Mythic Companion**, are planned in the character's [Planning](help:tab-planning) chapter or the covenant's [Seasons](help:tab-cov-seasons) chapter. Both open the same [Plan Season](help:plan-season) form.
-- **Grogs** aren't planned season by season. Each has a [yearly update](help:grog-year), applied when Winter is advanced.
+- **Grogs** aren't planned season by season. Each has a [yearly update](help:grog-year), applied when Winter is advanced. A grog still In Creation gets none until moved In Play.
 
 Each magus, companion and Mythic Companion has one plan per season, wherever it was made.
 

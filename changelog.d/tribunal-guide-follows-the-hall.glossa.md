@@ -1,0 +1,1 @@
+**The Tribunal guides follow the Hall.** *Hermetic Politics* and Help's How to hold a Tribunal now answer the roll call in the Hall, hear and vote on each case in The Case, and set the gilds' stances with Blocs. Help also covers grogs In Creation, a goal with no year, exports refusing a folder, and Remote seats and sigils.
