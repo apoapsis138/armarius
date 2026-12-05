@@ -11,9 +11,12 @@ was in the Seat view and as the Player left it. `apply_change`:
 2. puts back what is hidden from the Player, from the host's full record:
    the record's Secrets (only the storyguide writes them), its links and
    Diary lines about records the Player doesn't know of, a research
-   target kept hidden, and a magus's proxy (its own message sets it);
+   target kept hidden, a magus's proxy (its own message sets it) and
+   a Tremere's hold on their sigil (only the host records it);
 3. checks the whole saga before and after with players.guard_changes, the
-   one rule for what a Player may change, and refuses anything else.
+   one rule for what a Player may change, and refuses anything else;
+4. refuses a character change after which a magus already in the saga
+   casts more voting sigils than before (rules/sigils.py).
 
 Season plans and lab projects have no id: they are named by their
 character and season, or their character and spell.
@@ -31,6 +34,7 @@ from typing import Any, cast
 from . import handout_access, players, storage, viewing, world
 from .merge import merge
 from .models import CovenantDiaryEntry, Handout, Link, Player, Saga, known_fields
+from .rules import sigils
 from .seat_view import knows_character, looking_as, seat_view
 
 #: The saga lists a Player may change a record of (players.guard_changes
@@ -133,7 +137,18 @@ def apply_change(
         raise ChangeRefused(
             "The change isn't a record this app can read.", field=str(unreadable)[:200]
         ) from unreadable
+    if kind == "characters" and _casts_more(saga, changed_saga):
+        raise ChangeRefused("Not the Player's to change: who casts a voting sigil.")
     return Applied(changed_saga, [f"{kind}.{o}" for o in overlaps])
+
+
+def _casts_more(saga: Saga, changed: Saga) -> bool:
+    """Whether a magus already in the saga casts more voting sigils after
+    the change. Who casts a sigil follows from a magus's House, parens and
+    sigils held as well as their hold on their own (DE p. 16): only the
+    host moves one, by a certamen won, a death, or a proxy's own message."""
+    before, after = sigils.sigils_cast(saga), sigils.sigils_cast(changed)
+    return any(after[c.id] > before[c.id] for c in saga.characters)
 
 
 def _at(records: list[Record], kind: str, key: str) -> Record | None:
@@ -215,9 +230,15 @@ def _with_hidden(
 #: leaning is the storyguide's.
 _PROXY_FIELDS = ("sigil_holder", "proxy_directions", "standing_leanings")
 
+#: A Tremere's hold on their own sigil, which a seat never changes on a
+#: magus already made: it comes back only from a certamen won or a parens dead
+#: (DE p. 16), and a challenge once spent stays spent (HoH: TL p. 123).
+_SIGIL_FIELDS = ("holds_own_sigil", "sigil_challenged")
+
 
 def _hermetic_with_host(record: Record, host_full: Record) -> object:
-    """The record's Hermetic background with the host's proxy fields."""
+    """The record's Hermetic background with the host's proxy and sigil
+    fields (those `host_full` has)."""
     hermetic, host = record.get("hermetic"), host_full.get("hermetic")
     # Anything else is refused by the shape check after the merge.
     if not isinstance(hermetic, dict) or not isinstance(host, dict):
@@ -225,12 +246,14 @@ def _hermetic_with_host(record: Record, host_full: Record) -> object:
     kept = cast(dict[str, Any], host)
     return {
         **cast(dict[str, Any], hermetic),
-        **{k: kept[k] for k in _PROXY_FIELDS if k in kept},
+        **{k: kept[k] for k in (*_PROXY_FIELDS, *_SIGIL_FIELDS) if k in kept},
     }
 
 
 #: A new magus's proxy fields, whatever a seat sends: a holder is named and
-#: directions given only by their own message, after the magus is made.
+#: directions given only by their own message, after the magus is made. Its
+#: hold on its own sigil is left as the Creation Worksheet set it: a new
+#: magus is a new vote whatever it holds.
 _NO_PROXY: Record = {
     "hermetic": {"sigil_holder": "", "proxy_directions": {}, "standing_leanings": {}}
 }
