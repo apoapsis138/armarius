@@ -66,7 +66,11 @@ def test_a_cover_asks_where_and_how_kept_but_a_persona_does_not():
     assert not {"community", "status", "contact", "last_used"} & values.keys()
     _save(ops.add(), {"kind": "persona", "name": "Ulrich"})
     reynard, ulrich = magus.covers
-    assert (reynard.community, reynard.last_used) == ("Hollin", 1215)
+    assert (reynard.community, reynard.contact, reynard.last_used) == (
+        "Hollin",
+        "lives there",
+        1215,
+    )
     assert ulrich.community == "" and ulrich.contact == "visits regularly"
     assert ops.rows() == ["Reynard", "Ulrich"]
     edit = ops.edit(0)
@@ -118,8 +122,7 @@ def test_the_inspector_tells_a_cover_from_a_persona():
     assert add.live({"name": ""}).startswith("[b]This identity[/]")
 
 
-def _disguise(magus: Character) -> commands.Form:
-    saga = Saga(id="s", name="S", characters=[magus])
+def _disguise(saga: Saga, magus: Character) -> commands.Form:
     form = covers.disguise_form(saga, magus, rng=random.Random(1))
     assert isinstance(form, commands.Form) and form.live is not None
     return form
@@ -132,7 +135,7 @@ def test_the_disguise_roll_shows_its_ease_or_whom_it_is_against():
     assert isinstance(refused, commands.Refuse)
     _save(_add(magus), {"name": "Reynard", "reputation_xp": "5"})
     magus.abilities.append(Ability("Guile", "General", xp=15))
-    form = _disguise(magus)
+    form = _disguise(saga, magus)
     assert form.live is not None
     values, _ = _answer(form, {"mod_0": True})
     assert {"questioned", "mod_0"} <= values.keys() and "against" not in values

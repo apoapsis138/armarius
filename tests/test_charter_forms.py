@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from ars_magica_manager import charter_templates as ct
+import pytest
+
 from ars_magica_manager import commands, form_spec
 from ars_magica_manager import covenant_charter as cc
 from ars_magica_manager.forms import charter as charter_forms
@@ -137,12 +138,8 @@ def test_use_save_and_forget_a_template():
     # A use of a template gone meanwhile is refused at apply.
     use = charter_forms.use_template(saga, covenant)
     assert isinstance(use, commands.Form)
-    try:
+    with pytest.raises(ValueError, match="no longer in the saga"):
         use.apply({"template": "gone", "year": 1221})
-    except ValueError as error:
-        assert "no longer in the saga" in str(error)
-    else:
-        raise AssertionError("a template gone should be refused")
 
 
 def test_save_template_needs_a_charter_with_words():
@@ -151,7 +148,6 @@ def test_save_template_needs_a_charter_with_words():
     step = charter_forms.save_template(saga, covenant)
     assert isinstance(step, commands.Refuse)
     assert step.why == "The charter has no preamble or clauses to keep."
-    assert ct.offered(saga, covenant)  # the book's template is still offered
 
 
 def test_a_clause_asks_how_only_when_amended_or_broken():

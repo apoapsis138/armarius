@@ -104,7 +104,7 @@ def test_what_matters_is_written_through_its_sections_edit():
     assert world_forms.what_matters_text(theirs) == "• [b]Vis:[/] Vim 6 a year"
 
 
-def test_a_named_magus_is_deleted_with_what_goes_with_them():
+def test_a_named_magus_is_deleted_once_confirmed():
     saga, _, theirs = _saga()
     saga.characters = [
         Character(id="m", name="Tancred", type="magus", covenant_id="theirs")

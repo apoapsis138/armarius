@@ -499,7 +499,10 @@ def test_the_good_form_asks_a_commoditys_prices_or_a_common_goods_pence():
     [rope] = saga.custom_goods
     assert (rope.kind, rope.pence, rope.sold_by) == (COMMON, (4.0, 4.0), "each")
     edit = ops.edit(_index(saga, "Rope"))
+    assert isinstance(edit, Form)
     starts = {f.key: f.value for f in edit.fields()}
+    # "Sold by" is a commodity's field, hidden for a common good, so it
+    # starts at its default rather than the good's "each".
     assert (starts["kind"], starts["pence"], starts["sold_by"]) == (COMMON, 4.0, "ton")
     _save(edit, {"kind": COMMODITY, "standard": "12", "pence": ""})
     assert saga.custom_goods[0].prices == ("", "12", "", "")

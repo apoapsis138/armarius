@@ -11,7 +11,7 @@ from ars_magica_manager import actions, ships
 from ars_magica_manager import possessions as pos
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import menu as menu_forms
-from ars_magica_manager.forms import more
+from ars_magica_manager.forms import more, ship_build
 from ars_magica_manager.forms import possession as possession_forms
 from ars_magica_manager.forms import ships as sf
 from ars_magica_manager.models import (
@@ -23,6 +23,7 @@ from ars_magica_manager.models import (
     Saga,
     Ship,
 )
+from ars_magica_manager.rules import ship_building as sb
 from ars_magica_manager.rules import ships as rules
 
 
@@ -393,9 +394,6 @@ def test_sunk_or_taken_asks_by_whom_only_when_taken():
 
 
 def test_build_a_ship_shows_each_methods_roll_and_her_opening():
-    from ars_magica_manager.forms import ship_build
-    from ars_magica_manager.rules import ship_building as sb
-
     saga, covenant = _saga()
     bjorn = saga.characters[0]
     bjorn.abilities.append(Ability(sb.PROFESSION, "General", 50))

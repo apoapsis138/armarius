@@ -3,10 +3,11 @@ Guild pp. 82-83): the rules, and More's The Hunt and Area Lore on a
 manor and on the road."""
 
 import random
+from typing import Any
 
 import pytest
 
-from ars_magica_manager import bestiary_book, manors
+from ars_magica_manager import bestiary_book, form_spec, manors
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import hunting as hf
 from ars_magica_manager.forms import menu as menu_forms
@@ -467,8 +468,8 @@ def test_a_household_huntsman_is_asked_for_only_when_none_is_named():
     assert lord is not None
     fields = _form(hf.hunt_on_manor(saga, lord, 0, Fixed())).fields()
 
-    def shown(values: dict) -> set[str]:
-        return {f.key for f in fields if f.show_if is None or f.show_if(values)}
+    def shown(values: dict[str, Any]) -> set[str]:
+        return {f.key for f in fields if form_spec.shown(f, values)}
 
     household = {"huntsman_hunt", "huntsman_lore"}
     assert household <= shown({"kind": hf.HOUNDS, "huntsmen": []})
