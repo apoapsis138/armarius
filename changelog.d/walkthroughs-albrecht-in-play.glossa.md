@@ -1,0 +1,1 @@
+**The Covenfolk's scholar goes In Play with no crosses.** Albrecht's steps now set his native language and Confidence, so Move to In Play shows only advice. Making a Magus pictures Creo topped up with **Change its xp**, one row at 28 xp.
