@@ -139,6 +139,16 @@ def test_on_the_hosts_own_copy_a_message_is_written_to_the_chronicle() -> None:
     assert entry.kind == chronicle.MESSAGE and entry.author == HOST
 
 
+def test_linking_a_record_hands_the_line_the_one_chosen() -> None:
+    saga, _session = _saga()
+    linked: list[references.Ref] = []
+    step = message.link_a_record(saga, "ana", linked.append)
+    # A player links only what they may open: not the hidden diabolist.
+    assert _choices(step) == ["neighbours:abbey"]
+    assert step.apply("neighbours:abbey") == commands.Picked("neighbours:abbey")
+    assert linked == [references.Ref("neighbours", "abbey", "St Gall")]
+
+
 def test_a_record_gone_since_the_composer_opened_still_lists_by_its_kind() -> None:
     saga, session = _saga()
     form = message.message_form(saga, session, HOST, lambda *_: None)
