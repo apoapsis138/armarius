@@ -9,7 +9,7 @@ import random
 from typing import Any
 
 from .. import entered_dice as entering
-from .. import table_rolls
+from .. import roll_record, table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
 from ..markup import BULLET, escape
@@ -147,10 +147,29 @@ def _live(magus: Character):
 def roll(
     saga: Saga, magus: Character, values: dict[str, Any], rng: random.Random
 ) -> list[str]:
-    """The roll, said: nothing is kept."""
+    """The roll, said: nothing is kept but its record on the roll card."""
     base = _base(magus, values)
     ease = ease_of(values)
     rolled = dice.roll(rng, base, ease_factor=ease, saga=saga)
+    precise = values.get("precise")
+    terms = cm.roll_terms(
+        magus,
+        str(values.get("technique") or cm.REGO),
+        precise if isinstance(precise, int) else 0,
+    )
+    table_rolls.record(
+        roll_record.check_roll(
+            magus.name,
+            TITLE,
+            terms,
+            rolled.die,
+            rolled.total,
+            ease,
+            roll_record.ease_verdict(
+                rolled.total, ease, botch=roll_record.botch_of(rolled.die)
+            ),
+        )
+    )
     if rolled.die.botched:
         verdict = "botched"
     elif rolled.succeeded:

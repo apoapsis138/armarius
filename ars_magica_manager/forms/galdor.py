@@ -9,7 +9,15 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from .. import diaries, dice_text, scene_aura, seasons, table_rolls, traditions
+from .. import (
+    diaries,
+    dice_text,
+    roll_record,
+    scene_aura,
+    seasons,
+    table_rolls,
+    traditions,
+)
 from .. import entered_dice as entering
 from ..commands import Form, Then, notes
 from ..form_spec import DialogField
@@ -104,9 +112,9 @@ def _roll(
     aura: int,
     aura_realm: str,
     rng: random.Random,
-) -> tuple[int, int, str]:
-    """(the die's value, a botch's zeroes, how to say the die): a stress die
-    with the casting's botch dice."""
+) -> tuple[dice.DieResult, str]:
+    """(the die, how to say it): a stress die with the casting's botch
+    dice."""
     tradition = _tradition()
     count = hc.botch_dice(
         tradition,
@@ -124,12 +132,16 @@ def _roll(
     return _die(saga, count, rng)
 
 
-def _die(saga: Saga, count: int, rng: random.Random) -> tuple[int, int, str]:
-    """(the die's value, a botch's zeroes, how to say the die): a stress die
-    with `count` botch dice, in the one dice line's words (each doubling
-    and the botch dice)."""
+def _die(saga: Saga, count: int, rng: random.Random) -> tuple[dice.DieResult, str]:
+    """(the die, how to say it): a stress die with `count` botch dice, in
+    the one dice line's words (each doubling and the botch dice)."""
     rolled = dice.stress_die(rng, count, saga=saga)
-    return rolled.value, rolled.botches, dice_text.die_text(rolled)
+    return rolled, dice_text.die_text(rolled)
+
+
+def _verdict(total: int, against: int, die: dice.DieResult) -> str:
+    """A roll's verdict against an Ease Factor or what it must reach."""
+    return roll_record.ease_verdict(total, against, botch=roll_record.botch_of(die))
 
 
 def _write(
@@ -237,23 +249,42 @@ def _hold(
 ) -> tuple[list[str], int, bool]:
     """An hour's roll at a time, until the hours end or the song does (p.
     47): the lines to say, the zeroes of any botch, and whether it held."""
+    terms = galdor.hold_terms(character)
     base = galdor.hold_total(character)
     tired = 0
     for hour in range(1, hours + 1):
         rolled = dice.stress_die(rng, 1, saga=saga)
+        total = 0 if rolled.botched else base + rolled.value
+        going, tiring = galdor.holds_song(total, hour)
+        ease = galdor.hold_ease(hour)
+        said = _verdict(total, ease, rolled)
+        if rolled.botched or not going:
+            said += ": the song ends"
+        elif tiring:
+            said += ": it goes on for 1 Fatigue level"
+        table_rolls.record(
+            roll_record.check_roll(
+                character.name,
+                f"Hold the song, hour {hour}",
+                terms,
+                rolled,
+                total,
+                ease,
+                said,
+            )
+        )
         if rolled.botched:
             return (
                 [f"Hour {hour}: the song botches and fails.", *_tire(character, tired)],
                 rolled.botches,
                 False,
             )
-        going, tiring = galdor.holds_song(base + rolled.value, hour)
         tired += 1 if tiring else 0
         if not going:
             return (
                 [
                     f"The song fails in hour {hour} ({base + rolled.value} against "
-                    f"{galdor.hold_ease(hour)}), for {plural(tired, 'Fatigue level')}.",
+                    f"{ease}), for {plural(tired, 'Fatigue level')}.",
                     *_tire(character, tired),
                 ],
                 0,
@@ -290,11 +321,22 @@ def conjure(
     score = hc.casting_score(
         character, tradition, rule, (song,), aura=aura, aura_realm=aura_realm
     )
-    value, zeroes, die_text = _roll(
-        saga, character, rule, song, level, aura, aura_realm, rng
-    )
-    total = hc.casting_total(rule, int(score.total), value)
+    rolled, die_text = _roll(saga, character, rule, song, level, aura, aura_realm, rng)
+    zeroes = rolled.botches
+    total = hc.casting_total(rule, int(score.total), rolled.value)
     result = galdor.conjured(total, level, duration)
+    # The song must beat its level (p. 47): a tie fails.
+    sung = roll_record.casting_roll(
+        character.name,
+        song,
+        score,
+        rolled,
+        0 if zeroes else total,
+        against=level,
+        divisor=rule.divisor,
+        exceeds=True,
+    )
+    table_rolls.record(roll_record.casting_verdict(sung, cast=result.works, fatigue=0))
     what = values.get("effect") or "the effect"
     lines = [
         f"{song} for {what}: Casting Score {int(score.total)}, {die_text}: "
@@ -505,8 +547,20 @@ def bargain(
         standard=galdor.standard_vis(level),
         offered=values.get("offered") or 0,
     )
-    value, zeroes, die_text = _die(saga, 1, rng)
-    total = galdor.bargain_total(character, value)
+    rolled, die_text = _die(saga, 1, rng)
+    zeroes = rolled.botches
+    total = galdor.bargain_total(character, rolled.value)
+    table_rolls.record(
+        roll_record.check_roll(
+            character.name,
+            f"Bargain with {lord}",
+            galdor.bargain_terms(character),
+            rolled,
+            0 if zeroes else total,
+            ease,
+            _verdict(total, ease, rolled),
+        )
+    )
     lines = [f"Bargain Total {total} ({die_text}) against {ease}."]
     if zeroes:
         flaw = galdor.botch_flaw(weak=bool(values.get("weak")))
@@ -671,19 +725,25 @@ def bind(
             character, tradition, rule, (song,), aura=aura, aura_realm=aura_realm
         ),
     )
-    score = galdor.bind_score(
-        character,
-        song,
-        values.get("craft") or "",
-        bonuses=values.get("bonuses") or 0,
-        aura=modifier,
-    )
+    craft = values.get("craft") or ""
+    bonuses = values.get("bonuses") or 0
+    score = galdor.bind_score(character, song, craft, bonuses=bonuses, aura=modifier)
     level, needs = _needed(values)
-    value, zeroes, die_text = _roll(
-        saga, character, rule, song, level, aura, aura_realm, rng
-    )
-    total = score + value
+    rolled, die_text = _roll(saga, character, rule, song, level, aura, aura_realm, rng)
+    zeroes = rolled.botches
+    total = score + rolled.value
     name = values["name"]
+    table_rolls.record(
+        roll_record.check_roll(
+            character.name,
+            f"Bind {name}",
+            galdor.bind_terms(character, song, craft, bonuses=bonuses, aura=modifier),
+            rolled,
+            0 if zeroes else total,
+            needs,
+            _verdict(total, needs, rolled),
+        )
+    )
     lines = [f"Binding {name}: {score}, {die_text}: {total} against {needs}."]
     if zeroes:
         lines.append("It botches.")

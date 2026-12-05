@@ -12,17 +12,25 @@ the same way by chronicle._carry_out (`ease_roll`). The card reads them
 back with `from_body`, which falls back to the text card (None) on
 anything it can't read.
 
+A roll is a cast (a spell or power against its level: `casting_roll`)
+or a check (anything else against a target: `check_roll`); the kind is
+kept only when it isn't a cast, so older entries read back as casts. A
+roll that must beat its target, not only reach it (galdor's song, a
+Goetic binding), keeps `exceeds`, so a tie reads as a failure.
+
 Pattern: Value Object (a frozen record, compared by its fields). The
-verdict is a plain function: the rules modules already say whether the
-spell was cast (casting.formulaic_outcome, ritual_outcome, a Spontaneous
-spell's level)."""
+verdict is a plain function per kind of roll, a Strategy reduced to a
+function: `verdict` for a cast (the rules modules already say whether the
+spell was cast), `ease_verdict` against an Ease Factor, `exceeds_verdict`
+for a total that must beat its target, `opposed_verdict` for two rolls
+against each other."""
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
-from typing import Any, NotRequired, TypedDict, cast
+from typing import Any, Literal, NotRequired, TypedDict, cast, get_args
 
 from . import dice_text, shapes
 from .rules import casting
@@ -35,6 +43,19 @@ MOST_TERMS = 40
 
 #: One term: its label and amount.
 Term = tuple[str, float]
+
+#: The kinds of roll: a spell or power cast against its level (the card's
+#: title names it), and a form's other rolls against a target (a Finesse
+#: roll, a Defense), each with its own heading among several.
+RollKind = Literal["cast", "check"]
+CAST: RollKind = "cast"
+CHECK: RollKind = "check"
+KINDS: tuple[RollKind, ...] = get_args(RollKind)
+
+
+def terms_total(terms: Iterable[tuple[str, float]]) -> float:
+    """What a roll's terms add up to (its score before the die)."""
+    return sum(amount for _label, amount in terms)
 
 
 @dataclass(frozen=True)
@@ -54,6 +75,10 @@ class Roll:
     against: int | None = None
     verdict: str = ""
     entered_by: str = ""
+    kind: RollKind = CAST
+    #: Whether the total must beat `against`, a tie failing (galdor's song,
+    #: a Goetic binding), not meet it.
+    exceeds: bool = False
 
     @property
     def botched(self) -> bool:
@@ -92,6 +117,10 @@ class Roll:
             body["against"] = self.against
         if self.entered_by:
             body["entered_by"] = self.entered_by
+        if self.kind != CAST:
+            body["kind"] = self.kind
+        if self.exceeds:
+            body["exceeds"] = True
         return body
 
 
@@ -108,10 +137,12 @@ def casting_roll(
     *,
     against: int,
     divisor: int = 1,
+    exceeds: bool = False,
 ) -> Roll:
     """A casting's roll from its Casting Score: the score's terms in its
-    Breakdown's order, and its multiplier as a step of its own. Its
-    verdict is to come (`casting_verdict`)."""
+    Breakdown's order, and its multiplier as a step of its own; `exceeds`
+    when it must beat its level. Its verdict is to come
+    (`casting_verdict`)."""
     return Roll(
         who=who,
         what=what,
@@ -122,6 +153,7 @@ def casting_roll(
         divisor=divisor,
         multiplier=multiplier_of(score),
         against=against,
+        exceeds=exceeds,
     )
 
 
@@ -146,10 +178,12 @@ def verdict(
     cast: bool,
     cost: str = "",
     botch: tuple[int, int] | None = None,
+    exceeds: bool = False,
 ) -> str:
     """What came of a roll against `level`, in words: "Cast, 7 over",
-    "Cast short by 9", "Failed by 12", or a botch's zeros on its botch
-    dice (`botch`: zeros, dice). What it cost (`cost`, the Fatigue) follows."""
+    "Cast short by 9", "Failed by 12", "Failed on a tie" for one that must
+    beat its level (`exceeds`), or a botch's zeros on its botch dice
+    (`botch`: zeros, dice). What it cost (`cost`, the Fatigue) follows."""
     over = total - level
     if botch is not None:
         said = botch_words(*botch)
@@ -158,6 +192,8 @@ def verdict(
         said = "Cast" + (f", {over} over" if over else "")
     elif cast:
         said = f"Cast short by {-over}"
+    elif exceeds and over == 0:
+        said = "Failed on a tie"
     else:
         said = "Failed" + (f" by {-over}" if over < 0 else "")
     return f"{said}: costs {cost}" if cost else said
@@ -188,12 +224,55 @@ def ease_roll(
         who=who,
         what=what,
         terms=tuple((label, float(amount)) for label, amount in terms),
-        score=sum(amount for _label, amount in terms),
+        score=int(terms_total(terms)),
         die=die,
         total=total,
         against=against,
         verdict=ease_verdict(total, against, botch=botch_of(die)),
     )
+
+
+def check_roll(
+    who: str,
+    what: str,
+    terms: Sequence[tuple[str, float]],
+    die: DieResult | None,
+    total: int,
+    against: int | None,
+    verdict: str,
+    *,
+    exceeds: bool = False,
+) -> Roll:
+    """A form's roll against a target that isn't a spell's level (a
+    Finesse roll, a hold, a Defense): its terms added up for its score."""
+    return Roll(
+        who=who,
+        what=what,
+        terms=tuple((label, float(amount)) for label, amount in terms),
+        score=int(terms_total(terms)),
+        die=die,
+        total=total,
+        against=against,
+        verdict=verdict,
+        kind=CHECK,
+        exceeds=exceeds,
+    )
+
+
+def opposed_verdict(
+    first: str,
+    first_total: int,
+    second: str,
+    second_total: int,
+    *,
+    ties_to_second: bool,
+) -> str:
+    """Who won two opposed rolls and by how much: "Moratamis wins by 3",
+    or a tie and whom it goes to ("Tie: Carolus wins")."""
+    over = first_total - second_total
+    if over == 0:
+        return f"Tie: {second if ties_to_second else first} wins"
+    return f"{first} wins by {over}" if over > 0 else f"{second} wins by {-over}"
 
 
 def botch_of(die: DieResult | None) -> tuple[int, int] | None:
@@ -229,6 +308,20 @@ def ease_verdict(
     return "Succeeds" if over == 0 else f"Fails by {-over}"
 
 
+def exceeds_verdict(
+    total: int, target: int, *, botch: tuple[int, int] | None = None
+) -> str:
+    """What came of a roll that must beat its target, a tie failing (a
+    Goetic binding, RoP: The Infernal p. 117): "Succeeds, 3 over", "Fails
+    on a tie", "Fails by 2"; a botch says its zeros."""
+    if botch is not None:
+        return botch_words(*botch)
+    over = total - target
+    if over > 0:
+        return f"Succeeds, {over} over"
+    return "Fails on a tie" if over == 0 else f"Fails by {-over}"
+
+
 def casting_verdict(
     roll: Roll, *, cast: bool, fatigue: int, long_term: bool = False
 ) -> Roll:
@@ -242,6 +335,7 @@ def casting_verdict(
             cast=cast,
             cost=fatigue_words(fatigue, long_term=long_term),
             botch=botch_of(roll.die),
+            exceeds=roll.exceeds,
         ),
     )
 
@@ -277,6 +371,8 @@ class RollBody(TypedDict):
     against: NotRequired[int]
     verdict: str
     entered_by: NotRequired[str]
+    kind: NotRequired[RollKind]
+    exceeds: NotRequired[bool]
 
 
 def from_body(kept: object) -> Roll | None:
@@ -285,7 +381,7 @@ def from_body(kept: object) -> Roll | None:
     if shapes.why_not_fits(kept, RollBody) is not None:
         return None
     body = cast(RollBody, kept)
-    if len(body["terms"]) > MOST_TERMS:
+    if len(body["terms"]) > MOST_TERMS or body.get("kind", CAST) not in KINDS:
         return None
     die = body["die"]
     return Roll(
@@ -300,6 +396,8 @@ def from_body(kept: object) -> Roll | None:
         against=body.get("against"),
         verdict=body["verdict"],
         entered_by=body.get("entered_by", ""),
+        kind=body.get("kind", CAST),
+        exceeds=body.get("exceeds", False),
     )
 
 
@@ -376,6 +474,8 @@ def outcome(roll: Roll) -> str:
     if roll.botched:
         by = f" by {-margin}" if margin < 0 else ""
         return f"{made} · vs {roll.against}: fails{by}"
+    if roll.exceeds and margin == 0:
+        return f"{made} · vs {roll.against}: a tie, which fails"
     said = "succeeds" if margin >= 0 else "fails"
     return f"{made} · vs {roll.against}: {said} by {abs(margin)}"
 

@@ -815,15 +815,16 @@ def test_a_certamen_duel_ends_in_a_fall_or_a_concession():
         def randrange(self, *_a, **_k) -> int:  # type: ignore[override]
             return self.faces.pop(0) if self.faces else 5
 
-    # Initiative 5 and 5; then the first attacker's die 0 and botch die 0.
+    # Initiative 6 and 5 (a tie would be rolled again, DE p. 394); then the
+    # first attacker's die 0 and botch die 0.
     duel = cd.play(
-        saga, cd.Plan(mora), cd.Plan(caro), "Rego", "Terram", Faces(5, 5, 0, 0)
+        saga, cd.Plan(mora), cd.Plan(caro), "Rego", "Terram", Faces(6, 5, 0, 0)
     )
     assert duel.winner is None and "botches in round 1" in duel.how
     # STORY-2348: each round shows both sides' dice, attack then defence
     # (DE p. 231); 1 then 4 doubles to 8 (DE p. 7).
     duel = cd.play(
-        saga, cd.Plan(mora), cd.Plan(caro), "Rego", "Terram", Faces(5, 5, 1, 4, 6)
+        saga, cd.Plan(mora), cd.Plan(caro), "Rego", "Terram", Faces(6, 5, 1, 4, 6)
     )
     first = next(line for line in duel.lines if line.startswith("Round 1:"))
     assert "(Stress die 1, 4 → 4 × 2 = 8) against" in first

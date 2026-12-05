@@ -880,7 +880,12 @@ def form_roll_card(
     what.setObjectName("what")
     card.column.addWidget(what)
     rolls = _draw_dice(card, body, p, quiet, strike)
-    if rolls and len(rolls) == 1 and rolls[0].what:  # the spell and its level
+    if (  # the spell and its level
+        rolls
+        and len(rolls) == 1
+        and rolls[0].what
+        and rolls[0].kind == roll_record.CAST
+    ):
         what.setText(roll_record.title(rolls[0]))
     lines = [str(said) for said in _list(body, "lines")]
     if rolls:  # the card says each roll's total and verdict itself
@@ -949,7 +954,26 @@ def _draw_dice(
     kept = [d for d in _list(body, "dice") if isinstance(d, dict)]
     entered_by = str(body.get("entered_by") or "")
     if rolls:
+        several = len(rolls) > 1
         for index, roll in enumerate(rolls):
+            if several:
+                # Whose roll each is, and for what: "Carolus: Initiative",
+                # a cast's spell and level, set apart from the roll before.
+                if index:
+                    card.column.addSpacing(S)
+                what = (
+                    roll_record.title(roll)
+                    if roll.kind == roll_record.CAST
+                    else (roll.what)
+                )
+                heading = text(
+                    f"{roll.who}: {what}" if roll.who else what,
+                    p["dim"] if struck else p["foreground"],
+                    serif(HINT, italic=True),
+                    wrap=True,
+                )
+                heading.setObjectName("roll-heading")
+                card.column.addWidget(heading)
             _standard_roll(card, roll, p, struck, None if index else strike)
         kept = roll_record.leftover_dice(kept, rolls)
         if kept:  # dice no roll names keep the entry's mark

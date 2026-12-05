@@ -10,7 +10,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from .. import catalog, table_rolls
+from .. import catalog, roll_record, table_rolls
 from .. import entered_dice as entering
 from .. import spells as spl
 from ..arts import FORMS, TECHNIQUES
@@ -384,21 +384,43 @@ def _live(saga: Saga, magus: Character):
 def roll(
     saga: Saga, magus: Character, values: dict[str, Any], rng: random.Random
 ) -> list[str]:
-    """The casting roll, said: nothing is kept."""
+    """The casting roll, said: nothing is kept but its record on the roll
+    card."""
     realm, aura = _aura(values)
     score = _score(saga, magus, values, realm, aura)
     level = _level(saga, magus, values)
     die = dice.stress_die(rng, _botch_dice(saga, magus, values, realm, aura), saga=saga)
+    chosen = _chosen(saga, magus, values)
+
+    def record(
+        total: int, *, cast: bool, fatigue: int, long_term: bool = False
+    ) -> None:
+        made = roll_record.casting_roll(
+            magus.name,
+            chosen[1].name if chosen is not None else "a Spontaneous spell",
+            score,
+            die,
+            total,
+            against=level,
+            divisor=1 if chosen is not None else 2,
+        )
+        table_rolls.record(
+            roll_record.casting_verdict(
+                made, cast=cast, fatigue=fatigue, long_term=long_term
+            )
+        )
+
     if die.botched:
+        record(0, cast=False, fatigue=0)
         return notes(
             f"Die 0 with {die.botches} botch(es) in {_aura_text(realm, aura)}: the "
             "spell botches; each 0 is a Warping Point (DE p. 227)."
         )
-    chosen = _chosen(saga, magus, values)
     times = casting.times_text(score)
     if chosen is None:
         total = casting.spontaneous_total(score, die.value)
         cast = total >= level
+        record(total, cast=cast, fatigue=1)
         return notes(
             f"({int(score.total)} + {die.value}) / 2{times} = {total} against "
             f"{level}: "
@@ -415,6 +437,7 @@ def roll(
         magus.virtues_flaws,
         "ritual" if chosen[1].ritual else "formulaic",
     )
+    record(total, cast=outcome.cast, fatigue=cost, long_term=outcome.long_term)
     return notes(
         (
             f"({int(score.total)} + {die.value}){times}"
