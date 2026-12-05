@@ -1983,7 +1983,8 @@ Tribunal on the eve of its meeting, and so on), and the app ships every
 one of those sagas, so you can do each step yourself as you read.
 
 1. **Open the guides.** They are one book, *The Walkthroughs.pdf*, sized
-   for reading on a phone, in the app's `data/tutorials` folder.
+   for reading on a phone, in the app's `data/tutorials` folder. Each
+   guide is also a page on the [Armarius website](https://armarius.apoapsis.me/guides/).
 2. **Start the tutorial.** On the title page choose **Learn**, then
    **Tutorials**
    (or click **Start a Tutorial** on the Sagas page),
@@ -2452,6 +2453,6 @@ tab, with **Report a vulnerability**.
 [Discussions](https://github.com/apoapsis138/armarius/discussions): ask how
 to do something, or share an idea before it becomes an issue. For
 installing and setting up, the
-[FAQ](https://apoapsis138.github.io/armarius/faq/) may already answer it.
+[FAQ](https://docs.armarius.apoapsis.me/faq/) may already answer it.
 
 **See also:** [How to update the app](help:guide-update), [How to import and export](help:guide-import-export)

@@ -57,7 +57,6 @@ FONTS = (
     "UncialAntiqua-OFL.txt",
 )
 FONT_DIR = ROOT / "ars_magica_manager" / "style" / "assets" / "fonts"
-SCREENSHOTS = ROOT / "docs" / "screenshots"
 
 #: Each help file's part of the app, as the site's menu names it, in the
 #: menu's order. A file not named here is listed after them by its name.
@@ -454,7 +453,7 @@ def _writable_then_retry(
 
 def write_sources(book: HelpBook, dest: Path = BUILD_SRC) -> Path:
     """Gather the MkDocs sources in `dest`: the hand-written pages, the
-    help's pages, the screenshots and fonts, and mkdocs.yml with its menu.
+    help's pages, the fonts, and mkdocs.yml with its menu.
     Returns the mkdocs.yml written."""
     if dest.exists():
         shutil.rmtree(dest, onexc=_writable_then_retry)
@@ -464,7 +463,6 @@ def write_sources(book: HelpBook, dest: Path = BUILD_SRC) -> Path:
         target = docs / page.path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page.markdown, encoding="utf-8")
-    shutil.copytree(SCREENSHOTS, docs / "assets" / "screenshots")
     fonts = docs / "assets" / "fonts"
     fonts.mkdir(parents=True)
     for name in FONTS:

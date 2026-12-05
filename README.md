@@ -45,9 +45,10 @@ and keeps a record of what happened.
 Download the zip for Windows or Linux (Ubuntu 22.04 or newer) from the
 [latest Release](https://github.com/apoapsis138/Armarius/releases), unzip
 it and start **Armarius**. There's no macOS build yet. The
-[website](https://apoapsis138.github.io/armarius/) has the
-[install guide](https://apoapsis138.github.io/armarius/install/), the
-[FAQ](https://apoapsis138.github.io/armarius/faq/) and the whole Help.
+[website](https://armarius.apoapsis.me/) shows what it does, with the
+walkthrough guides, and the [docs](https://docs.armarius.apoapsis.me/)
+have the [install guide](https://docs.armarius.apoapsis.me/install/), the
+[FAQ](https://docs.armarius.apoapsis.me/faq/) and the whole Help.
 
 To run from the source, you need Python 3.14+ and [`uv`](https://docs.astral.sh/uv/):
 
