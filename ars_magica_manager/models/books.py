@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal, get_args
 
-from ..arts import ART_BY_NAME, Art, Form, Technique
+from ..arts import ART_BY_NAME, Art, SpellForm, Technique
 from .common import ExperimentalEffect, experimental_effects, known_fields
 
 #: Standard Hermetic Ranges, Durations and Targets (ArM5 Chapter Nine), in the
@@ -130,7 +130,7 @@ class Book:
     #: that key marks a pre-Library-tab save, see from_dict).
     text_kind: str = ""
     technique: Technique | Literal[""] = ""
-    form: Form | Literal[""] = ""
+    form: SpellForm | Literal[""] = ""
     effect_rdt: str = ""
     device_type: str = ""
     shape_material: str = ""

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from ..arts import Art, Form, Technique
+from ..arts import Art, Form, SpellForm, Technique
 from .artwork import ArtworkPlan
 from .common import (
     SEASONS,
@@ -58,7 +58,7 @@ class SpellDesign:
     key: str
     name: str = ""
     technique: Technique | Literal[""] = ""
-    form: Form | Literal[""] = ""
+    form: SpellForm | Literal[""] = ""
     requisites: list[str] = field(default_factory=list)
     base_level: int | None = None
     range: str = "Personal"

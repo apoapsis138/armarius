@@ -17,8 +17,20 @@ from dataclasses import asdict
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import models, storage
-from ars_magica_manager.arts import ARTS, FORMS, TECHNIQUES, Art, Form, Technique
+from ars_magica_manager import catalog, models, storage
+from ars_magica_manager.arts import (
+    ARTS,
+    FORMS,
+    TECHNIQUES,
+    Art,
+    Form,
+    SpellForm,
+    Technique,
+    is_spell_form,
+)
+from ars_magica_manager.models.seasons import SeasonPlan, SpellDesign
+from ars_magica_manager.rules import lab_seasons
+from ars_magica_manager.seasons import plans
 
 
 def test_the_arts_are_the_types_words_techniques_first():
@@ -36,6 +48,8 @@ _ART_TYPES = (
     Technique | _UNSET,
     Form | _UNSET,
     Art | _UNSET,
+    SpellForm,
+    SpellForm | _UNSET,
 )
 
 
@@ -90,10 +104,15 @@ def test_no_saved_art_is_left_any_word():
     assert loose == []
 
 
-def test_the_art_fields_are_all_typed():
-    """The 36 saved fields that hold one Art (or none) say which kind."""
-    typed = [(c, f) for c, f, t in _fields() if t in _ART_TYPES]
-    assert len(typed) == 36
+def test_a_field_named_for_an_art_says_which_kind():
+    """Each one holds a Technique, a Form, a spell's Form or any Art (or,
+    where allowed, none), not some other type."""
+    odd = [
+        (c, f, t)
+        for c, f, t in _fields()
+        if _named_for_an_art(f) and (c, f) not in _FREE_TEXT and t not in _ART_TYPES
+    ]
+    assert odd == []
 
 
 def _data() -> dict:
@@ -133,6 +152,44 @@ def test_a_form_given_where_a_technique_belongs_is_reset():
     data["books"][0]["technique"] = "Vim"
     _saga, resets = storage.opened_from_data(data)
     assert [(r.old, r.new) for r in resets] == [("Vim", "")]
+
+
+def test_an_old_vis_stock_of_no_art_is_reset_and_noted_on_open():
+    """Not cleared out of sight as the covenant is read."""
+    data = _data()
+    data["covenants"][0]["vis_stock"] = {"Mystery": 1}
+    saga, resets = storage.opened_from_data(data)
+    assert [(r.old, r.new) for r in resets] == [("Mystery", "")]
+    store = next(p for p in saga.covenants[0].possessions if p.name == "Mystery Vis")
+    assert store.art == ""
+
+
+def test_every_catalog_spell_fits_the_saved_types():
+    """Dies Irae's spells are of its Form Aethera (DI p. 42), which isn't
+    one of the ten Forms but is still a spell's Form: a saga holding one
+    saves."""
+    spells = catalog.load_spell_catalog()
+    assert any(s.form == "Aethera" for s in spells)
+    assert all(is_spell_form(s.form) for s in spells)
+    data = _data()
+    aether = next(s for s in spells if s.form == "Aethera")
+    data["spells"].append(asdict(dataclasses.replace(aether, id="aether_copy")))
+    saga, resets = storage.opened_from_data(data)
+    assert resets == []
+    storage.checked(saga)
+
+
+def test_a_design_without_its_arts_is_no_spell_yet():
+    """Not a Creo Animal spell the storyguide never chose."""
+    half = SpellDesign(key="k", name="Half", technique="Creo")
+    assert lab_seasons.design_spell(half) is None
+    saga = everything_saga()
+    magus = saga.characters[0]
+    plan = SeasonPlan(magus.id, 1220, "Spring", lab_seasons.INVENT, design=half)
+    assert plans.plan_subject(saga, magus, plan) == "Half"
+    whole = SpellDesign(key="k", name="Whole", technique="Creo", form="Ignem")
+    spell = lab_seasons.design_spell(whole)
+    assert spell is not None and (spell.technique, spell.form) == ("Creo", "Ignem")
 
 
 def test_strict_refuses_a_stray_art():

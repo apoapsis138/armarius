@@ -1758,10 +1758,6 @@ LIBRARY: tuple[tuple[BookType, str, str, str, int | None, int, str, str], ...] =
         "Vim and the other Forms through Muto Vim effects.",
     ),
 )
-ARTS = {
-    "Creo", "Intellego", "Muto", "Perdo", "Rego", "Animal", "Aquam", "Auram",
-    "Corpus", "Herbam", "Ignem", "Imaginem", "Mentem", "Terram", "Vim",
-}  # fmt: skip
 
 BOIBEL_LOTH = (
     "Boibel Loth. Sixteen characters whose inscribed forms give Shape and "

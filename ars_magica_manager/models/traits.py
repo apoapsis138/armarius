@@ -8,7 +8,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from ..arts import FORMS, Form, Technique
+from ..arts import FORMS, Form, SpellForm, Technique
 from ..rules import xp as xp_rules
 from .common import (
     WOUND_SOURCES,
@@ -318,7 +318,7 @@ class Spell:
     id: str
     name: str
     technique: Technique
-    form: Form
+    form: SpellForm
     level: int | None = None
     description: str = ""
     requisites: list[str] = field(default_factory=list)

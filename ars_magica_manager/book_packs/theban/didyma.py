@@ -1778,10 +1778,6 @@ LIBRARY: tuple[tuple[str, LibraryKind, str, str, int | None, int, str, str], ...
         "Original to Didyma.",
     ),
 )
-ARTS = {
-    "Creo", "Intellego", "Muto", "Perdo", "Rego", "Animal", "Aquam", "Auram",
-    "Corpus", "Herbam", "Ignem", "Imaginem", "Mentem", "Terram", "Vim",
-}  # fmt: skip
 
 #: Spell Lab Texts in the library: name, Technique, Form, level.
 LAB_TEXTS = (

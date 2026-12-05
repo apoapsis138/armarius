@@ -16,7 +16,7 @@ from collections import Counter
 from typing import Literal
 
 from . import experiment_text
-from .arts import ART_ABBREVIATIONS
+from .arts import abbreviation
 from .markup import PROBLEM_GLYPH, escape, fit, markdown_text, plural, problem
 from .models import (
     CHARGED,
@@ -199,9 +199,7 @@ def expiry_year(effect: InstilledEffect) -> int | None:
 
 def arts_text(effect: InstilledEffect) -> str:
     """ "CrIg" -- the effect's Technique and Form abbreviated."""
-    return "".join(
-        ART_ABBREVIATIONS[art] for art in (effect.technique, effect.form) if art
-    )
+    return abbreviation(effect.technique) + abbreviation(effect.form)
 
 
 def linked_effect(

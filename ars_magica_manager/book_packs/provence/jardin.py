@@ -1651,10 +1651,6 @@ LIBRARY: tuple[tuple[BookType, str, str, str, int | None, int, str, str], ...] =
         "",
     ),
 )
-ARTS = {
-    "Creo", "Intellego", "Muto", "Perdo", "Rego", "Animal", "Aquam", "Auram",
-    "Corpus", "Herbam", "Ignem", "Imaginem", "Mentem", "Terram", "Vim",
-}  # fmt: skip
 
 #: The Lab Texts by Form, as the book names them: (name, arts, level).
 LAB_TEXTS = (

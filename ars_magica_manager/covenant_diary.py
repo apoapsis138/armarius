@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from . import catalog, story_chapters, viewing
-from .arts import ART_ABBREVIATIONS
+from .arts import abbreviation
 from .markup import escape, markdown_text, ordinal
 from .models import (
     BOON_HOOK_DETAIL,
@@ -196,7 +196,7 @@ def amounts(entry: CovenantDiaryEntry) -> str:
     if entry.pounds is not None:
         parts.append(f"{_number(entry.pounds)} £")
     if entry.vis_pawns is not None:
-        art = ART_ABBREVIATIONS[entry.vis_art] if entry.vis_art else ""
+        art = abbreviation(entry.vis_art)
         parts.append(f"{entry.vis_pawns:+d} {art}".rstrip())
     if entry.loyalty is not None:
         parts.append(f"{entry.loyalty:+d} Loyalty")

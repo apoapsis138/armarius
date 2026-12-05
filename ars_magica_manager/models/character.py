@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from ..arts import Art, Form, Technique
+from ..arts import Art, Form, SpellForm, Technique
 from ..rules import xp as xp_rules
 from .agents import Agent
 from .clergy import ChurchCareer
@@ -935,7 +935,7 @@ class Breakthrough:
     discovery_shift: int = 0
     #: The Technique and Form of that experiment (its Lab Text's).
     discovery_technique: Technique | Literal[""] = ""
-    discovery_form: Form | Literal[""] = ""
+    discovery_form: SpellForm | Literal[""] = ""
     #: Stabilizing: the seasons done of the current attempt.
     stabilizing_seasons: int = 0
     #: After a failed stabilization, the season it must be retried in

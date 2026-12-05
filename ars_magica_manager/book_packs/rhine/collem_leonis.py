@@ -1119,10 +1119,6 @@ LAB_TEXTS: tuple[tuple[str, Technique, Form, int, str], ...] = (
     ("Aegis of the Hearth", "Rego", "Vim", 20, "Ritual."),
 )
 
-ARTS = {
-    "Creo", "Intellego", "Muto", "Perdo", "Rego", "Animal", "Aquam", "Auram",
-    "Corpus", "Herbam", "Ignem", "Imaginem", "Mentem", "Terram", "Vim",
-}  # fmt: skip
 
 #: Section, then the clause. Numbers run on through the charter.
 CHARTER = (

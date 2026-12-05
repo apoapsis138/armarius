@@ -24,6 +24,9 @@ TECHNIQUES: tuple[Technique, ...] = get_args(Technique)
 FORMS: tuple[Form, ...] = get_args(Form)
 #: All fifteen Arts, Techniques then Forms.
 ARTS: tuple[Art, ...] = get_args(Art)
+#: The Form of a spell: one of the ten, or Dies Irae's Aethera (DI p. 42),
+#: which some catalog spells are of though it isn't one of the app's Forms.
+SpellForm = Literal[Form, "Aethera"]
 
 
 def is_technique(word: object) -> TypeIs[Technique]:
@@ -41,12 +44,9 @@ def is_art(word: object) -> TypeIs[Art]:
     return word in ARTS
 
 
-def technique_or[T: Technique | Literal[""]](
-    word: object, otherwise: T
-) -> Technique | T:
-    """`word` when it is a Technique (read from text or a form), else
-    `otherwise`."""
-    return word if is_technique(word) else otherwise
+def is_spell_form(word: object) -> TypeIs[SpellForm]:
+    """Whether `word` is a spell's Form (one of the Forms, or Aethera)."""
+    return word in get_args(SpellForm)
 
 
 def form_or[T: Form | Literal[""]](word: object, otherwise: T) -> Form | T:

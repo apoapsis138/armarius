@@ -1406,10 +1406,6 @@ LIBRARY: tuple[tuple[LibraryKind, str, str, str, int | None, int, str], ...] = (
         "Dry and full of charts.",
     ),
 )
-ARTS = {
-    "Creo", "Intellego", "Perdo", "Rego", "Animal", "Aquam", "Corpus",
-    "Ignem", "Terram", "Vim",
-}  # fmt: skip
 
 CHARTER = (
     "Membership is by accord of the existing members.",

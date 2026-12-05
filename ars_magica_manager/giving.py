@@ -259,6 +259,9 @@ def _record(
 def problem(kind: str, source: Holder | None, thing: Any, count: int) -> str | None:
     """Why `count` can't be given, or None."""
     giver = GIVERS[kind]
+    if kind == VIS and not thing.art:
+        # Given, its pawns would be filed under no Art.
+        return "Choose the store's Art before giving its vis."
     if giver.most is None or source is None:
         return None
     most = giver.most(source, thing)

@@ -63,6 +63,18 @@ def test_a_purse_without_silver_has_none_to_give():
     assert giving.blocked(saga, giving.SILVER, saga.characters[0]) is not None
 
 
+def test_a_store_with_no_art_is_not_given_until_it_has_one():
+    """Moving it would file pawns under no Art in a magus's Raw Vis."""
+    saga = _saga()
+    covenant = saga.covenants[0]
+    covenant.possessions.append(
+        Possession(id="v0", kind=vis.STORE, name="Mystery", pawns=3)
+    )
+    held = next(h for h in vis.held(covenant) if h.store and h.store.id == "v0")
+    problem = giving.problem(giving.VIS, covenant, held, 1)
+    assert problem == "Choose the store's Art before giving its vis."
+
+
 def test_a_book_changes_owner_wherever_it_is_listed():
     saga = _saga()
     book = bk.add_book(saga, "On Flames", "Tractatus")

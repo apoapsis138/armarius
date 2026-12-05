@@ -19,7 +19,7 @@ from .arts import (
     FORMS,
     TECHNIQUES,
     Art,
-    Form,
+    SpellForm,
     Technique,
     abbreviation,
 )
@@ -657,7 +657,9 @@ def _own_spell_id(name: str, taken: set[str]) -> str:
     return storage.generate_unique_id(f"saga {name}", taken)
 
 
-def add_own_spell(saga: Saga, name: str, technique: Technique, form: Form) -> Spell:
+def add_own_spell(
+    saga: Saga, name: str, technique: Technique, form: SpellForm
+) -> Spell:
     """A new spell of the saga's own, added to `saga.spells`."""
     spell = Spell(
         id=_own_spell_id(name, all_spell_ids(saga)),
@@ -670,7 +672,7 @@ def add_own_spell(saga: Saga, name: str, technique: Technique, form: Form) -> Sp
 
 
 def add_invented_spell(
-    saga: Saga, magus: Character, name: str, technique: Technique, form: Form
+    saga: Saga, magus: Character, name: str, technique: Technique, form: SpellForm
 ) -> Spell:
     """A new spell design of `magus`'s own, added to their
     invented spells: it lives with the magus until invented and shared."""
