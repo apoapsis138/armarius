@@ -43,7 +43,7 @@ import secrets
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
-from typing import Any, NotRequired, Protocol, TypedDict
+from typing import Any, Literal, NotRequired, Protocol, TypedDict
 
 from . import (
     dice_text,
@@ -57,7 +57,7 @@ from . import (
 )
 from .files import held_lock
 from .markup import escape
-from .models import SUPERNATURAL_CATEGORIES, Character, Saga, Session
+from .models import SUPERNATURAL_CATEGORIES, Character, Saga, Season, Session
 from .models.definitions import ROLL_CHARACTERISTICS
 from .rules import characteristics as characteristic_rules
 from .rules import creation_access, derived, dice, realms, scores
@@ -2188,7 +2188,7 @@ class AegisBody(TypedDict):
     level: int
     penetration: int
     year: int | None
-    season: str
+    season: Season | Literal[""]
     participants: list[str]
     invited: NotRequired[list[InvitedBody]]
     spell_id: NotRequired[str]

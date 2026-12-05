@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from .. import viewing
 from ..commands import Command, Confirm, Form, Refuse, SectionOps
@@ -41,6 +41,7 @@ from ..models import (
     HistoryEra,
     Neighbour,
     Saga,
+    Season,
 )
 from ..neighbour_lists import (
     KindBlock,
@@ -94,7 +95,7 @@ class Row:
     """A dated entry of the history, and every record that keeps it."""
 
     year: int | None
-    season: str
+    season: Season | Literal[""]
     text: str
     sources: tuple[Source, ...]
 
@@ -119,7 +120,9 @@ class Row:
 # -- gathering --
 
 
-def _diary_rows(covenant: Covenant) -> Iterator[tuple[int | None, str, str, Source]]:
+def _diary_rows(
+    covenant: Covenant,
+) -> Iterator[tuple[int | None, Season | Literal[""], str, Source]]:
     label = f"{covenant.name}'s Diary"
     for index, entry in enumerate(covenant.diary):
         if not viewing.shows_entry(entry):
@@ -147,7 +150,7 @@ def kept_by(saga: Saga, covenant: Covenant) -> list[Neighbour]:
 
 def _place_rows(
     saga: Saga, covenant: Covenant
-) -> Iterator[tuple[int | None, str, str, Source]]:
+) -> Iterator[tuple[int | None, Season | Literal[""], str, Source]]:
     for record in viewing.shown(kept_by(saga, covenant)):
         for index, entry in enumerate(place_diary(record)):
             text = str(entry.get("text") or "").strip()
@@ -156,7 +159,7 @@ def _place_rows(
             year = entry.get("year")
             yield (
                 year if isinstance(year, int) else None,
-                str(entry.get("season") or ""),
+                entry.get("season") or "",
                 text,
                 Source(PLACE, record.id, index, record.name),
             )
@@ -164,7 +167,7 @@ def _place_rows(
 
 def _calendar_rows(
     saga: Saga, covenant: Covenant
-) -> Iterator[tuple[int | None, str, str, Source]]:
+) -> Iterator[tuple[int | None, Season | Literal[""], str, Source]]:
     for index, entry in enumerate(saga.calendar):
         if entry.covenant_id != covenant.id or entry.repeats != ONCE:
             continue
@@ -175,7 +178,7 @@ def _calendar_rows(
 def rows(saga: Saga, covenant: Covenant) -> list[Row]:
     """Every dated entry about the covenant, oldest first (ties in the
     order gathered), those with the same date and words merged."""
-    merged: dict[tuple[int | None, str, str], list[Source]] = {}
+    merged: dict[tuple[int | None, Season | Literal[""], str], list[Source]] = {}
     for year, season, text, source in (
         *_diary_rows(covenant),
         *_place_rows(saga, covenant),

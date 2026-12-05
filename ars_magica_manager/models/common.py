@@ -6,7 +6,7 @@ import hashlib
 import re
 import uuid
 from dataclasses import dataclass, field, fields
-from typing import Any, Literal, NotRequired, TypedDict, cast, get_args
+from typing import Any, Literal, NotRequired, TypedDict, TypeIs, cast, get_args
 
 from ..totals import validate_modifier_type
 
@@ -178,7 +178,7 @@ class Secret:
     title: str = ""
     text: str = ""
     revealed_year: int | None = None
-    revealed_season: str = ""
+    revealed_season: Season | Literal[""] = ""
     id: str = field(default_factory=_new_secret_id, compare=False)
     part_of: list[str] = field(default_factory=list)
 
@@ -285,7 +285,15 @@ def move_secrets(data: dict[str, Any], *keys: str) -> dict[str, Any]:
     return data
 
 
-SEASONS: tuple[str, ...] = ("Spring", "Summer", "Autumn", "Winter")
+#: The four seasons of the year, which begins in Spring.
+Season = Literal["Spring", "Summer", "Autumn", "Winter"]
+SEASONS: tuple[Season, ...] = get_args(Season)
+
+
+def is_season(word: object) -> TypeIs[Season]:
+    """Whether `word` (read from text or a form) is one of the seasons."""
+    return word in SEASONS
+
 
 #: The four realms an aura or a power can belong to (DE Chapter Twelve).
 REALMS: tuple[str, ...] = ("Magic", "Divine", "Faerie", "Infernal")
@@ -410,7 +418,7 @@ class ExperimentalEffect:
     potency: int = 0
     fatal: bool = False
     year: int | None = None
-    season: str = ""
+    season: Season | Literal[""] = ""
     magic_theory: int | None = None
 
     @classmethod

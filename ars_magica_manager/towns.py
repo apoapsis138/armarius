@@ -25,7 +25,7 @@ from .commands import Command, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
-from .models import INCOME_TYPE_DEFAULTS, SEASONS, Neighbour, Saga, details_list
+from .models import INCOME_TYPE_DEFAULTS, SEASONS, Neighbour, Saga, Season, details_list
 from .neighbour_lists import KindList, KindTab, list_ops
 from .references import Fact
 from .rules import dice
@@ -85,7 +85,7 @@ class Fair(TypedDict, total=False):
 
     name: Required[str]
     kind: str
-    season: str
+    season: Season
     covenant_id: str
     band: str
     income: int | None

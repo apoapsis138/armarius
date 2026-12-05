@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from ..arts import ARTS, TECHNIQUES
-from .common import known_fields
+from .common import Season, known_fields
 from .traits import ScoredTrait, VirtueFlawInstance, new_instance_id
 
 
@@ -59,14 +59,14 @@ class ArcaneConnection:
     lasts: str = ""
     #: A temporary one: the last season it is active, when known (fixing
     #: needs it active as the season starts, DE p. 250).
-    lasts_season: str = ""
+    lasts_season: Season | Literal[""] = ""
     lasts_year: int | None = None
     #: Where it came from.
     source: str = ""
     description: str = ""
     #: When it was fixed, if the app fixed it.
     fixed_year: int | None = None
-    fixed_season: str = ""
+    fixed_season: Season | Literal[""] = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ArcaneConnection:
@@ -314,7 +314,7 @@ class DiaryEntry:
     """One entry of a laboratory's or a character's Diary."""
 
     year: int
-    season: str = "Spring"  # one of SEASONS
+    season: Season = "Spring"
     name: str = ""
     details: str = ""
     #: A lab Diary: one of LAB_ACTIVITIES. A character's Diary: the season

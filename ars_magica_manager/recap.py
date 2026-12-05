@@ -24,7 +24,7 @@ from dataclasses import dataclass
 
 from . import chronicle, evening, sessions, stories, viewing, what_changed, world
 from .markup import escape
-from .models import CHAPTER, SEASONS, Saga, Session, season_order
+from .models import CHAPTER, SEASONS, Saga, Season, Session, season_order
 from .seasons.defaults import is_player_character
 
 TITLE = "Previously On"
@@ -69,7 +69,7 @@ def register(source: Source) -> Source:
     return source
 
 
-def _order(season: str, year: int) -> int:
+def _order(season: Season, year: int) -> int:
     return season_order(season=season, year=year)
 
 

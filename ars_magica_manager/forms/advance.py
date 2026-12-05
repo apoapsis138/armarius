@@ -37,7 +37,7 @@ from .. import economics as eco
 from ..commands import Command, Confirm, Form
 from ..form_spec import DialogField
 from ..markup import escape
-from ..models import SEASONS, Character, Saga, SeasonPlan, next_season
+from ..models import SEASONS, Character, Saga, Season, SeasonPlan, next_season
 from ..rules import laboratory_seasons as ls
 from ..rules.activities import ACTIVITIES, Outcome
 from ..seasons import defaults, repeat
@@ -57,7 +57,7 @@ class Deferred:
     season it was rolled in and its lines."""
 
     year: int
-    season: str
+    season: Season
     found: tuple[world_turns.Proposal, ...]
 
 

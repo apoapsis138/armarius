@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 from .character import Condition, Wounds
-from .common import FatigueLevel, known_fields
+from .common import FatigueLevel, Season, known_fields
 from .traits import new_instance_id
 
 #: A combatant drawn from a character's sheet, from a Bestiary creature,
@@ -163,7 +163,7 @@ class Fight:
     name: str
     place: str = ""
     year: int = 1220
-    season: str = "Spring"
+    season: Season = "Spring"
     sides: list[FightSide] = field(default_factory=list)
     round: int = 0
     order: list[str] = field(default_factory=list)
@@ -282,7 +282,7 @@ class Siege:
     holder: str = ""
     besieger: str = ""
     year: int = 1220
-    season: str = "Spring"
+    season: Season = "Spring"
     size: int = 9
     garrison: int = 10
     defenses: str = "Standard"
@@ -518,7 +518,7 @@ class Battle:
     name: str
     place: str = ""
     year: int = 1220
-    season: str = "Spring"
+    season: Season = "Spring"
     sides: list[BattleSide] = field(default_factory=list)
     events: list[BattleEvent] = field(default_factory=list)
     id: str = field(default_factory=new_instance_id)

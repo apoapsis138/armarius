@@ -75,7 +75,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..models import SEASONS, Case, Character, Saga, Tribunal, season_order
+from ..models import (
+    SEASONS,
+    Case,
+    Character,
+    Saga,
+    Season,
+    Tribunal,
+    is_season,
+    season_order,
+)
 from . import code_of_hermes
 from .casting import magnitude
 from .lab import ability_score
@@ -167,7 +176,7 @@ MONTHS = 3
 _ORDINAL = ("first", "second", "third")
 
 
-def moon(year: int, season: str, month: int) -> int:
+def moon(year: int, season: Season, month: int) -> int:
     """The full moon of `month` (1-3) of a season, as a number that counts
     the months."""
     return season_order(season=season, year=year) * MONTHS + month - 1
@@ -283,7 +292,8 @@ def war_problem(saga: Saga, case_id: str, values: dict[str, object]) -> str | No
         return "Say which month of the season's full moon the declaration arrived on (1 to 3)."
     if not isinstance(year, int):
         return "Say the year the declaration arrived."
-    season = str(values.get("filed_season") or SEASONS[0])
+    filed = values.get("filed_season")
+    season = filed if is_season(filed) else SEASONS[0]
     declared = moon(year, season, month)
     pair = frozenset((by.casefold(), against.casefold()))
     for _tribunal, other in wars(saga):
@@ -299,7 +309,7 @@ def war_problem(saga: Saga, case_id: str, values: dict[str, object]) -> str | No
     return None
 
 
-def war_state(war: War, year: int, season: str) -> str:
+def war_state(war: War, year: int, season: Season) -> str:
     """Where the war stands in the saga's season."""
     first = season_order(season=season, year=year) * MONTHS
     if first + MONTHS - 1 < war.begins:

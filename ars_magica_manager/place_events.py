@@ -42,7 +42,7 @@ from .commands import Command, Confirm, Refuse, SectionOps
 from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
-from .models import SEASONS, Neighbour, Saga, details_list, season_order
+from .models import SEASONS, Neighbour, Saga, Season, details_list, season_order
 from .neighbour_lists import KindList, KindTab, list_ops
 from .references import Fact
 from .rules import aura_change, dice
@@ -70,7 +70,7 @@ class Trigger(TypedDict, total=False):
 
     name: Required[str]
     when: str
-    season: str
+    season: Season
     year: int | None
     every: int | None
     what: str
@@ -131,7 +131,7 @@ def next_date(saga: Saga, trigger: Trigger) -> tuple[int, str] | None:
     return None
 
 
-def comes_in(trigger: Trigger, year: int) -> str | None:
+def comes_in(trigger: Trigger, year: int) -> Season | None:
     """The season a dated trigger comes in `year`, or None."""
     when = trigger.get("when") or ONCE
     season = trigger.get("season") or SEASONS[0]
@@ -549,7 +549,7 @@ class PlaceDiaryEntry(TypedDict, total=False):
     troupe did when it took up the tale (story_chapters)."""
 
     year: int | None
-    season: str
+    season: Season
     text: str
     chapter: bool
     #: The records a line the app wrote is about, each "kind:id": hidden

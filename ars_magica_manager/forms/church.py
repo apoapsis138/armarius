@@ -15,7 +15,7 @@ from __future__ import annotations
 import random
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Literal
 
 from .. import catalog, table_rolls
 from .. import entered_dice as entering
@@ -30,6 +30,7 @@ from ..models import (
     Ordination,
     Petition,
     Saga,
+    Season,
     SeasonPlan,
     character_age,
 )
@@ -85,7 +86,7 @@ def _col(words: str, width: int) -> str:
     return escape(fit(words, width - 1)) + " "
 
 
-def _when(season: str, year: int | None) -> str:
+def _when(season: Season | Literal[""], year: int | None) -> str:
     if not season and year is None:
         return ""
     return f"{season} {year}".strip() if year is not None else season

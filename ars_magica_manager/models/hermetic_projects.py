@@ -17,7 +17,7 @@ from typing import Any
 from .checked import one_of as _one_of
 from .checked import text as _text
 from .checked import whole as _whole
-from .common import SEASONS, known_fields
+from .common import SEASONS, Season, known_fields
 from .menagerie import MENAGERIE, Beast, Breeding, beasts_from, breedings_from
 from .traits import new_instance_id
 
@@ -83,7 +83,7 @@ class ProjectWork:
     id: str = field(default_factory=new_instance_id)
     kind: str = RITUAL
     name: str = ""
-    season: str = "Spring"
+    season: Season = "Spring"
     year: int = 1220
     #: Levels of the tower it added (20 ft each); 0 for none.
     levels: int = 0
@@ -196,7 +196,7 @@ class HermeticProject:
     id: str = field(default_factory=new_instance_id)
     name: str = ""
     kind: str = GREAT_TOWER
-    season: str = "Spring"
+    season: Season = "Spring"
     year: int = 1220
     #: The master mason (a character id), "" for none yet.
     mason_id: str = ""

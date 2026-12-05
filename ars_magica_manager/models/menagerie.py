@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .checked import one_of, text, whole
-from .common import SEASONS, known_fields
+from .common import SEASONS, Season, known_fields
 from .traits import new_instance_id
 
 MENAGERIE = "Menagerie"
@@ -138,7 +138,7 @@ class Breeding:
     young born and the offspring roll's result."""
 
     id: str = field(default_factory=new_instance_id)
-    season: str = "Spring"
+    season: Season = "Spring"
     year: int = 1220
     sire_id: str = ""
     dam_id: str = ""

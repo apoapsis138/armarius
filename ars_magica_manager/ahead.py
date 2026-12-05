@@ -32,6 +32,8 @@ from .models import (
     CalendarEntry,
     Covenant,
     Saga,
+    Season,
+    is_season,
     season_order,
 )
 from .references import Fact
@@ -71,7 +73,7 @@ class Entry:
     from (None for one worked out)."""
 
     year: int
-    season: str
+    season: Season
     title: str
     show: str
     source: str = ""
@@ -84,7 +86,7 @@ class Entry:
         return season_order(season=self.season, year=self.year)
 
 
-def _from_order(value: int) -> tuple[int, str]:
+def _from_order(value: int) -> tuple[int, Season]:
     return value // len(SEASONS), SEASONS[value % len(SEASONS)]
 
 
@@ -149,7 +151,7 @@ def span_label(years: int) -> str:
 
 def repeats(
     first: int, step: int | None, start: int, stop: int
-) -> Iterator[tuple[int, str]]:
+) -> Iterator[tuple[int, Season]]:
     """The seasons from `first`, every `step` seasons (None: once), that
     fall between `start` and `stop` (inclusive)."""
     when = first
@@ -187,7 +189,11 @@ def _tribunals(saga: Saga, start: int, stop: int) -> list[Entry]:
         if any(not c.notice_given for c in tribunal_sheet.open_cases(tribunal)):
             due = tribunal_sheet.notice_due(tribunal)
             season, _, year = due.partition(" ")
-            if year and start <= season_order(season=season, year=int(year)) <= stop:
+            if (
+                is_season(season)
+                and year
+                and start <= season_order(season=season, year=int(year)) <= stop
+            ):
                 found.append(
                     Entry(
                         int(year),
@@ -237,7 +243,7 @@ def _fairs(saga: Saga, start: int, stop: int) -> list[Entry]:
             continue
         for fair in town.details.get("fairs") or []:
             season = fair.get("season")
-            if season not in SEASONS:
+            if not is_season(season):
                 continue
             trading = fair.get("covenant_id")
             title = f"{town.name}: {fair.get('name', 'the fair')}"
@@ -461,7 +467,7 @@ def public(saga: Saga, found: list[Entry]) -> list[Entry]:
     return [e for e in found if e.show in PUBLIC and e.source not in hidden]
 
 
-def by_season(found: list[Entry]) -> list[tuple[int, str, list[Entry]]]:
+def by_season(found: list[Entry]) -> list[tuple[int, Season, list[Entry]]]:
     """The entries as (year, season, entries), a season at a time."""
     grouped: dict[int, list[Entry]] = {}
     for entry in found:
@@ -482,7 +488,7 @@ def next_tribunal_text(saga: Saga) -> str:
     return f"{season} {year}"
 
 
-def season_text(saga: Saga, year: int, season: str) -> str:
+def season_text(saga: Saga, year: int, season: Season) -> str:
     """ "Summer 1220", with " · now" for the current season."""
     shown = f"{season} {year}"
     return (

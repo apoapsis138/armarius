@@ -11,13 +11,13 @@ the stigmata are a selectable list + details panel, keyed by SectionOps."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from .. import catalog
 from ..commands import Form, SectionOps, delete, notes
 from ..form_spec import DialogField, pairs
 from ..markup import add_title, escape, fit
-from ..models import SEASONS, Character, Saga, SeasonPlan, Stigma
+from ..models import SEASONS, Character, Saga, Season, SeasonPlan, Stigma
 from ..models.criamon import GHOST_GUIDE, HOUSE_GUIDE, STIGMA_KINDS
 from ..rules import criamon as cr
 from ..rules import mysteries
@@ -52,7 +52,7 @@ def _col(words: str, width: int) -> str:
     return escape(fit(words, width - 1)) + " "
 
 
-def _when(season: str, year: int | None) -> str:
+def _when(season: Season | Literal[""], year: int | None) -> str:
     return " ".join(str(part) for part in (season, year) if part)
 
 

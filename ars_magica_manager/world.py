@@ -5,7 +5,7 @@ record are found through the links list (record_links.links_naming)."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from . import record_links
 from .markup import escape
@@ -25,6 +25,7 @@ from .models import (
     MysteryCult,
     Neighbour,
     Saga,
+    Season,
 )
 
 #: A Reputation's kinds (the core book's, and the supplements that add
@@ -174,14 +175,16 @@ def attitude_working(attitude: Attitude | None) -> str:
     return "; ".join(parts)
 
 
-def when_text(year: int | None, season: str) -> str:
+def when_text(year: int | None, season: Season | Literal[""]) -> str:
     """ "Spring 1221", "1221", or "" when there is no year."""
     if year is None:
         return ""
     return f"{season} {year}" if season else str(year)
 
 
-def seasons_after(year: int, season: str, count: int) -> tuple[int, str]:
+def seasons_after(
+    year: int, season: Season | Literal[""], count: int
+) -> tuple[int, Season]:
     """The year and season `count` seasons after (year, season); an
     unknown season counts as Spring."""
     index = SEASONS.index(season) if season in SEASONS else 0
@@ -189,7 +192,7 @@ def seasons_after(year: int, season: str, count: int) -> tuple[int, str]:
     return year, SEASONS[(index + count) % len(SEASONS)]
 
 
-def season_number(year: int, season: str) -> int:
+def season_number(year: int, season: Season | Literal[""]) -> int:
     """A season as one number, for comparing: four to a year."""
     return year * len(SEASONS) + (SEASONS.index(season) if season in SEASONS else 0)
 

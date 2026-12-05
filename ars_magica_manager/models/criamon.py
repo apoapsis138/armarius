@@ -6,9 +6,9 @@ rules.criamon's."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
-from .common import SEASONS, known_fields
+from .common import SEASONS, Season, known_fields
 from .traits import new_instance_id
 
 #: The guides who are no character of the saga: the one the House provides
@@ -54,7 +54,7 @@ class StationReached:
     and the season, kept when an Initiation season gives it."""
 
     vf_id: str
-    season: str = ""
+    season: Season | Literal[""] = ""
     year: int | None = None
 
     @classmethod
@@ -78,7 +78,7 @@ class Stigma:
     mark: str
     why: str = "other"
     detail: str = ""
-    season: str = ""
+    season: Season | Literal[""] = ""
     year: int | None = None
     id: str = field(default_factory=new_instance_id)
 

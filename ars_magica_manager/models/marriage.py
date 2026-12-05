@@ -12,9 +12,9 @@ disagree.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
-from .common import SEASONS, known_fields
+from .common import SEASONS, Season, known_fields
 from .traits import new_instance_id
 
 #: Where a marriage stands.
@@ -78,7 +78,7 @@ class Marriage:
     groom_ref: str = ""
     bride_house: str | None = None
     groom_house: str | None = None
-    season: str = "Spring"
+    season: Season = "Spring"
     year: int = 1220
     state: str = BETROTHED
     family: str = NOBLE
@@ -103,7 +103,7 @@ class Marriage:
     kin: bool = False
     note: str = ""
     ended: str = ""
-    end_season: str = ""
+    end_season: Season | Literal[""] = ""
     end_year: int | None = None
 
     @classmethod

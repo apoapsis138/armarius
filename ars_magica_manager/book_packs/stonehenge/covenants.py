@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from ...models import Season
 from ..builder import Secrets, joined_lines, paragraphs, titled
 from ..records import KNOWN_ORDER, KNOWN_TRIBUNAL
 
@@ -271,7 +272,7 @@ def _covenant(
     name: str,
     *,
     founded: int | None,
-    season: str,
+    season: Season,
     summary: str,
     what_matters: str = "",
     place: str = "",

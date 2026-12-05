@@ -32,6 +32,7 @@ from .models import (
     Book,
     Character,
     Saga,
+    Season,
     SeasonPlan,
     XpAllocation,
     next_season,
@@ -54,7 +55,7 @@ class Step:
     the experience it gives and the score it leaves. `teacher` is set for a
     season of being taught."""
 
-    season: str
+    season: Season
     year: int
     activity: str
     label: str
@@ -85,7 +86,7 @@ class Option:
     teacher_id: str | None = None
 
 
-Source = Callable[[Saga, Character, str, str, int, set[str]], list[Option]]
+Source = Callable[[Saga, Character, str, Season, int, set[str]], list[Option]]
 
 
 def _is_art(subject: str) -> bool:
@@ -106,7 +107,12 @@ def score(character: Character, subject: str) -> int:
 
 
 def _books(
-    saga: Saga, student: Character, subject: str, season: str, year: int, read: set[str]
+    saga: Saga,
+    student: Character,
+    subject: str,
+    season: Season,
+    year: int,
+    read: set[str],
 ) -> list[Option]:
     found = []
     for book in saga.books:
@@ -134,7 +140,7 @@ def _practice(
     _saga: Saga,
     student: Character,
     subject: str,
-    _season: str,
+    _season: Season,
     _year: int,
     _read: set[str],
 ) -> list[Option]:
@@ -154,7 +160,7 @@ def _vis(
     saga: Saga,
     student: Character,
     subject: str,
-    _season: str,
+    _season: Season,
     _year: int,
     _read: set[str],
 ) -> list[Option]:
@@ -181,7 +187,7 @@ def _teachers(
     saga: Saga,
     student: Character,
     subject: str,
-    season: str,
+    season: Season,
     year: int,
     _read: set[str],
 ) -> list[Option]:

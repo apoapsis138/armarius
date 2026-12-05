@@ -16,6 +16,7 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Callable
+from typing import Literal
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
@@ -36,7 +37,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from .. import medallions
-from ..models import Saga
+from ..models import Saga, Season
 from .pictures import SERIF
 from .style.illumination import gold
 from .style.ornaments import Headpiece
@@ -163,7 +164,7 @@ _MAKERS: dict[str, Callable[[], QPainterPath]] = {
 }
 
 
-def emblem(season: str) -> QPainterPath:
+def emblem(season: Season | Literal[""]) -> QPainterPath:
     """The season's emblem in a unit circle (Spring for an unknown one)."""
     key = season if season in _MAKERS else "Spring"
     if key not in _EMBLEMS:
@@ -181,7 +182,7 @@ def _circle(c: QPointF, r: float) -> QPainterPath:
     return path
 
 
-def _flower_heart(season: str, c: QPointF, r: float) -> QPointF:
+def _flower_heart(season: Season | Literal[""], c: QPointF, r: float) -> QPointF:
     """Where the Spring flower's heart sits in an emblem of radius `r`."""
     return c + QPointF(0, -0.22 * r) if season == "Spring" else c
 
@@ -203,7 +204,12 @@ def _glass(colour: str, c: QPointF, r: float, rng: random.Random) -> QBrush:
 
 
 def stained_glass(
-    g: QPainter, c: QPointF, r: float, season: str, _year: int, _p: Palette
+    g: QPainter,
+    c: QPointF,
+    r: float,
+    season: Season | Literal[""],
+    _year: int,
+    _p: Palette,
 ) -> None:
     """Leaded panes, a ring and a field, the emblem in its own glass."""
     rng = random.Random(season)
@@ -304,7 +310,12 @@ def _penwork(g: QPainter, c: QPointF, r: float, rng: random.Random) -> None:
 
 
 def illuminated(
-    g: QPainter, c: QPointF, r: float, season: str, _year: int, _p: Palette
+    g: QPainter,
+    c: QPointF,
+    r: float,
+    season: Season | Literal[""],
+    _year: int,
+    _p: Palette,
 ) -> None:
     """The initial's quartered lapis and vermilion with white pen-work, the
     emblem in burnished gold, a plaited band and ivy sprays."""
@@ -460,7 +471,12 @@ def empty_seal(g: QPainter, c: QPointF, r: float, p: Palette) -> None:
 
 
 def wax_seal(
-    g: QPainter, c: QPointF, r: float, season: str, year: int, _p: Palette
+    g: QPainter,
+    c: QPointF,
+    r: float,
+    season: Season | Literal[""],
+    year: int,
+    _p: Palette,
 ) -> None:
     """The season pressed in coloured wax, its Latin name and the year in
     Roman numerals round the rim."""
@@ -494,7 +510,12 @@ ENAMEL = SEASON_PIGMENTS["enamel"]
 
 
 def enamel(
-    g: QPainter, c: QPointF, r: float, season: str, _year: int, _p: Palette
+    g: QPainter,
+    c: QPointF,
+    r: float,
+    season: Season | Literal[""],
+    _year: int,
+    _p: Palette,
 ) -> None:
     """Gilt copper with a jewelled ring and an enamel field, the emblem
     left in gold."""
@@ -542,7 +563,12 @@ _SCENE = SEASON_PIGMENTS["scene"]
 
 
 def book_of_hours(
-    g: QPainter, c: QPointF, r: float, season: str, _year: int, p: Palette
+    g: QPainter,
+    c: QPointF,
+    r: float,
+    season: Season | Literal[""],
+    _year: int,
+    p: Palette,
 ) -> None:
     """A calendar page's little landscape: the season's sky, a hill and a
     tree (bare in Winter), framed in red and gold."""
@@ -597,7 +623,12 @@ WASH = SEASON_PIGMENTS["wash"]
 
 
 def pen_and_wash(
-    g: QPainter, c: QPointF, r: float, season: str, _year: int, p: Palette
+    g: QPainter,
+    c: QPointF,
+    r: float,
+    season: Season | Literal[""],
+    _year: int,
+    p: Palette,
 ) -> None:
     """The quietest: inked and hatched over a pale wash, ringed in red."""
     wash = WASH.get(season, WASH["Spring"])
@@ -630,7 +661,7 @@ def pen_and_wash(
         )
 
 
-Painter = Callable[[QPainter, QPointF, float, str, int, Palette], None]
+Painter = Callable[[QPainter, QPointF, float, Season | Literal[""], int, Palette], None]
 
 #: Each set's painter, by medallions.KEYS.
 PAINTERS: dict[str, Painter] = {
@@ -648,7 +679,7 @@ def paint(
     key: str,
     centre: QPointF,
     radius: float,
-    season: str,
+    season: Season | Literal[""],
     year: int,
     p: Palette,
     *,
@@ -688,7 +719,7 @@ def numbered(
     radius: float,
     number: int,
     side: int,
-    season: str,
+    season: Season | Literal[""],
     year: int,
     p: Palette,
     *,
@@ -792,7 +823,7 @@ def paint_season(
     saga: Saga,
     centre: QPointF,
     radius: float,
-    season: str,
+    season: Season | Literal[""],
     year: int,
     p: Palette,
     *,
@@ -817,7 +848,7 @@ class Medallion(QWidget):
     def __init__(
         self,
         saga: Saga,
-        season: str,
+        season: Season | Literal[""],
         year: int,
         p: Palette,
         *,
@@ -827,7 +858,8 @@ class Medallion(QWidget):
         drawn_as: str = "",
     ) -> None:
         super().__init__()
-        self.saga, self.season, self.year, self.p = saga, season, year, p
+        self.saga, self.year, self.p = saga, year, p
+        self.season: Season | Literal[""] = season
         self.drawn_as = drawn_as
         self.now, self.caption = now, caption
         self.set_radius(radius)

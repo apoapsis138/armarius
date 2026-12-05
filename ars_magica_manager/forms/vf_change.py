@@ -356,7 +356,7 @@ class _Change:
         given (if any)."""
         raw_year = str(self.values.get("ends_year") or "")
         year = int(raw_year) if raw_year.isdigit() else None
-        season = str(self.values.get("ends_season") or "")
+        season = self.values.get("ends_season") or ""
         self.added = replace(
             instance, temporary=True, ends_year=year, ends_season=season
         )

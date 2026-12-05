@@ -434,7 +434,7 @@ def _write(marriage: Marriage, values: dict[str, Any]) -> None:
     m.groom = "" if m.groom_ref else str(values.get("groom") or "").strip()
     m.bride_house = values.get("bride_house") or None
     m.groom_house = values.get("groom_house") or None
-    m.season = str(values.get("season") or m.season)
+    m.season = values.get("season") or m.season
     m.year = int(values.get("year") or m.year)
     if "state" in values and not m.ended:
         m.state = str(values.get("state") or m.state)
@@ -608,7 +608,7 @@ def end(saga: Saga, marriage: Marriage, values: dict[str, Any]) -> Any:
     how = str(values.get("how") or HUSBAND_DIED)
     marriage.ended = how
     marriage.state = ENDED
-    marriage.end_season = str(values.get("season") or saga.current_season)
+    marriage.end_season = values.get("season") or saga.current_season
     marriage.end_year = int(values.get("year") or saga.current_year)
     bride = _short(spouse(saga, marriage, "bride"))
     groom = _short(spouse(saga, marriage, "groom"))
@@ -617,7 +617,7 @@ def end(saga: Saga, marriage: Marriage, values: dict[str, Any]) -> Any:
     lords = [saga.neighbour(h) for h in houses(marriage)]
     diaries.write(
         marriage.end_year,
-        marriage.end_season,
+        marriage.end_season or saga.current_season,
         "Marriage",
         f"{couple(saga, marriage)}: {state_text(marriage).lower()}.",
         characters=[r for r in records if isinstance(r, Character)],

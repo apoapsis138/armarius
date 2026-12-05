@@ -29,8 +29,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Literal
 
-from ..models import Character, ExperimentalEffect, Saga, SeasonPlan
+from ..models import Character, ExperimentalEffect, Saga, Season, SeasonPlan
 from ..models.seasons import season_order
 from . import enchant_seasons as es
 from . import enchantment, lab_seasons
@@ -68,7 +69,7 @@ class Flawed:
     name: str
     results: tuple[str, ...]
     year: int
-    season: str
+    season: Season | Literal[""]
     theory: int | None
 
     @property
@@ -147,7 +148,7 @@ def flawed_creations(saga: Saga, magus: Character, kind: str) -> list[Flawed]:
 
 
 def recreatable(
-    saga: Saga, magus: Character, activity: str, year: int, season: str
+    saga: Saga, magus: Character, activity: str, year: int, season: Season
 ) -> list[Flawed]:
     """The creations the magus may recreate with `activity` in `season`
     `year`: those whose last experimental season came before it."""

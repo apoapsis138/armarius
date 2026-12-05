@@ -35,6 +35,7 @@ from .models import (
     Covenant,
     Neighbour,
     Saga,
+    Season,
 )
 from .models.hermetic_projects import (
     BOTCHED,
@@ -109,7 +110,7 @@ def _name(saga: Saga, character_id: str) -> str:
     return found.name if found is not None else ""
 
 
-def _when(season: str, year: int) -> str:
+def _when(season: Season, year: int) -> str:
     return f"{season} {year}"
 
 

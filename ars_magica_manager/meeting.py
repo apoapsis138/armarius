@@ -34,7 +34,7 @@ import random
 import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
 
 from . import (
     acta,
@@ -82,6 +82,7 @@ from .models import (
     RollEntry,
     Ruling,
     Saga,
+    Season,
     TreasuryEntry,
     Tribunal,
     TribunalDiaryEntry,
@@ -3939,7 +3940,7 @@ def now_text(tribunal: Tribunal, meeting: Meeting) -> str:
 # -- holding a step --
 
 
-def _when(saga: Saga, meeting: Meeting) -> tuple[int, str]:
+def _when(saga: Saga, meeting: Meeting) -> tuple[int, Season | Literal[""]]:
     return int(meeting.get("year") or saga.current_year), meeting.get("season", "")
 
 

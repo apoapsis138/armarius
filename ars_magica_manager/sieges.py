@@ -25,6 +25,7 @@ from .models import (
     Neighbour,
     Outwork,
     Saga,
+    Season,
     Siege,
     SiegeEvent,
     details_list,
@@ -912,7 +913,7 @@ def next_event(
     return table_rolls.rolled(saga, build, rng=rng, where=siege.name)
 
 
-def ended_when(siege: Siege) -> tuple[str, int]:
+def ended_when(siege: Siege) -> tuple[Season, int]:
     """The season the siege has reached: its start, plus the full seasons
     it has run."""
     season, year = medallions.seasons_between(

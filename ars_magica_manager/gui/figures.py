@@ -15,6 +15,7 @@ import html
 import math
 import random
 from collections.abc import Callable, Mapping, Sequence
+from typing import Literal
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import (
@@ -44,7 +45,7 @@ from PySide6.QtWidgets import (
 
 from .. import artwork, health_edits, medallions, references, viewing, world
 from ..markup import a_or_an, markdown_text
-from ..models import Attitude, Saga
+from ..models import Attitude, Saga, Season
 from ..sheets import character as cs
 from ..sheets import covenant as cs_cov
 from ..sheets import laboratory as cs_lab
@@ -937,9 +938,12 @@ class SeasonSeal(Seal):
     be, with the season's name under it: a covenant's own season beside
     its aura and Loyalty."""
 
-    def __init__(self, saga: Saga, season: str, tooltip: str, p: Palette) -> None:
+    def __init__(
+        self, saga: Saga, season: Season | Literal[""], tooltip: str, p: Palette
+    ) -> None:
         super().__init__("", season, p["label"], tooltip, p)
-        self.saga, self.season = saga, season
+        self.saga = saga
+        self.season: Season | Literal[""] = season
 
     def face(self, painter: QPainter, seal: QRectF) -> None:
         # Every set stays within 1.06 r of its centre up and down, so this

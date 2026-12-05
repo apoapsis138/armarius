@@ -57,6 +57,7 @@ from .models import (
     Covenant,
     Neighbour,
     Saga,
+    Season,
     details_list,
     season_order,
 )
@@ -247,7 +248,7 @@ class Citizen(TypedDict, total=False):
 
     character_id: Required[str]
     since_year: int | None
-    since_season: str
+    since_season: Season
     note: str
 
 

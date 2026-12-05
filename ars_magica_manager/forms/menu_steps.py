@@ -70,6 +70,7 @@ from ..models import (
     MysteryCult,
     Neighbour,
     Saga,
+    Season,
     Session,
     Tribunal,
 )
@@ -336,7 +337,7 @@ def export_record(
 # ---------------------------------------------------------------- the saga
 
 
-def date_fields(season: str, year: int) -> list[DialogField]:
+def date_fields(season: Season, year: int) -> list[DialogField]:
     """Set the saga's date."""
     return [
         DialogField("season", "Season", "select", season, options=pairs(SEASONS)),

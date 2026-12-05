@@ -20,7 +20,7 @@ Guests list's Edit in the sheet's core_ops, like any section's.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from . import giving, tribunals, viewing, vis
 from .commands import Command, Form, Refuse, SectionOps, notes
@@ -39,6 +39,7 @@ from .models import (
     DiaryEntry,
     GuestStay,
     Saga,
+    Season,
 )
 from .rules import hospitality, realms
 from .rules.hospitality import Terms
@@ -271,7 +272,7 @@ def apply(saga: Saga, character: Character, values: dict[str, Any]) -> list[str]
     stay = GuestStay(
         host.id,
         year=values.get("year"),
-        season=str(values.get("season") or ""),
+        season=values.get("season") or "",
         until_year=values.get("until_year"),
         fee_kind=kind,
         fee=int(values.get("fee") or 0) if kind != FEE_NONE else 0,
@@ -333,7 +334,7 @@ def title(saga: Saga, covenant: Covenant) -> str:
     return f"Guests ({len(guests(saga, covenant))})"
 
 
-def _when(year: int | None, season: str) -> str:
+def _when(year: int | None, season: Season | Literal[""]) -> str:
     return f"{season} {year}".strip() if year is not None else season
 
 

@@ -53,6 +53,7 @@ from .models import (
     Change,
     Reason,
     Saga,
+    Season,
     SetChange,
     WorldTurn,
     new_instance_id,
@@ -271,12 +272,12 @@ def _details_value(details: dict[str, Any], path: list[Any]) -> Any:
     return target
 
 
-def _diary_line(year: int, season: str, text: str) -> dict[str, Any]:
+def _diary_line(year: int, season: Season, text: str) -> dict[str, Any]:
     return {"year": year, "season": season, "text": text}
 
 
 def _written(
-    year: int, season: str, place: Any, threat: Any, text: str
+    year: int, season: Season, place: Any, threat: Any, text: str
 ) -> list[Change]:
     """A threat clock's answer, as a line in the threat's Diary and the
     place's."""
@@ -730,7 +731,7 @@ def _problem(found: list[Proposal], values: dict[str, Any]) -> str | None:
     return None
 
 
-def title(year: int, season: str = SEASONS[-1]) -> str:
+def title(year: int, season: Season = SEASONS[-1]) -> str:
     if season != SEASONS[-1]:
         return f"The World This Season: {season} {year}"
     return f"The World Turns: Winter {year}"
@@ -746,7 +747,7 @@ def review(
     saga: Saga,
     found: list[Proposal],
     then: Any,
-    when: tuple[int, str] | None = None,
+    when: tuple[int, Season] | None = None,
 ) -> Form:
     """The review of `found`: Apply applies the ticked lines into one
     entry of the saga's record, then runs `then()` (the season played
@@ -780,7 +781,7 @@ def review(
 def record(
     saga: Saga,
     chosen: list[tuple[str, list[Change]]],
-    when: tuple[int, str] | None = None,
+    when: tuple[int, Season] | None = None,
 ) -> WorldTurn | None:
     """Apply the chosen lines and keep them as one entry (None: nothing
     chosen), dated `when` (year, season), else the saga's date."""

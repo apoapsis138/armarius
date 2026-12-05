@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, cast, get_args
 
-from .common import known_fields
+from .common import Season, known_fields
 from .ships import Ship
 
 #: The kinds of covenant inhabitant, in the order the Inhabitants tab lists them.
@@ -262,7 +262,7 @@ class Possession:
     assistance: str = ""
     art: str = ""
     pawns: int = 0
-    season: str = ""  # one of SEASONS
+    season: Season | Literal[""] = ""
     physical_form: str = ""
     #: vis_store / vis_source: Infernal vis, tainted by Hell (RoP: The
     #: Infernal pp. 18-19): more botch dice in casting (rules.casting).
@@ -534,7 +534,7 @@ class Purchase:
     name: str = ""
     pounds: float = 0.0
     kind: PurchaseKind = "Other"
-    season: str = "Spring"
+    season: Season = "Spring"
     #: The catalog good it came from, if it was bought from Goods.
     good_id: str = ""
     note: str = ""

@@ -113,7 +113,7 @@ def apply(saga: Saga, covenant: Covenant, values: dict[str, Any]) -> list[str]:
     assert hook is not None
     title = str(values.get("title") or "").strip() or suggestion(hook)[0]
     _, said = suggestion(hook)
-    season = str(values.get("season") or saga.current_season)
+    season = values.get("season") or saga.current_season
     year = int(values.get("year") or saga.current_year)
     story, entry = story_lines.make(
         saga,

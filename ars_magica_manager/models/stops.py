@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .common import SEASONS, known_fields
+from .common import SEASONS, Season, known_fields
 
 
 @dataclass
@@ -20,7 +20,7 @@ class CovenantStop:
     level (0 for the surface), and a note."""
 
     year: int
-    season: str
+    season: Season
     place_id: str
     level: int = 0
     note: str = ""

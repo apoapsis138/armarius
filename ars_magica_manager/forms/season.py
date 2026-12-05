@@ -24,15 +24,16 @@ from ..form_spec import EMPHASIS_HINT, ChoiceReads, DialogField, attr, read_for_
 from ..markup import escape
 from ..models import (
     REALMS,
-    SEASONS,
     Character,
     Covenant,
     GrogYear,
     Laboratory,
     Saga,
+    Season,
     SeasonPlan,
     VirtueFlawInstance,
     XpAllocation,
+    is_season,
 )
 from ..rules import activities as season_rules
 from ..rules import (
@@ -76,7 +77,7 @@ ShowIf = Callable[[dict[str, Any]], bool]
 
 #: The Plan Season form's Season field: "Summer 1220".
 WHEN = "when"
-When = tuple[str, int]
+When = tuple[Season, int]
 
 
 #: How many Supernatural Abilities Opening the Arts can convert, one
@@ -109,7 +110,7 @@ def when_of(
     chosen = values.get(WHEN)
     if isinstance(chosen, str) and " " in chosen:
         season, _, year = chosen.partition(" ")
-        if season in SEASONS and year.isdigit():
+        if is_season(season) and year.isdigit():
             return season, int(year)
     return _opened_for(saga, existing, when)
 

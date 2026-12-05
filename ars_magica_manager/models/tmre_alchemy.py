@@ -6,9 +6,9 @@ rules.tmre_alchemy's."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
-from .common import known_fields
+from .common import Season, known_fields
 
 #: What a digestion makes: raw vis, or ready-opened enchantment spaces.
 DIGEST_VIS, DIGEST_SPACES = "vis", "spaces"
@@ -43,7 +43,7 @@ class Digestion:
     device_id: str | None = None
     extra_room: bool = False
     vis_from: str = ""
-    season: str = ""
+    season: Season | Literal[""] = ""
     year: int = 0
     seasons: int = 1
     totals: list[int] = field(default_factory=list)

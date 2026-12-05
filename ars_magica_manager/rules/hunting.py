@@ -91,7 +91,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from ..markup import a_or_an
-from ..models import Character, Creature, Saga
+from ..models import Character, Creature, Saga, Season
 from . import combat, derived, dice, scores
 from .study import gift_social_penalty
 
@@ -310,7 +310,7 @@ class Quarry:
     def tiring(self) -> int:
         return self.stamina + self.athletics
 
-    def in_season(self, season: str) -> bool:
+    def in_season(self, season: Season) -> bool:
         return not self.seasons or season in self.seasons
 
 

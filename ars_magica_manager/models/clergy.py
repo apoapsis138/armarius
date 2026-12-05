@@ -6,9 +6,9 @@ Church and the canon-court cases he has stood in (The Church pp. 33-38,
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
-from .common import known_fields
+from .common import Season, known_fields
 from .traits import new_instance_id
 
 #: A cleric's standing: in good standing, Irregular (no Faith Points until
@@ -59,7 +59,7 @@ class Ordination:
     the roll and what came of it (rules.clergy.EXAM_RESULTS' keys)."""
 
     grade: str
-    season: str = ""
+    season: Season | Literal[""] = ""
     year: int | None = None
     #: The Ability examined and his Intelligence and score in it then.
     ability: str = ""
@@ -136,7 +136,7 @@ class Petition:
     late: bool = False
     #: False while it is only planned (no total yet).
     made: bool = True
-    season: str = ""
+    season: Season | Literal[""] = ""
     year: int | None = None
     note: str = ""
     id: str = field(default_factory=new_instance_id)
@@ -182,7 +182,7 @@ class CanonCase:
     what: str = ""
     role: str = ACCUSED
     court: str = ""
-    season: str = ""
+    season: Season | Literal[""] = ""
     year: int | None = None
     #: About a dozen oath-helpers swore to the accused's good character.
     compurgation: bool = False

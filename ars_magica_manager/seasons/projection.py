@@ -21,7 +21,7 @@ from __future__ import annotations
 import pickle
 from dataclasses import dataclass, field
 
-from ..models import Character, Saga, next_season, season_order
+from ..models import Character, Saga, Season, next_season, season_order
 from ..rules import activities as rules
 from ..rules import lab_seasons
 
@@ -51,12 +51,12 @@ class Projection:
             season=self.copy.current_season, year=self.copy.current_year
         )
 
-    def _play_through(self, season: str, year: int) -> None:
+    def _play_through(self, season: Season, year: int) -> None:
         target = season_order(season=season, year=year)
         while self._reached() <= target and self.played < LONGEST:
             self._play_one()
 
-    def at(self, season: str, year: int) -> Saga:
+    def at(self, season: Season, year: int) -> Saga:
         """A copy of the saga as it will stand when that season begins (its
         own plans not yet played), free to change."""
         target = season_order(season=season, year=year)
@@ -86,7 +86,7 @@ class Projection:
         self.played += 1
 
     def outcome(
-        self, character_id: str, season: str, year: int
+        self, character_id: str, season: Season, year: int
     ) -> rules.Outcome | None:
         """What the character's plan for that season gives, worked out from
         them as the seasons planned before it leave them."""
@@ -94,7 +94,7 @@ class Projection:
         return self.outcomes.get((character_id, season, year))
 
     def work(
-        self, character_id: str, season: str, year: int
+        self, character_id: str, season: Season, year: int
     ) -> tuple[list[str], lab_seasons.LabWork | None] | None:
         """lab_seasons.work for the character's lab plan that season, from
         the laboratory and magus as they will be then."""
@@ -102,7 +102,7 @@ class Projection:
         return self.lab_work.get((character_id, season, year))
 
     def unrolled_before(
-        self, character_id: str, season: str, year: int
+        self, character_id: str, season: Season, year: int
     ) -> list[tuple[str, int, str]]:
         """The character's seasons before this one whose die isn't rolled
         yet, counted as gaining nothing: (season, year, activity label)."""
@@ -138,7 +138,7 @@ def projection(saga: Saga) -> Projection:
     return made
 
 
-def unrolled_text(saga: Saga, character_id: str, season: str, year: int) -> str:
+def unrolled_text(saga: Saga, character_id: str, season: Season, year: int) -> str:
     """ "Counts nothing from Vis study (Spring 1221): its die isn't rolled
     yet.", or ""."""
     found = projection(saga).unrolled_before(character_id, season, year)
@@ -149,7 +149,7 @@ def unrolled_text(saga: Saga, character_id: str, season: str, year: int) -> str:
 
 
 def as_then(
-    saga: Saga, character: Character, season: str, year: int
+    saga: Saga, character: Character, season: Season, year: int
 ) -> tuple[Saga, Character]:
     """The saga and `character` as they will stand when that season
     begins: the real ones for the current season, else a projection's copy

@@ -13,7 +13,7 @@ from typing import Any
 from .. import catalog
 from .. import spells as spl
 from ..markup import escape, markdown_text, plural, problem, todo
-from ..models import SEASONS, Book, Character, Saga, SeasonPlan, next_season
+from ..models import SEASONS, Book, Character, Saga, Season, SeasonPlan, next_season
 from ..rules import activities as rules
 from ..rules import apprentice_seasons as aps
 from ..rules import book_seasons as bs
@@ -31,7 +31,10 @@ from .projection import projection, unrolled_text
 
 
 def plan_for(
-    saga: Saga, character: Character, season: str | None = None, year: int | None = None
+    saga: Saga,
+    character: Character,
+    season: Season | None = None,
+    year: int | None = None,
 ) -> SeasonPlan | None:
     """`character`'s plan for a season (by default the saga's current one)."""
     season = season or saga.current_season
@@ -113,7 +116,10 @@ def more_needed_text(plan: SeasonPlan) -> str:
 
 
 def clear_plan(
-    saga: Saga, character: Character, season: str | None = None, year: int | None = None
+    saga: Saga,
+    character: Character,
+    season: Season | None = None,
+    year: int | None = None,
 ) -> bool:
     """Drop `character`'s plan for a season (by default the current one);
     whether there was one."""
@@ -518,7 +524,7 @@ def result_text(saga: Saga, character: Character, worked: rules.Outcome) -> str:
 AHEAD = 3
 
 
-def seasons_ahead(saga: Saga) -> list[tuple[str, int]]:
+def seasons_ahead(saga: Saga) -> list[tuple[Season, int]]:
     """The seasons after the current one that can be planned, in order."""
     found = [next_season(saga.current_season, saga.current_year)]
     while len(found) < AHEAD:
@@ -526,7 +532,7 @@ def seasons_ahead(saga: Saga) -> list[tuple[str, int]]:
     return found
 
 
-def planning_year(saga: Saga) -> list[tuple[str, int]]:
+def planning_year(saga: Saga) -> list[tuple[Season, int]]:
     """The current season and the seasons ahead: the year that can be
     planned."""
     return [(saga.current_season, saga.current_year), *seasons_ahead(saga)]
@@ -592,7 +598,10 @@ def ahead_info(saga: Saga, character: Character, index: int | None, how: str) ->
 
 
 def waiting_text(
-    saga: Saga, character: Character, season: str | None = None, year: int | None = None
+    saga: Saga,
+    character: Character,
+    season: Season | None = None,
+    year: int | None = None,
 ) -> str:
     """The student's ask for a teacher that season (teaching.py): "Waiting
     for Bruno to teach Latin.", or the teacher's no; "" for none."""
@@ -632,7 +641,7 @@ def _plan_text(
     saga: Saga,
     character: Character,
     how: str,
-    season: str | None = None,
+    season: Season | None = None,
     year: int | None = None,
     worked: rules.Outcome | None = None,
 ) -> str:

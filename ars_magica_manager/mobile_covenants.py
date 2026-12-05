@@ -34,6 +34,7 @@ from .models import (
     Possession,
     RouteStop,
     Saga,
+    Season,
     next_season,
     season_order,
 )
@@ -61,7 +62,7 @@ ANCHOR_WORDS = (
 )
 
 
-def _when(year: int, season: str) -> str:
+def _when(year: int, season: Season) -> str:
     return f"{season} {year}"
 
 
@@ -328,7 +329,9 @@ def stop_live(saga: Saga, covenant: Covenant) -> Callable[[dict[str, Any]], str]
         if found is None:
             return ""
         aura, realm = realms.aura_at_stop(
-            saga, covenant, CovenantStop(saga.current_year, "", found.id, level)
+            saga,
+            covenant,
+            CovenantStop(saga.current_year, saga.current_season, found.id, level),
         )
         lines = [f"[b]Aura there:[/] {realm} {aura}"]
         if fleet_afloat(covenant) and not sites.waters_of(found):
