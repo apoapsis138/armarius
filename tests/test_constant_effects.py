@@ -3,6 +3,7 @@
 Warping (DE p. 289)."""
 
 import random
+from typing import Any
 
 from ars_magica_manager import catalog, seasons
 from ars_magica_manager import laboratories as labs
@@ -34,9 +35,18 @@ def _saga() -> Saga:
     return Saga(id="s", name="S", covenants=[covenant], characters=[grog])
 
 
-def test_the_years_end_adds_their_warping():
+def _grog() -> tuple[Saga, Character]:
     saga = _saga()
-    grog = saga.character("g")
+    return saga, saga.characters[0]
+
+
+def _ops(saga: Saga, character: Character) -> Any:
+    """The Constant Effects section's Add, Edit and Delete (each there)."""
+    return constant_forms.ops(saga, character)
+
+
+def test_the_years_end_adds_their_warping():
+    saga, grog = _grog()
     grog.constant_effects = [
         ConstantEffect("Ring of Flight", realm="Faerie", powerful=True),
         ConstantEffect("Ward"),
@@ -48,15 +58,70 @@ def test_the_years_end_adds_their_warping():
 
 
 def test_adding_a_powerful_effect_gives_its_first_point():
-    saga = _saga()
-    grog = saga.character("g")
-    form = constant_forms.ops(saga, grog).add()
+    saga, grog = _grog()
+    form = _ops(saga, grog).add()
     form.apply({"name": "Ring", "realm": "Magic", "powerful": True})
     assert [e.name for e in grog.constant_effects] == ["Ring"]
     assert warping.total_points(grog) == 1
-    form = constant_forms.ops(saga, grog).add()
+    form = _ops(saga, grog).add()
     form.apply({"name": "Ward", "realm": "Magic", "powerful": False})
     assert warping.total_points(grog) == 1
+
+
+def test_the_section_shows_each_effect_and_the_years_warping():
+    _, grog = _grog()
+    assert constant_forms.total_line(grog) == ""
+    assert constant_forms.info(grog, None) == constant_forms.EMPTY
+    grog.constant_effects = [
+        ConstantEffect("Ring", realm="Faerie", powerful=True, description="Silver"),
+        ConstantEffect("Ward", designed_for=True),
+    ]
+    assert constant_forms.title(grog) == "Constant Effects (2)"
+    assert constant_forms.table(grog).rows == [
+        [
+            "Ring",
+            "Faerie",
+            "powerful, not made for them",
+            "5 Warping a year (1, and 1 a season)",
+        ],
+        ["Ward", "Magic", "low power, theirs or made for them", "1 Warping a year"],
+    ]
+    assert constant_forms.total_line(grog) == (
+        "6 Warping Points a year from constant effects, added each Winter."
+    )
+    assert constant_forms.info(grog, 0) == (
+        "[b]Ring[/]  [dim]Faerie[/]\n"
+        "Powerful, not made for them: 5 Warping a year (1, and 1 a season) "
+        "(DE p. 391).\nSilver"
+    )
+    assert constant_forms.info(grog, 5) == constant_forms.EMPTY
+
+
+def test_editing_an_effect_gives_no_first_point_and_delete_asks_first():
+    saga, grog = _grog()
+    old = ConstantEffect("Ring", powerful=True, description="Silver")
+    grog.constant_effects = [old]
+    form = _ops(saga, grog).edit(0)
+    assert (form.title, form.save_label) == ("Edit a Constant Effect", "Save")
+    values = {f.key: f.value for f in form.fields()} | {
+        "designed_for": True,
+        "description": "",
+    }
+    live = form.live(values)
+    assert "Powerful, theirs or made for them: 1 Warping a year" in live
+    assert "And 1 Warping Point now" not in live
+    form.apply(values)
+    [edited] = grog.constant_effects
+    assert edited.id == old.id and edited.designed_for
+    assert edited.description == ""
+    assert warping.total_points(grog) == 0
+    # A new powerful effect says the point it gives as it begins.
+    adding = _ops(saga, grog).add()
+    assert "And 1 Warping Point now" in adding.live({"name": "Cloak", "powerful": True})
+    confirm = _ops(saga, grog).remove(0)
+    assert confirm.question == "Delete Ring?"
+    confirm.apply()
+    assert grog.constant_effects == []
 
 
 def test_a_warping_labs_traits_should_add_up_to_its_warping():

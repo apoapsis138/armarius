@@ -3,7 +3,7 @@ experiment, and what it does to the season and the creation."""
 
 from test_experiment import _Dice, _plan, _saga
 
-from ars_magica_manager import catalog, seasons, story_lines
+from ars_magica_manager import catalog, form_spec, seasons, story_lines
 from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import experiment_results as er
 from ars_magica_manager.models import (
@@ -82,6 +82,21 @@ def test_a_modified_effect_changes_the_range_but_never_the_level():
     (effect,) = spell.experimental_effects
     assert (effect.kind, effect.range, effect.potency) == ("modified", "Voice", 0)
     assert "[Range Voice; level kept]" in ex.describe(effect)
+
+
+def test_a_discovery_asks_the_art_it_teaches_by_its_roll():
+    # Die 5; chart 9 + 1 = 10: a Discovery (sub-die 6 + 1 = 7: 3 xp in an Art).
+    saga, worked = _resolve(5, 9, 6)
+    form = _form(saga, worked)
+    shown = {f.key for f in form.fields() if form_spec.shown(f, _values(form))}
+    assert {"_a_d0", "a_d0_art"} <= shown
+    assert "a_d0_ability" not in shown
+    art = next(f for f in form.fields() if f.key == "a_d0_art")
+    assert [value for _label, value in art.options] == ["Creo", "Ignem"]
+    before = saga.character("m").arts["ignem"].xp
+    form.apply(_values(form, a_d0_art="Ignem"))
+    seasons.apply(saga, worked)
+    assert saga.character("m").arts["ignem"].xp == before + 3
 
 
 def test_the_storyguide_chooses_which_of_two_rolls_stands():
