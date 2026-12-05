@@ -46,10 +46,7 @@ def app() -> object:
 
 
 @pytest.fixture(autouse=True)
-def _a_fresh_run(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    monkeypatch.setattr(gui_hall, "SEEN", {})
-    monkeypatch.setattr(gui_hall, "ROLLED", set())
-    monkeypatch.setattr(gui_hall, "CHOSEN", {})
+def _storyguide_viewing() -> Iterator[None]:
     before = viewing.current()
     viewing.use(viewing.STORYGUIDE_VIEWER, None)
     yield

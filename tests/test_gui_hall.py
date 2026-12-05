@@ -38,11 +38,6 @@ def app() -> object:
     return application
 
 
-@pytest.fixture(autouse=True)
-def _forget_the_seats(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(gui_hall, "SEEN", {})
-
-
 def _held() -> tuple[Saga, Tribunal]:
     saga = everything_saga()
     rhine = saga.tribunal("rhine")

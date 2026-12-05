@@ -37,8 +37,6 @@ def _quick(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(table_rolls, "plain_source", lambda: random.Random(3))
     monkeypatch.setattr(meeting, "rng", lambda: random.Random(7))
     monkeypatch.setattr(gui_tribunal, "UNATTENDED_STEP_MS", 0)
-    gui_tribunal.SHOWN.clear()
-    gui_tribunal.UNATTENDED.clear()
 
 
 def _opened() -> Saga:

@@ -50,7 +50,8 @@ setup error, fails the job.
 
 Tests are isolated per test (a temporary saga folder and settings path, and
 conftest closes every Qt window a test leaves open and starts each test with
-no focus ring), so parallel runs are
+no focus ring and with nothing the pages remember by saga, `support.py`'s
+`PAGE_MEMORY`, so a new such memory goes there), so parallel runs are
 safe. Screen tests (they build Qt widgets; `tools/tiers.py` says which)
 are marked `ui`, so `-m "not ui"` runs the fast tier alone. When a new
 source file's name doesn't say which screen tests check it, add it to
