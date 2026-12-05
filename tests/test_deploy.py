@@ -4,8 +4,10 @@ container's setting, and help's commands run the image it pulls."""
 
 from __future__ import annotations
 
+import importlib.util
 import re
 from pathlib import Path
+from types import ModuleType
 
 import pytest
 
@@ -96,13 +98,101 @@ def test_the_tunnel_token_and_settings_are_never_committed() -> None:
     assert _text(DEPLOY / "tunnel.env.example").strip().endswith("TUNNEL_TOKEN=")
 
 
-def test_the_image_is_published_by_version_only() -> None:
+def test_the_image_is_published_with_its_floating_tags_and_signed() -> None:
     workflow = _text(ROOT / ".github" / "workflows" / "image.yml")
     assert "linux/amd64,linux/arm64" in workflow
-    assert "ghcr.io/apoapsis138/armarius:${{ env.VERSION }}" in workflow
-    assert ":latest" not in workflow
-    tags = [line for line in workflow.splitlines() if line.strip().startswith("tags:")]
-    assert len(tags) == 2  # the trigger's, and the one image tag pushed
+    # The tags come from tools/image_tags.py, fed the repository's tags.
+    assert (
+        "git tag -l 'v*' | python3 tools/image_tags.py \"$VERSION\" "
+        "ghcr.io/apoapsis138/armarius" in workflow
+    )
+    assert "tags: ${{ env.IMAGE_TAGS }}" in workflow
+    # Signed keylessly, by the digest that was pushed, not a tag that moves.
+    assert "id-token: write" in workflow
+    assert "sigstore/cosign-installer@" in workflow
+    assert (
+        'cosign sign --yes "ghcr.io/apoapsis138/armarius@${{ steps.push.outputs.digest }}"'
+        in workflow
+    )
+    for action in re.findall(r"uses: (\S+)", workflow):
+        assert re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", action), action
+
+
+def test_both_services_follow_latest_unless_env_names_a_version() -> None:
+    """`:-` rather than `-`: the version left empty in .env, as example.env
+    ships it, also follows the newest release."""
+    compose = _text(DEPLOY / "compose.yaml")
+    images = re.findall(r"^\s+image: (ghcr\.io/\S+)$", compose, re.MULTILINE)
+    assert images == ["ghcr.io/apoapsis138/armarius:${ARMARIUS_VERSION:-latest}"] * 2
+    assert re.search(
+        r"^ARMARIUS_VERSION=$", _text(DEPLOY / "example.env"), re.MULTILINE
+    )
+
+
+def test_help_checks_a_signature_against_the_workflow_that_signs() -> None:
+    """The identity `cosign verify` asks for is the image workflow's own
+    file, from a release tag, and help never tells a host to pin a number
+    as the only way."""
+    guide = _text(HELP_DIR / "guides-4.md")
+    verify = re.search(r"cosign verify .+", guide)
+    assert verify is not None
+    command = verify.group(0)
+    assert "ghcr.io/apoapsis138/armarius:" in command
+    assert (
+        "--certificate-oidc-issuer https://token.actions.githubusercontent.com"
+        in command
+    )
+    identity = re.search(r"--certificate-identity-regexp '([^']+)'", command)
+    assert identity is not None
+    signer = "https://github.com/apoapsis138/armarius/.github/workflows/image.yml@refs/tags/v5.4.0"
+    assert re.match(identity.group(1), signer)
+    assert not re.match(identity.group(1), signer.replace("image.yml", "other.yml"))
+    assert not re.match(identity.group(1), signer.replace("refs/tags", "refs/heads"))
+    assert (ROOT / ".github" / "workflows" / "image.yml").exists()
+    assert 'never "latest"' not in guide
+    assert "It never shows" not in guide  # the Docker app's Updatable
+
+
+def test_no_deploy_file_still_says_never_latest() -> None:
+    for path in (
+        DEPLOY / "compose.yaml",
+        DEPLOY / "example.env",
+        ROOT / ".github" / "workflows" / "image.yml",
+    ):
+        text = " ".join(_text(path).split())
+        assert "never latest" not in text.replace('"', ""), path.name
+        assert "ADR 0022" not in text, path.name  # 0022 is the key file only
+
+
+def _image_tags_tool() -> ModuleType:
+    spec = importlib.util.spec_from_file_location(
+        "image_tags", ROOT / "tools" / "image_tags.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize(
+    ("version", "released", "expected"),
+    [
+        # The newest release moves every floating tag.
+        ("5.4.0", ["v4.16.0", "v5.3.0", "v5.4.0"], ["5.4.0", "5.4", "5", "latest"]),
+        # A patch on an older line moves only its own minor.
+        ("5.3.2", ["v5.3.1", "v5.3.2", "v5.4.0"], ["5.3.2", "5.3"]),
+        # A patch on an older major moves that major, never latest.
+        ("4.16.1", ["v4.16.0", "v4.16.1", "v5.0.0"], ["4.16.1", "4.16", "4"]),
+        # Numbers, not text: 5.10 is newer than 5.9.
+        ("5.10.0", ["v5.9.3", "v5.10.0"], ["5.10.0", "5.10", "5", "latest"]),
+        # Only plain vX.Y.Z tags are releases.
+        ("5.4.0", ["v5.4.0", "v6.0.0-rc1", "nightly"], ["5.4.0", "5.4", "5", "latest"]),
+    ],
+)
+def test_a_floating_tag_moves_only_to_the_newest_of_its_line(
+    version: str, released: list[str], expected: list[str]
+) -> None:
+    assert _image_tags_tool().image_tags(version, released) == expected
 
 
 def test_help_never_names_a_bare_image_tag() -> None:

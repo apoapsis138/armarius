@@ -1,9 +1,11 @@
 # Publishes the headless host's container image (deploy/Dockerfile) when a
 # version tag (vX.Y.Z) is pushed, beside the Release that release.yml
-# makes: ghcr.io/apoapsis138/armarius:X.Y.Z, for amd64 (a NAS on an Intel
-# or AMD chip, most servers) and arm64 (a Raspberry Pi, an ARM server).
-# Only the version tag is pushed, never "latest": a host moves to a newer
-# version on purpose (ADR 0022).
+# makes, for amd64 (a NAS on an Intel or AMD chip, most servers) and arm64
+# (a Raspberry Pi, an ARM server). Tagged ghcr.io/apoapsis138/armarius:X.Y.Z,
+# and X.Y, X and latest when the release is the newest of that line, so a
+# host following one of those moves forward only (tools/image_tags.py).
+# The pushed image is signed keylessly with this workflow's own identity,
+# so a host can check it came from here (ADR 0042).
 name: Image
 
 on:
@@ -20,6 +22,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      # cosign's keyless signing: the workflow's OIDC identity is the signer.
+      id-token: write
     env:
       TAG: ${{ github.ref_name }}
     steps:
@@ -40,6 +44,13 @@ jobs:
             exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Choose the image's tags
+        run: |
+          {
+            echo "IMAGE_TAGS<<END_OF_TAGS"
+            git tag -l 'v*' | python3 tools/image_tags.py "$VERSION" ghcr.io/apoapsis138/armarius
+            echo "END_OF_TAGS"
+          } >> "$GITHUB_ENV"
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -48,6 +59,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        id: push
         with:
           context: .
           file: deploy/Dockerfile
@@ -55,5 +67,9 @@ jobs:
           push: true
           provenance: true
           sbom: true
-          tags: ghcr.io/apoapsis138/armarius:${{ env.VERSION }}
+          tags: ${{ env.IMAGE_TAGS }}
           labels: org.opencontainers.image.version=${{ env.VERSION }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign the pushed image
+        # By digest: every tag above names this one manifest.
+        run: cosign sign --yes "ghcr.io/apoapsis138/armarius@${{ steps.push.outputs.digest }}"

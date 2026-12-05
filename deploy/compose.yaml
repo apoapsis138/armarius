@@ -1,9 +1,9 @@
 # Armarius hosting one saga for Remote seats on a headless host, with a
-# Cloudflare Tunnel beside it (ADR 0022, STORY-2284). Help's guide "How to
-# self-host a saga" walks through it.
+# Cloudflare Tunnel beside it (STORY-2284). Help's guide "How to self-host
+# a saga" walks through it.
 #
 # Before the first start, in this folder:
-#   cp example.env .env              and set ARMARIUS_VERSION and ARMARIUS_SAGA
+#   cp example.env .env              and set ARMARIUS_SAGA
 #   cp tunnel.env.example tunnel.env and paste the tunnel's token
 #   chmod 600 .env tunnel.env
 #   sudo install -d -o 10001 -g 10001 -m 700 data keys backups
@@ -16,16 +16,17 @@
 # armarius container only; cloudflared shares that container's network,
 # so it alone reaches the listener and carries players in from outside.
 #
-# The headless host never checks for App updates: the image sets
-# ARMARIUS_UPDATES=off, and a new version is pulled on purpose (below).
+# The headless host never checks for App updates itself: the image sets
+# ARMARIUS_UPDATES=off. It follows the newest release unless .env names a
+# version (5 holds a major, 5.4.0 pins one), and the storyguide updates it
+# with the NAS's Docker app or `docker compose pull` (ADR 0042). Nothing
+# here holds the Docker socket, so nothing updates it unattended.
 
 name: armarius
 
 services:
   armarius:
-    # A version, never "latest": a new version is pulled on purpose, and
-    # a seat refuses a host of another major version.
-    image: ghcr.io/apoapsis138/armarius:${ARMARIUS_VERSION:?set ARMARIUS_VERSION in .env}
+    image: ghcr.io/apoapsis138/armarius:${ARMARIUS_VERSION:-latest}
     container_name: armarius
     restart: unless-stopped
     environment:
@@ -63,7 +64,7 @@ services:
   # says), keeping the newest BACKUPS_KEPT. It never sees the keys, and has
   # no network at all.
   backup:
-    image: ghcr.io/apoapsis138/armarius:${ARMARIUS_VERSION:?set ARMARIUS_VERSION in .env}
+    image: ghcr.io/apoapsis138/armarius:${ARMARIUS_VERSION:-latest}
     restart: unless-stopped
     environment:
       ARMARIUS_SAGA: ${ARMARIUS_SAGA:?set ARMARIUS_SAGA in .env}

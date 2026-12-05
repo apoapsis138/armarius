@@ -1,0 +1,1 @@
+**Self-hosted updates in one click.** A self-hosted server now follows the newest release, and a UGREEN NAS's Docker app shows it as Updatable. A server set up with a version number in `ARMARIUS_VERSION` keeps it: empty that line in `.env` once to follow along, or set `5` to stay on 5. Each image is now signed.

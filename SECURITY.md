@@ -7,7 +7,8 @@ repository's **Security** tab, choose **Report a vulnerability**. Don't
 open a public issue for it.
 
 Say what you found, which version it affects (on the desktop app,
-the title page and Help's About page; on a headless host, ARMARIUS_VERSION in `.env`), and how to reproduce it. You'll get an answer when the report has been
+the title page and Help's About page; on a headless host, the image's
+`org.opencontainers.image.version` label), and how to reproduce it. You'll get an answer when the report has been
 read; Armarius is a one-person project, so a fix may take a while, and
 you'll be told what is planned.
 
@@ -35,6 +36,15 @@ parts that face other people are the ones that matter most:
   plain text. It downloads and installs nothing. `ARMARIUS_UPDATES=off`
   turns it off. A threat model will come with downloading and installing
   updates.
+- **The headless host's image**: `ghcr.io/apoapsis138/armarius`, built
+  and pushed only by the image workflow from a release tag on `main`.
+  Its `latest`, `X` and `X.Y` tags move to each newer release, and a host
+  following one runs whatever it points at; each image is signed with
+  cosign by that workflow (keyless, through GitHub's identity), and Help's
+  "Checking an image is ours" has the command to check it. Nothing checks
+  the signature for you, and the server itself never checks for updates.
+  Its threat model is
+  [docs/threat-model-headless-host.md](docs/threat-model-headless-host.md).
 
 A problem that needs an attacker who already controls your computer or
 your account is out of scope.

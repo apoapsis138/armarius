@@ -1,0 +1,62 @@
+"""The image tags a release pushes: X.Y.Z always, and each floating tag
+(X.Y, X, latest) only when the release is the newest of that line, so a
+patch on an older line never moves a host backwards (ADR 0042).
+
+The image workflow pipes the repository's tags in and gets one image
+reference per line out:
+
+    git tag -l 'v*' | python3 tools/image_tags.py 5.4.0 ghcr.io/OWNER/armarius
+
+Standard library only: the workflow runs it before any install.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from collections.abc import Iterable
+
+_RELEASE = re.compile(r"v?(\d+)\.(\d+)\.(\d+)")
+
+Version = tuple[int, int, int]
+
+
+def _parse(tag: str) -> Version | None:
+    found = _RELEASE.fullmatch(tag.strip())
+    if found is None:
+        return None
+    major, minor, patch = (int(part) for part in found.groups())
+    return major, minor, patch
+
+
+def image_tags(version: str, released: Iterable[str]) -> list[str]:
+    """Every tag the image for `version` should carry, given the release
+    tags that exist (`v5.3.0` and the like; anything else is ignored)."""
+    this = _parse(version)
+    if this is None:
+        raise ValueError(f"{version!r} is not a release version (X.Y.Z)")
+    versions = {parsed for tag in released if (parsed := _parse(tag)) is not None}
+    versions.add(this)
+    major, minor, _ = this
+    tags = [f"{major}.{minor}.{this[2]}"]
+    if this == max(v for v in versions if v[:2] == (major, minor)):
+        tags.append(f"{major}.{minor}")
+    if this == max(v for v in versions if v[0] == major):
+        tags.append(f"{major}")
+    if this == max(versions):
+        tags.append("latest")
+    return tags
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print("usage: git tag -l 'v*' | image_tags.py VERSION IMAGE", file=sys.stderr)
+        return 2
+    version, image = argv
+    for tag in image_tags(version, sys.stdin.read().split()):
+        print(f"{image}:{tag}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
