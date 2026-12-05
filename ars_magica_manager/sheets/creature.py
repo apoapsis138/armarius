@@ -143,35 +143,39 @@ def build_facts(creature: Creature) -> list[Fact]:
     infernal = infernal_build.problems(creature)
     if infernal:
         found.append(Fact("Infernal design", " ".join(infernal)))
-    if infernal_build.order_of(creature) is not None:
-        demon = infernal_build.notes(creature)
-        found.append(Fact("As a demon", "; ".join(demon) + "."))
     spirit = spirit_build.problems(creature)
     if spirit:
         found.append(Fact("Spirit design", " ".join(spirit)))
-    spirit_notes = spirit_build.notes(creature)
-    if spirit_notes:
-        found.append(Fact("As a spirit", "; ".join(spirit_notes) + "."))
     jinni = jinn_build.problems(creature)
     if jinni:
         found.append(Fact("Jinni design", " ".join(jinni)))
-    jinni_notes = jinn_build.notes(creature)
-    if jinni_notes:
-        found.append(Fact("As a jinni", "; ".join(jinni_notes) + "."))
     magic = magic_build.problems(creature)
     if magic:
         found.append(Fact("Magic design", " ".join(magic)))
-    magic_notes = magic_build.notes(creature)
-    if magic_notes:
-        found.append(Fact("Magic being", "; ".join(magic_notes) + "."))
     # Divine beings and angels (RoP: The Divine pp. 16-26).
     divine = divine_build.problems(creature)
     if divine:
         found.append(Fact("Divine design", " ".join(divine)))
-    angel = divine_build.notes(creature)
-    if angel:
-        found.append(Fact("As an angel", "; ".join(angel) + "."))
     return found
+
+
+def nature_facts(creature: Creature) -> list[Fact]:
+    """What the books' rules make of a creature of its kind (a demon's
+    weakness, a magic being's Acclimation...): too long for the header's
+    facts, so its Traits chapter's Nature section shows them."""
+    kinds = [
+        (
+            "As a demon",
+            infernal_build.notes(creature)
+            if infernal_build.order_of(creature) is not None
+            else [],
+        ),
+        ("As a spirit", spirit_build.notes(creature)),
+        ("As a jinni", jinn_build.notes(creature)),
+        ("Magic being", magic_build.notes(creature)),
+        ("As an angel", divine_build.notes(creature)),
+    ]
+    return [Fact(label, "; ".join(notes) + ".") for label, notes in kinds if notes]
 
 
 def infernal_facts(creature: Creature) -> list[Fact]:

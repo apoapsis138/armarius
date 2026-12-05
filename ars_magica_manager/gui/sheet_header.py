@@ -781,6 +781,10 @@ class HeaderGrid(QLayout):
         super().setGeometry(rect)
         x, y, width, height = rect.x(), rect.y(), rect.width(), rect.height()
         top, lower = self._rows(width)
+        # Given less height than its wrapped name's row needs (a page short
+        # of room), the cards keep their row and the name's row is cut
+        # short: never the cards slid out of sight under the Codex.
+        top = max(0, min(top, height - ROW_GAP - lower))
         left = self._left(width)
         start = self._info_start(width)
         end = x + width - PAGE_MARGIN

@@ -728,13 +728,31 @@ def test_a_narrow_creatures_cards_take_the_books_abbreviations(app):
 
 def test_a_creatures_long_facts_are_given_their_whole_height(app):
     """Facts that wrap at the header's width push the cards down rather
-    than being cut off or running into them."""
+    than being cut off or running into them, where the page has the room
+    (short of it, the cards keep their row: test_gui_bestiary)."""
     page = _shown_creature(detail="A great horse of the wind " * 6)
-    page.window_.resize(1300, 900)
+    page.window_.resize(1300, 1200)
     _settle()
     info, cards = _placed(page, "info"), _placed(page, "cards")
     assert info.height() >= info.heightForWidth(info.width())
     assert info.geometry().bottom() < cards.geometry().top()
+
+
+@pytest.mark.parametrize(
+    "shown", [lambda: _shown_sheet(in_creation=True), _shown_familiar]
+)
+def test_a_short_window_cuts_none_of_the_name_rows_buttons(app, shown):
+    """A window too short for the page leaves a character's and a
+    familiar's name row whole, its buttons and bookmark in reach."""
+    page = shown()
+    page.window_.resize(1400, 400)
+    _settle()
+    buttons = [
+        b for b in _placed(page, "info").findChildren(QPushButton) if b.isVisible()
+    ] + _placed(page, "side").findChildren(Ribbon)
+    assert buttons
+    cut = [b for b in buttons if b.visibleRegion().boundingRect().height() < b.height()]
+    assert cut == []
 
 
 @pytest.mark.parametrize("shown", [_shown_sheet, _shown_familiar, _shown_creature])

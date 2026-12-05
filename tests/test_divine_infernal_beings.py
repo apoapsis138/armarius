@@ -146,8 +146,10 @@ def test_an_angels_notes():
 def test_the_sheet_shows_an_angels_design():
     angel = _angel("Angels", 5)
     angel.might = 0
-    facts = {f.label: f.value for f in sheet.build_facts(angel)}
-    assert "Divine design" in facts and "As an angel" in facts
+    facts = {f.label for f in sheet.build_facts(angel)}
+    nature = {f.label for f in sheet.nature_facts(angel)}
+    assert "Divine design" in facts and "As an angel" not in facts
+    assert nature == {"As an angel"}
 
 
 def test_the_form_keeps_an_angels_choir():

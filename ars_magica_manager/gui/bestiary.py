@@ -272,6 +272,7 @@ class CreaturePage(QWidget):
             if c.abilities
             else empty_line(self.ops[CREATURE_ABILITIES_SECTION], p)
         )
+        nature = crs.nature_facts(c)
         return scrolling_page(
             p,
             section(
@@ -280,6 +281,8 @@ class CreaturePage(QWidget):
                 fact_grid(crs.combat_facts(c), p, 2),
                 edits=self._edits(CREATURE_CHARACTERISTICS_SECTION),
             ),
+            # The books' notes on its kind: too long for the header.
+            *([section("Nature", p, fact_grid(nature, p, 1))] if nature else []),
             section(
                 f"Virtues, Flaws and Qualities ({len(c.virtues_flaws)})",
                 p,

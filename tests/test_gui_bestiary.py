@@ -109,6 +109,37 @@ def test_the_header_edits_the_creature_and_its_characteristics(app):
     assert (saved.characteristics.strength, saved.soak) == (5, 4)
 
 
+def test_a_long_fact_never_hides_the_characteristic_cards(app):
+    """A fact that wraps to more lines than the page has room for cuts the
+    facts short, never the Characteristic cards under the tabs."""
+    saga = everything_saga()
+    saga.creatures[0].source = " ".join(["A very long source citation."] * 40)
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.resize(1400, 900)
+    window.show()
+    window.open_creature("aeolus")
+    for _ in range(5):
+        QApplication.processEvents()
+    names = _page(window).header.cards_widget().findChildren(QLabel)
+    cut = [
+        n.text()
+        for n in names
+        if n.text() and n.visibleRegion().boundingRect().height() < n.height()
+    ]
+    assert len(names) >= 8 and cut == []
+
+
+def test_a_magic_beings_notes_are_its_traits_nature_not_its_header(app):
+    window, _ = _window()
+    window.open_creature("aeolus")
+    page = _page(window)
+    assert "Magic being" not in _words(page.header)
+    page.codex.open_chapter("Traits")
+    words = _words(page.codex)
+    assert "Nature" in words and "Magic being" in words
+
+
 def test_clicking_a_fatigue_chip_sets_the_creatures_level(app):
     window, saga_id = _window()
     window.open_creature("aeolus")
