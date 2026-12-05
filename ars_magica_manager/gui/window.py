@@ -1916,6 +1916,18 @@ class MainWindow(QMainWindow):
         if isinstance(step, list) and step:
             self.tell(title, "\n".join(step))
 
+    def _held_run(
+        self, saga: Saga, command: Command, shown: Callable[[QWidget | None], None]
+    ) -> bool:
+        """Run a step of Hold unattended for `saga` (gui/tribunal.py): saved
+        with no sound and the page not drawn again, then `shown` handed the
+        page on show. False, running nothing, once `saga` isn't the one
+        open."""
+        if self.saga is not saga:
+            return False
+        self.run(command, ended=lambda _end: shown(self.page()))
+        return True
+
     def _saved_cue(self, page: QWidget | None) -> str:
         """The sound of a saved step: coins in a Treasury, else a quill."""
         codex = getattr(page, "codex", None)
@@ -2129,7 +2141,9 @@ class MainWindow(QMainWindow):
         if place.kind in _CHOSEN and record is None:
             return QLabel(f"No {_CHOSEN[place.kind]} chosen.")
         if isinstance(record, Tribunal):
-            return TribunalPage(saga, record, p, self.run, self._controls())
+            return TribunalPage(
+                saga, record, p, self.run, self._controls(), self._held_run
+            )
         if isinstance(record, Neighbour):
             return NeighbourPage(saga, record, p, self.run, self._controls())
         if isinstance(record, Creature):

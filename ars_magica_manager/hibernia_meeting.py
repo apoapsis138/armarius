@@ -55,6 +55,15 @@ class SacredCouncil(core.Step):
     """Each faction's ambassador confirmed (or not) for this meeting, and
     the Coill Trí's disputes heard."""
 
+    storyguide_decides = True
+
+    def unattended_values(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
+        # Held unattended, the Council confirms every faction's ambassador
+        # (TCI p. 32): each then votes as a magus does.
+        fields = self.fields(saga, tribunal, meeting)
+        changes = {f.key: True for f in fields if f.key.startswith("confirm_")}
+        return core.saved_as_it_stands(fields, changes)
+
     def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         kept = meeting.get("council")
         found: list[DialogField] = []
@@ -301,6 +310,8 @@ class Tithe(core.Step):
     brings (of three, a reroll), and who takes each, by hand or by
     simulated bidding. Once given, holding it again changes only the
     note."""
+
+    storyguide_decides = True
 
     def _given(self, meeting: Meeting) -> list[dict[str, Any]] | None:
         return _record(meeting).get("given")

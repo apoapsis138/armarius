@@ -269,6 +269,9 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
                 "hermetic_works",
                 "hibernia_meeting",
                 "meeting",
+                # Quick hold and Hold unattended, which post how each case
+                # ended to the Chronicle as the host.
+                "meeting_run",
                 "markdown_sheet",
                 # What the desktop Inspector shows of a page while nothing
                 # on it is chosen, from the sheets and saga_overview's cards.

@@ -34,12 +34,13 @@ import random
 import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, ClassVar
 
 from . import (
     acta,
     blocs,
     mystery_cults,
+    players,
     polemic,
     ruling_templates,
     sigil_casting,
@@ -65,7 +66,7 @@ from .commands import (
     followed,
     notes,
 )
-from .form_spec import DialogField, pairs
+from .form_spec import PARSERS, DialogField, FieldError, pairs, result
 from .grids import Grid
 from .markup import escape, plural
 from .models import (
@@ -1048,6 +1049,58 @@ class Step:
         none)."""
         return ""
 
+    #: Whether the storyguide answers this step even when its form could
+    #: be saved as it stands: a step that changes who votes, or holds an
+    #: election or a judgement of its own. Quick hold stops at it.
+    storyguide_decides: ClassVar[bool] = False
+
+    def needs_answer(self, saga: Saga, tribunal: Tribunal, meeting: Meeting) -> bool:
+        """Whether Quick hold stops here for the storyguide: the form as it
+        stands can't be saved, or the step is theirs to decide and asks
+        something besides a note."""
+        fields = self.fields(saga, tribunal, meeting)
+        try:
+            values = saved_as_it_stands(fields)
+        except FieldError:
+            return True
+        if self.validate(meeting, values) is not None:
+            return True
+        return self.storyguide_decides and any(
+            f.kind != "info" and f.key != "note" for f in fields
+        )
+
+    def unattended_values(
+        self, saga: Saga, tribunal: Tribunal, meeting: Meeting
+    ) -> dict[str, Any]:
+        """What Hold unattended saves the step's form with: the form as it
+        stands (a step that changes who votes gives the book's default
+        instead). Raises FieldError when that can't be saved."""
+        return saved_as_it_stands(self.fields(saga, tribunal, meeting))
+
+
+def saved_as_it_stands(
+    fields: list[DialogField], changes: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """A form saved as it opens (with `changes` made first), as the
+    desktop saves it: each shown field's value, parsed. Raises FieldError
+    for a field that is required and empty."""
+    given = changes or {}
+
+    def read(spec: DialogField) -> Any:
+        value = given.get(spec.key, spec.value)
+        return "" if value is None and spec.kind in PARSERS else value
+
+    return result(fields, read)
+
+
+def player_magi(saga: Saga, covenant: Covenant) -> list[Character]:
+    """The covenant's magi a Player plays; in a saga with no Players named
+    on anyone, the magi of the troupe's own covenants."""
+    magi = world.covenant_magi(saga, covenant)
+    if any(players.has_players(c.background) for c in saga.characters):
+        return [m for m in magi if players.has_players(m.background)]
+    return magi if covenant.played else []
+
 
 def _note_field(meeting: Meeting, key: str) -> DialogField:
     return DialogField(
@@ -1272,6 +1325,27 @@ class Attendance(Step):
         ):
             return "Magi present and proxies can't be fewer than none."
         return None
+
+    def unattended_values(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
+        # Held unattended, no player magus is in the hall: their sigils
+        # come only by proxy (HoH: TL p. 48).
+        fields = self.fields(saga, tribunal, meeting)
+        stands = {f.key: f.value for f in fields}
+        changes: dict[str, Any] = {}
+        for covenant in tribunals.covenants_of(saga, tribunal):
+            cid = covenant.id
+            absent = {m.id for m in player_magi(saga, covenant)}
+            if not absent:
+                continue
+            # "All present" unticked: the rest of its magi keep the
+            # attendance the form gave them.
+            everyone = bool(stands.get(f"all_{cid}"))
+            changes[f"all_{cid}"] = False
+            for magus in world.covenant_magi(saga, covenant):
+                key = f"present_{cid}_{magus.id}"
+                here = everyone or bool(stands.get(key))
+                changes[key] = here and magus.id not in absent
+        return saved_as_it_stands(fields, changes)
 
     def apply(
         self, saga: Saga, tribunal: Tribunal, meeting: Meeting, values: dict[str, Any]
@@ -1799,6 +1873,10 @@ class Hearing(Step):
 
     def under_way(self, meeting: Meeting) -> bool:
         return _debating(debate_of(meeting, self.case))
+
+    def needs_answer(self, saga: Saga, tribunal: Tribunal, meeting: Meeting) -> bool:
+        # The storyguide hears each case: its speakers, rounds and dice.
+        return True
 
     def text(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         # The details panel names the step: the case's own heading goes.
@@ -2777,6 +2855,22 @@ class Vote(Step):
         super().__init__(f"vote:{case.id}", f"The vote: {case.title}", day)
         self.case = case
 
+    def needs_answer(self, saga: Saga, tribunal: Tribunal, meeting: Meeting) -> bool:
+        # As Hold holds it (hold_the_vote): a tie asks how the Praeco
+        # casts, and a betrayed direction whether to open a case.
+        lean = leanings(saga, tribunal, meeting, self.case)
+        yes, no, _abstain = tally(saga, tribunal, meeting, self.case, lean)
+        if yes == no:
+            return True
+        if not CASE_FORM:
+            return False
+        casts = [
+            c
+            for _voter, _seats, each in seat_casts(saga, tribunal, meeting, self.case)
+            for c in each
+        ]
+        return bool(betrayals(saga, casts))
+
     def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         lean = leanings(saga, tribunal, meeting, self.case)
         kept = meeting.get("votes", {}).get(self.case.id, {})
@@ -3004,6 +3098,8 @@ class Elections(Step):
     """The Tribunal's offices, each given a holder and a term (only when
     its customs have offices: the Theban archai)."""
 
+    storyguide_decides = True
+
     def _offices(self, tribunal: Tribunal) -> list[dict[str, Any]]:
         return tribunal_packages.entries(tribunal, tribunal.package, "archai")
 
@@ -3081,6 +3177,10 @@ def eldest_magi(saga: Saga, tribunal: Tribunal) -> list[Character]:
 class Succession(Step):
     """A Tribunal whose customs name its eldest magus Praeco: with none,
     the eldest is offered; set them aside and the next eldest is."""
+
+    # Who is Praeco breaks ties: Quick hold leaves it to the storyguide,
+    # and Hold unattended takes the eldest, as the form offers.
+    storyguide_decides = True
 
     def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         praeco = saga.character(tribunal.praeco_id)
@@ -3274,6 +3374,10 @@ class Rulings(Step):
     term after which it is debated again; and how a party covenant's
     attitude toward a troupe covenant on the other side moves. All of it
     is written when the meeting closes."""
+
+    def needs_answer(self, saga: Saga, tribunal: Tribunal, meeting: Meeting) -> bool:
+        # Each ruling's words, fine and term are the storyguide's.
+        return bool(tribunal_sheet.heard_cases(tribunal))
 
     def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         cases = tribunal_sheet.heard_cases(tribunal)
@@ -3688,6 +3792,10 @@ class Treasury(Step):
 class Closing(Step):
     """Ends the meeting: each case with a ruling is decided, the meeting
     goes into the Diary, and the next one is set."""
+
+    def needs_answer(self, saga: Saga, tribunal: Tribunal, meeting: Meeting) -> bool:
+        # Closing can't be undone: the storyguide closes the meeting.
+        return True
 
     def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         return [

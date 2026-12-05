@@ -172,6 +172,8 @@ class Assembly(core.Step):
     which gives a shard to the accused if upheld or to the accuser if
     not. The principal phyle governing the meeting is set here."""
 
+    storyguide_decides = True
+
     def _undo(self, tribunal: Tribunal, meeting: Meeting) -> None:
         held = _record(meeting).pop("assembly", None)
         if not held:
@@ -538,6 +540,8 @@ class Ostrakismos(core.Step):
             return 0
         last = (held.get("rounds") or [{}])[-1]
         return sum((last.get("sherds") or {}).values()) + int(last.get("no_one") or 0)
+
+    storyguide_decides = True
 
     def _undo(self, tribunal: Tribunal, meeting: Meeting) -> None:
         held = _record(meeting).pop("ostrakismos", None)
@@ -928,6 +932,10 @@ class Sortition(core.Step):
     archai are then assigned to the boards and the Treasury Council, and
     the tamias drawn (assign_boards)."""
 
+    # Who sits on the Council is the storyguide's to set aside: Quick hold
+    # stops here, and Hold unattended seats the draw as it fell.
+    storyguide_decides = True
+
     def _order(self, tribunal: Tribunal, meeting: Meeting) -> list[str]:
         principal = (_record(meeting).get("assembly") or {}).get(
             "principal"
@@ -1175,6 +1183,10 @@ class ArchonAndPolemarch(core.Step):
     every polites (the same magus is often chosen again). The archon is
     the Tribunal's Praeco."""
 
+    # Its form as it opens is the book's custom (TSE p. 35): the eldest
+    # arche is archon, with no preference votes.
+    storyguide_decides = True
+
     def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         new = _named(saga, [o["holder_id"] for o in archai(tribunal) if is_arche(o)])
         year = _year(saga, meeting)
@@ -1316,8 +1328,21 @@ class Sentences(core.Step):
     one whose case was defeated is given a shard. A metoikos holds no
     tokens or shards, so is given none. No March is held on Delos."""
 
+    storyguide_decides = True
+
     def _cases(self, tribunal: Tribunal) -> list[Case]:
         return [c for c in tribunal_sheet.open_cases(tribunal) if c.kind == "charge"]
+
+    def unattended_values(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
+        # Held unattended, each conviction takes the harshest sentence its
+        # charge allows: a March where its penalty calls for one (TSE p. 35).
+        fields = self.fields(saga, tribunal, meeting)
+        changes = {
+            f"marched_{c.id}": True
+            for c in self._cases(tribunal)
+            if "march" in f"{c.charge} {c.penalty}".casefold()
+        }
+        return core.saved_as_it_stands(fields, changes)
 
     def _undo(self, tribunal: Tribunal, meeting: Meeting) -> None:
         for ident, key, by in _record(meeting).pop("sentences", []):
@@ -1621,6 +1646,8 @@ class ApprenticePresentation(core.Step):
     delivered a child earns a token. Once given, holding this again
     changes only the note."""
 
+    storyguide_decides = True
+
     #: The saga and Tribunal the form was last shown for, so `validate`
     #: (which the core gives only the meeting) can count each bidder's
     #: tokens.
@@ -1914,6 +1941,8 @@ class ConductOfArchai(core.Step):
     complaint, and if it is upheld another whether the fine is fit. Failing
     to win or stop a conviction is no fault unless the neglect was
     willful."""
+
+    storyguide_decides = True
 
     def _undo(self, tribunal: Tribunal, meeting: Meeting) -> None:
         for ident, shards in _record(meeting).pop("conduct", {}).get("fined", []):

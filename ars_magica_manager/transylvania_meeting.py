@@ -371,6 +371,7 @@ class Curantis(core.Step):
     """The outgoing Curantis's term reckoned, and the next appointed with
     his Notary and salary."""
 
+    storyguide_decides = True
     _outgoing: dict[str, Any] | None = None
     _refused: Mapping[str, str] = MappingProxyType({})
 
@@ -573,6 +574,7 @@ class PraecoElection(core.Step):
     not by age; the one elected takes the seat only with the Prima of
     Tremere's approval."""
 
+    storyguide_decides = True
     _refused: Mapping[str, str] = MappingProxyType({})
 
     def _seated_here(self, tribunal: Tribunal, meeting: Meeting) -> bool:

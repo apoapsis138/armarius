@@ -332,6 +332,7 @@ GUIDES = [
     "guide-galdor",
     "guide-homebrew-source",
     "guide-tribunal",
+    "guide-tribunal-unattended",
     "guide-formatting",
     "guide-lab-magic-item",
     "guide-mythic-locations",

@@ -120,6 +120,10 @@ class Rite(core.Step):
     """The new magi introduced, then the sigils by proxy conferred on the
     new masters and archmagi."""
 
+    # Its form as it opens is the book's rite (GotF pp. 26-27): each new
+    # magus introduced, each sigil conferred as the custom gives it.
+    storyguide_decides = True
+
     def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         kept = _record(meeting)
         held = self.key in meeting.get("done", [])
