@@ -113,6 +113,21 @@ def total_points(character: Character) -> int:
     return points_for(a.warping_score) + a.warping_points
 
 
+def typed_problem(score: int, points: int) -> str | None:
+    """Why a Warping Score and points typed together can't stand: the
+    points toward the next Score stay under the 5 x (Score + 1) that
+    raise it (DE p. 389); None if they can."""
+    if score < 0:
+        return "Warping Score must be 0 or more."
+    step = 5 * (score + 1)
+    if not 0 <= points < step:
+        return (
+            f"Warping Points at Score {score} must be 0 to {step - 1}: "
+            f"{step} more raise the Score (DE p. 389)."
+        )
+    return None
+
+
 def set_total(character: Character, total: int) -> None:
     """Store `total` Warping Points as the Score and the points toward the
     next."""

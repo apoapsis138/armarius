@@ -77,6 +77,7 @@ from . import (
     conditions,
     derived,
     dice,
+    fatigue,
     general_spells,
     group_morale,
     magic_combat,
@@ -374,15 +375,7 @@ class Fighter:
 
     def tire(self, levels: int = 1) -> None:
         """Lose `levels` Fatigue levels (unconscious at the last)."""
-        holder = self.bearer()
-        index = (
-            FATIGUE_LEVELS.index(holder.fatigue_level)
-            if holder.fatigue_level in FATIGUE_LEVELS
-            else 0
-        )
-        holder.fatigue_level = FATIGUE_LEVELS[
-            min(len(FATIGUE_LEVELS) - 1, index + levels)
-        ]
+        fatigue.tire(self.bearer(), levels)
 
 
 @dataclass

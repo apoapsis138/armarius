@@ -61,7 +61,7 @@ from .models import SUPERNATURAL_CATEGORIES, Character, Saga, Season, Session
 from .models.common import is_one_of
 from .models.definitions import ROLL_CHARACTERISTICS
 from .rules import characteristics as characteristic_rules
-from .rules import creation_access, derived, dice, realms, scores
+from .rules import confidence, creation_access, derived, dice, realms, scores
 from .rules.spell_effects import ConditionBody, WoundBody
 
 # -- Audience --
@@ -1677,9 +1677,7 @@ def spend_at_end(saga: Saga, book: HasEntries) -> None:
     for character in saga.characters:
         spent = confidence_spent(book, character.id)
         if spent:
-            character.background.confidence_points = max(
-                0, character.background.confidence_points - spent
-            )
+            confidence.spend(character, spent)
 
 
 # -- Messages --

@@ -207,4 +207,6 @@ class Creature:
         d["vis"] = [BodyVis(**known_fields(BodyVis, v)) for v in d.get("vis", [])]
         d["links"] = [Link(**known_fields(Link, x)) for x in d.get("links", [])]
         read_standing(d)
+        # An old save's Confidence Points below none load as none (DE p. 29).
+        d["confidence_points"] = max(0, d.get("confidence_points") or 0)
         return cls(**d)

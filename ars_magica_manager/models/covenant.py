@@ -698,6 +698,9 @@ class Covenant:
                     "pawns": int(pawns),
                 }
                 d["possessions"].append(Possession(**known_fields(Possession, store)))
+        # An old save's vis below none loads as none: no stock holds less.
+        for possession in d["possessions"]:
+            possession.pawns = max(0, possession.pawns)
         # Hermetic Projects.
         d["hermetic_projects"] = projects_from(
             d.get("hermetic_projects"), str(d.get("name") or d.get("id") or "")

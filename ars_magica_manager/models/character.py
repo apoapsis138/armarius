@@ -12,6 +12,7 @@ from .agents import Agent
 from .ancient_magic import BreakthroughKind, GrantKind
 from .clergy import ChurchCareer
 from .common import (
+    FATIGUE_LEVELS,
     CharacterType,
     ExperimentalEffect,
     FatigueLevel,
@@ -129,7 +130,11 @@ class Background:
             one = d.pop("player_id")
             if one and not d.get("player_ids"):
                 d["player_ids"] = [one]
-        return cls(**known_fields(cls, d))
+        background = cls(**known_fields(cls, d))
+        # An old save's negative Confidence Points: there are none to spend
+        # (DE p. 29).
+        background.confidence_points = max(0, background.confidence_points)
+        return background
 
 
 @dataclass
@@ -218,6 +223,13 @@ class Aging:
             # A typed Decrepitude score: the points that give it.
             thresholds = (0, 5, 15, 30, 50, 75)
             aging.decrepitude_points = thresholds[max(0, min(aging.decrepitude, 5))]
+        # An old save out of range, typed before the forms refused it:
+        # Decrepitude 0 to 5 (DE p. 392), and Warping re-stored from its
+        # total, every point kept, as an Ability's xp (DE p. 389).
+        aging.decrepitude = max(0, min(aging.decrepitude, 5))
+        total = max(0, xp_rules.ability_xp(aging.warping_score) + aging.warping_points)
+        aging.warping_score = xp_rules.score_from_xp(total, xp_rules.ABILITY_FACTOR)
+        aging.warping_points = total - xp_rules.ability_xp(aging.warping_score)
         return aging
 
 
@@ -1425,7 +1437,18 @@ class Character:
         }
         d["church"] = ChurchCareer.from_dict(d.get("church") or {})
         d["enigma"] = Enigma.from_dict(d.get("enigma") or {})
-        return cls(**known_fields(cls, d))
+        return _clamped(cls(**known_fields(cls, d)))
+
+
+def _clamped(character: Character) -> Character:
+    """An old save's values outside their rules, brought inside them."""
+    # Long-term Fatigue is among the levels lost (DE pp. 403-404).
+    if character.fatigue_level in FATIGUE_LEVELS:
+        lost = FATIGUE_LEVELS.index(character.fatigue_level)
+        character.long_term_fatigue = max(0, min(character.long_term_fatigue, lost))
+    # Vis below none loads as none: no stock holds less.
+    character.raw_vis = {art: max(0, n) for art, n in character.raw_vis.items()}
+    return character
 
 
 def character_age(year_born: int | None, current_year: int) -> int | None:

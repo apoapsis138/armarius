@@ -14,7 +14,7 @@ from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import BULLET, escape
 from ..models import Character, DiaryEntry, Saga
-from ..rules import dice
+from ..rules import confidence, dice
 from ..rules import holy_influence as holy
 
 TITLE = "Holy Influence"
@@ -193,7 +193,7 @@ def influence(
             character.background.faith_points -= 1
             left = character.background.faith_points
         else:
-            character.background.confidence_points -= 1
+            confidence.spend(character, 1)
             left = character.background.confidence_points
         said.append(f"A {point} Point spent on the ceremony; {left} left.")
     if rolled.die.botched:

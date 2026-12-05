@@ -47,7 +47,7 @@ from ..models import (
     VirtueFlawInstance,
 )
 from ..rules import creation_access as access
-from ..rules import familiar_seasons, scores
+from ..rules import familiar_seasons, fatigue, scores
 from . import experimental_effects
 from .ability import (
     ability_facets,
@@ -190,7 +190,7 @@ def edits(familiar: Familiar) -> dict[str, Form]:
         f.wounds = f.wounds.with_counts(soak=f.wounds.soak, **values)
 
     def set_fatigue(values: dict[str, Any]) -> None:
-        f.fatigue_level = values["level"]
+        fatigue.set_fatigue(f, values["level"])
 
     return {
         "Familiar": Form(

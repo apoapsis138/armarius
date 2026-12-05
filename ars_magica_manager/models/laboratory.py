@@ -442,6 +442,8 @@ class Laboratory:
             for s in d.get("specialties", [])
         ]
         lab = cls(**known_fields(cls, d))
+        # An old save's vis below none loads as none: no stock holds less.
+        lab.raw_vis = {art: max(0, n) for art, n in lab.raw_vis.items()}
         if old_features:
             link_unlinked_features(lab)
         return lab

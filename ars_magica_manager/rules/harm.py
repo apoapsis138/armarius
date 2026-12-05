@@ -47,12 +47,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import sourcebooks
-from ..models import FATIGUE_LEVELS, Character, Saga
+from ..models import Character, Saga
 from . import (
     complexion,
     derived,
     dice,
     disease,
+    fatigue,
     living,
     medicine,
     options,
@@ -382,20 +383,11 @@ def lose_fatigue(
     """One Fatigue level more; whether the character was already
     unconscious. Unconscious ends the Ríastradh, its line added to `said`
     (where the caller's own lines go) when one is given."""
-    at = FATIGUE_LEVELS.index(character.fatigue_level)
-    out = at >= len(FATIGUE_LEVELS) - 1
-    if not out:
-        character.fatigue_level = FATIGUE_LEVELS[at + 1]
+    out = fatigue.tire(character, 1, long_term) == 0
     ended = virtue_states.end_at_unconscious(character)
     if said is not None:
         said += ended
-    if out:
-        return True
-    if long_term:
-        character.long_term_fatigue = min(
-            character.long_term_fatigue + 1, len(FATIGUE_LEVELS) - 1
-        )
-    return False
+    return out
 
 
 def deprivation(

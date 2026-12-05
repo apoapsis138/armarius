@@ -101,7 +101,7 @@ from dataclasses import dataclass
 from .. import catalog
 from ..markup import plural
 from ..models import Character, Saga
-from . import dice, faerie_sympathy, hybrid_magic, infernalists, mysticism
+from . import confidence, dice, faerie_sympathy, hybrid_magic, infernalists, mysticism
 from . import divine_state as ds
 from . import warping as warping_rules
 from .realms import home_aura
@@ -544,7 +544,7 @@ def vituperation(
     )
     notes.append(confidence_due(character, gained, botched=botched))
     _, points = infernalists.confidence_after(character, gained, botched=botched)
-    character.background.confidence_points += points
+    confidence.award(character, points)
     return warping_rules.TwilightResult(True, time=time, seasons=seasons, notes=notes)
 
 
