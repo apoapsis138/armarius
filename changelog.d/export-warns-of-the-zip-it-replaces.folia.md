@@ -1,0 +1,1 @@
+**An export warns before replacing a zip.** When Export, Export Saga or Export Pack carries pictures, the line above Export now warns when the `.amm.zip` it writes will be replaced, and Export and Export Saga name that zip. None warns about a `.amm.json` of the same name, which such an export leaves alone.
