@@ -18,7 +18,9 @@ True Lineages p. 48). Hibernia's Sacred Council confirms each faction's
 ambassador (The Contested Isle p. 32); the Rhine's rite introduces the new
 magi and confers their sigils (Guardians of the Forests pp. 26-27); the
 Theban polity votes sentences harshest first, and an arche with no
-preference votes for the eldest archon (The Sundered Eagle p. 35).
+preference votes for the eldest archon (The Sundered Eagle p. 35). The
+Greater Alps ostracism (Sanctuary of Ice pp. 11-12) has no book default:
+unattended, it counts no sherds, so no one is ostracised.
 """
 
 from __future__ import annotations
