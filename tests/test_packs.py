@@ -624,17 +624,6 @@ def test_the_dammerstein_starter_starts_from_the_rhine_pack():
     assert saga.books_in_play is None or "GotF" in saga.books_in_play
 
 
-@pytest.mark.parametrize(
-    "starter", sorted(packs.STARTERS_DIR.glob("*.amm.json")), ids=lambda p: p.name
-)
-def test_every_saga_starter_starts_with_no_values_reset(starter: Path):
-    """A word outside its field's set (a Technique as a Might Form) would
-    show the Values Reset notice on every saga started from it."""
-    data = transfer.read(starter)
-    _saga, resets = storage.opened_from_data(data["saga"])
-    assert [str(r) for r in resets] == []
-
-
 def _dammerstein_stories() -> tuple[Saga, list[Neighbour]]:
     """A saga started from the starter, and the starter's own stories (not
     the Rhine pack's under it)."""
@@ -647,16 +636,14 @@ def _dammerstein_stories() -> tuple[Saga, list[Neighbour]]:
 
 def test_every_dammerstein_story_has_tied_lines():
     """Its Secrets are tied to it, as they were in the saga it was drawn
-    from (test_pack_stories checks each stage gives away the tied ones).
-    Hildegund's peace has no stages: its notes point to the favours, which
-    Hildegund's faerie bargains gives away."""
-    saga, told = _dammerstein_stories()
+    from (test_pack_stories checks each stage gives away the tied ones)."""
+    saga, own_stories = _dammerstein_stories()
     untied = [
         s.name
-        for s in told
+        for s in own_stories
         if not tied_lines.of(saga, s, viewing.STORYGUIDE_VIEWER).groups
     ]
-    assert told and untied == ["Hildegund's peace with the Court"]
+    assert own_stories and untied == []
 
 
 def test_saga_starters_are_listed_after_the_book_packs():

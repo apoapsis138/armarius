@@ -1184,7 +1184,7 @@
             "revealed_year": null,
             "revealed_season": "",
             "part_of": [
-              "hildegund_s_faerie_bargains"
+              "hildegund_s_peace_with_the_court"
             ],
             "id": "dammerstein_the_spinners_court_owes_the_house_three_favours"
           },
@@ -1194,7 +1194,7 @@
             "revealed_year": null,
             "revealed_season": "",
             "part_of": [
-              "hildegund_s_faerie_bargains"
+              "hildegund_s_peace_with_the_court"
             ],
             "id": "dammerstein_the_third_favour"
           },
@@ -4284,6 +4284,12 @@
             "id": "583135c8d520"
           },
           {
+            "kind": "neighbours",
+            "target_id": "offenburg",
+            "note": "",
+            "id": "d1c927d713a6"
+          },
+          {
             "kind": "covenants",
             "target_id": "dammerstein",
             "note": "",
@@ -4807,7 +4813,7 @@
             "revealed_year": null,
             "revealed_season": "",
             "part_of": [
-              "hildegund_s_faerie_bargains"
+              "hildegund_s_peace_with_the_court"
             ],
             "id": "the_spinner_s_court_three_favours_for_going_willingly"
           },
@@ -5448,7 +5454,7 @@
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
-        "realm": "Magic",
+        "realm": "",
         "place_id": "the_black_forest",
         "place_level": 0,
         "details": {
@@ -5675,65 +5681,7 @@
           "concerns": [
             "covenants:dammerstein"
           ],
-          "covenant": "dammerstein"
-        },
-        "attitudes": [],
-        "favours": [],
-        "links": [
-          {
-            "kind": "neighbours",
-            "target_id": "the_spinner_s_court",
-            "note": "Who struck them",
-            "id": "6a7d28b25ab1"
-          },
-          {
-            "kind": "characters",
-            "target_id": "hildegund_of_merinita",
-            "note": "Who made the Founders' peace with them",
-            "id": "962a60fe1904"
-          },
-          {
-            "kind": "places",
-            "target_id": "the_spinner_s_hollow",
-            "note": "Where the Court keeps",
-            "id": "a6f1806827d5"
-          },
-          {
-            "kind": "covenants",
-            "target_id": "dammerstein",
-            "note": "",
-            "id": "37a6af124643"
-          }
-        ],
-        "arms": {},
-        "secrets": [
-          {
-            "title": "Storyguide Notes",
-            "text": "The favours are on the Court's and Hildegund's cards.",
-            "revealed_year": null,
-            "revealed_season": "",
-            "id": "9e2e11f4ce78",
-            "part_of": []
-          }
-        ]
-      },
-      {
-        "id": "hildegund_s_faerie_bargains",
-        "name": "Hildegund's faerie bargains",
-        "kind": "story",
-        "summary": "Hildegund made the covenant's peace with the Spinner's people. Whatever she bargained for the house, the Spinner won't mention it.",
-        "detail": "Sketch",
-        "ruler": "",
-        "answers_to": null,
-        "realm": "",
-        "place_id": null,
-        "place_level": 0,
-        "details": {
-          "story_kind": "Opportunity",
           "covenant": "dammerstein",
-          "concerns": [
-            "covenants:dammerstein"
-          ],
           "stages": [
             {
               "title": "Learning of the bargains",
@@ -5763,30 +5711,34 @@
                 "the_spinner_the_dropped_stitch"
               ]
             }
-          ],
-          "lead": "characters:hildegund_of_merinita",
-          "diary": []
+          ]
         },
         "attitudes": [],
         "favours": [],
         "links": [
           {
-            "kind": "covenants",
-            "target_id": "dammerstein",
-            "note": "",
-            "id": "8de41d72ee7d"
+            "kind": "neighbours",
+            "target_id": "the_spinner_s_court",
+            "note": "Who struck them",
+            "id": "6a7d28b25ab1"
           },
           {
             "kind": "characters",
             "target_id": "hildegund_of_merinita",
-            "note": "",
-            "id": "5e7e7381c3c1"
+            "note": "Who made the Founders' peace with them",
+            "id": "962a60fe1904"
           },
           {
-            "kind": "neighbours",
-            "target_id": "the_spinner_s_court",
+            "kind": "places",
+            "target_id": "the_spinner_s_hollow",
+            "note": "Where the Court keeps",
+            "id": "a6f1806827d5"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "dammerstein",
             "note": "",
-            "id": "e3b659b4b3e6"
+            "id": "37a6af124643"
           },
           {
             "kind": "creatures",
@@ -5808,9 +5760,16 @@
           }
         ],
         "arms": {},
-        "secrets": [],
-        "known": true,
-        "storyguide_id": ""
+        "secrets": [
+          {
+            "title": "Storyguide Notes",
+            "text": "The favours are on the Court's and Hildegund's cards.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "id": "9e2e11f4ce78",
+            "part_of": []
+          }
+        ]
       },
       {
         "id": "the_watch_on_the_ridge",
@@ -5874,6 +5833,12 @@
             "target_id": "the_abnoba_watchtower",
             "note": "The tower he guards",
             "id": "2869b25cf7b9"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "offenburg",
+            "note": "",
+            "id": "7579bb6f130e"
           }
         ],
         "arms": {},
@@ -10246,7 +10211,7 @@
             "revealed_year": null,
             "revealed_season": "",
             "part_of": [
-              "hildegund_s_faerie_bargains"
+              "hildegund_s_peace_with_the_court"
             ],
             "id": "hildegund_of_merinita_her_three_favours"
           },
@@ -10256,7 +10221,7 @@
             "revealed_year": null,
             "revealed_season": "",
             "part_of": [
-              "hildegund_s_faerie_bargains"
+              "hildegund_s_peace_with_the_court"
             ],
             "id": "hildegund_of_merinita_the_unfinished_favour"
           },
@@ -14021,7 +13986,7 @@
             "revealed_year": null,
             "revealed_season": "",
             "part_of": [
-              "hildegund_s_faerie_bargains"
+              "hildegund_s_peace_with_the_court"
             ],
             "id": "the_spinner_the_dropped_stitch"
           },
