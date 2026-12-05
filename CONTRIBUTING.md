@@ -213,13 +213,12 @@ every tab of a sheet on open, is what a user waits for.
   `checks`, passes only when every job that should run did; it is the one
   status to require in branch protection.
 - A pull request that changes only docs (README.md, CONTRIBUTING.md,
-  SECURITY.md, `docs/` outside `docs/screenshots/`,
+  SECURITY.md, `docs/` with the README's screenshots,
   `.github/ISSUE_TEMPLATE/`, changelog fragments, `changelog.d/*.md`, and
   the walkthroughs PDF, `data/tutorials/*.pdf`; not the tutorial saves)
   gets lighter checks: formatting, lint and
   pyright as usual, and the fast tier (`-m "not ui"`) once per system in
-  place of the sharded suite. NOTICE.md and the screenshots are left out
-  because tests read NOTICE.md and the help site copies the screenshots.
+  place of the sharded suite. NOTICE.md is left out because tests read it.
   Pushes to `main` and runs by hand always run the full suite.
 - The shards are balanced by each test file's running time, from
   `tools/test_durations.json`; a file not in it counts as a typical file of
