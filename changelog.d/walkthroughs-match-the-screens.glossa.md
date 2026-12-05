@@ -1,0 +1,1 @@
+**Making a Magus and The Covenfolk say what the screen says.** They name list entries as shown (Affinity with (Art), then Ignem), top up an Art with **Change its xp**, explain a new character's red "Rules broken", and say where a reward and a staffing shortfall show.
