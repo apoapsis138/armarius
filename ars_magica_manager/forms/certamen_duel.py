@@ -176,6 +176,8 @@ def duel(
         form,
         rng,
     )
+    for kept in played.rolls:  # one card, both sides
+        table_rolls.record(kept)
     take = bool(values.get("take_fatigue"))
     ended: list[str] = []
     _take(magus, played.fatigue_lost[0], played.vis_spent[0], take, ended)

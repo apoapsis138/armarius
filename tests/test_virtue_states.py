@@ -374,7 +374,12 @@ def test_certamen_lost_to_unconscious_ends_the_riastradh_and_says_so(
     rival = Character(id="r", name="Carolus", type="magus")
     saga = Saga(id="s", name="S", characters=[conall, rival])
     played = SimpleNamespace(
-        fatigue_lost=(1, 0), vis_spent=({}, {}), winner=rival, how="a fall", lines=[]
+        fatigue_lost=(1, 0),
+        vis_spent=({}, {}),
+        winner=rival,
+        how="a fall",
+        lines=[],
+        rolls=[],
     )
     monkeypatch.setattr(certamen_duel.cd, "play", lambda *a, **k: played)
     said = certamen_duel.duel(

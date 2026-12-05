@@ -212,7 +212,15 @@ def conjured(total: int, level: int, duration: str) -> Conjured:
 
 def hold_total(character: Character) -> int:
     """Sta + Music, before the die (p. 47)."""
-    return character.characteristics.stamina + hc.score(character, SING)
+    return sum(amount for _label, amount in hold_terms(character))
+
+
+def hold_terms(character: Character) -> list[tuple[str, int]]:
+    """The hour's roll's terms, as the roll card names them."""
+    return [
+        ("Stamina", character.characteristics.stamina),
+        (SING, hc.score(character, SING)),
+    ]
 
 
 def hold_ease(hour: int) -> int:
@@ -272,9 +280,15 @@ def bargain_ease(
 def bargain_total(character: Character, die: int = 0) -> int:
     """Com + Bargain + die; the Summoning Strength is 0, as he goes to the
     lord and summons nothing."""
-    return (
-        character.characteristics.communication + hc.score(character, "Bargain") + die
-    )
+    return sum(amount for _label, amount in bargain_terms(character)) + die
+
+
+def bargain_terms(character: Character) -> list[tuple[str, int]]:
+    """The Bargain roll's terms, as the roll card names them."""
+    return [
+        ("Communication", character.characteristics.communication),
+        ("Bargain", hc.score(character, "Bargain")),
+    ]
 
 
 def botch_flaw(*, weak: bool) -> str:
@@ -317,15 +331,35 @@ def bind_score(
     """The enchantment total before its die: Com + Music, Galdor Wisdom and
     the Song each no higher than the Craft, the item's bonuses and the
     aura's modifier (p. 49)."""
+    terms = bind_terms(character, song, craft, bonuses=bonuses, aura=aura)
+    return sum(amount for _label, amount in terms)
+
+
+def bind_terms(
+    character: Character,
+    song: str,
+    craft: str,
+    *,
+    bonuses: int = 0,
+    aura: int = 0,
+) -> list[tuple[str, int]]:
+    """The binding's terms, as the roll card names them: those the Craft
+    caps say so; the bonuses and aura when they count."""
     limit = hc.score(character, craft)
-    return (
-        character.characteristics.communication
-        + hc.score(character, SING)
-        + min(hc.score(character, WISDOM), limit)
-        + min(song_score(character, song), limit)
-        + bonuses
-        + aura
-    )
+
+    def capped(name: str, score: int) -> tuple[str, int]:
+        if score <= limit:
+            return name, score
+        return f"{name} (capped by {craft})", limit
+
+    terms = [
+        ("Communication", character.characteristics.communication),
+        (SING, hc.score(character, SING)),
+        capped(WISDOM, hc.score(character, WISDOM)),
+        capped(song, song_score(character, song)),
+    ]
+    more = [("Form and effect bonuses", bonuses), ("Aura", aura)]
+    return terms + [(label, amount) for label, amount in more if amount]
 
 
 def bind_level(level: int, *, constant: bool = False) -> int:

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 from ..models import Character
 from . import casting, casting_virtues
+from .derived import character_fatigue_penalty, character_wound_penalty
 from .lab import ability_score
 
 SOURCE = (
@@ -102,7 +103,9 @@ def creo_ease(detail: str, task: str = "Average", time: str = "A day") -> int:
 def roll_base(magus: Character, technique: str, precise: int = 0) -> int:
     """The Finesse roll before the stress die: Perception + Finesse for
     Rego, Intelligence + Finesse for Creo, with Precise Casting, the Wound
-    and Fatigue penalties and Clumsy and Inconstant Magic."""
+    and Fatigue penalties and Clumsy and Inconstant Magic: the aiming roll,
+    with Intelligence for Perception for Creo (`roll_terms` names its
+    parts)."""
     if technique == REGO:
         return casting.aiming_base(magus, precise)
     return (
@@ -110,6 +113,27 @@ def roll_base(magus: Character, technique: str, precise: int = 0) -> int:
         - magus.characteristics.perception
         + magus.characteristics.intelligence
     )
+
+
+def roll_terms(
+    magus: Character, technique: str, precise: int = 0
+) -> list[tuple[str, int]]:
+    """The Finesse roll's terms, as the roll card names them: the
+    Characteristic and Finesse, then Precise Casting, the Wound and
+    Fatigue penalties and each Flaw's -3, those that count."""
+    named = characteristic(technique)
+    terms = [
+        (named, getattr(magus.characteristics, named.lower())),
+        ("Finesse", finesse(magus)),
+    ]
+    more = [
+        ("Precise Casting", precise),
+        ("Wounds", character_wound_penalty(magus)),
+        ("Fatigue", character_fatigue_penalty(magus)),
+    ]
+    terms += [(label, amount) for label, amount in more if amount]
+    flaws = penalty_names(magus)
+    return terms + [(name, casting_virtues.FINESSE_PENALTY) for name in flaws]
 
 
 def characteristic(technique: str) -> str:

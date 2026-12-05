@@ -88,27 +88,68 @@ def _halving(magus: Character, art: str) -> float:
 
 def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTotals:
     c = magus.characteristics
-    # Wounds and Fatigue take from every roll (DE pp. 403-404).
-    penalty = character_fatigue_penalty(magus) + character_wound_penalty(magus)
-    tech, frm = _art(magus, technique), _art(magus, form)
-    if certamen_focus(magus):
-        if tech <= frm:
-            tech *= 2
-        else:
-            frm *= 2
 
-    def total(base: int, art: int, name: str) -> int:
-        return round_down((base + art + penalty) * _halving(magus, name))
+    def total(attacking: bool, art: str) -> int:
+        return sum(
+            amount
+            for _label, amount in total_terms(
+                magus, technique, form, art, attacking=attacking
+            )
+        )
 
     return CertamenTotals(
-        initiative=c.quickness + sum(ability_score(magus, "Finesse")),
-        attack_technique=total(c.presence, tech, technique),
-        defence_form=total(c.perception, frm, form),
-        attack_form=total(c.presence, frm, form),
-        defence_technique=total(c.perception, tech, technique),
+        initiative=sum(amount for _label, amount in initiative_terms(magus)),
+        attack_technique=total(True, technique),
+        defence_form=total(False, form),
+        attack_form=total(True, form),
+        defence_technique=total(False, technique),
         weakening_base=c.intelligence + sum(ability_score(magus, "Penetration")),
         resistance=c.stamina + sum(ability_score(magus, "Parma Magica")),
     )
+
+
+def initiative_terms(magus: Character) -> list[tuple[str, int]]:
+    """The Initiative Total's terms, as the roll card names them (DE
+    p. 231)."""
+    return [
+        ("Quickness", magus.characteristics.quickness),
+        ("Finesse", sum(ability_score(magus, "Finesse"))),
+    ]
+
+
+def total_terms(
+    magus: Character, technique: str, form: str, art: str, *, attacking: bool
+) -> list[tuple[str, int]]:
+    """The Attack (Presence) or Defence (Perception) Total's terms with
+    `art`, one of the duel's `technique` and `form`, as the roll card names
+    them: the Tremere Focus doubles the lower Art (DE p. 233), Wounds and
+    Fatigue take from it (DE pp. 403-404), and a Deficiency halves it (DE
+    p. 125), shown as what the halving takes."""
+    c = magus.characteristics
+    tech, frm = _art(magus, technique), _art(magus, form)
+    doubled = ""
+    if certamen_focus(magus):
+        doubled = technique if tech <= frm else form
+    score = tech if art == technique else frm
+    label = art
+    if art == doubled:
+        score *= 2
+        label = f"{art} (doubled by the certamen Focus)"
+    terms = [
+        ("Presence", c.presence) if attacking else ("Perception", c.perception),
+        (label, score),
+    ]
+    for name, amount in (
+        ("Wounds", character_wound_penalty(magus)),
+        ("Fatigue", character_fatigue_penalty(magus)),
+    ):
+        if amount:
+            terms.append((name, amount))
+    whole = sum(amount for _label, amount in terms)
+    halved = round_down(whole * _halving(magus, art))
+    if halved != whole:
+        terms.append((f"Deficient {art} (halved)", halved - whole))
+    return terms
 
 
 def attack_advantage(attack_total: int, defence_total: int) -> int:
