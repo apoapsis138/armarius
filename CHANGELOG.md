@@ -129,6 +129,7 @@ change in it.
 | 2 | Codex | Phase 4, creation by the book, and the app that became Armarius |
 | 3 | Nomen Novum | Phase 5, the Saga World, and the desktop at parity with the terminal |
 | 4 | Sodalis | Remote seats: players and troupe storyguides join from their own Armarius, over the internet |
+| 5 | Tribunal | The virtual tabletop introduced and Tribunals reworked: virtual dice, new Tribunal halls, sigils and votes, and many fixes and small improvements |
 
 ## Milestones
 
