@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "4.16.0",
+  "app_version": "5.0.0",
   "kind": "pack",
   "name": "Through the Aegis",
   "from_saga": "The Contested Isle: the Hibernian Tribunal",
@@ -12,7 +12,7 @@
       "tribunal": "The Hibernian Tribunal",
       "pack": {
         "format": "armarius-export",
-        "app_version": "4.16.0",
+        "app_version": "5.0.0",
         "kind": "pack",
         "name": "Through the Aegis",
         "from_saga": "The Contested Isle: the Hibernian Tribunal",
@@ -4579,6 +4579,7 @@
               "arguments": [],
               "maps": [],
               "hall": "amphitheatre",
+              "secret_ballot": false,
               "blocs": []
             }
           ],
@@ -19298,7 +19299,7 @@
       "tribunal": "The Normandy Tribunal",
       "pack": {
         "format": "armarius-export",
-        "app_version": "4.16.0",
+        "app_version": "5.0.0",
         "kind": "pack",
         "name": "Through the Aegis",
         "from_saga": "The Lion and the Lily: the Normandy Tribunal",
@@ -22462,6 +22463,7 @@
               "arguments": [],
               "maps": [],
               "hall": "amphitheatre",
+              "secret_ballot": false,
               "blocs": []
             }
           ],
@@ -32713,7 +32715,7 @@
       "tribunal": "The Proven\u00e7al Tribunal",
       "pack": {
         "format": "armarius-export",
-        "app_version": "4.16.0",
+        "app_version": "5.0.0",
         "kind": "pack",
         "name": "Through the Aegis",
         "from_saga": "Faith & Flame: the Proven\u00e7al Tribunal",
@@ -35604,6 +35606,7 @@
               "arguments": [],
               "maps": [],
               "hall": "amphitheatre",
+              "secret_ballot": false,
               "blocs": []
             }
           ],
@@ -53326,7 +53329,7 @@
       "tribunal": "The Rhine Tribunal",
       "pack": {
         "format": "armarius-export",
-        "app_version": "4.16.0",
+        "app_version": "5.0.0",
         "kind": "pack",
         "name": "Through the Aegis",
         "from_saga": "Guardians of the Forests: the Rhine Tribunal",
@@ -56521,6 +56524,7 @@
               "arguments": [],
               "maps": [],
               "hall": "amphitheatre",
+              "secret_ballot": false,
               "blocs": []
             }
           ],
@@ -68378,7 +68382,7 @@
       "tribunal": "The Theban Tribunal",
       "pack": {
         "format": "armarius-export",
-        "app_version": "4.16.0",
+        "app_version": "5.0.0",
         "kind": "pack",
         "name": "Through the Aegis",
         "from_saga": "The Sundered Eagle: the Theban Tribunal",
@@ -72882,6 +72886,7 @@
               "arguments": [],
               "maps": [],
               "hall": "amphitheatre",
+              "secret_ballot": false,
               "blocs": []
             }
           ],

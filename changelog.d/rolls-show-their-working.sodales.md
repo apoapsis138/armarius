@@ -1,0 +1,1 @@
+**Every roll shows its working.** A roll from the sheet, a Free roll and each answer to a Roll request get the standard roll card in the Chronicle: the terms, the die, the total against the Ease Factor and the verdict in words (Succeeds, 2 over; Fails by 3; Botch). A hidden Ease Factor's verdicts are the storyguide's alone.

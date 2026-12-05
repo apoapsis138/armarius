@@ -8,7 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .. import creation, packs, paths, storage, tutorials
+from .. import crash_log, creation, hosting, packs, paths, storage, tutorials
 from ..commands import Confirm, Form, Picked, notes
 from ..form_spec import DialogField
 from ..markup import escape
@@ -116,11 +116,24 @@ def save_folder_problem(folder: Path | None, current: Path) -> str | None:
     return None
 
 
+def _about_crash_log(note: str) -> bool:
+    """Whether a note of paths.move_user_data() is about the crash log."""
+    return any(
+        note == f"{verb} {paths.CRASH_LOG}"
+        or note.startswith(f"{verb} {paths.CRASH_LOG}:")
+        for verb in ("Moved", "Left", "Couldn't move")
+    )
+
+
 def use_save_folder(old: Path, folder: Path, move: bool) -> list[str]:
     """Keep the saves in `folder` from now on, moving them there from
-    `old` if `move`: what it did, as notes."""
-    moved_notes = paths.move_user_data(old, folder) if move else []
-    paths.remember_data_dir(folder)
+    `old` if `move`: what it did, as notes. The folder is remembered
+    before anything moves, so a folder that can't be remembered strands
+    nothing. The crash log moves too, unsaid: it isn't one of the saves."""
+    with crash_log.paused():
+        paths.remember_data_dir(folder)
+        moved_notes = paths.move_user_data(old, folder) if move else []
+    moved_notes = [note for note in moved_notes if not _about_crash_log(note)]
     moved = sum(1 for note in moved_notes if note.startswith("Moved"))
     left = [note for note in moved_notes if not note.startswith("Moved")]
     return notes(
@@ -148,8 +161,9 @@ def save_folder_form(current: Path, folder: Path) -> Form:
                 "Move the saves there",
                 "check",
                 True,
-                hint="The sagas, their backups, exports and settings; a file "
-                "already in the new folder is never overwritten.",
+                hint="The sagas with their backups and Chronicles, exports, "
+                "pictures, settings and Remote seats; a file already in the "
+                "new folder is never overwritten.",
             ),
         ],
         lambda values: use_save_folder(current, folder, bool(values["move"])),
@@ -165,4 +179,9 @@ def save_folder_refused() -> str | None:
         return (
             f"The save folder is set by {paths.env_var()}: unset it to choose one here."
         )
+    if hosting.HOST.running:
+        # The host reads and writes the saga and its Remote seat files in
+        # the folder it started with. Only a host this copy of the app
+        # started is known here, as for Host for Players itself.
+        return "The saga is hosted for players: Stop Hosting first."
     return None

@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "4.16.0",
+  "app_version": "5.0.0",
   "kind": "pack",
   "name": "Against the Dark: the Transylvanian Tribunal",
   "from_saga": "Against the Dark: the Transylvanian Tribunal",
@@ -3319,6 +3319,7 @@
         "arguments": [],
         "maps": [],
         "hall": "amphitheatre",
+        "secret_ballot": false,
         "blocs": []
       }
     ],

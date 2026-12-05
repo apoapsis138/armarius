@@ -77,7 +77,12 @@ CHRONICLES = "chronicles"
 #: Each Player's arrangement of their Handouts, by saga
 #: (handout_arrangement.py); older Shows' frozen copies, no longer read.
 SHOWS = "shows"
+#: A hosted saga's Remote seat files: its Invites, seats, passcode records
+#: and Log (remote/folder.py).
+REMOTE = "remote"
 SETTINGS = "app_settings.json"
+#: Where a crash of the app leaves its trace (crash_log.py).
+CRASH_LOG = "crash.log"
 
 
 #: Where Windows says OneDrive is, in order: the user's own OneDrive is set
@@ -268,11 +273,12 @@ def move_legacy_data(old: Path = DATA_DIR, new: Path | None = None) -> list[str]
 
 def move_user_data(old: Path, new: Path) -> list[str]:
     """Move the user data from the folder `old` to `new`: each saga file,
-    backup, export, portrait, map picture, Chronicle, Handout arrangement
-    and the settings file not already at `new` is moved; one already there
-    is left where it was, never overwritten. Hidden files (a saga's
-    presence marks) stay. Returns a line per thing moved or left, for the
-    app to say so."""
+    backup, export, portrait, map picture, Handout picture, Chronicle,
+    Handout arrangement, Remote seat file, the settings file and the crash
+    log not already at `new` is moved; one already there is left where it
+    was, never overwritten. Hidden files (a saga's presence marks, the
+    Remote seat files' locks) stay. Returns a line per thing moved or left,
+    for the app to say so."""
     if old.resolve() == new.resolve():
         return []
     notes: list[str] = []
@@ -282,8 +288,10 @@ def move_user_data(old: Path, new: Path) -> list[str]:
         old / EXPORTS,
         old / PORTRAITS,
         old / MAPS,
+        old / HANDOUTS,
         old / CHRONICLES,
         old / SHOWS,
+        old / REMOTE,
     ):
         if folder.is_dir():
             sources += sorted(
@@ -292,8 +300,7 @@ def move_user_data(old: Path, new: Path) -> list[str]:
                 if p.is_file()
                 and not any(part.startswith(".") for part in p.relative_to(old).parts)
             )
-    if (old / SETTINGS).is_file():
-        sources.append(old / SETTINGS)
+    sources += [old / name for name in (SETTINGS, CRASH_LOG) if (old / name).is_file()]
     for source in sources:
         relative = source.relative_to(old)
         target = new / relative
