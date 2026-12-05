@@ -99,3 +99,46 @@ def write_atomic(path: Path, text: str) -> None:
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
         raise
+
+
+def typed_name(typed: str | None) -> str:
+    """A form's File field as typed, without the quotes round it."""
+    return (typed or "").strip().strip('"')
+
+
+def typed_file(
+    typed: str, folder: Path, suffix: str = "", keep: tuple[str, ...] = ()
+) -> Path:
+    """The file a form's File field names, as an export writes it: quotes
+    round it dropped and `~` expanded; a name with no folder of its own
+    (`notes`, `old/notes`) put in `folder`, where the form's default is;
+    and `suffix` added unless the name already ends in it or in one of
+    `keep`. A name from a drive or the drive's top (`D:notes`, `\\notes`)
+    is kept as typed. Nothing typed is `folder` itself."""
+    name = typed_name(typed)
+    if not name:
+        return folder
+    path = Path(name)
+    try:
+        path = path.expanduser()
+    except RuntimeError:  # "~al", half of "~alice": no such home folder
+        pass
+    if not path.anchor:
+        path = folder / path
+    endings = tuple(ending.lower() for ending in (suffix, *keep))
+    if suffix and not path.name.lower().endswith(endings):
+        path = path.with_name(path.name + suffix)
+    return path
+
+
+def names_a_folder(typed: str, folder: Path, written: Path) -> bool:
+    """Whether a form's File field names a folder, not a file to write:
+    one typed with a separator on the end (made or not), one that is a
+    folder as typed, or `written` (the file it would write, its suffix
+    added) being a folder."""
+    name = typed_name(typed)
+    return (
+        name.endswith(("/", "\\"))
+        or typed_file(name, folder).is_dir()
+        or written.is_dir()
+    )

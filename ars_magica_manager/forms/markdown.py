@@ -15,6 +15,7 @@ from typing import Any
 
 from .. import markdown_sheet, print_records, viewing
 from ..commands import Form, Refuse
+from ..files import names_a_folder, typed_file, typed_name
 from ..form_spec import DialogField
 from ..markup import escape, todo
 from ..models import Saga
@@ -26,17 +27,13 @@ SUFFIX = ".md"
 
 
 def _typed(values: dict[str, Any]) -> str:
-    """The form's file as typed, without quotes."""
-    return (values.get("file") or "").strip().strip('"')
+    return typed_name(values.get("file"))
 
 
-def markdown_path(values: dict[str, Any]) -> Path:
-    """The form's file, with .md on the end if it has none."""
-    name = _typed(values)
-    path = Path(name).expanduser()
-    if name and path.suffix.lower() != SUFFIX:
-        path = path.with_name(path.name + SUFFIX)
-    return path
+def markdown_path(values: dict[str, Any], folder: Path) -> Path:
+    """The form's file, in `folder` if it names none, with .md on the end
+    if it has none."""
+    return typed_file(_typed(values), folder, SUFFIX)
 
 
 def export_markdown(saga: Saga, record: Any, folder: Path) -> Form | Refuse:
@@ -73,20 +70,14 @@ def export_markdown(saga: Saga, record: Any, folder: Path) -> Form | Refuse:
         typed = _typed(values)
         if not typed:
             return "Give the file to write."
-        # A folder typed as it is, one ending in a separator (made or not),
-        # or one whose name ends in .md.
-        if (
-            typed.endswith(("/", "\\"))
-            or Path(typed).expanduser().is_dir()
-            or markdown_path(values).is_dir()
-        ):
+        if names_a_folder(typed, folder, markdown_path(values, folder)):
             return "That is a folder: add a file name."
         return None
 
     def live(values: dict[str, Any]) -> str:
         if problem(values):
             return ""
-        path = markdown_path(values)
+        path = markdown_path(values, folder)
         if path.exists():
             return todo(f"{escape(path.name)} exists: it will be replaced.")
         return f"[dim]Writes {escape(str(path))}[/]"
@@ -95,7 +86,7 @@ def export_markdown(saga: Saga, record: Any, folder: Path) -> Form | Refuse:
         options: PrintOptions = print_forms.options_from(values, asks_copy=asks_copy)
         doc = print_records.document(saga, kind, record, options, viewing.current())
         words = markdown_sheet.render(doc)
-        path = markdown_path(values)
+        path = markdown_path(values, folder)
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(words, encoding="utf-8")
