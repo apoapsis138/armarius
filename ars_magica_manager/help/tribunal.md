@@ -548,16 +548,17 @@ under it:
   [The Case](help:section-meeting-case)). Before the meeting opens, it
   calls the roll, which opens it. Point at it to see what it will do.
 - **Quick hold** holds each step that needs no answer, as its form
-  stands, and stops at the first that does: a hearing, a vote that ties,
-  the rulings, the Closing, or a step whose choices are the storyguide's.
-  That step opens as **Hold** would open it. Before the meeting opens, it
-  is **Hold**.
+  stands, and stops at the first that does: a hearing, a vote that ties
+  or casts a sigil against its holder's word, the rulings, the Closing,
+  or a step whose choices are the storyguide's. That step opens as
+  **Hold** would open it. At the roll call, and while a debate is under
+  way, it is **Hold**.
 - **Hold unattended**, for a meeting no player magus attends, holds the
   whole meeting with no forms, each step as the book has it, after a form
   listing each absent player magus's sigil and who holds it. **Now** names
-  each step as it is held, and the page takes no clicks until it ends.
-  How each case ended is told, and goes to the Chronicle while a Session
-  is under way. See [How to hold a Tribunal with no player magi
+  each step as it is held, each is saved, and the page takes no clicks
+  until it ends. How each case ended is told, and goes to the Chronicle
+  while a Session is under way. See [How to hold a Tribunal with no player magi
   present](help:guide-tribunal-unattended).
 - **Abandon** gives up the meeting, keeping whatever its steps changed.
   It is there only while a meeting is being held.

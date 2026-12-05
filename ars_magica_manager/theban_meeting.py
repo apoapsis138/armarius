@@ -838,6 +838,10 @@ class Sortition(core.Step):
     archai are then assigned to the boards and the Treasury Council, and
     the tamias drawn (assign_boards)."""
 
+    # Who sits on the Council is the storyguide's to set aside: Quick hold
+    # stops here, and Hold unattended seats the draw as it fell.
+    storyguide_decides = True
+
     def _order(self, tribunal: Tribunal, meeting: Meeting) -> list[str]:
         principal = (_record(meeting).get("assembly") or {}).get(
             "principal"

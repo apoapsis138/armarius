@@ -16,8 +16,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from support import everything_saga
 
-from ars_magica_manager import meeting, storage, table_rolls
-from ars_magica_manager.gui import pictures
+from ars_magica_manager import meeting, meeting_run, storage, table_rolls
+from ars_magica_manager.gui import pictures, sounds
 from ars_magica_manager.gui import tribunal as gui_tribunal
 from ars_magica_manager.gui.tribunal import TribunalPage
 from ars_magica_manager.gui.window import MainWindow
@@ -51,6 +51,18 @@ def _opened() -> Saga:
     return saga
 
 
+def _roll_called() -> Saga:
+    """The Rhine's meeting opened and its roll call held, the troupe there,
+    and saved."""
+    saga = everything_saga()
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    rhine.meeting = meeting._begin(saga, rhine)
+    assert meeting_run.hold_step(saga, rhine, unattended=False) is None
+    storage.save_saga(saga)
+    return saga
+
+
 def _meeting_page(saga: Saga) -> tuple[MainWindow, TribunalPage]:
     window = MainWindow(saga_ids=[saga.id])
     window.open_tribunal("rhine")
@@ -78,11 +90,21 @@ def test_the_step_bar_has_hold_unattended_and_quick_hold_before_hold(
     ]
 
 
-def test_quick_hold_holds_to_the_rite_and_opens_its_form(app: object) -> None:
+def test_quick_hold_at_the_roll_call_opens_its_form(app: object) -> None:
     saga = _opened()
     window, page = _meeting_page(saga)
-    # The roll call and the Opening are held as they stand; the rite's form
-    # opens, and is cancelled here.
+    asked = answering(window, None)
+    _step_bar(saga, page)["Quick hold"].click()
+    assert [d.windowTitle() for d in asked] == [
+        "Step 1 of 10: The First Day, The roll call and proxies"
+    ]
+
+
+def test_quick_hold_holds_to_the_rite_and_opens_its_form(app: object) -> None:
+    saga = _roll_called()
+    window, page = _meeting_page(saga)
+    # The Opening is held as it stands; the rite's form opens, and is
+    # cancelled here.
     asked = answering(window, None)
     _step_bar(saga, page)["Quick hold"].click()
     assert [d.windowTitle() for d in asked] == [
@@ -109,5 +131,67 @@ def test_hold_unattended_holds_the_meeting_a_step_at_a_time(app: object) -> None
     assert not gui_tribunal.UNATTENDED
     rhine = storage.load_saga(saga.id).tribunal("rhine")
     assert rhine is not None and rhine.meeting is None
+    shown = window.page()
+    assert isinstance(shown, TribunalPage) and shown.isEnabled()
+
+
+def _until_ended() -> None:
+    for _ in range(400):
+        if not gui_tribunal.UNATTENDED:
+            return
+        QTest.qWait(5)
+    raise AssertionError("Hold unattended is still running")
+
+
+def test_each_step_held_unattended_is_saved_quietly(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saga = _opened()
+    window, page = _meeting_page(saga)
+    saved: list[int] = []
+    keep = window.save_saga
+
+    def counted() -> None:
+        saved.append(1)
+        keep()
+
+    monkeypatch.setattr(window, "save_saga", counted)
+    cues: list[str] = []
+    monkeypatch.setattr(sounds, "play", cues.append)
+    bar: list[str] = []
+    monkeypatch.setattr(
+        TribunalPage, "show_unattended", lambda _page, now: bar.append(now)
+    )
+    answering(window, {})
+    told: list[str] = []
+    monkeypatch.setattr(window, "tell", lambda title, _words: told.append(title))
+    _step_bar(saga, page)["Hold unattended"].click()
+    _until_ended()
+    # The form, each of the ten steps and the telling, each saved; a sound
+    # for the form and one at the end, none between.
+    assert len(saved) == 12
+    assert cues == ["quill", "quill"]
+    # The step bar of the page on show says each step as it comes.
+    assert bar[0].startswith("Holding unattended, step 2 of 10")
+    assert len(bar) == 10
+    assert told == ["Hold unattended"]
+
+
+def test_a_step_that_fails_stops_the_run_and_says_why(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saga = _opened()
+    window, page = _meeting_page(saga)
+
+    def broken(*_args: object, **_kwargs: object) -> str | None:
+        raise RuntimeError("the hall fell down")
+
+    monkeypatch.setattr(meeting_run, "hold_step", broken)
+    answering(window, {})
+    told: list[str] = []
+    monkeypatch.setattr(window, "tell", lambda _title, words: told.append(words))
+    _step_bar(saga, page)["Hold unattended"].click()
+    _until_ended()
+    assert len(told) == 1 and "RuntimeError: the hall fell down" in told[0]
     shown = window.page()
     assert isinstance(shown, TribunalPage) and shown.isEnabled()

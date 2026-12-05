@@ -36,7 +36,6 @@ from .. import (
     page_summary,
     seat,
     section_verbs,
-    storage,
     tribunal_packages,
     tribunal_proxies,
     tribunals,
@@ -115,36 +114,68 @@ UNATTENDED: dict[tuple[str, str], meeting_run.Unattended] = {}
 UNATTENDED_STEP_MS = 150
 
 
+#: How the window runs a step of Hold unattended for a saga, quietly (no
+#: sound, the page not drawn again), then hands on the page on show:
+#: False, run nothing, once another saga (or another copy of it) is open.
+HeldRun = Callable[[Saga, Command, Callable[[QWidget | None], None]], bool]
+
+
 def hold_unattended(page: TribunalPage) -> None:
     """Hold unattended's run, a step at a time on the event loop (the saga
-    is only ever changed there, never beside the desktop's own timers): the
-    step bar says which step is being held, and once the meeting is
-    closed (or it stops) the saga is saved and how each case ended is
-    told."""
-    saga, tribunal, run = page.saga, page.tribunal, page.run
+    is only ever changed there, never beside the desktop's own timers).
+    Each step is held through the window's run, which saves it: while a
+    form is open elsewhere the run waits for it, and the next tick tries
+    again. The step bar says which step is being held; once the meeting
+    is closed, or it stops, the page is drawn again and how each case
+    ended is told. A step that fails stops the run, and says why."""
+    saga, tribunal, run, held_run = page.saga, page.tribunal, page.run, page.held_run
     key = (saga.id, tribunal.id)
-    window = page.window()
     held = meeting_run.Unattended(saga, tribunal)
     UNATTENDED[key] = held
-    timer = QTimer(window)
+    timer = QTimer(page.window())
     timer.setInterval(UNATTENDED_STEP_MS)
+    # The window closed mid-run takes the timer with it: each step held
+    # was saved, and a page drawn again takes clicks.
+    timer.destroyed.connect(lambda: UNATTENDED.pop(key, None))
 
-    def tick() -> None:
-        held.step()
-        if not held.done:
-            shown = getattr(window, "page", lambda: None)()
-            if isinstance(shown, TribunalPage) and shown.tribunal is tribunal:
-                shown.show_unattended(held.now())
-            return
+    def stop() -> None:
         timer.stop()
         timer.deleteLater()
         UNATTENDED.pop(key, None)
-        lines = [escape(line) for line in held.finish()]
-        if getattr(window, "saga", None) is saga:
-            run(Act(lambda: notes(*lines), title=meeting_run.HOLD_UNATTENDED))
-        else:
-            # Another saga opened while it ran: this one is saved as it ends.
-            storage.save_saga(saga)
+
+    def one_step() -> Any:
+        try:
+            held.step()
+        except Exception as error:  # noqa: BLE001 - said, and the run ends
+            held.stopped = f"{type(error).__name__}: {error}"
+        return None
+
+    finished: list[bool] = []
+
+    def told() -> Any:
+        finished.append(True)
+        # Ended before the page is drawn again, so that it takes clicks.
+        UNATTENDED.pop(key, None)
+        return notes(*(escape(line) for line in held.finish()))
+
+    def shown_now(shown: QWidget | None) -> None:
+        # Saved, the page isn't drawn again for each step: the step bar of
+        # the Tribunal's page, if it is the one on show, says which is next.
+        if isinstance(shown, TribunalPage) and shown.tribunal.id == tribunal.id:
+            shown.show_unattended(held.now())
+
+    def tick() -> None:
+        if held.done:
+            # Told once the window runs it (a form open elsewhere first).
+            run(Act(told, title=meeting_run.HOLD_UNATTENDED))
+            if finished:
+                stop()
+            return
+        step = Act(one_step, title=meeting_run.HOLD_UNATTENDED)
+        if held_run is None:
+            run(step)
+        elif not held_run(saga, step, shown_now):
+            stop()
 
     timer.timeout.connect(tick)
     timer.start()
@@ -263,9 +294,13 @@ class TribunalPage(QWidget):
         p: Palette,
         run: Run = lambda _command: None,
         controls: RecordControls | None = None,
+        held_run: HeldRun | None = None,
     ) -> None:
         super().__init__()
         self.saga, self.tribunal, self.p, self.run = saga, tribunal, p, run
+        #: The window's quiet run, for Hold unattended's steps; without
+        #: one, each step is run as any other.
+        self.held_run = held_run
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
         outer.setSpacing(S)
@@ -774,9 +809,9 @@ class TribunalPage(QWidget):
                     self.run(edit(meeting.in_hand_row(t)))
 
             def quick() -> None:
-                # With no meeting open it is Hold: the roll call opens it,
-                # with its card.
-                if t.meeting is None or meeting.debate_under_way(t) is not None:
+                # At the roll call, or in a debate, it is Hold: the roll
+                # call opens the meeting, with its card.
+                if meeting_run.quick_hold_is_hold(t):
                     hold()
                 else:
                     self.run(meeting_run.quick_hold(saga, t))

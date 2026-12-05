@@ -1337,11 +1337,11 @@ The Rhine Tribunal meets in Summer 1228, but Aelfric, the troupe's only magus of
 
 The rules are Ars Magica Definitive Edition, Chapter 2: The Order of Hermes, Tribunals. A magus who stays away votes only by proxy (Houses of Hermes: True Lineages p. 48). [Hold Tribunal](help:hold-tribunal) has every step in full.
 
-1. **Give Aelfric's sigil to someone.** On Aelfric's sheet, give the sigil to a magus who will attend, and say how it is to be cast on each case in its [Tribunal](help:section-char-proxy) section. A sigil no one holds isn't cast.
+1. **Give Aelfric's sigil to someone.** On Aelfric's sheet, give the sigil to a magus who will attend, and say how it is to be cast on each case in its [Tribunal](help:section-char-proxy) section. A sigil no one holds, or held by a magus who stays away too, isn't cast.
 2. **Open the Meeting.** Open the Rhine's page and its [Meeting](help:tab-trib-meeting) chapter.
 3. **Click Hold unattended** on the step bar. A form lists each absent player magus's sigil: who holds it and how they're to cast it. Check it and click **Hold**. If a player magus was marked present at a roll call already held, it's refused: hold that meeting step by step.
-4. **Watch the step bar.** **Now** names each step as it's held ("Holding unattended, step 4 of 10: The First Day › Fengheld v. Keep"). No form opens, and the page takes no clicks until the meeting is closed.
-5. **Read how it went.** When the meeting is closed, the app says how each case ended, such as "Fengheld v. Keep: Carried, 3 to 1." While a Session is under way, the same lines go to the [Chronicle](help:chronicle) as a Message from you.
+4. **Watch the step bar.** **Now** names each step as it's held ("Holding unattended, step 4 of 10: The First Day › Fengheld v. Keep"). No form opens, each step is saved as it's held, and the page takes no clicks until the meeting is closed. If a step fails, the run stops there and says why.
+5. **Read how it went.** When the meeting is closed, the app says how each case ended, such as "Fengheld v. Keep: Carried, 3 to 1." While a Session is under way, the same lines go to the [Chronicle](help:chronicle) as a Message from you; with none, the app says they aren't there.
 6. **Read the minutes.** The Tribunal's Diary has each step's minutes and the Acta, as for a meeting held step by step.
 
 Each step takes what its form has as it opens, with the book's choice where the step changes who votes:
@@ -1354,7 +1354,7 @@ Each step takes what its form has as it opens, with the book's choice where the 
 
 Under **Every die entered**, the app can't roll the debates, so Hold unattended is refused (see [Who rolls the dice](help:entered-dice)).
 
-**Quick hold**, beside it, is for a meeting you do attend. It holds each step that needs no answer from you, as its form stands, and stops at the first that does: a hearing, a vote that ties, the rulings, the Closing, or a step whose choices are the storyguide's. That step's form opens as **Hold** would open it, and a hearing waits for its panel.
+**Quick hold**, beside it, is for a meeting you do attend. It holds each step that needs no answer from you, as its form stands, and stops at the first that does: a hearing, a vote that ties or casts a sigil against its holder's word, the rulings, the Closing, or a step whose choices are the storyguide's. That step's form opens as **Hold** would open it, and a hearing waits for its panel. At the roll call it is **Hold**, so you say who's there.
 
 **See also:** [Hold Tribunal](help:hold-tribunal), [Meeting](help:tab-trib-meeting), [How to hold a Tribunal](help:guide-tribunal)
 

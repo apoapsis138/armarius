@@ -1089,12 +1089,12 @@ def saved_as_it_stands(
 
 
 def player_magi(saga: Saga, covenant: Covenant) -> list[Character]:
-    """The covenant's magi a Player plays."""
-    return [
-        m
-        for m in world.covenant_magi(saga, covenant)
-        if players.has_players(m.background)
-    ]
+    """The covenant's magi a Player plays; in a saga with no Players named
+    on anyone, the magi of the troupe's own covenants."""
+    magi = world.covenant_magi(saga, covenant)
+    if any(players.has_players(c.background) for c in saga.characters):
+        return [m for m in magi if players.has_players(m.background)]
+    return magi if covenant.played else []
 
 
 def _note_field(meeting: Meeting, key: str) -> DialogField:
@@ -2851,11 +2851,20 @@ class Vote(Step):
         self.case = case
 
     def needs_answer(self, saga: Saga, tribunal: Tribunal, meeting: Meeting) -> bool:
-        # As Hold holds it (hold_the_vote): only a tie asks, how the
-        # Praeco casts.
+        # As Hold holds it (hold_the_vote): a tie asks how the Praeco
+        # casts, and a betrayed direction whether to open a case.
         lean = leanings(saga, tribunal, meeting, self.case)
         yes, no, _abstain = tally(saga, tribunal, meeting, self.case, lean)
-        return yes == no
+        if yes == no:
+            return True
+        if not CASE_FORM:
+            return False
+        casts = [
+            c
+            for _voter, _seats, each in seat_casts(saga, tribunal, meeting, self.case)
+            for c in each
+        ]
+        return bool(betrayals(saga, casts))
 
     def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         lean = leanings(saga, tribunal, meeting, self.case)
@@ -3160,6 +3169,10 @@ def eldest_magi(saga: Saga, tribunal: Tribunal) -> list[Character]:
 class Succession(Step):
     """A Tribunal whose customs name its eldest magus Praeco: with none,
     the eldest is offered; set them aside and the next eldest is."""
+
+    # Who is Praeco breaks ties: Quick hold leaves it to the storyguide,
+    # and Hold unattended takes the eldest, as the form offers.
+    storyguide_decides = True
 
     def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         praeco = saga.character(tribunal.praeco_id)

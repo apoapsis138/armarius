@@ -4,13 +4,17 @@ book has it."""
 
 from __future__ import annotations
 
+import importlib
 import random
 
 import pytest
 from chronicle_support import HOST
 from support import everything_saga
-from test_meeting_case_panel import _nothing_asked
+from test_meeting_case_panel import _nothing_asked, _one_case_to_the_vote
 from test_meeting_debate import _play, _values
+from test_tribunal_book_rules import _begin as _theban_begin
+from test_tribunal_book_rules import _hold as _theban_hold
+from test_tribunal_book_rules import _polity, _step
 
 from ars_magica_manager import (
     chronicle,
@@ -18,19 +22,22 @@ from ars_magica_manager import (
     meeting,
     meeting_run,
     table_rolls,
+    theban_meeting,
     world,
 )
 from ars_magica_manager.commands import (
     CANCELLED,
+    Act,
     Confirm,
     Form,
     Refuse,
     Then,
     drive,
 )
-from ars_magica_manager.models import Character, Saga, Session, Tribunal
+from ars_magica_manager.models import Case, Character, Saga, Session, Tribunal
 from ars_magica_manager.sheets import tribunal as tribunal_sheet
-from ars_magica_manager.tribunal_packages import hibernia
+from ars_magica_manager.tribunal_packages import hibernia, theban
+from ars_magica_manager.tribunal_proxies import FOR as DIRECT_FOR
 
 
 @pytest.fixture(autouse=True)
@@ -123,15 +130,38 @@ def test_quick_hold_with_no_meeting_is_hold():
     assert isinstance(held, Form) and held.title == meeting.hold(saga, rhine).title  # type: ignore[union-attr]
 
 
-def test_quick_hold_holds_each_step_until_one_needs_an_answer():
+def _roll_called(saga: Saga, rhine: Tribunal) -> None:
+    """The roll call held by hand, as its form stands."""
+    drive(
+        meeting.hold(saga, rhine),
+        lambda q: _values(q) if isinstance(q, Form) else CANCELLED,  # type: ignore[arg-type]
+    )
+    assert rhine.meeting is not None and meeting.held(
+        rhine.meeting, meeting.steps(rhine, rhine.meeting)[0]
+    )
+
+
+def test_quick_hold_at_the_roll_call_is_hold():
+    # The roll call opens the meeting, with its card: the troupe says who
+    # is there.
     saga = everything_saga()
     rhine = _rhine(saga)
     _opened(saga, rhine)
+    assert meeting_run.quick_hold_is_hold(rhine)
+    held = meeting_run.quick_hold(saga, rhine)
+    assert isinstance(held, Form) and held.title == meeting.hold(saga, rhine).title  # type: ignore[union-attr]
+
+
+def test_quick_hold_holds_each_step_until_one_needs_an_answer():
+    saga = everything_saga()
+    rhine = _rhine(saga)
+    _roll_called(saga, rhine)
+    assert not meeting_run.quick_hold_is_hold(rhine)
     outcome = drive(meeting_run.quick_hold(saga, rhine), _nothing_asked)
     assert rhine.meeting is not None
     assert rhine.meeting.get("done") == ["attendance", "opening"]
     assert isinstance(outcome, Then)
-    assert "Quick hold held 2 steps." in outcome.told
+    assert "Quick hold held 1 step." in outcome.told
     # What it opens is the rite's form, as Hold would.
     assert isinstance(outcome.step, Form)
     assert outcome.step.title == meeting.hold(saga, rhine).title  # type: ignore[union-attr]
@@ -140,7 +170,7 @@ def test_quick_hold_holds_each_step_until_one_needs_an_answer():
 def test_quick_hold_leaves_a_hearing_for_its_panel():
     saga = everything_saga()
     rhine = _rhine(saga)
-    _opened(saga, rhine)
+    _roll_called(saga, rhine)
     _play(meeting_run.quick_hold(saga, rhine), lambda q: _values(q))  # type: ignore[arg-type]
     outcome = drive(meeting_run.quick_hold(saga, rhine), _nothing_asked)
     assert rhine.meeting is not None
@@ -152,17 +182,57 @@ def test_quick_hold_leaves_a_hearing_for_its_panel():
 def test_quick_hold_saves_each_step_as_its_form_stands():
     by_hand, quick = everything_saga(), everything_saga()
     for saga in (by_hand, quick):
-        _opened(saga, _rhine(saga))
+        _roll_called(saga, _rhine(saga))
     hold = meeting.hold(by_hand, _rhine(by_hand))
-    first = drive(hold, lambda q: _values(q))  # type: ignore[arg-type]
-    assert isinstance(first, Then)
-    drive(first.step, lambda q: CANCELLED if "rite" in str(q).lower() else _values(q))  # type: ignore[arg-type]
+    drive(hold, lambda q: _values(q) if isinstance(q, Form) else CANCELLED)  # type: ignore[arg-type]
     drive(meeting_run.quick_hold(quick, _rhine(quick)), _nothing_asked)
-    for key in ("attendance", "opening"):
-        hand = _rhine(by_hand).meeting
-        fast = _rhine(quick).meeting
-        assert hand is not None and fast is not None
-        assert hand.get(key) == fast.get(key)
+    hand = _rhine(by_hand).meeting
+    fast = _rhine(quick).meeting
+    assert hand is not None and fast is not None
+    assert hand.get("done") == fast.get("done") == ["attendance", "opening"]
+    assert hand.get("opening") == fast.get("opening")
+
+
+def test_a_step_held_outside_hold_unattended_is_saved_as_it_stands():
+    # Only Hold unattended marks the troupe's magi absent.
+    saga = everything_saga()
+    rhine = _rhine(saga)
+    magus = _player_magus(saga, rhine)
+    _opened(saga, rhine)
+    assert meeting_run.hold_step(saga, rhine, unattended=False) is None
+    assert rhine.meeting is not None
+    covenant = saga.covenant(magus.covenant_id)
+    assert covenant is not None
+    assert magus in meeting.named_present(saga, rhine.meeting, covenant)
+
+
+def test_quick_hold_stops_at_a_vote_a_proxy_betrayed(monkeypatch: pytest.MonkeyPatch):
+    # Hold asks whether to open a case against the holder: so does Quick
+    # hold, opening the vote as Hold does.
+    # The Tribunal's case form, which offers the case, registers itself.
+    importlib.import_module("ars_magica_manager.forms.tribunal")
+    saga, rhine = _one_case_to_the_vote(monkeypatch)
+    case = rhine.cases[0]
+    owner = Character(id="mag2", name="Bertha", type="magus", covenant_id="cov1")
+    owner.hermetic.sigil_holder = "mag1"
+    owner.hermetic.proxy_directions = {case.id: DIRECT_FOR}
+    saga.characters.append(owner)
+    assert rhine.meeting is not None
+    step = meeting.current(rhine, rhine.meeting)
+    assert isinstance(step, meeting.Vote)
+    assert step.needs_answer(saga, rhine, rhine.meeting) is False
+    rhine.meeting["betray"] = {"mag2": [case.id]}
+    assert step.needs_answer(saga, rhine, rhine.meeting) is True
+    outcome = drive(meeting_run.quick_hold(saga, rhine), _nothing_asked)
+    assert isinstance(outcome, Then) and isinstance(outcome.step, Act)
+    asked = outcome.step.apply()
+    assert isinstance(asked, Then) and isinstance(asked.step, Confirm)
+    assert asked.step.title == "A betrayed proxy"
+
+
+def test_a_new_praeco_and_the_drawn_archai_are_the_storyguide_s():
+    assert meeting.Succession.storyguide_decides
+    assert theban_meeting.Sortition.storyguide_decides
 
 
 # -- Hold unattended --
@@ -182,7 +252,9 @@ def test_hold_unattended_holds_the_whole_meeting_with_no_form():
     assert seen[0].startswith("Holding unattended, step 1 of ")
     lines = run.finish()
     assert lines[0] == f"Rhine Tribunal met unattended, {run.when}."
-    assert [line.split(":")[0] for line in lines[1:]] == heard
+    assert [line.split(":")[0] for line in lines[1:-1]] == heard
+    # With no Session under way, it says where the outcome is instead.
+    assert lines[-1] == meeting_run.NOT_POSTED
     assert all(c.outcome for c in rhine.cases if c.title in heard)
 
 
@@ -243,6 +315,85 @@ def test_the_sacred_council_confirms_every_ambassador():
     assert council.needs_answer(saga, rhine, rhine.meeting) is True
 
 
+def test_theban_sentencing_takes_the_march_a_charge_calls_for():
+    # Sentences are voted harshest first (TSE p. 35): unattended, the first
+    # carries.
+    saga = everything_saga()
+    thebes = _polity(saga)
+    marched = Case(
+        "Slaying Kretan 3",
+        against="Kretan 1",
+        brought_by="Ionian 2",
+        charge="A High Crime",
+        penalty="Wizard's March",
+    )
+    fined = Case(
+        "Scrying", against="Aegean 1", brought_by="Aegean 2", charge="A Low Crime"
+    )
+    thebes.cases[:] = [marched, fined]
+    _theban_begin(saga, thebes)
+    assert thebes.meeting is not None
+    thebes.meeting.setdefault("votes", {}).update(
+        {c.id: {"for": 10, "against": 2} for c in (marched, fined)}
+    )
+    values = _step(thebes, "sentences").unattended_values(saga, thebes, thebes.meeting)
+    assert values[f"marched_{marched.id}"] is True
+    assert values[f"marched_{fined.id}"] is False
+
+
+def test_the_archai_elect_the_eldest_arche_archon():
+    # An arche with no preference votes for the eldest (TSE p. 35).
+    saga = everything_saga()
+    thebes = _polity(saga)
+    thebes.cases.clear()
+    _theban_begin(saga, thebes)
+    _theban_hold(saga, thebes, "sortition")
+    assert thebes.meeting is not None
+    archai = [
+        o["holder_id"] for o in theban.archai(thebes) if theban_meeting.is_arche(o)
+    ]
+    eldest = [m.id for m in meeting.eldest_magi(saga, thebes) if m.id in archai]
+    values = _step(thebes, "archon_polemarch").unattended_values(
+        saga, thebes, thebes.meeting
+    )
+    assert values["archon"] == eldest[0]
+
+
+def test_with_no_players_named_the_troupe_s_covenant_magi_are_the_player_magi():
+    saga = everything_saga()
+    rhine = _rhine(saga)
+    for character in saga.characters:
+        character.background.player_ids = []
+        character.background.everyone_plays = False
+    covenant = next(
+        c
+        for c in saga.covenants
+        if c.tribunal_id == rhine.id and world.covenant_magi(saga, c)
+    )
+    for each in saga.covenants:
+        each.played = each is covenant
+    assert meeting.player_magi(saga, covenant) == world.covenant_magi(saga, covenant)
+
+
+def test_a_sigil_held_by_an_absent_player_magus_isn_t_cast():
+    saga = everything_saga()
+    rhine = _rhine(saga)
+    magus = _player_magus(saga, rhine)
+    other = Character(
+        id="mag_other", name="Bertha", type="magus", covenant_id=magus.covenant_id
+    )
+    saga.characters.append(other)
+    other.background.everyone_plays = True
+    other.hermetic.sigil_holder = magus.id
+    form = meeting_run.hold_unattended(saga, rhine)
+    assert isinstance(form, Form)
+    words = " ".join(str(f.value) for f in form.fields())
+    assert (
+        f"{other.name}'s sigil: held by {magus.name}, who isn't there either, "
+        "so it isn't cast." in words
+    )
+
+
 def test_hold_unattended_lists_each_absent_player_magus_s_sigil():
     saga = everything_saga()
     rhine = _rhine(saga)
@@ -275,11 +426,13 @@ def test_hold_unattended_is_refused_when_a_player_magus_is_in_the_hall():
     assert magus.name in refused.why
 
 
-def test_hold_unattended_is_refused_when_every_die_is_entered():
+def test_hold_unattended_is_refused_when_every_die_is_entered(
+    monkeypatch: pytest.MonkeyPatch,
+):
     saga = everything_saga()
     saga.who_rolls = entered_dice.EVERY_DIE
-    if not entered_dice.every(saga):
-        pytest.skip("Every die entered isn't offered in this saga")
+    # Offered only on a hosted saga: taken as on, as at such a table.
+    monkeypatch.setattr(entered_dice, "every", lambda _saga: True)
     refused = meeting_run.hold_unattended(saga, _rhine(saga))
     assert isinstance(refused, Refuse)
     assert "Every die is entered" in refused.why

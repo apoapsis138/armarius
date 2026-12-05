@@ -484,12 +484,17 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     # meeting's round panel and the Meeting chapter's case panel, whose
     # hits pulse the speakers in the Hall.
     # Its steps' needs_answer and unattended answers, which Quick hold
-    # and Hold unattended run on.
+    # and Hold unattended run on; the step bar's buttons for them.
     "ars_magica_manager/meeting.py": (
         "test_gui_debate_rounds.py",
         "test_meeting_run.py",
+        "test_gui_meeting_run.py",
     ),
-    "ars_magica_manager/gui/tribunal.py": ("test_gui_debate_rounds.py",),
+    "ars_magica_manager/meeting_run.py": ("test_gui_meeting_run.py",),
+    "ars_magica_manager/gui/tribunal.py": (
+        "test_gui_debate_rounds.py",
+        "test_gui_meeting_run.py",
+    ),
     "ars_magica_manager/gui/hall.py": ("test_gui_debate_rounds.py",),
 }
 
