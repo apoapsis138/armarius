@@ -165,6 +165,26 @@ async def _gather(
     return got
 
 
+#: How long a seat waits for the host to send what it has already written:
+#: a loaded machine can be seconds late, so this is no quiet window.
+SLOW_HOST = 15
+
+
+async def _gather_to(
+    client: RemoteClient, since: int, last: int
+) -> list[tuple[str, chronicle.Entry]]:
+    """The events after `since`, up to entry `last`, which the host has
+    already written and the seat may see. They come in the file's order, so
+    once `last` arrives, nothing before it is still to come."""
+    got: list[tuple[str, chronicle.Entry]] = []
+    async with asyncio.timeout(SLOW_HOST):
+        async for found in client.events(since):
+            got.append(found)
+            if found[1].number >= last:
+                break
+    return got
+
+
 async def test_a_seat_is_sent_what_is_already_there_and_what_comes(
     table: Table,
 ) -> None:
@@ -364,15 +384,18 @@ async def test_a_turn_reaches_only_the_seat_that_acts_for_it(
     finally:
         await bea.close()
     assert len(drawn) == 1  # the blow rolled the pinned dice
+    table.roll(for_what="After the turn")  # every seat sees it, after the turn
+    fence = number + 1
     anna, bea = await table.seat("Anna"), await table.seat("Bea")
     try:
-        for_anna = await _gather(anna, 1, 10)
-        for_bea = await _gather(bea, 1, 10)
+        for_anna = await _gather_to(anna, 1, fence)
+        for_bea = await _gather_to(bea, 1, fence)
     finally:
         await anna.close()
         await bea.close()
 
-    turn = for_anna[-1][1]
+    assert for_anna[-1][1].number == for_bea[-1][1].number == fence
+    turn = for_anna[-2][1]
     assert (turn.number, turn.kind) == (number, chronicle.TURN)
     assert turn.body["unit_id"] == "c-a" and turn.for_you is True
     assert number not in [e.number for _s, e in for_bea]
