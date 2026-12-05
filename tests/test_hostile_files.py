@@ -15,6 +15,7 @@ from ars_magica_manager import (
     books,
     creation,
     cult_transfer,
+    host_backup,
     incoming,
     packs,
     picture_files,
@@ -511,6 +512,28 @@ def test_a_picture_over_the_limit_in_an_export_counts_as_missing(tmp_path):
     pictures = transfer.Pictures(path)
     assert pictures.get("portraits", "big.jpg") is None
     assert pictures.get("portraits", "face.jpg") == b"a face"
+
+
+@pytest.mark.parametrize(
+    "name", ["../sagas/other.png", "..\\sagas\\other.png", "C:other.png", "a.png:more"]
+)
+def test_a_backup_reads_no_picture_outside_its_kinds_folder(name, tmp_path):
+    """A saga can come from someone else (an import, a seat): a picture
+    name that would leave its kind's folder is never read into the host's
+    backup, nor named as missing."""
+    saga = everything_saga()
+    storage.save_saga(saga)
+    data = json.loads(storage.saga_path(saga.id).read_text(encoding="utf-8"))
+    data["characters"][0]["portrait"] = name
+    _write(saga.id, data)
+    (storage.sagas_dir() / "other.png").write_text("not a picture", encoding="utf-8")
+
+    made = host_backup.take(saga.id, saga.name, tmp_path / "backups")
+
+    with zipfile.ZipFile(made.path) as archive:
+        kept = [n for n in archive.namelist() if not n.startswith("sagas/")]
+    assert not any(n.startswith("portraits/") for n in kept)
+    assert made.missing == ()
 
 
 def test_a_picture_over_the_limit_beside_a_pack_counts_as_missing(tmp_path):

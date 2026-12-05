@@ -413,14 +413,22 @@ class HeldPictures:
         return True
 
 
-def local_picture(folder: str, name: str) -> bytes | None:
-    """The picture's bytes from this computer's folders, or None when it
-    isn't there."""
+def kept_path(folder: str, name: str) -> Path | None:
+    """The picture's file on this computer, or None when it isn't there,
+    or for a folder that isn't a kind or a name that isn't safe (it may
+    come from someone else's file)."""
     found_kind = kind(folder)
     if found_kind is None or not safe_name(name):
         return None
     path = found_kind.directory() / name
+    return path if path.is_file() else None
+
+
+def local_picture(folder: str, name: str) -> bytes | None:
+    """The picture's bytes from this computer's folders, or None when it
+    isn't there."""
+    path = kept_path(folder, name)
     try:
-        return path.read_bytes() if path.is_file() else None
+        return path.read_bytes() if path is not None else None
     except OSError:
         return None
