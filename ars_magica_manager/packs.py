@@ -34,7 +34,7 @@ from . import (
     tribunals,
 )
 from .commands import Form, Refuse, notes
-from .files import write_atomic
+from .files import names_a_folder, typed_name, write_atomic
 from .form_spec import DialogField
 from .markup import escape, todo
 from .models import (
@@ -388,33 +388,33 @@ def pack_fields(saga: Saga, folder: Path) -> list[DialogField]:
     return fields
 
 
-def _path(values: dict[str, Any]) -> Path:
-    """The form's file, with the export suffix if it has none."""
-    name = (values.get("file") or "").strip().strip('"')
-    path = Path(name).expanduser()
-    if name and not path.name.lower().endswith((".json", ".zip")):
-        path = path.with_name(path.name + transfer.SUFFIX)
-    return path
+def _path(values: dict[str, Any], folder: Path) -> Path:
+    """The form's file, in `folder` if it names none, with the export
+    suffix if it has none."""
+    return transfer.export_file(values.get("file") or "", folder)
 
 
-def problem(saga: Saga, values: dict[str, Any]) -> str | None:
+def _typed(values: dict[str, Any]) -> str:
+    return typed_name(values.get("file"))
+
+
+def problem(saga: Saga, values: dict[str, Any], folder: Path) -> str | None:
     if not any(chosen(saga, values)):
         return "Tick what the pack holds: a Tribunal, a covenant or a neighbour."
-    if not (values.get("file") or "").strip():
+    if not _typed(values):
         return "Give the file to write."
-    raw = Path((values.get("file") or "").strip().strip('"')).expanduser()
-    if raw.is_dir() or _path(values).is_dir():
+    if names_a_folder(_typed(values), folder, _path(values, folder)):
         return "That is a folder: add a file name."
     return None
 
 
-def live(saga: Saga, values: dict[str, Any]) -> str:
+def live(saga: Saga, values: dict[str, Any], folder: Path) -> str:
     if not any(chosen(saga, values)):
         return ""
     data = _data(saga, values)
-    path = _path(values)
+    path = _path(values, folder)
     line = f"Holds {escape(summary(data))}."
-    if path.exists():
+    if _typed(values) and path.is_file():
         return f"{line} {todo(f'{escape(path.name)} exists: it will be replaced.')}"
     return line
 
@@ -444,7 +444,7 @@ def export_pack(
 
     def apply(values: dict[str, Any]) -> Any:
         data = _data(saga, values)
-        path = _path(values)
+        path = _path(values, folder)
         try:
             # A zip with its maps when its Tribunals have pictures.
             written = transfer.write_export(path, data)
@@ -462,8 +462,8 @@ def export_pack(
         "Export Pack",
         lambda: pack_fields(saga, folder),
         apply,
-        validate=lambda values: problem(saga, values),
-        live=lambda values: live(saga, values),
+        validate=lambda values: problem(saga, values, folder),
+        live=lambda values: live(saga, values, folder),
         save_label="Export",
         help_id="export-pack",
     )

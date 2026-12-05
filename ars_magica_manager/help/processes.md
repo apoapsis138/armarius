@@ -1048,7 +1048,7 @@ A record with the same name as one already here is added beside it. Nothing alre
 
 **Export**, in a covenant's, laboratory's or character's **Manage** chapter, writes that record to a file another saga can import. Manage is the last chapter on its page, with Update from a File and Delete.
 
-**You type:** the File to write, and for a covenant whether to include its laboratories and characters. The file starts in the exports folder, and `.amm.json` is added if you give no `.json` ending. The line above Export warns when the file exists and will be replaced.
+**You type:** the File to write, and for a covenant whether to include its laboratories and characters. The file starts in the exports folder, and a name that isn't a full path, such as `notes` or `old/notes`, goes there too. `.amm.json` is added if you give no `.json` or `.zip` ending. The line above Export warns when the file exists and will be replaced.
 
 What goes with it:
 
@@ -1063,7 +1063,7 @@ Season plans, season records and lab projects under way stay behind.
 
 Import reads a `.amm.zip` as it reads a `.amm.json`. It copies the maps into the maps folder, keeping one already there, since a map is named by its picture's bytes. Each portrait goes under its character's new name. Only pictures are copied (PNG, JPEG, WebP, BMP or GIF), under plain file names. A picture whose name has a folder or drive in it, or a file that isn't a picture, is left behind, and its record comes in without it.
 
-**Export Saga**, a button in the saga page's **Saga Management**, beside Import, writes the whole saga to one file in the same shape: every record and what it holds. Import it into another saga with Import, **A Whole Saga**. **Export a Cult** there writes one of the saga's own Mystery Cults to a file, for Import's **A Mystery Cult**.
+**Export Saga**, a button in the saga page's **Saga Management**, beside Import, writes the whole saga to one file in the same shape: every record and what it holds. Import it into another saga with Import, **A Whole Saga**. **Export a Cult** there writes one of the saga's own Mystery Cults to a file, for Import's **A Mystery Cult**. Both start in the exports folder, where a name that isn't a full path goes too, and the line above Export says where they write.
 
 ### Content packs
 <!-- help: export-pack -->
@@ -1074,7 +1074,7 @@ A content pack is part of a saga's world written to one file, to fill another sa
 
 **You choose:**
 
-- the pack's name and file
+- the pack's name and file (a name that isn't a full path goes in the exports folder)
 - an optional **Introduction**: a few paragraphs on what the pack sets up, a blank line between paragraphs, shown under the pack in Start from a pack
 - a tick for each Tribunal, covenant, place and neighbour it holds.
 
@@ -1151,7 +1151,7 @@ It is in the record's **Manage** chapter, beside Print to PDF.
 It asks the same **Copy** as printing (only the host or a storyguide is
 asked; anyone else gets the Player copy) and, for a character, **Sheet**:
 a play sheet or the full record. Then the file, in the exports folder,
-named after the record.
+named after the record. A name that isn't a full path goes there too.
 
 The file holds what the printed sheet does, laid out for text: the
 Characteristics and facts as short tables, each list as a table, Fatigue
@@ -1169,7 +1169,7 @@ left to pencil in. See [How to export a sheet as Markdown](help:guide-export-mar
    **Storyguide copy** for your own notes. For a character choose the
    **Sheet**: a play sheet, or the full record.
 4. Check the **File**: it starts in the exports folder, named after the
-   record. Click **Export**.
+   record. A name that isn't a full path goes there too. Click **Export**.
 5. Open the `.md` file in any text editor, or drop it into a wiki or a
    notes app such as Obsidian, which shows its tables.
 

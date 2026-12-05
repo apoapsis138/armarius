@@ -150,7 +150,7 @@ def test_the_export_form_ticks_records_and_writes_the_pack(tmp_path):
     assert form.validate(values) is None
     said = form.apply(values)
     assert isinstance(said, list) and said[0].startswith("Exported ")
-    written = transfer.read(packs._path(values))
+    written = transfer.read(packs._path(values, tmp_path))
     assert written["kind"] == transfer.PACK
     values["file"] = str(tmp_path)
     assert form.validate(values) == "That is a folder: add a file name."
@@ -402,12 +402,12 @@ def test_export_pack_writes_its_introduction_and_leaves_a_blank_one_out(tmp_path
     values[packs.tick("tribunal", [t.id for t in saga.tribunals].index("rhine"))] = True
     values["introduction"] = "  The Keep.\n\nIts story.\n "
     form.apply(values)
-    assert transfer.read(packs._path(values))[transfer.INTRODUCTION] == (
+    assert transfer.read(packs._path(values, tmp_path))[transfer.INTRODUCTION] == (
         "The Keep.\n\nIts story."
     )
     values["introduction"] = "   "
     form.apply(values)
-    assert transfer.INTRODUCTION not in transfer.read(packs._path(values))
+    assert transfer.INTRODUCTION not in transfer.read(packs._path(values, tmp_path))
 
 
 def test_a_pack_whose_introduction_is_not_text_is_refused(tmp_path):

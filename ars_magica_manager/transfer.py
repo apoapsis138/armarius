@@ -52,7 +52,7 @@ from . import (
     viewing,
 )
 from .atlas import maps as atlas_maps
-from .files import write_atomic
+from .files import typed_file, write_atomic
 from .incoming import loads, read_bounded, read_text
 from .incoming import text as utf8_text
 from .models import (
@@ -88,6 +88,14 @@ SUFFIX = ".amm.json"
 #: An export that carries pictures (maps, portraits): a zip of the same
 #: JSON file and the pictures, each in its folder (PICTURE_FOLDERS).
 ZIP_SUFFIX = ".amm.zip"
+
+
+def export_file(typed: str, folder: Path) -> Path:
+    """The export a form's File field names (files.typed_file): in
+    `folder` if it names none, with SUFFIX unless it ends in .json or .zip."""
+    return typed_file(typed, folder, SUFFIX, keep=(".json", ".zip"))
+
+
 CHARACTER, LABORATORY, COVENANT = "character", "laboratory", "covenant"
 #: The kind of a whole saga's export, and of a content pack's.
 SAGA, PACK = "saga", "pack"

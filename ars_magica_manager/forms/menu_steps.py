@@ -48,6 +48,7 @@ from ..commands import (
     confirm_delete,
     notes,
 )
+from ..files import names_a_folder, typed_file, typed_name
 from ..form_spec import DialogField, pairs
 from ..markup import escape, todo
 from ..models import (
@@ -65,6 +66,7 @@ from ..models import (
     IncomeSource,
     Laboratory,
     LabTextAccess,
+    MysteryCult,
     Neighbour,
     Saga,
     Session,
@@ -255,30 +257,37 @@ def export_fields(record: transfer.Record, folder: Path) -> list[DialogField]:
     return fields
 
 
-def export_path(values: dict[str, Any]) -> Path:
-    """The export form's file, with the export suffix if it has none."""
-    name = (values.get("file") or "").strip().strip('"')
-    path = Path(name).expanduser()
-    if name and not path.name.lower().endswith((".json", ".zip")):
-        path = path.with_name(path.name + transfer.SUFFIX)
-    return path
+def export_path(values: dict[str, Any], folder: Path) -> Path:
+    """The export form's file, in `folder` if it names none, with the
+    export suffix if it has none."""
+    return transfer.export_file(values.get("file") or "", folder)
 
 
-def export_problem(values: dict[str, Any]) -> str | None:
-    if not (values.get("file") or "").strip():
-        return "Give the file to write."
-    if export_path(values).is_dir():
+def folder_problem(values: dict[str, Any], folder: Path, path: Path) -> str | None:
+    """The refusal when the form's File names a folder, not the file
+    `path` it would write."""
+    if names_a_folder(typed_name(values.get("file")), folder, path):
         return "That is a folder: add a file name."
     return None
 
 
-def export_live(values: dict[str, Any]) -> str:
-    if export_problem(values):
-        return ""
-    path = export_path(values)
+def writes_line(path: Path) -> str:
+    """The line above Export: where it writes, or that it replaces a file."""
     if path.exists():
         return todo(f"{escape(path.name)} exists: it will be replaced.")
     return f"[dim]Writes {escape(str(path))}[/]"
+
+
+def export_problem(values: dict[str, Any], folder: Path) -> str | None:
+    if not typed_name(values.get("file")):
+        return "Give the file to write."
+    return folder_problem(values, folder, export_path(values, folder))
+
+
+def export_live(values: dict[str, Any], folder: Path) -> str:
+    if export_problem(values, folder):
+        return ""
+    return writes_line(export_path(values, folder))
 
 
 def export_record(
@@ -290,7 +299,7 @@ def export_record(
     can import."""
 
     def apply(values: dict[str, Any]) -> Command | list[str]:
-        path = export_path(values)
+        path = export_path(values, folder)
         with_members = bool(values.get("with_members"))
         try:
             written = transfer.export_to(path, saga, record, with_members=with_members)
@@ -305,8 +314,8 @@ def export_record(
         f"Export {escape(record.name)}",
         lambda: export_fields(record, folder),
         apply,
-        validate=export_problem,
-        live=export_live,
+        validate=lambda values: export_problem(values, folder),
+        live=lambda values: export_live(values, folder),
         save_label="Export",
     )
 
@@ -880,14 +889,27 @@ def export_cult(saga: Saga, folder: Path) -> Form | Refuse:
             "The saga has no Mystery Cult of its own: add one on Saga Content.",
         )
 
-    def apply(values: dict[str, Any]) -> Command | list[str]:
-        cult = next(c for c in saga.custom_cults if c.id == values["cult"])
-        name = (values.get("file") or "").strip().strip('"')
-        path = (
-            Path(name).expanduser() if name else folder / cult_transfer.file_name(cult)
+    def chosen(values: dict[str, Any]) -> MysteryCult:
+        return next(
+            (c for c in saga.custom_cults if c.id == values.get("cult")),
+            saga.custom_cults[0],
         )
-        if not path.name.lower().endswith(".json"):
-            path = path.with_name(path.name + cult_transfer.SUFFIX)
+
+    def path_of(values: dict[str, Any]) -> Path:
+        """The file typed, or with nothing typed one named after the cult."""
+        return typed_file(
+            typed_name(values.get("file")) or cult_transfer.file_name(chosen(values)),
+            folder,
+            cult_transfer.SUFFIX,
+            keep=(".json",),
+        )
+
+    def problem(values: dict[str, Any]) -> str | None:
+        return folder_problem(values, folder, path_of(values))
+
+    def apply(values: dict[str, Any]) -> Command | list[str]:
+        cult = chosen(values)
+        path = path_of(values)
         try:
             cult_transfer.export_to(path, cult)
         except OSError as problem:
@@ -918,6 +940,8 @@ def export_cult(saga: Saga, folder: Path) -> Form | Refuse:
             ),
         ],
         apply,
+        validate=problem,
+        live=lambda values: "" if problem(values) else writes_line(path_of(values)),
         save_label="Export",
         help_id="import-data",
     )
@@ -927,7 +951,7 @@ def export_saga(saga: Saga, folder: Path) -> Form:
     """Export the whole saga to a file Import reads back (A Whole Saga)."""
 
     def apply(values: dict[str, Any]) -> Command | list[str]:
-        path = export_path(values)
+        path = export_path(values, folder)
         try:
             written = transfer.export_saga_to(path, saga)
         except OSError as problem:
@@ -957,8 +981,8 @@ def export_saga(saga: Saga, folder: Path) -> Form:
             ),
         ],
         apply,
-        validate=export_problem,
-        live=export_live,
+        validate=lambda values: export_problem(values, folder),
+        live=lambda values: export_live(values, folder),
         save_label="Export",
     )
 
