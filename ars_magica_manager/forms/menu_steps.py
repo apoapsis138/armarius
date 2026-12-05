@@ -932,7 +932,6 @@ def export_cult(saga: Saga, folder: Path) -> Form | Refuse:
             )
         return notes(f"Exported {escape(cult.name)} to {escape(str(path))}.")
 
-    first = saga.custom_cults[0]
     return Form(
         "Export a Cult",
         lambda: [
@@ -940,14 +939,15 @@ def export_cult(saga: Saga, folder: Path) -> Form | Refuse:
                 "cult",
                 "Cult",
                 "select",
-                first.id,
+                saga.custom_cults[0].id,
                 options=[(escape(c.name), c.id) for c in saga.custom_cults],
             ),
             DialogField(
                 "file",
                 "File",
                 "text",
-                str(folder / cult_transfer.file_name(first)),
+                "",
+                placeholder="(named after the cult)",
                 hint="Its Lore, degrees, Scripts and their components. Import it "
                 "into another saga with Import, A Mystery Cult.",
             ),

@@ -135,10 +135,11 @@ def names_a_folder(typed: str, folder: Path, written: Path) -> bool:
     """Whether a form's File field names a folder, not a file to write:
     one typed with a separator on the end (made or not), one that is a
     folder as typed, or `written` (the file it would write, its suffix
-    added) being a folder."""
+    added) being a folder. With nothing typed only `written` counts: the
+    form names the file itself."""
     name = typed_name(typed)
     return (
         name.endswith(("/", "\\"))
-        or typed_file(name, folder).is_dir()
+        or (bool(name) and typed_file(name, folder).is_dir())
         or written.is_dir()
     )

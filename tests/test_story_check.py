@@ -1,9 +1,12 @@
 """story_check's test step (tools/story_check.py): each failure is rerun
-alone by its exact id, and a flaky test fails the check as a real one does.
-The runs are faked; nothing here starts pytest."""
+alone by its exact id, and a flaky test fails the check as a real one does,
+and the full suite's run prints its progress. The runs are faked; nothing
+here starts pytest (one test runs a line of Python, to see a run heard
+line by line)."""
 
 import importlib.util
 import os
+import sys
 import threading
 import time
 from pathlib import Path
@@ -11,6 +14,7 @@ from types import SimpleNamespace
 
 import conftest
 import pytest
+import rerun_once
 from rerun_fakes import FakeRuns
 from rerun_once import FAILED_IDS_ENV, Failure, failures
 
@@ -165,6 +169,103 @@ def test_the_run_notes_failed_ids_only_where_it_reports(tmp_path, monkeypatch):
         Failure("s", "setup"),
         Failure("tests/t.py", "collect"),
     ]
+
+
+def test_progress_says_tests_done_and_time_so_far(check) -> None:
+    """Each line names the latest count pytest printed and the time since
+    the run started; before the first count, that the run is starting."""
+    said: list[str] = []
+    now = [100.0]
+    progress = check.Progress(clock=lambda: now[0], say=said.append)
+    now[0] = 130.0
+    progress.tick()
+    progress.heard("........  [  71/8700]\n")
+    progress.heard("bringing up nodes...\n")  # no count: the last one stands
+    progress.heard("........  [1200/8700]\n")
+    now[0] = 190.0
+    progress.tick()
+    now[0] = 3700.0
+    progress.tick()
+    assert said == [
+        "tests  starting, 30 s",
+        "tests  1200/8700 done, 1 m 30 s",
+        "tests  1200/8700 done, 60 m 0 s",
+    ]
+
+
+def test_a_long_full_run_prints_its_progress(check, monkeypatch) -> None:
+    """The full suite's run is heard line by line, and a progress line is
+    printed every PROGRESS_EVERY seconds while it runs."""
+    counted = threading.Event()
+    lines: list[str] = []
+
+    def say(line: str) -> None:
+        lines.append(line)
+        # Again and again, not once: a tick before the count says "starting".
+        if sum("4/8 done" in said for said in lines) >= 2:
+            counted.set()
+
+    monkeypatch.setattr(check, "_say", say)
+    monkeypatch.setattr(check, "PROGRESS_EVERY", 0.01)
+
+    def long_run(command, limit=None, env=None, hear=None):
+        assert hear is not None
+        assert env is not None and env["PYTHONUNBUFFERED"] == "1"
+        hear("....  [  4/8]\n")
+        assert counted.wait(10)
+        return 0, "8 passed"
+
+    monkeypatch.setattr(check, "run", long_run)
+    passed, said = check.tests_step(["pytest"], 10, watched=True)
+    assert passed and said == "8 passed"
+    assert lines[-1].startswith("tests  4/8 done, ")
+
+
+def test_a_short_run_prints_no_progress(check, monkeypatch, capsys) -> None:
+    """A run over before the first PROGRESS_EVERY prints no progress line."""
+    monkeypatch.setattr(check, "PROGRESS_EVERY", 3600.0)
+    fake_runs(check, monkeypatch, {})
+    assert check.main(["--full"]) == 0
+    assert "tests  " not in capsys.readouterr().out
+
+
+def test_a_watched_run_goes_through_the_runner_it_is_given(check) -> None:
+    """The watched suite run uses the injected runner, as the rest do."""
+    runs = FakeRuns({})
+    assert check.WatchedRerun(runs).check(["pytest"], 10) == (True, "5 passed")
+    assert runs.listened == [True]
+
+
+def test_the_full_suite_prints_its_count_and_a_slice_is_not_watched(
+    check, monkeypatch
+) -> None:
+    """pytest's count style puts "[done/total]" at each line's end, which
+    the progress lines read; a slice's run (slice_tests.py) is not heard."""
+    runs = fake_runs(check, monkeypatch, {})
+    assert check.main(["--full"]) == 0
+    assert "console_output_style=count" in runs.commands[0]
+    assert runs.listened == [True]
+    runs.commands.clear()
+    runs.listened.clear()
+    assert check.main([]) == 0
+    assert runs.listened == [False]
+
+
+def test_a_heard_run_gives_each_line_and_all_its_output(tmp_path) -> None:
+    """rerun_once.run hands each line to `hear` as it comes, and still
+    returns the whole output, and still stops a run at its limit."""
+    heard: list[str] = []
+    code, output = rerun_once.run(
+        [sys.executable, "-c", "print('one'); print('two')"], 30, None, heard.append
+    )
+    assert (code, output, heard) == (0, "one\ntwo\n", ["one\n", "two\n"])
+    with pytest.raises(rerun_once.TimedOut):
+        rerun_once.run(
+            [sys.executable, "-c", "import time; print('x'); time.sleep(60)"],
+            1,
+            None,
+            heard.append,
+        )
 
 
 def test_each_run_has_its_own_running_note(monkeypatch) -> None:
