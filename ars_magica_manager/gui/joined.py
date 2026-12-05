@@ -16,11 +16,14 @@ from concurrent.futures import Future
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any
 
+from PySide6.QtCore import QEvent, QEventLoop, QObject, Qt, QTimer
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QDialog
 
 from .. import __version__, joined_games, players, undo_season, updates
 from ..joined_games import JoinedGame
 from ..models import Player, Saga
+from ..picture_files import PictureNotKept
 from ..saga_store import LocalStore, Refreshed, RemoteStore, Saved
 from .forms import ConfirmDialog
 
@@ -82,6 +85,89 @@ def _in_background(work: Callable[[], Any]) -> Future[Any]:
 
     threading.Thread(target=run, name="talk with the host", daemon=True).start()
     return future
+
+
+#: What the window says while a new picture goes up to the host.
+SENDING_PICTURE = "Sending the picture to the host…"
+#: How often (ms) the window looks whether the picture has gone.
+SENDING_POLL_MS = 50
+#: What a player's seat is told on giving the Atlas a map: only a
+#: storyguide's seat may send one up.
+NOT_A_STORYGUIDE = "Only a storyguide may give the Atlas a map."
+
+
+class _HoldInput(QObject):
+    """Drops the person's clicks, keys and closing while a picture goes up
+    (installed on the application), so none is queued to act on the form
+    once it comes back."""
+
+    HELD = frozenset(
+        {
+            QEvent.Type.MouseButtonPress,
+            QEvent.Type.MouseButtonRelease,
+            QEvent.Type.MouseButtonDblClick,
+            QEvent.Type.Wheel,
+            QEvent.Type.KeyPress,
+            QEvent.Type.KeyRelease,
+            QEvent.Type.ShortcutOverride,
+            QEvent.Type.Shortcut,
+            QEvent.Type.InputMethod,
+            QEvent.Type.Close,
+        }
+    )
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() in self.HELD:
+            event.ignore()  # a close ignored keeps the window open
+            return True
+        return False
+
+
+def keep_picture(window: MainWindow, folder: str, record: str, data: bytes) -> str:
+    """The window's PictureKeeper (picture_files.py): kept on this computer,
+    or, in a Joined game, sent up to the host from a storyguide's seat. The
+    send runs on a thread of its own while the window goes on drawing, with
+    the wait cursor and a note, but takes no clicks, keys or closing, and no
+    talk with the host starts meanwhile (`window.sending`): the form waiting
+    on it changes the saga once it is done. PictureNotKept, saying why, as
+    the store raises it."""
+    store = window.store
+    if not isinstance(store, RemoteStore):
+        return store.store_picture(folder, record, data)
+    if not is_storyguide(window.player):
+        raise PictureNotKept(NOT_A_STORYGUIDE)
+    application = QGuiApplication.instance()
+    held = _HoldInput()
+    window.sending = True
+    window.note.say(SENDING_PICTURE, window.palette_)
+    QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+    if application is not None:
+        application.installEventFilter(held)
+    try:
+        future = _in_background(lambda: store.store_picture(folder, record, data))
+        waiting = QEventLoop()
+        look = QTimer()
+        look.setInterval(SENDING_POLL_MS)
+
+        def looked() -> None:
+            if future.done():
+                waiting.quit()
+            elif not window.note.isVisible():
+                window.note.say(SENDING_PICTURE, window.palette_)
+
+        look.timeout.connect(looked)
+        look.start()
+        if not future.done():
+            waiting.exec()
+        look.stop()
+    finally:
+        if application is not None:
+            application.removeEventFilter(held)
+        QGuiApplication.restoreOverrideCursor()
+        window.sending = False
+        if window.note.text() == SENDING_PICTURE:
+            window.note.hide()
+    return future.result()
 
 
 def join_game(window: MainWindow) -> None:

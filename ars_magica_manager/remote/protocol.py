@@ -42,7 +42,8 @@ from .limits import RateLimiter
 #: `dice` and `answer`; `face` on each `form_die` of an entered roll),
 #: which an older host would refuse as out of shape, and is told to wait
 #: past its pictures' limit (`picture_refused`), which an older seat
-#: couldn't read.
+#: couldn't read; and a storyguide's seat sends a new map up to the host
+#: (`picture_up`, picture_up.py).
 #: It rises at most once between releases: 4 shipped in 4.16.0; 5 has
 #: never shipped.
 PROTOCOL_VERSION = 5
@@ -92,8 +93,16 @@ class Session:
     challenged: str = ""
     #: Whether this sign-in's first read of the saga has been logged.
     read_logged: bool = False
-    #: A change arriving in parts (changes.Upload), until its last part.
+    #: A change or picture arriving in parts (changes.Upload,
+    #: picture_up.PictureUpload), until its last part.
     upload: object = None
+    #: Bytes of pictures this sign-in has announced (picture_up.py), held
+    #: to picture_up.SIGN_IN_CAP.
+    pictures_sent: int = 0
+    #: Parts of a picture still owed, which the host takes outside the
+    #: connection's pace (host.py): their number is bounded by the
+    #: picture's size, itself counted against SIGN_IN_CAP.
+    unpaced: int = 0
     #: Set by a passcode proof that has just signed in, and cleared by the
     #: next message: changing the passcode is taken only then
     #: (passcode_change.py).
@@ -240,15 +249,29 @@ class Registry:
             raise Refused
         return spec, _check_body(spec, body)
 
-    def handle(self, session: Session, raw: bytes) -> tuple[Reply, bool]:
+    def handle(
+        self,
+        session: Session,
+        raw: bytes,
+        pace: Callable[[MessageSpec | None], None] | None = None,
+    ) -> tuple[Reply, bool]:
         """The reply to `raw`, and whether the message was acceptable.
 
         A refused message gets the one uniform refusal. A handler that
         raises Refused is refused the same way. One past its seat's limit
         gets its limit's answer, not a strike, and its handler isn't run.
+        `pace`, given the message's spec (None for one that doesn't parse),
+        may end the connection before the handler runs (host.py).
         """
         try:
             spec, body = self.parse(raw)
+        except Refused:
+            if pace is not None:
+                pace(None)
+            return Reply(REFUSED_TYPE), False
+        if pace is not None:
+            pace(spec)
+        try:
             limit = spec.limit
             # By device; on the door, where no one has signed in, by
             # connection, so one stranger never spends another's allowance.

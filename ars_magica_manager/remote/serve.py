@@ -38,6 +38,7 @@ from .key_files import key_store
 from .limits import Limits
 from .passcode_change import passcode_specs
 from .passcodes import RemotePasscodes, passcodes_path
+from .picture_up import picture_specs
 from .plan import (
     CLOUDFLARE,
     DEFAULT_PORT,
@@ -132,6 +133,7 @@ def build(
                 *act_specs(saga_id),
                 *aegis_specs(saga_id, log=log),
                 *proxy_specs(saga_id, log=log),
+                *picture_specs(saga_id, log),
             ],
         ),
         events=poller(saga_id),

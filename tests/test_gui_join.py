@@ -15,7 +15,9 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QDialog
+from PySide6.QtCore import QTimer
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QDialog, QLineEdit
 from test_remote_records import Hosted
 from test_seat_view import LEAKS, hidden_saga
 
@@ -26,7 +28,12 @@ from ars_magica_manager.gui.join import JoinWindow
 from ars_magica_manager.gui.seat_chip import cut
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.picture_files import PORTRAITS, HeldPictures
+from ars_magica_manager.picture_files import (
+    MAPS,
+    PORTRAITS,
+    HeldPictures,
+    PictureNotKept,
+)
 from ars_magica_manager.remote import identity as ident
 from ars_magica_manager.remote.bridge import LoopThread
 from ars_magica_manager.remote.host import PATH
@@ -470,3 +477,158 @@ def test_the_shelf_offers_join_and_lists_joined_games(running: Running) -> None:
     main.show()
     texts = [b.text().strip() for b in main.findChildren(type(main.help))]
     assert "Join a Saga" in texts and "Leave Saga" in texts
+
+
+class _SendingHost(_SilentHost):
+    """A seat whose host takes a new picture once `answer` is set, or
+    refuses it."""
+
+    def __init__(self, refuse: str = "") -> None:
+        super().__init__()
+        self.down = False
+        self.refuse = refuse
+
+        self.sends = 0
+
+    def send_picture(self, folder: str, record: str, data: bytes) -> str:
+        self.sends += 1
+        self.answer.wait(10)
+        if self.refuse:
+            raise PictureNotKept(self.refuse)
+        return "host-named.png"
+
+
+def _sending_window(host: _SendingHost, role: str = players.STORYGUIDE) -> MainWindow:
+    saga = hidden_saga()
+    storage.save_saga(saga)
+    main = MainWindow(saga_ids=[saga.id])
+    main.ask = lambda _dialog: QDialog.DialogCode.Accepted
+    main.shared_timer.stop()
+    store = RemoteStore(host)  # type: ignore[arg-type]
+    store._took("r1", main.saga)  # type: ignore[arg-type]
+    main.store, main.session = store, host  # type: ignore[assignment]
+    seat = players.find(saga, "Anna")
+    assert seat is not None
+    seat.role = role
+    main.player = seat
+    return main
+
+
+@pytest.mark.usefixtures("app")
+def test_a_players_seat_sends_no_map() -> None:
+    host = _SendingHost()
+    host.answer.set()
+    main = _sending_window(host, role=players.PLAYER)
+    try:
+        with pytest.raises(PictureNotKept, match="Only a storyguide"):
+            joined.keep_picture(main, MAPS, "saga", b"\x89PNG map")
+        assert host.sends == 0
+    finally:
+        main.session = None
+        main.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_clicks_keys_and_closing_wait_out_the_send_and_are_dropped() -> None:
+    """Nothing the person does while the picture goes up reaches the
+    window, then or afterwards: the form waiting on it is still the one
+    open when it comes back."""
+    host = _SendingHost()
+    main = _sending_window(host)
+    typed = QLineEdit(main)
+    closed: list[bool] = []
+
+    def meanwhile() -> None:
+        QTest.keyClicks(typed, "x")
+        closed.append(main.close())
+        host.answer.set()
+
+    try:
+        QTimer.singleShot(2 * joined.SENDING_POLL_MS, meanwhile)
+        joined.keep_picture(main, MAPS, "saga", b"\x89PNG map")
+        QApplication.processEvents()
+        assert typed.text() == ""
+        assert closed == [False]
+        QTest.keyClicks(typed, "y")
+        assert typed.text() == "y"
+    finally:
+        host.answer.set()
+        main.session = None
+        main.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_note_said_meanwhile_is_left_showing() -> None:
+    host = _SendingHost()
+    main = _sending_window(host)
+
+    def meanwhile() -> None:
+        main.note.say("The host saved your change.", main.palette_)
+        host.answer.set()
+
+    try:
+        QTimer.singleShot(2 * joined.SENDING_POLL_MS, meanwhile)
+        joined.keep_picture(main, MAPS, "saga", b"\x89PNG map")
+        assert main.note.text() == "The host saved your change."
+    finally:
+        host.answer.set()
+        main.session = None
+        main.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_new_map_goes_up_while_the_window_waits_and_talks_with_no_one() -> None:
+    """While the picture goes up the window says so and starts no other
+    talk with the host (that could change the saga under the form); once
+    it's gone, the host's name for it is the map's."""
+    host = _SendingHost()
+    main = _sending_window(host)
+    seen: list[tuple[bool, str, bool]] = []
+
+    def meanwhile() -> None:
+        main.last_asked = 0.0  # a read is due
+        main.shared_tick()
+        seen.append((main.sending, main.note.text(), main.talk is None))
+        host.answer.set()
+
+    try:
+        QTimer.singleShot(2 * joined.SENDING_POLL_MS, meanwhile)
+        name = joined.keep_picture(main, MAPS, "saga", b"\x89PNG map")
+        assert name == "host-named.png"
+        assert seen == [(True, joined.SENDING_PICTURE, True)]
+        assert not main.sending and main.note.isHidden()
+        assert main.store.picture(MAPS, name) == b"\x89PNG map"
+    finally:
+        host.answer.set()
+        main.session = None
+        main.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_map_the_host_refuses_says_why() -> None:
+    host = _SendingHost(refuse="Only a storyguide may.")
+    host.answer.set()
+    main = _sending_window(host)
+    try:
+        with pytest.raises(PictureNotKept, match="storyguide"):
+            joined.keep_picture(main, MAPS, "saga", b"\x89PNG map")
+        assert not main.sending
+    finally:
+        main.session = None
+        main.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_new_map_in_a_saga_on_this_computer_is_copied_here() -> None:
+    from test_atlas import _png
+
+    saga = hidden_saga()
+    storage.save_saga(saga)
+    main = MainWindow(saga_ids=[saga.id])
+    try:
+        data = _png(3, 2)
+        name = joined.keep_picture(main, MAPS, "saga", data)
+        assert (storage.maps_dir() / name).read_bytes() == data
+        assert not main.sending
+    finally:
+        main.close()

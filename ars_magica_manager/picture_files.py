@@ -3,7 +3,9 @@ computer's folders. Pages read pictures through the window's saga store
 (saga_store.SagaStore.picture, a PictureSource): this computer's folders
 (`local_picture`), or, for a Joined game, the host (fetched by name when a
 page first needs it and kept in memory for the session, never written to
-disk), so they don't know which.
+disk), so they don't know which. A new picture is kept the same way
+(SagaStore.store_picture, a PictureKeeper): copied into this computer's
+folder, or sent up to the host, which names it (ADR 0029).
 
 A picture's name can come from someone else (an imported saga, a joined
 game's host, a player asking the host), so every path that reads or
@@ -16,6 +18,9 @@ folder asks `kind`, and a folder that isn't a kind is never read (ADR 0029).
 
 from __future__ import annotations
 
+import hashlib
+import os
+import struct
 import threading
 import time
 from collections.abc import Callable
@@ -25,6 +30,9 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from . import paths
 
 PORTRAITS, MAPS, HANDOUTS = paths.PORTRAITS, paths.MAPS, paths.HANDOUTS
+#: What a picture shown on the saga itself is for, as a PictureKeeper is
+#: told (a map, in the saga's Atlas): only a storyguide changes the saga.
+SAGA_RECORD = "saga"
 
 #: A megabyte, as the kinds' caps count them.
 MB = 1024 * 1024
@@ -92,6 +100,146 @@ def safe_name(name: str) -> bool:
     if name.split(".")[0].strip().lower() in _DEVICES:
         return False
     return PurePosixPath(name).suffix.lower() in SUFFIXES
+
+
+# -- what a picture is, from its own bytes --
+
+
+#: What a file that isn't a picture is told.
+NOT_A_PICTURE = "That isn't a PNG, JPEG or WebP picture."
+
+
+def sniffed_suffix(data: bytes) -> str | None:
+    """The suffix the picture's own first bytes say it has (.png, .jpg or
+    .webp), whatever its file was called; None for anything else."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return ".png"
+    if data[:3] == b"\xff\xd8\xff":
+        return ".jpg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    return None
+
+
+def picture_size(data: bytes) -> tuple[int, int]:
+    """A PNG's, JPEG's or WebP's width and height in pixels, read from
+    its header; ValueError for anything else, a header cut short
+    included (the bytes may come from another computer)."""
+    readers = {".png": _png_size, ".jpg": _jpeg_size, ".webp": _webp_size}
+    reader = readers.get(sniffed_suffix(data) or "")
+    if reader is None:
+        raise ValueError(NOT_A_PICTURE)
+    return reader(data)
+
+
+def _png_size(data: bytes) -> tuple[int, int]:
+    """A PNG's size, from its IHDR chunk."""
+    if data[12:16] != b"IHDR" or len(data) < 24:
+        raise ValueError("That PNG has no size in its header.")
+    width, height = struct.unpack(">II", data[16:24])
+    return width, height
+
+
+def _jpeg_size(data: bytes) -> tuple[int, int]:
+    """A JPEG's size, from its first start-of-frame marker."""
+    at = 2
+    while at + 9 <= len(data):
+        if data[at] != 0xFF:
+            at += 1
+            continue
+        marker = data[at + 1]
+        if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7 or marker == 0xFF:
+            at += 1 if marker == 0xFF else 2
+            continue
+        (length,) = struct.unpack(">H", data[at + 2 : at + 4])
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            height, width = struct.unpack(">HH", data[at + 5 : at + 9])
+            return width, height
+        at += 2 + length
+    raise ValueError("That JPEG has no size in its header.")
+
+
+def _webp_size(data: bytes) -> tuple[int, int]:
+    """A WebP's size, from its first chunk (lossy, lossless or extended)."""
+    chunk = data[12:16]
+    if chunk == b"VP8 " and len(data) >= 30:
+        width, height = struct.unpack("<HH", data[26:30])
+        return width & 0x3FFF, height & 0x3FFF
+    if chunk == b"VP8L" and len(data) >= 25:
+        (bits,) = struct.unpack("<I", data[21:25])
+        return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    if chunk == b"VP8X" and len(data) >= 30:
+        width = int.from_bytes(data[24:27], "little") + 1
+        height = int.from_bytes(data[27:30], "little") + 1
+        return width, height
+    raise ValueError("That WebP has no size in its header.")
+
+
+def kept_name(data: bytes) -> str:
+    """The name a picture is kept under: a hash of its bytes and the suffix
+    they say it has, so the same picture is kept once and a name can never
+    be chosen by whoever sent it. ValueError for one that isn't a PNG,
+    JPEG or WebP."""
+    suffix = sniffed_suffix(data)
+    if suffix is None:
+        raise ValueError(NOT_A_PICTURE)
+    return hashlib.sha256(data).hexdigest()[:20] + suffix
+
+
+def store_local(folder: str, data: bytes) -> str:
+    """Keep `data` in this computer's folder for its kind, under
+    `kept_name` (left as it is when that copy is already there); the name.
+    ValueError for a folder that isn't a kind or bytes that aren't a
+    picture; OSError when it can't be written."""
+    found = kind(folder)
+    if found is None:
+        raise ValueError(f"{folder!r} isn't a kind of picture.")
+    picture_size(data)
+    name = kept_name(data)
+    directory = found.directory()
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / name
+    if not target.is_file():
+        # Written aside and renamed, so a half-written copy is never kept
+        # under the name a whole one has.
+        partial = directory / f"{name}.{os.getpid()}.{threading.get_ident()}.part"
+        try:
+            partial.write_bytes(data)
+            os.replace(partial, target)
+        finally:
+            partial.unlink(missing_ok=True)
+    return name
+
+
+class PictureNotKept(Exception):
+    """A new picture wasn't kept: it couldn't be read or written here, or
+    a Joined game's host didn't take it. `why` says so, in words for the
+    person who chose it. Here rather than with the seat's refusals, as the
+    saga store and the Atlas read it too."""
+
+    def __init__(self, why: str) -> None:
+        super().__init__(why)
+        self.why = why
+
+
+#: Where a new picture is kept, by (folder, record, bytes): its name, or
+#: PictureNotKept. `record` names what shows it ("saga" for a map), for a
+#: Joined game's host to check the seat may change it. The window's saga
+#: store (saga_store.SagaStore.store_picture) is one.
+PictureKeeper = Callable[[str, str, bytes], str]
+
+
+def keep_local(folder: str, _record: str, data: bytes) -> str:
+    """A PictureKeeper for this computer's folders: no one need check who
+    may change the record."""
+    try:
+        return store_local(folder, data)
+    except ValueError as problem:
+        raise PictureNotKept(str(problem)) from None
+    except OSError:
+        raise PictureNotKept(
+            "The picture couldn't be copied into the save folder: is the disk full?"
+        ) from None
 
 
 class PictureWait(Exception):
@@ -200,6 +348,13 @@ class HeldPictures:
                 self._settled = True
             settled, self._settled = self._settled, False
             return settled
+
+    def keep(self, folder: str, name: str, data: bytes) -> None:
+        """Hold a picture this seat sent the host itself, under the name
+        the host gave it, so no page asks the host for it again."""
+        with self._lock:
+            self._held[(folder, name)] = data
+            self._settled = True
 
     def forget_missing(self) -> None:
         """Ask again for each picture the host hadn't (the saga changed)."""

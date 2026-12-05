@@ -19,7 +19,7 @@ from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 
-from ars_magica_manager import atlas, storage
+from ars_magica_manager import atlas, picture_files, storage
 from ars_magica_manager.gui import atlas as atlas_page
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.window import MainWindow
@@ -68,10 +68,8 @@ def _saga(tmp_path) -> Saga:
             Neighbour("town", "Basel", kind="town"),
         ],
     )
-    name, width, height = atlas.store_picture(picture)
-    m = atlas.add_map(
-        saga, "The Rhine", "rhine", picture=name, width=width, height=height
-    )
+    name = picture_files.store_local(picture_files.MAPS, picture.read_bytes())
+    m = atlas.add_map(saga, "The Rhine", "rhine", picture=name, width=200, height=100)
     atlas.place_pin(saga, m.id, "covenants", "cov", 0.5, 0.5)
     atlas.place_pin(saga, m.id, "neighbours", "forest", 0.25, 0.25).secret = True
     return saga

@@ -2,11 +2,12 @@
 
 A map belongs to its Tribunal (Tribunal.maps), or to the saga when it
 belongs to none (Saga.maps); its picture is copied into the maps folder
-beside the portraits, named by a hash of its bytes, so two maps of the
-same picture share one file and a missing file shows a blank page with
-the pins still on it. The pins are the saga's (Saga.pins): a pack's base
-pins and the troupe's own, each a record's kind and id at a position
-given as fractions of the map's width and height.
+beside the portraits (in a Joined game, sent up to the host's, ADR 0029),
+named by a hash of its bytes, so two maps of the same picture share one
+file and a missing file shows a blank page with the pins still on it. The
+pins are the saga's (Saga.pins): a pack's base pins and the troupe's own,
+each a record's kind and id at a position given as fractions of the map's
+width and height.
 
 Which pins a map shows is worked out each time from the pins and the
 records, as Connections are: a record with a pin of its own shows there;
@@ -36,10 +37,7 @@ unknown place's pin still shows there, without the place's name.
 
 from __future__ import annotations
 
-import hashlib
 import math
-import shutil
-import struct
 from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,7 +45,7 @@ from typing import Any
 
 from . import creatures, mobile_covenants, neighbours, storage, viewing
 from .catalog_filters import KIND
-from .commands import Choice, ChooseFile, Confirm, Form, Picked, notes
+from .commands import Choice, ChooseFile, Confirm, Form, Picked, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
 from .models import (
@@ -60,7 +58,15 @@ from .models import (
     Saga,
     Tribunal,
 )
-from .picture_files import safe_name
+from .picture_files import (
+    MAPS,
+    SAGA_RECORD,
+    PictureKeeper,
+    PictureNotKept,
+    keep_local,
+    picture_size,
+    safe_name,
+)
 from .references import KIND_WORDS, Ref
 from .rules import sites
 
@@ -86,69 +92,6 @@ SCALE_HELP_ID = "atlas-scale"
 
 
 # -- pictures --
-
-
-def picture_size(data: bytes) -> tuple[int, int]:
-    """A PNG's, JPEG's or WebP's width and height in pixels, read from
-    its header; ValueError for anything else."""
-    if data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
-        width, height = struct.unpack(">II", data[16:24])
-        return width, height
-    if data[:2] == b"\xff\xd8":
-        return _jpeg_size(data)
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return _webp_size(data)
-    raise ValueError("That isn't a PNG, JPEG or WebP picture.")
-
-
-def _jpeg_size(data: bytes) -> tuple[int, int]:
-    """A JPEG's size, from its first start-of-frame marker."""
-    at = 2
-    while at + 9 <= len(data):
-        if data[at] != 0xFF:
-            at += 1
-            continue
-        marker = data[at + 1]
-        if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7 or marker == 0xFF:
-            at += 1 if marker == 0xFF else 2
-            continue
-        (length,) = struct.unpack(">H", data[at + 2 : at + 4])
-        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
-            height, width = struct.unpack(">HH", data[at + 5 : at + 9])
-            return width, height
-        at += 2 + length
-    raise ValueError("That JPEG has no size in its header.")
-
-
-def _webp_size(data: bytes) -> tuple[int, int]:
-    """A WebP's size, from its first chunk (lossy, lossless or extended)."""
-    chunk = data[12:16]
-    if chunk == b"VP8 " and len(data) >= 30:
-        width, height = struct.unpack("<HH", data[26:30])
-        return width & 0x3FFF, height & 0x3FFF
-    if chunk == b"VP8L" and len(data) >= 25:
-        (bits,) = struct.unpack("<I", data[21:25])
-        return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
-    if chunk == b"VP8X" and len(data) >= 30:
-        width = int.from_bytes(data[24:27], "little") + 1
-        height = int.from_bytes(data[27:30], "little") + 1
-        return width, height
-    raise ValueError("That WebP has no size in its header.")
-
-
-def store_picture(source: Path) -> tuple[str, int, int]:
-    """Copy `source` into the maps folder, named by a hash of its bytes
-    (kept as it is when that copy is already there); its file name, width
-    and height."""
-    data = source.read_bytes()
-    width, height = picture_size(data)
-    suffix = ".jpg" if source.suffix.lower() == ".jpeg" else source.suffix.lower()
-    name = hashlib.sha256(data).hexdigest()[:20] + suffix
-    folder = storage.maps_dir()
-    folder.mkdir(parents=True, exist_ok=True)
-    if not (folder / name).is_file():
-        shutil.copyfile(source, folder / name)
-    return name, width, height
 
 
 def picture_path(atlas_map: AtlasMap) -> Path | None:
@@ -660,7 +603,8 @@ def map_fields(saga: Saga, atlas_map: AtlasMap | None = None) -> list[DialogFiel
             allow_blank=True,
             display=_picture_name,
             choose=_choose_picture,
-            hint="A PNG, WebP or JPEG; it is copied into the maps folder.",
+            hint="A PNG, WebP or JPEG; it is copied into the maps folder "
+            "(in a Joined game, sent to the host's).",
         ),
         DialogField(
             "width",
@@ -729,9 +673,37 @@ def map_problem(atlas_map: AtlasMap | None, values: dict[str, Any]) -> str | Non
     return None
 
 
+#: What a map whose new picture wasn't kept is told under.
+NOT_CHANGED = "Map Not Changed"
+
+
+def _kept_picture(chosen: Path, keep: PictureKeeper) -> tuple[str, int, int] | Refuse:
+    """The chosen picture kept (copied here, or sent to a Joined game's
+    host): its name, width and height; or why it wasn't."""
+    try:
+        data = chosen.read_bytes()
+        width, height = picture_size(data)
+        return keep(MAPS, SAGA_RECORD, data), width, height
+    except OSError:
+        return Refuse(NOT_CHANGED, f"{escape(chosen.name)} can't be read.")
+    except ValueError as problem:
+        return Refuse(NOT_CHANGED, escape(str(problem)))
+    except PictureNotKept as refused:
+        return Refuse(NOT_CHANGED, escape(refused.why))
+
+
 def _apply_map(
-    saga: Saga, atlas_map: AtlasMap | None, values: dict[str, Any]
-) -> list[str]:
+    saga: Saga,
+    atlas_map: AtlasMap | None,
+    values: dict[str, Any],
+    keep: PictureKeeper = keep_local,
+) -> list[str] | Refuse:
+    """Save the form. A new picture is kept first: one that isn't (it
+    can't be read, or the host didn't take it) leaves the map as it was."""
+    chosen = _new_picture(atlas_map, values.get("picture"))
+    kept = _kept_picture(chosen, keep) if chosen is not None else None
+    if isinstance(kept, Refuse):
+        return kept
     tribunal_id = values.get("tribunal") or None
     if atlas_map is None:
         atlas_map = add_map(saga, values["name"], tribunal_id)
@@ -740,10 +712,9 @@ def _apply_map(
         move_map(saga, atlas_map, tribunal_id)
     atlas_map.credit = values.get("credit") or ""
     said: list[str] = []
-    chosen = _new_picture(atlas_map, values.get("picture"))
-    if chosen is not None:
+    if kept is not None:
         old = (atlas_map.width, atlas_map.height)
-        atlas_map.picture, atlas_map.width, atlas_map.height = store_picture(chosen)
+        atlas_map.picture, atlas_map.width, atlas_map.height = kept
         if _strays(old, (atlas_map.width, atlas_map.height)) and any(
             pin.map_id == atlas_map.id for pin in saga.pins
         ):
@@ -768,12 +739,16 @@ def _strays(old: tuple[int, int], new: tuple[int, int]) -> bool:
     )
 
 
-def map_form(saga: Saga, atlas_map: AtlasMap | None = None) -> Form:
-    """Add a map, or edit `atlas_map`."""
+def map_form(
+    saga: Saga, atlas_map: AtlasMap | None = None, keep: PictureKeeper = keep_local
+) -> Form:
+    """Add a map, or edit `atlas_map`; a new picture is kept by `keep` (the
+    window's saga store: this computer's maps folder, or a Joined game's
+    host)."""
     return Form(
         f"Edit {escape(atlas_map.name)}" if atlas_map else "New Map",
         lambda: map_fields(saga, atlas_map),
-        lambda values: _apply_map(saga, atlas_map, values),
+        lambda values: _apply_map(saga, atlas_map, values, keep),
         validate=lambda values: map_problem(atlas_map, values),
         save_label="Save" if atlas_map else "Add",
         help_id=HELP_ID,
