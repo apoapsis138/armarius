@@ -2604,15 +2604,22 @@ class MainWindow(QMainWindow):
         if session is None or not joined.is_storyguide(self.player):
             return None
         return ServerLine(
-            self.palette_, self.update_notices, session.host_version, self.open_help_at
+            self.palette_,
+            self.update_notices,
+            lambda: session.host_version,
+            self.open_help_at,
         )
 
     def open_help_at(self, topic_id: str) -> None:
         """Open Help at `topic_id`, below the page on show."""
         self.open_help()
-        page = self.page()
-        if isinstance(page, HelpPage):
+        if (page := self._help_on_show()) is not None:
             page.show_topic(topic_id)
+
+    def _help_on_show(self) -> HelpPage | None:
+        """Help, when it is the page on show."""
+        page = self.page()
+        return page if isinstance(page, HelpPage) else None
 
     def _placer(self) -> Placer:
         """What the page on show sets out itself (menu_forms.PLACES)."""
@@ -2717,8 +2724,7 @@ class MainWindow(QMainWindow):
             self.leave_title(title_page.HELP)
         else:
             self.open_help()
-        page = self.page()
-        if isinstance(page, HelpPage):
+        if (page := self._help_on_show()) is not None:
             page.show_plain(f"Armarius {notice.version}", notice.notes)
 
     def _badge_gear(self, _notice: object = None) -> None:

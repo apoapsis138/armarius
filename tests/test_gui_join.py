@@ -28,9 +28,12 @@ from ars_magica_manager import (
     settings,
     storage,
     updates,
+    viewing,
+    virtual_tabletop,
 )
 from ars_magica_manager.commands import Form
 from ars_magica_manager.gui import joined, pictures, server_behind
+from ars_magica_manager.gui.help import HelpPage
 from ars_magica_manager.gui.join import JoinWindow
 from ars_magica_manager.gui.seat_chip import cut
 from ars_magica_manager.gui.themes import PALETTES
@@ -374,7 +377,7 @@ def test_a_player_changes_their_passcode_and_stays_signed_in(
 def test_a_storyguides_seat_runs_the_saga_but_not_who_may_join(
     running: Running,
 ) -> None:
-    from ars_magica_manager import seat, viewing
+    from ars_magica_manager import seat
 
     host = storage.load_saga(running.hosted.saga.id)
     anna = players.find(host, "Anna")
@@ -428,6 +431,19 @@ def _newer_minor_found(monkeypatch: pytest.MonkeyPatch) -> str:
     return newest
 
 
+def _storyguide_seat(running: Running) -> MainWindow:
+    """Anna made a storyguide, then joined: her window, in Player view."""
+    host = storage.load_saga(running.hosted.saga.id)
+    anna = players.find(host, "Anna")
+    assert anna is not None
+    anna.role = players.STORYGUIDE
+    storage.save_saga(host)
+    main, dialog = _joined_window(running)
+    assert dialog.session is not None
+    joined.open_joined(main, dialog.session)
+    return main
+
+
 def _server_line(main: MainWindow) -> QLabel | None:
     page = main.page()
     assert page is not None
@@ -442,19 +458,9 @@ def test_a_storyguides_seat_hears_the_server_is_behind_on_players(
     """The server never checks for itself: the storyguide's Players says
     it runs an older version than the newest release, and links to the
     help on updating it."""
-    from ars_magica_manager import viewing, virtual_tabletop
-    from ars_magica_manager.gui.help import HelpPage
-
     newest = _newer_minor_found(monkeypatch)
     virtual_tabletop.set_on(True)
-    host = storage.load_saga(running.hosted.saga.id)
-    anna = players.find(host, "Anna")
-    assert anna is not None
-    anna.role = players.STORYGUIDE
-    storage.save_saga(host)
-    main, dialog = _joined_window(running)
-    assert dialog.session is not None
-    joined.open_joined(main, dialog.session)
+    main = _storyguide_seat(running)
     try:
         main.toggle_player_view()
         assert viewing.current().is_storyguide
@@ -474,12 +480,13 @@ def test_a_storyguides_seat_hears_the_server_is_behind_on_players(
 def test_a_players_seat_has_no_server_line(
     running: Running, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """A player's seat has no chapter with Players, and no line to give."""
     _newer_minor_found(monkeypatch)
     main, dialog = _joined_window(running)
     assert dialog.session is not None
     joined.open_joined(main, dialog.session)
     try:
-        assert main.page().findChild(QLabel, "server-behind") is None  # type: ignore[union-attr]
+        assert main._server_line() is None
     finally:
         main.end_joined()
 

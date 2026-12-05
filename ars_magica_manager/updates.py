@@ -577,12 +577,15 @@ def seat_note(seat_version: str, ours: str = __version__) -> str:
 @dataclass(frozen=True)
 class ServerBehind:
     """A self-hosted saga's server (`host`) runs an older version than the
-    newest release the App update check found (`newest`); `new_major` when
-    that release starts a new major version."""
+    newest release the App update check found (`newest`)."""
 
-    host: str
-    newest: str
-    new_major: bool
+    host: Version
+    newest: Version
+
+    @property
+    def new_major(self) -> bool:
+        """Whether the newest release starts a new major version."""
+        return self.newest[0] > self.host[0]
 
     @property
     def words(self) -> str:
@@ -590,16 +593,15 @@ class ServerBehind:
         (ARMARIUS_VERSION=5) isn't offered a new major's update, and the
         desktop can't tell whether it is held, so a new major is named as
         one, not as an update to click."""
+        host, newest = version_text(self.host), version_text(self.newest)
         if self.new_major:
-            major = self.newest.split(".", 1)[0]
             return (
-                f"The server runs {self.host}, and {self.newest} is out, a new "
-                f"major version: every player moves to {major} with it. A server "
-                f"held at {self.host.split('.', 1)[0]} stays there until you "
-                "change it."
+                f"The server runs {host}, and {newest} is out, a new major "
+                f"version: every player moves to {self.newest[0]} with it. A "
+                f"server held at {self.host[0]} stays there until you change it."
             )
         return (
-            f"The server runs {self.host}, and {self.newest} is out. "
+            f"The server runs {host}, and {newest} is out. "
             "Update it in your server's Docker app."
         )
 
@@ -616,6 +618,4 @@ def server_behind(host: str, copy: Copy) -> ServerBehind | None:
     newest = parse_version(release.version) if release is not None else None
     if theirs is None or newest is None or newest <= theirs:
         return None
-    return ServerBehind(
-        version_text(theirs), version_text(newest), newest[0] > theirs[0]
-    )
+    return ServerBehind(theirs, newest)

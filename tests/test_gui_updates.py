@@ -12,12 +12,13 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication
 
 from ars_magica_manager import settings, storage, updates
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.help import HelpPage
 from ars_magica_manager.gui.join import offers_update, reach_problem
+from ars_magica_manager.gui.server_behind import ServerLine
 from ars_magica_manager.gui.settings_window import SettingsWindow
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.updates import UpdateNotices, UpdateRow
@@ -126,10 +127,20 @@ def test_a_desktop_hosting_its_own_saga_has_no_server_line() -> None:
     saga = Saga(id="own", name="Own")
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])
-    for chapter in window.page().chapters():  # type: ignore[union-attr]
-        window.page().codex.open_chapter(chapter)  # type: ignore[union-attr]
-        assert window.page().findChild(QLabel, "server-behind") is None  # type: ignore[union-attr]
+    assert window._server_line() is None
     window.close()
+
+
+@pytest.mark.usefixtures("app", "found")
+def test_the_server_line_reads_the_servers_version_each_time() -> None:
+    """A server restarts when it updates, and the seat joins it again."""
+    server = {"version": "5.3.0"}
+    notices = UpdateNotices(updates.Build())
+    line = ServerLine(SCRIPTORUM, notices, lambda: server["version"], lambda _t: None)
+    assert not line.isHidden()
+    server["version"] = "99.0.0"
+    notices.changed.emit(None)
+    assert line.isHidden()
 
 
 @pytest.mark.usefixtures("app", "found")

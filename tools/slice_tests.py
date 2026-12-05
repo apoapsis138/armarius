@@ -76,6 +76,11 @@ EVERYTHING = {
 # that check them. Keys are paths relative to the repo, or a folder ending
 # in "/" for everything under it.
 AREA_TESTS: dict[str, tuple[str, ...]] = {
+    # A storyguide seat's line saying the server is behind, on Players.
+    "ars_magica_manager/gui/server_behind.py": (
+        "test_gui_join.py",
+        "test_gui_updates.py",
+    ),
     # The Conditions section's rows and its Edit and End.
     "ars_magica_manager/forms/condition.py": ("test_gui_conditions.py",),
     # Every ruled table (RuledRows), across the pages swapped in turn, and

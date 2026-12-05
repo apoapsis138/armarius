@@ -34,7 +34,8 @@ def test_a_server_behind_the_newest_release_is_named_with_both_versions(
 ) -> None:
     _found(checking, "v5.4.0")
     behind = updates.server_behind("5.3.0", checking)
-    assert behind == updates.ServerBehind("5.3.0", "5.4.0", new_major=False)
+    assert behind == updates.ServerBehind((5, 3, 0), (5, 4, 0))
+    assert not behind.new_major
     assert behind.words == (
         "The server runs 5.3.0, and 5.4.0 is out. "
         "Update it in your server's Docker app."
@@ -46,7 +47,7 @@ def test_a_server_held_at_an_older_major_hears_of_the_new_major(
 ) -> None:
     _found(checking, "v6.0.0")
     behind = updates.server_behind("5.3.0", checking)
-    assert behind is not None and behind.new_major and behind.newest == "6.0.0"
+    assert behind is not None and behind.new_major and behind.newest == (6, 0, 0)
     # It may be held at 5 (ARMARIUS_VERSION=5): not told to click Update.
     assert behind.words == (
         "The server runs 5.3.0, and 6.0.0 is out, a new major version: every "
