@@ -36,6 +36,7 @@ from ..form_spec import DialogField, ListEditor, attr, description_field, pairs
 from ..markup import escape, problem
 from ..models import (
     CHARGED,
+    DEVICE_HOLDER_KINDS,
     DEVICE_PAYMENTS,
     DEVICE_TYPES,
     EFFECT_EXPIRIES,
@@ -55,6 +56,7 @@ from ..models import (
     ShapeMaterialDef,
     new_instance_id,
 )
+from ..models.common import is_one_of
 from ..rules import enchantment, lab_items, tmre_numerology, verditius
 from ..rules.powers import ITEM_VIRTUES
 from . import experimental_effects
@@ -106,7 +108,10 @@ def component_fields(component: DeviceComponent | None) -> list[DialogField]:
 
 def component_live(values: dict[str, Any]) -> str:
     """The component form's live line: its capacity."""
-    c = DeviceComponent("", values.get("material") or "", values.get("size") or "")
+    material, size = values.get("material"), values.get("size")
+    if not (is_one_of(material, ENCHANT_MATERIALS) and is_one_of(size, ENCHANT_SIZES)):
+        return "Capacity: 0 pawns"
+    c = DeviceComponent("", material, size)
     return f"Capacity: {enchantment.component_capacity(c)} pawns"
 
 
@@ -354,7 +359,9 @@ def device_from_values(
     copy.name = values.get("name", device.name) or ""
     copy.type = typed
     copy.talisman = typed == INVESTED and bool(values.get("talisman", device.talisman))
-    copy.holder_kind, copy.holder_id = (kind, holder_id) if holder else (None, None)
+    copy.holder_kind, copy.holder_id = (
+        (kind, holder_id) if is_one_of(kind, DEVICE_HOLDER_KINDS) else (None, None)
+    )
     copy.maker_id = (
         maker_choice if maker_choice and maker_choice != OTHER_MAKER else None
     )
@@ -827,7 +834,9 @@ def device_form(
 
 
 #: The effect's text fields a blank select leaves "" (not None).
-_EFFECT_TEXT = frozenset({"technique", "form", "linked_to", "uses_per_day", "expiry"})
+_EFFECT_TEXT = frozenset({"technique", "form", "linked_to"})
+#: The effect's fixed-list fields a blank select leaves as they were.
+_EFFECT_KEPT = frozenset({"uses_per_day", "expiry"})
 
 
 def effect_from_values(
@@ -838,6 +847,8 @@ def effect_from_values(
     copy = replace(effect)
     for key, value in values.items():
         if not hasattr(copy, key) or key == experimental_effects.KEY:
+            continue
+        if value is None and key in _EFFECT_KEPT:
             continue
         setattr(copy, key, "" if value is None and key in _EFFECT_TEXT else value)
     if not copy.restricted_use:

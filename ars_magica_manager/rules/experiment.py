@@ -37,6 +37,8 @@ from typing import Any
 
 from ..markup import plural
 from ..models import Breakthrough, Character, ExperimentalEffect, Saga, SeasonPlan
+from ..models.ancient_magic import BREAKTHROUGH_KINDS, BreakthroughKind
+from ..models.common import is_one_of
 from . import dice, scores
 from . import xp as xp_rules
 from .rounding import round_up
@@ -58,7 +60,7 @@ STABILIZE = "stabilize_discovery"
 INTEGRATE = "integrate_insight"
 ACTIVITIES: tuple[str, ...] = (STABILIZE, INTEGRATE)
 #: Breakthrough kinds and their typical point targets.
-KINDS: dict[str, int] = {"Minor": 30, "Major": 45, "Hermetic": 60}
+KINDS: dict[BreakthroughKind, int] = {"Minor": 30, "Major": 45, "Hermetic": 60}
 INSIGHT_EASE = 18
 MAX_RISK = 3
 
@@ -865,16 +867,29 @@ def find_goal(character: Character, name: str) -> Breakthrough | None:
     )
 
 
-def goal(character: Character, name: str, kind: str = "Minor") -> Breakthrough:
+def typical_target(kind: object) -> int:
+    """The typical point target of a kind of Breakthrough (read from text
+    or a form): a Minor one's for a word that isn't a kind."""
+    return KINDS[kind] if is_one_of(kind, BREAKTHROUGH_KINDS) else KINDS["Minor"]
+
+
+def goal_kind(character: Character, name: object) -> BreakthroughKind:
+    """The kind of the magus's research goal `name` (Minor for one the
+    magus doesn't have)."""
+    found = next((b for b in character.breakthroughs if b.name == name), None)
+    return found.kind if found is not None else "Minor"
+
+
+def goal(
+    character: Character, name: str, kind: BreakthroughKind = "Minor"
+) -> Breakthrough:
     """The magus's research goal called `name`, made if new."""
     found = next(
         (b for b in character.breakthroughs if b.name.lower() == name.strip().lower()),
         None,
     )
     if found is None:
-        found = Breakthrough(
-            name=name.strip(), kind=kind, target=KINDS.get(kind, KINDS["Minor"])
-        )
+        found = Breakthrough(name=name.strip(), kind=kind, target=KINDS[kind])
         character.breakthroughs.append(found)
     return found
 

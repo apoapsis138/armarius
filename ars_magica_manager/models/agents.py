@@ -4,10 +4,16 @@ of Men pp. 22-25). The rules are rules.agents'."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from .common import known_fields
 from .traits import new_instance_id
+
+#: A potential agent's Social Status (Lords of Men p. 23):
+#: rules.agents.STATUS_RESISTANCE's keys, in its order.
+AgentStatus = Literal[
+    "major_virtue", "minor_virtue", "free", "minor_flaw", "major_flaw"
+]
 
 
 @dataclass
@@ -16,7 +22,7 @@ class Agent:
 
     name: str
     #: The agent's social standing (rules.agents.STATUS_RESISTANCE's keys).
-    status: str = "free"
+    status: AgentStatus = "free"
     #: The flaws and resources that make him harder to win
     #: (rules.agents.MODIFIERS' keys), counted once each.
     modifiers: list[str] = field(default_factory=list)

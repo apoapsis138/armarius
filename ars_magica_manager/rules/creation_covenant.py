@@ -43,6 +43,7 @@ from ..models import (
     Saga,
     character_age,
 )
+from ..models.covenant import PowerLevelName
 from . import base_covenants, covenfolk, creation_access, enchantment, realms, vis_kinds
 from . import library as book_rules
 from . import options as rule_options
@@ -81,7 +82,7 @@ SETUP_SOURCE = (
 
 @dataclass(frozen=True)
 class PowerLevel:
-    name: str
+    name: PowerLevelName
     #: The Build Points it spends: at least `least`, at most `most` (None:
     #: no top).
     least: int
@@ -99,7 +100,7 @@ POWER_LEVELS: tuple[PowerLevel, ...] = (
     PowerLevel("High", 1250, 2500, None, 50),
     PowerLevel("Legendary", 2500, None, None, 100),
 )
-POWER_BY_NAME = {p.name: p for p in POWER_LEVELS}
+POWER_BY_NAME: dict[str, PowerLevel] = {p.name: p for p in POWER_LEVELS}
 
 
 def band(power: PowerLevel) -> str:

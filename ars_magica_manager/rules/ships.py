@@ -74,7 +74,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import Character, Covenant, Possession, Saga
-from ..models.ships import Ship
+from ..models.common import is_one_of
+from ..models.ships import Ship, ShipTypeKey
 from . import equipment
 from .lab import ability_score
 from .rounding import round_down, round_up
@@ -157,7 +158,7 @@ DEFAULT_PROFESSION = "Profession: Sailor"
 class ShipType:
     """A line of HP p. 54's Ship Sizes and Capacity table."""
 
-    key: str
+    key: ShipTypeKey
     name: str
     size: int
     tons: int
@@ -168,7 +169,7 @@ class ShipType:
 
 
 #: The book's ship types (HP p. 54), smallest first.
-SHIP_TYPES: dict[str, ShipType] = {
+SHIP_TYPES: dict[ShipTypeKey, ShipType] = {
     t.key: t
     for t in (
         ShipType("ferry", "Small river ferry", 3, 1, 2, 0.2, 2, "Small river ferry"),
@@ -219,10 +220,15 @@ def _tons(tons: float) -> str:
     return f"{tons:g} ton" + ("" if tons == 1 else "s")
 
 
-def type_fills(key: str, kind_name: str) -> dict[str, object]:
+def ship_type(key: object) -> ShipType | None:
+    """The ship type `key` names, or None for none."""
+    return SHIP_TYPES[key] if is_one_of(key, SHIP_TYPES) else None
+
+
+def type_fills(key: object, kind_name: str) -> dict[str, object]:
     """What choosing a type fills in: size, cargo and crew, and her kind
     unless one of the user's own is typed."""
-    found = SHIP_TYPES.get(key)
+    found = ship_type(key)
     if found is None:
         return {}
     filled: dict[str, object] = {
@@ -364,7 +370,7 @@ def enchanting_modifier(ship: Ship) -> int:
 
 def book_cost(ship: Ship) -> float | None:
     """HP p. 54's price for her type (None: typed in)."""
-    found = SHIP_TYPES.get(ship.ship_type)
+    found = SHIP_TYPES.get(ship.ship_type) if ship.ship_type else None
     return None if found is None else found.cost
 
 

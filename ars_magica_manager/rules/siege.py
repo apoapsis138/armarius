@@ -49,22 +49,24 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
+from typing import get_args
 
 from .. import dice_text
 from ..models import WALLS, Outwork, Saga, Siege
+from ..models.conflicts import SiegeQuality
 from . import dice
 from .scores import ability_level
 
 SOURCE = "Lords of Men, Chapter Eight: Siegecraft, pp. 109-116"
-QUALITIES = ("Shoddy", "Standard", "Superior", "Excellent")
+QUALITIES: tuple[SiegeQuality, ...] = get_args(SiegeQuality)
 INTERVALS = ("Day", "Week", "Month", "Season", "Year")
-DEFENSES: dict[str, tuple[str, int]] = {
+DEFENSES: dict[SiegeQuality, tuple[str, int]] = {
     "Shoddy": ("Day", 1),
     "Standard": ("Week", 2),
     "Superior": ("Month", 3),
     "Excellent": ("Season", 4),
 }
-SUPPLIES: dict[str, tuple[str, int]] = {
+SUPPLIES: dict[SiegeQuality, tuple[str, int]] = {
     "Shoddy": ("Week", 1),
     "Standard": ("Month", 3),
     "Superior": ("Season", 5),
@@ -102,8 +104,8 @@ def wall_damage_levels(defense_bonus: int, size: int) -> int:
 @dataclass(frozen=True)
 class Castle:
     groups: int
-    defenses: str = "Standard"
-    supplies: str = "Standard"
+    defenses: SiegeQuality = "Standard"
+    supplies: SiegeQuality = "Standard"
     enchanted: bool = False
     moat: bool = False
 
@@ -132,7 +134,7 @@ class Castle:
         return SUPPLIES[self.supplies][1]
 
 
-def worse(quality: str) -> str | None:
+def worse(quality: SiegeQuality) -> SiegeQuality | None:
     """The quality a step down (None below Shoddy: at Shoddy, failing a
     supplies roll means surrender)."""
     index = QUALITIES.index(quality)
@@ -304,7 +306,7 @@ def engine_groups(
 
 #: A lord's castle's Defenses by its kind: a free choice Standard, a minor
 #: castle Superior, a great castle Excellent (Lords of Men p. 111).
-CASTLE_KIND_DEFENSES: dict[str, str] = {
+CASTLE_KIND_DEFENSES: dict[str, SiegeQuality] = {
     "free": "Standard",
     "minor": "Superior",
     "great": "Excellent",

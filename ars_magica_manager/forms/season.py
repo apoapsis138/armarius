@@ -189,14 +189,7 @@ def season_plan_from(
         ),
         details=values.get("details") or "",
         correspondence=values.get("correspondence") or "",
-        research_kind=next(
-            (
-                g.kind
-                for g in character.breakthroughs
-                if g.name == values.get("research")
-            ),
-            "Minor",
-        ),
+        research_kind=experiment.goal_kind(character, values.get("research")),
         **{
             # A supplement activity's title and level, unless the activity
             # reads its own.

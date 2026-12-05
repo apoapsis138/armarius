@@ -6,11 +6,15 @@ Winter), each drawn in its own manner. The saga chooses its set
 
 from __future__ import annotations
 
-from .models import SEASONS, Saga, Season
+from typing import Final
 
-STAINED_GLASS = "stained_glass"
+from .models import SEASONS, Saga, Season
+from .models.common import is_one_of
+from .models.saga import MedallionSet
+
+STAINED_GLASS: Final = "stained_glass"
 #: Each set's key, name and what it looks like.
-SETS: tuple[tuple[str, str, str], ...] = (
+SETS: tuple[tuple[MedallionSet, str, str], ...] = (
     (
         STAINED_GLASS,
         "Stained glass",
@@ -35,9 +39,9 @@ KEYS = tuple(key for key, _, _ in SETS)
 LATIN = {"Spring": "VER", "Summer": "AESTAS", "Autumn": "AUTUMNUS", "Winter": "HIEMS"}
 
 
-def chosen(saga: Saga) -> str:
+def chosen(saga: Saga) -> MedallionSet:
     """The saga's set (stained glass when it names none the app knows)."""
-    return saga.medallions if saga.medallions in KEYS else STAINED_GLASS
+    return saga.medallions if is_one_of(saga.medallions, KEYS) else STAINED_GLASS
 
 
 def options() -> list[tuple[str, str]]:

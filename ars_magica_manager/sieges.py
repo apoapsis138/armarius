@@ -30,6 +30,7 @@ from .models import (
     SiegeEvent,
     details_list,
 )
+from .models.common import is_one_of
 from .recorded_dice import RecordingDice
 from .rules import battle
 from .rules import siege as rules
@@ -408,8 +409,9 @@ def _fill_from_castle(saga: Saga, siege: Siege, picked: str) -> None:
         siege.defenses = rules.CASTLE_KIND_DEFENSES[castle["kind"]]
     if castle.get("groups"):
         siege.garrison = int(castle["groups"])
-    if castle.get("supply"):
-        siege.supplies = castle["supply"]
+    supply = castle.get("supply")
+    if is_one_of(supply, rules.QUALITIES):
+        siege.supplies = supply
     siege.moat = siege.moat or bool(castle.get("moat"))
 
 

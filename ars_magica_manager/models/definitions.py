@@ -4,7 +4,7 @@ equipment and the rest."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Final, Literal, get_args
 
 from .common import (
     ABILITY_CATEGORIES,
@@ -394,7 +394,7 @@ class CovenantSituationDef:
 
 
 #: The eight Characteristics, as an Ability's roll names them.
-ROLL_CHARACTERISTICS: tuple[str, ...] = (
+RollCharacteristic = Literal[
     "Intelligence",
     "Perception",
     "Strength",
@@ -403,7 +403,8 @@ ROLL_CHARACTERISTICS: tuple[str, ...] = (
     "Communication",
     "Dexterity",
     "Quickness",
-)
+]
+ROLL_CHARACTERISTICS: tuple[RollCharacteristic, ...] = get_args(RollCharacteristic)
 
 
 @dataclass(frozen=True)
@@ -503,28 +504,31 @@ class HouseDef:
         return cls(**known_fields(cls, data))
 
 
-HEDGE_TRADITION = "Hedge Tradition"
-MYSTERY_CULT = "Mystery Cult"
+HEDGE_TRADITION: Final = "Hedge Tradition"
+MYSTERY_CULT: Final = "Mystery Cult"
 #: What kind of tradition one is, cutting across the books. Each term is
 #: the books' own: House Ex Miscellanea's traditions (HoH:S), Mystery Cults
 #: (TMRE, HoH:MC), hedge traditions (HMRE), faerie wizardry (RoP:F pp.
 #: 135-136), holy traditions (RoP:D p. 47), infernal traditions (RoP:I),
 #: rival traditions (RM pp. 6, 8) and ancient magic (AM).
-TRADITION_CATEGORIES: tuple[str, ...] = (
+TraditionCategory = Literal[
     "Ex Miscellanea Tradition",
-    MYSTERY_CULT,
-    HEDGE_TRADITION,
+    "Mystery Cult",
+    "Hedge Tradition",
     "Faerie Tradition",
     "Holy Tradition",
     "Infernal Tradition",
     "Rival Tradition",
     "Ancient Tradition",
-)
+]
+TRADITION_CATEGORIES: tuple[TraditionCategory, ...] = get_args(TraditionCategory)
 
 #: The realms a non-Hermetic tradition's magic can belong to.
-TRADITION_REALMS: tuple[str, ...] = ("Magic", "Faerie", "Divine", "Infernal")
+TraditionRealm = Literal["Magic", "Faerie", "Divine", "Infernal"]
+TRADITION_REALMS: tuple[TraditionRealm, ...] = get_args(TraditionRealm)
 #: Whether a tradition's members have The Gift: all, some or none.
-TRADITION_GIFT: tuple[str, ...] = ("required", "optional", "never")
+TraditionGift = Literal["required", "optional", "never"]
+TRADITION_GIFT: tuple[TraditionGift, ...] = get_args(TraditionGift)
 
 
 @dataclass(frozen=True)
@@ -534,7 +538,7 @@ class TraditionTraining:
     a Gifted member's Opening gives. Names are Ability catalog names (a
     family filled in, "Craft: Runes"); Virtues are catalog ids."""
 
-    gift: str = "optional"
+    gift: TraditionGift = "optional"
     #: A Gifted member's apprenticeship: xp on the tradition's Arts and
     #: Abilities, and levels of its spells or scripts.
     xp: int = 0
@@ -580,14 +584,18 @@ class TraditionTraining:
 
 #: How a casting kind finds its scores (rules.hedge_casting.KINDS): a
 #: Technique and a Form; one Ability; the lowest of the runes a script uses.
-CASTING_KINDS: tuple[str, ...] = ("art_pair", "ability", "rune", "song")
+CastingKind = Literal["art_pair", "ability", "rune", "song"]
+CASTING_KINDS: tuple[CastingKind, ...] = get_args(CastingKind)
 #: The die a casting total adds.
-CASTING_DICE: tuple[str, ...] = ("stress", "simple", "none")
+CastingDie = Literal["stress", "simple", "none"]
+CASTING_DICE: tuple[CastingDie, ...] = get_args(CastingDie)
 #: How many pawns of vis a casting may use: each Art's score (the Hermetic
 #: rule), the Ability or rune used, or the sum of the tradition's Forms.
-VIS_CAPS: tuple[str, ...] = ("arts", "score", "forms", "none")
+VisCap = Literal["arts", "score", "forms", "none"]
+VIS_CAPS: tuple[VisCap, ...] = get_args(VisCap)
 #: How a casting's botch dice are counted (CastingRule.botch).
-BOTCH_RULES: tuple[str, ...] = ("hermetic", "magnitude", "none")
+BotchRule = Literal["hermetic", "magnitude", "none"]
+BOTCH_RULES: tuple[BotchRule, ...] = get_args(BotchRule)
 #: Hedge Magic's Magical Defenses (Hedge Magic RE, Ch. 1).
 DEFENSE_KINDS: tuple[str, ...] = (
     "Accelerated Expiry",
@@ -606,7 +614,7 @@ class CastingRule:
     it falls short. A season's Lab Total (`lab`) adds no die."""
 
     name: str
-    kind: str = "art_pair"
+    kind: CastingKind = "art_pair"
     #: The Characteristic every total adds; `characteristics` names one
     #: per Art or Ability instead (Animal Ken: Communication).
     characteristic: str = ""
@@ -624,7 +632,7 @@ class CastingRule:
     #: An Ability no score the rule uses may count above (Galdor Wisdom
     #: caps a Song Talent, Land of Fire & Ice p. 46).
     capped_by: str = ""
-    die: str = "stress"
+    die: CastingDie = "stress"
     divisor: int = 1
     #: The division rounds up instead of down (storm wizards' ice
     #: harvesting, Against the Dark p. 130).
@@ -639,7 +647,7 @@ class CastingRule:
     magnitude_is_score: bool = False
     fatigue: str = ""
     vis_per_pawn: int = 2
-    vis_cap: str = "arts"
+    vis_cap: VisCap = "arts"
     #: Which vis it may use, as the book words it.
     vis: str = ""
     #: Whether an unGifted member may boost it with vis.
@@ -653,7 +661,7 @@ class CastingRule:
     #: "magnitude", the effect's magnitude + the aura (an Amazon rite);
     #: "none". `botch_extra` adds to them (Wildfire's two), and
     #: `botch_notes` says what else does, as the book words it.
-    botch: str = "hermetic"
+    botch: BotchRule = "hermetic"
     botch_extra: int = 0
     botch_notes: str = ""
     notes: str = ""
@@ -740,7 +748,7 @@ class OpeningRule:
     the highest and the lowest of some, the aura), and the Flaw a student
     takes for each of the tradition's Arts the master has below 2."""
 
-    characteristic: str = "Intelligence"
+    characteristic: RollCharacteristic = "Intelligence"
     adds: list[str] = field(default_factory=list)
     highest_of: list[str] = field(default_factory=list)
     lowest_of: list[str] = field(default_factory=list)
@@ -807,7 +815,7 @@ class InitiationRule:
     Lore + the Script's bonus) and its scripts. `roll_less`: the Forest
     Paths' kind, which gives its Flaw then its Virtue with no roll."""
 
-    characteristic: str = "Presence"
+    characteristic: RollCharacteristic = "Presence"
     lore: str = ""
     self_initiation: bool = True
     roll_less: bool = False
@@ -871,7 +879,8 @@ class PoolDef:
 
 #: How a tradition's Warping is shown: the book's words only, or worked
 #: out (an elementalist's elemental Personality Traits).
-WARPING_KINDS = ("note", "elemental_traits")
+WarpingKind = Literal["note", "elemental_traits"]
+WARPING_KINDS: tuple[WarpingKind, ...] = get_args(WarpingKind)
 
 
 @dataclass(frozen=True)
@@ -881,7 +890,7 @@ class WarpingRule:
     whether the app works it out."""
 
     name: str
-    kind: str = "note"
+    kind: WarpingKind = "note"
     replaces_twilight: bool = False
     trigger: str = ""
     notes: str = ""
@@ -917,7 +926,8 @@ class BondRule:
 #: level 5; "three", 3 levels a magnitude (Soqotran levels, the Augustan
 #: and utiseta Ease Factors); "none", the guideline's level is the
 #: effect's (a rune's level, an Ease Factor table's row).
-LEVEL_STEPS: tuple[str, ...] = ("hermetic", "three", "none")
+LevelSteps = Literal["hermetic", "three", "none"]
+LEVEL_STEPS: tuple[LevelSteps, ...] = get_args(LevelSteps)
 #: The parameters an effect names.
 EFFECT_PARAMETER_KINDS: tuple[str, ...] = ("range", "duration", "target")
 
@@ -987,13 +997,13 @@ class TraditionDef:
     name: str
     #: The book(s) it's from (sourcebooks), as on the other catalogs.
     source: str = "HMRE"
-    realm: str = "Magic"
+    realm: TraditionRealm = "Magic"
     #: The realm its magic reads an aura as outside a Magic aura, when not
     #: `realm`: the landvaettir's Faerie (Land of Fire & Ice p. 33).
     outside_magic: str = ""
     #: What kind of tradition it is (TRADITION_CATEGORIES), cutting across
     #: the books; set by hand from them, not worked out from its rules.
-    category: str = HEDGE_TRADITION
+    category: TraditionCategory = HEDGE_TRADITION
     #: Other realms its magic can belong to, by version or practitioner
     #: (`realm` is the usual one, which the rules read), and why.
     other_realms: list[str] = field(default_factory=list)
@@ -1051,7 +1061,7 @@ class TraditionDef:
     effect_parameters: list[EffectParameter] = field(default_factory=list)
     parameter_bases: dict[str, dict[str, str]] = field(default_factory=dict)
     bases_either_way: bool = False
-    level_steps: str = "hermetic"
+    level_steps: LevelSteps = "hermetic"
     guideline_source: str = ""
 
     def __post_init__(self) -> None:

@@ -34,6 +34,7 @@ from dataclasses import dataclass
 
 from .. import catalog
 from ..models import Creature
+from ..models.creature import FaerieRole
 
 SOURCE = (
     "Realms of Power: Faerie, Chapter Three: Faerie Characters, pp. 45-64; "
@@ -86,7 +87,7 @@ PRETENSE_BASE = 120
 
 
 #: The dramatis personae a faerie may play, each in a line (pp. 140-142).
-ROLES: dict[str, str] = {
+ROLES: dict[FaerieRole, str] = {
     "Hero": "sets off on adventure, seeking a prize or forced to by the villain",
     "Villain": "opposes the hero again and again, to a struggle or a pursuit",
     "Donor": "grants the hero a magical gift, not always willingly",

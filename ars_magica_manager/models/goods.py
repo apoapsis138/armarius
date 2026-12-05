@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Final, Literal, get_args
 
 from .common import known_fields
 
@@ -21,8 +21,10 @@ PRICE_PATTERN = re.compile(
 
 #: A good is a commodity, priced a tun or ton by quality (C&G pp. 140-142),
 #: or a common good, priced each (C&G p. 144).
-COMMODITY, COMMON = "commodity", "common"
-GOOD_KINDS = (COMMODITY, COMMON)
+COMMODITY: Final = "commodity"
+COMMON: Final = "common"
+GoodKind = Literal["commodity", "common"]
+GOOD_KINDS: tuple[GoodKind, ...] = get_args(GoodKind)
 
 
 @dataclass(frozen=True)
@@ -65,7 +67,7 @@ class GoodDef:
 
     id: str
     name: str
-    kind: str = COMMODITY
+    kind: GoodKind = COMMODITY
     #: "bulk", "manufactured" or "luxury" (a common good has none).
     commodity_class: str = ""
     #: The page that describes it.

@@ -29,6 +29,7 @@ from .arts import ART_LOOKUP
 from .csv_import import parse_rows, read_text_any, skipped_preview
 from .markup import PROBLEM_GLYPH, escape, fit, markdown_text, problem
 from .models import (
+    BOOK_OWNER_KINDS,
     BOOK_TYPES,
     TEXT_SPELL,
     Book,
@@ -38,9 +39,12 @@ from .models import (
     Covenant,
     DeviceComponent,
     EnchantedDevice,
+    HolderKind,
     Saga,
     Spell,
 )
+from .models.books import PhysicalForm
+from .models.common import is_one_of
 from .rules import activities, study, tme_books
 from .rules import hybrid_magic as hybrid
 from .rules.library import (
@@ -238,10 +242,12 @@ def owner_value(kind: str | None, owner_id: str | None) -> str:
     return f"{kind}:{owner_id}" if kind and owner_id else ""
 
 
-def parse_owner_value(value: str | None) -> tuple[str | None, str | None]:
-    if not value:
+def parse_owner_value(value: str | None) -> tuple[HolderKind | None, str | None]:
+    """An owner choice's "kind:id" as its kind and id (None, None for no
+    owner, or a kind no book can have)."""
+    kind, _, owner_id = (value or "").partition(":")
+    if not is_one_of(kind, BOOK_OWNER_KINDS):
         return None, None
-    kind, _, owner_id = value.partition(":")
     return kind, owner_id
 
 
@@ -312,7 +318,7 @@ def new_codex(saga: Saga, name: str) -> Codex:
 
 
 def set_owner(
-    saga: Saga, book: Book, owner_kind: str | None, owner_id: str | None
+    saga: Saga, book: Book, owner_kind: HolderKind | None, owner_id: str | None
 ) -> None:
     """Give `book` a new owner. A codex's books are kept together, so the
     others bound with it move too."""
@@ -1050,7 +1056,9 @@ def _kinds_from_row(row: dict[str, str], book: Book) -> None:
         book.opus = opus
     form = row.get("physical_form", "").strip()
     if form:
-        known = {k.lower(): k for k in book_kinds.PHYSICAL_FORMS}
+        known: dict[str, PhysicalForm] = {
+            k.lower(): k for k in book_kinds.PHYSICAL_FORMS
+        }
         if form.lower() not in known:
             raise ValueError(f"unknown physical form {form!r}")
         book.physical_form = known[form.lower()]

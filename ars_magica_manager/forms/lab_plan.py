@@ -1632,7 +1632,7 @@ class LabPlanForm:
             vis_from=self._vis_from(activity, values),
             risk=values.get("risk") or 0,
             research=values.get("research") or "",
-            research_kind=self._goal_kind(values.get("research") or ""),
+            research_kind=ex.goal_kind(self.magus, values.get("research") or ""),
             **read_for_choice(activity, values, self._reads()),
         )
         plan.recreating, plan.recreating_theory = self._recreating_of(activity, values)
@@ -1646,12 +1646,6 @@ class LabPlanForm:
                 plan.vis_art = arts[0] if arts else ""
             plan.other_vis = max(0, values.get("other_vis") or 0)
         return plan
-
-    def _goal_kind(self, name: str) -> str:
-        """The kind of the magus's research goal `name` (Minor for one the
-        magus doesn't have)."""
-        goal = next((g for g in self.magus.breakthroughs if g.name == name), None)
-        return goal.kind if goal is not None else "Minor"
 
     def risk_hint(self) -> str:
         """The chance of a Discovery at each risk the magus may take."""

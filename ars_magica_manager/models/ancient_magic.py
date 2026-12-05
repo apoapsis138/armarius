@@ -7,15 +7,23 @@ rules/ancient_integrations.py."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal, get_args
 
 from ..arts import Art, Form, Technique
 from .common import known_fields
 
 #: The three sources of Insight (DE p. 280; Ancient Magic p. 8).
-INSIGHT_KINDS = ("text", "relic", "teacher")
-#: The kinds of Breakthrough (DE p. 277).
-BREAKTHROUGH_KINDS = ("Minor", "Major", "Hermetic")
+InsightKind = Literal["text", "relic", "teacher"]
+INSIGHT_KINDS: tuple[InsightKind, ...] = get_args(InsightKind)
+#: The kinds of Breakthrough (DE p. 277); rules.experiment.KINDS gives each
+#: its typical point target.
+BreakthroughKind = Literal["Minor", "Major", "Hermetic"]
+BREAKTHROUGH_KINDS: tuple[BreakthroughKind, ...] = get_args(BreakthroughKind)
+#: What reaching a Breakthrough grants (`Breakthrough.grant_kind`): an
+#: Ability (the points become its xp), a Virtue, or a new Range, Duration or
+#: Target; "" is whatever the troupe decides.
+GrantKind = Literal["Ability", "Virtue", "Parameter"]
+GRANT_KINDS: tuple[GrantKind, ...] = get_args(GrantKind)
 
 
 @dataclass(frozen=True)
@@ -24,7 +32,7 @@ class InsightSource:
     and whether it gives Insight toward the chapter's integrations."""
 
     name: str
-    kind: str
+    kind: InsightKind
     gives: str
     insight: bool = True
     pages: str = ""
@@ -106,10 +114,10 @@ class IntegrationNote:
     bonus_virtues: tuple[str, ...] = ()
     #: The integration that must be reached first (its name).
     requires: str = ""
-    kind: str = ""
+    kind: BreakthroughKind | Literal[""] = ""
     target: int = 0
     gives: str = ""
-    grant_kind: str = ""
+    grant_kind: GrantKind | Literal[""] = ""
     grant: str = ""
     learned: str = ""
 

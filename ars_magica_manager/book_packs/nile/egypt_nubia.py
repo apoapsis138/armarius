@@ -4,9 +4,10 @@ Names shared with The Cradle and the Crescent and Blood and Sand are kept exactl
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from ...models import Neighbour
+from ...models.common import Realm
 from ...rules import egyptian_tombs as et
 from ...tombs import TombCurse, TombTrap, TombWard
 from ..builder import (
@@ -86,7 +87,7 @@ def _seed(
     where: Neighbour,
     secrets: Secrets = "",
     antagonist: str = "",
-    realm: str = "",
+    realm: Realm | Literal[""] = "",
     stages: list[dict[str, Any]] | None = None,
 ) -> Neighbour:
     """A story seed: a threat that waits until the storyguide begins it."""

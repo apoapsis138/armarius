@@ -11,7 +11,7 @@ from .common import Season, known_fields
 from .ships import Ship
 
 #: The kinds of covenant inhabitant, in the order the Inhabitants tab lists them.
-INHABITANT_KINDS: tuple[str, ...] = (
+InhabitantKind = Literal[
     "magus",
     "companion",
     "specialist",
@@ -21,7 +21,8 @@ INHABITANT_KINDS: tuple[str, ...] = (
     "horse",
     "hound",
     "livestock",
-)
+]
+INHABITANT_KINDS: tuple[InhabitantKind, ...] = get_args(InhabitantKind)
 
 #: The Covenant Role choices for a Companion or Specialist. Steward,
 #: Chamberlain, Turb Captain and Autocrat each earn the covenant a Loyalty
@@ -70,27 +71,29 @@ CraftField = Literal[
 CRAFT_FIELDS: tuple[CraftField, ...] = get_args(CraftField)
 
 #: Loyalty situational-modifier choices (Equipment, Money), default first noted.
-LOYALTY_EQUIPMENT: tuple[str, ...] = (
+LoyaltyEquipment = Literal[
     "Only inexpensive",
     "Standard",
     "Standard + 1 expensive piece",
     "Anything they need",
-)
-LOYALTY_EQUIPMENT_DEFAULT = "Standard"
-LOYALTY_MONEY: tuple[str, ...] = (
+]
+LOYALTY_EQUIPMENT: tuple[LoyaltyEquipment, ...] = get_args(LoyaltyEquipment)
+LOYALTY_EQUIPMENT_DEFAULT: Final = "Standard"
+LoyaltyMoney = Literal[
     "No salary",
     "Half salary",
     "Standard salary",
     "Generous salary",
     "Lavish salary",
-)
-LOYALTY_MONEY_DEFAULT = "Standard salary"
+]
+LOYALTY_MONEY: tuple[LoyaltyMoney, ...] = get_args(LoyaltyMoney)
+LOYALTY_MONEY_DEFAULT: Final = "Standard salary"
 
 
 #: The kinds of covenant possession, in the order the Possessions tab lists them.
-POSSESSION_KINDS: tuple[str, ...] = (
-    # A covenant's ships (Hermetic Projects; City & Guild): first, as the
-    # approved Possessions preview has them.
+#: A covenant's ships (Hermetic Projects; City & Guild) come first, as the
+#: approved Possessions preview has them.
+PossessionKind = Literal[
     "ship",
     "property",
     "sanctum",
@@ -99,13 +102,14 @@ POSSESSION_KINDS: tuple[str, ...] = (
     "vis_source",
     "vis_store",
     "item",
-)
+]
+POSSESSION_KINDS: tuple[PossessionKind, ...] = get_args(PossessionKind)
 
 #: The kinds of raw vis a Vis Source or Raw Vis Store may hold beyond the
 #: ordinary ("", the default): Realms of Power: Magic's extraordinary and
 #: dedicated vis and Things of Virtue (pp. 119-128), and Realms of Power:
 #: Faerie's faerie vis (pp. 18-19). What each does is rules.vis_kinds'.
-VIS_KINDS: tuple[str, ...] = (
+VisKind = Literal[
     "",
     "lesser_enchantment",
     "spell_like",
@@ -117,22 +121,32 @@ VIS_KINDS: tuple[str, ...] = (
     "accrued",
     "sleeping",
     "abstract",
-)
+]
+VIS_KINDS: tuple[VisKind, ...] = get_args(VisKind)
 
 #: How heavily a sanctum's laboratory is used (default: Standard).
-SANCTUM_USAGES: tuple[str, ...] = (
+SanctumUsage = Literal[
     "Light (1 Season or Less)",
     "Standard (2 Seasons)",
     "Heavy (3+ Seasons)",
-)
-SANCTUM_USAGE_DEFAULT = "Standard (2 Seasons)"
+]
+SANCTUM_USAGES: tuple[SanctumUsage, ...] = get_args(SanctumUsage)
+SANCTUM_USAGE_DEFAULT: Final = "Standard (2 Seasons)"
 
 #: Points of a Weapon or Armor entry (ArM5 "Points of Weapons and Armor"):
 #: type -> quality -> points each. Siege engines only come Expensive.
 GearQuality = Literal["Inexpensive", "Standard", "Expensive"]
 GEAR_QUALITIES: tuple[GearQuality, ...] = get_args(GearQuality)
 GEAR_QUALITY_DEFAULT: Final = "Standard"
-GEAR_POINTS: dict[str, dict[str, int]] = {
+#: A weapon's or armour's type: the keys of GEAR_POINTS.
+GearType = Literal[
+    "Weapon or shield",
+    "Partial armor",
+    "Full armor",
+    "Ballista or light catapult",
+    "Heavy catapult or trebuchet",
+]
+GEAR_POINTS: dict[GearType, dict[GearQuality, int]] = {
     "Weapon or shield": {"Inexpensive": 1, "Standard": 4, "Expensive": 16},
     "Partial armor": {"Inexpensive": 2, "Standard": 8, "Expensive": 32},
     "Full armor": {"Inexpensive": 4, "Standard": 16, "Expensive": 64},
@@ -140,7 +154,7 @@ GEAR_POINTS: dict[str, dict[str, int]] = {
     "Heavy catapult or trebuchet": {"Expensive": 32},
 }
 #: Which types each list offers (a shield is a weapon; armor is worn).
-GEAR_TYPES_BY_KIND: dict[str, tuple[str, ...]] = {
+GEAR_TYPES_BY_KIND: dict[str, tuple[GearType, ...]] = {
     "weapon": (
         "Weapon or shield",
         "Ballista or light catapult",
@@ -160,6 +174,15 @@ INCOME_TYPE_DEFAULTS: dict[str, int] = {
     "Greater": 250,
     "Legendary": 1000,
 }
+
+#: Where a piece of armour is worn (models.arms.ARMOR_SLOTS; Lords of Men
+#: p. 140).
+ArmorSlot = Literal["Body", "Surcoat", "Greaves", "Helmet"]
+#: How well an item is made (rules.equipment.MAKES; "" for standard).
+Make = Literal["", "Shoddy", "Superior", "Excellent"]
+#: Who keeps a book, an enchanted device or a vis store: a covenant, a
+#: laboratory or a character.
+HolderKind = Literal["covenant", "laboratory", "character"]
 
 #: Income Modification (the book's yearly random-event table): the Effect a
 #: storyguide picks for a source of income, and the multiplier it applies to
@@ -220,14 +243,14 @@ class Possession:
     """
 
     id: str
-    kind: str
+    kind: PossessionKind
     name: str = ""
     lab_id: str | None = None
     description: str = ""
     location: str = ""
     #: vis_store: who keeps it -- "covenant", "laboratory" or "character"
     #: and that record's id ("" / None: the covenant that owns it).
-    location_kind: str = ""
+    location_kind: HolderKind | Literal[""] = ""
     location_id: str | None = None
     quantity: int = 1
     dimensions: str = ""
@@ -236,8 +259,8 @@ class Possession:
     quality: int | None = None
     upkeep: int | None = None
     build_points: int | None = None
-    usage: str = SANCTUM_USAGE_DEFAULT
-    gear_type: str = ""  # weapon / armor: a key of GEAR_POINTS ("" = not set)
+    usage: SanctumUsage = SANCTUM_USAGE_DEFAULT
+    gear_type: GearType | Literal[""] = ""  # weapon / armor ("" = not set)
     gear_quality: GearQuality = GEAR_QUALITY_DEFAULT  # weapon / armor
     gear_id: str | None = None  # weapon / armor: a WeaponDef/ArmorDef id
     load: int = 0  # weapon / armor
@@ -249,11 +272,11 @@ class Possession:
     #: Armour worn as one piece of an outfit (models.arms.ARMOR_SLOTS:
     #: "Body", "Surcoat", "Greaves", "Helmet"; Lords of Men p. 140), whose
     #: Protection and Load add to the other pieces'; "" for a whole suit.
-    armor_slot: str = ""
+    armor_slot: ArmorSlot | Literal[""] = ""
     #: Weapons and armour: how well made (rules.equipment.MAKES: "" for
     #: standard, "Shoddy", "Superior", "Excellent"), and an Excellent
     #: item's bonus (+2 or more).
-    make: str = ""
+    make: Make = ""
     make_bonus: int = 0
     #: Weapons: carried, so its Load counts (a spare left at home doesn't).
     carried: bool = True
@@ -273,7 +296,7 @@ class Possession:
     #: with `art`); a Thing of Virtue's entry in rules.vis_kinds'
     #: THINGS_OF_VIRTUE ("" for one not listed); and an extraordinary
     #: pawn's power's level (None: not known).
-    vis_kind: str = ""
+    vis_kind: VisKind = ""
     paired_art: Art | Literal[""] = ""
     virtue_thing: str = ""
     effect_level: int | None = None
@@ -310,11 +333,6 @@ class Possession:
             )
         elif self.kind == "ship" and self.ship is None:
             self.ship = Ship()
-        if self.vis_kind not in VIS_KINDS:
-            raise ValueError(
-                f"{self.name or self.id}: unknown kind of vis {self.vis_kind!r}; "
-                f"must be one of {VIS_KINDS}"
-            )
 
 
 @dataclass
@@ -362,7 +380,7 @@ class Inhabitant:
     """
 
     id: str
-    kind: str
+    kind: InhabitantKind
     name: str = ""
     character_id: str | None = None
     year_born: int | None = None
@@ -428,8 +446,8 @@ class Loyalty:
     `actions_and_events` is the manual adjustment on top."""
 
     governance: str = ""  # Type of Governance; only used if no governance Boon
-    equipment: str = LOYALTY_EQUIPMENT_DEFAULT
-    money: str = LOYALTY_MONEY_DEFAULT
+    equipment: LoyaltyEquipment = LOYALTY_EQUIPMENT_DEFAULT
+    money: LoyaltyMoney = LOYALTY_MONEY_DEFAULT
     #: The covenant provides a pension (half Wages until death) to retirees:
     #: +10 Loyalty points on top of the Money selection's own points.
     pension: bool = False
@@ -501,8 +519,10 @@ class IncomeSource:
 #: Grain made by magic (Transforming Mythic Europe pp. 120-121): how its
 #: store is kept (a twentieth or a tenth lost a year at best, a fifth when
 #: only covered), and the share of the provisions that is bread.
-GRAIN_CARE: tuple[str, ...] = ("Protected well", "Protected", "Covered only")
-BREAD_SHARES: tuple[str, ...] = ("Half", "Three quarters")
+GrainCare = Literal["Protected well", "Protected", "Covered only"]
+GRAIN_CARE: tuple[GrainCare, ...] = get_args(GrainCare)
+BreadShare = Literal["Half", "Three quarters"]
+BREAD_SHARES: tuple[BreadShare, ...] = get_args(BreadShare)
 
 
 #: What a purchase is, as the Price List heads them (Covenants p. 71), and
@@ -574,8 +594,8 @@ class Economics:
     saving_devices: list[str] = field(default_factory=list)
     ritual_magnitudes: int = 0
     magic_grain: int = 0
-    grain_care: str = GRAIN_CARE[-1]
-    bread_share: str = BREAD_SHARES[0]
+    grain_care: GrainCare = "Covered only"
+    bread_share: BreadShare = "Half"
     #: The year's purchases, cleared when the year closes.
     purchases: list[Purchase] = field(default_factory=list)
 
@@ -589,11 +609,6 @@ class Economics:
             IncomeSource(**known_fields(IncomeSource, s))
             for s in d.get("income_sources", [])
         ]
-        for key, allowed in (("grain_care", GRAIN_CARE), ("bread_share", BREAD_SHARES)):
-            if key in d and d[key] not in allowed:
-                raise ValueError(
-                    f"Economics: unknown {key} {d[key]!r}; must be one of {allowed}"
-                )
         for key in ("ritual_magnitudes", "magic_grain"):
             if key in d and (not isinstance(d[key], int) or d[key] < 0):
                 raise ValueError(

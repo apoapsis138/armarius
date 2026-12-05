@@ -25,14 +25,19 @@ from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
 from .models import SEASONS, Character, Neighbour, Saga, character_age, season_or
+from .models.checked import one_of
 from .models.marriage import (
     BETROTHED,
     CHARACTER_REF,
     ENDED,
     HUSBAND_DIED,
+    MARRIAGE_CUSTOMS,
     MARRIAGE_ENDINGS,
+    MARRIAGE_FAMILIES,
+    MARRIAGE_STATES,
     MARRIED,
     MERCHANT,
+    MERCHANT_STANDINGS,
     NEIGHBOUR_REF,
     NOBLE,
     PARTED,
@@ -468,8 +473,10 @@ def _write(marriage: Marriage, values: dict[str, Any]) -> None:
     m.season = season_or(values.get("season"), m.season)
     m.year = int(values.get("year") or m.year)
     if "state" in values and not m.ended:
-        m.state = str(values.get("state") or m.state)
-    m.family = str(values.get("family") or m.family)
+        m.state = one_of(str(values.get("state") or m.state), MARRIAGE_STATES, "state")
+    m.family = one_of(
+        str(values.get("family") or m.family), MARRIAGE_FAMILIES, "family"
+    )
     for key in ("heiress", "her_consent", "father_consent", "kin"):
         if key in values:
             setattr(m, key, bool(values[key]))
@@ -477,14 +484,14 @@ def _write(marriage: Marriage, values: dict[str, Any]) -> None:
         if values.get(key) is not None:
             setattr(m, key, int(values[key]))
     if values.get("standing"):
-        m.standing = str(values["standing"])
+        m.standing = one_of(str(values["standing"]), MERCHANT_STANDINGS, "standing")
     shown = {p.key for p in rules.points_for(m.family)}
     m.points = [
         p.key
         for p in rules.POINTS
         if (values.get(f"pt_{p.key}") if p.key in shown else p.key in m.points)
     ]
-    m.custom = str(values.get("custom") or m.custom)
+    m.custom = one_of(str(values.get("custom") or m.custom), MARRIAGE_CUSTOMS, "custom")
     m.dowry = str(values.get("dowry") or "").strip()
     m.note = str(values.get("note") or "").strip()
 

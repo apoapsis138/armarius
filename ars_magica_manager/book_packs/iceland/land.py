@@ -21,7 +21,10 @@ parts'."""
 
 from __future__ import annotations
 
+from typing import Literal
+
 from ...models import Neighbour
+from ...models.common import Realm
 from ..builder import Builder, dormant, joined_lines, paragraphs, titled
 
 S = Builder.stage
@@ -414,7 +417,11 @@ def _districts(b: Builder, quarters: dict[str, Neighbour]) -> dict[str, Neighbou
 
 
 def _short(
-    b: Builder, name: str, inside: Neighbour, summary: str, realm: str = ""
+    b: Builder,
+    name: str,
+    inside: Neighbour,
+    summary: str,
+    realm: Realm | Literal[""] = "",
 ) -> Neighbour:
     return b.place(name, inside=inside, realm=realm, summary=summary)
 

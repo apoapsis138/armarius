@@ -26,6 +26,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from ...models import Season
+from ...models.common import Realm
 from ..builder import Secrets, joined_lines, paragraphs, titled
 from ..records import KNOWN_ORDER, KNOWN_TRIBUNAL
 
@@ -278,7 +279,7 @@ def _covenant(
     place: str = "",
     level: int = 0,
     aura: int = 0,
-    realm: str = "Magic",
+    realm: Realm = "Magic",
     secrets: Secrets = "",
 ) -> Covenant:
     covenant = records.b.covenant(

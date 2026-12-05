@@ -43,6 +43,7 @@ from typing import TYPE_CHECKING
 
 from ...arts import Art, Form
 from ...models import BodyVis
+from ...models.common import Realm
 from ..builder import Builder, characteristics, paragraphs, wound_ranges
 from ..fourth import Kin, rebuild_combat, reprice_powers, take_kin, weapon_of
 
@@ -105,7 +106,7 @@ class Kind:
     weakness: str = "Vulnerable to iron"
     place: str = "russia"
     how_many: str = "Many"
-    realm: str = "Faerie"
+    realm: Realm = "Faerie"
     might_range: str = ""
     cunning: bool = False
     extra: tuple[str, ...] = field(default_factory=tuple)

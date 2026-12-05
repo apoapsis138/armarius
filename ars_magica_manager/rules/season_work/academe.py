@@ -12,6 +12,7 @@ from ... import book_kinds, catalog
 from ...arts import art_or
 from ...markup import plural
 from ...models import ArtworkPlan, Book, Character, Formula, Saga, SeasonPlan
+from ...models.philosophy import FormulaKind
 from .. import activity_groups as groups
 from .. import (
     apothecary,
@@ -142,7 +143,7 @@ def _university_problems(
 
 def _formula_of(
     character: Character, plan: SeasonPlan
-) -> tuple[Formula | None, str, int]:
+) -> tuple[Formula | None, FormulaKind, int]:
     """The plan's formula (None when its design isn't recorded), its kind
     and the level worked at (the plan's, else the formula's)."""
     known = philosophy.design(character, plan.title.strip())

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from ...arts import Form, Technique, is_art
 from ...models import CharterClause
 from ...models.books import TEXT_SPELL
+from ...models.covenant import CharterSection
 from ...models.world import FULL
 from ...tribunal_packages import rhine as rhine_package
 from ..builder import (
@@ -1121,7 +1122,7 @@ LAB_TEXTS: tuple[tuple[str, Technique, Form, int, str], ...] = (
 
 
 #: Section, then the clause. Numbers run on through the charter.
-CHARTER = (
+CHARTER: tuple[tuple[CharterSection, str], ...] = (
     (
         "Membership",
         "Three ranks: haeres, prospectus and visitator. Apprentices have no "

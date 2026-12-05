@@ -5,12 +5,12 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Final, Literal, get_args
 
 from .atlas import AtlasMap, Pin
 from .books import Book, Codex
 from .character import Character, LabTextAccess
-from .common import Season, known_fields
+from .common import AuraRealm, Season, known_fields
 from .conflicts import Battle, Fight, Siege, battle_from_lord
 from .covenant import (
     BOON_HOOK_DESCRIPTION,
@@ -29,6 +29,7 @@ from .definitions import (
 from .devices import EnchantedDevice
 from .familiar import Familiar
 from .goods import GoodDef, GoodPurity
+from .holdings import HolderKind
 from .laboratory import Laboratory
 from .marriage import Marriage
 from .mystery_cults import MysteryCult
@@ -46,7 +47,7 @@ class Player:
 
     id: str
     name: str
-    role: str = "player"
+    role: PlayerRole = "player"
     passcode_hash: str = ""
     #: Whether this player may also change the covenants; a
     #: storyguide always may.
@@ -97,8 +98,8 @@ class Scene:
     #: The place's name when it isn't a record of the saga.
     place_name: str = ""
     aura: int = 0
-    #: One of common.REALMS, or "" for none.
-    realm: str = ""
+    #: Its aura's realm (common.AuraRealm), or "" for none.
+    realm: AuraRealm | Literal[""] = ""
     #: The actors usually there: "characters:<id>", "creatures:<id>",
     #: "neighbours:<id>".
     regulars: list[str] = field(default_factory=list)
@@ -118,9 +119,38 @@ class Scene:
 
 #: A written Handout's Stationery (ADR 0021): what the desktop draws its
 #: text on. A page is plain paper, for notes.
-VELLUM, SEALED_LETTER, PROCLAMATION = "vellum", "sealed letter", "proclamation"
-PAGE = "page"
-STATIONERY: tuple[str, ...] = (VELLUM, SEALED_LETTER, PROCLAMATION, PAGE)
+VELLUM: Final = "vellum"
+SEALED_LETTER: Final = "sealed letter"
+PROCLAMATION: Final = "proclamation"
+PAGE: Final = "page"
+Stationery = Literal["vellum", "sealed letter", "proclamation", "page"]
+STATIONERY: tuple[Stationery, ...] = get_args(Stationery)
+
+#: A Player's role: players.ROLES, in its order.
+PlayerRole = Literal["player", "storyguide"]
+#: What a character with nothing planned does when the season is
+#: advanced (seasons.defaults.OPTIONS' values).
+Unplanned = Literal["exposure", "nothing"]
+#: Which of Ahead's entries it shows: ahead.SHOWS, in its order.
+AheadShow = Literal[
+    "Everything",
+    "Tribunal",
+    "Neighbours",
+    "Places",
+    "Threats",
+    "Characters",
+    "Income",
+    "Calendar",
+]
+#: A set of season medallions: medallions.KEYS, in its order.
+MedallionSet = Literal[
+    "stained_glass",
+    "illuminated",
+    "wax_seal",
+    "enamel",
+    "book_of_hours",
+    "pen_and_wash",
+]
 
 
 @dataclass
@@ -179,7 +209,7 @@ class Handout:
 
     id: str
     title: str = ""
-    stationery: str = VELLUM
+    stationery: Stationery = VELLUM
     text: str = ""
     pictures: list[HandoutPicture] = field(default_factory=list)
     #: Who found it: a character's id, and their name once it is gone.
@@ -215,6 +245,11 @@ class Handout:
         d["pictures"] = [HandoutPicture.from_dict(p) for p in d.get("pictures") or []]
         d["shows"] = [HandoutShow.from_dict(s) for s in d.get("shows") or []]
         return cls(**known_fields(cls, d))
+
+
+#: A Scene's state in a Session: Prepared, Playing or Ended
+#: (scenes.STATES).
+SceneState = Literal["prepared", "playing", "ended"]
 
 
 @dataclass
@@ -459,16 +494,16 @@ class Saga:
     #: What a character with nothing planned does when the season is
     #: advanced, by kind (seasons.defaults: "exposure" or "nothing"), and
     #: whether Advance Season names the non-player characters among them.
-    unplanned_magi: str = "exposure"
-    unplanned_companions: str = "exposure"
-    unplanned_grogs: str = "exposure"
+    unplanned_magi: Unplanned = "exposure"
+    unplanned_companions: Unplanned = "exposure"
+    unplanned_grogs: Unplanned = "exposure"
     notify_npc_unplanned: bool = False
     #: Those records, oldest first.
     season_records: list[SeasonRecord] = field(default_factory=list)
     #: How many years Ahead looks (0: to the next Tribunal); see ahead.
     ahead_span: int = 2
     #: Which of Ahead's entries it shows (ahead.SHOWS).
-    ahead_show: str = "Everything"
+    ahead_show: AheadShow = "Everything"
     #: The storyguide's own entries in the saga's calendar, for Ahead.
     calendar: list[CalendarEntry] = field(default_factory=list)
     #: The saga's battles, fights and sieges, its Conflicts (battles.py,
@@ -477,7 +512,7 @@ class Saga:
     fights: list[Fight] = field(default_factory=list)
     sieges: list[Siege] = field(default_factory=list)
     #: The set of season medallions the desktop draws (medallions.SETS).
-    medallions: str = "stained_glass"
+    medallions: MedallionSet = "stained_glass"
     #: Each yearly step's entry (world_turns.py), oldest first.
     world_turns: list[WorldTurn] = field(default_factory=list)
     #: The outcomes a Tribunal's rulings are written from, each
@@ -728,15 +763,16 @@ def _link_vis_store_locations(saga: Saga) -> None:
     of the covenant that the text names, else the covenant itself, with the
     text left as the store's note on where exactly."""
     for covenant in saga.covenants:
-        places: list[tuple[str, str, str]] = [
+        places: list[tuple[HolderKind, str, str]] = [
             ("laboratory", lab.id, lab.name)
             for lab in saga.laboratories
             if lab.covenant_id == covenant.id
-        ] + [
+        ]
+        places.extend(
             ("character", c.id, c.name)
             for c in saga.characters
             if c.covenant_id == covenant.id
-        ]
+        )
         for store in covenant.possessions:
             if store.kind != "vis_store" or store.location_kind:
                 continue

@@ -54,6 +54,7 @@ from .models.menagerie import (
     YOUNG,
     Beast,
     Breeding,
+    Sex,
 )
 from .neighbour_lists import KindBlock, KindList, LedgerEntry
 from .references import Fact
@@ -997,7 +998,7 @@ def validate_breeding(
 def _young_beast(
     sire: Beast,
     dam: Beast,
-    sex: str,
+    sex: Sex,
     year: int,
     number: int,
     result: mg.Inherited | None,

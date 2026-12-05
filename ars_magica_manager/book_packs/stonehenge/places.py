@@ -7,8 +7,9 @@ magical places in Europe, takes the convention's 3 (S10)."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
+from ...models.common import Realm
 from ..builder import paragraphs
 from ..records import KNOWN_TRIBUNAL
 
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
 INFERRED = "The book gives no aura; {} is inferred."
 
 #: (key, name, region, realm, aura, summary)
-PLACES: tuple[tuple[str, str, str, str, int, str], ...] = (
+PLACES: tuple[tuple[str, str, str, Realm | Literal[""], int, str], ...] = (
     (
         "stonehenge",
         "Stonehenge",

@@ -13,6 +13,7 @@ from collections.abc import Sequence
 from . import experiment_text
 from .markup import escape
 from .models import Breakthrough, Character, Laboratory, ResearchAttempt, Saga
+from .models.character import ResearchKind
 from .models.common import SEASONS
 from .rules import experiment, research
 from .rules.experiment import Extraordinary
@@ -26,7 +27,7 @@ LOG_HEADER = (
     f"{'Move':>4}  Result"
 )
 
-_KINDS = {
+_KINDS: dict[ResearchKind, str] = {
     "seek": "Seek",
     "stabilize": "Stabilize",
     "insight": "Insight",

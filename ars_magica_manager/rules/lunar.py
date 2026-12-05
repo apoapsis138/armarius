@@ -37,12 +37,15 @@ core realm table (rules.realms), and plain functions.
 
 from __future__ import annotations
 
+from typing import Final
+
+from ..models.common import AuraRealm
 from .rounding import round_down
 
 SOURCE = "Dies Irae, Magic After the Apocalypse, pp. 36-38"
 
-LUNAR = "Lunar"
-REALMS: tuple[str, ...] = (LUNAR, "Magic", "Divine", "Faerie", "Infernal")
+LUNAR: Final = "Lunar"
+REALMS: tuple[AuraRealm, ...] = (LUNAR, "Magic", "Divine", "Faerie", "Infernal")
 
 #: The replacement Realm Interaction Table: (power realm, aura realm) ->
 #: multiple of the aura (0.5 a half, rounded down; 0 no effect).

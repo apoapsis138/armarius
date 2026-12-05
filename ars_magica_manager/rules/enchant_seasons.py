@@ -42,6 +42,7 @@ from ..models import (
     SeasonPlan,
     ShapeMaterialBonus,
 )
+from ..models.books import TextDeviceType
 from . import (
     book_seasons,
     dice,
@@ -209,7 +210,7 @@ def suggested_shape_bonus(
     return max(0, min(total, lab.shape_material_cap(magus)))
 
 
-def text_device_type(device: EnchantedDevice) -> str:
+def text_device_type(device: EnchantedDevice) -> TextDeviceType:
     """How a Lab Text names the kind of device an effect went into."""
     return "Talisman" if device.talisman else device.type
 

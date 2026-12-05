@@ -63,6 +63,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 from ..models import Character, Covenant, Saga
 from ..models.hermetic_projects import (
@@ -80,6 +81,7 @@ from ..models.hermetic_projects import (
     SUPERIOR,
     HermeticProject,
     ProjectWork,
+    WorkQuality,
 )
 from .scores import ability_level
 
@@ -108,7 +110,7 @@ STRESS_EVENTS: tuple[str, ...] = (
     "Magical or mundane assault",
 )
 #: The Craft Levels a Workshop Total is held against (p. 37), best first.
-CRAFT_LEVELS: tuple[tuple[int, str], ...] = (
+CRAFT_LEVELS: tuple[tuple[int, WorkQuality], ...] = (
     (15, EXCELLENT),
     (12, SUPERIOR),
     (6, STANDARD),
@@ -177,7 +179,9 @@ def _rebuilt(project: HermeticProject) -> set[str]:
     return {w.rebuilt for w in project.works if w.kind == REBUILD and w.rebuilt}
 
 
-def section_quality(project: HermeticProject, work: ProjectWork) -> str:
+def section_quality(
+    project: HermeticProject, work: ProjectWork
+) -> WorkQuality | Literal[""]:
     """The quality a work's section stands at now: standard once a later
     season has rebuilt it, if it was shoddy (p. 38)."""
     if work.quality == SHODDY and work.id in _rebuilt(project):
@@ -199,7 +203,7 @@ def weakest(project: HermeticProject) -> ProjectWork | None:
     return min(built, key=lambda w: QUALITIES.index(section_quality(project, w)))
 
 
-def quality(project: HermeticProject) -> str:
+def quality(project: HermeticProject) -> WorkQuality | Literal[""]:
     """The tower's quality: its weakest section's; "" with nothing built."""
     found = weakest(project)
     return section_quality(project, found) if found is not None else ""
@@ -283,7 +287,7 @@ class Mason:
         return self.intelligence + self.craft + self.innovation + self.raw_materials
 
     @property
-    def quality(self) -> str:
+    def quality(self) -> WorkQuality | Literal[""]:
         return workshop_quality(self.workshop_total)
 
 
@@ -292,9 +296,12 @@ def levels_a_season(effective: int) -> int:
     return effective // LEVEL_PER_SCORE
 
 
-def workshop_quality(total: int) -> str:
+def workshop_quality(total: int) -> WorkQuality | Literal[""]:
     """The quality a Workshop Total reaches (p. 37); "" below 3."""
-    return next((label for level, label in CRAFT_LEVELS if total >= level), "")
+    for level, label in CRAFT_LEVELS:
+        if total >= level:
+            return label
+    return ""
 
 
 def craft_devices(project: HermeticProject) -> int:

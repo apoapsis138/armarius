@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from ...models.common import Realm
 from ...tribunal_packages.provence import PROVENCE
 from ..builder import Secrets, paragraphs, titled
 
@@ -367,7 +368,7 @@ RULINGS: tuple[tuple[int | None, str, str], ...] = (
 #: Each ruined, abandoned or lost covenant: (key, name, region key in
 #: `provence.places`, realm, aura, status, known, summary, secret).
 #: Val-Negra belongs to val_negra.py.
-RUINS: tuple[tuple[str, str, str, str, int, str, str, str, Secrets], ...] = (
+RUINS: tuple[tuple[str, str, str, Realm, int, str, str, str, Secrets], ...] = (
     # The Toulousain.
     (
         "windgraven",

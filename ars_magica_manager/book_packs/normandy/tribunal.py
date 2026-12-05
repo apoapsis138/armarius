@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ... import vassals
+from ...models.common import Realm
 from ...tribunal_packages.normandy import KEY
 from ..builder import Secrets, paragraphs, titled
 
@@ -550,7 +551,7 @@ KNOWN_LOCALLY = {"status": "Known", "known": "Locally"}
 RUMOURED = {"status": "Rumoured", "known": "Locally"}
 
 #: Each fallen covenant: (key, name, realm, status/known, summary, secret).
-RUINS: tuple[tuple[str, str, str, dict[str, str], str, Secrets], ...] = (
+RUINS: tuple[tuple[str, str, Realm, dict[str, str], str, Secrets], ...] = (
     (
         "bibracte",
         "Bibracte",

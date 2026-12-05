@@ -6,23 +6,25 @@ in it. The rules that read them are rules.artistry's."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal, get_args
 
 from .common import REALMS, known_fields
 
 #: A piece's base time to make (A&A p. 124): a season's piece, two small
 #: pieces in a season, a year's, a castle or church (a year per Size
 #: point) or a cathedral (ten years per Size point).
-ARTWORK_BASES: tuple[str, ...] = ("season", "pair", "year", "years", "decades")
+ArtworkBase = Literal["season", "pair", "year", "years", "decades"]
+ARTWORK_BASES: tuple[ArtworkBase, ...] = get_args(ArtworkBase)
 #: Life-Linked Art's self-inflicted wound ("" for none).
-ART_WOUNDS: tuple[str, ...] = ("", "Light", "Medium", "Heavy")
+ArtWound = Literal["", "Light", "Medium", "Heavy"]
+ART_WOUNDS: tuple[ArtWound, ...] = get_args(ArtWound)
 
 
 @dataclass
 class ArtworkPlan:
     """What a Create a Work of Art season chose for the piece."""
 
-    base: str = "season"
+    base: ArtworkBase = "season"
     #: A castle's, church's or cathedral's Size (bases "years", "decades").
     size: int = 1
     assistants: int = 0
@@ -36,7 +38,7 @@ class ArtworkPlan:
     experiment: bool = False
     #: Might a muse sacrificed to the piece (+1 per 5).
     muse_might: int = 0
-    wound: str = ""
+    wound: ArtWound = ""
     #: The realm a maestro or legendary artist is aligned with ("" none),
     #: and the aura where he works (its strength and realm).
     realm: str = ""

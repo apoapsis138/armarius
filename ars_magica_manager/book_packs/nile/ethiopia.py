@@ -12,9 +12,10 @@ hold it is told in the record of its place or keeper."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from ...models import BodyVis, Character, Neighbour
+from ...models.common import Realm
 from ..builder import (
     Builder,
     Secrets,
@@ -66,7 +67,7 @@ def _seed(
     *,
     secrets: Secrets = "",
     antagonist: str = "",
-    realm: str = "",
+    realm: Realm | Literal[""] = "",
     moves: str = "A track",
     stages: list[dict[str, Any]] | None = None,
 ) -> Neighbour:

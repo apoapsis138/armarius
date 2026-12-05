@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 
-from ..arts import ARTS, TECHNIQUES
+from ..arts import ARTS, TECHNIQUES, Art
 from .common import Season, known_fields
 from .traits import ScoredTrait, VirtueFlawInstance, new_instance_id
 
@@ -77,7 +77,7 @@ class ArcaneConnection:
 #: activities, then the rest of a
 #: season's lab work, and Other. A Diary entry's `activity` is one of these
 #: or "" (not set -- every entry written before Activity Type existed).
-LAB_ACTIVITIES: tuple[str, ...] = (
+LabActivity = Literal[
     "Invent Spell",
     "Learn Spell from Teacher",
     "Extract Vis",
@@ -98,13 +98,14 @@ LAB_ACTIVITIES: tuple[str, ...] = (
     "Refine Laboratory",
     "Build/Modify Laboratory",
     "Other",
-)
+]
+LAB_ACTIVITIES: tuple[LabActivity, ...] = get_args(LabActivity)
 
 
 #: The 8 Activity Specializations a laboratory can have (ArM5 p.115); with
 #: the 15 Arts they make
 #: every Specialization.
-LAB_ACTIVITY_SPECIALIZATIONS: tuple[str, ...] = (
+LabActivitySpecialization = Literal[
     "Experimentation",
     "Familiar",
     "Items",
@@ -113,8 +114,15 @@ LAB_ACTIVITY_SPECIALIZATIONS: tuple[str, ...] = (
     "Teaching",
     "Texts",
     "Vis Extraction",
+]
+LAB_ACTIVITY_SPECIALIZATIONS: tuple[LabActivitySpecialization, ...] = get_args(
+    LabActivitySpecialization
 )
-LAB_SPECIALIZATIONS: tuple[str, ...] = (*LAB_ACTIVITY_SPECIALIZATIONS, *ARTS)
+LabSpecialization = LabActivitySpecialization | Art
+LAB_SPECIALIZATIONS: tuple[LabSpecialization, ...] = (
+    *LAB_ACTIVITY_SPECIALIZATIONS,
+    *ARTS,
+)
 
 
 #: The lab Virtues a Feature is built on, and the points each gives it.
@@ -164,7 +172,7 @@ class LabFeatureDef:
 class LabSpecialtyGrant:
     """Points a Feature (or its Focus) puts into one Specialization."""
 
-    specialization: str
+    specialization: LabSpecialization
     points: int
 
 

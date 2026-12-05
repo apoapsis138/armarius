@@ -14,6 +14,7 @@ from ..commands import Choice, Choose, Command, Form, PickerKind, notes
 from ..form_spec import DialogField, pairs
 from ..markup import BULLET, escape
 from ..models import Covenant, CovenantDiaryEntry, LandProject, Saga, new_instance_id
+from ..models.checked import one_of
 from ..models.land_shaping import (
     FILLS,
     RING,
@@ -216,7 +217,7 @@ def project_from(values: dict[str, Any], project: LandProject) -> LandProject:
     """`project` with the form's values set (a copy: the saga is
     untouched)."""
     across = values.get("across_miles")
-    shape = str(values.get("shape") or RING)
+    shape = one_of(str(values.get("shape") or RING), SHAPES, "shape")
     return LandProject(
         id=project.id,
         name=str(values.get("name") or "").strip(),
@@ -226,11 +227,13 @@ def project_from(values: dict[str, Any], project: LandProject) -> LandProject:
         else project.across_miles,
         wall_height=max(1, _int(values.get("wall_height"), ls.WALL_HEIGHT)),
         wall_thickness=max(1, _int(values.get("wall_thickness"), ls.WALL_THICKNESS)),
-        wall_material=str(values.get("wall_material") or STONE),
+        wall_material=one_of(
+            str(values.get("wall_material") or STONE), WALL_MATERIALS, "wall material"
+        ),
         features=[f.key for f in ls.WALL_FEATURES if values.get(_feature_key(f.key))],
         unnatural=bool(values.get("unnatural")),
         cap_complexity=bool(values.get("cap_complexity")),
-        fill=str(values.get("fill") or SOIL),
+        fill=one_of(str(values.get("fill") or SOIL), FILLS, "fill"),
         mixed_stone=bool(values.get("mixed_stone")),
         slope=bool(values.get("slope")) and shape != SOLID,
         grassland=bool(values.get("grassland")),

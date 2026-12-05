@@ -21,6 +21,7 @@ from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
 from ..markup import escape
 from ..models import CalendarEntry, Character, Covenant, Saga, next_season
+from ..models.checked import one_of
 from ..models.ships import Ship
 from ..rules import dice
 from ..rules import ship_building as sb
@@ -125,7 +126,7 @@ def _builder(saga: Saga, values: dict[str, Any]) -> Character | None:
 
 
 def _size(values: dict[str, Any]) -> int:
-    found = rules.SHIP_TYPES.get(str(values.get("ship_type") or ""))
+    found = rules.ship_type(values.get("ship_type"))
     return found.size if found is not None else 5
 
 
@@ -303,7 +304,9 @@ def build(
     name = str(values.get("name") or "").strip()
     lines = [said, *_opening_lines(values)]
     if quality:
-        kind = rules.SHIP_TYPES[str(values.get("ship_type"))]
+        kind = rules.SHIP_TYPES[
+            one_of(values.get("ship_type"), rules.SHIP_TYPES, "ship type")
+        ]
         record = ship_forms.save_ship(
             covenant,
             None,

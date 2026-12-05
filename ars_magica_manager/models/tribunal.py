@@ -6,7 +6,7 @@ Most of its sheet is worked out from the covenants that belong to it
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal, TypedDict, cast
+from typing import Any, Final, Literal, TypedDict, cast, get_args
 
 from ..arts import Art
 from .atlas import AtlasMap
@@ -24,24 +24,22 @@ MEETS_EVERY = 7
 #: The Halls a Tribunal can meet in (hall.LAYOUTS draws each), the first
 #: the default: an amphitheatre, horseshoes round a dais, a ring of
 #: chairs in a walled courtyard, tables before a platform and a ring-fort.
-HALL_LAYOUTS: tuple[str, ...] = (
-    "amphitheatre",
-    "horseshoe",
-    "ring",
-    "tables",
-    "ringfort",
-)
+HallLayout = Literal["amphitheatre", "horseshoe", "ring", "tables", "ringfort"]
+HALL_LAYOUTS: tuple[HallLayout, ...] = get_args(HallLayout)
 
 #: A case's kinds.
-CASE_KINDS: tuple[str, ...] = ("charge", "motion", "appeal")
+CaseKind = Literal["charge", "motion", "appeal"]
+CASE_KINDS: tuple[CaseKind, ...] = get_args(CaseKind)
 
 #: A case's status: still to be heard, decided at a meeting, or withdrawn.
-CASE_OPEN = "open"
-CASE_DECIDED = "decided"
-CASE_WITHDRAWN = "withdrawn"
-CASE_STATUSES: tuple[str, ...] = (CASE_OPEN, CASE_DECIDED, CASE_WITHDRAWN)
+CASE_OPEN: Final = "open"
+CASE_DECIDED: Final = "decided"
+CASE_WITHDRAWN: Final = "withdrawn"
+CaseStatus = Literal["open", "decided", "withdrawn"]
+CASE_STATUSES: tuple[CaseStatus, ...] = get_args(CaseStatus)
 
-#: What a treasury entry is.
+#: What a treasury entry is. A Tribunal package adds its own
+#: (TribunalPackage.treasury_kinds), so TreasuryEntry.kind stays str.
 TREASURY_KINDS: tuple[str, ...] = ("vis", "silver", "loan", "fine")
 
 
@@ -52,7 +50,7 @@ class Case:
     typed); the evidence is one short entry a line."""
 
     title: str
-    kind: str = "charge"
+    kind: CaseKind = "charge"
     brought_by: str = ""
     against: str = ""
     charge: str = ""
@@ -68,7 +66,7 @@ class Case:
     #: Who the crime was done to, when not whoever brought the case ("":
     #: the one who brought it); a March's estate gives the victim a share.
     victim: str = ""
-    status: str = CASE_OPEN
+    status: CaseStatus = CASE_OPEN
     outcome: str = ""
     #: When what the ruling settled for a term ends, to be debated again
     #: (None: no term); `term_docketed` once that new case is on the
@@ -368,7 +366,7 @@ class Tribunal:
     maps: list[AtlasMap] = field(default_factory=list)
     #: The Hall it meets in (HALL_LAYOUTS), when its customs leave that to
     #: the record (the core rules'); a book's customs choose their own.
-    hall: str = HALL_LAYOUTS[0]
+    hall: HallLayout = HALL_LAYOUTS[0]
     #: Whether its votes are cast by secret ballot, a house rule, when its
     #: customs leave that to the record (the core rules'). Older saves
     #: load without.

@@ -24,6 +24,7 @@ from typing import Any
 
 from . import chronicle, evening, scenes, table_rules, viewing
 from .models import Saga, Scene, SceneUse, Session
+from .models.saga import SceneState
 from .rules.sites import place
 
 #: What only the Session's storyguide does (table_rules.why_not_lead).
@@ -45,7 +46,7 @@ def moves(entries: Iterable[chronicle.Entry]) -> list[tuple[str, str]]:
     ]
 
 
-def now(session: Session, book: chronicle.HasEntries | None) -> dict[str, str]:
+def now(session: Session, book: chronicle.HasEntries | None) -> dict[str, SceneState]:
     """Each use's state as `book` (the Session's Chronicle, as this copy
     holds it) has moved it, while the Session is Under way; else empty,
     and the states kept on the uses stand."""

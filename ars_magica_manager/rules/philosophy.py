@@ -50,8 +50,10 @@ inception gives the answer.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Final, Literal
 
 from ..models import Character, Formula, Possession, new_instance_id
+from ..models.philosophy import FormulaKind
 from .lab import ability_score
 from .rounding import round_up
 from .scores import ability_level
@@ -61,14 +63,18 @@ SOURCE = "Art & Academe, Chapter Five: Experimental Philosophy, pp. 67-78"
 FORMULA_SOURCE = "Art & Academe, Formulae, pp. 69-71"
 LIGATURE_SOURCE = "Art & Academe, Ligatures, pp. 68-69"
 
-INCEPTION, REAGENT, THERIAC = "inception", "reagent", "theriac"
+INCEPTION: Final = "inception"
+REAGENT: Final = "reagent"
+THERIAC: Final = "theriac"
 #: Each kind's Academic Ability (p. 69).
-KIND_ABILITY: dict[str, str] = {
+KIND_ABILITY: dict[FormulaKind, str] = {
     INCEPTION: "Artes Liberales",
     REAGENT: "Philosophiae",
     THERIAC: "Medicine",
 }
-ABILITY_KIND: dict[str, str] = {ability: kind for kind, ability in KIND_ABILITY.items()}
+ABILITY_KIND: dict[str, FormulaKind] = {
+    ability: kind for kind, ability in KIND_ABILITY.items()
+}
 
 #: The xp that make a formula, and what a season practising it gives.
 FORMULA_XP = 5
@@ -98,7 +104,7 @@ LEVELS_PER_LABOR_POINT = 5
 LAB_TOTAL_PER_DOSE = 5
 
 
-def kind_of(ability: str) -> str:
+def kind_of(ability: str) -> FormulaKind | Literal[""]:
     """The kind of formula an Ability's xp research ("" for another)."""
     return ABILITY_KIND.get(ability, "")
 
@@ -124,7 +130,7 @@ def design(character: Character, name: str) -> Formula | None:
 class LabTotal:
     """A philosopher's Lab Total for one kind of formula, and its parts."""
 
-    kind: str
+    kind: FormulaKind
     intelligence: int
     ability: int
     specialty: int
@@ -160,7 +166,7 @@ def _specialty(character: Character, ability: str, kind: str) -> int:
     return 1 if specialty and specialty.startswith(kind) else 0
 
 
-def lab_total(character: Character, kind: str, bonuses: int = 0) -> LabTotal:
+def lab_total(character: Character, kind: FormulaKind, bonuses: int = 0) -> LabTotal:
     """Intelligence + the kind's Ability + Philosophic Bonuses, the bonuses
     no more than the Ability's score (pp. 70-71)."""
     ability = KIND_ABILITY[kind]

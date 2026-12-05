@@ -28,6 +28,7 @@ from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
 from .models import (
+    FEE_KINDS,
     FEE_NONE,
     FEE_SERVICE,
     FEE_SILVER,
@@ -42,6 +43,7 @@ from .models import (
     Season,
     season_or,
 )
+from .models.common import is_one_of
 from .rules import hospitality, realms
 from .rules.hospitality import Terms
 from .sections import GUESTS_SECTION
@@ -269,7 +271,8 @@ def apply(saga: Saga, character: Character, values: dict[str, Any]) -> list[str]
             f"{character.name}'s stay as a guest ended",
         )
         return notes(f"{escape(character.name)}'s stay at {escape(before.name)} ended.")
-    kind = str(values.get("fee_kind") or FEE_NONE)
+    picked = values.get("fee_kind")
+    kind = picked if is_one_of(picked, FEE_KINDS) else FEE_NONE
     stay = GuestStay(
         host.id,
         year=values.get("year"),

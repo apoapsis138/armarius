@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Final, Literal, get_args
 
 from .common import known_fields
 from .definitions import (
@@ -23,6 +23,7 @@ from .definitions import (
     InitiationRule,
     InitiationScript,
     TraditionDef,
+    TraditionRealm,
     VirtueFlawDef,
 )
 from .world import Attitude
@@ -34,11 +35,14 @@ SAGA_CULT_PREFIX = "custom_cult_"
 CATALOG_LORE_PREFIX = "Mystery Cult Lore:"
 #: The Characteristic an Initiation Total adds (Presence, TMRE p. 13; a
 #: cult may choose another, as some hedge traditions do).
-CULT_CHARACTERISTICS: tuple[str, ...] = ("Presence", "Communication", "Intelligence")
+CultCharacteristic = Literal["Presence", "Communication", "Intelligence"]
+CULT_CHARACTERISTICS: tuple[CultCharacteristic, ...] = get_args(CultCharacteristic)
 #: Who may join: Hermetic magi, or anyone (an unGifted Initiate then needs
 #: an Ordeal in every Initiation, Hedge Magic Revised Edition p. 14).
-CULT_GIFTED, CULT_ANYONE = "gifted", "any"
-CULT_WHO: tuple[str, ...] = (CULT_GIFTED, CULT_ANYONE)
+CULT_GIFTED: Final = "gifted"
+CULT_ANYONE: Final = "any"
+CultWho = Literal["gifted", "any"]
+CULT_WHO: tuple[CultWho, ...] = get_args(CultWho)
 
 #: The kinds of Script component, by their key in rules.mysteries'
 #: components table, as the cult's lists name them; "virtue_replaced" is
@@ -198,9 +202,9 @@ class MysteryCult:
     id: str
     name: str
     lore: str
-    realm: str = "Magic"
-    characteristic: str = "Presence"
-    who: str = CULT_GIFTED
+    realm: TraditionRealm = "Magic"
+    characteristic: CultCharacteristic = "Presence"
+    who: CultWho = CULT_GIFTED
     #: The founder (a character id; "" for none named) and the year.
     founder_id: str = ""
     founded: int | None = None

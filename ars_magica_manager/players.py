@@ -16,7 +16,7 @@ import hmac
 import re
 import secrets
 from collections.abc import Callable, Sequence
-from typing import Any, cast
+from typing import Any, Final, cast, get_args
 
 from . import handout_access, record_links, sessions, storage, viewing
 from .markup import escape, fit
@@ -31,11 +31,12 @@ from .models import (
     Saga,
     Tribunal,
 )
+from .models.saga import PlayerRole
 
-PLAYER = "player"
-STORYGUIDE = "storyguide"
-ROLES: tuple[str, ...] = (PLAYER, STORYGUIDE)
-ROLE_LABELS: dict[str, str] = {PLAYER: "Player", STORYGUIDE: "Storyguide"}
+PLAYER: Final = "player"
+STORYGUIDE: Final = "storyguide"
+ROLES: tuple[PlayerRole, ...] = get_args(PlayerRole)
+ROLE_LABELS: dict[PlayerRole, str] = {PLAYER: "Player", STORYGUIDE: "Storyguide"}
 
 #: scrypt's cost settings: fast enough to sign in, slow enough to make
 #: guessing from a stolen saga file expensive.

@@ -17,8 +17,14 @@ from typing import TYPE_CHECKING
 
 from ...arts import Form, Technique, form_named, is_art, technique_named
 from ...models import Book, BookType, Character, CharterClause, Covenant, Secret
-from ...models.books import TEXT_ENCHANTMENT, TEXT_LONGEVITY, TEXT_OTHER, TEXT_SPELL
-from ...models.devices import InstilledEffect
+from ...models.books import (
+    TEXT_ENCHANTMENT,
+    TEXT_LONGEVITY,
+    TEXT_OTHER,
+    TEXT_SPELL,
+    LabTextKind,
+)
+from ...models.devices import InstilledEffect, UsesPerDay
 from ...models.world import FULL
 from ..builder import (
     Builder,
@@ -1774,7 +1780,7 @@ BOIBEL_LOTH = (
 )
 
 #: name, kind, level, words: the Laboratory Texts.
-LAB_TEXTS: tuple[tuple[str, str, int | None, str], ...] = (
+LAB_TEXTS: tuple[tuple[str, LabTextKind, int | None, str], ...] = (
     ("Lugh's Longevity Ritual", TEXT_LONGEVITY, 65, "CrCo 65, by Lugh."),
     ("Conchobor's Longevity Ritual", TEXT_LONGEVITY, 60, "CrCo 60, by Lugh."),
     ("Columb Brathair's Longevity Ritual", TEXT_LONGEVITY, 40, "CrCo 40, by Lugh."),
@@ -2143,7 +2149,7 @@ def _effect(
     printed: int,
     own: int,
     rdt: tuple[str, str, str],
-    uses: str,
+    uses: UsesPerDay,
     words: str,
     *,
     penetration: int = 0,
@@ -3108,7 +3114,7 @@ def _lab_text(
     b: Builder,
     covenant: Covenant,
     name: str,
-    kind: str,
+    kind: LabTextKind,
     level: int | None,
     words: str,
 ) -> Book:

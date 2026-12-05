@@ -9,11 +9,22 @@ the siege has run and a chronicle of its events (rules.siege).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from .character import Condition, Wounds
 from .common import FatigueLevel, Season, known_fields
 from .traits import new_instance_id
+
+#: A castle's or an outwork's Defenses, and its Supplies (Lords of Men
+#: p. 111): rules.siege.DEFENSES's and SUPPLIES's keys.
+SiegeQuality = Literal["Shoddy", "Standard", "Superior", "Excellent"]
+#: A battlefield event's Maneuver, Enemy and Size (Lords of Men p. 104):
+#: rules.battle.MANEUVERS's, ENEMIES's and SIZES's keys.
+BattleManeuver = Literal[
+    "Defend", "Attack", "Run the Gauntlet", "Take", "Heroic Gesture"
+]
+BattleEnemy = Literal["Inexpensive", "Standard", "Expensive", "Special", "Baggage"]
+BattleSize = Literal["Lesser", "Even", "Outnumbered", "Overwhelmed", "I Stand Alone"]
 
 #: A combatant drawn from a character's sheet, from a Bestiary creature,
 #: or typed in.
@@ -239,7 +250,7 @@ class Outwork:
     the castle's Supplies and Garrison."""
 
     name: str = ""
-    defenses: str = "Superior"
+    defenses: SiegeQuality = "Superior"
     walls: int | None = None
     taken: bool = False
 
@@ -285,8 +296,8 @@ class Siege:
     season: Season = "Spring"
     size: int = 9
     garrison: int = 10
-    defenses: str = "Standard"
-    supplies: str = "Standard"
+    defenses: SiegeQuality = "Standard"
+    supplies: SiegeQuality = "Standard"
     enchanted: bool = False
     moat: bool = False
     #: Each wall's damage levels left (North, East, South, West); None
@@ -425,9 +436,9 @@ class BattleEvent:
 
     who: str = ""
     side: int = 0
-    maneuver: str = "Defend"
-    enemy: str = "Standard"
-    size: str = "Even"
+    maneuver: BattleManeuver = "Defend"
+    enemy: BattleEnemy = "Standard"
+    size: BattleSize = "Even"
     initiative: bool = False
     total: int = 0
     won: bool = False

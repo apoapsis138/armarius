@@ -15,9 +15,10 @@ choices for a troupe, so they are dormant threats, as the story seeds are."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from ...models import BodyVis, Neighbour
+from ...models.common import Realm
 from ..builder import Builder, Secrets, characteristics, dormant, paragraphs, titled
 
 RUMOURED: dict[str, Any] = {"status": "Rumoured", "known": "In the region"}
@@ -38,7 +39,7 @@ def _story(
     summary: str,
     *,
     place: Neighbour | None = None,
-    realm: str = "",
+    realm: Realm | Literal[""] = "",
     secrets: Secrets = "",
     stages: list[dict[str, Any]] | None = None,
 ) -> Neighbour:

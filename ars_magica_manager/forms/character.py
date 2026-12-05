@@ -62,6 +62,7 @@ from ..models import (
     HermeticBackground,
     Player,
     Possession,
+    PossessionKind,
     Saga,
     VirtueFlawInstance,
     Wounds,
@@ -69,7 +70,7 @@ from ..models import (
     known_fields,
 )
 from ..models.character import MERCURIAN_MAGIC
-from ..models.religion import RELIGIONS
+from ..models.religion import RELIGIONS, religion_from_text
 from ..rules import aging as aging_rules
 from ..rules import (
     certamen_styles,
@@ -284,7 +285,9 @@ def apply_biographical(character: Character, result: dict[str, Any]) -> None:
     elif "steward_id" in result:
         character.background.steward_id = str(result["steward_id"] or "")
     if "religion" in result:
-        character.background.religion = str(result["religion"] or "")
+        character.background.religion = religion_from_text(
+            str(result["religion"] or "")
+        )
     old = character.description
     found = known_fields(Description, result)
     for key in ("complexion", "complexion_minor"):
@@ -1174,7 +1177,7 @@ def research_goal_fields(existing: Breakthrough | None) -> list[DialogField]:
         known = integrations.BY_NAME.get(values.get("known") or "")
         if known is not None and known.kind == kind:
             return {"target": known.target}
-        return {"target": experiment.KINDS.get(kind, 30)}
+        return {"target": experiment.typical_target(kind)}
 
     known = (
         []
@@ -1359,7 +1362,7 @@ INVENTORY_ADD = "inventory_add"
 
 #: The kinds of item a character carries, as Add's first question offers
 #: them.
-INVENTORY_KINDS: list[tuple[str, str]] = [
+INVENTORY_KINDS: list[tuple[str, PossessionKind]] = [
     ("Weapon", "weapon"),
     ("Armor", "armor"),
     ("Item", "item"),
@@ -1375,7 +1378,7 @@ def inventory_ops(
     (sourcebooks.saga_books; None: every book)."""
     inventory = character.inventory
 
-    def form(kind: str, index: int | None) -> Form:
+    def form(kind: PossessionKind, index: int | None) -> Form:
         existing = inventory[index] if index is not None else None
         entry = pos.PossessionEntry(kind, existing) if existing is not None else None
         title = (

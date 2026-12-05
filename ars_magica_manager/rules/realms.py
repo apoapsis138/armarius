@@ -27,7 +27,7 @@ level's, a covenant's) may be Lunar only while the book is in play
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Final, Literal
 
 from .. import catalog, sourcebooks
 from ..models import (
@@ -38,6 +38,8 @@ from ..models import (
     CovenantStop,
     Saga,
 )
+from ..models.common import AURA_REALMS as _AURA_REALMS
+from ..models.common import AuraRealm
 from . import effects, lunar, sites
 from .breakdown import Breakdown
 from .rounding import round_down
@@ -49,7 +51,7 @@ SOURCE = (
 COVENANT_AURA_SOURCE = "Covenants, Chapter Two: Boons & Hooks, Aura, p. 8"
 
 #: Hermetic magic's realm.
-HERMETIC = "Magic"
+HERMETIC: Final = "Magic"
 FAERIE = "Faerie"
 INFERNAL = "Infernal"
 #: Attunes a sahir to Magic and Faerie auras (The Cradle and the Crescent
@@ -84,7 +86,7 @@ _MULTIPLE: dict[tuple[str, str], float] = {
 }
 
 #: Every realm an aura may have: the four, and Lunar (Dies Irae p. 36).
-AURA_REALMS: tuple[str, ...] = (*REALMS, lunar.LUNAR)
+AURA_REALMS: tuple[AuraRealm, ...] = _AURA_REALMS
 LUNAR_SOURCE = "Dies Irae, Magic After the Apocalypse, pp. 36-37"
 
 
@@ -176,7 +178,7 @@ def home_in_regio(saga: Saga, character: Character) -> bool:
     return where is not None and where[1] > 0
 
 
-def home_aura(saga: Saga, character: Character) -> tuple[int, str]:
+def home_aura(saga: Saga, character: Character) -> tuple[int, AuraRealm]:
     """The aura (score, realm) a character lives in: their covenant's
     effective Aura (its Boons and Hooks included); 0 Magic without one. The
     one place this is worked out (casting totals, vis study,
@@ -188,13 +190,13 @@ def home_aura(saga: Saga, character: Character) -> tuple[int, str]:
     return aura_of(saga.covenant(character.covenant_id))
 
 
-def aura_of(covenant: Covenant | None) -> tuple[int, str]:
+def aura_of(covenant: Covenant | None) -> tuple[int, AuraRealm]:
     """A covenant's effective Aura (its Boons and Hooks included) and its
     realm; 0 Magic for none."""
     if covenant is None:
         return 0, HERMETIC
     boons = catalog.load_covenant_boon_hook_catalog_by_id()
-    return covenant_effective_aura(covenant, boons), covenant.aura_realm
+    return covenant_effective_aura(covenant, boons), covenant.aura_realm or HERMETIC
 
 
 def _boon_points(covenant: Covenant) -> int:
@@ -208,8 +210,10 @@ def _boon_points(covenant: Covenant) -> int:
 
 
 def _in_force(
-    covenant: Covenant, mine: tuple[int, str] | None, theirs: tuple[int, str]
-) -> tuple[int, str, bool]:
+    covenant: Covenant,
+    mine: tuple[int, AuraRealm] | None,
+    theirs: tuple[int, AuraRealm],
+) -> tuple[int, AuraRealm, bool]:
     """The aura in force, its realm and whether the covenant's Boons act on
     it: `theirs` is the aura around it, and `mine` the aura of a Place
     travelling with it, which takes its Boons and holds sway unless the
@@ -223,7 +227,7 @@ def _in_force(
     return mine[0], mine[1], True
 
 
-def settled_aura(saga: Saga, covenant: Covenant) -> tuple[int, str, bool]:
+def settled_aura(saga: Saga, covenant: Covenant) -> tuple[int, AuraRealm, bool]:
     """The aura where `covenant` is now, its realm, and whether its Boons
     and Hooks act on it: at its own Place, or a Place travelling with it.
     Without one of those a covenant on the move has none of their aura:
@@ -242,7 +246,9 @@ def settled_aura(saga: Saga, covenant: Covenant) -> tuple[int, str, bool]:
     )
 
 
-def aura_at_stop(saga: Saga, covenant: Covenant, stop: CovenantStop) -> tuple[int, str]:
+def aura_at_stop(
+    saga: Saga, covenant: Covenant, stop: CovenantStop
+) -> tuple[int, AuraRealm | Literal[""]]:
     """A covenant's effective Aura at a stop, past or planned, and its
     realm: what aura_of gives while the stop is in force."""
     found = sites.place(saga, stop.place_id)
@@ -268,7 +274,7 @@ def host(saga: Saga, character: Character) -> Covenant | None:
     return saga.covenant(stay.host_id) if stay is not None else None
 
 
-def present_aura(saga: Saga, character: Character) -> tuple[int, str]:
+def present_aura(saga: Saga, character: Character) -> tuple[int, AuraRealm]:
     """The aura (score, realm) a character is in now: the place he is
     at, or the aura typed, when he is away; else the covenant he is a
     guest at's, while he is one; else his home's. Casting,
@@ -279,7 +285,7 @@ def present_aura(saga: Saga, character: Character) -> tuple[int, str]:
         if place is not None:
             return sites.aura_at(place)
     if character.away_aura is not None:
-        return character.away_aura, character.away_realm or HERMETIC
+        return character.away_aura, sites.realm_of(character.away_realm)
     staying = host(saga, character)
     if staying is not None:
         return aura_of(staying)

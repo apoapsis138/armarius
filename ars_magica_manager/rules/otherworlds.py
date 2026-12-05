@@ -64,6 +64,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..arts import FORMS
+from ..models.common import AuraRealm
 from .rounding import round_down, round_up
 
 SOURCE = "Realms of Power: Magic, The Magic Realm, pp. 20-28"
@@ -79,7 +80,7 @@ class World:
     throughout."""
 
     name: str
-    realm: str
+    realm: AuraRealm
     aura: int
     source: str
 

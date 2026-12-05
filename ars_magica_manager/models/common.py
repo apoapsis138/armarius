@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass, field, fields
 from typing import Any, Literal, NotRequired, TypedDict, TypeIs, cast, get_args
 
@@ -301,8 +302,21 @@ def season_or[T: Season | Literal[""]](word: object, otherwise: T) -> Season | T
     return word if is_season(word) else otherwise
 
 
+def is_one_of[T: str](word: object, words: Collection[T]) -> TypeIs[T]:
+    """Whether `word` (read from text or a form) is one of `words`, a
+    closed set's tuple or dict. (Collection, not tuple[T, ...]: pyright
+    widens a tuple's Literal members to str when solving T.)"""
+    return word in words
+
+
 #: The four realms an aura or a power can belong to (DE Chapter Twelve).
-REALMS: tuple[str, ...] = ("Magic", "Divine", "Faerie", "Infernal")
+Realm = Literal["Magic", "Divine", "Faerie", "Infernal"]
+REALMS: tuple[Realm, ...] = get_args(Realm)
+#: The realms an aura (a place's, a regio level's, a covenant's, a
+#: scene's) may have: the four, and Lunar while Dies Irae is in play (DI
+#: p. 36; rules.realms.AURA_REALMS).
+AuraRealm = Realm | Literal["Lunar"]
+AURA_REALMS: tuple[AuraRealm, ...] = (*REALMS, "Lunar")
 
 #: The 8 "Laboratory Characteristics" (ArM5 Covenants, Chapter 9) -- unlike human
 #: Characteristics these start at 0 and are cheap to change. Each name here
@@ -338,7 +352,8 @@ SUPERNATURAL_CATEGORIES: tuple[str, ...] = ("Supernatural", "Hedge Art")
 #: The xp tables an Ability can advance on: the Ability table (5 xp a
 #: step), or the Art table (1 xp a step) that Accelerated Abilities and
 #: most hedge Arts use (Hedge Magic RE, Ch. 1).
-XP_TABLES: tuple[str, ...] = ("ability", "art")
+XpTable = Literal["ability", "art"]
+XP_TABLES: tuple[XpTable, ...] = get_args(XpTable)
 
 
 @dataclass
@@ -397,8 +412,12 @@ class Modifier:
 #: What an experimental effect came from: the Extraordinary Results
 #: chart's side effect (5-6), modified effect (11), or the storyguide's
 #: change to the creation on a special result (9).
-EXPERIMENTAL_KINDS: tuple[str, ...] = ("side", "modified", "special")
-_KIND_LABELS = {"side": "Side effect", "modified": "Modified effect"}
+ExperimentalKind = Literal["side", "modified", "special"]
+EXPERIMENTAL_KINDS: tuple[ExperimentalKind, ...] = get_args(ExperimentalKind)
+_KIND_LABELS: dict[ExperimentalKind, str] = {
+    "side": "Side effect",
+    "modified": "Modified effect",
+}
 
 
 @dataclass
@@ -415,7 +434,7 @@ class ExperimentalEffect:
     a fatal flaw. `magic_theory` is the experimenter's Magic Theory that
     season, for recreating the creation without its flaws."""
 
-    kind: str = "side"
+    kind: ExperimentalKind = "side"
     result: str = ""
     description: str = ""
     range: str = ""

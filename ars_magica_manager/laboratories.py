@@ -33,6 +33,7 @@ from .models import (
     Saga,
     VirtueFlawInstance,
 )
+from .models.checked import one_of
 from .rules import effects, enchantment, lab_items
 from .rules.lab_stats import (
     ILLUSIONS,
@@ -239,7 +240,10 @@ def can_focus(lab: Laboratory, feature: LabFeature | None, virtue_vf_id: str) ->
 def grants_from_points(points: Iterable[str]) -> list[LabSpecialtyGrant]:
     """One Specialization per point (["Ignem", "Ignem", "Aquam"]) as grants
     (Ignem 2, Aquam 1), in first-seen order."""
-    return [LabSpecialtyGrant(name, n) for name, n in Counter(points).items()]
+    return [
+        LabSpecialtyGrant(one_of(name, LAB_SPECIALIZATIONS, "Specialization"), n)
+        for name, n in Counter(points).items()
+    ]
 
 
 def points_from_grants(grants: Iterable[LabSpecialtyGrant]) -> list[str]:

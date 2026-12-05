@@ -55,6 +55,7 @@ from ..models import (
     VirtueFlawInstance,
     new_instance_id,
 )
+from ..models.checked import one_of
 from ..rules import enchantment, lab_items
 from . import device as device_forms
 from .virtue import lab_needs_input, lab_param_fields, lab_params_from
@@ -352,7 +353,9 @@ def points_problem(level: int, values: dict[str, Any]) -> str | None:
 def points_from(values: dict[str, Any]) -> ItemGives:
     return ItemGives(
         specializations=[
-            LabSpecialtyGrant(name, points or 0)
+            LabSpecialtyGrant(
+                one_of(name, LAB_SPECIALIZATIONS, "Specialization"), points or 0
+            )
             for name, points in _rows(values, "specialization", SPECIALIZATION_ROWS)
         ],
         characteristics=[

@@ -39,20 +39,24 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import NamedTuple
+from typing import Final, NamedTuple, get_args
 
 from . import catalog, places, references, story_chapters, story_lines
 from . import sessions as ss
 from .markup import escape
 from .models import REALMS, Saga, Scene, SceneUse, Session
+from .models.common import is_one_of
+from .models.saga import SceneState
 from .record_links import CHARACTERS, CREATURES, MAPS_KIND, NEIGHBOURS, SHOWABLE
 from .rules.lunar import LUNAR
 from .rules.realms import covenant_effective_aura
 from .rules.sites import aura_at, levels, place
 
-PREPARED, PLAYING, ENDED = "prepared", "playing", "ended"
-STATES: tuple[str, ...] = (PREPARED, PLAYING, ENDED)
-STATE_LABELS: dict[str, str] = {
+PREPARED: Final = "prepared"
+PLAYING: Final = "playing"
+ENDED: Final = "ended"
+STATES: tuple[SceneState, ...] = get_args(SceneState)
+STATE_LABELS: dict[SceneState, str] = {
     PREPARED: "Prepared",
     PLAYING: "Playing",
     ENDED: "Ended",
@@ -71,7 +75,7 @@ class Allows:
 
 
 #: What each state allows.
-ALLOWS: dict[str, Allows] = {
+ALLOWS: dict[SceneState, Allows] = {
     PREPARED: Allows(present=True, move=True, take_out=True),
     PLAYING: Allows(present=True, move=False, take_out=False),
     ENDED: Allows(present=False, move=False, take_out=False),
@@ -80,13 +84,13 @@ ALLOWS: dict[str, Allows] = {
 
 #: A use's states as the Chronicle has moved them this evening, by the
 #: use's id (scene_play.now); empty outside a Session Under way.
-Now = Mapping[str, str]
+Now = Mapping[str, SceneState]
 
 #: The moves: setting a Scene, and ending it.
 SET, END = "set", "end"
 
 #: Where each move takes a use from each state it may be made in.
-MOVES: dict[tuple[str, str], str] = {
+MOVES: dict[tuple[SceneState, str], SceneState] = {
     (PREPARED, SET): PLAYING,
     (ENDED, SET): PLAYING,
     (PLAYING, END): ENDED,
@@ -102,12 +106,12 @@ def why_not_move(current: str, move: str) -> str | None:
     )
 
 
-def replay(session: Session, moves: Iterable[tuple[str, str]]) -> dict[str, str]:
+def replay(session: Session, moves: Iterable[tuple[str, str]]) -> dict[str, SceneState]:
     """Each of `session`'s uses' states after `moves` (a use's id and
     SET or END, in order), from those kept on them: setting one ends the
     one playing. A move this table refuses, or of a use no longer in the
     Session, is passed over, so the Chronicle always reads back."""
-    found = {u.id: state(session, u) for u in session.scenes}
+    found: dict[str, SceneState] = {u.id: state(session, u) for u in session.scenes}
     for use_id, move in moves:
         if use_id not in found or why_not_move(found[use_id], move):
             continue
@@ -119,14 +123,14 @@ def replay(session: Session, moves: Iterable[tuple[str, str]]) -> dict[str, str]
     return found
 
 
-def state(session: Session, use: SceneUse, now: Now | None = None) -> str:
+def state(session: Session, use: SceneUse, now: Now | None = None) -> SceneState:
     """`use`'s state as it stands: as `now` has it while the Session is
     Under way, else as kept on it. One left Playing in a played Session is
     Ended, and a state this copy doesn't know counts as Ended too, so
     nothing played is lost."""
     if now and use.id in now:
         return now[use.id]
-    if use.state not in ALLOWS or (session.played and use.state == PLAYING):
+    if not is_one_of(use.state, STATES) or (session.played and use.state == PLAYING):
         return ENDED
     return use.state
 

@@ -50,6 +50,7 @@ from ..models import (
     CreationConditions,
     CreationXp,
     IncomeSource,
+    InhabitantKind,
     Laboratory,
     Saga,
     VirtueFlawDef,
@@ -1378,7 +1379,7 @@ def specialist_fields(saga: Saga) -> list[DialogField]:
     ]
 
 
-def specialist_kind(values: dict[str, Any]) -> str:
+def specialist_kind(values: dict[str, Any]) -> InhabitantKind:
     """Which covenfolk the specialist joins, from their Ability."""
     name, category = bought_ability(values.get("linked_ability"))
     return inh.bought_kind(name, category, teacher=bool(values.get("teacher")))
@@ -1417,7 +1418,9 @@ def specialist_problem(values: dict[str, Any]) -> str | None:
     return None
 
 
-def specialist_from(values: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+def specialist_from(
+    values: dict[str, Any],
+) -> tuple[InhabitantKind, dict[str, Any]]:
     """(the covenfolk kind, an Inhabitant's fields) for the form's values."""
     values = dict(values)
     which = specialist_kind(values)

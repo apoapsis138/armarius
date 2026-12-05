@@ -1048,7 +1048,7 @@ def _codex_reader_problems(
     """One reader a season per codex: another character reading this book,
     or another bound in the same codex, this season (Covenants, Varieties of
     Manuscript)."""
-    form = book_kinds.PHYSICAL_FORMS.get(book.physical_form)
+    form = book_kinds.physical_form(book.physical_form)
     if form is not None and form.many_readers:
         return []
     if book.opus == book_kinds.REALIA:

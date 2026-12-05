@@ -27,6 +27,7 @@ from .models import (
     Season,
     character_age,
 )
+from .models.common import AuraRealm
 from .rules import (
     animal_aging,
     creation_access,
@@ -61,7 +62,7 @@ def add_covenant(
     notes: str = "",
     *,
     season: Season = "Spring",
-    aura_realm: str = "Magic",
+    aura_realm: AuraRealm = "Magic",
 ) -> Covenant:
     """A new covenant In Creation, at the baseline aura of 3 in
     `aura_realm`, in its `season` (Spring, Summer, Autumn or Winter)."""

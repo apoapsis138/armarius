@@ -7,6 +7,7 @@ from typing import Any, Final, Literal, get_args
 
 from ..arts import Form, Technique
 from .common import ExperimentalEffect, Season, experimental_effects, known_fields
+from .holdings import HolderKind
 
 #: The three kinds of enchanted item. A Talisman is an Invested Device with
 #: `EnchantedDevice.talisman` set (DE ch. 8, Talisman Attunement).
@@ -16,12 +17,28 @@ INVESTED: Final = "Invested Device"
 LESSER: Final = "Lesser Enchantment"
 CHARGED: Final = "Charged Item"
 #: Who can hold an enchanted device (`EnchantedDevice.holder_kind`).
-DEVICE_HOLDER_KINDS: tuple[str, ...] = ("character", "laboratory", "covenant")
+DEVICE_HOLDER_KINDS: tuple[HolderKind, ...] = ("character", "laboratory", "covenant")
 
 #: DE ch. 8, Material and Size Tables: each material's base points, and each
 #: size's multiplier; capacity (the pawns of Vim vis to open it) is their
 #: product.
-ENCHANT_MATERIALS: dict[str, int] = {
+EnchantMaterial = Literal[
+    "cloth",
+    "glass",
+    "wood",
+    "leather",
+    "bone",
+    "soft stone",
+    "hard stone",
+    "base metal",
+    "silver",
+    "gold",
+    "semi-precious gem",
+    "precious gem",
+    "priceless gem",
+]
+EnchantSize = Literal["tiny", "small", "medium", "large", "huge"]
+ENCHANT_MATERIALS: dict[EnchantMaterial, int] = {
     "cloth": 1,
     "glass": 1,
     "wood": 2,
@@ -36,7 +53,7 @@ ENCHANT_MATERIALS: dict[str, int] = {
     "precious gem": 15,
     "priceless gem": 20,
 }
-ENCHANT_SIZES: dict[str, int] = {
+ENCHANT_SIZES: dict[EnchantSize, int] = {
     "tiny": 1,
     "small": 2,
     "medium": 3,
@@ -50,12 +67,14 @@ MATERIAL_SIZE_CITATION = (
 
 #: How a compound invested item's opening is paid (DE ch. 8, Preparation for
 #: Enchantment): the sum of its components, or only the highest one.
-PAY_SUM = "Sum of components"
-PAY_HIGHEST = "Highest component"
-DEVICE_PAYMENTS: tuple[str, ...] = (PAY_SUM, PAY_HIGHEST)
+DevicePayment = Literal["Sum of components", "Highest component"]
+DEVICE_PAYMENTS: tuple[DevicePayment, ...] = get_args(DevicePayment)
+PAY_SUM: Final = "Sum of components"
+PAY_HIGHEST: Final = "Highest component"
 
 #: Uses per day -> the level added (DE ch. 8, Effect Frequency Table).
-EFFECT_FREQUENCIES: dict[str, int] = {
+UsesPerDay = Literal["1", "2", "3", "6", "12", "24", "50", "Unlimited"]
+EFFECT_FREQUENCIES: dict[UsesPerDay, int] = {
     "1": 0,
     "2": 1,
     "3": 2,
@@ -68,7 +87,8 @@ EFFECT_FREQUENCIES: dict[str, int] = {
 #: Effect Expiry (invested items only; DE ch. 8, Effect Modifications) ->
 #: how many years the effect lasts from its first use (None: it doesn't
 #: expire).
-EFFECT_EXPIRIES: dict[str, int | None] = {
+EffectExpiry = Literal["None", "1 year", "7 years", "70 years"]
+EFFECT_EXPIRIES: dict[EffectExpiry, int | None] = {
     "None": None,
     "1 year": 1,
     "7 years": 7,
@@ -105,8 +125,8 @@ class DeviceComponent:
     its capacity comes from (ENCHANT_MATERIALS, ENCHANT_SIZES)."""
 
     description: str = ""
-    material: str = "wood"
-    size: str = "small"
+    material: EnchantMaterial = "wood"
+    size: EnchantSize = "small"
 
 
 @dataclass
@@ -141,7 +161,7 @@ class InstilledEffect:
     level: int = 0
     description: str = ""
     #: A key of EFFECT_FREQUENCIES (not used on a Charged Item).
-    uses_per_day: str = "1"
+    uses_per_day: UsesPerDay = "1"
     penetration: int = 0
     #: Instilled by a magus with Weak Magic: each added level gives only +1
     #: Penetration, not +2 (DE p. 152).
@@ -158,7 +178,7 @@ class InstilledEffect:
     trigger: str = ""
     #: A key of EFFECT_EXPIRIES (invested devices only), and the year of its
     #: first use, from which the expiry counts.
-    expiry: str = "None"
+    expiry: EffectExpiry = "None"
     first_use_year: int | None = None
     #: False for a power not yet found by Investigation.
     known: bool = True
@@ -207,7 +227,7 @@ class EnchantedDevice:
     type: DeviceType = INVESTED
     description: str = ""
     talisman: bool = False
-    holder_kind: str | None = None  # one of DEVICE_HOLDER_KINDS, or None
+    holder_kind: HolderKind | None = None
     holder_id: str | None = None
     maker_id: str | None = None
     maker_name: str = ""
@@ -216,7 +236,7 @@ class EnchantedDevice:
     granted_by: str = ""
     components: list[DeviceComponent] = field(default_factory=list)
     #: A compound invested item's one-time choice (DEVICE_PAYMENTS).
-    payment: str = PAY_SUM
+    payment: DevicePayment = PAY_SUM
     capacity_override: int | None = None
     #: Invested devices: the pawns of Vim vis opened so far.
     pawns_opened: int = 0

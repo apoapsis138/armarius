@@ -9,7 +9,7 @@ sheets that edit places are places.py's; this is what the rules read."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from .. import shapes
 from ..models import (
@@ -24,6 +24,7 @@ from ..models import (
     VirtueFlawInstance,
     details_list,
 )
+from ..models.common import AuraRealm
 from . import aura_kinds, lunar, mobile, otherworlds
 from . import effects as fx
 
@@ -183,13 +184,19 @@ def whole_number(value: Any) -> int:
     return shapes.whole(value)
 
 
-def realm_of(value: Any, fallback: str = "Magic") -> str:
-    """The realm named by `value`, whatever its case; `fallback` when it
+def named_realm(value: Any) -> AuraRealm | None:
+    """The realm named by `value`, whatever its case, or None when it
     names none. An aura may be Lunar (Dies Irae p. 36), so Lunar counts."""
-    found = next(
-        (r for r in lunar.REALMS if r.casefold() == str(value or "").casefold()), ""
-    )
-    return found or fallback
+    for realm in lunar.REALMS:
+        if realm.casefold() == str(value or "").casefold():
+            return realm
+    return None
+
+
+def realm_of(value: Any, fallback: AuraRealm = "Magic") -> AuraRealm:
+    """The realm named by `value` (named_realm); `fallback` when it names
+    none."""
+    return named_realm(value) or fallback
 
 
 def _reaches(where: str | None, level: int) -> bool:
@@ -202,7 +209,7 @@ def _reaches(where: str | None, level: int) -> bool:
     return level == whole_number(where)
 
 
-def aura_at(place: Neighbour, level: int = 0) -> tuple[int, str]:
+def aura_at(place: Neighbour, level: int = 0) -> tuple[int, AuraRealm]:
     """The aura and its realm at `level` of `place`: the surface's or the
     level's, unless an aura effect there replaces it."""
     shown = levels(place)
@@ -398,12 +405,14 @@ def holding(saga: Saga, where: tuple[Neighbour, int]) -> tuple[Neighbour, int]:
     return (around, found.place_level) if theirs > aura_at(found)[0] else where
 
 
-def aura_here(saga: Saga, found: Neighbour, level: int = 0) -> tuple[int, str]:
+def aura_here(saga: Saga, found: Neighbour, level: int = 0) -> tuple[int, AuraRealm]:
     """The aura that holds sway at `level` of `found`, and its realm."""
     return aura_at(*holding(saga, (found, level)))
 
 
-def stop_aura(saga: Saga, covenant: Covenant, stop: CovenantStop) -> tuple[int, str]:
+def stop_aura(
+    saga: Saga, covenant: Covenant, stop: CovenantStop
+) -> tuple[int, AuraRealm | Literal[""]]:
     """The aura that holds sway over `covenant` at `stop`, whenever that
     is: the Place's, or its travelling Place's by holding()'s rule; (0, "")
     for a Place gone."""
@@ -442,7 +451,7 @@ def lab_boundary_botch_dice(saga: Saga, lab: Laboratory) -> int:
     return boundary_botch_dice(saga, lab_place(saga, lab))
 
 
-def lab_aura(saga: Saga, lab: Laboratory) -> tuple[int, str] | None:
+def lab_aura(saga: Saga, lab: Laboratory) -> tuple[int, AuraRealm] | None:
     """The aura of a laboratory placed somewhere of its own (a lab built
     in a regio, or aboard a ship apart from the fleet); None when it takes
     its covenant's."""

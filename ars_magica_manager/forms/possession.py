@@ -31,6 +31,7 @@ from ..models import (
     SEASONS,
     ArmorPieceDef,
     Covenant,
+    PossessionKind,
     Saga,
 )
 from ..rules import equipment, vis_kinds
@@ -48,7 +49,7 @@ VIS_YIELD_HINT = (
 
 
 def possession_fields(
-    kind: str,
+    kind: PossessionKind,
     entry: pos.PossessionEntry | None,
     *,
     natural: bool = False,
@@ -91,7 +92,7 @@ def possession_fields(
     return fields
 
 
-def possession_live(kind: str) -> Callable[[dict[str, Any]], str] | None:
+def possession_live(kind: PossessionKind) -> Callable[[dict[str, Any]], str] | None:
     """A weapon or armor form's live line: the chosen book entry."""
     if kind not in GEAR_TYPES_BY_KIND:
         return None
@@ -100,7 +101,7 @@ def possession_live(kind: str) -> Callable[[dict[str, Any]], str] | None:
 
 def possession_form(
     title: str,
-    kind: str,
+    kind: PossessionKind,
     entry: pos.PossessionEntry | None,
     apply: Callable[[dict[str, Any]], Any],
     *,
@@ -129,7 +130,7 @@ def possession_form(
 
 
 def _sanctum_from_lab_fields(
-    kind: str, entry: pos.PossessionEntry
+    kind: PossessionKind, entry: pos.PossessionEntry
 ) -> list[DialogField]:
     """The read-only fields of a possession listed from a laboratory."""
     note = " (from the laboratory)"
@@ -195,7 +196,7 @@ def _sanctum_fields(entry: pos.PossessionEntry | None, auto: bool) -> list[Dialo
 
 
 def _gear_book_field(
-    kind: str,
+    kind: PossessionKind,
     entry: pos.PossessionEntry | None,
     natural: bool,
     books: Collection[str] | None = None,
@@ -286,7 +287,7 @@ def _armor_slot_field(
 
 
 def _quantity_possession_fields(
-    kind: str,
+    kind: PossessionKind,
     entry: pos.PossessionEntry | None,
     *,
     natural: bool = False,
@@ -406,7 +407,7 @@ def _quantity_possession_fields(
 
 
 def _vis_possession_fields(
-    kind: str,
+    kind: PossessionKind,
     entry: pos.PossessionEntry | None,
     places: Sequence[tuple[str, str]] = (),
     place: str = "",
@@ -582,14 +583,16 @@ def contested_fields(entry: Any) -> list[DialogField]:
 # A covenant's Possessions
 
 
-def entries(saga: Saga, covenant: Covenant, kind: str) -> list[pos.PossessionEntry]:
+def entries(
+    saga: Saga, covenant: Covenant, kind: PossessionKind
+) -> list[pos.PossessionEntry]:
     """The covenant's possessions of `kind`, as its section lists them."""
     return pos.entries_for_kind(
         saga, covenant, kind, catalog.load_lab_virtue_flaw_catalog_by_id()
     )
 
 
-def form_title(kind: str, entry: pos.PossessionEntry | None) -> str:
+def form_title(kind: PossessionKind, entry: pos.PossessionEntry | None) -> str:
     """ "Add a Weapon", or "Edit <its name>"."""
     singular = pos.KIND_SINGULAR[kind]
     if entry is None:
@@ -598,7 +601,10 @@ def form_title(kind: str, entry: pos.PossessionEntry | None) -> str:
 
 
 def covenant_possession_form(
-    saga: Saga, covenant: Covenant, kind: str, entry: pos.PossessionEntry | None
+    saga: Saga,
+    covenant: Covenant,
+    kind: PossessionKind,
+    entry: pos.PossessionEntry | None,
 ) -> Form:
     """Add (`entry` None) or edit one of the covenant's possessions."""
     if kind == "ship":
@@ -652,7 +658,7 @@ def covenant_possession_form(
 
 
 def remove_possession(
-    saga: Saga, covenant: Covenant, kind: str, entry: pos.PossessionEntry
+    saga: Saga, covenant: Covenant, kind: PossessionKind, entry: pos.PossessionEntry
 ) -> Confirm | Refuse:
     """Delete one of the covenant's possessions, after confirming (what
     names it forgets it: record_links); one listed from a laboratory
@@ -673,7 +679,7 @@ def remove_possession(
     return Confirm(f"Delete {escape(entry.name or 'this entry')}?", apply)
 
 
-def possession_ops(saga: Saga, covenant: Covenant, kind: str) -> SectionOps:
+def possession_ops(saga: Saga, covenant: Covenant, kind: PossessionKind) -> SectionOps:
     """A covenant's Possessions section of `kind`: Add, Edit and Delete,
     by the row's index in the section's list."""
     return SectionOps(

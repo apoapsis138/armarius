@@ -134,7 +134,10 @@ crashes a tab instead of being reported.
 **A field with a fixed set of values gets a `Literal` alias.** Write the
 alias out (`BookType = Literal["Art Summa", "Tractatus", ...]`) and build the
 tuple the code loops over from it: `BOOK_TYPES: tuple[BookType, ...] =
-get_args(BookType)`, so there is one list to change. Where unset is
+get_args(BookType)`, so there is one list to change. A set that is a
+table's keys keys the table by its alias (`SIZES: dict[BattleSize, int]`),
+and `tests/test_closed_sets.py` checks the two match. A word read from text
+or a form is narrowed with `models.common.is_one_of`. Where unset is
 allowed, `""` is in the field's type (`BookType | Literal[""]`). Free text
 and sets a pack can extend stay `str`. Name a value by its word, not its
 place in the tuple (`"Other"`, not `PURCHASE_KINDS[-1]`). A saga file with

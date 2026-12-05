@@ -17,7 +17,7 @@ from ... import storage
 from ...arts import is_art
 from ...models import CharterClause, CovenantStop, Familiar, ScoredTrait
 from ...models.holdings import Possession
-from ...models.ships import Ship
+from ...models.ships import Ship, ShipQuality
 from ...models.world import FULL
 from ...rules import mobile, sites
 from ..builder import (
@@ -1072,7 +1072,7 @@ PEOPLE = (
 )
 
 #: name, what she is, Size, tons, quality, her captain and his Traits, words.
-FLEET = (
+FLEET: tuple[tuple[str, str, ShipQuality, int, bool, str, str], ...] = (
     (
         "La Charytee",
         "Large cog",

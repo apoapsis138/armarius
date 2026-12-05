@@ -95,7 +95,9 @@ def test_the_sheet_draws_its_lists_as_tables(app):
     saga = _sample_saga_with_covenant()
     magus = saga.character("char1")
     assert magus is not None
-    magus.inventory = [Possession("w1", "weapon", "Sword", gear_type="Long Sword")]
+    magus.inventory = [
+        Possession("w1", "weapon", "Sword", gear_type="Weapon or shield")
+    ]
     magus.diary = [DiaryEntry(1220, "Spring", "A walk")]
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])

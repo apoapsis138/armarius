@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from . import catalog, ships, storage, viewing, vis
 from .markup import escape, fit, markdown_text
@@ -20,12 +20,15 @@ from .models import (
     ArmorDef,
     ArmorPieceDef,
     Covenant,
+    GearQuality,
     Laboratory,
     LabVirtueFlawDef,
     Possession,
+    PossessionKind,
     Saga,
     WeaponDef,
 )
+from .models.holdings import GearType
 from .rules import vis_kinds
 from .rules.lab_stats import lab_build_points, lab_characteristic_total
 from .rules.rounding import round_up
@@ -185,17 +188,19 @@ class PossessionEntry:
         return self._own("description", "")
 
     @property
-    def gear_type(self) -> str:
+    def gear_type(self) -> GearType | Literal[""]:
         return self._own("gear_type", "")
 
     @property
-    def gear_quality(self) -> str:
+    def gear_quality(self) -> GearQuality:
         return self._own("gear_quality", GEAR_QUALITY_DEFAULT)
 
     @property
     def points_each(self) -> int:
         """Points of one weapon/armor of this type and quality (0 if the type
         isn't set, or the quality doesn't exist for it)."""
+        if not self.gear_type:
+            return 0
         return GEAR_POINTS.get(self.gear_type, {}).get(self.gear_quality, 0)
 
     @property
@@ -597,7 +602,10 @@ def gear_points(saga: Saga, covenant: Covenant) -> int:
 
 
 def save_entry(
-    covenant: Covenant, kind: str, entry: PossessionEntry | None, values: dict[str, Any]
+    covenant: Covenant,
+    kind: PossessionKind,
+    entry: PossessionEntry | None,
+    values: dict[str, Any],
 ) -> None:
     """Apply an add/edit form's `values`: an update to the entry's record,
     or a new record -- for a new entry, or for a laboratory's sanctum edited

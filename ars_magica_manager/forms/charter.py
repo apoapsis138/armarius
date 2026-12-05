@@ -45,6 +45,7 @@ from ..models import (
     Saga,
     Season,
 )
+from ..models.covenant import SealStanding
 from ..sections import CHARTER_SECTION, CLAUSES_SECTION
 from .grogs import leave_covenant
 
@@ -1000,7 +1001,7 @@ def _censure_from(values: dict[str, Any], before: Censure | None) -> Censure:
 
 #: A lowered standing: a full member to probation, any other to a
 #: Protected Guest (the Charter of Arae Flaviae's censure, Covenants p. 128).
-LOWERED = {
+LOWERED: dict[SealStanding, SealStanding] = {
     STANDING_FULL: STANDING_PROBATION,
     STANDING_ASSOCIATE: STANDING_GUEST,
     STANDING_PROBATION: STANDING_GUEST,
@@ -1010,7 +1011,7 @@ LOWERED = {
 
 def _standing_change(
     saga: Saga, covenant: Covenant, censure: Censure
-) -> tuple[str, str] | None:
+) -> tuple[SealStanding, SealStanding] | None:
     """The standing the censure gives the magus's seal, from what it is
     ((before, after)); None when it changes nothing."""
     seal = cc.seal_of(cc.charter_of(covenant), censure.character_id)

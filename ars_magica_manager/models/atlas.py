@@ -12,7 +12,7 @@ Which pins a map shows is atlas.py's.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from .common import known_fields
 
@@ -57,6 +57,10 @@ class AtlasMap:
         return cls(**d)
 
 
+#: The kinds of record a map holds a pin for (atlas.PIN_KINDS).
+PinKind = Literal["covenants", "neighbours", "creatures"]
+
+
 @dataclass
 class Pin:
     """A record on a map: the map's id, the record's kind (a Ref's:
@@ -66,7 +70,7 @@ class Pin:
     doesn't bring it back; a secret one is left off the Table view."""
 
     map_id: str
-    kind: str
+    kind: PinKind
     record_id: str
     x: float
     y: float

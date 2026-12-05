@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Final, Literal, get_args
 
 from ..arts import Art, Form, SpellForm, Technique
+from .ancient_magic import BreakthroughKind
 from .artwork import ArtworkPlan
 from .common import (
     SEASONS,
@@ -262,7 +263,7 @@ class SeasonPlan:
     risk: int = 0
     experiment_die: int | None = None
     research: str = ""
-    research_kind: str = "Minor"
+    research_kind: BreakthroughKind = "Minor"
     #: Undergoing an Initiation: what the Virtue initiated (effect_id) and
     #: the Flaw an Ordeal gains (device_id) name, as the picker asked for it
     #: ({"art": "Ignem"}); the kind of Ordeal ("gain" a Flaw, "lose" a
@@ -407,8 +408,11 @@ class LabProject:
 
 
 #: How often a storyguide's calendar entry repeats.
-ONCE, YEARLY, EVERY = "Once", "Each year", "Every N years"
-REPEATS: tuple[str, ...] = (ONCE, YEARLY, EVERY)
+ONCE: Final = "Once"
+YEARLY: Final = "Each year"
+EVERY: Final = "Every N years"
+Repeats = Literal["Once", "Each year", "Every N years"]
+REPEATS: tuple[Repeats, ...] = get_args(Repeats)
 
 
 @dataclass
@@ -420,7 +424,7 @@ class CalendarEntry:
     title: str
     year: int
     season: Season = "Spring"
-    repeats: str = ONCE
+    repeats: Repeats = ONCE
     every: int | None = None
     note: str = ""
     covenant_id: str | None = None

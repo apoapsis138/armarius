@@ -1,0 +1,1 @@
+**More fixed lists are checked when a saga opens.** A word outside its list in a covenant's Power Level, a place's or Scene's realm, a laboratory's research log, a marriage, a land-shaping project, a canon case or petition, a deep cover, a bound being's bond or a mystery cult now resets as the saga opens, and the note lists it.

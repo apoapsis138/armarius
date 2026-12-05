@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from typing import Final, get_args
 
 from . import place_events, stories, tribunal_terms, tribunals, viewing
 from .grids import Grid
@@ -36,29 +37,21 @@ from .models import (
     is_season,
     season_order,
 )
+from .models.saga import AheadShow
 from .references import Fact
 from .rules import aging
 from .sheets import tribunal as tribunal_sheet
 
 #: How each source is shown in the filter, in order.
-EVERYTHING = "Everything"
-TRIBUNAL = "Tribunal"
-NEIGHBOURS = "Neighbours"
-PLACES = "Places"
-THREATS = "Threats"
-CHARACTERS = "Characters"
-INCOME = "Income"
-CALENDAR = "Calendar"
-SHOWS: tuple[str, ...] = (
-    EVERYTHING,
-    TRIBUNAL,
-    NEIGHBOURS,
-    PLACES,
-    THREATS,
-    CHARACTERS,
-    INCOME,
-    CALENDAR,
-)
+EVERYTHING: Final = "Everything"
+TRIBUNAL: Final = "Tribunal"
+NEIGHBOURS: Final = "Neighbours"
+PLACES: Final = "Places"
+THREATS: Final = "Threats"
+CHARACTERS: Final = "Characters"
+INCOME: Final = "Income"
+CALENDAR: Final = "Calendar"
+SHOWS: tuple[AheadShow, ...] = get_args(AheadShow)
 
 #: The spans offered, in years (0: to the next Tribunal).
 SPANS: tuple[int, ...] = (1, 2, 3, 5, 0)

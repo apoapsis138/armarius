@@ -18,10 +18,12 @@ whose book the saga has in play (a book already of that kind keeps it).
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
+from typing import Literal, get_args
 
 from . import sourcebooks
+from .models.books import PhysicalForm
 
 SOURCE = "Covenants, Chapter Seven: Library, pp. 84-102"
 
@@ -131,12 +133,22 @@ def realia_cost(quality: int) -> int:
 CORRESPONDENCE_XP = 1
 CORRESPONDENCE_SOURCE = "Covenants, Chapter Seven: Library, Other Opus Types, p. 90"
 
+
+def _by_name[K: str](names: tuple[K, ...], kinds: tuple[Kind, ...]) -> dict[K, Kind]:
+    """`kinds` keyed by `names`, which must be their names in order."""
+    found = dict(zip(names, kinds, strict=True))
+    wrong = [key for key, kind in found.items() if key != kind.name]
+    if wrong:
+        raise ValueError(f"kinds out of step with their names: {wrong}")
+    return found
+
+
 #: How the copy is made. Those that change Quality by a set amount do so
 #: here; for the others (a damaged book, an edition de luxe) enter the
 #: Quality the copy has.
-PHYSICAL_FORMS: dict[str, Kind] = {
-    k.name: k
-    for k in (
+PHYSICAL_FORMS: dict[PhysicalForm, Kind] = _by_name(
+    get_args(PhysicalForm),
+    (
         Kind(
             "Exemplar",
             quality=-3,
@@ -193,8 +205,14 @@ PHYSICAL_FORMS: dict[str, Kind] = {
             "Damaged",
             summary="Worn or broken; enter the Quality it has left.",
         ),
-    )
-}
+    ),
+)
+
+
+def physical_form(name: PhysicalForm | Literal[""]) -> Kind | None:
+    """The physical form `name`, or None for an ordinary bound book."""
+    return PHYSICAL_FORMS[name] if name else None
+
 
 FLORILEGIUM, FOLIO = "Florilegium", "Folio"
 
@@ -275,8 +293,8 @@ ENCYCLOPEDIA_BOOK = "A&A"
 EPITOME_BOOK = "Covenants"
 
 
-def offered(
-    kinds: dict[str, Kind], books: Collection[str] | None, keep: str = ""
+def offered[K: str](
+    kinds: Mapping[K, Kind], books: Collection[str] | None, keep: str = ""
 ) -> list[Kind]:
     """The kinds a form offers with `books` in play (sourcebooks.saga_books),
     and `keep`, the kind a book already is, whatever its book."""

@@ -75,6 +75,7 @@ from ..models import (
     Tribunal,
 )
 from ..models.definitions import ROLL_CHARACTERISTICS
+from ..models.world import DetailLevel
 from ..rules import covenfolk, creation_tradition, lab_seasons
 from ..rules import creation as creation_rules
 from ..rules import creation_covenant as cov_creation
@@ -192,7 +193,9 @@ _COVENANT_DETAIL_WORDS: dict[str, str] = {
 }
 
 
-def change_detail(saga: Saga, record: Character | Covenant, detail: str) -> Command:
+def change_detail(
+    saga: Saga, record: Character | Covenant, detail: DetailLevel
+) -> Command:
     """Promote or Demote `record` to `detail`, asking first. Nothing is
     copied or deleted: a promoted sketch keeps every score it had, and a
     demoted record keeps what its hidden chapters hold. Promoted to

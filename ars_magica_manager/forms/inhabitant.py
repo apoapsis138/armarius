@@ -28,6 +28,7 @@ from ..models import (
     Covenant,
     CovenantDiaryEntry,
     Inhabitant,
+    InhabitantKind,
     Saga,
 )
 from ..rules import covenfolk, derived
@@ -37,12 +38,12 @@ NEW_PERSON = "(New person — not from a character sheet)"
 NEW_ANIMAL = "(New animal — not from a character sheet)"
 
 
-def new_entry_label(kind: str) -> str:
+def new_entry_label(kind: InhabitantKind) -> str:
     return NEW_ANIMAL if kind in inh.ANIMAL_KINDS else NEW_PERSON
 
 
 def inhabitant_fields(
-    kind: str,
+    kind: InhabitantKind,
     entry: covenfolk.InhabitantEntry | None,
     grog: Character | None,
 ) -> list[DialogField]:
@@ -99,7 +100,7 @@ def inhabitant_fields(
 
 
 def _identity_fields(
-    kind: str,
+    kind: InhabitantKind,
     entry: covenfolk.InhabitantEntry | None,
     grog: Character | None,
 ) -> list[DialogField]:
@@ -164,7 +165,7 @@ def _identity_fields(
 
 
 def _animal_fields(
-    kind: str,
+    kind: InhabitantKind,
     entry: covenfolk.InhabitantEntry | None,
     character: Character | None,
 ) -> list[DialogField]:
@@ -315,7 +316,7 @@ def _craftsperson_fields(
 # Add, Edit and Delete
 
 
-def form_title(kind: str, entry: covenfolk.InhabitantEntry | None) -> str:
+def form_title(kind: InhabitantKind, entry: covenfolk.InhabitantEntry | None) -> str:
     """ "Add a Magus", or "Edit <their name>"."""
     singular = inh.KIND_SINGULAR[kind]
     if entry is None:
@@ -325,7 +326,7 @@ def form_title(kind: str, entry: covenfolk.InhabitantEntry | None) -> str:
 
 def inhabitant_form(
     covenant: Covenant,
-    kind: str,
+    kind: InhabitantKind,
     entry: covenfolk.InhabitantEntry | None,
     grog: Character | None = None,
     year: int | None = None,
@@ -587,7 +588,9 @@ def grog_label(grog: Character) -> str:
     )
 
 
-def add_inhabitant(saga: Saga, covenant: Covenant, kind: str) -> Form | Choose:
+def add_inhabitant(
+    saga: Saga, covenant: Covenant, kind: InhabitantKind
+) -> Form | Choose:
     """Add one. A grog-derived kind first offers the covenant's unassigned
     grogs (or a new person) when it has any, Horses and Hounds its animal
     grogs; Magi and Companions offer the saga's characters of that kind
@@ -612,7 +615,9 @@ def add_inhabitant(saga: Saga, covenant: Covenant, kind: str) -> Form | Choose:
     )
 
 
-def _add_from_sheets(saga: Saga, covenant: Covenant, kind: str) -> Form | Choose:
+def _add_from_sheets(
+    saga: Saga, covenant: Covenant, kind: InhabitantKind
+) -> Form | Choose:
     """Magi or Companions: a character of the saga who isn't on the list
     joins it (and the covenant), or a new entry with no sheet."""
     people = inh.addable_characters(saga, covenant, kind)
@@ -657,7 +662,7 @@ def _add_from_sheets(saga: Saga, covenant: Covenant, kind: str) -> Form | Choose
 
 
 def remove_inhabitant(
-    covenant: Covenant, kind: str, entry: covenfolk.InhabitantEntry
+    covenant: Covenant, kind: InhabitantKind, entry: covenfolk.InhabitantEntry
 ) -> Confirm:
     """Delete one, after confirming. Someone listed from a character sheet
     is not deleted: they stop counting as an inhabitant, still in the
@@ -679,7 +684,7 @@ def remove_inhabitant(
     return Confirm(f"Delete {name}?", apply)
 
 
-def inhabitant_ops(saga: Saga, covenant: Covenant, kind: str) -> SectionOps:
+def inhabitant_ops(saga: Saga, covenant: Covenant, kind: InhabitantKind) -> SectionOps:
     """The Inhabitants section of `kind`: Add, Edit and Delete, by the
     row's index in the section's list (covenfolk.entries_for_kind)."""
 
