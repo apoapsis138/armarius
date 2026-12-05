@@ -164,10 +164,7 @@ def roll(
             terms,
             rolled.die,
             rolled.total,
-            ease,
-            roll_record.ease_verdict(
-                rolled.total, ease, botch=roll_record.botch_of(rolled.die)
-            ),
+            against=ease,
         )
     )
     if rolled.die.botched:

@@ -146,6 +146,9 @@ def test_a_release_from_main_runs_every_step_in_order(repo: Path):
         '   git tag -a v4.15.0 -m "Armarius 4.15.0"',
         "   git push origin v4.15.0",
         "",
+        "4. Put the new version on the website's share card: in armarius-website,",
+        '   set app_version in mkdocs.yml to "4.15.0" and merge that into main.',
+        "",
         "The tag publishes the Release, the container image and the help site.",
     ]
 

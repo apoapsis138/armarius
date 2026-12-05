@@ -244,7 +244,7 @@ def _exchange(
     elif a_botch:
         said = ""
     else:
-        said = roll_record.opposed_verdict(
+        said = roll_record.duel_verdict(
             name, attack, other, defence, ties_to_second=True
         )
     return [
@@ -254,8 +254,8 @@ def _exchange(
             _terms(attacking, technique, form, attacking=True),
             attacking.die,
             0 if a_botch else attack,
-            None,
-            roll_record.botch_words(*a_botch) if a_botch else "",
+            against=None,
+            verdict=roll_record.botch_words(*a_botch) if a_botch else "",
         ),
         roll_record.check_roll(
             other,
@@ -263,8 +263,8 @@ def _exchange(
             _terms(defending, technique, form, attacking=False),
             defending.die,
             0 if d_botch else defence,
-            None if a_botch else attack,
-            said,
+            against=None if a_botch else attack,
+            verdict=said,
         ),
     ]
 
@@ -379,7 +379,7 @@ def _initiative(
         elif tied:
             verdict = "Tie: rolled again"
         else:
-            verdict = roll_record.opposed_verdict(
+            verdict = roll_record.duel_verdict(
                 first, totals[0], second, totals[1], ties_to_second=False
             )
         kept += [
@@ -389,8 +389,8 @@ def _initiative(
                 terms[0],
                 thrown[0],
                 totals[0],
-                None,
-                roll_record.botch_words(*botches[0]) if botches[0] else "",
+                against=None,
+                verdict=roll_record.botch_words(*botches[0]) if botches[0] else "",
             ),
             roll_record.check_roll(
                 second,
@@ -398,8 +398,8 @@ def _initiative(
                 terms[1],
                 thrown[1],
                 totals[1],
-                None if tied else totals[0],
-                verdict,
+                against=None if tied else totals[0],
+                verdict=verdict,
             ),
         ]
         if not tied:

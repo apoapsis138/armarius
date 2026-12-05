@@ -90,6 +90,7 @@ import random
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
+from .. import roll_record
 from ..markup import a_or_an
 from ..models import Character, Creature, Saga
 from . import combat, derived, dice, scores
@@ -478,6 +479,26 @@ def _roll(
     return dice.roll(rng, modifiers, ease_factor=ease, stress=stress, saga=saga)
 
 
+def card(
+    roll: dice.Roll,
+    who: str,
+    what: str,
+    terms: Sequence[tuple[str, int]],
+    then: str = "",
+) -> roll_record.Roll:
+    """`roll` for the roll card: its terms, its Ease Factor and the book's
+    verdict, then what came of it (`then`)."""
+    return roll_record.check_roll(
+        who,
+        what,
+        terms,
+        roll.die,
+        roll.total,
+        against=roll.ease_factor,
+        then=then,
+    )
+
+
 def said(roll: dice.Roll) -> str:
     """A roll in words: "12 against 9", "a botch against 9"."""
     shown = "a botch" if roll.die.botched else str(roll.total)
@@ -496,6 +517,8 @@ class Quest:
     judged: bool = False
     read: bool = False
     lines: list[str] = field(default_factory=list)
+    #: Each roll for the roll card.
+    rolls: list[roll_record.Roll] = field(default_factory=list)
 
 
 def quest(
@@ -517,6 +540,15 @@ def quest(
             stress=False,
             label=f"{man.name} tracks",
         )
+        done.rolls.append(
+            card(
+                track,
+                man.name,
+                "Tracking with the lymer",
+                [("Perception", man.perception), ("Hunt", min(man.hunt, lymer_hunt))],
+                "a fit beast" if track.succeeded else "no fit beast",
+            )
+        )
         if not track.succeeded:
             done.lines.append(f"{man.name} finds no fit beast ({said(track)}).")
             continue
@@ -527,6 +559,15 @@ def quest(
             saga,
             stress=False,
             label=f"{man.name} keeps the lymer quiet",
+        )
+        done.rolls.append(
+            card(
+                quiet,
+                man.name,
+                "Keeping the lymer quiet",
+                [("Presence", man.presence), ("Animal Handling", man.animal_handling)],
+                "it stays quiet" if quiet.succeeded else "it gives tongue",
+            )
         )
         if not quiet.succeeded:
             done.lines.append(
@@ -541,6 +582,17 @@ def quest(
             saga,
             stress=False,
             label=f"{man.name} judges the beast",
+        )
+        done.rolls.append(
+            card(
+                judge,
+                man.name,
+                "Judging the beast",
+                [("Intelligence", man.intelligence), ("Hunt", man.hunt)],
+                "its age and condition judged"
+                if judge.succeeded
+                else "no word on its age or condition",
+            )
         )
         done.found = True
         done.judged = done.judged or bool(judge.succeeded)
@@ -561,6 +613,15 @@ def quest(
                 saga,
                 stress=False,
                 label=f"{guest.name} reads the droppings",
+            )
+            done.rolls.append(
+                card(
+                    read,
+                    guest.name,
+                    "Reading the droppings",
+                    [("Perception", guest.perception), ("Hunt", guest.hunt)],
+                    "its age, health and size" if read.succeeded else "",
+                )
             )
             if read.succeeded:
                 done.read = True
@@ -982,6 +1043,8 @@ class Hawking:
     killed: bool = False
     lost: bool = False
     lines: list[str] = field(default_factory=list)
+    #: The hawker's roll and any Loyalty check, for the roll card.
+    rolls: list[roll_record.Roll] = field(default_factory=list)
 
 
 def will_stoop(bird: Bird, prey: Prey, trained: bool) -> bool:
@@ -999,6 +1062,7 @@ def hawk(
     trained: bool = False,
     saga: Saga | None = None,
     hawker: str = "The hawker",
+    terms: Sequence[tuple[str, int]] = (),
 ) -> Hawking:
     """Fly the bird at the prey: the hawker's roll (a simple die: the book
     names none) on p. 58's table, then the bird's strikes. At 21+ it goes
@@ -1016,6 +1080,15 @@ def hawk(
     done.result = flight(roll.total)
     shown = "a botch" if roll.die.botched else str(roll.total)
     done.lines.append(f"Presence + Animal Handling: {shown}. {done.result.words}")
+    done.rolls.append(
+        card(
+            roll,
+            hawker,
+            "Flying the bird",
+            terms or [("Presence + Animal Handling", modifiers)],
+            done.result.words.removesuffix("."),
+        )
+    )
     if done.result.loyalty_check:
         check = _roll(
             rng,
@@ -1026,6 +1099,15 @@ def hawk(
             label=f"The {bird.name.lower()}'s Loyalty check",
         )
         done.lost = not check.succeeded
+        done.rolls.append(
+            card(
+                check,
+                f"The {bird.name.lower()}",
+                "Loyalty check",
+                [("Loyal", loyal)],
+                "the bird is gone for good" if done.lost else "the bird comes back",
+            )
+        )
         done.lines.append(
             f"Loyalty check {said(check)}: "
             + ("the bird is gone for good." if done.lost else "the bird comes back.")

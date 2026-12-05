@@ -1404,7 +1404,7 @@ standard price for them. The sale is written in the Diary, and the purse
 on Personal Gear isn't changed. This is apart from the Goods catalog's
 commodity prices.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): the seller's terms, the die and the total against the Ease Factor, or, with an important customer, against the customer's roll. What was sold stays in words under it. See [Table rolls](help:table-rolls).
 
 ## Make a Ligature
 <!-- help: ligature -->
@@ -2404,7 +2404,7 @@ A tamed animal played season by season learns Abilities from anyone with Animal 
 
 While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn, the Loyalty test's too (see [Who rolls the dice](help:entered-dice)).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): Presence and Animal Handling, the die and the total against the task's Ease Factor, then the Loyalty test's own card when there is one. See [Table rolls](help:table-rolls).
 
 ## Reward or Punish
 <!-- help: grog-discipline -->
@@ -2479,7 +2479,7 @@ A deep cover's two rolls (Houses of Hermes: Societates pp. 87-88). The Definitiv
 
 The app rolls the dice. While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn, the other's too (see [Who rolls the dice](help:entered-dice)). Nothing is changed, and the form shows whether the cover holds.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): the Disguise roll against its Ease Factor, or talking against the other's roll (Higher, Tied or Lower), with the other's die drawn under it, and whether the cover holds. See [Table rolls](help:table-rolls).
 
 ## Constant Effects
 <!-- help: section-char-constant-effects -->
@@ -3657,7 +3657,7 @@ suppresses a tunnel of less than its level + 2 magnitudes (errata p. 81).
 allows entered dice, **Dice** offers I'll roll it, at a Session too, which
 asks for each die in turn (see [Who rolls the dice](help:entered-dice)).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): the Penetration's terms and the die, against the Magic Resistance or Aegis it must beat. A tie doesn't open the tunnel (p. 79). See [Table rolls](help:table-rolls).
 
 ## Cast in a Lacuna
 <!-- help: cast-in-lacuna -->
@@ -5435,7 +5435,7 @@ entered dice, **Dice** offers I'll roll it, at a Session too, which asks
 for each die in turn, the storyguide's too (see [Who rolls the
 dice](help:entered-dice)).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): the child's terms against the storyguide's roll for incurring a Turbulence, then Stamina against the Warping roll for controlling it, each with the other side's die drawn under it. See [Table rolls](help:table-rolls).
 
 ## The Gauntlet
 <!-- help: gauntlet -->

@@ -191,6 +191,9 @@ def next_steps(version: str, branch: str, changed: tuple[list[str], list[str]]) 
         f'   git tag -a {tag} -m "Armarius {version}"',
         f"   git push origin {tag}",
         "",
+        "4. Put the new version on the website's share card: in armarius-website,",
+        f'   set app_version in mkdocs.yml to "{version}" and merge that into main.',
+        "",
         "The tag publishes the Release, the container image and the help site.",
     ]
     return "\n".join(lines)

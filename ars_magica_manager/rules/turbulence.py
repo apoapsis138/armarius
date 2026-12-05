@@ -143,6 +143,9 @@ class Incurring:
     years: int
     #: The player's die botched (the storyguide's can't, p. 22).
     botched: bool = False
+    #: The two dice as rolled, for the roll card (None: made up in a test).
+    rolled: dice.DieResult | None = field(default=None, compare=False)
+    storyguide_rolled: dice.DieResult | None = field(default=None, compare=False)
 
     @property
     def modifiers(self) -> int:
@@ -175,6 +178,9 @@ class Control:
     #: Either die botched: both are ordinary stress dice (p. 23).
     stamina_botched: bool = False
     warping_botched: bool = False
+    #: The two dice as rolled, for the roll card.
+    stamina_rolled: dice.DieResult | None = field(default=None, compare=False)
+    warping_rolled: dice.DieResult | None = field(default=None, compare=False)
 
     @property
     def player_total(self) -> int:
@@ -251,8 +257,16 @@ def incur(
     dice.rolling(rng, f"{character.name}'s incurring check")
     rolled = dice.stress_die(rng, 1, saga=saga)
     dice.rolling(rng, "The storyguide's incurring die")
-    storyguide = dice.stress_die(rng, 0, saga=saga).value
-    return Incurring(tuple(lines), rolled.value, storyguide, old or 0, rolled.botched)
+    storyguide = dice.stress_die(rng, 0, saga=saga)
+    return Incurring(
+        tuple(lines),
+        rolled.value,
+        storyguide.value,
+        old or 0,
+        rolled.botched,
+        rolled=rolled,
+        storyguide_rolled=storyguide,
+    )
 
 
 def control(
@@ -277,6 +291,8 @@ def control(
         prone=cannot_control,
         stamina_botched=player.botched,
         warping_botched=warping.botched,
+        stamina_rolled=player,
+        warping_rolled=warping,
     )
 
 
@@ -288,6 +304,17 @@ def uncontrollable(character: Character, occasion: str) -> bool:
     """Turbulence Prone: a check on a potential (or actual) botch can't be
     controlled (p. 12)."""
     return prone(character) and occasion in (BOTCH, PRONE)
+
+
+def control_verdict(controlling: Control) -> str:
+    """Who chooses the Turbulence's effect, as the controlling roll fell."""
+    if controlling.controlled:
+        return (
+            "controlled: the player chooses the effect, with the storyguide's approval"
+        )
+    return "uncontrolled: the storyguide chooses the effect" + (
+        ", always a bad one" if controlling.prone else ""
+    )
 
 
 def result_lines(
@@ -310,12 +337,7 @@ def result_lines(
     if controlling is None:
         return lines
     effect = magnitude_level(controlling.magnitude)
-    verdict = (
-        "controlled: the player chooses the effect, with the storyguide's approval"
-        if controlling.controlled
-        else "uncontrolled: the storyguide chooses the effect"
-        + (", always a bad one" if controlling.prone else "")
-    )
+    verdict = control_verdict(controlling)
     lines.append(
         f"Controlling: Stamina {controlling.stamina:+d} + "
         f"{_die(controlling.stamina_die, controlling.stamina_botched)} = "

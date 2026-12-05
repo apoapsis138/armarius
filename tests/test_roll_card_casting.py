@@ -76,7 +76,18 @@ def test_a_roll_that_must_beat_its_target_says_so_in_its_verdict():
 def test_the_kinds_are_the_literal_s_values():
     from typing import get_args
 
-    assert roll_record.KINDS == get_args(roll_record.RollKind) == ("cast", "check")
+    assert roll_record.KINDS == get_args(roll_record.RollKind)
+    assert roll_record.KINDS == ("cast", "check", "opposed")
+
+
+def test_a_check_that_must_beat_its_target_says_so_unasked():
+    # With no verdict of the form's own, an `exceeds` check reads its tie as
+    # a failure (RoP: The Infernal p. 117), and keeps `exceeds` in its body.
+    roll = roll_record.check_roll(
+        "A", "Binding", (("X", 6),), None, 6, against=6, exceeds=True
+    )
+    assert roll.verdict == "Fails on a tie"
+    assert roll_record.from_body(roll.as_body()) == roll
 
 
 def test_terms_add_up_to_their_total():
@@ -140,10 +151,10 @@ def test_a_roll_body_too_big_for_a_seat_keeps_its_text_card():
     assert "rolls" in small.body
 
 
-def test_opposed_rolls_say_who_won_and_by_how_much():
+def test_a_duel_says_who_won_and_by_how_much():
     # DE p. 231: a Defense equal to the Attack holds, so a tie goes to the
     # defender.
-    said = roll_record.opposed_verdict
+    said = roll_record.duel_verdict
     assert said("Moratamis", 14, "Carolus", 11, ties_to_second=True) == (
         "Moratamis wins by 3"
     )
@@ -496,7 +507,7 @@ def test_a_certamen_duel_keeps_both_sides_on_one_card(monkeypatch: Any):
     for a, d in zip(exchanges[::2], exchanges[1::2], strict=True):
         assert "attacks with" in a.what and "defends with" in d.what
         assert d.against == a.total
-        assert d.verdict == roll_record.opposed_verdict(
+        assert d.verdict == roll_record.duel_verdict(
             a.who, a.total, d.who, d.total, ties_to_second=True
         )
     for roll in rolls:

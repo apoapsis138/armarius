@@ -7,7 +7,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from . import diaries, dice_text, table_rolls
+from . import diaries, dice_text, roll_record, table_rolls
 from . import entered_dice as entering
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
@@ -131,15 +131,13 @@ def sell_live(character: Character) -> Any:
 
 def _roll(
     saga: Saga, character: Character, values: dict[str, Any], rng: random.Random
-) -> tuple[int, bool, str]:
-    """The craftsman's die: (its value, whether it botched, as shown in the
-    one dice line's words)."""
+) -> dice.DieResult:
+    """The craftsman's die: a simple die for a typical customer, a stress
+    die for an important one."""
     dice.rolling(rng, f"{character.name}'s bargaining")
     if not _important(values):
-        die = dice.simple_die(rng)
-        return die, False, dice_text.die_text(dice_text.simple(die))
-    found = dice.stress_die(rng, 1, saga=saga)
-    return found.value, found.botched, dice_text.die_text(found)
+        return dice_text.simple(dice.simple_die(rng))
+    return dice.stress_die(rng, 1, saga=saga)
 
 
 def apply_sale(
@@ -147,11 +145,12 @@ def apply_sale(
 ) -> list[str]:
     standard = int(values.get("standard") or 0)
     goods = str(values.get("goods") or "").strip() or "their goods"
-    die, botched, shown = _roll(saga, character, values, rng)
-    mine = sl.bargain_total(character) + die
+    die = _roll(saga, character, values, rng)
+    shown = dice_text.die_text(die)
+    mine = sl.bargain_total(character) + die.value
     customer = str(values.get("customer") or sl.TYPICAL)
     theirs = int(values.get("theirs") or 0)
-    found = sl.sale(standard, customer, mine, theirs, botched)
+    found = sl.sale(standard, customer, mine, theirs, die.botched)
     if customer == sl.IMPORTANT:
         rolled = f"{shown}: {mine} against the customer's {theirs}."
     else:
@@ -165,6 +164,9 @@ def apply_sale(
         )
     else:
         outcome = f"The standard price: {found.price} pence."
+    table_rolls.record(
+        _sale_roll(character, goods, die, mine, customer, theirs, rolled, outcome)
+    )
     # Entered dice: the dice line, the Diary's too, ends with who entered them.
     lines = [table_rolls.marked(f"Sold {goods}. {rolled}"), outcome]
     diaries.write(
@@ -175,6 +177,49 @@ def apply_sale(
         characters=[character],
     )
     return notes(*map(escape, lines), f"Written in {escape(character.name)}'s Diary.")
+
+
+def _sale_roll(
+    character: Character,
+    goods: str,
+    die: dice.DieResult,
+    mine: int,
+    customer: str,
+    theirs: int,
+    rolled: str,
+    outcome: str,
+) -> roll_record.Roll:
+    """The haggling roll for the card: Presence + Bargain and the die,
+    against Ease Factor 9 for a typical customer, or against the important
+    customer's roll, the higher winning (City & Guild p. 75)."""
+    terms = (
+        ("Presence", character.characteristics.presence),
+        ("Bargain", ability_level(character, "Bargain")),
+    )
+    then = outcome.removeprefix("A botch: ").removesuffix(".")
+    then = then[:1].lower() + then[1:]
+    what = f"Selling {goods}"
+    if customer == sl.IMPORTANT:
+        return roll_record.opposed_roll(
+            character.name,
+            what,
+            terms,
+            die,
+            mine,
+            theirs=theirs,
+            then=then,
+            said=(rolled, outcome),
+        )
+    return roll_record.check_roll(
+        character.name,
+        what,
+        terms,
+        die,
+        mine,
+        against=sl.EASE,
+        then=then,
+        said=(rolled, outcome),
+    )
 
 
 def sell_form(

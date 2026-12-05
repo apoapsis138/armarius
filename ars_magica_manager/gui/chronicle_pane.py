@@ -880,13 +880,13 @@ def form_roll_card(
     what.setObjectName("what")
     card.column.addWidget(what)
     rolls = _draw_dice(card, body, p, quiet, strike)
-    if (  # the spell and its level
+    if (
         rolls
         and len(rolls) == 1
-        and rolls[0].what
         and rolls[0].kind == roll_record.CAST
+        and rolls[0].what
     ):
-        what.setText(roll_record.title(rolls[0]))
+        what.setText(roll_record.title(rolls[0]))  # the spell and its level
     lines = [str(said) for said in _list(body, "lines")]
     if rolls:  # the card says each roll's total and verdict itself
         lines = _without_said(lines, rolls)
@@ -920,8 +920,12 @@ def _without_said(lines: list[str], rolls: list[roll_record.Roll]) -> list[str]:
     one line, or follow a sentence with another, so only that part goes,
     and the rest of the line stays."""
     said_by_card = [s for roll in rolls for s in roll_record.said_by_card(roll)]
+    named = [s for roll in rolls if roll.kind != roll_record.CAST for s in roll.said]
     kept: list[str] = []
     for line in lines:
+        line = _less_named(line, named)
+        if not line:
+            continue
         parts = line.split("; ")
         left = [rest for part in parts if (rest := _less_said(part, said_by_card))]
         if not left:
@@ -931,12 +935,38 @@ def _without_said(lines: list[str], rolls: list[roll_record.Roll]) -> list[str]:
     return kept
 
 
+def _less_named(line: str, named: list[str]) -> str:
+    """`line` less the words a form named for its roll's card, wherever in
+    the line they stand ("Sold 8 shortswords." stays of "Sold 8
+    shortswords. Simple die 7: 12 against Ease Factor 9."), and the mark of
+    who entered the die after them."""
+    for said in named:
+        if said in line:
+            before, _said, after = line.partition(said)
+            after = after.strip()
+            line = " ".join(
+                part
+                for part in (
+                    before.strip(),
+                    "" if _entered_mark_alone(after) else after,
+                )
+                if part
+            )
+    return line
+
+
 def _less_said(part: str, said_by_card: list[str]) -> str:
-    """`part` less what it starts with that the card says itself."""
+    """`part` less what it starts with that the card says itself, and
+    the mark of who entered its die, which the card says beside the die."""
     for said in said_by_card:
         if part.startswith(said):
-            return part[len(said) :].strip()
+            rest = part[len(said) :].strip()
+            return "" if _entered_mark_alone(rest) else rest
     return part
+
+
+def _entered_mark_alone(words: str) -> bool:
+    return words.startswith(dice_text.entered_mark("")[:-1]) and words.endswith(")")
 
 
 def _draw_dice(

@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from typing import Any, Required, TypedDict, cast
 
 from . import entered_dice as entering
-from . import table_rolls
+from . import roll_record, table_rolls
 from .commands import Command, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
@@ -154,6 +154,8 @@ class Plea:
     terms: tuple[str, ...]
     ease_terms: tuple[str, ...]
     logic: int | None
+    scored: tuple[tuple[str, int], ...] = ()
+    """The terms as numbers, for the roll card."""
 
 
 def _number(value: Any) -> int:
@@ -181,11 +183,14 @@ def plea(saga: Saga, values: dict[str, Any]) -> Plea:
         logic = None
     social = _number(values.get("social"))
     terms = [f"Communication {communication:+d}", f"+ {ability} {level}"]
+    scored = [("Communication", communication), (ability, level)]
     if gift:
         terms.append(f"- The Gift {gift}")
+        scored.append(("The Gift", -gift))
     if social:
         sign = "+" if social > 0 else "-"
         terms.append(f"{sign} social Virtues and Flaws {abs(social)}")
+        scored.append(("Social Virtues and Flaws", social))
     ease = EASE
     ease_terms = [str(EASE)]
     for key, change, words in (
@@ -203,6 +208,7 @@ def plea(saga: Saga, values: dict[str, Any]) -> Plea:
         tuple(terms),
         tuple(ease_terms),
         logic if values.get("law") != "common" else None,
+        tuple(scored),
     )
 
 
@@ -325,9 +331,24 @@ def court_roll(
                 f"{on.current_season} {on.current_year}: {p.arguer} pleaded; die "
                 f"{shown} + {p.total} = {roll.total} against {p.ease}"
             )
-            return notes(
+            rolled = (
                 f"{escape(heard['accused'])}: the die shows {shown}, + {p.total} = "
-                f"{roll.total} against {p.ease}.",
+                f"{roll.total} against {p.ease}."
+            )
+            table_rolls.record(
+                roll_record.check_roll(
+                    p.arguer,
+                    f"Court Roll for {heard['accused']}",
+                    p.scored,
+                    die,
+                    roll.total,
+                    against=p.ease,
+                    then="innocent" if innocent else "guilty",
+                    said=(rolled,),
+                )
+            )
+            return notes(
+                rolled,
                 "The court finds them innocent."
                 if innocent
                 else "The court finds them guilty: edit the case to pass sentence "

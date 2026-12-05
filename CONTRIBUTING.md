@@ -322,6 +322,11 @@ until it has one.
    CHANGELOG.md as its notes (`tools/release_notes.py`); the Image
    workflow publishes the container image; and the Pages workflow
    rebuilds the help site, so the site matches the latest release.
+4. Put the new version on the website's share card: in
+   [armarius-website](https://github.com/apoapsis138/armarius-website),
+   set `app_version` in `mkdocs.yml` to `X.Y.Z` and merge that into
+   `main`. The site rebuilds its cards from it; nothing reaches across the
+   two repositories on its own.
 
 ### Release rhythm
 

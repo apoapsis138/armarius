@@ -308,8 +308,8 @@ def roll_of(
         roll_record.terms_of(breakdown),
         rolled.die,
         total,
-        against,
-        said,
+        against=against,
+        verdict=said,
         exceeds=exceeds,
     )
 

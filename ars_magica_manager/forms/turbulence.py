@@ -10,7 +10,7 @@ import random
 from typing import Any
 
 from .. import entered_dice as entering
-from .. import table_rolls
+from .. import roll_record, table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import BULLET, escape
@@ -240,6 +240,61 @@ def turbulence_problem(character: Character, values: dict[str, Any]) -> str | No
     return None
 
 
+def card_rolls(
+    character: Character,
+    incurring: tb.Incurring,
+    controlling: tb.Control | None,
+    lines: list[str],
+) -> list[roll_record.Roll]:
+    """The rolls for the card: incurring against the higher of the
+    storyguide's die and the age, and controlling against Warping Score +
+    a die, each beside the die it was against (Apprentices pp. 22-23).
+    `lines`: the form's words, the first incurring's, one controlling's."""
+    found = [
+        roll_record.opposed_roll(
+            character.name,
+            "Incurring a Turbulence",
+            [(t.label, t.amount or 0) for t in incurring.lines],
+            incurring.rolled,
+            incurring.total,
+            theirs=incurring.against,
+            then="a Turbulence" if incurring.incurred else "no Turbulence",
+            said=lines[:1],
+        ),
+        roll_record.side_roll(
+            "The storyguide",
+            "Incurring die",
+            (),
+            incurring.storyguide_rolled,
+            incurring.storyguide,
+        ),
+    ]
+    if controlling is None:
+        return found
+    said = [line for line in lines if line.startswith("Controlling:")]
+    then = tb.control_verdict(controlling)
+    return [
+        *found,
+        roll_record.opposed_roll(
+            character.name,
+            "Controlling the Turbulence",
+            (("Stamina", controlling.stamina),),
+            controlling.stamina_rolled,
+            controlling.player_total,
+            theirs=controlling.warping_total,
+            then=then,
+            said=said,
+        ),
+        roll_record.side_roll(
+            character.name,
+            "Warping",
+            (("Warping Score", controlling.warping),),
+            controlling.warping_rolled,
+            controlling.warping_total,
+        ),
+    ]
+
+
 def roll(
     saga: Saga, character: Character, values: dict[str, Any], rng: random.Random
 ) -> list[str]:
@@ -265,6 +320,8 @@ def roll(
         sympathy=_int(values, "sympathy"),
         occasion=occasion,
     )
+    for rolled in card_rolls(character, incurring, controlling, lines):
+        table_rolls.record(rolled)
     if spent:
         lines.append(
             f"{spent} Confidence Point{'s' if spent > 1 else ''} spent; "

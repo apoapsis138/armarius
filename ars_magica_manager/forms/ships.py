@@ -22,7 +22,7 @@ from dataclasses import fields as dataclass_fields
 from dataclasses import replace
 from typing import Any
 
-from .. import diaries, shapes, storage, table_rolls
+from .. import diaries, roll_record, shapes, storage, table_rolls
 from .. import entered_dice as entering
 from .. import ships as ship_text
 from ..commands import Command, Form, Refuse, notes
@@ -537,6 +537,19 @@ def roll_stress(
         outcome = f"{total + die.value} against 15: she loses a damage level"
     else:
         outcome = f"{total + die.value} against 15: she comes through whole"
+    table_rolls.record(
+        roll_record.check_roll(
+            record.name,
+            STRESS_TITLE,
+            [(t.words, t.value) for t in terms],
+            die,
+            total + die.value,
+            against=equipment.STRESS_EASE,
+            then=f"she loses {lost} damage level{'s' if lost != 1 else ''}"
+            if lost
+            else "she comes through whole",
+        )
+    )
     left = ship_text.damage_words(ship)
     text = f"{event}: {outcome} ({left} left)."
     if rules.wrecked(ship):
@@ -637,10 +650,35 @@ def combat_fields(saga: Saga, record: Possession) -> list[DialogField]:
 
 
 class _Side:
-    """One ship's side in the chase: its name, captain's modifiers and size."""
+    """One ship's side in the chase: its name, captain's modifiers and size,
+    and the modifiers one by one for the roll card."""
 
-    def __init__(self, name: str, captain: str, base: int, size: int) -> None:
+    def __init__(
+        self,
+        name: str,
+        captain: str,
+        base: int,
+        size: int,
+        terms: tuple[tuple[str, int], ...] = (),
+    ) -> None:
         self.name, self.captain, self.base, self.size = name, captain, base, size
+        self.terms = terms
+
+
+def _captain_terms(
+    intelligence: int | None, profession: str, score: int, crew: int, conditions: int
+) -> tuple[tuple[str, int], ...]:
+    """A captain's roll's terms, as `rules.captain_terms` adds them (C&G
+    p. 86); Intelligence None: typed in with the Profession."""
+    found = [
+        *([("Intelligence", intelligence)] if intelligence is not None else []),
+        (profession, score),
+        ("Crew's experience", max(0, min(rules.MOST_CREW_BONUS, crew))),
+        ("Weather and speed", conditions),
+    ]
+    return tuple(
+        (label, value) for label, value in found if value or label == profession
+    )
 
 
 def _sides(
@@ -661,6 +699,13 @@ def _sides(
             _int(values, "conditions"),
         ),
         ship.size,
+        _captain_terms(
+            intelligence,
+            name,
+            score,
+            _int(values, "crew_bonus"),
+            _int(values, "conditions"),
+        ),
     )
     found = None if _typed(values) else _their_ship(saga, values.get("theirs") or "")
     their_bonus = _int(values, "their_bonus")
@@ -671,6 +716,7 @@ def _sides(
             f"Their captain: Int + Profession {typed}",
             rules.captain_terms(0, typed, their_bonus, 0),
             _int(values, "their_size", 5),
+            _captain_terms(None, "Int + Profession", typed, their_bonus, 0),
         )
     else:
         other = rules.ship_of(found[1])
@@ -683,6 +729,7 @@ def _sides(
             f"{their_name} {their_score}",
             rules.captain_terms(their_int, their_score, their_bonus, 0),
             other.size,
+            _captain_terms(their_int, their_name, their_score, their_bonus, 0),
         )
     return ours, theirs
 
@@ -821,6 +868,49 @@ def _total(base: int, die: dice.DieResult) -> int:
     return dice.Roll(base, die).total
 
 
+WON = {
+    "board": "we board",
+    "ram": "we ram her",
+    "shear": "we shear her oars",
+    "escape": "we slip away",
+}
+LOST = {"board": "they slip away", "escape": "they board us"}
+
+
+def _chase_rolls(
+    ours: _Side,
+    theirs: _Side,
+    our: tuple[dice.DieResult, int],
+    their: tuple[dice.DieResult, int],
+    aim: str,
+    rolled: str,
+) -> list[roll_record.Roll]:
+    """The two captains' rolls for the card: ours read against theirs, the
+    higher winning and a tie neither (C&G p. 86); `rolled`, the form's
+    words for them."""
+    over = our[1] - their[1]
+    then = (
+        "the chase goes on"
+        if over == 0
+        else WON.get(aim, "")
+        if over > 0
+        else LOST.get(aim, "they escape it")
+    )
+    return [
+        roll_record.opposed_roll(
+            ours.name,
+            COMBAT_TITLE,
+            ours.terms,
+            our[0],
+            our[1],
+            theirs=their[1],
+            then=then,
+            said=(escape(rolled) + ".",),
+        ),
+        roll_record.side_roll(theirs.name, COMBAT_TITLE, theirs.terms, *their),
+    ]
+
+
 def roll_combat(
     saga: Saga,
     covenant: Covenant,
@@ -900,6 +990,10 @@ def roll_combat(
                 else ""
             )
         )
+    for chased in _chase_rolls(
+        ours, theirs, (our_die, our_total), (their_die, their_total), aim, rolled
+    ):
+        table_rolls.record(chased)
     text = table_rolls.marked(f"{rolled}. " + " ".join(lines))
     diaries.write(
         saga.current_year,

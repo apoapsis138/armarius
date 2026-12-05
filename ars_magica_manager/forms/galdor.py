@@ -269,8 +269,8 @@ def _hold(
                 terms,
                 rolled,
                 total,
-                ease,
-                said,
+                against=ease,
+                verdict=said,
             )
         )
         if rolled.botched:
@@ -557,8 +557,8 @@ def bargain(
             galdor.bargain_terms(character),
             rolled,
             0 if zeroes else total,
-            ease,
-            _verdict(total, ease, rolled),
+            against=ease,
+            verdict=_verdict(total, ease, rolled),
         )
     )
     lines = [f"Bargain Total {total} ({die_text}) against {ease}."]
@@ -740,8 +740,8 @@ def bind(
             galdor.bind_terms(character, song, craft, bonuses=bonuses, aura=modifier),
             rolled,
             0 if zeroes else total,
-            needs,
-            _verdict(total, needs, rolled),
+            against=needs,
+            verdict=_verdict(total, needs, rolled),
         )
     )
     lines = [f"Binding {name}: {score}, {die_text}: {total} against {needs}."]
