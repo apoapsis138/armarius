@@ -51,6 +51,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
+from ..arts import Form
 from ..models import Creature, CreatureAttack, Saga
 from ..rules.xp import (
     ABILITY_FACTOR,
@@ -1190,7 +1191,7 @@ def reconvert(
     *,
     kin: Mapping[str, Kin] | None = None,
     printed: bool = True,
-    forms: Mapping[str, str] | None = None,
+    forms: Mapping[str, Form] | None = None,
     orders: Mapping[str, tuple[str, int | None]] | None = None,
     designs: Mapping[tuple[str, str], tuple[int, tuple[str, str, str]]] | None = None,
 ) -> None:
@@ -1214,7 +1215,8 @@ def reconvert(
         like = (kin or {}).get(creature.name)
         if like is not None:
             take_kin(creature, like)
-        creature.might_form = (forms or {}).get(creature.name, creature.might_form)
+        if forms and creature.name in forms:
+            creature.might_form = forms[creature.name]
         order = (orders or {}).get(creature.name)
         if order is not None:
             creature.order, creature.hierarchy = order

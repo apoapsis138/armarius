@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from . import book_value as bv
 from . import settings
-from .arts import ARTS
+from .arts import ARTS, art_or
 from .markup import escape
 from .models import Book, Covenant, Saga
 from .rules import activities, tme_books
@@ -238,7 +238,7 @@ def prototype(holding: Holding) -> Book:
         "",
         "",
         "Art Summa" if art else "Ability Summa",
-        art=holding.name if art else "",
+        art=art_or(holding.name, "") if art else "",
         ability="" if art else holding.name,
         owner_kind="covenant",
         owner_id=holding.covenant.id,

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
+from ..arts import Art, Form, SpellForm, Technique
 from .artwork import ArtworkPlan
 from .common import (
     SEASONS,
@@ -56,8 +57,8 @@ class SpellDesign:
     #: Identifies the design across the seasons it takes (its project).
     key: str
     name: str = ""
-    technique: str = ""
-    form: str = ""
+    technique: Technique | Literal[""] = ""
+    form: SpellForm | Literal[""] = ""
     requisites: list[str] = field(default_factory=list)
     base_level: int | None = None
     range: str = "Personal"
@@ -187,12 +188,12 @@ class SeasonPlan:
     horoscope_die: int | None = None
     #: Extracting vis: the Form extracted ("": Vim), with Hermetic Alchemy
     #: or an Extractor of (Form) Vis.
-    extract_form: str = ""
+    extract_form: Form | Literal[""] = ""
     #: Longevity Ritual: who it is for (the magus when None), the
     #: Art of the vis paid with, and extra pawns (+1 Lab Total each). Being
     #: its subject: the magus making it.
     subject_id: str | None = None
-    vis_art: str = ""
+    vis_art: Art | Literal[""] = ""
     extra_vis: int = 0
     #: Hermetic Viresculture: the Stirpes worked on in the same season
     #: besides the one named in `title` (name -> Magic Might, or a Lesser
@@ -219,8 +220,8 @@ class SeasonPlan:
     attunement: str = ""
     #: Binding a familiar: the Technique and Form used, and the
     #: cords the Lab Total buys (0-5 each).
-    technique: str = ""
-    form: str = ""
+    technique: Technique | Literal[""] = ""
+    form: Form | Literal[""] = ""
     golden_cord: int = 0
     silver_cord: int = 0
     bronze_cord: int = 0
@@ -331,7 +332,7 @@ class SeasonPlan:
     #: "wealth", "vis", "service"), taken when it's played.
     sacrifice: str = ""
     #: A sacrifice of vis: its Art and pawns, from the plan's vis source.
-    sacrifice_art: str = ""
+    sacrifice_art: Art | Literal[""] = ""
     sacrifice_pawns: int = 0
     #: Campaigning: the disease a whole year in the army risks ("" the
     #: Bloody Flux, common in campaigning armies, A&A p. 47).

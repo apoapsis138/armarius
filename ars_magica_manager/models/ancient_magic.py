@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..arts import Art, Form, Technique
 from .common import known_fields
 
 #: The three sources of Insight (DE p. 280; Ancient Magic p. 8).
@@ -67,12 +68,12 @@ class GrigoriSecret:
 
     vf_id: str
     name: str
-    technique: str
-    forms: tuple[str, ...] = ()
+    technique: Technique
+    forms: tuple[Form, ...] = ()
     realm: str = "Divine"
 
     @property
-    def arts(self) -> tuple[str, ...]:
+    def arts(self) -> tuple[Art, ...]:
         return (self.technique, *self.forms)
 
     @classmethod

@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from ..arts import FORMS, TECHNIQUES
+from ..arts import FORMS, TECHNIQUES, Form, Technique
 from .common import known_fields
 
 
@@ -24,8 +24,8 @@ class SpellGuidelineDef:
 
     id: str
     name: str
-    technique: str
-    form: str
+    technique: Technique
+    form: Form
     summary: str
     source: str
     page: int

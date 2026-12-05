@@ -27,7 +27,7 @@ from .. import (
 from .. import players as pl
 from .. import possessions as pos
 from .. import sheet_text as st
-from ..arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES
+from ..arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES, Art
 from ..commands import (
     Choice,
     Choose,
@@ -1100,7 +1100,7 @@ def arts_live(
     them (e.g. how much xp the Creation Worksheet gave the Arts)."""
     bonus = art_bonuses(virtues_flaws)
 
-    def score(art: str, xp: int | None) -> str:
+    def score(art: Art, xp: int | None) -> str:
         found = art_score(xp, bonus[art])
         if found is None:
             return f"{ART_ABBREVIATIONS[art]} ?"

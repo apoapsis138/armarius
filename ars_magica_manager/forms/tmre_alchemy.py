@@ -11,6 +11,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import dice_text, table_rolls
+from ..arts import form_or
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import BULLET, escape
@@ -152,7 +153,7 @@ def _digestion(character: Character, values: dict[str, Any]) -> Digestion:
     return Digestion(
         lab_id=character.assigned_lab_id,
         product=DIGEST_SPACES if spaces else DIGEST_VIS,
-        form="" if spaces else product.partition(":")[2],
+        form="" if spaces else form_or(product.partition(":")[2], ""),
         shape_bonus=max(0, int(values.get("shape") or 0)),
         device_id=device_id or None,
         extra_room=spaces and values.get("spaces_as") == "extra",

@@ -61,7 +61,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from ..arts import ART_ABBREVIATIONS, ART_LOOKUP, FORMS, TECHNIQUES
+from ..arts import ART_LOOKUP, FORMS, TECHNIQUES, abbreviation
 from ..models import Character, EnchantedDevice, Laboratory, Saga
 from . import casting, enchantment, lab, lab_virtues
 from . import hybrid_magic as hybrid
@@ -237,7 +237,7 @@ class Rote:
 
     @property
     def arts(self) -> str:
-        return ART_ABBREVIATIONS[self.technique] + ART_ABBREVIATIONS[self.form]
+        return abbreviation(self.technique) + abbreviation(self.form)
 
     @property
     def record_name(self) -> str:

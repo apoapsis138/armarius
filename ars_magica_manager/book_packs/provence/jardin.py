@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ... import catalog, storage
-from ...arts import ART_LOOKUP
+from ...arts import form_named, is_art, technique_named
 from ...models import BookType, CharterClause, Familiar, InstilledEffect, ScoredTrait
 from ...models.books import TEXT_SPELL
 from ...models.holdings import Possession
@@ -1651,10 +1651,6 @@ LIBRARY: tuple[tuple[BookType, str, str, str, int | None, int, str, str], ...] =
         "",
     ),
 )
-ARTS = {
-    "Creo", "Intellego", "Muto", "Perdo", "Rego", "Animal", "Aquam", "Auram",
-    "Corpus", "Herbam", "Ignem", "Imaginem", "Mentem", "Terram", "Vim",
-}  # fmt: skip
 
 #: The Lab Texts by Form, as the book names them: (name, arts, level).
 LAB_TEXTS = (
@@ -2343,7 +2339,7 @@ def _device(b: Builder, covenant: Covenant) -> None:
 
 def _library(b: Builder, covenant: Covenant) -> None:
     for kind, name, author, subject, level, quality, language, words in LIBRARY:
-        art, ability = (subject, "") if subject in ARTS else ("", subject)
+        art, ability = (subject, "") if is_art(subject) else ("", subject)
         b.book(
             covenant,
             name,
@@ -2374,8 +2370,8 @@ def _lab_texts(b: Builder, covenant: Covenant, joia: Character) -> None:
         book.text_kind = TEXT_SPELL
         book.spell_name = name
         book.spell_id = spell.id if spell is not None else None
-        book.technique = ART_LOOKUP[arts[:2].lower()]
-        book.form = ART_LOOKUP[arts[2:4].lower()]
+        book.technique = technique_named(arts[:2])
+        book.form = form_named(arts[2:4])
         if ours:
             book.author_id = joia.id
 

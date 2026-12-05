@@ -12,7 +12,9 @@ from __future__ import annotations
 import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Literal
 
+from ...arts import Form
 from ...models import (
     Book,
     Character,
@@ -116,7 +118,7 @@ class SupplementWork:
     #: Labor Points taken from another's store: (character id, points).
     labor_from: list[tuple[str, int]] = field(default_factory=list)
     #: Stirpes Invigorated: (name, Form, Might or level) each.
-    stirpes: list[tuple[str, str, int]] = field(default_factory=list)
+    stirpes: list[tuple[str, Form | Literal[""], int]] = field(default_factory=list)
     #: An Initiation gave its Virtue (only that spends a step of each past
     #: Ordeal's reduction).
     initiated: bool = False

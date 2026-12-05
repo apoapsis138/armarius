@@ -503,6 +503,7 @@ def _invented_spell(
     wasn't changed, otherwise (or when `fresh`, recreating a flawed spell) a
     new spell of the magus's own."""
     designed = lab_seasons.design_spell(design)
+    assert designed is not None  # a finished design has both its Arts
     source = catalog.find_spell(saga, design.source_spell_id)
     if not fresh and source is not None and lab_seasons.same_spell(source, designed):
         return source

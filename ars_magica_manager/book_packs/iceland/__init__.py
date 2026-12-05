@@ -22,6 +22,7 @@ starts from these same totals.
 
 from __future__ import annotations
 
+from ...arts import Form
 from ...models import Saga
 from .. import BookPack, register
 from ..builder import Builder
@@ -52,7 +53,7 @@ KIN = {
 #: Norse giants take their clan's element (RoP:M p. 86; clans, LFI pp. 30-31):
 #: Hrym's frost is Aquam, Geirrod's fire Ignem, and the giants of the
 #: Bergelmir clan, the commonest in the hills, Terram.
-FORMS = {
+FORMS: dict[str, Form] = {
     "Giant": "Terram",
     "Thorkel Red-Cloak's Son": "Aquam",
     "Geirrod": "Ignem",

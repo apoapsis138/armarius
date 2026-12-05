@@ -45,7 +45,7 @@ from .. import laboratories as labs
 from .. import page_lists as pls
 from .. import saga_overview as ov
 from ..actions import NodeKind
-from ..arts import ART_ABBREVIATIONS
+from ..arts import ART_ABBREVIATIONS, Form, Technique
 from ..commands import Choice, SectionOps
 from ..forms import lab_plan as lab_plan_forms
 from ..forms import laboratory as lf
@@ -336,7 +336,7 @@ class LaboratoryPage(QWidget):
             )
         assert magus is not None
 
-        def show(technique: str, form: str) -> None:
+        def show(technique: Technique, form: Form) -> None:
             self.inspect(
                 f"{technique} {form}",
                 f"{ART_ABBREVIATIONS[technique]}{ART_ABBREVIATIONS[form]} Lab Total"

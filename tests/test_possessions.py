@@ -237,7 +237,7 @@ def test_legacy_vis_stock_becomes_raw_vis_stores():
     assert stores == [
         ("Ignem Vis", "Ignem", 5),
         ("Vim Vis", "Vim", 2),
-        ("Mystery Vis", "Mystery", 1),  # an unknown Art is kept as typed
+        ("Mystery Vis", "Mystery", 1),  # kept, for opening to reset and note
     ]
     assert "vis_stock" not in asdict(cov)  # moved, not copied or saved again
     # Loading the migrated data again doesn't migrate twice.

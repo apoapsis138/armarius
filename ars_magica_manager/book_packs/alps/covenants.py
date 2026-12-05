@@ -33,6 +33,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ... import storage
+from ...arts import Art
 from ...models import Possession
 from ...models.world import FULL
 from ..builder import Secrets, joined_lines, paragraphs, titled
@@ -66,7 +67,7 @@ def build(alps: Alps) -> None:
     _valnastium(alps, tribunal)
 
 
-def _vis_source(covenant: Covenant, name: str, art: str, pawns: int, note: str) -> None:
+def _vis_source(covenant: Covenant, name: str, art: Art, pawns: int, note: str) -> None:
     covenant.possessions.append(
         Possession(
             id=storage.generate_unique_id(name, [p.id for p in covenant.possessions]),

@@ -38,6 +38,7 @@ import math
 from typing import TYPE_CHECKING
 
 from ... import storage
+from ...arts import Form, Technique
 from ...models import (
     Ability,
     BondPower,
@@ -1076,7 +1077,7 @@ BOND_TECHNIQUE, BOND_FORM, BOND_TOTAL = "Muto", "Animal", 45
 CORDS = (2, 2, 2)
 #: The book's bond qualities that remain as invested powers: name,
 #: Technique, Form, level, cosmetic trait.
-BOND_POWERS = (
+BOND_POWERS: tuple[tuple[str, Technique, Form, int, str], ...] = (
     (
         "Shared Senses",
         "Intellego",

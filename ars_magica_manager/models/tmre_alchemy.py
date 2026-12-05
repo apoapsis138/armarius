@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from ..arts import Form
 from .common import Season, known_fields
 
 #: What a digestion makes: raw vis, or ready-opened enchantment spaces.
@@ -38,7 +39,7 @@ class Digestion:
 
     lab_id: str | None = None
     product: str = DIGEST_VIS
-    form: str = ""
+    form: Form | Literal[""] = ""
     shape_bonus: int = 0
     device_id: str | None = None
     extra_room: bool = False

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ...arts import ART_LOOKUP
+from ...arts import Form, Technique, form_named, is_art, technique_named
 from ...models import Book, BookType, Character, CharterClause, Covenant, Secret
 from ...models.books import TEXT_ENCHANTMENT, TEXT_LONGEVITY, TEXT_OTHER, TEXT_SPELL
 from ...models.devices import InstilledEffect
@@ -1758,10 +1758,6 @@ LIBRARY: tuple[tuple[BookType, str, str, str, int | None, int, str, str], ...] =
         "Vim and the other Forms through Muto Vim effects.",
     ),
 )
-ARTS = {
-    "Creo", "Intellego", "Muto", "Perdo", "Rego", "Animal", "Aquam", "Auram",
-    "Corpus", "Herbam", "Ignem", "Imaginem", "Mentem", "Terram", "Vim",
-}  # fmt: skip
 
 BOIBEL_LOTH = (
     "Boibel Loth. Sixteen characters whose inscribed forms give Shape and "
@@ -2136,9 +2132,9 @@ OFFICES = (
 )
 
 
-def _arts(printed: str) -> tuple[str, str]:
+def _arts(printed: str) -> tuple[Technique, Form]:
     """The Technique and Form of "ReCo"."""
-    return ART_LOOKUP[printed[:2].lower()], ART_LOOKUP[printed[2:4].lower()]
+    return technique_named(printed[:2]), form_named(printed[2:4])
 
 
 def _effect(
@@ -3123,7 +3119,7 @@ def _lab_text(
 
 def _library(b: Builder, covenant: Covenant) -> None:
     for kind, name, author, subject, level, quality, language, words in LIBRARY:
-        art, ability = (subject, "") if subject in ARTS else ("", subject)
+        art, ability = (subject, "") if is_art(subject) else ("", subject)
         b.book(
             covenant,
             name,

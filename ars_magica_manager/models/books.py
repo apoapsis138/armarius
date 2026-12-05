@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal, get_args
 
-from ..arts import ART_BY_NAME
+from ..arts import ART_BY_NAME, Art, SpellForm, Technique
 from .common import ExperimentalEffect, experimental_effects, known_fields
 
 #: Standard Hermetic Ranges, Durations and Targets (ArM5 Chapter Nine), in the
@@ -105,7 +105,7 @@ class Book:
     year_published: int | None = None
     description: str = ""
     subject_kind: str = ""  # a Tractatus's TRACTATUS_SUBJECTS entry
-    art: str = ""
+    art: Art | Literal[""] = ""
     ability: str = ""
     level: int | None = None
     quality: int | None = None
@@ -129,8 +129,8 @@ class Book:
     #: shape and material, or a Longevity Ritual's subject (not `subject`:
     #: that key marks a pre-Library-tab save, see from_dict).
     text_kind: str = ""
-    technique: str = ""
-    form: str = ""
+    technique: Technique | Literal[""] = ""
+    form: SpellForm | Literal[""] = ""
     effect_rdt: str = ""
     device_type: str = ""
     shape_material: str = ""

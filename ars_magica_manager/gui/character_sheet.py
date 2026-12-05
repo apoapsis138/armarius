@@ -78,7 +78,15 @@ from .. import saga_overview as ov
 from .. import sheet_text as st
 from .. import spells as spl
 from ..actions import NodeKind
-from ..arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
+from ..arts import (
+    ART_ABBREVIATIONS,
+    FORMS,
+    TECHNIQUES,
+    Technique,
+    is_art,
+    is_technique,
+)
+from ..arts import Form as ArtForm
 from ..commands import Choice, Command, Form, SectionOps
 from ..forms import agents as agent_forms
 from ..forms import character as cf
@@ -1771,8 +1779,8 @@ class CharacterSheet(QWidget):
         )
 
     def _show_art(self, art: object) -> None:
-        assert isinstance(art, str)
-        kind = "Technique" if art in TECHNIQUES else "Form"
+        assert is_art(art)
+        kind = "Technique" if is_technique(art) else "Form"
         self.inspect(
             art,
             f"{kind}  ·  {ART_ABBREVIATIONS[art]}",
@@ -1817,7 +1825,7 @@ class CharacterSheet(QWidget):
         note under the grid."""
         scores = self.casting_scores = cs.casting_grid(self.saga, self.character)
 
-        def show(technique: str, form: str) -> None:
+        def show(technique: Technique, form: ArtForm) -> None:
             self.inspect(
                 f"{technique} {form}",
                 f"{ART_ABBREVIATIONS[technique]}{ART_ABBREVIATIONS[form]}"

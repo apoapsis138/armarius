@@ -44,6 +44,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from ...arts import Form
 from ...models import BodyVis
 from ..builder import characteristics, paragraphs, titled, wound_ranges
 
@@ -588,7 +589,7 @@ def _luigi(levant: Levant) -> None:
 
 def _familiarities(levant: Levant) -> None:
     b = levant.b
-    for key, name, realm, form, what in (
+    familiars: tuple[tuple[str, str, str, Form, str], ...] = (
         (
             "aziza",
             "'Aziza",
@@ -625,7 +626,8 @@ def _familiarities(levant: Levant) -> None:
             "Vim",
             "A jinni of the Marid tribe. Bound to Wardat's service.",
         ),
-    ):
+    )
+    for key, name, realm, form, what in familiars:
         _MADE[key] = b.creature(
             name,
             page="p. 67",

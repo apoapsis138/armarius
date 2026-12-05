@@ -28,7 +28,16 @@ from functools import cache
 from typing import Any
 
 from .. import sourcebooks
-from ..arts import ART_ABBREVIATIONS, ART_LOOKUP, ARTS, FORMS, TECHNIQUES
+from ..arts import (
+    ART_ABBREVIATIONS,
+    ART_LOOKUP,
+    ARTS,
+    FORMS,
+    TECHNIQUES,
+    Art,
+    abbreviation,
+    is_form,
+)
 from ..models import FULL, Character, Spell
 from ..packs import INFERRED
 from ..rules import creation_access, creation_virtues, warping
@@ -388,7 +397,7 @@ def _balance(character: Character, entries: Sequence[Any]) -> int:
     return allowed - found.virtue_points
 
 
-def _arts_weights(profile: Profile) -> dict[str, float]:
+def _arts_weights(profile: Profile) -> dict[Art, float]:
     weights = dict.fromkeys(ARTS, 1.0)
     for short, weight in profile.arts.items():
         weights[ART_LOOKUP[short.lower()]] = float(weight)
@@ -646,9 +655,17 @@ def _aging(age: int, gifted: bool, gauntlet: int) -> dict[str, Any]:
 
 
 def _arts(spell: Spell) -> str:
-    short = ART_ABBREVIATIONS[spell.technique] + ART_ABBREVIATIONS[spell.form]
+    short = ART_ABBREVIATIONS[spell.technique] + abbreviation(
+        spell.form, spell.form[:2]
+    )
     if spell.requisites:
-        short += "(" + ", ".join(ART_ABBREVIATIONS[r] for r in spell.requisites) + ")"
+        short += (
+            "("
+            + ", ".join(
+                ART_ABBREVIATIONS[ART_LOOKUP[r.lower()]] for r in spell.requisites
+            )
+            + ")"
+        )
     return short
 
 
@@ -674,7 +691,7 @@ def _catalog(source: str) -> tuple[Spell, ...]:
 def _spells(
     rng: random.Random,
     arts: Mapping[str, int],
-    weights: Mapping[str, float],
+    weights: Mapping[Art, float],
     intelligence: int,
     abilities: Mapping[str, int],
     levels: float,
@@ -691,7 +708,8 @@ def _spells(
         return art + form + intelligence + theory + CREATION_AURA
 
     def liking(spell: Spell) -> float:
-        return weights[spell.technique] * weights[spell.form]
+        form = weights[spell.form] if is_form(spell.form) else 0.0
+        return weights[spell.technique] * form
 
     candidates = [s for s in _catalog(source) if s.level and s.level <= cap(s)]
     rng.shuffle(candidates)

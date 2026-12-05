@@ -41,6 +41,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from ...arts import Art, Form
 from ...models import BodyVis
 from ..builder import Builder, characteristics, paragraphs, wound_ranges
 from ..fourth import Kin, rebuild_combat, reprice_powers, take_kin, weapon_of
@@ -88,7 +89,7 @@ class Kind:
     name: str
     page: str
     might: int
-    form: str
+    form: Form
     size: int
     chars: tuple[int, int, int, int, int, int, int, int]
     #: (the book's name for the attack, printed Atk).
@@ -97,7 +98,7 @@ class Kind:
     fatigue: str
     #: (Faerie Power, rating) as printed.
     powers: tuple[tuple[str, int], ...]
-    vis: tuple[tuple[int, str], ...]
+    vis: tuple[tuple[int, Art], ...]
     traits: dict[str, int]
     appearance: str
     notes: str

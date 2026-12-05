@@ -389,12 +389,12 @@ def _spell_subject(saga: Saga, character: Character, plan: SeasonPlan) -> str:
                 f"{spell.name} ({spl.shorthand(spell)}) and {more} more "
                 f"{'text' if more == 1 else 'texts'}"
             )
+    elif plan.design is not None:
+        spell = lab_seasons.design_spell(plan.design)
+        if spell is None:  # its Arts not chosen yet
+            return plan.design.name or "(unnamed spell)"
     else:
-        spell = (
-            lab_seasons.design_spell(plan.design)
-            if plan.design is not None
-            else lab_seasons.the_spell(saga, plan)
-        )
+        spell = lab_seasons.the_spell(saga, plan)
     return f"{spell.name} ({spl.shorthand(spell)})" if spell else ""
 
 

@@ -283,9 +283,11 @@ def design_level(design: SpellDesign) -> int | None:
     return design.printed_level
 
 
-def design_spell(design: SpellDesign) -> Spell:
+def design_spell(design: SpellDesign) -> Spell | None:
     """The spell a design describes (not yet in the saga: it's added when
-    invented)."""
+    invented); None until its Technique and Form are chosen."""
+    if not design.technique or not design.form:
+        return None
     return Spell(
         id=f"design:{design.key}",
         name=design.name or "(unnamed spell)",
@@ -341,9 +343,9 @@ def _chosen_spell(
         design = plan.design
         if not design.name.strip():
             return ["Name the spell."], None
-        if not design.technique or not design.form:
-            return ["Choose the spell's Technique and Form."], None
         spell = design_spell(design)
+        if spell is None:
+            return ["Choose the spell's Technique and Form."], None
         if spell.level is None:
             return [
                 "Give the spell a base level (its level is worked out from it "
