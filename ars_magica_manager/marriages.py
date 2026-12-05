@@ -41,7 +41,7 @@ from .models.marriage import (
     Marriage,
 )
 from .neighbour_lists import KindBlock, KindList, KindTab, LedgerEntry
-from .references import Fact
+from .references import Fact, ruler_name
 from .rules import marriage as rules
 from .sections import MARRIAGE_TERMS_SECTION, MARRIAGES_SECTION
 
@@ -71,10 +71,13 @@ def _record(saga: Saga, ref: str) -> Character | Neighbour | None:
     return None
 
 
-def _lord_name(lord: Neighbour) -> str:
-    """A lord as a spouse: his ruler's name, or his record's up to its
-    title ("Jürgen" of "Jürgen, Baron Schönburg")."""
-    return lord.ruler or lord.name.split(",")[0].strip()
+def _lord_name(saga: Saga, lord: Neighbour) -> str:
+    """A lord as a spouse: the ruler's name (a ruler chosen from the saga
+    by their record's), or the lordship's up to its title ("Jürgen" of
+    "Jürgen, Baron Schönburg")."""
+    if lord.ruler:
+        return ruler_name(saga, lord)
+    return lord.name.split(",")[0].strip()
 
 
 def spouse(saga: Saga, marriage: Marriage, side: str) -> str:
@@ -85,8 +88,18 @@ def spouse(saga: Saga, marriage: Marriage, side: str) -> str:
         return typed
     found = _record(saga, marriage.bride_ref if side == "bride" else marriage.groom_ref)
     if isinstance(found, Neighbour):
-        return _lord_name(found)
+        return _lord_name(saga, found)
     return found.name if found is not None else "(gone)"
+
+
+def _keep_lords_names(saga: Saga, marriage: Marriage) -> None:
+    """A lord who is a spouse keeps the name they had when the marriage
+    ended: the record outlives them, and Settle an Inheritance makes the
+    heir its ruler. The link stays, so the page still shows it."""
+    if marriage.bride_ref.startswith(NEIGHBOUR_REF) and not marriage.bride:
+        marriage.bride = spouse(saga, marriage, "bride")
+    if marriage.groom_ref.startswith(NEIGHBOUR_REF) and not marriage.groom:
+        marriage.groom = spouse(saga, marriage, "groom")
 
 
 def _short(name: str) -> str:
@@ -215,7 +228,10 @@ def _spouse_options(saga: Saga) -> list[tuple[str, str]]:
             for c in viewing.shown(saga.characters)
         ),
         *(
-            (f"{escape(_lord_name(n))} ({escape(n.name)})", NEIGHBOUR_REF + n.id)
+            (
+                f"{escape(_lord_name(saga, n))} ({escape(n.name)})",
+                NEIGHBOUR_REF + n.id,
+            )
             for n in viewing.shown(saga.neighbours)
             if n.kind == LORD
         ),
@@ -426,12 +442,27 @@ def _marriage_fields(saga: Saga, marriage: Marriage) -> list[DialogField]:
 
 def _write(marriage: Marriage, values: dict[str, Any]) -> None:
     """The form's values into `marriage` (fields hidden for its family keep
-    what they held)."""
+    what they held; an ended marriage keeps a lord's name while it still
+    links that lord)."""
     m = marriage
+    kept = {
+        side: name
+        for side, ref, name in (
+            ("bride", m.bride_ref, m.bride),
+            ("groom", m.groom_ref, m.groom),
+        )
+        if m.ended
+        and ref.startswith(NEIGHBOUR_REF)
+        and values.get(f"{side}_ref") == ref
+    }
     m.bride_ref = str(values.get("bride_ref") or "")
     m.groom_ref = str(values.get("groom_ref") or "")
-    m.bride = "" if m.bride_ref else str(values.get("bride") or "").strip()
-    m.groom = "" if m.groom_ref else str(values.get("groom") or "").strip()
+    m.bride = (
+        kept.get("bride", "") if m.bride_ref else str(values.get("bride") or "").strip()
+    )
+    m.groom = (
+        kept.get("groom", "") if m.groom_ref else str(values.get("groom") or "").strip()
+    )
     m.bride_house = values.get("bride_house") or None
     m.groom_house = values.get("groom_house") or None
     m.season = season_or(values.get("season"), m.season)
@@ -527,6 +558,8 @@ def arrange_form(
 
     def apply(values: dict[str, Any]) -> None:
         _write(base, values)
+        if base.ended:
+            _keep_lords_names(saga, base)
         if marriage is None:
             saga.marriages.append(base)
 
@@ -606,6 +639,7 @@ def end(saga: Saga, marriage: Marriage, values: dict[str, Any]) -> Any:
     """The marriage ends: noted on each house's and spouse's Diary; a lord
     who dies goes on to Settle an Inheritance."""
     how = str(values.get("how") or HUSBAND_DIED)
+    _keep_lords_names(saga, marriage)
     marriage.ended = how
     marriage.state = ENDED
     ended = season_or(values.get("season"), saga.current_season)

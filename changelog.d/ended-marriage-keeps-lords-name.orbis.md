@@ -1,0 +1,1 @@
+**An ended marriage keeps the dead lord's name.** After End a Marriage and Settle an Inheritance, the Marriages tab named the heir as the husband. Now a lord keeps their name on a marriage once it ends. A marriage that ended before this update still shows the lordship's present ruler.

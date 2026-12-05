@@ -378,6 +378,77 @@ def test_a_lord_who_dies_first_goes_on_to_settle_his_inheritance():
     assert "profit (not the income) of a third" in " ".join(lines)
 
 
+def test_a_dead_lords_ended_marriage_keeps_his_name_after_the_inheritance():
+    """Settle makes the heir the record's ruler; the marriage that ended
+    with the old lord's death still names him, and still shows on the page."""
+    saga = _saga()
+    jurgen = _lord(saga)
+    jurgen.ruler = "Jürgen"
+    m = _arrange(saga, groom_ref="neighbour:jurgen", bride="Adelheid", state=MARRIED)
+    follows = _form(marriages.end_form(saga, jurgen, 0)).apply(
+        {"how": "husband", "season": "Winter", "year": 1231}
+    )
+    assert isinstance(follows, Then)
+    _form(follows.step).apply(
+        {"heir": "Dieter", "custom": "Primogeniture", "widow": True}
+    )
+    assert jurgen.ruler == "Dieter"
+    assert marriages.couple(saga, m, jurgen.id) == "Jürgen and Adelheid"
+    assert marriages.involving(saga, jurgen) == [m]
+    assert marriages.marriages_grid(saga, jurgen).rows[0][0] == "Jürgen and Adelheid"
+    # Editing the ended marriage keeps the name it was given when it ended.
+    edit = _form(marriages.arrange_form(saga, jurgen, m))
+    edit.apply(_values(edit))
+    assert marriages.spouse(saga, m, "groom") == "Jürgen"
+    assert m.groom_ref == "neighbour:jurgen"
+
+
+def test_a_lady_who_outlives_her_husband_keeps_her_name_on_the_marriage():
+    """A lord who is the bride keeps her name too, whatever the ending."""
+    saga = _saga()
+    jurgen = _lord(saga)
+    jurgen.ruler = "Jutta"
+    m = _arrange(saga, bride_ref="neighbour:jurgen", groom="Otto", state=MARRIED)
+    _form(marriages.end_form(saga, jurgen, 0)).apply(
+        {"how": "husband", "season": "Winter", "year": 1231}
+    )
+    jurgen.ruler = "Dieter"
+    assert marriages.couple(saga, m, jurgen.id) == "Jutta and Otto"
+
+
+def test_relinking_an_ended_marriage_keeps_the_new_lords_name():
+    saga = _saga()
+    jurgen, schatt = _lord(saga), _lord(saga, "schatt")
+    schatt.ruler = "Wolfram"
+    m = _arrange(saga, groom_ref="neighbour:jurgen", bride="Adelheid", state=MARRIED)
+    _form(marriages.end_form(saga, jurgen, 0)).apply(
+        {"how": "part", "season": "Winter", "year": 1231}
+    )
+    edit = _form(marriages.arrange_form(saga, jurgen, m))
+    edit.apply(_values(edit, groom_ref="neighbour:schatt"))
+    schatt.ruler = "Konrad"
+    assert marriages.spouse(saga, m, "groom") == "Wolfram"
+
+
+def test_a_lord_ruled_by_a_character_is_named_not_by_the_id():
+    saga = _saga()
+    _lord(saga).ruler = "wolfram"
+    m = _arrange(saga, groom_ref="neighbour:jurgen", bride="Adelheid", state=MARRIED)
+    assert marriages.spouse(saga, m, "groom") == "Wolfram von Schattenbach"
+    _form(marriages.end_form(saga, _lord(saga), 0)).apply(
+        {"how": "part", "season": "Winter", "year": 1231}
+    )
+    assert m.groom == "Wolfram von Schattenbach"
+
+
+def test_a_standing_lords_marriage_follows_the_record():
+    """While it stands, a lord's marriage names him from his record."""
+    saga = _saga()
+    m = _arrange(saga, groom_ref="neighbour:jurgen", bride="Adelheid", state=MARRIED)
+    _lord(saga).ruler = "Konrad"
+    assert marriages.spouse(saga, m, "groom") == "Konrad"
+
+
 def test_settle_an_inheritance_leaves_no_widow_without_a_marriage():
     saga = _saga()
     widow = next(f for f in manors.settle_fields(saga, _lord(saga)) if f.key == "widow")
