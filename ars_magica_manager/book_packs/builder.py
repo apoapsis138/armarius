@@ -299,6 +299,24 @@ def dormant(threat: Neighbour) -> Neighbour:
     return threat
 
 
+def settle_auras(saga: Saga) -> None:
+    """A covenant given no aura takes its site's: the regio level it
+    stands on, or the place itself. Every pack runs this once its parts
+    are built (book_packs._finished); a pack whose stats read a covenant's
+    aura runs it before them too."""
+    for covenant in saga.covenants:
+        place = saga.neighbour(covenant.place_id) if covenant.place_id else None
+        if covenant.aura or place is None:
+            continue
+        levels = place.details.get("levels") or []
+        if 0 < covenant.place_level <= len(levels):
+            level = levels[covenant.place_level - 1]
+            covenant.aura, covenant.aura_realm = level["aura"], level["realm"]
+        elif place.details.get("aura"):
+            covenant.aura = place.details["aura"]
+            covenant.aura_realm = place.realm or covenant.aura_realm
+
+
 def settle_stories(saga: Saga) -> None:
     """Each story as the app keeps one, once the parts are built: the
     place it plays out in and the faction behind it are records it

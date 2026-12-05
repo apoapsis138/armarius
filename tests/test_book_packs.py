@@ -207,6 +207,40 @@ def test_every_shipped_pack_is_what_its_module_builds():
         assert _ids(shipped) == _ids(built), overlay.key
 
 
+def _shipped_sagas() -> list[tuple[str, dict[str, Any]]]:
+    """The saga part of every shipped pack and of every supplement's
+    section, with the key it ships under."""
+    found = [
+        (key, transfer.read(book_packs.path_of(pack))["saga"])
+        for key, pack in book_packs.PACKS.items()
+    ]
+    for key, overlay in overlays.OVERLAYS.items():
+        data = transfer.read(overlays.path_of(overlay))
+        found += [(key, s["pack"]["saga"]) for s in data[packs.OVERLAY]]
+    return found
+
+
+def test_no_shipped_covenant_has_aura_0_where_its_site_has_one():
+    """A covenant takes its site's aura, the regio level it stands on or
+    the place itself, whichever pack it ships in (Guardians of the Forests
+    pp. 105, 109; Faith and Flame p. 130; Land of Fire and Ice p. 79)."""
+    sagas = _shipped_sagas()
+    places = {n["id"]: n for _key, saga in sagas for n in saga.get("neighbours") or []}
+    bare = []
+    for key, saga in sagas:
+        for covenant in saga.get("covenants") or []:
+            place = places.get(covenant.get("place_id") or "")
+            if covenant.get("aura") or place is None:
+                continue
+            details = place.get("details") or {}
+            levels = details.get("levels") or []
+            level = covenant.get("place_level") or 0
+            site = levels[level - 1]["aura"] if 0 < level <= len(levels) else None
+            if site or (site is None and details.get("aura")):
+                bare.append(f"{key}: {covenant['name']}")
+    assert not bare, bare
+
+
 def test_the_rhine_pack_imports_clean_into_a_new_saga():
     data = book_packs.data(RHINE)
     target = Saga(id="dst", name="Target", books_in_play=["Covenants"])

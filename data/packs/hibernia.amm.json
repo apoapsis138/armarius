@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "4.16.0",
+  "app_version": "5.0.0",
   "kind": "pack",
   "name": "The Contested Isle: the Hibernian Tribunal",
   "from_saga": "The Contested Isle: the Hibernian Tribunal",
@@ -3516,6 +3516,7 @@
         "arguments": [],
         "maps": [],
         "hall": "amphitheatre",
+        "secret_ballot": false,
         "blocs": []
       }
     ],
