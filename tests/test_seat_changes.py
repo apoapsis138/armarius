@@ -43,6 +43,50 @@ def test_a_players_edit_is_kept_and_what_they_cant_see_survives_it():
     assert done.overlaps == []
 
 
+def test_a_magus_change_keeps_the_hosts_proxy_and_standing_leaning():
+    """A seat names a holder and directs only by its own message, which
+    checks them (tribunal_proxies); a standing leaning is the
+    storyguide's, which the seat never held."""
+    saga, anna = _saga()
+    magus = saga.characters[0]
+    magus.hermetic.sigil_holder = "holder"
+    before = _seen(saga, anna, "characters", magus.id)
+    assert before["hermetic"]["standing_leanings"] == {}
+    hermetic = {
+        **before["hermetic"],
+        "sigil_holder": "someone",
+        "proxy_directions": {"forged": "for"},
+        "standing_leanings": {"c": "For"},
+        "house": "Bonisagus",
+    }
+    after = {**before, "hermetic": hermetic}
+    kept = apply_change(saga, anna, "characters", magus.id, before, after).saga
+    found = kept.characters[0].hermetic
+    assert found.house == "Bonisagus"  # the rest of the change stands
+    assert found.sigil_holder == "holder"
+    assert found.proxy_directions == {"leak-direction": "for"}
+    assert found.standing_leanings == {"leak-standing": "For"}
+
+
+def test_a_new_magus_from_a_seat_comes_with_no_proxy_or_standing_leaning():
+    saga, anna = _saga()
+    before = _seen(saga, anna, "characters", saga.characters[0].id)
+    hermetic = {
+        **before["hermetic"],
+        "sigil_holder": "someone",
+        "proxy_directions": {"forged": "for"},
+        "standing_leanings": {"c": "For"},
+    }
+    added = {**before, "id": "new-magus", "name": "Novus", "hermetic": hermetic}
+    kept = apply_change(saga, anna, "characters", "new-magus", None, added).saga
+    found = next(c for c in kept.characters if c.id == "new-magus").hermetic
+    assert (found.sigil_holder, found.proxy_directions, found.standing_leanings) == (
+        "",
+        {},
+        {},
+    )
+
+
 def test_a_covenant_change_keeps_its_hidden_diary_lines_and_secrets():
     saga, anna = _saga()
     anna.covenant_rights = True

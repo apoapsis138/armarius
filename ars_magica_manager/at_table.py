@@ -25,7 +25,7 @@ from . import chronicle, handout_arrangement, references
 from .models import Session
 
 if TYPE_CHECKING:
-    from . import aegis_invites, fight_turns
+    from . import aegis_invites, fight_turns, tribunal_proxies
 
 
 @dataclass(frozen=True)
@@ -157,6 +157,13 @@ class Table(Protocol):
         invitation, as a participating magus whoever sits here plays,
         without the right to change the covenant: the host checks and makes
         it (aegis_invites.at_host). None once saved, else why not."""
+        ...
+
+    def proxy(self, call: tribunal_proxies.Call) -> str | None:
+        """Name who holds a magus's sigil and its directions, or disown a
+        free proxy's vote, for a magus whoever sits here plays: the host
+        checks and makes it (tribunal_proxies.at_host). None once saved,
+        else why not."""
         ...
 
     def held(self) -> chronicle.HasEntries | None:

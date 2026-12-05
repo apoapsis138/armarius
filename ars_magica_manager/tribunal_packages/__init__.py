@@ -25,7 +25,7 @@ from ..grids import Grid
 from ..models import (
     CORE_PACKAGE,
     HALL_LAYOUTS,
-    Case,
+    Bloc,
     Character,
     Covenant,
     Meeting,
@@ -278,12 +278,9 @@ class TribunalPackage:
     #: ("" for one that may), in their order (the Alps' chairs, Provence's
     #: residency, the Rhine's retired sigils).
     may_vote: Callable[[Saga, Tribunal, Covenant, list[Sigil]], list[str]] | None = None
-    #: How a covenant leans before the debate because of the Tribunal's own
-    #: customs: which party's side ("brought_by" or "against") and why, or
-    #: None to lean as the core rules say (the Rhine's gilds).
-    leaning: (
-        Callable[[Saga, Tribunal, Case, Covenant], tuple[str, str] | None] | None
-    ) = None
+    #: The blocs its customs know, beside those on the Tribunal's record
+    #: (blocs.py): the Rhine's gilds.
+    blocs: Callable[[Saga, Tribunal], list[Bloc]] | None = None
     #: A sum in Mythic pounds told in its region's own coins, which the
     #: treasury's balance shows beside the pounds (Thebes's hyperpyra).
     coins: Callable[[float], str] | None = None

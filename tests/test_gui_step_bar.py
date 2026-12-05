@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 )
 from support import everything_saga
 
-from ars_magica_manager import meeting, seat
+from ars_magica_manager import meeting, seat, vote_fixes
 from ars_magica_manager.commands import Confirm, Form
 from ars_magica_manager.gui.forms import FieldsDialog
 from ars_magica_manager.gui.style.sheet import style_sheet
@@ -197,7 +197,11 @@ def test_the_case_in_hand_shows_in_a_line_with_the_rest_under_what_happens(
     page.codex.open_chapter("Meeting")
     inspector = page.codex.inspector
     assert inspector.title.text() == case.title
-    assert plain(inspector.body.text()) == meeting.in_hand_line(rhine)
+    # One line for the case, then what each bloc asks of it.
+    asks = vote_fixes.asks_lines(saga, rhine)
+    assert plain(inspector.body.text()) == "<br>".join(
+        [meeting.in_hand_line(rhine), *asks]
+    )
     toggle = next(
         b for b in page.findChildren(QPushButton) if b.objectName() == "what-happens"
     )

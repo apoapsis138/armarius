@@ -607,8 +607,29 @@ Tribunal offers each of the five.
 - Click the floor, away from the seats, to choose nothing. With nothing
   chosen, the inspector shows the case being heard or voted on, or else
   the step in hand. A case shows in a line: whether it is being heard or
-  put to the vote, who brings it and against whom. Turn on **What
-  happens** under it to read the whole case.
+  put to the vote, who brings it and against whom, then what each bloc
+  asks of its members. Turn on **What happens** under it to read the
+  whole case.
+- Once the vote is called, a seat's card also says which bloc it belongs
+  to and what the bloc asks, and **Rebel** for a magus who casts their
+  own sigil against their bloc. A seat held by proxy names its holder.
+
+With a case in hand, until its vote is held, the storyguide can set the
+hall by hand:
+
+- Click a chosen seat again to turn it the other way: For becomes
+  Against, and anything else For. It stays chosen as it moves along its
+  block.
+- A chosen block has **Set votes** in the inspector, a menu that clicking
+  between its seats again drops too: **For**, **Against**, **Abstain** or
+  **Undecided** sets every seat of the covenant, and **As cast** takes
+  those settings away.
+- On a seat held by proxy whose owner's direction, For or Against,
+  decides it on this case, the inspector has **Betrays the direction**: the holder casts it the other
+  way, a high crime (Houses of Hermes: True Lineages p. 48). Only the
+  storyguide sees the switch, and nobody at the table sees the mark.
+
+A seat set by hand isn't swayed by the debate.
 
 **The roll call.** Until the roll call is held, the Hall shows it. The
 Praeco calls each covenant in the order of the roll, and its wedge fills
@@ -665,8 +686,23 @@ The case being heard or put to the vote, under the Hall, in one section
 (Houses of Hermes: Societates pp. 90-92). It says whether the case is
 being heard or put to the vote, who brings it and against whom. Then
 come its debate, a row for each attack, and once the hearing is held,
-how the debate came out. Last comes how the hall votes, as under [The
-Vote](help:section-meeting-vote).
+how the debate came out. Then comes what each bloc asks of its members
+("Oak Gild asks: For"), with the storyguide's note on why beside it,
+which only the storyguide sees. Last comes how the hall votes, as under
+[The Vote](help:section-meeting-vote).
+
+Until the vote is held, the storyguide also has:
+
+- **Blocs**, to set each bloc's stance on the case: **For**,
+  **Against**, **Abstain**, **A free vote** (each member votes as they
+  would anyway), or following a covenant (its members vote as that
+  covenant leans). Left as **Its own**, a bloc that shares a member with
+  a party takes that party's side, and otherwise leaves its members free:
+  the app's reading of factions expected to vote together. Each has a
+  line for why, seen by the storyguide alone.
+- **Set counts**, for the covenant chosen in the table: how many of its
+  votes go For, Against, Abstain and Undecided. They must add up to its
+  votes, and are set in the order of its seats.
 
 In the debate's rows each round is numbered on its first line, and an
 attack that cost the other side levels is in bold. New rows come in one
@@ -749,8 +785,9 @@ shows its cathach, ticked unless it was taken or the covenant is still
 being founded. A covenant that doesn't show it has no votes, not even the
 proxies it carries, and its line says so.
 
-A magus whose sigil another holds (**Sigil held by** in their Hermetic
-Background) has no vote of their own: the holder's covenant counts it,
+A magus whose sigil another holds (**Sigil held by** in the
+[Tribunal](help:section-char-proxy) section of their sheet) has no vote
+of their own: the holder's covenant counts it,
 and the magus's own covenant doesn't. In the Rhine, the Tremere have
 given their sigils to the House's exarchs, Stentorius and Severicus
 (Guardians of the Forests pp. 84, 109), and a master may hold one
@@ -764,21 +801,44 @@ hold for others still vote. At Stonehenge every Quaesitor present but
 the Presiding one has an unGifted Redcap cast their sigil, so each
 Redcap has a seat and the Quaesitor has none (Heirs to Merlin p. 117).
 
-Each covenant starts from its leaning:
+Each sigil is cast on its own, magus by magus, by the first of these
+that has an answer:
 
-- A party votes its own side.
-- In the Rhine, a covenant whose gild a party shares votes with its gild.
-  Gilds are factions of magi, and a magus is expected, not bound, to vote
-  with theirs (Guardians of the Forests pp. 27-28). A covenant leaning
-  with its members' gild, ahead of its attitudes, is the app's reading.
-  You can change any leaning at the meeting.
-- Any other covenant leans by its attitude toward a troupe covenant that
-  is a party. Warm or better votes with it, Wary or worse against it.
-  Otherwise it's undecided.
+1. The side the storyguide set for the seat by hand (see the Hall).
+2. For a sigil held by proxy, its owner's direction on the case: For,
+   Against, or in the Rhine with their gild. A direction the holder
+   betrays is cast the other way. With no direction (a free proxy) the
+   holder casts it, by the steps below.
+3. The magus's standing view of a covenant that is a party: they vote
+   with it or against it.
+4. What their bloc asks (see [The Case](help:section-meeting-case)). A
+   bloc is a faction of magi who vote together, whatever their House or
+   covenant. In the Rhine the gilds are blocs: a magus is expected, not
+   bound, to vote with theirs (Guardians of the Forests p. 27). Others
+   in the books are the English Council of Hibernia, which agrees its
+   mind before the meeting (The Contested Isle p. 32), and a Normandy
+   liege with the vassals sworn to vote as it directs (The Lion and the
+   Lily p. 27). A magus belongs to the bloc that names them, else to
+   their covenant's. A bloc's stance comes before their covenant's
+   leaning, even one you changed in the vote's form; to let the covenant
+   decide, choose **A free vote** for the bloc in **Blocs**.
+5. Their covenant's leaning: a party votes its own side, and any other
+   covenant leans by its attitude toward a troupe covenant that is a
+   party, Warm or better with it, Wary or worse against it. This is the
+   app's reading, not a rule; change it in the vote's form.
+6. Otherwise, undecided.
 
 The debate's winner then wins a share of the undecided votes, and a
-Triumphant Victory some of the other side's, taken from the first
-covenants called (see [Hold Tribunal](help:hold-tribunal)).
+Triumphant Victory some of the other side's, taken seat by seat from the
+first covenants called (see [Hold Tribunal](help:hold-tribunal)). A seat
+set by hand, directed, or abstaining isn't swayed. Undecided votes left
+at the count abstain (Houses of Hermes: Societates p. 92).
+
+Once a vote is held, each seat stands as it was cast. Its line in the
+Diary says if a holder betrayed a direction, and the storyguide is asked
+whether to open a case against them for the next Tribunal (**Not now**
+goes on). **Open a case** opens the case's form, filled in; the case
+goes on the docket but isn't heard at this meeting.
 
 **Edit** holds the vote. There you can change each covenant's leaning,
 each saying why it leans as it does, and, on a tie, how the Praeco casts.
@@ -1344,3 +1404,9 @@ its margin and the first line of its details. Add one, edit it or delete
 it. A meeting writes its minutes here a step at a time, and its Acta when
 it closes (see [Hold Tribunal](help:hold-tribunal)).
 Print prints the chosen Acta to a PDF.
+
+**Disown**, under More, disowns a vote cast with a magus's sigil as a free
+proxy, on the chosen minutes of a vote. It takes the legal responsibility
+from them, and insults its holder (Houses of Hermes: True Lineages
+p. 48). A player disowns only for their own magus; with several such
+sigils in the vote, a menu asks whose.

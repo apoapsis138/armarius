@@ -57,6 +57,8 @@ ID_FIELDS = frozenset(
         "covenant",
         "invited",
         "magus",
+        "holder",
+        "entry",
         "fight_id",
         "unit_id",
         "use",
@@ -145,6 +147,8 @@ def _good(saga: Saga, who: str) -> dict[str, dict[str, object]]:
         "aegis_invite": {"covenant": "cov", "invited": "aelfric", "magus": "aelfric"},
         "aegis_revoke": {"covenant": "cov", "invited": "aelfric", "magus": "aelfric"},
         "answer": {"request": 1, "character_id": "aelfric"},
+        "disown_vote": {"magus": "aelfric", "entry": "vote"},
+        "proxy_directions": {"magus": "aelfric", "holder": "", "directions": ""},
         "arrange_handouts": {"player": who, "key": "handout-1", "pinned": True},
         "change": {
             "kind": "characters",

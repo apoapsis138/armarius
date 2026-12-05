@@ -10,8 +10,8 @@ was in the Seat view and as the Player left it. `apply_change`:
    Player's later save wins and the place is reported);
 2. puts back what is hidden from the Player, from the host's full record:
    the record's Secrets (only the storyguide writes them), its links and
-   Diary lines about records the Player doesn't know of, and a research
-   target kept hidden;
+   Diary lines about records the Player doesn't know of, a research
+   target kept hidden, and a magus's proxy (its own message sets it);
 3. checks the whole saga before and after with players.guard_changes, the
    one rule for what a Player may change, and refuses anything else.
 
@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import Any, cast
 
 from . import handout_access, players, storage, viewing, world
 from .merge import merge
@@ -109,7 +109,7 @@ def apply_change(
             merge(before, after, host_seen) if host_seen else (after, [])
         )
         if host_full is None:
-            result = visible
+            result = _new_record(kind, visible)
         elif kind == "handouts":
             assert host_seen is not None  # refused above otherwise
             result = _handout_with_hidden(visible, host_full, host_seen)
@@ -206,7 +206,42 @@ def _with_hidden(
             else b
             for b in record.get("breakthroughs", [])
         ]
+        record["hermetic"] = _hermetic_with_host(record, host_full)
     return record
+
+
+#: A magus's proxy fields a seat changes only by its own message
+#: (remote/proxy_directing.py, checked there), or not at all: a standing
+#: leaning is the storyguide's.
+_PROXY_FIELDS = ("sigil_holder", "proxy_directions", "standing_leanings")
+
+
+def _hermetic_with_host(record: Record, host_full: Record) -> object:
+    """The record's Hermetic background with the host's proxy fields."""
+    hermetic, host = record.get("hermetic"), host_full.get("hermetic")
+    # Anything else is refused by the shape check after the merge.
+    if not isinstance(hermetic, dict) or not isinstance(host, dict):
+        return hermetic
+    kept = cast(dict[str, Any], host)
+    return {
+        **cast(dict[str, Any], hermetic),
+        **{k: kept[k] for k in _PROXY_FIELDS if k in kept},
+    }
+
+
+#: A new magus's proxy fields, whatever a seat sends: a holder is named and
+#: directions given only by their own message, after the magus is made.
+_NO_PROXY: Record = {
+    "hermetic": {"sigil_holder": "", "proxy_directions": {}, "standing_leanings": {}}
+}
+
+
+def _new_record(kind: str, record: Record) -> Record:
+    """A record a seat adds, as the host keeps it: a magus's with no proxy
+    or standing leaning."""
+    if kind != "characters" or "hermetic" not in record:
+        return record
+    return {**record, "hermetic": _hermetic_with_host(record, _NO_PROXY)}
 
 
 #: A Handout's fields seat_view blanks where they name a record the reader

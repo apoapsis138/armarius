@@ -247,14 +247,11 @@ Decennials, every ten years (1218, 1228...), and the sheet says when the
 next falls. Winning the certamen gives them their own sigil (Houses of
 Hermes: True Lineages p. 123).
 
-**Sigil held by** names the magus of the saga who casts this magus's
-voting sigil in their place, for good rather than for one meeting. At a
-Tribunal their seat sits with the holder's covenant, and their sheet
-says who casts it. Left blank, they hold it themselves (or, for a
-Tremere, their parens does, as above). **Sigils held** lists, one name a
-line, the sigils this magus holds for magi who aren't in the saga, such
-as a retired Rhine magus's. Each is a seat with theirs. The sheet's
-**Sigils held** names both kinds.
+**Sigils held** lists, one name a line, the sigils this magus holds for
+magi who aren't in the saga, such as a retired Rhine magus's. Each is a
+seat with theirs. The sheet's **Sigils held** names both kinds: these,
+and the sigils of the saga's magi who name this magus in their
+[Tribunal](help:section-char-proxy) section.
 
 **School of certamen** records the style they were trained in, or joined by
 a season's study with a member of the school (True Lineages p. 135). The
@@ -278,6 +275,38 @@ settle for the heir's inheritance. The Tribunal's case shows that
 convention. A Wizard's War they're fighting, or about to fight, shows here
 too, with its months (see the Tribunal's
 [Cases](help:section-trib-cases)).
+
+### Tribunal
+<!-- help: section-char-proxy -->
+
+How a magus's voting sigil is cast, under Hermetic Background. A magus
+who won't attend may give their sigil to one who does, to vote in their
+residential Tribunal (Houses of Hermes: True Lineages p. 48). The section
+says whose hand casts it and, for each case, how.
+
+**Edit** opens **Edit Tribunal**:
+
+- **Sigil held by** names the magus of the saga who casts the sigil in
+  their place. At a Tribunal their seat sits with the holder's covenant.
+  Left blank, they cast it themselves (or, for a Tremere, their parens
+  does: see Hermetic Background).
+- With a holder, each open case on their Tribunal's docket has a
+  direction: **For** or **Against** binds the holder, and casting it
+  otherwise is a high crime. **Holder's choice** leaves it to the holder,
+  a free proxy. In the Rhine, **With gild** casts it as their gild asks;
+  when the gild leaves the vote free, the holder chooses, as with a free
+  proxy, and the vote may be disowned.
+- For the storyguide alone, a **standing view** of each other covenant of
+  their Tribunal: whenever it is a party, the magus votes with it or
+  against it, whatever their bloc asks.
+
+After a vote, the owner of a free proxy may disown how it was cast, in
+the Tribunal's [Diary](help:section-trib-diary). That takes the legal
+responsibility from them, but insults the holder.
+
+A player sets the holder and directions for their own magus, at the
+host's window or from their seat in a game joined over the network. The
+host keeps them.
 
 ### Biographical Detail
 <!-- help: section-char-biographical -->

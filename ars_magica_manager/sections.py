@@ -383,6 +383,9 @@ CRIAMON_STATIONS_SECTION = "section-char-criamon-stations"
 STIGMATA_SECTION = "section-char-stigmata"
 #: A character's deep covers and personae (forms/covers.py).
 COVERS_SECTION = "section-char-covers"
+#: A magus's Tribunal section (forms/proxy.py): who holds their voting
+#: sigil, their directions for each case, and their standing leanings.
+PROXY_SECTION = "section-char-proxy"
 
 CORE_SECTIONS: dict[str, frozenset[str]] = {
     ARMARIUM_SECTION: frozenset({"add", "edit", "remove"}),

@@ -125,7 +125,9 @@ def test_a_player_joins_reads_and_changes_their_character(running: Running) -> N
     saga = main.saga
     assert saga is not None and main.store.remote
     assert main.player is not None and main.player.name == "Anna"
-    assert not [w for w in LEAKS.values() if w in str(saga)]
+    # Anna plays the first magus, so their proxy's directions are hers.
+    mine = {"leak-direction"}
+    assert not [w for w in LEAKS.values() if w in str(saga) and w not in mine]
     assert [g.saga_name for g in joined_games.listed()] == [saga.name]
     saga.characters[0].name = "Leandro the Bold"
     main.save_saga()

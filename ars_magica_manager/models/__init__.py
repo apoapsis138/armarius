@@ -408,6 +408,7 @@ from .tribunal import CORE_PACKAGE as CORE_PACKAGE
 from .tribunal import HALL_LAYOUTS as HALL_LAYOUTS
 from .tribunal import MEETS_EVERY as MEETS_EVERY
 from .tribunal import TREASURY_KINDS as TREASURY_KINDS
+from .tribunal import Bloc as Bloc
 from .tribunal import Case as Case
 from .tribunal import DebateProgress as DebateProgress
 from .tribunal import DebateTactics as DebateTactics

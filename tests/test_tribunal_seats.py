@@ -13,6 +13,7 @@ from support import everything_saga
 
 from ars_magica_manager import hall, meeting, storage, tribunal_packages
 from ars_magica_manager.forms import character as character_forms
+from ars_magica_manager.forms import proxy as proxy_forms
 from ars_magica_manager.models import (
     CORE_PACKAGE,
     Case,
@@ -509,20 +510,34 @@ def test_a_held_seat_s_card_says_who_holds_it():
     assert ("Held by", "Holda") in hall.seat_card(bench, seat).facts
 
 
-def test_the_hermetic_background_form_sets_who_holds_a_sigil_and_which_are_held():
+def test_the_tribunal_form_sets_who_holds_a_sigil_and_hermetic_says_which_are_held():
     saga = everything_saga()
     saga.characters += [
         _magus("m_away", "Aelfric", "cov1", sigil_holder="m_hold"),
         _magus("m_hold", "Holda", "cov_sketch", house="house_bonisagus"),
     ]
     away, holda = saga.characters[-2:]
-    form = character_forms.description_edits(saga, away)["Hermetic Background"]
+    form = proxy_forms.form(saga, away)
     fields = {f.key: f for f in form.fields()}
-    assert fields["sigil_holder"].value == "m_hold"
-    assert ("Holda", "m_hold") in (fields["sigil_holder"].options or [])
-    assert "m_away" not in [v for _, v in fields["sigil_holder"].options or []]
+    holder = fields[proxy_forms.HOLDER]
+    assert holder.label == "Sigil held by"
+    assert holder.value == "m_hold"
+    assert ("Holda", "m_hold") in (holder.options or [])
+    assert "m_away" not in [v for _, v in holder.options or []]
     form.apply({k: f.value for k, f in fields.items() if f.kind != "info"})
     assert away.hermetic.sigil_holder == "m_hold"
+    # The Hermetic Background form no longer asks, and keeps the proxy.
+    away.hermetic.proxy_directions = {"case": "for"}
+    away.hermetic.standing_leanings = {"cov_sketch": "For"}
+    form = character_forms.description_edits(saga, away)["Hermetic Background"]
+    fields = {f.key: f for f in form.fields()}
+    assert "sigil_holder" not in fields
+    form.apply({k: f.value for k, f in fields.items() if f.kind != "info"})
+    assert (
+        away.hermetic.sigil_holder,
+        away.hermetic.proxy_directions,
+        away.hermetic.standing_leanings,
+    ) == ("m_hold", {"case": "for"}, {"cov_sketch": "For"})
     form = character_forms.description_edits(saga, holda)["Hermetic Background"]
     values = {f.key: f.value for f in form.fields() if f.kind != "info"}
     form.apply(values | {"held_sigils": "Notatus\n\n  Wulf  \n"})

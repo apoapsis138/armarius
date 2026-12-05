@@ -10,15 +10,17 @@ from __future__ import annotations
 
 import heapq
 import math
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import NamedTuple
 
 from . import arms, catalog, meeting, tribunal_packages, tribunals
 from .arms import Arms
+from .blocs import ABSTAIN
 from .markup import plural
 from .models import HALL_LAYOUTS, Case, Covenant, Meeting, Saga, Tribunal
 from .sheets import tribunal as tribunal_sheet
+from .sigil_casting import Cast
 from .tribunal_packages import Envoy, HallPlan, Sigil
 
 
@@ -26,11 +28,13 @@ from .tribunal_packages import Envoy, HallPlan, Sigil
 class Seat:
     """One seat in the hall, one sigil: whose (a named magus's, an unnamed
     one's or a proxy's), their House (None when it isn't known), and the
-    side it voted (meeting.FOR, AGAINST or UNDECIDED). A named magus's
-    seat keeps their id; a sigil another holds names its `holder`. `out`
-    says why a seat casts no vote (meeting.ABSENT, a proxy the Presiding
-    Quaesitor set aside, a credential not shown, the customs): such a
-    seat still shows, faded, and is counted in no tally."""
+    side it voted (blocs.SIDES). A named
+    magus's seat keeps their id; a sigil another holds names its `holder`.
+    `out` says why a seat casts no vote (meeting.ABSENT, a proxy the
+    Presiding Quaesitor set aside, a credential not shown, the customs):
+    such a seat still shows, faded, and is counted in no tally. A seat
+    that votes on a case keeps how it was cast (sigil_casting.Cast): its
+    key among the meeting's fixes, why, its bloc and whether it rebels."""
 
     who: str
     house_id: str | None
@@ -39,6 +43,7 @@ class Seat:
     magus_id: str = ""
     out: str = ""
     holder: str = ""
+    cast: Cast | None = None
 
 
 @dataclass(frozen=True)
@@ -72,26 +77,28 @@ def _seat(sigil: Sigil) -> Seat:
     )
 
 
+#: The order a voter's seats fill from its first: For, then those casting
+#: neither way, then Against.
+_FILL = {meeting.FOR: 0, meeting.AGAINST: 2}
+
+
 def _sided(sigils: list[Sigil], calls: dict[str, meeting.Called]) -> tuple[Seat, ...]:
-    """The group's seats, each voter's (a covenant's, an envoy's) taking
-    the sides its call gave: For, undecided, Against, the order its votes
-    fill from its first seat; a seat out of the vote keeps its place."""
-    sides: dict[str, Iterator[str]] = {}
+    """The group's seats, each voter's (a covenant's, an envoy's) as its
+    call cast them, moved so its For seats fill from its first, then those
+    undecided or abstaining, then Against; a seat out of the vote keeps
+    its place."""
+    found = [_seat(s) for s in sigils]
     for voter in dict.fromkeys(s.voter for s in sigils):
+        places = [i for i, s in enumerate(sigils) if s.voter == voter and not s.out]
         call = calls.get(voter)
-        yes, no = (call.yes, call.no) if call is not None else (0, 0)
-        voting = sum(1 for s in sigils if s.voter == voter and not s.out)
-        sides[voter] = iter(
-            [meeting.FOR] * yes
-            + [meeting.UNDECIDED] * (voting - yes - no)
-            + [meeting.AGAINST] * no
-        )
-    return tuple(
-        _seat(s)
-        if s.out
-        else replace(_seat(s), side=next(sides[s.voter], meeting.UNDECIDED))
-        for s in sigils
-    )
+        casts = call.casts if call is not None else ()
+        sided = [
+            replace(found[i], side=c.side, cast=c) for i, c in zip(places, casts)
+        ] + [found[i] for i in places[len(casts) :]]
+        sided.sort(key=lambda seat: _FILL.get(seat.side, 1))
+        for i, seat in zip(places, sided):
+            found[i] = seat
+    return tuple(found)
 
 
 def benches(
@@ -140,12 +147,18 @@ def marking(bench: Bench, seat: Seat) -> tuple[bool, int | None]:
 
 
 def tally_so_far(benches_: list[Bench]) -> tuple[int, int, int]:
-    """For, against and undecided among the votes shown."""
-    counts = {meeting.FOR: 0, meeting.AGAINST: 0, meeting.UNDECIDED: 0}
+    """For, against and neither (undecided or abstaining) among the votes
+    shown."""
+    yes = no = neither = 0
     for bench in benches_:
         for seat in votes_in(bench):
-            counts[seat.side] += 1
-    return counts[meeting.FOR], counts[meeting.AGAINST], counts[meeting.UNDECIDED]
+            if seat.side == meeting.FOR:
+                yes += 1
+            elif seat.side == meeting.AGAINST:
+                no += 1
+            else:
+                neither += 1
+    return yes, no, neither
 
 
 def roll_caption(benches_: list[Bench], answered: int) -> tuple[str, str]:
@@ -260,6 +273,7 @@ SIDE_WORDS = {
     meeting.FOR: "For",
     meeting.AGAINST: "Against",
     meeting.UNDECIDED: "Undecided",
+    ABSTAIN: "Abstain",
 }
 
 
@@ -282,14 +296,19 @@ def _counts(bench: Bench) -> dict[str, int]:
 
 
 def bench_card(bench: Bench) -> Card:
-    """A covenant's wedge: its votes, and how many went each way."""
+    """A covenant's wedge: its votes, and how many went each way (and
+    abstained, when any did)."""
     votes = len(votes_in(bench))
     covenant = bench.covenant
     summary = covenant.summary.strip() if isinstance(covenant, Covenant) else ""
     return Card(
         covenant.name,
         plural(votes, "vote"),
-        tuple((SIDE_WORDS[side], str(n)) for side, n in _counts(bench).items()),
+        tuple(
+            (SIDE_WORDS[side], str(n))
+            for side, n in _counts(bench).items()
+            if n or side != ABSTAIN
+        ),
         summary,
     )
 
@@ -311,6 +330,12 @@ def seat_card(bench: Bench, seat: Seat) -> Card:
         facts += (("Held by", seat.holder),)
     elif seat.proxy:
         facts += (("Sits as", "A proxy"),)
+    cast = seat.cast if bench.called and not seat.out else None
+    if cast is not None and cast.bloc:
+        asked = SIDE_WORDS.get(cast.asked, "A free vote")
+        facts += (("Bloc", f"{cast.bloc} asks: {asked}"),)
+        if cast.rebel:
+            facts += (("Rebel", "Votes against their bloc"),)
     return Card(seat.who, bench.covenant.name, facts)
 
 

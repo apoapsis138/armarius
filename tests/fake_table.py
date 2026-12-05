@@ -19,6 +19,7 @@ from ars_magica_manager import (
     references,
     shows,
     table_rolls,
+    tribunal_proxies,
 )
 from ars_magica_manager.models import Session
 
@@ -82,6 +83,7 @@ class FakeTable:
         self.arranged: list[handout_arrangement.Arrange] = []
         self.acted: list[fight_turns.ActCall] = []
         self.aegis_calls: list[aegis_invites.AegisCall] = []
+        self.proxy_calls: list[tribunal_proxies.Call] = []
 
     def handouts(self, player_id: str) -> list[handout_list.Kept] | str:
         del player_id
@@ -178,6 +180,10 @@ class FakeTable:
 
     def aegis(self, call: aegis_invites.AegisCall) -> str | None:
         self.aegis_calls.append(call)
+        return self.refuse
+
+    def proxy(self, call: tribunal_proxies.Call) -> str | None:
+        self.proxy_calls.append(call)
         return self.refuse
 
     def held(self) -> chronicle.HasEntries | None:

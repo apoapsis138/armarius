@@ -93,6 +93,7 @@ from ..forms import menu as menu_forms
 from ..forms import menu_steps, player_handouts, row_cast
 from ..forms import notes_goals as goal_forms
 from ..forms import power as power_forms
+from ..forms import proxy as proxy_forms
 from ..forms import read_in_full as read_forms
 from ..forms import religion as religion_forms
 from ..forms import reveal as reveal_forms
@@ -118,7 +119,7 @@ from ..rules import activities as season_rules
 from ..rules import agents as agent_rules
 from ..rules import aging as aging_rules
 from ..rules import characteristics as characteristic_rules
-from ..rules import conditions, enchantment, faiths, hybrid_magic, library, sigils
+from ..rules import conditions, enchantment, faiths, hybrid_magic, library
 from ..rules import criamon as criamon_rules
 from ..sections import (
     AGENTS_SECTION,
@@ -131,6 +132,7 @@ from ..sections import (
     ORDINATIONS_SECTION,
     PETITIONS_SECTION,
     POWERS_SECTION,
+    PROXY_SECTION,
     SECRETS_SECTION,
     STIGMATA_SECTION,
 )
@@ -1181,9 +1183,6 @@ class CharacterSheet(QWidget):
         lineage: list[QWidget] = [fact_grid(cs.hermetic_facts(c), p)]
         if sigil:
             lineage.append(_sigil(sigil, p))
-        voting = sigils.sigil_text(saga, c)
-        if voting:
-            lineage.append(TextBlock(escape(voting), p))
         lineage.append(TextBlock(lt.access_text(saga, c), p))
         parts.append(
             section(
@@ -1194,6 +1193,15 @@ class CharacterSheet(QWidget):
                 buttons=self._texts_read(),
             )
         )
+        if proxy_forms.shown(c):
+            tribunal = section(
+                "Tribunal",
+                p,
+                TextBlock(proxy_forms.text(saga, c), p),
+                edits={"Edit": lambda: self.run(proxy_forms.form(saga, c))},
+            )
+            tribunal.setObjectName(PROXY_SECTION)
+            parts.append(tribunal)
         familiar = saga.familiar_of(c.id)
         if familiar is not None:
             parts.append(

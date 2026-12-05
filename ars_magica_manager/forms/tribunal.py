@@ -601,7 +601,27 @@ def _set_case(case: Case, values: dict[str, Any]) -> None:
         case.victim = ""
 
 
-def _case_form(saga: Saga, tribunal: Tribunal, case: Case | None) -> Form:
+def _case_form(
+    saga: Saga, tribunal: Tribunal, case: Case | None, draft: Case | None = None
+) -> Form:
+    """Edit `case`, or add one (filled in from `draft`, if any)."""
+
+    def fields() -> list[DialogField]:
+        found = case_fields(saga, case)
+        if draft is None:
+            return found
+        given = {
+            "title": draft.title,
+            "kind": draft.kind,
+            "brought_by": draft.brought_by,
+            "against": draft.against,
+            "charge": draft.charge,
+        }
+        return [
+            dataclass_replace(f, value=given[f.key]) if f.key in given else f
+            for f in found
+        ]
+
     def apply(values: dict[str, Any]) -> None:
         if case is None:
             fresh = Case(values["title"])
@@ -612,7 +632,7 @@ def _case_form(saga: Saga, tribunal: Tribunal, case: Case | None) -> Form:
 
     return Form(
         "Add a Case" if case is None else f"Edit {escape(case.title)}",
-        lambda: case_fields(saga, case),
+        fields,
         apply,
         validate=lambda values: hermetic_law.case_problem(
             saga, case.id if case is not None else "", values
@@ -629,6 +649,12 @@ def _remove_case(tribunal: Tribunal, case: Case) -> Command:
                 ruling.case_id = ""
 
     return Confirm(f"Delete the case {escape(case.title)}?", apply)
+
+
+# A vote's offer to open a case for a betrayed proxy opens this form.
+meeting.CASE_FORM.append(
+    lambda saga, tribunal, draft: _case_form(saga, tribunal, None, draft)
+)
 
 
 def case_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:

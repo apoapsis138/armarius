@@ -31,7 +31,7 @@ from ..commands import Command, Confirm, Form, Refuse, SectionOps
 from ..form_spec import DialogField
 from ..grids import Grid
 from ..markup import escape
-from ..models import Case, Character, Covenant, Saga, Tribunal
+from ..models import Bloc, Character, Covenant, Saga, Tribunal
 from ..rules import rhine_ranks as ranks
 from ..sections import GILDS_SECTION
 from . import (
@@ -94,31 +94,26 @@ def may_join(character: Character, gild: dict[str, Any]) -> bool:
     return gild_tree(gild.get("name", "")) not in enmities(character)
 
 
-def gild_leaning(
-    saga: Saga, tribunal: Tribunal, case: Case, covenant: Covenant
-) -> tuple[str, str] | None:
-    """A covenant whose gild a party shares votes with its gild. Gilds are
-    factions of magi, who are expected to vote with them (Guardians of the
-    Forests pp. 27-28); a covenant following its members' gild is the app's
-    reading, not a rule. Which side ("brought_by" or "against") and why."""
-    own = set(gilds_of(tribunal, covenant))
-    if not own:
-        return None
-    for other in saga.covenants:
-        if other is covenant or other.tribunal_id != tribunal.id:
-            continue
-        shared = own & set(gilds_of(tribunal, other))
-        if not shared:
-            continue
-        name = other.name.strip().casefold()
-        if not name:
-            continue
-        gild = min(shared)
-        if name in case.brought_by.casefold():
-            return "brought_by", f"its gild, the {gild}, stands with {other.name}"
-        if name in case.against.casefold():
-            return "against", f"its gild, the {gild}, stands with {other.name}"
-    return None
+#: A gild's bloc id: "gild:" and its name, which the gild's record keeps
+#: as its key.
+GILD_BLOC = "gild:"
+
+
+def gild_blocs(_saga: Saga, tribunal: Tribunal) -> list[Bloc]:
+    """Each gild as a bloc (blocs.py): its magi, and the covenants most of
+    whose magi belong to it. A gild's members are expected to vote with
+    it, and one who doesn't is shunned (Guardians of the Forests pp.
+    27-28)."""
+    return [
+        Bloc(
+            g.get("name", ""),
+            magi=list(g.get("magi", [])),
+            covenants=list(g.get("members", [])),
+            id=f"{GILD_BLOC}{g.get('name', '')}",
+        )
+        for g in gilds(tribunal)
+        if g.get("name")
+    ]
 
 
 #: Why a retired magus's sigil held beyond the holder's rank casts no vote
@@ -893,7 +888,7 @@ RHINE = TribunalPackage(
     save_covenant=save_covenant_gilds,
     magus_facts=magus_facts,
     may_vote=may_vote,
-    leaning=gild_leaning,
+    blocs=gild_blocs,
     # The Forum of Hermes, a miniature amphitheatre, and the stone arches
     # of the Mercere Portal (Guardians of the Forests pp. 25-26).
     hall=HallPlan(details=("arch",)),
