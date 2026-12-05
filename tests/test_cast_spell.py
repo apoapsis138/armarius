@@ -911,13 +911,14 @@ def test_a_session_begun_while_the_form_is_open_loses_no_effects(
 ):
     saga, magus, grog = _saga()
     _confirming(saga, True)
-    # Off the table its dice are the form's own source, not the host's:
-    # set, or about one cast in a hundred botches and lands nothing.
+    # Opened off the table, the form rolls its own dice (`plain_source`),
+    # not the host's: they're fixed before it's built, or now and then it
+    # botches and lands nothing. The host's would botch.
     monkeypatch.setattr(table_rolls, "plain_source", lambda: _Dice(4))
     form = cast_spell.cast_form(saga, magus)
     values = {f.key: f.value for f in form.fields()}
     values |= {cast_spell.spell_key(magus): "tire", "target": "g"}
-    _session(saga, monkeypatch, 4)
+    _session(saga, monkeypatch, 0, 0)
     then = form.apply(values)
     # Opened off the table, it is cast off the table: the effects are ticked.
     assert isinstance(then, Then) and isinstance(then.step, Form)
