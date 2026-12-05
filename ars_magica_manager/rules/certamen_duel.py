@@ -2,7 +2,9 @@
 totals:
 
 - Initiative (Quickness + Finesse + a stress die) is rolled once; the one
-  who wins it attacks first each round, then the other.
+  who wins it attacks first each round, then the other. It is combat's
+  Initiative: a botch counts as 0 (DE p. 393), and a tie is rolled again
+  (DE p. 394).
 - Each attack: Attack Total (Presence + the Art attacked with + a stress
   die) against the defender's Defense Total (Perception + the other Art +
   a stress die); a tie goes to the defender. The Attack Advantage adds to
@@ -32,7 +34,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field, replace
 
-from .. import dice_text
+from .. import dice_text, roll_record
 from ..models import FATIGUE_LEVELS, Character, Saga
 from . import certamen, dice
 from .derived import fatigue_penalty
@@ -98,6 +100,9 @@ class Duel:
     how: str
     fatigue_lost: tuple[int, int]
     vis_spent: tuple[dict[str, int], dict[str, int]]
+    #: Every roll as the standard card keeps it: the Initiative pair, then
+    #: each attack and the defense against it.
+    rolls: list[roll_record.Roll] = field(default_factory=list)
 
 
 def _arts(side: Side, rival: Side, technique: str, form: str) -> tuple[str, str]:
@@ -154,6 +159,8 @@ def _attack(
     defender: Side,
     technique: str,
     form: str,
+    rolls: list[roll_record.Roll],
+    number: int,
 ) -> str:
     art, _ = _arts(attacker, defender, technique, form)
     _, guard = _arts(defender, attacker, technique, form)
@@ -164,11 +171,20 @@ def _attack(
     a_die = dice.stress_die(rng, 1, saga=saga)
     d_die = dice.stress_die(rng, 1, saga=saga)
     name, other = attacker.plan.magus.name, defender.plan.magus.name
+    attack = _total(mine, True, art, technique) + a_die.value + VIS_BONUS * a_vis
+    defence = _total(theirs, False, guard, technique) + d_die.value + VIS_BONUS * d_vis
+    rolls.extend(
+        _exchange(
+            Thrown(attacker, art, a_vis, a_die, attack),
+            Thrown(defender, guard, d_vis, d_die, defence),
+            technique,
+            form,
+            number,
+        )
+    )
     botched = [n for n, die in ((name, a_die), (other, d_die)) if die.botched]
     if botched:
         raise Botched(" and ".join(botched))
-    attack = _total(mine, True, art, technique) + a_die.value + VIS_BONUS * a_vis
-    defence = _total(theirs, False, guard, technique) + d_die.value + VIS_BONUS * d_vis
     advantage = certamen.attack_advantage(attack, defence)
     # Both sides' dice, each beside its total (DE p. 231).
     attacked = f"{attack} ({dice_text.die_text(a_die)})"
@@ -185,6 +201,72 @@ def _attack(
         f"{theirs.resistance}: {other} loses {lost} Fatigue level(s), now "
         f"{FATIGUE_LEVELS[defender.level]}."
     )
+
+
+@dataclass(frozen=True)
+class Thrown:
+    """One side of an exchange: the side, the Art it uses, its pawns of
+    vis, its die and its total."""
+
+    side: Side
+    art: str
+    pawns: int
+    die: dice.DieResult
+    total: int
+
+
+def _terms(
+    thrown: Thrown, technique: str, form: str, *, attacking: bool
+) -> list[tuple[str, int]]:
+    terms = certamen.total_terms(
+        thrown.side.magus, technique, form, thrown.art, attacking=attacking
+    )
+    pawns = thrown.pawns
+    if pawns:
+        terms.append(
+            (f"Vis ({pawns} pawn{'s' if pawns != 1 else ''})", VIS_BONUS * pawns)
+        )
+    return terms
+
+
+def _exchange(
+    attacking: Thrown, defending: Thrown, technique: str, form: str, number: int
+) -> list[roll_record.Roll]:
+    """An attack and the defense against it, as the standard card keeps
+    them: the defense is against the Attack Total, and a tie goes to the
+    defender (DE p. 231). A botched die counts as 0 and says its zeroes."""
+    attack, defence = attacking.total, defending.total
+    name, other = attacking.side.plan.magus.name, defending.side.plan.magus.name
+    a_botch = roll_record.botch_of(attacking.die)
+    d_botch = roll_record.botch_of(defending.die)
+    if d_botch:
+        said = roll_record.botch_words(*d_botch)
+    elif a_botch:
+        said = ""
+    else:
+        said = roll_record.duel_verdict(
+            name, attack, other, defence, ties_to_second=True
+        )
+    return [
+        roll_record.check_roll(
+            name,
+            f"Round {number}: attacks with {attacking.art}",
+            _terms(attacking, technique, form, attacking=True),
+            attacking.die,
+            0 if a_botch else attack,
+            against=None,
+            verdict=roll_record.botch_words(*a_botch) if a_botch else "",
+        ),
+        roll_record.check_roll(
+            other,
+            f"Round {number}: defends with {defending.art}",
+            _terms(defending, technique, form, attacking=False),
+            defending.die,
+            0 if d_botch else defence,
+            against=None if a_botch else attack,
+            verdict=said,
+        ),
+    ]
 
 
 class Botched(Exception):
@@ -212,17 +294,10 @@ def play(
     ]
     before = [s.level for s in sides]
     lines: list[str] = []
-    rolls = []
-    shown = []
-    for side in sides:
-        totals = certamen.certamen_totals(side.magus, technique, form)
-        die = dice.stress_die(rng, 1, saga=saga)
-        rolls.append(totals.initiative + die.value)
-        shown.append(f"{rolls[-1]} ({dice_text.die_text(die)})")
-    order = [0, 1] if rolls[0] >= rolls[1] else [1, 0]
+    kept: list[roll_record.Roll] = []
+    said, order = _initiative(saga, rng, sides, kept)
     lines.append(
-        f"Initiative: {first.magus.name} {shown[0]}, {second.magus.name} "
-        f"{shown[1]}; {sides[order[0]].plan.magus.name} attacks first."
+        f"Initiative: {said}; {sides[order[0]].plan.magus.name} attacks first."
     )
     winner: Character | None = None
     how = "a draw: neither gave way"
@@ -230,7 +305,9 @@ def play(
         for a, d in (order, order[::-1]):
             attacker, defender = sides[a], sides[d]
             try:
-                said = _attack(saga, rng, attacker, defender, technique, form)
+                said = _attack(
+                    saga, rng, attacker, defender, technique, form, kept, number
+                )
             except Botched as botch:
                 how = (
                     f"{botch} botches in round {number}: the storyguide says what "
@@ -264,4 +341,69 @@ def play(
         how,
         (sides[0].level - before[0], sides[1].level - before[1]),
         (sides[0].vis_spent, sides[1].vis_spent),
+        kept,
     )
+
+
+def _initiative(
+    saga: Saga | None,
+    rng: random.Random,
+    sides: list[Side],
+    kept: list[roll_record.Roll],
+) -> tuple[str, list[int]]:
+    """Initiative, rolled once and the higher attacking first (DE p. 231),
+    as combat's is: a botch counts as 0 (DE p. 393), and a tie is rolled
+    again to say who goes first (DE p. 394). What the duel's line says of
+    it, and the sides in the order they attack; each pair of rolls is kept
+    as the standard card shows it (`kept`). Past MOST_ROUNDS ties, the
+    first duelist goes first."""
+    first, second = (side.plan.magus.name for side in sides)
+    terms = [certamen.initiative_terms(side.magus) for side in sides]
+    said: list[str] = []
+    what = "Initiative"
+    for _ in range(MOST_ROUNDS):
+        thrown = [dice.stress_die(rng, 1, saga=saga) for _side in sides]
+        totals = [
+            0 if die.botched else sum(a for _label, a in made) + die.value
+            for made, die in zip(terms, thrown, strict=True)
+        ]
+        shown = [
+            f"{total} ({dice_text.die_text(die)})"
+            for total, die in zip(totals, thrown, strict=True)
+        ]
+        said.append(f"{first} {shown[0]}, {second} {shown[1]}")
+        tied = totals[0] == totals[1]
+        botches = [roll_record.botch_of(die) for die in thrown]
+        if botches[1]:
+            verdict = roll_record.botch_words(*botches[1])
+        elif tied:
+            verdict = "Tie: rolled again"
+        else:
+            verdict = roll_record.duel_verdict(
+                first, totals[0], second, totals[1], ties_to_second=False
+            )
+        kept += [
+            roll_record.check_roll(
+                first,
+                what,
+                terms[0],
+                thrown[0],
+                totals[0],
+                against=None,
+                verdict=roll_record.botch_words(*botches[0]) if botches[0] else "",
+            ),
+            roll_record.check_roll(
+                second,
+                what,
+                terms[1],
+                thrown[1],
+                totals[1],
+                against=None if tied else totals[0],
+                verdict=verdict,
+            ),
+        ]
+        if not tied:
+            order = [0, 1] if totals[0] > totals[1] else [1, 0]
+            return "; tied, rolled again: ".join(said), order
+        what = "Initiative, rolled again"
+    return "; tied, rolled again: ".join(said), [0, 1]

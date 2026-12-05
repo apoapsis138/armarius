@@ -969,6 +969,11 @@ def form_roll(
             else {}
         ),
     }
+    # Rolls too many for a seat's frame (a long certamen duel's) are left
+    # out: the entry keeps its text card rather than reach the seats as one
+    # too large to show.
+    if len(json.dumps(body, ensure_ascii=False)) > ENTRY_LIMIT:
+        body.pop("rolls", None)
     return _write_roll(
         book,
         saga,

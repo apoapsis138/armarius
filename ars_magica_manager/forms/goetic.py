@@ -9,7 +9,7 @@ import random
 from typing import Any
 
 from .. import entered_dice as entering
-from .. import scene_aura, table_rolls
+from .. import roll_record, scene_aura, table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
 from ..markup import BULLET, escape
@@ -17,6 +17,7 @@ from ..models import Character, Saga
 from ..rules import dice, penetration, realms
 from ..rules import goetic as gr
 from ..rules import hybrid_magic as hybrid
+from ..rules.breakdown import Breakdown
 from ..rules.infernalists import SACRIFICES
 
 TITLE = "Ars Goetia"
@@ -233,10 +234,16 @@ def _live(character: Character):
 def roll(
     saga: Saga, character: Character, values: dict[str, Any], rng: random.Random
 ) -> list[str]:
-    """The roll, said: nothing is kept."""
-    base = int(_total(character, values).total)
-    art, might, rank, in_circle, resists, _level = _against(character, values)
+    """The roll, said: nothing is kept but its record on the roll card."""
+    breakdown = _total(character, values)
+    base = int(breakdown.total)
+    art, might, rank, in_circle, resists, level = _against(character, values)
     rolled = dice.roll(rng, base, saga=saga)
+    allowed = art in (gr.BINDING, gr.COMMANDING) and in_circle and not resists
+    weak = might + gr.HIERARCHY_STEP * rank
+    table_rolls.record(
+        roll_of(character.name, art, breakdown, rolled, level, weak, allowed=allowed)
+    )
     result = gr.outcome(
         art,
         rolled.total,
@@ -255,6 +262,55 @@ def roll(
         "Summoning costs a Fatigue level."
         if art in (gr.SUMMONING, gr.SCOURING)
         else "",
+    )
+
+
+def roll_of(
+    who: str,
+    art: str,
+    breakdown: Breakdown,
+    rolled: dice.Roll,
+    target: int,
+    weak: int,
+    *,
+    allowed: bool,
+) -> roll_record.Roll:
+    """The Goetic roll as the standard card keeps it (RoP: The Infernal
+    pp. 115-117). A Summoning (or Scouring) total at or over its target
+    holds the spirit in the circle, and at or over the spirit's Might
+    (`weak`) summons it all the same, to stay only while the summoner
+    concentrates; the other arts must beat their target; an effect the
+    spirit allows fails only on a botch, against nothing."""
+    botch = roll_record.botch_of(rolled.die)
+    total = rolled.total
+    if allowed:
+        said = (
+            roll_record.botch_words(*botch)
+            if botch
+            else "Succeeds: it allows the effect"
+        )
+        against, exceeds = None, False
+    elif art in (gr.SUMMONING, gr.SCOURING):
+        if botch is None and weak <= total < target:
+            said = (
+                f"Summoned, short by {target - total}: it stays only while they "
+                "concentrate"
+            )
+        else:
+            said = roll_record.ease_verdict(total, target, botch=botch)
+        against, exceeds = target, False
+    else:
+        said = roll_record.exceeds_verdict(total, target, botch=botch)
+        against, exceeds = target, True
+    return roll_record.check_roll(
+        who,
+        art,
+        roll_record.terms_of(breakdown),
+        rolled.die,
+        total,
+        against=against,
+        verdict=said,
+        exceeds=exceeds,
     )
 
 

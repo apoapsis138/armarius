@@ -2240,7 +2240,7 @@ A magus who holds a Goetic Art may use Rego for it and Vim for the Lore
 (p. 124), and the total uses whichever is higher. Summoning may work as a
 Magic or Faerie Power for the aura. The other Arts are always Infernal.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): the total's terms, the die, the total against the target and the verdict. A Summoning reads against twice the Might, and says when the spirit stays only while they concentrate; the other Arts must beat their target, so a tie fails; an effect the spirit allows fails only on a botch (RoP: The Infernal pp. 115-117). See [Table rolls](help:table-rolls).
 
 ## Spirits and Names
 <!-- help: spirits-and-names -->
@@ -2664,7 +2664,7 @@ More beside a hedge wizard's Abilities rolls one casting by the tradition's own 
 
 The app works out the Casting Score and rolls the rule's die. While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). It divides as the rule says and says whether the casting works. A rule that may fall short at a Fatigue level says so. A botch's zeroes give a Warping Point each (DE pp. 227, 389; Hedge Magic RE pp. 37, 96), which can bring on the character's answer to Warping as any other event does. No hedge tradition has Wizard's Twilight (Hedge Magic p. 10), so a tradition's answer is rolled at once; an infernalist is asked next whether to resist Vituperation or accept it without the roll (RoP: The Infernal p. 95). A galdraman's botch does the same. The casting goes in the Diary.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): the Casting Score's terms, the die, the total and the verdict. A rule against a level is a cast, titled with the power and its level; one against an Ease Factor reads as Ease Factors do. See [Table rolls](help:table-rolls).
 
 ## Conjure a Spirit
 <!-- help: galdor-conjure -->
@@ -2683,7 +2683,7 @@ With **Hours they hold the song**, the app rolls Sta + Music for each hour, agai
 
 While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn, the song's and every hour's (see [Who rolls the dice](help:entered-dice)).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): the song, which must beat its level, so a tie fails, then each hour's roll to hold it, headed Hold the song, hour 1 and so on, against 6 + the hour (Land of Fire and Ice p. 47). See [Table rolls](help:table-rolls).
 
 ## Bargain with a Lord
 <!-- help: galdor-bargain -->
@@ -2705,7 +2705,7 @@ A missed tithe or service breaks a deal and may bring reprisals.
 
 While the saga allows entered dice, **Dice** offers I'll roll it for Roll the Bargain, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. A rolled bargain's card is a [standard roll card](help:chronicle-pane): Communication and Bargain, the die, the total against the lord's Ease Factor and the verdict. See [Table rolls](help:table-rolls).
 
 ## Bind an Item
 <!-- help: galdor-bind -->
@@ -2719,7 +2719,7 @@ The total is Com + Music + Galdor Wisdom + the Song + the item's bonuses + the a
 
 While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): each term, with Galdor Wisdom and the Song named as capped by the Craft, the die, the total against what the binding needs and the verdict. See [Table rolls](help:table-rolls).
 
 ## A tradition's chapter
 <!-- help: tradition-chapter -->
@@ -3557,8 +3557,9 @@ Each side has a plan for the whole duel:
   defense. Each pawn is +2, at most their score in it.
 - when they concede: at -1, -3 or -5 of Fatigue, or never.
 
-Initiative (Quickness + Finesse + a stress die) is rolled once. Each round
-the winner attacks first, then the other. The attack is Presence + the
+Initiative (Quickness + Finesse + a stress die) is rolled once, as in
+combat: a botch counts as 0, and a tie is rolled again. Each round the
+winner attacks first, then the other. The attack is Presence + the
 attacking Art + a stress die, against Perception + the other Art + a
 stress die, and a tie goes to the defender. What the attack wins by is
 added to Intelligence + Penetration, less Stamina + Parma Magica. Every
@@ -3575,7 +3576,7 @@ comes off their raw vis, and both Diaries record it.
 
 While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for every die of the duel in turn, both sides' (see [Who rolls the dice](help:entered-dice)). At a Session, only someone who may roll for both magi types them.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The whole duel is one roll: every round's line and the result. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. The whole duel is one roll: every round's line and the result. Its card is a [standard roll card](help:chronicle-pane) with both sides on it: the Initiative pair, then each attack and the Defense against it, each headed with who rolled and for what (Carolus: Round 1: defends with Terram) and showing its terms, vis included. A Defense that equals the Attack holds, so a tie goes to the defender (DE p. 231). See [Table rolls](help:table-rolls).
 
 A magus who'd change plan mid-duel, or a duel broken by a lost
 Concentration roll, is played at the table. A magus can botch (DE p. 231),
@@ -3619,7 +3620,7 @@ right but has a hidden, fatal flaw. A failed Creo roll still makes the
 thing, without the details. A Creo botch makes something that hinders the
 caster.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): the Characteristic, Finesse, any Wounds, Fatigue and Precise Casting, and each Flaw that takes from Finesse, then the die, the total against the Ease Factor and the verdict. See [Table rolls](help:table-rolls).
 
 ## Open a Tunnel
 <!-- help: open-tunnel -->
@@ -3693,7 +3694,7 @@ The inspector shows the Casting Score in the lacuna and outside it, what
 the die must reach, the ceremony's time, the botch dice, and the cities
 whose lacunae the magus has found.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane), titled with the spell and its level, as Cast a Spell's is: the Casting Score's terms, the die, the total and the verdict with the Fatigue it cost. See [Table rolls](help:table-rolls).
 
 ## Hubris
 <!-- help: verditius-hubris -->

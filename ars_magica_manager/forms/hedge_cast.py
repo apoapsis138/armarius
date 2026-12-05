@@ -8,20 +8,22 @@ goes in the Diary. Each tradition's rule is data on its catalog record
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 from typing import Any
 
-from .. import diaries, scene_aura, seasons, table_rolls
+from .. import diaries, roll_record, scene_aura, seasons, table_rolls
 from .. import entered_dice as entering
 from ..commands import Form, Then, notes
 from ..dice_text import die_text as dice_words
 from ..dice_text import simple as dice_simple
 from ..form_spec import DialogField
 from ..markup import escape
-from ..models import Character, Saga, TraditionDef
+from ..models import CastingRule, Character, Saga, TraditionDef
 from ..rules import casting as hermetic_casting
 from ..rules import creation_access as access
 from ..rules import dice, realms
 from ..rules import hedge_casting as hc
+from ..rules.breakdown import Breakdown
 from . import warping_response
 
 TITLE = "Cast a Power"
@@ -153,13 +155,15 @@ def cast(
     if botch_dice > 1 and cord:
         botch_dice = max(1, botch_dice - cord)
     zeroes = 0
+    thrown: dice.DieResult | None = None
     if rule.die == "none":
         die_text, value = "no die", 0
     elif rule.die == "simple":
         value = dice.simple_die(rng)
-        die_text = dice_words(dice_simple(value))
+        thrown = dice_simple(value)
+        die_text = dice_words(thrown)
     else:
-        rolled = dice.stress_die(rng, botch_dice, saga=saga)
+        rolled = thrown = dice.stress_die(rng, botch_dice, saga=saga)
         value = rolled.value
         zeroes = rolled.botches
         # The one dice line's words: each doubling and the botch dice.
@@ -167,6 +171,9 @@ def cast(
     total = hc.casting_total(rule, int(score.total), value)
     against = "Ease Factor" if rule.against != "level" else "level"
     result = hc.outcome(rule, total, level)
+    table_rolls.record(
+        roll_of(character, casting.label, score, thrown, total, rule, level, result)
+    )
     if zeroes:
         verdict = "It botches."
     elif result.works:
@@ -202,6 +209,45 @@ def cast(
             return Then(follow, told=tuple(shown))
         told += follow
     return notes(*(escape(t) for t in told))
+
+
+def roll_of(
+    character: Character,
+    what: str,
+    score: Breakdown,
+    die: dice.DieResult | None,
+    total: int,
+    rule: CastingRule,
+    level: int,
+    result: hc.Outcome,
+) -> roll_record.Roll:
+    """The casting's roll as the standard card keeps it: a botch counts as
+    zero; within the rule's failure margin it works for a Fatigue level.
+    Against a level it is a cast (DE p. 213), against an Ease Factor a
+    check in an Ease Factor's words (DE p. 7)."""
+    botched = die is not None and die.botched
+    roll = roll_record.casting_roll(
+        character.name,
+        what,
+        score,
+        die,
+        0 if botched else total,
+        against=level,
+        divisor=rule.divisor,
+    )
+    works = result.works and not botched
+    fatigue = int(result.fatigue)
+    if rule.against == "level":
+        return roll_record.casting_verdict(roll, cast=works, fatigue=fatigue)
+    if works and roll.total < level:  # within the margin: it works, tiring
+        said = f"Succeeds, short by {level - roll.total}"
+        cost = roll_record.fatigue_words(fatigue)
+        said += f": costs {cost}" if cost else ""
+    else:
+        said = roll_record.ease_verdict(
+            roll.total, level, botch=roll_record.botch_of(die)
+        )
+    return replace(roll, verdict=said, kind=roll_record.CHECK)
 
 
 def cast_form(saga: Saga, character: Character) -> Form:
