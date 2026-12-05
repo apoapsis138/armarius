@@ -76,7 +76,7 @@ from .models import (
     Spell,
     Tribunal,
 )
-from .picture_files import HANDOUTS, MAPS, PORTRAITS, kind, safe_name
+from .picture_files import HANDOUTS, MAPS, PORTRAITS, kept_path, kind, safe_name
 from .seat_view import seat_view
 from .story_kinds import STORY
 
@@ -477,22 +477,13 @@ def pictures_named(data: dict[str, Any]) -> list[tuple[str, str]]:
     return record_links.pictures_in_data(data.get("saga") or {})
 
 
-def _local_picture(folder: str, name: str) -> Path | None:
-    """One of this computer's pictures, by its folder and file name."""
-    found_kind = kind(folder)
-    if found_kind is None or not safe_name(name):
-        return None
-    found = found_kind.directory() / name
-    return found if found.is_file() else None
-
-
 def _carried(data: dict[str, Any]) -> list[tuple[str, str, Path]]:
     """The pictures an export carries: those its records name that this
     computer has, as (folder, file name, the file)."""
     return [
         (folder, name, found)
         for folder, name in pictures_named(data)
-        if (found := _local_picture(folder, name)) is not None
+        if (found := kept_path(folder, name)) is not None
     ]
 
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import stat
 import sys
 import threading
@@ -18,11 +19,17 @@ from ars_magica_manager import (
     chronicle,
     handout_arrangement,
     host_backup,
+    picture_files,
     storage,
     viewing,
 )
 from ars_magica_manager import players as pl
-from ars_magica_manager.models import Saga, Session
+from ars_magica_manager.models import (
+    AtlasMap,
+    Character,
+    Saga,
+    Session,
+)
 from ars_magica_manager.remote.devices import devices_path
 from ars_magica_manager.remote.folder import lock_of
 from ars_magica_manager.remote.invites import InviteBook, book_path
@@ -219,6 +226,136 @@ def test_admin_backup_says_where_and_never_holds_a_key(
 def test_a_backup_is_the_owners_alone(saga: Saga, folder: Path) -> None:
     made = host_backup.take(saga.id, saga.name, folder)
     assert stat.S_IMODE(made.path.stat().st_mode) == 0o600
+
+
+def _picture(folder: str, name: str, data: bytes = b"picture bytes") -> Path:
+    """A picture kept in this computer's folder for its kind."""
+    directory = picture_files.KINDS[folder].directory()
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory / name).write_bytes(data)
+    return directory / name
+
+
+def _with_pictures(saga: Saga) -> None:
+    """The saga names a portrait and a map, both kept here."""
+    saga.maps = [AtlasMap(id="rhine", name="The Rhine", picture="map1.png")]
+    saga.characters = [Character(id="ana", name="Ana", type="magus")]
+    saga.characters[0].portrait = "face1.png"
+    storage.save_saga(saga)
+    _picture(picture_files.MAPS, "map1.png", b"the map")
+    _picture(picture_files.PORTRAITS, "face1.png", b"the face")
+
+
+def test_a_backup_holds_the_pictures_the_saga_names(saga: Saga, folder: Path) -> None:
+    """The maps and portraits the saga names, seats' included, are in its
+    backup, each in its kind's folder; pictures it doesn't name stay out."""
+    _with_pictures(saga)
+    _picture(picture_files.MAPS, "another-sagas.png")
+
+    made = host_backup.take(saga.id, saga.name, folder)
+
+    with zipfile.ZipFile(made.path) as archive:
+        assert archive.read("maps/map1.png") == b"the map"
+        assert archive.read("portraits/face1.png") == b"the face"
+        assert "maps/another-sagas.png" not in archive.namelist()
+    assert made.missing == ()
+
+
+def test_restoring_puts_each_picture_back_in_its_kinds_folder(
+    saga: Saga, folder: Path, tmp_path: Path
+) -> None:
+    """Restoring is unzipping into the data folder: each picture lands
+    where the saga reads it from."""
+    _with_pictures(saga)
+    made = host_backup.take(saga.id, saga.name, folder)
+
+    restored = tmp_path / "restored"
+    with zipfile.ZipFile(made.path) as archive:
+        archive.extractall(restored)
+
+    for kind, name in (
+        (picture_files.MAPS, "map1.png"),
+        (picture_files.PORTRAITS, "face1.png"),
+    ):
+        kept = picture_files.KINDS[kind].directory() / name
+        assert (restored / kind / name).read_bytes() == kept.read_bytes()
+
+
+def test_a_picture_missing_here_is_named_and_the_backup_still_made(
+    saga: Saga, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _with_pictures(saga)
+    (picture_files.KINDS[picture_files.MAPS].directory() / "map1.png").unlink()
+
+    made = host_backup.take(saga.id, saga.name, folder)
+
+    assert made.missing == ("maps/map1.png",)
+    assert "portraits/face1.png" in made.files
+    monkeypatch.setenv(host_backup.BACKUPS_VARIABLE, str(folder))
+    text = ok(["backup"], FakeConsole()).text
+    assert "1 picture the saga names couldn't be copied" in text
+    assert "maps/map1.png" in text
+
+
+def test_a_picture_that_cannot_be_read_is_named_and_the_rest_backed_up(
+    saga: Saga, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One picture the backup can't read (another user's file) costs that
+    picture alone, never the saga's backup."""
+    _with_pictures(saga)
+    write = zipfile.ZipFile.write
+
+    def refusing(archive: zipfile.ZipFile, path: object, name: str, *rest: object):
+        if name == "maps/map1.png":
+            raise PermissionError(13, "Permission denied")
+        return write(archive, path, name, *rest)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(zipfile.ZipFile, "write", refusing)
+    made = host_backup.take(saga.id, saga.name, folder)
+
+    assert made.missing == ("maps/map1.png",)
+    assert {"sagas/dammerstein.json", "portraits/face1.png"} <= set(made.files)
+
+
+def test_a_picture_dated_before_1980_is_still_backed_up(
+    saga: Saga, folder: Path
+) -> None:
+    """A zip can't hold a date before 1980; such a picture is kept all
+    the same."""
+    _with_pictures(saga)
+    old = picture_files.KINDS[picture_files.MAPS].directory() / "map1.png"
+    os.utime(old, (0, 0))
+
+    made = host_backup.take(saga.id, saga.name, folder)
+
+    with zipfile.ZipFile(made.path) as archive:
+        assert archive.read("maps/map1.png") == b"the map"
+
+
+def test_a_picture_over_its_kinds_cap_is_carried_whole(
+    saga: Saga, folder: Path
+) -> None:
+    """The caps are for pictures coming in; a backup keeps what the host
+    already holds, so nothing a player added is lost."""
+    _with_pictures(saga)
+    big = b"\0" * (picture_files.KINDS[picture_files.PORTRAITS].cap + 1)
+    _picture(picture_files.PORTRAITS, "face1.png", big)
+
+    made = host_backup.take(saga.id, saga.name, folder)
+
+    with zipfile.ZipFile(made.path) as archive:
+        assert archive.read("portraits/face1.png") == big
+
+
+def test_a_picture_two_records_name_is_kept_once(saga: Saga, folder: Path) -> None:
+    _with_pictures(saga)
+    saga.maps.append(AtlasMap(id="again", name="Again", picture="map1.png"))
+    storage.save_saga(saga)
+
+    made = host_backup.take(saga.id, saga.name, folder)
+
+    with zipfile.ZipFile(made.path) as archive:
+        assert archive.namelist().count("maps/map1.png") == 1
 
 
 def test_devices_file_included_when_there(saga: Saga, folder: Path) -> None:
