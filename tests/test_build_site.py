@@ -128,6 +128,24 @@ def test_the_menu_lists_every_page() -> None:
     assert guides[1].endswith(paths["guide-getting-started"])
 
 
+def test_the_docs_home_links_every_tab_of_the_menu() -> None:
+    """The home is laid out like any other page (its side menu shown) and
+    links each top-level tab, at the first page the tab opens."""
+    home = (build_site.SITE_DIR / "docs" / "index.md").read_text(encoding="utf-8")
+    assert "hide:" not in home
+    links = set(re.findall(r"\]\(([^)\s#]+\.md)\)", home))
+    firsts: dict[str, str] = {}
+    tab = ""
+    for line in build_site.nav_yaml(help_text.book()).splitlines():
+        if line.startswith("  - "):
+            tab = line[4:].split(":", 1)[0]
+        if tab and tab not in firsts and line.endswith(".md"):
+            firsts[tab] = line.rsplit(" ", 1)[1]
+    firsts.pop("Home")
+    unlinked = {tab: path for tab, path in firsts.items() if path not in links}
+    assert not unlinked, unlinked
+
+
 def test_every_guide_has_a_group_in_the_menu() -> None:
     """A new guide goes into one of the menu's groups, not More guides."""
     book = help_text.book()

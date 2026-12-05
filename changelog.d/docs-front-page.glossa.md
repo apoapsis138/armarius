@@ -1,0 +1,1 @@
+**A plainer front page for the docs.** The docs site's front page now says what it's for (installing, troubleshooting and the app's own Help), points to armarius.apoapsis.me for what Armarius does, and is laid out like its other pages. Install and Getting started give the current major version.
