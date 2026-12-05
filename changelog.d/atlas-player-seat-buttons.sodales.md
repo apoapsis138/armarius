@@ -1,0 +1,1 @@
+**A player's Atlas offers only what they can do.** At a player's Remote seat the Atlas no longer shows New Map, Edit Map, Place on Map, Set Scale or Remove Map, which only a storyguide may use. Their maps are still there to look over, zoom and measure.

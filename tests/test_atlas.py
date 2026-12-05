@@ -357,6 +357,9 @@ def test_a_map_with_no_picture_keeps_a_placeholders_shape():
 def test_a_scale_bar_gives_straight_line_distances_in_leagues_and_miles():
     m = AtlasMap("rhine", "The Rhine", width=400, height=200)
     assert atlas.miles_between(m, (0, 0), (1, 1)) is None
+    assert "Set Scale measures" in atlas.scale_words(m)
+    # Said to a player, who has no Set Scale.
+    assert atlas.scale_words(m, sets_scale=False) == "No scale yet."
     with pytest.raises(ValueError, match="apart"):
         atlas.set_scale(m, (0.1, 0.9), (0.1, 0.9), 10, "leagues")
     # The bar is 100 pixels long and marked 10 leagues: 30 miles.

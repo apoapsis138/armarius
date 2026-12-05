@@ -54,7 +54,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import artwork, picture_files, viewing
+from .. import artwork, picture_files, seat, viewing
 from .. import atlas as at
 from ..arms import Arms
 from ..commands import Act, Choose, Command, Go, Picked, PickerKind
@@ -401,6 +401,8 @@ class MapView(QGraphicsView):
                 f"The picture {self.map.picture} is missing from the maps folder."
                 if self.map.picture
                 else "A placeholder: Edit Map adds the picture."
+                if self.chapter.changes
+                else "A placeholder: the picture is still to come."
             )
             scene.addPixmap(placeholder(self.map.name, words, self.size_, self.p))
         scene.setSceneRect(QRectF(0, 0, *self.size_))
@@ -710,10 +712,13 @@ class AtlasChapter(QWidget):
         self.choice.currentIndexChanged.connect(self._choose)
         self.choice.setVisible(bool(found))
         top.addWidget(self.choice, 0, Qt.AlignmentFlag.AlignTop)
-        buttons: list[tuple[str, str, Callable[[], None]]] = [
-            ("New Map", "add", self._new_map)
-        ]
-        if chosen is not None:
+        # Only a storyguide changes the maps: a player's seat isn't offered,
+        # or told of, what its save would take back (seat.py).
+        self.changes = changes = seat.may_change(saga)
+        buttons: list[tuple[str, str, Callable[[], None]]] = (
+            [("New Map", "add", self._new_map)] if changes else []
+        )
+        if chosen is not None and changes:
             buttons += [
                 ("Edit Map", "edit", lambda: self._edit_map(chosen)),
                 ("Place on Map", "add", self.place),
@@ -730,7 +735,9 @@ class AtlasChapter(QWidget):
                 text(
                     "No maps yet. New Map adds one: a picture of a Tribunal's "
                     "region, or of a region with none, and its records can then "
-                    "be placed on it.",
+                    "be placed on it."
+                    if changes
+                    else "No maps yet: the storyguide adds them.",
                     p["dim"],
                     serif(VALUE, italic=True),
                     wrap=True,
@@ -853,9 +860,13 @@ class AtlasChapter(QWidget):
             credit = self.view.map.credit
             words = (
                 (f"{credit}.  " if credit else "")
-                + at.scale_words(self.view.map)
+                + at.scale_words(self.view.map, sets_scale=self.changes)
                 + "  Scroll to zoom, drag to look around; hover a pin to see it, "
-                "click to open it, drag one to move it."
+                + (
+                    "click to open it."
+                    if _table()
+                    else "click to open it, drag one to move it."
+                )
                 + (
                     "  Player view: secret pins and what the players don't "
                     "know of are left off."

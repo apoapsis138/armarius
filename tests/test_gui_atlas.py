@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import struct
 import zlib
+from dataclasses import replace
 
 import pytest
 
@@ -17,13 +18,20 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from gui_steps import answering
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 
-from ars_magica_manager import atlas, picture_files, storage
+from ars_magica_manager import atlas, picture_files, players, seat, storage
 from ars_magica_manager.gui import atlas as atlas_page
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import Covenant, Laboratory, Neighbour, Saga, Tribunal
+from ars_magica_manager.models import (
+    Covenant,
+    Laboratory,
+    Neighbour,
+    Player,
+    Saga,
+    Tribunal,
+)
 from ars_magica_manager.references import Ref
 
 
@@ -38,6 +46,8 @@ def app():
 def fresh_atlas(monkeypatch):
     """Each test starts with nothing the Atlas remembers."""
     monkeypatch.setattr(atlas_page, "KEPT", atlas_page._Kept())
+    yield
+    seat.sign_out()
 
 
 def _png(width: int, height: int) -> bytes:
@@ -121,10 +131,13 @@ def test_the_atlas_shows_the_pins_and_a_pin_opens_its_record(app, tmp_path):
 
 def test_player_view_leaves_off_the_secret_pin(app, tmp_path):
     window = _window(_saga(tmp_path))
+    assert "drag one to move it" in _atlas(window).line.text()
     window.toggle_player_view()
     chapter = _atlas(window)
     assert _names(chapter) == [["Durenmar", "The Tower"]]
     assert "secret pins and what the players" in chapter.line.text()
+    # Its pins can't be dragged, so it doesn't say to.
+    assert "drag one to move it" not in chapter.line.text()
     assert window.view_button.text().strip() == "Player view"
     window.toggle_player_view()
     chapter = _atlas(window)
@@ -201,6 +214,89 @@ def test_a_saga_with_no_maps_offers_new_map(app, tmp_path):
     chapter = _atlas(window)
     assert list(_buttons(chapter)) == ["New Map"]
     assert chapter.view is None
+
+
+#: The Atlas's buttons that change the saga's maps: only a storyguide's.
+MAP_CHANGES = {"New Map", "Edit Map", "Place on Map", "Set Scale", "Remove Map"}
+
+
+def _with_players(saga: Saga) -> Saga:
+    saga.players = [
+        Player(id="ana", name="Ana", role=players.PLAYER),
+        Player(id="sam", name="Sam", role=players.STORYGUIDE),
+    ]
+    return saga
+
+
+def test_a_players_seat_has_no_buttons_that_change_the_maps(app, tmp_path):
+    saga = _with_players(_saga(tmp_path))
+    window = _window(saga)
+    window.sit_as(saga.players[0])
+    chapter = _atlas(window)
+    assert not MAP_CHANGES & set(_buttons(chapter))
+    # Their maps are still theirs to look over.
+    assert "Fit" in _buttons(chapter)
+    assert not chapter.choice.isHidden() and chapter.view is not None
+    assert _names(chapter) == [["Durenmar", "The Tower"]]
+    # Nor is the player told of buttons they haven't, or to drag a pin.
+    for gone in ("Set Scale", "drag one to move it"):
+        assert gone not in chapter.line.text()
+    assert "No scale yet." in chapter.line.text()
+    window.close()
+
+
+def test_a_players_placeholder_map_isnt_told_to_edit_it(app, tmp_path, monkeypatch):
+    drawn: list[str] = []
+    real = atlas_page.placeholder
+
+    def spy(name, words, size, p):
+        drawn.append(words)
+        return real(name, words, size, p)
+
+    monkeypatch.setattr(atlas_page, "placeholder", spy)
+    saga = _with_players(_saga(tmp_path))
+    saga.tribunals[0].maps[0].picture = ""
+    window = _window(saga)
+    _atlas(window)
+    assert "Edit Map adds the picture" in drawn[-1]
+    window.sit_as(saga.players[0])
+    _atlas(window)
+    assert "Edit Map" not in drawn[-1]
+    window.close()
+
+
+def test_a_players_seat_with_no_maps_isnt_told_to_add_one(app, tmp_path):
+    saga = _with_players(Saga("bare", "Bare"))
+    window = _window(saga)
+    window.sit_as(saga.players[0])
+    chapter = _atlas(window)
+    assert list(_buttons(chapter)) == []
+    assert "New Map" not in "".join(
+        label.text() for label in chapter.findChildren(QLabel)
+    )
+    window.close()
+
+
+def test_a_storyguides_seat_and_player_view_keep_the_map_buttons(app, tmp_path):
+    saga = _with_players(_saga(tmp_path))
+    window = _window(saga)
+    window.toggle_player_view()
+    assert MAP_CHANGES <= set(_buttons(_atlas(window)))
+    window.toggle_player_view()
+    window.sit_as(saga.players[1])
+    assert MAP_CHANGES <= set(_buttons(_atlas(window)))
+    window.close()
+
+
+def test_a_player_made_storyguide_gets_the_buttons_on_the_next_draw(app, tmp_path):
+    saga = _with_players(_saga(tmp_path))
+    window = _window(saga)
+    ana = saga.players[0]
+    window.sit_as(ana)
+    assert not MAP_CHANGES & set(_buttons(_atlas(window)))
+    window.sit_as(replace(ana, role=players.STORYGUIDE))
+    assert MAP_CHANGES <= set(_buttons(_atlas(window)))
+    window.close()
 
 
 def test_show_on_map_opens_the_atlas_at_the_records_pin(app, tmp_path):
