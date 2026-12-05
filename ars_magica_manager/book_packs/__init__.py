@@ -62,16 +62,16 @@ PACKS: dict[str, BookPack] = {}
 
 
 def _finished(key: str, assemble: Callable[..., Builder]) -> Callable[..., Builder]:
-    """`assemble`, with each covenant's site aura (builder.settle_auras),
-    the pack's waters, its maps and base pins (pins.py), what every pack
-    keeps out of its public text, and its stories as the app keeps them
-    (builder.settle_stories)."""
+    """`assemble`, with the pack's waters, each covenant's site aura
+    (builder.settle_auras, after the waters give their places theirs), its
+    maps and base pins (pins.py), what every pack keeps out of its public
+    text, and its stories as the app keeps them (builder.settle_stories)."""
 
     @wraps(assemble)
     def finished(*args: Any) -> Builder:
         b = assemble(*args)
-        builder.settle_auras(b.saga)
         waters.chart(key, b, *args)
+        builder.settle_auras(b.saga)
         pins.chart(key, b)
         builder.hide_holdings(b.saga)
         builder.settle_stories(b.saga)

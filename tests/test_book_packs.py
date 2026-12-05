@@ -207,16 +207,27 @@ def test_every_shipped_pack_is_what_its_module_builds():
         assert _ids(shipped) == _ids(built), overlay.key
 
 
-def _shipped_sagas() -> list[tuple[str, dict[str, Any]]]:
+def _shipped_sagas() -> list[tuple[str, dict[str, Any], dict[str, Any]]]:
     """The saga part of every shipped pack and of every supplement's
-    section, with the key it ships under."""
-    found = [
-        (key, transfer.read(book_packs.path_of(pack))["saga"])
-        for key, pack in book_packs.PACKS.items()
-    ]
+    section, with the key it ships under and the places its covenants can
+    stand in (a section's own, and its Tribunal pack's). Place ids repeat
+    between packs, so each saga looks only in its own."""
+
+    def placed(*sagas: dict[str, Any]) -> dict[str, Any]:
+        return {n["id"]: n for s in sagas for n in s.get("neighbours") or []}
+
+    found = []
+    by_tribunal = {}
+    for key, pack in book_packs.PACKS.items():
+        saga = transfer.read(book_packs.path_of(pack))["saga"]
+        found.append((key, saga, placed(saga)))
+        for tribunal in saga.get("tribunals") or []:
+            by_tribunal[tribunal["name"]] = saga
     for key, overlay in overlays.OVERLAYS.items():
         data = transfer.read(overlays.path_of(overlay))
-        found += [(key, s["pack"]["saga"]) for s in data[packs.OVERLAY]]
+        for s in data[packs.OVERLAY]:
+            base = by_tribunal[s["tribunal"]]
+            found.append((key, s["pack"]["saga"], placed(base, s["pack"]["saga"])))
     return found
 
 
@@ -224,10 +235,8 @@ def test_no_shipped_covenant_has_aura_0_where_its_site_has_one():
     """A covenant takes its site's aura, the regio level it stands on or
     the place itself, whichever pack it ships in (Guardians of the Forests
     pp. 105, 109; Faith and Flame p. 130; Land of Fire and Ice p. 79)."""
-    sagas = _shipped_sagas()
-    places = {n["id"]: n for _key, saga in sagas for n in saga.get("neighbours") or []}
     bare = []
-    for key, saga in sagas:
+    for key, saga, places in _shipped_sagas():
         for covenant in saga.get("covenants") or []:
             place = places.get(covenant.get("place_id") or "")
             if covenant.get("aura") or place is None:
