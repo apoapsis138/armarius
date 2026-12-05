@@ -3,6 +3,7 @@ Loyalty points they add, and the tab's a/A/e keys."""
 
 from support import strip_markup
 
+from ars_magica_manager import boon_hook_text
 from ars_magica_manager import covenant_diary as cd
 from ars_magica_manager import inhabitants as inh
 from ars_magica_manager.models import (
@@ -11,6 +12,7 @@ from ars_magica_manager.models import (
     Saga,
     VirtueFlawInstance,
 )
+from ars_magica_manager.sheets import covenant as covenant_sheet
 
 HOOK_ID = "covbh_hook_minor_contested_resource"
 
@@ -178,6 +180,18 @@ def test_hidden_resources_show_on_the_story_event_and_the_build_tab():
     assert "(no detail): 0 of 250 unlocked" in block
     assert "Pool 500, unlocked 150, still hidden 350" in block
     assert cd.pools_text(_covenant()) == ""
+
+
+def test_a_hidden_resources_row_and_its_details_show_the_pool():
+    covenant = _hidden_covenant()
+    cards = covenant_sheet.boon_hook_cards(covenant, "Boon")
+    assert [card.note for card in cards] == ["150/250 BP", "0/250 BP"]
+    rows = boon_hook_text.boon_hook_rows(covenant, "Boon")
+    assert strip_markup(rows[0][1]).endswith("(150/250 BP)")
+    text = strip_markup(boon_hook_text.boon_hook_info_text(covenant, 0))
+    assert "Build Points: 150 of 250 unlocked" in text
+    found = "  Summer 1221  The lost wing: 50\n  Summer 1222  The guardian's hoard: 100"
+    assert found in text
 
 
 def test_old_diary_entries_load_without_build_points():

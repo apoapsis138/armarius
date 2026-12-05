@@ -288,9 +288,7 @@ def tradition_text(saga: Saga, tradition: TraditionDef) -> str:
     )
 
 
-def source_detail(saga: Saga, source: SagaSource | None) -> str:
-    if source is None:
-        return "[dim]Choose a source for its details.[/]"
+def source_detail(saga: Saga, source: SagaSource) -> str:
     cited = hr.citing(saga, source.abbreviation)
     state = "In play" if is_in_play(saga, source.abbreviation) else "Not in play"
     lines = [
@@ -313,9 +311,7 @@ def catalog_row(saga: Saga, key: str) -> str:
     )
 
 
-def catalog_detail(saga: Saga, key: str | None) -> str:
-    if key is None:
-        return "[dim]Choose a catalog or entry for its details; e offers a catalog.[/]"
+def catalog_detail(saga: Saga, key: str) -> str:
     info = CATALOGS[key]
     shown = key not in saga.hidden_catalogs
     lines = [
@@ -332,9 +328,7 @@ def catalog_detail(saga: Saga, key: str | None) -> str:
     return "\n".join(lines)
 
 
-def hidden_detail(chosen: tuple[str, Any] | None) -> str:
-    if chosen is None:
-        return "[dim]Choose an entry for its details; a hides another.[/]"
+def hidden_detail(chosen: tuple[str, Any]) -> str:
     key, entry = chosen
     lines = [
         f"[b]{escape(entry.name)}[/]",

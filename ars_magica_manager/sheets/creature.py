@@ -1,13 +1,11 @@
 """What the Bestiary and a creature's sheet show, worked out from the
-saga's records for the desktop: the Bestiary's facts and list, and
-a creature's facts, Characteristics, combat, powers and vis, and its
-whole stat block as the books print one."""
+saga's records for the desktop: the Bestiary's facts, and a
+creature's facts, combat, powers and vis."""
 
 from __future__ import annotations
 
 from .. import connections, creatures, places, references
 from .. import possessions as pos
-from ..forms import virtue as virtue_forms
 from ..grids import Grid
 from ..markup import escape, plural
 from ..models import REALMS, Creature, Saga
@@ -37,14 +35,6 @@ CHARACTERISTICS: tuple[tuple[str, str], ...] = (
     ("Dex", "dexterity"),
     ("Qik", "quickness"),
 )
-
-
-def characteristic_labels(creature: Creature) -> tuple[tuple[str, str], ...]:
-    """Its Characteristics' abbreviations: Cun in place of Int for a
-    creature with animal intelligence."""
-    if not creature.cunning:
-        return CHARACTERISTICS
-    return (("Cun", "intelligence"), *CHARACTERISTICS[1:])
 
 
 def _signed(value: int) -> str:
@@ -219,15 +209,6 @@ def confidence_text(creature: Creature) -> str:
     return f"{c.confidence_score} ({c.confidence_points})"
 
 
-def characteristics_text(creature: Creature) -> str:
-    """ "Int 0, Per 0, Pre +2, ..." as a stat block gives them."""
-    ch = creature.characteristics
-    return ", ".join(
-        f"{short} {getattr(ch, name):+d}".replace("+0", "0")
-        for short, name in characteristic_labels(creature)
-    )
-
-
 def fatigue_levels_text(creature: Creature) -> str:
     if not creature.tires:
         return "none: it never tires"
@@ -242,14 +223,6 @@ def combat_facts(creature: Creature) -> list[Fact]:
         Fact("Soak", _signed(creature.soak)),
         Fact("Fatigue levels", fatigue_levels_text(creature)),
         *encumbrance,
-    ]
-
-
-def vf_rows(creature: Creature) -> list[tuple[int | None, str]]:
-    """Its Virtues, Flaws, Qualities and Inferiorities, in the order taken."""
-    return [
-        (index, escape(virtue_forms.vf_name(creature, index)))
-        for index in range(len(creature.virtues_flaws))
     ]
 
 
@@ -349,105 +322,6 @@ def power_text(creature: Creature, index: int) -> str:
     if p.level is not None:
         lines.append(f"[$label]Level {p.level} effect.[/]")
     return "\n".join(lines)
-
-
-def _stat_block_head(creature: Creature) -> list[tuple[str, str]]:
-    """A stat block's lines down to its Confidence: its Might, Order,
-    Characteristics, Size, season and age."""
-    c = creature
-    lines: list[tuple[str, str]] = []
-    if creatures.has_might(c):
-        lines.append(
-            (
-                f"{c.realm} Might",
-                f"{c.might}" + (f" ({c.might_form})" if c.might_form else ""),
-            )
-        )
-    if c.order:
-        lines.append(("Order", c.order))
-    lines.append(("Characteristics", characteristics_text(c)))
-    lines.append(("Size", _signed(c.size)))
-    if c.season:
-        lines.append(("Season", c.season))
-    if c.age:
-        lines.append(("Age", c.age))
-    if c.warping_score:
-        lines.append(("Warping Score", str(c.warping_score)))
-    if confidence_text(c):
-        lines.append(("Confidence Score", confidence_text(c)))
-    return lines
-
-
-def stat_block(saga: Saga, creature: Creature) -> list[tuple[str, str]]:
-    """The creature as the books print a stat block: each heading and
-    what follows it, leaving out what isn't entered."""
-    c = creature
-    lines = _stat_block_head(c)
-    if c.virtues_flaws:
-        names = [virtue_forms.vf_name(c, i) for i in range(len(c.virtues_flaws))]
-        lines.append(("Virtues and Flaws", "; ".join(names)))
-    if c.personality_traits:
-        lines.append(
-            (
-                "Personality Traits",
-                ", ".join(f"{t.name} {_signed(t.score)}" for t in c.personality_traits),
-            )
-        )
-    if c.reputations:
-        lines.append(
-            (
-                "Reputations",
-                ", ".join(f"{t.name} {t.score}" for t in c.reputations),
-            )
-        )
-    if c.hierarchy is not None:
-        lines.append(("Hierarchy", str(c.hierarchy)))
-    for a in c.attacks:
-        lines.append(
-            (
-                a.name or "Attack",
-                f"Init {pos.signed(a.init)}, Attack {pos.signed(a.attack)}, "
-                f"Defense {pos.signed(a.defense)}, Damage {pos.signed(a.damage)}",
-            )
-        )
-    lines.append(("Soak", _signed(c.soak)))
-    lines.append(("Wound Penalties", wounds_text(c)))
-    if c.fatigue_levels or not c.tires:
-        lines.append(("Fatigue Levels", fatigue_levels_text(c)))
-    if c.abilities:
-        lines.append(
-            (
-                "Abilities",
-                ", ".join(
-                    f"{a.name} {a.level}" + (f" ({a.specialty})" if a.specialty else "")
-                    for a in c.abilities
-                ),
-            )
-        )
-    for p in c.powers:
-        rtd = power_rtd(p.range, p.duration, p.target)
-        words = [plural(p.might_cost, "point"), f"Init {_signed(p.init)}"]
-        if p.form:
-            words.append(p.form)
-        words.append(f"Pen {creatures.penetration(c, p)}")
-        text = ", ".join(words) + (f"; {rtd}" if rtd else "")
-        if p.description:
-            text += f". {p.description}"
-        lines.append((f"Power: {p.name}", text))
-    if c.equipment:
-        lines.append(("Equipment", c.equipment))
-    if c.encumbrance:
-        lines.append(("Encumbrance", c.encumbrance))
-    if c.weakness:
-        lines.append(("Weakness", c.weakness))
-    if c.vis:
-        lines.append(("Vis", "; ".join(creatures.vis_text(v) for v in c.vis)))
-    if c.appearance:
-        lines.append(("Appearance", c.appearance))
-    where = places.where_text(saga, c.place_id, c.place_level)
-    if where:
-        lines.append(("Found at", where))
-    return lines
 
 
 def vampire_facts(saga: Saga, creature: Creature) -> list[Fact]:

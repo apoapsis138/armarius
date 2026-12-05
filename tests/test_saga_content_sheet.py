@@ -9,11 +9,12 @@ from ars_magica_manager import book_overviews, catalog, sourcebooks
 from ars_magica_manager import house_rules as hr
 from ars_magica_manager import players as pl
 from ars_magica_manager import saga_content as sc
+from ars_magica_manager import sessions as ss
 from ars_magica_manager import spells as spl
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import goods as goods_forms
 from ars_magica_manager.forms import saga_content as scf
-from ars_magica_manager.models import GoodDef, MysteryCult, Spell
+from ars_magica_manager.models import GoodDef, MysteryCult, Session, Spell
 from ars_magica_manager.sheets import saga_content as scs
 
 
@@ -32,6 +33,22 @@ def test_every_book_is_a_card_marked_in_play_or_not():
     assert (cards["RhT"].state, cards["RhT"].own) == (scs.IN_PLAY, True)
     assert cards[sourcebooks.SUPPLEMENTS[0]].state == scs.OUT_OF_PLAY
     assert scs.sources_table(saga).rows == [["RhT", "Rhine Homebrew", "0"]]
+
+
+def test_the_sessions_list_planned_soonest_first_then_played_newest():
+    saga = _saga()
+    saga.sessions = [
+        Session("old", real_date="2026-10-03", played=True),
+        Session("later", real_date="2026-12-19"),
+        Session("new", real_date="2026-11-21", played=True),
+        Session("soon", real_date="2026-12-05"),
+    ]
+    by_id = {s.id: s for s in saga.sessions}
+    table = scs.sessions_table(saga)
+    assert table.columns == ["Date", "Game date", "Status", "Storyguide"]
+    order = [s.id for s in ss.in_order(saga)]
+    assert order == ["soon", "later", "new", "old"]
+    assert table.rows == [ss.row_cells(saga, by_id[i]) for i in order]
 
 
 def test_the_catalogs_count_their_entries_and_what_is_hidden():

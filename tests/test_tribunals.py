@@ -113,6 +113,7 @@ def test_the_sheet_counts_the_covenants_and_the_troupes_votes():
     facts = {f.label: f.value for f in tribunal_sheet.facts(saga, rhine)}
     assert facts["Covenants"] == "2 recorded of 6"
     assert facts["Praeco"] == "Severinus"
+    assert tribunal_sheet.magi_title(saga, rhine) == "Magi of Note (1)"
     assert [row[0] for row in tribunal_sheet.roster_grid(saga, rhine).rows] == [
         "✦ Keep",
         "Other covenants",
@@ -145,6 +146,9 @@ def test_the_docket_flags_notice_not_given_and_cases_against_yours():
     assert grid.styles[(0, 0)] == "$text-error"  # against Keep, the troupe's
     facts = {f.label: f.value for f in tribunal_sheet.facts(saga, rhine)}
     assert facts["Cases"] == "2 (1 against you)"
+    assert tribunal_sheet.cases_title(rhine) == f"Cases for {rhine.next_year} (2)"
+    rhine.next_year = None
+    assert tribunal_sheet.cases_title(rhine) == "Cases (2)"
 
 
 def test_withdraw_moves_a_case_to_the_past_rulings():
@@ -159,11 +163,13 @@ def test_withdraw_moves_a_case_to_the_past_rulings():
         ("Gild dues", "withdrawn"),
         ("Oakheart's founding", "granted 1214"),
     ]
+    assert tribunal_sheet.past_title(rhine) == "Rulings of Past Tribunals (2)"
 
 
 def test_treasury_add_chooses_the_kind_then_its_form():
     saga = everything_saga()
     rhine = saga.tribunals[0]
+    held = len(rhine.treasury)
     choose = tribunal_forms.treasury_ops(rhine).add()
     assert isinstance(choose, Choose)
     assert [c.value for c in choose.choices()] == ["vis", "silver", "loan", "fine"]
@@ -175,6 +181,7 @@ def test_treasury_add_chooses_the_kind_then_its_form():
     assert dict(tribunal_sheet.balance_lines(rhine))["Silver in hand"] == (
         "35 pounds"  # 40, less the loan of 10 still out, and the fine of 5 in
     )
+    assert tribunal_sheet.treasury_title(rhine) == f"Treasury ({held + 1})"
 
 
 def test_the_diary_lists_newest_first_by_its_own_index():

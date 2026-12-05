@@ -13,6 +13,7 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules.lab_stats import specialization_scores
+from ars_magica_manager.sheets import laboratory as ls
 
 #: A saga with nothing in it, for the lab helpers that look in one.
 _SAGA = Saga(id="s", name="S")
@@ -47,6 +48,9 @@ def test_a_chosen_grant_goes_where_it_was_chosen():
     assert (
         specialization_grant_text(lab.virtues_flaws[0], by_id["labvf_chaotic"])
         == "Experimentation +1, Rego +2"
+    )
+    assert ls.specialization_text(_SAGA, lab, "Rego") == (
+        "[$label]Chaotic[/] +2\n\n[b]Rego +2[/] (counts)"
     )
 
 

@@ -367,9 +367,11 @@ def test_the_storyguide_stars_a_line_into_last_time_and_out_again() -> None:
     with viewing.reading_as(viewing.STORYGUIDE_VIEWER, saga):
         assert commands.saves(_star(session, roll))
         assert evening.in_last_time(roll)
+        assert session_sheet.star_mark(roll) == session_sheet.STARRED
         assert commands.saves(_star(session, roll))
 
     assert not evening.in_last_time(roll) and roll.pick == ""
+    assert session_sheet.star_mark(roll) == session_sheet.UNSTARRED
 
 
 def test_a_line_no_longer_in_the_account_is_not_starred() -> None:

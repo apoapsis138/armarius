@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager.models import Ability, VirtueFlawInstance
+from ars_magica_manager.models import Ability, Possession, VirtueFlawInstance
 from ars_magica_manager.sheets import character as cs
 
 
@@ -98,6 +98,48 @@ def test_a_dial_counts_the_points_toward_the_next_score():
     assert dial.fraction == 0.6
     character.aging.decrepitude, character.aging.decrepitude_points = 1, 9
     assert cs.decrepitude_dial(character) == cs.Dial(1, 4, 10, 5)
+
+
+def test_an_art_row_and_its_details_say_the_way_to_the_next_score():
+    c = _sample_saga_with_covenant().characters[0]
+    c.arts["creo"].xp = 60  # Creo 10 takes 55 xp, 11 takes 66
+    creo = cs.art_row(c, "Creo")
+    assert (creo.level_xp, creo.next_xp, creo.fraction) == (55, 66, 5 / 11)
+    text = cs.art_info_text(c, "Creo")
+    assert text.startswith("[b]Name:[/] Creo (Cr)\n")
+    assert "[b]Description:[/] 'I Create'" in text
+
+
+def test_raw_vis_is_listed_by_art_name():
+    c = _sample_saga_with_covenant().characters[0]
+    c.raw_vis = {"vim": 3, "creo": 1}
+    assert cs.raw_vis_rows(c) == [(0, "Creo: 1 pawn(s)"), (1, "Vim: 3 pawn(s)")]
+
+
+def test_personal_gear_counts_its_things_and_the_silver():
+    c = _sample_saga_with_covenant().characters[0]
+    c.inventory, c.silver = [], 0
+    assert cs.gear_title(c) == "Personal Gear (0)"
+    c.silver = 1
+    assert cs.gear_title(c) == "Personal Gear (0) · 1 pound of silver"
+    c.inventory.append(Possession("p1", "weapon", "Long Sword"))
+    c.inventory.append(Possession("p2", "item", "Rope"))
+    c.silver = 12
+    assert cs.gear_title(c) == "Personal Gear (2) · 12 pounds of silver"
+    # A weapon's details give its combat totals; anything else, only itself.
+    sword = cs.inventory_item_text(c, 0)
+    assert "Long Sword" in sword and "Init" in sword
+    assert "Init" not in cs.inventory_item_text(c, 1)
+
+
+def test_a_spontaneous_score_is_cast_in_the_home_aura():
+    saga = _sample_saga_with_covenant()
+    c = saga.characters[0]
+    formulaic = cs.casting_grid(saga, c)["Creo", "Ignem"]
+    spontaneous = cs.spontaneous_score(saga, c, "Creo", "Ignem")
+    labels = [line.label for line in spontaneous.lines]
+    assert labels == [line.label for line in formulaic.lines]
+    assert spontaneous.total == formulaic.total
 
 
 def test_the_wound_track_counts_each_wound_in_its_band():

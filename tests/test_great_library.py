@@ -514,6 +514,12 @@ def test_edit_credit_and_search():
     assert search_ops.edit is not None
     _save(search_ops.edit(0), outcome=gl.CERTAMEN, note="Fought Urgen.")
     assert lib.headline(lib.searches(tribunal)[0]) == "Certamen"
+    assert ops.remove is not None
+    step = ops.remove(0)
+    assert isinstance(step, Confirm) and "Their searches stay listed" in step.question
+    step.apply()
+    assert lib.ledger_of(tribunal, "corvinus") is None
+    assert len(lib.searches(tribunal)) == 1
 
 
 def test_a_saga_without_magi_refuses_the_search():
