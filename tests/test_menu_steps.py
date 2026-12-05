@@ -135,8 +135,30 @@ def test_a_cults_file_follows_the_cult_chosen(
     ]
     assert not written(owls).exists()
     # A name typed by hand is kept whichever cult is chosen.
-    typed = _answer(form, {"cult": hounds.id, "file": "mine"})
-    assert str(tmp_path / f"mine{cult_transfer.SUFFIX}") in form.live(typed)
+    mine = tmp_path / f"mine{cult_transfer.SUFFIX}"
+    for cult in (owls, hounds):
+        typed = _answer(form, {"cult": cult.id, "file": "mine"})
+        assert str(mine) in form.live(typed)
+    assert form.apply(typed) == [f"Exported Hounds of Diana to {mine}."]
+    # A folder where the cult's file would go is refused, File blank too.
+    written(owls).mkdir()
+    blank = _answer(form, {"cult": owls.id})
+    assert form.validate(blank) == "That is a folder: add a file name."
+
+
+def test_a_lone_cults_file_is_blank_and_named_after_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(storage, "exports_dir", lambda: tmp_path)
+    saga = _sample_saga_with_covenant()
+    owls = MysteryCult("custom_cult_owls", "Owls of Minerva", "Owl Lore")
+    saga.custom_cults = [owls]
+    form = _run(saga, "export_cult", NodeKind.SAGA)
+    assert isinstance(form, commands.Form)
+    file = next(f for f in form.fields() if f.key == "file")
+    assert file.value == "" and file.placeholder == "(named after the cult)"
+    written = tmp_path / cult_transfer.file_name(owls)
+    assert form.apply(_answer(form, {})) == [f"Exported Owls of Minerva to {written}."]
 
 
 def test_a_character_updates_from_its_own_export(tmp_path: Path) -> None:

@@ -905,8 +905,6 @@ def export_cult(saga: Saga, folder: Path) -> Form | Refuse:
         )
 
     def problem(values: dict[str, Any]) -> str | None:
-        if not typed_name(values.get("file")):
-            return None  # named after the cult
         return folder_problem(values, folder, path_of(values))
 
     def apply(values: dict[str, Any]) -> Command | list[str]:
