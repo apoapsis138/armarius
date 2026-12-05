@@ -63,6 +63,7 @@ from ..models.clergy import (
     GOOD_STANDING,
     GUILTY,
     IRREGULAR,
+    ChurchStanding,
 )
 from . import confidence, dice, realms
 from .scores import ability_level
@@ -109,7 +110,7 @@ BY_NAME: dict[str, Grade] = {g.name: g for g in GRADES}
 NAMES: tuple[str, ...] = tuple(g.name for g in GRADES)
 EXORCIST, PRIEST, BISHOP = "Exorcist", "Priest", "Bishop"
 
-STANDING_LABELS: dict[str, str] = {
+STANDING_LABELS: dict[ChurchStanding, str] = {
     GOOD_STANDING: "In good standing",
     IRREGULAR: "Irregular",
     EXCOMMUNICATED: "Excommunicated",
@@ -640,7 +641,7 @@ PUNISHMENTS: dict[str, str] = {
 }
 
 
-def case_standing(career: ChurchCareer) -> str:
+def case_standing(career: ChurchCareer) -> ChurchStanding:
     """The standing his cases leave him: Excommunicated while a guilty
     verdict against him carries it; otherwise what is recorded."""
     for case in career.cases:

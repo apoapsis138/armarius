@@ -13,42 +13,48 @@ it buys are worked out (rules.polemic), never kept.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Final, Literal, get_args
 
+from .checked import one_of
 from .common import Season, known_fields
 from .traits import new_instance_id
 
 #: What a text is (TME p. 28): the polemic sets out the position, a
 #: diatribe attacks it, an apologia defends it.
-POLEMIC = "polemic"
-DIATRIBE = "diatribe"
-APOLOGIA = "apologia"
-TEXT_KINDS: tuple[str, ...] = (POLEMIC, DIATRIBE, APOLOGIA)
+POLEMIC: Final = "polemic"
+DIATRIBE: Final = "diatribe"
+APOLOGIA: Final = "apologia"
+PolemicKind = Literal["polemic", "diatribe", "apologia"]
+TEXT_KINDS: tuple[PolemicKind, ...] = get_args(PolemicKind)
 
 #: Whom an argument concerns: its reach on the Prevailing Wisdom Table
 #: (TME p. 29).
-REACHES: tuple[str, ...] = ("magus", "covenant", "tribunal", "house", "order")
+Reach = Literal["magus", "covenant", "tribunal", "house", "order"]
+REACHES: tuple[Reach, ...] = get_args(Reach)
 
 #: Whom a text is circulated to (TME p. 29).
-AUDIENCES: tuple[str, ...] = ("tribunal", "house", "order")
+Audience = Literal["tribunal", "house", "order"]
+AUDIENCES: tuple[Audience, ...] = get_args(Audience)
 
 #: The side of a hearing an argument backs: the case or motion (its
 #: prosecutor or proposer), or the defence against it.
-FOR, AGAINST = "for", "against"
-SIDES: tuple[str, ...] = (FOR, AGAINST)
+FOR: Final = "for"
+AGAINST: Final = "against"
+Side = Literal["for", "against"]
+SIDES: tuple[Side, ...] = get_args(Side)
 
 #: How an argument's last debate went (TME p. 35): not yet debated, won
 #: (its bonus carries to later Tribunals) or lost (its bonus is gone).
-WON, LOST = "won", "lost"
-OUTCOMES: tuple[str, ...] = ("", WON, LOST)
+WON: Final = "won"
+LOST: Final = "lost"
+DebateOutcome = Literal["", "won", "lost"]
+OUTCOMES: tuple[DebateOutcome, ...] = get_args(DebateOutcome)
 
 
-def _one_of(value: Any, allowed: tuple[str, ...], what: str) -> str:
-    text = "" if value is None else str(value)
-    if text not in allowed:
-        raise ValueError(f"{what}: {text!r} is not one of {', '.join(allowed)}.")
-    return text
+def _one_of[T: str](value: Any, allowed: Collection[T], what: str) -> T:
+    return one_of("" if value is None else str(value), allowed, what)
 
 
 def _count(value: Any, what: str) -> int:
@@ -67,11 +73,11 @@ class PolemicText:
     answers (TME pp. 31, 35), and the characters it has given its
     Reputation (on writing or circulating it), so none gains it twice."""
 
-    kind: str = POLEMIC
+    kind: PolemicKind = POLEMIC
     book_id: str | None = None
     author_id: str | None = None
     circulated_by_id: str | None = None
-    audience: str = "tribunal"
+    audience: Audience = "tribunal"
     seasons_spent: int = 0
     bundled: int = 0
     circulated: bool = False
@@ -108,13 +114,13 @@ class Argument:
 
     topic: str
     ideal: str = ""
-    reach: str = "tribunal"
+    reach: Reach = "tribunal"
     magus_reputation: int = 0
     proponent_id: str | None = None
     ability: str = "Code of Hermes"
     case_id: str = ""
-    side: str = FOR
-    outcome: str = ""
+    side: Side = FOR
+    outcome: DebateOutcome = ""
     texts: list[PolemicText] = field(default_factory=list)
     id: str = field(default_factory=new_instance_id, compare=False)
 

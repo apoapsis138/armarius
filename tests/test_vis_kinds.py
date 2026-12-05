@@ -4,12 +4,14 @@ pp. 30, 119-128; RoP: Faerie pp. 18-19)."""
 
 from __future__ import annotations
 
+import json
+from dataclasses import asdict
 from typing import Any
 
 import pytest
 
 from ars_magica_manager import possessions as pos
-from ars_magica_manager import seasons, vis
+from ars_magica_manager import seasons, storage, vis
 from ars_magica_manager.casting_text import known_spell_casting_lines
 from ars_magica_manager.models import (
     Ability,
@@ -68,10 +70,14 @@ def _saga(*stores: Possession) -> Saga:
 # -- the kinds --
 
 
-def test_the_kinds_table_and_the_model_agree_and_a_bad_kind_is_refused():
+def test_the_kinds_table_and_the_model_agree_and_a_bad_kind_is_reset_on_open():
     assert tuple(k.key for k in vis_kinds.KINDS) == VIS_KINDS
-    with pytest.raises(ValueError, match="unknown kind of vis 'golden'"):
-        _store(vis_kind="golden")
+    data = json.loads(json.dumps(asdict(_saga(_store(vis_kind="golden")))))
+    saga, resets = storage.opened_from_data(data)
+    assert [(r.old, r.new) for r in resets] == [("golden", "")]
+    assert saga.covenants[0].possessions[0].vis_kind == ""
+    with pytest.raises(ValueError, match="vis_kind: not one of"):
+        storage.saga_from_data(data, strict=True)
     # An older save's store, with none of the new fields, is ordinary vis.
     old = CovenantModel.from_dict(
         {

@@ -23,6 +23,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...models import BodyVis, CreaturePower
+from ...models.common import Realm
 from ..builder import (
     Builder,
     Secrets,
@@ -1753,7 +1754,7 @@ def _monstrous_races(b: Builder) -> None:
 # -- the jnun --
 
 
-def _jinn(b: Builder, name: str, page: str, realm: str, words: str) -> None:
+def _jinn(b: Builder, name: str, page: str, realm: Realm, words: str) -> None:
     b.creature(name, page=page, realm=realm, notes=paragraphs(words, NO_NUMBERS))
 
 

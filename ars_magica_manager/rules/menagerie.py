@@ -66,6 +66,7 @@ from ..models.menagerie import (
     MENAGERIE,
     TRANSFORMED,
     Beast,
+    Sex,
 )
 from .creature_build import magnitude
 from .magic_build import aura_needed
@@ -461,7 +462,7 @@ def inherited(aim: str, total: int, botched: bool) -> Inherited | None:
     return None
 
 
-def young_sex(die: int) -> str:
+def young_sex(die: int) -> Sex:
     """A young's sex: male on an even simple die (p. 140)."""
     return MALE if die % 2 == 0 else FEMALE
 

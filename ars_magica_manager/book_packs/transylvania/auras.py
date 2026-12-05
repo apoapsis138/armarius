@@ -9,10 +9,11 @@ oppidum exists."""
 from __future__ import annotations
 
 from ...models import Covenant, Neighbour
+from ...models.common import Realm
 from . import Transylvania
 
 #: Places: name -> (aura, realm).
-PLACES: dict[str, tuple[int, str]] = {
+PLACES: dict[str, tuple[int, Realm]] = {
     "Coeris": (5, "Magic"),
     "The Altar of the Standards and the Gate of Eurydice": (6, "Magic"),
     "Sarmizegethusa Fort": (5, "Magic"),

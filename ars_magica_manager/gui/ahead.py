@@ -20,6 +20,7 @@ from ..forms import ahead as ahead_forms
 from ..forms import hunting as hunting_forms
 from ..forms import travel as travel_forms
 from ..models import SEASONS, Covenant, Saga, season_order
+from ..models.saga import AheadShow
 from ..sections import AHEAD_SECTION, COV_AHEAD_SECTION
 from .character_sheet import section
 from .editing import Chooser, Run, verb_buttons
@@ -38,7 +39,7 @@ Inspect = Callable[[str, str, str], None]
 def _chips(saga: Saga, p: Palette, run: Run) -> QWidget:
     """Show: a chip per kind of entry, the one shown lit."""
 
-    def pick(show: str) -> Callable[[], None]:
+    def pick(show: AheadShow) -> Callable[[], None]:
         def apply() -> None:
             saga.ahead_show = show
 

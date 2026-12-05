@@ -27,6 +27,7 @@ from .models import (
     Covenant,
     CovenantDiaryEntry,
     DiaryEntry,
+    HolderKind,
     Laboratory,
     Possession,
     Saga,
@@ -41,7 +42,7 @@ VIS, BOOK, DEVICE, GEAR, SILVER = "vis", "book", "device", "gear", "silver"
 GEAR_KINDS = ("weapon", "armor", "item")
 
 
-def kind_of(holder: Holder) -> str:
+def kind_of(holder: Holder) -> HolderKind:
     return vis.kind_of(holder)
 
 

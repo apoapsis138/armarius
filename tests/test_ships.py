@@ -119,9 +119,10 @@ def test_a_saved_ship_loads_back_and_a_bad_one_is_named():
     data = dataclasses.asdict(covenant)
     again = Covenant.from_dict(data)
     assert again.possessions[0].ship == covenant.possessions[0].ship
+    # A stray quality is left for the saga's repair on open
+    # (test_value_repair).
     data["possessions"][0]["ship"]["quality"] = "Gilded"
-    with pytest.raises(ValueError, match="Nebelkönigin"):
-        Covenant.from_dict(data)
+    assert Covenant.from_dict(data).possessions[0].ship.quality == "Gilded"
     data["possessions"][0]["ship"]["quality"] = "Standard"
     data["possessions"][0]["ship"]["crew"] = "many"
     with pytest.raises(ValueError, match="crew"):

@@ -31,6 +31,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from ..models.conflicts import BattleEnemy, BattleManeuver, BattleSize
 from .rounding import round_down, round_up
 
 SOURCE = "Lords of Men, Chapter Eight: Massed Combat, pp. 102-116"
@@ -42,21 +43,21 @@ STAGES: tuple[tuple[str, int], ...] = (
     ("Imminent Victory or Defeat", 15),
 )
 
-MANEUVERS: dict[str, int] = {
+MANEUVERS: dict[BattleManeuver, int] = {
     "Defend": 0,
     "Attack": 1,
     "Run the Gauntlet": 2,
     "Take": 3,
     "Heroic Gesture": 4,
 }
-SIZES: dict[str, int] = {
+SIZES: dict[BattleSize, int] = {
     "Lesser": 0,
     "Even": 1,
     "Outnumbered": 2,
     "Overwhelmed": 3,
     "I Stand Alone": 4,
 }
-ENEMIES: dict[str, int] = {
+ENEMIES: dict[BattleEnemy, int] = {
     "Inexpensive": 0,
     "Standard": 1,
     "Expensive": 2,
@@ -64,7 +65,7 @@ ENEMIES: dict[str, int] = {
     "Baggage": 4,
 }
 #: The kind of combat group an Enemy is, for the losses it takes.
-ENEMY_UNITS: dict[str, str] = {
+ENEMY_UNITS: dict[BattleEnemy, str] = {
     "Inexpensive": "levies",
     "Standard": "infantry",
     "Expensive": "knights",
@@ -142,7 +143,7 @@ def territorial_advantage(our_deployment: int, their_deployment: int) -> int:
     return our_deployment - their_deployment
 
 
-def event_bonus(maneuver: str, enemy: str, size: str) -> int:
+def event_bonus(maneuver: BattleManeuver, enemy: BattleEnemy, size: BattleSize) -> int:
     return MANEUVERS[maneuver] + ENEMIES[enemy] + SIZES[size]
 
 
@@ -164,9 +165,9 @@ class Event:
     leadership: int
     territorial: int
     weight: int
-    maneuver: str
-    enemy: str
-    size: str
+    maneuver: BattleManeuver
+    enemy: BattleEnemy
+    size: BattleSize
     gave_up_initiative: bool = False
     baggage_short: int = 0
 
@@ -210,7 +211,7 @@ def morale_result(morale: int | None, rally: int | None) -> str:
     return RALLIES if rally >= RALLY_EASE else ROUTS
 
 
-def losses(size: str, winner_weight: int) -> int:
+def losses(size: BattleSize, winner_weight: int) -> int:
     """The combat groups the side that lost an event loses besides those
     lost in the fight itself: its Size times the winner's Weight of
     Numbers bonus, when that is positive."""

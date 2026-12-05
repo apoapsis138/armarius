@@ -27,7 +27,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, MutableMapping
 from dataclasses import dataclass
-from typing import Literal
+from typing import Final, Literal
 
 from . import record_links
 from .arts import ART_BY_NAME, Art
@@ -36,6 +36,7 @@ from .models import (
     Covenant,
     CovenantDiaryEntry,
     DiaryEntry,
+    HolderKind,
     Laboratory,
     Possession,
     Saga,
@@ -46,11 +47,13 @@ from .rules import vis_kinds
 
 Holder = Character | Laboratory | Covenant
 
-COVENANT, LABORATORY, CHARACTER = "covenant", "laboratory", "character"
+COVENANT: Final = "covenant"
+LABORATORY: Final = "laboratory"
+CHARACTER: Final = "character"
 STORE = "vis_store"
 
 
-def kind_of(holder: Holder) -> str:
+def kind_of(holder: Holder) -> HolderKind:
     if isinstance(holder, Character):
         return CHARACTER
     if isinstance(holder, Laboratory):

@@ -95,6 +95,7 @@ from .rules.sites import (
     is_place,
     kind_effects,
     levels,
+    named_realm,
     place,
     realm_of,
     regio_kind,
@@ -1068,7 +1069,7 @@ def _effect_problem(values: dict[str, Any]) -> str | None:
     if values.get("what") == "aura":
         if (values.get("amount") or 0) < 0:
             return "An aura can't be below 0."
-        if target and realm_of(target, "") == "":
+        if target and named_realm(target) is None:
             return f"The aura's realm is one of {', '.join(REALMS)}."
     if (
         values.get("what") == "lab_total"

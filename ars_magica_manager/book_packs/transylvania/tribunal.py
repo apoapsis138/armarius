@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from ...models.common import Realm
 from ...tribunal_packages import transylvania as package
 from ...tribunal_packages.transylvania import TRANSYLVANIA
 from ..builder import paragraphs, secrets
@@ -449,7 +450,7 @@ RULINGS: tuple[tuple[int | None, str, str], ...] = (
 
 #: Each site: (key, name, region key in `transylvania.places`, realm,
 #: aura, status, known, ruined, summary).
-SITES: tuple[tuple[str, str, str, str, int, str, str, bool, str], ...] = (
+SITES: tuple[tuple[str, str, str, Realm, int, str, str, bool, str], ...] = (
     (
         "ruin_pannonia",
         "Pannonia's first site",

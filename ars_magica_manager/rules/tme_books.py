@@ -72,6 +72,7 @@ Technological savings (TME pp. 120-121; Covenants pp. 66-69):
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from typing import Final
 
 from ..models import (
     BREAD_SHARES,
@@ -130,7 +131,7 @@ BINDING_FINESSE = 6
 #: resonances and clarification (p. 101), and its binding (loose sheets).
 LOST_CRAFT: tuple[str, ...] = ("resonance", "story_resonance", "clarified", "binder")
 #: The physical form of a copy left as loose sheets (book_kinds).
-UNBOUND = "Unbound"
+UNBOUND: Final = "Unbound"
 
 #: Pages: a tractatus, a summa's for each point of Level, a Lab Text's for
 #: each level of its effect (pp. 101, 103).

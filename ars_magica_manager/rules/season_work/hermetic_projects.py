@@ -20,12 +20,14 @@ from __future__ import annotations
 import random
 
 from ...models import Character, Saga, SeasonPlan
+from ...models.common import is_one_of
 from ...models.hermetic_projects import (
     BUILDING,
     REBUILD,
     REPAIR,
     HermeticProject,
     ProjectWork,
+    WorkKind,
 )
 from .. import activity_groups as groups
 from .. import hermetic_projects as hp
@@ -34,16 +36,16 @@ from .base import COMPANIONS, SimpleActivity, SupplementWork, register, source
 HERMETIC_PROJECTS = source("Hermetic Projects, The Great Tower, pp. 36-38", "HP")
 BUILD_TOWER = "build_great_tower"
 #: The season's work, by the plan's title.
-TOWER_WORKS: dict[str, str] = {
+TOWER_WORKS: dict[WorkKind, str] = {
     BUILDING: "Build new levels",
     REPAIR: "Repair a damage level",
     REBUILD: "Rebuild a shoddy section as standard",
 }
 
 
-def work_of(plan: SeasonPlan) -> str:
+def work_of(plan: SeasonPlan) -> WorkKind:
     """The season's work (BUILDING, REPAIR or REBUILD): the plan's title."""
-    return plan.title if plan.title in TOWER_WORKS else BUILDING
+    return plan.title if is_one_of(plan.title, TOWER_WORKS) else BUILDING
 
 
 def _project(saga: Saga, character: Character) -> HermeticProject | None:

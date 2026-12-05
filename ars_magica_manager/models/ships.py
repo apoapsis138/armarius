@@ -10,7 +10,7 @@ combat).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Final, Literal, get_args
 
 from .common import known_fields
 from .stops import CovenantStop, stops_from
@@ -18,19 +18,28 @@ from .stops import CovenantStop, stops_from
 #: How well a ship is made (C&G p. 77; HP p. 53): its base damage levels
 #: and its stress-check modifier follow from it. Supernatural is City &
 #: Guild's wondrous item.
-SHIP_QUALITIES: tuple[str, ...] = (
-    "Shoddy",
-    "Standard",
-    "Superior",
-    "Excellent",
-    "Supernatural",
-)
-SHIP_QUALITY_DEFAULT = "Standard"
+ShipQuality = Literal["Shoddy", "Standard", "Superior", "Excellent", "Supernatural"]
+SHIP_QUALITIES: tuple[ShipQuality, ...] = get_args(ShipQuality)
+SHIP_QUALITY_DEFAULT: Final = "Standard"
 
+#: The lines of Hermetic Projects' ship table (HP p. 54), smallest first:
+#: rules.ships.SHIP_TYPES's keys.
+ShipTypeKey = Literal[
+    "ferry",
+    "lighter",
+    "river_barge",
+    "buss",
+    "medium_cog",
+    "large_cog",
+    "grain_barge",
+    "large_grain_barge",
+]
 
 #: What may become of a ship lost: sunk, or taken by another.
-SUNK, TAKEN = "Sunk", "Taken"
-SHIP_FATES: tuple[str, ...] = ("", SUNK, TAKEN)
+SUNK: Final = "Sunk"
+TAKEN: Final = "Taken"
+ShipFate = Literal["", "Sunk", "Taken"]
+SHIP_FATES: tuple[ShipFate, ...] = get_args(ShipFate)
 
 
 @dataclass
@@ -48,14 +57,14 @@ class Ship:
     men, at 8 a ton on a long voyage or 16 a quarter ton close to home.
     """
 
-    ship_type: str = ""
+    ship_type: ShipTypeKey | Literal[""] = ""
     kind_name: str = ""
     size: int = 5
     tons: int = 20
     crew: int = 8
     lateen: bool = False
     galley: bool = False
-    quality: str = SHIP_QUALITY_DEFAULT
+    quality: ShipQuality = SHIP_QUALITY_DEFAULT
     #: An Excellent ship's bonus (HP p. 63's example: +2).
     excellent_bonus: int = 2
     damage_lost: int = 0
@@ -70,7 +79,7 @@ class Ship:
     home_port: str = ""
     #: What became of her when she was lost: "" (still hers), "Sunk" or
     #: "Taken"; who took her, and when ("Summer 1221").
-    fate: str = ""
+    fate: ShipFate = ""
     fate_by: str = ""
     fate_when: str = ""
     #: Her own stops while she is apart from the fleet: none means she
@@ -83,16 +92,6 @@ class Ship:
     def from_dict(cls, data: dict[str, Any], name: str) -> Ship:
         """A saved ship, checked: `name` is the entry's, for the message."""
         d = known_fields(cls, data)
-        if d.get("fate", "") not in SHIP_FATES:
-            raise ValueError(
-                f"Ship {name}: unknown fate {d['fate']!r}; must be one of {SHIP_FATES}"
-            )
-        quality = d.get("quality", SHIP_QUALITY_DEFAULT)
-        if quality not in SHIP_QUALITIES:
-            raise ValueError(
-                f"Ship {name}: unknown quality {quality!r}; must be one of "
-                f"{SHIP_QUALITIES}"
-            )
         for key in (
             "size",
             "tons",

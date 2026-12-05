@@ -38,7 +38,7 @@ import zipfile
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field, fields, is_dataclass, replace
 from pathlib import Path
-from typing import Any, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from . import (
     __version__,
@@ -76,6 +76,7 @@ from .models import (
     Spell,
     Tribunal,
 )
+from .models.common import AuraRealm, is_one_of
 from .picture_files import HANDOUTS, MAPS, PORTRAITS, kept_path, kind, safe_name
 from .seat_view import seat_view
 from .story_kinds import STORY
@@ -448,7 +449,7 @@ class CovenantStub(TypedDict):
 
     name: str
     aura: int
-    aura_realm: str
+    aura_realm: AuraRealm | Literal[""]
 
 
 def _covenant_stubs(
@@ -940,7 +941,7 @@ def _read_stubs(data: dict[str, Any]) -> dict[str, dict[str, CovenantStub]]:
             or not name
             or not isinstance(aura, int)
             or isinstance(aura, bool)
-            or realm not in REALMS
+            or not is_one_of(realm, REALMS)
         ):
             raise ValueError(
                 f"the export's covenant {old_id!r} needs a name, an aura and "

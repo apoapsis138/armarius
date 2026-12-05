@@ -5,13 +5,14 @@ written. The rules that read them are rules.philosophy's."""
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal, get_args
 
 from .common import known_fields
 
 #: The three kinds of formula, each learned through its Academic Ability
 #: (Art & Academe p. 69).
-FORMULA_KINDS = ("inception", "reagent", "theriac")
+FormulaKind = Literal["inception", "reagent", "theriac"]
+FORMULA_KINDS: tuple[FormulaKind, ...] = get_args(FormulaKind)
 
 
 @dataclass
@@ -22,7 +23,7 @@ class Formula:
     (p. 71)."""
 
     name: str
-    kind: str = "theriac"
+    kind: FormulaKind = "theriac"
     level: int = 0
     lab_text: bool = False
 

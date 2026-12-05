@@ -196,7 +196,7 @@ def quality_adjustments(saga: Saga | None, book: Book) -> list[Adjustment]:
     opus = book_kinds.OPUS_TYPES.get(book.opus)
     if opus is not None and opus.quality:
         found.append(Adjustment(opus.name.lower(), opus.quality, opus.priced))
-    form = book_kinds.PHYSICAL_FORMS.get(book.physical_form)
+    form = book_kinds.physical_form(book.physical_form)
     if form is not None and form.quality:
         found.append(Adjustment(form.name.lower(), form.quality, form.priced))
     if extended_quality(saga):

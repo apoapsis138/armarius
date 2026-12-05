@@ -8,35 +8,42 @@ rules.menagerie's."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Final, Literal, get_args
 
 from ..arts import Form
 from .checked import one_of, text, whole
 from .common import Season, known_fields
 from .traits import new_instance_id
 
-MENAGERIE = "Menagerie"
+MENAGERIE: Final = "Menagerie"
 
 #: The three kinds of magical beast (HP p. 124): a Beast of Virtue, a
 #: Beast of Legend, or a Transformed Animal (no Might, never breeds true).
-BEAST_OF_VIRTUE, BEAST_OF_LEGEND, TRANSFORMED = (
-    "Beast of Virtue",
-    "Beast of Legend",
-    "Transformed Animal",
-)
-BEAST_KINDS: tuple[str, ...] = (BEAST_OF_VIRTUE, BEAST_OF_LEGEND, TRANSFORMED)
+BEAST_OF_VIRTUE: Final = "Beast of Virtue"
+BEAST_OF_LEGEND: Final = "Beast of Legend"
+TRANSFORMED: Final = "Transformed Animal"
+BeastKind = Literal["Beast of Virtue", "Beast of Legend", "Transformed Animal"]
+BEAST_KINDS: tuple[BeastKind, ...] = get_args(BeastKind)
 
-MALE, FEMALE, BOTH = "male", "female", "both"
-SEXES: tuple[str, ...] = (MALE, FEMALE, BOTH)
+MALE: Final = "male"
+FEMALE: Final = "female"
+BOTH: Final = "both"
+Sex = Literal["male", "female", "both"]
+SEXES: tuple[Sex, ...] = get_args(Sex)
 
-HERBIVORE, CARNIVORE = "herbivore", "carnivore"
-DIETS: tuple[str, ...] = (HERBIVORE, CARNIVORE)
+HERBIVORE: Final = "herbivore"
+CARNIVORE: Final = "carnivore"
+Diet = Literal["herbivore", "carnivore"]
+DIETS: tuple[Diet, ...] = get_args(Diet)
 
 #: What a breeding aims at (HP pp. 141-142): just young, the best of a
 #: breed (selective breeding), or a new line (crossbreeding).
-YOUNG, BEST, BEAST = "", "best", "beast"
-AIMS: tuple[str, ...] = (YOUNG, BEST, BEAST)
-AIM_LABELS: dict[str, str] = {
+YOUNG: Final = ""
+BEST: Final = "best"
+BEAST: Final = "beast"
+BreedingAim = Literal["", "best", "beast"]
+AIMS: tuple[BreedingAim, ...] = get_args(BreedingAim)
+AIM_LABELS: dict[BreedingAim, str] = {
     YOUNG: "Just for young",
     BEST: "For the best (the same breed)",
     BEAST: "For the beast (a new line)",
@@ -55,7 +62,7 @@ class Beast:
 
     id: str = field(default_factory=new_instance_id)
     name: str = ""
-    kind: str = BEAST_OF_VIRTUE
+    kind: BeastKind = BEAST_OF_VIRTUE
     #: Its kind of animal ("Goat", "Lion"): a kind holds several breeds
     #: (HP p. 131), and the Breeding Roll's -3 is for the only pair of
     #: their kind (HP p. 141).
@@ -69,9 +76,9 @@ class Beast:
     size: int = 0
     #: An animal intellect (Cunning): only such a beast can be tamed.
     cunning: bool = True
-    sex: str = FEMALE
+    sex: Sex = FEMALE
     count: int = 1
-    diet: str = HERBIVORE
+    diet: Diet = HERBIVORE
     #: Tamed by hand (a taming season in the app marks it too).
     tamed: bool = False
     #: Who is taming it (a character id), "" for no one.
@@ -145,7 +152,7 @@ class Breeding:
     dam_id: str = ""
     #: The pair's names when bred ("Bock × Geiß").
     pair: str = ""
-    aim: str = YOUNG
+    aim: BreedingAim = YOUNG
     #: The Breeding Roll's total and the botch dice that showed 0.
     total: int = 0
     botches: int = 0

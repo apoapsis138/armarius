@@ -12,39 +12,38 @@ disagree.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Final, Literal, get_args
 
 from .common import SEASONS, Season, known_fields
 from .traits import new_instance_id
 
 #: Where a marriage stands.
-BETROTHED, MARRIED, ENDED = "betrothed", "married", "ended"
-MARRIAGE_STATES: tuple[str, ...] = (BETROTHED, MARRIED, ENDED)
+BETROTHED: Final = "betrothed"
+MARRIED: Final = "married"
+ENDED: Final = "ended"
+MarriageState = Literal["betrothed", "married", "ended"]
+MARRIAGE_STATES: tuple[MarriageState, ...] = get_args(MarriageState)
 #: How it ended: he died first, she died first, or they parted
 #: (separated, or the marriage was annulled).
 HUSBAND_DIED, WIFE_DIED, PARTED = "husband", "wife", "part"
 MARRIAGE_ENDINGS: tuple[str, ...] = (HUSBAND_DIED, WIFE_DIED, PARTED)
 #: The bride's family, which sets how her dowry is worked out.
-NOBLE, MERCHANT, VILLEIN = "noble", "merchant", "villein"
-MARRIAGE_FAMILIES: tuple[str, ...] = (NOBLE, MERCHANT, VILLEIN)
+NOBLE: Final = "noble"
+MERCHANT: Final = "merchant"
+VILLEIN: Final = "villein"
+MarriageFamily = Literal["noble", "merchant", "villein"]
+MARRIAGE_FAMILIES: tuple[MarriageFamily, ...] = get_args(MarriageFamily)
 #: The custom her dowry is held under (Lords of Men p. 11), or another the
 #: troupe sets. Italy and much of France share how he holds it, but only
 #: Italy's says where it goes when she dies first, so they are two choices
 #: ("italy" was saved for both before they split; it now means Italy).
-ITALY, FRANCE_MANAGES, FRANCE, ENGLAND, OTHER_CUSTOM = (
-    "italy",
-    "france_manages",
-    "france",
-    "england",
-    "other",
-)
-MARRIAGE_CUSTOMS: tuple[str, ...] = (
-    ITALY,
-    FRANCE_MANAGES,
-    FRANCE,
-    ENGLAND,
-    OTHER_CUSTOM,
-)
+ITALY: Final = "italy"
+FRANCE_MANAGES: Final = "france_manages"
+FRANCE: Final = "france"
+ENGLAND: Final = "england"
+OTHER_CUSTOM: Final = "other"
+MarriageCustom = Literal["italy", "france_manages", "france", "england", "other"]
+MARRIAGE_CUSTOMS: tuple[MarriageCustom, ...] = get_args(MarriageCustom)
 #: The statement once shared by both kinds of bride ("paid in rights or
 #: goods"), saved before it split into a noble's (other rights, not land or
 #: money: LoM p. 11) and a merchant's (assets, land among them, not money:
@@ -52,8 +51,12 @@ MARRIAGE_CUSTOMS: tuple[str, ...] = (
 OLD_GOODS_POINT, NOBLE_RIGHTS_POINT, MERCHANT_ASSETS_POINT = "goods", "rights", "assets"
 #: A merchant bride's father's Social Status against the groom's (C&G
 #: p. 113).
-SAME_STATUS, ONE_HIGHER, TWO_HIGHER, LOWER = "same", "one", "two", "lower"
-MERCHANT_STANDINGS: tuple[str, ...] = (SAME_STATUS, ONE_HIGHER, TWO_HIGHER, LOWER)
+SAME_STATUS: Final = "same"
+ONE_HIGHER: Final = "one"
+TWO_HIGHER: Final = "two"
+LOWER: Final = "lower"
+MerchantStanding = Literal["same", "one", "two", "lower"]
+MERCHANT_STANDINGS: tuple[MerchantStanding, ...] = get_args(MerchantStanding)
 #: How a spouse links to a record: a saga character, or a lord himself.
 CHARACTER_REF, NEIGHBOUR_REF = "character:", "neighbour:"
 
@@ -82,8 +85,8 @@ class Marriage:
     groom_house: str | None = None
     season: Season = "Spring"
     year: int = 1220
-    state: str = BETROTHED
-    family: str = NOBLE
+    state: MarriageState = BETROTHED
+    family: MarriageFamily = NOBLE
     heiress: bool = False
     #: A noble family's land, in manors; the eldest son's patrimony kept
     #: out of the division (the French sphere), which takes the eldest son
@@ -95,9 +98,9 @@ class Marriage:
     #: A merchant father's yearly profit, in pounds, and his Social
     #: Status against the groom's.
     profit: int = 0
-    standing: str = SAME_STATUS
+    standing: MerchantStanding = SAME_STATUS
     points: list[str] = field(default_factory=list)
-    custom: str = FRANCE
+    custom: MarriageCustom = FRANCE
     dowry: str = ""
     her_consent: bool = True
     father_consent: bool = True

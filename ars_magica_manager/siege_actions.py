@@ -28,6 +28,7 @@ from .commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
 from .models import WALLS, Saga, Siege, SiegeEvent
+from .models.conflicts import SiegeQuality
 from .rules import dice
 from .rules import siege as rules
 
@@ -157,10 +158,9 @@ STORIES: list[tuple[str, str]] = [
 ]
 
 
-def _better(quality: str) -> str | None:
-    order = list(rules.SUPPLIES)
-    at = order.index(quality)
-    return order[at + 1] if at + 1 < len(order) else None
+def _better(quality: SiegeQuality) -> SiegeQuality | None:
+    at = rules.QUALITIES.index(quality)
+    return rules.QUALITIES[at + 1] if at + 1 < len(rules.QUALITIES) else None
 
 
 def _story_fields() -> list[DialogField]:

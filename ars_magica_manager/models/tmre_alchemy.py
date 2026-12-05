@@ -6,14 +6,16 @@ rules.tmre_alchemy's."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Final, Literal, get_args
 
 from ..arts import Form
 from .common import Season, known_fields
 
 #: What a digestion makes: raw vis, or ready-opened enchantment spaces.
-DIGEST_VIS, DIGEST_SPACES = "vis", "spaces"
-DIGEST_PRODUCTS: tuple[str, ...] = (DIGEST_VIS, DIGEST_SPACES)
+DIGEST_VIS: Final = "vis"
+DIGEST_SPACES: Final = "spaces"
+DigestProduct = Literal["vis", "spaces"]
+DIGEST_PRODUCTS: tuple[DigestProduct, ...] = get_args(DigestProduct)
 
 
 def _whole(value: object, what: str) -> int:
@@ -38,7 +40,7 @@ class Digestion:
     Lab Total so far."""
 
     lab_id: str | None = None
-    product: str = DIGEST_VIS
+    product: DigestProduct = DIGEST_VIS
     form: Form | Literal[""] = ""
     shape_bonus: int = 0
     device_id: str | None = None

@@ -4,18 +4,23 @@ Detail. A blank religion counts as Christian, as most of Mythic Europe is
 
 from __future__ import annotations
 
-CHRISTIAN = "Christian"
-MUSLIM = "Muslim"
-JEWISH = "Jewish"
-MAZDEAN = "Mazdean"
-PAGAN = "Pagan"
-OTHER = "Other"
+from typing import Final, Literal, get_args
+
+from .common import is_one_of
+
+CHRISTIAN: Final = "Christian"
+MUSLIM: Final = "Muslim"
+JEWISH: Final = "Jewish"
+MAZDEAN: Final = "Mazdean"
+PAGAN: Final = "Pagan"
+OTHER: Final = "Other"
 
 #: The religions a character may hold, in the order the form lists them.
-RELIGIONS = (CHRISTIAN, MUSLIM, JEWISH, MAZDEAN, PAGAN, OTHER)
+Religion = Literal["Christian", "Muslim", "Jewish", "Mazdean", "Pagan", "Other"]
+RELIGIONS: tuple[Religion, ...] = get_args(Religion)
 
 #: Words in a religion typed as free text, and the religion each means.
-_WORDS: tuple[tuple[str, str], ...] = (
+_WORDS: tuple[tuple[str, Religion], ...] = (
     ("christ", CHRISTIAN),
     ("catholic", CHRISTIAN),
     ("orthodox", CHRISTIAN),
@@ -36,12 +41,17 @@ _WORDS: tuple[tuple[str, str], ...] = (
 )
 
 
-def religion_from_text(text: str) -> str:
+def religion_from_text(text: str) -> Religion | Literal[""]:
     """One of RELIGIONS for a religion saved as free text before it was a
     list ("Roman Catholic" is Christian); blank stays blank, and words the
     list doesn't know are Other."""
     plain = text.strip()
-    if not plain or plain in RELIGIONS:
+    if not plain:
+        return ""
+    if is_one_of(plain, RELIGIONS):
         return plain
     folded = plain.casefold()
-    return next((faith for word, faith in _WORDS if word in folded), OTHER)
+    for word, faith in _WORDS:
+        if word in folded:
+            return faith
+    return OTHER

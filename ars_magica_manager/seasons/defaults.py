@@ -10,12 +10,16 @@ year's end). Each kind can be set to Nothing instead.
 
 from __future__ import annotations
 
+from typing import Final
+
 from ..models import Character, Saga, SeasonPlan, XpAllocation
 from ..rules import activities as rules
 from .plans import unplanned
 
-EXPOSURE = "exposure"
-NOTHING = "nothing"
+EXPOSURE: Final = "exposure"
+NOTHING: Final = "nothing"
+#: The choices, as a select field's (label, value) pairs: the values are
+#: models.saga.Unplanned's, in its order.
 OPTIONS: list[tuple[str, str]] = [("Work / Exposure", EXPOSURE), ("Nothing", NOTHING)]
 #: A grog's default year: 2 xp of Exposure each season.
 GROG_YEAR_XP = 8

@@ -288,13 +288,16 @@ from .holdings import CraftField as CraftField
 from .holdings import Economics as Economics
 from .holdings import GearQuality as GearQuality
 from .holdings import GiftChoice as GiftChoice
+from .holdings import HolderKind as HolderKind
 from .holdings import IncomeSource as IncomeSource
 from .holdings import IncomeType as IncomeType
 from .holdings import Inhabitant as Inhabitant
+from .holdings import InhabitantKind as InhabitantKind
 from .holdings import Loyalty as Loyalty
 from .holdings import OtherCovenfolkRole as OtherCovenfolkRole
 from .holdings import Population as Population
 from .holdings import Possession as Possession
+from .holdings import PossessionKind as PossessionKind
 from .holdings import Purchase as Purchase
 from .holdings import PurchaseKind as PurchaseKind
 from .holdings import blank_choices_as_text as blank_choices_as_text

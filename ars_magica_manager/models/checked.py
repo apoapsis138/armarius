@@ -7,6 +7,7 @@ the Menagerie's (models.menagerie), which the projects' record holds."""
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 
@@ -19,12 +20,12 @@ def whole(value: Any, what: str, least: int | None = 0) -> int:
     return value
 
 
-def one_of(value: Any, allowed: tuple[str, ...], what: str) -> str:
-    """`value` as one of the words `allowed`."""
-    text = str(value)
-    if text not in allowed:
-        raise ValueError(f"{what}: {text!r} is not one of {', '.join(allowed)}.")
-    return text
+def one_of[T: str](value: Any, allowed: Collection[T], what: str) -> T:
+    """`value` as one of the words `allowed` (a closed set's tuple)."""
+    found = next((word for word in allowed if word == str(value)), None)
+    if found is None:
+        raise ValueError(f"{what}: {value!r} is not one of {', '.join(allowed)}.")
+    return found
 
 
 def text(value: Any, what: str) -> str:

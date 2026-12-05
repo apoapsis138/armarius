@@ -33,7 +33,6 @@ from ..form_spec import DialogField, attr, description_field, pairs
 from ..markup import escape, problem
 from ..models import (
     BOOK_TYPES,
-    DEVICE_TYPES,
     LAB_TEXT_KINDS,
     TEXT_ENCHANTMENT,
     TEXT_LONGEVITY,
@@ -45,6 +44,7 @@ from ..models import (
     Covenant,
     Saga,
 )
+from ..models.books import TEXT_DEVICE_TYPES
 from ..rules import hybrid_magic as hybrid
 from ..rules import library
 from . import spell as spell_forms
@@ -502,7 +502,7 @@ def _lab_text_fields(book: Book | None, shows: _BookShows) -> list[DialogField]:
             "Device",
             "select",
             attr(book, "device_type", ""),
-            options=pairs((*DEVICE_TYPES, "Talisman")),
+            options=pairs(TEXT_DEVICE_TYPES),
             allow_blank=True,
             placeholder="(not recorded)",
             show_if=lambda v: shows.text_kind(v) == TEXT_ENCHANTMENT,

@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from ..models import Book, Covenant, Possession, Saga
+from ..models.covenant import PowerLevelName
 from . import enchantment
 from . import library as book_rules
 
@@ -49,7 +50,7 @@ class BaseCovenant:
 
     key: str
     name: str
-    power_level: str
+    power_level: PowerLevelName
     build_points: int
     #: (level, quality) of each Art and Ability summa.
     art_summae: tuple[tuple[int, int], ...]

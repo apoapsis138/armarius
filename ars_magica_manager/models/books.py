@@ -3,10 +3,27 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal, get_args
+from typing import Any, Final, Literal, get_args
 
 from ..arts import ART_BY_NAME, Art, SpellForm, Technique
 from .common import ExperimentalEffect, experimental_effects, known_fields
+from .devices import DeviceType
+from .holdings import HolderKind
+
+#: How a copy is made: book_kinds.PHYSICAL_FORMS's keys, in its order.
+PhysicalForm = Literal[
+    "Exemplar",
+    "Flap-bound",
+    "Juvenilia",
+    "Edition de luxe",
+    "Treasure-bound",
+    "Ex libris",
+    "Holographic",
+    "Huge codex",
+    "Congregational",
+    "Unbound",
+    "Damaged",
+]
 
 #: Standard Hermetic Ranges, Durations and Targets (ArM5 Chapter Nine), in the
 #: book's order. Supplements add their own (Road, Bargain...), kept as typed.
@@ -70,21 +87,22 @@ BOOK_TYPE_PLURALS: dict[str, str] = {
 #: What a Lab Text records (`Book.text_kind`): a spell, an
 #: enchanted device's effect, a Longevity Ritual, or anything else (a tamed
 #: creature, a Discovery, a familiar's bond power).
-TEXT_SPELL = "Spell"
-TEXT_ENCHANTMENT = "Enchantment"
-TEXT_LONGEVITY = "Longevity Ritual"
-TEXT_OTHER = "Other"
-LAB_TEXT_KINDS: tuple[str, ...] = (
-    TEXT_SPELL,
-    TEXT_ENCHANTMENT,
-    TEXT_LONGEVITY,
-    TEXT_OTHER,
-)
+TEXT_SPELL: Final = "Spell"
+TEXT_ENCHANTMENT: Final = "Enchantment"
+TEXT_LONGEVITY: Final = "Longevity Ritual"
+TEXT_OTHER: Final = "Other"
+LabTextKind = Literal["Spell", "Enchantment", "Longevity Ritual", "Other"]
+LAB_TEXT_KINDS: tuple[LabTextKind, ...] = get_args(LabTextKind)
+#: The kind of device an enchantment's Lab Text was written from: a
+#: device's type, or a Talisman (whose texts only its maker can use).
+TextDeviceType = DeviceType | Literal["Talisman"]
+TEXT_DEVICE_TYPES: tuple[TextDeviceType, ...] = (*get_args(DeviceType), "Talisman")
 #: What a Tractatus is written on.
-TRACTATUS_SUBJECTS: tuple[str, ...] = ("Art", "Ability")
+TractatusSubject = Literal["Art", "Ability"]
+TRACTATUS_SUBJECTS: tuple[TractatusSubject, ...] = get_args(TractatusSubject)
 #: Who can own a book (`Book.owner_kind`). A book with no owner is unassigned
 #: and files under the saga.
-BOOK_OWNER_KINDS: tuple[str, ...] = ("covenant", "laboratory", "character")
+BOOK_OWNER_KINDS: tuple[HolderKind, ...] = get_args(HolderKind)
 
 
 @dataclass
@@ -100,11 +118,12 @@ class Book:
     type: BookType = "Other"
     language: str = "Latin"
     author: str = ""
-    owner_kind: str | None = None  # one of BOOK_OWNER_KINDS, or None
+    owner_kind: HolderKind | None = None
     owner_id: str | None = None
     year_published: int | None = None
     description: str = ""
-    subject_kind: str = ""  # a Tractatus's TRACTATUS_SUBJECTS entry
+    #: What a Tractatus is on (TRACTATUS_SUBJECTS); "" for other books.
+    subject_kind: TractatusSubject | Literal[""] = ""
     art: Art | Literal[""] = ""
     ability: str = ""
     level: int | None = None
@@ -128,11 +147,11 @@ class Book:
     #: -- an enchantment's Range / Duration / Target, kind of device and
     #: shape and material, or a Longevity Ritual's subject (not `subject`:
     #: that key marks a pre-Library-tab save, see from_dict).
-    text_kind: str = ""
+    text_kind: LabTextKind | Literal[""] = ""
     technique: Technique | Literal[""] = ""
     form: SpellForm | Literal[""] = ""
     effect_rdt: str = ""
-    device_type: str = ""
+    device_type: TextDeviceType | Literal[""] = ""
     shape_material: str = ""
     ritual_subject: str = ""
     #: An enchantment's Lab Text: what experimenting left on the effect
@@ -153,7 +172,7 @@ class Book:
     copy_of: str | None = None
     #: How the copy is made (book_kinds.PHYSICAL_FORMS: "Exemplar",
     #: "Flap-bound"...), or "" for an ordinary bound book.
-    physical_form: str = ""
+    physical_form: PhysicalForm | Literal[""] = ""
     #: Its craftsmanship, under the extended book Quality rule
     #: (book_kinds.CRAFT keys: "scribe", "binder", "illuminator",
     #: "resonance", "story_resonance", "clarified").

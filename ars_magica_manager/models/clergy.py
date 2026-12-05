@@ -6,31 +6,35 @@ Church and the canon-court cases he has stood in (The Church pp. 33-38,
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Final, Literal, get_args
 
 from .common import Season, known_fields
 from .traits import new_instance_id
 
 #: A cleric's standing: in good standing, Irregular (no Faith Points until
 #: he confesses) or Excommunicated (The Church p. 37).
-GOOD_STANDING = "good"
-IRREGULAR = "irregular"
-EXCOMMUNICATED = "excommunicated"
-STANDINGS: tuple[str, ...] = (GOOD_STANDING, IRREGULAR, EXCOMMUNICATED)
+GOOD_STANDING: Final = "good"
+IRREGULAR: Final = "irregular"
+EXCOMMUNICATED: Final = "excommunicated"
+ChurchStanding = Literal["good", "irregular", "excommunicated"]
+STANDINGS: tuple[ChurchStanding, ...] = get_args(ChurchStanding)
 
 #: How a petition is made: by letter or in an audience (The Church p. 47).
-WRITTEN = "written"
-AUDIENCE = "audience"
-PETITION_METHODS: tuple[str, ...] = (WRITTEN, AUDIENCE)
+WRITTEN: Final = "written"
+AUDIENCE: Final = "audience"
+PetitionMethod = Literal["written", "audience"]
+PETITION_METHODS: tuple[PetitionMethod, ...] = get_args(PetitionMethod)
 
 #: A canon case's sides, and its verdicts.
-ACCUSED = "accused"
-ACCUSER = "accuser"
-CASE_ROLES: tuple[str, ...] = (ACCUSED, ACCUSER)
-PENDING = "pending"
-ACQUITTED = "acquitted"
-GUILTY = "guilty"
-VERDICTS: tuple[str, ...] = (PENDING, ACQUITTED, GUILTY)
+ACCUSED: Final = "accused"
+ACCUSER: Final = "accuser"
+CaseRole = Literal["accused", "accuser"]
+CASE_ROLES: tuple[CaseRole, ...] = get_args(CaseRole)
+PENDING: Final = "pending"
+ACQUITTED: Final = "acquitted"
+GUILTY: Final = "guilty"
+Verdict = Literal["pending", "acquitted", "guilty"]
+VERDICTS: tuple[Verdict, ...] = get_args(Verdict)
 
 
 def _check_int(record: str, d: dict[str, Any], *keys: str) -> None:
@@ -101,7 +105,7 @@ class Petition:
     #: "" for none), which set its Ease Factor.
     example: str = ""
     ease: int = 9
-    method: str = WRITTEN
+    method: PetitionMethod = WRITTEN
     #: A written petition's scribe: his name, and his Communication +
     #: Church Lore, used instead of the petitioner's (None: his own).
     scribe: str = ""
@@ -180,13 +184,13 @@ class CanonCase:
     charge: str
     #: Whom or what it is about.
     what: str = ""
-    role: str = ACCUSED
+    role: CaseRole = ACCUSED
     court: str = ""
     season: Season | Literal[""] = ""
     year: int | None = None
     #: About a dozen oath-helpers swore to the accused's good character.
     compurgation: bool = False
-    verdict: str = PENDING
+    verdict: Verdict = PENDING
     #: rules.clergy.PUNISHMENTS' names; "" while not guilty.
     punishment: str = ""
     note: str = ""
@@ -211,7 +215,7 @@ class ChurchCareer:
     grade: str = ""
     #: The diocese he was born in, where he is ordained (The Church p. 33).
     diocese: str = ""
-    standing: str = GOOD_STANDING
+    standing: ChurchStanding = GOOD_STANDING
     #: His benefice, curacy or office: a priest needs one to be ordained.
     benefice: str = ""
     #: A botched examination: he may sit it again only once a petition

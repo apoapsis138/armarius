@@ -6,19 +6,20 @@ records."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Final, Literal, get_args
 
 from ..story_kinds import moved_threat, place_involved
-from .common import Season, Secret, known_fields, move_secrets
+from .common import AuraRealm, Season, Secret, known_fields, move_secrets
 from .traits import new_instance_id
 
 #: How much of a character or covenant is written down: a line, a sketch
 #: (the statblock that matters), or the full record. Only a Full record
 #: takes part in play (world.takes_part_in_play).
-LINE = "Line"
-SKETCH = "Sketch"
-FULL = "Full"
-DETAIL_LEVELS: tuple[str, ...] = (LINE, SKETCH, FULL)
+LINE: Final = "Line"
+SKETCH: Final = "Sketch"
+FULL: Final = "Full"
+DetailLevel = Literal["Line", "Sketch", "Full"]
+DETAIL_LEVELS: tuple[DetailLevel, ...] = get_args(DetailLevel)
 
 #: An attitude's least and greatest score.
 ATTITUDE_RANGE = (-3, 3)
@@ -134,8 +135,8 @@ class Neighbour:
     ruler: str = ""
     #: The neighbour it answers to (its liege, its bishop), by id.
     answers_to: str | None = None
-    #: One of common.REALMS, or "".
-    realm: str = ""
+    #: Its realm (a place's: its aura's, which may be Lunar), or "".
+    realm: AuraRealm | Literal[""] = ""
     #: The place it is in (a place's: the place it is inside), by id, and
     #: which of that place's levels (0 for the surface; places.py).
     place_id: str | None = None

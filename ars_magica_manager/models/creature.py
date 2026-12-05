@@ -8,7 +8,14 @@ from typing import Any, Literal
 
 from ..arts import Art, Form
 from .character import Wounds
-from .common import FatigueLevel, Season, Secret, known_fields, move_secrets
+from .common import (
+    FatigueLevel,
+    Realm,
+    Season,
+    Secret,
+    known_fields,
+    move_secrets,
+)
 from .traits import (
     Ability,
     Characteristics,
@@ -17,6 +24,12 @@ from .traits import (
     new_instance_id,
 )
 from .world import SKETCH, Attitude, Favour, Link, read_standing
+
+#: The dramatis personae a faerie may play (RoP: Faerie pp. 140-142):
+#: rules.faerie_build.ROLES's keys.
+FaerieRole = Literal[
+    "Hero", "Villain", "Donor", "Helper", "Princess", "Task-Setter", "False Hero"
+]
 
 
 @dataclass
@@ -85,7 +98,7 @@ class Creature:
     many: bool = False
     how_many: str = ""
     #: One of common.REALMS, or "" for a mundane beast.
-    realm: str = ""
+    realm: Realm | Literal[""] = ""
     might: int = 0
     #: The Form its Might is aligned to; one of FORMS, or "".
     might_form: Form | Literal[""] = ""
@@ -101,7 +114,7 @@ class Creature:
     #: A faerie's role in the stories it plays (one of rules.faerie_build.
     #: ROLES, or "") and the story it wants, in a line (Realms of Power:
     #: Faerie pp. 40, 140-142); only a Faerie creature has them.
-    faerie_role: str = ""
+    faerie_role: FaerieRole | Literal[""] = ""
     faerie_story: str = ""
     #: A vampire (a faerie, Against the Dark pp. 115-117): the precautions
     #: that alone stop it forming (all must be met), the limitations it

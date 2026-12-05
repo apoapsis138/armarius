@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from ...models.common import Realm
 from ...tribunal_packages import theban as package
 from ...tribunal_packages.theban import THEBAN
 from ..builder import Secrets, paragraphs, titled
@@ -373,7 +374,7 @@ RULINGS: tuple[tuple[int | None, str, str], ...] = (
 
 #: Each ruined, abandoned or lost covenant: (key, name, region key in
 #: `theban.places`, realm, aura, status, summary, secret).
-RUINS: tuple[tuple[str, str, str, str, int, str, str, Secrets], ...] = (
+RUINS: tuple[tuple[str, str, str, Realm, int, str, str, Secrets], ...] = (
     (
         "dorostolon",
         "Dorostolon",

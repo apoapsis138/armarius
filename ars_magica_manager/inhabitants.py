@@ -21,6 +21,7 @@ from .models import (
     Character,
     Covenant,
     Inhabitant,
+    InhabitantKind,
     Saga,
     blank_choices_as_text,
     character_age,
@@ -155,7 +156,10 @@ def addable_characters(saga: Saga, covenant: Covenant, kind: str) -> list[Charac
 
 
 def take_in(
-    covenant: Covenant, kind: str, character: Character, year: int | None = None
+    covenant: Covenant,
+    kind: InhabitantKind,
+    character: Character,
+    year: int | None = None,
 ) -> None:
     """Put a character on `kind`'s list: they join the covenant, and count
     as an inhabitant again if they had been taken off. `year`, when given,
@@ -825,7 +829,7 @@ def _listed_record_id(covenant: Covenant, kind: str, name: str) -> str:
 
 def save_entry(
     covenant: Covenant,
-    kind: str,
+    kind: InhabitantKind,
     entry: InhabitantEntry | None,
     values: dict[str, Any],
     grog: Character | None = None,
@@ -861,7 +865,9 @@ def save_entry(
         )
 
 
-def mark_departed(covenant: Covenant, kind: str, entry: InhabitantEntry) -> None:
+def mark_departed(
+    covenant: Covenant, kind: InhabitantKind, entry: InhabitantEntry
+) -> None:
     """A character listed from its sheet stops counting as an inhabitant
     (they stay in the covenant on their sheet)."""
     if entry.record is not None and entry.record in covenant.inhabitants:
@@ -884,7 +890,9 @@ def form_problem(values: dict[str, Any]) -> str | None:
     return None
 
 
-def bought_kind(ability: str, category: str, *, teacher: bool = False) -> str:
+def bought_kind(
+    ability: str, category: str, *, teacher: bool = False
+) -> InhabitantKind:
     """Which covenfolk category a person bought with Build Points belongs
     to, from the Ability they serve the covenant with: the Build Points
     rules call them all specialists, but the covenant's finances count a

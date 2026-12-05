@@ -12,7 +12,7 @@ Hermetic Projects pp. 9-118."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Final, Literal, get_args
 
 from .checked import one_of as _one_of
 from .checked import text as _text
@@ -21,35 +21,40 @@ from .common import Season, known_fields
 from .menagerie import MENAGERIE, Beast, Breeding, beasts_from, breedings_from
 from .traits import new_instance_id
 
-GREAT_TOWER = "Great Tower"
-BURNING_CITY = "Burning City"
-INTANGIBLE_ASSASSIN = "Intangible Assassin"
-LIVING_CORPSE = "Living Corpse"
+GREAT_TOWER: Final = "Great Tower"
+BURNING_CITY: Final = "Burning City"
+INTANGIBLE_ASSASSIN: Final = "Intangible Assassin"
+LIVING_CORPSE: Final = "Living Corpse"
 #: The projects followed stage by stage: the Burning City (HP pp. 9-28),
 #: the Intangible Assassin (pp. 77-95) and the Living Corpse (pp. 96-118).
-STAGED_KINDS: tuple[str, ...] = (BURNING_CITY, INTANGIBLE_ASSASSIN, LIVING_CORPSE)
+StagedKind = Literal["Burning City", "Intangible Assassin", "Living Corpse"]
+STAGED_KINDS: tuple[StagedKind, ...] = get_args(StagedKind)
 #: The kinds of project a covenant can begin: a Great Tower (HP pp.
 #: 36-41), a Menagerie of magical beasts (HP pp. 119-142), or one of the
 #: staged projects.
-PROJECT_KINDS: tuple[str, ...] = (GREAT_TOWER, MENAGERIE, *STAGED_KINDS)
+ProjectKind = Literal["Great Tower", "Menagerie"] | StagedKind
+PROJECT_KINDS: tuple[ProjectKind, ...] = (GREAT_TOWER, MENAGERIE, *STAGED_KINDS)
 
 #: The quality of a piece of work, worst first (City & Guild p. 67).
-SHODDY, STANDARD, SUPERIOR, EXCELLENT = "Shoddy", "Standard", "Superior", "Excellent"
-QUALITIES: tuple[str, ...] = (SHODDY, STANDARD, SUPERIOR, EXCELLENT)
+SHODDY: Final = "Shoddy"
+STANDARD: Final = "Standard"
+SUPERIOR: Final = "Superior"
+EXCELLENT: Final = "Excellent"
+WorkQuality = Literal["Shoddy", "Standard", "Superior", "Excellent"]
+QUALITIES: tuple[WorkQuality, ...] = get_args(WorkQuality)
 
 #: What a work on a tower is: a Creo ritual, a master mason's building
 #: seasons, a season repairing a damage level, a season rebuilding a
 #: shoddy section as standard, a stress check, or anything else.
-RITUAL, BUILDING, REPAIR, REBUILD, STRESS, OTHER = (
-    "ritual",
-    "building",
-    "repair",
-    "rebuild",
-    "stress",
-    "other",
-)
-WORK_KINDS: tuple[str, ...] = (RITUAL, BUILDING, REPAIR, REBUILD, STRESS, OTHER)
-WORK_KIND_LABELS: dict[str, str] = {
+RITUAL: Final = "ritual"
+BUILDING: Final = "building"
+REPAIR: Final = "repair"
+REBUILD: Final = "rebuild"
+STRESS: Final = "stress"
+OTHER: Final = "other"
+WorkKind = Literal["ritual", "building", "repair", "rebuild", "stress", "other"]
+WORK_KINDS: tuple[WorkKind, ...] = get_args(WorkKind)
+WORK_KIND_LABELS: dict[WorkKind, str] = {
     RITUAL: "Ritual",
     BUILDING: "Mason's building",
     REPAIR: "Repair",
@@ -59,15 +64,21 @@ WORK_KIND_LABELS: dict[str, str] = {
 }
 
 #: A stress check's outcome.
-HELD, DAMAGED, BOTCHED = "Held", "Damaged", "Botched"
-STRESS_OUTCOMES: tuple[str, ...] = (HELD, DAMAGED, BOTCHED)
+HELD: Final = "Held"
+DAMAGED: Final = "Damaged"
+BOTCHED: Final = "Botched"
+StressOutcome = Literal["Held", "Damaged", "Botched"]
+STRESS_OUTCOMES: tuple[StressOutcome, ...] = get_args(StressOutcome)
 
 #: What a craft device adds (HP pp. 39-41): +1 to the mason's Craft: Mason
 #: for how fast he builds (each kind of device once), +1 to stress checks
 #: for each Flying Buttress, or +1 Innovation (the Water Wheel).
-CRAFT, BUTTRESS, INNOVATION = "craft", "buttress", "innovation"
-DEVICE_KINDS: tuple[str, ...] = (CRAFT, BUTTRESS, INNOVATION)
-DEVICE_KIND_LABELS: dict[str, str] = {
+CRAFT: Final = "craft"
+BUTTRESS: Final = "buttress"
+INNOVATION: Final = "innovation"
+DeviceKind = Literal["craft", "buttress", "innovation"]
+DEVICE_KINDS: tuple[DeviceKind, ...] = get_args(DeviceKind)
+DEVICE_KIND_LABELS: dict[DeviceKind, str] = {
     CRAFT: "+1 Craft: Mason (building rate)",
     BUTTRESS: "+1 to stress checks (a Flying Buttress)",
     INNOVATION: "+1 Innovation (the Water Wheel)",
@@ -81,7 +92,7 @@ class ProjectWork:
     outcome and the damage levels lost."""
 
     id: str = field(default_factory=new_instance_id)
-    kind: str = RITUAL
+    kind: WorkKind = RITUAL
     name: str = ""
     season: Season = "Spring"
     year: int = 1220
@@ -89,7 +100,7 @@ class ProjectWork:
     levels: int = 0
     #: The quality of what it built (QUALITIES), "" for a work that built
     #: nothing. A ritual whose Finesse roll failed is Shoddy (HP p. 39).
-    quality: str = ""
+    quality: WorkQuality | Literal[""] = ""
     #: A mason's building: how many seasons the entry covers.
     seasons: int = 1
     #: Who did it: the caster or the mason (a character id), "" for none.
@@ -97,7 +108,7 @@ class ProjectWork:
     #: A rebuild: the work whose shoddy section it made standard (HP p. 38).
     rebuilt: str = ""
     #: A stress check: Held, Damaged or Botched, and the damage levels lost.
-    outcome: str = ""
+    outcome: StressOutcome | Literal[""] = ""
     damage: int = 0
     #: The roll, as worked out (the ledger's line).
     details: str = ""
@@ -120,13 +131,11 @@ class ProjectWork:
         d["seasons"] = _whole(d.get("seasons", 1), f"{label}: seasons")
         d["damage"] = _whole(d.get("damage", 0), f"{label}: damage levels")
         quality = d.get("quality") or ""
-        if quality:
-            _one_of(quality, QUALITIES, f"{label}: quality")
-        d["quality"] = quality
+        d["quality"] = quality and _one_of(quality, QUALITIES, f"{label}: quality")
         outcome = d.get("outcome") or ""
-        if outcome:
-            _one_of(outcome, STRESS_OUTCOMES, f"{label}: outcome")
-        d["outcome"] = outcome
+        d["outcome"] = outcome and _one_of(
+            outcome, STRESS_OUTCOMES, f"{label}: outcome"
+        )
         for key in ("name", "who", "rebuilt", "details", "note", "stage"):
             d[key] = _text(d.get(key), f"{label}: {key}")
         return cls(**d)
@@ -168,7 +177,7 @@ class CraftDevice:
     effect: str = ""
     #: What it is made as ("a crane", "a leather glove").
     shape: str = ""
-    kind: str = CRAFT
+    kind: DeviceKind = CRAFT
     #: Flying Buttresses: how many stand (each +1 to stress checks).
     count: int = 1
     description: str = ""
@@ -195,7 +204,7 @@ class HermeticProject:
 
     id: str = field(default_factory=new_instance_id)
     name: str = ""
-    kind: str = GREAT_TOWER
+    kind: ProjectKind = GREAT_TOWER
     season: Season = "Spring"
     year: int = 1220
     #: The master mason (a character id), "" for none yet.

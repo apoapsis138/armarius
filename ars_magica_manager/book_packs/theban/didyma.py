@@ -26,6 +26,7 @@ from ...models import (
 )
 from ...models.books import TEXT_ENCHANTMENT, TEXT_SPELL
 from ...models.creature import BodyVis
+from ...models.devices import UsesPerDay
 from ...models.holdings import Possession
 from ...models.world import FULL
 from ...tribunal_packages import theban as package
@@ -2824,7 +2825,7 @@ def _effect(
     level: int,
     words: str,
     *,
-    uses: str = "Unlimited",
+    uses: UsesPerDay = "Unlimited",
     penetration: int = 0,
     requisites: str = "",
     constant: bool = False,

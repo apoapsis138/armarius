@@ -23,6 +23,7 @@ from ..models import (
     InstilledEffect,
     Saga,
 )
+from ..models.devices import UsesPerDay
 from .rounding import round_up
 from .scores import ability_level
 
@@ -192,7 +193,7 @@ def is_opened(saga: Saga, device: EnchantedDevice) -> bool:
 
 def _level_parts(
     level: int,
-    uses_per_day: str | None,
+    uses_per_day: UsesPerDay | None,
     penetration: int,
     modifications: Sequence[tuple[str, int]],
     *,
@@ -255,12 +256,14 @@ BOND_MODIFICATIONS: tuple[tuple[str, str, int], ...] = tuple(
 )
 
 
-def frequency_of(uses: int) -> str:
+def frequency_of(uses: int) -> UsesPerDay:
     """The Effect Frequency row a bond power's count of uses a day is
     priced at: the row at or above it, and 0 (or more than 50) unlimited
-    (DE p. 256)."""
-    counts = sorted(int(k) for k in EFFECT_FREQUENCIES if k.isdigit())
-    return next((str(c) for c in counts if uses > 0 and c >= uses), "Unlimited")
+    (DE p. 256). The rows are in order, fewest first."""
+    for row in EFFECT_FREQUENCIES:
+        if uses > 0 and row.isdigit() and int(row) >= uses:
+            return row
+    return "Unlimited"
 
 
 def bond_power_breakdown(power: BondPower) -> list[tuple[str, int]]:

@@ -24,6 +24,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import FEE_SERVICE, FEE_VIS, Character, GuestStay
+from ..models.character import FeeKind
 
 SOURCE = (
     "Ars Magica Definitive Edition pp. 381, 518; Covenants pp. 96-98; "
@@ -37,7 +38,7 @@ class Terms:
     a stay lasts at the least and the most (None: no rule), and whether a
     laboratory comes with it."""
 
-    fee_kind: str
+    fee_kind: FeeKind
     fee: int
     shortest: int | None
     longest: int | None

@@ -36,6 +36,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
 from ..models import AnimalForm, Character, Saga, VirtueFlawDef, character_age
+from ..models.character import AnimalKind
 from . import animal_aging
 from .rounding import round_down
 
@@ -55,13 +56,13 @@ class Kind:
     """A bestiary kind: its name, and its Presence and Communication when
     dealing with humans."""
 
-    key: str
+    key: AnimalKind
     name: str
     presence: int
     communication: int
 
 
-KINDS: dict[str, Kind] = {
+KINDS: dict[AnimalKind, Kind] = {
     "clawed": Kind("clawed", "Clawed Beast", -2, -5),
     "hoofed": Kind("hoofed", "Hoofed Beast", -4, -5),
     "bird": Kind("bird", "Bird", -1, -2),

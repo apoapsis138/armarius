@@ -27,9 +27,11 @@ from .models import (
     Saga,
     Season,
 )
+from .models.world import DetailLevel
 
 #: A Reputation's kinds (the core book's, and the supplements that add
-#: Academic and Ecclesiastical), offered when one is entered.
+#: Academic and Ecclesiastical), offered when one is entered. Only offered:
+#: a trait's type is free text (a Sympathy Trait's is "Sympathy").
 REPUTATION_TYPES: tuple[str, ...] = (
     "Hermetic",
     "Local",
@@ -85,13 +87,13 @@ def lives_seasons(character: Character) -> bool:
     return takes_part_in_play(character) and not character.in_creation
 
 
-def promoted(detail: str) -> str | None:
+def promoted(detail: str) -> DetailLevel | None:
     """The detail level Promote moves a record to, or None at Full."""
     index = DETAIL_LEVELS.index(detail)
     return DETAIL_LEVELS[index + 1] if index + 1 < len(DETAIL_LEVELS) else None
 
 
-def demoted(detail: str) -> str | None:
+def demoted(detail: str) -> DetailLevel | None:
     """The detail level Demote moves a record to, or None at Line."""
     index = DETAIL_LEVELS.index(detail)
     return DETAIL_LEVELS[index - 1] if index else None

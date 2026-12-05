@@ -197,8 +197,10 @@ def test_a_stay_saves_and_loads():
 
 
 def test_a_bad_stay_in_a_save_is_reported():
-    with pytest.raises(ValueError, match="kind of fee"):
-        GuestStay.from_dict({"host_id": "cov1", "fee_kind": "goats"})
+    # A stray kind of fee is left for the saga's repair on open, which
+    # resets it (test_value_repair).
+    stray = GuestStay.from_dict({"host_id": "cov1", "fee_kind": "goats"})
+    assert stray.fee_kind == "goats"
     with pytest.raises(ValueError, match="no host"):
         GuestStay.from_dict({"fee": 3})
 

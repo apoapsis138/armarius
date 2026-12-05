@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Literal, TypedDict, cast, get_args
 
 from ..arts import ART_BY_NAME, Art
-from .common import Season, Secret, known_fields, move_secrets
+from .common import AuraRealm, Season, Secret, known_fields, move_secrets
 from .hermetic_projects import HermeticProject, projects_from
 from .holdings import (
     Arrival,
@@ -171,12 +171,15 @@ def history_from(data: object, covenant: str) -> dict[str, Any]:
 #: A charter clause's status (Covenants p. 35: only breaking the charter
 #: is censured). An amended clause keeps a note of what changed; the
 #: earlier wording is not kept.
-CLAUSE_IN_FORCE, CLAUSE_AMENDED, CLAUSE_BROKEN = "In force", "Amended", "Broken"
-CLAUSE_STATUSES: tuple[str, ...] = (CLAUSE_IN_FORCE, CLAUSE_AMENDED, CLAUSE_BROKEN)
+CLAUSE_IN_FORCE: Final = "In force"
+CLAUSE_AMENDED: Final = "Amended"
+CLAUSE_BROKEN: Final = "Broken"
+ClauseStatus = Literal["In force", "Amended", "Broken"]
+CLAUSE_STATUSES: tuple[ClauseStatus, ...] = get_args(ClauseStatus)
 
 #: The sections of a Charter of Covenant, in the book's order (Covenants
 #: pp. 33-35). A clause may name one; the list groups clauses under them.
-CHARTER_SECTIONS: tuple[str, ...] = (
+CharterSection = Literal[
     "Oath of Covenant",
     "Membership",
     "Method of Governance",
@@ -184,7 +187,8 @@ CHARTER_SECTIONS: tuple[str, ...] = (
     "Member Rights",
     "Member Obligations",
     "Censure",
-)
+]
+CHARTER_SECTIONS: tuple[CharterSection, ...] = get_args(CharterSection)
 
 
 def _optional_year(value: Any, what: str) -> int | None:
@@ -204,10 +208,11 @@ def _season(value: Any) -> Any:
 #: What a covenant does to a member who broke its charter (Covenants pp.
 #: 35-36): withhold privileges until he makes amends, lower his standing
 #: (the Charter of Arae Flaviae's censure, p. 128), or expel him.
-CENSURE_WITHHELD = "Privileges withheld"
-CENSURE_LOWERED = "Standing lowered"
-CENSURE_EXPELLED = "Expelled"
-CENSURES: tuple[str, ...] = (CENSURE_WITHHELD, CENSURE_LOWERED, CENSURE_EXPELLED)
+CENSURE_WITHHELD: Final = "Privileges withheld"
+CENSURE_LOWERED: Final = "Standing lowered"
+CENSURE_EXPELLED: Final = "Expelled"
+CensurePenalty = Literal["Privileges withheld", "Standing lowered", "Expelled"]
+CENSURES: tuple[CensurePenalty, ...] = get_args(CensurePenalty)
 
 #: What a covenant may withhold (Covenants pp. 34-36). The laboratory and
 #: food, drink and shelter are on shaky ground (PERSONAL_PRIVILEGES).
@@ -232,7 +237,7 @@ class Censure:
     when, a note, and the Tribunal case it was charged in ("" for none)."""
 
     character_id: str
-    penalty: str = CENSURE_WITHHELD
+    penalty: CensurePenalty = CENSURE_WITHHELD
     withheld: list[str] = field(default_factory=list)
     year: int | None = None
     season: Season | Literal[""] = ""
@@ -270,8 +275,8 @@ class CharterClause:
     text: str = ""
     year: int | None = None
     season: Season | Literal[""] = ""
-    section: str = ""
-    status: str = CLAUSE_IN_FORCE
+    section: CharterSection | Literal[""] = ""
+    status: ClauseStatus = CLAUSE_IN_FORCE
     since_year: int | None = None
     since_season: Season | Literal[""] = ""
     note: str = ""
@@ -302,18 +307,19 @@ class CharterClause:
 #: associate members, and a period of servitude; the Charter of Arae
 #: Flaviae's probationary members and Protected Guests, pp. 126-128), or
 #: Expelled, whose seal stays on the charter, struck.
-STANDING_FULL = "Full member"
-STANDING_ASSOCIATE = "Associate member"
-STANDING_PROBATION = "Probationary member"
-STANDING_GUEST = "Protected Guest"
-STANDING_EXPELLED = "Expelled"
-STANDINGS: tuple[str, ...] = (
-    STANDING_FULL,
-    STANDING_ASSOCIATE,
-    STANDING_PROBATION,
-    STANDING_GUEST,
-    STANDING_EXPELLED,
-)
+STANDING_FULL: Final = "Full member"
+STANDING_ASSOCIATE: Final = "Associate member"
+STANDING_PROBATION: Final = "Probationary member"
+STANDING_GUEST: Final = "Protected Guest"
+STANDING_EXPELLED: Final = "Expelled"
+SealStanding = Literal[
+    "Full member",
+    "Associate member",
+    "Probationary member",
+    "Protected Guest",
+    "Expelled",
+]
+STANDINGS: tuple[SealStanding, ...] = get_args(SealStanding)
 
 
 @dataclass
@@ -327,7 +333,7 @@ class CharterSeal:
     character_id: str
     year: int | None = None
     season: Season | Literal[""] = ""
-    standing: str = STANDING_FULL
+    standing: SealStanding = STANDING_FULL
     until_year: int | None = None
     until_season: Season | Literal[""] = ""
 
@@ -450,6 +456,10 @@ class AegisInvitation:
         return cls(character_id, giver_id)
 
 
+#: A Power Level's name (rules.creation_covenant.POWER_LEVELS).
+PowerLevelName = Literal["Low", "Medium", "High", "Legendary"]
+
+
 @dataclass
 class Covenant:
     id: str
@@ -457,15 +467,16 @@ class Covenant:
     name: str
     notes: str = ""
     aura: int = 0  # inherited by all of the covenant's laboratories
-    #: Which realm the aura belongs to (REALMS); older saves load as Magic.
-    aura_realm: str = "Magic"
+    #: Which realm the aura belongs to (common.AuraRealm); older saves
+    #: load as Magic.
+    aura_realm: AuraRealm | Literal[""] = "Magic"
     #: The place it is in and which level (places.py). While it is
     #: placed, its aura comes from the place, and the aura typed on it is
     #: kept in own_aura and own_realm until it is moved out.
     place_id: str | None = None
     place_level: int = 0
     own_aura: int | None = None
-    own_realm: str = ""
+    own_realm: AuraRealm | Literal[""] = ""
     #: Whether it is at a Place of its own, where its Boons and Hooks act on
     #: the aura: its home, or a Place travelling with it (places.sync).
     aura_boons_apply: bool = True
@@ -521,7 +532,7 @@ class Covenant:
     diary: list[CovenantDiaryEntry] = field(default_factory=list)
     #: The Power Level chosen at creation: one of POWER_LEVELS,
     #: or "" before one is chosen.
-    power_level: str = ""
+    power_level: PowerLevelName | Literal[""] = ""
     #: The Build Points the storyguide gives it, within the Power Level's
     #: range: what its starting resources are bought with (None: not set).
     build_points_budget: int | None = None

@@ -8,7 +8,7 @@ import random
 import pytest
 
 from ars_magica_manager import economics as eco
-from ars_magica_manager import seasons
+from ars_magica_manager import seasons, shapes
 from ars_magica_manager.forms import covenant as covenant_forms
 from ars_magica_manager.forms import tme_book_seasons
 from ars_magica_manager.models import (
@@ -521,9 +521,13 @@ def test_the_magic_row_s_form_marks_devices():
     assert covenant.economics.ritual_magnitudes == 2
 
 
-def test_bad_grain_values_are_refused_on_load():
-    with pytest.raises(ValueError, match="grain_care"):
-        Economics.from_dict({"grain_care": "In a ditch"})
+def test_bad_grain_values_are_reset_or_refused_on_load():
+    stray = Economics.from_dict({"grain_care": "In a ditch"})
+    resets = shapes.check_built(stray, strict=False)
+    assert [(r.old, r.new) for r in resets] == [("In a ditch", "Covered only")]
+    assert stray.grain_care == "Covered only"
+    with pytest.raises(ValueError, match="grain_care: not one of"):
+        shapes.check_built(Economics.from_dict({"grain_care": "In a ditch"}))
     with pytest.raises(ValueError, match="magic_grain"):
         Economics.from_dict({"magic_grain": -5})
     loaded = Economics.from_dict({"magic_grain": 300, "bread_share": "Three quarters"})

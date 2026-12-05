@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Final, Literal, get_args
 
 from ..arts import Art, Form, SpellForm, Technique
 from ..rules import xp as xp_rules
 from .agents import Agent
+from .ancient_magic import BreakthroughKind, GrantKind
 from .clergy import ChurchCareer
 from .common import (
     CharacterType,
@@ -23,11 +24,11 @@ from .common import (
     move_secrets,
 )
 from .criamon import Enigma
-from .definitions import TRADITION_REALMS
+from .definitions import TRADITION_REALMS, TraditionRealm
 from .holdings import Possession
 from .laboratory import DiaryEntry
 from .philosophy import Formula
-from .religion import religion_from_text
+from .religion import Religion, religion_from_text
 from .tmre_alchemy import Alchemy
 from .traits import (
     Ability,
@@ -40,6 +41,10 @@ from .traits import (
     reputation_from_dict,
 )
 from .world import FULL, Attitude, Favour, Link, read_standing
+
+#: How much of their time a character spends in the aura where they live:
+#: rules.warping.AURA_TIMES' keys, in its order.
+AuraTime = Literal["always", "half", "frequent", "away"]
 
 
 @dataclass
@@ -107,7 +112,7 @@ class Background:
     race_nationality: str = ""
     place_of_origin: str = ""
     #: One of models.religion.RELIGIONS, or "" (counted as Christian).
-    religion: str = ""
+    religion: Religion | Literal[""] = ""
     title_profession: str = ""
 
     @classmethod
@@ -183,7 +188,7 @@ class Aging:
     aging_due: list[str] = field(default_factory=list)
     #: How much of their time they spend in the aura where they live
     #: (rules.warping.AURA_TIMES: "always", "half", "frequent", "away").
-    aura_time: str = "always"
+    aura_time: AuraTime = "always"
     #: A physician's regimen (Art & Academe): its bonus to Living
     #: Conditions (0: none), the physician (a character's id) and the
     #: year it began.
@@ -387,7 +392,7 @@ MERCURIAN_MAGIC = "vf_mercurian_magic"
 
 #: The styles of certamen, by id; their rules are rows in
 #: rules.certamen_styles (HoH: True Lineages pp. 135-139).
-CERTAMEN_STYLES: tuple[str, ...] = (
+CertamenStyle = Literal[
     "gladiator",
     "andabatus",
     "bestiarius",
@@ -403,7 +408,8 @@ CERTAMEN_STYLES: tuple[str, ...] = (
     "saggitarius",
     "scissor",
     "velitus",
-)
+]
+CERTAMEN_STYLES: tuple[CertamenStyle, ...] = get_args(CertamenStyle)
 
 
 @dataclass
@@ -445,7 +451,7 @@ class HermeticBackground:
     standing_leanings: dict[str, str] = field(default_factory=dict)
     #: The school of certamen he was trained in, one of CERTAMEN_STYLES
     #: ("" for none recorded; HoH: TL p. 135).
-    certamen_school: str = ""
+    certamen_school: CertamenStyle | Literal[""] = ""
     #: A Mercurian magus has learned Road Magic's Ranges and Targets, a
     #: season's teaching with no further Virtue (TMRE p. 116).
     road_magic: bool = False
@@ -605,22 +611,12 @@ class Discipline:
 
 #: What a tradition's member knows or makes, as the books name them:
 #: effects cast, and items made in a season.
-TRADITION_EFFECT_KINDS: tuple[str, ...] = (
-    "spell",
-    "charm",
-    "rune script",
-    "rite",
-    "power",
-)
-TRADITION_ITEM_KINDS: tuple[str, ...] = (
-    "amulet",
-    "charta",
-    "fetish",
-    "potion",
-    "tattoo",
-    "wondrous item",
-    "bound item",
-)
+TraditionEffectKind = Literal["spell", "charm", "rune script", "rite", "power"]
+TRADITION_EFFECT_KINDS: tuple[TraditionEffectKind, ...] = get_args(TraditionEffectKind)
+TraditionItemKind = Literal[
+    "amulet", "charta", "fetish", "potion", "tattoo", "wondrous item", "bound item"
+]
+TRADITION_ITEM_KINDS: tuple[TraditionItemKind, ...] = get_args(TraditionItemKind)
 
 
 @dataclass
@@ -633,7 +629,7 @@ class TraditionEffect:
 
     name: str
     tradition: str = ""
-    kind: str = "spell"
+    kind: TraditionEffectKind | TraditionItemKind = "spell"
     rule: str = ""
     uses: list[str] = field(default_factory=list)
     level: int = 0
@@ -706,7 +702,7 @@ class ConstantEffect:
     the ritual itself, and the others don't warp."""
 
     name: str = ""
-    realm: str = "Magic"
+    realm: TraditionRealm = "Magic"
     powerful: bool = False
     designed_for: bool = False
     description: str = ""
@@ -760,10 +756,13 @@ class Condition:
 
 #: A deep cover built in a community, or a persona of the Persona Ability
 #: (Houses of Hermes: Societates pp. 87-89).
-COVER, PERSONA_KIND = "cover", "persona"
-COVER_KINDS: tuple[str, ...] = (COVER, PERSONA_KIND)
+COVER: Final = "cover"
+PERSONA_KIND: Final = "persona"
+CoverKind = Literal["cover", "persona"]
+COVER_KINDS: tuple[CoverKind, ...] = get_args(CoverKind)
 #: How a cover is kept up, as rules.house_magic.COVER_XP names it.
-COVER_CONTACTS: tuple[str, ...] = ("lives there", "visits regularly", "away")
+CoverContact = Literal["lives there", "visits regularly", "away"]
+COVER_CONTACTS: tuple[CoverContact, ...] = get_args(CoverContact)
 
 
 @dataclass
@@ -776,11 +775,11 @@ class DeepCover:
     gains after that goes to its Reputation too."""
 
     name: str = ""
-    kind: str = COVER
+    kind: CoverKind = COVER
     role: str = ""
     community: str = ""
     status: str = ""
-    contact: str = "visits regularly"
+    contact: CoverContact = "visits regularly"
     reputation_xp: int = 0
     last_used: int | None = None
     notes: str = ""
@@ -810,7 +809,8 @@ class DeepCover:
 
 #: What a bound being's bond adds to: the master's casting totals, his
 #: Lab Totals, or nothing the app works out.
-BOND_APPLIES: tuple[str, ...] = ("casting", "lab", "")
+BondApplies = Literal["casting", "lab", ""]
+BOND_APPLIES: tuple[BondApplies, ...] = get_args(BondApplies)
 
 
 @dataclass
@@ -825,7 +825,7 @@ class BoundBeing:
     kind: str = ""
     creature_id: str = ""
     bonus: int = 0
-    applies_to: str = ""
+    applies_to: BondApplies = ""
     notes: str = ""
     #: A deal with a spirit lord: the service agreed, the pawns of vis it
     #: tithes a year, and the favour owed besides.
@@ -844,6 +844,10 @@ class BoundBeing:
         return cls(**known_fields(cls, d))
 
 
+#: What a season of research was (research_text's log).
+ResearchKind = Literal["seek", "stabilize", "insight", "invent insight"]
+
+
 @dataclass
 class ResearchAttempt:
     """One season's work toward a research goal, as its Research log shows
@@ -854,7 +858,7 @@ class ResearchAttempt:
     season: Season
     #: "seek" (an experiment seeking a Discovery), "stabilize", "insight"
     #: (a season studying a source) or "invent insight" (its effect).
-    kind: str
+    kind: ResearchKind
     #: The spell, enchantment or source worked on.
     work: str = ""
     magnitude: int = 0
@@ -915,13 +919,13 @@ class Breakthrough:
     waiting to be invented."""
 
     name: str
-    kind: str = "Minor"  # Minor / Major / Hermetic
+    kind: BreakthroughKind = "Minor"
     target: int = 30
     points: int = 0
     description: str = ""
     #: What reaching it grants: "Ability" (the points become its xp),
     #: "Virtue" (a catalog id in `grant`), "Parameter" or "" (the troupe's).
-    grant_kind: str = ""
+    grant_kind: GrantKind | Literal[""] = ""
     grant: str = ""
     #: The Discovery to stabilize: its magnitude, the seasons, Lab Total,
     #: risk and vis of the experiment that made it, and the move of the chart
@@ -1005,6 +1009,11 @@ class CreationConditions:
     vocation_score: int = 0
 
 
+#: The bestiaries' kinds an animal grog belongs to: rules.animal_grogs.
+#: KINDS's keys.
+AnimalKind = Literal["clawed", "hoofed", "bird", "fish"]
+
+
 @dataclass
 class AnimalForm:
     """What makes a grog an animal (Grogs, Chapter 7, Horses & Hounds):
@@ -1014,7 +1023,7 @@ class AnimalForm:
     gives its own average lifespan, that lifespan in years (None: the
     kind's own)."""
 
-    kind: str = "clawed"
+    kind: AnimalKind = "clawed"
     species: str = ""
     language: str = ""
     lifespan: int | None = None
@@ -1029,8 +1038,12 @@ class AnimalForm:
 
 #: How a guest pays for his hospitality: pawns of vis or pounds of silver
 #: a year, seasons of service a year, or nothing asked.
-FEE_VIS, FEE_SILVER, FEE_SERVICE, FEE_NONE = "vis", "silver", "service", "none"
-FEE_KINDS: tuple[str, ...] = (FEE_VIS, FEE_SILVER, FEE_SERVICE, FEE_NONE)
+FeeKind = Literal["vis", "silver", "service", "none"]
+FEE_KINDS: tuple[FeeKind, ...] = get_args(FeeKind)
+FEE_VIS: Final = "vis"
+FEE_SILVER: Final = "silver"
+FEE_SERVICE: Final = "service"
+FEE_NONE: Final = "none"
 
 
 @dataclass
@@ -1046,7 +1059,7 @@ class GuestStay:
     year: int | None = None
     season: Season | Literal[""] = ""
     until_year: int | None = None
-    fee_kind: str = FEE_NONE
+    fee_kind: FeeKind = FEE_NONE
     fee: int = 0
     library: bool = True
     laboratory: bool = False
@@ -1058,10 +1071,7 @@ class GuestStay:
         if not isinstance(data, dict) or not data.get("host_id"):
             raise ValueError(f"A guest's stay names no host covenant: {data!r}.")
         d = dict(data)
-        kind = d.get("fee_kind") or FEE_NONE
-        if kind not in FEE_KINDS:
-            raise ValueError(f"A guest's stay: {kind!r} is not a kind of fee.")
-        d["fee_kind"] = kind
+        d["fee_kind"] = d.get("fee_kind") or FEE_NONE
         for key in ("year", "until_year"):
             value = d.get(key)
             if value is not None and (
@@ -1114,7 +1124,7 @@ class Character:
     traditions: list[str] = field(default_factory=list)
     #: The realm of a sahir's Sihr when not Magic, its usual one (The
     #: Cradle and the Crescent p. 47): "Faerie", "Divine" or "Infernal".
-    sihr_realm: str = ""
+    sihr_realm: TraditionRealm | Literal[""] = ""
     #: What the character knows or made of their traditions' magic.
     tradition_effects: list[TraditionEffect] = field(default_factory=list)
     #: The supernatural powers its Virtues grant (rules.powers).

@@ -43,7 +43,7 @@ import secrets
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
-from typing import Any, Literal, NotRequired, Protocol, TypedDict
+from typing import Any, Final, Literal, NotRequired, Protocol, TypedDict
 
 from . import (
     dice_text,
@@ -58,6 +58,7 @@ from . import (
 from .files import held_lock
 from .markup import escape
 from .models import SUPERNATURAL_CATEGORIES, Character, Saga, Season, Session
+from .models.common import is_one_of
 from .models.definitions import ROLL_CHARACTERISTICS
 from .rules import characteristics as characteristic_rules
 from .rules import creation_access, derived, dice, realms, scores
@@ -110,6 +111,36 @@ def person(viewer: viewing.Viewer) -> str:
 
 
 # -- entries --
+
+#: Every kind of entry this version writes: KINDS's keys. An entry's own
+#: `kind` (and an account line's) stays a str: a Chronicle written by a
+#: newer version may hold a kind this one doesn't know, which it keeps and
+#: shows as UNKNOWN rather than reset.
+EntryKind = Literal[
+    "begin",
+    "end",
+    "roll",
+    "form_roll",
+    "dice_roll",
+    "rolled",
+    "void",
+    "confidence",
+    "request",
+    "request_ease",
+    "outcome",
+    "message",
+    "show",
+    "withdrawn",
+    "handout shared",
+    "scene set",
+    "scene ended",
+    "who rolls",
+    "fight begun",
+    "blow",
+    "spell effects",
+    "fight ended",
+    "turn",
+]
 
 
 @dataclass(frozen=True)
@@ -447,8 +478,8 @@ def played_session(saga: Saga, session_id: str) -> Session | str:
 
 # -- Begin and End Session --
 
-BEGIN = "begin"
-END = "end"
+BEGIN: Final = "begin"
+END: Final = "end"
 
 
 def under_way(saga: Saga) -> Session | None:
@@ -518,12 +549,12 @@ PUBLIC = table_rules.PUBLIC
 PRIVATE = table_rules.PRIVATE
 BLIND = table_rules.BLIND
 
-ROLL = "roll"
-ROLLED = "rolled"
+ROLL: Final = "roll"
+ROLLED: Final = "rolled"
 #: A Strike: the storyguide takes a roll from the count. Stored as "void",
 #: the word it was first written under, so every Chronicle file reads back.
-VOID = "void"
-CONFIDENCE = "confidence"
+VOID: Final = "void"
+CONFIDENCE: Final = "confidence"
 
 #: Extra botch dice for an Ability used with no score in it (DE p. 157).
 UNTRAINED_BOTCH_DICE = 3
@@ -875,7 +906,7 @@ def _write_roll(
 # -- Table rolls made from a form --
 
 #: A Table roll made from one of the app's rolling forms (table_rolls.py).
-FORM_ROLL = "form_roll"
+FORM_ROLL: Final = "form_roll"
 
 
 def why_not_form_roll(
@@ -1011,7 +1042,7 @@ def form_roll_line(body: dict[str, Any]) -> str:
 # -- other tabletops' dice --
 
 #: Other dice than Ars Magica's (`/roll 3d6+2`): never from a sheet.
-DICE_ROLL = "dice_roll"
+DICE_ROLL: Final = "dice_roll"
 
 #: The most dice one dice roll throws, and the fewest and most sides.
 MOST_DICE = 20
@@ -1320,11 +1351,11 @@ def spend_confidence(
 
 # -- Roll requests --
 
-REQUEST = "request"
+REQUEST: Final = "request"
 #: The Ease Factor a Roll request keeps from its players: the storyguide's
 #: alone, written beside the request.
-REQUEST_EASE = "request_ease"
-OUTCOME = "outcome"
+REQUEST_EASE: Final = "request_ease"
+OUTCOME: Final = "outcome"
 
 
 @dataclass(frozen=True)
@@ -1653,7 +1684,7 @@ def spend_at_end(saga: Saga, book: HasEntries) -> None:
 
 # -- Messages --
 
-MESSAGE = "message"
+MESSAGE: Final = "message"
 #: The most characters a Message's words may hold.
 MESSAGE_LIMIT = 2000
 #: The most records one Message may link.
@@ -1866,7 +1897,7 @@ def message_fact(entry: Entry, saga: Saga, viewer: viewing.Viewer) -> references
 
 # -- Shows --
 
-SHOW = "show"
+SHOW: Final = "show"
 
 
 @dataclass(frozen=True)
@@ -1898,10 +1929,10 @@ def show_line(body: dict[str, Any]) -> str:
 
 
 #: A Show taken back (shows.withdraw): the Reads it gave are taken back.
-WITHDRAWN = "withdrawn"
+WITHDRAWN: Final = "withdrawn"
 
 #: A Handout Shared during a Session (handout_sharing.py, ADR 0038).
-HANDOUT_SHARED = "handout shared"
+HANDOUT_SHARED: Final = "handout shared"
 
 
 def handout_shared_line(body: dict[str, Any]) -> str:
@@ -1913,13 +1944,13 @@ def handout_shared_line(body: dict[str, Any]) -> str:
 
 #: Who rolls the dice changed while the Session is Under way
 #: (forms.saga_settings): the setting's name, for the Table.
-WHO_ROLLS = "who rolls"
+WHO_ROLLS: Final = "who rolls"
 
 
 # -- Scenes --
 
-SCENE_SET = "scene set"
-SCENE_ENDED = "scene ended"
+SCENE_SET: Final = "scene set"
+SCENE_ENDED: Final = "scene ended"
 
 
 @dataclass(frozen=True)
@@ -1943,14 +1974,14 @@ def scene_set_line(body: dict[str, Any]) -> str:
 
 #: A fight played in a Session (fight_posts.py): its start with the order
 #: of blows, each blow, and how it ended, each as the players may read it.
-FIGHT_BEGUN = "fight begun"
-BLOW = "blow"
-FIGHT_ENDED = "fight ended"
+FIGHT_BEGUN: Final = "fight begun"
+BLOW: Final = "blow"
+FIGHT_ENDED: Final = "fight ended"
 #: A spell's effects the storyguide confirmed, landed after its blow.
-SPELL_EFFECTS = "spell effects"
+SPELL_EFFECTS: Final = "spell effects"
 #: A unit's turn, for whoever acts for it (fight_turns.py): drawn as an
 #: action card, from which they act.
-TURN = "turn"
+TURN: Final = "turn"
 
 
 def turn_line(body: dict[str, Any]) -> str:
@@ -2054,7 +2085,7 @@ def _roll_line(body: dict[str, Any]) -> str:
 
 
 def _line(entry: Entry, struck: dict[int, str]) -> str:
-    spec = KINDS.get(entry.kind)
+    spec = kind_of(entry)
     if spec is None:
         return UNKNOWN
     line = spec.line(entry.body)
@@ -2633,7 +2664,7 @@ class Kind:
     `tagged`: its line says who saw it (Blind or Private), as a roll's
     does; a blow says Blind in its own words."""
 
-    name: str
+    name: EntryKind
     line: Callable[[dict[str, Any]], str]
     for_whom: ForWhom
     held_back: tuple[str, ...]
@@ -2652,7 +2683,7 @@ class Kind:
 
 
 #: Every kind of entry the Chronicle writes, by name.
-KINDS: dict[str, Kind] = {
+KINDS: dict[EntryKind, Kind] = {
     spec.name: spec
     for spec in (
         Kind(
@@ -2953,19 +2984,24 @@ STRIKABLE = frozenset(k for k, s in KINDS.items() if s.strikable)
 
 def may_strike(entry: Entry) -> bool:
     """Whether a Strike may take `entry` from the count."""
-    spec = KINDS.get(entry.kind)
+    spec = kind_named(entry.kind)
     return spec is not None and spec.strikable and spec.strikes(entry)
+
+
+def kind_named(kind: str) -> Kind | None:
+    """The kind named `kind`, or None for one this version doesn't know."""
+    return KINDS[kind] if is_one_of(kind, KINDS) else None
 
 
 def kind_of(entry: Entry) -> Kind | None:
     """`entry`'s kind, or None for one this version doesn't know."""
-    return KINDS.get(entry.kind)
+    return kind_named(entry.kind)
 
 
 def body_problem(kind: str, body: dict[str, Any]) -> str | None:
     """Why `body` isn't the body of an entry of `kind` (Kind.body), or
     None; a kind this version doesn't know is taken as it comes."""
-    spec = KINDS.get(kind)
+    spec = kind_named(kind)
     return shapes.why_not_fits(body, spec.body) if spec is not None else None
 
 
@@ -3106,7 +3142,7 @@ def for_reader(
 
 def reads(entry: Entry, who: str, session: Session, saga: Saga | None = None) -> bool:
     """Whether `who` reads `entry` (for_reader, one entry at a time)."""
-    spec = KINDS.get(entry.kind)
+    spec = kind_of(entry)
     if (
         spec is not None
         and spec.storyguide_skips
@@ -3183,7 +3219,7 @@ class Reader:
             return reads(entry, self.who, self.session, self.saga)
         if entry.kind == DAMAGED:
             return False
-        spec = KINDS.get(entry.kind)
+        spec = kind_of(entry)
         return not (
             spec is not None and spec.storyguide_skips and self.runs_the_session
         )

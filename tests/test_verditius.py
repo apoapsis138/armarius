@@ -229,7 +229,7 @@ def _enchanter(*vf_ids: str) -> tuple[Saga, Character, EnchantedDevice]:
                 "Rego",
                 "Terram",
                 level=30,
-                uses_per_day="",
+                uses_per_day="1",
                 maintains_concentration=True,
                 instilling_progress=0,
             )

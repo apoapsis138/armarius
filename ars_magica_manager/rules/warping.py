@@ -29,8 +29,10 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
+from typing import Final
 
 from ..models import SEASONS, Character, ConstantEffect, Saga
+from ..models.character import AuraTime
 from . import dice, effects
 from .derived import form_bonus
 from .scores import ability_level, character_source
@@ -65,8 +67,11 @@ AURA_POINTS: dict[int, int] = {6: 1, 7: 1, 8: 2, 9: 4, 10: 12}
 #: always (living, working and sleeping there), half (sleeping there but
 #: working elsewhere, or two weeks in and two out), frequent visits (about
 #: a quarter), or away.
-ALWAYS, HALF, FREQUENT, AWAY = "always", "half", "frequent", "away"
-AURA_TIMES: dict[str, str] = {
+ALWAYS: Final = "always"
+HALF: Final = "half"
+FREQUENT: Final = "frequent"
+AWAY: Final = "away"
+AURA_TIMES: dict[AuraTime, str] = {
     ALWAYS: "Always: lives, works and sleeps there",
     HALF: "Half the time",
     FREQUENT: "Frequent visits (about a quarter)",

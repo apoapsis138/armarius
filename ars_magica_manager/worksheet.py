@@ -63,6 +63,7 @@ from .models import (
     EnchantedDevice,
     IncomeSource,
     Inhabitant,
+    InhabitantKind,
     Laboratory,
     Possession,
     Saga,
@@ -2030,10 +2031,11 @@ def _add_baseline_people(saga: Saga, record: Record) -> Command:
 
     def apply() -> list[str]:
         ids = [i.id for i in covenant.inhabitants]
-        for kind, name, count in (
+        baseline: tuple[tuple[InhabitantKind, str, int], ...] = (
             ("turb", BASELINE_GROGS, magi),
             ("inhabitant", BASELINE_COVENFOLK, 2 * magi),
-        ):
+        )
+        for kind, name, count in baseline:
             new_id = storage.generate_unique_id(name, ids)
             ids.append(new_id)
             covenant.inhabitants.append(

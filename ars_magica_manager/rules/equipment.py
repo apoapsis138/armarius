@@ -29,7 +29,10 @@
 
 from __future__ import annotations
 
+from typing import Final, get_args
+
 from ..models import Character, Possession
+from ..models.holdings import Make
 from .rounding import round_down
 
 SOURCE = (
@@ -43,11 +46,11 @@ QUALITY_SOURCE = (
 CLASH_SOURCE = "Lords of Men, Arms and Armor, Option: The Clash of Weapons, p. 138"
 CARRY_SOURCE = "Grogs, Equipping the Grogs, pp. 47-48"
 
-SHODDY = "Shoddy"
-SUPERIOR = "Superior"
-EXCELLENT = "Excellent"
+SHODDY: Final = "Shoddy"
+SUPERIOR: Final = "Superior"
+EXCELLENT: Final = "Excellent"
 #: How an item is made ("" for standard).
-MAKES: tuple[str, ...] = ("", SHODDY, SUPERIOR, EXCELLENT)
+MAKES: tuple[Make, ...] = get_args(Make)
 EXCELLENT_LEAST = 2
 BREAKAGE_EASE = 9
 IMPROVISED_EASE = 15

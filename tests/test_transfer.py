@@ -138,7 +138,7 @@ def _source() -> Saga:
             location_kind="laboratory",
             location_id="tower",
         ),
-        Possession(id="s1", kind="sanctum", lab_id="tower", usage="Heavy"),
+        Possession(id="s1", kind="sanctum", lab_id="tower", usage="Heavy (3+ Seasons)"),
     ]
     catalog.use_saga(None)
     return saga

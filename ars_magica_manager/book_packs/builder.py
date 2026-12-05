@@ -26,7 +26,7 @@ from .. import catalog, sourcebooks, spells, storage, stories
 from .. import tombs as tomb_rules
 from ..arms import Arms
 from ..arts import ART_LOOKUP, Art, Form, form_named, technique_named
-from ..atlas import Point, maps
+from ..atlas import PIN_KINDS, Point, maps
 from ..models import (
     ONCE,
     REPEATS,
@@ -59,6 +59,7 @@ from ..models import (
     Neighbour,
     Pin,
     Possession,
+    PossessionKind,
     Ruling,
     Saga,
     ScoredTrait,
@@ -73,8 +74,11 @@ from ..models import (
     as_secrets,
 )
 from ..models.books import summa_type
-from ..models.common import SEASONS, SECRETS_HEADING
-from ..models.world import FULL, SKETCH
+from ..models.character import BondApplies, TraditionEffectKind, TraditionItemKind
+from ..models.checked import one_of
+from ..models.common import SEASONS, SECRETS_HEADING, Realm
+from ..models.tribunal import CaseKind
+from ..models.world import FULL, SKETCH, DetailLevel
 from ..places import RUINED
 from ..references import KINDS
 from ..rules import aging, mobile, warping
@@ -285,9 +289,9 @@ def arts_from(printed: str) -> dict[str, int]:
 
 
 def add_possession(
-    covenant: Covenant, kind: str, name: str, **fields: Any
+    covenant: Covenant, kind: PossessionKind, name: str, **fields: Any
 ) -> Possession:
-    """A Possession of a covenant, of a kind of POSSESSION_KINDS."""
+    """A Possession of a covenant."""
     possession = Possession(
         id=storage.generate_unique_id(name, [p.id for p in covenant.possessions]),
         kind=kind,
@@ -483,7 +487,7 @@ class Builder:
     ) -> Pin:
         """The pack's pin for `record` on `atlas_map`, `at` (x, y) as
         fractions of the map's width and height."""
-        kind = KINDS[type(record)]
+        kind = one_of(KINDS[type(record)], PIN_KINDS, "pin kind")
         made = Pin(atlas_map.id, kind, record.id, at[0], at[1], from_pack=True)
         self.saga.pins.append(made)
         return made
@@ -525,7 +529,7 @@ class Builder:
         tribunal: Tribunal,
         title: str,
         *,
-        kind: str = "charge",
+        kind: CaseKind = "charge",
         brought_by: str = "",
         against: str = "",
         charge: str = "",
@@ -627,9 +631,9 @@ class Builder:
         place: Neighbour | None = None,
         level: int = 0,
         aura: int = 0,
-        realm: str = "Magic",
+        realm: Realm | Literal[""] = "Magic",
         unnamed_magi: int = 0,
-        detail: str = SKETCH,
+        detail: DetailLevel = SKETCH,
         season: Season | Literal[""] = "Summer",
         arms: Arms | None = None,
         liege: Covenant | None = None,
@@ -677,7 +681,7 @@ class Builder:
         age: int | None,
         summary: str,
         traits: dict[str, int] | None = None,
-        detail: str = SKETCH,
+        detail: DetailLevel = SKETCH,
         type: str = "magus",
         traditions: list[str] | None = None,
         secrets: Secrets = "",
@@ -832,10 +836,10 @@ class Builder:
         details: dict[str, Any] | None = None,
         ruler: str = "",
         answers_to: Neighbour | None = None,
-        realm: str = "",
+        realm: Realm | Literal[""] = "",
         place: Neighbour | None = None,
         level: int = 0,
-        detail: str = SKETCH,
+        detail: DetailLevel = SKETCH,
         arms: Arms | None = None,
         secrets: Secrets = "",
     ) -> Neighbour:
@@ -865,13 +869,13 @@ class Builder:
         secrets: Secrets = "",
         inside: Neighbour | None = None,
         level: int = 0,
-        realm: str = "Magic",
+        realm: Realm | Literal[""] = "Magic",
         aura: int = 0,
         status: str = "Known",
         known: str | None = None,
         tethers: str = "",
         levels: list[dict[str, Any]] | None = None,
-        detail: str = SKETCH,
+        detail: DetailLevel = SKETCH,
         ruined: bool = False,
     ) -> Neighbour:
         """A forest, a site or a regio: its surface aura in `realm`, and
@@ -903,7 +907,7 @@ class Builder:
     def level(
         name: str,
         aura: int,
-        realm: str = "Magic",
+        realm: Realm | Literal[""] = "Magic",
         *,
         see: str = "",
         enter: str = "",
@@ -1108,7 +1112,7 @@ class Builder:
         wants: str = "",
         offers: str = "",
         ruler: str = "",
-        realm: str = "",
+        realm: Realm | Literal[""] = "",
         place: Neighbour | None = None,
         arms: Arms | None = None,
         tradition: str = "",
@@ -1145,7 +1149,7 @@ class Builder:
         wants: str = "",
         offers: str = "",
         ruler: str = "",
-        realm: str = "",
+        realm: Realm | Literal[""] = "",
         place: Neighbour | None = None,
     ) -> Neighbour:
         """A custom: a land's way of life, its law or its lore (customs.py).
@@ -1177,7 +1181,7 @@ class Builder:
         moves: str = "A track",
         position: int = 0,
         stages: list[dict[str, Any]] | None = None,
-        realm: str = "",
+        realm: Realm | Literal[""] = "",
         place: Neighbour | None = None,
     ) -> Neighbour:
         """A story of the kind Threat, moving on its own (`moves`: "Fixed
@@ -1210,7 +1214,7 @@ class Builder:
         position: int = 0,
         stages: list[dict[str, Any]] | None = None,
         secrets: Secrets = "",
-        realm: str = "",
+        realm: Realm | Literal[""] = "",
     ) -> Neighbour:
         """A story of `kind` (Tale, Threat or Opportunity): its lead a
         record (which it Involves) or a name typed where the saga has no
@@ -1338,7 +1342,7 @@ class Builder:
         name: str,
         *,
         page: str,
-        realm: str = "",
+        realm: Realm | Literal[""] = "",
         might: int = 0,
         form: Form | Literal[""] = "",
         size: int = 0,
@@ -1472,7 +1476,7 @@ class Builder:
     def effect(
         name: str,
         *,
-        kind: str = "spell",
+        kind: TraditionEffectKind | TraditionItemKind = "spell",
         rule: str = "",
         uses: list[str] | None = None,
         level: int = 0,
@@ -1504,7 +1508,7 @@ class Builder:
         kind: str,
         creature: Creature | None = None,
         bonus: int = 0,
-        applies_to: str = "",
+        applies_to: BondApplies = "",
         notes: str = "",
         tradition: str = "",
     ) -> BoundBeing:

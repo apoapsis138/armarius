@@ -12,7 +12,7 @@ Transforming Mythic Europe pp. 54-67, 71-77.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Final, Literal, get_args
 
 from .common import known_fields
 
@@ -22,33 +22,33 @@ LAND_KIND = "land_shaping"
 
 #: The outer wall's shapes (TME pp. 55-56). A tall cylinder is the open
 #: cylinder with a higher wall.
-RING = "Open-ended cylinder"
-SQUARE = "Open-ended rectangular prism"
-SOLID = "Solid stone cylinder"
-SHAPES: tuple[str, ...] = (RING, SQUARE, SOLID)
+RING: Final = "Open-ended cylinder"
+SQUARE: Final = "Open-ended rectangular prism"
+SOLID: Final = "Solid stone cylinder"
+LandShape = Literal[
+    "Open-ended cylinder", "Open-ended rectangular prism", "Solid stone cylinder"
+]
+SHAPES: tuple[LandShape, ...] = get_args(LandShape)
 
 #: What the wall is made of (TME pp. 58-59): wood and animal bone are as
 #: hard to make as stone, human bone as base metal.
-STONE = "Stone"
-BASE_METAL = "Base metal"
-PRECIOUS_METAL = "Precious metal"
-WOOD = "Wood"
-ANIMAL_BONE = "Animal bone"
-HUMAN_BONE = "Human bone"
-WALL_MATERIALS: tuple[str, ...] = (
-    STONE,
-    BASE_METAL,
-    PRECIOUS_METAL,
-    WOOD,
-    ANIMAL_BONE,
-    HUMAN_BONE,
-)
+STONE: Final = "Stone"
+BASE_METAL: Final = "Base metal"
+PRECIOUS_METAL: Final = "Precious metal"
+WOOD: Final = "Wood"
+ANIMAL_BONE: Final = "Animal bone"
+HUMAN_BONE: Final = "Human bone"
+WallMaterial = Literal[
+    "Stone", "Base metal", "Precious metal", "Wood", "Animal bone", "Human bone"
+]
+WALL_MATERIALS: tuple[WallMaterial, ...] = get_args(WallMaterial)
 
 #: What fills the space the wall encloses (TME p. 59): soil (topsoil over
 #: rubbish) or clay, both as easy as dirt, or stone.
-SOIL = "Soil or clay"
-STONE_FILL = "Stone"
-FILLS: tuple[str, ...] = (SOIL, STONE_FILL)
+SOIL: Final = "Soil or clay"
+STONE_FILL: Final = "Stone"
+LandFill = Literal["Soil or clay", "Stone"]
+FILLS: tuple[LandFill, ...] = get_args(LandFill)
 
 #: The wall's ornaments and defences, by key (TME pp. 56-57): what each
 #: adds is rules.land_shaping.WALL_FEATURES'.
@@ -86,18 +86,18 @@ class LandProject:
 
     id: str
     name: str
-    shape: str = RING
+    shape: LandShape = RING
     across_miles: float = 3.0
     wall_height: int = 30
     wall_thickness: int = 2
-    wall_material: str = STONE
+    wall_material: WallMaterial = STONE
     #: FEATURE_KEYS chosen for the wall.
     features: list[str] = field(default_factory=list)
     #: A Muto requisite gives the wall an unnatural property (TME p. 58).
     unnatural: bool = False
     #: The troupe's option capping complexity at three magnitudes (p. 56).
     cap_complexity: bool = False
-    fill: str = SOIL
+    fill: LandFill = SOIL
     #: Several kinds of stone in a stone fill (+1 magnitude, p. 60).
     mixed_stone: bool = False
     #: An ablative slope of earth at the wall's foot (p. 56).

@@ -18,7 +18,7 @@ from .. import devotion as devotion_forms
 from ..commands import Form, SectionOps
 from ..markup import escape
 from ..models import Character, Saga
-from ..models.religion import CHRISTIAN
+from ..models.religion import CHRISTIAN, religion_from_text
 from ..rules import clergy as cl
 from ..rules import devotion as dv
 from ..rules import faiths, mysticism
@@ -100,7 +100,9 @@ def religion_form(saga: Saga, character: Character) -> Form:
     """Edit Religion: the faith he holds (Biographical Detail's field)."""
 
     def apply(values: dict[str, Any]) -> None:
-        character.background.religion = str(values.get("religion") or "")
+        character.background.religion = religion_from_text(
+            str(values.get("religion") or "")
+        )
 
     return Form(
         "Edit Religion",

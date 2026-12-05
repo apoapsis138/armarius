@@ -33,6 +33,7 @@ from ..models import (
     Saga,
     Tribunal,
 )
+from ..models.tribunal import HallLayout
 from ..rules import sigils
 
 
@@ -185,7 +186,7 @@ class HallPlan:
     on the rim), and whether the Presiding Quaesitor stands on the floor
     beside the Praeco (Stonehenge's platform)."""
 
-    layout: str = HALL_LAYOUTS[0]
+    layout: HallLayout = HALL_LAYOUTS[0]
     details: tuple[str, ...] = ()
     quaesitor: bool = False
 

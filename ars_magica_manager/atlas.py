@@ -41,7 +41,7 @@ import math
 from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 from . import creatures, mobile_covenants, neighbours, storage, viewing
 from .catalog_filters import KIND
@@ -58,6 +58,8 @@ from .models import (
     Saga,
     Tribunal,
 )
+from .models.atlas import PinKind
+from .models.checked import one_of
 from .picture_files import (
     MAPS,
     SAGA_RECORD,
@@ -75,7 +77,7 @@ SUFFIXES = (".png", ".webp", ".jpg", ".jpeg")
 
 #: The kinds of record a pin of its own can place (a Ref's kinds); a
 #: laboratory shows at its covenant's or place's pin.
-PIN_KINDS: tuple[str, ...] = ("covenants", "neighbours", "creatures")
+PIN_KINDS: tuple[PinKind, ...] = get_args(PinKind)
 
 #: Every kind the Atlas shows, as its filter lists them, each named as
 #: every record picker names it (references.KIND_WORDS).
@@ -519,7 +521,7 @@ def place_pin(
     x, y = min(1.0, max(0.0, x)), min(1.0, max(0.0, y))
     pin = pin_of(saga, map_id, kind, record_id)
     if pin is None:
-        pin = Pin(map_id, kind, record_id, x, y)
+        pin = Pin(map_id, one_of(kind, PIN_KINDS, "pin kind"), record_id, x, y)
         saga.pins.append(pin)
     pin.x, pin.y, pin.hidden = x, y, False
     return pin

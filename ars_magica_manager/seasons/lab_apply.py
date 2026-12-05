@@ -49,6 +49,7 @@ from ..models import (
     new_instance_id,
     next_season,
 )
+from ..models.character import ResearchKind
 from ..rules import activities as rules
 from ..rules import ancient_integrations as ancient
 from ..rules import (
@@ -1046,7 +1047,7 @@ def _season_bonus_logged(
     lab: Laboratory,
     work: lab_seasons.LabWork,
     goal: Breakthrough,
-    kind: str,
+    kind: ResearchKind,
     points_before: int,
 ) -> list[str]:
     """A Grigori Secret's extra point for a season of research that wasn't
@@ -1064,7 +1065,7 @@ def _log_attempt(
     lab: Laboratory,
     work: lab_seasons.LabWork,
     goal: Breakthrough,
-    kind: str,
+    kind: ResearchKind,
     points: int,
 ) -> None:
     """The season's line in the goal's Research log."""

@@ -40,13 +40,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import Agent, Character
+from ..models.agents import AgentStatus
 from . import scores
 from .supplement_work import gift_penalty
 
 SOURCE = "Lords of Men, Control Through Emotional Bonds, Agents, pp. 22-25"
 
 #: Resistance by the potential agent's Social Status (p. 23).
-STATUS_RESISTANCE: dict[str, tuple[str, int]] = {
+STATUS_RESISTANCE: dict[AgentStatus, tuple[str, int]] = {
     "major_virtue": ("Major Social Virtue (Landed Noble, Redcap...)", 3),
     "minor_virtue": ("Minor Social Virtue (Knight, Priest, Clerk...)", 1),
     "free": ("Free Social Virtue (Craftsman, Merchant, Peasant...)", 0),
@@ -132,7 +133,7 @@ def character_max_agents(character: Character) -> int:
     )
 
 
-def resistance(status: str, modifiers: list[str]) -> int:
+def resistance(status: AgentStatus, modifiers: list[str]) -> int:
     """A potential agent's starting resistance from the Agent Recruitment
     Table: never below 1."""
     chosen = [m for m in dict.fromkeys(modifiers) if m in MODIFIERS]

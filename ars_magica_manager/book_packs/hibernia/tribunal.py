@@ -23,6 +23,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from ...models import Secret, new_instance_id
+from ...models.common import Realm
 from ...tribunal_packages import hibernia as package
 from ..builder import paragraphs, secrets, titled
 from ..generated import Profile, apply
@@ -510,7 +511,7 @@ RULINGS: tuple[tuple[int | None, str, str], ...] = (
 
 #: Each ruin: (key, name, province key in `hibernia.places`, places that
 #: may sit closer (tried in order), realm, aura, status, known, summary).
-RUINS: tuple[tuple[str, str, str, tuple[str, ...], str, int, str, str, str], ...] = (
+RUINS: tuple[tuple[str, str, str, tuple[str, ...], Realm, int, str, str, str], ...] = (
     (
         "ruin_salmons_eye",
         "Salmon's Eye (Súil Bradáin)",
