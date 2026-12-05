@@ -365,7 +365,7 @@ You host from the **Host for Players** window, from the saga page's **Saga Manag
 
 To keep a saga open for Remote seats day and night, even when your computer is off, host it on a server or NAS instead. See [How to self-host a saga](help:guide-self-hosting).
 
-A map a storyguide gives the Atlas from a Remote seat comes to the host, which keeps it in its maps folder beside your own, so every seat sees it. A storyguide's seat may send up to 100 MB of maps each time it signs in. Export Saga carries the Tribunals' maps, but the saga's backups hold its file alone, so copy the maps folder with them.
+A map a storyguide gives the Atlas from a Remote seat comes to the host, which keeps it in its maps folder beside your own, so every seat sees it. A storyguide's seat may send up to 100 MB of maps each time it signs in. Export Saga carries the Tribunals' maps, and a self-hosted saga's `admin backup` carries every picture the saga names (see [Backups off the server](help:guide-self-hosting-backups)). The backups your own computer keeps before each season hold the saga's file alone, so copy the maps folder with them.
 
 ### Before the first session
 <!-- help: guide-hosting-setup -->
@@ -749,13 +749,18 @@ and `--help` after any word says more.
 - **The Log.** `admin log`, with `--player NAME` or `--limit N`.
 - **A new key.** `admin rotate-key` gives the host a new key. Restart the
   listener afterwards (`docker compose restart armarius`) so it uses it.
-- **Backups.** `admin backup` puts the saga and its Remote seat files
-  (Invites, seats, the Log, the tunnel address) into one zip in the
-  backups folder, named for the saga and the time. Give the folder with
+- **Backups.** `admin backup` puts the saga, its pictures (maps,
+  portraits and Handout pictures, those players sent included) and its
+  Remote seat files (Invites, seats, the Log, the tunnel address) into
+  one zip in the backups folder, named for the saga and the time. A
+  picture the saga names that isn't in the data folder is left out, and
+  the backup says which. Give the folder with
   `--to FOLDER`, or `ARMARIUS_BACKUPS`, which the container sets to
   `/backups`. It's safe while players play, since each file is copied
   whole, between saves. It keeps the newest 30 (`--keep N` to change
-  that) and never holds the host key. To restore, unzip it into the data
+  that) and never holds the host key. Each backup holds its own copy of
+  the pictures, so a saga with many large maps needs room for 30 of
+  them: keep fewer if the disk is small. To restore, unzip it into the data
   folder with the listener stopped.
 
 Anything that changes a seat asks first. Add `--yes` to skip the

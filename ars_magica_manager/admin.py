@@ -478,6 +478,14 @@ def backup(args: argparse.Namespace, console: Console) -> None:
     except OSError as error:
         raise AdminError(f"The backup failed: {error.strerror or error}") from error
     console.say(f"Backed up {saga.name} to {made.path} ({len(made.files)} files).")
+    if made.missing:
+        count = len(made.missing)
+        console.say(
+            f"{count} {'picture' if count == 1 else 'pictures'} the saga names "
+            "couldn't be copied (not in the data folder, or not readable), so "
+            f"the backup leaves {'it' if count == 1 else 'them'} out: "
+            f"{', '.join(made.missing)}."
+        )
     if made.removed:
         console.say(f"Removed {len(made.removed)} older, keeping {args.keep}.")
     console.say(

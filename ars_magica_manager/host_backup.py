@@ -4,10 +4,15 @@ One zip per backup, named for the saga and the moment (UTC), holding the
 saga's file and its Remote seat files laid out as in the data folder
 (`sagas/ID.json`, `remote/NAME-devices.json`, its Sessions' Chronicles
 `chronicles/ID/SESSION.jsonl`, its Players' arrangements of their
-Handouts `shows/ID/...`), so restoring is
+Handouts `shows/ID/...`, and the pictures it names, those seats sent
+included, in their kind's folder `maps/NAME.png`), so restoring is
 unzipping into the data folder. Each file is read under the lock every
 writer of it holds, so a backup taken while players save is whole: never
-half of one save and half of the next.
+half of one save and half of the next. Pictures have no lock: one sent
+by a seat is named for a hash of its bytes and never written over, but a
+portrait changed, or a map brought in, just as it is copied may be caught
+half written, and is whole again in the next backup. A picture that
+can't be copied costs that picture alone, never the saga's backup.
 
 The host key is never in it. Keys live apart, in the keychain or the key
 folder (ADR 0022), and are kept, or lost and replaced, on their own: a
@@ -18,6 +23,7 @@ saga's secrecy.
 from __future__ import annotations
 
 import datetime
+import json
 import os
 import re
 import tempfile
@@ -26,7 +32,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import chronicle, handout_arrangement, paths, storage
+from . import (
+    chronicle,
+    handout_arrangement,
+    paths,
+    picture_files,
+    record_links,
+    storage,
+)
 from .files import held_lock
 from .remote.folder import lock_of, saga_remote_files
 from .remote.key_files import FOLDER_VARIABLE
@@ -40,9 +53,14 @@ _STAMP = "%Y%m%dT%H%M%SZ"
 
 @dataclass(frozen=True)
 class Backup:
+    """The backup made: its zip, each file's place in it, the older
+    backups removed, and the pictures the saga names that weren't here to
+    copy (`maps/NAME.png`)."""
+
     path: Path
     files: tuple[str, ...]
     removed: tuple[Path, ...]
+    missing: tuple[str, ...] = ()
 
 
 def backups_folder(given: str | None) -> Path:
@@ -68,6 +86,20 @@ def saga_backups(folder: Path, saga_id: str) -> list[Path]:
     found = [(p, m) for p in folder.iterdir() if (m := pattern.fullmatch(p.name))]
     found.sort(key=lambda pm: (pm[1].group(1), int((pm[1].group(2) or "-0")[1:])))
     return [p for p, _ in found]
+
+
+def _pictures(saga_text: bytes) -> dict[str, Path | None]:
+    """The pictures the saga names, by their place in the zip (their kind's
+    folder and name): each one's file here, or None when it isn't here.
+    Pattern: Registry, as picture_files.KINDS and record_links say which
+    pictures and folders there are, so a new kind is carried without a
+    list here. A name that isn't a safe one in a kind's folder (the saga
+    may have come from someone else) names nothing."""
+    return {
+        f"{folder}/{name}": picture_files.kept_path(folder, name)
+        for folder, name in record_links.pictures_in_data(json.loads(saga_text))
+        if picture_files.kind(folder) is not None and picture_files.safe_name(name)
+    }
 
 
 def _contents(saga_id: str, saga_name: str) -> dict[str, bytes]:
@@ -115,6 +147,9 @@ def take(
     _check_apart_from_keys(folder)
     folder.mkdir(parents=True, exist_ok=True)
     contents = _contents(saga_id, saga_name)
+    pictures = _pictures(contents[f"{paths.SAGAS}/{saga_id}.json"])
+    written = list(contents)
+    missing = [name for name, path in pictures.items() if path is None]
     stem = f"{saga_id}-{now().strftime(_STAMP)}"
     target = folder / f"{stem}.zip"
     count = 1
@@ -127,10 +162,25 @@ def take(
     try:
         with (
             os.fdopen(handle, "wb") as raw,
-            zipfile.ZipFile(raw, "w", zipfile.ZIP_DEFLATED) as archive,
+            # A picture may be dated before 1980, which a zip can't say:
+            # it is kept as of 1980.
+            zipfile.ZipFile(
+                raw, "w", zipfile.ZIP_DEFLATED, strict_timestamps=False
+            ) as archive,
         ):
             for name, data in contents.items():
                 archive.writestr(name, data)
+            for name, path in pictures.items():
+                if path is None:
+                    continue
+                try:
+                    # Pictures are already compressed: stored as they are.
+                    archive.write(path, name, zipfile.ZIP_STORED)
+                except OSError:
+                    # Tidied away since, or not this user's to read.
+                    missing.append(name)
+                else:
+                    written.append(name)
         os.replace(temp, target)
     except BaseException:
         Path(temp).unlink(missing_ok=True)
@@ -138,4 +188,4 @@ def take(
     older = saga_backups(folder, saga_id)[:-keep]
     for path in older:
         path.unlink(missing_ok=True)
-    return Backup(target, tuple(contents), tuple(older))
+    return Backup(target, tuple(written), tuple(older), tuple(missing))

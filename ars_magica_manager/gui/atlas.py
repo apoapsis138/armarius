@@ -54,7 +54,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import artwork, picture_files, viewing
+from .. import artwork, picture_files, seat, viewing
 from .. import atlas as at
 from ..arms import Arms
 from ..commands import Act, Choose, Command, Go, Picked, PickerKind
@@ -397,11 +397,19 @@ class MapView(QGraphicsView):
         else:
             # A placeholder in the map's shape, the pins still on it.
             self.size_ = placeholder_size(self.map)
-            words = (
-                f"The picture {self.map.picture} is missing from the maps folder."
-                if self.map.picture
-                else "A placeholder: Edit Map adds the picture."
-            )
+            # A player can't mend it, so is told only what is so.
+            if not self.chapter.may_change:
+                words = (
+                    "The map's picture isn't here yet."
+                    if self.map.picture
+                    else "A placeholder: the picture is still to come."
+                )
+            elif self.map.picture:
+                words = (
+                    f"The picture {self.map.picture} is missing from the maps folder."
+                )
+            else:
+                words = "A placeholder: Edit Map adds the picture."
             scene.addPixmap(placeholder(self.map.name, words, self.size_, self.p))
         scene.setSceneRect(QRectF(0, 0, *self.size_))
 
@@ -669,6 +677,9 @@ class AtlasChapter(QWidget):
         self.run, self.run_ended, self._inspect = run, run_ended, inspect
         self.view: MapView | None = None
         self.view_map: AtlasMap | None = None
+        #: Whether whoever sits here may change the maps (a storyguide), so
+        #: is offered and told of the buttons that do.
+        self.may_change = False
         self.column = QVBoxLayout(self)
         self.column.setContentsMargins(XS, 0, XS, XS)
         self.column.setSpacing(S)
@@ -710,10 +721,13 @@ class AtlasChapter(QWidget):
         self.choice.currentIndexChanged.connect(self._choose)
         self.choice.setVisible(bool(found))
         top.addWidget(self.choice, 0, Qt.AlignmentFlag.AlignTop)
-        buttons: list[tuple[str, str, Callable[[], None]]] = [
-            ("New Map", "add", self._new_map)
-        ]
-        if chosen is not None:
+        # Only a storyguide changes the maps: a player's seat isn't offered,
+        # or told of, what its save would take back (seat.py).
+        self.may_change = may_change = not seat.read_only()
+        buttons: list[tuple[str, str, Callable[[], None]]] = (
+            [("New Map", "add", self._new_map)] if may_change else []
+        )
+        if chosen is not None and may_change:
             buttons += [
                 ("Edit Map", "edit", lambda: self._edit_map(chosen)),
                 ("Place on Map", "add", self.place),
@@ -730,7 +744,9 @@ class AtlasChapter(QWidget):
                 text(
                     "No maps yet. New Map adds one: a picture of a Tribunal's "
                     "region, or of a region with none, and its records can then "
-                    "be placed on it.",
+                    "be placed on it."
+                    if may_change
+                    else "No maps yet: the storyguide adds them.",
                     p["dim"],
                     serif(VALUE, italic=True),
                     wrap=True,
@@ -853,13 +869,18 @@ class AtlasChapter(QWidget):
             credit = self.view.map.credit
             words = (
                 (f"{credit}.  " if credit else "")
-                + at.scale_words(self.view.map)
+                + at.scale_words(self.view.map, sets_scale=self.may_change)
                 + "  Scroll to zoom, drag to look around; hover a pin to see it, "
-                "click to open it, drag one to move it."
+                + (
+                    "click to open it."
+                    if _table()
+                    else "click to open it, drag one to move it."
+                )
                 + (
                     "  Player view: secret pins and what the players don't "
                     "know of are left off."
-                    if _table()
+                    # The storyguide's Player view, not a player's own seat.
+                    if _table() and self.may_change
                     else ""
                 )
             )

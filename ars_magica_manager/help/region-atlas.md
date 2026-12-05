@@ -26,6 +26,10 @@ right. The chapter opens on the one shown last.
   - A secret pin hides only itself, and an unknown record only itself.
     A known creature in an unknown grove still shows at the grove's pin,
     without the grove's name.
+- **Only a storyguide changes the maps.** At a player's seat the Atlas
+  has no New Map, Edit Map, Place on Map, Set Scale or Remove Map, and
+  its pins can't be moved. The player can still pick a map, look around
+  and open pins, and measure once the storyguide has set the map's scale.
 
 A record with no pin of its own on the map is shown at the pin of what
 it sits in, however far out. A laboratory shows at its covenant's pin,
@@ -54,7 +58,7 @@ drawn larger. A record can have a pin on each.
   keeps it in the host's maps folder, so every seat sees it. The window
   says "Sending the picture to the host…" while it goes. If the host
   doesn't take it, the map isn't changed and the window says why.
-  Players' seats can't add maps.
+  A player's seat has no buttons to add or change maps.
 - A map's picture can be up to 25 MB in an export or on the troupe's
   Remote seats. A larger one is left out and shows as missing there,
   so export a smaller copy of a very large map.
