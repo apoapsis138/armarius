@@ -15,6 +15,7 @@ Tremere claims his sigil, or a higher role, by certamen.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 
 from ..models import Character, Saga
@@ -66,6 +67,23 @@ def sigil_holder(saga: Saga, magus: Character) -> tuple[str, Character | None]:
             break
         name, holder = holder.hermetic.parens.strip(), _parens(saga, holder)
     return name, holder
+
+
+def sigils_cast(saga: Saga) -> Counter[str]:
+    """How many voting sigils each magus of the saga casts, by id: their
+    own when they hold it, each one whose holder they are, and the sigils
+    they hold of magi not in the saga."""
+    cast: Counter[str] = Counter()
+    for magus in saga.characters:
+        if magus.type != "magus":
+            continue
+        cast[magus.id] += len(magus.hermetic.held_sigils)
+        name, holder = sigil_holder(saga, magus)
+        if holder is not None:
+            cast[holder.id] += 1
+        elif not name:
+            cast[magus.id] += 1
+    return cast
 
 
 def sigil_text(saga: Saga, magus: Character) -> str:

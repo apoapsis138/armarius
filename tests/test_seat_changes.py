@@ -68,6 +68,83 @@ def test_a_magus_change_keeps_the_hosts_proxy_and_standing_leaning():
     assert found.standing_leanings == {"leak-standing": "For"}
 
 
+def test_a_magus_change_keeps_the_hosts_hold_on_its_sigil():
+    """A Tremere's sigil comes back only from a certamen won or a parens
+    dead (DE p. 16), and a spent challenge stays spent (HoH: TL p. 123):
+    the host records both, never a seat."""
+    saga, anna = _saga()
+    magus = saga.characters[0]
+    magus.hermetic.house = "house_tremere"
+    magus.hermetic.sigil_challenged = True
+    before = _seen(saga, anna, "characters", magus.id)
+    hermetic = {
+        **before["hermetic"],
+        "holds_own_sigil": True,
+        "sigil_challenged": False,
+        "wizards_sigil": "A raven's call",
+    }
+    after = {**before, "hermetic": hermetic}
+    kept = apply_change(saga, anna, "characters", magus.id, before, after).saga
+    found = kept.characters[0].hermetic
+    assert found.wizards_sigil == "A raven's call"  # the rest of the change stands
+    assert (found.holds_own_sigil, found.sigil_challenged) == (False, True)
+
+
+def _filius(saga: Saga) -> Character:
+    """The seat's magus as a Tremere whose sigil a parens outside the saga
+    holds: they cast no sigil in the Hall."""
+    magus = saga.characters[0]
+    magus.type = "magus"
+    magus.hermetic.house = "house_tremere"
+    magus.hermetic.parens = "Durenmar"
+    return magus
+
+
+@pytest.mark.parametrize(
+    "freed",
+    [
+        {"parens": ""},
+        {"house": "house_bonisagus"},
+        {"held_sigils": ["Ghost"]},
+    ],
+)
+def test_a_seat_cant_give_its_magus_a_sigil_it_didnt_cast(freed: dict) -> None:
+    """Who casts a sigil follows from the House, the parens and the sigils
+    held as well as the ticks (DE p. 16): a seat's change after which a
+    magus of the saga casts more sigils than before is refused."""
+    saga, anna = _saga()
+    magus = _filius(saga)
+    before = _seen(saga, anna, "characters", magus.id)
+    after = {**before, "hermetic": {**before["hermetic"], **freed}}
+    with pytest.raises(ChangeRefused):
+        apply_change(saga, anna, "characters", magus.id, before, after)
+
+
+def test_a_seat_may_change_a_parens_when_no_sigil_moves():
+    saga, anna = _saga()
+    magus = _filius(saga)
+    before = _seen(saga, anna, "characters", magus.id)
+    after = {**before, "hermetic": {**before["hermetic"], "parens": "Tremere"}}
+    kept = apply_change(saga, anna, "characters", magus.id, before, after).saga
+    assert kept.characters[0].hermetic.parens == "Tremere"
+
+
+def test_a_new_magus_from_a_seat_keeps_its_sigil_as_made():
+    """A magus made at a seat starts as its Creation Worksheet set it."""
+    saga, anna = _saga()
+    before = _seen(saga, anna, "characters", saga.characters[0].id)
+    hermetic = {
+        **before["hermetic"],
+        "house": "house_tremere",
+        "holds_own_sigil": True,
+        "sigil_challenged": True,
+    }
+    added = {**before, "id": "new-magus", "name": "Novus", "hermetic": hermetic}
+    kept = apply_change(saga, anna, "characters", "new-magus", None, added).saga
+    found = next(c for c in kept.characters if c.id == "new-magus").hermetic
+    assert (found.holds_own_sigil, found.sigil_challenged) == (True, True)
+
+
 def test_a_new_magus_from_a_seat_comes_with_no_proxy_or_standing_leaning():
     saga, anna = _saga()
     before = _seen(saga, anna, "characters", saga.characters[0].id)
