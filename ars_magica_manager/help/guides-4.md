@@ -819,7 +819,10 @@ root, start it as the image's own user (no `user: root`).
 newest 30. `BACKUP_EVERY`, in seconds, and `BACKUPS_KEPT` in `.env` change
 that. It needs no scheduler on the server, never sees the keys, and has
 no network. `docker compose logs backup` shows each one, and the zips are
-in `backups`.
+in `backups`. A newer version adds one more before it first opens the
+saga, named for the old version (`…-before-5.3.0.zip`, see
+[A newer version](help:guide-self-hosting-update)); it counts among the
+30 and rolls off with the rest.
 
 A NAS's own snapshots of the `armarius` folder are a good extra, but they
 stay on the same disks. They hold the `keys` folder too, so never copy
@@ -862,6 +865,17 @@ To move the server to a newer version:
 2. **Take a backup** with `admin backup`.
 3. **Set the version.** Set `ARMARIUS_VERSION` in `.env` to it.
 4. **Pull and restart.** `docker compose pull`, then `docker compose up -d`.
+
+**The backup it takes first.** The first time a newer version opens the
+saga, before it lets anyone in, it takes a backup like `admin backup`'s,
+named for the version it came from (`SAGA-TIME-before-5.3.0.zip`), in the
+backups folder. A restart takes no second one. If it can't take it (the
+backups folder is missing, full or can't be written), it stops, and
+`docker compose logs armarius` says why, rather than let anyone in.
+
+To go back if the new version goes wrong: stop it (`docker compose
+down`), unzip that backup into the data folder, set `ARMARIUS_VERSION` to
+the old version, and start it again (`docker compose up -d`).
 
 Within the same first number (4.13 to 4.14, say) seats keep working, though
 a player on another version is told the two haven't been tested together.
