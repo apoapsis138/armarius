@@ -338,8 +338,15 @@ def test_the_start_marker_sits_just_above_the_newest_version():
     assert newest < marker  # the preamble's sections come first
 
 
-@pytest.mark.parametrize("path", _fragments(), ids=lambda p: p.name)
-def test_every_fragment_is_one_short_entry_for_a_known_feature(path: Path):
+def test_every_fragment_is_one_short_entry_for_a_known_feature():
+    # One test over the folder, not one per fragment: a test's id never
+    # depends on the working tree, so a fragment written while a run
+    # collects can't give two workers different tests.
+    for path in _fragments():
+        _check_fragment(path)
+
+
+def _check_fragment(path: Path) -> None:
     match = _FRAGMENT_NAME.match(path.name)
     assert match, f"{path.name}: name it <slug>.<feature>.md"
     assert match.group(1) in _types(), f"{path.name}: no feature {match.group(1)!r}"

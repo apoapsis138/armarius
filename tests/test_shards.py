@@ -11,11 +11,15 @@ import shards
 
 from ars_magica_manager import ROOT
 
-#: A few quick files, enough for four shards to collect from each.
+#: A few quick files, each measured at more than 0.0 s, so each of four
+#: shards collects one (files measured at nothing all go to one shard).
+#: Their tests are all written out in their source, none drawn from files
+#: in the working tree, so a file added while the five collections run
+#: can't change one of them.
 SAMPLE = (
-    "tests/test_release_notes.py",
-    "tests/test_changelog.py",
-    "tests/test_version.py",
+    "tests/test_arms.py",
+    "tests/test_story_check.py",
+    "tests/test_paths.py",
     "tests/test_shards.py",
     "tests/test_startup_weight.py",
 )
