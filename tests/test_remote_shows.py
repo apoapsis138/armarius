@@ -10,7 +10,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 import pytest_asyncio
-from test_remote_events import Table, _gather
+from test_remote_events import Table, _fenced
 
 from ars_magica_manager import (
     chronicle,
@@ -222,10 +222,11 @@ async def test_a_show_reaches_its_seat_for_it_without_any_players_id(
             "Aelfric", references.Ref("characters", "aelfric", ""), to=(anna_id,)
         ),
     )
+    fence = table.fence()
     anna, bea = await table.seat("Anna"), await table.seat("Bea")
     try:
-        for_anna = await _gather(anna, 1, 1, "s1")
-        for_bea = await _gather(bea, 1, 1, "s1")
+        for_anna = await _fenced(anna, 1, fence, "s1")
+        for_bea = await _fenced(bea, 1, fence, "s1")
     finally:
         await anna.close()
         await bea.close()

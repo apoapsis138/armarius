@@ -9,7 +9,7 @@ import random
 from collections.abc import AsyncIterator
 
 import pytest_asyncio
-from test_remote_events import Table, _gather
+from test_remote_events import Table, _fenced
 
 from ars_magica_manager import chronicle, fights, storage
 from ars_magica_manager.commands import Form
@@ -91,9 +91,10 @@ async def test_a_players_frames_hold_no_foes_figures_and_no_blind_blow(
         chronicle.BLOW,
     ]
 
+    fence = table.fence()
     anna = await table.seat("Anna")
     try:
-        got = await _gather(anna, 1, 8, "s1")
+        got = await _fenced(anna, 1, fence, "s1")
     finally:
         await anna.close()
 
