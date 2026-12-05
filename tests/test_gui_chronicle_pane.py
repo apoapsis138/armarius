@@ -14,7 +14,6 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from chronicle_support import evening_with_damage, line_of, whole, written
-from gui_steps import answering
 from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtGui import QColor, QTextDocumentFragment
 from PySide6.QtTest import QTest
@@ -160,23 +159,7 @@ def test_a_roll_is_a_card_of_who_what_the_dice_and_the_outcome(
     assert "die 5 × 4 = 20 + 9" in _text(card, "verdict")
     assert _text(card, "total") == "29"
     assert "vs 12: succeeds by 17" in _text(card, "verdict")  # as the line says
-    assert _text(card, "verdict-line") == "Succeeds, 17 over"
-    # A Free roll of a modifier alone shows no terms line: the working says it.
-    assert card.findChild(QLabel, "terms") is None
     assert quiet == ["tock"]
-
-
-@pytest.mark.usefixtures("app")
-def test_a_roll_kept_before_its_record_keeps_its_old_card() -> None:
-    pane, saga, session, book, _ran = _pane()
-    _roll(saga, session, book, 0, 3, 0, botch_dice=2, modifier=4, ease_factor=6)
-    body = {k: v for k, v in book.entries[-1].body.items() if k != "rolls"}
-
-    book.add(chronicle.ROLL, HOST, chronicle.table(), body)
-
-    card = pane.card_list()[-1]
-    assert "botch, 1 zero" in _text(card, "verdict")
-    assert card.findChild(QLabel, "verdict-line") is None
 
 
 @pytest.mark.usefixtures("app")
@@ -239,8 +222,7 @@ def test_botch_dice_show_as_tiles_of_their_own() -> None:
 
     card = pane.card_list()[-1]
     assert [d.face for d in card.findChildren(Die, "botch")] == [3, 0]
-    assert _text(card, "verdict") == "botch"
-    assert _text(card, "verdict-line") == "Botch: 1 zero on 2 botch dice"
+    assert "botch, 1 zero" in _text(card, "verdict")
 
 
 @pytest.mark.usefixtures("app")
@@ -682,26 +664,6 @@ def test_a_roll_from_the_pane_is_not_a_saga_save(
     window.close()
 
 
-@pytest.mark.usefixtures("app")
-def test_a_free_roll_from_the_pane_s_die_is_the_standard_card() -> None:
-    virtual_tabletop.set_on(True)
-    saga = _saga()
-    chronicle.begin(saga, saga.sessions[0], by=HOST)
-    storage.save_saga(saga)
-    chronicle.forget_open()
-    window = MainWindow(saga_ids=[saga.id])
-    answering(window, {"ease_factor": 30, "modifier": 4})
-
-    window.chronicle_pane.roll_button.click()
-
-    card = window.chronicle_pane.card_list()[-1]
-    assert card.findChild(DiceRow, "dice") is not None
-    assert card.findChild(QLabel, "terms") is None  # the working says the 4
-    assert " + 4 · vs 30: " in _text(card, "verdict")
-    assert _text(card, "verdict-line").startswith(("Fails by", "Succeeds", "Botch"))
-    window.close()
-
-
 # -- for a reader who can't tell the colours apart --
 
 
@@ -830,63 +792,10 @@ def test_a_roll_request_gathers_its_answers_on_one_card() -> None:
 
     card = next(c for c in pane.card_list() if c.line.startswith("Roll request"))
     assert len(chronicle.answers(book, 2)) == 1
-    # The answer is drawn as a standard roll, read against the kept 6.
-    assert _labels(card, "result") == []
-    assert " · vs 6: " in _text(card, "verdict")
-    assert card.findChild(DiceRow, "dice") is not None
+    assert _labels(card, "result")[0] != "…"
     assert card.findChild(QToolButton, "answer") is None
     outcome = card.findChild(QToolButton, "outcome")
     assert isinstance(outcome, QToolButton)
-
-
-@pytest.mark.usefixtures("app")
-def test_an_answer_is_a_standard_roll_against_the_ease_factor_its_reader_may_see() -> (
-    None
-):
-    host, saga, session, book, ran = _pane()
-    player = ChroniclePane(SCRIPTORUM, ran.append)
-    player.attach(saga, session, book, "ana")
-    call = chronicle.RollCall(
-        characters=("aelfric",),
-        characteristic="Perception",
-        ease_factor=9,
-        hide_ease=True,
-        visibility=chronicle.PUBLIC,
-    )
-    request = chronicle.request_rolls(book, saga, session, call, by=HOST)
-
-    chronicle.answer(
-        book, saga, session, request.number, "aelfric", by=HOST, rng=Faces(6)
-    )
-
-    kept, seen = (
-        next(c for c in pane.card_list() if c.line.startswith("Roll request"))
-        for pane in (host, player)
-    )
-    assert _text(kept, "verdict-line") == "Fails by 3"
-    assert _text(kept, "total") == "6"
-    # The player isn't told the Ease Factor, so their card says no verdict.
-    assert _text(seen, "total") == "6"
-    assert seen.findChild(QLabel, "verdict-line") is None
-    assert "vs" not in _text(seen, "verdict")
-
-
-@pytest.mark.usefixtures("app")
-def test_a_struck_answer_is_struck_on_its_request_s_card() -> None:
-    pane, saga, session, book, _ran = _pane()
-    call = chronicle.RollCall(
-        characters=("aelfric",), characteristic="Perception", ease_factor=6
-    )
-    request = chronicle.request_rolls(book, saga, session, call, by=HOST)
-    answer = chronicle.answer(
-        book, saga, session, request.number, "aelfric", by=HOST, rng=Faces(7)
-    )
-
-    chronicle.strike(book, session, answer.number, "Wrong die", by=HOST, saga=saga)
-
-    card = next(c for c in pane.card_list() if c.line.startswith("Roll request"))
-    assert _text(card, "reason") == "Struck: Wrong die"
-    assert _text(card, "total") == "<s>7</s>"  # struck through
 
 
 @pytest.mark.usefixtures("app")

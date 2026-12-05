@@ -28,9 +28,11 @@ Virtue's id.
   already raised by one this year; it is lost. Experience shared by the
   Virtues above is unaffected.
 
-The "Source Quality" the shared experience halves is the season's
-Advancement Total for its subject, so a Virtue such as Book Learner (a
-text read three Quality higher) counts.
+The Source Quality the shared experience halves includes the Virtues and
+Flaws that change it, such as Book Learner (a text read three Quality
+higher), but nothing that changes the season's own Advancement Total
+after it: Poor Student, Blood of the Nephilim, months lost, a wound, a
+holy magus's Hermetic book, Savantism or Affinity (DE pp. 77, 92).
 """
 
 from __future__ import annotations
@@ -196,7 +198,8 @@ class Studied:
     kind: str  # "art" or "ability"
     name: str
     activity: str  # a rules.study activity
-    advancement_total: int
+    #: The Source Quality with the Virtues that add to it (StudyResult's).
+    source_quality: int
     xp: int
     #: Secondary Insight's chosen Arts (the plan's insight_arts).
     insight_arts: Sequence[str] = ()
@@ -244,12 +247,21 @@ def _elemental_magic(season: Studied) -> list[Shared]:
         return []
     if season.activity not in BOOK_TEACHER_VIS:
         return []
-    half = round_up(season.advancement_total / 2)
+    half, why = _half_share(season)
+    others = [art for art in ELEMENTS if art != season.name]
     return [
-        Shared(f"art:{art}", half, "Elemental Magic")
-        for art in ELEMENTS
-        if art != season.name
+        Shared(f"art:{art}", half, "Elemental Magic", why if n == 0 else "")
+        for n, art in enumerate(others)
     ]
+
+
+def _half_share(season: Studied) -> tuple[int, str]:
+    """Half the Source Quality, rounded up (DE pp. 77, 92), and the note
+    saying so, for the first subject it is shared with."""
+    return (
+        round_up(season.source_quality / 2),
+        f" Half the Source Quality, {season.source_quality}.",
+    )
 
 
 def _hermetic_sorcery(season: Studied) -> list[Shared]:
@@ -276,22 +288,17 @@ def _magian_lineage(season: Studied) -> list[Shared]:
     connected = _names(found.params.get("connected", ""))
     if season.name.casefold() not in {n.casefold() for n in connected}:
         return []
-    half = round_up(season.advancement_total / 2)
+    half, why = _half_share(season)
     shared: list[Shared] = []
     for name in connected:
         if name.casefold() == season.name.casefold():
             continue
+        note = "" if shared else why
         if not _may_use(season.character, name):
-            shared.append(
-                Shared(
-                    f"ability:{name}",
-                    0,
-                    "Magian Lineage",
-                    f" {half} xp lost: not yet able to use {name}.",
-                )
-            )
+            note += f" {half} xp lost: not yet able to use {name}."
+            shared.append(Shared(f"ability:{name}", 0, "Magian Lineage", note))
             continue
-        shared.append(Shared(f"ability:{name}", half, "Magian Lineage"))
+        shared.append(Shared(f"ability:{name}", half, "Magian Lineage", note))
     return shared
 
 

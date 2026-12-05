@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "5.0.0",
+  "app_version": "4.16.0",
   "kind": "pack",
   "name": "Faith & Flame: the Proven\u00e7al Tribunal",
   "from_saga": "Faith & Flame: the Proven\u00e7al Tribunal",
@@ -1430,7 +1430,7 @@
         "saga_id": "faith_flame_the_proven_al_tribunal",
         "name": "The Coenobium Rhodanien",
         "notes": "The Hermetic toll. Every magus visiting Avignon openly is asked to call at the covenant and say why he has come and how long he will stay, under the rules of hospitality House Jerbiton promotes. The Tribunal's Redcaps, at Alazais's urging, let it be known that a silver florin holding a pawn of vis is expected as a goodwill gift. Those who pay are given a consul as guide, answerable for their conduct in the town, which some visitors find a meddling minder. Those who decline are thought ill-bred and watched by the covenfolk; a guest who flaunts himself or works magic on the townsfolk draws Xiphos or the covenant's hedge allies, and though the Coenobium stops short of Wizard's War, it obstructs such a magus patiently for years, even trumping up charges at Tribunal.\n\nThe visitor's code. Guests are offered food, lodging and a laboratory, and the consuls choose a patron for each, usually a Jerbiton. In return a visitor is to: introduce himself properly, ideally sending word ahead by Redcap; bring a small gift, by custom a silver florin holding a pawn of vis; say why he has come and for how long, and tell his patron when he leaves; behave with decorum and restraint, helping his patron if asked; and go at once if asked to. The patron explains these rules, answers for the guest, shields him from harm and inconvenience, and gives him a token gift at parting; the duty is honoured more than rewarded, and a patron may call on other members for help or be let off a season of service.\n\nMembership. Consuls vote; up to a dozen visitors and independent magi are linked to the covenant at any time, among them up to six new Jerbiton resting between stages of their Itinerarium. Guests do not vote, but if they behave well they may ask to use the covenant's resources with the approval of their patron and two other consuls, much as at many Autumn covenants. The First Consul may ask any magus there for help with his resources, though he need not agree. There is no roster of covenfolk: each consul keeps his own servants, kin, grogs, artists and troubadours.\n\nVotes: about 20 at Tribunal, the largest bloc.\n\nFounded: the book gives no year, only the late tenth century, about two centuries ago; it already existed when the Birds of Camargue joined it in 970.",
-        "aura": 3,
+        "aura": 0,
         "aura_realm": "Magic",
         "place_id": "the_coenobium_s_avignon_chapter_sub_pontem",
         "place_level": 0,
@@ -3215,7 +3215,6 @@
         "arguments": [],
         "maps": [],
         "hall": "amphitheatre",
-        "secret_ballot": false,
         "blocs": []
       }
     ],

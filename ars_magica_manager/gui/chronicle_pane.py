@@ -25,8 +25,7 @@ reads every entry through the core's audience filter."""
 from __future__ import annotations
 
 import html
-from collections.abc import Callable, Sequence
-from typing import NamedTuple
+from collections.abc import Callable
 
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
@@ -686,18 +685,10 @@ class ShownCopy(Window):
         self.buttons_row = self.add_close_row()
 
 
-class RequestRow(NamedTuple):
-    """One character of a Roll request, as its card shows it."""
-
-    name: str
-    #: What came of it so far, said in words ("…", "rolled").
-    result: str
-    #: The answers this reader may give: a label and what it does.
-    rolls: list[tuple[str, Callable[[], None]]]
-    #: The answer's roll this reader may see, drawn as the standard card's.
-    answered: roll_record.Roll | None = None
-    #: Why the answer was struck (None: it counts).
-    struck: str | None = None
+#: One character of a Roll request, as its card shows it: the name,
+#: what came of it so far, and the answers this reader may give (a label
+#: and what it does).
+RequestRow = tuple[str, str, list[tuple[str, Callable[[], None]]]]
 
 
 def request_card(
@@ -708,39 +699,30 @@ def request_card(
     outcome: Callable[[], None] | None,
 ) -> Card:
     """A Roll request: what it asks, then each character with its answer
-    as it comes in (the Roll buttons for whoever answers it; an answer
-    this reader may see, drawn as the standard card's roll), the Ease
+    as it comes in (the Roll buttons for whoever answers it), the Ease
     Factor kept from the players (`kept`, the storyguide's alone) and, for
     the storyguide, an outcome to note."""
     card = Card(line, p)
     asked = text(line, heading_ink(p), serif(VALUE, italic=True), wrap=True)
     asked.setObjectName("asked")
     card.column.addWidget(asked)
-    for asked_of in rows:
-        answered = asked_of.answered
+    for name, result, rolls in rows:
         row = QHBoxLayout()
         row.setSpacing(S)
-        who = text(asked_of.name, p["foreground"], heading_font(LABEL, p, caps=True))
+        who = text(name, p["foreground"], heading_font(LABEL, p, caps=True))
         who.setObjectName("who")
         row.addWidget(who)
         row.addStretch(1)
-        if answered is None:
-            shown = text(
-                asked_of.result, p["label"], number_font(DATA.size, bold=False)
-            )
-            shown.setObjectName("result")
-            row.addWidget(shown)
-        for label, act in asked_of.rolls:
+        shown = text(result, p["label"], number_font(DATA.size, bold=False))
+        shown.setObjectName("result")
+        row.addWidget(shown)
+        for label, act in rolls:
             button = margin_mark(
                 "answer", label, f"{label}: rolled at the host", p, p["foreground"]
             )
             button.clicked.connect(lambda _checked=False, act=act: act())
             row.addWidget(button)
         card.column.addLayout(row)
-        if answered is not None:
-            struck = asked_of.struck
-            _standard_roll(card, answered, p, struck=struck is not None, strike=None)
-            _say_struck(card, struck, p)
     if kept:
         hidden = text(kept, p["label"], serif(HINT, italic=True), wrap=True)
         hidden.setObjectName("kept")
@@ -792,22 +774,8 @@ def roll_card(
         what = text(str(body["for"]), ink, serif(VALUE, italic=True), wrap=True)
         what.setObjectName("what")
         card.column.addWidget(what)
-    rolls = roll_record.rolls_of(body)
-    if rolls:  # kept with its record: the standard card's roll
-        for index, roll in enumerate(rolls):
-            first = not index
-            _standard_roll(
-                card,
-                roll,
-                p,
-                quiet,
-                strike if first else None,
-                spend if first else None,
-            )
-        _say_struck(card, reason, p)
-        return card
     terms = chronicle.terms_of(body)
-    if not _modifier_alone(terms):
+    if not (len(terms) == 1 and terms[0][0] == "Modifier"):
         made = text(
             chronicle.terms_text(terms),
             p["dim"] if quiet else p["label"],
@@ -825,12 +793,6 @@ def roll_card(
         card.column.addWidget(entered)
     _say_struck(card, reason, p)
     return card
-
-
-def _modifier_alone(terms: Sequence[tuple[str, float]]) -> bool:
-    """Whether a roll's terms are a Free roll's modifier alone, which its
-    working says already, so no terms line is drawn."""
-    return len(terms) == 1 and terms[0][0] == "Modifier"
 
 
 def _mark_visibility(top: QHBoxLayout, entry: chronicle.Entry, p: Palette) -> None:
@@ -981,17 +943,15 @@ def _standard_roll(
     p: Palette,
     struck: bool,
     strike: Callable[[], None] | None,
-    spend: Callable[[], None] | None = None,
 ) -> None:
-    """One roll on the standard card: its terms (none for a Free roll's
-    modifier alone), its die (or that it has none), who entered it, then
-    the total, set largest, with the working against the level beside it,
-    and the verdict under them. `spend`, Confidence on its dice."""
+    """One roll on the standard card, as a sheet roll's: its terms, its
+    die (or that it has none), who entered it, then the total, set
+    largest, with the working against the level beside it, and the
+    verdict under them."""
     quiet_ink = p["dim"] if struck else p["label"]
-    if not _modifier_alone(roll.terms):
-        made = text(roll_record.terms_line(roll), quiet_ink, serif(HINT), wrap=True)
-        made.setObjectName("terms")
-        card.column.addWidget(made)
+    made = text(roll_record.terms_line(roll), quiet_ink, serif(HINT), wrap=True)
+    made.setObjectName("terms")
+    card.column.addWidget(made)
     die = roll.die_body()
     if die is None:
         row = QHBoxLayout()
@@ -1003,7 +963,7 @@ def _standard_roll(
         card.column.addLayout(row)
     else:
         card.column.addWidget(
-            DiceRow({"dice": [dict(die)]}, p, struck, strike, spend, form=True)
+            DiceRow({"dice": [dict(die)]}, p, struck, strike, form=True)
         )
     if roll.entered_by:
         entered = text(dice_text.entered_mark(roll.entered_by), quiet_ink, serif(HINT))
@@ -1884,7 +1844,6 @@ class ChroniclePane(FoldingPane):
         assert book is not None and reader is not None
         runs = reader.runs_the_session
         hidden = reader.kept_ease(entry)
-        struck = chronicle.voided(book)
         rows: list[RequestRow] = []
         for asked in entry.body.get("characters", []):
             cid = str(asked.get("id"))
@@ -1897,16 +1856,7 @@ class ChroniclePane(FoldingPane):
                     rolls.append(
                         (f"Roll ({specialty})", self._answers(entry.number, cid, True))
                     )
-            seen = reader.answer_seen(entry, cid)
-            rows.append(
-                RequestRow(
-                    str(asked.get("name") or ""),
-                    result,
-                    rolls,
-                    reader.answer_roll(entry, cid),
-                    struck.get(seen.number) if seen is not None else None,
-                )
-            )
+            rows.append((str(asked.get("name") or ""), result, rolls))
         kept = (
             f"Ease Factor {hidden}, kept from the players."
             if hidden is not None

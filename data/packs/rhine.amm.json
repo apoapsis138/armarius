@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "5.0.0",
+  "app_version": "4.16.0",
   "kind": "pack",
   "name": "Guardians of the Forests: the Rhine Tribunal",
   "from_saga": "Guardians of the Forests: the Rhine Tribunal",
@@ -1240,7 +1240,7 @@
         "saga_id": "guardians_of_the_forests_the_rhine_tribunal",
         "name": "Irencillia",
         "notes": "",
-        "aura": 1,
+        "aura": 0,
         "aura_realm": "Faerie",
         "place_id": "the_woods_of_irencillia",
         "place_level": 0,
@@ -1396,7 +1396,7 @@
         "saga_id": "guardians_of_the_forests_the_rhine_tribunal",
         "name": "Roznov",
         "notes": "",
-        "aura": 4,
+        "aura": 0,
         "aura_realm": "Magic",
         "place_id": "the_valley_of_roznov",
         "place_level": 0,
@@ -3169,7 +3169,6 @@
         "arguments": [],
         "maps": [],
         "hall": "amphitheatre",
-        "secret_ballot": false,
         "blocs": []
       }
     ],

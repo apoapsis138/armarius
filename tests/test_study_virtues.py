@@ -17,6 +17,7 @@ from ars_magica_manager.models import (
     Saga,
     SeasonPlan,
     VirtueFlawInstance,
+    Wounds,
     XpAllocation,
 )
 from ars_magica_manager.rules import activities as rules
@@ -153,6 +154,52 @@ def test_elemental_magic_gives_half_the_source_quality_to_the_other_elements():
     assert _xp(saga, _plan(rules.READ, book_id="creo")) == {"art:Creo": 10}
 
 
+def test_elemental_magic_counts_book_learner_in_the_source_quality():
+    # A Quality 10 book read with Book Learner is Source Quality 13 (DE p. 72).
+    saga = _saga(_vf("vf_elemental_magic"), _vf("vf_book_learner"))
+    saga.books[0].quality = 10
+    gains = _xp(saga, _plan(rules.READ, book_id="ignem"))
+    assert gains == {"art:Ignem": 13, "art:Aquam": 7, "art:Auram": 7, "art:Terram": 7}
+
+
+def test_elemental_magics_share_ignores_poor_student():
+    # Poor Student takes 3 from the Advancement Total (DE p. 141), not the
+    # Source Quality: Ignem 10, the share still half of 13.
+    saga = _saga(_vf("vf_elemental_magic"), _vf("vf_poor_student"))
+    gains = _xp(saga, _plan(rules.READ, book_id="ignem"))
+    assert gains == {"art:Ignem": 10, "art:Aquam": 7, "art:Auram": 7, "art:Terram": 7}
+
+
+def test_elemental_magics_share_takes_no_affinity_with_the_studied_art():
+    saga = _saga(_vf("vf_elemental_magic"), _vf("vf_affinity_with_art", art="Ignem"))
+    gains = _xp(saga, _plan(rules.READ, book_id="ignem"))
+    assert gains == {"art:Ignem": 20, "art:Aquam": 7, "art:Auram": 7, "art:Terram": 7}
+
+
+def test_the_line_above_save_says_the_share_is_half_the_source_quality():
+    saga = _saga(_vf("vf_elemental_magic"))
+    plan = _plan(rules.READ, book_id="ignem", months_lost=1)
+    text = seasons.live_text(saga, saga.characters[0], plan)
+    assert "Aquam: +7 xp from Elemental Magic" in text
+    assert text.count("Half the Source Quality, 13.") == 1
+
+
+def test_elemental_magic_shares_the_source_quality_when_a_month_is_lost():
+    # The share is half the Source Quality (DE p. 77), not of the season's
+    # Advancement Total: a month lost cuts Ignem's 13 to 9, not the share.
+    saga = _saga(_vf("vf_elemental_magic"))
+    gains = _xp(saga, _plan(rules.READ, book_id="ignem", months_lost=1))
+    assert gains == {"art:Ignem": 9, "art:Aquam": 7, "art:Auram": 7, "art:Terram": 7}
+
+
+def test_elemental_magic_shares_the_source_quality_while_wounded():
+    # Wounded at -3 or worse halves Ignem's total (DE p. 405), not the share.
+    saga = _saga(_vf("vf_elemental_magic"))
+    saga.characters[0].wounds = Wounds(heavy=1)
+    gains = _xp(saga, _plan(rules.READ, book_id="ignem"))
+    assert gains == {"art:Ignem": 6, "art:Aquam": 7, "art:Auram": 7, "art:Terram": 7}
+
+
 def test_secondary_insight_gives_one_xp_in_the_arts_chosen_or_the_lowest():
     saga = _saga(_vf("vf_secondary_insight"))
     chosen = _plan(
@@ -186,6 +233,7 @@ def test_shared_experience_is_applied_and_named_in_the_diary():
     magus = saga.characters[0]
     assert magus.arts["terram"].xp == 7
     assert "Terram: +7 xp from Elemental Magic" in magus.diary[-1].details
+    assert "Half the Source Quality, 13." in magus.diary[-1].details
 
 
 def test_hermetic_sorcery_gives_half_a_lores_xp_in_vim():
@@ -212,6 +260,32 @@ def test_magian_lineage_shares_half_with_its_connected_abilities():
         "ability:Second Sight": 0,  # a Supernatural Ability not yet open
     }
     assert "lost" in gains[-1].result.notes[0]
+
+
+def test_magian_lineage_shares_the_source_quality_whatever_savantism_halves():
+    # Savantism favours Dominion Lore, so Magic Lore's own total is halved
+    # (DE p. 143); the share is half the Source Quality (DE p. 92), 9 -> 5.
+    saga = _saga(
+        _vf(
+            "vf_magian_lineage_major",
+            connected="Magic Lore, Dominion Lore, Faerie Lore",
+        ),
+        _vf("vf_savantism", ability="Dominion Lore"),
+    )
+    gains = _xp(saga, _plan(rules.READ, book_id="lore", months_lost=1))
+    assert gains == {
+        "ability:Magic Lore": 3,  # 9, less a third (6), halved
+        "ability:Dominion Lore": 5,
+        "ability:Faerie Lore": 5,
+    }
+    # The favoured Ability itself is unhalved; the share is the same.
+    saga.books[2].ability = "Dominion Lore"
+    gains = _xp(saga, _plan(rules.READ, book_id="lore"))
+    assert gains == {
+        "ability:Dominion Lore": 9,
+        "ability:Magic Lore": 5,
+        "ability:Faerie Lore": 5,
+    }
 
 
 # -- where the season is spent -------------------------------------------------

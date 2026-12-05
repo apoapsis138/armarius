@@ -1,0 +1,1 @@
+**Elemental Magic and Magian Lineage share half the Source Quality.** As the book says, the other Arts or Abilities now get half the Source Quality, so a month lost, a wound, Poor Student or Savantism no longer shrinks their share. Book Learner and other Virtues that raise the Source Quality still count, and the gain line says what was halved.

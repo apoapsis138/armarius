@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "5.0.0",
+  "app_version": "4.16.0",
   "kind": "pack",
   "name": "Blood and Sand: the Levant Tribunal",
   "from_saga": "Blood and Sand: the Levant Tribunal",
@@ -2429,7 +2429,6 @@
         "arguments": [],
         "maps": [],
         "hall": "amphitheatre",
-        "secret_ballot": false,
         "blocs": []
       }
     ],

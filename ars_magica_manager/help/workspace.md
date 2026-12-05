@@ -73,7 +73,7 @@ The default is Armarius in your app data folder (C:\Users\you\AppData\Local\Arma
 - **Start a Tutorial** makes a fresh copy of a walkthrough guide's saga and opens it (see [How to learn with the tutorials](help:guide-tutorials)).
 - **Delete**, on a saga's card, deletes that saga after a confirmation.
 - **Change Save Folder** lets you choose a folder in the system's folder dialog, then whether to move the saves there.
-  The sagas, their backups and Chronicles, exports, portraits, maps, Handout pictures, settings, the crash log and each hosted saga's Remote seats (Invites, seats, passcode records and Log) are moved, and a file already in the new folder is never overwritten. While a saga is hosted for players, Stop Hosting first. Some folders refuse saving: on Windows, Controlled folder access protects Documents and the Desktop, and a read-only or synced folder can refuse too. So the app checks it can save in a folder before using it. When ARMARIUS_DATA (or ARS_MAGICA_MANAGER_DATA) sets the folder, it can't be changed here.
+  The sagas, their backups, exports and settings are moved, and a file already in the new folder is never overwritten. Some folders refuse saving: on Windows, Controlled folder access protects Documents and the Desktop, and a read-only or synced folder can refuse too. So the app checks it can save in a folder before using it. When ARMARIUS_DATA (or ARS_MAGICA_MANAGER_DATA) sets the folder, it can't be changed here.
 
 Deleting a saga deletes its file and everything in it (covenants, characters, laboratories, library) for good. The confirmation says so, and No is the safe answer.
 

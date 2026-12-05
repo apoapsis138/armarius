@@ -1,1 +1,0 @@
-**Change Save Folder takes your Remote seats along.** Moving the saves now brings each hosted saga's Invites, seats, passcode records and Log, a written Handout's pictures and the crash log, so there's nothing left to copy by hand. While a saga is hosted for players, Change Save Folder asks you to Stop Hosting first.

@@ -221,18 +221,26 @@ While a Session is under way, the [Chronicle](help:chronicle) is docked on the r
 
 At its top, **Now playing** names the Scene playing, or says No Scene playing. For the Session's storyguide it also holds the evening's verbs: **Set Scene**, **Load another…**, **Show** (with a Show for each thing the Scene has to show), **End Scene** and **End Session** (see [Setting and ending a Scene](help:scenes-play)).
 
-Each roll is a **standard roll card**, which shows its working: a [roll from the sheet](help:sheet-roll), a [Free roll](help:free-roll), the answers to a [Roll request](help:roll-requests) (on the request's own card) and a spell cast at the table with Cast a Spell or Cast a Ritual alike.
+Each roll is a card:
 
 - **Who** rolled: the character, in small capitals, and the player in smaller type.
-- **What** it's for, in italic. A cast's title is the spell and the level it was cast against, Cast Pilum of Fire (20).
-- **The terms** in order, each with its number: Dexterity +2, Athletics +3, Wounds −1, or a cast's Creo +10, Ignem +8, Stamina +2, Aura (Magic 3) +3, Fatigue −1. Wound and Fatigue penalties are terms of their own. A Free roll's modifier is said in the total's working, so it has no line of terms.
-- **The dice**, drawn as ten-sided dice with their faces: the die's throws, then the botch dice. A 0 is drawn solid, its number in white, as well as in the warning colour, so it shows without telling colours apart. A 1 that exploded has a second rim inside its kite, with what the next die is multiplied by beside it (×2, ×4...), and the working says it once more: die 5 × 4 = 20. A Spontaneous spell cast without Fatigue says "no die". Dice a person typed in themselves (see [Who rolls the dice](help:entered-dice)) are drawn the same, with "(entered by" and who typed them under the die.
-- **The total**, set largest, with how the die and the terms made it and how it reads against the Ease Factor or the level: die 4 + 22 · vs 20: succeeds by 6. A fatiguing Spontaneous spell reads (die 4 + 22) × ½, one without Fatigue 22 × ⅕, and a Deficient Art adds × ½; a botch counts as nothing and reads "botch", the total in the warning colour (DE p. 7).
-- **The verdict**, in words under it. Against an Ease Factor: Succeeds, 4 over; Succeeds alone, for a total of the Ease Factor exactly; or Fails by 3 (DE p. 7). A cast: Cast, 6 over; Cast short by 3: costs 1 Fatigue level; or Failed by 12, with what it cost: a Fatigue level, or the long-term Fatigue a Ritual takes. A botch says its zeros on its botch dice, Botch: 2 zeros on 3 botch dice, the more zeros the worse (DE p. 8). A roll with no Ease Factor has no verdict.
+- **What** it's for, in italic.
+- **The dice**, drawn as ten-sided dice with their faces: the die's throws, then the botch dice. A 0 is drawn solid, its number in white, as well as in the warning colour, so it shows without telling colours apart. A 1 that exploded has a second rim inside its kite, with what the next die is multiplied by beside it (×2, ×4...), and the outcome says it once more: die 5 × 4 = 20. A form's Table roll draws each of its dice the same way, with the line of dice under them. Dice a person typed in themselves (see [Who rolls the dice](help:entered-dice)) are drawn the same, and the roll's line ends "(entered by" and who typed them.
+- **The outcome**, set largest: the total, then whether it beat the Ease Factor and by how much, or a botch and how many zeros.
 
-You see only what you may: a Private roll of someone else's, or a Blind roll's number unless you run the Session, isn't shown, nor are its terms or verdict. The Session's storyguide sees a Blind roll once, as the roll itself.
+You see only what you may: a Private roll of someone else's, or a Blind roll's number unless you run the Session, isn't shown. The Session's storyguide sees a Blind roll once, as the roll itself.
 
-A form's Table roll draws each of its dice the same way, with the line of dice under them. Any other die a cast drew, such as an aimed spell's, is drawn under it, and the rest of the result (Penetration, what the spell does) follows as words. A roll or cast in the Chronicle from before the standard card keeps its old card.
+A roll from the sheet has a line under what it's for saying how its modifier was made: Dexterity +2, Athletics +3, Wounds −1.
+
+A spell cast at the table, with Cast a Spell or Cast a Ritual, is a **standard roll card**, drawn like a roll from the sheet, which shows its working:
+
+- **The title**: the spell and the level it was cast against, Cast Pilum of Fire (20).
+- **The terms** in order, each with its number: Creo +10, Ignem +8, Stamina +2, Aura (Magic 3) +3, Fatigue −1. Wound and Fatigue penalties are terms of their own.
+- **The die**, or "no die" for a Spontaneous spell cast without Fatigue, and "(entered by" and who typed it under a die someone typed in.
+- **The total**, set largest, with how the die and the Casting Score made it and how it reads against the level: die 4 + 22 · vs 20: succeeds by 6. A fatiguing Spontaneous spell reads (die 4 + 22) × ½, one without Fatigue 22 × ⅕, and a Deficient Art adds × ½; a botch counts as nothing and reads "botch", the total in the warning colour.
+- **The verdict**, in words under it: Cast, 6 over; Cast short by 3: costs 1 Fatigue level; Failed by 12; or Botch, with its zeros on the botch dice. What it cost follows: a Fatigue level, or the long-term Fatigue a Ritual takes.
+
+Any other die the cast drew, such as an aimed spell's, is drawn under it, and the rest of the result (Penetration, what the spell does) follows as words. A cast in the Chronicle from before the standard card keeps its old card.
 
 **Striking a roll:** click **Strike** beside a roll's dice, or right-click the dice and choose **Strike this roll**. Only the Session's storyguide can. Say why, and the roll stays on its card, faded, with a fine line struck through its dice and its total, and "Struck" with the reason beneath. It no longer counts.
 
@@ -293,7 +301,7 @@ A roll made from the Chronicle rather than from a sheet. You say what to roll, n
 - **Die**: a stress die, or a simple die, on which a 0 counts as ten (DE p. 7).
 - **Modifier**: the Characteristic, Ability and anything else, added up and entered.
 - **Botch dice**: for a stress die, one most of the time, more when disaster is likelier, 0 when a botch isn't possible (DE pp. 7-8). From 0 to 10.
-- **Ease Factor**: blank for none. With one, its card says whether the roll succeeded and by how much: Succeeds, 2 over, or Fails by 3 (see [The Chronicle pane](help:chronicle-pane)).
+- **Ease Factor**: blank for none. With one, the Chronicle says whether the roll succeeded and by how much.
 - **For**: what the roll is for, shown on its card.
 - **Character**: a player rolls only for the characters they play tonight, and for a shared grog they're [Steward](help:players-access) of that no one plays tonight. The Session's storyguide rolls for any character, or for no one.
 - **Who sees it**: Public, Private or, for the Session's storyguide, Blind (see [The Chronicle](help:chronicle)). The storyguide's start at Blind, a player's at Public, as every roll's do. Choosing a character the storyguide plays tonight, in a solo saga, turns it to Public, and choosing anyone else turns it back to Blind.
@@ -319,7 +327,7 @@ The storyguide's call for chosen characters to roll, answered with one click eac
 - **Who sees each roll**: Blind to start with, so the numbers are yours alone and each player sees only that they rolled; or Private, each roller and you; or Public.
 - **Shared grogs rolled by**: a shared grog is rolled by its Steward unless you name another Player here. It's for this request only: the evening's casting doesn't change.
 
-**Ask** puts the request in the Chronicle. Its card lists each character with **Roll** beside it for whoever rolls it (the character's player tonight, a shared grog's Steward, or you) and **Roll (climbing)** too when that character's Specialty may apply. Each answer comes in under its character as a roll of the [standard roll card](help:chronicle-pane): its terms, its die, the total and, against the Ease Factor, its verdict (Succeeds, 2 over; Fails by 3). A number you may not see says "rolled". With the Ease Factor hidden, only you see the answers read against it: a player sees their total and no verdict. You can roll for anyone without a seat, such as a player at your table. **Outcome** notes what came of it.
+**Ask** puts the request in the Chronicle. Its card lists each character with **Roll** beside it for whoever rolls it (the character's player tonight, a shared grog's Steward, or you) and **Roll (climbing)** too when that character's Specialty may apply. Each answer fills its line as it comes: the total, with ✓ or ✗ against the Ease Factor, or "rolled" for a number you may not see. You can roll for anyone without a seat, such as a player at your table. **Outcome** notes what came of it.
 
 **At a Remote seat**, a request for your character shows its Roll on its card, sent to the host to roll.
 
@@ -346,7 +354,7 @@ The form opens **Quick**, asking only what most rolls need. **Advanced**, the pi
 
 **The roll**, boxed at the foot of the form, says what will be rolled as you choose: the die and its total, the Ease Factor, and each term, such as "Stress die +5 against Ease Factor 9: Strength +1, Athletics +3, Specialty (climbing) +1". Wound and Fatigue penalties are in it too, as the host will count them.
 
-The host adds the wound penalty and the Fatigue penalty itself, as the character's Virtues and Flaws change them: Enduring Constitution eases each by one (DE pp. 403-404). A character who is Incapacitated or Unconscious takes no action, and Roll says so (DE p. 404). In the Chronicle the roll is a [standard roll card](help:chronicle-pane): its terms, the die, the total and, with an Ease Factor, the verdict. After the roll, you may spend Confidence on it (see [The Chronicle](help:chronicle)).
+The host adds the wound penalty and the Fatigue penalty itself, as the character's Virtues and Flaws change them: Enduring Constitution eases each by one (DE pp. 403-404). A character who is Incapacitated or Unconscious takes no action, and Roll says so (DE p. 404). After the roll, you may spend Confidence on it (see [The Chronicle](help:chronicle)).
 
 On the sheet, **Roll** is a d10, shown only while you may roll for the character:
 
