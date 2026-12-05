@@ -63,7 +63,9 @@ class Marriage:
     """A marriage, or a betrothal.
 
     Each spouse is a saga record (`bride_ref` / `groom_ref`: "character:"
-    or "neighbour:" and its id) or a name typed in (`bride` / `groom`).
+    or "neighbour:" and its id) or a name typed in (`bride` / `groom`);
+    a lord's name is kept beside the link once the marriage ends, since
+    the record passes to the heir.
     `bride_house` and `groom_house` are the lords (neighbour ids) whose
     pages show it, besides a spouse who is a lord himself. `points` are
     the keys (rules.marriage.POINTS) of the statements true of the bride

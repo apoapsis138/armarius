@@ -752,8 +752,9 @@ Choose a marriage to see it in full in the inspector.
 
 The marriages joining the house, the lord's own family's spouses first.
 Each shows when, the dowry, and where it stands: betrothed, married,
-ended by a death, or separated. Arrange a Marriage adds one. Edit or
-delete one.
+ended by a death, or separated. An ended marriage names a lord as they
+were when it ended, not the lordship's ruler now. Arrange a Marriage
+adds one. Edit or delete one.
 **End a Marriage**
 records how the chosen one ends.
 
@@ -873,7 +874,9 @@ How the chosen marriage ends, and when.
   p. 148; LoM p. 11). Annulling a marriage of common folk is a petition
   at Ease Factor 9 (The Church p. 47).
 
-Both families' Diaries, and the spouses' own, note it.
+Both families' Diaries, and the spouses' own, note it. A lord who was a
+spouse keeps their name on the ended marriage, even once their heir
+rules the lordship.
 
 ## Castles
 <!-- help: section-nb-castles -->
