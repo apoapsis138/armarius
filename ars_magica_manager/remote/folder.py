@@ -24,7 +24,7 @@ def _safe(saga_name: str) -> str:
 
 
 def remote_folder() -> Path:
-    return paths.data_dir() / "remote"
+    return paths.data_dir() / paths.REMOTE
 
 
 def remote_file(saga_name: str, kind: str) -> Path:
