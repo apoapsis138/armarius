@@ -6,9 +6,10 @@ an older seat is told to update."""
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import random
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator, AsyncIterator
 from pathlib import Path
 
 import pytest
@@ -59,6 +60,11 @@ from ars_magica_manager.rules import fight as rules
 
 PASSCODE = "a long enough passcode"
 HOST = viewing.HOST
+#: How long a seat waits for an entry the host has already written: a
+#: loaded machine can be seconds late, so a test never waits for quiet.
+SLOW_HOST_SECONDS = 15
+#: How long a seat listens to be sure that nothing comes.
+QUIET_SECONDS = 2
 
 
 class Faces(random.Random):
@@ -136,11 +142,17 @@ class Table:
         await client.sign_in(PASSCODE, self.vaults[name])
         return client
 
-    def roll(self, **asked: object) -> None:
+    def roll(self, **asked: object) -> int:
+        """A roll at the host; its entry's number."""
         request = chronicle.RollRequest(**asked)  # type: ignore[arg-type]
-        chronicle.free_roll(
+        return chronicle.free_roll(
             self.book, self.saga, self.saga.sessions[0], request, by=HOST, rng=Faces(5)
-        )
+        ).number
+
+    def fence(self) -> int:
+        """A Table roll every seat may see, written after what a test checks:
+        a seat that has it has been sent everything before it."""
+        return self.roll(for_what="The fence")
 
 
 @pytest_asyncio.fixture
@@ -151,38 +163,52 @@ async def table() -> AsyncIterator[Table]:
     await found.host.stop()
 
 
-async def _gather(
-    client: RemoteClient, since: int, count: int, session_id: str = ""
-) -> list[tuple[str, chronicle.Entry]]:
-    """The first `count` events after `since`; fewer if no more come."""
-    got: list[tuple[str, chronicle.Entry]] = []
-    stream = client.events(since, session_id)
-    try:
-        while len(got) < count:
-            got.append(await asyncio.wait_for(anext(stream), timeout=2))
-    except TimeoutError:
-        pass
-    return got
-
-
-#: How long a seat waits for the host to send what it has already written:
-#: a loaded machine can be seconds late, so this is no quiet window.
-SLOW_HOST = 15
-
-
 async def _gather_to(
-    client: RemoteClient, since: int, last: int
+    client: RemoteClient, since: int, last: int, session_id: str = ""
 ) -> list[tuple[str, chronicle.Entry]]:
     """The events after `since`, up to entry `last`, which the host has
     already written and the seat may see. They come in the file's order, so
-    once `last` arrives, nothing before it is still to come."""
+    once `last` arrives, nothing before it is still to come. A wait for
+    quiet instead would end early whenever a loaded machine is slow."""
     got: list[tuple[str, chronicle.Entry]] = []
-    async with asyncio.timeout(SLOW_HOST):
-        async for found in client.events(since):
-            got.append(found)
-            if found[1].number >= last:
-                break
+    events = client.events(since, session_id)
+    assert isinstance(events, AsyncGenerator)  # closed when the wait ends
+    try:
+        async with (
+            asyncio.timeout(SLOW_HOST_SECONDS),
+            contextlib.aclosing(events) as stream,
+        ):
+            async for found in stream:
+                got.append(found)
+                if found[1].number >= last:
+                    break
+    except TimeoutError:
+        seen = [e.number for _s, e in got]
+        pytest.fail(f"Entry {last} never came; the seat was sent {seen}.")
     return got
+
+
+async def _sent_while_quiet(client: RemoteClient) -> list[tuple[str, chronicle.Entry]]:
+    """What the seat is sent before the host goes quiet: only for checking
+    that nothing comes, since a slow host can be quiet before it sends."""
+    got: list[tuple[str, chronicle.Entry]] = []
+    events = client.events(0)
+    assert isinstance(events, AsyncGenerator)
+    async with contextlib.aclosing(events) as stream:
+        with contextlib.suppress(TimeoutError):
+            while True:
+                got.append(await asyncio.wait_for(anext(stream), QUIET_SECONDS))
+    return got
+
+
+async def _fenced(
+    client: RemoteClient, since: int, fence: int
+) -> list[tuple[str, chronicle.Entry]]:
+    """Every event after `since` that the seat is sent before `fence`
+    (Table.fence), which it is sent last."""
+    got = await _gather_to(client, since, fence)
+    assert got[-1][1].number == fence
+    return got[:-1]
 
 
 async def test_a_seat_is_sent_what_is_already_there_and_what_comes(
@@ -192,9 +218,11 @@ async def test_a_seat_is_sent_what_is_already_there_and_what_comes(
     seat = await table.seat("Anna")
     try:
         stream = seat.events(0)
-        first = [await asyncio.wait_for(anext(stream), 2) for _ in range(2)]
+        first = [
+            await asyncio.wait_for(anext(stream), SLOW_HOST_SECONDS) for _ in range(2)
+        ]
         table.roll(modifier=4)
-        later = await asyncio.wait_for(anext(stream), 2)
+        later = await asyncio.wait_for(anext(stream), SLOW_HOST_SECONDS)
     finally:
         await seat.close()
 
@@ -226,10 +254,11 @@ async def test_a_private_or_blind_marker_never_reaches_another_seat(
     table.roll(
         character_id="brigit", visibility=chronicle.BLIND, for_what="MARKER-BLIND"
     )
+    fence = table.fence()
     anna, bea = await table.seat("Anna"), await table.seat("Bea")
     try:
-        for_anna = await _gather(anna, 0, 10)
-        for_bea = await _gather(bea, 0, 10)
+        for_anna = await _fenced(anna, 0, fence)
+        for_bea = await _fenced(bea, 0, fence)
     finally:
         await anna.close()
         await bea.close()
@@ -257,15 +286,19 @@ async def test_each_seat_is_told_for_you_on_exactly_its_entries(table: Table) ->
     try:
         anna_stream, bea_stream = anna.events(0), bea.events(0)
         caught_up_anna = [
-            await asyncio.wait_for(anext(anna_stream), 2) for _ in range(3)
+            await asyncio.wait_for(anext(anna_stream), SLOW_HOST_SECONDS)
+            for _ in range(3)
         ]
-        caught_up_bea = [await asyncio.wait_for(anext(bea_stream), 2) for _ in range(2)]
+        caught_up_bea = [
+            await asyncio.wait_for(anext(bea_stream), SLOW_HOST_SECONDS)
+            for _ in range(2)
+        ]
         call = chronicle.RollCall(
             ("brigit",), "Perception", visibility=chronicle.PUBLIC
         )
         chronicle.request_rolls(table.book, table.saga, session, call, by=HOST)  # 5
-        live_anna = await asyncio.wait_for(anext(anna_stream), 2)
-        live_bea = await asyncio.wait_for(anext(bea_stream), 2)
+        live_anna = await asyncio.wait_for(anext(anna_stream), SLOW_HOST_SECONDS)
+        live_bea = await asyncio.wait_for(anext(bea_stream), SLOW_HOST_SECONDS)
     finally:
         await anna.close()
         await bea.close()
@@ -294,13 +327,13 @@ async def test_a_whisper_reaches_its_seats_without_any_players_id(
     shows, and leaves their Player ids at the host."""
     anna_id, bea_id = table.id_of("Anna"), table.id_of("Bea")
     session = table.saga.sessions[0]
-    chronicle.message(
+    number = chronicle.message(
         table.book, table.saga, session, "Both of you.", to=(anna_id, bea_id), by=HOST
-    )
+    ).number
     anna, bea = await table.seat("Anna"), await table.seat("Bea")
     try:
-        for_anna = await _gather(anna, 1, 1)
-        for_bea = await _gather(bea, 1, 1)
+        for_anna = await _gather_to(anna, number - 1, number)
+        for_bea = await _gather_to(bea, number - 1, number)
     finally:
         await anna.close()
         await bea.close()
@@ -331,8 +364,8 @@ async def test_a_players_whisper_sends_no_recipients_id_to_any_seat(
         await anna.close()
     anna, bea = await table.seat("Anna"), await table.seat("Bea")
     try:
-        for_anna = await _gather(anna, number - 1, 1)
-        for_bea = await _gather(bea, number - 1, 1)
+        for_anna = await _gather_to(anna, number - 1, number)
+        for_bea = await _gather_to(bea, number - 1, number)
     finally:
         await anna.close()
         await bea.close()
@@ -384,19 +417,17 @@ async def test_a_turn_reaches_only_the_seat_that_acts_for_it(
     finally:
         await bea.close()
     assert len(drawn) == 1  # the blow rolled the pinned dice
-    table.roll(for_what="After the turn")  # every seat sees it, after the turn
-    fence = number + 1
+    fence = table.fence()
     anna, bea = await table.seat("Anna"), await table.seat("Bea")
     try:
-        for_anna = await _gather_to(anna, 1, fence)
-        for_bea = await _gather_to(bea, 1, fence)
+        for_anna = await _fenced(anna, 1, fence)
+        for_bea = await _fenced(bea, 1, fence)
     finally:
         await anna.close()
         await bea.close()
 
-    assert for_anna[-1][1].number == for_bea[-1][1].number == fence
-    turn = for_anna[-2][1]
-    assert (turn.number, turn.kind) == (number, chronicle.TURN)
+    turn = next(e for _s, e in for_anna if e.number == number)
+    assert turn.kind == chronicle.TURN
     assert turn.body["unit_id"] == "c-a" and turn.for_you is True
     assert number not in [e.number for _s, e in for_bea]
     assert turn.body["foes"] == [["Grey Wolf", "c-wolf"]]  # a name, no figures
@@ -408,16 +439,18 @@ async def test_a_seat_that_reconnects_catches_up_from_what_it_holds(
     held = chronicle.SeatChronicle()
     seat = await table.seat("Anna")
     try:
-        for session_id, entry in await _gather(seat, 0, 1):
+        for session_id, entry in await _gather_to(seat, 0, 1):
             held.take(session_id, entry)
     finally:
         await seat.close()
     table.roll(modifier=1)
-    table.roll(modifier=2)
+    last = table.roll(modifier=2)
 
     again = await table.seat("Anna")
     try:
-        for session_id, entry in await _gather(again, held.last, 5, held.session_id):
+        for session_id, entry in await _gather_to(
+            again, held.last, last, held.session_id
+        ):
             held.take(session_id, entry)
     finally:
         await again.close()
@@ -517,10 +550,10 @@ async def test_other_dice_count_toward_the_seats_rolls(table: Table) -> None:
 async def test_an_entry_of_a_kind_the_seat_doesnt_know_still_arrives(
     table: Table,
 ) -> None:
-    table.book.add("handout", HOST, chronicle.table(), {"picture": "map.png"})
+    handout = table.book.add("handout", HOST, chronicle.table(), {"picture": "map.png"})
     seat = await table.seat("Anna")
     try:
-        got = await _gather(seat, 1, 1)
+        got = await _gather_to(seat, handout.number - 1, handout.number)
     finally:
         await seat.close()
 
@@ -545,7 +578,7 @@ async def test_no_events_before_a_session_is_under_way(table: Table) -> None:
     storage.save_saga(table.saga)
     seat = await table.seat("Anna")
     try:
-        assert await _gather(seat, 0, 1) == []
+        assert await _sent_while_quiet(seat) == []
     finally:
         await seat.close()
 
@@ -753,9 +786,10 @@ async def test_a_seat_answers_a_request_and_never_learns_a_hidden_ease(
             await anna.answer(request.number, "brigit", False)
     finally:
         await anna.close()
+    fence = table.fence()
     watcher = await table.seat("Anna")
     try:
-        frames = await _gather(watcher, 0, 10)
+        frames = await _fenced(watcher, 0, fence)
     finally:
         await watcher.close()
 
@@ -787,9 +821,10 @@ async def test_a_whisper_marker_never_reaches_another_seat(table: Table) -> None
         await anna.say("MARKER-WHISPER", to=(HOST,))
     finally:
         await anna.close()
+    fence = table.fence()
     bea = await table.seat("Bea")
     try:
-        for_bea = await _gather(bea, 0, 10)
+        for_bea = await _fenced(bea, 0, fence)
     finally:
         await bea.close()
 
