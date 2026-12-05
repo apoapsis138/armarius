@@ -8,6 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+import pytest
 from sagas import _sample_saga_with_covenant, everything_saga
 from test_agents_tab import _lord
 
@@ -16,6 +17,7 @@ from ars_magica_manager import (
     cult_transfer,
     form_spec,
     places,
+    storage,
     stories,
     story_chapters,
 )
@@ -106,6 +108,35 @@ def test_a_cult_of_the_sagas_own_exports_and_imports_elsewhere(tmp_path: Path) -
         "Owls of Minerva added to the saga's own Mystery Cults (Saga Content)."
     ]
     assert [c.name for c in other.custom_cults] == ["Owls of Minerva"]
+
+
+def test_a_cults_file_follows_the_cult_chosen(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(storage, "exports_dir", lambda: tmp_path)
+    saga = _sample_saga_with_covenant()
+    owls = MysteryCult("custom_cult_owls", "Owls of Minerva", "Owl Lore")
+    hounds = MysteryCult("custom_cult_hounds", "Hounds of Diana", "Hound Lore")
+    saga.custom_cults = [owls, hounds]
+    form = _run(saga, "export_cult", NodeKind.SAGA)
+    assert isinstance(form, commands.Form) and form.live is not None
+    assert form.validate is not None
+
+    def written(cult: MysteryCult) -> Path:
+        return tmp_path / cult_transfer.file_name(cult)
+
+    # File untouched: it names whichever cult is chosen, and back again.
+    for cult in (hounds, owls, hounds):
+        values = _answer(form, {"cult": cult.id})
+        assert form.validate(values) is None
+        assert str(written(cult)) in form.live(values)
+    assert form.apply(_answer(form, {"cult": hounds.id})) == [
+        f"Exported Hounds of Diana to {written(hounds)}."
+    ]
+    assert not written(owls).exists()
+    # A name typed by hand is kept whichever cult is chosen.
+    typed = _answer(form, {"cult": hounds.id, "file": "mine"})
+    assert str(tmp_path / f"mine{cult_transfer.SUFFIX}") in form.live(typed)
 
 
 def test_a_character_updates_from_its_own_export(tmp_path: Path) -> None:
