@@ -112,6 +112,40 @@ def test_the_form_ticks_the_chosen_records_secrets_not_yet_revealed() -> None:
     assert table.shown[0].reveal is False
 
 
+def test_the_secrets_field_says_how_many_are_ticked() -> None:
+    _saga, _hilda, form = _hidden_hilda_form(FakeTable())
+    field = _secrets_field(form)
+    assert field.display is not None
+    assert field.display([]) == "None: it shows only those revealed"
+    assert field.display([(1, "x")]) == "1 ticked"
+    assert field.display([(0, "x"), (1, "y")]) == "2 ticked"
+
+
+def test_a_show_is_sent_to_players_at_the_session_by_name() -> None:
+    _saga, _hilda, form = _hidden_hilda_form(FakeTable())
+    to = next(f for f in form.fields() if f.key == "to")
+    assert to.items is not None and to.display is not None
+    chooser = to.items.entry(None)
+    assert isinstance(chooser, commands.Choose)
+    offered = [c.value for c in chooser.choices()]
+    assert "ben" in offered and HOST not in offered
+    assert chooser.apply("ben") == commands.Picked("ben")
+    assert to.items.row("ben") == "Ben"
+    assert to.display(["ben"]) == "Ben"
+
+
+def test_show_on_a_records_page_needs_a_session_under_way() -> None:
+    saga, session, _book = _begun()
+    hilda = saga.characters[2]
+    form = show_forms.show_record(saga, hilda)
+    assert isinstance(form, commands.Form)
+    assert _values(form)["what"] == HILDA
+    chronicle.end(saga, session, by=HOST)
+    refused = show_forms.show_record(saga, hilda)
+    assert isinstance(refused, commands.Refuse)
+    assert refused.why == "No Session is under way."
+
+
 def test_choosing_something_else_clears_the_ticks() -> None:
     _saga, _hilda, form = _hidden_hilda_form(FakeTable())
     what = next(f for f in form.fields() if f.key == "what")

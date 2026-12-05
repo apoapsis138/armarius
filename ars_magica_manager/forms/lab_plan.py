@@ -1222,13 +1222,6 @@ class LabPlanForm:
                 }
         return {}
 
-    def recreatable(self, activity: str) -> list[recreating.Flawed]:
-        """The flawed creations the magus may recreate with `activity` this
-        season."""
-        return recreating.recreatable(
-            self.saga, self.magus, activity, self.year, self.season
-        )
-
     def _recreating_fields(self, plan: SeasonPlan | None) -> list[DialogField]:
         """A choice of the flawed creation recreated, one for each kind of
         lab work that can recreate (the creation's Magic Theory then is
@@ -1812,13 +1805,6 @@ class LabPlanForm:
         then, magus = as_then(self.saga, self.magus, plan.season, plan.year)
         with paired_plans.in_place(then, magus, plan):
             return self._live(then, magus, plan)
-
-    def work_of(self, plan: SeasonPlan) -> lab_seasons.LabWork | None:
-        """What the plan does (its Lab Total and progress), for a season
-        ahead from the magus as the seasons planned before it leave them."""
-        then, magus = as_then(self.saga, self.magus, plan.season, plan.year)
-        with paired_plans.in_place(then, magus, plan):
-            return lab_seasons.work(then, magus, plan)[1]
 
     def _live(self, saga: Saga, magus: Character, plan: SeasonPlan) -> str:
         if not plan.activity:

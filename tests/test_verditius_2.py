@@ -244,6 +244,33 @@ def test_the_component_entry_form():
     assert script_forms.row(table)(ScriptPart("sympathy", 2)).endswith("+2")
 
 
+def test_the_script_list_adds_and_edits_each_component():
+    table = initiation.components_for(_magus())
+    field = script_forms.components_field(table, [], name="Wand")
+    assert field.display is not None and field.display([]) == "(none)"
+    items = field.items
+    assert items is not None and items.title == "Script components: Wand"
+    adding = items.entry(None)
+    assert (adding.title, adding.save_label) == ("Add a Script Component", "Add")
+    [component] = [f for f in adding.fields() if f.key == "component"]
+    assert component.fills is not None
+    # Choosing a component fills in its table bonus.
+    assert component.fills({"component": "great_sacrifice"}) == {"bonus": 3}
+    assert component.fills({"component": "nothing"}) == {}
+    made = adding.apply({"component": "sympathy", "bonus": 2, "note": "his own"})
+    assert made.value == ScriptPart("sympathy", 2, "his own")
+    editing = items.entry(made.value)
+    assert (editing.title, editing.save_label) == ("Edit a Script Component", "Save")
+    values = {f.key: f.value for f in editing.fields()}
+    assert values == {"component": "sympathy", "bonus": 2, "note": "his own"}
+    # An Edit that clears the note.
+    edited = editing.apply(values | {"note": ""})
+    assert edited.value == ScriptPart("sympathy", 2, "")
+    assert field.display([made.value, ScriptPart("gone")]) == (
+        "Sympathy of the rite to the Virtue +2 (his own); gone (not offered)"
+    )
+
+
 # -- Prices for enchantments (pp. 114-115) -------------------------------------------
 
 

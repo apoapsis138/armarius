@@ -100,6 +100,19 @@ def test_the_form_offers_the_rituals_the_caster_knows_and_starts_on_their_vis():
     assert (fields["form_vis"].value, fields["technique_vis"].value) == (4, 2)
 
 
+def test_choosing_where_the_vis_comes_from_splits_that_pool_s_pawns():
+    saga, magus = _saga()
+    saga.laboratories[0].raw_vis = {"creo": 9}
+    [where] = [f for f in cast_ritual.fields(saga, magus) if f.key == "vis_from"]
+    assert where.fills is not None
+    # The laboratory holds no Terram: all six pawns are Creo.
+    assert where.fills(_values(saga, magus, vis_from=vis.LABORATORY)) == {
+        "form_vis": 0,
+        "technique_vis": 6,
+    }
+    assert where.fills(_values(saga, magus, caster="nobody")) == {}
+
+
 def test_on_the_laboratory_the_owner_casts_from_the_laboratory_s_vis():
     saga, magus = _saga()
     saga.laboratories[0].raw_vis = {"terram": 9, "creo": 9}
