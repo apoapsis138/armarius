@@ -290,6 +290,12 @@ def is_newer_version(version: object) -> bool:
     return mine is not None and theirs is not None and theirs > mine
 
 
+def is_older_version(version: object) -> bool:
+    """Whether `version` is an earlier version of the app than this one."""
+    mine, theirs = version_tuple(__version__), version_tuple(version)
+    return mine is not None and theirs is not None and theirs < mine
+
+
 def _is_newer(raw: object) -> bool:
     return isinstance(raw, dict) and is_newer_version(raw.get("app_version"))
 

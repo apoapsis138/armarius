@@ -177,6 +177,8 @@ def _back_up_an_upgrade(saga_id: str) -> None:
         sys.exit(f"Can't host the saga for Remote seats: {error}")
     if made is not None:
         print(f"Backed the saga up before the upgrade: {made.path}", file=sys.stderr)
+        if note := host_backup.missing_note(made.missing):
+            print(note, file=sys.stderr)
 
 
 def main(argv: list[str] | None = None) -> None:

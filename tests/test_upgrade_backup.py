@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from ars_magica_manager import __version__, host_backup, storage
-from ars_magica_manager.models import Saga
+from ars_magica_manager.models import AtlasMap, Saga
 from ars_magica_manager.remote import identity, serve
 
 OLDER = "0.1.0"
@@ -31,10 +31,10 @@ def folder(
     return chosen
 
 
-def _saved_by(version: str | None) -> None:
+def _saved_by(version: str | None, saga: Saga | None = None) -> None:
     """The saga as the given version of the app left it (None: no version
     recorded, as an old saga)."""
-    storage.save_saga(Saga(id="dammerstein", name="Dammerstein"))
+    storage.save_saga(saga or Saga(id="dammerstein", name="Dammerstein"))
     path = storage.saga_path("dammerstein")
     data = json.loads(path.read_text(encoding="utf-8"))
     if version is None:
@@ -99,6 +99,14 @@ def test_a_backup_that_fails_stops_the_listener(
     blocked.write_text("", encoding="utf-8")
     monkeypatch.setenv(host_backup.BACKUPS_VARIABLE, str(blocked))
     _saved_by(OLDER)
+    said = _stopped(monkeypatch)
+    assert said.startswith(f"Can't back the saga up before upgrading from {OLDER}")
+    assert "so it isn't served" in said
+    assert "BACKUPS_DIR" in said  # the folder's name on the host, not the container's
+
+
+def _stopped(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Start the listener, which must stop before serving: what it said."""
 
     async def serving(host: object, devices: object, port: int) -> None:
         raise AssertionError("served an upgrade it couldn't back up")
@@ -106,9 +114,34 @@ def test_a_backup_that_fails_stops_the_listener(
     monkeypatch.setattr(serve, "_serve", serving)
     with pytest.raises(SystemExit) as stopped:
         serve.main(["--saga", "dammerstein"])
-    said = str(stopped.value.code)
-    assert said.startswith("Can't back the saga up before upgrading from 0.1.0")
-    assert "so it isn't served" in said
+    return str(stopped.value.code)
+
+
+def test_a_backups_folder_among_the_keys_is_refused_with_its_own_reason(
+    folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ARMARIUS_KEYS", str(folder))
+    _saved_by(OLDER)
+    said = _stopped(monkeypatch)
+    assert "key folder" in said and "writable" not in said
+
+
+def test_a_saga_file_that_isnt_a_saga_stops_the_listener_with_the_reason(
+    folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    storage.sagas_dir().mkdir(parents=True, exist_ok=True)
+    storage.saga_path("dammerstein").write_text("[]", encoding="utf-8")
+    assert _stopped(monkeypatch).startswith("Can't host the saga for Remote seats")
+
+
+def test_the_log_names_the_pictures_the_backup_left_out(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    saga = Saga(id="dammerstein", name="Dammerstein")
+    saga.maps = [AtlasMap(id="rhine", name="The Rhine", picture="gone.png")]
+    _saved_by(OLDER, saga)
+    _start(monkeypatch, folder)
+    assert "maps/gone.png" in capsys.readouterr().err
 
 
 def test_a_damaged_earlier_backup_doesnt_stand_in_for_a_new_one(

@@ -870,12 +870,16 @@ To move the server to a newer version:
 saga, before it lets anyone in, it takes a backup like `admin backup`'s,
 named for the version it came from (`SAGA-TIME-before-5.3.0.zip`), in the
 backups folder. A restart takes no second one. If it can't take it (the
-backups folder is missing, full or can't be written), it stops, and
-`docker compose logs armarius` says why, rather than let anyone in.
+backups folder, `BACKUPS_DIR`, is full or can't be written), it stops, and
+`docker compose logs armarius` says why, rather than let anyone in. Let
+it start before you run an `admin` command that changes the saga, since
+such a change saves the saga as the new version's, with no backup first.
 
 To go back if the new version goes wrong: stop it (`docker compose
 down`), unzip that backup into the data folder, set `ARMARIUS_VERSION` to
-the old version, and start it again (`docker compose up -d`).
+the old version, and start it again (`docker compose up -d`). The old
+version doesn't know these backups' names, so it leaves them out of the
+30 it keeps: delete them by hand when you no longer need them.
 
 Within the same first number (4.13 to 4.14, say) seats keep working, though
 a player on another version is told the two haven't been tested together.
