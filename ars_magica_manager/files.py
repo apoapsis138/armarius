@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 import tempfile
 import time
@@ -134,13 +135,13 @@ def typed_file(
 
 def names_a_folder(typed: str, folder: Path, written: Path) -> bool:
     """Whether a form's File field names a folder, not a file to write:
-    one typed with a separator on the end (made or not), a drive or root
-    (`C:`, `/`, `\\\\server\\share`), one that is a folder as typed, or
-    `written` (the file it would write, its suffix added) being a folder.
-    With nothing typed only `written` counts: the form names the file
-    itself."""
+    one typed with a separator, `.` or `..` on the end (made or not), a
+    drive or root (`C:`, `/`, `\\\\server\\share`), one that is a folder as
+    typed, or `written` (the file it would write, its suffix added) being
+    a folder. With nothing typed only `written` counts: the form names the
+    file itself."""
     name = typed_name(typed)
-    if name.endswith(("/", "\\")):
+    if name.endswith(("/", "\\")) or re.split(r"[/\\]", name)[-1] in (".", ".."):
         return True
     if name:
         path = typed_file(name, folder)
