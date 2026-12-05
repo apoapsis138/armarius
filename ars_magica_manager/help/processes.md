@@ -1063,7 +1063,7 @@ Season plans, season records and lab projects under way stay behind.
 
 Import reads a `.amm.zip` as it reads a `.amm.json`. It copies the maps into the maps folder, keeping one already there, since a map is named by its picture's bytes. Each portrait goes under its character's new name. Only pictures are copied (PNG, JPEG, WebP, BMP or GIF), under plain file names. A picture whose name has a folder or drive in it, or a file that isn't a picture, is left behind, and its record comes in without it.
 
-**Export Saga**, a button in the saga page's **Saga Management**, beside Import, writes the whole saga to one file in the same shape: every record and what it holds. Import it into another saga with Import, **A Whole Saga**. **Export a Cult** there writes one of the saga's own Mystery Cults to a file, for Import's **A Mystery Cult**. Both start in the exports folder, where a name that isn't a full path goes too, and the line above Export says where they write.
+**Export Saga**, a button in the saga page's **Saga Management**, beside Import, writes the whole saga to one file in the same shape: every record and what it holds. Import it into another saga with Import, **A Whole Saga**. **Export a Cult** there writes one of the saga's own Mystery Cults to a file, for Import's **A Mystery Cult**; with its File left blank, the file is named after the cult chosen. Both start in the exports folder, where a name that isn't a full path goes too, and the line above Export says where they write.
 
 ### Content packs
 <!-- help: export-pack -->
