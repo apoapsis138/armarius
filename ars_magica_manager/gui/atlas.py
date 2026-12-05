@@ -659,11 +659,13 @@ class AtlasChapter(QWidget):
         run_ended: RunEnded,
         inspect: Inspect,
         read: PictureSource = picture_files.local_picture,
+        keep: picture_files.PictureKeeper = picture_files.keep_local,
     ) -> None:
         super().__init__()
         self.saga, self.p = saga, p
-        #: Where the map's picture is read from (the window's saga store).
-        self.read = read
+        #: Where the map's picture is read from, and where a new one is
+        #: kept (the window's saga store: a Joined game's host).
+        self.read, self.keep = read, keep
         self.run, self.run_ended, self._inspect = run, run_ended, inspect
         self.view: MapView | None = None
         self.view_map: AtlasMap | None = None
@@ -761,14 +763,14 @@ class AtlasChapter(QWidget):
             self._fill()
             self._tell(done)
 
-        self.run_ended(at.map_form(self.saga), made)
+        self.run_ended(at.map_form(self.saga, keep=self.keep), made)
 
     def _edit_map(self, atlas_map: AtlasMap) -> None:
         def edited(done: object) -> None:
             self._fill()
             self._tell(done)
 
-        self.run_ended(at.map_form(self.saga, atlas_map), edited)
+        self.run_ended(at.map_form(self.saga, atlas_map, self.keep), edited)
 
     def _remove_map(self, atlas_map: AtlasMap) -> None:
         self.run_ended(

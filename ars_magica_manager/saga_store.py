@@ -1,7 +1,7 @@
 """Where the desktop loads and saves the saga it shows (ADR 0011).
 
-Two kinds, the same three calls, so the pages never know which they have
-(Remote Proxy):
+Two kinds, the same calls (save, refresh, and read or keep a picture), so
+the pages never know which they have (Remote Proxy):
 
 - `LocalStore`: the saga file in the data folder (storage.py), as always,
   merging with other copies' saves (ADR 0005).
@@ -132,6 +132,11 @@ class SagaStore(Protocol):
 
     def picture(self, folder: str, name: str) -> bytes | None: ...
 
+    def store_picture(self, folder: str, record: str, data: bytes) -> str:
+        """Keep a new picture, for `record` (picture_files.PictureKeeper):
+        its name. PictureNotKept says why it wasn't."""
+        ...
+
 
 class LocalStore:
     """The saga's file in the data folder."""
@@ -156,6 +161,10 @@ class LocalStore:
         """A picture from this computer's folders."""
         return picture_files.local_picture(folder, name)
 
+    def store_picture(self, folder: str, record: str, data: bytes) -> str:
+        """Copy it into this computer's folder for its kind."""
+        return picture_files.keep_local(folder, record, data)
+
 
 class RemoteSeat(Protocol):
     """What RemoteStore needs of a Remote seat (seat_session.SeatSession)."""
@@ -171,6 +180,8 @@ class RemoteSeat(Protocol):
     ) -> list[str]: ...
 
     def send_saga(self, before: dict[str, Any], after: dict[str, Any]) -> list[str]: ...
+
+    def send_picture(self, folder: str, record: str, data: bytes) -> str: ...
 
     #: The host's pictures as the seat holds them, for every page.
     pictures: picture_files.HeldPictures
@@ -193,6 +204,14 @@ class RemoteStore:
         """A picture from the host, as the seat holds it
         (picture_files.HeldPictures): None while it can't be had."""
         return self.seat.pictures(folder, name)
+
+    def store_picture(self, folder: str, record: str, data: bytes) -> str:
+        """Send it up to the host, which names it and keeps it; held here
+        too, so the page shows it without asking for it back. Nothing is
+        written on this computer (ADR 0029)."""
+        name = self.seat.send_picture(folder, record, data)
+        self.seat.pictures.keep(folder, name, data)
+        return name
 
     def load(self) -> Saga:
         revision, saga = self.seat.read()

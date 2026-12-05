@@ -15,6 +15,7 @@ from ars_magica_manager import (
     commands,
     form_spec,
     packs,
+    picture_files,
     portraits,
     transfer,
     viewing,
@@ -24,7 +25,7 @@ from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import page as page_forms
 from ars_magica_manager.models import Character, Covenant, Saga, Tribunal
 
-# A real PNG header is all store_picture reads: 4 by 2 pixels.
+# A real PNG header is all store_local reads: 4 by 2 pixels.
 PNG = (
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x04\x00\x00\x00\x02"
     + b"\x08\x02\x00\x00\x00"
@@ -52,10 +53,8 @@ def _saga(tmp_path: Path) -> Saga:
         covenants=[Covenant("cov", "home", "Durenmar", tribunal_id="rhine")],
         characters=[Character("leandro", "Leandro", "magus")],
     )
-    picture = tmp_path / "rhine.png"
-    picture.write_bytes(PNG)
-    name, width, height = atlas.store_picture(picture)
-    atlas.add_map(saga, "The Rhine", "rhine", picture=name, width=width, height=height)
+    name = picture_files.store_local(picture_files.MAPS, PNG)
+    atlas.add_map(saga, "The Rhine", "rhine", picture=name, width=4, height=2)
     face = tmp_path / "face.jpg"
     face.write_bytes(b"a face")
     portraits.set_portrait(saga, saga.characters[0], face)

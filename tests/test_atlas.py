@@ -11,7 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from ars_magica_manager import atlas, storage
+from ars_magica_manager import atlas, picture_files, storage
+from ars_magica_manager.commands import Refuse
 from ars_magica_manager.models import (
     AtlasMap,
     Covenant,
@@ -23,6 +24,7 @@ from ars_magica_manager.models import (
     Saga,
     Tribunal,
 )
+from ars_magica_manager.picture_files import PictureNotKept
 
 
 def _png(width: int, height: int) -> bytes:
@@ -81,15 +83,49 @@ def test_a_file_that_isnt_a_picture_is_refused():
         atlas.picture_size(b"GIF89a....")
 
 
-def test_a_picture_is_copied_once_by_its_bytes(tmp_path: Path):
-    first = tmp_path / "rhine.png"
-    first.write_bytes(_png(40, 20))
-    again = tmp_path / "copy of rhine.PNG"
-    again.write_bytes(_png(40, 20))
-    name, width, height = atlas.store_picture(first)
-    assert (width, height) == (40, 20)
-    assert atlas.store_picture(again)[0] == name
+@pytest.mark.parametrize("keep", [8, 16, 20, 23])
+def test_a_header_cut_short_is_refused_not_raised(keep: int):
+    """The bytes may come from another computer, cut anywhere."""
+    with pytest.raises(ValueError, match="no size"):
+        atlas.picture_size(_png(30, 20)[:keep])
+    for cut in (_jpeg(30, 20)[:12], _webp_lossless(30, 20)[:22]):
+        with pytest.raises(ValueError, match="no size"):
+            atlas.picture_size(cut)
+
+
+def test_a_picture_is_copied_once_by_its_bytes():
+    name = picture_files.store_local(picture_files.MAPS, _png(40, 20))
+    assert picture_files.store_local(picture_files.MAPS, _png(40, 20)) == name
     assert [p.name for p in storage.maps_dir().iterdir()] == [name]
+
+
+@pytest.mark.parametrize(
+    ("data", "suffix"),
+    [
+        (_png(3, 2), ".png"),
+        (_jpeg(3, 2), ".jpg"),
+        (_webp_lossless(3, 2), ".webp"),
+        (b"GIF89a....", None),
+        (b"", None),
+    ],
+)
+def test_a_pictures_kind_is_read_from_its_bytes_not_its_name(
+    data: bytes, suffix: str | None
+):
+    assert picture_files.sniffed_suffix(data) == suffix
+
+
+def test_a_picture_kept_here_is_named_by_its_hash_and_written_whole():
+    data = _png(5, 4)
+    name = picture_files.store_local(picture_files.MAPS, data)
+    assert name == picture_files.kept_name(data) and name.endswith(".png")
+    folder = storage.maps_dir()
+    assert (folder / name).read_bytes() == data
+    assert not list(folder.glob("*.part"))
+    with pytest.raises(ValueError, match="isn't a PNG"):
+        picture_files.store_local(picture_files.MAPS, b"notes")
+    with pytest.raises(PictureNotKept, match="isn't a PNG"):
+        picture_files.keep_local(picture_files.MAPS, "saga", b"notes")
 
 
 def _saga() -> Saga:
@@ -246,6 +282,40 @@ def test_the_map_form_copies_its_picture_and_warns_of_new_proportions(tmp_path):
     assert "isn't a PNG" in (edit.validate or (lambda _v: ""))(
         {"name": "x", "picture": str(junk)}
     )
+
+
+def test_a_map_whose_picture_isnt_kept_is_left_as_it_was(tmp_path: Path):
+    """A Joined game's host refusing the picture (or a full disk) leaves
+    the saga unchanged, and says why in the person's words."""
+    saga = _saga()
+    rhine = tmp_path / "rhine.png"
+    rhine.write_bytes(_png(40, 20))
+    sent: list[tuple[str, str, bytes]] = []
+
+    def refusing(folder: str, record: str, data: bytes) -> str:
+        sent.append((folder, record, data))
+        raise PictureNotKept("Only a storyguide [may].")
+
+    form = atlas.map_form(saga, keep=refusing)
+    said = form.apply({"name": "The Rhine", "tribunal": "rhine", "picture": str(rhine)})
+    assert said == Refuse(atlas.NOT_CHANGED, "Only a storyguide \\[may].")
+    assert sent == [(picture_files.MAPS, "saga", _png(40, 20))]
+    assert saga.tribunals[0].maps == [] and saga.maps == []
+    made = atlas.add_map(saga, "Alps", None, picture="old.png", width=4, height=3)
+    edit = atlas.map_form(saga, made, refusing)
+    assert isinstance(edit.apply({"name": "Alpen", "picture": str(rhine)}), Refuse)
+    assert (made.name, made.picture, made.width) == ("Alps", "old.png", 4)
+
+
+def test_a_kept_pictures_name_is_the_keepers(tmp_path: Path):
+    saga = _saga()
+    rhine = tmp_path / "rhine.png"
+    rhine.write_bytes(_png(40, 20))
+    form = atlas.map_form(saga, keep=lambda _f, _r, _d: "host-named.png")
+    form.apply({"name": "Alps", "tribunal": None, "picture": str(rhine)})
+    [alps] = saga.maps
+    assert (alps.picture, alps.width, alps.height) == ("host-named.png", 40, 20)
+    assert not storage.maps_dir().exists() or not list(storage.maps_dir().iterdir())
 
 
 def test_maps_and_pins_round_trip_and_older_saves_load_without():

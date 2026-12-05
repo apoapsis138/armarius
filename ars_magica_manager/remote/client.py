@@ -41,6 +41,7 @@ from .aegis_inviting import MESSAGES
 from .changes import SAGA, change_messages
 from .events import CHRONICLE, EVENTS, MAX_LINES, PAST_CAP, entry_of
 from .identity import normalise_pin
+from .picture_up import KEPT, NOT_KEPT, picture_messages
 from .proof import NONCE_BYTES, make_proof
 from .proxy_directing import DIRECT, DISOWN
 
@@ -63,6 +64,12 @@ from .vault import DeviceVault
 #: Seconds between the connection's pings; with no answer within half that,
 #: the connection is taken as lost.
 HEARTBEAT = 5.0
+#: Parts of a picture sent ahead of the host's answers (send_picture).
+UPLOAD_WINDOW = 16
+#: What a seat is told when the host refuses a picture outright: a
+#: storyguide's seat (the only one that sends) meets it from a host too
+#: old to take pictures.
+NOT_TAKEN = "The host's Armarius is too old to take pictures: update it."
 
 
 def new_device_secret() -> str:
@@ -198,6 +205,20 @@ class VersionMismatch(ChannelError):
         self.ours, self.theirs = ours, theirs
         #: Whether this app is the older one, and so may update.
         self.older = found is not None and found.older
+
+
+def _picture_name(reply: Reply) -> str:
+    """The name a picture sent up was kept under, from the host's last
+    answer; PictureNotKept with its reason when it wasn't kept."""
+    if reply.type == NOT_KEPT:
+        raise picture_files.PictureNotKept(str(reply.body.get("why", ""))[:300])
+    name = reply.body.get("name")
+    if reply.type != KEPT or not isinstance(name, str):
+        raise UnreadableReply
+    # The host names it, so a hostile one mustn't name a path.
+    if not picture_files.safe_name(name):
+        raise UnreadableReply
+    return name
 
 
 def _announced_size(head: Reply, cap: int) -> int | None:
@@ -558,6 +579,41 @@ class RemoteClient:
             raise UnreadableReply
         overlaps = str(reply.body.get("overlaps", ""))
         return [o for o in overlaps.split("; ") if o]
+
+    async def send_picture(self, folder: str, record: str, data: bytes) -> str:
+        """Send a new picture up for the host to keep (picture_up.py), for
+        `record`: the name the host keeps it under. PictureNotKept, saying
+        why, when the host won't take it (too large, not a picture, not
+        the seat's to send, or a host too old to take pictures).
+
+        The head goes alone, as every refusal meant for the person comes
+        to it; the parts then go a few ahead of their answers, so a large
+        map isn't held to one round trip a part."""
+        try:
+            messages = picture_messages(folder, record, data)
+        except ValueError as problem:
+            raise picture_files.PictureNotKept(str(problem)) from None
+        (head_name, head), parts = messages[0], messages[1:]
+        reply = await self.request(head_name, head)
+        if reply.type == "refused":
+            # The one uniform refusal: not this seat's to send, or a
+            # protocol-5 host from before pictures went up.
+            raise picture_files.PictureNotKept(NOT_TAKEN)
+        if parts:
+            if reply.type != "more":
+                return _picture_name(reply)
+            sent = answered = 0
+            while answered < len(parts):
+                while sent < len(parts) and sent - answered < UPLOAD_WINDOW:
+                    await self._channel.send(encode_request(*parts[sent]))
+                    sent += 1
+                reply = await self._receive()
+                answered += 1
+                if answered < len(parts) and reply.type != "more":
+                    # A part refused mid-way, with answers still owed: the
+                    # conversation can't go on (the seat starts another).
+                    raise UnreadableReply
+        return _picture_name(reply)
 
     async def undo_offer(self) -> tuple[str, str, list[str]] | None:
         """What the host can undo (a storyguide's seat): the season it goes

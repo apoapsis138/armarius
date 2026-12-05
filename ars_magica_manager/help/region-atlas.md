@@ -50,6 +50,11 @@ drawn larger. A record can have a pin on each.
   stay.
 - The picture is copied into the **maps** folder beside the saga files.
   Moving or deleting your own file later changes nothing.
+- In a Joined game, a storyguide's new map is sent up to the host, who
+  keeps it in the host's maps folder, so every seat sees it. The window
+  says "Sending the picture to the host…" while it goes. If the host
+  doesn't take it, the map isn't changed and the window says why.
+  Players' seats can't add maps.
 - A map's picture can be up to 25 MB in an export or on the troupe's
   Remote seats. A larger one is left out and shows as missing there,
   so export a smaller copy of a very large map.

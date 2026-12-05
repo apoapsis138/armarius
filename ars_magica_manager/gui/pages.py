@@ -137,6 +137,9 @@ class SagaHooks(TypedDict, total=False):
     run: Callable[[Command], None]
     #: Where the page's pictures are read from (the window's saga store).
     picture: PictureSource
+    #: Where a new picture is kept (the window's saga store: in a Joined
+    #: game, sent up to the host).
+    keep_picture: picture_files.PictureKeeper
     #: Runs a command and calls back with what it ended with, instead of
     #: drawing the page again (the Atlas keeps its place on the map).
     run_ended: Callable[[Command, Callable[[object], None]], None]
@@ -1470,7 +1473,13 @@ class SagaPage(QWidget):
             "The Atlas",
             "atlas",
             lambda: AtlasChapter(
-                saga, p, run, run_ended, self.codex.inspect, self.read
+                saga,
+                p,
+                run,
+                run_ended,
+                self.codex.inspect,
+                self.read,
+                hooks.get("keep_picture", picture_files.keep_local),
             ),
         )
         #: The store cards Compendium shows, by store, once built.

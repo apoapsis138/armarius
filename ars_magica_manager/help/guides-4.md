@@ -365,6 +365,8 @@ You host from the **Host for Players** window, from the saga page's **Saga Manag
 
 To keep a saga open for Remote seats day and night, even when your computer is off, host it on a server or NAS instead. See [How to self-host a saga](help:guide-self-hosting).
 
+A map a storyguide gives the Atlas from a Remote seat comes to the host, which keeps it in its maps folder beside your own, so every seat sees it. A storyguide's seat may send up to 100 MB of maps each time it signs in. Export Saga carries the Tribunals' maps, but the saga's backups hold its file alone, so copy the maps folder with them.
+
 ### Before the first session
 <!-- help: guide-hosting-setup -->
 

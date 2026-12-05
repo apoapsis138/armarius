@@ -70,6 +70,17 @@ def picture_wait(size: int) -> float:
     return PICTURE_WAIT + PICTURE_WAIT_PER_MB * size / picture_files.MB
 
 
+#: A picture sent up is waited for this long, plus UPLOAD_WAIT_PER_MB for
+#: each megabyte: a home connection sends far slower than it fetches.
+UPLOAD_WAIT = 10.0
+UPLOAD_WAIT_PER_MB = 6.0
+
+
+def upload_wait(size: int) -> float:
+    """How long sending a picture of `size` bytes up is waited for."""
+    return UPLOAD_WAIT + UPLOAD_WAIT_PER_MB * size / picture_files.MB
+
+
 class InviteRefused(Exception):
     """The host didn't take the Invite: unknown, used or expired."""
 
@@ -86,8 +97,12 @@ class NeedsPasscode(Exception):
 #: Seconds before a dropped Chronicle connection is tried again.
 CHRONICLE_RETRY = 3.0
 #: The longest one exchange on the game's connection may take: reading or
-#: sending the whole saga.
-LONGEST_TURN = 120.0
+#: sending the whole saga, or sending up the largest picture.
+LONGEST_TURN = max(
+    120.0, upload_wait(max(kind.cap for kind in picture_files.KINDS.values()))
+)
+#: What a seat is told when the host's answer to a picture can't be read.
+HOST_DIDNT_TAKE = "The host didn't take the picture."
 #: Turns a connection's opening takes: connecting, then greeting.
 OPEN_TURNS = 2
 #: The longest closing a connection is waited for.
@@ -384,6 +399,27 @@ class SeatSession:
             )
         except ChangeNotSaved as refused:
             raise NotSaved("saga") from refused
+
+    def send_picture(self, folder: str, record: str, data: bytes) -> str:
+        """Send a new picture up for the host to keep, for `record`: the
+        name it keeps it under (a PictureKeeper, through
+        saga_store.RemoteStore). PictureNotKept, saying why, when the host
+        won't take it or can't be reached; a send that fails part way
+        closes the connection, as any turn does, and the next connects
+        again."""
+        try:
+            return self._exchange(
+                lambda c: c.send_picture(folder, record, data),
+                timeout=upload_wait(len(data)),
+            )
+        except UnreadableReply as garbled:
+            # Before ConnectionError, which it is: the host answered.
+            raise picture_files.PictureNotKept(HOST_DIDNT_TAKE) from garbled
+        except (ConnectionError, TimeoutError) as lost:
+            raise picture_files.PictureNotKept(
+                "The picture couldn't be sent to the host just now: check the "
+                "connection and try again."
+            ) from lost
 
     def undo_offer(self) -> Undo | None:
         """What the host can undo (undo_season.HostUndo), or None."""

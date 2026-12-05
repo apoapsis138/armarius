@@ -61,6 +61,8 @@ EVENT_LABELS: dict[str, str] = {
     audit.ROLE_CHANGED: "Role changed",
     audit.SWITCHED_TO_PLAYING: "Switched to Playing",
     audit.SWITCHED_TO_STORYGUIDE: "Switched to their storyguide role",
+    audit.PICTURE_KEPT: "Sent a picture",
+    audit.PICTURE_REFUSED: "Picture refused",
 }
 #: The events the host's own window logs too, with no player named.
 HOSTS_OWN = frozenset({audit.SWITCHED_TO_PLAYING, audit.SWITCHED_TO_STORYGUIDE})
