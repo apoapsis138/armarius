@@ -11,8 +11,7 @@
 # hand always run the full suite. Changelog fragments (changelog.d/*.md)
 # count as docs: the fast tier checks them, and so does the walkthroughs
 # PDF (data/tutorials/*.pdf; the tutorial saves beside it are data, and run
-# the full suite). NOTICE.md is left off the list on purpose: tests read
-# it.
+# the full suite). NOTICE.md is left off on purpose: tests read it.
 #
 # A pull request's description is checked too (`pr-body`). An edit to it
 # alone doesn't rerun this workflow (it would cancel the suite), so
