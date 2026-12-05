@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "4.16.0",
+  "app_version": "5.0.0",
   "kind": "pack",
   "name": "The Lion and the Lily: the Normandy Tribunal",
   "from_saga": "The Lion and the Lily: the Normandy Tribunal",
@@ -4446,6 +4446,7 @@
         "arguments": [],
         "maps": [],
         "hall": "amphitheatre",
+        "secret_ballot": false,
         "blocs": []
       }
     ],
