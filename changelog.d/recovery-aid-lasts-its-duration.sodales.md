@@ -1,1 +1,0 @@
-**A healing spell's aid lasts its Duration.** Purification of the Festering Wounds and the Soothing Balm of Telesphorus leave a Magical aid Condition that counts only on the Recovery rolls their Duration lasts through, and ends with the season. The storyguide can mark one Kept up when its caster renews it.

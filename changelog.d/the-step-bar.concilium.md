@@ -1,1 +1,0 @@
-**A step bar over the Meeting.** The step in hand stays on top with Hold and Abandon; the Order of Business is set out by day, each step held, in hand or to come. Forms and the case in the inspector open in one line, with **What happens** for the rest. The vote table lists each covenant once.

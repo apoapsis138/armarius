@@ -1,1 +1,0 @@
-**Share a Handout.** A written Handout now has an owner and stays a live page. Its owner gives each Player Reads or Edits, from Share or the Handout's form; others aren't told it exists. A player's Handouts list starts with those they own or are given. During a Session, the Chronicle tells Players newly given one.

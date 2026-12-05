@@ -1,1 +1,0 @@
-**Roll from the desktop sheet.** Roll wasn't offered on the desktop's character sheet. While a Session is under way, a d10 now follows Traditions by Abilities, sits beside the chosen Ability's score, and sits in the chosen Characteristic card's corner (R rolls it too), each opening Roll on what's chosen.

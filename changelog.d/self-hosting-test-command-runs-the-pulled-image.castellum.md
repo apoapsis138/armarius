@@ -1,1 +1,0 @@
-**The self-hosting guide's test command works.** In "How to self-host a saga", the command for testing as the app's user now runs the image the compose file pulled, instead of an image name no host has.

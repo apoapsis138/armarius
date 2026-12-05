@@ -1,1 +1,0 @@
-**Change or remove a Personality Trait or Reputation while creating a character.** The worksheet's Finishing Touches step now lists the character's Personality Traits and Reputations under their headings. Choose one to Edit or Delete it, as on the character sheet; before, the step could only add them.

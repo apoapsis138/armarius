@@ -1,1 +1,0 @@
-**Find a Scene's Place and Regulars faster.** A Scene's Place is now chosen from a list by name, filtered by covenant, Place or regio level, each level under its Place; choosing one still fills in its aura and realm. Its Regulars are listed by name too, and filtered by kind, and a character by type or covenant.

@@ -1,1 +1,0 @@
-**Security:** A Remote seat is no longer sent the season-record lines of characters, covenants, laboratories or places it may not read. Previously On's chapter casts leave out characters the players don't know of yet, and with more than one storyguide, a storyguide's recap leaves out the seasons of another storyguide's hidden characters.

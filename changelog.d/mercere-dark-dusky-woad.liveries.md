@@ -1,1 +1,0 @@
-**Mercere by night: a dusky blue and faint folds.** The dark Mercere theme's blue frames and rules are a softer slate blue that sits on the warm dark page, a chosen row is a quieter slate to match, and the letter's folds are faint creases that no longer rule the page like a grid. The light theme is unchanged.

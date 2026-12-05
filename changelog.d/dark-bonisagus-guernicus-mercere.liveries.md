@@ -1,1 +1,0 @@
-**Bonisagus, Guernicus and Mercere by night.** With the switch on Dark, these three Houses keep their own colours: Durenmar's library after dark in pale lapis and dark gold, the court by lamplight in pale indigo and bronze, and a Redcap waystation at night in rose-red and deep woad.

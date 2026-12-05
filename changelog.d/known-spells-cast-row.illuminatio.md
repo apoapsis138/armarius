@@ -1,1 +1,0 @@
-**Cast from Known Spells.** Cast a Spell and Cast a Ritual now sit side by side on their own row under Known Spells' Add, Edit and Delete, each opening on the chosen spell when it's the kind it casts. Share Spell has gone: the Shared tick in an invented spell's Edit form still shares it.

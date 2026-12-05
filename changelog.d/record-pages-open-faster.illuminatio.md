@@ -1,1 +1,0 @@
-**Record pages open faster.** Every page with chapters now builds only the chapter it opens at, and each other chapter the first time it is turned to: a large covenant opens in about a tenth of the time and comes back after an edit in a seventh, and a character's page comes back in about a quarter.

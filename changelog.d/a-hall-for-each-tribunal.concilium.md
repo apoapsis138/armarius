@@ -1,1 +1,0 @@
-**A Hall for each Tribunal.** The Meeting's Hall is drawn as its book describes: the Rhine's arches, Transylvania's horseshoes round a dais, the Levant's ring in a walled courtyard, Stonehenge's tables before the Praeco's and Quaesitor's platform, and Hibernia's ring-fort round the Lia Fáil. A Tribunal on the core rules chooses its Hall in Edit Tribunal.

@@ -1,1 +1,0 @@
-**A rally by in a Battle Event played out as a fight counts as the fight is made.** A player character's rally of a disordered army is rolled or played as the event's fight is made, so the fight starts with the army as the rally left it.

@@ -1,1 +1,0 @@
-**Chosen, disabled and status look different.** The filter chip on show is filled, not only recoloured. A greyed-out Edit or Delete is plainly faint, its icon too. A status such as Unhurt or Always is a soft label that can't be clicked, and a Saga Setting's value is a dropdown under its name, which no longer squeezes it.

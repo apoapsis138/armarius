@@ -1,1 +1,0 @@
-**Secrets Part of a story.** A Secret can be Part of one or more stories, chosen on its form. A story's page gathers them as **Tied lines**, by record under its In the Saga words, with **Reveal** for that record's storyguide. Players see only revealed lines; another storyguide's hidden lines show as a count.

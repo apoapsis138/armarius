@@ -1,1 +1,0 @@
-**Accept Vituperation without the roll.** Warping that sets off an infernalist's Vituperation now asks, as Wizard's Twilight does, whether to resist it or accept it without the roll. A hedge tradition's own answer is still rolled at once, and only a magus entering Twilight willingly escapes a Disaster's wounds.

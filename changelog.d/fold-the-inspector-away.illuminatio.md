@@ -1,1 +1,0 @@
-**Fold the Inspector away.** On the desktop, the Inspector's **›** folds it to a thin strip on the right edge, as the Chronicle pane folds, and the page widens. Click the strip to open it again; it pulses when something is shown in it while folded. It stays as you left it on every record's page, on this computer.

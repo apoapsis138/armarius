@@ -1,1 +1,0 @@
-**Filter the spell pages too.** Saga Content's Spells and a magus's Known Spells have the same filter bar as Add a spell: search, Technique, Form, Level, Type (Ritual or Formulaic), Book, a count and Clear filters. The filters you choose come back the next time the app opens.

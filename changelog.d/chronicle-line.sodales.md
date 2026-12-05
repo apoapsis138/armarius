@@ -1,1 +1,0 @@
-**Type at the table.** The Chronicle pane's foot is one row: Speaking as, a line to type in, a die to Roll, and a ▾ menu for the rest. Enter sends a Message to the Table; `/w Ben: words` whispers, and `/as Aelfric` changes who you speak as. Type `/` for the commands; a mistyped one sends nothing.

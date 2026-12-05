@@ -1,1 +1,0 @@
-**Your own dice everywhere else.** Ligatures, the apothecary, investments, the Great Elixir, careers, the Gauntlet, charters, Hermetic projects, the Winter Roll, fair income, ships and the Great Library offer I'll roll it instead of die fields. Lab Planning's Die and Horoscope die go to Advance Season. At a Session, Roll for me checks every character a roll draws for.

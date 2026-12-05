@@ -1,1 +1,0 @@
-**Open a Player's Handouts.** With the Virtual Tabletop preview on, the Players list in the Chronicle chapter has a Handouts button: choose a player and it opens their Handouts, their own and everything shown or Shared with them.

@@ -1,1 +1,0 @@
-**A canon case names its court properly.** On the Church tab, the words beside a case's heading said "a canon court court" for a case with no court named, "the papal curia court" and "the bishop's (appeal) court"; they now say "a canon court", "the papal curia" and "the bishop's court, on appeal".

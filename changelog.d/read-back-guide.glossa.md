@@ -1,1 +1,0 @@
-**How to read back an evening.** A new guide takes the storyguide from a played Session's evening and Chronicle to Previously On: star what goes in Last time, read it as the Player view or print it, check What Changed on a sheet, and catch up a player at a Remote seat. It joins the At the Virtual Tabletop guides.

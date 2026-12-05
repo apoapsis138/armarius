@@ -1,1 +1,0 @@
-**End Session wraps up the evening.** Once the Session is saved, it offers Close the Chapter for each chapter played, then Confidence for the Evening (a character's More action, once End of Session) for each character cast, one at a time, each with Skip. Played much of it starts ticked for whoever was in a Scene played.

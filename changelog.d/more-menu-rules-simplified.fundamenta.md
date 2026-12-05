@@ -1,1 +1,0 @@
-**Simpler More menu rules.** The check each More command made for whether you were looking at a record or one of its sections, which only the old terminal app needed, is gone. Every command is offered exactly where it was before.

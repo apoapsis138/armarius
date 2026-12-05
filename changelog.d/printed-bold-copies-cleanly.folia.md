@@ -1,1 +1,0 @@
-**Printed bold text is truly bold.** Bold headings and figures in a printed PDF now use the real bold face of the app's fonts. Before, on Windows they printed in the plain weight, and elsewhere they were faked by printing each line twice, so text copied from them came out with doubled letters ("Whhaatt hhaappppeenneedd").

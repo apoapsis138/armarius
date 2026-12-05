@@ -1,1 +1,0 @@
-**Security:** a Remote seat's spell or Ritual leaves a Condition or aid only from a spell one of its Player's characters can cast: a Formulaic spell they know, or a Ritual they know or have on a tablet to hand.

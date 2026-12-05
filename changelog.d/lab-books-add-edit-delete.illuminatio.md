@@ -1,1 +1,0 @@
-**A laboratory's books get Add, Edit and Delete.** The Books section in a laboratory's Stores works like its Lab Texts: a book added there is kept in the lab, and Edit and Delete act on the card clicked.

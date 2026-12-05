@@ -1,1 +1,0 @@
-**Headings and gilding told apart in four Houses.** In dark Criamon and light Bonisagus, Mercere and Bjornaer, headings and the accent (rules, frames and marks) now differ in lightness as well as hue: Criamon's frames and rules deepen from lamp amber to bronze, Bonisagus's gold and Mercere's woad lighten, and the headings of those two and Bjornaer darken a touch.

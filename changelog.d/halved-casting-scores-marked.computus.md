@@ -1,1 +1,0 @@
-**Halved Casting Scores carry a ½ mark.** A Deficient Art's cells show ½ (¼ for both Deficiencies) on the desktop grid, the sheet text, the printed sheet and its Markdown, with a note under the grid naming each halved Art. Before, the note missed most Deficiencies. A halved cell's Formulaic line reads "(score + die) × 1/2".

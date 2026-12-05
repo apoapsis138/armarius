@@ -1,1 +1,0 @@
-**A Personal spell in a fight lands on its caster.** A fight's Cast a Spell offers the caster as a target for a Personal spell and aims it there, so it no longer rolls against a foe's Magic Resistance. The caster's own Parma doesn't stop it, and one aimed at anyone else is refused (DE pp. 221, 303).

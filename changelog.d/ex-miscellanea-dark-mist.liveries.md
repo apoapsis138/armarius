@@ -1,1 +1,0 @@
-**Ex Miscellanea by night: mist in long streaks.** The dark Ex Miscellanea theme's lake mist now lies over the patchwork in long, faint streaks of fog, not the round glows that showed as stray ovals. The light theme is unchanged.

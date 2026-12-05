@@ -1,1 +1,0 @@
-**Fights in the Chronicle.** In the Virtual Tabletop preview, a fight begun during a Session posts to its Chronicle: the order of blows, each blow, how it ended. Players read a creature they don't know as "a creature" and see no foe's figures. Start a Fight sets one on the Scene playing; a Blind blow is the storyguide's alone.

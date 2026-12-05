@@ -1,1 +1,0 @@
-**Players act for their own fighters.** In a fight at a Session, each turn belongs to the player of that character, a shared grog's Steward, or the storyguide. Next Round plays the storyguide's turns and stops at a player's. Edit Fight can hand the shared grogs to another player for that fight.

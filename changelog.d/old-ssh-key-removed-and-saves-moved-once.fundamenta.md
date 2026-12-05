@@ -1,1 +1,0 @@
-**A tidier start.** The private key SSH hosting left in your save folder is deleted as Armarius starts, as nothing uses it now. Moving an older version's saves out of the app's own folder now runs on the first start only, so a save it couldn't move is reported once, not on every start.

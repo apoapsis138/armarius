@@ -1,1 +1,0 @@
-**Bookmarked stories under Stories.** On The Troupe, a bookmarked story is kept under a Stories group of its own, after Neighbours, drawn with the Stories chapter's card, where it used to be filed among the neighbours. Stories you've already bookmarked move there with nothing to redo.

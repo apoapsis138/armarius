@@ -1,1 +1,0 @@
-**The terminal version is removed.** The desktop is now the one way to use Armarius. Browser and SSH hosting, which served the terminal version to players, go with it: players join through Remote seats. A saved browser host is forgotten on the next start, and saves need no change.

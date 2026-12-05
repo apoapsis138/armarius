@@ -1,1 +1,0 @@
-**How to run an evening online.** A new guide follows the storyguide through a whole evening with Remote seats: plan the Session, host, Begin Session and who's at the table, set a Scene, ask for a roll, Show a letter, then End Session and After the Session. It heads the website's At the Virtual Tabletop guides.

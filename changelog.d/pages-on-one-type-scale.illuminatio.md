@@ -1,1 +1,0 @@
-**Every page and dialog sets its type from one scale.** Small captions and labels are larger and easier to read, figures in tables, the Laboratory's Arts grid, typed numbers and drop-down choices share one clear face, and gaps and margins come in a few even steps. Dialogs open at one of three widths.

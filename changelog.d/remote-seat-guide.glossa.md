@@ -1,1 +1,0 @@
-**How to play from a Remote seat.** A new guide follows a player through an evening from their own computer, from speaking and whispering to rolling, acting in a fight and finding what they were shown in their Handouts. It's linked from joining a saga as a player and sits with the website's At the Virtual Tabletop guides.

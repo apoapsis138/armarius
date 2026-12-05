@@ -1,1 +1,0 @@
-**What a pack's Virtues and Flaws name.** A creature's Improved Attack now counts for its natural weapon, and a Flawed Parma Magica halves against its Form, in the packs and in sagas saved from them. A Power Quality names its power, and a Flaw such as Fear asks what it is and shows it as typed: "Fear (spiders)".

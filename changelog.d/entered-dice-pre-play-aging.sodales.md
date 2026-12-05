@@ -1,1 +1,0 @@
-**Your own dice for pre-play aging.** A new character's Roll pre-play aging and Use the Grogs Aging Chart now offer I'll roll it, opening a table like Advance Season's: a row for each year's aging roll, any Crisis following on, or for each decade's apparent age. The Diary marks each die you typed.

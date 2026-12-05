@@ -1,1 +1,0 @@
-**The Creation Worksheet looks like the sheet.** On the desktop each step's rail entry shows its whole name with a coloured mark, its buttons sit beside its heading, budgets read as the sheet's labelled fields, and checks are set in the book's face. The Inspector names the next step to work on.

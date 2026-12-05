@@ -1,1 +1,0 @@
-**A character In Creation waits for play.** Advancing the saga no longer gives a grog still In Creation its yearly update, or rolls aging, charges business upkeep or asks after the season of anyone still being made. Advance Season names who is waiting, and their seasons start once they're moved to In Play.

@@ -1,1 +1,0 @@
-**Threats become Stories.** The Region lists its Stories apart from the neighbours. Each is a Tale, a Threat or an Opportunity, and waits for the troupe or moves on its own by dates, along a track or by omens. Filter them by kind and state, or add one with New Story. Older threats load as Threat stories.

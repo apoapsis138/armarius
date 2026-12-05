@@ -1,1 +1,0 @@
-**Spell effects.** A spell's damage, named wound or Fatigue lands in a fight once it penetrates or hits. The new house rule The storyguide confirms spell effects, on by default, offers them for confirming first. Next Blow fills in the spell's Damage, and striking a spell's blow from the Chronicle takes its effects back.

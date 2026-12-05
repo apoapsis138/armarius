@@ -1,1 +1,0 @@
-**Filter a list of mixed records by kind.** A picker of records of several kinds lists them A to Z with a Kind filter: Who Goes narrows to Magi, Companions or Grogs, and Edit Combatant to Creatures or Other figures too. Entries such as Type a name... stay on top, in italic, under any Recent ones and a thin line.

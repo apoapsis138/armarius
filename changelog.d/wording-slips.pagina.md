@@ -1,1 +1,0 @@
-**Tidier wording.** Titles and wounds take "an" before a vowel ("Add an Armor"), points count as "1 point" and "2 points", numbers you enter say "entered" rather than "typed", templated Abilities read "Area Lore: (Region)", a magic item's fields read "Points for Specialization 1", and asides are set off with a dash.

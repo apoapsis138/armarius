@@ -1,1 +1,0 @@
-**Security:** A Remote seat can no longer give its magus a voting sigil they didn't cast before, whether by ticking "Holds own voting sigil", clearing "Has challenged for their sigil", or changing their House, parens or sigils held. The host's saga decides, so a Tremere's sigil comes back only by a certamen won or a parens dead.

@@ -134,7 +134,7 @@ wheels = [
 
 [[package]]
 name = "ars-magica-manager"
-version = "4.16.0"
+version = "5.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "aiohttp" },

@@ -1,1 +1,0 @@
-**Cast the Aegis of the Hearth.** Cast a Ritual now casts the Aegis for a covenant, with who takes part. A success sets the covenant's Aegis level and Penetration, and the sheet shows when it was cast and its natives. A new casting replaces the last; a failure leaves it. A new how-to covers recasting it each Winter.
