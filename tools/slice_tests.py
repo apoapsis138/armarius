@@ -483,7 +483,12 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     # A Tribunal debate played round by round (HoH: Societates): the
     # meeting's round panel and the Meeting chapter's case panel, whose
     # hits pulse the speakers in the Hall.
-    "ars_magica_manager/meeting.py": ("test_gui_debate_rounds.py",),
+    # Its steps' needs_answer and unattended answers, which Quick hold
+    # and Hold unattended run on.
+    "ars_magica_manager/meeting.py": (
+        "test_gui_debate_rounds.py",
+        "test_meeting_run.py",
+    ),
     "ars_magica_manager/gui/tribunal.py": ("test_gui_debate_rounds.py",),
     "ars_magica_manager/gui/hall.py": ("test_gui_debate_rounds.py",),
 }

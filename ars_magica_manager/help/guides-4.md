@@ -1328,7 +1328,35 @@ Closing carries out each ruling, the fine owed to the treasury among them. The b
 
 The term comes back on its own. [Ahead](help:section-ahead) lists the season before it ends (Spring 1235) and the season it ends (Summer 1235). Advancing into Spring 1235 says the term ends next season. Advancing into Summer 1235 says it has ended and puts "Fengheld v. Keep (debated again)" on the Docket for the next meeting, with the old ruling in its charge.
 
-**See also:** [Hold Tribunal](help:hold-tribunal), [Meeting](help:tab-trib-meeting), [Docket](help:tab-trib-docket)
+**See also:** [Hold Tribunal](help:hold-tribunal), [Meeting](help:tab-trib-meeting), [Docket](help:tab-trib-docket), [How to hold a Tribunal with no player magi present](help:guide-tribunal-unattended)
+
+# How to hold a Tribunal with no player magi present
+<!-- help: guide-tribunal-unattended -->
+
+The Rhine Tribunal meets in Summer 1228, but Aelfric, the troupe's only magus of the Rhine, stays home in the lab. Nobody at the table will speak in the hall, so you'd rather the app held the meeting and told you how each case went.
+
+The rules are Ars Magica Definitive Edition, Chapter 2: The Order of Hermes, Tribunals. A magus who stays away votes only by proxy (Houses of Hermes: True Lineages p. 48). [Hold Tribunal](help:hold-tribunal) has every step in full.
+
+1. **Give Aelfric's sigil to someone.** On Aelfric's sheet, give the sigil to a magus who will attend, and say how it is to be cast on each case in its [Tribunal](help:section-char-proxy) section. A sigil no one holds isn't cast.
+2. **Open the Meeting.** Open the Rhine's page and its [Meeting](help:tab-trib-meeting) chapter.
+3. **Click Hold unattended** on the step bar. A form lists each absent player magus's sigil: who holds it and how they're to cast it. Check it and click **Hold**. If a player magus was marked present at a roll call already held, it's refused: hold that meeting step by step.
+4. **Watch the step bar.** **Now** names each step as it's held ("Holding unattended, step 4 of 10: The First Day › Fengheld v. Keep"). No form opens, and the page takes no clicks until the meeting is closed.
+5. **Read how it went.** When the meeting is closed, the app says how each case ended, such as "Fengheld v. Keep: Carried, 3 to 1." While a Session is under way, the same lines go to the [Chronicle](help:chronicle) as a Message from you.
+6. **Read the minutes.** The Tribunal's Diary has each step's minutes and the Acta, as for a meeting held step by step.
+
+Each step takes what its form has as it opens, with the book's choice where the step changes who votes:
+
+- **The roll call** marks every player magus absent, and every other magus as the form has them.
+- **Hibernia's Sacred Council** confirms every faction's ambassador (The Contested Isle p. 32).
+- **The Rhine's rite** introduces each new magus and confers each sigil as the custom gives it (Guardians of the Forests pp. 26-27).
+- **Theban sentencing** takes the harshest sentence each conviction allows, a March where its penalty calls for one, and **the archai election** names the eldest archon (The Sundered Eagle p. 35).
+- **Each hearing** is debated as **Roll the debate** plays it, and **each vote** is held with each leaning as it stands; a tie goes as the Praeco's form has it.
+
+Under **Every die entered**, the app can't roll the debates, so Hold unattended is refused (see [Who rolls the dice](help:entered-dice)).
+
+**Quick hold**, beside it, is for a meeting you do attend. It holds each step that needs no answer from you, as its form stands, and stops at the first that does: a hearing, a vote that ties, the rulings, the Closing, or a step whose choices are the storyguide's. That step's form opens as **Hold** would open it, and a hearing waits for its panel.
+
+**See also:** [Hold Tribunal](help:hold-tribunal), [Meeting](help:tab-trib-meeting), [How to hold a Tribunal](help:guide-tribunal)
 
 # How to format your notes
 <!-- help: guide-formatting -->

@@ -1,0 +1,1 @@
+**Quick hold, and Hold unattended.** Quick hold takes every Meeting step that needs no choice as it stands and stops at the first that does. Hold unattended holds a whole Meeting that no player magus attends, with the book's defaults where a step changes who votes, and writes each case's outcome to the Chronicle.

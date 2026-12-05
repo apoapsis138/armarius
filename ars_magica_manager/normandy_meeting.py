@@ -274,6 +274,8 @@ class Library(core.Step):
     """The leases taken back, the gifts and their givers' prizes, and the
     books won at the Tourney."""
 
+    storyguide_decides = True
+
     def __init__(self, key: str, title: str, day: int) -> None:
         super().__init__(key, title, day)
         #: Each book's worth in Build Points, as the form last listed them.

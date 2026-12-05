@@ -145,7 +145,13 @@ GUIDE_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
     (
         "Tribunals and conflict",
-        ("guide-tribunal", "guide-battle", "guide-fights", "guide-sieges"),
+        (
+            "guide-tribunal",
+            "guide-tribunal-unattended",
+            "guide-battle",
+            "guide-fights",
+            "guide-sieges",
+        ),
     ),
     (
         "Playing together",

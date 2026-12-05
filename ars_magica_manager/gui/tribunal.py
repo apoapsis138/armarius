@@ -32,9 +32,11 @@ from .. import (
     artwork,
     hall,
     meeting,
+    meeting_run,
     page_summary,
     seat,
     section_verbs,
+    storage,
     tribunal_packages,
     tribunal_proxies,
     tribunals,
@@ -42,7 +44,7 @@ from .. import (
     vote_fixes,
     world,
 )
-from ..commands import Command, Form, Refuse, SectionOps, Then, followed
+from ..commands import Act, Command, Form, Refuse, SectionOps, Then, followed, notes
 from ..forms import polemic as polemic_forms
 from ..forms import proxy as proxy_forms
 from ..forms import secrets as secret_forms
@@ -73,6 +75,7 @@ from .figures import fact_grid, prose
 from .hall import GrandHall, OpeningCard
 from .ledger_rows import ledger_rows
 from .manage import RecordControls
+from .markup_html import to_html
 from .pages import HeaderSymbol, RecordHeader, record_header
 from .polemic import ArgumentsChapter
 from .style.pieces import FILTER, PAGE_MARGIN, light_chip, pill
@@ -103,6 +106,48 @@ PROXIES_SETTLE_MS = 400
 SHOWN: dict[tuple[str, str, str, str], int] = {}
 #: The pause before each new row of a debate comes in (ms).
 ROW_MS = 600
+
+#: Each Hold unattended under way, by saga and Tribunal: a page drawn
+#: while it runs shows its step in the step bar, and takes no clicks.
+UNATTENDED: dict[tuple[str, str], meeting_run.Unattended] = {}
+#: The pause between the steps Hold unattended holds, each shown in the
+#: step bar as it is held (ms).
+UNATTENDED_STEP_MS = 150
+
+
+def hold_unattended(page: TribunalPage) -> None:
+    """Hold unattended's run, a step at a time on the event loop (the saga
+    is only ever changed there, never beside the desktop's own timers): the
+    step bar says which step is being held, and once the meeting is
+    closed (or it stops) the saga is saved and how each case ended is
+    told."""
+    saga, tribunal, run = page.saga, page.tribunal, page.run
+    key = (saga.id, tribunal.id)
+    window = page.window()
+    held = meeting_run.Unattended(saga, tribunal)
+    UNATTENDED[key] = held
+    timer = QTimer(window)
+    timer.setInterval(UNATTENDED_STEP_MS)
+
+    def tick() -> None:
+        held.step()
+        if not held.done:
+            shown = getattr(window, "page", lambda: None)()
+            if isinstance(shown, TribunalPage) and shown.tribunal is tribunal:
+                shown.show_unattended(held.now())
+            return
+        timer.stop()
+        timer.deleteLater()
+        UNATTENDED.pop(key, None)
+        lines = [escape(line) for line in held.finish()]
+        if getattr(window, "saga", None) is saga:
+            run(Act(lambda: notes(*lines), title=meeting_run.HOLD_UNATTENDED))
+        else:
+            # Another saga opened while it ran: this one is saved as it ends.
+            storage.save_saga(saga)
+
+    timer.timeout.connect(tick)
+    timer.start()
 
 
 def what_happens(markup: str, p: Palette) -> QWidget:
@@ -258,6 +303,15 @@ class TribunalPage(QWidget):
         if controls is not None:
             self.codex.add("Manage", "manage", partial(controls.chapter, p))
         outer.addWidget(self.codex, 1)
+        #: The step bar's Now line, which Hold unattended sets as it runs.
+        self.now_line: TextBlock | None = None
+        # While Hold unattended runs, the page takes no clicks.
+        self.setEnabled((saga.id, tribunal.id) not in UNATTENDED)
+
+    def show_unattended(self, now: str) -> None:
+        """The step Hold unattended is holding, in the step bar."""
+        if self.now_line is not None:
+            self.now_line.setText(to_html(aligned([("Now", escape(now))]), self.p))
 
     def chapters(self) -> list[str]:
         return self.codex.chapters()
@@ -692,10 +746,15 @@ class TribunalPage(QWidget):
 
     def _step_bar(self) -> QWidget:
         """Over the meeting, where the page doesn't scroll it away: the
-        step in hand, Abandon and Hold (the main button, at the end), which
-        holds the step in hand (with no meeting open, the roll call)."""
+        step in hand, Abandon, Hold unattended, Quick hold and Hold (the
+        main button, at the end), which holds the step in hand (with no
+        meeting open, the roll call). While Hold unattended runs, the step
+        it is holding."""
         p, saga, t = self.p, self.saga, self.tribunal
         bar = meeting.step_bar(saga, t)
+        running = UNATTENDED.get((saga.id, t.id))
+        words = running.now() if running is not None else bar.words
+        self.now_line = TextBlock(aligned([("Now", escape(words))]), p)
         ops = self.ops[BUSINESS_SECTION]
         buttons = []
         if bar.opened and ops.remove is not None:
@@ -714,15 +773,32 @@ class TribunalPage(QWidget):
                 else:
                     self.run(edit(meeting.in_hand_row(t)))
 
+            def quick() -> None:
+                # With no meeting open it is Hold: the roll call opens it,
+                # with its card.
+                if t.meeting is None or meeting.debate_under_way(t) is not None:
+                    hold()
+                else:
+                    self.run(meeting_run.quick_hold(saga, t))
+
+            def unattended() -> None:
+                self.run(
+                    meeting_run.hold_unattended(
+                        saga, t, start=lambda: hold_unattended(self)
+                    )
+                )
+
+            alone = edit_button(meeting_run.HOLD_UNATTENDED, p, unattended)
+            alone.setToolTip(
+                "Hold the whole meeting with no forms, for a meeting no "
+                "player magus attends."
+            )
+            fast = edit_button(meeting_run.QUICK_HOLD, p, quick)
+            fast.setToolTip(meeting_run.quick_hold_tip(t))
             button = edit_button("Hold", p, hold, main=True)
             button.setToolTip(meeting.hold_tip(t))
-            buttons.append(button)
-        return section(
-            meeting.title(saga, t),
-            p,
-            TextBlock(aligned([("Now", escape(bar.words))]), p),
-            buttons=buttons,
-        )
+            buttons += [alone, fast, button]
+        return section(meeting.title(saga, t), p, self.now_line, buttons=buttons)
 
     def _meeting(self) -> QWidget:
         """The meeting being held (or the next): the step bar over where
