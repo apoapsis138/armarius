@@ -21,6 +21,9 @@ from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import (
     chronicle,
+    dice_text,
+    roll_record,
+    selling,
     storage,
     table_rolls,
     town_court,
@@ -29,6 +32,7 @@ from ars_magica_manager import (
 )
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
+from ars_magica_manager.gui.chronicle_pane import _without_said
 from ars_magica_manager.gui.covenant import CovenantPage
 from ars_magica_manager.gui.ships import ShipEntry
 from ars_magica_manager.gui.window import MainWindow
@@ -185,9 +189,6 @@ def test_the_court_roll_draws_its_roll_card(app: object) -> None:
 
 
 def test_a_checks_own_words_leave_the_line_wherever_they_stand() -> None:
-    from ars_magica_manager import dice_text, roll_record
-    from ars_magica_manager.gui.chronicle_pane import _without_said
-
     said = "Simple die 7: 12 against Ease Factor 9."
     sale = roll_record.check_roll(
         "Wulf", "Selling", (), None, 12, against=9, said=(said,)
@@ -199,3 +200,33 @@ def test_a_checks_own_words_leave_the_line_wherever_they_stand() -> None:
         "Written in Wulf's Diary.",
     ]
     assert _without_said([said], [sale]) == []
+
+
+def test_every_phrase_a_card_says_leaves_the_same_line() -> None:
+    lymer = "Lymer: 9 against 6."
+    quiet = "Quiet: 8 against 5."
+    rolls = [
+        roll_record.check_roll(
+            "Hund", "Tracking", (), None, 9, against=6, said=(lymer,)
+        ),
+        roll_record.check_roll("Hund", "Quiet", (), None, 8, against=5, said=(quiet,)),
+    ]
+    assert _without_said([f"The hunt. {lymer} {quiet} The stag runs."], rolls) == [
+        "The hunt. The stag runs."
+    ]
+
+
+def test_a_sales_outcome_is_said_by_its_card() -> None:
+    saga = _sample_saga_with_covenant()
+    wulf = saga.characters[0]
+    rolled = selling._sale_roll(
+        wulf,
+        "8 shortswords",
+        None,
+        12,
+        "typical",
+        0,
+        "die 7",
+        "The standard price: 40 pence.",
+    )
+    assert "The standard price: 40 pence." in rolled.said

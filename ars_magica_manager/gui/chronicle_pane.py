@@ -944,7 +944,7 @@ def _less_named(line: str, named: list[str]) -> str:
         if said in line:
             before, _said, after = line.partition(said)
             after = after.strip()
-            rest = " ".join(
+            line = " ".join(
                 part
                 for part in (
                     before.strip(),
@@ -952,7 +952,6 @@ def _less_named(line: str, named: list[str]) -> str:
                 )
                 if part
             )
-            return rest
     return line
 
 

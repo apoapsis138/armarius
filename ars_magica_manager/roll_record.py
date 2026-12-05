@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from fractions import Fraction
-from typing import Any, NotRequired, TypedDict, cast
+from typing import Any, Literal, NotRequired, TypedDict, cast, get_args
 
 from . import dice_text, shapes
 from .rules import casting
@@ -40,9 +40,10 @@ Term = tuple[str, float]
 #: cast against its level (the card's title is the spell), a roll against
 #: an Ease Factor or none (a heading of its own), or one side of an
 #: opposed roll against the other side's total (higher wins, DE p. 7).
-CAST = "cast"
-CHECK = "check"
-OPPOSED = "opposed"
+RollKind = Literal["cast", "check", "opposed"]
+CAST: RollKind = "cast"
+CHECK: RollKind = "check"
+OPPOSED: RollKind = "opposed"
 
 
 @dataclass(frozen=True)
@@ -62,7 +63,7 @@ class Roll:
     against: int | None = None
     verdict: str = ""
     entered_by: str = ""
-    kind: str = CAST
+    kind: RollKind = CAST
     #: The form's own words for this roll that its card says itself (its
     #: total against what it was against), left out of the card's lines.
     said: tuple[str, ...] = ()
@@ -233,7 +234,7 @@ def check_roll(
         terms=_terms(terms),
         score=_score(terms),
         die=die,
-        total=total,
+        total=counted(total, die, terms),
         against=against,
         verdict=followed(ease_verdict(total, against, botch=botch_of(die)), then),
         kind=CHECK,
@@ -262,7 +263,7 @@ def opposed_roll(
         terms=_terms(terms),
         score=_score(terms),
         die=die,
-        total=total,
+        total=counted(total, die, terms),
         against=theirs,
         verdict=followed(opposed_verdict(total, theirs, botch=botch_of(die)), then),
         kind=OPPOSED,
@@ -281,9 +282,17 @@ def side_roll(
         terms=_terms(terms),
         score=_score(terms),
         die=die,
-        total=total,
+        total=counted(total, die, terms),
         kind=CHECK,
     )
+
+
+def counted(total: int, die: DieResult | None, terms: Sequence[Term]) -> int:
+    """A form's total as it counts: on a botch no higher than 0, the terms
+    when they are below it (DE p. 7), whatever the form added up."""
+    if die is None or not die.botched:
+        return total
+    return min(0, _score(terms))
 
 
 def _terms(terms: Sequence[Term]) -> tuple[Term, ...]:
@@ -394,12 +403,12 @@ class RollBody(TypedDict):
     against: NotRequired[int]
     verdict: str
     entered_by: NotRequired[str]
-    kind: NotRequired[str]
+    kind: NotRequired[str]  # a RollKind; any other is not read (from_body)
     said: NotRequired[list[str]]
 
 
 #: The kinds of roll the card reads.
-KINDS = (CAST, CHECK, OPPOSED)
+KINDS: tuple[RollKind, ...] = get_args(RollKind)
 
 
 def from_body(kept: object) -> Roll | None:
@@ -408,7 +417,8 @@ def from_body(kept: object) -> Roll | None:
     if shapes.why_not_fits(kept, RollBody) is not None:
         return None
     body = cast(RollBody, kept)
-    if len(body["terms"]) > MOST_TERMS or body.get("kind", CAST) not in KINDS:
+    kind = body.get("kind", CAST)
+    if len(body["terms"]) > MOST_TERMS or kind not in KINDS:
         return None
     die = body["die"]
     return Roll(
@@ -423,7 +433,7 @@ def from_body(kept: object) -> Roll | None:
         against=body.get("against"),
         verdict=body["verdict"],
         entered_by=body.get("entered_by", ""),
-        kind=body.get("kind", CAST),
+        kind=cast(RollKind, kind),
         said=tuple(body.get("said", ())),
     )
 
@@ -498,15 +508,15 @@ def outcome(roll: Roll) -> str:
     if roll.against is None:
         return made
     margin = roll.total - roll.against
+    if roll.botched:
+        by = f" by {-margin}" if margin < 0 else ""
+        return f"{made} · vs {roll.against}: fails{by}"
     if roll.kind == OPPOSED:  # the higher total wins (DE p. 7)
         if margin < 0:
             return f"{made} · vs {roll.against}: lower by {-margin}"
         return f"{made} · vs {roll.against}: " + (
             f"higher by {margin}" if margin else "tied"
         )
-    if roll.botched:
-        by = f" by {-margin}" if margin < 0 else ""
-        return f"{made} · vs {roll.against}: fails{by}"
     said = "succeeds" if margin >= 0 else "fails"
     return f"{made} · vs {roll.against}: {said} by {abs(margin)}"
 

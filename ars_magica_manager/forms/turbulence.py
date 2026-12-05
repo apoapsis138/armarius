@@ -272,13 +272,7 @@ def card_rolls(
     if controlling is None:
         return found
     said = [line for line in lines if line.startswith("Controlling:")]
-    then = (
-        "controlled"
-        if controlling.controlled
-        else "uncontrolled, as Turbulence Prone"
-        if controlling.prone
-        else "uncontrolled"
-    )
+    then = tb.control_verdict(controlling)
     return [
         *found,
         roll_record.opposed_roll(

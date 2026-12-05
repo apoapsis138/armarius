@@ -28,6 +28,8 @@ from ..rules.scores import ability_level
 
 OPEN_TUNNEL = "Open a Tunnel"
 HELP_ID = "open-tunnel"
+#: What a botched tunnel does, as its card's verdict says it (HP p. 81).
+BOTCHED_TUNNEL = "the tunnel doesn't open, and may briefly open onto the Magic Realm"
 
 
 def known_tunnels(saga: Saga, magus: Character) -> list[tuple[KnownSpell, Spell]]:
@@ -335,7 +337,7 @@ def cast(
             theirs=max(resistance, aegis or 0),
             then="the tunnel opens"
             if opens
-            else "the tunnel doesn't open"
+            else BOTCHED_TUNNEL
             if die.botched
             else "it fails to Penetrate",
             said=(said,),

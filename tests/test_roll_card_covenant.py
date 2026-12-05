@@ -9,6 +9,7 @@ pp. 79, 81) and the hunt (Lords of Men pp. 52-53)."""
 
 from __future__ import annotations
 
+import random
 from collections.abc import Callable
 from typing import Any
 
@@ -17,22 +18,33 @@ import pytest
 from ars_magica_manager import chronicle, roll_record, table_rolls, viewing
 from ars_magica_manager.commands import Command, drive
 from ars_magica_manager.models import Player, Saga, Session
+from ars_magica_manager.rules.dice import DieResult
 from tests import test_entered_dice_forms as forms
 
 Opened = Callable[[Saga], tuple[Command, dict[str, Any]]]
 
 
+class _Zeros(random.Random):
+    """A d10 that always shows 0: every stress die botches."""
+
+    def randrange(self, *_args: object, **_kwargs: object) -> int:  # type: ignore[override]
+        return 0
+
+
 def _played(
-    make: Callable[[], Saga], opened: Opened, monkeypatch: pytest.MonkeyPatch
+    make: Callable[[], Saga],
+    opened: Opened,
+    monkeypatch: pytest.MonkeyPatch,
+    source: Callable[[], random.Random] = forms._Sevens,
 ) -> tuple[chronicle.Entry, list[roll_record.Roll]]:
-    """The form played at a Session by the storyguide, every die a 7: its
-    Chronicle entry and the rolls it keeps."""
+    """The form played at a Session by the storyguide, every die a 7 (or
+    `source`'s): its Chronicle entry and the rolls it keeps."""
     saga = make()
     saga.players = [Player("ana", "Ana")]
     tonight = Session("tonight", coming=["ana"])
     saga.sessions.append(tonight)
     chronicle.begin(saga, tonight, by=viewing.HOST)
-    monkeypatch.setattr(table_rolls, "host_source", forms._Sevens)
+    monkeypatch.setattr(table_rolls, "host_source", source)
     command, values = opened(saga)
     values = {**values, table_rolls.VISIBILITY: chronicle.PUBLIC}
     drive(forms._form(command), forms._rolling(values))
@@ -120,7 +132,10 @@ def test_a_sale_keeps_its_simple_die_against_ease_factor_9(
         "40% over the standard price: 280 pence for 200.",
         "Written in Wulf's Diary.",
     ]
-    assert roll.said == ("Simple die 7: 12 against Ease Factor 9.",)
+    assert roll.said == (
+        "Simple die 7: 12 against Ease Factor 9.",
+        "40% over the standard price: 280 pence for 200.",
+    )
 
 
 def test_a_sale_to_an_important_customer_is_opposed(
@@ -167,7 +182,10 @@ def test_turbulence_keeps_incurring_and_controlling(
     )
     assert control.terms == (("Stamina", -1.0),)
     assert (control.total, control.against) == (6, 7)
-    assert control.verdict == "Lower by 1: uncontrolled"
+    # The card leaves the Controlling line out, so it says who chooses.
+    assert (
+        control.verdict == "Lower by 1: uncontrolled: the storyguide chooses the effect"
+    )
     assert (warping.terms, warping.total) == ((("Warping Score", 0.0),), 7)
     assert incur.said == (entry.body["lines"][0],)
     assert control.said == (entry.body["lines"][1],)
@@ -229,6 +247,20 @@ def test_a_tunnel_is_read_against_the_resistance_it_must_beat(
     assert roll.said == (entry.body["lines"][0],)
 
 
+def test_a_botched_tunnel_keeps_its_warning_on_the_card(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A botched tunnel may open onto the Magic Realm (HP p. 81): the card
+    # leaves the form's line out, so its verdict must say so itself.
+    _entry, [roll] = _played(
+        forms._tunnel_saga, forms._open_tunnel, monkeypatch, _Zeros
+    )
+    assert roll.total <= 0
+    assert roll.verdict.endswith(
+        "the tunnel doesn't open, and may briefly open onto the Magic Realm"
+    )
+
+
 def test_area_lore_keeps_its_terms_and_ease_factor(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -272,6 +304,27 @@ def test_an_opposed_roll_says_higher_lower_or_tied() -> None:
     assert said(5, 3) == ("Higher by 2", "3 · vs 3: higher by 2")
     assert said(3, 3) == ("Tied", "3 · vs 3: tied")
     assert said(1, 3) == ("Lower by 2", "3 · vs 3: lower by 2")
+
+
+BOTCH = DieResult(0, (0,), botch_faces=(0, 4))
+
+
+def test_a_botched_opposed_roll_counts_as_nothing_and_loses() -> None:
+    # A botch's total is no higher than 0 (DE p. 7), however high the
+    # form worked it out, and it never reads as the higher roll.
+    roll = roll_record.opposed_roll("A", "B", (("X", 9),), BOTCH, 9, theirs=3)
+    assert roll.total == 0
+    assert roll.verdict == "Botch: 1 zero on 2 botch dice"
+    assert roll_record.outcome(roll) == "botch · vs 3: fails by 3"
+
+
+def test_a_botched_check_counts_as_nothing_but_keeps_a_negative_score() -> None:
+    check = roll_record.check_roll("A", "B", (("X", 6),), BOTCH, 6, against=9)
+    assert check.total == 0
+    low = roll_record.check_roll("A", "B", (("X", -2),), BOTCH, -2, against=9)
+    assert low.total == -2
+    side = roll_record.side_roll("A", "B", (("X", 5),), BOTCH, 5)
+    assert side.total == 0
 
 
 def test_a_check_with_no_target_says_only_what_came_of_it() -> None:

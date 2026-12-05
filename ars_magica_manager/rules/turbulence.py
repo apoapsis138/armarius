@@ -306,6 +306,17 @@ def uncontrollable(character: Character, occasion: str) -> bool:
     return prone(character) and occasion in (BOTCH, PRONE)
 
 
+def control_verdict(controlling: Control) -> str:
+    """Who chooses the Turbulence's effect, as the controlling roll fell."""
+    if controlling.controlled:
+        return (
+            "controlled: the player chooses the effect, with the storyguide's approval"
+        )
+    return "uncontrolled: the storyguide chooses the effect" + (
+        ", always a bad one" if controlling.prone else ""
+    )
+
+
 def result_lines(
     character: Character,
     incurring: Incurring,
@@ -326,12 +337,7 @@ def result_lines(
     if controlling is None:
         return lines
     effect = magnitude_level(controlling.magnitude)
-    verdict = (
-        "controlled: the player chooses the effect, with the storyguide's approval"
-        if controlling.controlled
-        else "uncontrolled: the storyguide chooses the effect"
-        + (", always a bad one" if controlling.prone else "")
-    )
+    verdict = control_verdict(controlling)
     lines.append(
         f"Controlling: Stamina {controlling.stamina:+d} + "
         f"{_die(controlling.stamina_die, controlling.stamina_botched)} = "

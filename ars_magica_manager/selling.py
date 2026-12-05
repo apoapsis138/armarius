@@ -208,7 +208,7 @@ def _sale_roll(
             mine,
             theirs=theirs,
             then=then,
-            said=(rolled,),
+            said=(rolled, outcome),
         )
     return roll_record.check_roll(
         character.name,
@@ -218,7 +218,7 @@ def _sale_roll(
         mine,
         against=sl.EASE,
         then=then,
-        said=(rolled,),
+        said=(rolled, outcome),
     )
 
 
