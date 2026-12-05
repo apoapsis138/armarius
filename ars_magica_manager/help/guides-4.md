@@ -1260,21 +1260,22 @@ The rules are Ars Magica Definitive Edition, Chapter 2: The Order of Hermes, Tri
 ### Moving through the meeting
 <!-- help: guide-tribunal-moving -->
 
-1. **Start holding it.** Click **Hold** on the step bar at the top of the chapter.
-2. **Read where you are.** Each step is a form that opens with one line saying where you are ("Step 3 of 9") and what comes next. Turn on **What happens** for **Worked out for you**, what the app does at this step, and **What you enter changes**.
-3. **Save to go on.** Saving a step holds it and opens the next straight away, so you can go from the roll call to the Closing in one sitting.
+1. **Start holding it.** Click **Hold** on the step bar at the top of the chapter. Point at it first to see what it will do.
+2. **Read where you are.** Every step but a case is a form that opens with one line saying where you are ("Step 3 of 12") and what comes next. Turn on **What happens** for **Worked out for you**, what the app does at this step, and **What you enter changes**.
+3. **Save to go on.** Saving a step holds it and opens the next straight away, stopping at a case. A case has no form of its own: it's heard and voted on in [The Case](help:section-meeting-case), under the Hall, and **Hold** holds it there, asking only how the Praeco breaks a tie. Holding it goes on to the next step.
 4. **Stop when you like.** Cancel stops. The meeting is saved after every step and waits at the step in hand, and **Hold** later carries on from there.
 
 The step bar stays at the top of the chapter: **Now** names the step in hand, and **Then**, under it, the one after it.
 
-To change a step already held, choose it in the Order of Business and click **Hold step**. It's held anew, and saving it goes on to the step in hand.
+To change a step already held, choose it in the Order of Business and click **Hold step**. It's held anew, and saving it goes on to the step in hand, unless that's a case, which waits in The Case.
 
 ### The roll call
 <!-- help: guide-tribunal-roll -->
 
-1. **Call the roll.** The first step lists each covenant's magi with **all present** ticked. Saving it opens the meeting.
-2. **Mark who came.** Untick **all present** for Keep and tick only the magi who came, since Leandro stayed home. For a sketch covenant, say how many of its unnamed magi came.
-3. **Count the proxies.** Give the proxies each covenant carries (Fengheld carries one sigil) and whether the Presiding Quaesitor allows them.
+1. **Watch the roll called.** Until the roll call is held, the Hall shows it: the Praeco calls each covenant, and its seats fill as it answers. **Skip** fills them all at once. Everyone is present unless marked absent.
+2. **Mark who came.** Leandro stayed home, so click Leandro's seat in Keep's wedge to mark it absent. The seat stays in the wedge, faded, and a second click marks it present again. A sketch covenant's unnamed magi are marked the same way.
+3. **Count the proxies.** Click between the seats of Fengheld's wedge and, in the inspector, give the proxies it carries (one sigil) and whether the Presiding Quaesitor allows them.
+4. **Hold the roll call.** Click **Hold**. Its form opens with these answers already in it, each covenant's magi under **all present**, for anyone who'd rather use the keyboard. Saving it opens the meeting.
 
 The app works out the votes in the hall and checks the quorum (see [Hold Tribunal](help:hold-tribunal)). The top of the Meeting shows **Present** ("4 votes, 1 by proxy") and **Quorum**.
 
@@ -1289,21 +1290,25 @@ A card announces the meeting as it opens. Close it, and the next step opens.
 ### Hearing a case
 <!-- help: guide-tribunal-hearing -->
 
-1. **Choose the speakers.** Fengheld v. Keep comes on its day. Choose the **Prosecutor** and **Defender** from the drop-downs, which list the magi present, each with their covenant.
+Fengheld v. Keep comes on its day, and is heard in [The Case](help:section-meeting-case), under the Hall.
+
+1. **Choose the speakers.** Click **Edit** in The Case, which opens the hearing until its debate begins. Choose the **Prosecutor** and **Defender** from the drop-downs, which list the magi present, each with their covenant.
 2. **Fill an empty side.** Leandro is absent, so the defence starts as **A Guernicus advocate**, who defends an accused who didn't come. A charge no one else will prosecute can be brought by **The Presiding Quaesitor**.
 3. **Rate a speaker with no scores.** A speaker with no debate scores written down, such as the advocate or a sketch magus, gets **debates as**: Middling, Able or Formidable.
-4. **Debate.** Leave **Levels lost** blank and the debate is played round by round. Before each round, choose what each side **attacks with**, **defends with** and which testimony it **uses**, set the **storyguide's modifier** if you like, and **Throw the dice**. The round's result offers **Next round** or **End debate**. Or play the debate out at the table and enter both sides' levels lost. Either way, the side that loses fewer wins, and the difference is its Argument Strength.
-5. **Or settle it in private.** If both sides accept the Presiding Quaesitor's view at the private hearing, tick **Settled in private** instead. The case has no debate and no vote, and goes straight on to its ruling.
-6. **Hear the motion.** For the motion, the proposer speaks for it and **The Tribunal** against, since a motion is debated against the whole hall.
+4. **Debate.** Leave **Levels lost** blank and save, and the debate is played round by round. Before each round, choose what each side **attacks with**, **defends with** and which testimony it **uses**, set the **storyguide's modifier** if you like, and **Throw the dice**. The round's result offers **Next round** or **End debate**, and so does The Case until the debate ends. Or play the debate out at the table and enter both sides' levels lost. Either way, the side that loses fewer wins, and the difference is its Argument Strength.
+5. **Or roll it all at once.** With nothing to choose, click **Roll the debate** in The Case, or **Hold** on the step bar, instead of Edit. The whole debate is played at once, each side with its best attack, defence and testimony left. Either also plays out the rest of a debate under way.
+6. **Or settle it in private.** If both sides accept the Presiding Quaesitor's view at the private hearing, tick **Settled in private** in the hearing instead. The case has no debate and no vote, and goes straight on to its ruling.
+7. **Hear the motion.** For the motion, the proposer speaks for it and **The Tribunal** against, since a motion is debated against the whole hall.
 
 The book has a Quaesitor step in only for a high crime, and drops a low crime no one prosecutes (True Lineages p. 56). The app offers the Quaesitor for any charge. How a debate played round by round goes is in [Hold Tribunal](help:hold-tribunal).
 
 ### Calling the vote
 <!-- help: guide-tribunal-vote -->
 
-1. **Read the leanings.** The vote follows its hearing. Each covenant is listed with its leaning and why, such as "the case is against it" or "Warm (+1) toward Fengheld, which brings it".
-2. **Change a leaning if the story says otherwise.** The tally under the form follows as you do.
-3. **Break a tie.** If the votes tie, choose how the Praeco casts.
+1. **Read the count.** Once the debate is over, the vote is in hand in The Case: each covenant's votes For, Against and undecided, and how many the debate swayed.
+2. **Read the leanings.** Click **Edit** in The Case to open the vote. Each covenant is listed with its leaning and why, such as "the case is against it" or "Warm (+1) toward Fengheld, which brings it". Change one if the story says otherwise; the tally under the form follows as you do.
+3. **Mind the blocs.** A bloc's stance comes before a covenant's leaning (see [The Vote](help:section-meeting-vote)). To let the covenant decide, choose **A free vote** for the bloc in **Blocs**, in The Case.
+4. **Hold the vote.** Save the vote, or click **Hold** on the step bar to hold it as it stands. If the votes tie it asks only how the Praeco casts.
 
 **Call the Vote** in The Hall shows the covenants called one by one, their seats filling.
 
@@ -2382,8 +2387,9 @@ the seasons that get there.
    Type the **Goal** in your own words, such as "Become the covenant's
    finest enchanter".
 3. **Give it a score to reach.** Choose the **Art or Ability**, type the
-   **Score**, and the year in **By the end of**. Leave Art or Ability
-   blank for a goal with no number to it.
+   **Score**, and the year in **By the end of**, or leave the year blank
+   for no year. Leave Art or Ability blank for a goal with no number to
+   it.
 4. **Share it, or keep it.** Leave **Share with the troupe** unticked, and
    only the character's players, its Steward and its storyguide read the
    goal. Tick it, and anyone who reads the character does. Save the goal.

@@ -287,7 +287,7 @@ For a companion, the line also reminds you when the plan leaves too few seasons 
 # Grog's Yearly Update
 <!-- help: grog-year -->
 
-Grogs aren't planned season by season. Instead each grog gets a yearly update, applied when Winter is advanced, following Grogs, Chapter 5: Updating Grogs. This dialog sets up that update.
+Grogs aren't planned season by season. Instead each grog gets a yearly update, applied when Winter is advanced, following Grogs, Chapter 5: Updating Grogs. This dialog sets up that update. A grog still In Creation gets no update until moved In Play, and the grog's **Planning** chapter says so ("… is In Creation: the yearly update waits until In Play.").
 
 Open it with **Yearly Update** in the grog's **Planning** chapter, or by clicking the grog in the Grogs list of a covenant's **Seasons** chapter and choosing **Plan**.
 
@@ -543,13 +543,13 @@ The date moves on. When anything happened, the [Seasons](help:seasons) page open
 # Hold Tribunal
 <!-- help: hold-tribunal -->
 
-A Tribunal's meeting, held a step at a time from the Tribunal's **Meeting**. **Hold**, on the step bar at the top of the chapter, holds the step in hand; before the meeting opens, it calls the roll. Each step is a short form: you make the decisions and enter the rolls, and the app works out the rest.
+A Tribunal's meeting, held a step at a time from the Tribunal's **Meeting**. **Hold**, on the step bar at the top of the chapter, holds the step in hand; before the meeting opens, it calls the roll. Every step but a case is a short form: you make the decisions and enter the rolls, and the app works out the rest. A case is heard and voted on in [The Case](help:section-meeting-case), under the Hall, where **Hold** holds it with no form of its own, asking only how the Praeco breaks a tie.
 
 Every form opens with one line: which step it is and what comes next ("Step 3 of 12. Next: …"). Turn on **What happens**, above its fields, to read how saving goes on, **what the app works out for you** and **what each thing you enter changes**. The inspector says the same when you choose a step in the Order of Business.
 
-Saving a step holds it and opens the next, so a meeting can run from roll call to Closing in one go. Cancel stops, and the meeting waits at the step in hand. It's saved after every step, so you can leave it, and holding it again resumes there. For a meeting walked through from start to finish, see [How to hold a Tribunal](help:guide-tribunal).
+Saving a step holds it and opens the next, stopping at a case, which waits in The Case; holding the case goes on to the step after it. Cancel stops, and the meeting waits at the step in hand. It's saved after every step, so you can leave it, and holding it again resumes there. For a meeting walked through from start to finish, see [How to hold a Tribunal](help:guide-tribunal).
 
-**Quick hold**, beside Hold, holds each step that needs no answer as its form stands, and stops at the first that does: a hearing, a vote that ties or casts a sigil against its holder's word, the rulings, the Closing, or a step whose choices are the storyguide's (an election, the Praeco's succession, Hibernia's Sacred Council and tithe, the Rhine's rite, the Greater Alps ostracism, Normandy's library, the Theban phases and sortition, and Transylvania's offices). That step opens as Hold opens it. At the roll call, and while a debate is under way, Quick hold is Hold.
+**Quick hold**, beside Hold, holds each step that needs no answer as its form stands, and stops at the first that does: a hearing, a vote that ties or casts a sigil against its holder's word, the rulings, the Closing, or a step whose choices are the storyguide's (an election, the Praeco's succession, Hibernia's Sacred Council and tithe, the Rhine's rite, the Greater Alps ostracism, Normandy's library, the Theban phases and sortition, and Transylvania's offices). That step opens as Hold opens it, except a hearing, which waits in The Case for you to hear it there; a vote that needs no answer is held as it stands. At the roll call, and while a debate is under way, Quick hold is Hold.
 
 **Hold unattended** holds the whole meeting with no forms, for a meeting no player magus attends. Its form lists each absent player magus's sigil, who holds it and how it's to be cast; **Hold** starts it. The roll call marks every player magus absent, so their sigils come only by proxy (Houses of Hermes: True Lineages p. 48); a sigil whose holder stays away too isn't cast. With no Players named on anyone, the magi of the troupe's own covenants are the player magi. Each other step takes its form as it stands, with the book's choice where the step changes who votes: the Sacred Council confirms every ambassador (The Contested Isle p. 32), the Rhine's rite introduces each new magus and confers each sigil (Guardians of the Forests pp. 26-27), Theban sentencing takes the harshest sentence, a March where the penalty calls for one, and the eldest arche is archon (The Sundered Eagle p. 35). The Greater Alps ostracism counts no sherds, since the book gives no default, so no one is ostracised, and the closing lines say the sherds weren't counted: if the story exiles someone, enter them in the Tribunal's [Ostracism](help:section-trib-ostracism). An ostracism already held by hand isn't mentioned. Each hearing is debated as Roll the debate plays it. It's refused while a player magus is marked present, while a debate is under way, and under Every die entered, since the app can't roll. Each step is saved as it's held. If a step fails, the run stops there and says why. When it ends, the app says how each case ended; while a Session is under way the same lines go to the [Chronicle](help:chronicle), and with none it says so: the Diary has the minutes. See [How to hold a Tribunal with no player magi present](help:guide-tribunal-unattended).
 
@@ -565,6 +565,7 @@ The steps run in a fixed order:
   - Under Hibernia's customs, also say whether each covenant shows its cathach. One that doesn't has no votes.
   - The votes in the hall are worked out (the Praeco and the Presiding Quaesitor are present but don't vote), the quorum is checked, and the proxies are kept on the roster.
   - Only the magi ticked present can speak at a hearing. A proxy carries a vote, never a voice.
+  - Before it's held, the roll call can be answered in the Hall instead: click a seat to mark its magus absent, and between a wedge's seats to set its proxies. The form then opens with those answers in it (see [Meeting](help:tab-trib-meeting)).
   - Saving it opens the meeting, and cancelling holds none.
 - **Opening and the oaths**: where it's held, how many days it lasts, and the day each case and motion is heard. A meeting lasts as many days as its Tribunal's customs give: Hibernia's seven (The Contested Isle p. 32), three elsewhere. **Days** on the Opening changes it.
 - **The ostracism**, under the Greater Alps customs, the first business after the Opening (Sanctuary of Ice pp. 11-12). Every magus writes on a sherd the name of the one they most despise, or leaves it blank.
@@ -1059,7 +1060,7 @@ A record with the same name as one already here is added beside it. Nothing alre
 
 **Export**, in a covenant's, laboratory's or character's **Manage** chapter, writes that record to a file another saga can import. Manage is the last chapter on its page, with Update from a File and Delete.
 
-**You type:** the File to write, and for a covenant whether to include its laboratories and characters. The file starts in the exports folder, and a name that isn't a full path, such as `notes` or `old/notes`, goes there too. `.amm.json` is added if you give no `.json` or `.zip` ending. The line above Export names the file it writes, the `.amm.zip` when pictures go too (below), and warns when that file exists and will be replaced.
+**You type:** the File to write, and for a covenant whether to include its laboratories and characters. The file starts in the exports folder, and a name that isn't a full path, such as `notes` or `old/notes`, goes there too. `.amm.json` is added if you give no `.json` or `.zip` ending. The line above Export names the file it writes, the `.amm.zip` when pictures go too (below), and warns when that file exists and will be replaced. A folder, or just a drive or root such as `C:` or `/`, is refused: "That is a folder: add a file name."
 
 What goes with it:
 
