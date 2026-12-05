@@ -1570,12 +1570,13 @@ def _gain(
     months: int,
     gain_limit: int | None = None,
     bonuses: Sequence[Line] = (),
-    year: int | None = None,
+    plan: SeasonPlan | None = None,
     hermetic_halved: bool = False,
 ) -> XpGain:
-    """The xp a season gives in `subject`; `year`, the season's, gives the
-    student's age for the Virtues that read it; `hermetic_halved`, a holy
-    magus reading a Hermetic book."""
+    """The xp a season gives in `subject`; `plan`, the season's, gives the
+    student's age for the Virtues that read it and whether a wound lasted
+    a month or more of it; `hermetic_halved`, a holy magus reading a
+    Hermetic book."""
     kind, name = _split(subject)
     result = season_of_study(
         character,
@@ -1588,9 +1589,10 @@ def _gain(
         mastery=kind == "mastery",
         bonuses=bonuses,
         age=None
-        if year is None
-        else character_age(character.background.year_born, year),
+        if plan is None
+        else character_age(character.background.year_born, plan.year),
         hermetic_halved=hermetic_halved,
+        wounded_month=plan is None or plan.wounded_month,
     )
     return XpGain(subject, result, subject_xp(character, subject))
 
@@ -1794,16 +1796,40 @@ def outcome(
             "Useful correspondence: +1 xp (Covenants, Other Opus Types; at "
             "least one letter received this season)."
         )
-    if (
-        not result.problems
-        and result.gains
-        and derived.character_wound_penalty(character) <= study.WOUNDED_STUDY
-    ):
-        # The halving is in each gain's Advancement Total (rules.study).
+    if not result.problems and halved_by_wounds(result):
         result.notes.append(
-            "Wounded (-3 to -5): the season's Advancement Total is halved."
+            "Wounded (-3 to -5) for a month or more: the season's Advancement "
+            "Total is halved."
         )
     return result
+
+
+def halved_by_wounds(result: Outcome) -> bool:
+    """Whether a gain of the season had its Advancement Total halved for
+    the student's wounds (rules.study.season_of_study)."""
+    return any(
+        line.source == study.WOUND_SOURCE
+        for gain in result.gains
+        for line in gain.result.lines
+    )
+
+
+#: Seasons that are not productive work, whatever the wounds.
+_RESTING = (OTHER, "convalesce", "travel")
+
+
+def wound_may_halve(activity_key: str) -> bool:
+    """Whether a season of this activity is study that a Wound Penalty of
+    -3 to -5 halves, rather than work it rules out or no work at all (DE
+    p. 405)."""
+    activity = ACTIVITIES.get(activity_key)
+    return (
+        activity is not None
+        and activity.gives_xp
+        and not activity.lab
+        and activity_key not in _RESTING
+        and activity_key not in _CRAFT
+    )
 
 
 #: Craft and business seasons that a -3 Wound Penalty rules out (lab work too).
@@ -1825,14 +1851,14 @@ def _wound_problem(character: Character, plan: SeasonPlan, activity: Activity) -
     Injured): -3 to -5 no lab or craft work; -6 or worse, or Incapacitated,
     nothing productive."""
     penalty = derived.character_wound_penalty(character)
-    if plan.activity in (OTHER, "convalesce", "travel") or not activity.gives_xp:
+    if plan.activity in _RESTING or not activity.gives_xp:
         return ""
-    if character.wounds.incapacitated or penalty <= -6:
+    if character.wounds.incapacitated or penalty <= study.NO_STUDY:
         return (
             f"{character.name}'s wounds ({penalty}) allow nothing productive: "
             "plan Convalesce."
         )
-    if penalty <= -3 and (activity.lab or plan.activity in _CRAFT):
+    if penalty <= study.WOUNDED_STUDY and (activity.lab or plan.activity in _CRAFT):
         return f"{character.name}'s wounds ({penalty}) allow no lab or craft work."
     return ""
 
@@ -2020,10 +2046,10 @@ def _pending(plan: SeasonPlan, rng: random.Random | None) -> bool:
     return plan.die is None and rng is None
 
 
-def _exposure(character: Character, ability: str, year: int | None = None) -> XpGain:
+def _exposure(character: Character, ability: str, plan: SeasonPlan) -> XpGain:
     """Exposure in `ability` (DE Ch. 10, Exposure)."""
     return _gain(
-        character, ability_subject(ability), EXPOSURE_QUALITY, "exposure", 0, year=year
+        character, ability_subject(ability), EXPOSURE_QUALITY, "exposure", 0, plan=plan
     )
 
 
@@ -2083,7 +2109,7 @@ def _lab_outcome(
             result.notes += laboratory_seasons.roll(
                 result.lab_work, character, plan, rng or random.Random(), saga
             )
-    result.gains.append(_exposure(character, "Magic Theory", year=plan.year))
+    result.gains.append(_exposure(character, "Magic Theory", plan))
 
 
 def _horoscope_botched(
@@ -2137,9 +2163,7 @@ def _book_outcome(
     if work is not None:
         result.effects.append(BookEffect(work))
     result.gains.append(
-        _exposure(
-            character, book_seasons.exposure_ability(character, plan), year=plan.year
-        )
+        _exposure(character, book_seasons.exposure_ability(character, plan), plan)
     )
 
 
@@ -2172,7 +2196,7 @@ def _tradition_outcome(
 ) -> None:
     if plan.activity == tradition_seasons.OPEN:
         _, work = tradition_seasons.open_work(saga, character, plan)
-        result.gains.append(_exposure(character, "Teaching", year=plan.year))
+        result.gains.append(_exposure(character, "Teaching", plan))
     else:
         chosen = next(a for a in plan.allocations if a.subject)
         name = _split(chosen.subject)[1]
@@ -2184,7 +2208,7 @@ def _tradition_outcome(
                 EXPOSURE_QUALITY,
                 "exposure",
                 _months(plan),
-                year=plan.year,
+                plan=plan,
             )
         )
     if work is not None:
@@ -2225,7 +2249,7 @@ def _apprentice_outcome(
                 + ("taught." if work.succeeds else "not learned.")
             )
     if plan.activity != apprentice_seasons.SEARCH:
-        result.gains.append(_exposure(character, "Teaching", year=plan.year))
+        result.gains.append(_exposure(character, "Teaching", plan))
         return
     if _pending(plan, rng):
         result.pending_roll = True
@@ -2333,9 +2357,7 @@ def _supplement_outcome(
     subject = allocations(plan)[0].subject
     kind = "exposure" if quality == EXPOSURE_QUALITY else "practice"
     if not simple.xp_to_work:
-        result.gains.append(
-            _gain(character, subject, quality or 0, kind, 0, year=plan.year)
-        )
+        result.gains.append(_gain(character, subject, quality or 0, kind, 0, plan=plan))
     if simple.faith:
         result.effects.append(GainFaith(simple.faith))
     supplement = supplement_work.work(saga, character, plan, rng)
@@ -2367,7 +2389,7 @@ def _assist_outcome(
             "Aesthetics, +1 Mentem Specialization "
             f"({laboratory_seasons.SERVANT_SOURCE})."
         )
-    result.gains.append(_exposure(character, "Magic Theory", year=plan.year))
+    result.gains.append(_exposure(character, "Magic Theory", plan))
 
 
 # Setting up a new laboratory: Exposure in Magic Theory.
@@ -2388,7 +2410,7 @@ def _new_lab_outcome(
         f"{laboratory_seasons.new_lab_name(character, plan)} is made, with the "
         "Basic Flaw until a second season's work in it."
     )
-    result.gains.append(_exposure(character, "Magic Theory", year=plan.year))
+    result.gains.append(_exposure(character, "Magic Theory", plan))
 
 
 # Study from books, teachers, training and vis (DE Ch. 10).
@@ -2535,7 +2557,7 @@ def _library_outcome(
     figures = library_figures(saga, character, whole)
     assert figures is not None
     gained, seasons_left = tme_books.library_study(score(character, whole), figures)
-    result.gains.append(_gain(character, whole, gained, kind, months, year=plan.year))
+    result.gains.append(_gain(character, whole, gained, kind, months, plan=plan))
     result.notes.append(
         f"The library on {_split(whole)[1]}: Level {figures.level}, Quality "
         f"{figures.quality} (Transforming Mythic Europe p. 105)"
@@ -2570,7 +2592,7 @@ def _reading_outcome(
             months,
             gain_limit=limit,
             bonuses=bonuses,
-            year=plan.year,
+            plan=plan,
             hermetic_halved=hybrid.halves_study(
                 character, book, hybrid.hermetic_source(saga, book)
             ),
@@ -2655,7 +2677,7 @@ def _study_outcome(
                 *study.gift_lines(teacher, character),
                 *(_lab_teaching(saga, teacher) if plan.in_lab else []),
             ],
-            year=plan.year,
+            plan=plan,
         )
         if first and gain.result.xp < study.SUPERNATURAL_FIRST_XP:
             result.notes.append(
@@ -2773,9 +2795,7 @@ def _vis_study_outcome(
     quality = max(0, die_value + aura_mod)
     bonuses = study_virtues.presence_lines(character, kind, True, plan.art_present)
     result.gains.append(
-        _gain(
-            character, subject, quality, kind, months, bonuses=bonuses, year=plan.year
-        )
+        _gain(character, subject, quality, kind, months, bonuses=bonuses, plan=plan)
     )
 
 
@@ -2906,7 +2926,7 @@ def _plain_outcome(
                 allocation.points,
                 kind,
                 months,
-                year=plan.year,
+                plan=plan,
             )
         )
 

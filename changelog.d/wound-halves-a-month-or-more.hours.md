@@ -1,0 +1,1 @@
+**A short wound no longer halves a season's study.** As the book says, a Wound Penalty of -3 to -5 halves the season only when it lasts a month or more. Plan Season now asks with a tick, shown only for a character at that penalty and ticked to begin with: untick it when the wounds heal sooner.

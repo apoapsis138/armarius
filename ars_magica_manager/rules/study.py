@@ -55,10 +55,21 @@ EXPOSURE = 2
 PRACTICE = 4
 #: The Wound Penalty at which a season's study is halved (DE p. 405).
 WOUNDED_STUDY = -3
+#: The Wound Penalty at which no study can be done at all (DE p. 405).
+NO_STUDY = -6
 WOUND_SOURCE = (
     "Ars Magica Definitive Edition, Chapter 11: Combat and Injuries, Activities "
     "While Injured, p. 405"
 )
+
+
+def wounds_may_halve(student: Character) -> bool:
+    """Whether the student's wounds are at -3 to -5, where they may study
+    but a month or more of the season at that penalty halves it (DE p. 405)."""
+    penalty = character_wound_penalty(student)
+    return not student.wounds.incapacitated and NO_STUDY < penalty <= WOUNDED_STUDY
+
+
 #: The study kind of one subject's share of an Adventure, whose Virtues
 #: (Independent Study's +3) were added to the season's Source Quality before
 #: it was split (DE pp. 86, 377).
@@ -371,13 +382,16 @@ def season_of_study(
     bonuses: Sequence[Line] = (),
     age: int | None = None,
     hermetic_halved: bool = False,
+    wounded_month: bool = True,
 ) -> StudyResult:
     """One season studying `subject` (an Art or Ability name, or a spell's
     id for its Mastery, `mastery`) from a source of `source_quality`, for
     `activity` (a study_total activity); `bonuses` add to the Source
     Quality (Study Bonus's +2); `age`, when known, is read by Blood of the
     Nephilim; `hermetic_halved`: a holy magus reading a Hermetic book,
-    whose total is halved (hybrid_magic.halves_study). An animal grog learns a human Language at
+    whose total is halved (hybrid_magic.halves_study); `wounded_month`:
+    the student's wounds lasted a month or more of the season, so a Wound
+    Penalty of -3 to -5 halves it (a forecast with no plan assumes so). An animal grog learns a human Language at
     its own Source Quality, and never raises its kind's Language
     (rules.animal_grogs)."""
     if not is_art and animal_grogs.own_language(student, subject):
@@ -415,9 +429,10 @@ def season_of_study(
             Line(f"{months_lost} month(s) lost", amount=reduced - total, source=SOURCE)
         )
         total = reduced
-    if character_wound_penalty(student) <= WOUNDED_STUDY:
-        # Wounded at -3 to -5: the Advancement Total halved, before
-        # Affinity and the Gain Limit (DE p. 405).
+    if wounded_month and wounds_may_halve(student):
+        # Wounded at -3 to -5 for a month or more of the season: the
+        # Advancement Total halved, before Affinity and the Gain Limit
+        # (DE p. 405).
         halved = round_down(total / 2)
         lines.append(
             Line("Wounded (-3 to -5)", amount=halved - total, source=WOUND_SOURCE)

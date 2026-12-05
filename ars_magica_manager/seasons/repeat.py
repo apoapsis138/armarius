@@ -97,6 +97,7 @@ def _reading_needed(saga: Saga, character: Character, plan: SeasonPlan) -> int |
         hermetic_halved=hybrid.halves_study(
             character, book, hybrid.hermetic_source(saga, book)
         ),
+        wounded_month=plan.wounded_month,
     ).xp
     return round_up(room / each) if each > 0 else None
 
@@ -208,7 +209,14 @@ def _reforecast(saga: Saga, plan: SeasonPlan, finished: bool) -> str:
         probe = (
             later[0]
             if later
-            else replace(plan, season=season, year=year, days_away=0, months_lost=0)
+            else replace(
+                plan,
+                season=season,
+                year=year,
+                days_away=0,
+                months_lost=0,
+                wounded_month=True,
+            )
         )
         found = seasons_needed(saga, character, probe)
         if found is None:

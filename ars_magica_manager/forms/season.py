@@ -46,6 +46,7 @@ from ..rules import (
     merinita,
     mysteries,
     rhine_ranks,
+    study,
     study_virtues,
     supplement_seasons,
 )
@@ -183,6 +184,9 @@ def season_plan_from(
         months_lost=values.get("months_lost") or 0,
         camp_disease=values.get("camp_disease") or "",
         in_lab=bool(values.get("in_lab", True)),
+        wounded_month=bool(
+            values.get("wounded_month", attr(existing, "wounded_month", True))
+        ),
         details=values.get("details") or "",
         correspondence=values.get("correspondence") or "",
         research_kind=next(
@@ -1880,6 +1884,29 @@ def _correspondence_fields(
     ]
 
 
+def _wound_fields(
+    character: Character, existing: SeasonPlan | None
+) -> list[DialogField]:
+    """The wounded-a-month tick, for a character whose wounds are at -3 to
+    -5 (study goes on, halved if they last a month or more: DE p. 405)."""
+    if not study.wounds_may_halve(character):
+        return []
+    return [
+        DialogField(
+            "wounded_month",
+            "Wounded a month or more of the season",
+            "check",
+            attr(existing, "wounded_month", True),
+            show_if=lambda values: season_rules.wound_may_halve(
+                values.get("activity") or ""
+            ),
+            hint="At a Wound Penalty of -3 to -5 for a month or more of the "
+            "season, its Advancement Total is halved (DE p. 405). Untick it "
+            "when the wounds heal sooner.",
+        )
+    ]
+
+
 def _closing_fields(
     character: Character, existing: SeasonPlan | None
 ) -> list[DialogField]:
@@ -1953,6 +1980,7 @@ def _closing_fields(
             ),
             hint="Each full month lost to distractions cuts the total by a third.",
         ),
+        *_wound_fields(character, existing),
         DialogField(
             "in_lab",
             "In the laboratory",

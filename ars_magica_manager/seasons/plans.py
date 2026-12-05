@@ -63,8 +63,8 @@ def set_plan(saga: Saga, plan: SeasonPlan) -> None:
 def schedule(saga: Saga, plan: SeasonPlan, count: int) -> list[SeasonPlan]:
     """Plan `count` more seasons like `plan` straight after its season,
     stopping at the first season already planned for something else (each
-    starts without the months lost or days away of the one it copies).
-    Returns the plans added."""
+    starts without the months lost, days away or short wound of the one it
+    copies). Returns the plans added."""
     added: list[SeasonPlan] = []
     season, year = plan.season, plan.year
     character = saga.character(plan.character_id)
@@ -73,7 +73,13 @@ def schedule(saga: Saga, plan: SeasonPlan, count: int) -> list[SeasonPlan]:
         if character is None or plan_for(saga, character, season, year) is not None:
             break
         follow = replace(
-            plan, season=season, year=year, days_away=0, months_lost=0, more_needed=0
+            plan,
+            season=season,
+            year=year,
+            days_away=0,
+            months_lost=0,
+            more_needed=0,
+            wounded_month=True,
         )
         set_plan(saga, follow)
         added.append(follow)
