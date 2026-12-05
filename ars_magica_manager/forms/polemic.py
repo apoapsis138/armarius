@@ -15,9 +15,9 @@ import random
 from collections.abc import Callable
 from typing import Any
 
+from .. import dice_text, roll_record, sourcebooks, table_rolls, viewing
 from .. import entered_dice as entering
 from .. import polemic as pl
-from .. import sourcebooks, table_rolls, viewing
 from ..commands import Command, Confirm, Form, Refuse, SectionOps
 from ..form_spec import DialogField, attr, pairs
 from ..grids import Grid
@@ -1050,12 +1050,25 @@ def circulate(
     text.bundled = max(0, values.get("bundled") or 0)
     seasons = max(0, values.get("seasons") or 0)
     reputation = rules.circulation_reputation(who)
-    total = rules.circulation_total(
+    parts = rules.circulation_parts(
         reputation, pl.level(saga, text), seasons, text.bundled
     )
+    total = sum(value for _, value in parts)
     ease = rules.ease_factor(text.audience)
     rolled = f"{total} + {die} = {total + die} against {ease}"
-    if not rules.circulates(total, die, text.audience):
+    out = rules.circulates(total, die, text.audience)
+    table_rolls.record(
+        roll_record.check_roll(
+            who.name if who is not None else "",
+            "Circulation Roll",
+            parts,
+            dice_text.simple(die),
+            total + die,
+            against=ease,
+            then="circulated" if out else "not yet; the season counts +1",
+        )
+    )
+    if not out:
         text.seasons_spent = seasons + 1
         return (
             f"{rolled}: not yet. The season counts +1 toward the next roll "

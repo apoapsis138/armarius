@@ -1929,7 +1929,7 @@ storyguide reads can be written by a player's roll. Invoke at a Session to
 keep it. The Diary keeps the petitioner's die and total and whether the
 saint answered, never the storyguide's die.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane). An invocation's shows each term of the total, the die and the total, and says only Heard or Not heard: the storyguide's die is secret, so no margin is given. A threat's shows Presence, Leadership, each threat, any penalty and the Confidence spent, the die and the total against 9 + the saint's Might / 5, then what the saint does: the miracle is granted, no answer for a month, a minor curse, or on a botch the saint's curse (RoP: The Divine pp. 87-88). See [Table rolls](help:table-rolls).
 
 ## Confidence through Sin
 <!-- help: confidence-through-sin -->
@@ -2001,7 +2001,7 @@ Diary. While the saga allows entered dice, **Dice** offers I'll roll it,
 at a Session too, which asks for the die in a box (see
 [Who rolls the dice](help:entered-dice)).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): Presence and Leadership, the die and the total, read off the table rather than against an Ease Factor, so the verdict is the trait and what it gives, Envious +2, or No trait below 9 (RoP: The Infernal p. 23). See [Table rolls](help:table-rolls).
 
 ## Mystic Paths
 <!-- help: mystic-path -->
@@ -2134,7 +2134,7 @@ ceremony's point and writes the result in the Diary. While the saga allows
 entered dice, **Dice** offers I'll roll it, at a Session too, which asks
 for the die in a box (see [Who rolls the dice](help:entered-dice)).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): Presence, Leadership and any group's modifier, the die and the total, read off the table rather than against an Ease Factor, so the verdict is the trait or temper and what it gives, or No trait below 9 (RoP: The Divine p. 38). See [Table rolls](help:table-rolls).
 
 ## Invoking God's Aid
 <!-- help: gods-aid -->
@@ -2655,7 +2655,7 @@ Virtues and Flaws count:
 
 **Before a crowd** takes 3 from each roll of a Gifted disputer, unless theirs is a Gentle Gift. Academic Concentration and Aristotelian Training count for Artes Liberales as logic and rhetoric (Art & Academe, Chapter Eight: Universities).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane) with a roll for each statement and reply, then each side's Stamina roll after the disputatio, each headed with who rolled it and what for. A statement shows Attack and any modifier, the die and the total, against the Ease Factor if there is one. A reply shows Defense, the die and the total against the statement's, Higher, Tied or Lower: a reply as high or higher answers it, and one lower says the Weakening and the levels lost. A Stamina roll shows Stamina, the die and the total against the number of exchanges, then the Long-Term Fatigue it cost, if any; on a botch the total is no higher than 0 (Art & Academe p. 104; DE p. 7). The exchanges stay as lines under the rolls too. See [Table rolls](help:table-rolls).
 
 ## Cast a Power
 <!-- help: hedge-cast -->
@@ -4820,7 +4820,7 @@ secret as it does for [a saint](help:devotion): a player is asked only
 for their own die and sees only whether the blessing comes, and at a
 Session the host rolls the storyguide's as a Blind roll.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane), as an invocation's is: each term of the total, the die and the total, and only Heard or Not heard. See [Table rolls](help:table-rolls).
 
 ## The Hajj
 <!-- help: hajj -->
@@ -5005,6 +5005,11 @@ Session too, which asks for each argument's die by name (see
 [Who rolls the dice](help:entered-dice)). A petition made now is a table
 roll, its arguments' dice kept in the [Chronicle](help:chronicle) while a
 Session is under way; one only planned rolls nothing, so nothing is posted.
+Its card is a [standard roll card](help:chronicle-pane) with a roll for each
+argument, headed with who rolled it and the argument when there are several:
+Intelligence and the
+Ability, the die and the total against 9, then whether its bonus counts;
+a botch turns the bonus into a penalty (The Church p. 46).
 
 ## Add a Canon Case
 <!-- help: canon-case -->
@@ -5045,7 +5050,7 @@ While the saga allows entered dice, **Dice** offers I'll roll it, at a
 Session too, which asks for the die in a box (see
 [Who rolls the dice](help:entered-dice)).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): the Points, the exorcist's order, holy water, a crucifix and the aura, the die and the total against the demon's Might, then whether the demon is exorcised or stays (The Church p. 34). See [Table rolls](help:table-rolls).
 
 ## Edit Holy Orders
 <!-- help: edit-holy-orders -->

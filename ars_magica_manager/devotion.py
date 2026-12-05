@@ -19,7 +19,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
-from . import churches, diaries, sourcebooks, table_rolls
+from . import churches, diaries, roll_record, sourcebooks, table_rolls
 from . import entered_dice as entering
 from . import theban_customs as byzantine
 from .commands import Command, Form, Refuse, notes
@@ -548,7 +548,14 @@ def _invoked(
     """The invocation rolled: heard or not, written in the Diary."""
     name = _saint_name(values)
     found, _ = _petition(saga, character, values)
-    secret = table_rolls.invoked(saga, rng, found.total, character.name)
+    secret = table_rolls.invoked(
+        saga,
+        rng,
+        found.total,
+        character.name,
+        what=f"Invoke {name}",
+        terms=found.parts,
+    )
     lines: list[str] = []
     power = sr.POWERS.get(str(values.get("power") or ""))
     if secret.heard:
@@ -614,6 +621,16 @@ def threaten_fields(saga: Saga, character: Character) -> list[DialogField]:
 def _threat(
     saga: Saga, character: Character, values: dict[str, Any]
 ) -> tuple[int, tuple[str, ...], int]:
+    total, terms = dv.threat_total(character, **_threat_asked(saga, character, values))
+    return total, terms, dv.threat_ease(_number(values.get("might")))
+
+
+def _threat_asked(
+    saga: Saga, character: Character, values: dict[str, Any]
+) -> dict[str, Any]:
+    """What the threat is made with, as dv.threat_total and threat_parts
+    take it: the threats chosen, a miracle this month, whether the saint
+    is unfamiliar, and the Confidence spent."""
     name = _saint_name(values)
     saint = catalog_saint(saga, name)
     reason = dv.familiar(
@@ -623,14 +640,12 @@ def _threat(
         anyone=saint is not None and saint.anyone,
         the_church=the_church(saga),
     )
-    total, terms = dv.threat_total(
-        character,
-        tuple(key for key in dv.THREATS if values.get(key)),
-        miracle_lately=bool(values.get("miracle_lately")),
-        unfamiliar=not reason,
-        confidence=_number(values.get("confidence")),
-    )
-    return total, terms, dv.threat_ease(_number(values.get("might")))
+    return {
+        "chosen": tuple(key for key in dv.THREATS if values.get(key)),
+        "miracle_lately": bool(values.get("miracle_lately")),
+        "unfamiliar": not reason,
+        "confidence": _number(values.get("confidence")),
+    }
 
 
 def _threat_problem(character: Character) -> Any:
@@ -719,10 +734,22 @@ def _threatened(
     """The threat rolled: its outcome and the Confidence spent, in the Diary."""
     name = _saint_name(values)
     total, _, ease = _threat(saga, character, values)
+    parts = dv.threat_parts(character, **_threat_asked(saga, character, values))
     spent = _number(values.get("confidence"))
     character.background.confidence_points -= max(0, spent)
     roll = dice.Roll(total, dice.stress_die(rng, saga=saga), ease)
     outcome = dv.threat_outcome(roll)
+    table_rolls.record(
+        roll_record.check_roll(
+            character.name,
+            f"Threaten {name}",
+            parts,
+            roll.die,
+            roll.total,
+            against=ease,
+            then=dv.THREAT_VERDICTS[outcome],
+        )
+    )
     lines = [
         table_rolls.marked(
             f"{dice_line(roll.die, [('Modifier', total)], roll.total, ease)}."

@@ -8,7 +8,7 @@ import random
 from typing import Any
 
 from .. import entered_dice as entering
-from .. import table_rolls
+from .. import roll_record, table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import BULLET, escape
@@ -21,6 +21,7 @@ SIN_TITLE = "Confidence through Sin"
 SIN_HELP = "confidence-through-sin"
 INFLUENCE_TITLE = "Infernal Influence"
 INFLUENCE_HELP = "infernal-influence"
+TARNISH = "Tarnish"
 PERSON, AURA = "person", "aura"
 
 
@@ -260,6 +261,22 @@ def influence(
     trait = str(values.get("trait") or "").strip()
     base = sin_rules.influence_total(character)
     rolled = dice.roll(rng, base, stress=not person, saga=saga)
+    table_rolls.record(
+        roll_record.check_roll(
+            character.name,
+            INFLUENCE_TITLE if person else TARNISH,
+            sin_rules.influence_parts(character),
+            rolled.die,
+            rolled.total,
+            against=None,
+            # A botch says its zeros, and gives no trait.
+            then=""
+            if rolled.die.botched
+            else roll_record.trait_verdict(
+                trait, sin_rules.influence_trait(rolled.total), fallback="The tarnish"
+            ),
+        )
+    )
     lines: list[str] = []
     if method == sin_rules.CEREMONY:
         character.background.confidence_points -= 1
@@ -290,7 +307,7 @@ def influence(
         DiaryEntry(
             saga.current_year,
             saga.current_season,
-            "Tarnish" if not person else INFLUENCE_TITLE,
+            TARNISH if not person else INFLUENCE_TITLE,
             "\n".join([*lines, f"Rules: {sin_rules.SOURCE}"]),
         )
     )

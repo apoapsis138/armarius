@@ -218,7 +218,14 @@ def _sought(
     forbear = bk.FORBEARS[str(values["forbear"])]
     found = _asking(character, values)
     # Rolled as invoking a saint (p. 103, using p. 87).
-    secret = table_rolls.invoked(saga, rng, found.total, character.name)
+    secret = table_rolls.invoked(
+        saga,
+        rng,
+        found.total,
+        character.name,
+        what=f"Baraka of {forbear.name}",
+        terms=found.parts,
+    )
     power = sr.POWERS.get(str(values.get("power") or ""))
     if secret.heard:
         asked = f": {power.name}" if power is not None else ""

@@ -554,28 +554,49 @@ def exorcism_bonus(
     aura_realm: str,
     aura: int,
 ) -> tuple[int, list[str]]:
-    """The Exorcism Total before the die, and its terms (p. 34): +3 per
-    Confidence or Faith Point (at least one), +1 for an ordained exorcist
-    (every grade from Exorcist up has been ordained one), +1 holy water,
-    +1 a crucifix, and the aura as it changes a Divine power."""
+    """The Exorcism Total before the die, and its terms as words ("2
+    Points +6", "holy water +1"): exorcism_parts."""
+    parts = exorcism_parts(
+        grade,
+        points,
+        holy_water=holy_water,
+        crucifix=crucifix,
+        aura_realm=aura_realm,
+        aura=aura,
+    )
+    return (
+        sum(value for _, value in parts),
+        [f"{label} {value:+d}" for label, value in parts],
+    )
+
+
+def exorcism_parts(
+    grade: str,
+    points: int,
+    *,
+    holy_water: bool,
+    crucifix: bool,
+    aura_realm: str,
+    aura: int,
+) -> list[tuple[str, int]]:
+    """The Exorcism Total's terms before the die, each label and amount
+    (p. 34): +3 per Confidence or Faith Point (at least one), +1 for an
+    ordained exorcist (every grade from Exorcist up has been ordained
+    one), +1 holy water, +1 a crucifix, and the aura as it changes a
+    Divine power."""
     points = max(1, points)
-    terms = [f"{points} Point{'s' if points != 1 else ''} +{POINT_BONUS * points}"]
-    total = POINT_BONUS * points
+    parts = [(f"{points} Point{'s' if points != 1 else ''}", POINT_BONUS * points)]
     if rank(grade) >= rank(EXORCIST) and grade in BY_NAME:
-        terms.append(f"ordained exorcist +{EXORCIST_BONUS}")
-        total += EXORCIST_BONUS
+        parts.append(("ordained exorcist", EXORCIST_BONUS))
     if holy_water:
-        terms.append(f"holy water +{HOLY_WATER}")
-        total += HOLY_WATER
+        parts.append(("holy water", HOLY_WATER))
     if crucifix:
-        terms.append(f"a crucifix +{CRUCIFIX}")
-        total += CRUCIFIX
+        parts.append(("a crucifix", CRUCIFIX))
     if aura_realm in REALMS and aura:
         change = realms.aura_modifier("Divine", aura_realm, aura)
         if change:
-            terms.append(f"{aura_realm} aura {change:+d}")
-            total += change
-    return total, terms
+            parts.append((f"{aura_realm} aura", change))
+    return parts
 
 
 # -- the canon courts --
@@ -703,22 +724,32 @@ def argument_counts(petition: Petition, ability: str) -> int:
 
 def roll_arguments(
     saga: Saga | None, character: Character, petition: Petition, rng: random.Random
-) -> None:
-    """Roll each argument put: Int + the Ability + stress die against 9."""
+) -> dict[str, dice.DieResult]:
+    """Roll each argument put: Int + the Ability + stress die against 9.
+    Returns each argument's die, for the roll card."""
     petition.argument_rolls, petition.argument_botches = {}, []
+    thrown: dict[str, dice.DieResult] = {}
     for ability, bonus in petition.arguments.items():
         if bonus <= 0:
             continue
         dice.rolling(rng, f"{character.name}'s {ability} argument")
-        die = dice.stress_die(rng, saga=saga)
-        base = character.characteristics.intelligence + ability_level(
-            character, ability
+        die = thrown[ability] = dice.stress_die(rng, saga=saga)
+        base = sum(amount for _, amount in argument_terms(character, ability))
+        petition.argument_rolls[ability] = dice.rolled_total(
+            base, die.value, die.botched
         )
         if die.botched:
             petition.argument_botches.append(ability)
-            petition.argument_rolls[ability] = min(0, base)
-        else:
-            petition.argument_rolls[ability] = base + die.value
+    return thrown
+
+
+def argument_terms(character: Character, ability: str) -> list[tuple[str, int]]:
+    """An argument's roll before its die, as the roll card lists it:
+    Intelligence and the Ability (p. 46)."""
+    return [
+        ("Intelligence", character.characteristics.intelligence),
+        (ability, ability_level(character, ability)),
+    ]
 
 
 def petition_terms(petition: Petition) -> list[tuple[str, int]]:

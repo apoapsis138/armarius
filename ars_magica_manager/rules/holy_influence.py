@@ -215,7 +215,14 @@ def has_standing(character: Character) -> bool:
 def influence_total(character: Character, group: int = 0) -> int:
     """Presence + Leadership, and a ceremony's group modifier, before the
     die (pp. 36, 38)."""
-    return sin.influence_total(character) + group
+    return sum(amount for _, amount in influence_parts(character, group))
+
+
+def influence_parts(character: Character, group: int = 0) -> list[tuple[str, int]]:
+    """The influence roll's terms before the die, as the roll card lists
+    them: Presence, Leadership, and a ceremony's group modifier."""
+    group_part = [("Group", group)] if group else []
+    return sin.influence_parts(character) + group_part
 
 
 def influence_value(total: int) -> int:

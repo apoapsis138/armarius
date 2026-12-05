@@ -162,7 +162,20 @@ def circulation_total(reputation: int, level: int, seasons: int, bundled: int) -
     """The Circulation Total before its simple die: Reputation + level,
     +1 for each season already spent and +1 for each new work bound into
     every copy (TME pp. 29-30)."""
-    return reputation + level + max(0, seasons) + max(0, bundled)
+    parts = circulation_parts(reputation, level, seasons, bundled)
+    return sum(value for _, value in parts)
+
+
+def circulation_parts(
+    reputation: int, level: int, seasons: int, bundled: int
+) -> list[tuple[str, int]]:
+    """The Circulation Total's terms before its die, as the roll card
+    lists them: Reputation, the text's level, then the seasons already
+    spent and the works bound in, when there are any (TME pp. 29-30)."""
+    more = [("Seasons spent", max(0, seasons)), ("Works bound in", max(0, bundled))]
+    return [("Reputation", reputation), ("Level", level)] + [
+        (label, value) for label, value in more if value
+    ]
 
 
 def ease_factor(audience: str) -> int:

@@ -97,8 +97,12 @@ def test_a_disputatio_runs_until_the_questions_end_or_a_side_falls():
 def test_the_over_exertion_check():
     side = disputatio.disputer(_scholar("a", "Odo"), "Artes Liberales", "forensic")
     totals = [disputatio.over_exertion(side, 9, random.Random(n)) for n in range(40)]
-    assert all(lost == 0 for total, lost in totals if total >= 9)
-    assert any(lost >= 1 for _total, lost in totals)
+    assert all(lost == 0 for total, lost, _die in totals if total >= 9)
+    assert any(lost >= 1 for _total, lost, _die in totals)
+    # A botch totals no more than 0 (DE p. 7), and costs one level more
+    # for each 0 on its botch dice (Art & Academe p. 104).
+    botched = [(t, lost, d) for t, lost, d in totals if d.botched]
+    assert all(t <= 0 and lost == 1 + d.botches for t, lost, d in botched)
     assert disputatio.reward("forensic", "Odo", "Hugh") == "Odo proves the case."
 
 

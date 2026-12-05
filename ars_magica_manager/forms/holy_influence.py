@@ -9,7 +9,7 @@ import random
 from typing import Any
 
 from .. import entered_dice as entering
-from .. import table_rolls
+from .. import roll_record, table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import BULLET, escape
@@ -18,6 +18,7 @@ from ..rules import dice
 from ..rules import holy_influence as holy
 
 TITLE = "Holy Influence"
+TEMPER = "Holy Temper"
 HELP = "holy-influence"
 PERSON, AURA = "person", "aura"
 
@@ -169,6 +170,22 @@ def influence(
     named = str((values.get("trait") if person else values.get("temper")) or "").strip()
     base = holy.influence_total(character, group)
     rolled = dice.roll(rng, base, stress=not person, saga=saga)
+    table_rolls.record(
+        roll_record.check_roll(
+            character.name,
+            TITLE if person else TEMPER,
+            holy.influence_parts(character, group),
+            rolled.die,
+            rolled.total,
+            against=None,
+            # A botch says its zeros, and gives no trait.
+            then=""
+            if rolled.die.botched
+            else roll_record.trait_verdict(
+                named, holy.influence_value(rolled.total), fallback="The temper"
+            ),
+        )
+    )
     said: list[str] = []
     if method == holy.CEREMONY:
         point = holy.point_to_spend(character)
@@ -204,7 +221,7 @@ def influence(
         DiaryEntry(
             saga.current_year,
             saga.current_season,
-            TITLE if person else "Holy Temper",
+            TITLE if person else TEMPER,
             "\n".join([*said, f"Rules: {holy.SOURCE}"]),
         )
     )

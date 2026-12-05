@@ -355,6 +355,22 @@ def ease_verdict(
     return "Succeeds" if over == 0 else f"Fails by {-over}"
 
 
+def trait_verdict(trait: str, value: int, *, fallback: str = "The trait") -> str:
+    """What an influence roll gives, read off its table rather than
+    against one Ease Factor: the trait and its value ("Envious +2"), or
+    "No trait" below the first step (RoP: The Divine p. 38, The Infernal
+    p. 23). A trait not yet named is called `fallback` ("The temper +1")."""
+    if not value:
+        return NO_TRAIT
+    return f"{trait or fallback} {value:+d}"
+
+
+NO_TRAIT = "No trait"
+#: An invocation against the storyguide's secret die (RoP: The Divine
+#: p. 87): no margin is said, since the Ease Factor is secret.
+HEARD, NOT_HEARD = "Heard", "Not heard"
+
+
 def casting_verdict(
     roll: Roll, *, cast: bool, fatigue: int, long_term: bool = False
 ) -> Roll:

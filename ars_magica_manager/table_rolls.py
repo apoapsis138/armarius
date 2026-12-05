@@ -630,11 +630,32 @@ class Invoked:
         return notes(*map(escape, [self.shown, *more]))
 
 
-def invoked(saga: Saga, rng: random.Random, modifier: int, who: str) -> Invoked:
-    """`who`'s invocation, their simple die + `modifier`, against the
-    storyguide's secret die (RoP: The Divine pp. 87, 103)."""
+def invoked(
+    saga: Saga,
+    rng: random.Random,
+    modifier: int,
+    who: str,
+    *,
+    what: str = dv.INVOKE_A_SAINT,
+    terms: Sequence[tuple[str, int]] = (),
+) -> Invoked:
+    """`who`'s invocation, their simple die + `modifier` (its `terms`),
+    against the storyguide's secret die (RoP: The Divine pp. 87, 103),
+    recorded for the roll card as `what`: heard or not, with no margin,
+    since the Ease Factor is secret."""
     die = dv.invocation_die(rng, who)
     secret = secret_invocation(saga, rng, die + modifier, who)
+    record(
+        roll_record.check_roll(
+            who,
+            what,
+            terms or [("Modifier", modifier)],
+            dice_text.simple(die),
+            die + modifier,
+            against=None,
+            then=roll_record.HEARD if secret.heard else roll_record.NOT_HEARD,
+        )
+    )
 
     def line(ease_die: int | None) -> str:
         return marked(f"{dice_text.invocation_line(die, modifier, ease_die)}.")
@@ -708,15 +729,20 @@ def drawing(
     )
     roll = _open(saga, session, opening, who)
     drawn = Drawing(roll.dice)
+    rolls: list[roll_record.Roll] = []
+    recording = _rolls.set(rolls)
     try:
         yield drawn
     except BaseException:
         roll.cancel()
         raise
+    finally:
+        _rolls.reset(recording)
     lines = [plain(line) for line in drawn.lines]
-    if not isinstance(roll, HostRoll):  # the host can't group a seat's dice
-        lines = _saying(lines, drawn.said)
-    drawn.refused = roll.finish(_chronicled(lines))
+    if isinstance(roll, HostRoll):
+        drawn.refused = roll.finish(_chronicled(lines), None, rolls)
+    else:  # the host can't group a seat's dice, nor read its rolls
+        drawn.refused = roll.finish(_chronicled(_saying(lines, drawn.said)))
 
 
 def _saying(lines: list[str], said: str, mark: str = "") -> list[str]:
