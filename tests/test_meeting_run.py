@@ -195,6 +195,89 @@ def test_hold_unattended_ostracises_no_one_in_the_alps():
     assert alps_package.ostracised(alps) == before
 
 
+def _alps_held_unattended(saga: Saga, by_hand: bool = False) -> list[str]:
+    """The Alps meeting held unattended: its closing lines. With `by_hand`,
+    the meeting is held up to the ostracism, which is counted by hand (41
+    blank sherds), and Hold unattended is started afresh from there."""
+    alps = saga.tribunal("alps")
+    assert alps is not None
+    run = meeting_run.Unattended(saga, alps)
+    if by_hand:
+        while not run.done and alps.meeting is not None:
+            if meeting.current(alps, alps.meeting).key == "ostracism":
+                break
+            run.step()
+        assert alps.meeting is not None and not run.stopped
+        assert _count_ostracism_by_hand(saga, alps, cast=41) is None
+        run = meeting_run.Unattended(saga, alps)
+    while not run.done:
+        run.step()
+    assert not run.stopped
+    return run.finish()
+
+
+def _count_ostracism_by_hand(
+    saga: Saga, alps: Tribunal, **changes: object
+) -> str | None:
+    """The ostracism's form saved with `changes`: why it was refused, if it was."""
+    assert alps.meeting is not None
+    step = next(s for s in meeting.steps(alps, alps.meeting) if s.key == "ostracism")
+    form = meeting.step_form(saga, alps, step)
+    values = {f.key: f.value for f in form.fields() if f.kind != "info"}
+    values.update(changes)
+    assert form.validate is not None
+    problem = form.validate(values)
+    if problem is None:
+        form.apply(values)
+    return problem
+
+
+def test_hold_unattended_says_the_alps_sherds_werent_counted():
+    assert alps_meeting.NOT_COUNTED in _alps_held_unattended(everything_saga())
+
+
+def test_the_uncounted_sherds_come_before_the_cases():
+    """Right after the head, so a long docket cut to the Chronicle's limit
+    keeps it."""
+    saga = everything_saga()
+    alps = saga.tribunal("alps")
+    assert alps is not None
+    run = meeting_run.Unattended(saga, alps)
+    while not run.done:
+        run.step()
+    run.cases.append(Case("A long dispute", outcome="Carried, 9 to 2."))
+    lines = run.lines()
+    assert lines.index(alps_meeting.NOT_COUNTED) == 1
+    assert lines[-1] == "A long dispute: Carried, 9 to 2."
+
+
+def test_hold_unattended_says_nothing_of_sherds_counted_by_hand():
+    lines = _alps_held_unattended(everything_saga(), by_hand=True)
+    assert alps_meeting.NOT_COUNTED not in lines
+
+
+def test_hold_unattended_says_nothing_of_sherds_elsewhere():
+    saga = everything_saga()
+    run = meeting_run.Unattended(saga, _rhine(saga))
+    while not run.done:
+        run.step()
+    assert alps_meeting.NOT_COUNTED not in run.finish()
+
+
+def test_hold_unattended_posts_the_uncounted_sherds_to_the_chronicle(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    said: list[str] = []
+
+    def post(_saga: Saga, lines: list[str]) -> str:
+        said.extend(lines)
+        return ""
+
+    monkeypatch.setattr(meeting_run, "post", post)
+    _alps_held_unattended(everything_saga())
+    assert alps_meeting.NOT_COUNTED in said
+
+
 def test_quick_hold_leaves_a_hearing_for_its_panel():
     saga = everything_saga()
     rhine = _rhine(saga)

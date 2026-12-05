@@ -20,7 +20,8 @@ magi and confers their sigils (Guardians of the Forests pp. 26-27); the
 Theban polity votes sentences harshest first, and an arche with no
 preference votes for the eldest archon (The Sundered Eagle p. 35). The
 Greater Alps ostracism (Sanctuary of Ice pp. 11-12) has no book default:
-unattended, it counts no sherds, so no one is ostracised.
+unattended, it counts no sherds, so no one is ostracised, and the closing
+lines say so (Step.left_undone, a hook each step may fill in).
 """
 
 from __future__ import annotations
@@ -339,6 +340,9 @@ class Unattended:
 
     def __post_init__(self) -> None:
         self.cases: list[Case] = list(tribunal_sheet.heard_cases(self.tribunal))
+        #: What the steps this run held left the storyguide to do
+        #: (Step.left_undone): a step held by hand before it says nothing.
+        self.undone: list[str] = []
         if self.tribunal.meeting is None:
             self.tribunal.meeting = core._begin(self.saga, self.tribunal)
         meeting = self.tribunal.meeting
@@ -362,15 +366,25 @@ class Unattended:
         )
 
     def step(self) -> None:
-        """Hold the step in hand; `stopped` says why, if it wasn't."""
+        """Hold the step in hand; `stopped` says why, if it wasn't. What
+        holding it left the storyguide to do is kept for `lines`."""
         if self.done:
             return
+        meeting = self.tribunal.meeting
+        assert meeting is not None
+        step = core.current(self.tribunal, meeting)
         why = hold_step(self.saga, self.tribunal)
         if why is not None:
             self.stopped = why
+            return
+        undone = step.left_undone(self.saga, self.tribunal, meeting)
+        if undone:
+            self.undone.append(undone)
 
     def lines(self) -> list[str]:
-        """How each case ended, a line each, after a line saying so."""
+        """A line saying how the run went, what it left the storyguide to
+        do (first, so a long docket cut to the Chronicle's limit keeps it),
+        then how each case ended, a line each."""
         name = tribunals.title(self.tribunal)
         head = (
             f"{name} met unattended, {self.when}."
@@ -380,6 +394,7 @@ class Unattended:
         )
         return [
             head,
+            *self.undone,
             *(f"{case.title}: {_ended(case)}" for case in self.cases),
         ]
 

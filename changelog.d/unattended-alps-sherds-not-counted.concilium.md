@@ -1,0 +1,1 @@
+**Hold unattended says the Alps sherds weren't counted.** At a Greater Alps meeting, Hold unattended counts no sherds, so no one is ostracised; its closing lines, and the Chronicle during a Session, now say so, so you know to enter any exile your story calls for in the Tribunal's Ostracism list.

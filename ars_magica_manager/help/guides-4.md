@@ -1350,7 +1350,7 @@ Each step takes what its form has as it opens, with the book's choice where the 
 - **Hibernia's Sacred Council** confirms every faction's ambassador (The Contested Isle p. 32).
 - **The Rhine's rite** introduces each new magus and confers each sigil as the custom gives it (Guardians of the Forests pp. 26-27).
 - **Theban sentencing** takes the harshest sentence each conviction allows, a March where its penalty calls for one, and **the archai election** names the eldest archon (The Sundered Eagle p. 35).
-- **The Greater Alps ostracism** counts no sherds, since the book gives no default, so no one is ostracised.
+- **The Greater Alps ostracism** counts no sherds, since the book gives no default (Sanctuary of Ice p. 12), so no one is ostracised. The closing lines say the sherds weren't counted: if your story exiles someone, enter them in the Tribunal's [Ostracism](help:section-trib-ostracism). If you held the ostracism by hand before starting the run, nothing is said.
 - **Each hearing** is debated as **Roll the debate** plays it, and **each vote** is held with each leaning as it stands; a tie goes as the Praeco's form has it.
 
 Under **Every die entered**, the app can't roll the debates, so Hold unattended is refused (see [Who rolls the dice](help:entered-dice)).
