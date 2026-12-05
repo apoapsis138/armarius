@@ -70,10 +70,16 @@ def export_markdown(saga: Saga, record: Any, folder: Path) -> Form | Refuse:
         return found
 
     def problem(values: dict[str, Any]) -> str | None:
-        if not (values.get("file") or "").strip():
+        typed = _typed(values)
+        if not typed:
             return "Give the file to write."
-        # A folder typed as it is, or one whose name ends in .md.
-        if Path(_typed(values)).expanduser().is_dir() or markdown_path(values).is_dir():
+        # A folder typed as it is, one ending in a separator (made or not),
+        # or one whose name ends in .md.
+        if (
+            typed.endswith(("/", "\\"))
+            or Path(typed).expanduser().is_dir()
+            or markdown_path(values).is_dir()
+        ):
             return "That is a folder: add a file name."
         return None
 

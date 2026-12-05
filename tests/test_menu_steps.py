@@ -177,11 +177,27 @@ def test_choosing_an_author_already_read_fills_in_what_is_recorded() -> None:
     saga = _sample_saga_with_covenant()
     magus = saga.characters[0]
     magus.lab_text_access["Tiberius"] = LabTextAccess(10, "taught")
-    fields = menu_steps.lab_text_access_fields(saga, magus)
-    author = next(f for f in fields if f.key == "author")
+    form = _run(saga, "lab_text_access", NodeKind.CHARACTER, character_id=magus.id)
+    assert isinstance(form, commands.Form) and form.title == "Lab Texts Leandro reads"
+    author = next(f for f in form.fields() if f.key == "author")
     assert author.fills is not None
     assert author.fills({"author": "Tiberius"}) == {"level": 10, "via": "taught"}
     assert author.fills({"author": "Nobody"}) == {}
+
+
+def test_lab_text_access_is_set_then_forgotten_at_level_zero() -> None:
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    form = _run(saga, "lab_text_access", NodeKind.CHARACTER, character_id=magus.id)
+    assert isinstance(form, commands.Form) and form.validate is not None
+    nobody = _answer(form, {"level": 5})
+    assert form.validate(nobody) == (
+        "Choose the author, or type the name of one outside the saga."
+    )
+    form.apply(_answer(form, {"name": "Tiberius", "level": 12, "via": "decoded"}))
+    assert magus.lab_text_access["Tiberius"] == LabTextAccess(12, "decoded")
+    form.apply(_answer(form, {"name": "Tiberius", "level": 0}))
+    assert "Tiberius" not in magus.lab_text_access
 
 
 def test_interests_open_on_a_character_or_covenant_only() -> None:
@@ -204,9 +220,13 @@ def test_an_agent_command_acts_on_the_agent_chosen() -> None:
     assert isinstance(refused, commands.Refuse)
     assert refused.why == "Choose an agent first."
     chosen = replace(page, rows=page_forms.row_in(AGENTS_SECTION, 0))
-    assert not isinstance(
-        menu_forms.command(chosen, "spend_agency_xp"), commands.Refuse
-    )
+    form = menu_forms.command(chosen, "spend_agency_xp")
+    assert isinstance(form, commands.Form)
+    assert form.title == "Spend Agency Experience: Sir Konrad"
+    agent = lord.agents[0]
+    assert agent.bond_xp == 0
+    form.apply(_answer(form, {"how": "bond", "xp": 7}))
+    assert agent.bond_xp == 7
 
 
 def test_give_silver_gives_from_the_purse_of_its_section() -> None:
@@ -215,6 +235,9 @@ def test_give_silver_gives_from_the_purse_of_its_section() -> None:
     on_wealth = _run(saga, "give_silver", NodeKind.COVENANT, covenant_id="cov1")
     assert isinstance(on_wealth, commands.Form)
     assert on_wealth.title == "Give Silver"
+    said = on_wealth.apply(_answer(on_wealth, {"to": "character:char1", "count": 3}))
+    assert said == ["Gave 3 pounds of silver to Leandro."]
+    assert saga.covenants[0].economics.wealth == 17
     nowhere = _run(saga, "give_silver", NodeKind.SAGA)
     assert isinstance(nowhere, commands.Refuse)
     assert nowhere.why == "No silver to give here."
@@ -270,12 +293,21 @@ def test_a_ruin_is_refounded_and_only_a_ruin() -> None:
 def test_only_a_dormant_story_is_begun_and_only_a_moving_one_delayed() -> None:
     saga = everything_saga()
     assert isinstance(_neighbour(saga, "begin_story", "crown"), commands.Refuse)
-    assert isinstance(_neighbour(saga, "delay_threat", "crown"), commands.Form)
+    delay = _neighbour(saga, "delay_threat", "crown")
+    assert isinstance(delay, commands.Form)
     crown = saga.neighbour("crown")
     assert crown is not None
+    said = delay.apply(_answer(delay, {"by": 1, "reason": "Snow"}))
+    assert said == ["The Hollow Crown: Delayed 1 season: Snow."]
+    assert crown.details["delay"] == 1
     crown.details[stories.DORMANT] = True
-    assert isinstance(_neighbour(saga, "begin_story", "crown"), commands.Confirm)
     assert isinstance(_neighbour(saga, "delay_threat", "crown"), commands.Refuse)
+    begin = _neighbour(saga, "begin_story", "crown")
+    assert isinstance(begin, commands.Confirm)
+    assert begin.apply() == [
+        "The Hollow Crown has begun: Cattle go missing comes Summer 1220."
+    ]
+    assert not crown.details.get(stories.DORMANT)
 
 
 def test_a_story_is_taken_up_and_resolved_and_nothing_else_is() -> None:
@@ -284,7 +316,14 @@ def test_a_story_is_taken_up_and_resolved_and_nothing_else_is() -> None:
     taken = _neighbour(saga, "take_up_tale", "crown")
     assert isinstance(taken, commands.Form)
     assert story_chapters.TAKE_UP in taken.title
-    assert not isinstance(_neighbour(saga, "resolve_story", "crown"), commands.Refuse)
+    resolve = _neighbour(saga, "resolve_story", "crown")
+    assert isinstance(resolve, commands.Confirm) and resolve.yes_label == "Resolve"
+    ending = resolve.apply()
+    # Marked told, then how it ended is asked.
+    assert isinstance(ending, commands.Then) and isinstance(ending.step, commands.Form)
+    assert ending.step.title == "How the Tale Ended: The Hollow Crown"
+    crown = saga.neighbour("crown")
+    assert crown is not None and "told" in crown.details
     for action in ("take_up_tale", "resolve_story"):
         assert isinstance(_neighbour(saga, action, "gottfried"), commands.Refuse)
 
@@ -294,6 +333,14 @@ def test_arms_open_for_a_lord_and_not_for_a_story() -> None:
     form = _neighbour(saga, "edit_arms", "gottfried")
     assert isinstance(form, commands.Form)
     assert form.title == "Arms of Gottfried of Arnsberg"
+    form.apply(_answer(form, {"field": "Azure", "charge": "Lion", "motto": "Onward"}))
+    lord = saga.neighbour("gottfried")
+    assert lord is not None and lord.arms is not None
+    assert (lord.arms["field"], lord.arms["charge"], lord.arms["motto"]) == (
+        "Azure",
+        "Lion",
+        "Onward",
+    )
     assert isinstance(_neighbour(saga, "edit_arms", "crown"), commands.Refuse)
 
 

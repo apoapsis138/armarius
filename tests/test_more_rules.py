@@ -28,6 +28,7 @@ from ars_magica_manager import saga_content as sc
 from ars_magica_manager.actions import SECTION_VERBS, NodeKind
 from ars_magica_manager.forms import page as page_forms
 from ars_magica_manager.forms.more import registry
+from ars_magica_manager.forms.ships import SHIPS_HELP as SHIPS
 from ars_magica_manager.models import (
     FEE_VIS,
     FULL,
@@ -41,6 +42,7 @@ from ars_magica_manager.models import (
     Secret,
 )
 from ars_magica_manager.rules import options
+from ars_magica_manager.section_verbs import SEASON_SECTION
 from ars_magica_manager.sections import (
     CHARTER_SECTION,
     CLAUSES_SECTION,
@@ -53,8 +55,6 @@ from ars_magica_manager.sections import (
     SECRETS_SECTION,
     SESSIONS_SECTION,
 )
-
-SHIPS = "section-pos-ship"
 
 
 def _offered(action: str, page: page_forms.Page) -> bool:
@@ -177,7 +177,7 @@ def test_a_grogs_copying_is_planned_or_cleared() -> None:
     grog = Character(id="hans", name="Hans", type="grog")
     saga.characters.append(grog)
     page = page_forms.page_for(saga, NodeKind.CHARACTER, character_id=grog.id)
-    season = _in(page, "section-char-season")
+    season = _in(page, SEASON_SECTION)
     assert _offered("plan_copying", season) and not _offered("clear_copying", season)
     saga.season_plans.append(
         SeasonPlan(grog.id, saga.current_year, saga.current_season, "copying")

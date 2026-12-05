@@ -6,6 +6,7 @@ from __future__ import annotations
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager.forms import menu_refresh
+from ars_magica_manager.forms.more import registry
 from ars_magica_manager.models import Familiar
 
 
@@ -18,16 +19,13 @@ def test_the_record_made_since_is_the_last_new_one() -> None:
     assert menu_refresh.made_since(saga, "familiars", before) == "fam2"
 
 
-def test_each_kind_a_new_action_makes_is_listed() -> None:
+def test_each_kind_a_new_action_makes_is_listed_from_the_saga() -> None:
     saga = _sample_saga_with_covenant()
-    for kind in (
-        "covenants",
-        "tribunals",
-        "neighbours",
-        "creatures",
-        "characters",
-        "laboratories",
-        "familiars",
-    ):
-        assert isinstance(menu_refresh.listed(saga, kind), list), kind
-    assert menu_refresh.listed(saga, "covenants") == [c.id for c in saga.covenants]
+    saga.familiars.append(Familiar(id="fam1", character_id="char1", name="Grey"))
+    made = {r.made for r in registry.REFRESH.values() if r.made is not None}
+    assert made, "no New action in the registry"
+    for kind in made:
+        # Each kind names the saga's own list of that record.
+        assert menu_refresh.listed(saga, kind) == [
+            record.id for record in getattr(saga, kind)
+        ], kind

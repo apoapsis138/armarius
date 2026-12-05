@@ -459,6 +459,17 @@ def test_delete_asks_first_and_takes_it_out():
     assert saga.handouts == []
 
 
+def test_an_edit_that_clears_the_words_keeps_the_handout():
+    saga = _saga()
+    _add(saga, text="First words.")
+    edit = _ops(saga).edit
+    assert edit is not None
+    _answer(edit(0), {"text": ""})
+    assert len(saga.handouts) == 1
+    assert saga.handouts[0].title == "A letter"
+    assert saga.handouts[0].text == ""
+
+
 def test_rows_name_each_handout_and_its_stationery():
     saga = _saga()
     _add(saga, title="A letter", stationery="sealed letter")
