@@ -295,6 +295,12 @@ def is_season(word: object) -> TypeIs[Season]:
     return word in SEASONS
 
 
+def season_or[T: Season | Literal[""]](word: object, otherwise: T) -> Season | T:
+    """`word` when it is a season (read from text or a form), else
+    `otherwise`."""
+    return word if is_season(word) else otherwise
+
+
 #: The four realms an aura or a power can belong to (DE Chapter Twelve).
 REALMS: tuple[str, ...] = ("Magic", "Divine", "Faerie", "Infernal")
 

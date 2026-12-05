@@ -117,6 +117,7 @@ from .common import experimental_effects as experimental_effects
 from .common import is_season as is_season
 from .common import known_fields as known_fields
 from .common import read_secrets as read_secrets
+from .common import season_or as season_or
 from .common import secret_words as secret_words
 from .conflicts import CHARACTER_FIGHTER as CHARACTER_FIGHTER
 from .conflicts import CREATURE_FIGHTER as CREATURE_FIGHTER

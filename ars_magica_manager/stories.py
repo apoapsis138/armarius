@@ -44,7 +44,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Required, TypedDict, TypeIs, cast
+from typing import Any, Literal, Required, TypedDict, TypeIs, cast
 
 from . import diaries, references, revealing, tied_lines, viewing, world
 from .catalog_filters import KIND as KIND_FACET
@@ -72,7 +72,7 @@ from .models import (
     Season,
     Secret,
     details_list,
-    is_season,
+    season_or,
     season_order,
 )
 from .neighbour_lists import KindList, KindTab, list_ops
@@ -279,7 +279,7 @@ class Told(TypedDict):
     """When a story was told (resolved): kept on the story."""
 
     year: int
-    season: Season
+    season: Season | Literal[""]
 
 
 def told(record: object) -> Told | None:
@@ -290,9 +290,9 @@ def told(record: object) -> Told | None:
     if not isinstance(found, dict):
         return None
     year, season = found.get("year"), found.get("season")
-    if not isinstance(year, int) or not is_season(season):
+    if not isinstance(year, int) or not isinstance(season, str):
         return None
-    return Told(year=year, season=season)
+    return Told(year=year, season=season_or(season, ""))
 
 
 def is_told(record: object) -> bool:
@@ -525,7 +525,7 @@ class Stage(TypedDict, total=False):
     otherwise: str
     outcome: str
     year: int | None
-    season: Season
+    season: Season | Literal[""]
     at: int | None
     chapter: str
     reached: bool

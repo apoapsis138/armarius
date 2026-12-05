@@ -213,7 +213,12 @@ def _plan(hint: Any) -> _Plan:
         key, value = get_args(hint) or (Any, Any)
         return _Plan(MAPPING, allows_none, inner=(_plan(key), _plan(value)))
     if origin in (Union, types.UnionType):
-        return _Plan(UNION, allows_none, inner=tuple(_plan(a) for a in get_args(hint)))
+        arms = get_args(hint)
+        if all(get_origin(a) is Literal for a in arms):
+            # `Season | Literal[""]`: one set, checked as fast as a Literal.
+            words = tuple(w for a in arms for w in get_args(a))
+            return _Plan(LITERAL, allows_none, values=words)
+        return _Plan(UNION, allows_none, inner=tuple(_plan(a) for a in arms))
     if origin is Literal:
         return _Plan(LITERAL, allows_none, values=get_args(hint))
     if hint in _PLAIN:

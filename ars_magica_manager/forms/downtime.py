@@ -33,7 +33,7 @@ from .. import storage, what_changed, world, world_turns
 from ..commands import Confirm, Form, Then, followed, notes
 from ..form_spec import DialogField, pairs
 from ..markup import escape
-from ..models import SEASONS, Character, Saga, season_order
+from ..models import SEASONS, Character, Saga, Season, season_order
 from ..rules import activities as rules
 from ..seasons import plans
 from ..seasons.defaults import is_player_character
@@ -71,7 +71,7 @@ class Run:
     backed_up: bool = False
 
 
-def next_tribunal(saga: Saga) -> tuple[str, int] | None:
+def next_tribunal(saga: Saga) -> tuple[Season, int] | None:
     """The season and year of the next Tribunal meeting of a troupe
     covenant's Tribunal (any Tribunal when no covenant names one)."""
     homes = {c.tribunal_id for c in world.player_covenants(saga) if c.tribunal_id}

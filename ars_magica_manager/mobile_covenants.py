@@ -583,7 +583,7 @@ def apart(covenant: Covenant) -> list[Possession]:
     return [r for r in ship_rules.ships_of(covenant) if ship_rules.ship_of(r).stops]
 
 
-def _next_date(saga: Saga) -> tuple[str, int]:
+def _next_date(saga: Saga) -> tuple[Season, int]:
     return next_season(saga.current_season, saga.current_year)
 
 

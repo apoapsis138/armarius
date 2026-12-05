@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Literal, TypedDict, cast, get_args
 
 from ..arts import ART_BY_NAME
-from .common import SEASONS, Season, Secret, known_fields, move_secrets
+from .common import Season, Secret, known_fields, move_secrets
 from .hermetic_projects import HermeticProject, projects_from
 from .holdings import (
     Arrival,
@@ -195,11 +195,10 @@ def _optional_year(value: Any, what: str) -> int | None:
     return value
 
 
-def _season(value: Any, what: str) -> str:
-    season = str(value or "")
-    if season and season not in SEASONS:
-        raise ValueError(f"{what}: {season!r} is not a season.")
-    return season
+def _season(value: Any) -> Any:
+    """A missing season as "" (unset); a stray word is left for the
+    load's repair to reset (shapes.check_built)."""
+    return "" if value is None else value
 
 
 #: What a covenant does to a member who broke its charter (Covenants pp.
@@ -255,8 +254,8 @@ class Censure:
             raise ValueError(f"{what}: {withheld!r} are not privileges.")
         d["year"] = _optional_year(d.get("year"), what)
         d["until_year"] = _optional_year(d.get("until_year"), what)
-        d["season"] = _season(d.get("season"), what)
-        d["until_season"] = _season(d.get("until_season"), what)
+        d["season"] = _season(d.get("season"))
+        d["until_season"] = _season(d.get("until_season"))
         return cls(**known_fields(cls, d))
 
 
@@ -290,8 +289,8 @@ class CharterClause:
         d["number"] = str(d.get("number") or "")
         d["year"] = _optional_year(d.get("year"), what)
         d["since_year"] = _optional_year(d.get("since_year"), what)
-        d["season"] = _season(d.get("season"), what)
-        d["since_season"] = _season(d.get("since_season"), what)
+        d["season"] = _season(d.get("season"))
+        d["since_season"] = _season(d.get("since_season"))
         if d.get("censure"):
             d["censure"] = Censure.from_dict(d["censure"])
         else:
@@ -342,9 +341,9 @@ class CharterSeal:
         if d["standing"] not in STANDINGS:
             raise ValueError(f"{what}: {d['standing']!r} is not a standing.")
         d["year"] = _optional_year(d.get("year"), what)
-        d["season"] = _season(d.get("season"), what)
+        d["season"] = _season(d.get("season"))
         d["until_year"] = _optional_year(d.get("until_year"), what)
-        d["until_season"] = _season(d.get("until_season"), what)
+        d["until_season"] = _season(d.get("until_season"))
         return cls(**known_fields(cls, d))
 
 
@@ -383,11 +382,11 @@ class CovenantCharter:
         d = dict(data)
         what = f"The charter {d.get('name')!r}"
         d["year"] = _optional_year(d.get("year"), what)
-        d["season"] = _season(d.get("season"), what)
+        d["season"] = _season(d.get("season"))
         d["ratified"] = bool(d.get("ratified"))
         d["reviewed"] = bool(d.get("reviewed"))
         d["notarized_year"] = _optional_year(d.get("notarized_year"), what)
-        d["notarized_season"] = _season(d.get("notarized_season"), what)
+        d["notarized_season"] = _season(d.get("notarized_season"))
         probation = d.get("probation_seasons")
         if probation is not None and (
             isinstance(probation, bool)

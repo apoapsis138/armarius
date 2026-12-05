@@ -17,7 +17,7 @@ from typing import Any
 from .checked import one_of as _one_of
 from .checked import text as _text
 from .checked import whole as _whole
-from .common import SEASONS, Season, known_fields
+from .common import Season, known_fields
 from .menagerie import MENAGERIE, Beast, Breeding, beasts_from, breedings_from
 from .traits import new_instance_id
 
@@ -114,7 +114,7 @@ class ProjectWork:
         d = known_fields(cls, data)
         label = f"{what}, work {d.get('name') or d.get('id') or '?'}"
         d["kind"] = _one_of(d.get("kind", RITUAL), WORK_KINDS, f"{label}: its kind")
-        d["season"] = _one_of(d.get("season", "Spring"), SEASONS, f"{label}: season")
+        d.setdefault("season", "Spring")
         d["year"] = _whole(d.get("year", 1220), f"{label}: year", None)
         d["levels"] = _whole(d.get("levels", 0), f"{label}: levels")
         d["seasons"] = _whole(d.get("seasons", 1), f"{label}: seasons")
@@ -229,7 +229,7 @@ class HermeticProject:
         d = known_fields(cls, data)
         label = f"{covenant}'s project {d.get('name') or d.get('id') or '?'}"
         d["kind"] = _one_of(d.get("kind", GREAT_TOWER), PROJECT_KINDS, f"{label}: kind")
-        d["season"] = _one_of(d.get("season", "Spring"), SEASONS, f"{label}: season")
+        d.setdefault("season", "Spring")
         d["year"] = _whole(d.get("year", 1220), f"{label}: year", None)
         d["innovation"] = _whole(d.get("innovation", 0), f"{label}: Innovation")
         d["raw_materials"] = _whole(

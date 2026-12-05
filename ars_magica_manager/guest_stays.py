@@ -40,6 +40,7 @@ from .models import (
     GuestStay,
     Saga,
     Season,
+    season_or,
 )
 from .rules import hospitality, realms
 from .rules.hospitality import Terms
@@ -272,7 +273,7 @@ def apply(saga: Saga, character: Character, values: dict[str, Any]) -> list[str]
     stay = GuestStay(
         host.id,
         year=values.get("year"),
-        season=values.get("season") or "",
+        season=season_or(values.get("season"), ""),
         until_year=values.get("until_year"),
         fee_kind=kind,
         fee=int(values.get("fee") or 0) if kind != FEE_NONE else 0,

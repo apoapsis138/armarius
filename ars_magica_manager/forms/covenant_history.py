@@ -42,6 +42,7 @@ from ..models import (
     Neighbour,
     Saga,
     Season,
+    season_or,
 )
 from ..neighbour_lists import (
     KindBlock,
@@ -159,7 +160,7 @@ def _place_rows(
             year = entry.get("year")
             yield (
                 year if isinstance(year, int) else None,
-                entry.get("season") or "",
+                season_or(entry.get("season"), ""),
                 text,
                 Source(PLACE, record.id, index, record.name),
             )

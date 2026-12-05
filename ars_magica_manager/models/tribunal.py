@@ -226,7 +226,7 @@ class Meeting(TypedDict, total=False):
     and tithe, the Theban elections)."""
 
     year: int
-    season: Season
+    season: Season | Literal[""]
     place: str
     days: int
     #: The keys of the steps held.

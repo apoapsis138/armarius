@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from .common import SEASONS, Season, known_fields
+from .common import Season, known_fields
 from .traits import new_instance_id
 
 #: The guides who are no character of the saga: the one the House provides
@@ -42,12 +42,6 @@ def _check_int(record: str, d: dict[str, Any], *keys: str) -> None:
             raise ValueError(f"{record}: {key} {value!r} isn't a whole number.")
 
 
-def _check_season(record: str, d: dict[str, Any]) -> None:
-    season = d.get("season") or ""
-    if season and season not in SEASONS:
-        raise ValueError(f"{record}: season {season!r} isn't a season.")
-
-
 @dataclass
 class StationReached:
     """When a station was reached: its Virtue (a Virtue/Flaw catalog id)
@@ -64,7 +58,6 @@ class StationReached:
         if not isinstance(d.get("vf_id"), str) or not d["vf_id"]:
             raise ValueError(f"{record}: it names no station's Virtue.")
         _check_int(record, d, "year")
-        _check_season(record, d)
         return cls(**d)
 
 
@@ -92,7 +85,6 @@ class Stigma:
         if d.get("why", "other") not in STIGMA_KINDS:
             raise ValueError(f"{record}: what it marks {d.get('why')!r} isn't known.")
         _check_int(record, d, "year")
-        _check_season(record, d)
         d.setdefault("where", "")
         d.setdefault("mark", "")
         return cls(**d)

@@ -131,8 +131,6 @@ class Marriage:
                 f"Marriage of {name}: unknown ending {d['ended']!r}; must be one "
                 f"of {MARRIAGE_ENDINGS}"
             )
-        if d.get("end_season") and d["end_season"] not in SEASONS:
-            raise ValueError(f"Marriage of {name}: unknown season {d['end_season']!r}")
         for key in ("bride_ref", "groom_ref"):
             ref = d.get(key) or ""
             if ref and not ref.startswith((CHARACTER_REF, NEIGHBOUR_REF)):

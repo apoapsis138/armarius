@@ -35,7 +35,7 @@ from __future__ import annotations
 import random
 import re
 from dataclasses import dataclass
-from typing import Any, Required, TypedDict, cast
+from typing import Any, Literal, Required, TypedDict, cast
 
 from . import places, stories, table_rolls, viewing, vis_sites
 from .commands import Command, Confirm, Refuse, SectionOps
@@ -70,7 +70,7 @@ class Trigger(TypedDict, total=False):
 
     name: Required[str]
     when: str
-    season: Season
+    season: Season | Literal[""]
     year: int | None
     every: int | None
     what: str
@@ -549,7 +549,7 @@ class PlaceDiaryEntry(TypedDict, total=False):
     troupe did when it took up the tale (story_chapters)."""
 
     year: int | None
-    season: Season
+    season: Season | Literal[""]
     text: str
     chapter: bool
     #: The records a line the app wrote is about, each "kind:id": hidden

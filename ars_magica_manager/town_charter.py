@@ -44,7 +44,7 @@ town's "population" and "council", "burgesses", "city", "magistrates" and
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import Any, Required, TypedDict, cast
+from typing import Any, Literal, Required, TypedDict, cast
 
 from . import towns
 from .commands import Command, Form, SectionOps
@@ -248,7 +248,7 @@ class Citizen(TypedDict, total=False):
 
     character_id: Required[str]
     since_year: int | None
-    since_season: Season
+    since_season: Season | Literal[""]
     note: str
 
 

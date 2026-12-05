@@ -82,7 +82,7 @@ from ..models import (
     Saga,
     Season,
     Tribunal,
-    is_season,
+    season_or,
     season_order,
 )
 from . import code_of_hermes
@@ -292,8 +292,7 @@ def war_problem(saga: Saga, case_id: str, values: dict[str, object]) -> str | No
         return "Say which month of the season's full moon the declaration arrived on (1 to 3)."
     if not isinstance(year, int):
         return "Say the year the declaration arrived."
-    filed = values.get("filed_season")
-    season = filed if is_season(filed) else SEASONS[0]
+    season = season_or(values.get("filed_season"), SEASONS[0])
     declared = moon(year, season, month)
     pair = frozenset((by.casefold(), against.casefold()))
     for _tribunal, other in wars(saga):

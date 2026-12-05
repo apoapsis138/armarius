@@ -11,7 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .common import SEASONS, Season, known_fields
+from .common import Season, known_fields
 
 
 @dataclass
@@ -32,8 +32,6 @@ class CovenantStop:
         year = d.get("year")
         if isinstance(year, bool) or not isinstance(year, int):
             raise ValueError(f"{what}: the year should be a number, not {year!r}.")
-        if d.get("season") not in SEASONS:
-            raise ValueError(f"{what}: {d.get('season')!r} is not a season.")
         if not d.get("place_id"):
             raise ValueError(f"{what} names no Place.")
         d["place_id"] = str(d["place_id"])
