@@ -10,7 +10,7 @@ body:
         records involved, never your whole saga file. If someone could see or
         change what they shouldn't, don't post it here: use the Security tab's
         "Report a vulnerability".
-        [How to report a bug](https://apoapsis138.github.io/armarius/help/guide-report-bug/)
+        [How to report a bug](https://docs.armarius.apoapsis.me/help/guide-report-bug/)
         has more help.
 
   - type: textarea

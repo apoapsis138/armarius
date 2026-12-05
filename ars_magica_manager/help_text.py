@@ -347,8 +347,9 @@ def book() -> HelpBook:
 
 #: The About page: the version and NOTICE.md (licences, credits).
 ABOUT = "about"
-#: The user-docs website: this help, Install and FAQ (tools/build_site.py).
-WEBSITE = "https://apoapsis138.github.io/armarius/"
+#: The docs on the web: this help, Install and FAQ (tools/build_site.py).
+#: The Armarius website, armarius.apoapsis.me, is another site.
+DOCS_SITE = "https://docs.armarius.apoapsis.me/"
 #: What's New: CHANGELOG.md by feature and edition, then every version.
 WHATS_NEW = "whats-new"
 #: The pages under REFERENCE, after the generated About and What's New.
@@ -389,7 +390,7 @@ def about_text() -> str:
     source = f"The source of this version: {SOURCE_URL}/tree/v{__version__}"
     website = (
         "This help, with how to install the app and answers to common setup "
-        f"questions, is also on the [Armarius website]({WEBSITE})."
+        f"questions, is also on the [Armarius docs]({DOCS_SITE})."
     )
     return (
         f"# Armarius v{__version__}\n\nA saga manager for Ars Magica.\n\n"

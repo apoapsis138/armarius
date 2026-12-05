@@ -123,7 +123,9 @@ The box above the list filters the topics, and finds About and What's New by the
 
 On a topic about a chapter of the page you came from, **Go there** under the topic list goes back to that page, open at that chapter. Some steps in the guides end with a **Go there** link that does the same. If the page you came from has no such chapter, Help stays open and says which page it's on.
 
-The desktop's help and its guides are also on the [Armarius website](https://apoapsis138.github.io/armarius/), with how to install the app and answers to common setup questions. It's handy on another screen, or before you install.
+The desktop's help and its guides are also on the [Armarius docs](https://docs.armarius.apoapsis.me/), with how to install the app and answers to common setup questions. It's handy on another screen, or before you install.
+
+The walkthrough guides (see [How to learn with the tutorials](help:guide-tutorials)) are on the [Armarius website](https://armarius.apoapsis.me/guides/) too, a page each, to read on a phone or link to.
 
 ### Where to go next
 <!-- help: guide-getting-started-next -->

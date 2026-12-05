@@ -5,11 +5,12 @@ from __future__ import annotations
 
 import posixpath
 import re
+import subprocess
 from pathlib import Path
 
 import build_site
 
-from ars_magica_manager import help_text
+from ars_magica_manager import ROOT, help_text
 
 HELP = """\
 # Character sheet
@@ -175,6 +176,37 @@ def test_the_menu_names_the_tabletop_part_once() -> None:
     help_part = build_site.nav_yaml(help_text.book()).split("  - Help:\n", 1)[1]
     assert '    - "At the Virtual Tabletop":' in help_part
     assert '      - "At the Virtual Tabletop' not in help_part
+
+
+DOCS_ADDRESS = "https://docs.armarius.apoapsis.me/"
+
+
+def test_the_app_links_to_the_docs_on_their_own_domain() -> None:
+    assert help_text.DOCS_SITE == DOCS_ADDRESS
+    assert f"site_url: {DOCS_ADDRESS}\n" in (
+        build_site.SITE_DIR / "mkdocs.yml"
+    ).read_text(encoding="utf-8")
+    # The domain itself lives in the repository's Pages settings (GitHub
+    # ignores a CNAME file in a site an Actions workflow deploys); the
+    # built site names it as well, for anyone reading the built folder.
+    host = DOCS_ADDRESS.removeprefix("https://").rstrip("/")
+    cname = (build_site.SITE_DIR / "docs" / "CNAME").read_text(encoding="utf-8")
+    assert cname == f"{host}\n"
+
+
+def test_only_the_changelog_keeps_the_old_docs_address() -> None:
+    """Every tracked link to the docs uses the new address; the changelog's
+    released entries keep the address they were written with."""
+    old = "apoapsis138" + ".github.io"
+    # git grep lists the tracked text files holding it (binaries skipped).
+    found = subprocess.run(
+        ["git", "grep", "-l", "-I", "-F", old, "--", ".", ":!CHANGELOG.md"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,  # git grep exits 1 when it finds nothing
+    ).stdout.split()
+    assert not found, f"link to {DOCS_ADDRESS} instead: {found}"
 
 
 def test_the_menu_glosses_screens_and_names_packs_by_their_book() -> None:

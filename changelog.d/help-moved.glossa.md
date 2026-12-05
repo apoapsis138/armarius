@@ -1,0 +1,1 @@
+**The help has moved.** The help, the install guide and the FAQ on the web are now at docs.armarius.apoapsis.me, and the old address leads there. The new armarius.apoapsis.me shows what Armarius does and has the walkthrough guides, a page each.

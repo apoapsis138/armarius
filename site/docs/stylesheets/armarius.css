@@ -198,33 +198,6 @@ body {
   font-size: 0.8em;
 }
 
-/* Screenshots: a thin gilt frame, never wider than the page. */
-.md-typeset img.screenshot {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  border: 1px solid var(--arm-gilt);
-  box-shadow: 0 0.2rem 0.6rem rgba(30, 15, 0, 0.25);
-  margin: 0.4em auto 0.2em;
-}
-.md-typeset .caption {
-  text-align: center;
-  font-style: italic;
-  color: var(--md-default-fg-color--light);
-  margin-top: 0.2em;
-}
-
-/* The home page's opening: a drop capital in red with a gilt edge. */
-.md-typeset .incipit::first-letter {
-  float: left;
-  font-family: "Uncial Antiqua", var(--md-text-font);
-  font-size: 3.3em;
-  line-height: 0.85;
-  padding: 0.05em 0.08em 0 0;
-  color: var(--arm-heading);
-  text-shadow: 1px 1px 0 var(--arm-gilt);
-}
-
 /* Notes and warnings in the page's own pigments: gilt for a note or tip,
    the heading's red for a warning, each with its word in the title. */
 .md-typeset .admonition,
