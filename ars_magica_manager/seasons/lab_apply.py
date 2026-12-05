@@ -78,7 +78,7 @@ from ..rules import supplement_work as sw
 from ..rules import viresculture as vc
 from ..rules.season_work import city_guild as cg
 from ..story_kinds import TALE, THREAT
-from ..world import takes_part_in_play
+from ..world import lives_seasons
 from . import chance, twilight_held
 from .character_effects import _add_xp, age_character
 from .lab_queue import (
@@ -763,7 +763,7 @@ def year_end_business(saga: Saga) -> list[SeasonRecordLine]:
     for character in saga.characters:
         # An apothecary's store also pays for the regimens it supplies.
         regimens = apothecary.regimen_drain(saga, character)
-        if not takes_part_in_play(character) or (
+        if not lives_seasons(character) or (
             not character.labor_points
             and not character.workshop_raw_materials
             and not character.investments

@@ -46,7 +46,7 @@ from ..rules import laboratory_seasons as ls
 from ..rules import vf_change as vf_change_rules
 from ..rules import warping as warping_rules
 from ..tables import Table
-from ..world import takes_part_in_play
+from ..world import lives_seasons, takes_part_in_play
 from . import chance, twilight_held
 from .animal_aging import season_aging
 from .character_effects import (
@@ -420,6 +420,12 @@ def year_end_grogs(saga: Saga) -> list[SeasonRecordLine]:
         if rules.is_planned(character) or not takes_part_in_play(character):
             continue
         year = character.grog_year
+        if not lives_seasons(character):
+            # Still being made: no update, and the year's awards and
+            # copying go with the year rather than wait for play.
+            if year is not None:
+                year.story_awards = year.copying = 0
+            continue
         copying = year.copying if year is not None else 0
         awards = (year.story_awards if year is not None else 0) + copying
         # Story Experience alone sets a year up with nothing chosen: the
@@ -492,7 +498,7 @@ def year_end_aging(saga: Saga, rng: random.Random) -> list[SeasonRecordLine]:
     character who rolled."""
     lines: list[SeasonRecordLine] = []
     for character in saga.characters:
-        if not takes_part_in_play(character):
+        if not lives_seasons(character):
             continue
         warped = _yearly_warping(saga, character)
         if warped:
@@ -583,6 +589,12 @@ def advance_summary(saga: Saga) -> str:
             for c in missing
         )
         lines.append(todo(f"Nothing planned for: {who}. Each is asked about next."))
+    waiting = [
+        c for c in saga.characters if takes_part_in_play(c) and not lives_seasons(c)
+    ]
+    if waiting:
+        who = ", ".join(escape(c.name) for c in waiting)
+        lines.append(todo(f"Still In Creation, so their seasons wait: {who}."))
     lines += [todo(escape(c)) for outcome in ready for c in outcome.cautions]
     for outcome in worked:
         if not outcome.ok:

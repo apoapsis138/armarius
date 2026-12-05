@@ -26,7 +26,7 @@ from ..rules import xp as xp_rules
 from ..rules.covenfolk import AUTO_KINDS, character_kind
 from ..rules.rounding import round_up
 from ..tables import Table
-from ..world import takes_part_in_play
+from ..world import lives_seasons
 from .projection import projection, unrolled_text
 
 
@@ -149,13 +149,13 @@ def being_opened(saga: Saga, character: Character) -> bool:
 
 def unplanned(saga: Saga) -> list[Character]:
     """The magi and companions (Mythic or not) with nothing planned for the
-    current season, leaving out any marked departed and a child whose Arts
-    are being opened."""
+    current season, leaving out any still In Creation, any marked departed
+    and a child whose Arts are being opened."""
     return [
         c
         for c in saga.characters
         if rules.is_planned(c)
-        and takes_part_in_play(c)
+        and lives_seasons(c)
         and not is_departed(saga, c)
         and plan_for(saga, c) is None
         and not being_opened(saga, c)
@@ -746,7 +746,13 @@ def grog_year_text(saga: Saga, character: Character) -> str:
         if plan is not None
         else ""
     )
-    return _grog_year_text(character, copying) + now
+    waits = (
+        ""
+        if lives_seasons(character)
+        else f"\n[dim]{escape(character.name)} is In Creation: the yearly update "
+        "waits until In Play.[/]"
+    )
+    return _grog_year_text(character, copying) + waits + now
 
 
 def _grog_year_text(character: Character, copying: int) -> str:

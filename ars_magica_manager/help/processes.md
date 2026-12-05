@@ -791,6 +791,7 @@ A character made from one of the Definitive Edition's templates starts **In Play
 
 The record's header has a button showing the mode. Clicking it switches between them after a confirmation, and the page changes its colours to match.
 Creation checks only run while a record is In Creation, and come back if it's moved back. When a covenant moves to In Play, the app keeps what its Build Points were spent on.
+A character's seasons only pass with the saga's once it's In Play. While it's In Creation, Advance Season doesn't ask about its season, give a grog its yearly update, roll its aging or charge its business's upkeep, since creation counts its years before play (Later Life, DE p. 44). Advance Season names everyone still In Creation, and a grog's Planning tab says its update waits. A plan you make for a character In Creation is still played out.
 
 Open the worksheet with **Worksheet** beside the mode button. It's only there while the record is In Creation.
 

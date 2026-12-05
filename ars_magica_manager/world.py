@@ -67,10 +67,21 @@ def marked_name(covenant: Covenant) -> str:
 
 
 def takes_part_in_play(record: Character | Covenant) -> bool:
-    """Whether `record` is played season by season: advanced, aged, planned
-    for, and kept in upkeep and creation budgets. A Line or Sketch record
-    is part of the world but not of play."""
+    """Whether `record` is part of play, a Full record: planned for, kept
+    in upkeep and creation budgets, and (a character In Play,
+    lives_seasons) advanced and aged. A Line or Sketch record is part of
+    the world but not of play."""
     return record.detail == FULL
+
+
+def lives_seasons(character: Character) -> bool:
+    """Whether `character`'s seasons pass with the saga's: a Full record
+    In Play, asked after its season, given its yearly update, aged and
+    charged its business's upkeep as the saga advances. One still In
+    Creation is being made, its years before play counted by creation
+    (Later Life, DE p. 44), so none of that comes to it until it is
+    moved to In Play."""
+    return takes_part_in_play(character) and not character.in_creation
 
 
 def promoted(detail: str) -> str | None:

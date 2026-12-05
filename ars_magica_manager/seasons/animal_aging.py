@@ -13,7 +13,7 @@ import random
 
 from ..models import Saga, SeasonRecordLine
 from ..rules import animal_aging
-from ..world import takes_part_in_play
+from ..world import lives_seasons
 from .character_effects import age_character
 
 
@@ -24,7 +24,7 @@ def season_aging(saga: Saga, rng: random.Random) -> list[SeasonRecordLine]:
     for character in saga.characters:
         start = animal_aging.start_age(character)
         born = character.background.year_born
-        if start is None or born is None or not takes_part_in_play(character):
+        if start is None or born is None or not lives_seasons(character):
             continue
         age = saga.current_year - born
         if age < start and character.aging.longevity_modifier <= 0:
