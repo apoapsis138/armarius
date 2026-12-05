@@ -25,8 +25,8 @@ own Help. To see what Armarius is and what it can do, visit the
 - [Reference](help/keys/index.md) has the keyboard shortcuts, What's New
   and About.
 
-The How-to guides, Help and Reference are the app's own Help: the same
-pages its **Help** button opens, for the latest release.
+These are the same pages the app's **Help** button opens, for the latest
+release.
 
 ## Something wrong?
 

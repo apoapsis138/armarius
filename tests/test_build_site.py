@@ -10,7 +10,7 @@ from pathlib import Path
 
 import build_site
 
-from ars_magica_manager import ROOT, help_text
+from ars_magica_manager import ROOT, __version__, help_text
 
 HELP = """\
 # Character sheet
@@ -128,6 +128,13 @@ def test_the_menu_lists_every_page() -> None:
     assert guides[1].endswith(paths["guide-getting-started"])
 
 
+def test_the_menu_ends_with_a_tab_to_the_website() -> None:
+    """Every page's header leads back to armarius.apoapsis.me; the logo
+    stays the docs' own home."""
+    nav = build_site.nav_yaml(help_text.book())
+    assert nav.splitlines()[-1] == "  - Website: https://armarius.apoapsis.me/"
+
+
 def test_the_docs_home_links_every_tab_of_the_menu() -> None:
     """The home is laid out like any other page (its side menu shown) and
     links each top-level tab, at the first page the tab opens."""
@@ -142,8 +149,30 @@ def test_the_docs_home_links_every_tab_of_the_menu() -> None:
         if tab and tab not in firsts and line.endswith(".md"):
             firsts[tab] = line.rsplit(" ", 1)[1]
     firsts.pop("Home")
+    assert len(firsts) >= 5, firsts
     unlinked = {tab: path for tab, path in firsts.items() if path not in links}
     assert not unlinked, unlinked
+
+
+def test_the_major_version_rule_names_this_major_version() -> None:
+    """Where Install and the help give the major version a Remote seat must
+    match, their example is this version's ("5.x with 5.x", "the 5 in
+    5.0.0"), so a new major can't leave them behind."""
+    major = __version__.split(".", 1)[0]
+    texts = [
+        *(ROOT / "ars_magica_manager" / "help").glob("*.md"),
+        *(build_site.SITE_DIR / "docs").glob("*.md"),
+    ]
+    stale: list[str] = []
+    for path in texts:
+        text = path.read_text(encoding="utf-8")
+        found = re.findall(r"\b(\d+)\.x with (\d+)\.x\b", text)
+        found += re.findall(
+            r"\bfirst number \((?:the )?(\d+) in (\d+)\.\d+\.\d+\)", text
+        )
+        found += re.findall(r"\(the (\d+) in (\d+)\.\d+\.\d+\)", text)
+        stale += [f"{path.name}: {a} / {b}" for a, b in found if {a, b} != {major}]
+    assert not stale, stale
 
 
 def test_every_guide_has_a_group_in_the_menu() -> None:
