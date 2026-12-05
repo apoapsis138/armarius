@@ -22,7 +22,7 @@ import os
 import sys
 from collections.abc import Callable
 
-from .. import storage
+from .. import host_backup, storage
 from ..models import Player
 from .acting import act_specs
 from .aegis_inviting import aegis_specs
@@ -165,6 +165,22 @@ async def _serve(host: RemoteHost, devices: DeviceBook, port: int) -> None:
         await host.stop()
 
 
+def _back_up_an_upgrade(saga_id: str) -> None:
+    """A headless host (its container sets the backups folder) backs the
+    saga up before this version first serves a save an older one made, and
+    stops rather than serve an upgrade it couldn't back up."""
+    try:
+        made = host_backup.before_upgrade(saga_id)
+    except host_backup.UpgradeBackupError as error:
+        sys.exit(str(error))
+    except (OSError, ValueError) as error:
+        sys.exit(f"Can't host the saga for Remote seats: {error}")
+    if made is not None:
+        print(f"Backed the saga up before the upgrade: {made.path}", file=sys.stderr)
+        if note := host_backup.missing_note(made.missing):
+            print(note, file=sys.stderr)
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Host a saga for Remote seats.")
     named = os.environ.get(SAGA_VARIABLE, "").strip()
@@ -177,6 +193,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--tunnel", choices=sorted(TUNNELS), default=CLOUDFLARE)
     args = parser.parse_args(argv)
+    if os.environ.get(host_backup.BACKUPS_VARIABLE, "").strip():
+        _back_up_an_upgrade(args.saga)
     try:
         host, devices = build(args.saga, args.tunnel)
     except NoKeychainError as error:
