@@ -17,6 +17,7 @@ from test_tribunal_book_rules import _hold as _theban_hold
 from test_tribunal_book_rules import _polity, _step
 
 from ars_magica_manager import (
+    alps_meeting,
     chronicle,
     entered_dice,
     meeting,
@@ -131,14 +132,14 @@ def test_quick_hold_with_no_meeting_is_hold():
     assert isinstance(held, Form) and held.title == meeting.hold(saga, rhine).title  # type: ignore[union-attr]
 
 
-def _roll_called(saga: Saga, rhine: Tribunal) -> None:
+def _roll_called(saga: Saga, tribunal: Tribunal) -> None:
     """The roll call held by hand, as its form stands."""
     drive(
-        meeting.hold(saga, rhine),
+        meeting.hold(saga, tribunal),
         lambda q: _values(q) if isinstance(q, Form) else CANCELLED,  # type: ignore[arg-type]
     )
-    assert rhine.meeting is not None and meeting.held(
-        rhine.meeting, meeting.steps(rhine, rhine.meeting)[0]
+    assert tribunal.meeting is not None and meeting.held(
+        tribunal.meeting, meeting.steps(tribunal, tribunal.meeting)[0]
     )
 
 
@@ -169,7 +170,6 @@ def test_quick_hold_holds_each_step_until_one_needs_an_answer():
 
 
 def test_quick_hold_stops_at_the_alps_ostracism():
-    # The sherds are counted at the table, and the count changes who votes.
     saga = everything_saga()
     alps = saga.tribunal("alps")
     assert alps is not None
@@ -189,8 +189,9 @@ def test_hold_unattended_ostracises_no_one_in_the_alps():
     before = list(alps_package.ostracised(alps))
     run = meeting_run.Unattended(saga, alps)
     while alps.meeting is None or "ostracism" not in alps.meeting.get("done", []):
-        assert not run.done
+        assert not run.done, run.stopped or "the meeting closed with no ostracism"
         run.step()
+    assert not run.stopped
     assert alps_package.ostracised(alps) == before
 
 
@@ -260,6 +261,7 @@ def test_quick_hold_stops_at_a_vote_a_proxy_betrayed(monkeypatch: pytest.MonkeyP
 def test_a_new_praeco_and_the_drawn_archai_are_the_storyguide_s():
     assert meeting.Succession.storyguide_decides
     assert theban_meeting.Sortition.storyguide_decides
+    assert alps_meeting.Ostracism.storyguide_decides
 
 
 # -- Hold unattended --
