@@ -27,9 +27,20 @@ SOURCE = "Sanctuary of Ice pp. 11-12"
 #: The next largest pile, which counts against no one in particular.
 _NEXT = "next"
 
+#: Said when Hold unattended held the ostracism: it counts no sherds.
+NOT_COUNTED = (
+    "The ostracism's sherds weren't counted, so no one was ostracised: if "
+    "the story exiles someone, enter them in the Tribunal's Ostracism list."
+)
+
 
 def _record(meeting: Meeting) -> dict[str, Any]:
     return meeting.setdefault("alps", {})
+
+
+def _held_count(meeting: Meeting) -> dict[str, Any]:
+    """The counts the ostracism was last held with ({} for none)."""
+    return (_record(meeting).get("ostracism") or {}).get("count") or {}
 
 
 def _year(saga: Saga, meeting: Meeting) -> int:
@@ -75,7 +86,7 @@ class Ostracism(core.Step):
         ]
 
     def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
-        held = (_record(meeting).get("ostracism") or {}).get("count") or {}
+        held = _held_count(meeting)
         return [
             DialogField(
                 "named",
@@ -164,6 +175,9 @@ class Ostracism(core.Step):
             f"[$label]Ostracised:[/] {escape(magus.name)}" if magus is not None else ""
         )
         return core._join(shown, core._note_text(meeting, self.key))
+
+    def left_undone(self, saga: Saga, tribunal: Tribunal, meeting: Meeting) -> str:
+        return "" if int(_held_count(meeting).get("cast") or 0) else NOT_COUNTED
 
     def save_label(self):
         return "Count"

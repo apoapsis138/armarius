@@ -1077,6 +1077,12 @@ class Step:
         instead). Raises FieldError when that can't be saved."""
         return saved_as_it_stands(self.fields(saga, tribunal, meeting))
 
+    def left_undone(self, saga: Saga, tribunal: Tribunal, meeting: Meeting) -> str:
+        """What Hold unattended, having held the step, left for the
+        storyguide to do, in plain words ("" for nothing): said with how
+        each case ended."""
+        return ""
+
 
 def saved_as_it_stands(
     fields: list[DialogField], changes: dict[str, Any] | None = None
