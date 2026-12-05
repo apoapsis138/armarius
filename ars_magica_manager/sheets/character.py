@@ -24,7 +24,7 @@ from .. import players as pl
 from .. import possessions as pos
 from .. import sheet_text as st
 from .. import spells as spl
-from ..arts import ART_ABBREVIATIONS, ART_DESCRIPTIONS, FORMS, TECHNIQUES
+from ..arts import ART_ABBREVIATIONS, ART_DESCRIPTIONS, FORMS, TECHNIQUES, Art
 from ..markup import aligned, escape, inherited, markdown_text, plural, problem
 from ..models import (
     ABILITY_CATEGORIES,
@@ -331,7 +331,7 @@ class ArtRow:
         return _fraction(self.xp, self.level_xp, self.next_xp)
 
 
-def art_row(character: Character, art: str) -> ArtRow:
+def art_row(character: Character, art: Art) -> ArtRow:
     score = character.arts.get(art.lower(), ArtScore())
     bonus, _ = scores.art_bonus(character.virtues_flaws, art)
     progress = score.progress
@@ -345,7 +345,7 @@ def art_row(character: Character, art: str) -> ArtRow:
     )
 
 
-def art_rows(character: Character, arts: Sequence[str]) -> list[ArtRow]:
+def art_rows(character: Character, arts: Sequence[Art]) -> list[ArtRow]:
     return [art_row(character, art) for art in arts]
 
 
@@ -425,7 +425,7 @@ def abilities_table(
     return rows
 
 
-def art_info_text(character: Character, art: str) -> str:
+def art_info_text(character: Character, art: Art) -> str:
     """An Art's details: its score, experience, any bonus, and what it is."""
     score = character.arts.get(art.lower(), ArtScore())
     bonus, bonus_from = scores.art_bonus(character.virtues_flaws, art)

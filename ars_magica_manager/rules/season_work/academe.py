@@ -9,6 +9,7 @@ import random
 from dataclasses import replace
 
 from ... import book_kinds, catalog
+from ...arts import art_or
 from ...markup import plural
 from ...models import ArtworkPlan, Book, Character, Formula, Saga, SeasonPlan
 from .. import activity_groups as groups
@@ -537,7 +538,7 @@ def _record_lectures(
             owner_id=character.id,
             year_published=plan.year,
             subject_kind="Art" if kind == "art" else "Ability",
-            art=what if kind == "art" else "",
+            art=art_or(what, "") if kind == "art" else "",
             ability=what if kind == "ability" else "",
             quality=quality,
         )

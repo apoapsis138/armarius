@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from ...arts import Form, Technique, is_art
 from ...models import CharterClause
 from ...models.books import TEXT_SPELL
 from ...models.world import FULL
@@ -1067,7 +1068,7 @@ BOOKCASE: tuple[_Entry, ...] = (
 )
 
 #: The spell, its technique, form and level, and any words.
-LAB_TEXTS = (
+LAB_TEXTS: tuple[tuple[str, Technique, Form, int, str], ...] = (
     ("Ward Against Beasts of Legend", "Rego", "Animal", 15, ""),
     ("Bind Wound", "Creo", "Corpus", 10, ""),
     (
@@ -2069,7 +2070,7 @@ def _book(
     words: str,
 ) -> None:
     kind, name, author, subject, level, quality = entry
-    art, ability = (subject, "") if subject in ARTS else ("", subject)
+    art, ability = (subject, "") if is_art(subject) else ("", subject)
     b.book(
         covenant,
         name,

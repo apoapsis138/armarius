@@ -1,0 +1,1 @@
+**Arts are checked when a saga opens.** A Technique or Form that isn't one of the fifteen Arts, such as a misspelt one in an import or pack, is now reset as the saga opens and listed in the note with the other unknown words. An Art that may be left blank is cleared rather than guessed.

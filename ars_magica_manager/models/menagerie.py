@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..arts import Form
 from .checked import one_of, text, whole
 from .common import Season, known_fields
 from .traits import new_instance_id
@@ -64,7 +65,7 @@ class Beast:
     creature_id: str = ""
     #: Its Magic Might when grown, and the Form it is of.
     might: int = 0
-    form: str = "Animal"
+    form: Form = "Animal"
     size: int = 0
     #: An animal intellect (Cunning): only such a beast can be tamed.
     cunning: bool = True

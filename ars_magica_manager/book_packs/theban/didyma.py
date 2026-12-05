@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ... import storage
+from ...arts import Form, Technique, is_art
 from ...models import (
     CHARGED,
     CharterClause,
@@ -2790,7 +2791,7 @@ def _labs(b: Builder, covenant: Covenant, people: dict[str, Character]) -> None:
 
 def _library(b: Builder, covenant: Covenant) -> None:
     for name, kind, author, subject, level, quality, language, words in LIBRARY:
-        art, ability = (subject, "") if subject in ARTS else ("", subject)
+        art, ability = (subject, "") if is_art(subject) else ("", subject)
         b.book(
             covenant,
             name,
@@ -2821,8 +2822,8 @@ def _lab_texts(b: Builder, covenant: Covenant) -> None:
 
 def _effect(
     name: str,
-    technique: str,
-    form: str,
+    technique: Technique,
+    form: Form,
     rtd: tuple[str, str, str],
     level: int,
     words: str,
@@ -3579,7 +3580,7 @@ def _bind(
     name: str,
     species: str,
     trait: str,
-    binding: tuple[str, str, int],
+    binding: tuple[Technique, Form, int],
     cords: tuple[int, int, int],
     weapons: list[Possession],
 ) -> None:

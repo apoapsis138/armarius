@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
+from ..arts import Form, Technique
 from .common import ExperimentalEffect, Season, experimental_effects, known_fields
 
 #: The three kinds of enchanted item. A Talisman is an Invested Device with
@@ -130,8 +131,8 @@ class InstilledEffect:
 
     id: str
     name: str = ""
-    technique: str = ""  # one of TECHNIQUES, or ""
-    form: str = ""  # one of FORMS, or ""
+    technique: Technique | Literal[""] = ""
+    form: Form | Literal[""] = ""
     requisites: str = ""
     range: str = ""
     duration: str = ""

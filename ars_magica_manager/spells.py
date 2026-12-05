@@ -14,7 +14,15 @@ from pathlib import Path
 
 from . import catalog, experiment_text, sourcebooks, storage
 from . import catalog_filters as cf
-from .arts import ART_ABBREVIATIONS, ART_LOOKUP, FORMS, TECHNIQUES
+from .arts import (
+    ART_LOOKUP,
+    FORMS,
+    TECHNIQUES,
+    Art,
+    Form,
+    Technique,
+    abbreviation,
+)
 from .catalog import name_key
 from .csv_import import parse_rows, read_text_any, skipped_preview
 from .markup import escape, fit, markdown_text
@@ -128,7 +136,7 @@ def shorthand(spell: Spell) -> str:
     Form follows the Form."""
 
     def abbr(art: str) -> str:
-        return ART_ABBREVIATIONS.get(art, art[:2])
+        return abbreviation(art, art[:2])
 
     technique_reqs = [r for r in spell.requisites if r in TECHNIQUES]
     form_reqs = [r for r in spell.requisites if r not in TECHNIQUES]
@@ -537,13 +545,14 @@ class SpellCsvImport:
     unused_columns: list[str] = field(default_factory=list)
 
 
-def _art(raw: str, kind: tuple[str, ...], label: str) -> str:
+def _art[A: Art](raw: str, kind: tuple[A, ...], label: str) -> A:
     art = ART_LOOKUP.get(raw.strip().lower())
-    if art is None or art not in kind:
-        if raw.strip():
-            raise ValueError(f"unknown {label} {raw.strip()!r}")
-        raise ValueError(f"no {label}")
-    return art
+    for each in kind:
+        if each == art:
+            return each
+    if raw.strip():
+        raise ValueError(f"unknown {label} {raw.strip()!r}")
+    raise ValueError(f"no {label}")
 
 
 def _spell_from_row(row: dict[str, str]) -> Spell:
@@ -648,7 +657,7 @@ def _own_spell_id(name: str, taken: set[str]) -> str:
     return storage.generate_unique_id(f"saga {name}", taken)
 
 
-def add_own_spell(saga: Saga, name: str, technique: str, form: str) -> Spell:
+def add_own_spell(saga: Saga, name: str, technique: Technique, form: Form) -> Spell:
     """A new spell of the saga's own, added to `saga.spells`."""
     spell = Spell(
         id=_own_spell_id(name, all_spell_ids(saga)),
@@ -661,7 +670,7 @@ def add_own_spell(saga: Saga, name: str, technique: str, form: str) -> Spell:
 
 
 def add_invented_spell(
-    saga: Saga, magus: Character, name: str, technique: str, form: str
+    saga: Saga, magus: Character, name: str, technique: Technique, form: Form
 ) -> Spell:
     """A new spell design of `magus`'s own, added to their
     invented spells: it lives with the magus until invented and shared."""

@@ -8,8 +8,9 @@ profile."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
+from ...arts import Art
 from ...tribunal_packages.normandy import LIBRARY_HELD
 from ..builder import joined_lines, paragraphs, titled, vf_ability, vf_art
 from ..generated import Profile, apply
@@ -582,7 +583,7 @@ def _tribunal_library(b: Builder, confluensis: Covenant) -> None:
         author: str,
         note: str,
         *,
-        art: str = "",
+        art: Art | Literal[""] = "",
         ability: str = "",
         level: int | None = None,
         quality: int | None = None,

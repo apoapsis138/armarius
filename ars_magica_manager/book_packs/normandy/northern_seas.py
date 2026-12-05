@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ... import storage
+from ...arts import is_art
 from ...models import CharterClause, CovenantStop, Familiar, ScoredTrait
 from ...models.holdings import Possession
 from ...models.ships import Ship
@@ -1678,7 +1679,7 @@ def _devices(covenant: Covenant) -> None:
 
 def _library(b: Builder, covenant: Covenant) -> None:
     for kind, name, author, subject, level, quality, words in LIBRARY:
-        art, ability = (subject, "") if subject in ARTS else ("", subject)
+        art, ability = (subject, "") if is_art(subject) else ("", subject)
         b.book(
             covenant,
             name,

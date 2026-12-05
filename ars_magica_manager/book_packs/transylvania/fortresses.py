@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from ...arts import Form, Technique
 from ...models import InstilledEffect
 from ...models.world import FULL
 from ..builder import joined_lines, paragraphs, titled, vf_art
@@ -647,7 +648,7 @@ def _constant(
     )
 
 
-ART_PAIRS = {
+ART_PAIRS: dict[str, tuple[Technique, Form]] = {
     "CrAn": ("Creo", "Animal"),
     "ReAn": ("Rego", "Animal"),
     "CrCo": ("Creo", "Corpus"),

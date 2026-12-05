@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal, TypedDict, cast
 
+from ..arts import Art
 from .atlas import AtlasMap
 from .common import Change, Season, Secret, known_fields, move_secrets
 from .polemic import Argument
@@ -132,7 +133,7 @@ class TreasuryEntry:
 
     kind: str
     amount: float = 0
-    art: str = ""
+    art: Art | Literal[""] = ""
     who: str = ""
     due_year: int | None = None
     case_id: str = ""

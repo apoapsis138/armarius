@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from ..arts import Art, Form
 from .character import Wounds
 from .common import FatigueLevel, Season, Secret, known_fields, move_secrets
 from .traits import (
@@ -61,7 +62,7 @@ class BodyVis:
     """Vis in a creature's body: "2 pawns of Animal, in its head"."""
 
     pawns: int
-    art: str = ""
+    art: Art | Literal[""] = ""
     where: str = ""
     id: str = field(default_factory=new_instance_id, compare=False)
 
@@ -87,7 +88,7 @@ class Creature:
     realm: str = ""
     might: int = 0
     #: The Form its Might is aligned to; one of FORMS, or "".
-    might_form: str = ""
+    might_form: Form | Literal[""] = ""
     #: Might Points left now; None when not tracked.
     might_pool: int | None = None
     #: A demon's Order ("Prince of the False Gods"), its Hierarchy score

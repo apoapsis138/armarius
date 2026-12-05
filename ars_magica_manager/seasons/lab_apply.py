@@ -20,6 +20,7 @@ from .. import (
 from .. import books as bk
 from .. import familiars as fam
 from .. import spells as spl
+from ..arts import art_or
 from ..markup import plural
 from ..models import (
     SEASONS,
@@ -1321,7 +1322,7 @@ def _record_discovery(
     goal.discovery_lab_total = int(work.lab_total.total)
     goal.discovery_risk = plan.risk
     goal.discovery_vis = sum(work.vis_cost.values())
-    goal.discovery_vis_art = next(iter(work.vis_cost), "")
+    goal.discovery_vis_art = art_or(next(iter(work.vis_cost), ""), "")
     made = work.spell or work.effect
     goal.discovery_technique = made.technique if made else plan.technique
     goal.discovery_form = made.form if made else plan.form

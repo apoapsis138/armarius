@@ -21,7 +21,7 @@ from typing import Any
 
 from . import ballots, storage, tribunals, world
 from . import meeting as core
-from .arts import ARTS
+from .arts import ARTS, art_or
 from .form_spec import DialogField
 from .markup import escape
 from .models import (
@@ -443,7 +443,7 @@ def _take_reparation(
     he has) for the Tribunal's treasury."""
     what = str(values.get(f"reparation_{ident}") or "").strip()
     wanted = max(0, int(values.get(f"reparation_pawns_{ident}") or 0))
-    art = str(values.get(f"reparation_art_{ident}") or "Vim")
+    art = art_or(values.get(f"reparation_art_{ident}"), "Vim")
     if not what and not wanted:
         return
     paid: dict[str, Any] = {"what": what}

@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import cast_sheet, catalog, recap, viewing
-from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
+from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES, Art
 from .casting_text import halved_mark, halved_notes, known_spell_score
 from .markup import plural
 from .models import Character, Saga, ScoredTrait
@@ -959,7 +959,7 @@ def traits_blocks(
 
 
 def _arts_table(
-    character: Character, arts: Sequence[str], two_up: bool = False
+    character: Character, arts: Sequence[Art], two_up: bool = False
 ) -> Table:
     return Table(
         (Column("Art", 0.55), Column("Score", 0.2, "c"), Column("Exp.", 0.25, "r")),

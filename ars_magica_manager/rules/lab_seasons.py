@@ -289,8 +289,8 @@ def design_spell(design: SpellDesign) -> Spell:
     return Spell(
         id=f"design:{design.key}",
         name=design.name or "(unnamed spell)",
-        technique=design.technique,
-        form=design.form,
+        technique=design.technique or TECHNIQUES[0],
+        form=design.form or FORMS[0],
         level=design_level(design),
         description=design.description,
         requisites=list(design.requisites),

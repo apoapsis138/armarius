@@ -25,7 +25,7 @@ from typing import Any, Literal
 from .. import catalog, sourcebooks, spells, storage, stories
 from .. import tombs as tomb_rules
 from ..arms import Arms
-from ..arts import ART_LOOKUP
+from ..arts import ART_LOOKUP, Art, Form, form_named, technique_named
 from ..atlas import Point, maps
 from ..models import (
     ONCE,
@@ -713,7 +713,7 @@ class Builder:
         name: str,
         type: BookType,
         *,
-        art: str = "",
+        art: Art | Literal[""] = "",
         ability: str = "",
         level: int | None = None,
         quality: int | None = None,
@@ -1340,7 +1340,7 @@ class Builder:
         page: str,
         realm: str = "",
         might: int = 0,
-        form: str = "",
+        form: Form | Literal[""] = "",
         size: int = 0,
         block: StatBlock | None = None,
         season: Season | Literal[""] = "",
@@ -1658,8 +1658,8 @@ class Builder:
                     f"spell {name}", [s.id for s in character.invented_spells]
                 ),
                 name=name,
-                technique=ART_LOOKUP[short[:2].lower()],
-                form=ART_LOOKUP[short[2:4].lower()],
+                technique=technique_named(short[:2]),
+                form=form_named(short[2:4]),
                 level=level,
                 requisites=[ART_LOOKUP[r[:2].lower()] for r in requisites],
                 source=source,

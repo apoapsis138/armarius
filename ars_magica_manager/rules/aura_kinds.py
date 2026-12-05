@@ -52,7 +52,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ..arts import FORMS, TECHNIQUES
+from ..arts import ARTS, FORMS
 from .breakdown import Line
 from .rounding import round_up
 
@@ -71,8 +71,6 @@ KIND_KEYS: dict[str, str] = {
     "Faerie": "tints",
     "Divine": "divine_kind",
 }
-
-ARTS: tuple[str, ...] = (*TECHNIQUES, *FORMS)
 
 #: The alignments that are neither an Art nor a feeling, by the word kept.
 HEALING, LUCK, DISTRACTING = "Healing", "Luck", "Distracting"

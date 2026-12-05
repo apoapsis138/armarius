@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from ..arts import Form, Technique
 from .character import Wounds
 from .common import (
     ExperimentalEffect,
@@ -33,8 +34,8 @@ class BondPower:
     id: str
     name: str = ""
     level: int = 0
-    technique: str = ""  # one of TECHNIQUES, or ""
-    form: str = ""  # one of FORMS, or ""
+    technique: Technique | Literal[""] = ""
+    form: Form | Literal[""] = ""
     #: e.g. "Magus (controlled by Familiar)" -- free text, not a fixed enum.
     target_controller: str = ""
     #: Uses a day; with `worked_out`, 0 is unlimited and any other count
@@ -108,8 +109,8 @@ class Familiar:
     personality_traits: list[ScoredTrait] = field(default_factory=list)
     reputations: list[ScoredTrait] = field(default_factory=list)
     #: Binding details -- typed in, no Lab Total formula computed.
-    binding_technique: str = ""  # one of TECHNIQUES, or ""
-    binding_form: str = ""  # one of FORMS, or ""
+    binding_technique: Technique | Literal[""] = ""
+    binding_form: Form | Literal[""] = ""
     binding_lab_total: int = 0
     target_binding_level: int = 0
     vis_spent_binding: int = 0

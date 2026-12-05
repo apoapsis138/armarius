@@ -200,7 +200,7 @@ def expiry_year(effect: InstilledEffect) -> int | None:
 def arts_text(effect: InstilledEffect) -> str:
     """ "CrIg" -- the effect's Technique and Form abbreviated."""
     return "".join(
-        ART_ABBREVIATIONS.get(art, "") for art in (effect.technique, effect.form)
+        ART_ABBREVIATIONS[art] for art in (effect.technique, effect.form) if art
     )
 
 

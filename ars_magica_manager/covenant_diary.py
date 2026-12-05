@@ -196,7 +196,7 @@ def amounts(entry: CovenantDiaryEntry) -> str:
     if entry.pounds is not None:
         parts.append(f"{_number(entry.pounds)} £")
     if entry.vis_pawns is not None:
-        art = ART_ABBREVIATIONS.get(entry.vis_art, entry.vis_art)
+        art = ART_ABBREVIATIONS[entry.vis_art] if entry.vis_art else ""
         parts.append(f"{entry.vis_pawns:+d} {art}".rstrip())
     if entry.loyalty is not None:
         parts.append(f"{entry.loyalty:+d} Loyalty")

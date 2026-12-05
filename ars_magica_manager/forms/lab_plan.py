@@ -22,7 +22,7 @@ from .. import catalog, seasons, staged_projects, viewing
 from .. import lab_texts as lt
 from .. import spell_parameters as sp
 from .. import spells as spl
-from ..arts import ARTS, FORMS, TECHNIQUES
+from ..arts import ARTS, FORMS, TECHNIQUES, Art, art_or
 from ..catalog_filters import FROM
 from ..commands import (
     SPELL_SEARCH_HINT,
@@ -1457,7 +1457,7 @@ class LabPlanForm:
             (f"{escape(c.name)} ({c.type})", c.id) for c in others
         ]
 
-    def work_arts(self, plan: SeasonPlan) -> list[str]:
+    def work_arts(self, plan: SeasonPlan) -> list[Art]:
         """The Technique and Form of what `plan` works on, whose vis it may
         spend."""
         if plan.activity == fs.BIND:
@@ -1640,7 +1640,10 @@ class LabPlanForm:
             # The vis is of the work's Technique unless its Form is chosen.
             arts = self.work_arts(plan)
             chosen = values.get("effect_vis")
-            plan.vis_art = chosen if chosen in arts else (arts[0] if arts else "")
+            if chosen in arts:
+                plan.vis_art = art_or(chosen, "")
+            else:
+                plan.vis_art = arts[0] if arts else ""
             plan.other_vis = max(0, values.get("other_vis") or 0)
         return plan
 

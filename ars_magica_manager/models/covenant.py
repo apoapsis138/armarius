@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, TypedDict, cast, get_args
 
-from ..arts import ART_BY_NAME
+from ..arts import ART_BY_NAME, Art, art_or
 from .common import Season, Secret, known_fields, move_secrets
 from .hermetic_projects import HermeticProject, projects_from
 from .holdings import (
@@ -100,7 +100,7 @@ class CovenantDiaryEntry:
     category: DiaryCategory | Literal[""] = ""
     pounds: float | None = None  # + received, - spent
     vis_pawns: int | None = None  # + gained, - spent
-    vis_art: str = ""  # one of ARTS, or ""
+    vis_art: Art | Literal[""] = ""
     loyalty: int | None = None
     status: StoryEventStatus | Literal[""] = ""  # Story Events
     boon_hook_id: str | None = None
@@ -682,7 +682,7 @@ class Covenant:
                         id=f"vis_store_{art_name.lower()}",
                         kind="vis_store",
                         name=f"{art_name} Vis",
-                        art=art_name,
+                        art=art_or(art_name, ""),
                         pawns=int(pawns),
                     )
                 )

@@ -23,7 +23,7 @@ from __future__ import annotations
 from typing import Any, TypedDict, cast
 
 from . import storage
-from .arts import ARTS
+from .arts import ARTS, art_or
 from .commands import SectionOps
 from .form_spec import DialogField, pairs
 from .grids import Grid
@@ -224,7 +224,7 @@ def claim(
         ),
         kind="vis_source",
         name=entry.get("name", ""),
-        art=entry.get("art", ""),
+        art=art_or(entry.get("art"), ""),
         pawns=int(entry.get("pawns") or 1),
         season=entry.get("season", ""),
         physical_form=entry.get("physical_form", ""),

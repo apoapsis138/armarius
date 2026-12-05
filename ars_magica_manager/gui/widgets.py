@@ -72,7 +72,8 @@ from PySide6.QtWidgets import (
 )
 
 from .. import artwork, seat, viewing
-from ..arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES
+from ..arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES, Technique
+from ..arts import Form as ArtForm
 from ..catalog_filters import HIGHEST_LEVEL
 from ..page_summary import Summary
 from ..tables import Table
@@ -1529,7 +1530,7 @@ def table_style(view: QAbstractItemView, p: Palette) -> None:
 def arts_heat_grid(
     totals: dict[tuple[str, str], int],
     p: Palette,
-    on_choose: Callable[[str, str], None],
+    on_choose: Callable[[Technique, ArtForm], None],
     marks: Mapping[tuple[str, str], str] | None = None,
 ) -> QTableView:
     """A total for every Technique (down) and Form (across) as a heat map,

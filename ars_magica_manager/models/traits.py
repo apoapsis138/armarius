@@ -8,7 +8,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from ..arts import FORMS
+from ..arts import FORMS, Form, Technique
 from ..rules import xp as xp_rules
 from .common import (
     WOUND_SOURCES,
@@ -203,7 +203,7 @@ class SpellEffect:
 
     kind: str
     amount: int = 0
-    form: str = ""
+    form: Form | Literal[""] = ""
     no_soak: bool = False
     no_armour: bool = False
     wound: str = ""
@@ -317,8 +317,8 @@ class Spell:
 
     id: str
     name: str
-    technique: str
-    form: str
+    technique: Technique
+    form: Form
     level: int | None = None
     description: str = ""
     requisites: list[str] = field(default_factory=list)

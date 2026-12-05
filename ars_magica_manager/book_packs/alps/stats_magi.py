@@ -38,6 +38,7 @@ import math
 from typing import TYPE_CHECKING
 
 from ... import storage
+from ...arts import Form, Technique
 from ...models import BondPower, Familiar, Possession, ScoredTrait
 from ...rules import lab
 from ..builder import StatBlock, _virtue_flaw, characteristics, paragraphs
@@ -947,7 +948,7 @@ def _cymena(alps: Alps) -> None:
 
 #: The bond qualities the book gives Crucifixo, as invested powers: name,
 #: Technique, Form, level (with unlimited uses), cosmetic trait.
-BOND_POWERS = (
+BOND_POWERS: tuple[tuple[str, Technique, Form, int, str], ...] = (
     (
         "Mental Communication",
         "Creo",

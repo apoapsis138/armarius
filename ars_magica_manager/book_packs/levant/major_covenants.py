@@ -46,6 +46,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from ...arts import ART_BY_NAME
 from ...models.world import FULL
 from ..builder import joined_lines, paragraphs, titled
 from ..generated import Profile, apply
@@ -327,7 +328,7 @@ def _summa(
         covenant,
         f"{owner}'s summa on {art}",
         "Art Summa",
-        art=art,
+        art=ART_BY_NAME[art.lower()],
         level=level,
         quality=quality,
         language=language,

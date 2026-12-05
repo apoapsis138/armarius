@@ -27,9 +27,10 @@ from __future__ import annotations
 
 from collections.abc import Iterator, MutableMapping
 from dataclasses import dataclass
+from typing import Literal
 
 from . import record_links
-from .arts import ARTS
+from .arts import ART_BY_NAME, Art
 from .models import (
     Character,
     Covenant,
@@ -67,9 +68,14 @@ def find_holder(saga: Saga, kind: str, holder_id: str | None) -> Holder | None:
     return None
 
 
+def _art(art: str) -> Art | Literal[""]:
+    """The Art `art` names in any case ("vim" -> "Vim"), or "" for none."""
+    return ART_BY_NAME.get(art.lower(), "")
+
+
 def _title(art: str) -> str:
     """The Art as the lists print it ("vim" -> "Vim")."""
-    return next((a for a in ARTS if a.lower() == art.lower()), art.title())
+    return _art(art) or art.title()
 
 
 def special_stores(
@@ -186,7 +192,7 @@ def _credit(
                     id=f"vis_{new_instance_id()}",
                     kind=STORE,
                     name=name,
-                    art=_title(art),
+                    art=_art(art),
                     pawns=0,
                     location_kind=COVENANT,
                     location_id=holder.id,
@@ -364,7 +370,7 @@ def _record(saga: Saga, holder: Holder, text: str, art: str, pawns: int) -> None
                 name=text,
                 category="Vis",
                 vis_pawns=pawns,
-                vis_art=_title(art),
+                vis_art=_art(art),
             )
         )
     else:

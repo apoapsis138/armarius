@@ -23,7 +23,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from . import experiment_text
-from .arts import ART_ABBREVIATIONS
+from .arts import abbreviation
 from .markup import escape, fit, markdown_text
 from .models import (
     LAB_TEXT_KINDS,
@@ -265,8 +265,8 @@ def row_label(
     row = (
         f"{escape(fit(_short_name(book), layout.name))} "
         f"{KIND_SHORT[kind(book)]:<{_KIND_WIDTH}} "
-        f"{ART_ABBREVIATIONS.get(technique, '-'):<{_ART_WIDTH}} "
-        f"{ART_ABBREVIATIONS.get(form, '-'):<{_ART_WIDTH}} "
+        f"{abbreviation(technique, '-'):<{_ART_WIDTH}} "
+        f"{abbreviation(form, '-'):<{_ART_WIDTH}} "
         f"{level(saga, book):>{_LEVEL_WIDTH}} "
         f"{escape(fit(bs.author_name(saga, book) or '-', _AUTHOR_WIDTH))} "
         f"{mark}"
@@ -285,8 +285,8 @@ def text_table(saga: Saga, reader: Character | None, books: list[Book]) -> Table
         cells = [
             escape(_short_name(book)),
             KIND_SHORT[kind(book)],
-            ART_ABBREVIATIONS.get(technique, "-"),
-            ART_ABBREVIATIONS.get(form, "-"),
+            abbreviation(technique, "-"),
+            abbreviation(form, "-"),
             str(level(saga, book)),
             escape(bs.author_name(saga, book) or "-"),
             escape(sigil(saga, book) or "-"),

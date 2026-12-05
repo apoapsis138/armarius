@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, cast, get_args
 
+from ..arts import Art
 from .common import Season, known_fields
 from .ships import Ship
 
@@ -260,7 +261,7 @@ class Possession:
     #: "Major": 1 or 3 off the Ease Factor).
     assists: str = ""
     assistance: str = ""
-    art: str = ""
+    art: Art | Literal[""] = ""
     pawns: int = 0
     season: Season | Literal[""] = ""
     physical_form: str = ""
@@ -273,7 +274,7 @@ class Possession:
     #: THINGS_OF_VIRTUE ("" for one not listed); and an extraordinary
     #: pawn's power's level (None: not known).
     vis_kind: str = ""
-    paired_art: str = ""
+    paired_art: Art | Literal[""] = ""
     virtue_thing: str = ""
     effect_level: int | None = None
     #: vis_source: covered by a Contested (or Indiscreet)

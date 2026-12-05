@@ -40,7 +40,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from .. import book_kinds, book_value, catalog
-from ..arts import ART_BY_NAME
+from ..arts import ART_BY_NAME, art_or
 from ..models import (
     TEXT_LONGEVITY,
     Book,
@@ -515,7 +515,7 @@ def _new_book(
         owner_kind="character",
         owner_id=character.id,
         year_published=plan.year,
-        art=name if sort == "art" else "",
+        art=art_or(name, "") if sort == "art" else "",
         ability=name if sort in ("ability", "mastery") else "",
         spell_id=spell.id if spell else None,
         spell_name=spell.name if spell else "",

@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
+from ..arts import Art, Form, Technique
 from ..rules import xp as xp_rules
 from .agents import Agent
 from .clergy import ChurchCareer
@@ -546,7 +547,7 @@ class Stirps:
     its "invigorated stirps" Progress record's points."""
 
     name: str
-    form: str = ""
+    form: Form | Literal[""] = ""
     level: int = 0
 
     @classmethod
@@ -678,8 +679,8 @@ class CharacterPower:
 
     name: str = ""
     virtue: str = "Lesser Power"
-    technique: str = ""
-    form: str = ""
+    technique: Technique | Literal[""] = ""
+    form: Form | Literal[""] = ""
     level: int = 0
     penetration: int = 0
     range: str = ""
@@ -930,11 +931,11 @@ class Breakthrough:
     discovery_lab_total: int = 0
     discovery_risk: int = 0
     discovery_vis: int = 0
-    discovery_vis_art: str = ""
+    discovery_vis_art: Art | Literal[""] = ""
     discovery_shift: int = 0
     #: The Technique and Form of that experiment (its Lab Text's).
-    discovery_technique: str = ""
-    discovery_form: str = ""
+    discovery_technique: Technique | Literal[""] = ""
+    discovery_form: Form | Literal[""] = ""
     #: Stabilizing: the seasons done of the current attempt.
     stabilizing_seasons: int = 0
     #: After a failed stabilization, the season it must be retried in

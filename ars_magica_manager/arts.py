@@ -1,8 +1,12 @@
 """The fifteen Hermetic Arts: names, abbreviations, lookups and the
 rulebook's description of each."""
 
-TECHNIQUES: tuple[str, ...] = ("Creo", "Intellego", "Muto", "Perdo", "Rego")
-FORMS: tuple[str, ...] = (
+from typing import Literal, TypeIs, get_args
+
+#: The five Techniques, the verbs of Hermetic magic.
+Technique = Literal["Creo", "Intellego", "Muto", "Perdo", "Rego"]
+#: The ten Forms, its nouns.
+Form = Literal[
     "Animal",
     "Aquam",
     "Auram",
@@ -13,8 +17,51 @@ FORMS: tuple[str, ...] = (
     "Mentem",
     "Terram",
     "Vim",
-)
-ART_ABBREVIATIONS: dict[str, str] = {
+]
+#: Any of the fifteen Arts, Techniques then Forms.
+Art = Literal[Technique, Form]
+TECHNIQUES: tuple[Technique, ...] = get_args(Technique)
+FORMS: tuple[Form, ...] = get_args(Form)
+#: All fifteen Arts, Techniques then Forms.
+ARTS: tuple[Art, ...] = get_args(Art)
+
+
+def is_technique(word: object) -> TypeIs[Technique]:
+    """Whether `word` (read from text or a form) is one of the Techniques."""
+    return word in TECHNIQUES
+
+
+def is_form(word: object) -> TypeIs[Form]:
+    """Whether `word` (read from text or a form) is one of the Forms."""
+    return word in FORMS
+
+
+def is_art(word: object) -> TypeIs[Art]:
+    """Whether `word` (read from text or a form) is one of the Arts."""
+    return word in ARTS
+
+
+def technique_or[T: Technique | Literal[""]](
+    word: object, otherwise: T
+) -> Technique | T:
+    """`word` when it is a Technique (read from text or a form), else
+    `otherwise`."""
+    return word if is_technique(word) else otherwise
+
+
+def form_or[T: Form | Literal[""]](word: object, otherwise: T) -> Form | T:
+    """`word` when it is a Form (read from text or a form), else
+    `otherwise`."""
+    return word if is_form(word) else otherwise
+
+
+def art_or[T: Art | Literal[""]](word: object, otherwise: T) -> Art | T:
+    """`word` when it is an Art (read from text or a form), else
+    `otherwise`."""
+    return word if is_art(word) else otherwise
+
+
+ART_ABBREVIATIONS: dict[Art, str] = {
     "Creo": "Cr",
     "Intellego": "In",
     "Muto": "Mu",
@@ -31,15 +78,40 @@ ART_ABBREVIATIONS: dict[str, str] = {
     "Terram": "Te",
     "Vim": "Vi",
 }
-#: All fifteen Arts, Techniques then Forms.
-ARTS: tuple[str, ...] = (*TECHNIQUES, *FORMS)
 #: An Art's proper name from its name in any case ("creo" -> "Creo").
-ART_BY_NAME: dict[str, str] = {art.lower(): art for art in ARTS}
+ART_BY_NAME: dict[str, Art] = {art.lower(): art for art in ARTS}
 #: The same, also accepting the two-letter abbreviation ("cr" -> "Creo").
-ART_LOOKUP: dict[str, str] = ART_BY_NAME | {
-    abbr.lower(): art for art, abbr in ART_ABBREVIATIONS.items()
+ART_LOOKUP: dict[str, Art] = {
+    **ART_BY_NAME,
+    **{abbr.lower(): art for art, abbr in ART_ABBREVIATIONS.items()},
 }
-ART_DESCRIPTIONS: dict[str, str] = {
+
+
+def technique_named(text: str) -> Technique:
+    """The Technique `text` names, in any case or abbreviated ("cr" ->
+    "Creo"); KeyError when it names none."""
+    found = ART_LOOKUP[text.lower()]
+    if not is_technique(found):
+        raise KeyError(text)
+    return found
+
+
+def form_named(text: str) -> Form:
+    """The Form `text` names, in any case or abbreviated ("ig" ->
+    "Ignem"); KeyError when it names none."""
+    found = ART_LOOKUP[text.lower()]
+    if not is_form(found):
+        raise KeyError(text)
+    return found
+
+
+def abbreviation(word: str, otherwise: str = "") -> str:
+    """`word`'s two-letter abbreviation ("Creo" -> "Cr"), or `otherwise`
+    when it names no Art (a free-text word, or "")."""
+    return ART_ABBREVIATIONS[word] if is_art(word) else otherwise
+
+
+ART_DESCRIPTIONS: dict[Art, str] = {
     "Creo": "'I Create' - Creo magic makes things that exist independently into better things of their kind, which includes bringing them into existence from nothing. Things that exist independently are called substances, and include people, trees, and rocks, but do not include colors, weights, and sizes. Creo can thus both create and heal things. Pronounced 'CRAY-oh.'",
     "Intellego": "'I Perceive' - Intellego is the Art of perception. It allows a maga to gather information directly from the forms of things. This information does not deal with the appearances of things, unless Intellego Imaginem magic is used. Rather, it provides information about the actual nature of a thing. Thus, Intellego magic is not deceived by mundane disguises. Pronounced 'in-TEL-le-go.'",
     "Muto": "'I Transform' - By using Muto magic a magus can grant or remove properties something cannot naturally have. Thus, Muto can give a person wings or turn her skin green, or turn a person into a wolf. The difficulty of the magic depends on the extent of the change, so that turning someone's skin green is easy, but turning someone into a golden statue is difficult. Pronounced 'MOO-toe.'",
