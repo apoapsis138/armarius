@@ -45,6 +45,7 @@ from . import (
     dice,
     disease,
     effects,
+    fatigue,
     lab_stats,
     realms,
 )
@@ -361,8 +362,7 @@ def season(saga: Saga | None, character: Character, rng: random.Random) -> Seaso
     """Play out a season's Recovery rolls for every wound (DE p. 405), and
     rest away the Fatigue. A spell's magical aid counts on each roll whose
     interval, from the season's start, its Duration lasts through."""
-    character.fatigue_level = "fresh"
-    character.long_term_fatigue = 0
+    fatigue.set_fatigue(character, "fresh")
     wounds = character.wounds
     found = states(wounds)
     played = Season()

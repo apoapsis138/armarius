@@ -153,5 +153,31 @@ def drop_spent(reputations: list[ScoredTrait]) -> list[str]:
     return sorted(gone)
 
 
+# -- Confidence Points held: the one place they change. A spent point is
+# gone and a character can't spend what they lack; there is no limit to
+# how many they hold (DE p. 29). --
+
+
 def award(character: Character, points: int) -> None:
+    """Give the character `points` Confidence Points (none for less)."""
     character.background.confidence_points += max(0, points)
+
+
+def spend(character: Character, points: int) -> int:
+    """Take up to `points` Confidence Points, never below none. Returns
+    those taken."""
+    background = character.background
+    taken = max(0, min(points, background.confidence_points))
+    background.confidence_points -= taken
+    return taken
+
+
+def points_problem(points: int) -> str | None:
+    """Why typed Confidence Points can't stand; None if they can."""
+    return "Confidence Points can't be negative (DE p. 29)." if points < 0 else None
+
+
+def set_points(character: Character, points: int) -> None:
+    """Put the character's Confidence Points at `points` (0 or more), as
+    the storyguide types them."""
+    character.background.confidence_points = max(0, points)

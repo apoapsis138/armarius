@@ -224,8 +224,7 @@ def purify(
     if why := purification_choice_problem(target, chosen):
         raise ValueError(why)
     score = record.decrepitude - 1
-    record.decrepitude = score
-    record.decrepitude_points = aging.points_for_score(score)
+    aging.set_decrepitude(record, score)
     changes = [f"Decrepitude {score + 1} -> {score}."]
     seen = record.apparent_age if record.apparent_age is not None else age
     if seen is not None:
@@ -234,7 +233,7 @@ def purify(
     for name, taken in chosen.items():
         if taken <= 0:
             continue
-        record.aging_points[name] -= taken
+        aging.take_points(record, name, taken)
         changes.append(f"{plural(taken, 'Aging Point')} off {name.capitalize()}.")
     return changes
 

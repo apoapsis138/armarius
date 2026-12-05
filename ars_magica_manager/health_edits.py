@@ -16,7 +16,7 @@ from typing import Protocol
 from .commands import Act, Confirm
 from .markup import escape
 from .models import Character, FatigueLevel, Wounds
-from .rules import recovery, virtue_states
+from .rules import fatigue, recovery, virtue_states
 
 SOURCE = (
     "Ars Magica Definitive Edition, Fatigue and Wounds, pp. 403-405; "
@@ -45,7 +45,7 @@ def set_fatigue(record: HasFatigue, level: FatigueLevel) -> Act | None:
 def fatigue_to(record: HasFatigue, level: FatigueLevel) -> list[str] | None:
     """Put `record` at `level`, as Health's chip and the Edit Fatigue form
     do: the notes it ends with (a character's Ríastradh ended), or None."""
-    record.fatigue_level = level
+    fatigue.set_fatigue(record, level)
     if not isinstance(record, Character):
         return None
     return [escape(line) for line in virtue_states.end_at_unconscious(record)] or None

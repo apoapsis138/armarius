@@ -66,7 +66,8 @@ Sanctum** and creates one that's theirs.
 
 The header names the character. Its **Edit** button edits the Setting,
 Covenant, Type, Confidence Score and Confidence Points, the Size, and for a
-magus the Assigned Laboratory. The True Faith Score and Faith Points show
+magus the Assigned Laboratory. It won't save Confidence Points below 0 (DE
+p. 29). The True Faith Score and Faith Points show
 only for a character who can have them. At a Glance shows most of these
 (see [Description](help:tab-description)).
 
@@ -567,7 +568,10 @@ This is the same record, shown here too.
 
 Decrepitude, the Effects of Aging and the Warping Score and Points, typed
 in with the **Edit** button of the Aging section. Warping and Decrepitude
-also show as dials in the header.
+also show as dials in the header. The form won't save Warping Points that
+would have raised the Score (at Score 1, 0 to 9: 10 more make Score 2; DE
+p. 389), nor a Decrepitude outside 0 to 5 (DE p. 392). An older saga with
+either out of range opens with them put right.
 
 The same form has Gain Warping Points now, for points gained from one
 event. Two or more at once take a magus to the edge of Wizard's Twilight.
@@ -724,7 +728,9 @@ Fatigue Quality takes no fatigue penalty at all (Realms of Power: Magic
 p. 40).
 
 Click a Fatigue level (Fresh to Unconscious) to set the Fatigue Level to
-it at once, with no form. The lit one is the level now. Click the Light,
+it at once, with no form. The lit one is the level now. Long-term Fatigue
+is among the levels lost, so going back up a level brings it down with
+them (DE p. 404). Click the Light,
 Medium or Heavy box to add one wound of that kind; the box shows how many
 there are. Hover over a box with wounds and a small **−** appears at its
 corner: click it, or right-click the box, to heal one. Click the

@@ -22,8 +22,8 @@ from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import BULLET, escape
 from .models import Character, Progress, Saga, VirtueFlawDef, VirtueFlawInstance
+from .rules import confidence, derived, dice
 from .rules import creation_characteristics as cch
-from .rules import derived, dice
 from .rules import divine_state as ds
 from .rules import font_of_knowledge as fok
 from .rules import gods_aid as aid
@@ -774,7 +774,7 @@ def apply_aid(
     if spent == "Faith":
         character.background.faith_points -= 1
     else:
-        character.background.confidence_points -= 1
+        confidence.spend(character, 1)
     rolled = dice.roll(rng, total, botch_dice=holy.AID_BOTCH_DICE, saga=saga)
     aim = str(values.get("aim") or "").strip()
     if rolled.die.botched:

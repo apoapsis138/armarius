@@ -609,7 +609,7 @@ def age_character(
     if result.any_points:
         # The player chooses where they go; their Decrepitude counts now,
         # before any Crisis (DE p. 392).
-        aging.decrepitude_points += result.any_points
+        aging_rules.add_decrepitude(aging, result.any_points)
         aging.aging_due += [
             f"{aging_rules.ANY_POINT}, {season} {year}: any Characteristic "
             f"(suggested: {name.title()})"
@@ -619,7 +619,6 @@ def age_character(
             f"{plural(result.any_points, 'Aging Point')} in any Characteristic: the "
             "player places them (Place Aging Points)."
         )
-    aging.decrepitude = aging_rules.decrepitude_score(aging.decrepitude_points)
     if result.crisis:
         with chance.rolling(raw, f"{character.name}'s Crisis{dice_at}"):
             notes += _aging_crisis(

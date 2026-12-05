@@ -1,0 +1,1 @@
+**Aging & Warping keeps Warping and Decrepitude in range.** The form now refuses Warping Points that would have raised the Warping Score, and a Decrepitude outside 0 to 5, saying why. A saga saved with either out of range opens with the Warping Score worked out from all its points and Decrepitude brought back to 5.

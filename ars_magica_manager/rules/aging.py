@@ -29,7 +29,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
-from ..models import Character, Saga
+from ..models import Aging, Character, Saga
 from . import animal_aging, dice, effects, sites
 from .scores import character_source
 
@@ -82,6 +82,34 @@ def points_for_score(score: int) -> int:
     return DECREPITUDE_POINTS[max(0, min(score, 5))]
 
 
+#: The highest Decrepitude: bedridden and dying (DE p. 392).
+MAX_DECREPITUDE = len(DECREPITUDE_POINTS) - 1
+
+
+def decrepitude_problem(score: int) -> str | None:
+    """Why a typed Decrepitude can't stand; None if it can."""
+    if 0 <= score <= MAX_DECREPITUDE:
+        return None
+    return (
+        f"Decrepitude must be 0 to {MAX_DECREPITUDE}: at {MAX_DECREPITUDE} the "
+        "character is bedridden and dying (DE p. 392)."
+    )
+
+
+def set_decrepitude(aging: Aging, score: int) -> None:
+    """Put Decrepitude at `score` (0 to 5), its points the least that give
+    it."""
+    aging.decrepitude = max(0, min(score, MAX_DECREPITUDE))
+    aging.decrepitude_points = points_for_score(aging.decrepitude)
+
+
+def add_decrepitude(aging: Aging, points: int) -> None:
+    """Count `points` Aging Points toward Decrepitude, which rises as an
+    Ability does (DE p. 392)."""
+    aging.decrepitude_points += points
+    aging.decrepitude = decrepitude_score(aging.decrepitude_points)
+
+
 def _effects(character: Character, applies_to: str) -> list[effects.Effect]:
     return effects.collect([character_source(character.virtues_flaws)], applies_to)
 
@@ -120,9 +148,7 @@ def add_points(character: Character, name: str, points: int) -> list[str]:
     Decrepitude, and once more than its score (ignoring the sign) it falls
     by one and they start again, unless the character's Aging Points never
     lower Characteristics. Returns what changed."""
-    aging = character.aging
-    aging.decrepitude_points += points
-    aging.decrepitude = decrepitude_score(aging.decrepitude_points)
+    add_decrepitude(character.aging, points)
     return place_points(character, name, points)
 
 
@@ -137,14 +163,33 @@ def place_points(character: Character, name: str, points: int) -> list[str]:
     Characteristic: once more than its score (ignoring the sign) it falls
     by one and they start again, unless Aging Points never lower the
     character's Characteristics. Returns what changed."""
-    aging = character.aging
-    aging.aging_points[name] = aging.aging_points.get(name, 0) + points
     score = getattr(character.characteristics, name)
-    if aging.aging_points[name] > abs(score) and not unaging(character):
-        setattr(character.characteristics, name, score - 1)
-        aging.aging_points[name] = 0
-        return [f"{name.title()} falls to {score - 1:+d}."]
-    return []
+    after = put_points(
+        character.aging.aging_points, name, points, score, unaging(character)
+    )
+    if after == score:
+        return []
+    setattr(character.characteristics, name, after)
+    return [f"{name.title()} falls to {after:+d}."]
+
+
+def put_points(
+    aging_points: dict[str, int], name: str, points: int, score: int, unaging: bool
+) -> int:
+    """Add `points` to the Characteristic `name`'s Aging Points: once more
+    than its `score` ignoring the sign, the score falls by one and they all
+    go (DE p. 391), never when `unaging`. Returns the score after."""
+    aging_points[name] = aging_points.get(name, 0) + points
+    if aging_points[name] > abs(score) and not unaging:
+        aging_points[name] = 0
+        return score - 1
+    return score
+
+
+def take_points(aging: Aging, name: str, points: int) -> None:
+    """Take up to `points` Aging Points off the Characteristic `name`
+    (a Purification), never below none."""
+    aging.aging_points[name] = max(0, aging.aging_points.get(name, 0) - points)
 
 
 AGE_QUICKLY = "vf_age_quickly"

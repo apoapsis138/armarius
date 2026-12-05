@@ -44,7 +44,17 @@ from ..models import (
     Saga,
     Spell,
 )
-from . import casting, dice, harm, library, realm_warping, realms, recovery, warping
+from . import (
+    casting,
+    dice,
+    fatigue,
+    harm,
+    library,
+    realm_warping,
+    realms,
+    recovery,
+    warping,
+)
 from .casting_virtues import ritual_vis
 from .lab import art_score
 
@@ -364,8 +374,7 @@ def take_cost(character: Character, levels: int, said: list[str] | None = None) 
 def rest(character: Character) -> None:
     """Rested until the long-term Fatigue is gone (a night a level, DE p.
     404): Fresh again."""
-    character.fatigue_level = FATIGUE_LEVELS[0]
-    character.long_term_fatigue = 0
+    fatigue.set_fatigue(character, FATIGUE_LEVELS[0])
 
 
 def take_season_cost(character: Character, levels: Sequence[int]) -> None:

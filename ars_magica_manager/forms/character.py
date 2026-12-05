@@ -75,6 +75,7 @@ from ..rules import aging as aging_rules
 from ..rules import (
     certamen_styles,
     complexion,
+    confidence,
     creation_characteristics,
     disease,
     experiment,
@@ -491,8 +492,11 @@ def apply_aging(
         result["regimen"] = int(result["regimen"] or 0)
         result["regimen_by"] = result.get("regimen_by") or ""
     aging = character.aging
-    if result["decrepitude"] != aging.decrepitude:
-        aging.decrepitude_points = aging_rules.points_for_score(result["decrepitude"])
+    decrepitude = result.pop("decrepitude")
+    if decrepitude != aging.decrepitude:
+        aging_rules.set_decrepitude(aging, decrepitude)
+    warping = warping_rules.points_for(result.pop("warping_score"))
+    warping_rules.set_total(character, warping + result.pop("warping_points"))
     # Only the fields on the form: the rest (Longevity, Aging Points) stays.
     for key, value in result.items():
         setattr(aging, key, value)
@@ -521,6 +525,17 @@ def apply_aging(
     return [*warped.lines, *follow]
 
 
+def aging_problem(values: dict[str, Any]) -> str | None:
+    """Why the Aging & Warping form can't save as typed: Warping Points
+    past the next Score. The storyguide sees why rather than the app
+    quietly changing what was typed."""
+    return aging_rules.decrepitude_problem(
+        values.get("decrepitude") or 0
+    ) or warping_rules.typed_problem(
+        values.get("warping_score") or 0, values.get("warping_points") or 0
+    )
+
+
 def aging_form(saga: Saga, character: Character) -> Form:
     """The Aging & Warping form, on the one wrapper away from any scene:
     Warping gained now rolls a tradition's answer for them or with the dice
@@ -535,6 +550,7 @@ def aging_form(saga: Saga, character: Character) -> Form:
             "Edit Aging & Warping",
             lambda: aging_fields(found.aging, on, found),
             lambda result: apply_aging(on, found, result, source),
+            validate=aging_problem,
         )
 
     def rolls(values: dict[str, Any]) -> bool:
@@ -1036,12 +1052,12 @@ def apply_character_info(
     for key in (
         "setting",
         "confidence_score",
-        "confidence_points",
         "true_faith_score",
         "faith_points",
         "size",
     ):
         setattr(background, key, result[key])
+    confidence.set_points(character, result["confidence_points"])
     background.church_rank = result.get("church_rank") or ""
     if result.get("fortune_wealthy_in") in ("even", "odd"):
         background.fortune_wealthy_in = result["fortune_wealthy_in"]
@@ -1054,6 +1070,9 @@ def character_info_form(saga: Saga, character: Character) -> Form:
         "Edit Character Info",
         lambda: character_info_fields(saga, character),
         lambda result: apply_character_info(saga, character, result),
+        validate=lambda values: confidence.points_problem(
+            values.get("confidence_points") or 0
+        ),
         live=character_info_live(character),
     )
 

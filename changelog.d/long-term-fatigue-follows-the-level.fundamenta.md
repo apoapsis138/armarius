@@ -1,0 +1,1 @@
+**Long-term Fatigue comes back with the level.** Setting a character's Fatigue from the Health chips or a form now brings their long-term Fatigue down with the levels regained, rather than leaving it behind. A saga saved with more long-term Fatigue than levels lost, or with vis below none, opens with them put right.

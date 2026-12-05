@@ -28,7 +28,7 @@ from ..models import (
     CreaturePower,
     Saga,
 )
-from ..rules import creature_build, divine_build, faerie_build
+from ..rules import creature_build, divine_build, faerie_build, fatigue
 from ..sections import (
     BESTIARY_SECTION,
     CREATURE_ABILITIES_SECTION,
@@ -531,7 +531,7 @@ def health_form(creature: Creature) -> Form:
 
     def apply(values: dict[str, Any]) -> None:
         values = dict(values)
-        creature.fatigue_level = values.pop("level")
+        fatigue.set_fatigue(creature, values.pop("level"))
         creature.wounds = creature.wounds.with_counts(**values)
 
     return Form("Edit Wounds and Fatigue", fields, apply)
