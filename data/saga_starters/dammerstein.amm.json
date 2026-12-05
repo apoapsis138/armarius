@@ -296,7 +296,16 @@
             "name": "Gertrud and the old household",
             "character_id": null,
             "year_born": null,
-            "arrivals": [],
+            "arrivals": [
+              {
+                "count": 2,
+                "year": 1190
+              },
+              {
+                "count": 4,
+                "year": 1210
+              }
+            ],
             "house": null,
             "gift": "",
             "quantity": 6,
@@ -320,7 +329,12 @@
             "name": "Lutz and sons",
             "character_id": null,
             "year_born": null,
-            "arrivals": [],
+            "arrivals": [
+              {
+                "count": 3,
+                "year": 1200
+              }
+            ],
             "house": null,
             "gift": "",
             "quantity": 3,
@@ -429,7 +443,9 @@
             "dwindling": false,
             "dwindling_from": null,
             "dwindled_years": 0,
-            "ship": null
+            "ship": null,
+            "place_id": "the_whispering_well",
+            "place_level": 0
           },
           {
             "id": "vis_hochtannen_resin",
@@ -477,7 +493,9 @@
             "dwindling": false,
             "dwindling_from": null,
             "dwindled_years": 0,
-            "ship": null
+            "ship": null,
+            "place_id": "the_hochtannen",
+            "place_level": 0
           },
           {
             "id": "vis_tarn_images",
@@ -525,7 +543,9 @@
             "dwindling": false,
             "dwindling_from": null,
             "dwindled_years": 0,
-            "ship": null
+            "ship": null,
+            "place_id": "the_mirror_tarn",
+            "place_level": 0
           },
           {
             "id": "vis_abnoba_resin",
@@ -573,7 +593,9 @@
             "dwindling": false,
             "dwindling_from": null,
             "dwindled_years": 0,
-            "ship": null
+            "ship": null,
+            "place_id": "the_abnoba_watchtower",
+            "place_level": 0
           },
           {
             "id": "vis_stock_founders",
@@ -873,7 +895,10 @@
           "manor_list": [],
           "establishments": []
         },
-        "interests_off": [],
+        "interests_off": [
+          "Manors",
+          "Ships"
+        ],
         "charter_of_covenant": {
           "name": "The Founders' Covenant Accord",
           "preamble": "Be it known to all who read this Accord, that in the spring of the year of Our Lord eleven hundred and fifteen, upon the spur above the Schattenbach, five magi of the Order of Hermes laid the seven foundation stones of this house, and swore upon them as here follows.\n\n\u1f18\u03c0\u1f76 \u03c4\u03bf\u03cd\u03c4\u03bf\u03b9\u03c2 \u03c4\u03bf\u1fd6\u03c2 \u03bb\u03af\u03b8\u03bf\u03b9\u03c2 \u03bf\u1f30\u03ba\u03bf\u03b4\u03bf\u03bc\u03bf\u1fe6\u03bc\u03b5\u03bd. (Upon these stones we build.)\n\nI, [name], magus of the Order of Hermes, of the House of [House], do swear upon these seven stones, which lie beneath this house as the work we intend shall lie beneath our lives:\n\nThat I shall hold the Oath of Hermes above this Accord, and this Accord above every other bond.\n\nThat what this house finds, I shall share; what this house keeps, I shall keep; and what this house hides, I shall hide.\n\nThat I shall not turn my Art against any who seal with me, nor suffer another so to do while I may prevent it.\n\nThat I shall sit in the council of this house as one voice among equals, and shall answer for this Accord to that council and to no other.\n\n\u1f4b \u03bc\u03cc\u03bd\u03bf\u03b9 \u03bf\u1f50 \u03b4\u03c5\u03bd\u03ac\u03bc\u03b5\u03b8\u03b1, \u1f41\u03bc\u03bf\u1fe6 \u03b4\u03c5\u03bd\u03ac\u03bc\u03b5\u03b8\u03b1. Quod singuli nequimus, una possumus.\n\nThus sworn by Matthaios of Bonisagus, Kyrillos of Criamon, Nikephoros of Tytalus, Ilona of Tremere and Hildegund of Merinita, each with a hand upon the stones, and set down by Ilona, warden. So mote it be. \u0393\u03ad\u03bd\u03bf\u03b9\u03c4\u03bf.",
@@ -1080,115 +1105,149 @@
             "title": "What drew Matthaios to the Stone House",
             "text": "Matthaios came to Damm\u00ebrstein for the Deeper Vessel.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What drew Kyrillos to the Stone House",
             "text": "Kyrillos came to Damm\u00ebrstein for what lies under the hill.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What drew Hildegund to the Stone House",
             "text": "Hildegund came to Damm\u00ebrstein for the Spinner's court.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What drew Nikephoros to the Stone House",
             "text": "Nikephoros came to Damm\u00ebrstein for the contest.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What drew Ilona to the Stone House",
             "text": "Ilona came to Damm\u00ebrstein because Coeris sent her.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Why the Founders fell apart",
             "text": "Three things broke the Founders of Damm\u00ebrstein, together: jealousy (of Matthaios's Crucible and the claim House Bonisagus might make on its results, and of what Kyrillos kept to himself), pressure from Coeris on Ilona, and ninety years without a result. Trust broke around 1200; after that the vis went unharvested, the pacts lapsed and the household drifted away, until a last quarrel in 1211.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Who knows the Founders' fates",
             "text": "The Founders' fates are known only to Kyrillos, and he has his own agenda.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Matthaios's sealed study",
             "text": "Matthaios's sealed study, off the Echoing Halls, holds his journal of the Deeper Vessel (about 30 of 45 breakthrough points), the insight Lab Texts of his two stabilized Discoveries, which another magus may study a season each to gain the same insight, and an Art Summa on Vim (Level 16, Quality 12).",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The sealed Founders' quarters",
             "text": "The sealed Founders' quarters, in the oldest part of the manor, hold each Founder's personal books (among them Ilona's Rego summa The Rule of the Hand, Level 10, Quality 10, and Nikephoros's Mentem summa Of Minds and Their Doors, Level 10, Quality 9) and a store of mixed vis that was once Nikephoros's cache.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Nikephoros's Mirror of Contest",
             "text": "Nikephoros's Mirror of Contest, which turns a spell of up to the 30th level back on its caster, lies in the sealed Founders' quarters.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Ilona's letters with Benedek",
             "text": "Ilona's letters with Benedek of Tremere lie in the sealed Founders' quarters.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Spinner's Court owes the house three favours",
             "text": "Hildegund of Merinita struck faerie bargains for the Stone House: the Spinner's Court owes it three favours. Calling one in costs the Spinner's price, a secret.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "hildegund_s_peace_with_the_court"
+            ],
+            "id": "dammerstein_the_spinners_court_owes_the_house_three_favours"
           },
           {
             "title": "The third favour",
             "text": "Only Hildegund can call in the third of the Spinner's Court's favours, the half-made one whose price was never named.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "hildegund_s_peace_with_the_court"
+            ],
+            "id": "dammerstein_the_third_favour"
           },
           {
             "title": "Hildegund's silver spindle",
             "text": "Hildegund's talisman, a silver spindle, is hidden in the manor's chapel. Spinning a thread with it at the Spinner's Wheel brings Hildegund back to herself: she knows the year and what she is, and can bargain again. She still cannot leave until the arrears are paid.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Founders' charter",
             "text": "In 1115 Duke Berthold III of Z\u00e4hringen granted \"the spur above the Schattenbach and the valley from the narrows to the springs, with its waters, its land and its people\" to the house that stands on the spur, through a Strassburg notary in Nikephoros's pay. It is the reason Kohlergrund has paid its rent to the Stone House ever since.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ],
+            "id": "dammerstein_the_founders_charter"
           },
           {
             "title": "Where the charter lies",
             "text": "The sealed copy of the Founders' charter lies in the Founders' sealed quarters.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Who could confirm the charter",
             "text": "With the Z\u00e4hringen gone, the Founders' charter is only worth what their heir will confirm: the Emperor's Schultheiss at Offenburg could confirm it, and it would take a story to get him to, not a spell.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ],
+            "id": "dammerstein_who_could_confirm_the_charter"
           },
           {
             "title": "Settling the arrears",
             "text": "The silk pact's arrears are about eighty secrets, one for each skein spun since 1200, and Hildegund is their surety. There are four ways to settle them. (1) Pay them, secret by secret. (2) Bargain them down to great secrets, as in 1180, when one great skein was paid for with a single great secret. A great secret stands for five years of skeins, so four of them would clear the arrears. (3) Call in one of Hildegund's first two favours to clear the house's account. They were bargained \"for the house\", so under her first law the Spinner must honour it. Calling it in still costs her price, a secret, and she will settle no more than the words say, so they must name it exactly: \"the arrears of the silk pact, to the last skein\". (4) If Hildegund is woken, she can finish the third favour by naming its price as the arrears, and so pay for her own freedom. The Spinner will fight this hardest of all, because it gives her nothing she wants.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_spinner_s_court_an_old_pact_unpaid"
+            ],
+            "id": "dammerstein_settling_the_arrears"
           },
           {
             "title": "Storyguide Notes",
             "text": "Hidden Resources (250 Build Points each, not yet found): Matthaios's sealed study; the sealed Founders' quarters (the Mirror is on Nikephoros's card, under Enchanted Devices, until it is found; Ilona's letters are story, not counted in the 250); Hildegund's faerie bargains (the spindle is on Hildegund's card, under Enchanted Devices, until it is found). The bargains' 250 Build Points are split 80, 80 and 90. When a favour is called in, choose what it buys at the Covenants creation costs: vis stores at 1 Build Point per 5 pawns (faerie-spun Vim silk suits it best), an enchanted effect worked by the faeries at 2 Build Points per 5 levels, books on Faerie Lore or Vim, or a season of faerie labour or protection. Calling one in is a natural moment for the Faerie Court Hook to stir. Clearing the arrears with a favour spends 80 Build Points of this Boon. The magi must first learn the bargains exist: from Bargains with the Spinner in the library, from Mother Agathe, or from Kyrillos. (The split, the price and the spindle's rule are this pack's design; Covenants gives only the 250 Build Points.) The legionaries' pay-chest is the serpent's hoard: a story reward, not Build Points. A great secret's five years are the same five years for which the app secures a Contested Resource, so a great secret paid now also secures the silk for five years.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ],
         "hermetic_projects": [],
@@ -2591,29 +2650,35 @@
             "title": "A Lotharingian Tribunal",
             "text": "The Apple Gild, with Oculus Septentrionalis, Triamore, about half of Fengheld's magi and two covenants of Normandy, means to propose a new Lotharingian Tribunal over the Low Countries and the north-west at the Grand Tribunal of 1228.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Waddenzee would join",
             "text": "Waddenzee, though no friend of the Apple Gild, would join its proposed Lotharingian Tribunal to escape the Rhine.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "War beyond the Baltic",
             "text": "The Ash Gild's older members quietly plan war on the Norse wizards beyond the Baltic, which Murion does not oppose.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Eule in Final Twilight",
             "text": "Eule of Fengheld, the likeliest Praeco by age, is in fact in Final Twilight, which her covenant conceals.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ],
         "arguments": [],
-        "maps": []
+        "maps": [],
+        "hall": "amphitheatre",
+        "secret_ballot": false
       }
     ],
     "neighbours": [
@@ -2740,31 +2805,36 @@
             "title": "Four ages on the spur",
             "text": "Four ages lie on top of one another at Damm\u00ebrstein. The cave behind the cliff fa\u00e7ade was a sanctuary of the god the Romans called Mercury, set beside Abnoba, the forest's lady; the Romans raised the watchtower on the ridge; the Founders built the manor in 1115 and, over ninety years, each added to it until it ran right through the hill; and since 1211 it has been a ruin, where the oldest work stood up best.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Mercury fragment",
             "text": "What brought Matthaios to Damm\u00ebrstein was a Cult of Mercury fragment that named \"the place where the glass drinks the gods' gifts\".",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What lies under the hill",
             "text": "What brought Kyrillos to Damm\u00ebrstein is sealed beneath the hill, behind the Sealed Gallery.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The shrine's altar",
             "text": "The fa\u00e7ade in Damm\u00ebrstein's cliff is Celtic, older than Rome's coming; the Romans called its god Mercury. Its altar was a slab of Theran obsidian, now the heart of the Athanor in the Obsidian Crucible.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "What lies under the hill, and what it does to magic, is the saga's to decide. The altar slab's story is on the Obsidian Crucible's card.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -2887,55 +2957,64 @@
             "title": "The shrine",
             "text": "The cave behind the cliff was the sanctuary of a Celtic god whom the Romans called Mercury, as Caesar says the Gauls' chief god was: the pillared fa\u00e7ade is Celtic and older than Rome's coming, the dedication Roman. Its cult kept a Mystery here, \"the place where the glass drinks the gods' gifts\", which is what brought Matthaios.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The altar stone",
             "text": "The glass the cult's fragment meant was the shrine's altar: a single slab of black volcanic glass that drank the offerings laid on it, which the cult said came from an island of fire in the east. In 1115 Matthaios knew it for Theran obsidian, from the island Plato's Atlantis is drowned beside, and in Mythic Europe the glass of a volcano that swallowed a civilisation is magic. So he spent twenty years bringing more from Thera to line the whole cave, and made the cave into the altar. The slab is the heart of the Athanor, the oldest glass in the Crucible, and an ancient magical artefact: a source of insight for Original Research. Theran glass holds vis without decay.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Deeper Vessel",
             "text": "The Obsidian Crucible is Matthaios's instrument for the Deeper Vessel, the Major Breakthrough he sought: a new Hermetic Virtue letting spells take in more vis than the usual limit. He reached about 30 of the 45 breakthrough points it needs.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Matthaios is in the glass",
             "text": "On the last night of 1211 Matthaios opened all his Vim on the altar slab in the Athanor and made himself the Vessel, and the glass took him the way it takes vis. He is a Magic spirit in the Crucible now: the Voice in the Glass. Whoever takes over this laboratory is moving into a dead man's instrument with the dead man still in it.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The last fifteen points",
             "text": "The Voice in the Glass, which is Matthaios, holds the insight for the last 15 breakthrough points of the Deeper Vessel, and a magus who works in the Crucible, speaks Greek and keeps him in vis can have it, one experiment a season.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Built for vis",
             "text": "Everything in the Obsidian Crucible was built for experiment and for getting the most out of vis, which makes it less suited to anything else.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Venetian glassware",
             "text": "The Crucible's glassware is Venetian, bought through a Venetian factor by way of Matthaios's letters to Durenmar: he had the craft to set obsidian, not to blow fine glass.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Rowan Lectern",
             "text": "The Rowan Lectern in the Crucible keeps the Spinner's lesser folk, Might 15 or less, from whoever reads at it; it does not keep out the Spinner.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "The altar slab is a source of insight under Houses of Hermes: True Lineages. The laboratory's specialization is its Lesser Focus. Rows 7-8 and 9 of the table are Matthaios; his card on the Bestiary is The Voice in the Glass. Taking over the laboratory (Take over the laboratory, on its Planning tab): its Refinement is 2 and it already has Predecessor, so the storyguide's secret roll can add no second one. If it is made a magus's laboratory while the covenant is In Creation, it may be treated as that magus's starting laboratory and the season skipped.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -3067,13 +3146,15 @@
             "title": "The tower",
             "text": "The Abnoba Watchtower is a Roman signal tower of the Eighth Legion, raised in 74 when the legion built the Black Forest Road, beside Abnoba's grove (the Hochtannen). Its lowest storey stands: one room, with Abnoba's altar and the lettered walls, and under it the old strongroom, flooded. The upper storeys were timber and are long gone. The Founders took only the plain outer facing for the manor, never a lettered stone, which is why the inscriptions are whole.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Abnoba's grove",
             "text": "The Romans planted seven silver firs on the slope below the Watchtower as Abnoba's grove, and the tower's inscriptions are to the lady of those trees: the Hochtannen. The eldest fir remembers the soldiers burning resin on the tower's altar each winter.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Abnoba's due",
@@ -3119,19 +3200,22 @@
             "title": "Whose silver it is",
             "text": "German custom, which the Sachsenspiegel is writing down about now, gives treasure buried deeper than a plough goes to the king: the legionaries' silver under the Watchtower is the Emperor's, and in the Ortenau the Emperor's officer is the Schultheiss at Offenburg.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Gaius Vettius's story",
             "text": "In 251 the serpent came up out of the springs for the Watchtower's resin, and the century of Gaius Vettius, signifer of the Eighth Legion, kept it asleep by burning Abnoba's due each winter. In 260 the frontier fell and the legions withdrew behind the Rhine. The century was ordered out, but the pay-chest was in the strongroom with the serpent coiled around it: they could not take it, and the signifer could not leave it, because the men's savings were his to keep. Gaius stayed at his post to wait for an officer to relieve him. No one came. That winter no one burned the due, and the serpent woke and killed him at the altar; then it drank and slept. His ghost has kept the watch for nine and a half centuries since.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "How to relieve the signifer",
             "text": "The Holy Roman Emperor is Rome's heir, and Gaius Vettius would accept the Emperor's officer as an officer of Rome. Bring the Schultheiss of Offenburg up the ridge, hand him the chest, and let him dismiss the signifer from the watch: the ghost is relieved, the covenant wins imperial favour, and the Schultheiss is on its side against the baron. Or the covenant keeps the silver quietly, buys Wolfram's debt from Kalb with it, and leaves the ghost on watch.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -3269,25 +3353,29 @@
             "title": "Hildegund at the Wheel",
             "text": "Hildegund of Merinita sits on the second stool at the Wheel, spinning beside the Spinner, half guest and half thread. She is courteous, distracted and glad of company, and she thinks it is still the autumn of 1211.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Hildegund's spindle wakes her",
             "text": "Spinning a thread with Hildegund's silver spindle at the Wheel brings her back to herself.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Hildegund is the forfeit",
             "text": "Hildegund is the silk pact's forfeit: she stays at the Spinner's Wheel until the arrears are paid.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "Hildegund sits at level 2. The forfeit is on the Spinner's Court's card. The roll tables: What she asks when a bargain is struck; Time at the Wheel on leaving the Wheel; The thread pulls when a bound teller fails the roll to speak a spun secret; Gossip at court at a feast or a dance; Iron below when someone carries iron beneath the Hollow's floor; What waits in the webs on the way in.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -3479,49 +3567,60 @@
             "title": "Abnoba's grove",
             "text": "When the Eighth Legion built the Black Forest Road, the Romans planted seven silver firs on the Hochtannen's slope beside their tower, as a grove for Abnoba, the forest's lady, and honoured her in both places: the inscriptions on the ridge are to the lady of these trees.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The trees are the magic",
             "text": "The Hochtannen remember being honoured, and that is their Magic aura. Silver firs live four or five centuries; the eldest seven are about eleven hundred years old, magical trees that would be dead three times over anywhere else. There is no spirit in them: the trees are the magic.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Hochtannen's resin",
             "text": "The eldest seven Hochtannen weep resin at midsummer, a golden resin that smells of honey and lightning: 2 of the grove's 3 pawns of Herbam vis a year; the rest of the grove gives the third. Fell the eldest and the yield falls to 1.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Angering the trees",
             "text": "Take only what the Hochtannen weep, by hand, into a vessel that is not iron, at midsummer, and leave a little on the bark. Cut the bark or tap a tree, and it weeps nothing for seven years. Fell one, and its share is gone for good.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Who knows the grove's rule",
             "text": "Mother Agathe learned the Hochtannen's rule from Hildegund, and she is the only one living who knows it.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The trees remember",
             "text": "\"The trees remember\" is true. An Intellego Herbam reading of the eldest Hochtannen fir hears the Eighth Legion marching up the valley, and sees the soldiers burning resin on the altar in the Watchtower each winter: a clue to the serpent under the tower.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_serpent_under_the_watchtower"
+            ],
+            "id": "the_hochtannen_the_trees_remember"
           },
           {
             "title": "Agathe's share",
             "text": "Mother Agathe gathers the Hochtannen resin as she always has, and will gather it for the Stone House if it asks her properly. She keeps one pawn in three for her remedies and her trouble, so the covenant has 2 pawns a year from her, or all 3 if it gathers itself, breaks the rule and offends her.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The cutting at Durenmar",
             "text": "In 1196 Ricardus Caespuus of Bonisagus came up the valley at Matthaios's invitation to see the Hochtannen, and wrote Of Fir and Resin. Its last chapter, ruined by damp, tells how he took a cutting from the eldest fir and grew it under glass. It lived. A Hochtannen sapling has grown in his glasshouse at Durenmar for twenty-four years, so if the grove falls, Abnoba's last tree is in a Bonisagus's glasshouse. A magus apprenticed at Durenmar may have walked past it a hundred times without knowing what it was.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The axes",
@@ -3537,7 +3636,28 @@
             "title": "Storyguide Notes",
             "text": "A bargain with Agathe, or one great favour, secures the resin as a resource for five years.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
+          },
+          {
+            "title": "Whose resin it is",
+            "text": "Wolfram's grant names timber and game, nothing more. Resin, like honey, mast and pasture, stays with whoever holds the ground, and the Founders' charter gives the Stone House the ground. A man may not use one right to destroy another's, so the Schultheiss at Offenburg would rule that Wolfram may fell the Hochtannen's ordinary firs but not the eldest seven, because felling them destroys the Stone House's resin.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ],
+            "id": "the_hochtannen_whose_resin_it_is"
+          },
+          {
+            "title": "The baron sells the covenant's resin",
+            "text": "The Hochtannen resin Mother Agathe has gathered with Wolfram's leave was never his to give leave for, and the baron has been selling the covenant's vis to the apothecaries of Strassburg since 1216. When the covenant claims it, it takes that money from him: one more grudge, and one more lever.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ],
+            "id": "the_hochtannen_the_baron_sells_the_covenants_resin"
           }
         ]
       },
@@ -3651,85 +3771,99 @@
             "title": "What the tarn shows",
             "text": "Your reflection in the Mirror Tarn is never quite right: it looks startled to be seen, or annoyed, as if you had caught it at something. What it hides when you look is the face you will have. Look long enough and it stops hiding, and shows you as you will be: that is where the valley's saying comes from.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The calm reflection",
             "text": "Only true things are caught out by the Mirror Tarn. A reflection there that is not startled, that meets your eye calmly, belongs to something that is not what it seems: a glamour, an illusion, a faerie in borrowed shape, a spirit wearing a man.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Kyrillos's test",
             "text": "Kyrillos, who walks the Path of Seeming, has come down to the Mirror Tarn for a century to see whether a thing is what it seems, and he still does.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Matthaios cast no reflection",
             "text": "Matthaios cast no reflection in the Mirror Tarn after 1200, and the tarn showed nothing at all where he stood.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Never look too long",
             "text": "Look into the Mirror Tarn from sunrise to sunset and the reflection stops being caught out and looks back at you as itself, and you take its face, the face you will have. It changes your appearance, not your years. B\u00e4rbel of Kohlergrund did, in 1198.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The equinox harvest",
             "text": "At the spring equinox a pane of clear glass laid on the Mirror Tarn lifts the reflection away still held in it: 3 pawns of Imaginem vis a year, one to a pane, lifted with no face over the water.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Never lift your own face",
             "text": "A pane from the Mirror Tarn holding your own face holds it: while the pane is whole your face does not change, and when it breaks every year it held back arrives at once. Orphedra of Dankmar did, in 1187.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The panes",
             "text": "Matthaios made the Mirror Tarn's panes; he had the craft of glass and the spell for it (Breath of the Glassworker). Four are left, packed in wool in a crate in the Founders' tower: three for the harvest and one to spare. A pane can be used again once its vis is spent, but clear glass is not obsidian and the Unnatural Law does not hold it, so it breaks. New panes cost dear at Strassburg, or a magus can make them with Breath of the Glassworker (CrTe 15).",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Who knows how to lift the reflections",
             "text": "Kyrillos knows how to lift the Mirror Tarn's reflections, and Matthaios's notes in his sealed study say so too.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Nine springs lost",
             "text": "No one has lifted the Mirror Tarn's reflections since 1211, and they are gone with the springs.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Orphedra's visit",
             "text": "In the spring of 1187 Orphedra of Merinita came from Dankmar to Hildegund, a sodalis of her House, to see the Mirror Tarn. At the equinox she lifted a pane holding her own reflection and took it home, and before she left she clouded the household's memory of her with her illusions, which is why no one recalls the visit. Her unnaturally smooth skin is the pane's work.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Tarn and the Glass",
             "text": "Orphedra of Dankmar left her study of the Mirror Tarn, The Tarn and the Glass, with Hildegund as the price of her visit in 1187.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Orphedra's pane",
             "text": "The pane holding Orphedra's face is at Dankmar: a lever on a dangerous neighbour, and a reason she might come back.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "The tarn's vis is Imaginem: it changes appearance, not age.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -3819,13 +3953,15 @@
             "title": "The garrison",
             "text": "Burg Schattenbach's garrison is ten hired serjants under Utz the Black, a Rottweil man who has served three lords and buried two: no knights, since a lord this poor keeps none. They are paid from the bridge-penny and the forest penny, and they stay only as long as the pennies come.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Adelheid's accounts",
             "text": "Adelheid, Wolfram von Schattenbach's wife, keeps the manors' accounts, and she knows to the penny how close they are to Kalb.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -3923,13 +4059,21 @@
             "title": "Wolfram doesn't know yet",
             "text": "Wolfram doesn't yet know the Stone House is lived in again. He has heard only that someone has lit the lamps, and he will send a man to look before the year is out.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ],
+            "id": "wolfram_von_schattenbach_wolfram_doesnt_know_yet"
           },
           {
             "title": "Wolfram's lawful claim",
             "text": "Wolfram's grandfather Eberhard, a ministerialis of Duke Berthold IV, was given the keep at the narrows in about 1160, with two manors, the keeping of the narrows, and \"the forest of the Schattenbach\": its timber and its game, through the whole valley. The Founders held the land above the narrows; the Schattenbachs held the trees on it. Two grants from the same house overlap, and for fifty years nobody had to settle it: Eberhard and his son never cut above the narrows, and the Founders never asked them to. So Wolfram does have a right to the Hochtannen's timber, though not to the ground they stand on, the resin, or the rent of the people who live under them.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_schattenbach_fellings"
+            ],
+            "id": "wolfram_von_schattenbach_wolframs_lawful_claim"
           },
           {
             "title": "Wolfram has no confirmed lord",
@@ -3945,7 +4089,8 @@
             "title": "The bridge-penny is unlawful",
             "text": "Wolfram's bridge-penny is unlawful: no lord ever granted a toll at the narrows, and there is no bridge. In April 1220 the Emperor promised the bishops that no new tolls would be raised in their lands without their consent; the Schattenbach timber goes down the Kinzig to Strassburg, so the Bishop of Strassburg and the boatmen's gild both have reasons to care, if someone brings it to them. The toll pays his men: cut it off and he can't keep them.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The forest penny is partly lawful",
@@ -3991,7 +4136,8 @@
             "title": "Storyguide Notes",
             "text": "Magic is the wrong tool for Wolfram. A lord who dies by magic, or a knight charmed out of his rights, brings the Quaesitores and a charge of interfering with mundanes. The ways through are mundane: the charter, the Schultheiss, the bishop and the gild, Kalb's ledger, Mother Agathe, or his daughter. The forest penny is on Kohlergrund's card too; the silver is on the Watchtower's.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -4023,7 +4169,7 @@
               "turned": "The loggers bring news, and a little silver, to the Stone House.",
               "gives_away": [
                 "wolfram_forest_penny",
-                "wolfram_no_lord"
+                "wolfram_von_schattenbach_wolfram_doesnt_know_yet"
               ]
             },
             {
@@ -4037,11 +4183,17 @@
               "turned": "The covenant shows Wolfram the Founders' charter, or has it confirmed at Offenburg: the resin is the Stone House's, and his timber right can't be used to destroy it, so the eldest seven stand. Agathe brokers the rest. Wolfram fells his own lower slopes for Kalb instead, the resin is secured, and the baron owes the Stone House a grudging debt.",
               "gives_away": [
                 "wolfram_kalbs_offer",
-                "wolfram_whose_resin",
-                "wolfram_sells_resin",
+                "wolfram_no_lord",
+                "wolfram_von_schattenbach_wolframs_lawful_claim",
                 "wolfram_spares_agathe",
                 "hochtannen_axes",
-                "agathe_barons_leave"
+                "the_hochtannen_whose_resin_it_is",
+                "the_hochtannen_the_baron_sells_the_covenants_resin",
+                "agathe_barons_leave",
+                "dammerstein_the_founders_charter",
+                "dammerstein_who_could_confirm_the_charter",
+                "wolfram_whose_resin",
+                "wolfram_sells_resin"
               ]
             },
             {
@@ -4054,9 +4206,9 @@
               "stopped": "The fellings turn away from the Hollow.",
               "turned": "Before Martinmas the covenant buys Wolfram's debt from Kalb, or settles the toll and the forest rights at Offenburg: the forest stays with a lord who has to live beside the Stone House, and he owes it.",
               "gives_away": [
+                "kalb_debt_written",
                 "kalb_martinmas",
                 "kalb_sells_debt",
-                "kalb_debt_written",
                 "wolfram_legionaries_silver"
               ]
             }
@@ -4130,6 +4282,18 @@
             "target_id": "the_spinner",
             "note": "Whose Hollow it is",
             "id": "583135c8d520"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "offenburg",
+            "note": "",
+            "id": "d1c927d713a6"
+          },
+          {
+            "kind": "covenants",
+            "target_id": "dammerstein",
+            "note": "",
+            "id": "271cad592743"
           }
         ],
         "arms": {},
@@ -4152,7 +4316,7 @@
         "detail": "Full",
         "ruler": "Konni Matthissohn, the clamp-master",
         "answers_to": null,
-        "realm": "Dominion",
+        "realm": "Divine",
         "place_id": "the_black_forest",
         "place_level": 0,
         "details": {
@@ -4279,79 +4443,110 @@
             "title": "Ilona's wards",
             "text": "Kohlergrund's protection was Ilona's: two Ring wards on one circle drawn round the hamlet, a furrow set with stones, crossing the Schattenbach on a stone sill. Circle Against the Grey Hunter kept out wolves; Ward Against the Pestilent Air kept out the foul airs that carry pestilence. She drew the circle anew every seven years from 1122 to 1206, for the Contest of the Gate.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_warden_outside_the_gate"
+            ],
+            "id": "kohlergrund_ilonas_wards"
           },
           {
             "title": "Why the wolves came back",
             "text": "In the spring of 1213 the flood took the stone sill where Ilona's ward circle round Kohlergrund crosses the Schattenbach, and there was no warden to mend it. That winter the wolves came back. The valley has noticed without knowing why.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_warden_outside_the_gate"
+            ],
+            "id": "kohlergrund_why_the_wolves_came_back"
           },
           {
             "title": "The tax-man",
             "text": "Wolfram's tax-man was never kept out of Kohlergrund by magic: no ward of Ilona's would break the Code. The Founders' charter covered the land above the narrows, and the Schattenbachs never came up. Wolfram's men came in 1213 because the lights had gone out and the wolves were back.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Paying twice",
             "text": "Since 1213 the baron's men have taken a forest penny from every hearth in Kohlergrund, and the burners still leave the old rent at the Stone House gate. Paying twice is breaking them, and they pay a tithe to Gengenbach besides. Before the winter of 1220 is out they will stop paying one of their masters, and it will be the one who looks weaker. Unless the Stone House stands up for them, the rent stops.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "kohlergrund_pays_twice"
+            ],
+            "id": "kohlergrund_paying_twice"
           },
           {
             "title": "Is the forest penny lawful?",
             "text": "Partly. The burners' clamps eat timber, and the timber of the whole valley is Wolfram's by his grandfather's grant, so he may rightly charge for the wood they cut. But he takes it as a penny from every hearth in Kohlergrund, the herders' too, at a rate he set himself, without asking the Founders, who hold the ground. That is why Duke Berthold V let it pass in 1213, and why the Schultheiss at Offenburg would split it: a fair wood-fee from the burners, nothing from the herders. The covenant can secure the rents without a fight by settling a wood-fee with him, or paying it for the burners.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "kohlergrund_pays_twice"
+            ],
+            "id": "kohlergrund_is_the_forest_penny_lawful"
           },
           {
             "title": "Konni the clamp-master",
             "text": "Konni Matthissohn, Grete's son, about 35, is Kohlergrund's clamp-master: he brings the rent up to the gate, and the burners' word is his. He is careful, slow to speak, and owes nobody; he will pay whichever master can keep the baron's men off the clamps.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "kohlergrund_pays_twice"
+            ],
+            "id": "kohlergrund_konni_the_clamp_master"
           },
           {
             "title": "Konni's blood",
             "text": "Konni Matthissohn is Liese's grandson, so he has the King Fir's blood and doesn't know it: the rent, the box under Grete's bed and the King's line are all in one house.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Kohlergrund's priest",
             "text": "Kohlergrund has no church. It belongs to a Kinzig valley parish served from Gengenbach Abbey, and the priest comes up at Easter and Michaelmas to baptise, marry and bless the graves.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Father Anselm and Father Hugo",
             "text": "Father Anselm, who took down Liese's secret in 1190 and sealed it for Grete, is dead. Father Hugo, Kohlergrund's priest now, is young and doesn't know the box exists.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Gengenbach's interest",
             "text": "Gengenbach Abbey takes its tithe from Kohlergrund, and has every reason to want the baron's forest penny stopped: it is a quiet third party.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "kohlergrund_pays_twice"
+            ],
+            "id": "kohlergrund_gengenbachs_interest"
           },
           {
             "title": "The rent at the gate",
             "text": "From 1212 to 1220 Kohlergrund's rent was left at the Stone House gate and Kyrillos's handful of old servants took it in. The charcoal went into the hearths; the coin, about two pounds of pennies, is in a chest in the gatehouse, the covenant's to find.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "B\u00e4rbel",
             "text": "B\u00e4rbel, a herder's widow of thirty-eight, is the girl who looked into the Mirror Tarn too long. In the summer of 1198, at sixteen, she came home with the face of a woman of forty, and no one knew her. Now at last she looks her age: her face has been waiting for her. She is the one person in the valley who will tell the covenant plainly what the tarn does.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "Ilona's ward spells are on her card. The covenant's Contested Resource Hook on Kohlergrund's rents is the rent stopping; a wood-fee settled under the Contested Resource rule secures them for five years. Its people: a dozen households, about seventy souls, burners at the clamps on the slopes and herders on the valley floor. Grete Liesestochter is the oldest woman down in the hamlet; Mother Agathe, three years older, lives apart at the head of the valley.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -4398,7 +4593,8 @@
             "title": "Kalb holds Wolfram's debts",
             "text": "Rudolf Kalb of Strassburg holds all of Wolfram von Schattenbach's debts. He never comes himself; he sends letters and, once a year, a factor.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "How the debt is written",
@@ -4568,61 +4764,96 @@
             "title": "The pact of 1115",
             "text": "The Founders' pact with the Spinner's Court, made in 1115, was a plain bargain: four skeins of well silk a year, each for one whispered secret.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_spinner_s_court_an_old_pact_unpaid"
+            ],
+            "id": "the_spinner_s_court_the_pact_of_1115"
           },
           {
             "title": "The oath of 1180",
             "text": "In 1180 the Founders wanted more from the Spinner's Court, because Matthaios needed vis for the Deeper Vessel. For one great skein, paid for once with a single great secret, the Spinner asked that the silk pact be sworn again under Binding Oath, with its forfeit. The great skein set the precedent: one great secret may stand for several years of skeins.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_spinner_s_court_an_old_pact_unpaid"
+            ],
+            "id": "the_spinner_s_court_the_oath_of_1180"
           },
           {
             "title": "Agathe carried the forfeit's words",
             "text": "The words of the silk pact's forfeit had to be whispered by someone outside the house, so in 1180 Hildegund sent Agathe down the Well with them.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "mother_agathe_s_silence"
+            ],
+            "id": "the_spinner_s_court_agathe_carried_the_forfeits_words"
           },
           {
             "title": "The pact lapsed",
             "text": "The Founders' silk pact with the Spinner's Court lapsed as the Founders drifted apart, and in 1200 its forfeit fell due.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_spinner_s_court_an_old_pact_unpaid"
+            ],
+            "id": "the_spinner_s_court_the_pact_lapsed"
           },
           {
             "title": "Hildegund paid the forfeit",
             "text": "In the autumn of 1211, after the other Founders had gone their ways, Hildegund of Merinita walked into the Spinner's Hollow to pay the silk pact's forfeit. She was the one who loved it best.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Three favours for going willingly",
             "text": "On the way down into the Hollow in 1211, Hildegund bargained three favours from the Spinner's Court for the house, in return for going willingly.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "hildegund_s_peace_with_the_court"
+            ],
+            "id": "the_spinner_s_court_three_favours_for_going_willingly"
           },
           {
             "title": "The arrears",
             "text": "Hildegund is the surety for the silk pact's arrears: about eighty secrets, one for each skein spun since 1200. When they are paid, or bargained down and paid, the forfeit ends and she may walk out, and the Spinner cannot stop her: the Spinner's own first law and the Binding Oath both hold her to it.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_spinner_s_court_an_old_pact_unpaid"
+            ],
+            "id": "the_spinner_s_court_the_arrears"
           },
           {
             "title": "The Spinner won't name the terms",
             "text": "The Spinner would much rather the silk pact's arrears stayed unpaid, because Hildegund is worth more to her than eighty secrets, so she will haggle, delay and never volunteer the terms.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_spinner_s_court_an_old_pact_unpaid"
+            ],
+            "id": "the_spinner_s_court_the_spinner_wont_name_the_terms"
           },
           {
             "title": "Renewing the pact",
             "text": "Renewing the silk pact with the Spinner's Court now costs a secret that costs the teller something: one that would hurt or shame them, or another's that wasn't theirs to give.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_spinner_s_court_an_old_pact_unpaid",
+              "the_whispering_well_silk"
+            ],
+            "id": "the_spinner_s_court_renewing_the_pact"
           },
           {
             "title": "Storyguide Notes",
             "text": "The Spinner's Court is the Faerie Court Hook, with a Faerie aura of 5 throughout the Hollow. The old pact cost the covenant one whispered secret a year for each skein of well silk. Each renewal is a scene. By the precedent of 1180, one great secret may secure five years of skeins at once, the five years for which the app secures a Contested Resource.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -4655,7 +4886,7 @@
               "gives_away": [
                 "watchtower_pool",
                 "serpent_came_for",
-                "serpent_starving"
+                "the_serpent_under_the_watchtower_the_pool_fills"
               ]
             },
             {
@@ -4671,7 +4902,8 @@
                 "watchtower_abnobas_due",
                 "watchtower_founders_rite",
                 "signifer_kept_asleep",
-                "serpent_first_woke"
+                "the_hochtannen_the_trees_remember",
+                "serpent_starving"
               ]
             },
             {
@@ -4684,6 +4916,8 @@
               "stopped": "It is driven back below, or slain.",
               "turned": "",
               "gives_away": [
+                "the_serpent_under_the_watchtower_the_serpents_hoard",
+                "serpent_first_woke",
                 "watchtower_pay_chest"
               ]
             }
@@ -4727,6 +4961,12 @@
             "target_id": "the_signifer_of_the_ridge",
             "note": "Kept it asleep once",
             "id": "c320886ca8ce"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_hochtannen",
+            "note": "",
+            "id": "98acc7f3b11d"
           }
         ],
         "arms": {},
@@ -4784,49 +5024,57 @@
             "title": "Grete's parents",
             "text": "Grete is J\u00f6rg the Fiddler and Liese's daughter, born in the spring of 1163, the spring after he went down to the Spinner's Wheel; she is 57.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The sealed box",
             "text": "Grete keeps a sealed box under her bed. It holds her mother Liese's secret, written down by the parish priest at her deathbed in 1190. Grete has never read it.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What J\u00f6rg waits for",
             "text": "The secret J\u00f6rg the Fiddler has waited sixty years for is still in the world, and Grete holds it. If it went to the Spinner it would make a thick strand. If it went to J\u00f6rg, he might finally ask to leave.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Liese was the King Fir's daughter",
             "text": "About 1140 a burner's wife of Kohlergrund came home from the high firs with a child that wasn't her husband's: Liese, daughter of the King Fir. Liese grew up fair, quick and a little uncanny, married J\u00f6rg the Fiddler, and never told him: that was the one thing she always held back.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The King's blood in Kohlergrund",
             "text": "Grete's husband Matthis the burner is dead. Her son Konni works the clamps; her daughter Elsbeth is married to Rupert the herder; she has five grandchildren. So the King Fir's blood runs, thin, through a third of Kohlergrund, and none of them know.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Little Liesl",
             "text": "Grete's youngest grandchild, Liesl, has the old uncanniness and sees the small grey folk.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The forbidden verse",
             "text": "Grete stops the children before the last verse of the fiddler's song because her mother Liese made her promise to on her deathbed. She doesn't know why. The verse holds the Spinner's true name.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "Liesl and Grete have Faerie Blood; the rest of the family has nothing. What the box is worth: to the Spinner, a cable straight into the King's lineage, and the means to pay J\u00f6rg at last; to the King, a line he never knew he had; to J\u00f6rg, the answer and the end of waiting; to the covenant, a terribly valuable thing in a burner's widow's house, with Haspel watching who goes down to the Wheel. If J\u00f6rg ever walks out, the first person he meets is his daughter: thirty years older than he looks, and a stranger to him.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -5011,115 +5259,134 @@
             "title": "Why the Founders fell apart",
             "text": "Three things broke the Founders of Damm\u00ebrstein, together: jealousy (of Matthaios's Crucible and the claim House Bonisagus might make on its results, and of what Kyrillos kept to himself), pressure from Coeris on Ilona, and ninety years without a result. Trust broke around 1200; after that the vis went unharvested, the pacts lapsed and the household drifted away, until a last quarrel in 1211.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Kyrillos broke the first rule",
             "text": "Kyrillos broke the Founders' accord's first rule, What the house finds, around 1200, when he read the stone in the lowest gallery and told no one.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Matthaios broke the third rule",
             "text": "Matthaios broke the Founders' accord's third rule, Nothing beyond the house, for thirty years, writing to a sodalis at Durenmar about the Crucible.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Ilona kept the third rule",
             "text": "Ilona was pressed by Coeris to break the Founders' accord's third rule, Nothing beyond the house, and never did.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Why the quarters are still sealed",
             "text": "The Founders' accord's fifth rule, A Founder who leaves, is why the Founders' quarters are still sealed.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The oath's marks",
             "text": "The five Founders swore the silk pact under Binding Oath in 1180. When they let it lapse in 1200, each took a Flaw from it and hid it from the others.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Kyrillos's mark",
             "text": "Kyrillos's mark from the silk pact's Binding Oath: he cannot refuse a whispered question.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Nikephoros's mark",
             "text": "Nikephoros's mark from the silk pact's Binding Oath: every lie he tells is heard as a lie.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Ilona's mark",
             "text": "Ilona's mark from the silk pact's Binding Oath: she cannot cross a threshold, in or out, unless she is invited.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Matthaios's mark",
             "text": "Matthaios's mark from the silk pact's Binding Oath: he casts no reflection in glass or water.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Hildegund's mark",
             "text": "Hildegund's mark from the silk pact's Binding Oath: she heard the Spinner's Wheel every night, until she went down to pay the forfeit.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What Kyrillos believes became of Matthaios",
             "text": "Kyrillos read in the Crucible's glass that Matthaios went into the regio in 1211 and met Final Twilight; but Matthaios casts no reflection, and the glass's memory of that night has a gap the shape of a man, which Kyrillos filled with what he expected.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Matthaios's fate",
             "text": "Matthaios is in the Crucible's glass: on the last night of 1211 he made himself the Vessel, and the Crucible took him the way it takes vis. He is a Magic spirit there now, the Voice in the Glass.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Nikephoros's fate",
             "text": "Kyrillos is sure Nikephoros is alive in the south, and he is: at the threshold of the Cave of Twisting Shadows since 1217, after losing a certamen to Benedek of Tremere at Coeris in 1212.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Ilona's fate",
             "text": "Kyrillos thinks Ilona is alive and silent at Coeris; she is alive, but outside it, in the village under the castle, because Benedek will not invite her in.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Hildegund's fate",
             "text": "Kyrillos hears Hildegund humming in the webs, and she is at the Spinner's Wheel as the silk pact's forfeit.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Kyrillos's purpose",
             "text": "Kyrillos is still under the hill at Damm\u00ebrstein, waiting for younger magi to guard his body while he looks for the Axis Magica.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Who knows the Founders' fates",
             "text": "The Founders' fates are known only to Kyrillos, and he has his own agenda.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "Why it fell is also in the covenant's secrets. Each Founder's character card has the whole of their story. The marks: Kyrillos's is a Lesser Malediction, Nikephoros's a Greater Malediction, Hildegund's a Compulsion. The rules' titles (What the house finds, Nothing beyond the house, A Founder who leaves) are from the Charter.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -5127,14 +5394,21 @@
         "id": "the_valley_of_durenmar",
         "name": "The valley of Durenmar",
         "kind": "place",
-        "summary": "",
+        "summary": "A steep-sided hidden valley some fifteen miles inside the northern Black Forest, about fifteen miles south of Hirsau monastery, with Baden to the north-west. A guard post lower down is enchanted to hide the three-mile track up to it, and the covenant's towers stand below the surrounding treeline. The clearing on the valley floor, split by a stream and unfortified, has a Magic aura of 7 and is protected by the strongest Aegis of the Hearth in the Order; the Cult of Mercury's temple stood here before Bonisagus came in 754. Caves of unknown extent run under the north cliffs, with wild rumours of enslaved gnomes mining gems.\n\nCovenfolk born in the aura all carry Warping, and their longevity is unexplained. A lone fir near the Great Library, the Black Fir, is tolerated for the Perdo vis of its cones; the great vine on the Tower of Bonisagus yields Intellego vis in its sap.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
-        "realm": "",
+        "realm": "Magic",
         "place_id": "the_black_forest",
         "place_level": 0,
         "details": {
+          "aura": 7,
+          "tethers": "",
+          "status": "Known",
+          "known": "In the Order",
+          "levels": [],
+          "effects": [],
+          "triggers": [],
           "tables": [
             {
               "name": "Rumours of the Stone House",
@@ -5148,13 +5422,35 @@
         "favours": [],
         "links": [],
         "arms": {},
-        "secrets": ""
+        "secrets": [
+          {
+            "title": "How the Black Fir came",
+            "text": "The Black Fir was planted over a century ago by the King of the Black Mountain at the edge of the Aegis after his direct attacks failed; when the magi found it gave vis they moved the Aegis boundary to take it in, breaching their own defence.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "part_of": []
+          },
+          {
+            "title": "The Black Fir creeps",
+            "text": "The Black Fir creeps about six inches a year toward the Tower of Bonisagus, and nobody alive remembers it being young. What happens when it reaches the tower or the vine is unknown but likely severe.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "part_of": []
+          },
+          {
+            "title": "The Hochtannen cutting",
+            "text": "In Ricardus Caespuus's glasshouse at Durenmar grows a young silver fir he took as a cutting from the eldest of the Hochtannen in 1196: Abnoba's grove, below Damm\u00ebrstein. It weeps a little golden resin each midsummer. He has never told anyone where it came from, because nobody asked.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "part_of": []
+          }
+        ]
       },
       {
         "id": "the_black_forest_road",
         "name": "The Black Forest Road",
         "kind": "place",
-        "summary": "",
+        "summary": "The only road across the forest, from Offenburg up the Kinzig valley to Rottweil, built in the first century under Vespasian by the Eighth Legion under Cornelius Clemens to shorten the way from Strassburg to Augsburg. Mercurian priests raised magical milestones along it that still ward off the forest's supernatural denizens, so wise travellers camp beside them. The paving is weathered and overgrown but it remains the one way to bring a cart through; the central stretch of nearly thirty miles between Gengenbach monastery and the village of Waldmoessingen on its ruined Roman fort has no human dwelling and takes two days, so one night in the forest cannot be avoided. Bockmen (Faerie, Might 20) lurk along it, and Dankmar lies a few miles to the south. Its own aura is not given; the forest's Faerie 3 lies over it.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
@@ -5162,6 +5458,13 @@
         "place_id": "the_black_forest",
         "place_level": 0,
         "details": {
+          "aura": 0,
+          "tethers": "The Mercurian milestones that ward off the forest's faeries",
+          "status": "Known",
+          "known": "In the Tribunal",
+          "levels": [],
+          "triggers": [],
+          "effects": [],
           "tables": [
             {
               "name": "On the road to the Schattenbach",
@@ -5181,7 +5484,7 @@
         "id": "the_spinner_s_court_an_old_pact_unpaid",
         "name": "The Spinner's Court: an old pact, unpaid",
         "kind": "story",
-        "summary": "The Stone House's old pact with the Spinner's Court, silk for whispered secrets, went unkept when the Founders fell apart, and the Court is wary of the house's new masters.",
+        "summary": "The Court is Wary of the Stone House. The silk pact passes with the house, and so do its arrears. Renewing the pact means settling, or bargaining down, that debt.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
@@ -5189,12 +5492,45 @@
         "place_id": null,
         "place_level": 0,
         "details": {
-          "story_kind": "Threat",
-          "lead": "creatures:the_spinner",
+          "story_kind": "Opportunity",
+          "lead": "neighbours:the_spinner_s_court",
           "concerns": [
             "covenants:dammerstein"
           ],
-          "covenant": "dammerstein"
+          "covenant": "dammerstein",
+          "stages": [
+            {
+              "title": "Down to the Wheel",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "The Court is Wary of the Stone House; Hush sets the terms.",
+              "missed": "The arrears stand, and the Spinner haggles, delays and never volunteers the terms.",
+              "taken": "",
+              "gives_away": [
+                "the_spinner_s_court_the_pact_of_1115",
+                "the_spinner_s_court_the_oath_of_1180",
+                "the_spinner_s_court_the_pact_lapsed",
+                "the_spinner_s_court_the_arrears",
+                "the_spinner_s_court_the_spinner_wont_name_the_terms"
+              ]
+            },
+            {
+              "title": "Settling the arrears",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "",
+              "missed": "About 1228 Hildegund becomes a thread of the Spinner's new story and is lost to the house.",
+              "taken": "The forfeit ends and Hildegund may walk out.",
+              "gives_away": [
+                "dammerstein_settling_the_arrears",
+                "the_spinner_s_court_renewing_the_pact",
+                "hildegund_of_merinita_the_surety_for_the_arrears",
+                "hildegund_of_merinita_the_spinners_hoard"
+              ]
+            }
+          ]
         },
         "attitudes": [],
         "favours": [],
@@ -5222,6 +5558,18 @@
             "target_id": "dammerstein",
             "note": "",
             "id": "3f7ae528ff49"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_whispering_well",
+            "note": "",
+            "id": "f0bb6955e8aa"
+          },
+          {
+            "kind": "characters",
+            "target_id": "hildegund_of_merinita",
+            "note": "",
+            "id": "74a46f7c3659"
           }
         ],
         "arms": {},
@@ -5240,7 +5588,7 @@
         "id": "the_whispering_well_silk",
         "name": "The Whispering Well silk",
         "kind": "story",
-        "summary": "Four pawns of Vim a year, spun on the Whispering Well's webs and taken only at the Spinner's pleasure. The Founders' pact for it has lapsed, and she will want any new one on her terms.",
+        "summary": "Four pawns of Vim a year, spun on the webs since 1200 and taken only at the Spinner's pleasure. Every skein the covenant takes is Might she cannot spend, so she will want the pact renewed on her terms.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
@@ -5253,7 +5601,22 @@
           "concerns": [
             "covenants:dammerstein"
           ],
-          "covenant": "dammerstein"
+          "covenant": "dammerstein",
+          "stages": [
+            {
+              "title": "A skein of well silk",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "The silk in the Well's shaft, holding a year's whispers.",
+              "missed": "The silk stays at the Spinner's pleasure.",
+              "taken": "Four pawns of Vim a year while the pact holds.",
+              "gives_away": [
+                "the_spinner_s_court_renewing_the_pact",
+                "the_spinner_her_web_of_secrets"
+              ]
+            }
+          ]
         },
         "attitudes": [],
         "favours": [],
@@ -5281,6 +5644,12 @@
             "target_id": "dammerstein",
             "note": "",
             "id": "f519cf6f33ad"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_spinner_s_hollow",
+            "note": "",
+            "id": "89e20b5c7bf2"
           }
         ],
         "arms": {},
@@ -5312,7 +5681,37 @@
           "concerns": [
             "covenants:dammerstein"
           ],
-          "covenant": "dammerstein"
+          "covenant": "dammerstein",
+          "stages": [
+            {
+              "title": "Learning of the bargains",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "Bargains with the Spinner in the library, Mother Agathe, or Kyrillos.",
+              "missed": "",
+              "taken": "",
+              "gives_away": [
+                "dammerstein_the_spinners_court_owes_the_house_three_favours",
+                "hildegund_of_merinita_her_three_favours",
+                "the_spinner_s_court_three_favours_for_going_willingly"
+              ]
+            },
+            {
+              "title": "The third favour",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "",
+              "missed": "",
+              "taken": "",
+              "gives_away": [
+                "dammerstein_the_third_favour",
+                "hildegund_of_merinita_the_unfinished_favour",
+                "the_spinner_the_dropped_stitch"
+              ]
+            }
+          ]
         },
         "attitudes": [],
         "favours": [],
@@ -5340,6 +5739,24 @@
             "target_id": "dammerstein",
             "note": "",
             "id": "37a6af124643"
+          },
+          {
+            "kind": "creatures",
+            "target_id": "the_spinner",
+            "note": "",
+            "id": "2ee0ec48f550"
+          },
+          {
+            "kind": "characters",
+            "target_id": "mother_agathe",
+            "note": "",
+            "id": "85f7aceeb2be"
+          },
+          {
+            "kind": "characters",
+            "target_id": "kyrillos_of_criamon",
+            "note": "",
+            "id": "ff28e66afc23"
           }
         ],
         "arms": {},
@@ -5371,7 +5788,36 @@
           "concerns": [
             "region"
           ],
-          "covenant": "dammerstein"
+          "covenant": "dammerstein",
+          "stages": [
+            {
+              "title": "The challenge",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "A legionary on the ridge on winter nights.",
+              "missed": "",
+              "taken": "",
+              "gives_away": [
+                "the_signifer_of_the_ridge_who_the_signifer_was",
+                "the_signifer_of_the_ridge_gaius_vettiuss_story"
+              ]
+            },
+            {
+              "title": "Relieving the watch",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "",
+              "missed": "The covenant keeps the silver quietly, and the ghost stays on watch.",
+              "taken": "The ghost is relieved, the covenant wins imperial favour, and the Schultheiss is on its side against the baron.",
+              "gives_away": [
+                "the_signifer_of_the_ridge_how_to_relieve_the_signifer",
+                "the_signifer_of_the_ridge_the_pay_chest",
+                "the_signifer_of_the_ridge_whose_silver_it_is"
+              ]
+            }
+          ]
         },
         "attitudes": [],
         "favours": [],
@@ -5387,6 +5833,12 @@
             "target_id": "the_abnoba_watchtower",
             "note": "The tower he guards",
             "id": "2869b25cf7b9"
+          },
+          {
+            "kind": "neighbours",
+            "target_id": "offenburg",
+            "note": "",
+            "id": "7579bb6f130e"
           }
         ],
         "arms": {},
@@ -5405,7 +5857,7 @@
         "id": "kohlergrund_pays_twice",
         "name": "Kohlergrund pays twice",
         "kind": "story",
-        "summary": "The charcoal-burners of Kohlergrund have paid the Stone House its due all these years, and the baron's men come to the hamlet too. They are waiting to see what kind of master has come.",
+        "summary": "The burners pay the baron a forest penny and the Stone House its rent, and can't go on paying both.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
@@ -5414,11 +5866,29 @@
         "place_level": 0,
         "details": {
           "story_kind": "Threat",
-          "lead": "neighbours:wolfram_von_schattenbach",
+          "lead": "neighbours:kohlergrund",
           "concerns": [
             "covenants:dammerstein"
           ],
-          "covenant": "dammerstein"
+          "covenant": "dammerstein",
+          "stages": [
+            {
+              "title": "Before winter is out",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "Bread at the gate; Konni bringing the rent up.",
+              "ignored": "They stop paying whichever master looks weaker, and unless the Stone House stands up for them, the rent stops.",
+              "stopped": "A wood-fee settled with the baron secures the rents for five years.",
+              "turned": "",
+              "gives_away": [
+                "kohlergrund_paying_twice",
+                "kohlergrund_is_the_forest_penny_lawful",
+                "kohlergrund_konni_the_clamp_master",
+                "kohlergrund_gengenbachs_interest"
+              ]
+            }
+          ]
         },
         "attitudes": [],
         "favours": [],
@@ -5458,7 +5928,7 @@
         "id": "mother_agathe_s_silence",
         "name": "Mother Agathe's silence",
         "kind": "story",
-        "summary": "Mother Agathe, the wise woman at the head of the valley, wants things the Stone House might give her: her tongue free, the Hochtannen left standing, and Hildegund home.",
+        "summary": "The wise woman at the head of the valley wants her tongue free, and she would give a great deal to see Hildegund home.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
@@ -5471,7 +5941,36 @@
           "concerns": [
             "region"
           ],
-          "covenant": "dammerstein"
+          "covenant": "dammerstein",
+          "stages": [
+            {
+              "title": "What she cannot say",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "",
+              "missed": "",
+              "taken": "",
+              "gives_away": [
+                "mother_agathe_down_the_well_in_1180",
+                "mother_agathe_her_silence",
+                "mother_agathe_the_real_price_of_the_pact",
+                "the_spinner_s_court_agathe_carried_the_forfeits_words"
+              ]
+            },
+            {
+              "title": "Iron shears",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "",
+              "missed": "",
+              "taken": "",
+              "gives_away": [
+                "mother_agathe_iron_shears"
+              ]
+            }
+          ]
         },
         "attitudes": [],
         "favours": [],
@@ -5499,6 +5998,12 @@
             "target_id": "hildegund_of_merinita",
             "note": "Who taught her",
             "id": "d8671d276fc8"
+          },
+          {
+            "kind": "places",
+            "target_id": "the_whispering_well",
+            "note": "",
+            "id": "afab13975b8b"
           }
         ],
         "arms": {},
@@ -5517,7 +6022,7 @@
         "id": "the_warden_outside_the_gate",
         "name": "The warden outside the gate",
         "kind": "story",
-        "summary": "Ilona of Tremere, the Founders' warden and the author of their accord, left the Stone House in the spring of 1212, and no one has kept the valley's wards since.",
+        "summary": "Ilona of Tremere, the Founders' warden and the author of their accord, left the Stone House in the spring of 1212.",
         "detail": "Sketch",
         "ruler": "",
         "answers_to": null,
@@ -5530,7 +6035,64 @@
           "concerns": [
             "covenants:dammerstein"
           ],
-          "covenant": "dammerstein"
+          "covenant": "dammerstein",
+          "stages": [
+            {
+              "title": "The wards are down",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "Wolves back in Kohlergrund since 1213.",
+              "missed": "",
+              "taken": "",
+              "gives_away": [
+                "kohlergrund_ilonas_wards",
+                "kohlergrund_why_the_wolves_came_back",
+                "ilona_of_tremere_why_the_valleys_wards_lapsed"
+              ]
+            },
+            {
+              "title": "Where Ilona went",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "",
+              "missed": "",
+              "taken": "",
+              "gives_away": [
+                "ilona_of_tremere_outside_coeris",
+                "ilona_of_tremere_her_mark",
+                "ilona_of_tremere_which_rumours_are_true",
+                "benedek_of_tremere_ilona_at_his_gate"
+              ]
+            },
+            {
+              "title": "An invitation home",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "",
+              "missed": "",
+              "taken": "She comes back, the covenant's warden again if it wants her.",
+              "gives_away": [
+                "ilona_of_tremere_how_to_bring_her_home"
+              ]
+            },
+            {
+              "title": "Is Nikephoros alive?",
+              "year": null,
+              "season": "",
+              "at": null,
+              "clues": "",
+              "missed": "",
+              "taken": "",
+              "gives_away": [
+                "nikephoros_of_tytalus_he_is_alive",
+                "nikephoros_of_tytalus_at_the_cave_still",
+                "ilona_of_tremere_what_nikephoros_thinks_of_her"
+              ]
+            }
+          ]
         },
         "attitudes": [],
         "favours": [],
@@ -5558,6 +6120,12 @@
             "target_id": "dammerstein",
             "note": "",
             "id": "939690b9f994"
+          },
+          {
+            "kind": "places",
+            "target_id": "kohlergrund",
+            "note": "",
+            "id": "98811cfb295d"
           }
         ],
         "arms": {},
@@ -6489,97 +7057,113 @@
             "title": "The stone in the lowest gallery",
             "text": "Everyone at Damm\u00ebrstein had their transgressions; Kyrillos's was the one that set the rest alight. Around 1200 he read the memory of a stone in the lowest gallery and saw the first piece of the secret: where the way in lies, and that it opens only for one who has seen through Seeming. He told no one. When the others learned he had kept it, the jealousy already there (over Matthaios's Crucible and the claim House Bonisagus might make on it), the pressure Ilona was under from Coeris, and ninety years without a result did the rest.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What he believes became of Matthaios",
             "text": "Kyrillos read in the Crucible's glass that Matthaios went into the regio one last night in 1211 and did not come out the same way; he thinks it was Final Twilight. He tells no one unless it serves him.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The gap in the glass",
             "text": "Kyrillos is wrong about Matthaios: the Crucible's memory of that night has a gap the shape of a man, where the glass could not see Matthaios, and Kyrillos filled it with what he expected. Matthaios is in the glass.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What he believes became of Nikephoros",
             "text": "Kyrillos is sure Nikephoros is alive, and still contesting the secret somewhere in the south.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What he believes became of Ilona",
             "text": "Kyrillos believes Ilona is alive at Coeris and silent, which worries him more than any threat.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Hildegund's humming",
             "text": "Kyrillos watched Hildegund go down into the Spinner's Hollow in the autumn of 1211, and she never came out. On still nights since, he has heard her humming down there, a murmur from deeper in the webs than the Hollow ought to go. He has never gone after her, and he has never told anyone she is alive.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Axis Magica",
             "text": "Kyrillos believes the last part of the way in needs the Station from Which to Ignore the Real, and that Damm\u00ebrstein's regio may lead to the Axis Magica.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Why he wants younger magi",
             "text": "Kyrillos needs younger magi to guard his body while his spirit travels, and he will recruit them without telling them why.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "His mark",
             "text": "The silk pact was a Binding Oath, and Kyrillos let it lapse with the others. Around 1200 he was warned by a memory of grey thread, and took no notice. Since then he has carried a faerie Flaw he has never explained: he cannot refuse a question asked of him in a whisper, though he may answer as obliquely as he likes. The other Founders were marked too, each in their own way.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What Nikephoros learned from him",
             "text": "Nikephoros found out Kyrillos's mark. In the last quarrel of 1211 he whispered his question, and Kyrillos had to answer: the last part of the way in needs the Station from Which to Ignore the Real, which is reached only at the Axis Magica. Kyrillos knows Nikephoros knows, and that is why he is sure his old friend is somewhere in the south.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Why he won't pay the arrears",
             "text": "Kyrillos swore the Binding Oath of 1180 with the others, so he knows the forfeit to the word, and he knows that paying the arrears, or bargaining them down, would free Hildegund. He has not paid them. The secrets would have to be his own, and the Spinner always comes at last to the secret you would least want spun. For him that is the way in under the hill. He fears giving her that more than he loves Hildegund, and he knows it.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "His love for Hildegund",
             "text": "Kyrillos's love for Hildegund is philia and pragma, not eros: the friendship of equals who chose the same road, and the patient, practical love of a century of keeping one house together, since she came north at twenty-one and laughed at his questions. It is not a lover's.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "His guilt",
             "text": "It was Kyrillos's silence about the stone that broke the house, let the pact lapse and sent Hildegund down to the Wheel. He carries that too.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "\"Go, then\"",
             "text": "Kyrillos's \"Go, then\" in the spring of 1212 was the invitation that let Ilona out of the house. He doesn't know her mark, so he doesn't know that.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Mirror Tarn",
             "text": "Reflections in the Mirror Tarn look startled or annoyed to be seen; one that meets the eye calmly belongs to something that isn't what it seems. For a century Kyrillos has gone down to the water to test a thing, and he still does. He knows how to lift the reflections at the equinox.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "His mark is on his sheet as Lesser Malediction, outside the Virtue balance. Matthaios is the Voice in the Glass, on the Bestiary. One of The Founders of Damm\u00ebrstein: the faction card, under The Region, Factions, has the five's accord, Diary, marks and fates together.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ],
         "links": [],
@@ -7194,49 +7778,57 @@
             "title": "He is in the glass",
             "text": "Matthaios is in the Crucible's glass. On the last night of 1211, after the last quarrel, he opened all the Vim he had left in the Athanor and cast it into his own body, to be the Vessel himself. The Theran glass drinks whatever vis is opened in it. A reflection is the one thing that stays outside the glass, and since 1200 he had none, so the glass drank him too. He is a Magic spirit there now: the Voice in the Glass.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Deeper Vessel",
             "text": "Matthaios sought the Deeper Vessel, a Major Breakthrough: the new Hermetic Virtue it would give lets a spell take in more vis than the usual limit. He reached about 30 of its 45 breakthrough points. The spirit in the glass holds the insight for the last 15.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "His sealed study",
             "text": "Matthaios's sealed study in the Echoing Halls holds his journal, the insight Lab Texts of his two stabilized Discoveries, and his revised On the Bounds of Power (Level 16, Quality 12), which he never let out of the study; the library has the first version.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "His mark",
             "text": "Each Founder took a Flaw from the Binding Oath for letting the silk pact lapse in 1200, and each hid it from the others. Matthaios's: he casts no reflection in glass or water. He hid it even from Kyrillos.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The gap Kyrillos filled",
             "text": "Kyrillos read the Crucible's memory of the night Matthaios vanished and found a gap the shape of a man, where the glass could not see Matthaios, and filled it with what he expected: Final Twilight.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What the Order says",
             "text": "Rumours, none confirmed: that Matthaios went home to Thebes in disgrace; that he is at Durenmar under another name; that he went into the Crucible one night and never came out. The last is true.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The tarn's panes",
             "text": "The Mirror Tarn's panes were Matthaios's: clear glass he made from 1120 for the equinox harvest. Four are left, in the Founders' tower.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "This card keeps him as he was in 1211; the spirit is The Voice in the Glass, on the Bestiary. His mark is a Lesser Malediction, outside the Virtue balance. One of The Founders of Damm\u00ebrstein: the faction card, under The Region, Factions, has the five's accord, Diary, marks and fates together.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ],
         "links": [
@@ -7983,79 +8575,98 @@
             "title": "He is alive",
             "text": "Nikephoros is alive. He left Damm\u00ebrstein in the winter of 1211, and in the summer of 1212 rode to Coeris and challenged Benedek of Tremere to certamen for hounding Ilona. He lost, badly. He cannot lie about it, so he has never told it, and the Tribunal decided he must be dead.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_warden_outside_the_gate"
+            ],
+            "id": "nikephoros_of_tytalus_he_is_alive"
           },
           {
             "title": "The answer he whispered for",
             "text": "In 1211 Nikephoros had whispered his question to Kyrillos, and learned the answer: the last part of the way in needs the Station from Which to Ignore the Real, reached only at the Axis Magica. That is the regio of the Cave of Twisting Shadows, House Criamon's home in the Alps.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The road south",
             "text": "In 1216 Nikephoros was in Venice buying maps, and by 1217 he was at the Cave of Twisting Shadows.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "At the Cave still",
             "text": "Nikephoros is at the Cave of Twisting Shadows still, in 1220. He means to win the way through by contest. The Criamon will not contest him; they answer with enigmas. And he can no longer bluff, because every lie he tells is heard as one. It is the only contest he has ever lost by being honest.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_warden_outside_the_gate"
+            ],
+            "id": "nikephoros_of_tytalus_at_the_cave_still"
           },
           {
             "title": "A rival for Kyrillos's door",
             "text": "Nikephoros is a rival for the same door Kyrillos wants, and he could come north for allies, or for his Mirror.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Ilona and Nikephoros",
             "text": "Ilona and Nikephoros: pragma, not a romance. It is no young lovers' affair but the deep, abiding love of ninety-seven years of knowing, testing and respecting each other, of truly knowing someone and valuing what you find. He is a Greek and a Tytalus, and he honours someone by testing them with everything he has; she is the one person at Damm\u00ebrstein who never once lost to him and never once gloated. Neither has ever said it. Both, now, long to be together again.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "His mark",
             "text": "Each Founder took a Flaw from the Binding Oath for letting the silk pact lapse in 1200, and each hid it from the others. Nikephoros's: every lie he tells is heard as a lie, a Major Flaw for a Tytalus diplomat. He can no longer win by guile, only by open contest, which is why he left looking for someone to contest the secret with.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What the Order says",
             "text": "Rumours, none confirmed: a Redcap says Nikephoros was seen in Venice in 1216, buying maps of the Alps; a Tytalus at the last Tribunal swore he died in a certamen in Hungary; others say he never left the Black Forest at all. He thought the secret could be won by contest, and was looking for someone to contest it with. \"Never left the Black Forest\" is only valley talk.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Aristophanes' halves",
             "text": "In Plato's Symposium, Aristophanes tells how the first people were cut in two, and each half goes through life looking for the other. Nikephoros, a Greek, knew the speech by heart; the Latin West barely knows the book. The last leaf of his The Breaking of Wards ends with one line of it in Greek, untranslated, the only line in the book that isn't a joke. Ilona learned Greek in the 1180s, telling the others it was to check his citations. Her unsent letters from outside Coeris end with the same line, in her careful Greek. Neither has ever seen the other's.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Coeris, 1212",
             "text": "Nikephoros knew Ilona's mark, so when he heard she had gone home he knew Benedek would leave her outside the gate. He rode straight there, found her standing in the road, and wagered for exactly what she needed: Benedek's invitation in, or his promise to leave her be. He lost, in front of her, the first contest she ever watched him lose, and he could not lie about it afterwards.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Four years of fights",
             "text": "After losing to Benedek at Coeris in 1212, Nikephoros stayed four years in the Transylvanian Tribunal fighting any Tremere who would face him to earn a rematch, which Benedek never granted (one of those fights is where \"he died in a certamen in Hungary\" comes from). In 1216 he went south. He did not say goodbye to Ilona: he cannot lie, so he could not say he would be back.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The debt of 1158",
             "text": "In 1158 a Tytalus of Thebes declared Wizard's War on Nikephoros over an old certamen, and Ilona, as warden, held the house's wards against him for a season. She never mentioned it, and he never thanked her: a Tytalus doesn't. Coeris in 1212 was the repayment.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "The Cave of Twisting Shadows is in Houses of Hermes: Mystery Cults. His mark is a Greater Malediction. Ilona's card has the whole of their story: Aristophanes' halves, the Contest of the Gate, their marks, the debt of 1158, Coeris, and now. One of The Founders of Damm\u00ebrstein: the faction card, under The Region, Factions, has the five's accord, Diary, marks and fates together.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ],
         "links": [
@@ -8761,115 +9372,152 @@
             "title": "Coeris sent her",
             "text": "Ilona's former parens, Benedek of Tremere, pressed her for decades for what Damm\u00ebrstein was hiding, and the pressure was one of the things that broke the Founders' accord.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Her letters with Benedek",
             "text": "Ilona's letters with Benedek of Tremere may still be in her sealed quarters at Damm\u00ebrstein.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "How she left",
             "text": "In the spring of 1212 Kyrillos, the last one left, told Ilona \"Go, then\", and that was invitation enough to let her out of the house.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Outside Coeris",
             "text": "Ilona rode home to Coeris in 1212. Benedek would not invite her in until she brought what Damm\u00ebrstein hides, and she would not, because she keeps her word even to a broken accord. She has lived since in the village under the castle, in the one house that ever asked her in, a widow's, and she has not crossed another threshold in eight years.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_warden_outside_the_gate"
+            ],
+            "id": "ilona_of_tremere_outside_coeris"
           },
           {
             "title": "Why the valley's wards lapsed",
             "text": "Ilona's wards round Kohlergrund were Ring wards, which last until their circle is broken, and in the spring of 1213 the flood took the stone sill where the line crosses the Schattenbach. She was outside Coeris by then, and no one at the Stone House has invited her back to mend it. An invitation has to be given.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_warden_outside_the_gate"
+            ],
+            "id": "ilona_of_tremere_why_the_valleys_wards_lapsed"
           },
           {
             "title": "How to bring her home",
             "text": "A letter from Damm\u00ebrstein's new council, worded as an invitation home, would bring Ilona back. She would be the covenant's warden again if they wanted her, and she would want to know first whether Nikephoros is alive.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_warden_outside_the_gate"
+            ],
+            "id": "ilona_of_tremere_how_to_bring_her_home"
           },
           {
             "title": "Ilona and Nikephoros",
             "text": "Ilona and Nikephoros: pragma, not a romance. It is no young lovers' affair but the deep, abiding love of ninety-seven years of knowing, testing and respecting each other, of truly knowing someone and valuing what you find. He is a Greek and a Tytalus, and he honours someone by testing them with everything he has; she is the one person at Damm\u00ebrstein who never once lost to him and never once gloated. Neither has ever said it. Both, now, long to be together again.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Aristophanes' halves",
             "text": "In Plato's Symposium, Aristophanes tells how the first people were cut in two, and each half goes through life looking for the other. Nikephoros, a Greek, knew the speech by heart; the Latin West barely knows the book. The last leaf of his The Breaking of Wards ends with one line of it in Greek, untranslated, the only line in the book that isn't a joke. Ilona learned Greek in the 1180s, telling the others it was to check his citations. Her unsent letters from outside Coeris end with the same line, in her careful Greek. Neither has ever seen the other's.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Contest of the Gate",
             "text": "Ilona's wards over the valley were two Ring wards on one circle drawn round Kohlergrund. A Ring lasts until its line is broken, so the contest was to break the line. Its rule, agreed between Ilona and Nikephoros alone: every seven years she drew the circle anew, and he had until the year's end to find and break it. Every time she rebuilt them stronger, which meant harder to find and harder to break: the furrow set with stones, hardened with Seal the Earth and Unyielding Earth. Kohlergrund's protection was the product of thirteen such contests, 1122 to 1206, the best warding in the Black Forest because he never let it rest. It ended when they both left.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Breaking of Wards",
             "text": "Nikephoros's book The Breaking of Wards, and its jokes, came out of the Contest of the Gate.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Each other's marks",
             "text": "Ilona and Nikephoros are the only two Founders who learned each other's marks. She noticed first, when a man who had lied to her charmingly for eighty years suddenly could not. He worked hers out by testing her thresholds, as he tested everything of hers. Neither told anyone: the one secret they kept for each other, against the accord's clause What the house finds.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The debt of 1158",
             "text": "In 1158 a Tytalus of Thebes declared Wizard's War on Nikephoros over an old certamen, and Ilona, as warden, held the house's wards against him for a season. She never mentioned it, and he never thanked her: a Tytalus doesn't. Coeris in 1212 was the repayment.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Coeris, 1212",
             "text": "Nikephoros knew Ilona's mark, so when he heard she had gone home he knew Benedek would leave her outside the gate. He rode straight there, found her standing in the road, and wagered for exactly what she needed: Benedek's invitation in, or his promise to leave her be. He lost, in front of her, the first contest she ever watched him lose, and he could not lie about it afterwards. For four years he stayed in the Transylvanian Tribunal fighting any Tremere who would face him to earn a rematch, which Benedek never granted. In 1216 he went south. He did not say goodbye: he cannot lie, so he could not say he would be back.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The unsent letters",
             "text": "The letters Ilona writes and does not send are to Nikephoros; she doesn't know where he is, and could not cross a Redcap's threshold to ask.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What Nikephoros thinks of her",
             "text": "Nikephoros thinks Ilona is still outside Coeris, and the Axis Magica is the contest he has set himself so as not to think about the one he lost. If he comes north for allies, the first thing he will do is test the Stone House's wards, to see whether she is back.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_warden_outside_the_gate"
+            ],
+            "id": "ilona_of_tremere_what_nikephoros_thinks_of_her"
           },
           {
             "title": "Her mark",
             "text": "Each Founder took a Flaw from the Binding Oath for letting the silk pact lapse in 1200, and each hid it from the others. Ilona's: she cannot cross a threshold, in or out, unless she is invited. That makes all three rumours about her possible. If Coeris never invited her home, she may be standing outside it still, and if no one has bidden her out of the Echoing Halls, she may still be in them.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_warden_outside_the_gate"
+            ],
+            "id": "ilona_of_tremere_her_mark"
           },
           {
             "title": "What the Order says",
             "text": "Rumours, none confirmed: that Ilona went home to Coeris and has said nothing since; that Coeris has never seen her; that she is in the Echoing Halls still, keeping watch on Kyrillos.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Which rumours are true",
             "text": "\"Coeris has never seen her\" is true of the castle. \"Went home and said nothing\" is the Tribunal's garbled version. The Echoing Halls rumour is false.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_warden_outside_the_gate"
+            ],
+            "id": "ilona_of_tremere_which_rumours_are_true"
           },
           {
             "title": "Storyguide Notes",
             "text": "Her ward spells, Circle Against the Grey Hunter and Ward Against the Pestilent Air, are her own. Bringing Ilona and Nikephoros together again is a story the covenant could give them. One of The Founders of Damm\u00ebrstein: the faction card, under The Region, Factions, has the five's accord, Diary, marks and fates together.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ],
         "links": [
@@ -9544,61 +10192,83 @@
             "title": "Hildegund in the Hollow",
             "text": "In the autumn of 1211 Hildegund walked into the Spinner's Hollow to pay the silk pact's forfeit, and she sits on the second stool at the Wheel, spinning beside the Spinner. She thinks it is still that autumn.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The surety for the arrears",
             "text": "Hildegund is the surety for the silk pact's arrears, about eighty secrets, and stays at the Wheel until they are paid.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_spinner_s_court_an_old_pact_unpaid"
+            ],
+            "id": "hildegund_of_merinita_the_surety_for_the_arrears"
           },
           {
             "title": "Her three favours",
             "text": "On the way down to the Wheel Hildegund bargained three favours for the house in return for going willingly. The first two were struck in full and the house can call them in.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "hildegund_s_peace_with_the_court"
+            ],
+            "id": "hildegund_of_merinita_her_three_favours"
           },
           {
             "title": "The unfinished favour",
             "text": "Hildegund's third favour was never finished, because she sat down at the Wheel before its price was named. Only she can finish it.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "hildegund_s_peace_with_the_court"
+            ],
+            "id": "hildegund_of_merinita_the_unfinished_favour"
           },
           {
             "title": "The silver spindle",
             "text": "Before she went Hildegund left her talisman, the silver spindle, on the altar step of the manor's chapel, where no faerie will tread. Spun at the Wheel, it wakes her to herself: she knows the year and what she is. It does not free her.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Spinner's hoard",
             "text": "The Spinner is filling a hoard of encased silk to change her role, and she needs Hildegund's hands to shape it. When the hoard reaches 40 pawns, about 1228, Hildegund becomes a thread of the new story and is lost to the house.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_spinner_s_court_an_old_pact_unpaid"
+            ],
+            "id": "hildegund_of_merinita_the_spinners_hoard"
           },
           {
             "title": "Her age",
             "text": "Hildegund ages only as she lives. At the Wheel she has lived an evening, so she is still 117 by her own reckoning, though the calendar makes her 126.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Her mark",
             "text": "Each Founder took a Flaw from the Binding Oath for letting the silk pact lapse in 1200, and each hid it from the others. Hildegund's was the Wheel: from the winter of 1200 she heard it humming every night. She held out for eleven years, until the others had gone, then went down. It ended when she paid, which is why she, and no one else, became the forfeit.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What the valley says",
             "text": "Rumours, none confirmed: that Hildegund walked into the Spinner's Hollow and did not come out; that the faeries say she is the Spinner's guest, and will come back when the story is finished; that she went to the King of the Black Mountain's court and is held there.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "The forfeit is on the Spinner's Court's card; Settling the arrears is in the covenant's secrets. The third favour is the 90 Build Points one. The hoard is on the Hollow's Triggers. Her mark is a Major Compulsion. One of The Founders of Damm\u00ebrstein: the faction card, under The Region, Factions, has the five's accord, Diary, marks and fates together.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ],
         "links": [
@@ -9832,31 +10502,39 @@
             "title": "What Benedek wanted from Damm\u00ebrstein",
             "text": "For decades Benedek pressed Ilona to send Coeris what Damm\u00ebrstein was hiding. She never did. He has not forgotten the place.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "His letters with Ilona",
             "text": "The letters between Benedek and Ilona are in her sealed quarters at Damm\u00ebrstein.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The certamen of 1212",
             "text": "In the summer of 1212 Nikephoros of Tytalus rode into Coeris and challenged Benedek to certamen for hounding Ilona. The wager was Benedek's letters to her, and his promise to leave her be. Benedek won, easily and in front of witnesses. He has kept the letters' memory and the grudge, and the Tribunal story that Nikephoros died that day is one he has never troubled to correct.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Ilona at his gate",
             "text": "Ilona has been living outside Benedek's gate since 1212; he will invite her in when she brings what Damm\u00ebrstein hides, and not before.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_warden_outside_the_gate"
+            ],
+            "id": "benedek_of_tremere_ilona_at_his_gate"
           },
           {
             "title": "Storyguide Notes",
             "text": "Tremere's House Virtue is a Minor Magical Focus in certamen, which is why he beat Nikephoros easily.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ],
         "links": [],
@@ -10249,55 +10927,76 @@
             "title": "What Hildegund taught her",
             "text": "As a girl Agathe followed Hildegund through the forest and learned a little: how to speak to the Spinner's people, and how to take the resin without angering the trees.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Spinner's payment",
             "text": "Agathe is no coven witch: her two gifts, the Second Sight and her forebodings, were the Spinner's payment.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Down the Well in 1180",
             "text": "In 1180, when she was twenty, Hildegund sent Agathe down to the Whispering Well to pay the covenant's price: the real price of the Founders' pact, which was never only one secret a year. Hildegund trusted it to her, and she whispered it to the Spinner.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "mother_agathe_s_silence"
+            ],
+            "id": "mother_agathe_down_the_well_in_1180"
           },
           {
             "title": "Her silence",
             "text": "The price Agathe whispered was spun into thread, and she has not been able to speak it since; when she tries, her tongue goes still. She thinks the Stone House owes her for forty years of silence, and she may be right.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "mother_agathe_s_silence"
+            ],
+            "id": "mother_agathe_her_silence"
           },
           {
             "title": "The old rules",
             "text": "Agathe still leaves milk at the Hollow's edge, and she knows the old rules: no iron below, drink from the cup, never thank her.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The real price of the pact",
             "text": "The real price of the Founders' pact with the Spinner was its forfeit, sworn under Binding Oath: if the Stone House ever stops paying, one who built it comes down to the Wheel and stays until the debt is paid. Hildegund trusted the words to Agathe in 1180 so that someone outside the house would carry them.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "mother_agathe_s_silence"
+            ],
+            "id": "mother_agathe_the_real_price_of_the_pact"
           },
           {
             "title": "Her gifts are her own",
             "text": "The Spinner made Agathe's gifts permanent in 1180, and has no hold on them now, and Agathe knows it. She keeps the old rules out of courtesy and good sense, not because she must. Forty years of use have made her sight keen and her forebodings sure.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Iron shears",
             "text": "Iron shears would cut Agathe's thread at the Wheel and let her speak at last. Doing it beneath the Hollow would be an insult the Spinner would not forget. Agathe knows this and has never asked.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "mother_agathe_s_silence"
+            ],
+            "id": "mother_agathe_iron_shears"
           },
           {
             "title": "The resin",
             "text": "Agathe will gather the Hochtannen resin for the Stone House, as she did for Hildegund, if it asks her properly, and keep one pawn in three for her remedies and her trouble. She is the only one living who knows the grove's rule: by hand, never iron, never cut the bark, and leave a little behind.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The baron's leave",
@@ -10313,7 +11012,8 @@
             "title": "Storyguide Notes",
             "text": "Her Supernatural Virtues are Second Sight and Premonitions. Making them permanent cost the Spinner 10 points of her Might Score, which she has long since won back. Her history, the forfeit and her debts are on her Neighbours card.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ],
         "links": [
@@ -10783,7 +11483,8 @@
             "title": "Storyguide Notes",
             "text": "His history, claims and debts are on his Neighbours card.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ],
         "links": [],
@@ -11096,49 +11797,57 @@
             "title": "A mortal kept too long",
             "text": "J\u00f6rg came down to the Spinner's Wheel in 1162 to buy his wife's secret, the one thing Liese had always held back from him, and he has been paying for it in music ever since. Kohlergrund still sings a song about the fiddler who went to the webs and didn't come home.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Why the Spinner keeps him",
             "text": "The Spinner keeps J\u00f6rg because he plays beautifully and makes her laugh, and because one day Liese's secret may come to her, and with it a thread straight into the King's line.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "His bargain",
             "text": "The Spinner can't steal a secret, so she couldn't sell J\u00f6rg one she didn't have. In 1162 they struck a bargain instead: he plays for her a year and a day, and she tells him Liese's secret the moment it comes to her. It never came, because Liese never went down. His year was paid long ago, and she still owes him an answer she doesn't have; so he waits, sure it has been a season, maybe two.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "He could leave by asking",
             "text": "The Spinner's first law would let J\u00f6rg go the moment he asked plainly. No one has told him he could.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "His time in the Hollow",
             "text": "J\u00f6rg does not wither when he leaves the Hollow: humans in faerie places age by the time they live through, not the years outside, and he has lived through a season or two. What fifty-eight years of glamour have done is begun to make him a faerie: he forgets, and the Hollow feels more like home than Kohlergrund would.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "A tune that stops the wheel",
             "text": "J\u00f6rg half-remembers a tune that stops the wheel: the last verse of the song Liese made about him, which he has never heard.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Liese was the King Fir's daughter",
             "text": "About 1140 a burner's wife of Kohlergrund came home from the high firs with a child that wasn't her husband's: Liese, daughter of the King Fir. Liese grew up fair, quick and a little uncanny, married J\u00f6rg the Fiddler, and never told him: that was the one thing she always held back.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "Ageing is from Realms of Power: Faerie; Living in the Story gives him a Warping Score of 3. His bargain, his time and Liese's secret are on his Neighbours card.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ],
         "links": [],
@@ -13237,91 +13946,112 @@
             "title": "Her aim: the King kneels",
             "text": "The Spinner owes the King of the Black Mountain nothing, and she means to see him kneel.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Her web of secrets",
             "text": "The Spinner's web is woven of secrets, and its strength runs backwards from what mortals expect. A secret everyone knows is gossip, worth nothing. A secret held by two is a cord. A secret held by one, and then whispered to her, is a cable she can climb, and each strand binds her to whatever the secret touches: a man, a lineage, a mountain, a crown.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_whispering_well_silk"
+            ],
+            "id": "the_spinner_her_web_of_secrets"
           },
           {
             "title": "How she means to unthrone the King",
             "text": "To unthrone the King of the Black Mountain the Spinner must hold his secrets, and also the secrets of everything he reaches for: his vassals, his treasures, the lords who pay him tribute without knowing it, the Hollows and hills he means to have next. It's patient work. She is ageless, almost no one knows she exists, and she hasn't made an enemy yet.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The well hunts for her",
             "text": "The Spinner doesn't hunt. The well does that for her, singing up through the Black Forest to anyone clever and hungry enough to come.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Why she keeps Hildegund",
             "text": "One account is still open, and it has never left the Hollow: Hildegund of Merinita, who sits on the second stool beside the wheel, half guest and half thread, and doesn't count the seasons. The Spinner keeps her for the one thing no faerie can make for itself: a creative mortal who can reshape a faerie's role. With Hildegund's hands in her glamour and enough encased well silk to feed the change, the Spinner means to become something the King must kneel to.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The dropped stitch",
             "text": "Of the three favours Hildegund bargained on the way down, the first two were struck in full. The third sits on the Spinner's books like a dropped stitch: Hildegund sat down at the wheel before its price was named, so only she can finish it. The Spinner would rather keep her than settle either the third favour or the arrears.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "hildegund_s_peace_with_the_court"
+            ],
+            "id": "the_spinner_the_dropped_stitch"
           },
           {
             "title": "The spindle she doesn't know",
             "text": "The Spinner doesn't know Hildegund's silver spindle exists.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Spinner is the story",
             "text": "Long before the Founders, before the Romans, the Hollow belonged to something vast in the webs that took strays and wrapped them away: Old Spindleshanks. The valley feared it, and the fear had a name; mothers used it to keep children from the Hollow, and burners said it to curse a broken cart. Over the centuries the valley told itself a softer tale to live beside it: a woman at the bottom of the webs, at a wheel, who would let you pass if you whispered her your secret and paid her price. Faeries are made from such stories, and the story stood up and sat down at the wheel: the Spinner.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Her shadow is Spindleshanks",
             "text": "The Spinner's shadow is Old Spindleshanks: that is why it works with too many arms and does not stop when her hands do. Spindleshanks serves her because she is the face it wears for mortals and the bargain it offers them; without her it would be a hungry thing in the dark again, and the valley would stop telling stories about it, which a faerie fears more than iron. Neither remembers. Spindleshanks is not cognizant enough to, and the Spinner never knew: she believes she is the mistress and it her hound.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The one thread she cannot spin",
             "text": "The Spinner's true name is the old name of the horror in the webs. That is why it is the one thread she cannot spin: it isn't a secret, it is what she is made of.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Where her name survives",
             "text": "The Spinner's true name is one syllable, and it survives in one place, the last verse of the fiddler's song. After J\u00f6rg went down, Liese made the song, and as a King's daughter who knew what names are for she put the old name in its last verse, meaning to sing it at the Wheel and fetch him back. She never dared, and on her deathbed she made Grete promise the verse would never be sung.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What her name does",
             "text": "Spoken to the Spinner, her true name works her Sovereign Ward: she cannot harm whoever knows it, and its touch destroys her body.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Her name",
             "text": "The Spinner's true name is Wurt: Old High German for fate, kin to the English wyrd and to Ur\u00f0r, the Norn who spins it. To the valley's oldest tongue the horror in the webs was simply Fate, the thing that takes you whatever you do; the softer story made it a woman who spins your fate for a price. No one in Swabia uses the word now.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Destroying the Spinner",
             "text": "Destroy the Spinner with her name and the story ends, but the horror does not. The Hollow goes back to being a larder: no bargains, no guest-right, no woman at the wheel, only Spindleshanks in the dark and hungry. Kohlergrund pays first.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "Faerie, ruler of the Spinner's Court (the Faerie Court Hook), with a Faerie aura of 5 throughout the Hollow. She can go anywhere she pleases, and seldom wants to. The hoard is on this card, and its clock on the Hollow's Triggers. Faeries made from stories: Realms of Power: Faerie.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -13332,7 +14062,7 @@
         "how_many": "",
         "realm": "Magic",
         "might": 20,
-        "might_form": "Intellego",
+        "might_form": "Mentem",
         "might_pool": null,
         "order": "",
         "hierarchy": null,
@@ -13543,7 +14273,7 @@
         ],
         "equipment": "",
         "appearance": "Longer than a plough-team, grey-green and thick as a man's waist, with the dull sheen of wet slate. Its eyes are the colour of the resin, and they do not close when it sleeps.",
-        "notes": "Magic Might 20 (Intellego). Size +3, a magic beast with Cunning until its third stage.\nHow it grows (Realms of Power: Magic, Advancement): a magic creature subtracts its Might from what it learns, so at Might 20 it hardly changes, but it can drink vis equal to its Might Score as a transformational study. The tower's resin is how it grows at all.\nStage 1, It stirs: it drinks the pooled resin (20 pawns) and gains Dreams of the Coil.\nStage 2, It dreams: it learns from the minds its dreams touch.\nStage 3, It wakes: changed by the Magic realm, its Cunning becomes Intelligence (Int 0) and its Limited Speech becomes Gift of Speech (transforming a Minor Inferiority into a Minor Quality, 20 xp). Now it can bargain, lie and plan.\nEach pawn of Intellego vis it eats also restores 5 Might Points. Its hoard is the legionaries' pay-chest, which it coils around in the flooded cellar.",
+        "notes": "Magic Might 20 (Mentem). Size +3, a magic beast with Cunning until its third stage.\nHow it grows (Realms of Power: Magic, Advancement): a magic creature subtracts its Might from what it learns, so at Might 20 it hardly changes, but it can drink vis equal to its Might Score as a transformational study. The tower's resin is how it grows at all.\nStage 1, It stirs: it drinks the pooled resin (20 pawns) and gains Dreams of the Coil.\nStage 2, It dreams: it learns from the minds its dreams touch.\nStage 3, It wakes: changed by the Magic realm, its Cunning becomes Intelligence (Int 0) and its Limited Speech becomes Gift of Speech (transforming a Minor Inferiority into a Minor Quality, 20 xp). Now it can bargain, lie and plan.\nEach pawn of Mentem vis it eats also restores 5 Might Points, and a pawn of any other Art 2 (Realms of Power: Magic p. 29), so the Abnoba resin, Intellego vis, restores 2 a pawn. Its hoard is the legionaries' pay-chest, which it coils around in the flooded cellar.",
         "source": "ArM5 and Realms of Power: Magic (built for this saga)",
         "detail": "Full",
         "place_id": "the_abnoba_watchtower",
@@ -13581,6 +14311,26 @@
             "part_of": [
               "the_serpent_under_the_watchtower"
             ]
+          },
+          {
+            "title": "The pool fills",
+            "text": "Since 1211 the Watchtower's resin has dripped through the floor and pooled in the flooded cellar: 2 pawns a winter, 18 by Spring 1220. In Winter 1220 the pool reaches the serpent's Might, 20, and it drinks. Each later stage comes only if that winter's resin also goes ungathered.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "part_of": [
+              "the_serpent_under_the_watchtower"
+            ],
+            "id": "the_serpent_under_the_watchtower_the_pool_fills"
+          },
+          {
+            "title": "The serpent's hoard",
+            "text": "The serpent under the Watchtower coils around the legionaries' pay-chest. The signifer's ghost on the ridge remembers how the Romans kept it asleep.",
+            "revealed_year": null,
+            "revealed_season": "",
+            "part_of": [
+              "the_serpent_under_the_watchtower"
+            ],
+            "id": "the_serpent_under_the_watchtower_the_serpents_hoard"
           }
         ]
       },
@@ -13754,7 +14504,11 @@
             "title": "Who the signifer was",
             "text": "The ghost on the ridge is Gaius Vettius, signifer of the Eighth Legion, the Augusta, which built the Black Forest Road.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_watch_on_the_ridge"
+            ],
+            "id": "the_signifer_of_the_ridge_who_the_signifer_was"
           },
           {
             "title": "How the Romans kept the serpent asleep",
@@ -13770,25 +14524,41 @@
             "title": "Gaius Vettius's story",
             "text": "In 251 the serpent came up out of the springs for the resin, and Gaius Vettius's century kept it asleep by burning Abnoba's due each winter. In 260 the frontier fell and the legions withdrew behind the Rhine. The century was ordered out, but the pay-chest was in the strongroom with the serpent coiled around it: they could not take it, and the signifer could not leave it, because the men's savings were his to keep. He stayed at his post to wait for an officer to relieve him. No one came. That winter no one burned the due, and the serpent woke and killed him at the altar; then it drank and slept. He has kept the watch for nine and a half centuries since.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_watch_on_the_ridge"
+            ],
+            "id": "the_signifer_of_the_ridge_gaius_vettiuss_story"
           },
           {
             "title": "The pay-chest",
             "text": "In a Roman fort the shrine of the standards had a strongroom under it for the pay-chest, and the signifer kept the century's savings: at the Watchtower the altar room is the shrine and the flooded cellar is the strongroom. The chest holds about four thousand silver denarii, the savings of eighty men, worth about forty Mythic Pounds to a moneyer (nearly half of what Wolfram owes Kalb), and the century's standard, its pole and silver discs.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_watch_on_the_ridge"
+            ],
+            "id": "the_signifer_of_the_ridge_the_pay_chest"
           },
           {
             "title": "Whose silver it is",
             "text": "German custom, which the Sachsenspiegel is writing down about now, gives treasure buried deeper than a plough goes to the king: the legionaries' silver is the Emperor's, and in the Ortenau the Emperor's officer is the Schultheiss at Offenburg.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_watch_on_the_ridge"
+            ],
+            "id": "the_signifer_of_the_ridge_whose_silver_it_is"
           },
           {
             "title": "How to relieve the signifer",
             "text": "The Holy Roman Emperor is Rome's heir, and Gaius Vettius would accept the Emperor's officer as an officer of Rome. Bring the Schultheiss of Offenburg up the ridge, hand him the chest, and let him dismiss the signifer from the watch: the ghost is relieved, the covenant wins imperial favour, and the Schultheiss is on its side against the baron. Or the covenant keeps the silver quietly, buys Wolfram's debt from Kalb with it, and leaves the ghost on watch.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": [
+              "the_watch_on_the_ridge"
+            ],
+            "id": "the_signifer_of_the_ridge_how_to_relieve_the_signifer"
           }
         ]
       },
@@ -14025,25 +14795,29 @@
             "title": "Asking Hush",
             "text": "Ask Hush, herald of the Spinner's Court, something plainly and it must answer, but its answer is always another question with the truth folded inside.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The first secret",
             "text": "Hush was the first secret the Spinner ever kept. Somewhere under the silk it remembers having been something else, and having had a name.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Hush's name",
             "text": "Hush's own name was the Spinner's first bargain: a mortal, long ago, sold it to her, and became Hush. The name is one of the threads in the dark above the Wheel. Spoken to Hush, it would free it, to be whatever it was before, if anything of that is left.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "Herald and gatekeeper of the Spinner's Court; it sets the terms. Its story and secrets are on its Neighbours card.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -14305,43 +15079,50 @@
             "title": "A guest who never left",
             "text": "Dame Haspel came to the Spinner's Court as a guest and never left. She is generous with gossip about the King of the Black Mountain's court, all of it true and none of it any use.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Still the King's knight",
             "text": "Dame Haspel is still the King of the Black Mountain's knight, and at every new moon she sends him word of what the Spinner spins. The Spinner doesn't know.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What Haspel's secret is worth",
             "text": "That Dame Haspel spies for the King is the richest secret in the Hollow. Sell it to the Spinner and her gratitude will be deep and lasting. Sell it to the King, or to Haspel herself, and make an enemy of the Spinner on the day she learns of it, because she will.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "What she reports",
             "text": "Dame Haspel reports to the King who goes down to the Spinner's Wheel, and who comes back. She doesn't hear what is whispered or agreed, and she has the sense not to try.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The new-moon meeting",
             "text": "At the new moon the King's hunt rides over the Hollow and Dame Haspel goes up to its rim to meet it: the one night of the month she isn't at the dance.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Why the Spinner doesn't know",
             "text": "The Spinner doesn't know Dame Haspel spies for the King, and her own law is why: a secret has to be given, and Haspel has never whispered this one. The Spinner's pride helps blind her; she believes Haspel chose her court over the King's. She would care very much. Once she knew, she would also see the use of it: a channel into the King she could feed.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "Haspel hides in plain sight. She talks freely of the King, says openly she was his guest, and her gossip about his court is true and useless. Her only real concealment is the new-moon meeting. She enjoys the irony of it too much to risk more, and the role suits her. Her story and secrets are on her Neighbours card.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -14572,37 +15353,43 @@
             "title": "What Spindleshanks takes",
             "text": "Old Spindleshanks is the Spinner's Court's violence. It never speaks. It takes those who break a bargain, and those who were never guests, and wraps them away for later. Nothing else interests it.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Older than the Spinner",
             "text": "Old Spindleshanks is older than the Spinner. The Hollow was its larder long before it was her hall, and it serves her for a reason no one at court still remembers.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Spinner is the story",
             "text": "Long before the Founders, before the Romans, the Hollow belonged to something vast in the webs that took strays and wrapped them away: Old Spindleshanks. The valley feared it, and the fear had a name; mothers used it to keep children from the Hollow, and burners said it to curse a broken cart. Over the centuries the valley told itself a softer tale to live beside it: a woman at the bottom of the webs, at a wheel, who would let you pass if you whispered her your secret and paid her price. Faeries are made from such stories, and the story stood up and sat down at the wheel: the Spinner.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The Spinner's shadow",
             "text": "The Spinner's shadow is Old Spindleshanks: that is why it works with too many arms and does not stop when her hands do. Spindleshanks serves her because she is the face it wears for mortals and the bargain it offers them; without her it would be a hungry thing in the dark again, and the valley would stop telling stories about it, which a faerie fears more than iron. Neither remembers. Spindleshanks is not cognizant enough to, and the Spinner never knew: she believes she is the mistress and it her hound.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "If the Spinner dies",
             "text": "Destroy the Spinner with her name and the story ends, but the horror does not. The Hollow goes back to being a larder: no bargains, no guest-right, no woman at the wheel, only Old Spindleshanks in the dark and hungry. Kohlergrund pays first.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "Storyguide Notes",
             "text": "Its story and secrets are on its Neighbours card.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       },
@@ -14885,13 +15672,15 @@
             "title": "The Voice is Matthaios",
             "text": "The Voice in the Glass is Matthaios. On the last night of 1211, after the last quarrel, he tried the one experiment he had never dared: to be the Vessel himself. He opened all the Vim he had left in the Athanor and cast it into his own body. The Theran glass drinks whatever vis is opened in it, and holds it without decay. A reflection is the one thing that stays outside the glass, and since 1200 he had none. So the glass drank him the way it drinks vis. It was a Final Twilight of a kind, but not an ending.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           },
           {
             "title": "The gap in the glass",
             "text": "Kyrillos read the Crucible's memory of the night Matthaios vanished, and found a gap in it the shape of a man, where the glass could not see Matthaios. He filled the gap with what he expected, and calls it Final Twilight.",
             "revealed_year": null,
-            "revealed_season": ""
+            "revealed_season": "",
+            "part_of": []
           }
         ]
       }
