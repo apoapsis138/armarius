@@ -80,6 +80,13 @@ four, the same choice a character's and a familiar's sheet offer, kept
 for all of them. A card too narrow for its whole word shows the books'
 abbreviation.
 
+What the books' rules make of a creature of its kind is too long for the
+facts at the top: the Traits chapter shows it, in its
+[Nature](help:section-cr-nature) section.
+
+If the window is too short for a header with long facts, the facts are
+cut short and the Characteristic cards keep their row.
+
 **See also:** [The Bestiary](help:bestiary)
 
 ## A creature's facts
@@ -152,16 +159,16 @@ Infernal (pp. 28-44) for:
   order's
 - a weakness, and its Characteristic points
 
-"As a demon" says what its weakness, True Name, Second Sight, recovery and
-corpse come to.
+"As a demon", in its Nature section, says what its weakness, True Name,
+Second Sight, recovery and corpse come to.
 
 **Spirits and jinn.** A spirit with the Magic Spirit Virtue is checked
 against Realms of Power: Magic (pp. 100-117). That covers the Magical Air
 Flaw, a ghost's Social Status and worldly tie, the common spirit Powers'
-cost and Initiative, and what its Presence and vis come to. A jinni, with
-the Jinni Virtue, is checked against The Cradle and the Crescent (pp.
-62-63). All of these are advice, since the books' own creatures needn't
-balance.
+cost and Initiative. A jinni, with the Jinni Virtue, is checked against
+The Cradle and the Crescent (pp. 62-63). All of these are advice, since
+the books' own creatures needn't balance. What its Presence and vis come
+to is under "As a spirit" or "As a jinni" in its Nature section.
 
 **Vampire design**, **As a vampire** and **As a player character.** A
 Transylvanian vampire is a Faerie creature named as the book names them,
@@ -202,7 +209,8 @@ checked against *Against the Dark*, as advice, never a refusal (pp.
 *Realms of Power: Magic*, as advice, never a refusal.
 
 - *Every magic being* (Magic realm, Might above 0) shows how it advances
-  and how it keeps off Acclimation.
+  and how it keeps off Acclimation, under "Magic being" in its Nature
+  section.
   - Its Might comes off every Advancement Total, 2 less for each pawn of
     vis it eats (p. 52). The book's example, Might 10 and 4 pawns, keeps 13
     of 15 (Errata p. 63).
@@ -319,7 +327,7 @@ An angel whose Order names a Choir shows a **Divine design** fact:
 - its Intelligence, Perception, Presence and Communication, +1 for each 10
   points of Might or fraction (p. 19)
 
-**As an angel** says:
+**As an angel**, in its Nature section, says:
 
 - what its Mantle's physical Characteristics cost. The book buys them with
   7 points, more for a powerful angel.
@@ -341,8 +349,8 @@ checked.
 ## Traits
 <!-- help: tab-cr-traits -->
 
-Its Characteristics, its Virtues, Flaws and Qualities, its Personality
-Traits and Reputations, and its Abilities.
+Its Characteristics, its Nature, its Virtues, Flaws and Qualities, its
+Personality Traits and Reputations, and its Abilities.
 
 ### Characteristics
 <!-- help: section-cr-characteristics -->
@@ -371,6 +379,15 @@ Then come:
   them, such as "OK, 0, -1, -3, -5, Unconscious", or blank for a person's
 - whether it **can be wounded**
 - its **Encumbrance**, with its Burden in brackets
+
+### Nature
+<!-- help: section-cr-nature -->
+
+What the books' rules make of a creature of its kind, too long for the
+facts at the top: **As a demon**, **As a spirit**, **As a jinni**,
+**Magic being** or **As an angel**, those it has. Each is described under
+[A creature's facts](help:section-cr-info). A creature with none of them
+has no Nature section.
 
 ### Virtues, Flaws and Qualities
 <!-- help: section-cr-virtues-flaws -->

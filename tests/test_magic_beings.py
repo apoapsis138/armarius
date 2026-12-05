@@ -48,10 +48,14 @@ def test_acclimation_tables():
     assert mb.vis_consumption(5) == "a negative side effect"
 
 
-def test_a_magic_beings_advancement_shows_on_its_sheet():
+def test_a_magic_beings_advancement_shows_in_its_nature_not_its_header():
     beast = Creature(id="b", name="B", realm="Magic", might=15)
-    found = " ".join(f.value for f in sheet.build_facts(beast))
-    assert "loses its Might (15)" in found and "8 pawn(s) of vis a year" in found
+    [note] = sheet.nature_facts(beast)
+    assert note.label == "Magic being"
+    assert "loses its Might (15)" in note.value
+    assert "8 pawn(s) of vis a year" in note.value
+    header = {f.label for f in sheet.facts(Saga(id="s", name="S"), beast)}
+    assert "Magic being" not in header
 
 
 def test_a_beast_of_virtue():
