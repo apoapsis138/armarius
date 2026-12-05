@@ -461,6 +461,9 @@ class MainWindow(QMainWindow):
     #: when it was last asked (time.monotonic).
     connection_lost: bool = False
     last_asked: float = 0.0
+    #: A new picture is going up to the host (joined.keep_picture): no
+    #: other talk starts until it is done.
+    sending: bool = False
     #: This window's presence id, once a saga with players is open.
     _presence_id: str | None = None
     # My sheet and the trail's switcher, set on the instance as they change.
@@ -1027,7 +1030,7 @@ class MainWindow(QMainWindow):
         form or question is open, so nothing being typed is touched. A
         Joined game's talk with its host runs in the background
         (joined.tick)."""
-        if self.saga is None or self._step_open():
+        if self.saga is None or self._step_open() or self.sending:
             return
         # The Chronicle file's watcher's fallback: catch up with the seat
         # listener's writes here too.
@@ -2576,6 +2579,9 @@ class MainWindow(QMainWindow):
             open_familiar=self.open_familiar,
             run=self.run,
             picture=self.store.picture,
+            keep_picture=lambda folder, record, data: joined.keep_picture(
+                self, folder, record, data
+            ),
             run_ended=lambda command, ended: self.run(command, ended=ended),
             open_fight=self.open_fight,
             open_siege=self.open_siege,

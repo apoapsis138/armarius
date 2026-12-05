@@ -46,16 +46,49 @@ SAGA = "saga"
 
 
 @dataclass
-class Upload:
+class Arriving:
+    """Something arriving in parts (a change, or a picture: picture_up.py):
+    what its head announced, and what has come so far."""
+
+    size: int
+    sha256: str
+    parts: int
+    received: bytearray = field(default_factory=bytearray, kw_only=True)
+    next_index: int = field(default=1, kw_only=True)
+
+    def take_part(self, index: int, chunk: bytes) -> bool:
+        """Add the next piece; whether it was the last. Refused for a piece
+        out of order, or one past the size announced."""
+        if index != self.next_index:
+            raise Refused
+        self.received += chunk
+        if len(self.received) > self.size:
+            raise Refused
+        self.next_index += 1
+        return self.next_index == self.parts
+
+    def whole(self) -> bytes:
+        """Every piece together, or Refused unless it is what was announced."""
+        blob = bytes(self.received)
+        if len(blob) != self.size or hashlib.sha256(blob).hexdigest() != self.sha256:
+            raise Refused
+        return blob
+
+
+@dataclass
+class Upload(Arriving):
     """A change arriving in parts."""
 
     kind: str
     key: str
-    size: int
-    sha256: str
-    parts: int
-    received: bytearray = field(default_factory=bytearray)
-    next_index: int = 1
+
+
+def piece(data: object) -> bytes:
+    """A part's bytes, from its base64; Refused for anything else."""
+    try:
+        return base64.b64decode(str(data), validate=True)
+    except binascii.Error:
+        raise Refused from None
 
 
 def pack_change(before: dict[str, Any] | None, after: dict[str, Any] | None) -> bytes:
@@ -193,20 +226,9 @@ def change_specs(changes: SeatChanges) -> list[MessageSpec]:
     """`change` and `change_part`. A change still arriving is held on the
     connection's own session, so it ends with the connection."""
 
-    def piece(data: object) -> bytes:
-        try:
-            return base64.b64decode(str(data), validate=True)
-        except binascii.Error:
-            raise Refused from None
-
     def finish(session: Session, upload: Upload) -> Reply:
         session.upload = None
-        blob = bytes(upload.received)
-        if (
-            len(blob) != upload.size
-            or hashlib.sha256(blob).hexdigest() != upload.sha256
-        ):
-            raise Refused
+        blob = upload.whole()
         if upload.kind == SAGA:
             try:
                 return _saved(changes.take_saga(session, blob))
@@ -221,7 +243,7 @@ def change_specs(changes: SeatChanges) -> list[MessageSpec]:
         known = kind in CHANGEABLE or kind == SAGA
         if not known or parts != max(1, -(-size // CHANGE_PART)):
             raise Refused
-        upload = Upload(kind, key, size, str(body["sha256"]), parts)
+        upload = Upload(size, str(body["sha256"]), parts, kind=kind, key=key)
         upload.received += piece(body["data"])
         if len(upload.received) > size:
             raise Refused
@@ -232,15 +254,15 @@ def change_specs(changes: SeatChanges) -> list[MessageSpec]:
 
     def change_part(session: Session, body: Body) -> Reply:
         upload = session.upload
-        if not isinstance(upload, Upload) or int(body["index"]) != upload.next_index:
+        if not isinstance(upload, Upload):
             session.upload = None
             raise Refused
-        upload.received += piece(body["data"])
-        if len(upload.received) > upload.size:
+        try:
+            last = upload.take_part(int(body["index"]), piece(body["data"]))
+        except Refused:
             session.upload = None
-            raise Refused
-        upload.next_index += 1
-        if upload.next_index == upload.parts:
+            raise
+        if last:
             return finish(session, upload)
         return Reply("more", {"next": upload.next_index})
 

@@ -26,8 +26,10 @@ from aiohttp import web
 from .events import EVENTS
 from .identity import HostIdentity
 from .limits import ConnectionGate, Limits, RateLimiter
+from .picture_up import PART as PICTURE_PART
 from .plan import PATH
 from .protocol import (
+    MessageSpec,
     Registry,
     Reply,
     Session,
@@ -178,11 +180,19 @@ class RemoteHost:
         pace = RateLimiter(limits.messages_per_window, limits.window)
         strikes = 0
         session.opened = time.monotonic()
+
+        def paced(spec: MessageSpec | None) -> None:
+            if spec is not None and spec.name == PICTURE_PART and session.unpaced:
+                # A picture's own parts (picture_up.py), announced by its
+                # head, whose size the sign-in's cap bounds: a big map
+                # isn't cut off by a pace set for a table's talk.
+                session.unpaced -= 1
+            elif not pace.allow("messages"):
+                raise ChannelError("Too many messages.")
+
         while True:
             async with asyncio.timeout(limits.idle_timeout):
                 raw = await channel.receive()
-            if not pace.allow("messages"):
-                raise ChannelError("Too many messages.")
             if session.player_id and not session.still_allowed():
                 raise ChannelError("This sign-in has ended.")
             if (
@@ -195,7 +205,7 @@ class RemoteHost:
             signed_in = bool(session.player_id)
             registry = self._members if signed_in else self._registry
             proved = session.just_proved
-            reply, acceptable = registry.handle(session, raw)
+            reply, acceptable = registry.handle(session, raw, paced)
             if signed_in and proved:
                 session.just_proved = False  # it lasts one message only
             if session.player_id:

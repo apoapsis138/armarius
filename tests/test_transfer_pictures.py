@@ -29,7 +29,7 @@ def _picture(tmp_path: Path, name: str, data: bytes) -> Path:
     return found
 
 
-# A real PNG header is all store_picture reads: 4 by 2 pixels.
+# A real PNG header is all store_local reads: 4 by 2 pixels.
 PNG = (
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x04\x00\x00\x00\x02"
     + b"\x08\x02\x00\x00\x00"
@@ -45,8 +45,8 @@ def _saga(tmp_path: Path) -> Saga:
         tribunals=[Tribunal("rhine", "The Rhine")],
         characters=[Character("leandro", "Leandro", "magus")],
     )
-    name, width, height = atlas.store_picture(_picture(tmp_path, "rhine.png", PNG))
-    atlas.add_map(saga, "The Rhine", "rhine", picture=name, width=width, height=height)
+    name = picture_files.store_local(picture_files.MAPS, PNG)
+    atlas.add_map(saga, "The Rhine", "rhine", picture=name, width=4, height=2)
     portraits.set_portrait(
         saga, saga.characters[0], _picture(tmp_path, "face.jpg", b"a face")
     )

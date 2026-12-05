@@ -11,14 +11,15 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
+from test_atlas import _png
 from test_remote_records import Hosted, _bump_mtime
 from test_seat_view import LEAKS, hidden_saga
 
-from ars_magica_manager import chronicle, players, storage
+from ars_magica_manager import chronicle, picture_files, players, storage
 from ars_magica_manager.models import Character
 from ars_magica_manager.remote import identity as ident
 from ars_magica_manager.remote import seat_session
-from ars_magica_manager.remote.client import RemoteClient
+from ars_magica_manager.remote.client import NOT_TAKEN, RemoteClient, UnreadableReply
 from ars_magica_manager.remote.host import PATH
 from ars_magica_manager.remote.protocol import Reply
 from ars_magica_manager.remote.records import PICTURES_PER_MINUTE
@@ -397,3 +398,81 @@ def test_the_kept_key_goes_with_the_session() -> None:
     session._keys[b"salt"] = b"key"  # as a sign-in leaves it
     session.close()
     assert session._keys == {}
+
+
+# -- a new map, sent up to the host --
+
+
+def _storyguide(hosted: Hosted) -> None:
+    hosted.anna.role = players.STORYGUIDE
+    storage.save_saga(hosted.saga)
+    _later(hosted)
+
+
+async def test_a_storyguides_new_map_is_kept_by_the_host(hosted: Hosted) -> None:
+    _storyguide(hosted)
+    session = await _joined(hosted)
+    try:
+        store = RemoteStore(session)
+        data = _png(8, 6)
+        name = await _off(store.store_picture, picture_files.MAPS, "saga", data)
+        assert (picture_files.KINDS[picture_files.MAPS].directory() / name).is_file()
+        # Held at the seat as sent: the page never asks the host for it.
+        assert await _off(store.picture, picture_files.MAPS, name) == data
+    finally:
+        await _off(session.close)
+
+
+async def test_a_map_the_host_wont_take_says_why(hosted: Hosted) -> None:
+    session = await _joined(hosted)
+    try:
+        with pytest.raises(picture_files.PictureNotKept) as refused:
+            await _off(session.send_picture, picture_files.MAPS, "saga", _png(3, 3))
+        assert refused.value.why == NOT_TAKEN
+    finally:
+        await _off(session.close)
+
+
+async def test_a_map_that_cant_be_sent_in_time_says_so_and_reconnects(
+    hosted: Hosted, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _storyguide(hosted)
+    session = await _joined(hosted)
+    try:
+        monkeypatch.setattr(seat_session, "UPLOAD_WAIT", 0.0)
+        monkeypatch.setattr(seat_session, "UPLOAD_WAIT_PER_MB", 0.0)
+        with pytest.raises(picture_files.PictureNotKept, match="connection"):
+            await _off(session.send_picture, picture_files.MAPS, "saga", _png(3, 3))
+        assert await _off(session.reconnect) == "Anna"
+    finally:
+        await _off(session.close)
+
+
+async def test_a_reply_the_seat_cant_read_says_the_host_didnt_take_it(
+    hosted: Hosted, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _storyguide(hosted)
+    session = await _joined(hosted)
+
+    async def garbled(*_args: object) -> str:
+        raise UnreadableReply
+
+    try:
+        monkeypatch.setattr(RemoteClient, "send_picture", garbled)
+        with pytest.raises(picture_files.PictureNotKept) as refused:
+            await _off(session.send_picture, picture_files.MAPS, "saga", _png(3, 3))
+        assert refused.value.why == seat_session.HOST_DIDNT_TAKE
+    finally:
+        await _off(session.close)
+
+
+def test_the_backstop_outlasts_the_largest_picture_ahead() -> None:
+    largest = max(kind.cap for kind in picture_files.KINDS.values())
+    assert seat_session.LONGEST_TURN >= seat_session.upload_wait(largest)
+
+
+def test_a_larger_picture_is_waited_for_longer() -> None:
+    assert seat_session.upload_wait(0) == seat_session.UPLOAD_WAIT
+    assert seat_session.upload_wait(25 * picture_files.MB) == pytest.approx(
+        seat_session.UPLOAD_WAIT + 25 * seat_session.UPLOAD_WAIT_PER_MB
+    )

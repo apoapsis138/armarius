@@ -3,6 +3,7 @@ read pictures from: a refused save is a result, what picking up another
 copy's save means is worded once, and a Joined game's pictures come from
 its host."""
 
+import pytest
 from support import everything_saga
 
 from ars_magica_manager import picture_files, storage
@@ -107,3 +108,64 @@ def test_a_joined_games_pictures_are_those_its_seat_holds():
     store = RemoteStore(seat)  # type: ignore[arg-type]
     assert store.picture(picture_files.PORTRAITS, "alys.png") == b"host"
     assert store.picture(picture_files.PORTRAITS, "nobody.png") is None
+
+
+# -- new pictures, kept through the store --
+
+
+def _png() -> bytes:
+    from test_atlas import _png as png
+
+    return png(4, 3)
+
+
+def test_this_computers_store_keeps_a_new_picture_by_its_hash():
+    data = _png()
+    name = LocalStore().store_picture(picture_files.MAPS, "saga", data)
+    assert name == picture_files.kept_name(data)
+    assert LocalStore().picture(picture_files.MAPS, name) == data
+    # The same picture is kept once, under the same name.
+    assert LocalStore().store_picture(picture_files.MAPS, "saga", data) == name
+
+
+def test_this_computers_store_says_why_a_picture_isnt_kept():
+    with pytest.raises(picture_files.PictureNotKept) as refused:
+        LocalStore().store_picture(picture_files.MAPS, "saga", b"notes")
+    assert refused.value.why == picture_files.NOT_A_PICTURE
+
+
+class _Sending(_Seat):
+    """A Remote seat whose host keeps what it is sent, or refuses it."""
+
+    def __init__(self, refuse: str = "") -> None:
+        super().__init__()
+        self.refuse = refuse
+        self.sent: list[tuple[str, str, bytes]] = []
+
+    def send_picture(self, folder: str, record: str, data: bytes) -> str:
+        if self.refuse:
+            raise picture_files.PictureNotKept(self.refuse)
+        self.sent.append((folder, record, data))
+        return "host-named.png"
+
+
+def test_a_joined_games_new_picture_goes_to_the_host_and_is_held_here():
+    seat = _Sending()
+    store = RemoteStore(seat)  # type: ignore[arg-type]
+    data = _png()
+    assert store.store_picture(picture_files.MAPS, "saga", data) == "host-named.png"
+    assert seat.sent == [(picture_files.MAPS, "saga", data)]
+    # Held as the host named it, so no page asks the host for it back.
+    assert store.picture(picture_files.MAPS, "host-named.png") == data
+    # Nothing is written on this computer (ADR 0029).
+    assert not picture_files.local_picture(picture_files.MAPS, "host-named.png")
+    folder = picture_files.KINDS[picture_files.MAPS].directory()
+    assert not folder.exists() or not list(folder.iterdir())
+
+
+def test_a_joined_games_refused_picture_is_held_nowhere():
+    seat = _Sending(refuse="Too large.")
+    store = RemoteStore(seat)  # type: ignore[arg-type]
+    with pytest.raises(picture_files.PictureNotKept, match="Too large"):
+        store.store_picture(picture_files.MAPS, "saga", _png())
+    assert not seat.pictures.settled()

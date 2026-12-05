@@ -42,8 +42,13 @@ ROLE_CHANGED = "role_changed"
 #: A storyguide switching to Playing, or to their storyguide role (ADR 0015).
 SWITCHED_TO_PLAYING = "switched_to_playing"
 SWITCHED_TO_STORYGUIDE = "switched_to_storyguide"
+#: A picture a seat sent up (picture_up.py): kept, or refused.
+PICTURE_KEPT = "picture_kept"
+PICTURE_REFUSED = "picture_refused"
 EVENTS = frozenset(
     {
+        PICTURE_KEPT,
+        PICTURE_REFUSED,
         SWITCHED_TO_PLAYING,
         SWITCHED_TO_STORYGUIDE,
         SEASON_UNDONE,
