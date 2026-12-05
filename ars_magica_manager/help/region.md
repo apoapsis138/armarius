@@ -629,6 +629,11 @@ The Manors list's own buttons:
   rights. A hunt needs a dozen running dogs and a lymer (p. 60).
 - Hunt writes the day in the Diary of each hunter and huntsman named and
   of the lord or covenant. It takes the Long-Term Fatigue it cost.
+- At a Session, the Chronicle draws a [standard roll card](help:chronicle-pane)
+  for each roll that decides something: the Area Lore that finds the
+  spot, the lymer's tracking and its quiet, judging the beast, reading
+  the droppings, the hawker's roll and any Loyalty check. The chase's
+  dice are drawn under them.
 - While the saga allows entered dice, **Dice** offers I'll roll it, at a
   Session too, which asks for every die of the day in turn, the hounds'
   and the quarry's too (see [Who rolls the dice](help:entered-dice)).
@@ -1420,7 +1425,7 @@ passes sentence. Add, edit or delete a case. While the saga allows
 entered dice, **Dice** offers I'll roll it, at a Session too, which asks
 for each die in turn (see [Who rolls the dice](help:entered-dice)).
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): Communication, the Law, the Gift and any social Virtues and Flaws, the die, the total against the Ease Factor, and innocent or guilty. See [Table rolls](help:table-rolls).
 
 ### Sentences
 <!-- help: section-nb-sentences -->

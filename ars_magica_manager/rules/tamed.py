@@ -13,6 +13,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 
+from .. import roll_record
 from ..models import Character, Saga
 from . import dice
 from .scores import ability_level
@@ -64,6 +65,15 @@ def command_total(commander: Character, ability: str) -> int:
     return commander.characteristics.presence + ability_level(commander, ability)
 
 
+@dataclass(frozen=True)
+class Commanded:
+    """What came of a command: the lines saying so, and each roll made for
+    the standard roll card (the command's, then any Loyalty test's)."""
+
+    lines: list[str]
+    rolls: list[roll_record.Roll]
+
+
 def command(
     saga: Saga,
     commander: Character,
@@ -74,25 +84,66 @@ def command(
 ) -> list[str]:
     """Roll a command and any Loyalty test it asks: the lines saying what
     happened."""
+    return commanded(saga, commander, animal, task_key, ability, rng).lines
+
+
+def commanded(
+    saga: Saga,
+    commander: Character,
+    animal: Character,
+    task_key: str,
+    ability: str,
+    rng: random.Random,
+) -> Commanded:
+    """Roll a command and any Loyalty test it asks: the lines saying what
+    happened, and the rolls."""
     task = TASKS[task_key]
     if task.ease is None:
-        return [f"{animal.name} does it without a roll: a task it knows well."]
+        return Commanded(
+            [f"{animal.name} does it without a roll: a task it knows well."], []
+        )
     base = command_total(commander, ability)
+    terms = (
+        ("Presence", commander.characteristics.presence),
+        (ability, ability_level(commander, ability)),
+    )
     dice.rolling(rng, f"{commander.name}'s command")
     die = dice.stress_die(rng, 1, saga=saga)
-    lines: list[str] = []
     if die.botched:
-        lines.append(
+        said = (
             f"Presence + {ability} {base:+d} + a botch: {animal.name} may flee, "
             "do something else, or turn on its master."
         )
-        return lines
+        roll = roll_record.check_roll(
+            commander.name,
+            "Command the Beast",
+            terms,
+            die,
+            0,
+            against=task.ease,
+            then=f"{animal.name} may flee, do something else, or turn on its master",
+            said=(said,),
+        )
+        return Commanded([said], [roll])
     total = base + die.value
     obeys = total >= task.ease
-    lines.append(
+    said = (
         f"Presence + {ability} {base:+d} + die {die.value} = {total} against "
         f"{task.ease}: " + ("it obeys." if obeys else "it doesn't.")
     )
+    lines = [said]
+    rolls = [
+        roll_record.check_roll(
+            commander.name,
+            "Command the Beast",
+            terms,
+            die,
+            total,
+            against=task.ease,
+            then="it obeys" if obeys else "it doesn't",
+            said=(said,),
+        )
+    ]
     asks = task.loyalty is not None and (
         not task.loyalty_without_confidence or not animal.background.confidence_score
     )
@@ -101,9 +152,22 @@ def command(
         test = dice.stress_die(rng, 1, saga=saga)
         loyal = loyalty(animal) + test.value
         held = not test.botched and loyal >= task.loyalty
-        lines.append(
+        said = (
             f"Loyalty test: Loyal {loyalty(animal):+d} + die {test.value} = "
             f"{loyal} against {task.loyalty}: "
             + ("it follows through." if held else "it balks.")
         )
-    return lines
+        lines.append(said)
+        rolls.append(
+            roll_record.check_roll(
+                animal.name,
+                "Loyalty test",
+                (("Loyal", loyalty(animal)),),
+                test,
+                0 if test.botched else loyal,
+                against=task.loyalty,
+                then="it follows through" if held else "it balks",
+                said=(said,),
+            )
+        )
+    return Commanded(lines, rolls)

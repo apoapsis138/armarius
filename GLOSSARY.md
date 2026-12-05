@@ -174,7 +174,7 @@ A roll the story calls for in the moment, made for a character acting in a scene
 _Avoid_: live roll, session roll
 
 **Standard roll card**:
-A Table roll's card in the Chronicle that shows its working: who rolled and for what, each term the total adds up, the die, any division or multiplier, the total, what it was against and the verdict in words: Cast, Cast short, Failed or Botch. Casts are drawn on it first.
+A Table roll's card in the Chronicle that shows its working: who rolled and for what, each term the total adds up, the die, any division or multiplier, the total, what it was against and the verdict in words: Cast, Cast short, Failed or Botch. Casts are drawn on it first, then the covenant's, manors' and towns' rolls; a roll against another roll reads Higher, Tied or Lower.
 _Avoid_: roll breakdown, roll widget
 
 **Roll request**:

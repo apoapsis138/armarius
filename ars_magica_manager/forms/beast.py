@@ -81,16 +81,17 @@ def command_form(saga: Saga, animal: Character) -> Command:
             if not values.get("commander"):
                 return notes("Choose who commands it.")
             commander = entering.found(on.character(values.get("commander")))
-            return notes(
-                *tamed.command(
-                    on,
-                    commander,
-                    beast,
-                    values.get("task") or "unusual",
-                    values.get("ability") or tamed.COMMAND_ABILITIES[0],
-                    source,
-                )
+            done = tamed.commanded(
+                on,
+                commander,
+                beast,
+                values.get("task") or "unusual",
+                values.get("ability") or tamed.COMMAND_ABILITIES[0],
+                source,
             )
+            for roll in done.rolls:
+                table_rolls.record(roll)
+            return notes(*done.lines)
 
         return Form(
             f"{TITLE}: {escape(beast.name)}",
