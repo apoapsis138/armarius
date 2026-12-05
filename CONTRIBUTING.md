@@ -27,11 +27,12 @@ Tests run in two tiers.
   the suite through story_check, or give a bare pytest those counts.
 - **Before handing a change over:** `uv run python tools/story_check.py
   --full` runs the whole suite in parallel (`python -m pytest -q -n 12
-  --dist worksteal`). Both modes rerun each failure once alone, by its
-  exact test id. One that fails again is real; one that passes alone is
-  flaky, and **a flaky test fails the check too**: fix its waits. Flaky
-  ones are named and added to `.pytest_cache/flaky_tests.txt`, the list
-  still to fix.
+  --dist worksteal`), printing how far it has got every 30 seconds
+  (`tests  1200/8700 done, 1 m 30 s`). Both modes rerun each failure
+  once alone, by its exact test id. One that fails again is real; one
+  that passes alone is flaky, and **a flaky test fails the check too**:
+  fix its waits. Flaky ones are named and added to
+  `.pytest_cache/flaky_tests.txt`, the list still to fix.
 - **pyright must report 0 errors.** It checks `ars_magica_manager/`,
   `tools/` and `main.py` in basic mode. Every parameter is annotated
   (`self`/`cls` aside); `reportMissingParameterType` is on.

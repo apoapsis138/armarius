@@ -23,10 +23,11 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, Protocol
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -60,8 +61,10 @@ def run(
     command: list[str],
     limit: float | None = None,
     env: dict[str, str] | None = None,
+    hear: Callable[[str], None] | None = None,
 ) -> tuple[int, str]:
-    """Run `command`; its exit code and output. TimedOut past `limit`."""
+    """Run `command`; its exit code and output. TimedOut past `limit`.
+    With `hear`, each line of output is handed to it as it comes."""
     with subprocess.Popen(
         command,
         cwd=ROOT,
@@ -72,6 +75,8 @@ def run(
         encoding="utf-8",
         errors="replace",
     ) as process:
+        if hear is not None:
+            return _line_by_line(process, limit, hear)
         try:
             output, _ = process.communicate(timeout=limit)
         except subprocess.TimeoutExpired:
@@ -81,8 +86,45 @@ def run(
         return process.returncode, output
 
 
-#: A run's command, limit and environment to its exit code and output.
-Runner = Callable[[list[str], float | None, dict[str, str] | None], tuple[int, str]]
+def _line_by_line(
+    process: subprocess.Popen[str], limit: float | None, hear: Callable[[str], None]
+) -> tuple[int, str]:
+    """Read `process`'s output line by line on a thread, handing each to
+    `hear`, while this one waits out the limit."""
+    lines: list[str] = []
+    stdout = process.stdout
+    assert stdout is not None
+
+    def read() -> None:
+        for line in stdout:
+            lines.append(line)
+            hear(line)
+
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    try:
+        process.wait(timeout=limit)
+    except subprocess.TimeoutExpired:
+        stop_tree(process.pid)
+        process.wait()
+        reader.join()
+        raise TimedOut from None
+    reader.join()
+    return process.returncode, "".join(lines)
+
+
+class Runner(Protocol):
+    """A run's command, limit and environment (and what hears each line
+    of output, if anything) to its exit code and output; `run`'s shape."""
+
+    def __call__(
+        self,
+        command: list[str],
+        limit: float | None,
+        env: dict[str, str] | None,
+        hear: Callable[[str], None] | None = None,
+        /,
+    ) -> tuple[int, str]: ...
 
 
 @dataclass(frozen=True)

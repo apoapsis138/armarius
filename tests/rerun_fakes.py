@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from rerun_once import FAILED_IDS_ENV
@@ -25,15 +26,19 @@ class FakeRuns:
         self.phases = phases or {}
         self.code = code
         self.commands: list[list[str]] = []
+        #: For each first run, whether it was heard line by line (`hear`).
+        self.listened: list[bool] = []
 
     def __call__(
         self,
         command: list[str],
         limit: float | None = None,
         env: dict[str, str] | None = None,
+        hear: Callable[[str], None] | None = None,
     ) -> tuple[int, str]:
         self.commands.append(command)
         if env and FAILED_IDS_ENV in env:
+            self.listened.append(hear is not None)
             if not self.failed:
                 return 0, "5 passed"
             Path(env[FAILED_IDS_ENV]).write_text(

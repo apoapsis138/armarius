@@ -17,6 +17,10 @@ SLICE_WORKERS at once, the full suite on FULL_WORKERS once it has one of
 this computer's full-run turns, so runs from other worktrees don't swamp
 the CPU; a wait for a turn doesn't count against the limits.
 
+While the full suite runs, a line every PROGRESS_EVERY seconds says how
+far it has got ("tests  1200/8700 done, 1 m 30 s", read from pytest's own
+count at each line's end), so a slow run can be told from a stuck one.
+
 A test run past its limit (FULL_LIMIT, SLICE_LIMIT) is stopped with
 every worker it started, and said; the conftest also fails a test whose
 window waits for an answer no test gives.
@@ -32,8 +36,13 @@ file or a failed assertion, in full).
 
 from __future__ import annotations
 
+import contextlib
 import datetime
+import re
 import sys
+import threading
+import time
+from collections.abc import Callable, Generator
 
 import runner_turns
 from folder_busy import marked
@@ -92,6 +101,67 @@ def stopped(limit: float) -> str:
     return "\n".join(lines)
 
 
+#: How often a full run says how far its tests have got (seconds).
+PROGRESS_EVERY = 30.0
+#: The count pytest's `console_output_style=count` ends a line of results
+#: with: "[ 1200/8700]".
+COUNT = re.compile(r"\[\s*(\d+)/(\d+)\]\s*$")
+
+
+def _say(line: str) -> None:
+    print(line, flush=True)
+
+
+def _took(seconds: float) -> str:
+    """ "30 s", or "1 m 30 s" from a minute on."""
+    minutes, seconds = divmod(int(seconds), 60)
+    return f"{minutes} m {seconds} s" if minutes else f"{seconds} s"
+
+
+class Progress:
+    """How far a test run has got (an Observer of its output): `heard`
+    takes each line pytest prints and keeps the latest count, and `tick`
+    says it with the time so far. `ticking` ticks every PROGRESS_EVERY
+    seconds while the run lasts, so a run over sooner says nothing, and a
+    stuck one says the same count again and again."""
+
+    def __init__(
+        self,
+        clock: Callable[[], float] = time.monotonic,
+        say: Callable[[str], None] | None = None,
+    ) -> None:
+        self.clock = clock
+        self.say = say or _say
+        self.started = clock()
+        self.count = ""
+
+    def heard(self, line: str) -> None:
+        found = COUNT.search(line)
+        if found:
+            self.count = f"{found[1]}/{found[2]}"
+
+    def tick(self) -> None:
+        took = _took(self.clock() - self.started)
+        where = f"{self.count} done" if self.count else "starting"
+        self.say(f"tests  {where}, {took}")
+
+    @contextlib.contextmanager
+    def ticking(self) -> Generator[None]:
+        done = threading.Event()
+
+        def ticks() -> None:
+            while not done.wait(PROGRESS_EVERY):
+                self.tick()
+
+        ticker = threading.Thread(target=ticks, daemon=True)
+        ticker.start()
+        try:
+            yield
+        finally:
+            done.set()
+            ticker.join()
+
+
 class LocalRerun(RerunOnce):
     """On your machine: every failure is tried again, and a flaky test
     fails the check as a real one does."""
@@ -122,16 +192,44 @@ class LocalRerun(RerunOnce):
         return not outcome.real and not flaky, "\n".join(lines)
 
 
-def tests_step(command: list[str], limit: float) -> tuple[bool, str]:
-    """Run the tests; rerun each failure alone. (passed, what to print)."""
+class WatchedRerun(LocalRerun):
+    """The full suite's run: as LocalRerun, and it prints its progress as
+    it goes (Progress). The reruns alone, short, are not watched."""
+
+    def run_suite(
+        self, command: list[str], limit: float | None, env: dict[str, str]
+    ) -> tuple[int, str]:
+        progress = Progress()
+        # Unbuffered, so each line of results comes as pytest prints it.
+        env = {**env, "PYTHONUNBUFFERED": "1"}
+        with progress.ticking():
+            return self.runner(command, limit, env, progress.heard)
+
+
+def tests_step(
+    command: list[str], limit: float, watched: bool = False
+) -> tuple[bool, str]:
+    """Run the tests; rerun each failure alone. (passed, what to print).
+    A watched run prints its progress every PROGRESS_EVERY seconds."""
     if RUNNING.is_dir():
         for leftover in RUNNING.glob("*.txt"):
             try:
                 leftover.unlink(missing_ok=True)
             except OSError:  # another run's, still open
                 pass
-    # `run` looked up now, so a test can stand in for it.
-    return LocalRerun(lambda c, lim, env: run(c, lim, env)).check(command, limit)
+
+    def runner(
+        command: list[str],
+        limit: float | None,
+        env: dict[str, str] | None,
+        hear: Callable[[str], None] | None = None,
+        /,
+    ) -> tuple[int, str]:
+        # `run` looked up now, so a test can stand in for it.
+        return run(command, limit, env, hear)
+
+    kind = WatchedRerun if watched else LocalRerun
+    return kind(runner).check(command, limit)
 
 
 def main(argv: list[str]) -> int:
@@ -141,10 +239,13 @@ def main(argv: list[str]) -> int:
         # A full run waits for one of the computer's full-run turns
         # (runner_turns.py); the checks after it don't wait.
         spread = runner_turns.parallel(runner_turns.FULL_WORKERS)
-        tests = [*UV, "python", "-m", "pytest", "-q", *spread]
+        # Each line of results ends with "[done/total]" (Progress reads it).
+        count_style = ["-o", "console_output_style=count"]
+        tests = [*UV, "python", "-m", "pytest", "-q", *count_style, *spread]
         what = f"story_check --full in {ROOT.name}"
         with runner_turns.turn(what, every=TURN_EVERY):
-            passed, said = tests_step(tests, FULL_LIMIT)
+            # The progress starts once the turn is had and the tests start.
+            passed, said = tests_step(tests, FULL_LIMIT, watched=True)
     else:
         # A slice runs at once, beside any full run, on the few workers
         # slice_tests.py gives it (runner_turns.SLICE_WORKERS).

@@ -1,0 +1,1 @@
+**Whole-suite test runs show their progress.** A check of the whole code, which takes several minutes, now prints a short line every 30 seconds while its tests run: how many tests are done of the total, and the time so far. A slow run can be told from a stuck one. Nothing you see in the app changes.
