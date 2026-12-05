@@ -238,10 +238,33 @@ def test_a_players_seat_has_no_buttons_that_change_the_maps(app, tmp_path):
     assert "Fit" in _buttons(chapter)
     assert not chapter.choice.isHidden() and chapter.view is not None
     assert _names(chapter) == [["Durenmar", "The Tower"]]
-    # Nor is the player told of buttons they haven't, or to drag a pin.
-    for gone in ("Set Scale", "drag one to move it"):
+    # Nor is the player told of buttons they haven't, to drag a pin, or
+    # that their seat is the storyguide's Player view.
+    for gone in ("Set Scale", "drag one to move it", "Player view", "secret"):
         assert gone not in chapter.line.text()
-    assert "No scale yet." in chapter.line.text()
+    assert "No scale yet: the storyguide sets it." in chapter.line.text()
+    window.close()
+
+
+def test_a_players_missing_map_picture_isnt_blamed_on_their_folder(
+    app, tmp_path, monkeypatch
+):
+    drawn: list[str] = []
+    real = atlas_page.placeholder
+
+    def spy(name, words, size, p):
+        drawn.append(words)
+        return real(name, words, size, p)
+
+    monkeypatch.setattr(atlas_page, "placeholder", spy)
+    saga = _with_players(_saga(tmp_path))
+    saga.tribunals[0].maps[0].picture = "gone.png"
+    window = _window(saga)
+    _atlas(window)
+    assert "missing from the maps folder" in drawn[-1]
+    window.sit_as(saga.players[0])
+    _atlas(window)
+    assert drawn[-1] == "The map's picture isn't here yet."
     window.close()
 
 

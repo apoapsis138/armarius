@@ -28,8 +28,8 @@ right. The chapter opens on the one shown last.
     without the grove's name.
 - **Only a storyguide changes the maps.** At a player's seat the Atlas
   has no New Map, Edit Map, Place on Map, Set Scale or Remove Map, and
-  its pins can't be moved. The player can still pick a map, look around,
-  open pins and measure.
+  its pins can't be moved. The player can still pick a map, look around
+  and open pins, and measure once the storyguide has set the map's scale.
 
 A record with no pin of its own on the map is shown at the pin of what
 it sits in, however far out. A laboratory shows at its covenant's pin,

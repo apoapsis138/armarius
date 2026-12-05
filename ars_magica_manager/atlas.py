@@ -426,7 +426,7 @@ def scale_words(atlas_map: AtlasMap, *, sets_scale: bool = True) -> str:
     has Set Scale, so is told of it while there is no scale."""
     if not has_scale(atlas_map):
         if not sets_scale:
-            return "No scale yet."
+            return "No scale yet: the storyguide sets it."
         return "No scale yet: Set Scale measures the map's scale bar."
     leagues = atlas_map.scale_miles / LEAGUE_MILES
     return (
