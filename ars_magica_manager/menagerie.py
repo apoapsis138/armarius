@@ -32,6 +32,7 @@ from .models import (
     DiaryEntry,
     Neighbour,
     Saga,
+    Season,
     SeasonPlan,
     XpAllocation,
 )
@@ -1243,7 +1244,7 @@ def _method(character: Character) -> str:
 
 
 def tame_plan(
-    saga: Saga, character: Character, beast: Beast, season: str, year: int
+    saga: Saga, character: Character, beast: Beast, season: Season, year: int
 ) -> SeasonPlan:
     """The tamer's season taming the beast: a magus's in his laboratory
     (Rego + its Form), anyone else's by Animal Handling (DE pp. 384-385)."""
@@ -1324,7 +1325,7 @@ def _planned_points(
 
 
 def _so_far(
-    saga: Saga, character: Character, beast: Beast, season: str, year: int
+    saga: Saga, character: Character, beast: Beast, season: Season, year: int
 ) -> int:
     record = next(
         (
@@ -1360,7 +1361,7 @@ def tame_fields(
 
 def _working(
     saga: Saga, beast: Beast, values: dict[str, Any]
-) -> tuple[Character | None, int, str, list[str], str, int]:
+) -> tuple[Character | None, int, str, list[str], Season, int]:
     """The chosen tamer's season: who, the points, their arithmetic, what
     stops it, the season and year."""
     character = saga.character(values.get("who"))

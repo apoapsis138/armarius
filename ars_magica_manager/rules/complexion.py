@@ -29,8 +29,9 @@ The Definitive Edition has no complexion; nothing here changes its rules.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
-from ..models import Description
+from ..models import Description, Season
 
 SOURCE = "Art & Academe, Chapter Three: Medicine, Complexion, pp. 40-41"
 
@@ -44,7 +45,7 @@ class Humour:
     hot: bool
     moist: bool
     element: str
-    season: str
+    season: Season
     age: str
     #: Its physical qualities and stereotype traits (A&A p. 40).
     body: str
@@ -172,7 +173,7 @@ def principal(description: Description) -> Humour | None:
     return BY_NAME[found[0]] if found else None
 
 
-def waxes(description: Description, season: str) -> bool:
+def waxes(description: Description, season: Season) -> bool:
     """Whether the season is the principal complexion's own (A&A p. 41)."""
     found = principal(description)
     return found is not None and found.season == season
@@ -191,7 +192,7 @@ def ill_suited(description: Description, humours: tuple[str, ...]) -> bool:
     return found is not None and found.complexion in humours
 
 
-def text(description: Description, season: str = "") -> str:
+def text(description: Description, season: Season | Literal[""] = "") -> str:
     """The Biographical Detail's line on the complexion ("" for none):
     the blend, its qualities, the season it waxes, the traits it suggests
     and the diet that keeps it."""

@@ -24,6 +24,7 @@ from .models import (
     LabCharacteristics,
     Laboratory,
     Saga,
+    Season,
     character_age,
 )
 from .rules import (
@@ -37,7 +38,7 @@ from .seasons import chance
 
 
 def new_saga(
-    name: str, storyguide: str, description: str, year: int, season: str
+    name: str, storyguide: str, description: str, year: int, season: Season
 ) -> Saga:
     """A new, empty saga, with an id no saved saga uses."""
     return Saga(
@@ -59,7 +60,7 @@ def add_covenant(
     name: str,
     notes: str = "",
     *,
-    season: str = "Spring",
+    season: Season = "Spring",
     aura_realm: str = "Magic",
 ) -> Covenant:
     """A new covenant In Creation, at the baseline aura of 3 in
@@ -312,7 +313,7 @@ def pre_play_aging(saga: Saga, character: Character, rng: random.Random) -> list
     for age in range(start, years):
         # An animal rolls in the seasons its kind does; a person in Winter.
         if animal_aging.figures(character) is None:
-            when = [("Winter", 1)]
+            when: list[tuple[Season, int]] = [("Winter", 1)]
         else:
             when = [
                 (season, animal_aging.rolls_in_season(character, age, season))

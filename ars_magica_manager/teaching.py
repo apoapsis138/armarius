@@ -21,7 +21,7 @@ import uuid
 from .commands import Choice, Choose, Command, Form, PickerKind, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
-from .models import Character, Saga, SeasonPlan, TeachRequest, XpAllocation
+from .models import Character, Saga, Season, SeasonPlan, TeachRequest, XpAllocation
 from .rules import activities as rules
 from .seasons.pairs import make_pairs
 from .seasons.plans import plan_for, set_plan, waiting_text
@@ -40,7 +40,7 @@ def ask(
     student: Character,
     teacher: Character,
     subject: str,
-    season: str,
+    season: Season,
     year: int,
 ) -> TeachRequest:
     """Ask `teacher` to teach `student` `subject` that season."""
@@ -70,7 +70,7 @@ def asked_by(saga: Saga, character: Character) -> list[TeachRequest]:
     return [r for r in saga.teach_requests if r.student_id == character.id]
 
 
-def waiting(saga: Saga, character: Character, season: str, year: int) -> str:
+def waiting(saga: Saga, character: Character, season: Season, year: int) -> str:
     """ "Waiting for Bruno to teach Latin." for the student's season, or ""."""
     return waiting_text(saga, character, season, year)
 
@@ -118,7 +118,7 @@ def decline(saga: Saga, request: TeachRequest, note: str) -> list[str]:
     return notes("Declined: the student is told.")
 
 
-def busy(saga: Saga, teacher: Character, season: str, year: int) -> str | None:
+def busy(saga: Saga, teacher: Character, season: Season, year: int) -> str | None:
     """Why the teacher can't take the season, or None."""
     plan = plan_for(saga, teacher, season, year)
     if plan is not None:

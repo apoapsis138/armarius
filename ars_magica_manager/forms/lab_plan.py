@@ -45,6 +45,7 @@ from ..models import (
     Character,
     Laboratory,
     Saga,
+    Season,
     SeasonPlan,
     Spell,
     SpellDesign,
@@ -234,7 +235,7 @@ class LabPlanForm:
         saga: Saga,
         magus: Character,
         lab: Laboratory,
-        season: str,
+        season: Season,
         year: int,
         existing: SeasonPlan | None,
         *,
@@ -242,7 +243,8 @@ class LabPlanForm:
         activity: str | None = None,
     ) -> None:
         self.saga, self.magus, self.lab = saga, magus, lab
-        self.season, self.year = season, year
+        self.season: Season = season
+        self.year = year
         plan = existing if existing is not None and existing.lab_id else None
         self.existing = plan
         self.activity = plan.activity if plan else activity
@@ -2020,7 +2022,7 @@ def lab_owner(saga: Saga, lab: Laboratory) -> Character | None:
     return owner if owner is not None and owner.type == "magus" else None
 
 
-def queue_season(saga: Saga, lab: Laboratory, index: int | None) -> tuple[str, int]:
+def queue_season(saga: Saga, lab: Laboratory, index: int | None) -> tuple[Season, int]:
     """The first season of the Planning list's row `index` (the current
     season with none chosen)."""
     rows = seasons.lab_queue(saga, lab)

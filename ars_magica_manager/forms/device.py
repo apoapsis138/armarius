@@ -50,6 +50,7 @@ from ..models import (
     EnchantedDevice,
     InstilledEffect,
     Saga,
+    Season,
     ShapeMaterialBonus,
     ShapeMaterialDef,
     new_instance_id,
@@ -229,7 +230,7 @@ def bonus_fields(
     *,
     attunement: bool,
     year: int,
-    season: str,
+    season: Season,
     books: frozenset[str] | None = None,
 ) -> list[DialogField]:
     """A Shape & Material bonus, picked from DE's table (from `books`, the
@@ -300,7 +301,7 @@ def bonus_form(
     *,
     attunement: bool = False,
     year: int = 1220,
-    season: str = "Spring",
+    season: Season = "Spring",
     books: frozenset[str] | None = None,
 ) -> Form:
     return Form(

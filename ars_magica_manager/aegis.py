@@ -21,6 +21,7 @@ from .models import (
     Covenant,
     CovenantDiaryEntry,
     Saga,
+    Season,
     season_order,
 )
 from .rules.study import gifted
@@ -31,7 +32,7 @@ DEFENCE = "Defence & Magic"
 NAME = "The Aegis of the Hearth"
 
 
-def lost(covenant: Covenant, year: int, season: str, why: str) -> list[str]:
+def lost(covenant: Covenant, year: int, season: Season, why: str) -> list[str]:
     """Drop its Aegis to nothing, forgetting when it was cast and its
     natives, saying so in the Diary; nothing to say without one. Returns
     the line to tell (markup)."""

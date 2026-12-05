@@ -39,6 +39,7 @@ from .models import (
     Laboratory,
     Neighbour,
     Saga,
+    Season,
     details_list,
 )
 from .references import KINDS, Fact, find, refs
@@ -251,7 +252,7 @@ def make(
     kind: str = TALE,
     concerning: Iterable[str] = (),
     hook_id: str = "",
-    when: tuple[int, str] | None = None,
+    when: tuple[int, Season] | None = None,
 ) -> tuple[Neighbour, CovenantDiaryEntry]:
     """A new story, with the dated Story Event line in the covenant's
     Diary naming it (`when`, a year and season; else this season), linked

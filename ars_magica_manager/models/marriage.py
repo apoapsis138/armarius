@@ -12,9 +12,9 @@ disagree.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
-from .common import SEASONS, known_fields
+from .common import SEASONS, Season, known_fields
 from .traits import new_instance_id
 
 #: Where a marriage stands.
@@ -78,7 +78,7 @@ class Marriage:
     groom_ref: str = ""
     bride_house: str | None = None
     groom_house: str | None = None
-    season: str = "Spring"
+    season: Season = "Spring"
     year: int = 1220
     state: str = BETROTHED
     family: str = NOBLE
@@ -103,7 +103,7 @@ class Marriage:
     kin: bool = False
     note: str = ""
     ended: str = ""
-    end_season: str = ""
+    end_season: Season | Literal[""] = ""
     end_year: int | None = None
 
     @classmethod
@@ -131,8 +131,6 @@ class Marriage:
                 f"Marriage of {name}: unknown ending {d['ended']!r}; must be one "
                 f"of {MARRIAGE_ENDINGS}"
             )
-        if d.get("end_season") and d["end_season"] not in SEASONS:
-            raise ValueError(f"Marriage of {name}: unknown season {d['end_season']!r}")
         for key in ("bride_ref", "groom_ref"):
             ref = d.get(key) or ""
             if ref and not ref.startswith((CHARACTER_REF, NEIGHBOUR_REF)):

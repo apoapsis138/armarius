@@ -72,7 +72,7 @@ import math
 from dataclasses import dataclass
 
 from ..models import FATIGUE_LEVELS as MODEL_FATIGUE_LEVELS
-from ..models import next_season
+from ..models import Season, next_season
 
 SOURCE = (
     "City & Guild, Chapter V: Travel, pp. 80, 85-86, 89-90; Errata p. 57; "
@@ -124,7 +124,7 @@ FATIGUE_LEVELS = tuple(level.capitalize() for level in MODEL_FATIGUE_LEVELS)
 SEASON_DAYS = 91
 
 
-def arrival(season: str, year: int, days: int) -> tuple[str, int]:
+def arrival(season: Season, year: int, days: int) -> tuple[Season, int]:
     """The season a journey of `days` that sets out in (season, year)
     arrives in: one season later for each whole season of days."""
     for _ in range(max(days, 0) // SEASON_DAYS):

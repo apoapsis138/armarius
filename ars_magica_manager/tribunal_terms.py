@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from .models import CASE_OPEN, Case, Saga, Tribunal, season_order
+from .models import CASE_OPEN, Case, Saga, Season, Tribunal, season_order
 from .models.seasons import next_season
 
 
@@ -37,7 +37,7 @@ def ends_text(case: Case) -> str:
     return f"{case.term_ends_season or 'Summer'} {case.term_ends_year}"
 
 
-def again(case: Case, year: int, season: str) -> Case:
+def again(case: Case, year: int, season: Season) -> Case:
     """The case that puts a termed ruling back on the docket."""
     return Case(
         f"{case.title} (debated again)",

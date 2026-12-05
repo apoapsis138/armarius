@@ -43,6 +43,7 @@ from ..models import (
     Covenant,
     CovenantDiaryEntry,
     Saga,
+    Season,
 )
 from ..sections import CHARTER_SECTION, CLAUSES_SECTION
 from .grogs import leave_covenant
@@ -664,7 +665,7 @@ def _amended_or_broken(values: dict[str, Any]) -> bool:
 
 
 def clause_fields(
-    existing: CharterClause | None, default_year: int | None, default_season: str
+    existing: CharterClause | None, default_year: int | None, default_season: Season
 ) -> list[DialogField]:
     c = existing or CharterClause("", year=default_year, season=default_season)
     return [

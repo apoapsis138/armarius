@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from .character import Wounds
 from .common import (
     ExperimentalEffect,
     FatigueLevel,
+    Season,
     experimental_effects,
     known_fields,
 )
@@ -97,7 +98,7 @@ class Familiar:
     name: str = ""
     #: The sheet's single "Species / Description" free-text line.
     species: str = ""
-    season_bound: str = ""  # one of SEASONS, or "" if unset
+    season_bound: Season | Literal[""] = ""
     year_bound: int | None = None
     magic_might: int = 0
     might_pool: int | None = None  # None = not yet tracked, like year_born

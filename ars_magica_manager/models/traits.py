@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 import uuid
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from ..arts import FORMS
 from ..rules import xp as xp_rules
@@ -14,6 +14,7 @@ from .common import (
     WOUND_SOURCES,
     ExperimentalEffect,
     Modifier,
+    Season,
     experimental_effects,
     known_fields,
     wound_sources_fit,
@@ -39,7 +40,7 @@ class VirtueFlawInstance:
     #: with Gain or Lose in Play. Not compared, like `id`.
     temporary: bool = field(default=False, compare=False)
     ends_year: int | None = field(default=None, compare=False)
-    ends_season: str = field(default="", compare=False)
+    ends_season: Season | Literal[""] = field(default="", compare=False)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> VirtueFlawInstance:

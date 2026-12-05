@@ -44,7 +44,7 @@ from .. import (
     sieges,
 )
 from ..commands import Command
-from ..models import FATIGUE_LEVELS, WALLS, Fight, Saga, Siege
+from ..models import FATIGUE_LEVELS, WALLS, Fight, Saga, Season, Siege
 from ..rules import fight as fight_rules
 from ..rules import options as rule_options
 from ..rules import siege as siege_rules
@@ -961,7 +961,7 @@ class SiegeHeader(QWidget):
     def sizeHint(self) -> QSize:
         return QSize(900, self.HEIGHT)
 
-    def seasons(self) -> list[tuple[str, int]]:
+    def seasons(self) -> list[tuple[Season, int]]:
         s = self.siege
         return medallions.seasons_between(
             s.season, s.year, siege_rules.seasons_run(s) + 1

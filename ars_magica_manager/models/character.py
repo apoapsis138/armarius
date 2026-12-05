@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from ..rules import xp as xp_rules
 from .agents import Agent
@@ -15,6 +15,7 @@ from .common import (
     FatigueLevel,
     Handedness,
     Modifier,
+    Season,
     Secret,
     experimental_effects,
     known_fields,
@@ -529,7 +530,7 @@ class Progress:
     done: bool = False
     #: The last season worked on it ("" and None: not recorded), for work
     #: whose points last only over consecutive seasons (taming).
-    last_season: str = ""
+    last_season: Season | Literal[""] = ""
     last_year: int | None = None
 
     @classmethod
@@ -590,7 +591,7 @@ class Discipline:
     promotion or a reduction in rank, and a note."""
 
     year: int
-    season: str = "Spring"  # one of SEASONS
+    season: Season = "Spring"
     kind: str = ""
     seasons: int | None = 0
     rank: str = ""
@@ -849,7 +850,7 @@ class ResearchAttempt:
     and what came of it."""
 
     year: int
-    season: str
+    season: Season
     #: "seek" (an experiment seeking a Discovery), "stabilize", "insight"
     #: (a season studying a source) or "invent insight" (its effect).
     kind: str
@@ -938,7 +939,7 @@ class Breakthrough:
     stabilizing_seasons: int = 0
     #: After a failed stabilization, the season it must be retried in
     #: (consecutive seasons only; "" when none failed).
-    retry_season: str = ""
+    retry_season: Season | Literal[""] = ""
     retry_year: int = 0
     #: The spells and enchantments (lower-case names) that gave a Discovery
     #: toward it: each gives one at most.
@@ -1042,7 +1043,7 @@ class GuestStay:
 
     host_id: str
     year: int | None = None
-    season: str = ""
+    season: Season | Literal[""] = ""
     until_year: int | None = None
     fee_kind: str = FEE_NONE
     fee: int = 0

@@ -15,7 +15,6 @@ from ars_magica_manager.models import (
     Ordeal,
     Saga,
     SeasonPlan,
-    Stigma,
     VirtueFlawInstance,
 )
 from ars_magica_manager.models.criamon import GHOST_GUIDE, HOUSE_GUIDE
@@ -484,8 +483,7 @@ def test_the_enigma_loads_and_refuses_bad_data():
         Enigma.from_dict({"stigmata": [{"where": "x", "mark": "y", "why": "nonsense"}]})
     with pytest.raises(ValueError, match="year"):
         Enigma.from_dict({"reached": [{"vf_id": "v", "year": "soon"}]})
-    with pytest.raises(ValueError, match="season"):
-        Stigma.from_dict({"where": "x", "mark": "y", "season": "Monsoon"})
+    # A stray season is the load's to reset (test_season_type).
     assert (
         Character.from_dict({"id": "c", "name": "C", "type": "magus"}).enigma
         == Enigma()

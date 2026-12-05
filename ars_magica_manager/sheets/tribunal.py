@@ -23,6 +23,7 @@ from ..models import (
     Covenant,
     Ruling,
     Saga,
+    Season,
     TreasuryEntry,
     Tribunal,
     TribunalDiaryEntry,
@@ -395,7 +396,7 @@ def magi_title(saga: Saga, tribunal: Tribunal) -> str:
 # -- the docket --
 
 
-def season_before(year: int, season: str, seasons: int) -> tuple[int, str]:
+def season_before(year: int, season: Season, seasons: int) -> tuple[int, Season]:
     """The season `seasons` before `season` of `year` (Winter closes its
     year)."""
     index = SEASONS.index(season) if season in SEASONS else 0

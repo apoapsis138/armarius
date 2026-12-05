@@ -13,8 +13,9 @@ chief Quaesitor magi["andrei"] (covenants)."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
+from ...models import Season
 from ...tribunal_packages import novgorod as package
 from ..builder import paragraphs, titled
 
@@ -109,7 +110,7 @@ RULINGS: tuple[tuple[int | None, str, str], ...] = (
 )
 
 #: The Diary: (year, season, title, details).
-EVENTS: tuple[tuple[int, str, str, str], ...] = (
+EVENTS: tuple[tuple[int, Season | Literal[""], str, str], ...] = (
     (
         942,
         "Spring",

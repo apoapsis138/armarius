@@ -15,6 +15,7 @@ from ..models import (
     Character,
     DiaryEntry,
     Saga,
+    Season,
     SeasonRecordLine,
     next_season,
 )
@@ -509,7 +510,7 @@ def _aging_crisis(
     age: int,
     points_to_place: bool,
     rng: random.Random,
-    when: tuple[str, int],
+    when: tuple[Season, int],
 ) -> list[str]:
     """The Crisis an aging roll brought, and what it does: its notes."""
     aging = character.aging
@@ -546,7 +547,7 @@ def age_character(
     rng: random.Random,
     *,
     living: int | None = None,
-    when: tuple[str, int] | None = None,
+    when: tuple[Season, int] | None = None,
     label: str = "Aging",
     young: bool = False,
     marked: Callable[[str], str] | None = None,

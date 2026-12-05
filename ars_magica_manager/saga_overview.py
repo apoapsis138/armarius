@@ -21,6 +21,7 @@ from .models import (
     character_age,
     season_order,
 )
+from .models import Season as SeasonWord
 from .rules import activity_groups as groups
 from .rules import lab as lab_rules
 from .rules import lab_stats, realms
@@ -265,7 +266,7 @@ class Season:
     result: str = ""
 
 
-def _at(index: int) -> tuple[str, int]:
+def _at(index: int) -> tuple[SeasonWord, int]:
     return SEASONS[index % len(SEASONS)], index // len(SEASONS)
 
 
@@ -309,7 +310,7 @@ class Timeline:
     first season anyone recorded (at most `BACK` before now) to `AHEAD`
     after now; `rows` each person's name and their seasons by column."""
 
-    columns: list[tuple[str, int]]
+    columns: list[tuple[SeasonWord, int]]
     current: int  # the column of the saga's current season
     rows: list[tuple[str, str, dict[int, Season]]]  # (id, name, seasons)
 

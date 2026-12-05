@@ -46,6 +46,7 @@ from ..models import (
     Digestion,
     Laboratory,
     Saga,
+    Season,
     SeasonPlan,
     Spell,
     SpellDesign,
@@ -836,7 +837,7 @@ def waste_note(work_: LabWork) -> str:
     )
 
 
-def lapsed(connection: ArcaneConnection, season: str, year: int) -> bool:
+def lapsed(connection: ArcaneConnection, season: Season, year: int) -> bool:
     """Whether a temporary connection is no longer active in that season:
     its last season, when recorded, is before it (a year alone lasts to
     its Winter)."""
@@ -1709,7 +1710,7 @@ def digestion_season(
     saga: Saga,
     magus: Character,
     digestion: Digestion,
-    season: str,
+    season: Season,
     year: int,
     days_away: int,
 ) -> tuple[list[str], LabWork | None]:

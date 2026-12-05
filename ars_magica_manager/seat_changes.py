@@ -33,7 +33,14 @@ from typing import Any, cast
 
 from . import handout_access, players, storage, viewing, world
 from .merge import merge
-from .models import CovenantDiaryEntry, Handout, Link, Player, Saga, known_fields
+from .models import (
+    CovenantDiaryEntry,
+    Handout,
+    Link,
+    Player,
+    Saga,
+    known_fields,
+)
 from .rules import sigils
 from .seat_view import knows_character, looking_as, seat_view
 

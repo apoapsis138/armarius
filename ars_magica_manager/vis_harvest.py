@@ -13,7 +13,13 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from .covenants import contested_now
-from .models import Covenant, CovenantDiaryEntry, Possession, Saga, new_instance_id
+from .models import (
+    Covenant,
+    CovenantDiaryEntry,
+    Possession,
+    Saga,
+    new_instance_id,
+)
 from .rules import vis_kinds
 
 SOURCE = (

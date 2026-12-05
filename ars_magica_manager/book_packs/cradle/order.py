@@ -49,6 +49,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from ...models import Season
 from ..builder import Builder, Secrets, StatBlock, _virtue_flaw, paragraphs, titled
 from ..east import SAHIRS
 
@@ -409,7 +410,7 @@ def _houses(cradle: Cradle) -> None:
             "Tension: the Order suspects its vizier of Nizari sympathies.",
         ),
     )
-    lines = (
+    lines: tuple[tuple[str, str, Season, str], ...] = (
         (
             "dayr_qunna",
             "Dayr Qunna",

@@ -10,6 +10,7 @@ from .common import (
     SEASONS,
     Change,
     ExperimentalEffect,
+    Season,
     experimental_effects,
     known_fields,
 )
@@ -22,7 +23,7 @@ def season_order(*, season: str | None, year: int) -> int:
     return year * len(SEASONS) + (SEASONS.index(season) if season in SEASONS else 0)
 
 
-def next_season(season: str, year: int) -> tuple[str, int]:
+def next_season(season: Season, year: int) -> tuple[Season, int]:
     """The season after (season, year). The ArM5 year begins in Spring, so
     Winter rolls over into Spring of the following year."""
     index = SEASONS.index(season)
@@ -95,7 +96,7 @@ class SeasonPlan:
 
     character_id: str
     year: int
-    season: str  # one of SEASONS
+    season: Season
     activity: str  # a rules.activities.ACTIVITIES key
     allocations: list[XpAllocation] = field(default_factory=list)
     #: Practice / Adventure: the Source Quality when it isn't the rule's
@@ -414,7 +415,7 @@ class CalendarEntry:
 
     title: str
     year: int
-    season: str = "Spring"
+    season: Season = "Spring"
     repeats: str = ONCE
     every: int | None = None
     note: str = ""
@@ -431,7 +432,7 @@ class WorldTurn:
     was played, and the changes they made, so deleting it undoes them."""
 
     year: int
-    season: str = "Winter"
+    season: Season = "Winter"
     lines: list[str] = field(default_factory=list)
     changes: list[Change] = field(default_factory=list)
 
@@ -469,7 +470,7 @@ class SeasonRecord:
     keeps season records."""
 
     year: int
-    season: str
+    season: Season
     lines: list[SeasonRecordLine] = field(default_factory=list)
 
     @classmethod

@@ -15,6 +15,7 @@ from .models import (
     DiaryEntry,
     Neighbour,
     Saga,
+    Season,
     details_list,
 )
 
@@ -35,7 +36,7 @@ def write_ruled(
 
 def write(
     year: int,
-    season: str,
+    season: Season,
     name: str,
     text: str,
     *,

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import replace
-from typing import Any
+from typing import Any, Literal
 
 from .. import (
     catalog,
@@ -47,6 +47,7 @@ from ..models import (
     Link,
     Reason,
     Saga,
+    Season,
 )
 from ..record_links import LINK_KIND, NEIGHBOURS
 from ..rules import sites
@@ -77,7 +78,9 @@ LINK_NOUNS: dict[str, str] = {
 }
 
 
-def _when_fields(saga: Saga, year: int | None, season: str) -> list[DialogField]:
+def _when_fields(
+    saga: Saga, year: int | None, season: Season | Literal[""]
+) -> list[DialogField]:
     return [
         DialogField("year", "Year", "optint", year),
         DialogField(

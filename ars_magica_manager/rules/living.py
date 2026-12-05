@@ -10,7 +10,7 @@ in adds, and a physician's regimen (rules.medicine).
 from __future__ import annotations
 
 from .. import catalog
-from ..models import SEASONS, Character, Covenant, Saga
+from ..models import SEASONS, Character, Covenant, Saga, Season
 from . import effects, medicine, sites
 from . import siege as siege_rules
 from .lab_stats import lab_characteristic_total
@@ -104,7 +104,7 @@ def living_conditions(saga: Saga, character: Character) -> int:
 SIEGE_LIVING = siege_rules.LIVING_UNDER_SIEGE
 
 
-def siege_days_in(start_season: str, start_year: int, days: int, year: int) -> int:
+def siege_days_in(start_season: Season, start_year: int, days: int, year: int) -> int:
     """How many of a siege's days fall in `year`, the siege begun at the
     start of `start_season` of `start_year` and run `days` days (a season
     91 days, a year 364, as the siege's own intervals count them)."""

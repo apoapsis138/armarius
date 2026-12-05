@@ -62,6 +62,7 @@ from ..models import (
     Ruling,
     Saga,
     ScoredTrait,
+    Season,
     Secret,
     Spell,
     TraditionEffect,
@@ -360,7 +361,7 @@ class Builder:
         self,
         name: str,
         year: int = 1220,
-        season: str = "Spring",
+        season: Season = "Spring",
         source: str = "",
         known: str = "In the Tribunal",
     ) -> None:
@@ -425,7 +426,7 @@ class Builder:
         summary: str,
         meets_every: int,
         next_year: int,
-        next_season: str,
+        next_season: Season,
         meeting_place: str,
         covenants_total: int | None = None,
         magi_total: int | None = None,
@@ -529,7 +530,7 @@ class Builder:
         against: str = "",
         charge: str = "",
         filed_year: int | None = None,
-        filed_season: str = "",
+        filed_season: Season | Literal[""] = "",
         notice_given: bool = False,
         evidence: str = "",
     ) -> Case:
@@ -553,7 +554,7 @@ class Builder:
         year: int,
         title: str,
         details: str = "",
-        season: str = "",
+        season: Season | Literal[""] = "",
     ) -> TribunalDiaryEntry:
         entry = TribunalDiaryEntry(
             year=year, season=season, title=title, details=details
@@ -569,7 +570,7 @@ class Builder:
         year: int,
         title: str,
         details: str = "",
-        season: str = "Spring",
+        season: Season = "Spring",
         category: DiaryCategory | Literal[""] = "",
     ) -> CovenantDiaryEntry:
         """A line of a covenant's own Diary: the history a pack with no
@@ -586,7 +587,7 @@ class Builder:
         self,
         title: str,
         year: int,
-        season: str = "Spring",
+        season: Season = "Spring",
         *,
         repeats: str = ONCE,
         every: int | None = None,
@@ -629,7 +630,7 @@ class Builder:
         realm: str = "Magic",
         unnamed_magi: int = 0,
         detail: str = SKETCH,
-        season: str = "Summer",
+        season: Season | Literal[""] = "Summer",
         arms: Arms | None = None,
         liege: Covenant | None = None,
         oath: str = "",
@@ -1275,7 +1276,7 @@ class Builder:
         title: str,
         *,
         year: int | None = None,
-        season: str = "",
+        season: Season | Literal[""] = "",
         at: int | None = None,
         clues: str = "",
         ignored: str = "",
@@ -1342,7 +1343,7 @@ class Builder:
         form: str = "",
         size: int = 0,
         block: StatBlock | None = None,
-        season: str = "",
+        season: Season | Literal[""] = "",
         attacks: list[CreatureAttack] | None = None,
         soak: int = 0,
         fatigue_levels: str = "",

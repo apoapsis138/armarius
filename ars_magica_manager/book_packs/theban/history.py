@@ -17,8 +17,9 @@ it closes the History under its Secrets heading."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
+from ...models import Season
 from ..builder import more_secrets, paragraphs, secrets, titled
 
 if TYPE_CHECKING:
@@ -31,7 +32,7 @@ NOTES = "Storyguide Notes"
 SEASON_ORDER = {"": 0, "Spring": 1, "Summer": 2, "Autumn": 3, "Winter": 4}
 
 #: (year, season, title, details, hidden): one Diary entry each.
-EVENTS: tuple[tuple[int, str, str, str, str], ...] = (
+EVENTS: tuple[tuple[int, Season | Literal[""], str, str, str], ...] = (
     # -- Before and beside the Order --
     (
         730,

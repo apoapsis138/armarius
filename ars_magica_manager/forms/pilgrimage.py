@@ -14,7 +14,13 @@ from .. import catalog, diaries, sourcebooks
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import BULLET, escape
-from ..models import Character, Progress, Saga, VirtueFlawDef, VirtueFlawInstance
+from ..models import (
+    Character,
+    Progress,
+    Saga,
+    VirtueFlawDef,
+    VirtueFlawInstance,
+)
 from ..rules import creation_characteristics as cch
 from ..rules import pilgrimage as pil
 
