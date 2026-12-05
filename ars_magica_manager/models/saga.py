@@ -5,12 +5,12 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from .atlas import AtlasMap, Pin
 from .books import Book, Codex
 from .character import Character, LabTextAccess
-from .common import known_fields
+from .common import Season, known_fields
 from .conflicts import Battle, Fight, Siege, battle_from_lord
 from .covenant import (
     BOON_HOOK_DESCRIPTION,
@@ -275,7 +275,7 @@ class Session:
     #: Begun and not yet ended: its Chronicle is open (chronicle.py).
     under_way: bool = False
     #: The game date it is set in, if any: a season and a year.
-    season: str = ""
+    season: Season | Literal[""] = ""
     year: int | None = None
     #: The Player who storyguides it, by id; "" is the saga's own.
     storyguide_id: str = ""
@@ -296,7 +296,7 @@ class Session:
     kept: dict[str, dict[str, Any]] = field(default_factory=dict)
     #: The saga's date (season, year) when it was marked Played: Previously
     #: On reads what came after it.
-    played_season: str = ""
+    played_season: Season | Literal[""] = ""
     played_year: int | None = None
     #: The Scenes loaded into it, in the order they are to be played.
     scenes: list[SceneUse] = field(default_factory=list)
@@ -327,7 +327,7 @@ class TeachRequest:
     teacher_id: str
     #: The Art or Ability, as a plan's subject ("ability:Latin").
     subject: str
-    season: str
+    season: Season
     year: int
     status: str = "asked"
     note: str = ""
@@ -404,7 +404,7 @@ class Saga:
     storyguide: str = ""
     description: str = ""
     current_year: int = 1220
-    current_season: str = "Spring"
+    current_season: Season = "Spring"
     covenants: list[Covenant] = field(default_factory=list)
     #: The Tribunals of the saga's region; each covenant names its own.
     tribunals: list[Tribunal] = field(default_factory=list)

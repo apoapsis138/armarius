@@ -6,10 +6,10 @@ records."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from ..story_kinds import moved_threat, place_involved
-from .common import Secret, known_fields, move_secrets
+from .common import Season, Secret, known_fields, move_secrets
 from .traits import new_instance_id
 
 #: How much of a character or covenant is written down: a line, a sketch
@@ -32,7 +32,7 @@ class Reason:
     what: str
     change: int
     year: int | None = None
-    season: str = ""
+    season: Season | Literal[""] = ""
     id: str = field(default_factory=new_instance_id, compare=False)
 
 
@@ -62,9 +62,9 @@ class Favour:
     owed_by: str = ""
     owed_to: str = ""
     year: int | None = None
-    season: str = ""
+    season: Season | Literal[""] = ""
     repaid_year: int | None = None
-    repaid_season: str = ""
+    repaid_season: Season | Literal[""] = ""
     id: str = field(default_factory=new_instance_id, compare=False)
 
 

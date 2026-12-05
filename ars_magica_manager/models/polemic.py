@@ -14,9 +14,9 @@ it buys are worked out (rules.polemic), never kept.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
-from .common import known_fields
+from .common import Season, known_fields
 from .traits import new_instance_id
 
 #: What a text is (TME p. 28): the polemic sets out the position, a
@@ -76,7 +76,7 @@ class PolemicText:
     bundled: int = 0
     circulated: bool = False
     circulated_year: int | None = None
-    circulated_season: str = ""
+    circulated_season: Season | Literal[""] = ""
     studied: bool = False
     reputation_given: list[str] = field(default_factory=list)
     note: str = ""

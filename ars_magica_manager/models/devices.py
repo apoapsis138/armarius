@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
-from .common import ExperimentalEffect, experimental_effects, known_fields
+from .common import ExperimentalEffect, Season, experimental_effects, known_fields
 
 #: The three kinds of enchanted item. A Talisman is an Invested Device with
 #: `EnchantedDevice.talisman` set (DE ch. 8, Talisman Attunement).
@@ -119,7 +119,7 @@ class ShapeMaterialBonus:
     shape: str = ""
     #: Attunements only: when it was gained.
     year: int | None = None
-    season: str = ""
+    season: Season | Literal[""] = ""
 
 
 @dataclass

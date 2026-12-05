@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .checked import one_of, text, whole
-from .common import SEASONS, known_fields
+from .common import Season, known_fields
 from .traits import new_instance_id
 
 MENAGERIE = "Menagerie"
@@ -138,7 +138,7 @@ class Breeding:
     young born and the offspring roll's result."""
 
     id: str = field(default_factory=new_instance_id)
-    season: str = "Spring"
+    season: Season = "Spring"
     year: int = 1220
     sire_id: str = ""
     dam_id: str = ""
@@ -162,7 +162,7 @@ class Breeding:
             raise ValueError(f"{what}: a breeding should be a mapping, not {data!r}.")
         d = known_fields(cls, data)
         label = f"{what}, breeding {d.get('pair') or d.get('id') or '?'}"
-        d["season"] = one_of(d.get("season", "Spring"), SEASONS, f"{label}: season")
+        d.setdefault("season", "Spring")
         d["year"] = whole(d.get("year", 1220), f"{label}: year", None)
         d["aim"] = one_of(d.get("aim", YOUNG), AIMS, f"{label}: aim")
         d["total"] = whole(d.get("total", 0), f"{label}: total", None)

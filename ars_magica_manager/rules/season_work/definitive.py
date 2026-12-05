@@ -8,7 +8,7 @@ from __future__ import annotations
 import random
 
 from ... import catalog
-from ...models import Character, Progress, Saga, SeasonPlan, next_season
+from ...models import Character, Progress, Saga, Season, SeasonPlan, next_season
 from .. import activity_groups as groups
 from ..scores import ability_level
 from .base import (
@@ -39,14 +39,15 @@ GIFT_TAMING = {"vf_gentle_gift": 0, "vf_blatant_gift": 6}
 MASTER_OF_CREATURES = "vf_master_of_form_creatures"
 
 
-def kept_points(record: Progress | None, season: str, year: int) -> int:
+def kept_points(record: Progress | None, season: Season, year: int) -> int:
     """The points a record still holds for a season's work: all of them,
     unless it is taming and the last season on it wasn't the one before."""
     if record is None or record.done:
         return 0
     if record.kind not in CONSECUTIVE_KINDS or record.last_year is None:
         return record.points
-    if next_season(record.last_season, record.last_year) != (season, year):
+    last = record.last_season
+    if not last or next_season(last, record.last_year) != (season, year):
         return 0
     return record.points
 

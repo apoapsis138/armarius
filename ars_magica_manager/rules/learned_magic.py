@@ -56,7 +56,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..models import SEASONS, Character
+from ..models import SEASONS, Character, Season
 from . import holy_powers
 from .languages import understanding_score
 from .rounding import round_down
@@ -355,7 +355,7 @@ def ring(level: int) -> Ring:
     return RINGS[level - 1]
 
 
-def season_allowed(level: int, season: str) -> bool:
+def season_allowed(level: int, season: Season) -> bool:
     """Whether the Ring may be recited in `season` (pp. 99-100)."""
     return season in ring(level).seasons
 

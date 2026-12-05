@@ -44,7 +44,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Required, TypedDict, TypeIs, cast
+from typing import Any, Literal, Required, TypedDict, TypeIs, cast
 
 from . import diaries, references, revealing, tied_lines, viewing, world
 from .catalog_filters import KIND as KIND_FACET
@@ -69,8 +69,10 @@ from .models import (
     Link,
     Neighbour,
     Saga,
+    Season,
     Secret,
     details_list,
+    season_or,
     season_order,
 )
 from .neighbour_lists import KindList, KindTab, list_ops
@@ -277,7 +279,7 @@ class Told(TypedDict):
     """When a story was told (resolved): kept on the story."""
 
     year: int
-    season: str
+    season: Season | Literal[""]
 
 
 def told(record: object) -> Told | None:
@@ -290,7 +292,7 @@ def told(record: object) -> Told | None:
     year, season = found.get("year"), found.get("season")
     if not isinstance(year, int) or not isinstance(season, str):
         return None
-    return Told(year=year, season=season)
+    return Told(year=year, season=season_or(season, ""))
 
 
 def is_told(record: object) -> bool:
@@ -304,7 +306,7 @@ def is_under_way(record: object) -> bool:
     return is_story(record) and not (is_dormant(record) or is_told(record))
 
 
-def tell(neighbour: Neighbour, year: int, season: str) -> None:
+def tell(neighbour: Neighbour, year: int, season: Season) -> None:
     """Mark the story told in `season` of `year`."""
     neighbour.details[TOLD] = Told(year=year, season=season)
 
@@ -523,7 +525,7 @@ class Stage(TypedDict, total=False):
     otherwise: str
     outcome: str
     year: int | None
-    season: str
+    season: Season | Literal[""]
     at: int | None
     chapter: str
     reached: bool
@@ -1319,7 +1321,7 @@ def write_chapter(
     saga: Saga,
     neighbour: Neighbour,
     year: int,
-    season: str,
+    season: Season,
     words: str,
     *,
     went: list[str] | None = None,

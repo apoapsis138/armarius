@@ -26,6 +26,7 @@ from ..models import (
     Saga,
     VirtueFlawDef,
     VirtueFlawInstance,
+    season_or,
 )
 from ..rules import creation_characteristics as cch
 from ..rules import vf_change as vc
@@ -356,7 +357,7 @@ class _Change:
         given (if any)."""
         raw_year = str(self.values.get("ends_year") or "")
         year = int(raw_year) if raw_year.isdigit() else None
-        season = str(self.values.get("ends_season") or "")
+        season = season_or(self.values.get("ends_season"), "")
         self.added = replace(
             instance, temporary=True, ends_year=year, ends_season=season
         )

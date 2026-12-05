@@ -13,6 +13,7 @@ on the character, laboratory and covenant sheets.
 from __future__ import annotations
 
 from collections import Counter
+from typing import Literal
 
 from . import experiment_text
 from .arts import ART_ABBREVIATIONS
@@ -31,6 +32,7 @@ from .models import (
     EnchantedDevice,
     InstilledEffect,
     Saga,
+    Season,
     ShapeMaterialBonus,
 )
 from .rules import lab_virtues, tmre_alchemy, verditius
@@ -407,7 +409,7 @@ def _talisman_warnings(saga: Saga, device: EnchantedDevice) -> list[str]:
             "Another magus instilled one of its effects: a talisman's effects "
             "are all its magus's own (DE p. 259)."
         )
-    per_season = Counter(
+    per_season: Counter[tuple[int, Season | Literal[""]]] = Counter(
         (a.year, a.season) for a in device.attunements if a.year is not None
     )
     for (year, season), count in sorted(
@@ -420,7 +422,7 @@ def _talisman_warnings(saga: Saga, device: EnchantedDevice) -> list[str]:
     return lines
 
 
-def _season_order(season: str) -> int:
+def _season_order(season: Season | Literal[""]) -> int:
     return SEASONS.index(season) if season in SEASONS else -1
 
 

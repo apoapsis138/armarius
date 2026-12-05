@@ -34,6 +34,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Final
 
+from ...models import Season
 from ..builder import secrets
 
 if TYPE_CHECKING:
@@ -49,7 +50,7 @@ MEMBERSHIP: Final = "Membership"
 WAR: Final = "Defence & Magic"
 
 #: (year, season, title, details, hidden, category): one Diary entry each.
-EVENTS: tuple[tuple[int, str, str, str, str, DiaryCategory], ...] = (
+EVENTS: tuple[tuple[int, Season, str, str, str, DiaryCategory], ...] = (
     (
         700,
         "Spring",

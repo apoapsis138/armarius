@@ -30,6 +30,7 @@ from ..models import (
     CovenantDiaryEntry,
     DiaryEntry,
     Saga,
+    Season,
 )
 from ..rules import activities as season_rules
 
@@ -43,7 +44,7 @@ def entry_title(existing: object | None) -> str:
     return "Add a Diary Entry" if existing is None else "Edit a Diary Entry"
 
 
-def _date_fields(existing: Any, default_year: int, default_season: str):
+def _date_fields(existing: Any, default_year: int, default_season: Season):
     return [
         DialogField("year", "Year", "int", attr(existing, "year", default_year)),
         DialogField(
@@ -62,7 +63,7 @@ def _date_fields(existing: Any, default_year: int, default_season: str):
 def entry_fields(
     default_year: int,
     existing: DiaryEntry | None = None,
-    default_season: str = SEASONS[0],
+    default_season: Season = SEASONS[0],
     activities: Sequence[str] = LAB_ACTIVITIES,
 ) -> list[DialogField]:
     """A Diary entry: a laboratory's (`activities` the lab activities) or a
@@ -178,7 +179,7 @@ def covenant_entry_fields(
     covenant: Covenant,
     default_year: int,
     existing: CovenantDiaryEntry | None = None,
-    default_season: str = SEASONS[0],
+    default_season: Season = SEASONS[0],
     saga: Saga | None = None,
 ) -> list[DialogField]:
     """A covenant Diary entry. The amounts are optional; Status, the linked

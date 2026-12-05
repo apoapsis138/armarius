@@ -19,9 +19,10 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
+from typing import Literal
 
 from .. import catalog
-from ..models import AegisInvitation, Character, Covenant, KnownSpell, Spell
+from ..models import AegisInvitation, Character, Covenant, KnownSpell, Season, Spell
 from .general_spells import base_name
 from .magic_combat import penetration_mastery
 from .penetration import penetration_bonus, penetration_total
@@ -42,7 +43,7 @@ class Cast:
     covenant: Covenant | None
     participants: Sequence[str]
     year: int
-    season: str
+    season: Season
 
 
 @dataclass(frozen=True)
@@ -66,7 +67,7 @@ class Aegis:
     level: int
     penetration: int
     year: int | None
-    season: str
+    season: Season | Literal[""]
     participants: tuple[str, ...]
     #: Those invited since, with who gave each a token: none for a new
     #: casting. Not compared, so an Aegis put back (ritual_posts.restore)

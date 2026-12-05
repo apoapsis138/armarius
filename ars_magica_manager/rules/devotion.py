@@ -68,7 +68,7 @@ import random
 import re
 from dataclasses import dataclass
 
-from ..models import Character, Progress
+from ..models import Character, Progress, Season
 from . import dice, xp
 from .scores import ability_level
 from .theban_customs import pious
@@ -284,7 +284,7 @@ def refused(character: Character) -> list[str]:
 
 
 def note_answer(
-    character: Character, saint: str, heard: bool, season: str, year: int
+    character: Character, saint: str, heard: bool, season: Season, year: int
 ) -> None:
     """Record how the saint answered an invocation: a refusal is kept (one
     a saint, the latest), a miracle clears it."""
@@ -307,7 +307,7 @@ def clear_refusal(character: Character, saint: str) -> None:
 # -- fasting --
 
 
-def keep_fast(character: Character, season: str, year: int) -> None:
+def keep_fast(character: Character, season: Season, year: int) -> None:
     """Mark the season a fast: one record, the latest season's."""
     found = next((p for p in character.progress if p.kind == FAST), None)
     if found is None:
@@ -316,7 +316,7 @@ def keep_fast(character: Character, season: str, year: int) -> None:
     found.last_season, found.last_year = season, year
 
 
-def fasting(character: Character, season: str, year: int) -> bool:
+def fasting(character: Character, season: Season, year: int) -> bool:
     return any(
         p.kind == FAST and (p.last_season, p.last_year) == (season, year)
         for p in character.progress

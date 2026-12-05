@@ -75,6 +75,7 @@ from ..models import (
     ElixirIngredient,
     EnchantedDevice,
     InstilledEffect,
+    Season,
     next_season,
 )
 from . import lab, lab_virtues
@@ -183,7 +184,7 @@ def season_list(digestion: Digestion) -> list[tuple[str, int]]:
     return found
 
 
-def digestion_in(magus: Character, season: str, year: int) -> Digestion | None:
+def digestion_in(magus: Character, season: Season, year: int) -> Digestion | None:
     """The digestion the magus tends in that season, if one runs then."""
     digestion = magus.alchemy.digestion if magus.alchemy is not None else None
     if digestion is None or (season, year) not in season_list(digestion):
@@ -282,7 +283,9 @@ def replaces_minor(magus: Character) -> bool:
     return _has(magus, PHILOSOPHIC_MINOR)
 
 
-def start(magus: Character, digestion: Digestion, season: str, year: int) -> Digestion:
+def start(
+    magus: Character, digestion: Digestion, season: Season, year: int
+) -> Digestion:
     """Settle `digestion` in `season`: it takes the seasons the magus's
     Virtue gives. Returns it."""
     digestion.season, digestion.year = season, year

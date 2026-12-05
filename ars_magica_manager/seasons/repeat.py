@@ -14,7 +14,14 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 
-from ..models import SEASONS, Character, Saga, SeasonPlan, new_instance_id, next_season
+from ..models import (
+    SEASONS,
+    Character,
+    Saga,
+    SeasonPlan,
+    new_instance_id,
+    next_season,
+)
 from ..rules import activities as rules
 from ..rules import book_seasons as bs
 from ..rules import creation_access as access

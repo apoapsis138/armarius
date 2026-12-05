@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from typing import Literal
 
 from .. import catalog
 from .. import spells as spl
@@ -21,6 +22,7 @@ from ..models import (
     InstilledEffect,
     Laboratory,
     Saga,
+    Season,
     SeasonPlan,
     Spell,
     SpellDesign,
@@ -42,9 +44,9 @@ from .projection import as_then, projection
 QUEUE_LENGTH = 4
 
 
-def upcoming(saga: Saga, count: int = QUEUE_LENGTH) -> list[tuple[str, int]]:
+def upcoming(saga: Saga, count: int = QUEUE_LENGTH) -> list[tuple[Season, int]]:
     """The current season and the ones after it."""
-    seasons_: list[tuple[str, int]] = [(saga.current_season, saga.current_year)]
+    seasons_: list[tuple[Season, int]] = [(saga.current_season, saga.current_year)]
     while len(seasons_) < count:
         seasons_.append(next_season(*seasons_[-1]))
     return seasons_
@@ -60,10 +62,10 @@ class QueueRow:
     the seasons it spans (or a season with nothing planned). For inventing,
     the work is where it stands at its last season."""
 
-    season: str
+    season: Season
     year: int
     plan: SeasonPlan | None
-    end_season: str = ""
+    end_season: Season | Literal[""] = ""
     end_year: int = 0
     work: lab_seasons.LabWork | None = None
     problems: list[str] = field(default_factory=list)
@@ -128,7 +130,7 @@ def lab_queue(saga: Saga, lab: Laboratory) -> list[QueueRow]:
     return rows
 
 
-def _season_label(season: str, year: int) -> str:
+def _season_label(season: Season, year: int) -> str:
     return f"{season} {year}"
 
 

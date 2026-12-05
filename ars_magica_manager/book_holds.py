@@ -10,7 +10,7 @@ lookups are."""
 from __future__ import annotations
 
 from .markup import escape
-from .models import Saga, SeasonPlan, next_season
+from .models import Saga, Season, SeasonPlan, next_season
 
 
 def _uses(plan: SeasonPlan, book_id: str) -> bool:
@@ -18,7 +18,7 @@ def _uses(plan: SeasonPlan, book_id: str) -> bool:
 
 
 def holder(
-    saga: Saga, book_id: str, season: str, year: int, other_than: str
+    saga: Saga, book_id: str, season: Season, year: int, other_than: str
 ) -> tuple[str, str, int] | None:
     """Who holds `book_id` in that season, other than the character
     `other_than`: their id, and the last season of their unbroken run of
@@ -69,6 +69,8 @@ def problem(saga: Saga, plan: SeasonPlan) -> str | None:
     return None
 
 
-def free(saga: Saga, book_id: str, season: str, year: int, character_id: str) -> bool:
+def free(
+    saga: Saga, book_id: str, season: Season, year: int, character_id: str
+) -> bool:
     """Whether the character may use `book_id` that season."""
     return holder(saga, book_id, season, year, character_id) is None

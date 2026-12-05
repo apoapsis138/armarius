@@ -10,11 +10,12 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 from . import print_layout as pl
 from . import storage
 from .commands import ChooseFile, Command, Refuse
-from .models import Tribunal, TribunalDiaryEntry
+from .models import Season, Tribunal, TribunalDiaryEntry
 
 #: The Diary entry's title starts with this, so an Acta can be told from
 #: the minutes.
@@ -28,7 +29,9 @@ class ActaBuilder:
 
     parts: list[str] = field(default_factory=list)
 
-    def heading(self, tribunal: str, place: str, season: str, year: int) -> ActaBuilder:
+    def heading(
+        self, tribunal: str, place: str, season: Season | Literal[""], year: int
+    ) -> ActaBuilder:
         held = f" at {place}" if place else ""
         self.parts.append(
             f"The {tribunal}, gathered{held} in the {season} of the year "
@@ -66,7 +69,7 @@ class ActaBuilder:
         return "\n\n".join(self.parts)
 
 
-def title(tribunal: str, season: str, year: int) -> str:
+def title(tribunal: str, season: Season | Literal[""], year: int) -> str:
     """ "Acta of the Rhine Tribunal, Summer 1228"."""
     return f"{TITLE} {tribunal}, {season} {year}"
 

@@ -30,6 +30,7 @@ from ..models import (
     Covenant,
     CovenantStop,
     RouteStop,
+    Season,
     season_order,
 )
 
@@ -53,7 +54,7 @@ WATERS: tuple[str, ...] = (OPEN_WATER, ANCHORAGE, PORT)
 
 
 def stop_in_force(
-    stops: Sequence[CovenantStop], year: int, season: str
+    stops: Sequence[CovenantStop], year: int, season: Season
 ) -> CovenantStop | None:
     """The latest stop not after `season` of `year` (the later entered,
     of two for one season); None before the first. Stops still to come

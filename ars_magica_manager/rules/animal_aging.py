@@ -33,7 +33,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction
 
-from ..models import SEASONS, Character
+from ..models import SEASONS, Character, Season
 from .rounding import round_up
 
 SOURCE = "Grogs, Chapter 7: Grog Templates, Horses & Hounds, Animal Aging, p. 138"
@@ -116,7 +116,7 @@ def age_modifier(character: Character, age: int) -> int:
     return round_up(age / found.years_a_point)
 
 
-def rolls_in_season(character: Character, age: int, season: str) -> int:
+def rolls_in_season(character: Character, age: int, season: Season) -> int:
     """How many aging rolls an animal of `age` makes in `season`, its age
     past the start (or a Longevity Ritual) assumed; 0 for a person."""
     found = figures(character)

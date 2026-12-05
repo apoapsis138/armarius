@@ -28,7 +28,7 @@ from .commands import SectionOps
 from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
-from .models import SEASONS, Covenant, Neighbour, Possession, Saga, details_list
+from .models import SEASONS, Covenant, Neighbour, Possession, Saga, Season, details_list
 from .neighbour_lists import KindList, list_ops
 from .places import inside_of, level_name
 from .rules.sites import aura_at, levels, place
@@ -46,7 +46,7 @@ class UnclaimedSource(TypedDict, total=False):
     name: str
     art: str
     pawns: int
-    season: str
+    season: Season
     level: int
     physical_form: str
     claim: str

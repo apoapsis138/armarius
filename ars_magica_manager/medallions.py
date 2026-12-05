@@ -6,7 +6,7 @@ Winter), each drawn in its own manner. The saga chooses its set
 
 from __future__ import annotations
 
-from .models import SEASONS, Saga
+from .models import SEASONS, Saga, Season
 
 STAINED_GLASS = "stained_glass"
 #: Each set's key, name and what it looks like.
@@ -70,12 +70,12 @@ def roman(year: int) -> str:
 
 
 def seasons_between(
-    season: str, year: int, count: int, *, last: int = 8
-) -> list[tuple[str, int]]:
+    season: Season, year: int, count: int, *, last: int = 8
+) -> list[tuple[Season, int]]:
     """The `count` seasons from (season, year) on, the first included; at
     most the `last` few of them."""
     index = SEASONS.index(season) if season in SEASONS else 0
-    found = [
+    found: list[tuple[Season, int]] = [
         (SEASONS[(index + n) % len(SEASONS)], year + (index + n) // len(SEASONS))
         for n in range(max(1, count))
     ]

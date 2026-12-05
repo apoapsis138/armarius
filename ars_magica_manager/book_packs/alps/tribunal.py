@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from ...models import Season
 from ...models.seasons import YEARLY
 from ...tribunal_packages import alps as package
 from ..builder import paragraphs, titled
@@ -238,7 +239,7 @@ RULINGS: tuple[tuple[int | None, str, str], ...] = (
 )
 
 #: The Diary: (year, season, title, details).
-EVENTS: tuple[tuple[int, str, str, str], ...] = (
+EVENTS: tuple[tuple[int, Season, str, str], ...] = (
     (
         865,
         "Summer",
@@ -299,7 +300,7 @@ EVENTS: tuple[tuple[int, str, str, str], ...] = (
 )
 
 #: The Hermetic year, for the calendar: (title, season, note).
-CALENDAR: tuple[tuple[str, str, str], ...] = (
+CALENDAR: tuple[tuple[str, Season, str], ...] = (
     (
         "The Liberalia",
         "Spring",

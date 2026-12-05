@@ -92,8 +92,7 @@ def test_a_bad_status_or_year_in_a_save_is_reported():
         CharterClause.from_dict({"number": "1", "status": "Torn up"})
     with pytest.raises(ValueError, match="year"):
         CovenantCharter.from_dict({"year": "1115"})
-    with pytest.raises(ValueError, match="season"):
-        CharterSeal.from_dict({"character_id": "x", "season": "Midsummer"})
+    # A stray season is the load's to reset (test_season_type).
     with pytest.raises(ValueError, match="magus"):
         CharterSeal.from_dict({"year": 1115})
 

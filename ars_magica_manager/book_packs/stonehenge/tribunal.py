@@ -10,8 +10,9 @@ magi["iudicium"] (covenants)."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
+from ...models import Season
 from ...tribunal_packages import stonehenge as package
 from ..builder import paragraphs, titled
 
@@ -129,7 +130,7 @@ RULINGS: tuple[tuple[int | None, str, str], ...] = (
 
 #: The Tribunal's history (S9: the fallen covenants are entries here):
 #: (year, season, title, details).
-EVENTS: tuple[tuple[int, str, str, str], ...] = (
+EVENTS: tuple[tuple[int, Season | Literal[""], str, str], ...] = (
     (
         815,
         "Spring",

@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
-from ..models import Character, Saga, SeasonPlan, XpAllocation
+from ..models import Character, Saga, Season, SeasonPlan, XpAllocation
 from ..rules import activities as rules
 from ..rules import lab_seasons
 from ..rules import laboratory_seasons as ls
@@ -209,7 +209,7 @@ def _taught_by(saga: Saga, teach: SeasonPlan) -> list[SeasonPlan]:
     ]
 
 
-def _drop_made_by(saga: Saga, character_id: str, season: str, year: int) -> None:
+def _drop_made_by(saga: Saga, character_id: str, season: Season, year: int) -> None:
     """Clear the plans `character_id`'s plan made in that season, but keep
     a Teach another student still needs."""
     for p in list(saga.season_plans):

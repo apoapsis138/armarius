@@ -34,6 +34,7 @@ from .models import (
     DiaryEntry,
     Neighbour,
     Saga,
+    Season,
 )
 from .models.covenant import CovenantDiaryEntry
 from .models.hermetic_projects import (
@@ -554,7 +555,7 @@ def spend_season(
     character: Character,
     stage_id: str,
     name: str,
-    season: str,
+    season: Season,
     year: int,
 ) -> str:
     """A lab season spent on a stage: a work in its project's works;

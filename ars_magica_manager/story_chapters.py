@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from . import place_events, sessions, stories, world
 from .commands import Answer, Command, Confirm, Form, Refuse, Then, notes
@@ -30,6 +30,7 @@ from .models import (
     CovenantDiaryEntry,
     Neighbour,
     Saga,
+    Season,
     Session,
     season_order,
 )
@@ -48,7 +49,7 @@ class Chapter:
     """One chapter as a thread shows it: when, and what the troupe did."""
 
     year: int | None
-    season: str
+    season: Season | Literal[""]
     words: str
     #: Who went, by id.
     cast: tuple[str, ...] = ()

@@ -31,7 +31,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QAbstractButton, QBoxLayout, QWidget
 
-from ..models import Saga
+from ..models import Saga, Season
 from ..models.common import SEASONS
 from ..models.seasons import next_season
 from ..style.palettes import CARD_OPACITY
@@ -186,15 +186,15 @@ SHOW = 1300
 FADE = 400
 
 
-def seasons_from(season: str, year: int) -> list[tuple[str, int]]:
+def seasons_from(season: Season, year: int) -> list[tuple[Season, int]]:
     """The four seasons from (season, year) on, in order."""
-    out = [(season, year)]
+    out: list[tuple[Season, int]] = [(season, year)]
     while len(out) < len(SEASONS):
         out.append(next_season(*out[-1]))
     return out
 
 
-def season_before(season: str, year: int) -> tuple[str, int]:
+def season_before(season: Season, year: int) -> tuple[Season, int]:
     """The season before (season, year): the one just ended."""
     index = SEASONS.index(season)
     if index == 0:
@@ -248,7 +248,7 @@ class SeasonDial(QWidget):
         )
 
     def _render(
-        self, season: str, year: int, radius: float, scale: float, *, now: bool
+        self, season: Season, year: int, radius: float, scale: float, *, now: bool
     ) -> QPixmap:
         """A season's medallion drawn once, to be scaled as the wheel turns."""
         side = math.ceil(radius * ROOM)

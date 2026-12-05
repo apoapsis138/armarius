@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Literal, TypedDict, cast, get_args
 
 from ..arts import ART_BY_NAME
-from .common import SEASONS, Secret, known_fields, move_secrets
+from .common import Season, Secret, known_fields, move_secrets
 from .hermetic_projects import HermeticProject, projects_from
 from .holdings import (
     Arrival,
@@ -94,7 +94,7 @@ class CovenantDiaryEntry:
     points of that Boon's pool it unlocked."""
 
     year: int
-    season: str = "Spring"  # one of SEASONS
+    season: Season = "Spring"
     name: str = ""
     details: str = ""
     category: DiaryCategory | Literal[""] = ""
@@ -195,11 +195,10 @@ def _optional_year(value: Any, what: str) -> int | None:
     return value
 
 
-def _season(value: Any, what: str) -> str:
-    season = str(value or "")
-    if season and season not in SEASONS:
-        raise ValueError(f"{what}: {season!r} is not a season.")
-    return season
+def _season(value: Any) -> Any:
+    """A missing season as "" (unset); a stray word is left for the
+    load's repair to reset (shapes.check_built)."""
+    return "" if value is None else value
 
 
 #: What a covenant does to a member who broke its charter (Covenants pp.
@@ -236,9 +235,9 @@ class Censure:
     penalty: str = CENSURE_WITHHELD
     withheld: list[str] = field(default_factory=list)
     year: int | None = None
-    season: str = ""
+    season: Season | Literal[""] = ""
     until_year: int | None = None
-    until_season: str = ""
+    until_season: Season | Literal[""] = ""
     note: str = ""
     case_id: str = ""
 
@@ -255,8 +254,8 @@ class Censure:
             raise ValueError(f"{what}: {withheld!r} are not privileges.")
         d["year"] = _optional_year(d.get("year"), what)
         d["until_year"] = _optional_year(d.get("until_year"), what)
-        d["season"] = _season(d.get("season"), what)
-        d["until_season"] = _season(d.get("until_season"), what)
+        d["season"] = _season(d.get("season"))
+        d["until_season"] = _season(d.get("until_season"))
         return cls(**known_fields(cls, d))
 
 
@@ -270,11 +269,11 @@ class CharterClause:
     number: str
     text: str = ""
     year: int | None = None
-    season: str = ""
+    season: Season | Literal[""] = ""
     section: str = ""
     status: str = CLAUSE_IN_FORCE
     since_year: int | None = None
-    since_season: str = ""
+    since_season: Season | Literal[""] = ""
     note: str = ""
     #: What the covenant did about it, once broken (None: nothing yet).
     censure: Censure | None = None
@@ -290,8 +289,8 @@ class CharterClause:
         d["number"] = str(d.get("number") or "")
         d["year"] = _optional_year(d.get("year"), what)
         d["since_year"] = _optional_year(d.get("since_year"), what)
-        d["season"] = _season(d.get("season"), what)
-        d["since_season"] = _season(d.get("since_season"), what)
+        d["season"] = _season(d.get("season"))
+        d["since_season"] = _season(d.get("since_season"))
         if d.get("censure"):
             d["censure"] = Censure.from_dict(d["censure"])
         else:
@@ -327,10 +326,10 @@ class CharterSeal:
 
     character_id: str
     year: int | None = None
-    season: str = ""
+    season: Season | Literal[""] = ""
     standing: str = STANDING_FULL
     until_year: int | None = None
-    until_season: str = ""
+    until_season: Season | Literal[""] = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CharterSeal:
@@ -342,9 +341,9 @@ class CharterSeal:
         if d["standing"] not in STANDINGS:
             raise ValueError(f"{what}: {d['standing']!r} is not a standing.")
         d["year"] = _optional_year(d.get("year"), what)
-        d["season"] = _season(d.get("season"), what)
+        d["season"] = _season(d.get("season"))
         d["until_year"] = _optional_year(d.get("until_year"), what)
-        d["until_season"] = _season(d.get("until_season"), what)
+        d["until_season"] = _season(d.get("until_season"))
         return cls(**known_fields(cls, d))
 
 
@@ -363,11 +362,11 @@ class CovenantCharter:
     name: str = ""
     preamble: str = ""
     year: int | None = None
-    season: str = ""
+    season: Season | Literal[""] = ""
     ratified: bool = False
     notarized_by: str = ""
     notarized_year: int | None = None
-    notarized_season: str = ""
+    notarized_season: Season | Literal[""] = ""
     reviewed: bool = False
     template: str = ""
     probation_seasons: int | None = None
@@ -383,11 +382,11 @@ class CovenantCharter:
         d = dict(data)
         what = f"The charter {d.get('name')!r}"
         d["year"] = _optional_year(d.get("year"), what)
-        d["season"] = _season(d.get("season"), what)
+        d["season"] = _season(d.get("season"))
         d["ratified"] = bool(d.get("ratified"))
         d["reviewed"] = bool(d.get("reviewed"))
         d["notarized_year"] = _optional_year(d.get("notarized_year"), what)
-        d["notarized_season"] = _season(d.get("notarized_season"), what)
+        d["notarized_season"] = _season(d.get("notarized_season"))
         probation = d.get("probation_seasons")
         if probation is not None and (
             isinstance(probation, bool)
@@ -482,7 +481,7 @@ class Covenant:
     #: it: its natives, ids of the saga's characters (DE p. 371). None and
     #: empty for an Aegis typed in or from before casting was recorded.
     aegis_cast_year: int | None = None
-    aegis_cast_season: str = ""
+    aegis_cast_season: Season | Literal[""] = ""
     aegis_participant_ids: list[str] = field(default_factory=list)
     #: Those invited into the Aegis since, by a token (DE p. 371): natives
     #: too, until it is cast again or ends. Older saves load with none.
@@ -493,7 +492,9 @@ class Covenant:
     living_conditions_mundane: int | None = None
     #: The covenant's life stage (ArM5 Chapter 6, "Covenant Seasons") -- one
     #: of SEASONS. Not the calendar season, which lives on the Saga.
-    covenant_season: str = "Spring"
+    #: "" where the book gives a covenant no season (the Clan of
+    #: Hibernia, a nomadic line).
+    covenant_season: Season | Literal[""] = "Spring"
     #: The book's base covenant it was started from (covenant_templates
     #: BASE_BY_KEY: "weak", "medium", "powerful"), or "".
     base_covenant: str = ""

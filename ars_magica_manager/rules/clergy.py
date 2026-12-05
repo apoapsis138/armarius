@@ -42,6 +42,7 @@ from __future__ import annotations
 import random
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Literal
 
 from .. import catalog
 from ..models import (
@@ -52,6 +53,7 @@ from ..models import (
     Petition,
     Saga,
     ScoredTrait,
+    Season,
     VirtueFlawInstance,
 )
 from ..models.clergy import (
@@ -261,7 +263,7 @@ def examine(
     grade: Grade,
     rng: random.Random,
     *,
-    season: str = "",
+    season: Season | Literal[""] = "",
     year: int | None = None,
 ) -> Ordination:
     """Sit the grade's examination: the roll and its result, as a record."""
@@ -282,7 +284,7 @@ def examine_with(
     die: int,
     *,
     botched: bool = False,
-    season: str = "",
+    season: Season | Literal[""] = "",
     year: int | None = None,
 ) -> Ordination:
     """The grade's examination with the die rolled at the table."""
@@ -850,7 +852,9 @@ def petitioner_terms(character: Character, method: str) -> tuple[int, int, int]:
     )
 
 
-def petitions_this_season(career: ChurchCareer, season: str, year: int) -> int:
+def petitions_this_season(
+    career: ChurchCareer, season: Season | Literal[""], year: int
+) -> int:
     """Petitions made this season: usually one only (p. 48)."""
     return sum(
         1 for p in career.petitions if p.made and p.season == season and p.year == year

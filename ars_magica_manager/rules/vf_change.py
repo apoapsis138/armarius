@@ -42,7 +42,7 @@ The Errata (pp. 13, 83) correct nothing on Grogs pp. 61-64.
 
 from __future__ import annotations
 
-from ..models import SEASONS, Character, VirtueFlawDef, VirtueFlawInstance
+from ..models import SEASONS, Character, Season, VirtueFlawDef, VirtueFlawInstance
 from ..models.seasons import season_order
 from . import warping
 from .scores import ability_level
@@ -401,7 +401,7 @@ def _end_order(instance: VirtueFlawInstance) -> int | None:
     return season_order(season=season, year=instance.ends_year)
 
 
-def ending(character: Character, year: int, season: str) -> list[int]:
+def ending(character: Character, year: int, season: Season) -> list[int]:
     """The indices of the character's temporary Virtues and Flaws whose
     last season is `season` of `year`: they end as it passes."""
     now = season_order(season=season, year=year)
@@ -413,7 +413,7 @@ def ending(character: Character, year: int, season: str) -> list[int]:
 
 
 def end_problem(
-    year: int | None, season: str | None, now_year: int, now_season: str
+    year: int | None, season: Season | None, now_year: int, now_season: Season
 ) -> str:
     """Why an end season can't be kept ("" if it can): a season with no
     year, or one already past."""

@@ -6,10 +6,10 @@ Most of its sheet is worked out from the covenants that belong to it
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, TypedDict, cast
+from typing import Any, Literal, TypedDict, cast
 
 from .atlas import AtlasMap
-from .common import Change, Secret, known_fields, move_secrets
+from .common import Change, Season, Secret, known_fields, move_secrets
 from .polemic import Argument
 from .traits import new_instance_id
 
@@ -56,7 +56,7 @@ class Case:
     against: str = ""
     charge: str = ""
     filed_year: int | None = None
-    filed_season: str = ""
+    filed_season: Season | Literal[""] = ""
     #: Whether notice of it has been given (by the package's rule it is
     #: due a while before the meeting).
     notice_given: bool = False
@@ -73,7 +73,7 @@ class Case:
     #: (None: no term); `term_docketed` once that new case is on the
     #: docket.
     term_ends_year: int | None = None
-    term_ends_season: str = ""
+    term_ends_season: Season | Literal[""] = ""
     term_docketed: bool = False
     #: Hermetic law (rules.hermetic_law). A Wizard's War: the month of the
     #: season (1-3) whose full moon the declaration arrived on, how it was
@@ -226,7 +226,7 @@ class Meeting(TypedDict, total=False):
     and tithe, the Theban elections)."""
 
     year: int
-    season: str
+    season: Season | Literal[""]
     place: str
     days: int
     #: The keys of the steps held.
@@ -285,7 +285,7 @@ class TribunalDiaryEntry:
     the yearly step made, or a note typed in."""
 
     year: int
-    season: str = ""
+    season: Season | Literal[""] = ""
     title: str = ""
     details: str = ""
     #: What the entry changed, so deleting it can undo it (see the
@@ -331,7 +331,7 @@ class Tribunal:
     package: str = CORE_PACKAGE
     meets_every: int = MEETS_EVERY
     next_year: int | None = None
-    next_season: str = "Summer"
+    next_season: Season = "Summer"
     meeting_place: str = ""
     #: The Praeco and the Presiding Quaesitor (characters, any detail).
     praeco_id: str | None = None

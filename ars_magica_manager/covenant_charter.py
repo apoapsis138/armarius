@@ -26,6 +26,7 @@ fields, since nothing but how they are drawn and offered depends on them
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
 from . import charter_templates, world
 from .markup import escape
@@ -47,6 +48,7 @@ from .models import (
     Covenant,
     CovenantCharter,
     Saga,
+    Season,
 )
 from .references import Fact
 from .tribunal_packages import CharterCustom, charter_custom
@@ -63,7 +65,7 @@ def charter_of(covenant: Covenant) -> CovenantCharter:
     return covenant.charter_of_covenant
 
 
-def when(year: int | None, season: str) -> str:
+def when(year: int | None, season: Season | Literal[""]) -> str:
     """ "Spring 1115", "1201", "Spring", or "—" with neither."""
     if year is None:
         return season or "—"
@@ -244,8 +246,8 @@ def standing_words(seal: CharterSeal) -> str:
 
 
 def probation_end(
-    charter: CovenantCharter, year: int | None, season: str
-) -> tuple[int | None, str]:
+    charter: CovenantCharter, year: int | None, season: Season | Literal[""]
+) -> tuple[int | None, Season | Literal[""]]:
     """When a probation begun in (year, season) ends, by the charter's
     term ((None, "") with no term or no year)."""
     if charter.probation_seasons is None or year is None:

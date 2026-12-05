@@ -4,10 +4,10 @@ written up as a stat block, linkable to the places it is found."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from .character import Wounds
-from .common import FatigueLevel, Secret, known_fields, move_secrets
+from .common import FatigueLevel, Season, Secret, known_fields, move_secrets
 from .traits import (
     Ability,
     Characteristics,
@@ -120,7 +120,7 @@ class Creature:
     confidence_score: int | None = None
     confidence_points: int = 0
     #: A magical creature's season (one of SEASONS), or "".
-    season: str = ""
+    season: Season | Literal[""] = ""
     #: A transformed animal's Warping Score: a creature with Might has
     #: none (Realms of Power: Magic p. 78).
     warping_score: int = 0

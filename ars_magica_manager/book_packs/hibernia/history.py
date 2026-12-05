@@ -19,8 +19,9 @@ lords' notes and the stories, not the Diary."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
+from ...models import Season
 from ..builder import secrets
 
 if TYPE_CHECKING:
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
 SEASON_ORDER = {"": 0, "Spring": 1, "Summer": 2, "Autumn": 3, "Winter": 4}
 
 #: (year, season, title, details, hidden): one Diary entry each.
-EVENTS: tuple[tuple[int, str, str, str, str], ...] = (
+EVENTS: tuple[tuple[int, Season | Literal[""], str, str, str], ...] = (
     # -- Saints and kings --
     (
         432,
