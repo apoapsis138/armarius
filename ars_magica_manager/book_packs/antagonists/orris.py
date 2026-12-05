@@ -128,7 +128,7 @@ def _library(b: Builder, cathedral: Covenant) -> None:
         b.book(
             cathedral,
             "The Bible (Theology)",
-            "Summa",
+            "Ability Summa",
             ability=theology,
             level=10,
             quality=3,
@@ -136,7 +136,7 @@ def _library(b: Builder, cathedral: Covenant) -> None:
         b.book(
             cathedral,
             "The Bible (Organization Lore)",
-            "Summa",
+            "Ability Summa",
             ability=church,
             level=3,
             quality=3,
@@ -146,7 +146,7 @@ def _library(b: Builder, cathedral: Covenant) -> None:
     b.book(
         cathedral,
         "Parish Register",
-        "Summa",
+        "Ability Summa",
         ability="Area Lore: Diocese",
         level=3,
         quality=5,
@@ -182,7 +182,7 @@ def _library(b: Builder, cathedral: Covenant) -> None:
     b.book(
         cathedral,
         "The Decretum",
-        "Summa",
+        "Ability Summa",
         ability="Civil and Canon Law",
         level=5,
         quality=11,
@@ -191,7 +191,7 @@ def _library(b: Builder, cathedral: Covenant) -> None:
     b.book(
         cathedral,
         "Sic et Non",
-        "Summa",
+        "Ability Summa",
         ability=theology,
         level=5,
         quality=13,

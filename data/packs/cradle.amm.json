@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "4.16.0",
+  "app_version": "5.0.0",
   "kind": "pack",
   "name": "The Cradle and the Crescent",
   "from_saga": "The Cradle and the Crescent",
@@ -13250,7 +13250,7 @@
       {
         "id": "explanations_of_the_difficulties_in_the_postulates_of_euclid",
         "name": "Explanations of the Difficulties in the Postulates of Euclid",
-        "type": "Ability Tractatus",
+        "type": "Tractatus",
         "language": "Arabic",
         "author": "'Umar Khayyam",
         "owner_kind": "covenant",
@@ -13290,7 +13290,7 @@
       {
         "id": "map_of_the_stars_artes_liberales",
         "name": "Map of the Stars (Artes Liberales)",
-        "type": "Ability Tractatus",
+        "type": "Tractatus",
         "language": "Arabic",
         "author": "'Umar Khayyam",
         "owner_kind": "covenant",
@@ -13330,7 +13330,7 @@
       {
         "id": "map_of_the_stars_solomonic_astrology",
         "name": "Map of the Stars (Solomonic Astrology)",
-        "type": "Ability Tractatus",
+        "type": "Tractatus",
         "language": "Arabic",
         "author": "'Umar Khayyam",
         "owner_kind": "covenant",

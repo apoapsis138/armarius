@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "4.16.0",
+  "app_version": "5.0.0",
   "kind": "pack",
   "name": "Antagonists",
   "from_saga": "Antagonists",
@@ -24163,7 +24163,7 @@
       {
         "id": "the_bible_theology",
         "name": "The Bible (Theology)",
-        "type": "Summa",
+        "type": "Ability Summa",
         "language": "Latin",
         "author": "",
         "owner_kind": "covenant",
@@ -24203,7 +24203,7 @@
       {
         "id": "the_bible_organization_lore",
         "name": "The Bible (Organization Lore)",
-        "type": "Summa",
+        "type": "Ability Summa",
         "language": "Latin",
         "author": "",
         "owner_kind": "covenant",
@@ -24243,7 +24243,7 @@
       {
         "id": "parish_register",
         "name": "Parish Register",
-        "type": "Summa",
+        "type": "Ability Summa",
         "language": "Latin",
         "author": "",
         "owner_kind": "covenant",
@@ -24563,7 +24563,7 @@
       {
         "id": "the_decretum",
         "name": "The Decretum",
-        "type": "Summa",
+        "type": "Ability Summa",
         "language": "Latin",
         "author": "Gratian",
         "owner_kind": "covenant",
@@ -24603,7 +24603,7 @@
       {
         "id": "sic_et_non",
         "name": "Sic et Non",
-        "type": "Summa",
+        "type": "Ability Summa",
         "language": "Latin",
         "author": "Peter Abelard",
         "owner_kind": "covenant",

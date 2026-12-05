@@ -16,10 +16,13 @@ from ars_magica_manager.models import (
     Saga,
     Scene,
 )
+from ars_magica_manager.models.covenant import StoryEventStatus
 from tests.sagas import everything_saga
 
 
-def _line(entry_id: str, name: str, status: str, **more: Any) -> CovenantDiaryEntry:
+def _line(
+    entry_id: str, name: str, status: StoryEventStatus, **more: Any
+) -> CovenantDiaryEntry:
     return CovenantDiaryEntry(
         1219,
         "Autumn",
@@ -52,12 +55,14 @@ def _old_saga() -> Saga:
             story_id="old-open",
         ),
         _line("old-done", "The Lost Ring", "Resolved"),
-        _line("old-grown", "Howling", GROWN_INTO_A_THREAT),
+        _line("old-grown", "Howling", "Open"),
     ]
     saga.scenes.append(Scene(id="s1", title="At the barn", story_id="old-open"))
     data = storage.checked(saga)
     (grown,) = [d for d in data["covenants"][0]["diary"] if d.get("id") == "old-grown"]
-    # Saved then, a grown line named its threat as `threat_id`.
+    # Saved then, a grown line had its own Status and named its threat as
+    # `threat_id`.
+    grown["status"] = GROWN_INTO_A_THREAT
     del grown["story_id"]
     grown["threat_id"] = threat.id
     return storage.saga_from_data(data)

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from . import books as bk
 from . import record_links
-from .models import Covenant, Possession, Saga, new_instance_id
+from .models import BookType, Covenant, Possession, Saga, new_instance_id
 from .rules.base_covenants import (
     ABILITY_SUMMA,
     ART_SUMMA,
@@ -55,7 +55,7 @@ def apply(saga: Saga, covenant: Covenant, base: BaseCovenant) -> None:
     covenant.power_level = base.power_level
     covenant.build_points_budget = base.build_points
 
-    def add(name: str, kind: str, level: int | None, quality: int) -> None:
+    def add(name: str, kind: BookType, level: int | None, quality: int) -> None:
         book = bk.add_book(saga, name, kind)
         book.owner_kind, book.owner_id = "covenant", covenant.id
         book.level, book.quality = level, quality

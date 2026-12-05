@@ -37,7 +37,7 @@ def test_a_copy_reads_back_the_scores_that_moved():
     magus.personality_traits[0].score = 2
     magus.background.confidence_points = 1
     saga.books.append(
-        Book("b", "On Fire", "Summa", owner_kind="character", owner_id="m")
+        Book("b", "On Fire", "Art Summa", owner_kind="character", owner_id="m")
     )
     assert what_changed.changes(saga, kept, magus) == [
         "Creo 12 to 13",

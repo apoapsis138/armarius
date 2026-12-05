@@ -455,8 +455,6 @@ def test_an_income_sources_income_follows_its_type_until_typed_over():
     }
     typed = IncomeSource(id="x", name="Mine", type="Typical", income=130)
     assert typed.current_income == 130
-    with pytest.raises(ValueError):
-        IncomeSource(id="x", name="n", type="Huge")
 
 
 def test_total_income_and_wealth_texts():

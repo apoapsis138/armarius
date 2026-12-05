@@ -918,11 +918,14 @@ class MainWindow(QMainWindow):
             return
         self.end_joined()
         self.load(saga)
+        # Each note once the saga is on show (open_saga runs before the
+        # window does when only one saga is on the shelf).
         note = storage.newer_save_note(saga)
         if note is not None:
-            # Once the saga is on show (open_saga runs before the window does
-            # when only one saga is on the shelf).
             QTimer.singleShot(0, lambda: self.tell("Saved by a newer Armarius", note))
+        reset = storage.reset_note(saga_id)
+        if reset is not None:
+            QTimer.singleShot(0, lambda: self.tell("Values Reset", reset))
 
     def load(self, saga: Saga, player: Player | None = None) -> None:
         """Open `saga` at its page of covenants, in Player view if it was

@@ -15,7 +15,7 @@ from ..builder import joined_lines, paragraphs, titled, vf_ability, vf_art
 from ..generated import Profile, apply
 
 if TYPE_CHECKING:
-    from ...models import Covenant, Tribunal
+    from ...models import BookType, Covenant, Tribunal
     from ..builder import Builder
     from . import Normandy
 
@@ -578,7 +578,7 @@ def _tribunal_library(b: Builder, confluensis: Covenant) -> None:
 
     def held(
         name: str,
-        kind: str,
+        kind: BookType,
         author: str,
         note: str,
         *,

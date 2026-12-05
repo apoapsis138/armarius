@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from ...arts import ART_LOOKUP
-from ...models import Book, Character, CharterClause, Covenant, Secret
+from ...models import Book, BookType, Character, CharterClause, Covenant, Secret
 from ...models.books import TEXT_ENCHANTMENT, TEXT_LONGEVITY, TEXT_OTHER, TEXT_SPELL
 from ...models.devices import InstilledEffect
 from ...models.world import FULL
@@ -1149,7 +1149,7 @@ EMPTY_LAB = {
 MOBILE_LAB = {"upkeep": -1, "safety": -2, "health": -5, "aesthetics": -3}
 
 #: type, name, author, subject, level, quality, language, words.
-LIBRARY: tuple[tuple[str, str, str, str, int | None, int, str, str], ...] = (
+LIBRARY: tuple[tuple[BookType, str, str, str, int | None, int, str, str], ...] = (
     (
         "Tractatus",
         "The Llancarfan Saints' Lives",

@@ -4,7 +4,7 @@ income."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, cast
+from typing import Any, Final, Literal, cast, get_args
 
 from .common import known_fields
 from .ships import Ship
@@ -26,21 +26,23 @@ INHABITANT_KINDS: tuple[str, ...] = (
 #: Chamberlain, Turb Captain and Autocrat each earn the covenant a Loyalty
 #: bonus (Presence + a specific Ability) -- see
 #: inhabitants.ROLE_ABILITY_MAP / specialists_loyalty().
-COVENANT_ROLES: tuple[str, ...] = (
+CovenantRole = Literal[
     "Teacher",
     "Steward",
     "Chamberlain",
     "Turb Captain",
     "Autocrat",
     "Other",
-)
+]
+COVENANT_ROLES: tuple[CovenantRole, ...] = get_args(CovenantRole)
 
 #: A magus's Gift, for the manual (not sheet-linked) case -- see
 #: rules.covenfolk.InhabitantEntry.gift / base_loyalty(). "" means not yet set
 #: (base_loyalty() then assumes "Normal", the default expectation for a
 #: magus); "None" is a deliberate choice that the magus has no Gift at all,
 #: distinct from leaving it blank.
-GIFT_CHOICES: tuple[str, ...] = ("Gentle", "Normal", "Blatant", "None")
+GiftChoice = Literal["Gentle", "Normal", "Blatant", "None"]
+GIFT_CHOICES: tuple[GiftChoice, ...] = get_args(GiftChoice)
 
 #: The Covenant Role choices for the "inhabitant" kind (Other Covenfolk),
 #: distinct from COVENANT_ROLES (Companions/Specialists): which of the book's
@@ -48,12 +50,13 @@ GIFT_CHOICES: tuple[str, ...] = ("Gentle", "Normal", "Blatant", "None")
 #: COVENANT_ROLES it has no blank/"Other" option -- and feeds the
 #: Teamsters/Servants/Laborers counts on the Inhabitants summary (see
 #: inhabitants.other_covenfolk_count).
-OTHER_COVENFOLK_ROLES: tuple[str, ...] = ("Laborer", "Servant", "Teamster", "Dependent")
+OtherCovenfolkRole = Literal["Laborer", "Servant", "Teamster", "Dependent"]
+OTHER_COVENFOLK_ROLES: tuple[OtherCovenfolkRole, ...] = get_args(OtherCovenfolkRole)
 
 #: The field of work of a Craftsperson. Each field but None and Books saves
 #: money in one category of the covenant's yearly expenditure (see
 #: economics.CRAFT_SAVINGS); Books (binders, illuminators) saves nothing.
-CRAFT_FIELDS: tuple[str, ...] = (
+CraftField = Literal[
     "None",
     "Building",
     "Consumables",
@@ -62,7 +65,8 @@ CRAFT_FIELDS: tuple[str, ...] = (
     "Weapons and Armor",
     "Writing Materials",
     "Books",
-)
+]
+CRAFT_FIELDS: tuple[CraftField, ...] = get_args(CraftField)
 
 #: Loyalty situational-modifier choices (Equipment, Money), default first noted.
 LOYALTY_EQUIPMENT: tuple[str, ...] = (
@@ -124,8 +128,9 @@ SANCTUM_USAGE_DEFAULT = "Standard (2 Seasons)"
 
 #: Points of a Weapon or Armor entry (ArM5 "Points of Weapons and Armor"):
 #: type -> quality -> points each. Siege engines only come Expensive.
-GEAR_QUALITIES: tuple[str, ...] = ("Inexpensive", "Standard", "Expensive")
-GEAR_QUALITY_DEFAULT = "Standard"
+GearQuality = Literal["Inexpensive", "Standard", "Expensive"]
+GEAR_QUALITIES: tuple[GearQuality, ...] = get_args(GearQuality)
+GEAR_QUALITY_DEFAULT: Final = "Standard"
 GEAR_POINTS: dict[str, dict[str, int]] = {
     "Weapon or shield": {"Inexpensive": 1, "Standard": 4, "Expensive": 16},
     "Partial armor": {"Inexpensive": 2, "Standard": 8, "Expensive": 32},
@@ -145,7 +150,8 @@ GEAR_TYPES_BY_KIND: dict[str, tuple[str, ...]] = {
 
 #: The kinds of covenant income source and the yearly income (pounds) each
 #: typically provides -- the default for a source's Current Income.
-INCOME_TYPES: tuple[str, ...] = ("None", "Lesser", "Typical", "Greater", "Legendary")
+IncomeType = Literal["None", "Lesser", "Typical", "Greater", "Legendary"]
+INCOME_TYPES: tuple[IncomeType, ...] = get_args(IncomeType)
 INCOME_TYPE_DEFAULTS: dict[str, int] = {
     "None": 0,
     "Lesser": 40,
@@ -231,7 +237,7 @@ class Possession:
     build_points: int | None = None
     usage: str = SANCTUM_USAGE_DEFAULT
     gear_type: str = ""  # weapon / armor: a key of GEAR_POINTS ("" = not set)
-    gear_quality: str = GEAR_QUALITY_DEFAULT  # weapon / armor: one of GEAR_QUALITIES
+    gear_quality: GearQuality = GEAR_QUALITY_DEFAULT  # weapon / armor
     gear_id: str | None = None  # weapon / armor: a WeaponDef/ArmorDef id
     load: int = 0  # weapon / armor
     weapon_init: int = 0  # weapon only
@@ -364,16 +370,17 @@ class Inhabitant:
     #: they grow used to the Gift.
     arrivals: list[Arrival] = field(default_factory=list)
     house: str | None = None  # NPC magus: a house_catalog.json id
-    gift: str = ""  # manual (non-sheet) magus: one of GIFT_CHOICES, or ""
+    gift: GiftChoice | Literal[""] = ""  # manual (non-sheet) magus
     quantity: int = 1
     responsibility: str = ""
-    role: str = ""  # one of COVENANT_ROLES, or ""
+    #: A Companion's or Specialist's Covenant Role, or Other Covenfolk's.
+    role: CovenantRole | OtherCovenfolkRole | Literal[""] = ""
     #: Craftsperson: value of the crafting skill, unless linked_ability
     #: resolves one from a sheet. Steward/Chamberlain/Turb Captain/Autocrat:
     #: the manual Ability portion of the role's Loyalty bonus, unless the
     #: entry is tied to a character sheet (see inhabitants.ROLE_ABILITY_MAP).
     skill_value: int = 0
-    field_of_work: str = "None"  # Craftsperson: one of CRAFT_FIELDS
+    field_of_work: CraftField = "None"  # Craftsperson
     rare: bool = False  # Craftsperson
     linked_ability: str = ""  # Craftsperson: the Ability name they use
     #: Steward/Chamberlain/Turb Captain/Autocrat: the manual Presence portion
@@ -462,7 +469,7 @@ class IncomeSource:
 
     id: str
     name: str = ""
-    type: str = "Typical"  # one of INCOME_TYPES
+    type: IncomeType = "Typical"
     income: int | None = None
     description: str = ""  # supports inline emphasis
     #: A record of the last "Improve" action taken on this source (see
@@ -483,12 +490,6 @@ class IncomeSource:
     #: craft they sell): halved at a Prevailing Loyalty of -6 (DE p. 185).
     covenfolk_work: bool = False
 
-    def __post_init__(self) -> None:
-        if self.type not in INCOME_TYPES:
-            raise ValueError(
-                f"Unknown income type {self.type!r}; must be one of {INCOME_TYPES}"
-            )
-
     @property
     def current_income(self) -> int:
         if self.income is not None:
@@ -506,12 +507,11 @@ BREAD_SHARES: tuple[str, ...] = ("Half", "Three quarters")
 #: What a purchase is, as the Price List heads them (Covenants p. 71), and
 #: goods bought from the catalog. Saved with each purchase so that what is
 #: bought can later reach the place it belongs.
-PURCHASE_GOODS = "Goods"
-PURCHASE_KINDS: tuple[str, ...] = (
+PurchaseKind = Literal[
     "Animals",
     "Books",
     "Buildings",
-    PURCHASE_GOODS,
+    "Goods",
     "Hermetic Items",
     "Hospitality",
     "Labor",
@@ -520,7 +520,9 @@ PURCHASE_KINDS: tuple[str, ...] = (
     "Travel",
     "Weapons and Armor",
     "Other",
-)
+]
+PURCHASE_KINDS: tuple[PurchaseKind, ...] = get_args(PurchaseKind)
+PURCHASE_GOODS: Final = "Goods"
 
 
 @dataclass
@@ -531,7 +533,7 @@ class Purchase:
     id: str
     name: str = ""
     pounds: float = 0.0
-    kind: str = PURCHASE_KINDS[-1]  # one of PURCHASE_KINDS
+    kind: PurchaseKind = "Other"
     season: str = "Spring"
     #: The catalog good it came from, if it was bought from Goods.
     good_id: str = ""

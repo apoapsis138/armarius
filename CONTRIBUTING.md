@@ -131,6 +131,16 @@ loaded or a pack imported, with a message naming the record, not with
 `int(entry.get("k") or 0)` where a sheet reads them: a bad value there
 crashes a tab instead of being reported.
 
+**A field with a fixed set of values gets a `Literal` alias.** Write the
+alias out (`BookType = Literal["Art Summa", "Tractatus", ...]`) and build the
+tuple the code loops over from it: `BOOK_TYPES: tuple[BookType, ...] =
+get_args(BookType)`, so there is one list to change. Where unset is
+allowed, `""` is in the field's type (`BookType | Literal[""]`). Free text
+and sets a pack can extend stay `str`. Name a value by its word, not its
+place in the tuple (`"Other"`, not `PURCHASE_KINDS[-1]`). A saga file with
+a word outside the set opens with it reset and a note saying so; data from
+another computer is refused (ADR 0041).
+
 **Renaming or moving a saved field breaks existing saves.** Add a load-time
 migration, or use `models.known_fields()` to filter a stale dict to the
 dataclass's current fields.

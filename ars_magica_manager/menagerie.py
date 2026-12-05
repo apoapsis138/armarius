@@ -41,6 +41,7 @@ from .models.menagerie import (
     AIM_LABELS,
     AIMS,
     BEAST_KINDS,
+    BEAST_OF_VIRTUE,
     BOTH,
     DIETS,
     FEMALE,
@@ -576,7 +577,7 @@ def beast_fields(saga: Saga, beast: Beast | None) -> list[DialogField]:
             "kind",
             "Kind",
             "select",
-            beast.kind if beast else BEAST_KINDS[0],
+            beast.kind if beast else BEAST_OF_VIRTUE,
             options=pairs(BEAST_KINDS),
             hint=f"A Transformed Animal has no Might and never breeds true ({HP} "
             "p. 124).",
@@ -683,7 +684,7 @@ def validate_beast(values: dict[str, Any]) -> str | None:
 
 def _write_beast(beast: Beast, values: dict[str, Any]) -> None:
     beast.name = values["name"]
-    beast.kind = values.get("kind") or BEAST_KINDS[0]
+    beast.kind = values.get("kind") or BEAST_OF_VIRTUE
     beast.creature_id = values.get("creature_id") or ""
     beast.animal = values.get("animal") or ""
     beast.breed = values.get("breed") or ""

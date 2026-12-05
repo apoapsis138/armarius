@@ -226,7 +226,7 @@ def test_a_saga_and_records_with_very_long_names_save_and_open_again():
     saga = creation.new_saga(name, "Storyguide", "", 1220, "Spring")
     covenant = creation.add_covenant(saga, name)
     character = creation.add_character(saga, name, "magus", covenant.id)
-    book = books.add_book(saga, name, "Summa")
+    book = books.add_book(saga, name, "Ability Summa")
     assert all(
         shapes.is_plain_id(found)
         for found in (saga.id, covenant.id, character.id, book.id)

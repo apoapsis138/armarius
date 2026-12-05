@@ -16,7 +16,7 @@ docstring), with body levels as wound ranges."""
 from __future__ import annotations
 
 from ...arts import ARTS
-from ...models import BodyVis, Covenant, Neighbour
+from ...models import BodyVis, BookType, Covenant, Neighbour
 from ...models.books import TEXT_SPELL
 from ..builder import (
     Builder,
@@ -986,7 +986,7 @@ def _library(b: Builder, covenant: Covenant) -> None:
             "Hermetic on making them, and cannot serve as lab texts.",
         ),
     )
-    mundane = (
+    mundane: tuple[tuple[str, BookType, str, int | None, int], ...] = (
         ("The Heavens", "Ability Summa", "Artes Liberales", 5, 9),
         ("On Architecture", "Ability Summa", "Craft: Architecture", 5, 10),
         ("On the Gods (Legend Lore)", "Tractatus", "Magic Lore", None, 9),

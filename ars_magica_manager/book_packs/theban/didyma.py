@@ -30,9 +30,11 @@ from ...models.world import FULL
 from ...tribunal_packages import theban as package
 from ..builder import (
     Builder,
+    LibraryKind,
     StatBlock,
     add_possession,
     arts_from,
+    book_type,
     characteristics,
     joined_lines,
     paragraphs,
@@ -1319,7 +1321,7 @@ HOUSEHOLD = (
 )
 
 #: name, kind, author, subject, level, quality, language, words.
-LIBRARY = (
+LIBRARY: tuple[tuple[str, LibraryKind, str, str, int | None, int, str, str], ...] = (
     (
         "The Law of Hermes",
         "Summa",
@@ -2789,12 +2791,10 @@ def _labs(b: Builder, covenant: Covenant, people: dict[str, Character]) -> None:
 def _library(b: Builder, covenant: Covenant) -> None:
     for name, kind, author, subject, level, quality, language, words in LIBRARY:
         art, ability = (subject, "") if subject in ARTS else ("", subject)
-        if kind == "Summa":
-            kind = "Art Summa" if art else "Ability Summa"
         b.book(
             covenant,
             name,
-            kind,
+            book_type(kind, art),
             art=art,
             ability=ability,
             level=level,

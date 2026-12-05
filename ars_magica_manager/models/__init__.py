@@ -28,6 +28,7 @@ from .books import TEXT_OTHER as TEXT_OTHER
 from .books import TEXT_SPELL as TEXT_SPELL
 from .books import TRACTATUS_SUBJECTS as TRACTATUS_SUBJECTS
 from .books import Book as Book
+from .books import BookType as BookType
 from .books import Codex as Codex
 from .character import BOND_APPLIES as BOND_APPLIES
 from .character import BRUISE_SEVERITIES as BRUISE_SEVERITIES
@@ -167,7 +168,9 @@ from .covenant import CharterTemplate as CharterTemplate
 from .covenant import Covenant as Covenant
 from .covenant import CovenantCharter as CovenantCharter
 from .covenant import CovenantDiaryEntry as CovenantDiaryEntry
+from .covenant import DiaryCategory as DiaryCategory
 from .covenant import HistoryEra as HistoryEra
+from .covenant import StoryEventStatus as StoryEventStatus
 from .creature import BodyVis as BodyVis
 from .creature import Creature as Creature
 from .creature import CreatureAttack as CreatureAttack
@@ -229,6 +232,7 @@ from .devices import MATERIAL_SIZE_CITATION as MATERIAL_SIZE_CITATION
 from .devices import PAY_HIGHEST as PAY_HIGHEST
 from .devices import PAY_SUM as PAY_SUM
 from .devices import DeviceComponent as DeviceComponent
+from .devices import DeviceType as DeviceType
 from .devices import EnchantedDevice as EnchantedDevice
 from .devices import InstilledEffect as InstilledEffect
 from .devices import ShapeMaterialBonus as ShapeMaterialBonus
@@ -276,13 +280,20 @@ from .holdings import PURCHASE_KINDS as PURCHASE_KINDS
 from .holdings import SANCTUM_USAGE_DEFAULT as SANCTUM_USAGE_DEFAULT
 from .holdings import SANCTUM_USAGES as SANCTUM_USAGES
 from .holdings import Arrival as Arrival
+from .holdings import CovenantRole as CovenantRole
+from .holdings import CraftField as CraftField
 from .holdings import Economics as Economics
+from .holdings import GearQuality as GearQuality
+from .holdings import GiftChoice as GiftChoice
 from .holdings import IncomeSource as IncomeSource
+from .holdings import IncomeType as IncomeType
 from .holdings import Inhabitant as Inhabitant
 from .holdings import Loyalty as Loyalty
+from .holdings import OtherCovenfolkRole as OtherCovenfolkRole
 from .holdings import Population as Population
 from .holdings import Possession as Possession
 from .holdings import Purchase as Purchase
+from .holdings import PurchaseKind as PurchaseKind
 from .holdings import blank_choices_as_text as blank_choices_as_text
 from .laboratory import FEATURE_VIRTUE_POINTS as FEATURE_VIRTUE_POINTS
 from .laboratory import FOCUS_FLAWS as FOCUS_FLAWS

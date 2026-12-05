@@ -80,7 +80,7 @@ def _saga() -> Saga:
         Character(id="mag1", name="Corvinus", type="magus"),
         Character(id="com1", name="Banna", type="companion"),
     ]
-    saga.books = [Book(id="b1", name="Summa on Ignem", type="Summa")]
+    saga.books = [Book(id="b1", name="Summa on Ignem", type="Art Summa", art="Ignem")]
     return saga
 
 

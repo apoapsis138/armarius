@@ -15,7 +15,6 @@ from .models import (
     CHAPTER,
     SEASONS,
     STORY_EVENT,
-    STORY_EVENT_STATUSES,
     Covenant,
     CovenantDiaryEntry,
     Saga,
@@ -81,7 +80,7 @@ def unlocks(covenant: Covenant, boon_hook_id: str) -> list[int]:
         if (entry := covenant.diary[i]).category == STORY_EVENT
         and entry.boon_hook_id == boon_hook_id
         and entry.build_points
-        and entry.status == STORY_EVENT_STATUSES[1]
+        and entry.status == "Resolved"
     ]
 
 
@@ -134,7 +133,7 @@ def points_problem(
     boon_hook_id = values.get("boon_hook_id")
     pool = pool_of(covenant, boon_hook_id)
     if (
-        values.get("status") != STORY_EVENT_STATUSES[1]
+        values.get("status") != "Resolved"
         or pool is None
         or not isinstance(boon_hook_id, str)
     ):
@@ -309,7 +308,7 @@ def info_text(covenant: Covenant, index: int | None, saga: Saga | None = None) -
             lines.append(f"[b]Build Points {verb}:[/] {entry.build_points}")
             if pool is not None and entry.boon_hook_id:
                 note = pool_note(covenant, entry.boon_hook_id)
-                if entry.status != STORY_EVENT_STATUSES[1]:
+                if entry.status != "Resolved":
                     note += "; these count once the event is Resolved"
                 lines.append(f"[dim]{pool.name}: {note}[/]")
     details = markdown_text(entry.details) if entry.details else "[dim](no details)[/]"

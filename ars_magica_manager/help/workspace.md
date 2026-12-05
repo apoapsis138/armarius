@@ -68,7 +68,7 @@ The default is Armarius in your app data folder (C:\Users\you\AppData\Local\Arma
 ### Opening, creating and deleting
 <!-- help: saga-picker-actions -->
 
-- Click a saga's card to open it on its own page.
+- Click a saga's card to open it on its own page. If the saga holds a value this version doesn't know in a field with fixed choices (say, a book type from a newer version), the value is reset to the field's usual choice and a note lists each one. The next save keeps the reset.
 - **New Saga** opens the Create a New Saga form.
 - **Start a Tutorial** makes a fresh copy of a walkthrough guide's saga and opens it (see [How to learn with the tutorials](help:guide-tutorials)).
 - **Delete**, on a saga's card, deletes that saga after a confirmation.

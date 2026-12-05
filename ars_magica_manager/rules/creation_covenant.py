@@ -37,6 +37,7 @@ from ..covenants import (
 from ..models import (
     INCOME_TYPE_DEFAULTS,
     Covenant,
+    IncomeType,
     Inhabitant,
     Laboratory,
     Saga,
@@ -466,7 +467,7 @@ class IncomeChoice:
     (type, pounds a year)."""
 
     label: str
-    sources: tuple[tuple[str, int], ...]
+    sources: tuple[tuple[IncomeType, int], ...]
 
 
 def magi_adjustment(
@@ -496,28 +497,34 @@ def income_choices(saga: Saga, covenant: Covenant) -> list[IncomeChoice]:
     if MAJOR_POVERTY in held:
         return [IncomeChoice("No source of income (Poverty, Major Hook)", ())]
     if MINOR_POVERTY in held:
-        lone = (
+        lone: tuple[IncomeType, int] = (
             "Lesser",
             _income_amount("Lesser", magi_adjustment(saga, covenant, lone_lesser=True)),
         )
         return [IncomeChoice(f"One Lesser source ({lone[1]} pounds)", (lone,))]
     adjustment = magi_adjustment(saga, covenant)
     extra = sum(bh.vf_id == SECONDARY_INCOME for bh in covenant.boons_hooks)
-    secondary = ("Typical", _income_amount("Typical"))
+    secondary: tuple[IncomeType, int] = ("Typical", _income_amount("Typical"))
     also = (secondary,) * extra
     plus = f", plus {extra} Typical ({secondary[1]} pounds)" if extra else ""
     if MAJOR_WEALTH in held or MINOR_WEALTH in held:
-        kind = "Legendary" if MAJOR_WEALTH in held else "Greater"
+        kind: IncomeType = "Legendary" if MAJOR_WEALTH in held else "Greater"
         amount = _income_amount(kind, adjustment)
         return [
             IncomeChoice(
                 f"One {kind} source ({amount} pounds){plus}", ((kind, amount), *also)
             )
         ]
-    typical = ("Typical", _income_amount("Typical", adjustment))
+    typical: tuple[IncomeType, int] = ("Typical", _income_amount("Typical", adjustment))
     # Two Lesser sources share the adjustment, the first taking any odd pound.
-    first = ("Lesser", _income_amount("Lesser", adjustment - adjustment // 2))
-    second = ("Lesser", _income_amount("Lesser", adjustment // 2))
+    first: tuple[IncomeType, int] = (
+        "Lesser",
+        _income_amount("Lesser", adjustment - adjustment // 2),
+    )
+    second: tuple[IncomeType, int] = (
+        "Lesser",
+        _income_amount("Lesser", adjustment // 2),
+    )
     each = (
         f"{first[1]} pounds each"
         if first[1] == second[1]

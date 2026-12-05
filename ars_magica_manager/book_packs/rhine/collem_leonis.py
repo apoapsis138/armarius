@@ -19,9 +19,11 @@ from ...models.world import FULL
 from ...tribunal_packages import rhine as rhine_package
 from ..builder import (
     Builder,
+    LibraryKind,
     StatBlock,
     add_possession,
     arts_from,
+    book_type,
     boons_hooks_from,
     characteristics,
     joined_lines,
@@ -796,8 +798,11 @@ PEOPLE = (
     ),
 )
 
+#: A library table's entry: (type, name, author, subject, level, quality).
+_Entry = tuple[LibraryKind, str, str, str, int | None, int]
+
 #: type, name, author, subject, level, quality, what it is.
-LIBRARY = (
+LIBRARY: tuple[tuple[LibraryKind, str, str, str, int | None, int, str], ...] = (
     (
         "Summa",
         "The Urban Landscape",
@@ -947,7 +952,7 @@ LIBRARY = (
 
 #: The Hidden Resources' books, as LIBRARY: (type, name, author, subject,
 #: level, quality).
-NURSERY = (
+NURSERY: tuple[_Entry, ...] = (
     ("Summa", "Apprentice's Guide", "", "Magic Theory", 4, 12),
     ("Summa", "Growth and Repair", "", "Creo", 5, 15),
     ("Summa", "Perception", "", "Intellego", 5, 15),
@@ -965,7 +970,7 @@ NURSERY = (
     ("Summa", "Two Feet on the Ground", "", "Terram", 6, 18),
     ("Summa", "This Intangible Art", "", "Vim", 6, 15),
 )
-CACHE = (
+CACHE: tuple[_Entry, ...] = (
     ("Summa", "Pagan Nordic Beliefs", "Amadeus of Bonisagus", "Faerie Lore", 5, 14),
     ("Summa", "Of Details and Speed", "Tacitus of Tremere", "Finesse", 4, 12),
     ("Summa", "Beasts of Nordic Myths", "Amadeus of Bonisagus", "Magic Lore", 5, 14),
@@ -1018,7 +1023,7 @@ CACHE = (
     ("Summa", "Howls from the Deep", "", "Goetic Summoning", 15, 15),
     ("Summa", "Shackles in the Dark", "", "Goetic Binding", 15, 15),
 )
-BOOKCASE = (
+BOOKCASE: tuple[_Entry, ...] = (
     (
         "Summa",
         "Scourge of the Infernal",
@@ -2060,7 +2065,7 @@ def _devices(covenant: Covenant) -> None:
 def _book(
     b: Builder,
     covenant: Covenant,
-    entry: tuple[str, str, str, str, int | None, int],
+    entry: _Entry,
     words: str,
 ) -> None:
     kind, name, author, subject, level, quality = entry
@@ -2068,7 +2073,7 @@ def _book(
     b.book(
         covenant,
         name,
-        kind,
+        book_type(kind, art),
         art=art,
         ability=ability,
         level=level,

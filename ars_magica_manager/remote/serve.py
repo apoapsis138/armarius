@@ -94,6 +94,10 @@ def build(
     ARMARIUS_KEYSTORE=file), OSError or ValueError if the saga
     or one of its Remote seat files can't be read."""
     name = storage.load_saga(saga_id).name
+    # Words the saga held outside their sets, reset to open it: the host's
+    # own log, as the window tells its storyguide.
+    for reset in storage.resets_on_open(saga_id):
+        print(reset, file=sys.stderr)
     log = AuditLog(audit_path(name))
     book = InviteBook(book_path(name), log=log)
     devices = DeviceBook(devices_path(name), log=log)

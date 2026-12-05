@@ -13,6 +13,8 @@ So data coming in is checked in two passes against the dataclasses' own annotati
 
 Data from the network is checked strictly: an unknown key or an older shape is refused, as the same version of the app wrote it (the handshake refuses a version mismatch). Files are not checked strictly, as a newer copy of the app may have written keys this one keeps but doesn't know. A refusal is a ValueError naming the field ("characters[mag1].background: expected a record"). It costs about 16 ms on the largest save (The Limits of Magic, 2.5 MB, against about 30 ms to read it), so every load is checked.
 
+Amended by ADR 0041: a check that isn't strict resets a word outside its field's set, and reports it, instead of refusing the saga.
+
 ## Considered options
 
 - **One pass on the raw data, typed fully:** it would have to know every migration each `from_dict` makes, or refuse sound older saves.

@@ -15,7 +15,12 @@ saves (renamed keys, text that became a list) before the values are typed:
   (RECORD_LINKS), must hold a plain id or nothing (ADR 0028).
 * `check_built(record)`, after building: every value against its field's
   type, exactly (an int stands for a float; None only where a field allows
-  it; a bool is not an int).
+  it; a bool is not an int). A word outside its field's set (a `Literal`)
+  is refused too, unless the check isn't `strict` (a file of this
+  computer's, a pack, a record transfer): then it is repaired, reset to the
+  field's default or its set's first value, and each `Reset` returned to be
+  reported (docs/adr/0041). The migrations in each `from_dict` run first,
+  so a word an older save used is rewritten, not reset.
 
 The field types are the dataclasses' own annotations, each turned once into
 a small plan (`_plan`) that the walks follow. The field's name in a refusal
@@ -33,7 +38,7 @@ import re
 import types
 import typing
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import cache
 from typing import Any, Literal, Union, get_args, get_origin, is_typeddict
@@ -303,12 +308,60 @@ class _Refused(Exception):
         self.why = why
         #: The field's name, innermost first.
         self.parts: list[str] = []
+        #: A word outside its set: the set's values, until the record, list
+        #: or dict holding the word sets `mend`.
+        self.allowed: tuple[object, ...] | None = None
+        self.old: object = None
+        #: How to repair it: puts the new value in place, and the value.
+        self.mend: tuple[Callable[[object], None], object] | None = None
+        #: The names of the records holding the word, innermost first, and
+        #: the field's name within the innermost (`parts` up to there).
+        self.names: list[str] = []
+        self.within: int | None = None
+
+    def mendable(self) -> bool:
+        """Whether the word refused is the value being put right next: a
+        word outside its set, met by the first record, list or dict out."""
+        return self.allowed is not None and self.mend is None and not self.parts
+
+    def mend_item(
+        self, container: list[object] | dict[object, object], key: Any
+    ) -> None:
+        """If the word refused is `container[key]` itself, set how to put it
+        right: the set's first value (a list or dict entry has no default)."""
+        if self.mendable():
+            assert self.allowed is not None  # mendable() says so
+            self.mend = (_item_setter(container, key), self.allowed[0])
+
+
+@dataclass(frozen=True)
+class Reset:
+    """A word outside its field's set, repaired on load: the record holding
+    it by name (each record below the one checked, outermost first, or the
+    one checked when the field is its own), the field within it, the word
+    and what it became."""
+
+    record: str
+    field: str
+    old: object
+    new: object
+
+    def __str__(self) -> str:
+        if self.new == "":
+            return f'{self.record}: {self.field} "{self.old}" was cleared.'
+        return f'{self.record}: {self.field} "{self.old}" was reset to "{self.new}".'
+
+
+def _path(parts: list[str]) -> str:
+    """A field's name from its parts, innermost first ("abilities[0].kind")."""
+    path = ""
+    for part in reversed(parts):
+        path += part if part.startswith("[") or not path else f".{part}"
+    return path
 
 
 def _named(refused: _Refused) -> ValueError:
-    path = ""
-    for part in reversed(refused.parts):
-        path += part if part.startswith("[") or not path else f".{part}"
+    path = _path(refused.parts)
     return ValueError(f"{path}: {refused.why}" if path else refused.why)
 
 
@@ -535,13 +588,70 @@ def _build_value(value: object, plan: _Plan) -> object:
 # -- after building ----------------------------------------------------------
 
 
-def check_built(record: object) -> None:
+def check_built(record: object, *, strict: bool = True) -> list[Reset]:
     """Refuse (ValueError) a built record any of whose values isn't of its
-    field's type (see the module's docstring)."""
-    try:
-        _built_record(record)
-    except _Refused as refused:
-        raise _named(refused) from None
+    field's type (see the module's docstring). Without `strict` (a file of
+    this computer's, a pack, a record transfer), a word outside its field's
+    set is repaired in place instead, and each one is returned. A saga
+    about to be saved is checked strictly: a bad word there is the code's
+    own, a bug that a repair would hide."""
+    resets: list[Reset] = []
+    while True:
+        try:
+            _built_record(record)
+        except _Refused as refused:
+            if strict or refused.mend is None:
+                raise _named(refused) from None
+            resets.append(_repair(record, refused, refused.mend))
+        else:
+            return resets
+
+
+def _repair(
+    record: object, refused: _Refused, mend: tuple[Callable[[object], None], object]
+) -> Reset:
+    """Put the word `refused` met right (`mend`), and say what changed."""
+    put, new = mend
+    within = refused.within if refused.within is not None else len(refused.parts)
+    if refused.names:
+        owner = ", ".join(reversed(refused.names))
+    else:
+        owner = _label(record) or type(record).__name__
+    put(new)
+    return Reset(owner, _path(refused.parts[:within]), refused.old, new)
+
+
+def _label(record: object) -> str:
+    """A record's name, as the storyguide knows it: its name or title."""
+    for attribute in ("name", "title"):
+        found = getattr(record, attribute, None)
+        if isinstance(found, str) and found:
+            return found
+    return ""
+
+
+@cache
+def _defaults(cls: type) -> dict[str, object]:
+    """The fields of `cls` with a default value (not one made by a
+    factory), and that value."""
+    return {
+        f.name: f.default
+        for f in dataclasses.fields(cls)
+        if f.default is not dataclasses.MISSING
+    }
+
+
+def _replacement(allowed: tuple[object, ...], default: object, plan: _Plan) -> object:
+    """What a word outside its set becomes: the field's `default` when it
+    is one the field may hold, else the set's first value."""
+    if default is not dataclasses.MISSING:
+        try:
+            _built(default, plan)
+        except _Refused:
+            pass
+        else:
+            return default
+    return allowed[0]
 
 
 def _built_record(record: object) -> None:
@@ -557,11 +667,27 @@ def _built_record(record: object) -> None:
             continue
         if kind == BOOL and type(value) is bool:
             continue
+        if kind == LITERAL and value in plan.values:
+            continue
         try:
             _built(value, plan)
         except _Refused as refused:
+            if refused.mendable():
+                assert refused.allowed is not None  # mendable() says so
+                default = _defaults(type(record)).get(name, dataclasses.MISSING)
+                refused.mend = (
+                    _setter(record, name),
+                    _replacement(refused.allowed, default, plan),
+                )
             refused.parts.append(name)
             raise
+
+
+def _setter(record: object, name: str) -> Callable[[object], None]:
+    def put(value: object) -> None:
+        object.__setattr__(record, name, value)
+
+    return put
 
 
 def _built(value: object, plan: _Plan) -> None:
@@ -575,7 +701,11 @@ def _built(value: object, plan: _Plan) -> None:
     if kind == RECORD:
         if not isinstance(value, plan.cls):
             raise _Refused(f"expected {plan.cls.__name__}")
-        _built_record(value)
+        try:
+            _built_record(value)
+        except _Refused as refused:
+            _name_the_holder(refused, value)
+            raise
         return
     if kind == SEQUENCE:
         _built_sequence(value, plan)
@@ -584,19 +714,24 @@ def _built(value: object, plan: _Plan) -> None:
         _built_mapping(value, plan)
         return
     if kind == UNION:
-        first: _Refused | None = None
+        refusals: list[_Refused] = []
         for arm in plan.inner:
             try:
                 _built(value, arm)
             except _Refused as refused:
-                first = first or refused
+                refusals.append(refused)
             else:
                 return
-        assert first is not None  # a union has arms
-        raise first
+        # A word outside the set of one arm is the one to repair, whichever
+        # arm it is; else the first arm's refusal.
+        raise next((r for r in refusals if r.allowed is not None), refusals[0])
     if kind == LITERAL:
         if value not in plan.values:
-            raise _Refused(f"not one of {', '.join(map(repr, plan.values))}")
+            refused = _Refused(f"not one of {', '.join(map(repr, plan.values))}")
+            if isinstance(value, str):
+                # A word outside its set, which a load may repair.
+                refused.allowed, refused.old = plan.values, value
+            raise refused
         return
     kind_of = type(value)
     if kind == BOOL:
@@ -628,6 +763,8 @@ def _built_sequence(value: object, plan: _Plan) -> None:
         try:
             _built(entry, plan.inner[index] if sized else plan.inner[0])
         except _Refused as refused:
+            if isinstance(value, list):
+                refused.mend_item(typing.cast(list[object], value), index)
             refused.parts.append(_item(entry, index))
             raise
 
@@ -713,6 +850,7 @@ def _built_mapping(value: object, plan: _Plan) -> None:
             try:
                 _built(entry, inner)
             except _Refused as refused:
+                refused.mend_item(entries, key)
                 refused.parts.append(f"[{key}]")
                 raise
         return
@@ -721,8 +859,32 @@ def _built_mapping(value: object, plan: _Plan) -> None:
         return
     for key, entry in entries.items():
         try:
-            _built(key, key_plan)
+            try:
+                _built(key, key_plan)
+            except _Refused as refused:
+                refused.allowed = None  # a key outside its set is refused
+                raise
             _built(entry, value_plan)
         except _Refused as refused:
+            refused.mend_item(entries, key)
             refused.parts.append(f"[{key}]")
             raise
+
+
+def _item_setter(
+    container: list[object] | dict[object, object], key: Any
+) -> Callable[[object], None]:
+    def put(value: object) -> None:
+        container[key] = value
+
+    return put
+
+
+def _name_the_holder(refused: _Refused, record: object) -> None:
+    """Note `record`, a record below the one checked, as holding the value
+    refused, if it has a name; the innermost such names the field."""
+    label = _label(record)
+    if label:
+        if refused.within is None:
+            refused.within = len(refused.parts)
+        refused.names.append(label)

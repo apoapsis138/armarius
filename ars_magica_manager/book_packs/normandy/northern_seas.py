@@ -21,9 +21,11 @@ from ...models.world import FULL
 from ...rules import mobile, sites
 from ..builder import (
     Builder,
+    LibraryKind,
     StatBlock,
     add_possession,
     arts_from,
+    book_type,
     characteristics,
     joined_lines,
     paragraphs,
@@ -1140,7 +1142,7 @@ FLEET = (
 )
 
 #: type, name, author, subject, level, quality, what it is.
-LIBRARY = (
+LIBRARY: tuple[tuple[LibraryKind, str, str, str, int | None, int, str], ...] = (
     (
         "Tractatus",
         "Journal of Unusual Encounters, volume 1",
@@ -1680,7 +1682,7 @@ def _library(b: Builder, covenant: Covenant) -> None:
         b.book(
             covenant,
             name,
-            kind,
+            book_type(kind, art),
             art=art,
             ability=ability,
             level=level,

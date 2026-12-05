@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "4.16.0",
+  "app_version": "5.0.0",
   "kind": "pack",
   "name": "Through the Aegis",
   "from_saga": "The Contested Isle: the Hibernian Tribunal",
@@ -12,7 +12,7 @@
       "tribunal": "The Hibernian Tribunal",
       "pack": {
         "format": "armarius-export",
-        "app_version": "4.16.0",
+        "app_version": "5.0.0",
         "kind": "pack",
         "name": "Through the Aegis",
         "from_saga": "The Contested Isle: the Hibernian Tribunal",
@@ -4579,6 +4579,7 @@
               "arguments": [],
               "maps": [],
               "hall": "amphitheatre",
+              "secret_ballot": false,
               "blocs": []
             }
           ],
@@ -19298,7 +19299,7 @@
       "tribunal": "The Normandy Tribunal",
       "pack": {
         "format": "armarius-export",
-        "app_version": "4.16.0",
+        "app_version": "5.0.0",
         "kind": "pack",
         "name": "Through the Aegis",
         "from_saga": "The Lion and the Lily: the Normandy Tribunal",
@@ -22462,6 +22463,7 @@
               "arguments": [],
               "maps": [],
               "hall": "amphitheatre",
+              "secret_ballot": false,
               "blocs": []
             }
           ],
@@ -31538,7 +31540,7 @@
             {
               "id": "ship_s_log",
               "name": "Ship's Log",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "La Charytee's masters",
               "owner_kind": "covenant",
@@ -31618,7 +31620,7 @@
             {
               "id": "emanations_brought_on_by_hermetic_arts",
               "name": "Emanations Brought on by Hermetic Arts",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "Breitweiser of Flambeau",
               "owner_kind": "covenant",
@@ -31698,7 +31700,7 @@
             {
               "id": "the_decline_of_things",
               "name": "The Decline of Things",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "Plotinus of Bonisagus of Carthage",
               "owner_kind": "covenant",
@@ -31738,7 +31740,7 @@
             {
               "id": "on_the_unnatural_promotion_of_natural_processes",
               "name": "On the Unnatural Promotion of Natural Processes",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "Larroca of Tytalus",
               "owner_kind": "covenant",
@@ -31778,7 +31780,7 @@
             {
               "id": "comparative_anatomies_volume_1",
               "name": "Comparative Anatomies, volume 1",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "Avenedus of Bjornaer",
               "owner_kind": "covenant",
@@ -31858,7 +31860,7 @@
             {
               "id": "comparative_anatomies_volume_2",
               "name": "Comparative Anatomies, volume 2",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "Avenedus of Bjornaer",
               "owner_kind": "covenant",
@@ -31978,7 +31980,7 @@
             {
               "id": "a_discussion_on_auras_and_their_effects_on_our_spells_and_rituals",
               "name": "A Discussion on Auras and Their Effects on Our Spells and Rituals",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "Niall ex Miscellanea",
               "owner_kind": "covenant",
@@ -32713,7 +32715,7 @@
       "tribunal": "The Proven\u00e7al Tribunal",
       "pack": {
         "format": "armarius-export",
-        "app_version": "4.16.0",
+        "app_version": "5.0.0",
         "kind": "pack",
         "name": "Through the Aegis",
         "from_saga": "Faith & Flame: the Proven\u00e7al Tribunal",
@@ -35604,6 +35606,7 @@
               "arguments": [],
               "maps": [],
               "hall": "amphitheatre",
+              "secret_ballot": false,
               "blocs": []
             }
           ],
@@ -53326,7 +53329,7 @@
       "tribunal": "The Rhine Tribunal",
       "pack": {
         "format": "armarius-export",
-        "app_version": "4.16.0",
+        "app_version": "5.0.0",
         "kind": "pack",
         "name": "Through the Aegis",
         "from_saga": "Guardians of the Forests: the Rhine Tribunal",
@@ -56521,6 +56524,7 @@
               "arguments": [],
               "maps": [],
               "hall": "amphitheatre",
+              "secret_ballot": false,
               "blocs": []
             }
           ],
@@ -63216,7 +63220,7 @@
             {
               "id": "the_urban_landscape",
               "name": "The Urban Landscape",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "Tacitus of Tremere",
               "owner_kind": "covenant",
@@ -63256,7 +63260,7 @@
             {
               "id": "elias_primer_on_sauerland",
               "name": "Elias' Primer on Sauerland",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "Elias of Jerbiton",
               "owner_kind": "covenant",
@@ -63296,7 +63300,7 @@
             {
               "id": "elias_primer_on_the_order",
               "name": "Elias' Primer on the Order",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "Elias of Jerbiton",
               "owner_kind": "covenant",
@@ -63336,7 +63340,7 @@
             {
               "id": "collem_leonis_rolls",
               "name": "Collem Leonis Rolls",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "Various Autocrats",
               "owner_kind": "covenant",
@@ -63456,7 +63460,7 @@
             {
               "id": "portae_septentrionem",
               "name": "Portae Septentrionem",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "Various authors",
               "owner_kind": "covenant",
@@ -65256,7 +65260,7 @@
             {
               "id": "apprentice_s_guide",
               "name": "Apprentice's Guide",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65296,7 +65300,7 @@
             {
               "id": "growth_and_repair",
               "name": "Growth and Repair",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65336,7 +65340,7 @@
             {
               "id": "perception",
               "name": "Perception",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65376,7 +65380,7 @@
             {
               "id": "metamorphosis",
               "name": "Metamorphosis",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65416,7 +65420,7 @@
             {
               "id": "decay_and_destruction",
               "name": "Decay and Destruction",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65456,7 +65460,7 @@
             {
               "id": "movements_by_magic",
               "name": "Movements by Magic",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65496,7 +65500,7 @@
             {
               "id": "flowing_waters",
               "name": "Flowing Waters",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65536,7 +65540,7 @@
             {
               "id": "blowing_winds",
               "name": "Blowing Winds",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65576,7 +65580,7 @@
             {
               "id": "beasts_of_the_black_forest",
               "name": "Beasts of the Black Forest",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65616,7 +65620,7 @@
             {
               "id": "the_heart_and_the_hand",
               "name": "The Heart and the Hand",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65656,7 +65660,7 @@
             {
               "id": "of_root_trunk_and_branch",
               "name": "Of Root, Trunk, and Branch",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65696,7 +65700,7 @@
             {
               "id": "flames",
               "name": "Flames",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65736,7 +65740,7 @@
             {
               "id": "that_which_is_seen_or_heard",
               "name": "That Which is Seen or Heard",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65776,7 +65780,7 @@
             {
               "id": "in_the_mind_of_the_magus",
               "name": "In the Mind of the Magus",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65816,7 +65820,7 @@
             {
               "id": "two_feet_on_the_ground",
               "name": "Two Feet on the Ground",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65856,7 +65860,7 @@
             {
               "id": "this_intangible_art",
               "name": "This Intangible Art",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -65896,7 +65900,7 @@
             {
               "id": "pagan_nordic_beliefs",
               "name": "Pagan Nordic Beliefs",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "Amadeus of Bonisagus",
               "owner_kind": "covenant",
@@ -65936,7 +65940,7 @@
             {
               "id": "of_details_and_speed",
               "name": "Of Details and Speed",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "Tacitus of Tremere",
               "owner_kind": "covenant",
@@ -65976,7 +65980,7 @@
             {
               "id": "beasts_of_nordic_myths",
               "name": "Beasts of Nordic Myths",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "Amadeus of Bonisagus",
               "owner_kind": "covenant",
@@ -66176,7 +66180,7 @@
             {
               "id": "the_arcane_hammer",
               "name": "The Arcane Hammer",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "Pamprepius of Flambeau",
               "owner_kind": "covenant",
@@ -66216,7 +66220,7 @@
             {
               "id": "sharpening_of_the_senses",
               "name": "Sharpening of the Senses",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "Amadeus of Bonisagus",
               "owner_kind": "covenant",
@@ -66256,7 +66260,7 @@
             {
               "id": "the_art_of_motion",
               "name": "The Art of Motion",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "Maximus of Bonisagus",
               "owner_kind": "covenant",
@@ -66296,7 +66300,7 @@
             {
               "id": "might_of_aeolus_unleashed",
               "name": "Might of Aeolus Unleashed",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "Stratos of Tremere",
               "owner_kind": "covenant",
@@ -66336,7 +66340,7 @@
             {
               "id": "the_ghostly_art",
               "name": "The Ghostly Art",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "Thuwald the Bold",
               "owner_kind": "covenant",
@@ -66376,7 +66380,7 @@
             {
               "id": "wealth_of_the_deep",
               "name": "Wealth of the Deep",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "Manlius of Tytalus",
               "owner_kind": "covenant",
@@ -66416,7 +66420,7 @@
             {
               "id": "the_purest_of_all_arts",
               "name": "The Purest of all Arts",
-              "type": "Summa",
+              "type": "Art Summa",
               "language": "Latin",
               "author": "Augusta of Bonisagus",
               "owner_kind": "covenant",
@@ -66456,7 +66460,7 @@
             {
               "id": "howls_from_the_deep",
               "name": "Howls from the Deep",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -66496,7 +66500,7 @@
             {
               "id": "shackles_in_the_dark",
               "name": "Shackles in the Dark",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "",
               "owner_kind": "covenant",
@@ -66536,7 +66540,7 @@
             {
               "id": "scourge_of_the_infernal",
               "name": "Scourge of the Infernal",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "Helveticus of Flambeau",
               "owner_kind": "covenant",
@@ -66576,7 +66580,7 @@
             {
               "id": "flambeau_s_legacy",
               "name": "Flambeau's Legacy",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "Maris of Flambeau",
               "owner_kind": "covenant",
@@ -66616,7 +66620,7 @@
             {
               "id": "a_transparent_state",
               "name": "A Transparent State",
-              "type": "Summa",
+              "type": "Ability Summa",
               "language": "Latin",
               "author": "Manlius of Tytalus",
               "owner_kind": "covenant",
@@ -68378,7 +68382,7 @@
       "tribunal": "The Theban Tribunal",
       "pack": {
         "format": "armarius-export",
-        "app_version": "4.16.0",
+        "app_version": "5.0.0",
         "kind": "pack",
         "name": "Through the Aegis",
         "from_saga": "The Sundered Eagle: the Theban Tribunal",
@@ -72882,6 +72886,7 @@
               "arguments": [],
               "maps": [],
               "hall": "amphitheatre",
+              "secret_ballot": false,
               "blocs": []
             }
           ],

@@ -728,7 +728,7 @@ def _books(cradle: Cradle) -> None:
     b.book(
         house,
         "Explanations of the Difficulties in the Postulates of Euclid",
-        "Ability Tractatus",
+        "Tractatus",
         ability="Artes Liberales",
         quality=10,
         language="Arabic",
@@ -739,7 +739,7 @@ def _books(cradle: Cradle) -> None:
         b.book(
             house,
             f"Map of the Stars ({ability})",
-            "Ability Tractatus",
+            "Tractatus",
             ability=ability,
             quality=11,
             language="Arabic",

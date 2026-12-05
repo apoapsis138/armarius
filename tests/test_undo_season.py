@@ -3,6 +3,8 @@ taken before the last advance, whole, one advance at a time."""
 
 from __future__ import annotations
 
+import json
+
 from ars_magica_manager import storage, undo_season
 from ars_magica_manager.commands import Confirm, Refuse
 from ars_magica_manager.models import Character, Saga
@@ -75,6 +77,20 @@ def test_an_advance_cancelled_part_way_is_passed_over() -> None:
     storage.backup_saga(saga)  # a second advance, cancelled before its end
     found = undo_season.offer(saga)
     assert found is not None and found.back_to == "Spring 1220"
+
+
+def test_undoing_to_a_backup_with_an_unknown_word_says_what_was_reset() -> None:
+    saga = _saga()
+    _advance(saga, "Summer")
+    path = storage.backup_path(saga.id)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["characters"][0]["type"] = "Archmage"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    found = undo_season.offer(saga)
+    assert found is not None
+    done = undo_season.undo(saga, found)
+    assert saga.characters[0].type == "magus"
+    assert 'Leandro: type "Archmage" was reset to "magus".' in done.message
 
 
 def test_a_downtime_run_undoes_as_one() -> None:

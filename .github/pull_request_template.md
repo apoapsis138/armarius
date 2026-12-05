@@ -8,7 +8,7 @@
 
 ## Merge Danger
 
-<!-- One-way or two-way door (can it be undone by a revert?), and the blast radius: which saves, screens or packs it touches. -->
+<!-- One-way or two-way door (can it be undone by a revert?), and the blast radius: which saves, screens, packs or seats it touches. -->
 
 ## Armarius
 
@@ -26,7 +26,7 @@
 
 ### Help
 
-<!-- The help topics or how-tos changed, or None. -->
+<!-- The help topics or how-tos changed, and any walkthrough guide or README screenshot it puts out of date, or None. -->
 
 ### Changelog
 

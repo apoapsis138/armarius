@@ -32,23 +32,24 @@ used."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from ..builder import secrets
 
 if TYPE_CHECKING:
+    from ...models import DiaryCategory
     from . import Cradle
 
 #: The order of the seasons within a year.
 SEASON_ORDER = {"Spring": 1, "Summer": 2, "Autumn": 3, "Winter": 4}
 
-POLITICS = "Politics"
-COUNCIL = "Council"
-MEMBERSHIP = "Membership"
-WAR = "Defence & Magic"
+POLITICS: Final = "Politics"
+COUNCIL: Final = "Council"
+MEMBERSHIP: Final = "Membership"
+WAR: Final = "Defence & Magic"
 
 #: (year, season, title, details, hidden, category): one Diary entry each.
-EVENTS: tuple[tuple[int, str, str, str, str, str], ...] = (
+EVENTS: tuple[tuple[int, str, str, str, str, DiaryCategory], ...] = (
     (
         700,
         "Spring",

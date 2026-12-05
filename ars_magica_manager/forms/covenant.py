@@ -715,7 +715,7 @@ def purchase_fields(saga: Saga, purchase: Purchase | None) -> list[DialogField]:
             "kind",
             "Kind",
             "select",
-            purchase.kind if purchase else PURCHASE_KINDS[-1],
+            purchase.kind if purchase else "Other",
             options=pairs(PURCHASE_KINDS),
             required=True,
         ),

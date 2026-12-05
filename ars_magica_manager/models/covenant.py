@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, TypedDict, cast
+from typing import Any, Final, Literal, TypedDict, cast, get_args
 
 from ..arts import ART_BY_NAME
 from .common import SEASONS, Secret, known_fields, move_secrets
@@ -23,7 +23,7 @@ from .traits import ScoredTrait, VirtueFlawInstance
 from .world import FULL, Attitude, Favour, Link, read_standing
 
 #: A Covenant Diary entry's categories, in the spec's order.
-COVENANT_DIARY_CATEGORIES: tuple[str, ...] = (
+DiaryCategory = Literal[
     "Improvements",
     "Purchases & Sales",
     "Vis",
@@ -40,18 +40,21 @@ COVENANT_DIARY_CATEGORIES: tuple[str, ...] = (
     "Covenant Season",
     "Story Event",
     "Chapter",
-)
+]
+COVENANT_DIARY_CATEGORIES: tuple[DiaryCategory, ...] = get_args(DiaryCategory)
 #: The category whose entries have a Status, a linked Boon/Hook and a
 #: Revisit year: the dated line where a story started (story_lines.py).
-STORY_EVENT = "Story Event"
+STORY_EVENT: Final = "Story Event"
 #: The category of a chapter: what the troupe did when it took up a
 #: story (its `story_id`).
-CHAPTER = "Chapter"
+CHAPTER: Final = "Chapter"
 #: A Story Event's Status: still to be told, or told. A line naming a
 #: story follows it (Told is Resolved); a line naming none keeps its own.
-STORY_EVENT_STATUSES: tuple[str, ...] = ("Open", "Resolved")
+StoryEventStatus = Literal["Open", "Resolved"]
+STORY_EVENT_STATUSES: tuple[StoryEventStatus, ...] = get_args(StoryEventStatus)
 #: An older save's Status for a line whose story became a threat; the
-#: load move (story_lines.convert) turns it into a line naming that story.
+#: load move (story_lines.convert) turns it into a line naming that story
+#: before the shape check, so it is never reset.
 GROWN_INTO_A_THREAT = "Grown into a threat"
 
 
@@ -94,12 +97,12 @@ class CovenantDiaryEntry:
     season: str = "Spring"  # one of SEASONS
     name: str = ""
     details: str = ""
-    category: str = ""  # one of COVENANT_DIARY_CATEGORIES, or ""
+    category: DiaryCategory | Literal[""] = ""
     pounds: float | None = None  # + received, - spent
     vis_pawns: int | None = None  # + gained, - spent
     vis_art: str = ""  # one of ARTS, or ""
     loyalty: int | None = None
-    status: str = ""  # Story Events: one of STORY_EVENT_STATUSES
+    status: StoryEventStatus | Literal[""] = ""  # Story Events
     boon_hook_id: str | None = None
     revisit_year: int | None = None
     build_points: int | None = None

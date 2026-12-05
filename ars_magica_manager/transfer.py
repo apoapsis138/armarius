@@ -727,6 +727,9 @@ class ImportPlan:
     dropped: list[str] = field(default_factory=list)
     #: Anything else worth saying before importing.
     notes: list[str] = field(default_factory=list)
+    #: Words the file held outside their fields' sets, reset as it was read
+    #: (shapes.Reset): 'Cara: type "Archmage" was reset to "magus".'
+    reset: list[str] = field(default_factory=list)
     #: Roll tables a pack adds to a place, threat, faction or lord the
     #: saga already has: (that record, the tables it hasn't one of the
     #: same name of). Nothing else on the record changes.
@@ -1570,7 +1573,7 @@ def plan_import(
     is where the file's maps and portraits are read from."""
     # Runs the load-time migrations.
     source = Saga.from_dict(data["saga"], lab_feature_names=catalog.lab_feature_names())
-    shapes.check_built(source)
+    resets = shapes.check_built(source, strict=False)
     job = _Import(
         source=source,
         target=target,
@@ -1604,6 +1607,7 @@ def plan_import(
         planner(job)
     _check_plain_ids(job.plan)
     job.plan.pictures = pictures
+    job.plan.reset = [str(reset) for reset in resets]
     return job.plan
 
 
@@ -1676,9 +1680,19 @@ def preview(plan: ImportPlan) -> str:
         lines += ["", "Links kept:"] + [f"  {text}" for text in plan.matched]
     if plan.dropped:
         lines += ["", "Links dropped:"] + [f"  {text}" for text in plan.dropped]
+    lines += reset_lines(plan)
     if plan.notes:
         lines += [""] + plan.notes
     return "\n".join(lines)
+
+
+def reset_lines(plan: ImportPlan) -> list[str]:
+    """A preview's lines for the values the import reset, none if none."""
+    if not plan.reset:
+        return []
+    return ["", "Values this app doesn't know, reset:"] + [
+        f"  {text}" for text in plan.reset
+    ]
 
 
 def _copy_pictures(target: Saga, plan: ImportPlan) -> None:

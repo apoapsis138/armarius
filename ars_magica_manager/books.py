@@ -32,6 +32,7 @@ from .models import (
     BOOK_TYPES,
     TEXT_SPELL,
     Book,
+    BookType,
     Character,
     Codex,
     Covenant,
@@ -897,7 +898,8 @@ def _study_lines(saga: Saga, book: Book) -> list[str]:
 
 #: Every spelling of a book type an import accepts (lower case), e.g. the
 #: plural "Art Summae" used by the rulebook's headings.
-_TYPE_ALIASES: dict[str, str] = {t.lower(): t for t in BOOK_TYPES} | {
+_TYPE_ALIASES: dict[str, BookType] = {
+    **{t.lower(): t for t in BOOK_TYPES},
     "art summae": "Art Summa",
     "ability summae": "Ability Summa",
     "lab texts": "Lab Text",
@@ -1160,7 +1162,7 @@ def import_preview(
 # ------------------------------------------------------------------ adding
 
 
-def add_book(saga: Saga, name: str, book_type: str) -> Book:
+def add_book(saga: Saga, name: str, book_type: BookType) -> Book:
     """A new book, added to `saga.books` with no owner."""
     book = Book(
         id=storage.generate_unique_id(name, [b.id for b in saga.books]),
