@@ -202,7 +202,7 @@ def goal_fields(character: Character, goal: PlayerGoal | None) -> list[DialogFie
         DialogField(
             "by_year",
             "By the end of",
-            "int",
+            "optint",
             goal.by_year if goal is not None else None,
             show_if=lambda values: bool(values.get("subject")),
         ),
