@@ -36,6 +36,7 @@ from ars_magica_manager.commands import (
 )
 from ars_magica_manager.models import Case, Character, Saga, Session, Tribunal
 from ars_magica_manager.sheets import tribunal as tribunal_sheet
+from ars_magica_manager.tribunal_packages import alps as alps_package
 from ars_magica_manager.tribunal_packages import hibernia, theban
 from ars_magica_manager.tribunal_proxies import FOR as DIRECT_FOR
 
@@ -165,6 +166,32 @@ def test_quick_hold_holds_each_step_until_one_needs_an_answer():
     # What it opens is the rite's form, as Hold would.
     assert isinstance(outcome.step, Form)
     assert outcome.step.title == meeting.hold(saga, rhine).title  # type: ignore[union-attr]
+
+
+def test_quick_hold_stops_at_the_alps_ostracism():
+    # The sherds are counted at the table, and the count changes who votes.
+    saga = everything_saga()
+    alps = saga.tribunal("alps")
+    assert alps is not None
+    _roll_called(saga, alps)
+    outcome = drive(meeting_run.quick_hold(saga, alps), _nothing_asked)
+    assert alps.meeting is not None
+    assert alps.meeting.get("done") == ["attendance", "opening"]
+    assert meeting.current(alps, alps.meeting).key == "ostracism"
+    assert isinstance(outcome, Then)
+    assert isinstance(outcome.step, Form)
+
+
+def test_hold_unattended_ostracises_no_one_in_the_alps():
+    saga = everything_saga()
+    alps = saga.tribunal("alps")
+    assert alps is not None
+    before = list(alps_package.ostracised(alps))
+    run = meeting_run.Unattended(saga, alps)
+    while alps.meeting is None or "ostracism" not in alps.meeting.get("done", []):
+        assert not run.done
+        run.step()
+    assert alps_package.ostracised(alps) == before
 
 
 def test_quick_hold_leaves_a_hearing_for_its_panel():
