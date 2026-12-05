@@ -264,6 +264,11 @@ def test_the_outcome_reads_against_the_level_like_a_sheet_roll():
         die=DieResult(value=0, faces=(0,), botch_faces=(0,)), total=0, against=20
     )
     assert roll_record.outcome(botched) == "botch · vs 20: fails by 20"
+    # A botch fails whatever it is read against, an Ease Factor of 0 too
+    # (DE p. 7).
+    assert roll_record.outcome(replace(botched, against=0)) == "botch · vs 0: fails"
+    # A negative score, with no die, reads with a true minus.
+    assert roll_record.outcome(_roll(die=None, score=-3, total=-3)) == "−3"
     # Nothing to read it against: the working alone.
     assert roll_record.outcome(_roll()) == "die 4 + 18"
 
@@ -418,3 +423,133 @@ def test_a_botched_cast_counts_as_zero(monkeypatch: Any):
     assert roll["die"] == {"stress": True, "faces": [0], "botch_faces": [0]}
     assert roll["total"] == 0
     assert roll["verdict"] == "Botch: 1 zero on 1 botch die"
+
+
+# -- sheet rolls, Free rolls and Roll requests (DE pp. 7-8) --
+
+
+def _free(*faces: int, **asked: Any) -> chronicle.Entry:
+    from tests.test_chronicle import Faces, _begun
+
+    saga, session, book = _begun()
+    request = chronicle.RollRequest(**asked)
+    return chronicle.free_roll(book, saga, session, request, by=HOST, rng=Faces(*faces))
+
+
+HOST = viewing.HOST
+
+
+def test_a_free_roll_keeps_its_terms_die_total_and_verdict():
+    # DE p. 7: the total equals or exceeds the Ease Factor, the action
+    # succeeds; by how much says how well.
+    entry = _free(
+        5, modifier=9, ease_factor=12, character_id="aelfric", for_what="Climb"
+    )
+    [roll] = entry.body["rolls"]
+    assert roll["who"] == "Aelfric"
+    assert roll["what"] == "Climb"
+    assert roll["terms"] == [("Modifier", 9)]
+    assert roll["score"] == 9
+    assert roll["die"] == {"stress": True, "faces": [5], "botch_faces": []}
+    assert roll["total"] == 14
+    assert roll["against"] == 12
+    assert roll["verdict"] == "Succeeds, 2 over"
+
+
+def test_a_roll_against_an_ease_factor_says_its_verdict_in_the_book_s_words():
+    # DE p. 7: equal to the Ease Factor still succeeds; under it fails.
+    def verdict(*faces: int, **asked: Any) -> str:
+        return _free(*faces, **asked).body["rolls"][0]["verdict"]
+
+    assert verdict(3, modifier=9, ease_factor=12) == "Succeeds"
+    assert verdict(2, modifier=7, ease_factor=12) == "Fails by 3"
+    # No Ease Factor, nothing to succeed or fail against: no verdict.
+    assert verdict(2, modifier=7) == ""
+    # A botch's total is no higher than 0, and its zeros say how bad (DE
+    # pp. 7-8), against an Ease Factor or none.
+    botched = _free(0, 0, 4, 0, botch_dice=3, modifier=7, ease_factor=6)
+    [roll] = botched.body["rolls"]
+    assert roll["total"] == 0
+    assert roll["verdict"] == "Botch: 2 zeros on 3 botch dice"
+    assert verdict(0, 0, modifier=7) == "Botch: 1 zero on 1 botch die"
+
+
+def test_a_negative_modifier_reads_as_a_minus_in_the_working():
+    entry = _free(4, modifier=-2)
+    roll = roll_record.from_body(entry.body["rolls"][0])
+    assert roll is not None
+    assert roll_record.working(roll) == "die 4 − 2"
+
+
+def test_a_roll_request_s_answer_keeps_its_record_against_its_ease_factor():
+    from tests.test_chronicle import Faces, _begun
+
+    saga, session, book = _begun()
+
+    def answered(**asked: Any) -> roll_record.RollBody:
+        call = chronicle.RollCall(("aelfric",), "Perception", **asked)
+        request = chronicle.request_rolls(book, saga, session, call, by=HOST)
+        entry = chronicle.answer(
+            book,
+            saga,
+            session,
+            request.number,
+            "aelfric",
+            by=HOST,
+            rng=Faces(6),
+            entered_by="Ana",
+        )
+        [roll] = entry.body["rolls"]
+        return roll
+
+    shown = answered(ease_factor=6, for_what="Tracks")
+    assert (shown["what"], shown["total"], shown.get("against")) == ("Tracks", 6, 6)
+    assert shown["verdict"] == "Succeeds"
+    assert shown.get("entered_by") == "Ana"
+    # A hidden Ease Factor is the storyguide's, beside the request: the
+    # answer is read against nothing.
+    hidden = answered(ease_factor=6, hide_ease=True)
+    assert "against" not in hidden and hidden["verdict"] == ""
+
+
+def test_the_storyguide_reads_an_answer_against_the_ease_factor_kept_back():
+    from tests.test_chronicle import Faces, _begun
+
+    saga, session, book = _begun()
+    call = chronicle.RollCall(
+        ("aelfric",),
+        "Perception",
+        ease_factor=9,
+        hide_ease=True,
+        visibility=chronicle.PUBLIC,
+    )
+    request = chronicle.request_rolls(book, saga, session, call, by=HOST)
+    chronicle.answer(
+        book, saga, session, request.number, "aelfric", by=HOST, rng=Faces(6)
+    )
+
+    storyguide = chronicle.Reader(book, HOST, session, saga)
+    player = chronicle.Reader(book, "ana", session, saga)
+    kept = storyguide.answer_roll(request, "aelfric")
+    seen = player.answer_roll(request, "aelfric")
+    assert kept is not None and (kept.against, kept.verdict) == (9, "Fails by 3")
+    assert seen is not None and (seen.against, seen.verdict) == (None, "")
+    assert storyguide.answer_roll(request, "nobody") is None
+
+
+def test_a_blind_sheet_roll_s_record_reaches_no_player():
+    # The player's line says only that it was rolled; the record stays in
+    # the roll, which the storyguide alone reads.
+    from tests.test_chronicle import _begun
+
+    saga, session, book = _begun()
+    chronicle.free_roll(
+        book,
+        saga,
+        session,
+        chronicle.RollRequest(character_id="aelfric", visibility=chronicle.BLIND),
+        by=HOST,
+    )
+    reader = chronicle.Reader(book, "ana", session, saga)
+    seen = [e for e in book.entries if reader.reads(e)]
+    assert seen and all("rolls" not in e.body for e in seen)
