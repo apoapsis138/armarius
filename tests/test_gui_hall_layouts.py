@@ -17,7 +17,6 @@ from support import everything_saga
 from test_theban_meeting import _polity, _to_the_ostrakismos
 
 from ars_magica_manager import commands, hall, meeting, storage
-from ars_magica_manager.gui import hall as gui_hall
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.hall import GrandHall
 from ars_magica_manager.gui.themes import PALETTES
@@ -30,11 +29,6 @@ def app() -> object:
     application = QApplication.instance() or QApplication([])
     assert pictures.register_fonts() == []
     return application
-
-
-@pytest.fixture(autouse=True)
-def _forget_the_seats(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(gui_hall, "SEEN", {})
 
 
 def _held(package: str) -> tuple[Saga, Tribunal]:

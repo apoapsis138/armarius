@@ -10,6 +10,18 @@ from sagas import (  # noqa: F401  (re-exported for the tests)
     quiet,
 )
 
+#: What the desktop's pages remember for the whole process, keyed by saga
+#: (and Tribunal), by module: each name and what makes it empty again.
+#: conftest starts every test with these empty, since every
+#: everything_saga() has the same ids.
+PAGE_MEMORY: dict[str, dict[str, type]] = {
+    "ars_magica_manager.gui.hall": {"CHOSEN": dict, "SEEN": dict, "ROLLED": set},
+    "ars_magica_manager.gui.tribunal": {"SHOWN": dict, "UNATTENDED": dict},
+    "ars_magica_manager.gui.polemic": {"_CHOICES": dict},
+    "ars_magica_manager.gui.mystery_cults": {"_CHOICES": dict},
+    "ars_magica_manager.gui.character_sheet": {"_XP_DRAWN": dict},
+}
+
 #: What a character who falls Unconscious in the Ríastradh is told.
 RIASTRADH_ENDS = "Ríastradh ends (Unconscious)."
 

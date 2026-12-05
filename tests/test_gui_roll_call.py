@@ -41,13 +41,6 @@ def app() -> object:
     return application
 
 
-@pytest.fixture(autouse=True)
-def _a_fresh_run(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(gui_hall, "SEEN", {})
-    monkeypatch.setattr(gui_hall, "ROLLED", set())
-    monkeypatch.setattr(gui_hall, "CHOSEN", {})
-
-
 def _rhine() -> tuple[Saga, Tribunal]:
     saga = everything_saga()
     rhine = saga.tribunal("rhine")

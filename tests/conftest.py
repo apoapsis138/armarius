@@ -7,6 +7,7 @@ import keyring.backend
 import keyring.errors
 import pytest
 import shards
+from support import PAGE_MEMORY
 from tiers import is_screen_test_file
 
 from ars_magica_manager import (
@@ -136,6 +137,16 @@ def isolated_sagas_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "guard", None)
     monkeypatch.setattr(storage, "saved_by", "")
     monkeypatch.setattr(seat, "_on_show", None)
+    # And what the desktop's pages remember by saga, which every
+    # everything_saga() shares: a wedge chosen in one test's Hall would
+    # show in the next one's inspector. Only in a module a screen test has
+    # loaded, so the fast tier never loads Qt.
+    for name, kept in PAGE_MEMORY.items():
+        module = sys.modules.get(name)
+        if module is None:
+            continue
+        for attr, empty in kept.items():
+            monkeypatch.setattr(module, attr, empty())
 
 
 #: How long a window may wait for an answer in a test before it gives up

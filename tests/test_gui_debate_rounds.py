@@ -78,12 +78,6 @@ def _kept(saga: Saga) -> Any:
     return found
 
 
-@pytest.fixture(autouse=True)
-def _nothing_shown_yet() -> None:
-    """Each test's saga has the same ids: no row is shown before it."""
-    gui_tribunal.SHOWN.clear()
-
-
 class Fives(random.Random):
     """A d10 that always shows 5: no die opens up or botches."""
 
