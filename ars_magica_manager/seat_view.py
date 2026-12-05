@@ -79,6 +79,7 @@ def seat_view(saga: Saga, viewer: viewing.Viewer) -> Saga:
         _hide_secrets(view, held)
         _hide_tables_and_targets(view, held)
         _hide_private(view, viewer)
+        _hide_proxies(view, viewer, held)
         _hide_handouts(view, viewer)
         _hide_unknown(view, viewer)
         _hide_scenes(view, viewer)
@@ -177,6 +178,29 @@ def _hide_private(view: Saga, viewer: viewing.Viewer) -> None:
         if not viewing.reads_private(viewer, character, view):
             character.private_notes = ""
             character.goals = [g for g in character.goals if g.shared]
+
+
+def _hide_proxies(view: Saga, viewer: viewing.Viewer, held: set[int]) -> None:
+    """How a sigil is to be cast (HoH: TL p. 48): a magus's directions to
+    their proxy only for those who read the magus's private notes, as its
+    players do; a standing leaning, the meeting's betrayal marks and the
+    notes on a bloc's stance only for the storyguide who holds the record;
+    a minutes entry's free proxies only of magi the reader reads so. Runs
+    before _hide_unknown, while the owners are still there to ask about."""
+    owns = {c.id for c in view.characters if viewing.reads_private(viewer, c, view)}
+    for character in view.characters:
+        if character.id not in owns:
+            character.hermetic.proxy_directions = {}
+        if id(character) not in held:
+            character.hermetic.standing_leanings = {}
+    for tribunal in view.tribunals:
+        if id(tribunal) not in held and tribunal.meeting is not None:
+            tribunal.meeting.pop("betray", None)
+            tribunal.meeting.pop("stance_notes", None)
+        for entry in tribunal.diary:
+            entry.free_proxies = {
+                k: v for k, v in entry.free_proxies.items() if k in owns
+            }
 
 
 def _held(view: Saga, viewer: viewing.Viewer) -> set[int]:

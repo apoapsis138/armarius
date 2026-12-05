@@ -53,6 +53,12 @@ LEAKS = {
     "an Aegis invitation of an unknown character": "leak-invited",
     "the unknown giver of a known guest's token": "leak-giver",
     "an unknown participant in the Aegis": "leak-participant",
+    # Proxies and blocs (HoH: TL p. 48): ids, directions are by case id.
+    "another's magus's proxy directions": "leak-direction",
+    "a magus's standing leaning": "leak-standing",
+    "the storyguide's betrayal mark": "leak-betray",
+    "the storyguide's note on a bloc's stance": "LEAK-STANCENOTE",
+    "another's magus's free proxy in the minutes": "leak-freeproxy",
 }
 
 
@@ -121,8 +127,20 @@ def hidden_saga() -> Saga:
         AegisInvitation("leak-invited", known),
         AegisInvitation(known, "leak-giver"),
     ]
+    _proxied(saga.characters[0])
+    tribunal = saga.tribunals[0]
+    tribunal.meeting = {
+        "betray": {"leak-betray": ["case"]},
+        "stance_notes": {"case": {"bloc": "LEAK-STANCENOTE"}},
+    }
+    tribunal.diary[0].free_proxies = {"leak-freeproxy": known, known: "x"}
     players.add(saga, {"name": "Anna", "passcode": "a long enough passcode"})
     return saga
+
+
+def _proxied(magus: Character) -> None:
+    magus.hermetic.proxy_directions = {"leak-direction": "for"}
+    magus.hermetic.standing_leanings = {"leak-standing": "For"}
 
 
 def _text(saga: Saga) -> str:
@@ -138,6 +156,21 @@ def test_nothing_hidden_from_the_players_leaves():
     assert not leaked, f"left in the copy: {leaked}"
     assert "scrypt$" not in copy  # passcode hashes
     assert "Anna" in copy and "shown" in copy  # names and revealed secrets stay
+
+
+def test_the_owners_player_keeps_their_directions_and_free_proxy_lines():
+    saga = hidden_saga()
+    anna = players.find(saga, "Anna")
+    assert anna is not None
+    magus = saga.characters[0]
+    magus.background.player_ids = [anna.id]
+    copy = seat_view(saga, viewing.viewer_for(anna))
+    kept = copy.character(magus.id)
+    assert kept is not None
+    assert kept.hermetic.proxy_directions == {"leak-direction": "for"}
+    assert kept.hermetic.standing_leanings == {}  # the storyguide's
+    assert copy.tribunals[0].diary[0].free_proxies == {magus.id: "x"}
+    assert copy.tribunals[0].meeting == {}
 
 
 def test_a_revealed_secret_keeps_its_tie_to_a_story_the_reader_knows():

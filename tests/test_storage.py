@@ -650,6 +650,7 @@ def _saga_with_every_record() -> Saga:  # noqa: PLR0915
     rhine.cases.append(Case("Interference"))
     rhine.rulings.append(Ruling("No new covenants on the Rhine"))
     rhine.treasury.append(TreasuryEntry("vis", 5, "Vim"))
+    rhine.blocs.append(models.Bloc("The Alliance", covenants=["cov1"]))
     # A diary entry, and an argument with its polemic (TME pp. 27-35).
     rhine.diary, rhine.arguments = (
         [TribunalDiaryEntry(1221)],

@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QPushButton,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -35,11 +36,15 @@ from .. import (
     seat,
     section_verbs,
     tribunal_packages,
+    tribunal_proxies,
     tribunals,
+    viewing,
+    vote_fixes,
     world,
 )
 from ..commands import Command, Form, Refuse, SectionOps, Then, followed
 from ..forms import polemic as polemic_forms
+from ..forms import proxy as proxy_forms
 from ..forms import secrets as secret_forms
 from ..forms import tribunal as tribunal_forms
 from ..forms import wizards_war
@@ -80,6 +85,7 @@ from .widgets import (
     edit_button,
     scrolling_page,
     serif,
+    set_anchor,
     table_view,
     text,
 )
@@ -554,7 +560,9 @@ class TribunalPage(QWidget):
             and isinstance(covenant, Covenant)
             and meeting.at_roll_call(self.tribunal)
             and not seat.read_only()
-            else None
+            else self._betrayal(chosen)
+            if chosen is not None
+            else self._set_votes(bench)
         )
         # With the roll call's controls under the words, the covenant's
         # account is left out so they stay in sight.
@@ -565,16 +573,53 @@ class TribunalPage(QWidget):
         )
         self.codex.inspect(card.title, card.subtitle, facts + summary, extra=controls)
 
+    def _betrayal(self, chosen: hall.Seat | None) -> QWidget | None:
+        """For the storyguide, on a seat held by proxy under its owner's
+        direction: whether its holder betrays that direction."""
+        saga, t = self.saga, self.tribunal
+        cast = chosen.cast if chosen is not None else None
+        if cast is None or not vote_fixes.may_betray(saga, t, cast):
+            return None
+        owner = cast.owner_id
+        on = vote_fixes.betrays(t, owner)
+        box = QWidget()
+        row = QHBoxLayout(box)
+        row.setContentsMargins(0, S, 0, 0)
+        row.setSpacing(S)
+        switch = ToggleSwitch(
+            on,
+            self.p,
+            lambda: self.run(vote_fixes.set_betrayal(saga, t, owner, not on)),
+        )
+        switch.setObjectName("betrays")
+        row.addWidget(switch)
+        row.addWidget(text("Betrays the direction", self.p["label"], serif(LABEL)))
+        row.addStretch(1)
+        return box
+
+    def _set_votes(self, bench: hall.Bench) -> QWidget | None:
+        """For the storyguide, on a wedge with the vote in hand: Set votes,
+        the menu of sides for its every seat (the wedge clicked again asks
+        it too, and it drops from here)."""
+        saga, t = self.saga, self.tribunal
+        if not vote_fixes.may_fix(saga, t):
+            return None
+        button = edit_button(
+            "Set votes", self.p, lambda: self._again(bench, None), "edit"
+        )
+        return set_anchor(button, vote_fixes.WEDGE_ANCHOR)
+
     def _show_in_hand(self) -> None:
         """The case being heard or voted on, else the step in hand."""
         saga, t = self.saga, self.tribunal
         case = meeting.case_in_hand(t)
         if case is not None:
+            asks = "".join(f"\n{line}" for line in vote_fixes.asks_lines(saga, t))
             # One line; the case in full under What happens.
             self.codex.inspect(
                 case.title,
                 f"{case.kind.title()}, in hand",
-                escape(meeting.in_hand_line(t)),
+                escape(meeting.in_hand_line(t)) + asks,
                 extra=what_happens(tribunal_sheet.case_text(saga, t, case), self.p),
             )
             return
@@ -601,6 +646,32 @@ class TribunalPage(QWidget):
                 ),
             )
         )
+
+    def _again(self, bench: hall.Bench, chosen: hall.Seat | None) -> None:
+        """A seat or wedge clicked again once the roll is called: the seat
+        turns the other way (and stays chosen where its side moves it to),
+        the wedge drops a menu of sides for every seat."""
+        saga, t = self.saga, self.tribunal
+        if chosen is None:
+            casts = [s.cast for s in bench.seats if s.cast is not None]
+            self.run(vote_fixes.wedge_menu(saga, t, bench.covenant, casts))
+            return
+        cast = chosen.cast
+        if cast is None:
+            return
+
+        def keep_chosen() -> None:
+            # Seats are sorted by side, so the flipped one moves.
+            for found in hall.benches(
+                saga, t, meeting.record(saga, t), meeting.case_in_hand(t)
+            ):
+                if found.covenant.id != bench.covenant.id:
+                    continue
+                for place, s in enumerate(found.seats):
+                    if s.cast is not None and s.cast.key == cast.key:
+                        gui_hall.CHOSEN[(saga.id, t.id)] = (bench.covenant.id, place)
+
+        self.run(vote_fixes.flip(saga, t, cast, keep_chosen))
 
     def _mark_officer(self, speaker: hall.Speaker) -> None:
         """The Praeco's or Presiding Quaesitor's disc clicked at the roll
@@ -688,6 +759,8 @@ class TribunalPage(QWidget):
         if not seat.read_only():
             grand.on_mark = self._mark
             grand.on_mark_officer = self._mark_officer
+        if vote_fixes.may_fix(saga, t):
+            grand.on_again = self._again
         # The inspector shows what was last chosen in the Hall, else what is
         # in hand, never nothing.
         self._show_in_hall(*(grand.chosen() or (None, None)))
@@ -756,11 +829,15 @@ class TribunalPage(QWidget):
         outcome = meeting.debate_outcome(t.meeting, case) if voting else ""
         if outcome:
             parts.append(TextBlock(outcome, p))
+        if asks := vote_fixes.asks_lines(saga, t):
+            parts.append(TextBlock("\n".join(asks), p))
         votes = meeting.vote_grid(saga, t, tally_row=True)
         title = meeting.vote_title(saga, t)
+        picked: list[int] = []
 
         def inspect_vote(row: int) -> None:
             # A covenant chosen shows its row in full, as the Vote does.
+            picked[:] = [row]
             if text := votes.row_text(row):
                 self.codex.inspect(votes.rows[votes.keys.index(row)][0], title, text)
 
@@ -779,6 +856,23 @@ class TribunalPage(QWidget):
         elif edit is not None:
             buttons.append(
                 edit_button("Edit", p, lambda: run(edit(meeting.in_hand_row(t))))
+            )
+        if vote_fixes.may_fix(saga, t):
+            if asks:
+                buttons.append(
+                    edit_button(
+                        "Blocs", p, lambda: run(vote_fixes.blocs_form(saga, t)), "edit"
+                    )
+                )
+            buttons.append(
+                edit_button(
+                    "Set counts",
+                    p,
+                    lambda: run(
+                        vote_fixes.counts_form(saga, t, picked[0] if picked else None)
+                    ),
+                    "edit",
+                )
             )
         # The vote is held by the step bar's Hold.
         if not voting:
@@ -918,14 +1012,28 @@ class TribunalPage(QWidget):
             found = entry(row)
             return found is not None and acta.is_acta(found.title)
 
+        def disown(row: int) -> Command:
+            found = entry(row)
+            if found is None:
+                return Refuse("Disown the vote", "Choose the minutes of a vote.")
+            return proxy_forms.disown(self.saga, found)
+
+        def disownable(row: int) -> bool:
+            found = entry(row)
+            return found is not None and bool(
+                tribunal_proxies.disownable(self.saga, viewing.current(), found)
+            )
+
         printing: RowVerb = ("Print", "export", print_acta, is_acta)
-        return scrolling_page(
-            self.p,
-            self._grid(
-                tribunal_sheet.diary_title(t),
-                tribunal_sheet.diary_grid(t),
-                TRIB_DIARY_SECTION,
-                self._show_diary_entry,
-                more=[printing],
-            ),
+        disowning: RowVerb = ("Disown", "delete", disown, disownable)
+        diary = self._grid(
+            tribunal_sheet.diary_title(t),
+            tribunal_sheet.diary_grid(t),
+            TRIB_DIARY_SECTION,
+            self._show_diary_entry,
+            more=[printing, disowning],
         )
+        for button in diary.findChildren(QPushButton):
+            if button.text().strip() == "Disown":
+                set_anchor(button, proxy_forms.DISOWN_ANCHOR)
+        return scrolling_page(self.p, diary)

@@ -287,6 +287,8 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
                 "siblings",
                 "theban_meeting",
                 "troupe",
+                # The storyguide's hand on the meeting's vote in hand.
+                "vote_fixes",
                 # The page on show, as a kind (actions.NodeKind) and an id.
                 "where",
                 "worksheet",

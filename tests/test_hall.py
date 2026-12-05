@@ -11,8 +11,9 @@ import os
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import hall, meeting
+from ars_magica_manager import blocs, hall, meeting
 from ars_magica_manager.arms import Arms
+from ars_magica_manager.models import Bloc
 
 
 def _held(saga):
@@ -73,6 +74,35 @@ def test_a_covenants_seats_go_for_then_undecided_then_against(
     assert sides[-1] == meeting.AGAINST and meeting.UNDECIDED in sides
     rank = {meeting.FOR: 0, meeting.UNDECIDED: 1, meeting.AGAINST: 2}
     assert [rank[s] for s in sides] == sorted(rank[s] for s in sides)
+
+
+def test_a_seat_keeps_its_magus_and_shows_their_bloc_and_rebellion():
+    saga = everything_saga()
+    rhine = _held(saga)
+    case = rhine.cases[0]
+    fengheld = hall.benches(saga, rhine, rhine.meeting, case)[1]
+    voting = [s for s in hall.votes_in(fengheld) if s.cast is not None]
+    first, last = voting[0], voting[-1]
+    assert first.cast is not None and last.cast is not None
+    bloc = Bloc("Oak Gild", covenants=["cov_sketch"], id="oak")
+    rhine.blocs.append(bloc)
+    blocs.set_stance(rhine.meeting, case, bloc, meeting.FOR)
+    # The last seat abstains and the first votes against the gild.
+    rhine.meeting["fixes"] = {
+        case.id: {last.cast.key: blocs.ABSTAIN, first.cast.key: blocs.AGAINST}
+    }
+    fengheld = hall.benches(saga, rhine, rhine.meeting, case)[1]
+    by_key = {s.cast.key: s for s in hall.votes_in(fengheld) if s.cast is not None}
+    abstains, against = by_key[last.cast.key], by_key[first.cast.key]
+    assert abstains.side == blocs.ABSTAIN and abstains.who == last.who
+    # Against fills last, abstaining between For and Against.
+    assert hall.votes_in(fengheld)[-1] is against
+    assert hall.tally_so_far([fengheld])[2] >= 1
+    facts = dict(hall.seat_card(fengheld, against).facts)
+    assert facts["Bloc"] == "Oak Gild asks: For"
+    assert ("Rebel" in facts) == ("#" not in first.cast.key)
+    card = dict(hall.bench_card(fengheld).facts)
+    assert card["Abstain"] == "1"
 
 
 #: Halls to lay out: the Rhine's covenants, a small hall, one with a lone

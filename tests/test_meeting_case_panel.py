@@ -25,7 +25,9 @@ from ars_magica_manager.commands import (
     Then,
     drive,
 )
-from ars_magica_manager.models import Case, Saga, Tribunal
+from ars_magica_manager.models import Case, Character, Saga, Tribunal
+from ars_magica_manager.sheets import tribunal as tribunal_sheet
+from ars_magica_manager.tribunal_proxies import FOR as DIRECT_FOR
 
 #: The faces each side's roll shows in a two-round debate: none hurt in
 #: round one, a level each in round two (test_meeting_debate's
@@ -351,6 +353,51 @@ def test_hold_the_vote_goes_on_to_the_next_step_as_the_vote_form_does(
     following = drive(meeting.hold_the_vote(held, rhine), _nothing_asked)
     assert isinstance(following, Then) and isinstance(following.step, Form)
     assert following.step.title == expected.step.title
+
+
+def test_hold_the_vote_offers_a_case_against_a_betrayed_proxy(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga, rhine = _one_case_to_the_vote(monkeypatch)
+    case = rhine.cases[0]
+    owner = Character(id="mag2", name="Bertha", type="magus", covenant_id="cov1")
+    owner.hermetic.sigil_holder = "mag1"
+    owner.hermetic.proxy_directions = {case.id: DIRECT_FOR}
+    saga.characters.append(owner)
+    assert rhine.meeting is not None
+    rhine.meeting["betray"] = {"mag2": [case.id]}
+    held = meeting.hold_the_vote(saga, rhine)
+    assert isinstance(held, Act)
+    asked = held.apply()
+    assert isinstance(asked, Then) and isinstance(asked.step, Confirm)
+    assert asked.step.title == "A betrayed proxy"
+    # Not now goes on to the step after, as the Vote form's Save does.
+    following = asked.step.others[0].apply()
+    assert isinstance(following, Then) and isinstance(following.step, Form)
+
+
+def test_a_case_opened_for_a_betrayal_waits_for_the_next_tribunal(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga, rhine = _one_case_to_the_vote(monkeypatch)
+    case = rhine.cases[0]
+    owner = Character(id="mag2", name="Bertha", type="magus", covenant_id="cov1")
+    owner.hermetic.sigil_holder = "mag1"
+    owner.hermetic.proxy_directions = {case.id: DIRECT_FOR}
+    saga.characters.append(owner)
+    assert rhine.meeting is not None
+    rhine.meeting["betray"] = {"mag2": [case.id]}
+    held = meeting.hold_the_vote(saga, rhine)
+    assert isinstance(held, Act)
+    asked = held.apply()
+    assert isinstance(asked, Then) and isinstance(asked.step, Confirm)
+    form = asked.step.apply()
+    assert isinstance(form, Form)
+    form.apply({f.key: f.value for f in form.fields() if f.kind != "info"})
+    filed = rhine.cases[-1]
+    assert filed.title.startswith("Bertha v. ")
+    assert filed not in tribunal_sheet.heard_cases(rhine)
+    assert not isinstance(meeting.current(rhine, rhine.meeting), meeting.Hearing)
 
 
 def test_holding_a_case_rolls_its_debate_then_holds_its_vote(

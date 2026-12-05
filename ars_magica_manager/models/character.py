@@ -433,6 +433,14 @@ class HermeticBackground:
     #: Rhine master's retired magus's, a liege's representative's), each
     #: by its owner's name.
     held_sigils: list[str] = field(default_factory=list)
+    #: How whoever holds the sigil is to cast it, by case id: "for",
+    #: "against" or (in the Rhine) "gild", with the gild; a case not named
+    #: is the holder's choice, a free proxy (HoH: TL p. 48). Set only
+    #: through tribunal_proxies.
+    proxy_directions: dict[str, str] = field(default_factory=dict)
+    #: The storyguide's standing leanings: by covenant id, "For" (the magus
+    #: sides with it whenever it is a party to a case) or "Against".
+    standing_leanings: dict[str, str] = field(default_factory=dict)
     #: The school of certamen he was trained in, one of CERTAMEN_STYLES
     #: ("" for none recorded; HoH: TL p. 135).
     certamen_school: str = ""

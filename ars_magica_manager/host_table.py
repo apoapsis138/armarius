@@ -23,6 +23,7 @@ from . import (
     shows,
     table_rolls,
     table_rules,
+    tribunal_proxies,
 )
 from .at_table import FormRoll, Opening, Table
 from .models import Saga, Session
@@ -236,6 +237,12 @@ class HostTable:
         if player is None:
             return aegis_invites.UNKNOWN
         return aegis_invites.at_window(self.saga, player, call)
+
+    def proxy(self, call: tribunal_proxies.Call) -> str | None:
+        player = players.player_by_id(self.saga, self.who)
+        if player is None:
+            return tribunal_proxies.UNKNOWN
+        return tribunal_proxies.at_window(self.saga, player, call)
 
     def held(self) -> chronicle.HasEntries | None:
         try:

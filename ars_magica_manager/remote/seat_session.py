@@ -30,6 +30,7 @@ from .. import (
     players,
     references,
     table_rolls,
+    tribunal_proxies,
 )
 from ..models import Saga, Session
 from ..rules import dice as dice_rules
@@ -43,6 +44,7 @@ from .client import (
     ChronicleRefused,
     MessageRefused,
     NoCredential,
+    ProxyRefused,
     RemoteClient,
     RollRefused,
     SceneRefused,
@@ -592,6 +594,20 @@ class SeatSession:
             return "The host can't be reached just now."
         return None
 
+    def proxy(self, call: tribunal_proxies.Call) -> str | None:
+        """Ask the host to name who holds a sigil and its directions, or to
+        disown a free proxy's vote, for a magus this seat's Player plays;
+        None once saved, else the host's reason."""
+        try:
+            self._loop.run(self._own(lambda c: c.proxy(call)), timeout=ROLL_WAIT)
+        except ProxyRefused as refused:
+            return refused.why
+        except NeedsPasscode, NoCredential:
+            return "Sign in again to name a proxy."
+        except ChannelError, SignInError, ConnectionError, TimeoutError:
+            return "The host can't be reached just now."
+        return None
+
     def arrangement(self, player_id: str) -> handout_arrangement.Arrangement | str:
         """This seat's Player's own arrangement, from the host."""
         try:
@@ -820,6 +836,9 @@ class SeatTable:
 
     def aegis(self, call: aegis_invites.AegisCall) -> str | None:
         return self.seat.aegis(call)
+
+    def proxy(self, call: tribunal_proxies.Call) -> str | None:
+        return self.seat.proxy(call)
 
     def held(self) -> chronicle.HasEntries | None:
         return self._held

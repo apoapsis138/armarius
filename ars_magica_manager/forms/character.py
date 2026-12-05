@@ -629,11 +629,10 @@ def hermetic_fields(
     hermetic: HermeticBackground,
     *,
     mercurian: bool = False,
-    magi: Sequence[tuple[str, str]] = (),
 ) -> list[DialogField]:
     """The Hermetic Background form; `mercurian` adds whether a Mercurian
-    magus has learned Road Magic, and `magi` (name, id) are the others who
-    may hold their sigil."""
+    magus has learned Road Magic. Who holds their sigil is set in their
+    Tribunal section (forms/proxy.py)."""
     h = hermetic
     return [
         DialogField(
@@ -681,17 +680,6 @@ def hermetic_fields(
             ),
             hint="They may challenge their parens once when they choose, then at each "
             "House Decennial (HoH: TL p. 123).",
-        ),
-        DialogField(
-            "sigil_holder",
-            "Sigil held by",
-            "select",
-            h.sigil_holder,
-            options=list(magi),
-            allow_blank=True,
-            placeholder="(they hold it)",
-            hint="The magus who casts their voting sigil in their place, as a "
-            "standing proxy; their seat in the Hall sits with that magus.",
         ),
         DialogField(
             "held_sigils",
@@ -759,14 +747,10 @@ def description_edits(
     def set_hermetic(result: dict[str, Any]) -> None:
         held = str(result.get("held_sigils") or "").splitlines()
         result = result | {
-            "sigil_holder": result.get("sigil_holder") or "",
             "held_sigils": [name.strip() for name in held if name.strip()],
         }
-        c.hermetic = HermeticBackground(**result)
-
-    others = [
-        (m.name, m.id) for m in saga.characters if m.type == "magus" and m.id != c.id
-    ]
+        # The proxy and standing leanings are the Tribunal section's.
+        c.hermetic = replace(c.hermetic, **result)
 
     edits = {
         "Biographical Detail": Form(
@@ -798,7 +782,7 @@ def description_edits(
     if c.type == "magus":
         edits["Hermetic Background"] = Form(
             "Edit Hermetic Background",
-            lambda: hermetic_fields(c.hermetic, mercurian=is_mercurian(c), magi=others),
+            lambda: hermetic_fields(c.hermetic, mercurian=is_mercurian(c)),
             set_hermetic,
         )
     return edits

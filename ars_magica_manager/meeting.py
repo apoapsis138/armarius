@@ -32,15 +32,17 @@ from __future__ import annotations
 import itertools
 import random
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
 from . import (
     acta,
+    blocs,
     mystery_cults,
     polemic,
     ruling_templates,
+    sigil_casting,
     table_rolls,
     tribunal_packages,
     tribunals,
@@ -50,6 +52,7 @@ from . import (
     entered_dice as entering,
 )
 from .arts import ARTS
+from .blocs import AGAINST, FOR, UNDECIDED
 from .commands import (
     Act,
     Answer,
@@ -87,6 +90,7 @@ from .rules import debate, hermetic_law, sigils
 from .rules.apprentice_seasons import gifted
 from .sections import BUSINESS_SECTION, VOTE_SECTION
 from .sheets import tribunal as tribunal_sheet
+from .sigil_casting import Cast, Room
 from .tribunal_packages import Envoy, Sigil
 
 #: How many days a meeting lasts unless the storyguide says otherwise.
@@ -685,9 +689,6 @@ def at_the_roll(tribunal: Tribunal, change: Callable[[], Any]) -> Command:
 
 # -- the debate and the vote --
 
-FOR = "For"
-AGAINST = "Against"
-UNDECIDED = "Undecided"
 LEANINGS = (FOR, AGAINST, UNDECIDED)
 
 
@@ -709,23 +710,17 @@ def leaning_why(
     tribunal: Tribunal | None = None,
 ) -> tuple[str, str]:
     """How a covenant leans on `case` before the debate, and why: a party
-    votes its own side; then the Tribunal's customs may say (the Rhine's
-    gilds); any other leans by its attitude toward a troupe covenant that
-    is a party (Warm or better with it, Wary or worse against it), and is
-    otherwise undecided. An envoy has no attitudes: undecided unless a
-    party."""
+    votes its own side; any other leans by its magi's secret society, then
+    by its attitude toward a troupe covenant that is a party (Warm or
+    better with it, Wary or worse against it), and is otherwise undecided.
+    An envoy has no attitudes: undecided unless a party. (A bloc's stance,
+    such as a Rhine gild's, comes before the leaning: sigil_casting.)"""
     if _party(covenant, case.brought_by):
         return FOR, "it brings the case"
     if _party(covenant, case.against):
         return AGAINST, "the case is against it"
     if isinstance(covenant, Envoy):
         return UNDECIDED, "an ambassador sides with no one unless a party"
-    package = tribunal_packages.of(tribunal) if tribunal is not None else None
-    if package is not None and package.leaning is not None and tribunal is not None:
-        found = package.leaning(saga, tribunal, case, covenant)
-        if found is not None:
-            side, why = found
-            return (FOR if side == "brought_by" else AGAINST), why
     # Its magi's secret society, as a faction.
     society = mystery_cults.cult_leaning(saga, case, covenant)
     if society is not None:
@@ -813,8 +808,9 @@ def strength(meeting: Meeting, case: Case) -> tuple[str | None, int]:
 @dataclass(frozen=True)
 class Called:
     """One covenant's (or envoy's) votes as the Praeco calls it: how many
-    for, against and abstaining, how many of them the debate swayed, and
-    the tally of the hall so far."""
+    for, against and abstaining (the undecided abstain at the count), how
+    many of them the debate swayed, the tally of the hall so far, and each
+    voting seat's cast, in the order of its seats."""
 
     covenant: Covenant | Envoy
     votes: int
@@ -823,6 +819,78 @@ class Called:
     abstain: int
     swayed: int
     tally: tuple[int, int, int]
+    casts: tuple[Cast, ...] = ()
+
+
+def _room(
+    saga: Saga,
+    tribunal: Tribunal,
+    meeting: Meeting,
+    case: Case,
+    leaning: dict[str, str] | None,
+) -> Room:
+    """What each seat is cast from: each voter's leaning (`leaning`, else
+    as the vote was held or by default) and why, and the blocs."""
+    members = voters(saga, tribunal, meeting)
+    lean = leaning if leaning is not None else leanings(saga, tribunal, meeting, case)
+    whys: dict[str, str] = {}
+    by_hand: set[str] = set()
+    for voter in members:
+        side, why = leaning_why(saga, case, voter, tribunal)
+        if lean.get(voter.id, side) == side:
+            whys[voter.id] = why
+        else:
+            whys[voter.id] = "as the storyguide set it"
+            by_hand.add(voter.id)
+    return Room(
+        saga,
+        tribunal,
+        meeting,
+        case,
+        lean,
+        whys,
+        blocs.blocs_of(saga, tribunal),
+        frozenset(by_hand),
+    )
+
+
+def seat_casts(
+    saga: Saga,
+    tribunal: Tribunal,
+    meeting: Meeting,
+    case: Case,
+    leaning: dict[str, str] | None = None,
+) -> list[tuple[Covenant | Envoy, list[Sigil], list[Cast]]]:
+    """Each voter in the order of the roll, with its seats and how each
+    seat that votes is cast on `case` (sigil_casting): the debate's victor
+    winning the undecided seats it swayed and (from a Triumphant Victory)
+    some of its opponents', first called first, and the rebels marked."""
+    room = _room(saga, tribunal, meeting, case, leaning)
+    held = held_by(saga, tribunal)
+    found: list[tuple[Covenant | Envoy, list[Sigil], list[Cast]]] = []
+    every: list[Cast] = []
+    for voter in voters(saga, tribunal, meeting):
+        seats = (
+            envoy_seats(voter)
+            if isinstance(voter, Envoy)
+            else seats_of(saga, tribunal, meeting, voter, held)
+        )
+        casts = [
+            sigil_casting.cast(room, s, i) for i, s in enumerate(seats) if not s.out
+        ]
+        found.append((voter, seats, casts))
+        every += casts
+    side, margin = strength(meeting, case)
+    if side is not None:
+        neutral, hostile = sigil_casting.counts(every, blocs.other_side(side))
+        from_neutral, from_hostile = debate.swayed(margin, neutral, hostile)
+        every = sigil_casting.sway(every, side, from_neutral, from_hostile)
+    every = sigil_casting.with_rebels(every)
+    at = 0
+    for i, (voter, seats, casts) in enumerate(found):
+        found[i] = (voter, seats, every[at : at + len(casts)])
+        at += len(casts)
+    return found
 
 
 def call_the_vote(
@@ -833,51 +901,24 @@ def call_the_vote(
     leaning: dict[str, str] | None = None,
 ) -> Iterator[Called]:
     """The vote on `case`, covenant by covenant in the order of the roll
-    (Iterator): each votes as it leans, with the votes the debate's victor
-    won from the undecided and (from a Triumphant Victory) from its
-    opponents taken from the first covenants called."""
-    lean = leaning if leaning is not None else leanings(saga, tribunal, meeting, case)
-    members = voters(saga, tribunal, meeting)
-    held = held_by(saga, tribunal)
-    hall_votes = {c.id: votes_of(saga, tribunal, meeting, c, held) for c in members}
-    side, margin = strength(meeting, case)
-    hostile_side = AGAINST if side == FOR else FOR
-    neutral = sum(
-        v for cid, v in hall_votes.items() if lean.get(cid, UNDECIDED) == UNDECIDED
-    )
-    hostile = sum(
-        v for cid, v in hall_votes.items() if lean.get(cid, UNDECIDED) == hostile_side
-    )
-    from_neutral, from_hostile = (
-        debate.swayed(margin, neutral, hostile) if side else (0, 0)
-    )
+    (Iterator), each seat cast as seat_casts says."""
     tally = [0, 0, 0]
-    for covenant in members:
-        votes = hall_votes[covenant.id]
-        leans = lean.get(covenant.id, UNDECIDED)
-        counts = {FOR: 0, AGAINST: 0, UNDECIDED: 0}
-        counts[leans] = votes
-        moved = 0
-        if side is not None and leans == UNDECIDED and from_neutral:
-            moved = min(votes, from_neutral)
-            from_neutral -= moved
-        elif side is not None and leans == hostile_side and from_hostile:
-            moved = min(votes, from_hostile)
-            from_hostile -= moved
-        if moved and side is not None:
-            counts[leans] -= moved
-            counts[side] += moved
-        tally[0] += counts[FOR]
-        tally[1] += counts[AGAINST]
-        tally[2] += counts[UNDECIDED]
+    for voter, _seats, casts in seat_casts(saga, tribunal, meeting, case, leaning):
+        yes = sum(1 for c in casts if c.side == FOR)
+        no = sum(1 for c in casts if c.side == AGAINST)
+        abstain = len(casts) - yes - no
+        tally[0] += yes
+        tally[1] += no
+        tally[2] += abstain
         yield Called(
-            covenant,
-            votes,
-            counts[FOR],
-            counts[AGAINST],
-            counts[UNDECIDED],
-            moved,
+            voter,
+            len(casts),
+            yes,
+            no,
+            abstain,
+            sum(1 for c in casts if c.swayed),
             (tally[0], tally[1], tally[2]),
+            tuple(casts),
         )
 
 
@@ -2521,9 +2562,10 @@ def hold_the_vote(saga: Saga, tribunal: Tribunal) -> Command:
     lean = leanings(saga, tribunal, meeting, now.case)
 
     def held(tie: str) -> Any:
-        now.apply(saga, tribunal, meeting, {**values, "tie": tie})
+        # What it asks (a betrayed proxy's case) comes first, as at Save.
+        asked = now.apply(saga, tribunal, meeting, {**values, "tie": tie})
         _mark_held(saga, tribunal, meeting, now)
-        return _onward(saga, tribunal, now)
+        return _then(asked, lambda: _onward(saga, tribunal, now))
 
     yes, no, _abstain = tally(saga, tribunal, meeting, now.case, lean)
     if yes != no:
@@ -2749,7 +2791,7 @@ class Vote(Step):
             yes, no, _abstain = tally(
                 saga,
                 tribunal,
-                meeting,
+                unheld(meeting, self.case),
                 self.case,
                 self._leaning(saga, tribunal, meeting, values),
             )
@@ -2797,7 +2839,7 @@ class Vote(Step):
         votes = tally(
             saga,
             tribunal,
-            meeting,
+            unheld(meeting, self.case),
             self.case,
             self._leaning(saga, tribunal, meeting, values),
         )
@@ -2807,15 +2849,23 @@ class Vote(Step):
         self, saga: Saga, tribunal: Tribunal, meeting: Meeting, values: dict[str, Any]
     ):
         lean = self._leaning(saga, tribunal, meeting, values)
-        yes, no, abstain = tally(saga, tribunal, meeting, self.case, lean)
+        before = unheld(meeting, self.case)
+        # The count as hold_the_vote saw it, so a tie it asked about stays one.
+        yes, no, abstain = tally(saga, tribunal, before, self.case, lean)
+        called = call_the_vote(saga, tribunal, before, self.case, lean)
+        casts = [c for each in called for c in each.casts]
         meeting.setdefault("votes", {})[self.case.id] = {
             "leanings": lean,
             "for": yes,
             "against": no,
             "abstain": abstain,
             "tie": (values.get("tie") or AGAINST) if yes == no else "",
+            "casts": {c.key: c.side for c in casts},
+            "swayed": [c.key for c in casts if c.swayed],
         }
         _keep_note(meeting, self.key, values)
+        offer = _betrayal_offers(saga, tribunal, self.case, betrayals(saga, casts))
+        return Then(offer) if offer is not None else None
 
     def text(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         kept = meeting.get("votes", {}).get(self.case.id)
@@ -2847,10 +2897,110 @@ class Vote(Step):
         margin = f"{votes[0]}–{votes[1]}"
         if votes[2]:
             margin += f", {votes[2]} abst."
+        casts = [
+            c
+            for _voter, _seats, each in seat_casts(saga, tribunal, meeting, self.case)
+            for c in each
+        ]
+        crimes = [
+            f"{holder.name} cast {owner.name}'s sigil against {owner.name}'s "
+            "directions, a high crime (HoH: TL p. 48)."
+            for owner, holder in betrayals(saga, casts)
+        ]
         return (
-            f"The vote on {self.case.title}: {tally_text(votes, kept.get('tie', ''))}.",
+            " ".join(
+                [
+                    f"The vote on {self.case.title}: "
+                    f"{tally_text(votes, kept.get('tie', ''))}.",
+                    *crimes,
+                ]
+            ),
             margin,
         )
+
+
+def unheld(meeting: Meeting, case: Case) -> Meeting:
+    """`meeting` as it was before the vote on `case` was held: each seat
+    cast afresh, as the Vote's form changes it (sigil_casting.cast), from
+    the leanings it was held with."""
+    kept = meeting.get("votes", {}).get(case.id)
+    if kept is None:
+        return meeting
+    found: Meeting = {**meeting}
+    found["votes"] = {
+        **meeting.get("votes", {}),
+        case.id: {"leanings": kept.get("leanings", {})},
+    }
+    return found
+
+
+def betrayals(saga: Saga, casts: Sequence[Cast]) -> list[tuple[Character, Character]]:
+    """Each holder who cast a sigil against its owner's directions, with
+    its owner: (owner, holder)."""
+    found = []
+    for each in casts:
+        owner = saga.character(each.owner_id or None)
+        holder = saga.character(each.holder_id or None)
+        if each.betrayed and owner is not None and holder is not None:
+            found.append((owner, holder))
+    return found
+
+
+#: The form that opens a case on the docket from a draft (the Tribunal's
+#: case form, forms.tribunal, which registers itself: it imports this
+#: module, so this one can't import it). A registry, as a list.
+CASE_FORM: list[Callable[[Saga, Tribunal, Case], Form]] = []
+
+
+def _betrayal_offers(
+    saga: Saga,
+    tribunal: Tribunal,
+    case: Case,
+    found: list[tuple[Character, Character]],
+) -> Confirm | None:
+    """After a vote, an offer for each betrayed direction to open a case
+    against its holder: betraying a proxy's directions is a high crime
+    (HoH: TL p. 48). None with none, or no case form."""
+    if not found or not CASE_FORM:
+        return None
+    (owner, holder), rest = found[0], found[1:]
+
+    def onward() -> Confirm | None:
+        return _betrayal_offers(saga, tribunal, case, rest)
+
+    def open_case() -> Form:
+        draft = Case(
+            f"{owner.name} v. {holder.name}",
+            kind="charge",
+            brought_by=owner.name,
+            against=holder.name,
+            charge=f"Casting {owner.name}'s sigil against their directions on "
+            f"{case.title}, a high crime (HoH: TL p. 48).",
+        )
+        before = len(tribunal.cases)
+
+        def filed(_done: Any) -> Confirm | None:
+            # Kept off this meeting's agenda, for the next Tribunal.
+            record = tribunal.meeting
+            if record is not None:
+                later = record.setdefault("later", [])
+                later += [c.id for c in tribunal.cases[before:]]
+            return onward()
+
+        # Closed unsaved, the next betrayal is asked about all the same.
+        form = replace(CASE_FORM[0](saga, tribunal, draft), closed=lambda: None)
+        return followed(form, filed)
+
+    return Confirm(
+        f"{escape(holder.name)} cast {escape(owner.name)}'s sigil against "
+        f"{escape(owner.name)}'s directions on {escape(case.title)}: a high crime "
+        "(HoH: TL p. 48). Open a case against them for the next Tribunal?",
+        open_case,
+        yes_label="Open a case",
+        title="A betrayed proxy",
+        others=(Answer("Not now", onward, safe=True),),
+        default="Not now",
+    )
 
 
 class Elections(Step):
@@ -3701,9 +3851,32 @@ def write_minutes(saga: Saga, tribunal: Tribunal, meeting: Meeting, step: Step) 
     entry.title, entry.details, entry.margin = title, words, margin
 
 
+def write_free_proxies(
+    saga: Saga, tribunal: Tribunal, meeting: Meeting, step: Step
+) -> None:
+    """A vote's minutes keep whose sigils were cast as their holders chose
+    (owner to holder), for each owner to disown afterwards
+    (tribunal_proxies; HoH: TL p. 48)."""
+    if not isinstance(step, Vote):
+        return
+    entry_id = meeting.get("minutes", {}).get(step.key)
+    entry = next((e for e in tribunal.diary if e.id == entry_id), None)
+    if entry is None:
+        return
+    entry.free_proxies = {
+        c.owner_id: c.holder_id
+        for _voter, _seats, casts in seat_casts(saga, tribunal, meeting, step.case)
+        for c in casts
+        if c.free and c.owner_id and c.holder_id
+    }
+
+
 #: What is told when a step is held (Observer): each gets the step just
 #: held, after it is marked held. The minutes are the first.
-LISTENERS: list[Callable[[Saga, Tribunal, Meeting, Step], None]] = [write_minutes]
+LISTENERS: list[Callable[[Saga, Tribunal, Meeting, Step], None]] = [
+    write_minutes,
+    write_free_proxies,
+]
 
 
 def _decide(saga: Saga, tribunal: Tribunal, meeting: Meeting) -> None:
@@ -3902,11 +4075,23 @@ def _intro(
 
 def _then(step: Any, after: Callable[[], Any]) -> Any:
     """`step`, with `after()` run once it and every form it leads to are
-    saved (None: at once)."""
+    saved, or a question it asks answered (None: at once)."""
     if step is None:
         return after()
     if isinstance(step, Form):
         return followed(step, lambda done: _then(done, after))
+    if isinstance(step, Then):
+        return replace(step, step=_then(step.step, after))
+    if isinstance(step, Confirm):
+        yes = step.apply
+        return replace(
+            step,
+            apply=lambda: _then(yes(), after),
+            others=tuple(
+                replace(a, apply=lambda given=a.apply: _then(given(), after))
+                for a in step.others
+            ),
+        )
     return step
 
 

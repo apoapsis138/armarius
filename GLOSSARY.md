@@ -974,6 +974,37 @@ custom that bars it) keeps its place, faded, with the reason. Seats are
 worked out from the meeting, never stored. A covenant's seats, or those
 of envoys the customs seat together, make one bench.
 
+**Proxy**:
+A voting sigil given to another magus for one meeting. Its owner may
+direct it, For or Against on each case (in the Rhine, with their gild),
+or leave it free for the holder to cast as they see fit. A holder who
+casts against a direction commits a high crime; an owner may disown a
+free proxy's vote, taking its legal responsibility back and insulting
+the holder. (Houses of Hermes: True Lineages p. 48)
+_Avoid_: proxy for the magus who carries it (that is its holder)
+
+**Leaning**:
+The side a seat or covenant takes on a case before the debate sways it:
+a covenant's from whether it is a party and its attitudes (the app's
+reading), a magus's from their standing view of a covenant. The debate
+sways only an Undecided leaning; undecided seats left at the count
+abstain. (Houses of Hermes: Societates p. 92)
+
+**Bloc**:
+A faction of magi and covenants who vote together at a Tribunal's
+meetings, whatever their House or covenant: a Rhine gild (Guardians of
+the Forests p. 27), the English Council of Hibernia (The Contested Isle
+p. 32), a Normandy liege and the vassals who vote as it directs (The
+Lion and the Lily pp. 27, 30), an alliance the storyguide makes. A magus
+belongs to the bloc that names them, else to their covenant's.
+
+**Bloc stance**:
+What a bloc asks of its members on one case: For, Against, Abstain, a
+free vote, or follow a covenant's leaning. Unless the storyguide sets
+it, a bloc sharing a member with one party takes that party's side, and
+otherwise leaves the vote free (the app's reading). A member who votes
+against it is a rebel.
+
 **Code of Hermes**:
 The oath every member swears on joining, which sets the Order's structure
 and the limits on what magi may do; also called the Hermetic Oath.

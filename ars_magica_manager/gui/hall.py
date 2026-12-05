@@ -49,6 +49,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import artwork, hall, meeting
+from ..blocs import ABSTAIN
 from ..markup import plural
 from ..models import Case, Covenant, Saga, Tribunal
 from ..style.palettes import words_on
@@ -157,6 +158,10 @@ class GrandHall(QWidget):
             None
         )
         self.on_mark: Callable[[hall.Bench, hall.Seat], None] | None = None
+        #: A second click on the seat or wedge already chosen, once the roll
+        #: is called: the seat turns the other way, the wedge's sides are
+        #: set at once (vote_fixes).
+        self.on_again: Callable[[hall.Bench, hall.Seat | None], None] | None = None
         #: A click on an officer's disc while the roll is called, to mark
         #: them absent or present (an officer answers with their covenant).
         self.on_mark_officer: Callable[[hall.Speaker], None] | None = None
@@ -535,6 +540,7 @@ class GrandHall(QWidget):
         if placed is not None and self._called(placed.group) is None:
             placed = None
         key = (self.saga.id, self.tribunal.id)
+        before = CHOSEN.get(key)
         if placed is not None:
             bench = self._benches[placed.group]
             seat = bench.seats[placed.seat]
@@ -543,16 +549,35 @@ class GrandHall(QWidget):
             if marks and isinstance(bench.covenant, Covenant):
                 assert self.on_mark is not None
                 self.on_mark(bench, seat)
+            elif self._again(before, CHOSEN[key]):
+                assert self.on_again is not None
+                self.on_again(bench, seat)
             else:
                 self.on_choose(bench, seat)
             return
         group = self._called(hall.group_at(self._layout, x, y))
         if group is not None:
             CHOSEN[key] = (self._benches[group].covenant.id, None)
-            self.on_choose(self._benches[group], None)
+            if self._again(before, CHOSEN[key]):
+                assert self.on_again is not None
+                self.on_again(self._benches[group], None)
+            else:
+                self.on_choose(self._benches[group], None)
         else:
             CHOSEN.pop(key, None)
             self.on_choose(None, None)
+
+    def _again(
+        self, before: tuple[str, int | None] | None, now: tuple[str, int | None]
+    ) -> bool:
+        """Whether a click chose again what was chosen, with a case to vote
+        on and the roll called."""
+        return (
+            before == now
+            and self.on_again is not None
+            and self.case is not None
+            and not self.rolling
+        )
 
     def _officer_at(self, x: float, y: float) -> hall.Speaker | None:
         """The officer whose disc is at (x, y) in hall units, while the
@@ -741,6 +766,9 @@ class GrandHall(QWidget):
         turning = key in self.flipping and self.flip < 1.0
         if turning and self.flip < 0.5:
             side = self.flipping[key]
+        if side == ABSTAIN:
+            # An abstaining seat is drawn as an undecided one: neither way.
+            side = meeting.UNDECIDED
         size = placed.size * scale
         centre = self.at(placed.point)
         painter.save()

@@ -135,8 +135,12 @@ def open_cases(tribunal: Tribunal) -> list[Case]:
 
 def heard_cases(tribunal: Tribunal) -> list[Case]:
     """The open cases a meeting hears: all but a declaration of Wizard's
-    War whose service no one disputes (rules.hermetic_law)."""
-    return [c for c in open_cases(tribunal) if hermetic_law.heard(c)]
+    War whose service no one disputes (rules.hermetic_law), and any filed
+    while the meeting is held, for the next."""
+    later = (tribunal.meeting or {}).get("later", [])
+    return [
+        c for c in open_cases(tribunal) if hermetic_law.heard(c) and c.id not in later
+    ]
 
 
 def closed_cases(tribunal: Tribunal) -> list[Case]:

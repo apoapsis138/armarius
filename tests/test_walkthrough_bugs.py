@@ -432,12 +432,16 @@ def test_a_rhine_covenant_leans_with_its_gild():
 
     tribunal = Tribunal(id="t", name="Rhine", package=rhine.KEY)
     a = Covenant(id="a", saga_id="s", name="Fengheld", tribunal_id="t")
-    b = Covenant(id="b", saga_id="s", name="Crintera", tribunal_id="t")
+    b = Covenant(id="b", saga_id="s", name="Crintera", tribunal_id="t", unnamed_magi=2)
     saga = Saga(id="s", name="S", covenants=[a, b], tribunals=[tribunal])
     rhine.gilds(tribunal).append({"name": "Oak Gild", "members": ["a", "b"]})
     case = Case(id="k", title="Theft", brought_by="Fengheld", against="Someone")
-    side, why = meeting.leaning_why(saga, case, b, tribunal)
-    assert side == meeting.FOR and "Oak Gild" in why
+    # The gild is a bloc, standing with its member that brings the case.
+    crintera = meeting.seat_casts(saga, tribunal, {}, case)[1]
+    assert crintera[0] is b
+    assert [c.side for c in crintera[2]] == [meeting.FOR, meeting.FOR]
+    assert all(c.bloc == "Oak Gild" for c in crintera[2])
+    # Its own leaning, without the gild, is undecided.
     assert meeting.leaning_why(saga, case, b)[0] == meeting.UNDECIDED
 
 

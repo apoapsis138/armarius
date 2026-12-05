@@ -259,6 +259,21 @@ class Meeting(TypedDict, total=False):
     #: (normandy_meeting.py, provence_meeting.py).
     normandy_library: dict[str, Any]
     provence_residency: dict[str, Any]
+    #: Each bloc's stance on each case, by case id then bloc id
+    #: (blocs.py), with the storyguide's note on why, kept from the
+    #: players' seats.
+    stances: dict[str, dict[str, str]]
+    stance_notes: dict[str, dict[str, str]]
+    #: A seat's side fixed by hand, by case id then seat key
+    #: (sigil_casting.seat_key).
+    fixes: dict[str, dict[str, str]]
+    #: The storyguide's mark that a holder betrays a magus's directions:
+    #: the owner's character id, with the case ids betrayed. Kept from the
+    #: players' seats.
+    betray: dict[str, list[str]]
+    #: The cases filed while the meeting is held (a betrayed proxy's), by
+    #: id: kept off its agenda, for the next Tribunal to hear.
+    later: list[str]
 
 
 @dataclass
@@ -276,6 +291,27 @@ class TribunalDiaryEntry:
     #: The numbers a meeting's minutes set in the margin ("23 votes, 3
     #: by proxy").
     margin: str = ""
+    #: A vote's minutes: the free proxies cast, each owner's character id
+    #: with its holder's (HoH: TL p. 48), and the owners who have
+    #: disowned the vote cast with their sigil since.
+    free_proxies: dict[str, str] = field(default_factory=dict)
+    disowned: list[str] = field(default_factory=list)
+    id: str = field(default_factory=new_instance_id, compare=False)
+
+
+@dataclass
+class Bloc:
+    """A faction that votes together at the Tribunal's meetings, whatever
+    the House or covenant: an alliance, a liege and the vassals bound to
+    vote as the liege directs, a lineage. Its members are magi (character ids)
+    and covenants (each with all its seats); `emblem` is a short mark
+    drawn before its name. Its stance is set case by case
+    (meeting.py, blocs.py)."""
+
+    name: str
+    emblem: str = ""
+    magi: list[str] = field(default_factory=list)
+    covenants: list[str] = field(default_factory=list)
     id: str = field(default_factory=new_instance_id, compare=False)
 
 
@@ -329,6 +365,9 @@ class Tribunal:
     #: The Hall it meets in (HALL_LAYOUTS), when its customs leave that to
     #: the record (the core rules'); a book's customs choose their own.
     hall: str = HALL_LAYOUTS[0]
+    #: The factions that vote together here (Bloc). Older saves load
+    #: without.
+    blocs: list[Bloc] = field(default_factory=list)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Tribunal:
@@ -348,6 +387,7 @@ class Tribunal:
         ]
         d["arguments"] = [Argument.from_dict(a) for a in d.get("arguments") or []]
         d["maps"] = [AtlasMap.from_dict(m) for m in d.get("maps") or []]
+        d["blocs"] = [Bloc(**known_fields(Bloc, b)) for b in d.get("blocs") or []]
         d["meeting"] = _meeting(d.get("meeting"))
         # A Hall this version doesn't draw (a newer save's) meets in the
         # default rather than stopping the saga loading.

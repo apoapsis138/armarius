@@ -1,0 +1,1 @@
+**Each sigil is cast on its own.** A Tribunal vote follows each magus's proxy directions, standing view, bloc (such as a Rhine gild) and covenant; set a proxy in a magus's Tribunal section. The storyguide can flip a seat, set a covenant's counts or a bloc's stance, and mark a betrayed proxy. Owners may disown a free proxy's vote.

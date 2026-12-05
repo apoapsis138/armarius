@@ -46,6 +46,7 @@ from .plan import (
     TUNNELS,
     identity_name,
 )
+from .proxy_directing import proxy_specs
 from .records import SeatSnapshots, picture_from_disk, seat_registry
 from .redemption import door_registry
 from .scening import scene_specs
@@ -126,6 +127,7 @@ def build(
                 *scene_specs(saga_id),
                 *act_specs(saga_id),
                 *aegis_specs(saga_id, log=log),
+                *proxy_specs(saga_id, log=log),
             ],
         ),
         events=poller(saga_id),

@@ -75,7 +75,9 @@ async def test_join_read_change_and_see_it_on_the_host(hosted: Hosted) -> None:
     try:
         store = RemoteStore(session)
         saga = await _off(store.load)
-        assert not [w for w in LEAKS.values() if w in str(saga)]
+        # Anna plays the first magus, so their proxy's directions are hers.
+        mine = {"leak-direction"}
+        assert not [w for w in LEAKS.values() if w in str(saga) and w not in mine]
         saga.characters[0].name = "Leandro the Bold"
         # A save stamps who saved: never sent, so never refused.
         saga.saved_by = "Anna"

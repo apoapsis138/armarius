@@ -106,7 +106,8 @@ def test_the_hearing_in_hand_is_a_panel_with_edit_and_roll_the_debate(
     saga, title = _saved_at_the_hearing()
     _window, page = _meeting_page(saga)
     buttons = section_buttons(page, _panel(title))
-    assert list(buttons) == ["Edit", "Roll the debate"]
+    # The Rhine's gilds are blocs, so the storyguide has Blocs too.
+    assert list(buttons) == ["Edit", "Blocs", "Set counts", "Roll the debate"]
     headings = {label.text() for label in page.findChildren(QLabel)}
     assert not any(h.startswith("The Debate:") for h in headings)
 
@@ -137,7 +138,7 @@ def test_roll_the_debate_plays_it_on_the_panel_and_puts_it_to_the_vote(
     # The rows stay, and the panel now has the vote: Edit opens it, and the
     # step bar's Hold holds it.
     assert _debate_rows(page) == len(lines)
-    assert list(section_buttons(page, _panel(title))) == ["Edit"]
+    assert list(section_buttons(page, _panel(title))) == ["Edit", "Blocs", "Set counts"]
 
 
 def test_each_hit_pulses_its_speaker_as_its_row_shows(
@@ -180,7 +181,13 @@ def test_next_round_then_end_debate_from_the_panel(
     monkeypatch.setattr(table_rolls, "plain_source", lambda: Fives(0))
     window, page = _meeting_page(saga)
     buttons = section_buttons(page, _panel(title))
-    assert list(buttons) == ["Next round", "End debate", "Roll the debate"]
+    assert list(buttons) == [
+        "Next round",
+        "End debate",
+        "Blocs",
+        "Set counts",
+        "Roll the debate",
+    ]
     # The round panel (its defaults), each side's dice rolled for me, then
     # the round's result: End debate. The vote is left to the panel.
     asked = answering(window, {}, "End debate")

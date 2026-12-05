@@ -33,6 +33,7 @@ from .. import (
     references,
     storage,
     table_rolls,
+    tribunal_proxies,
     updates,
 )
 from ..models import Saga
@@ -41,6 +42,7 @@ from .changes import SAGA, change_messages
 from .events import CHRONICLE, EVENTS, MAX_LINES, PAST_CAP, entry_of
 from .identity import normalise_pin
 from .proof import NONCE_BYTES, make_proof
+from .proxy_directing import DIRECT, DISOWN
 
 #: A passcode's salt is 16 bytes (players.hash_passcode).
 SALT_BYTES = 16
@@ -168,6 +170,15 @@ class ActRefused(Exception):
 
 class AegisRefused(Exception):
     """The host wouldn't make the invitation or revocation; the reason."""
+
+    def __init__(self, why: str) -> None:
+        super().__init__(why)
+        self.why = why
+
+
+class ProxyRefused(Exception):
+    """The host wouldn't name the holder, take the directions or disown the
+    vote; the reason."""
 
     def __init__(self, why: str) -> None:
         super().__init__(why)
@@ -778,6 +789,30 @@ class RemoteClient:
             raise AegisRefused(str(reply.body.get("why", ""))[:200])
         if reply.type == "refused":
             raise AegisRefused(aegis_invites.UNKNOWN)
+        raise UnreadableReply
+
+    async def proxy(self, call: tribunal_proxies.Call) -> None:
+        """Ask the host to make `call`: who holds a magus's sigil and its
+        directions, or disowning a free proxy's vote. ProxyRefused with the
+        host's reason, or the uniform one for a call it refuses outright."""
+        if isinstance(call, tribunal_proxies.ProxyCall):
+            name, body = (
+                DIRECT,
+                {
+                    "magus": call.magus_id,
+                    "holder": call.holder_id,
+                    "directions": tribunal_proxies.directions_text(call.directions),
+                },
+            )
+        else:
+            name, body = DISOWN, {"magus": call.magus_id, "entry": call.entry_id}
+        reply = await self.request(name, cast(Body, body))
+        if reply.type == "proxy_done":
+            return
+        if reply.type == "proxy_refused":
+            raise ProxyRefused(str(reply.body.get("why", ""))[:200])
+        if reply.type == "refused":
+            raise ProxyRefused(tribunal_proxies.UNKNOWN)
         raise UnreadableReply
 
     async def confidence(self, number: int, points: int) -> int:
