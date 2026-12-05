@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from ... import catalog, storage
 from ...arts import ART_LOOKUP
-from ...models import CharterClause, Familiar, InstilledEffect, ScoredTrait
+from ...models import BookType, CharterClause, Familiar, InstilledEffect, ScoredTrait
 from ...models.books import TEXT_SPELL
 from ...models.holdings import Possession
 from ...models.world import FULL
@@ -1221,7 +1221,7 @@ PEOPLE = (
 )
 
 #: kind, name, author, subject, level, quality, language, what it is.
-LIBRARY = (
+LIBRARY: tuple[tuple[BookType, str, str, str, int | None, int, str, str], ...] = (
     (
         "Ability Summa",
         "The History and Topography of the Provençal Tribunal",

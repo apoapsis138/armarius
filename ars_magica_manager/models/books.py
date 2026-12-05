@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal, get_args
 
 from ..arts import ART_BY_NAME
 from .common import ExperimentalEffect, experimental_effects, known_fields
@@ -42,14 +42,22 @@ SPELL_TARGETS: tuple[str, ...] = (
     "Vision",
 )
 #: The kinds of book a library holds.
-BOOK_TYPES: tuple[str, ...] = (
+BookType = Literal[
     "Art Summa",
     "Ability Summa",
     "Tractatus",
     "Lab Text",
     "Casting Tablet",
     "Other",
-)
+]
+BOOK_TYPES: tuple[BookType, ...] = get_args(BookType)
+
+
+def summa_type(art: object) -> BookType:
+    """A summa's type by its subject: on an Art (`art` set), or an Ability."""
+    return "Art Summa" if art else "Ability Summa"
+
+
 #: Each kind of book in the plural, as a picker's Kind filter names it.
 BOOK_TYPE_PLURALS: dict[str, str] = {
     "Art Summa": "Art Summae",
@@ -88,7 +96,8 @@ class Book:
 
     id: str
     name: str
-    type: str  # one of BOOK_TYPES
+    #: "Other" is what a type this version doesn't know becomes on load.
+    type: BookType = "Other"
     language: str = "Latin"
     author: str = ""
     owner_kind: str | None = None  # one of BOOK_OWNER_KINDS, or None
@@ -191,7 +200,7 @@ class Book:
             art = ART_BY_NAME.get(subject.lower())
             old_type = d.get("type")
             if old_type == "Summa":
-                d["type"] = "Art Summa" if art else "Ability Summa"
+                d["type"] = summa_type(art)
             if old_type in ("Summa", "Tractatus"):
                 if art:
                     d["art"] = art
@@ -204,6 +213,13 @@ class Book:
             d.setdefault("name", d.get("spell_name") or subject)
             if d.get("notes"):
                 d.setdefault("description", d["notes"])
+        elif d.get("type") == "Summa":
+            # Packs once wrote a summa's type without its subject's kind.
+            d["type"] = summa_type(d.get("art"))
+        elif d.get("type") in ("Art Tractatus", "Ability Tractatus"):
+            # ...and a tractatus's with it.
+            d["subject_kind"] = str(d["type"]).split()[0]
+            d["type"] = "Tractatus"
         d["experimental_effects"] = experimental_effects(d.get("experimental_effects"))
         loan = d.get("loan_seasons")
         if loan is not None:

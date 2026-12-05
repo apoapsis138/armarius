@@ -12,7 +12,7 @@ his Rome and Rhine background may be moved (Ant p. 40)."""
 from __future__ import annotations
 
 from ... import storage
-from ...models import Book, Character, Creature, Neighbour
+from ...models import Book, BookType, Character, Creature, Neighbour
 from ..builder import (
     Builder,
     Secrets,
@@ -424,7 +424,7 @@ def _relic(b: Builder, joseph: Character) -> Creature:
 
 def _books(b: Builder, joseph: Character) -> list[Book]:
     made = []
-    for name, kind, ability, quality, description in (
+    shelf: tuple[tuple[str, BookType, str, int | None, str], ...] = (
         (
             "The Order of Hermes",
             "Tractatus",
@@ -475,7 +475,8 @@ def _books(b: Builder, joseph: Character) -> list[Book]:
                 "43-44).",
             ),
         ),
-    ):
+    )
+    for name, kind, ability, quality, description in shelf:
         book = Book(
             id=storage.generate_unique_id(name, [x.id for x in b.saga.books]),
             name=name,

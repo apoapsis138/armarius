@@ -425,7 +425,7 @@ def saga_import(args: argparse.Namespace, console: Console) -> None:
     path = Path(args.file)
     try:
         data = incoming.read_json(path)
-        saga = storage.saga_from_data(data)
+        saga, resets = storage.opened_from_data(data)
     except OSError as error:
         raise AdminError(f"Can't read {path}: {error.strerror or error}") from error
     except ValueError as error:
@@ -451,6 +451,8 @@ def saga_import(args: argparse.Namespace, console: Console) -> None:
             ) from error
     storage.save_saga(saga)
     console.say(f"Brought in {saga.name} ({saga.id}).")
+    for reset in resets:
+        console.say(str(reset))
     if args.passcodes:
         kept = RemotePasscodes(passcodes_path(saga.name)).carry_over(saga, notes)
         console.say(

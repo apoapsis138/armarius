@@ -326,6 +326,7 @@ def preview(plan: UpdatePlan, file_name: str) -> str:
         lines.append(f"  Adds {added} spell(s) or House Rule(s) the saga lacks")
     if imported.dropped:
         lines += ["", "Links dropped:", *(f"  {text}" for text in imported.dropped)]
+    lines += transfer.reset_lines(imported)
     placement = {
         transfer.CHARACTER: "Its covenant and laboratory stay as they are here.",
         transfer.LABORATORY: "Its covenant and owner stay as they are here.",

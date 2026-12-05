@@ -20,7 +20,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import replace
 from functools import cache
-from typing import Any
+from typing import Any, Literal
 
 from .. import catalog, sourcebooks, spells, storage, stories
 from .. import tombs as tomb_rules
@@ -35,6 +35,7 @@ from ..models import (
     AtlasMap,
     BodyVis,
     Book,
+    BookType,
     BoundBeing,
     CalendarEntry,
     Case,
@@ -45,6 +46,7 @@ from ..models import (
     Creature,
     CreatureAttack,
     CreaturePower,
+    DiaryCategory,
     EnchantedDevice,
     InstilledEffect,
     KnownSpell,
@@ -69,6 +71,7 @@ from ..models import (
     as_character_type,
     as_secrets,
 )
+from ..models.books import summa_type
 from ..models.common import SEASONS, SECRETS_HEADING
 from ..models.world import FULL, SKETCH
 from ..places import RUINED
@@ -85,6 +88,16 @@ from ..tombs import TombCurse, TombTrap, TombWard
 from ..tribunal_packages import rhine as rhine_package
 
 SECRETS = SECRETS_HEADING
+
+#: A library table's kind of book: a Book type, or "Summa" where the
+#: subject says whether it is an Art or an Ability summa.
+LibraryKind = BookType | Literal["Summa"]
+
+
+def book_type(kind: LibraryKind, art: str) -> BookType:
+    """The Book type of a library table's `kind`: a "Summa" on an Art is
+    an Art Summa, on anything else an Ability Summa."""
+    return summa_type(art) if kind == "Summa" else kind
 
 
 def secrets(text: str, hidden: str) -> str:
@@ -539,7 +552,7 @@ class Builder:
         title: str,
         details: str = "",
         season: str = "Spring",
-        category: str = "",
+        category: DiaryCategory | Literal[""] = "",
     ) -> CovenantDiaryEntry:
         """A line of a covenant's own Diary: the history a pack with no
         Tribunal keeps there, where a Tribunal's book would use `event`."""
@@ -679,7 +692,7 @@ class Builder:
         self,
         owner: Covenant,
         name: str,
-        type: str,
+        type: BookType,
         *,
         art: str = "",
         ability: str = "",

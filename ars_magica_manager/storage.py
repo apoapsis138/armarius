@@ -89,6 +89,10 @@ _last_seen: dict[str, tuple[str, dict[str, Any], dict[str, Any]]] = {}
 #: opening a saga in an older copy never loses what a newer one added.
 _newer_data: dict[str, dict[str, Any]] = {}
 
+#: The words outside their fields' sets reset when each saga file was last
+#: opened (load_saga), by its file: told to whoever opened it.
+_reset_on_open: dict[str, list[shapes.Reset]] = {}
+
 #: (a saga as last seen, as now) -> (as it may be saved, what was taken back).
 Guard = Callable[[dict[str, Any], dict[str, Any]], tuple[dict[str, Any], list[str]]]
 
@@ -198,9 +202,11 @@ def reload_into(saga: Saga) -> list[tuple[str, str]] | None:
         return None
     try:
         raw = incoming.loads(text)
-        fresh = _from_data(raw)
+        fresh, resets = opened_from_data(raw)
     except (ValueError, KeyError) as problem:
         raise ValueError(f"the saga file can't be read ({problem})") from problem
+    # A newer copy's words, reset here: told as an opening's are.
+    _reset_on_open[str(path)] = resets
     changed = _update_in_place(saga, fresh)
     data = _with_newer(asdict(saga), _remember_newer(path, raw))
     _last_seen[str(path)] = (text, data, data)
@@ -263,7 +269,7 @@ def _normalized(text: str | None) -> dict[str, Any] | None:
         return None
     try:
         raw = incoming.loads(text)
-        return _with_newer(asdict(_from_data(raw)), raw if _is_newer(raw) else None)
+        return _with_newer(asdict(_from_data(raw)[0]), raw if _is_newer(raw) else None)
     except ValueError, KeyError:
         return None
 
@@ -343,6 +349,28 @@ def newer_save_note(saga: Saga) -> str | None:
     )
 
 
+def resets_on_open(saga_id: str) -> list[shapes.Reset]:
+    """Each word outside its field's set that the saga's last opening
+    (load_saga) reset: written at its next save, so always told."""
+    return list(_reset_on_open.get(str(saga_path(saga_id)), []))
+
+
+def reset_note(saga_id: str) -> str | None:
+    """What to tell whoever opens the saga when opening it reset a word
+    the app doesn't know, one line for each; None when nothing was."""
+    resets = resets_on_open(saga_id)
+    if not resets:
+        return None
+    return "\n".join(
+        [
+            "Some values in this saga aren't ones this copy of Armarius "
+            "knows, so they were reset. The change is kept when you next "
+            "save; put right any the reset got wrong:",
+            *(str(reset) for reset in resets),
+        ]
+    )
+
+
 @contextmanager
 def _saga_lock(saga_id: str) -> Iterator[None]:
     """Hold the saga's lock file (".<id>.lock" beside it) while saving, so two
@@ -419,7 +447,8 @@ def load_saga(saga_id: str) -> Saga:
     path = saga_path(saga_id)
     text = incoming.read_text(path)
     raw = incoming.loads(text)
-    saga = _from_data(raw)
+    saga, resets = opened_from_data(raw)
+    _reset_on_open[str(path)] = resets
     newer = _remember_newer(path, raw)
     data = _with_newer(asdict(saga), newer)
     _last_seen[str(path)] = (text, data, data)
@@ -441,7 +470,7 @@ def as_opened(data: dict[str, Any]) -> dict[str, Any]:
     """A saved copy's data (a backup, an after-copy) as opening it would
     leave it, so it compares with the saga in use. ValueError if it can't
     be read as a saga."""
-    saga = _from_data(data)
+    saga = _from_data(data)[0]
     _tidy(saga, newer=_is_newer(data))
     return asdict(saga)
 
@@ -467,14 +496,25 @@ def saga_from_data(data: object, *, strict: bool = False) -> Saga:
     """A saga from its saved data, as a file is opened (migrations and the
     shape check included), without reading or remembering any file: a
     Remote seat's copy, sent by the host, or a change a seat sent. With
-    `strict` (data from the network), older shapes and keys the app doesn't
-    know are refused too. Raises ValueError naming the field."""
-    return _from_data(data, strict=strict)
+    `strict` (data from the network), older shapes, keys the app doesn't
+    know and words outside their fields' sets are refused too; without, a
+    word outside its set is repaired (opened_from_data says which). Raises
+    ValueError naming the field."""
+    return _from_data(data, strict=strict)[0]
 
 
-def _from_data(data: object, *, strict: bool = False) -> Saga:
+def opened_from_data(data: object) -> tuple[Saga, list[shapes.Reset]]:
+    """As saga_from_data for a file of this computer's, with each word
+    outside its field's set that was reset to open it."""
+    return _from_data(data)
+
+
+def _from_data(
+    data: object, *, strict: bool = False
+) -> tuple[Saga, list[shapes.Reset]]:
     """Built from `data`, after and before the shape check (shapes.py):
-    ValueError, naming the field, for data of the wrong shape."""
+    ValueError, naming the field, for data of the wrong shape. Without
+    `strict`, with each word outside its set that was repaired."""
     shapes.check_raw(data, Saga, strict=strict)
     assert isinstance(data, dict)  # check_raw refuses anything else
     threats = old_threat_ids(data.get("neighbours"))
@@ -499,8 +539,7 @@ def _from_data(data: object, *, strict: bool = False) -> Saga:
     rhine_package.migrate_held_sigils(saga)
     # An Alps meeting begun before the ostracism was a step goes on where it stood.
     alps_package.migrate_meetings_begun_before_the_ostracism(saga)
-    shapes.check_built(saga)
-    return saga
+    return saga, shapes.check_built(saga, strict=strict)
 
 
 def delete_saga(saga_id: str) -> None:
@@ -508,6 +547,7 @@ def delete_saga(saga_id: str) -> None:
     saga_path(saga_id).unlink(missing_ok=True)
     _last_seen.pop(str(saga_path(saga_id)), None)
     _newer_data.pop(str(saga_path(saga_id)), None)
+    _reset_on_open.pop(str(saga_path(saga_id)), None)
 
 
 def list_sagas() -> list[str]:

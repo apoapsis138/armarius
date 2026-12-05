@@ -140,7 +140,7 @@ def undo(saga: Saga, found: Undo) -> Undone:
     data = _read(storage.backup_path(saga.id, found.age))
     if data is None:
         raise ValueError("The backup can't be read.")
-    restored = storage.saga_from_data(data)
+    restored, resets = storage.opened_from_data(data)
     storage.undone_path(saga.id).parent.mkdir(parents=True, exist_ok=True)
     storage.undone_path(saga.id).write_text(
         json.dumps(asdict(saga), indent=2), encoding="utf-8"
@@ -151,8 +151,13 @@ def undo(saga: Saga, found: Undo) -> Undone:
     _use_up(saga.id, found.age)
     return Undone(
         found.back_to,
-        f"Undone: the saga is back to {found.back_to}, as it was before "
-        f"{found.now} was reached.",
+        "\n".join(
+            [
+                f"Undone: the saga is back to {found.back_to}, as it was before "
+                f"{found.now} was reached.",
+                *(str(reset) for reset in resets),
+            ]
+        ),
     )
 
 

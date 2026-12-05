@@ -287,7 +287,7 @@ def _everything() -> Saga:
             Book(
                 id="id-book",
                 name="Summa",
-                type="Summa",
+                type="Ability Summa",
                 owner_kind="character",
                 owner_id="id-mag",
                 author_id="id-mag",

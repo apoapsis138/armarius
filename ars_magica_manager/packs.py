@@ -1141,11 +1141,12 @@ def overlay_fields(data: dict[str, Any], saga: Saga) -> list[DialogField]:
 
 def _apply_section(
     saga: Saga, section: dict[str, Any], values: dict[str, Any] | None
-) -> int:
+) -> list[str]:
     """Add a section's records and make its overwrites, those ticked in
-    `values` (all, with none given). The number of records added."""
+    `values` (all, with none given). Each value it reset, as a line."""
     plan = transfer.plan_import(saga, section["pack"])
     transfer.apply(saga, plan)
+    reset = list(plan.reset)
     for index, change in enumerate(_changes(section)):
         if values is not None and not values.get(change_key(section, index)):
             continue
@@ -1153,21 +1154,23 @@ def _apply_section(
         if record is None:
             continue
         records = getattr(saga, change["list"])
-        records[records.index(record)] = _rebuilt(record, change)
-    return len(plan.covenants) + len(plan.characters) + len(plan.neighbours)
+        rebuilt, resets = _rebuilt(record, change)
+        records[records.index(record)] = rebuilt
+        reset += map(str, resets)
+    return reset
 
 
-def _rebuilt(record: Any, change: dict[str, Any]) -> Any:
+def _rebuilt(record: Any, change: dict[str, Any]) -> tuple[Any, list[shapes.Reset]]:
     """`record` with the change made, checked as a record coming in is
-    (ValueError naming it)."""
+    (ValueError naming it), and each value that was reset."""
     rebuilt = OVERLAY_KINDS[change["list"]].from_dict(
         {**asdict(record), change["field"]: change["value"]}
     )
     try:
-        shapes.check_built(rebuilt)
+        resets = shapes.check_built(rebuilt, strict=False)
     except ValueError as problem:
         raise ValueError(f"{change['name']}: {problem}") from None
-    return rebuilt
+    return rebuilt, resets
 
 
 def _check_section(saga: Saga, section: dict[str, Any], index: int) -> None:
@@ -1207,14 +1210,16 @@ def apply_overlay(
     if book not in saga.overlays:
         saga.overlays.append(book)
     sourcebooks.put_in_play(saga, book)
+    reset: list[str] = []
     for section in found:
-        _apply_section(saga, section, values)
+        reset += _apply_section(saga, section, values)
     names = ", ".join(s["tribunal"] for s in found) or "no Tribunal yet"
     return notes(
         escape(
             f"{data.get('name')} is on, for {names}. A Tribunal pack added "
             "later takes its part too."
-        )
+        ),
+        *(escape(text) for text in reset),
     )
 
 
@@ -1582,6 +1587,7 @@ def start_from(
     plan = transfer.plan_import(saga, data, pictures=transfer.Pictures(path))
     transfer.apply(saga, plan)
     found += notes(escape(f"Started from {plan.name}: {summary(data)}."))
+    found += notes(*(escape(text) for text in plan.reset))
     for overlay in shipped_overlays():
         if values.get(overlay_key(overlay)):
             found += apply_overlay(saga, overlay)

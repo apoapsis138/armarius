@@ -44,6 +44,7 @@ from ..arts import ART_BY_NAME
 from ..models import (
     TEXT_LONGEVITY,
     Book,
+    BookType,
     Character,
     LabTextAccess,
     Saga,
@@ -447,7 +448,7 @@ def _write(
         base += book_kinds.EXTENDED_AUTHOR_BASE
     if extended and not magical_subject(subject):
         base += MUNDANE_SUBJECT_BONUS
-    kind = ("Art " if is_art else "Ability ") + "Summa"
+    kind: BookType = "Art Summa" if is_art else "Ability Summa"
     if plan.activity == WRITE_TRACTATUS:
         limit = round_up(score / 5) if is_art else round_up(score / 2)
         # Only his own originals count, not copies or translations of them.
@@ -493,7 +494,7 @@ def _new_book(
     saga: Saga,
     character: Character,
     plan: SeasonPlan,
-    kind: str,
+    kind: BookType,
     subject: str,
     level: int | None,
     quality: int,

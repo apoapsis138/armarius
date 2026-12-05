@@ -3,16 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Final, Literal, get_args
 
 from .common import ExperimentalEffect, experimental_effects, known_fields
 
 #: The three kinds of enchanted item. A Talisman is an Invested Device with
 #: `EnchantedDevice.talisman` set (DE ch. 8, Talisman Attunement).
-INVESTED = "Invested Device"
-LESSER = "Lesser Enchantment"
-CHARGED = "Charged Item"
-DEVICE_TYPES: tuple[str, ...] = (INVESTED, LESSER, CHARGED)
+DeviceType = Literal["Invested Device", "Lesser Enchantment", "Charged Item"]
+DEVICE_TYPES: tuple[DeviceType, ...] = get_args(DeviceType)
+INVESTED: Final = "Invested Device"
+LESSER: Final = "Lesser Enchantment"
+CHARGED: Final = "Charged Item"
 #: Who can hold an enchanted device (`EnchantedDevice.holder_kind`).
 DEVICE_HOLDER_KINDS: tuple[str, ...] = ("character", "laboratory", "covenant")
 
@@ -202,7 +203,7 @@ class EnchantedDevice:
 
     id: str
     name: str
-    type: str = INVESTED  # one of DEVICE_TYPES
+    type: DeviceType = INVESTED
     description: str = ""
     talisman: bool = False
     holder_kind: str | None = None  # one of DEVICE_HOLDER_KINDS, or None

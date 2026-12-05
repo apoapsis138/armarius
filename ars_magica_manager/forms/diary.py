@@ -159,7 +159,7 @@ class _CovenantEntryForm:
             values["status"] = self.existing.status
             values.pop("concerns", None)
         elif self.story(values):
-            values["status"] = values.get("status") or STORY_EVENT_STATUSES[0]
+            values["status"] = values.get("status") or "Open"
             values["concerns"] = values.get("concerns") or (
                 self.existing.concerns if self.existing is not None else ""
             )
@@ -211,7 +211,7 @@ def covenant_entry_fields(
             "status",
             "Status",
             "select",
-            attr(existing, "status", "") or STORY_EVENT_STATUSES[0],
+            attr(existing, "status", "") or "Open",
             options=pairs(STORY_EVENT_STATUSES),
             show_if=form.old_line,
             hint="Open starts a story (a Tale) in the saga's Stories; its "

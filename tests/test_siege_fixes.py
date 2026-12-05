@@ -230,7 +230,7 @@ def _loaded(siege: Siege) -> Siege:
     data = asdict(Saga(id="s", name="S", sieges=[siege]))
     for key in ("wall_max", "next_supply_day"):
         del data["sieges"][0][key]
-    return storage._from_data(data).sieges[0]
+    return storage.saga_from_data(data).sieges[0]
 
 
 def test_an_older_siege_gets_its_walls_measure_and_its_next_supplies_roll():

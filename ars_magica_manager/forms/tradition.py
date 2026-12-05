@@ -48,7 +48,7 @@ def effect_fields(
             "kind",
             "Kind",
             "select",
-            existing.kind if existing else TRADITION_EFFECT_KINDS[0],
+            existing.kind if existing else "spell",
             options=[(k.capitalize(), k) for k in TRADITION_EFFECT_KINDS]
             + [(f"{k.capitalize()} (an item)", k) for k in TRADITION_ITEM_KINDS],
             required=True,

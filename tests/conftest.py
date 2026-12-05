@@ -127,6 +127,8 @@ def isolated_sagas_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(paths, "_in_use", tmp_path)
     # What this "copy" of the app last saw of each saga.
     monkeypatch.setattr(storage, "_last_seen", {})
+    # And what opening each saga reset.
+    monkeypatch.setattr(storage, "_reset_on_open", {})
     # And how each saga's Region lists and Handouts are filtered.
     monkeypatch.setattr(page_lists, "_CHOSEN", {})
     # And who is reading: the storyguide, unless a test says otherwise.

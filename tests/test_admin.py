@@ -12,7 +12,7 @@ from admin_support import FakeConsole, ok, refused
 
 from ars_magica_manager import admin, launch, storage
 from ars_magica_manager import players as pl
-from ars_magica_manager.models import Saga
+from ars_magica_manager.models import Character, Saga
 from ars_magica_manager.remote import identity as ident
 from ars_magica_manager.remote.audit import AuditLog, audit_path
 from ars_magica_manager.remote.devices import DeviceBook, devices_path
@@ -287,6 +287,18 @@ def test_import_brings_a_saga_in(tmp_path_factory: pytest.TempPathFactory) -> No
     assert "already here" in refused(["saga", "import", str(path)])
     # Without the old host's records, the passcode must be set again here.
     assert "no Remote seat" in ok(["players", "list"]).text
+
+
+def test_import_says_which_unknown_words_it_reset(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> None:
+    saga = Saga(id="rhine", name="The Rhine")
+    saga.characters.append(Character(id="m", name="Cara", type="magus"))
+    data = asdict(saga)
+    data["characters"][0]["type"] = "Archmage"
+    text = ok(["saga", "import", str(_saga_file(tmp_path_factory, data))]).text
+    assert 'Cara: type "Archmage" was reset to "magus".' in text
+    assert storage.load_saga("rhine").characters[0].type == "magus"
 
 
 def _moving_saga() -> Saga:
