@@ -202,11 +202,11 @@ async def _sent_while_quiet(client: RemoteClient) -> list[tuple[str, chronicle.E
 
 
 async def _fenced(
-    client: RemoteClient, since: int, fence: int
+    client: RemoteClient, since: int, fence: int, session_id: str = ""
 ) -> list[tuple[str, chronicle.Entry]]:
     """Every event after `since` that the seat is sent before `fence`
     (Table.fence), which it is sent last."""
-    got = await _gather_to(client, since, fence)
+    got = await _gather_to(client, since, fence, session_id)
     assert got[-1][1].number == fence
     return got[:-1]
 

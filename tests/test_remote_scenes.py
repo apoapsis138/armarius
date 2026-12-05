@@ -12,7 +12,7 @@ from collections.abc import AsyncIterator
 
 import pytest
 import pytest_asyncio
-from test_remote_events import PASSCODE, Table, _gather
+from test_remote_events import PASSCODE, Table, _fenced
 
 from ars_magica_manager import chronicle, paths, scene_play, storage, viewing
 from ars_magica_manager.models import AtlasMap, Scene, SceneUse
@@ -102,9 +102,10 @@ async def test_a_storyguides_seat_sets_and_ends_a_scene_through_the_host(
 async def test_a_hidden_aura_is_in_no_players_frames(table: Table) -> None:
     _host_set(table, "u-ford")
     _host_set(table, "u-tower", tell_aura=True)
+    fence = table.fence()
     anna = await table.seat("Anna")
     try:
-        got = await _gather(anna, 1, 3, "s1")
+        got = await _fenced(anna, 1, fence, "s1")
     finally:
         await anna.close()
 
