@@ -951,8 +951,8 @@ Where a Tribunal meets, drawn on the Meeting page with a seat for every
 vote, the covenants' wedges, the Praeco and the speakers on the floor, and
 the tally beneath. Each Tribunal meets in its own: the Rhine's Forum of
 Hermes, an amphitheatre with the Mercere Portal's arches (Guardians of the
-Forests pp. 25-26); Thebes' marble-stepped hollow (The Sundered Eagle
-p. 76); Transylvania's horseshoes round the Praeco's dais (Against the Dark
+Forests pp. 25-26); Thebes' marble-stepped hollow ringed by pillars, the
+sherd jar on its floor at the ostrakismos (The Sundered Eagle p. 76); Transylvania's horseshoes round the Praeco's dais (Against the Dark
 p. 54); the Levant's ring of chairs in a khan's courtyard (Blood and Sand
 p. 105, 4th Ed.); Stonehenge's cave hall of tables (Heirs to Merlin p. 118,
 4th Ed.); Hibernia's hilltop ráth round the Lia Fáil (The Contested Isle
@@ -982,6 +982,23 @@ casts against a direction commits a high crime; an owner may disown a
 free proxy's vote, taking its legal responsibility back and insulting
 the holder. (Houses of Hermes: True Lineages p. 48)
 _Avoid_: proxy for the magus who carries it (that is its holder)
+
+**Secret ballot**:
+A vote whose seats' sides are known to no one but the storyguide: the
+Hall and the players see the tally alone. A house rule a Tribunal on the
+core rules may choose; the books give secret ballots to covenant
+councils only. (Covenants p. 34)
+
+**Name-one ballot**:
+A ballot on which each voter writes one name, or none, rather than For or
+Against: the Greater Alps' ostracism, where a magus is exiled for
+twenty-one years if they are on the most sherds and at least one sherd in
+four, blanks counted (Sanctuary of Ice pp. 11-12, 4th Ed.); and the
+Theban ostrakismos, where a polites with a shard is ostracised for seven
+years unless "no one" is on the most sherds, voted again between those
+tied on a draw (The Sundered Eagle p. 34). Only the counts are kept,
+never who wrote which name.
+_Avoid_: vote (it has no sides)
 
 **Leaning**:
 The side a seat or covenant takes on a case before the debate sways it:

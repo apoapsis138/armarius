@@ -9,9 +9,9 @@ import random
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import meeting, theban_meeting
+from ars_magica_manager import hall, meeting, theban_meeting
 from ars_magica_manager.commands import Form
-from ars_magica_manager.models import Character, Covenant, Saga
+from ars_magica_manager.models import Character, Covenant, Saga, Tribunal
 from ars_magica_manager.tribunal_packages import theban
 
 
@@ -148,24 +148,114 @@ def test_a_rejected_defamation_needs_its_accuser():
     assert "accuser" in (form.validate(values) or "")
 
 
-def test_the_ostrakismos_sends_out_the_one_chosen():
+def test_the_ostrakismos_sends_out_the_one_most_named():
     saga = everything_saga()
     thebes = _polity(saga)
     form = meeting.step_form(saga, thebes, _step(thebes, "ostrakismos"))
     read = next(f.value for f in form.fields() if f.key == "read")
     assert "Leandro (1 shard)" in read
-    _hold(saga, thebes, "ostrakismos", ostracised="mag1")
+    _hold(saga, thebes, "ostrakismos", sherds_mag1=14, no_one=6)
     entry = _entry(thebes, "mag1")
     assert entry["status"] == "metoikos"
     assert (entry["tokens"], entry["shards"]) == (0, 0)
     assert entry["ostracised_until"] == thebes.meeting["year"] + 7
     form = meeting.step_form(saga, thebes, _step(thebes, "assembly"))
     assert not any("Leandro" in f.label for f in form.fields())
-    # Counted again for no one, the magus is restored.
-    _hold(saga, thebes, "ostrakismos", ostracised=None)
+    # Counted again with "no one" on most sherds, the magus is restored.
+    _hold(saga, thebes, "ostrakismos", sherds_mag1=4, no_one=16)
     entry = _entry(thebes, "mag1")
     assert (entry.get("status"), entry["tokens"], entry["shards"]) == (None, 2, 1)
     assert entry.get("ostracised_until") is None
+
+
+def test_a_tied_ostrakismos_is_voted_again_between_those_tied():
+    saga = everything_saga()
+    thebes = _polity(saga)
+    theban.magi(thebes).append({"character_id": "cov_ionian_0", "shards": 1})
+    step = _step(thebes, "ostrakismos")
+    _hold(saga, thebes, "ostrakismos", sherds_mag1=9, sherds_cov_ionian_0=9, no_one=2)
+    assert not meeting.held(thebes.meeting, step)
+    assert _entry(thebes, "mag1").get("status") is None
+    assert step.under_way(thebes.meeting)
+    # The vote again: only the two tied, and no "no one" (it wasn't tied).
+    form = meeting.step_form(saga, thebes, _step(thebes, "ostrakismos"))
+    keys = {f.key for f in form.fields()}
+    assert {"sherds_mag1", "sherds_cov_ionian_0"} <= keys and "no_one" not in keys
+    _hold(saga, thebes, "ostrakismos", sherds_mag1=8, sherds_cov_ionian_0=12)
+    assert meeting.held(thebes.meeting, step)
+    assert _entry(thebes, "cov_ionian_0")["status"] == "metoikos"
+    words, _margin = step.minutes(saga, thebes, thebes.meeting)
+    assert "voted again" in words and "Ionian 0 was ostracised" in words
+
+
+def _to_the_ostrakismos(saga: Saga, thebes: Tribunal) -> None:
+    """Hold each step before the ostrakismos as its form stands."""
+    assert thebes.meeting is not None
+    while meeting.current(thebes, thebes.meeting).key != "ostrakismos":
+        _save(meeting.step_form(saga, thebes, meeting.current(thebes, thebes.meeting)))
+
+
+def test_the_theban_hall_has_its_pillars_and_the_sherd_jar():
+    # The marble pillars round the agora (The Sundered Eagle p. 76).
+    theban_hall = hall.layout(
+        hall.plan_of(Tribunal(id="t", name="T", package="theban")), [5, 5]
+    )
+    kinds = [d.kind for d in theban_hall.details]
+    assert kinds.count(hall.PILLAR) == hall.PILLARS and kinds.count(hall.JAR) == 1
+    plain = hall.layout(hall.plan_of(Tribunal(id="t", name="T")), [5, 5])
+    assert not {hall.PILLAR, hall.JAR} & {d.kind for d in plain.details}
+
+
+def _jar(thebes: Tribunal) -> int | None:
+    """The sherds in the jar on the Hall's floor, or None for no jar."""
+    assert thebes.meeting is not None
+    step = hall.jar_step(thebes, thebes.meeting)
+    return step.sherds(thebes.meeting) if step is not None else None
+
+
+def test_the_jar_holds_the_sherds_while_the_ostrakismos_is_in_hand():
+    saga = everything_saga()
+    thebes = _polity(saga)
+    assert _jar(thebes) is None
+    _to_the_ostrakismos(saga, thebes)
+    assert _jar(thebes) == 0
+    theban.magi(thebes).append({"character_id": "cov_ionian_0", "shards": 1})
+    _hold(saga, thebes, "ostrakismos", sherds_mag1=9, sherds_cov_ionian_0=9, no_one=2)
+    # A draw: the sherds are written again, into an empty jar.
+    assert _jar(thebes) == 0
+    _hold(saga, thebes, "ostrakismos", sherds_mag1=8, sherds_cov_ionian_0=12)
+    assert _jar(thebes) == 20
+    # Once the next step is held the jar is gone.
+    assert thebes.meeting is not None
+    _save(meeting.step_form(saga, thebes, meeting.current(thebes, thebes.meeting)))
+    assert _jar(thebes) is None
+
+
+def test_an_ostrakismos_counted_again_into_a_draw_is_voted_again():
+    saga = everything_saga()
+    thebes = _polity(saga)
+    assert thebes.meeting is not None
+    _to_the_ostrakismos(saga, thebes)
+    theban.magi(thebes).append({"character_id": "cov_ionian_0", "shards": 1})
+    _hold(saga, thebes, "ostrakismos", sherds_mag1=14, no_one=6)
+    assert meeting.held(thebes.meeting, _step(thebes, "ostrakismos"))
+    # Counted again, a draw: the step is back in hand for the second vote.
+    _hold(saga, thebes, "ostrakismos", sherds_mag1=9, sherds_cov_ionian_0=9)
+    assert not meeting.held(thebes.meeting, _step(thebes, "ostrakismos"))
+    assert meeting.current(thebes, thebes.meeting).key == "ostrakismos"
+
+
+def test_the_jar_is_put_away_once_a_case_is_heard():
+    saga = everything_saga()
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    thebes = _polity(saga)
+    thebes.cases.append(rhine.cases[0])
+    assert thebes.meeting is not None
+    _to_the_ostrakismos(saga, thebes)
+    _hold(saga, thebes, "ostrakismos")
+    assert isinstance(meeting.current(thebes, thebes.meeting), meeting.Hearing)
+    assert _jar(thebes) is None
 
 
 def test_the_outgoing_magistrates_are_paid_once():
@@ -226,9 +316,10 @@ def test_the_new_archai_elect_the_archon_and_polemarch():
 def test_the_minutes_say_what_the_council_did():
     saga = everything_saga()
     thebes = _polity(saga)
-    _hold(saga, thebes, "ostrakismos", ostracised="mag1")
+    _hold(saga, thebes, "ostrakismos", sherds_mag1=14, no_one=6)
     words, margin = _step(thebes, "ostrakismos").minutes(saga, thebes, thebes.meeting)
     assert "Leandro was ostracised" in words and margin == "Ostracised"
+    assert "14 of 20 sherds" in words
     _hold(saga, thebes, "sortition")
     words, margin = _step(thebes, "sortition").minutes(saga, thebes, thebes.meeting)
     assert words.startswith("By sortition the new archai were drawn")

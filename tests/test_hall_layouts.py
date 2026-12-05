@@ -341,7 +341,7 @@ def _tribunal(package: str, hall_name: str = HALL_LAYOUTS[0]) -> Tribunal:
     ("package", "layout", "details", "quaesitor"),
     [
         ("rhine", hall.AMPHITHEATRE, (hall.ARCH,), False),
-        ("theban", hall.AMPHITHEATRE, (), False),
+        ("theban", hall.AMPHITHEATRE, (hall.PILLAR, hall.JAR), False),
         ("grand", hall.AMPHITHEATRE, (), False),
         ("alps", hall.AMPHITHEATRE, (), False),
         ("novgorod", hall.AMPHITHEATRE, (), False),

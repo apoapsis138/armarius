@@ -19,7 +19,9 @@ least one magus in four named him, and must leave the Greater Alps before
 the second full moon, for twenty-one years, or be Marched. The exile
 ends the day before a Tribunal, so a returning magus can be ostracised
 again. An ostracised Praeco's place goes to the next eldest, and an
-ostracised chief Quaesitor's to his deputy.
+ostracised chief Quaesitor's to his deputy. The meeting's "ostracism"
+step (alps_meeting.py) counts the sherds and adds the exile here; an
+ostracism voted outside the app is entered by hand in the Ostracism list.
 
 Kept in the package's data: "chairs", {covenant id: chairs registered};
 "ostracised", each {"character_id", "year", "sherds", "voters", "until",
@@ -33,6 +35,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..ballots import NameOneRule
 from ..commands import Command, Confirm, Form, SectionOps
 from ..form_spec import DialogField
 from ..grids import Grid
@@ -71,6 +74,21 @@ def chairs(tribunal: Tribunal) -> dict[str, int]:
 def ostracised(tribunal: Tribunal) -> list[dict[str, Any]]:
     """Each ostracism the Tribunal has voted, in the order entered."""
     return entries(tribunal, KEY, "ostracised")
+
+
+def migrate_meetings_begun_before_the_ostracism(saga: Saga) -> None:
+    """Saves made before the ostracism was the meeting's first business:
+    a meeting already past its Opening goes on where it stood, its
+    ostracism (if any) entered on the Ostracism list by hand."""
+    for tribunal in saga.tribunals:
+        meeting = tribunal.meeting
+        if tribunal.package != KEY or meeting is None:
+            continue
+        done = meeting.get("done", [])
+        if "ostracism" in done or "opening" not in done:
+            continue
+        if any(key not in ("attendance", "opening") for key in done):
+            done.insert(done.index("opening") + 1, "ostracism")
 
 
 def until(entry: dict[str, Any]) -> int | None:
@@ -350,6 +368,10 @@ ALPS = TribunalPackage(
     ),
     magus_facts=magus_facts,
     may_vote=may_vote,
+    meeting_steps=("ostracism",),
+    # The sherds, blanks among them; the book names only "the magus with
+    # the largest pile", so a tie for it exiles no one.
+    name_one=NameOneRule(share=SHARE),
     covenant_fields=covenant_chair_fields,
     save_covenant=save_covenant_chairs,
     about="A magus votes only if his covenant has bought him a chair, "

@@ -111,13 +111,14 @@ def benches(
     """The hall, group by group in the order of the roll (meeting.seating):
     each seat's side as the vote on `case` goes (every seat undecided with
     no case). With `called`, only the first `called` groups have been
-    called; the others' seats are not yet decided."""
+    called; the others' seats are not yet decided. Under a secret ballot
+    no seat shows a side: only the tally (shown_tally) is known."""
     calls = (
         {
             c.covenant.id: c
             for c in meeting.call_the_vote(saga, tribunal, meeting_, case)
         }
-        if case is not None
+        if case is not None and not tribunal_packages.secret_ballot(tribunal)
         else {}
     )
     found: list[Bench] = []
@@ -159,6 +160,34 @@ def tally_so_far(benches_: list[Bench]) -> tuple[int, int, int]:
             else:
                 neither += 1
     return yes, no, neither
+
+
+def shown_tally(
+    tribunal: Tribunal, meeting_: Meeting, case: Case | None, benches_: list[Bench]
+) -> tuple[int, int, int]:
+    """The tally under the Hall: the seats' sides as they are drawn, or
+    under a secret ballot the vote's count once it is held (for,
+    against, abstaining), every vote undecided until then."""
+    kept = meeting_.get("votes", {}).get(case.id, {}) if case is not None else {}
+    if tribunal_packages.secret_ballot(tribunal) and "for" in kept:
+        return meeting.kept_votes(kept)
+    return tally_so_far(benches_)
+
+
+def jar_step(tribunal: Tribunal, meeting_: Meeting) -> meeting.Step | None:
+    """The name-one ballot whose jar is on the floor: the step in hand,
+    or the one held last until the next is held (put away once a case is
+    heard or voted on)."""
+    steps = meeting.steps(tribunal, meeting_)
+    done = meeting_.get("done", [])
+    in_hand = next((s for s in steps if not meeting.held(meeting_, s)), None)
+    last = next((s for s in steps if done and s.key == done[-1]), None)
+    if isinstance(in_hand, (meeting.Hearing, meeting.Vote)):
+        last = None
+    for step in (in_hand, last):
+        if step is not None and step.sherds(meeting_) is not None:
+            return step
+    return None
 
 
 def roll_caption(benches_: list[Bench], answered: int) -> tuple[str, str]:
@@ -385,6 +414,8 @@ AMPHITHEATRE, HORSESHOE, RING, TABLES, RINGFORT = HALL_LAYOUTS
 ARCH, DAIS, THRONE, WALL, LABEL = "arch", "dais", "throne", "wall", "label"
 CAVE, PLATFORM, TABLE = "cave", "platform", "table"
 BANK, RAMPART, BANNER, STONE = "bank", "rampart", "banner", "stone"
+#: Thebes' marble pillars round the rim, and the jar its sherds go into.
+PILLAR, JAR = "pillar", "jar"
 
 
 class Detail(NamedTuple):
@@ -646,6 +677,13 @@ CENTRE = (0.5, ABOVE + OUTER)
 #: The Rhine's arches of the Mercere Portals: the angles they stand at on
 #: the rim (degrees), how far out their feet are, and their size.
 ARCH_ANGLES, ARCH_OUT, ARCH_SIZE = (150, 132, 48, 30), 0.54, (0.044, 0.06)
+#: Thebes' pillars (The Sundered Eagle p. 76): how many stand round the
+#: rim, how far beyond the outermost row, and a drum's radius; the rows
+#: draw in, and lower, to leave them room. The sherd jar's size, and its
+#: foot below the hemicycle's centre.
+PILLARS, PILLAR_OUT, PILLAR_RADIUS = 15, 0.042, 0.009
+PILLARED_OUTER, PILLARED_ABOVE = 0.445, 0.065
+JAR_SIZE, JAR_FOOT = (0.05, 0.06), 0.065
 
 
 def amphitheatre(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
@@ -654,18 +692,29 @@ def amphitheatre(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
     and filling the wedge from its left; the Praeco on the floor under
     them, the speaker for on the left and against on the right. The
     seats are as large as lets every wedge fit. The Rhine's arches stand
-    in the corners beyond the rim."""
-    path = _arc(CENTRE, math.pi, -1)._replace(outer=OUTER, inner=INNER, end=math.pi)
+    in the corners beyond the rim; Thebes' pillars stand round it, with
+    the sherd jar on the floor."""
+    outer = PILLARED_OUTER if PILLAR in plan.details else OUTER
+    centre = (0.5, PILLARED_ABOVE + outer) if PILLAR in plan.details else CENTRE
+    path = _arc(centre, math.pi, -1)._replace(outer=outer, inner=INNER, end=math.pi)
     banded = _band(counts, path)
-    cx, cy = CENTRE
+    cx, cy = centre
     figures = _officers(cx, cy - 0.085, 0.036, 0.18, plan.quaesitor)
     figures += _speakers(cx, cy - 0.03, 0.135, 0.03, 0.18)
     details: list[Detail] = []
     if ARCH in plan.details:
         wide, tall = ARCH_SIZE
         for degrees in ARCH_ANGLES:
-            x, y = _arc(CENTRE, 0.0, 1).point(ARCH_OUT, math.radians(degrees))
+            x, y = _arc(centre, 0.0, 1).point(ARCH_OUT, math.radians(degrees))
             details.append(Detail(ARCH, (x - wide / 2, y - tall, wide, tall)))
+    if PILLAR in plan.details:
+        for k in range(PILLARS):
+            a = math.pi * k / (PILLARS - 1)
+            at = _arc(centre, 0.0, 1).point(outer + PILLAR_OUT, a)
+            details.append(Detail(PILLAR, _round_box(at, PILLAR_RADIUS)))
+    if JAR in plan.details:
+        wide, tall = JAR_SIZE
+        details.append(Detail(JAR, (cx - wide / 2, cy + JAR_FOOT - tall, wide, tall)))
     return Layout(banded.seats, figures, banded.dividers, cy + 0.07, details)
 
 

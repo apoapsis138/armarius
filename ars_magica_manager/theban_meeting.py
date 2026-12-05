@@ -19,8 +19,8 @@ import random
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from . import ballots, storage, tribunals, world
 from . import meeting as core
-from . import storage, tribunals, world
 from .arts import ARTS
 from .form_spec import DialogField
 from .markup import escape
@@ -40,6 +40,7 @@ from .tribunal_packages import data, entries
 from .tribunal_packages.theban import (
     KEY,
     PHYLAI,
+    THEBAN,
     archai,
     is_metoikos,
     magi,
@@ -517,9 +518,26 @@ def ostracism_candidates(
 class Ostrakismos(core.Step):
     """The last business of the Assembly: the logothete reads every
     polites with a shard, the candidates are chosen, and each magus
-    writes a name, or "no one", on a sherd. The one ostracised loses
-    citizenship, and the tokens and shards with it, and is kept out of the
-    Tribunal for seven years; if he returns, it is as a metoikos."""
+    writes a name, or "no one", on a sherd (The Sundered Eagle p. 34). A
+    "name one" ballot (ballots.py): only how many sherds name each is
+    entered and kept. The most names win; "no one" on the most sends no
+    one; a draw is voted again between those tied, the step held only
+    once a round is decided. The one ostracised loses citizenship, and
+    the tokens and shards with it, and is kept out of the Tribunal for
+    seven years; if he returns, it is as a metoikos."""
+
+    def _held(self, meeting: Meeting) -> dict[str, Any]:
+        return _record(meeting).get("ostrakismos") or {}
+
+    def sherds(self, meeting: Meeting) -> int | None:
+        """Every sherd the last round counted; none while a round is
+        still to be written (before the first, or after a draw)."""
+        # Read without _record, which would add the record while drawing.
+        held = meeting.get("theban", {}).get("ostrakismos") or {}
+        if not held or held.get("tied"):
+            return 0
+        last = (held.get("rounds") or [{}])[-1]
+        return sum((last.get("sherds") or {}).values()) + int(last.get("no_one") or 0)
 
     def _undo(self, tribunal: Tribunal, meeting: Meeting) -> None:
         held = _record(meeting).pop("ostrakismos", None)
@@ -533,8 +551,32 @@ class Ostrakismos(core.Step):
                 else:
                     entry[key] = value
 
+    def _ballot(
+        self, saga: Saga, tribunal: Tribunal, meeting: Meeting
+    ) -> tuple[list[Character], bool]:
+        """The names on this round's ballot, and whether "no one" is on
+        it: every candidate, or after a draw only those tied."""
+        tied = self._held(meeting).get("tied") or []
+        if tied:
+            return _named(saga, [t for t in tied if t != ballots.NO_ONE]), (
+                ballots.NO_ONE in tied
+            )
+        return [m for m, _ in ostracism_candidates(saga, tribunal, meeting)], True
+
+    def _counted(
+        self, saga: Saga, tribunal: Tribunal, meeting: Meeting, values: dict[str, Any]
+    ) -> tuple[dict[str, Any], ballots.Counted]:
+        names, no_one = self._ballot(saga, tribunal, meeting)
+        sherds = {m.id: int(values.get(f"sherds_{m.id}") or 0) for m in names}
+        blanks = int(values.get("no_one") or 0) if no_one else 0
+        rule = THEBAN.name_one
+        assert rule is not None
+        return {"sherds": sherds, "no_one": blanks}, ballots.count(rule, sherds, blanks)
+
+    def under_way(self, meeting: Meeting) -> bool:
+        return bool(self._held(meeting).get("tied"))
+
     def fields(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
-        held = _record(meeting).get("ostrakismos") or {}
         candidates = ostracism_candidates(saga, tribunal, meeting)
         if not candidates:
             return [
@@ -546,46 +588,87 @@ class Ostrakismos(core.Step):
                 ),
                 core._note_field(meeting, self.key),
             ]
-        listed = "; ".join(
-            f"{escape(m.name)} ({n} shard{'' if n == 1 else 's'})"
-            for m, n in candidates
-        )
+        held = self._held(meeting)
+        names, no_one = self._ballot(saga, tribunal, meeting)
+        last = (held.get("rounds") or [{}])[-1]
+        if held.get("tied"):
+            listed = " and ".join(
+                [escape(m.name) for m in names] + (['"no one"'] if no_one else [])
+            )
+            read = f"A draw: the sherds are written again, for {listed} only."
+            last = {}
+        else:
+            read = "The logothete reads: " + "; ".join(
+                f"{escape(m.name)} ({n} shard{'' if n == 1 else 's'})"
+                for m, n in candidates
+            )
+            read += "."
         return [
-            DialogField("read", "", "info", f"The logothete reads: {listed}."),
-            DialogField(
-                "ostracised",
-                "Ostracised",
-                "select",
-                held.get("ostracised"),
-                options=[(escape(m.name), m.id) for m, _ in candidates],
-                allow_blank=True,
-                placeholder="(no one)",
-                hint='The name on most sherds, or no one if "no one" has the '
-                "most. A tie is voted again between those tied.",
+            DialogField("read", "", "info", read),
+            *(
+                DialogField(
+                    f"sherds_{m.id}",
+                    f"Sherds naming {escape(m.name)}",
+                    "int",
+                    int((last.get("sherds") or {}).get(m.id) or 0),
+                )
+                for m in names
+            ),
+            *(
+                [
+                    DialogField(
+                        "no_one",
+                        'Sherds for "no one"',
+                        "int",
+                        int(last.get("no_one") or 0),
+                        hint='The most names are ostracised; "no one" on the '
+                        "most sends no one. A draw is voted again between "
+                        "those tied (The Sundered Eagle p. 34).",
+                    )
+                ]
+                if no_one
+                else []
             ),
             core._note_field(meeting, self.key),
         ]
 
+    def validate(self, meeting: Meeting, values: dict[str, Any]) -> str | None:
+        counts = [v for k, v in values.items() if k.startswith("sherds_")]
+        if any(int(v or 0) < 0 for v in [*counts, values.get("no_one")]):
+            return "Sherds can't be fewer than none."
+        return None
+
     def live(
         self, saga: Saga, tribunal: Tribunal, meeting: Meeting, values: dict[str, Any]
     ):
-        magus = saga.character(values.get("ostracised"))
-        if magus is None:
-            return ""
-        until = _year(saga, meeting) + OSTRACISM_YEARS
-        return f"{escape(magus.name)} leaves the Tribunal until {until}."
+        _round, counted = self._counted(saga, tribunal, meeting, values)
+        magus = saga.character(counted.exiled)
+        if magus is not None:
+            until = _year(saga, meeting) + OSTRACISM_YEARS
+            return f"{escape(magus.name)} leaves the Tribunal until {until}."
+        if counted.tied:
+            return "A draw: the ballot is held again between those tied."
+        return escape(counted.why) if counted.cast else ""
 
     def apply(
         self, saga: Saga, tribunal: Tribunal, meeting: Meeting, values: dict[str, Any]
     ):
-        self._undo(tribunal, meeting)
-        held: dict[str, Any] = {}
-        chosen = values.get("ostracised")
+        before = self._held(meeting)
+        rounds = list(before.get("rounds") or []) if before.get("tied") else []
+        if not before.get("tied"):
+            self._undo(tribunal, meeting)
+        found, counted = self._counted(saga, tribunal, meeting, values)
+        held: dict[str, Any] = {
+            "rounds": [*rounds, found],
+            "tied": list(counted.tied),
+            "why": counted.why,
+        }
+        chosen = counted.exiled
         if chosen:
             entry = entry_of(tribunal, chosen, create=True)
             assert entry is not None
             keys = ("status", "tokens", "shards", "ostracised_until", "why")
-            held = {"ostracised": chosen, "before": {k: entry.get(k) for k in keys}}
+            held |= {"ostracised": chosen, "before": {k: entry.get(k) for k in keys}}
             year = _year(saga, meeting)
             entry.update(
                 status="metoikos",
@@ -595,10 +678,14 @@ class Ostrakismos(core.Step):
                 why=f"Ostracised at the Tribunal of {year}",
             )
         _record(meeting)["ostrakismos"] = held
+        done = meeting.get("done", [])
+        if counted.tied and self.key in done:
+            # Counted again into a draw: back in hand for the second vote.
+            done.remove(self.key)
         core._keep_note(meeting, self.key, values)
 
     def text(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
-        held = _record(meeting).get("ostrakismos") or {}
+        held = self._held(meeting)
         magus = saga.character(held.get("ostracised"))
         shown = (
             f"[$label]Ostracised:[/] {escape(magus.name)}" if magus is not None else ""
@@ -609,15 +696,22 @@ class Ostrakismos(core.Step):
         return "Count"
 
     def minutes(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
-        if "ostrakismos" not in _record(meeting):
+        if "ostrakismos" not in _record(meeting) or self.under_way(meeting):
             return "", ""
-        held = _record(meeting)["ostrakismos"]
+        held = self._held(meeting)
+        rounds = held.get("rounds") or [{}]
+        again = ", voted again after a draw," if len(rounds) > 1 else ""
         magus = saga.character(held.get("ostracised"))
         if magus is None:
-            return "At the ostrakismos no one was ostracised.", ""
+            return f"At the ostrakismos{again} no one was ostracised.", ""
+        last = rounds[-1]
+        sherds = last.get("sherds") or {}
+        cast = sum(sherds.values()) + int(last.get("no_one") or 0)
+        # A meeting held before the sherds were counted kept only the name.
+        by = f" by {sherds.get(magus.id, 0)} of {cast} sherds" if cast else ""
         until = _year(saga, meeting) + OSTRACISM_YEARS
         return (
-            f"At the ostrakismos {magus.name} was ostracised, losing "
+            f"At the ostrakismos{again} {magus.name} was ostracised{by}, losing "
             f"citizenship, and may not return before {until}.",
             "Ostracised",
         )

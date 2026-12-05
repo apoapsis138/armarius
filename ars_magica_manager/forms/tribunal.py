@@ -154,8 +154,17 @@ def _leaves_the_hall(values: dict[str, Any]) -> bool:
     return tribunal_packages.PACKAGES.get(key, tribunal_packages.CORE).hall is None
 
 
+def _leaves_the_ballot(values: dict[str, Any]) -> bool:
+    """Whether the customs chosen leave secret ballots to the record (the
+    core rules): a book's customs say how their Tribunal votes."""
+    key = values.get("package") or ""
+    found = tribunal_packages.PACKAGES.get(key, tribunal_packages.CORE)
+    return found.secret_ballot is None
+
+
 def _hall_fields(t: Tribunal) -> list[DialogField]:
-    """Where the meeting is drawn, for a Tribunal with no book's Hall."""
+    """Where the meeting is drawn and whether its votes are secret, for a
+    Tribunal with no book's customs to say."""
     return [
         DialogField(
             "hall",
@@ -165,7 +174,16 @@ def _hall_fields(t: Tribunal) -> list[DialogField]:
             options=[(HALL_WORDS[name], name) for name in HALL_LAYOUTS],
             hint="How the Meeting page draws the hall.",
             show_if=_leaves_the_hall,
-        )
+        ),
+        DialogField(
+            "secret_ballot",
+            "Secret ballot",
+            "check",
+            t.secret_ballot,
+            hint="A house rule: each vote is counted unseen, so the Hall and "
+            "the Remote seats show only the tally, never how a seat voted.",
+            show_if=_leaves_the_ballot,
+        ),
     ]
 
 

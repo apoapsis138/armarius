@@ -177,6 +177,8 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
             {
                 "",
                 "arts",
+                # The name-one ballot's count, which imports nothing.
+                "ballots",
                 # Each catalog's filters and headings, for both front-ends'
                 # filter bars (ADR 0035): it reads only the Arts' order.
                 "catalog_filters",
@@ -258,6 +260,8 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
                 # run with the values given on its command line.
                 "admin",
                 "ahead",
+                # The Greater Alps' ostracism step.
+                "alps_meeting",
                 "forms",
                 "hall",
                 # A covenant's Hermetic Works tab: its Aegis's facts and

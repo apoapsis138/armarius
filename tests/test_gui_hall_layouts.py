@@ -14,8 +14,9 @@ from gui_steps import answering, open_chapter
 from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QApplication, QScrollArea
 from support import everything_saga
+from test_theban_meeting import _polity, _to_the_ostrakismos
 
-from ars_magica_manager import hall, meeting, storage
+from ars_magica_manager import commands, hall, meeting, storage
 from ars_magica_manager.gui import hall as gui_hall
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.hall import GrandHall
@@ -68,6 +69,80 @@ def test_a_custom_tribunals_edit_form_chooses_the_hall_its_meeting_draws(app):
     kinds = {d.kind for d in drawn.seat_layout().details}
     assert {hall.WALL, hall.LABEL} <= kinds
     window.close()
+
+
+def _sides(saga: Saga, tribunal: Tribunal) -> set[str]:
+    assert tribunal.meeting is not None
+    benches = hall.benches(saga, tribunal, tribunal.meeting, tribunal.cases[0])
+    return {s.side for b in benches for s in b.seats}
+
+
+def test_a_secret_ballot_chosen_on_the_edit_form_hides_each_seats_side(app: object):
+    saga, tribunal = _held("core")
+    assert tribunal.meeting is not None
+    leaning = {"cov1": meeting.AGAINST, "cov_sketch": meeting.FOR}
+    tribunal.meeting.setdefault("votes", {})[tribunal.cases[0].id] = {
+        "leanings": leaning
+    }
+    assert {meeting.FOR, meeting.AGAINST} <= _sides(saga, tribunal)
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.resize(1440, 900)
+    window.open_tribunal("rhine")
+    open_chapter(window.page(), "Meeting")
+    answering(window, {"secret_ballot": True})
+    window.page().edit_tribunal.click()
+    saved = window.saga
+    assert saved is not None
+    tribunal = saved.tribunal("rhine")
+    assert tribunal is not None and tribunal.secret_ballot
+    assert _sides(saved, tribunal) == {meeting.UNDECIDED}
+    window.close()
+
+
+def _sets_sides_by_clicking(secret: bool) -> bool:
+    """Whether the Hall of a case in hand sets a side when clicked."""
+    saga = everything_saga()
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    rhine.package = "core"
+    rhine.secret_ballot = secret
+    while meeting.case_in_hand(rhine) is None:
+        form = meeting.hold(saga, rhine)
+        assert isinstance(form, commands.Form)
+        form.apply({f.key: f.value for f in form.fields() if f.kind != "info"})
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_tribunal("rhine")
+    open_chapter(window.page(), "Meeting")
+    drawn = window.page().findChild(GrandHall)
+    assert drawn is not None
+    sets = drawn.on_again is not None
+    window.close()
+    return sets
+
+
+def test_a_secret_ballots_hall_sets_no_side_by_clicking(app: object):
+    # No side shows, so none is set by clicking a seat or a wedge.
+    assert _sets_sides_by_clicking(secret=False)
+    assert not _sets_sides_by_clicking(secret=True)
+
+
+def test_the_theban_hall_draws_the_sherd_jar_only_at_the_ostrakismos(app: object):
+    saga = everything_saga()
+    thebes = _polity(saga)
+    drawn = GrandHall(saga, thebes, None, PALETTES[0])
+    assert "sherds" not in drawn.calling()
+    _to_the_ostrakismos(saga, thebes)
+    assert thebes.meeting is not None
+    # The jar shows though a case waits on the docket (the page passes it).
+    case = saga.tribunals[0].cases[0]
+    drawn = GrandHall(saga, thebes, case, PALETTES[0])
+    drawn.resize(1100, drawn.heightForWidth(1100))
+    assert not drawn.grab().isNull()
+    # One sherd from each magus in the hall.
+    magi = sum(b.in_person for b in hall.benches(saga, thebes, thebes.meeting, None))
+    assert drawn.calling() == f"The ostrakismos · 0 of {magi} sealed sherds in the jar"
 
 
 @pytest.mark.parametrize("name", HALL_LAYOUTS)

@@ -1015,6 +1015,11 @@ class Step:
         played round by round): it is held once that ends, not before."""
         return False
 
+    def sherds(self, meeting: Meeting) -> int | None:
+        """The sherds in the jar while a name-one ballot's round is read
+        (hall.jar_step): None for a step with no jar."""
+        return None
+
     def save_label(self) -> str:
         return "Hold"
 
@@ -2891,10 +2896,13 @@ class Vote(Step):
             for _voter, _seats, each in seat_casts(saga, tribunal, meeting, self.case)
             for c in each
         ]
+        # The minutes reach every seat: a secret ballot's keep the tally
+        # alone, never how a sigil was cast.
         crimes = [
             f"{holder.name} cast {owner.name}'s sigil against {owner.name}'s "
             "directions, a high crime (HoH: TL p. 48)."
             for owner, holder in betrayals(saga, casts)
+            if not tribunal_packages.secret_ballot(tribunal)
         ]
         return (
             " ".join(
@@ -4316,12 +4324,14 @@ def vote_grid(saga: Saga, tribunal: Tribunal, *, tally_row: bool = False) -> Gri
     """Each covenant once, as the Praeco calls it: its magi, those absent,
     the proxies it carries and its votes in the hall; then, with a case
     to vote on, its votes for, against and undecided, and those the
-    debate swayed; then (`tally_row`) the tally, as a row of the grid."""
+    debate swayed; then (`tally_row`) the tally, as a row of the grid.
+    Under a secret ballot only who is in the hall: the Hall shows the
+    tally kept."""
     case = vote_case(saga, tribunal)
     meeting = record(saga, tribunal)
     rows: list[list[str]] = []
     styles: dict[tuple[int, int], str] = {}
-    if case is None:
+    if case is None or tribunal_packages.secret_ballot(tribunal):
         for voter in voters(saga, tribunal, meeting):
             rows.append([voter.name, *_attending(saga, tribunal, meeting, voter)])
         return Grid(
@@ -4504,6 +4514,7 @@ def ops(saga: Saga, tribunal: Tribunal) -> dict[str, SectionOps]:
 
 # The packages' own steps register themselves with the meeting.
 from . import (  # noqa: F401
+    alps_meeting,
     hibernia_meeting,
     normandy_meeting,
     provence_meeting,

@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .. import sourcebooks, viewing
+from ..ballots import NameOneRule
 from ..commands import Command, SectionOps
 from ..form_spec import DialogField
 from ..grids import Grid
@@ -294,6 +295,14 @@ class TribunalPackage:
     #: The Hall its meetings are held in; None leaves it to the Tribunal's
     #: record (Tribunal.hall), as the core rules describe no hall.
     hall: HallPlan | None = HallPlan()
+    #: Whether its votes are cast by secret ballot, the Hall showing only
+    #: the tally; None leaves it to the Tribunal's record
+    #: (Tribunal.secret_ballot), a house rule (Covenants p. 34 gives
+    #: secret ballots to covenant councils, not Tribunals).
+    secret_ballot: bool | None = False
+    #: How its "name one" ballot, the ostracism, is counted (ballots.py);
+    #: None: it holds none.
+    name_one: NameOneRule | None = None
 
     @property
     def lists(self) -> tuple[PackageList, ...]:
@@ -306,6 +315,7 @@ CORE = TribunalPackage(
     "Core rules",
     about="The Definitive Edition's Tribunal, with no regional customs.",
     hall=None,
+    secret_ballot=None,
 )
 
 #: Every package, by key; the core first.
@@ -320,6 +330,13 @@ def register(package: TribunalPackage) -> None:
 def of(tribunal: Tribunal) -> TribunalPackage:
     """The Tribunal's package; the core rules for one no longer known."""
     return PACKAGES.get(tribunal.package, CORE)
+
+
+def secret_ballot(tribunal: Tribunal) -> bool:
+    """Whether the Tribunal's votes are secret: as its customs say, or
+    as its record does where they leave it to the record."""
+    found = of(tribunal).secret_ballot
+    return tribunal.secret_ballot if found is None else found
 
 
 def label(package: TribunalPackage) -> str:
