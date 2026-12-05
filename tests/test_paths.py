@@ -1,7 +1,6 @@
 """Where the user's data is kept, and moving it out of the repo."""
 
 import json
-from pathlib import Path
 
 import pytest
 
@@ -222,47 +221,6 @@ def test_a_sagas_chronicles_move_with_it(tmp_path):
 
     assert paths.move_user_data(old, new) == ["Moved chronicles/a/s1.jsonl"]
     assert (new / "chronicles" / "a" / "s1.jsonl").exists()
-
-
-def test_a_hosted_sagas_remote_seats_move_with_it(tmp_path: Path) -> None:
-    # Its Invites, seats and passcode records; the lock files are hidden and
-    # stay, as a saga's presence marks do (each is made again on first use).
-    old, new = tmp_path / "old", tmp_path / "new"
-    (old / "remote").mkdir(parents=True)
-    for kind in ("invites.json", "devices.json", "passcodes.json"):
-        (old / "remote" / f"Rhine-{kind}").write_text("{}", encoding="utf-8")
-    (old / "remote" / ".Rhine-devices.json.lock").write_text("", encoding="utf-8")
-    (new / "remote").mkdir(parents=True)
-    (new / "remote" / "Rhine-passcodes.json").write_text("theirs", encoding="utf-8")
-
-    notes = paths.move_user_data(old, new)
-
-    assert notes[:2] == [
-        "Moved remote/Rhine-devices.json",
-        "Moved remote/Rhine-invites.json",
-    ]
-    assert notes[2].startswith("Left remote/Rhine-passcodes.json: ")
-    assert (new / "remote" / "Rhine-invites.json").exists()
-    assert (new / "remote" / "Rhine-devices.json").exists()
-    assert (new / "remote" / "Rhine-passcodes.json").read_text() == "theirs"
-    assert (old / "remote" / "Rhine-passcodes.json").exists()
-    assert (old / "remote" / ".Rhine-devices.json.lock").exists()
-
-
-def test_a_written_handouts_pictures_and_the_crash_log_move_too(
-    tmp_path: Path,
-) -> None:
-    old, new = tmp_path / "old", tmp_path / "new"
-    (old / "handouts").mkdir(parents=True)
-    (old / "handouts" / "seal.png").write_bytes(b"png")
-    (old / "crash.log").write_text("", encoding="utf-8")
-
-    assert paths.move_user_data(old, new) == [
-        "Moved handouts/seal.png",
-        "Moved crash.log",
-    ]
-    assert (new / "handouts" / "seal.png").exists()
-    assert (new / "crash.log").exists()
 
 
 def test_moving_never_overwrites_what_is_already_there(tmp_path):

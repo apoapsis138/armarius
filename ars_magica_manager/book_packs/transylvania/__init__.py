@@ -84,12 +84,30 @@ def assemble() -> Builder:
         finish = getattr(part, "finish", None)
         if finish is not None:
             finish(transylvania)
+    _covenant_auras(transylvania)
     fill_boons_hooks(transylvania.b.saga)
     for part in parts:
         stats = getattr(part, "stats", None)
         if stats is not None:
             stats(transylvania)
     return transylvania.b
+
+
+def _covenant_auras(transylvania: Transylvania) -> None:
+    """A covenant whose part gave it no aura takes its site's: the regio
+    level it stands on, or the place itself."""
+    saga = transylvania.b.saga
+    for covenant in saga.covenants:
+        place = saga.neighbour(covenant.place_id) if covenant.place_id else None
+        if covenant.aura or place is None:
+            continue
+        levels = place.details.get("levels") or []
+        if 0 < covenant.place_level <= len(levels):
+            level = levels[covenant.place_level - 1]
+            covenant.aura, covenant.aura_realm = level["aura"], level["realm"]
+        elif place.details.get("aura"):
+            covenant.aura = place.details["aura"]
+            covenant.aura_realm = place.realm or covenant.aura_realm
 
 
 def build() -> Saga:

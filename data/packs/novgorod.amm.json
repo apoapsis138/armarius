@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "5.0.0",
+  "app_version": "4.16.0",
   "kind": "pack",
   "name": "The Dragon and the Bear: the Novgorod Tribunal",
   "from_saga": "The Dragon and the Bear: the Novgorod Tribunal",
@@ -995,7 +995,6 @@
         "arguments": [],
         "maps": [],
         "hall": "amphitheatre",
-        "secret_ballot": false,
         "blocs": []
       }
     ],

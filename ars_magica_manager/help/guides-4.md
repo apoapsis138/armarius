@@ -2294,25 +2294,23 @@ already copy.
 
 1. **See where they are now.**
    The line under the Sagas page's title names the folder.
-   That folder holds your sagas with their backups and Chronicles, your
-   exports, portraits, maps, Handout pictures and settings, and the Remote
-   seats of a saga you host.
+   That folder holds your sagas and their backups, your exports, portraits
+   and settings.
 2. **Open Change Save Folder.**
-   Click **Change Save Folder** on the Sagas page. If you're hosting a saga
-   for players, choose **Stop Hosting** first: the app won't change the
-   folder while it's hosted.
+   Click **Change Save Folder** on the Sagas page.
 3. **Choose the new folder.**
    Pick it in the folder window that opens.
    The app checks it can save there, and says so if it can't.
 4. **Move the saves, or not.** **Move the saves there** starts ticked, so
-   the saves go across: your sagas, their backups and
-   Chronicles, exports, portraits, maps, Handout pictures, settings, the
-   crash log, and each hosted saga's Invites, seats, passcode records and
-   Log. Untick it to start afresh in the new folder, with the old saves
-   left where they are. Then choose **Use this folder**.
+   your sagas, their backups, exports and settings go across. Untick it to
+   start afresh in the new folder, with the old saves left where they are.
+   Then choose **Use this folder**.
 5. **Read what it did.** The app says how many files it moved, and names
    each one it left where it was because the new folder had a file of
    that name.
+6. **Hosting with Remote seats?** With the app closed, copy the `remote`
+   folder from the old save folder into the new one yourself. It holds the
+   saga's Invites, seats and Log, and isn't moved with the saves.
 
 **Folders that refuse saves.** If a folder refuses, as some do (see
 [Opening, creating and deleting](help:saga-picker-actions)), choose another

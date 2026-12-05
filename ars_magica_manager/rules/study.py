@@ -288,12 +288,18 @@ def after_distraction(total: int, months_lost: int) -> int:
 
 @dataclass
 class StudyResult:
-    """A season's study: the Advancement Total, the xp it gives, and why."""
+    """A season's study: the Advancement Total, the xp it gives, and why.
+    `source_quality` is the Source Quality with the Virtues and Flaws that
+    change it (Book Learner, Study Bonus...), before anything changes the
+    season's Advancement Total (Poor Student, months lost, a wound...):
+    what Elemental Magic and Magian Lineage halve. It is 0 for experience
+    that comes from no Source Quality (shared or fixed xp)."""
 
     advancement_total: int
     xp: int
     lines: list[Line] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    source_quality: int = 0
 
 
 NEPHILIM = "vf_blood_of_the_nephilim"
@@ -314,6 +320,42 @@ def nephilim_penalty(student: Character, age: int | None) -> int:
     if not any(vf.vf_id == NEPHILIM for vf in student.virtues_flaws):
         return 0
     return round_down(age / 10)
+
+
+#: The study effects the book puts on the Advancement Total rather than the
+#: Source Quality: Poor Student, "subtract 3 from all Advancement Totals
+#: derived from teaching and books" (DE p. 141). Every other one names the
+#: Source Quality (Book Learner p. 72, Independent Study p. 86, Apt Student
+#: Errata p. 20) or the vis roll it is made of.
+ON_ADVANCEMENT_TOTAL: frozenset[str] = frozenset({"vf_poor_student"})
+
+
+def _opening_lines(
+    student: Character,
+    subject: str,
+    source_quality: int,
+    is_art: bool,
+    bonuses: Sequence[Line],
+    activity: str,
+) -> tuple[list[Line], list[Line]]:
+    """The Source Quality's lines: its own (an animal's for a human
+    Language), the `bonuses` and the Virtues and Flaws that add to it; and
+    the Virtues and Flaws that add to the Advancement Total after it."""
+    own = None if is_art else animal_grogs.language_quality(student, subject)
+    if own is not None:
+        first = Line(
+            "Source Quality (an animal: 4 + Cunning)",
+            amount=own,
+            source=animal_grogs.LANGUAGE_SOURCE,
+        )
+    else:
+        first = Line("Source Quality", amount=source_quality, source=SOURCE)
+    quality, after = [first, *bonuses], []
+    source = scores.character_source(student.virtues_flaws)
+    for effect in effects.collect([source], "study_total", activity=activity):
+        line = Line(effect.name, amount=effect.amount or 0, source="character")
+        (after if effect.entry.id in ON_ADVANCEMENT_TOTAL else quality).append(line)
+    return quality, after
 
 
 def season_of_study(
@@ -346,30 +388,15 @@ def season_of_study(
             lines=[line],
             notes=[f"{subject} stays at {animal_grogs.LANGUAGE_SCORE}."],
         )
-    own = None if is_art else animal_grogs.language_quality(student, subject)
-    if own is not None:
-        lines = [
-            Line(
-                "Source Quality (an animal: 4 + Cunning)",
-                amount=own,
-                source=animal_grogs.LANGUAGE_SOURCE,
-            )
-        ]
-    else:
-        lines = [Line("Source Quality", amount=source_quality, source=SOURCE)]
-    lines += bonuses
-    source = scores.character_source(student.virtues_flaws)
-    for effect in effects.collect([source], "study_total", activity=activity):
-        lines.append(
-            Line(
-                effect.name,
-                amount=effect.amount or 0,
-                source="character",
-            )
-        )
+    lines, after = _opening_lines(
+        student, subject, source_quality, is_art, bonuses, activity
+    )
+    quality = max(0, int(sum(line.amount or 0 for line in lines)))
+    lines += after
     total = max(0, int(sum(line.amount or 0 for line in lines)))
     if activity in ("teaching", "reading"):
         total = max(total, 1)  # Poor Student can't take it below 1
+    source = scores.character_source(student.virtues_flaws)
     slowed = nephilim_penalty(student, age)
     if slowed and total > NEPHILIM_FLOOR:
         lowered = max(NEPHILIM_FLOOR, total - slowed)
@@ -432,7 +459,13 @@ def season_of_study(
                 f"Capped at score {gain_limit}: {room} xp of {gained_xp} count."
             )
             gained_xp = room
-    return StudyResult(advancement_total=total, xp=gained_xp, lines=lines, notes=notes)
+    return StudyResult(
+        advancement_total=total,
+        xp=gained_xp,
+        lines=lines,
+        notes=notes,
+        source_quality=quality,
+    )
 
 
 def _multiplied(

@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "5.0.0",
+  "app_version": "4.16.0",
   "kind": "pack",
   "name": "Land of Fire and Ice",
   "from_saga": "Land of Fire and Ice",
@@ -27,7 +27,7 @@
         "saga_id": "land_of_fire_and_ice",
         "name": "Wormhout",
         "notes": "",
-        "aura": 5,
+        "aura": 0,
         "aura_realm": "Magic",
         "place_id": "the_wormhout_regio",
         "place_level": 2,

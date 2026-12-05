@@ -1904,7 +1904,7 @@ def _share(character: Character, plan: SeasonPlan, result: Outcome) -> None:
             subject_kind,
             name,
             kind,
-            gain.result.advancement_total,
+            gain.result.source_quality,
             gain.result.xp,
             plan.insight_arts,
         )

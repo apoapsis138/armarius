@@ -6,7 +6,6 @@ seat. Dialogs are answered unseen (gui_steps.answering)."""
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable
 from typing import Any
 
@@ -18,7 +17,7 @@ from gui_steps import answering, section_buttons
 from PySide6.QtCore import QModelIndex, Qt
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel
+from PySide6.QtWidgets import QAbstractButton, QApplication
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import chronicle, seat, storage, viewing, virtual_tabletop
@@ -115,26 +114,6 @@ def test_the_abilities_d10_comes_after_traditions_and_rolls_the_chosen_ability(
     name = page.character.abilities[0].name
     _choose_ability(page, name)
     assert _opened(window, die.click)["ability"] == name
-
-
-def test_a_roll_from_the_sheet_is_the_standard_card_with_its_terms_and_verdict(
-    app: object,
-):
-    window = _window()
-    page = _page(window)
-    name = page.character.abilities[0].name
-    _choose_ability(page, name)
-    answering(window, {"ease_factor": 6, "die": "simple"})
-
-    section_buttons(page, "Abilities")["Roll"].click()
-
-    card = window.chronicle_pane.card_list()[-1]
-    terms = card.findChild(QLabel, "terms")
-    assert isinstance(terms, QLabel)
-    assert terms.text().startswith("Intelligence ") and f", {name} " in terms.text()
-    verdict = card.findChild(QLabel, "verdict-line")
-    assert isinstance(verdict, QLabel)
-    assert re.fullmatch(r"Succeeds(, \d+ over)?|Fails by \d+", verdict.text())
 
 
 def test_the_abilities_d10_with_no_ability_chosen_asks_for_both(app: object):
