@@ -1,6 +1,6 @@
 # Armarius hosting one saga for Remote seats on a headless host, with a
-# Cloudflare Tunnel beside it (STORY-2284). Help's guide "How to self-host
-# a saga" walks through it.
+# Cloudflare Tunnel beside it. Help's guide "How to self-host a saga"
+# walks through it.
 #
 # Before the first start, in this folder:
 #   cp example.env .env              and set ARMARIUS_SAGA

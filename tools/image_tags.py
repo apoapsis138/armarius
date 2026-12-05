@@ -5,7 +5,7 @@ patch on an older line never moves a host backwards (ADR 0042).
 The image workflow pipes the repository's tags in and gets one image
 reference per line out:
 
-    git tag -l 'v*' | python3 tools/image_tags.py 5.4.0 ghcr.io/OWNER/armarius
+    git tag --merged origin/main -l 'v*' | python3 tools/image_tags.py 5.4.0 IMAGE
 
 Standard library only: the workflow runs it before any install.
 """
@@ -31,19 +31,20 @@ def _parse(tag: str) -> Version | None:
 
 def image_tags(version: str, released: Iterable[str]) -> list[str]:
     """Every tag the image for `version` should carry, given the release
-    tags that exist (`v5.3.0` and the like; anything else is ignored)."""
-    this = _parse(version)
-    if this is None:
-        raise ValueError(f"{version!r} is not a release version (X.Y.Z)")
+    tags that exist (`v5.3.0` and the like; anything else is ignored). A
+    version that isn't plain X.Y.Z (a pre-release) carries only itself."""
+    release = _parse(version)
+    if release is None:
+        return [version]
     versions = {parsed for tag in released if (parsed := _parse(tag)) is not None}
-    versions.add(this)
-    major, minor, _ = this
-    tags = [f"{major}.{minor}.{this[2]}"]
-    if this == max(v for v in versions if v[:2] == (major, minor)):
+    versions.add(release)
+    major, minor, patch = release
+    tags = [f"{major}.{minor}.{patch}"]
+    if release == max(v for v in versions if v[:2] == (major, minor)):
         tags.append(f"{major}.{minor}")
-    if this == max(v for v in versions if v[0] == major):
+    if release == max(v for v in versions if v[0] == major):
         tags.append(f"{major}")
-    if this == max(versions):
+    if release == max(versions):
         tags.append("latest")
     return tags
 

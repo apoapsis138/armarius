@@ -15,6 +15,13 @@ on:
 permissions:
   contents: read
 
+# One run at a time, in the order the tags were pushed, never cancelled: a
+# later release's run then checks out after the earlier one's tag exists,
+# and the last run to push the floating tags is the newest release's.
+concurrency:
+  group: image
+  cancel-in-progress: false
+
 jobs:
   image:
     runs-on: ubuntu-latest
@@ -26,6 +33,7 @@ jobs:
       id-token: write
     env:
       TAG: ${{ github.ref_name }}
+      IMAGE: ghcr.io/apoapsis138/armarius
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -45,10 +53,12 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Choose the image's tags
+        # Only release tags on main count, so a tag whose run failed (off
+        # main) never keeps latest from moving.
         run: |
           {
             echo "IMAGE_TAGS<<END_OF_TAGS"
-            git tag -l 'v*' | python3 tools/image_tags.py "$VERSION" ghcr.io/apoapsis138/armarius
+            git tag --merged origin/main -l 'v*' | python3 tools/image_tags.py "$VERSION" "$IMAGE"
             echo "END_OF_TAGS"
           } >> "$GITHUB_ENV"
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -72,4 +82,4 @@ jobs:
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Sign the pushed image
         # By digest: every tag above names this one manifest.
-        run: cosign sign --yes "ghcr.io/apoapsis138/armarius@${{ steps.push.outputs.digest }}"
+        run: cosign sign --yes "$IMAGE@${{ steps.push.outputs.digest }}"

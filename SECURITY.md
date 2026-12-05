@@ -36,8 +36,8 @@ parts that face other people are the ones that matter most:
   plain text. It downloads and installs nothing. `ARMARIUS_UPDATES=off`
   turns it off. A threat model will come with downloading and installing
   updates.
-- **The headless host's image**: `ghcr.io/apoapsis138/armarius`, built
-  and pushed only by the image workflow from a release tag on `main`.
+- **The headless host's image**: `ghcr.io/apoapsis138/armarius`,
+  published by the image workflow from a release tag on `main`.
   Its `latest`, `X` and `X.Y` tags move to each newer release, and a host
   following one runs whatever it points at; each image is signed with
   cosign by that workflow (keyless, through GitHub's identity), and Help's

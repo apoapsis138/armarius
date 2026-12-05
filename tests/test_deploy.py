@@ -101,19 +101,25 @@ def test_the_tunnel_token_and_settings_are_never_committed() -> None:
 def test_the_image_is_published_with_its_floating_tags_and_signed() -> None:
     workflow = _text(ROOT / ".github" / "workflows" / "image.yml")
     assert "linux/amd64,linux/arm64" in workflow
-    # The tags come from tools/image_tags.py, fed the repository's tags.
+    assert "IMAGE: ghcr.io/apoapsis138/armarius" in workflow
+    # The tags come from tools/image_tags.py, fed only the release tags on
+    # main (one whose run failed off main never holds latest back).
     assert (
-        "git tag -l 'v*' | python3 tools/image_tags.py \"$VERSION\" "
-        "ghcr.io/apoapsis138/armarius" in workflow
+        "git tag --merged origin/main -l 'v*' | "
+        'python3 tools/image_tags.py "$VERSION" "$IMAGE"' in workflow
     )
     assert "tags: ${{ env.IMAGE_TAGS }}" in workflow
+    # One run at a time, never cancelled, so a later release's run sees the
+    # earlier one's tag and the last to push is the newest.
+    assert re.search(
+        r"^concurrency:\n  group: image\n  cancel-in-progress: false$",
+        workflow,
+        re.MULTILINE,
+    )
     # Signed keylessly, by the digest that was pushed, not a tag that moves.
     assert "id-token: write" in workflow
     assert "sigstore/cosign-installer@" in workflow
-    assert (
-        'cosign sign --yes "ghcr.io/apoapsis138/armarius@${{ steps.push.outputs.digest }}"'
-        in workflow
-    )
+    assert 'cosign sign --yes "$IMAGE@${{ steps.push.outputs.digest }}"' in workflow
     for action in re.findall(r"uses: (\S+)", workflow):
         assert re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", action), action
 
@@ -153,6 +159,16 @@ def test_help_checks_a_signature_against_the_workflow_that_signs() -> None:
     assert "It never shows" not in guide  # the Docker app's Updatable
 
 
+def test_a_pinned_host_is_told_a_value_its_old_compose_accepts() -> None:
+    """A server set up before has a compose file that refuses an empty
+    version (`:?`), so the one-off change is `latest`, not an empty line."""
+    guide = " ".join(_text(HELP_DIR / "guides-4.md").split())
+    pinned = guide.split("**A server set up with a version.**", 1)[1].split("###", 1)[0]
+    assert "`ARMARIUS_VERSION=latest`" in pinned
+    fragment = _text(ROOT / "changelog.d" / "one-click-server-updates.castellum.md")
+    assert "`ARMARIUS_VERSION=latest`" in fragment
+
+
 def test_no_deploy_file_still_says_never_latest() -> None:
     for path in (
         DEPLOY / "compose.yaml",
@@ -187,6 +203,8 @@ def _image_tags_tool() -> ModuleType:
         ("5.10.0", ["v5.9.3", "v5.10.0"], ["5.10.0", "5.10", "5", "latest"]),
         # Only plain vX.Y.Z tags are releases.
         ("5.4.0", ["v5.4.0", "v6.0.0-rc1", "nightly"], ["5.4.0", "5.4", "5", "latest"]),
+        # A pre-release is published under its own version only.
+        ("6.0.0rc1", ["v5.4.0", "v6.0.0rc1"], ["6.0.0rc1"]),
     ],
 )
 def test_a_floating_tag_moves_only_to_the_newest_of_its_line(

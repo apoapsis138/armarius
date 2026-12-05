@@ -859,7 +859,9 @@ newer version is out (see [How to check for an App update](help:guide-app-update
 With `ARMARIUS_VERSION` left empty in `.env`, the server follows the
 newest release. To move it there:
 
-1. **Read its notes** on the Releases page.
+1. **Read its notes** on the Releases page. If they say the compose file
+   changed, copy the new `compose.yaml` from the `deploy` folder over
+   yours first.
 2. **Take a backup** with `admin backup`.
 3. **Update it.** On a UGREEN NAS, the project in the Docker app shows
    **Updatable**: update it there. Anywhere else, run
@@ -874,13 +876,17 @@ refuses a host of another major version.
 first number, set `ARMARIUS_VERSION=5` in `.env`: the server still takes
 5's newer versions, and stays on 5 when 6 comes out, until you change it.
 To pin one version exactly, give all of it, such as `5.4.0`. After you
-change it, run `docker compose pull`, then `docker compose up -d`.
+change it, run `docker compose pull`, then `docker compose up -d`. The
+tags for a major and `latest` began with the release that brought
+one-click updates: a server on 4 has no `4` to follow, so pin its exact
+version instead.
 
 **A server set up with a version.** The setup steps once asked for a
 number in `ARMARIUS_VERSION`, and a server pinned that way never shows
-Updatable. To have it follow the newest release, delete the
-number from `.env` once, leaving `ARMARIUS_VERSION=`, then run
-`docker compose pull` and `docker compose up -d`. From then on, each
+Updatable. To have it follow the newest release, set
+`ARMARIUS_VERSION=latest` in `.env` once (its older `compose.yaml` refuses
+an empty one), then run `docker compose pull` and
+`docker compose up -d`. From then on, each
 update is one click. See [Checking an image is ours](help:guide-self-hosting-signature)
 to check what you pulled.
 
@@ -2468,7 +2474,7 @@ fixed. A bug report on the project's GitHub page does that.
    It's on the title page, under Armarius's name, and on Help's About
    page.
    For a saga on a headless host,
-   `docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' armarius`
+   `sudo docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' armarius`
    prints it (see [How to self-host a saga](help:guide-self-hosting)).
 4. **Add whatever helps.** The form's last box, **Anything else**, is
    for where it runs (the app on your own computer, a Remote seat in a
