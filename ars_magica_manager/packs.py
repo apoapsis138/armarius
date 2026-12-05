@@ -412,7 +412,10 @@ def live(saga: Saga, values: dict[str, Any], folder: Path) -> str:
     if not any(chosen(saga, values)):
         return ""
     data = _data(saga, values)
-    path = _path(values, folder)
+    # The zip it writes when its Tribunals have maps (write_export).
+    path = transfer.export_target(
+        _path(values, folder), transfer.carries_pictures(data)
+    )
     line = f"Holds {escape(summary(data))}."
     if _typed(values) and path.is_file():
         return f"{line} {todo(f'{escape(path.name)} exists: it will be replaced.')}"
@@ -449,9 +452,10 @@ def export_pack(
             # A zip with its maps when its Tribunals have pictures.
             written = transfer.write_export(path, data)
         except OSError as problem_:
+            target = transfer.export_target(path, transfer.carries_pictures(data))
             return Refuse(
                 "Export Pack",
-                f"Couldn't write {escape(path.name)}: {escape(str(problem_))}",
+                f"Couldn't write {escape(target.name)}: {escape(str(problem_))}",
             )
         return notes(
             f"Exported {escape(data['name'])} ({escape(summary(data))}) to "

@@ -6,6 +6,7 @@ last step's apply, so cancelling any step changes nothing.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from functools import cache
 from pathlib import Path
 from typing import Any
 
@@ -273,7 +274,7 @@ def folder_problem(values: dict[str, Any], folder: Path, path: Path) -> str | No
 
 def writes_line(path: Path) -> str:
     """The line above Export: where it writes, or that it replaces a file."""
-    if path.exists():
+    if path.is_file():
         return todo(f"{escape(path.name)} exists: it will be replaced.")
     return f"[dim]Writes {escape(str(path))}[/]"
 
@@ -284,10 +285,12 @@ def export_problem(values: dict[str, Any], folder: Path) -> str | None:
     return folder_problem(values, folder, export_path(values, folder))
 
 
-def export_live(values: dict[str, Any], folder: Path) -> str:
+def export_live(values: dict[str, Any], folder: Path, carries: bool) -> str:
+    """The line above Export: the file it writes, the zip when the export
+    carries pictures (transfer.carries_pictures)."""
     if export_problem(values, folder):
         return ""
-    return writes_line(export_path(values, folder))
+    return writes_line(transfer.export_target(export_path(values, folder), carries))
 
 
 def export_record(
@@ -298,15 +301,23 @@ def export_record(
     """Export a covenant, laboratory or character to a file another saga
     can import."""
 
+    # Worked out once a form, not on each change of the File typed.
+    @cache
+    def carries(with_members: bool) -> bool:
+        return transfer.carries_pictures(
+            transfer.record_export(saga, record, with_members=with_members)
+        )
+
     def apply(values: dict[str, Any]) -> Command | list[str]:
         path = export_path(values, folder)
         with_members = bool(values.get("with_members"))
         try:
             written = transfer.export_to(path, saga, record, with_members=with_members)
         except OSError as problem:
+            target = transfer.export_target(path, carries(with_members))
             return Refuse(
                 f"Export {escape(record.name)}",
-                f"Couldn't write {escape(path.name)}: {escape(str(problem))}",
+                f"Couldn't write {escape(target.name)}: {escape(str(problem))}",
             )
         return notes(f"Exported {escape(record.name)} to {escape(str(written))}.")
 
@@ -315,7 +326,9 @@ def export_record(
         lambda: export_fields(record, folder),
         apply,
         validate=lambda values: export_problem(values, folder),
-        live=lambda values: export_live(values, folder),
+        live=lambda values: export_live(
+            values, folder, carries(bool(values.get("with_members")))
+        ),
         save_label="Export",
     )
 
@@ -950,14 +963,20 @@ def export_cult(saga: Saga, folder: Path) -> Form | Refuse:
 def export_saga(saga: Saga, folder: Path) -> Form:
     """Export the whole saga to a file Import reads back (A Whole Saga)."""
 
+    # Worked out once a form, not on each change of the File typed.
+    @cache
+    def carries() -> bool:
+        return transfer.carries_pictures(transfer.saga_export(saga))
+
     def apply(values: dict[str, Any]) -> Command | list[str]:
         path = export_path(values, folder)
         try:
             written = transfer.export_saga_to(path, saga)
         except OSError as problem:
+            target = transfer.export_target(path, carries())
             return Refuse(
                 "Export Saga",
-                f"Couldn't write {escape(path.name)}: {escape(str(problem))}",
+                f"Couldn't write {escape(target.name)}: {escape(str(problem))}",
             )
         return notes(f"Exported {escape(saga.name)} to {escape(str(written))}.")
 
@@ -982,7 +1001,7 @@ def export_saga(saga: Saga, folder: Path) -> Form:
         ],
         apply,
         validate=lambda values: export_problem(values, folder),
-        live=lambda values: export_live(values, folder),
+        live=lambda values: export_live(values, folder, carries()),
         save_label="Export",
     )
 

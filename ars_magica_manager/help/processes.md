@@ -1048,7 +1048,7 @@ A record with the same name as one already here is added beside it. Nothing alre
 
 **Export**, in a covenant's, laboratory's or character's **Manage** chapter, writes that record to a file another saga can import. Manage is the last chapter on its page, with Update from a File and Delete.
 
-**You type:** the File to write, and for a covenant whether to include its laboratories and characters. The file starts in the exports folder, and a name that isn't a full path, such as `notes` or `old/notes`, goes there too. `.amm.json` is added if you give no `.json` or `.zip` ending. The line above Export warns when the file exists and will be replaced.
+**You type:** the File to write, and for a covenant whether to include its laboratories and characters. The file starts in the exports folder, and a name that isn't a full path, such as `notes` or `old/notes`, goes there too. `.amm.json` is added if you give no `.json` or `.zip` ending. The line above Export names the file it writes, the `.amm.zip` when pictures go too (below), and warns when that file exists and will be replaced.
 
 What goes with it:
 

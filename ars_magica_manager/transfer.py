@@ -486,32 +486,63 @@ def _local_picture(folder: str, name: str) -> Path | None:
     return found if found.is_file() else None
 
 
+def _carried(data: dict[str, Any]) -> list[tuple[str, str, Path]]:
+    """The pictures an export carries: those its records name that this
+    computer has, as (folder, file name, the file)."""
+    return [
+        (folder, name, found)
+        for folder, name in pictures_named(data)
+        if (found := _local_picture(folder, name)) is not None
+    ]
+
+
+def carries_pictures(data: dict[str, Any]) -> bool:
+    """Whether write_export writes the export `data` as a zip: its
+    records name pictures this computer has."""
+    return bool(_carried(without_players(data)))
+
+
+def _without_ending(name: str, endings: Iterable[str]) -> str:
+    """`name` less the first of `endings` it ends in, in any case, as
+    files.typed_file keeps an ending."""
+    for ending in endings:
+        if name.lower().endswith(ending):
+            return name[: -len(ending)]
+    return name
+
+
+def export_target(path: Path, carries: bool) -> Path:
+    """The file an export typed as `path` is written to: `path` itself,
+    or when it carries pictures (carries_pictures) a zip named with
+    ZIP_SUFFIX in place of the JSON one. The line above an export form's
+    Export names it, and write_export writes it."""
+    if not carries:
+        return path
+    stem = _without_ending(path.name, (SUFFIX, ZIP_SUFFIX))
+    return path.with_name(_without_ending(stem, (".json", ".zip")) + ZIP_SUFFIX)
+
+
 def write_export(path: Path, data: dict[str, Any]) -> Path:
     """Write an export to `path`: the JSON file alone, or, when its
     records name pictures this computer has, a zip of it and them, named
     with ZIP_SUFFIX in place of the JSON one. The file written."""
     data = without_players(data)
-    pictures = [
-        (folder, name, found)
-        for folder, name in pictures_named(data)
-        if (found := _local_picture(folder, name)) is not None
-    ]
+    pictures = _carried(data)
     text = json.dumps(data, indent=2)
+    target = export_target(path, bool(pictures))
     if not pictures:
-        write_atomic(path, text)
-        return path
-    stem = path.name.removesuffix(SUFFIX).removesuffix(ZIP_SUFFIX)
-    stem = stem.removesuffix(".json").removesuffix(".zip")
-    zipped = path.with_name(stem + ZIP_SUFFIX)
-    zipped.parent.mkdir(parents=True, exist_ok=True)
-    partial = zipped.with_name(zipped.name + ".partial")
+        write_atomic(target, text)
+        return target
+    stem = target.name.removesuffix(ZIP_SUFFIX)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_name(target.name + ".partial")
     with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr(stem + SUFFIX, text)
         for folder, name, found in pictures:
             # Pictures are already compressed: stored as they are.
             archive.write(found, f"{folder}/{name}", zipfile.ZIP_STORED)
-    partial.replace(zipped)
-    return zipped
+    partial.replace(target)
+    return target
 
 
 def export_to(
@@ -520,9 +551,14 @@ def export_to(
     """Write `record`'s export to `path` (its folder is made if needed):
     a zip with SUFFIX's name changed when it carries a portrait. The file
     written."""
-    return write_export(
-        path, for_reader(export_data(saga, record, with_members=with_members))
-    )
+    return write_export(path, record_export(saga, record, with_members=with_members))
+
+
+def record_export(
+    saga: Saga, record: Record, *, with_members: bool = False
+) -> dict[str, Any]:
+    """`record`'s export as whoever is looking may take it away."""
+    return for_reader(export_data(saga, record, with_members=with_members))
 
 
 def saga_file_name(saga: Saga) -> str:
@@ -560,7 +596,12 @@ def export_saga_to(path: Path, saga: Saga) -> Path:
     """Write the whole saga's export to `path` (its folder is made if
     needed), with its maps and portraits as a zip when it has any. The
     file written."""
-    return write_export(path, for_reader(export_saga_data(saga)))
+    return write_export(path, saga_export(saga))
+
+
+def saga_export(saga: Saga) -> dict[str, Any]:
+    """The whole saga's export as whoever is looking may take it away."""
+    return for_reader(export_saga_data(saga))
 
 
 # ------------------------------------------------------------------ import
