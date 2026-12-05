@@ -7,8 +7,10 @@ multiplier after it (a Deficient Art's ½), the total, what it was against
 
 A form names its rolls with `table_rolls.record`; the host keeps them in
 the roll's Chronicle entry beside its text lines (chronicle.form_roll,
-"rolls"), and the card reads them back with `from_body`, which falls back
-to the text card (None) on anything it can't read.
+"rolls"). A sheet roll, a Free roll and a Roll request's answer are kept
+the same way by chronicle._carry_out (`ease_roll`). The card reads them
+back with `from_body`, which falls back to the text card (None) on
+anything it can't read.
 
 Pattern: Value Object (a frozen record, compared by its fields). The
 verdict is a plain function: the rules modules already say whether the
@@ -150,11 +152,7 @@ def verdict(
     dice (`botch`: zeros, dice). What it cost (`cost`, the Fatigue) follows."""
     over = total - level
     if botch is not None:
-        zeros, dice = botch
-        said = (
-            f"Botch: {zeros} zero{'s' if zeros != 1 else ''} on {dice} "
-            f"botch {'die' if dice == 1 else 'dice'}"
-        )
+        said = botch_words(*botch)
         return f"{said}, costs {cost}" if cost else said
     if cast and over >= 0:
         said = "Cast" + (f", {over} over" if over else "")
@@ -165,12 +163,77 @@ def verdict(
     return f"{said}: costs {cost}" if cost else said
 
 
+def botch_words(zeros: int, dice: int) -> str:
+    """A botch with its zeros on its botch dice: "Botch: 2 zeros on 3
+    botch dice" (the more zeros, the worse, DE p. 8)."""
+    return (
+        f"Botch: {zeros} zero{'s' if zeros != 1 else ''} on {dice} "
+        f"botch {'die' if dice == 1 else 'dice'}"
+    )
+
+
+def ease_roll(
+    who: str,
+    what: str,
+    terms: Sequence[tuple[str, int]],
+    die: DieResult,
+    total: int,
+    *,
+    against: int | None,
+) -> Roll:
+    """A roll of a Characteristic, an Ability and whatever else against an
+    Ease Factor (a sheet roll, a Free roll, a Roll request's answer), with
+    its verdict (`ease_verdict`)."""
+    return Roll(
+        who=who,
+        what=what,
+        terms=tuple((label, float(amount)) for label, amount in terms),
+        score=sum(amount for _label, amount in terms),
+        die=die,
+        total=total,
+        against=against,
+        verdict=ease_verdict(total, against, botch=botch_of(die)),
+    )
+
+
+def botch_of(die: DieResult | None) -> tuple[int, int] | None:
+    """A botched die's zeros and botch dice, as a verdict says them; None
+    for a die that didn't botch, or no die."""
+    if die is None or not die.botched:
+        return None
+    return die.botches, len(die.botch_faces)
+
+
+def read_against(roll: Roll, ease: int) -> Roll:
+    """`roll` read against Ease Factor `ease` (one kept from the players,
+    which only the storyguide's view reads it against)."""
+    verdict = ease_verdict(roll.total, ease, botch=botch_of(roll.die))
+    return replace(roll, against=ease, verdict=verdict)
+
+
+def ease_verdict(
+    total: int, ease: int | None, *, botch: tuple[int, int] | None = None
+) -> str:
+    """What came of a roll against an Ease Factor, in words: at or over it
+    the action succeeds, by how much saying how well (DE p. 7):
+    "Succeeds, 4 over", "Succeeds", "Fails by 3". A botch says its zeros
+    (`botch`: zeros, dice) with an Ease Factor or without; with neither,
+    there is no verdict ("")."""
+    if botch is not None:
+        return botch_words(*botch)
+    if ease is None:
+        return ""
+    over = total - ease
+    if over > 0:
+        return f"Succeeds, {over} over"
+    return "Succeeds" if over == 0 else f"Fails by {-over}"
+
+
 def casting_verdict(
     roll: Roll, *, cast: bool, fatigue: int, long_term: bool = False
 ) -> Roll:
     """`roll` with its verdict against the level it was rolled against,
     and the Fatigue levels it cost; a botch says its zeros."""
-    die = roll.die
     return replace(
         roll,
         verdict=verdict(
@@ -178,11 +241,7 @@ def casting_verdict(
             roll.against or 0,
             cast=cast,
             cost=fatigue_words(fatigue, long_term=long_term),
-            botch=(
-                (die.botches, len(die.botch_faces))
-                if die is not None and roll.botched
-                else None
-            ),
+            botch=botch_of(roll.die),
         ),
     )
 
@@ -297,21 +356,26 @@ def working(roll: Roll) -> str:
     if roll.botched:
         return "botch"
     die = roll.die
-    made = (
-        str(roll.score)
-        if die is None
-        else f"die {dice_text.doubled(die)} + {roll.score}"
-    )
+    minus = roll.score < 0
+    if die is None:
+        made = f"−{-roll.score}" if minus else str(roll.score)
+    else:
+        sign = "−" if minus else "+"
+        made = f"die {dice_text.doubled(die)} {sign} {abs(roll.score)}"
     return _with_steps(made, roll)
 
 
 def outcome(roll: Roll) -> str:
     """The working, then against what the total was read, as a sheet
-    roll's card says it: "die 4 + 23 · vs 20: succeeds by 7"."""
+    roll's card says it: "die 4 + 23 · vs 20: succeeds by 7". A botch
+    fails whatever it is read against (DE p. 7)."""
     made = working(roll)
     if roll.against is None:
         return made
     margin = roll.total - roll.against
+    if roll.botched:
+        by = f" by {-margin}" if margin < 0 else ""
+        return f"{made} · vs {roll.against}: fails{by}"
     said = "succeeds" if margin >= 0 else "fails"
     return f"{made} · vs {roll.against}: {said} by {abs(margin)}"
 

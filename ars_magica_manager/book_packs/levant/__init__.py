@@ -27,7 +27,7 @@ from typing import Any
 from ...models import Character, Covenant, Creature, Neighbour, Saga, Tribunal
 from ...rules.sites import PLACE
 from .. import BookPack, east, register
-from ..builder import Builder
+from ..builder import Builder, settle_auras
 from ..fourth import reconvert
 
 NAME = "Blood and Sand: the Levant Tribunal"
@@ -136,7 +136,7 @@ def assemble() -> Builder:
         finish = getattr(part, "finish", None)
         if finish is not None:
             finish(levant)
-    _covenant_auras(levant)
+    settle_auras(levant.b.saga)
     for part in parts:
         stats = getattr(part, "stats", None)
         if stats is not None:
@@ -147,23 +147,6 @@ def assemble() -> Builder:
         orders={"Lucius": ("Tempter", None)},
     )
     return levant.b
-
-
-def _covenant_auras(levant: Levant) -> None:
-    """A covenant whose part gave it no aura takes its site's: the regio
-    level it stands on, or the place itself."""
-    saga = levant.b.saga
-    for covenant in saga.covenants:
-        place = saga.neighbour(covenant.place_id) if covenant.place_id else None
-        if covenant.aura or place is None:
-            continue
-        levels = place.details.get("levels") or []
-        if 0 < covenant.place_level <= len(levels):
-            level = levels[covenant.place_level - 1]
-            covenant.aura, covenant.aura_realm = level["aura"], level["realm"]
-        elif place.details.get("aura"):
-            covenant.aura = place.details["aura"]
-            covenant.aura_realm = place.realm or covenant.aura_realm
 
 
 def build() -> Saga:

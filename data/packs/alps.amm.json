@@ -1,6 +1,6 @@
 {
   "format": "armarius-export",
-  "app_version": "4.16.0",
+  "app_version": "5.0.0",
   "kind": "pack",
   "name": "Sanctuary of Ice: the Greater Alps Tribunal",
   "from_saga": "Sanctuary of Ice: the Greater Alps Tribunal",
@@ -1236,6 +1236,7 @@
         "arguments": [],
         "maps": [],
         "hall": "amphitheatre",
+        "secret_ballot": false,
         "blocs": []
       }
     ],

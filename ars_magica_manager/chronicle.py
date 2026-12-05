@@ -805,6 +805,15 @@ def _carry_out(
     request it answers)."""
     terms, result = rolled_for(saga, request, rng or secrets.SystemRandom())
     body = _body(saga, request, result, terms) | links
+    roll = roll_record.ease_roll(
+        body["character_name"] or "The storyguide",
+        request.for_what,
+        terms,
+        result.die,
+        result.total,
+        against=result.ease_factor,
+    )
+    body["rolls"] = [roll.entered(str(links.get("entered_by") or "")).as_body()]
     return _write_roll(
         book,
         saga,
@@ -2111,6 +2120,9 @@ RollBody = TypedDict(
         "characteristic": NotRequired[str],
         "request": NotRequired[int],
         "entered_by": NotRequired[str],
+        #: The roll as the standard roll card draws it (roll_record),
+        #: written by the host alone; none before it was kept.
+        "rolls": NotRequired[list[roll_record.RollBody]],
     },
 )
 
@@ -3210,19 +3222,38 @@ class Reader:
             return None
         return hidden_ease(self.book, request.number)
 
+    def _answers_for(self, request: Entry, character_id: str) -> list[Entry]:
+        return [
+            e
+            for e in answers(self.book, request.number)
+            if e.body.get("character_id") == character_id
+        ]
+
+    def answer_seen(self, request: Entry, character_id: str) -> Entry | None:
+        """`character_id`'s answer to `request`, if this person reads it."""
+        made = self._answers_for(request, character_id)
+        return next((e for e in made if self.reads(e)), None)
+
+    def answer_roll(self, request: Entry, character_id: str) -> roll_record.Roll | None:
+        """`character_id`'s answer to `request` as its standard card's roll,
+        for this person: read against the Ease Factor kept from the players
+        by the storyguide alone; None for no answer yet, one they may not
+        see, or one kept before its record."""
+        seen = self.answer_seen(request, character_id)
+        rolls = roll_record.rolls_of(seen.body) if seen is not None else None
+        if not rolls:
+            return None
+        kept = self.kept_ease(request)
+        return rolls[0] if kept is None else roll_record.read_against(rolls[0], kept)
+
     def answer_result(self, request: Entry, character_id: str) -> str:
         """`character_id`'s answer to `request` as this person sees it: its
         total and whether it succeeded (against the Ease Factor kept from
         the players, for the storyguide), "botch", "rolled" for one they
         may not see, or "…" for none yet."""
-        made = [
-            e
-            for e in answers(self.book, request.number)
-            if e.body.get("character_id") == character_id
-        ]
-        if not made:
+        if not self._answers_for(request, character_id):
             return "…"
-        seen = next((e for e in made if self.reads(e)), None)
+        seen = self.answer_seen(request, character_id)
         if seen is None:
             return "rolled"
         body = seen.body
