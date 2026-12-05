@@ -8,6 +8,9 @@ dialog). The line right after a heading names the topic's id:
     ## Hermetic Magic tab
     <!-- help: tab-hermetic -->
 
+An id anywhere else (a line too low, under a level-4 heading) would never be
+found, so it is refused, naming the file and heading.
+
 The ids are the sheet's own: a tab's or section's widget id, a tree node's
 page (`character`, `spells`...) or a dialog's `help_id`. A link to another
 topic is written `[Lab Totals](help:tab-lab-totals)`, and a link that closes
@@ -38,6 +41,13 @@ HELP_DIR = Path(__file__).parent / "help"
 
 _HEADING = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
 _ID = re.compile(r"^<!--\s*help:\s*([\w-]+)\s*-->\s*$")
+#: A line that is a help id, however it is written: refused anywhere but on
+#: the line straight after a heading (where _ID reads it). Within a line, as
+#: in a code span showing how one is written, it is text. (An old one-app
+#: marker is refused before either is looked for.)
+_ANY_ID = re.compile(r"^\s*<!--\s*help\s*:", re.IGNORECASE)
+#: A heading below level 3, which isn't a topic.
+_DEEP_HEADING = re.compile(r"^#{4,}\s")
 #: An old marker naming the terminal or desktop app (tui or gui), from
 #: before the desktop was the only one: refused.
 _FRONT_END_MARKER = re.compile(
@@ -97,8 +107,8 @@ class Page:
 
 
 class HelpError(ValueError):
-    """A help file is malformed: a heading without an id, or an id used
-    twice."""
+    """A help file is malformed: a heading without an id, an id anywhere
+    but straight after its heading, or an id used twice."""
 
 
 #: Sheet ids made per catalog entry, which share one topic: each
@@ -217,6 +227,29 @@ def display_text(text: str) -> str:
     return "\n".join(line for line in text.splitlines() if not _ID.match(line))
 
 
+def _misplaced(name: str, topic_heading: str, lines: list[str], index: int) -> str:
+    """Why the help id at `lines[index]`, in the text of the topic headed
+    `topic_heading`, is refused, naming the heading it belongs to."""
+    above = lines[index - 1]
+    below = lines[index + 1] if index + 1 < len(lines) else ""
+    if _ID.match(above):
+        return f"{name}: {topic_heading!r} has a second help id"
+    if _DEEP_HEADING.match(above):
+        return (
+            f"{name}: {above.strip()!r} has a help id, but only headings of "
+            "levels 1 to 3 are topics"
+        )
+    if _HEADING.match(below):
+        return (
+            f"{name}: the help id above {below.strip()!r} belongs on the line "
+            "straight after it"
+        )
+    return (
+        f"{name}: a help id under {topic_heading!r} isn't on the line straight "
+        "after it, so Help never finds it"
+    )
+
+
 def parse(name: str, text: str) -> list[Topic]:
     """The topics in one help file, in order."""
     lines = text.splitlines()
@@ -252,13 +285,18 @@ def parse(name: str, text: str) -> list[Topic]:
             if current is None:
                 if line.strip():
                     raise HelpError(f"{name}: text before the first heading")
+            elif _ANY_ID.search(line):
+                topic_heading = current[3][0]
+                raise HelpError(_misplaced(name, topic_heading, lines, index))
             else:
                 current[3].append(line)
             index += 1
             continue
         found = _ID.match(lines[index + 1]) if index + 1 < len(lines) else None
         if found is None:
-            raise HelpError(f"{name}: heading {line!r} has no help id after it")
+            raise HelpError(
+                f"{name}: heading {line!r} has no help id on the line straight after it"
+            )
         close()
         level = len(heading.group(1))
         topic_id = found.group(1)

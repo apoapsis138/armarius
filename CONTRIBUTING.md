@@ -87,9 +87,11 @@ them; a desktop test answers their dialogs with `tests/gui_steps.py`.
 
 **Help.** A new sheet tab or section needs a help topic (its widget id) in
 `ars_magica_manager/help/*.md`, and a new process dialog a `help_id` and a
-page; `tests/test_help.py` fails otherwise. Help has no front-end markers:
-the parser refuses them. `help_text.py`'s docstring has the rules. A
-change to how something works updates its help in the same change.
+page; `tests/test_help.py` fails otherwise. A topic's `<!-- help: id -->`
+goes on the line straight after its `#`, `##` or `###` heading and nowhere
+else. Help has no front-end markers: the parser refuses them.
+`help_text.py`'s docstring has the rules. A change to how something works
+updates its help in the same change.
 
 **Verbs and More actions.** A new section gets its Add, Edit and Delete
 buttons from its entry in `actions.SECTION_VERBS` plus its handlers in

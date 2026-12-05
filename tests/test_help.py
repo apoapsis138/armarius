@@ -163,6 +163,53 @@ def test_a_malformed_file_is_refused(tmp_path: Path):
         ht.load(tmp_path)
 
 
+@pytest.mark.parametrize(
+    ("text", "heading"),
+    [
+        # A marker a line too low: a blank line, then text, between them.
+        ("# A\n<!-- help: a -->\n### B\n\n<!-- help: b -->\n", "### B"),
+        ("# A\n<!-- help: a -->\n### B\nText.\n<!-- help: b -->\n", "### B"),
+        # A heading with none.
+        ("# A\n<!-- help: a -->\n## C\nText.\n", "## C"),
+        # A second marker under a topic's own, or one further down its text.
+        ("# A\n<!-- help: a -->\n<!-- help: b -->\n", "# A"),
+        ("# A\n<!-- help: a -->\nText.\n\n<!-- help: b -->\nMore.\n", "# A"),
+        # A marker under a heading Help doesn't treat as a topic.
+        ("# A\n<!-- help: a -->\n#### Deep\n<!-- help: deep -->\n", "#### Deep"),
+        # A marker the reader can't read, though it is in place.
+        ("# A\n<!-- help: two words -->\n", "# A"),
+        # A stray marker written another way.
+        ("# A\n<!-- help: a -->\nText.\n<!-- Help : b -->\n", "# A"),
+        # A marker just above the heading it belongs to.
+        ("# A\n<!-- help: a -->\nText.\n<!-- help: b -->\n## B\n", "## B"),
+    ],
+)
+def test_a_topic_s_marker_must_be_the_line_straight_after_its_heading(
+    text: str, heading: str
+):
+    """A topic is found by the marker on the line straight after its heading:
+    a heading without one, or a marker anywhere else (never seen), refuses the
+    file, naming the file and the heading the marker belongs to."""
+    with pytest.raises(ht.HelpError) as refused:
+        ht.parse("x.md", text)
+    message = str(refused.value)
+    assert message.startswith("x.md: "), message
+    assert repr(heading) in message, message
+
+
+def test_a_second_marker_says_the_heading_has_two():
+    with pytest.raises(ht.HelpError, match="'# A' has a second help id"):
+        ht.parse("x.md", "# A\n<!-- help: a -->\n<!-- help: b -->\n")
+
+
+def test_a_marker_shown_within_a_line_is_text():
+    """A page may show how a marker is written, in a code span."""
+    [topic] = ht.parse(
+        "x.md", "# A\n<!-- help: a -->\nPut `<!-- help: id -->` under it.\n"
+    )
+    assert "`<!-- help: id -->`" in topic.text
+
+
 def test_parse_puts_level_three_topics_on_the_page_above():
     topics = ht.parse(
         "x.md",
