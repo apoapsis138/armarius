@@ -9,6 +9,7 @@ import pytest
 from ars_magica_manager import catalog, creation
 from ars_magica_manager import character_templates as ct
 from ars_magica_manager.arts import ARTS
+from ars_magica_manager.forms import creation as creation_forms
 from ars_magica_manager.models import Saga
 from ars_magica_manager.rules import creation_access as access
 from ars_magica_manager.rules.creation_characteristics import CHARACTERISTICS
@@ -24,6 +25,26 @@ def test_the_book_has_six_grog_five_companion_and_twelve_magus_templates():
     houses = {t.house for t in ct.templates_for("magus")}
     assert houses == set(catalog.load_house_catalog_by_id())
     assert ct.templates_for("mythic companion") == []
+
+
+def test_new_character_describes_the_template_as_it_is_picked():
+    saga = Saga(id="s", name="S", current_year=1220)
+    covenant = creation.add_covenant(saga, "Fengheld", "")
+    live = creation_forms.new_character_form(saga, covenant.id, "magus").live
+    assert live is not None
+    magus = ct.templates_for("magus")[0]
+    house = catalog.load_house_catalog_by_id()[magus.house or ""].name
+    words = live({"type": "magus", creation_forms.template_key("magus"): magus.id})
+    assert words.startswith(f"[b]{magus.name}[/] (age {magus.age}, House {house})")
+    assert "[b]Best Arts:[/]" in words
+    grog = ct.templates_for("grog")[0]
+    words = live({"type": "grog", creation_forms.template_key("grog"): grog.id})
+    assert "[b]Best Abilities:[/]" in words
+    assert "A template is a ready-to-play character" in live({"type": "grog"})
+    assert not ct.any_for("covenfolk")
+    assert live({"type": "covenfolk"}) == (
+        "[dim]The book has no templates for this type.[/]"
+    )
 
 
 @pytest.mark.parametrize("template", TEMPLATES, ids=lambda t: t.id)

@@ -316,6 +316,42 @@ def test_a_scene_takes_a_story_a_map_and_what_to_show():
     assert (record_links.MAPS, "rhine.png") in record_links.pictures(saga)
 
 
+def test_the_tables_rows_and_details_name_the_place_people_and_map():
+    saga = _saga()
+    scene = _add_scene(
+        saga,
+        where=None,
+        place_name="A glade",
+        aura=2,
+        realm="Faerie",
+        regulars=["characters:gus"],
+        picture="rhine.png",
+    )
+    assert scenes.scene_cells(saga, scene) == [
+        "The ford",
+        "A glade",
+        "Faerie 2",
+        "Gus",
+    ]
+    assert "[$label]Picture:[/] The Rhine" in scenes.scene_detail(saga, scene)
+    assert scenes.picture_name(saga, "gone.png") == "gone.png"
+    session = saga.sessions[0]
+    use = scenes.load(saga, session, scene)
+    assert scenes.use_cells(saga, session, use) == [
+        "The ford",
+        scenes.state_label(session, use, None),
+        "A glade",
+        "Aelfric, Gus",
+    ]
+    bare = _add_scene(saga, title="", where=None)
+    assert scenes.scene_cells(saga, bare) == [
+        "(untitled)",
+        "-",
+        "none",
+        "-",
+    ]
+
+
 def test_deleting_a_record_forgets_it_in_the_scenes():
     saga = _saga()
     saga.scenes = [

@@ -18,6 +18,7 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
 )
 from ars_magica_manager.references import Fact
+from ars_magica_manager.rules import characteristics as characteristic_rules
 from ars_magica_manager.rules import sites
 from ars_magica_manager.sheets import creature as creature_sheet
 
@@ -212,9 +213,10 @@ def test_only_an_infernal_creature_keeps_a_demons_facts():
 
 def test_cunning_tiring_and_wounds_show_as_the_book_prints_them():
     creature = aeolus()
-    assert creature_sheet.characteristics_text(creature).startswith("Int ")
     creature.cunning = True
-    assert creature_sheet.characteristics_text(creature).startswith("Cun ")
+    assert characteristic_rules.captions(creature.cunning) == {
+        "intelligence": "Cunning"
+    }
     creature.tires = creature.can_be_wounded = False
     assert creature_sheet.fatigue_levels_text(creature) == "none: it never tires"
     assert creature_sheet.wounds_text(creature) == "none: it cannot be wounded"
@@ -260,6 +262,40 @@ def test_a_creature_is_offered_qualities():
     assert isinstance(choose, Choose)
     names = " ".join(c.label for c in choose.choices())
     assert "Magic Animal" in names
+
+
+def test_the_bestiary_counts_its_creatures_by_realm():
+    saga, _ = _with_creature()
+    creatures.add(saga, "Boglin")
+    assert creature_sheet.bestiary_facts(saga) == [
+        Fact("Creatures", "2"),
+        Fact("By realm", "1 Magic, 1 mundane"),
+        Fact("Found at a place", "1"),
+    ]
+
+
+def test_a_creatures_sheet_draws_its_attacks_powers_and_tracks():
+    creature = aeolus()
+    attacks = creature_sheet.attacks_grid(creature)
+    assert attacks.rows == [["Kick", "+4", "+4", "+8", "+5"]]
+    powers = creature_sheet.powers_grid(creature)
+    assert powers.rows == [
+        ["From Nag to Charger", "0 pts", "+0", "Animal", "R: Per, D: Sun, T: Ind", "8"]
+    ]
+    assert creature_sheet.power_text(creature, 0) == (
+        "[b]From Nag to Charger[/], 0 points, Init +0, Animal, Penetration 8\n"
+        "R: Per, D: Sun, T: Ind\n"
+        "[$label]Level 15 effect.[/]"
+    )
+    assert creature_sheet.power_text(creature, 1) == ""
+    # Size +2: seven points to a band, Dead from 29.
+    track = creature_sheet.wound_track(creature)
+    assert (track[0].low, track[0].high) == (1, 7)
+    assert (track[-1].name, track[-1].low, track[-1].high) == ("Dead", 29, None)
+    assert creature_sheet.fatigue_track(creature)[0] == ("Fresh", 0, True)
+    creature.attacks = creature.powers = []
+    assert creature_sheet.attacks_grid(creature).empty == "No attacks yet."
+    assert creature_sheet.powers_grid(creature).rows == []
 
 
 def test_the_bestiary_lists_by_name_and_deletes_the_chosen_one():

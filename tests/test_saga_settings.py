@@ -64,6 +64,21 @@ def test_a_rule_whose_book_is_out_of_play_is_greyed_and_keeps_its_choice():
     assert saga.rule_options == {"bruises": True, "simple_dice_only": True}
 
 
+def test_the_details_and_the_rules_lead_say_what_is_set():
+    saga = _saga(storyguide="Ana")
+    assert [(f.label, f.value) for f in sss.facts(saga)] == [
+        ("Name", "Test"),
+        ("Storyguide", "Ana"),
+        ("Description", "None set"),
+    ]
+    on = sum(1 for o in rule_options.OPTIONS if rule_options.is_on(saga, o.key))
+    assert sss.rules_lead(saga).startswith(f"{on} on. A rule from a book out of play")
+    ssf.toggle_setting(saga, "simple_dice_only").apply()
+    assert sss.rules_lead(saga).startswith(f"{on + 1} on.")
+    saga.books_in_play = []
+    assert "(1 of " in sss.rules_lead(saga)  # the core book, always in play
+
+
 def test_a_switch_flips_a_rule_and_a_saga_flag():
     saga = _saga()
     ssf.toggle_setting(saga, "simple_dice_only").apply()

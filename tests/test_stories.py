@@ -25,7 +25,7 @@ from ars_magica_manager.forms import page as page_forms
 from ars_magica_manager.forms import story as story_forms
 from ars_magica_manager.forms.more import available
 from ars_magica_manager.models import Link, Neighbour, Saga
-from ars_magica_manager.page_lists import KIND
+from ars_magica_manager.page_lists import KIND, NOTHING_MATCHES
 from ars_magica_manager.references import Fact, Ref
 from ars_magica_manager.sections import NEIGHBOUR_INFO_SECTION, STORIES_SECTION
 from ars_magica_manager.sheets import region as region_sheet
@@ -169,6 +169,22 @@ def test_the_stories_filter_narrows_by_kind() -> None:
     story_filter.choose(saga, {KIND: "Tale"})
     assert [n.name for n in story_filter.shown(saga)] == ["The Miller's Daughter"]
     assert stories_sheet.title(saga) == "Stories (1 of 2)"
+
+
+def test_the_chapter_says_why_it_shows_no_card_and_offers_the_rest() -> None:
+    assert stories_sheet.empty(Saga(id="bare", name="Bare")) == (
+        "None yet: add a tale, a threat or an opportunity here."
+    )
+    saga = everything_saga()
+    for story in story_filter.every(saga):
+        story.details[stories.TOLD] = {"year": 1221, "season": "Spring"}
+    assert story_filter.shown(saga) == []
+    assert stories_sheet.empty(saga) == (
+        "Every story here is told: the State filter shows them."
+    )
+    story_filter.choose(saga, {}, "no story is called this")
+    assert stories_sheet.empty(saga) == NOTHING_MATCHES
+    assert stories_sheet.more_cards(2) == ("Show 2 more", "The rest of the Stories")
 
 
 def test_edit_story_asks_name_kind_movement_lead_and_in_the_saga() -> None:

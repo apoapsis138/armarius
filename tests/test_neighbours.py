@@ -408,6 +408,17 @@ def test_cards_shown_holds_back_all_but_a_dozen():
     )
 
 
+def test_the_region_keeps_each_sagas_way_in():
+    saga, other = Saga(id="by-place", name="A"), Saga(id="by-kind", name="B")
+    assert region_sheet.view(saga) == region_sheet.BY_KIND
+    region_sheet.choose_view(saga, region_sheet.BY_PLACE)
+    try:
+        assert region_sheet.view(saga) == region_sheet.BY_PLACE
+        assert region_sheet.view(other) == region_sheet.BY_KIND
+    finally:
+        region_sheet.choose_view(saga, region_sheet.BY_KIND)
+
+
 def test_a_lord_works_out_his_fief_from_the_lower_figures():
     saga = everything_saga()
     gottfried = saga.neighbour("gottfried")

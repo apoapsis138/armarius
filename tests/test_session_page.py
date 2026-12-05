@@ -108,11 +108,18 @@ def test_the_page_offers_begin_then_end_and_the_chronicle_for_its_session() -> N
     saga = _saga()
 
     assert _offered(saga) == {"begin_session", "cast_glance"}
+    session = saga.sessions[0]
+    assert not session_sheet.shows_evening(session)
     step = menu_forms._COMMANDS["begin_session"](_page(saga))
     assert isinstance(step, commands.Confirm)
     step.apply()
 
-    assert saga.sessions[0].under_way
+    assert session.under_way
+    # The evening is told once it is over, not while it is played.
+    assert not session_sheet.shows_evening(session)
+    session.played, session.under_way = True, False
+    assert session_sheet.shows_evening(session)
+    session.played, session.under_way = False, True
     assert _offered(saga) == {"close_session", "read_chronicle", "cast_glance"}
     # One Session under way at a time: the other's page can't begin.
     assert _offered(saga, "s2") == {"cast_glance"}

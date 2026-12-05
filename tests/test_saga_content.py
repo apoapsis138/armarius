@@ -5,7 +5,7 @@ from dataclasses import asdict
 
 from support import strip_markup
 
-from ars_magica_manager import catalog, sourcebooks
+from ars_magica_manager import catalog, sourcebooks, traditions
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import house_rules as hr
 from ars_magica_manager import saga_content as sc
@@ -139,6 +139,51 @@ def test_the_rows_say_what_is_offered():
     assert sc.book_row(saga, sourcebooks.CORE).startswith("always")
     assert sc.book_row(saga, "Covenants").startswith("yes")
     assert "[dim]no" in sc.book_row(saga, "HoH:TL")
+
+
+def test_the_details_say_what_a_source_catalog_and_hidden_entry_are():
+    saga = Saga(id="s", name="S")
+    source = sc.add_source(saga, {"abbreviation": "HR", "title": "Ours"})
+    assert sc.source_detail(saga, source) == (
+        "[b]Ours[/] (HR)\nIn play. Cited by: (no entry yet)"
+    )
+    _house_rule(saga, "Storm-Touched", source="HR")
+    assert "Cited by: Storm-Touched" in sc.source_detail(saga, source)
+
+    athletics = next(a for a in catalog.load_ability_catalog() if a.name == "Athletics")
+    sc.hide_entry(saga, "abilities", athletics.id)
+    detail = sc.catalog_detail(saga, "abilities")
+    assert "offered in this saga's pickers" in detail
+    assert detail.endswith("Single entries hidden: 1.")
+    sc.set_catalog_shown(saga, "abilities", False)
+    assert "not offered: pickers list only" in sc.catalog_detail(saga, "abilities")
+    hidden = sc.hidden_detail(sc.hidden_entries(saga)[0])
+    assert hidden.startswith(f"[b]Athletics[/]\n{sc.CATALOGS['abilities'].label}, ")
+    assert "Hidden in this saga." in hidden
+
+
+def test_a_traditions_details_say_what_it_adds_and_whether_it_is_offered():
+    saga = Saga(id="s", name="S")
+    tradition = next(t for t in traditions.in_play(saga) if t.abilities)
+    text = sc.tradition_text(saga, tradition)
+    assert text.startswith(f"[b]{tradition.name}[/] (")
+    assert "[b]Adds:[/] " in text
+    on = traditions.is_on(saga, tradition.id)
+    assert text.endswith(
+        "Offered: characters can join it."
+        if on
+        else "Not offered: turn it on to let characters join it."
+    )
+    scf.toggle_tradition(saga, tradition.id).apply()
+    assert sc.tradition_text(saga, tradition).endswith(
+        "Not offered: turn it on to let characters join it."
+        if on
+        else "Offered: characters can join it."
+    )
+    saga.books_in_play = []
+    assert "out of play: put it in play on Books in Play." in sc.tradition_text(
+        saga, tradition
+    )
 
 
 def test_a_hidden_catalog_leaves_only_the_sagas_own_in_its_picker():
