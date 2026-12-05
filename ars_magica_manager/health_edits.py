@@ -17,6 +17,7 @@ from .commands import Act, Confirm
 from .markup import escape
 from .models import Character, FatigueLevel, Wounds
 from .rules import fatigue, recovery, virtue_states
+from .rules.fatigue import HasFatigue
 
 SOURCE = (
     "Ars Magica Definitive Edition, Fatigue and Wounds, pp. 403-405; "
@@ -24,12 +25,6 @@ SOURCE = (
 )
 
 # -- Fatigue (DE p. 403) --
-
-
-class HasFatigue(Protocol):
-    """Anything with a Fatigue Level to set."""
-
-    fatigue_level: FatigueLevel
 
 
 def set_fatigue(record: HasFatigue, level: FatigueLevel) -> Act | None:

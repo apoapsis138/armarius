@@ -40,6 +40,8 @@ def tire(record: HasFatigue, levels: int, long_term: bool = False) -> int:
     """Lose `levels` Fatigue levels (regain them for fewer than none),
     stopping at Fresh and at Unconscious; the levels moved. `long_term`:
     a character's levels lost are long-term ones."""
+    if levels == 0:
+        return 0
     at = (
         FATIGUE_LEVELS.index(record.fatigue_level)
         if record.fatigue_level in FATIGUE_LEVELS

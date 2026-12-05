@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..models import Character, ScoredTrait
+from ..models import Character, Creature, ScoredTrait
 
 SOURCE = "Ars Magica Definitive Edition, Getting New Confidence Points, p. 29"
 REPUTATION_SOURCE = "Ars Magica Definitive Edition, Changing Reputations, pp. 386-387"
@@ -177,7 +177,8 @@ def points_problem(points: int) -> str | None:
     return "Confidence Points can't be negative (DE p. 29)." if points < 0 else None
 
 
-def set_points(character: Character, points: int) -> None:
-    """Put the character's Confidence Points at `points` (0 or more), as
-    the storyguide types them."""
-    character.background.confidence_points = max(0, points)
+def set_points(record: Character | Creature, points: int) -> None:
+    """Put a character's or creature's Confidence Points at `points` (0 or
+    more), as the storyguide types them."""
+    held = record.background if isinstance(record, Character) else record
+    held.confidence_points = max(0, points)

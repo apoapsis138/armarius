@@ -5,13 +5,16 @@ their rules functions: Warping (DE p. 389), Decrepitude and Aging Points
 
 from __future__ import annotations
 
+import random
+
 from test_character_edit_forms import run
 
 from ars_magica_manager import health_edits
 from ars_magica_manager.forms import character as cf
-from ars_magica_manager.models import Character, Covenant, Laboratory, Saga
+from ars_magica_manager.forms import creature as creature_forms
+from ars_magica_manager.models import Character, Covenant, Creature, Laboratory, Saga
 from ars_magica_manager.rules import aging as aging_rules
-from ars_magica_manager.rules import confidence
+from ars_magica_manager.rules import confidence, fatigue
 
 
 def _magus() -> tuple[Saga, Character]:
@@ -57,6 +60,19 @@ def test_the_aging_form_refuses_a_decrepitude_past_5():
     assert magus.aging.decrepitude == 0
 
 
+def test_the_aging_form_refuses_a_decrepitude_below_none():
+    saga, magus = _magus()
+    refused = run(cf.description_edits(saga, magus)["Aging"], {"decrepitude": "-1"})
+    assert refused[0] == "refused"
+
+
+def test_saving_aging_without_warping_keeps_the_warping_held():
+    saga, magus = _magus()
+    magus.aging.warping_score, magus.aging.warping_points = 1, 3
+    cf.apply_aging(saga, magus, {"decrepitude": 0}, random.Random(1))
+    assert (magus.aging.warping_score, magus.aging.warping_points) == (1, 3)
+
+
 def test_decrepitude_rises_as_an_ability_on_its_points():
     _, magus = _magus()
     aging_rules.add_decrepitude(magus.aging, 14)
@@ -92,6 +108,28 @@ def test_character_info_refuses_negative_confidence_points():
     assert magus.background.confidence_points == 0
 
 
+def test_character_info_saves_no_confidence_points():
+    saga, magus = _magus()
+    magus.background.confidence_points = 2
+    run(cf.character_info_form(saga, magus), {"confidence_points": "0"})
+    assert magus.background.confidence_points == 0
+
+
+def test_a_creature_with_confidence_refuses_negative_points():
+    saga = Saga(id="s", name="S")
+    creature = Creature(id="c", name="Boglin", confidence_score=1)
+    saga.creatures.append(creature)
+    refused = run(
+        creature_forms.edit_creature_form(saga, creature), {"confidence_points": "-1"}
+    )
+    assert refused == ("refused", "Confidence Points can't be negative (DE p. 29).")
+
+
+def test_an_old_creature_with_negative_confidence_loads_with_none():
+    loaded = Creature.from_dict({"id": "c", "name": "B", "confidence_points": -3})
+    assert loaded.confidence_points == 0
+
+
 def test_spending_never_takes_confidence_points_below_none():
     _, magus = _magus()
     magus.background.confidence_points = 1
@@ -109,6 +147,21 @@ def test_the_health_chip_brings_long_term_fatigue_back_with_the_level():
     assert (magus.fatigue_level, magus.long_term_fatigue) == ("winded", 1)
     health_edits.fatigue_to(magus, "fresh")
     assert magus.long_term_fatigue == 0
+
+
+def test_long_term_levels_lost_count_up_to_those_lost():
+    _, magus = _magus()
+    assert fatigue.tire(magus, 2, long_term=True) == 2
+    assert (magus.fatigue_level, magus.long_term_fatigue) == ("weary", 2)
+    assert fatigue.tire(magus, -1) == -1
+    assert (magus.fatigue_level, magus.long_term_fatigue) == ("winded", 1)
+
+
+def test_tiring_by_no_levels_changes_nothing():
+    _, magus = _magus()
+    magus.long_term_fatigue = 2  # out of step, as code may leave it
+    assert fatigue.tire(magus, 0) == 0
+    assert (magus.fatigue_level, magus.long_term_fatigue) == ("fresh", 2)
 
 
 # -- old saves already out of range load, clamped; never refused --

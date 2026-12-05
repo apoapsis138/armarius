@@ -36,7 +36,6 @@ from ..models import (
     WoundState,
 )
 from ..models.character import without_one
-from ..models.common import FATIGUE_LEVELS
 from ..models.traits import (
     CONDITION,
     DAMAGE,
@@ -431,8 +430,3 @@ def undo(
 def _wound_state(holder: Character | Combatant) -> tuple[int, int, int, bool, bool]:
     w = holder.wounds
     return (w.light, w.medium, w.heavy, w.incapacitated, w.dead)
-
-
-def _fatigue_index(holder: Character | Combatant) -> int:
-    level = holder.fatigue_level
-    return FATIGUE_LEVELS.index(level) if level in FATIGUE_LEVELS else 0

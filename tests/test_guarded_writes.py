@@ -29,59 +29,86 @@ GUARDED: dict[str, str] = {
     "long_term_fatigue": "rules/fatigue.py",
 }
 
-#: Writers that set a field outright and are allowed to: the models, which
-#: load (and clamp) a save, and the places a value is put back exactly as it
-#: was, each with the reason.
+#: Writers that set a field outright and are allowed to, each with the
+#: reason: a file, a folder (ending "/"), or one function ("file::name").
 ALLOWED: dict[str, str] = {
     "models/": "loading a save, clamped to its rule",
-    # Starting values for a record being made, read from a pack or template.
     "book_packs/builder.py": "a pack character's starting values",
     "character_templates.py": "a template's starting values",
-    # Undo puts a record's Fatigue back as it was before the change.
-    "health.py": "undo restores the snapshot taken before a change",
+    "health.py::_restore": "undo puts back the snapshot taken before a change",
 }
 
+#: The dict methods that change a guarded dict (Aging Points) in place.
+MUTATORS = frozenset({"update", "pop", "popitem", "clear", "setdefault"})
 
-def _writes(tree: ast.AST) -> list[tuple[int, str]]:
-    """Each line that assigns or setattrs a guarded field, and the field."""
-    found: list[tuple[int, str]] = []
-    for node in ast.walk(tree):
-        targets: list[ast.expr] = []
-        if isinstance(node, ast.Assign):
-            targets = list(node.targets)
-        elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
-            targets = [node.target]
-        elif (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == "setattr"
-            and len(node.args) >= 2
-            and isinstance(node.args[1], ast.Constant)
-            and node.args[1].value in GUARDED
-        ):
-            found.append((node.lineno, str(node.args[1].value)))
-        for target in targets:
-            for part in ast.walk(target):
-                if (
-                    isinstance(part, ast.Attribute)
-                    and part.attr in GUARDED
-                    and isinstance(part.ctx, ast.Store)
-                ):
-                    found.append((part.lineno, part.attr))
+
+def _guarded(node: ast.AST) -> list[str]:
+    """The guarded fields an assignment target names: the field, an item
+    of it, or each of a tuple's."""
+    if isinstance(node, (ast.Tuple, ast.List)):
+        return [field for part in node.elts for field in _guarded(part)]
+    while isinstance(node, ast.Subscript):
+        node = node.value
+    if isinstance(node, ast.Attribute) and node.attr in GUARDED:
+        return [node.attr]
+    return []
+
+
+def _written(node: ast.AST) -> list[str]:
+    """The guarded fields a statement or call writes: assigned (`=`, `+=`,
+    an item of it), setattr by name, or changed in place."""
+    if isinstance(node, ast.Assign):
+        return [field for target in node.targets for field in _guarded(target)]
+    if isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+        return _guarded(node.target)
+    if not isinstance(node, ast.Call):
+        return []
+    func = node.func
+    if isinstance(func, ast.Name) and func.id == "setattr" and len(node.args) >= 2:
+        name = node.args[1]
+        if isinstance(name, ast.Constant) and name.value in GUARDED:
+            return [str(name.value)]
+    if isinstance(func, ast.Attribute) and func.attr in MUTATORS:
+        return _guarded(func.value)
+    return []
+
+
+def _writes(tree: ast.AST) -> list[tuple[int, str, str]]:
+    """Each line that writes a guarded field, the field, and the function
+    it is in ("" at module level)."""
+    found: list[tuple[int, str, str]] = []
+
+    def visit(node: ast.AST, function: str) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            function = node.name
+        found.extend(
+            (getattr(node, "lineno", 0), field, function) for field in _written(node)
+        )
+        for child in ast.iter_child_nodes(node):
+            visit(child, function)
+
+    visit(tree, "")
     return sorted(found)
+
+
+def _allowed(where: str, function: str) -> bool:
+    return any(
+        where.startswith(allowed)
+        if allowed.endswith("/")
+        else allowed in (where, f"{where}::{function}")
+        for allowed in ALLOWED
+    )
 
 
 def _stray_writes(root: Path = ROOT) -> list[str]:
     bad: list[str] = []
     for path in sorted(root.rglob("*.py")):
         where = path.relative_to(root).as_posix()
-        if any(where.startswith(allowed) for allowed in ALLOWED):
-            continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         bad += [
             f"{where}:{line} sets {field} (only {GUARDED[field]} may)"
-            for line, field in _writes(tree)
-            if where != GUARDED[field]
+            for line, field, function in _writes(tree)
+            if where != GUARDED[field] and not _allowed(where, function)
         ]
     return bad
 
@@ -105,7 +132,14 @@ def test_the_check_catches_each_kind_of_write(tmp_path: Path):
         "    c.fatigue_level, c.long_term_fatigue = 'fresh', 0\n"
         "    setattr(c.aging, 'decrepitude', 6)\n"
         "    c.aging.aging_points['strength'] = 1\n"
+        "    c.aging.aging_points.update(stamina=2)\n"
         "    return Aging(decrepitude=2)\n"
+    )
+    (root / "health.py").write_text(
+        "def _restore(c, h):\n"
+        "    c.fatigue_level = h.fatigue_level\n"
+        "def heal(c):\n"
+        "    c.fatigue_level = 'fresh'\n"
     )
     (root / "rules" / "confidence.py").write_text(
         "def spend(c):\n    c.background.confidence_points -= 1\n"
@@ -119,4 +153,7 @@ def test_the_check_catches_each_kind_of_write(tmp_path: Path):
         "forms/leaky.py:4 sets fatigue_level (only rules/fatigue.py may)",
         "forms/leaky.py:4 sets long_term_fatigue (only rules/fatigue.py may)",
         "forms/leaky.py:5 sets decrepitude (only rules/aging.py may)",
+        "forms/leaky.py:6 sets aging_points (only rules/aging.py may)",
+        "forms/leaky.py:7 sets aging_points (only rules/aging.py may)",
+        "health.py:4 sets fatigue_level (only rules/fatigue.py may)",
     ]

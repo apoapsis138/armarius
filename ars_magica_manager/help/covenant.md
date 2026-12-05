@@ -1190,7 +1190,8 @@ Diary entry leaves the stores as they are.
 
 The covenant's raw vis, by Art, with where it's kept: the covenant
 itself, one of its laboratories or one of its characters. Harvests from
-the Vis Sources land here.
+the Vis Sources land here. No store holds less than none: an older saga
+with one below none opens with it at none.
 **Give**, beside Add, Edit and Delete, sends the pawns of the store last
 clicked to another covenant, laboratory or magus ([Give](help:give)).
 Both sides' Diaries record it.

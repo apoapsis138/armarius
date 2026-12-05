@@ -492,11 +492,12 @@ def apply_aging(
         result["regimen"] = int(result["regimen"] or 0)
         result["regimen_by"] = result.get("regimen_by") or ""
     aging = character.aging
-    decrepitude = result.pop("decrepitude")
+    decrepitude = result.pop("decrepitude", aging.decrepitude)
     if decrepitude != aging.decrepitude:
         aging_rules.set_decrepitude(aging, decrepitude)
-    warping = warping_rules.points_for(result.pop("warping_score"))
-    warping_rules.set_total(character, warping + result.pop("warping_points"))
+    score = result.pop("warping_score", aging.warping_score)
+    points = result.pop("warping_points", aging.warping_points)
+    warping_rules.set_total(character, warping_rules.points_for(score) + points)
     # Only the fields on the form: the rest (Longevity, Aging Points) stays.
     for key, value in result.items():
         setattr(aging, key, value)
@@ -526,8 +527,8 @@ def apply_aging(
 
 
 def aging_problem(values: dict[str, Any]) -> str | None:
-    """Why the Aging & Warping form can't save as typed: Warping Points
-    past the next Score. The storyguide sees why rather than the app
+    """Why the Aging & Warping form can't save as typed: a Decrepitude
+    outside 0 to 5, or Warping Points past the next Score. The storyguide sees why rather than the app
     quietly changing what was typed."""
     return aging_rules.decrepitude_problem(
         values.get("decrepitude") or 0

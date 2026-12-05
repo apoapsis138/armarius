@@ -156,7 +156,9 @@ season calls it instead of setting the field. A starting value, set as a
 record is made (a pack or template character), may be set directly. An old
 save outside the rule loads clamped inside it, never refused.
 `tests/test_guarded_writes.py` names the guarded fields and fails on a
-direct write anywhere else.
+direct write anywhere else: an assignment (an item of it too), a `setattr`
+naming the field, or a dict method changing it in place. A `setattr` loop
+over a form's values isn't seen, so keep guarded keys out of one.
 
 **Look for an existing helper before writing one** (a season as a number,
 an Ability's score by name, finding a record by id or name). Helpers shared
