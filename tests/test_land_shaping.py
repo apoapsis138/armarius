@@ -9,7 +9,7 @@ import random
 
 import pytest
 
-from ars_magica_manager import actions, manors
+from ars_magica_manager import actions, form_spec, manors
 from ars_magica_manager.forms import land_seasons, more
 from ars_magica_manager.forms import land_shaping as land_forms
 from ars_magica_manager.forms import menu as menu_forms
@@ -507,6 +507,62 @@ def test_settling_the_land_adds_manors() -> None:
         ("Insula 2", 600, True),
     ]
     assert ls.manors_left(saga, project) == 5
+
+
+def test_a_solid_cylinder_hides_the_walls_fill_and_slope() -> None:
+    covenant = Covenant(id="cov", saga_id="s", name="Keep")
+    saga = Saga(id="s", name="S", covenants=[covenant])
+    form = land_forms.project_form(saga, covenant, None)
+    values = {f.key: f.value for f in form.fields()}
+
+    def shown(**changes: object) -> set[str]:
+        typed = values | changes
+        return {f.key for f in form.fields() if form_spec.shown(f, typed)}
+
+    walled = {"wall_thickness", "fill", "slope"}
+    assert walled <= shown(shape=RING)
+    assert "mixed_stone" not in shown(shape=RING)
+    assert "mixed_stone" in shown(shape=RING, fill=STONE_FILL)
+    assert not (walled | {"mixed_stone"}) & shown(shape=SOLID, fill=STONE_FILL)
+
+
+def test_shape_the_land_offers_each_project_and_its_settling() -> None:
+    magus = _magus()
+    project = LandProject("i", "Insula", grassland=False)
+    saga = _saga(magus, project)
+    covenant = saga.covenants[0]
+    choose = land_forms.shape_form(saga, covenant)
+    assert isinstance(choose, land_forms.Choose)
+    assert [c.label for c in choose.choices()] == ["A new land project", "Insula"]
+    assert choose.choices()[1].detail == "0 of 3 Ritual(s) cast."
+    magus.progress.append(Progress(LAND_KIND, "Insula", 3, 3, done=True))
+    choices = choose.choices()
+    assert [c.label for c in choices] == [
+        "A new land project",
+        "Insula",
+        "Settle Insula",
+    ]
+    assert choices[2].detail == "Room for 7 more manor(s)."
+    assert (
+        choose.apply(choices[0].value).title
+        == land_forms.project_form(saga, covenant, None).title
+    )
+    editing = choose.apply(choices[1].value)
+    assert {f.key: f.value for f in editing.fields()}["name"] == "Insula"
+    settling = choose.apply(choices[2].value)
+    assert settling.save_label == "Settle"
+    fields = {f.key: f for f in settling.fields()}
+    assert fields["count"].label == "Manors to settle (of 7 left)"
+    assert (fields["count"].value, fields["prefix"].value) == (7, "Insula")
+    assert settling.live({"count": 2}).startswith("• 2 manor(s) of 600 acres")
+    assert settling.validate({"count": 0, "prefix": "Insula"}) == (
+        "Settle at least one manor."
+    )
+    assert settling.validate({"count": 8, "prefix": "Insula"}) == (
+        "The land has room for 7 more manor(s)."
+    )
+    assert settling.validate({"count": 2, "prefix": " "}) == "Name the manors."
+    assert settling.validate({"count": 2, "prefix": "Insula"}) is None
 
 
 class _Facts:

@@ -4,6 +4,8 @@ from support import strip_markup
 
 from ars_magica_manager import catalog
 from ars_magica_manager import laboratories as lab_text
+from ars_magica_manager.commands import Refuse
+from ars_magica_manager.forms import laboratory as lab_forms
 from ars_magica_manager.models import (
     LAB_SPECIALIZATIONS,
     DiaryEntry,
@@ -187,6 +189,16 @@ def test_toggle_refuses_a_zero_score_and_turning_on_over_a_cap():
     assert lab_text.toggle_specialization(_SAGA, lab, "Rego") is None
     assert lab_text.toggle_specialization(_SAGA, lab, "Muto") is None
     assert lab.dropped_specializations == ["Rego"]
+
+
+def test_the_toggle_button_turns_one_off_or_says_why_it_cannot():
+    lab = _with(("Creo", 1), ("Vim", 0))
+    refused = lab_forms.toggle_specialization(_SAGA, lab, "Vim").apply()
+    assert refused == Refuse(
+        "Turn Vim on or off", "Vim scores 0 or less, so it doesn't count either way."
+    )
+    assert lab_forms.toggle_specialization(_SAGA, lab, "Creo").apply() is None
+    assert lab.dropped_specializations == ["Creo"]
 
 
 def test_caps_allow_four_arts_and_two_activities():

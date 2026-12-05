@@ -6,6 +6,7 @@ extracting Form vis."""
 import random
 
 from ars_magica_manager import seasons
+from ars_magica_manager.form_spec import DialogField
 from ars_magica_manager.forms.lab_plan import LabPlanForm
 from ars_magica_manager.models import (
     Ability,
@@ -243,6 +244,74 @@ def test_lab_planning_has_no_typed_die_or_horoscope_die():
     assert not {"die", "horoscope_die"} & {f.key for f in form.fields()}
     values = {"activity": lab_seasons.EXTRACT, "horoscope": 3, "horoscope_die": 7}
     assert form.plan_of(values).horoscope_die is None
+
+
+def _lists_saga() -> Saga:
+    """Tiberius with a covenant Lab Text of Spark at hand, and Livia, who
+    knows Bolt and Warm Hands (Tiberius already knows Bolt)."""
+    saga = _saga()
+    tiberius = saga.characters[0]
+    tiberius.spells_known = [KnownSpell("bolt")]
+    livia = Character(id="l", name="Livia", type="magus", covenant_id="cov")
+    livia.spells_known = [KnownSpell("bolt"), KnownSpell("warm")]
+    saga.characters.append(livia)
+    saga.books = [
+        Book(
+            "t",
+            "Lab Text: Spark",
+            "Lab Text",
+            spell_id="spark",
+            owner_kind="covenant",
+            owner_id="cov",
+        )
+    ]
+    return saga
+
+
+def test_the_lab_plan_adds_more_lab_texts_and_spells_taught():
+    saga = _lists_saga()
+    form = LabPlanForm(
+        saga, saga.characters[0], saga.laboratories[0], "Spring", 1220, None
+    )
+    fields = {f.key: f for f in form.fields()}
+    texts, taught = fields["more_texts"], fields["taught_spells"]
+    assert texts.display is not None and texts.display([]) == "(none)"
+    assert texts.display(["t", "gone"]) == "Lab Text: Spark; (gone)"
+    assert texts.items is not None
+    adding = texts.items.entry(None)
+    assert (adding.title, adding.save_label) == ("Another Lab Text", "Add")
+    [book] = adding.fields()
+    assert book.options == [("Lab Text: Spark", "t")]
+    assert adding.apply({"book": "t"}).value == "t"
+    assert texts.items.entry("t").save_label == "Save"
+    assert taught.display is not None
+    assert taught.display(["warm", "gone"]) == "Warm Hands (CrIg 10); (gone)"
+    assert taught.items is not None
+    choosing = taught.items.entry(None)
+    assert choosing.title == "A spell to be taught"
+    # Only the spells Livia knows that Tiberius doesn't.
+    [spell] = choosing.fields()
+    assert spell.options == [("Warm Hands (CrIg 10)", "warm")]
+    assert choosing.apply({"spell": "warm"}).value == "warm"
+
+
+def _focus(saga: Saga, plan: SeasonPlan | None = None) -> DialogField:
+    """The Magical Focus field of the magus's lab plan."""
+    form = LabPlanForm(
+        saga, saga.characters[0], saga.laboratories[0], "Spring", 1220, plan
+    )
+    return next(f for f in form.fields() if f.key == "focus")
+
+
+def test_a_focus_that_names_its_arts_applies_by_them_unless_chosen():
+    saga = _saga(_vf("vf_minor_magical_focus", focus="fire", arts="ignem"))
+    focus = _focus(saga)
+    assert focus.value == "arts"
+    assert focus.options is not None and focus.options[0][0] == "By its Arts (Ignem)"
+    assert _focus(saga, _plan(focus=True, focus_by_arts=False)).value == "yes"
+    # A focus that names no Arts is ticked by hand.
+    bare = _focus(_saga(_vf("vf_minor_magical_focus", focus="fire")))
+    assert (bare.kind, bare.value) == ("check", False)
 
 
 def test_magical_memory_needs_no_copy_of_the_magus_s_own_lab_texts():

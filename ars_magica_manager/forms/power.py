@@ -1,5 +1,5 @@
 """A character's supernatural powers (rules.powers): the Powers section's
-rows and details, and the form that adds or edits one, with its inspector
+table and details, and the form that adds or edits one, with its inspector
 saying what the power costs and what its Virtue has left, for the desktop
 to draw.
 """
@@ -11,7 +11,7 @@ from typing import Any
 from ..arts import FORMS, TECHNIQUES
 from ..commands import Form, SectionOps, delete
 from ..form_spec import DialogField, pairs
-from ..markup import EmptyNote, escape, plural, problem
+from ..markup import escape, plural, problem
 from ..models import Character, CharacterPower, Saga
 from ..rules import enchantment, powers
 from ..sections import POWERS_SECTION
@@ -49,28 +49,6 @@ def table(character: Character) -> Table:
         ],
         markup=True,
     )
-
-
-def rows(character: Character) -> list[tuple[int | None, str]]:
-    """The section's rows as plain text: (index, row)."""
-    if not character.powers:
-        return [
-            (
-                None,
-                EmptyNote(
-                    "[dim]No powers: a Greater, Lesser, Personal, Ritual or "
-                    "Focus Power Virtue grants them.[/]"
-                ),
-            )
-        ]
-    return [
-        (
-            n,
-            f"{escape(p.name or '(unnamed)')} [dim]({p.virtue})[/]  "
-            f"{p.technique} {p.form} {p.level}  ·  {_figures(character, p)}",
-        )
-        for n, p in enumerate(character.powers)
-    ]
 
 
 def held_items(saga: Saga, character: Character) -> list[tuple[str, list[int], str]]:
@@ -117,7 +95,7 @@ def info(character: Character, index: int | None, saga: Saga | None = None) -> s
         if p.description:
             lines.append(escape(p.description))
         lines.append("")
-    return "\n".join(lines + budget_lines(character)) or "[dim]No powers.[/]"
+    return "\n".join(lines + budget_lines(character, saga)) or "[dim]No powers.[/]"
 
 
 def fields(existing: CharacterPower | None) -> list[DialogField]:
