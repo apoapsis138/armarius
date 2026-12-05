@@ -20,6 +20,7 @@ from typing import Any
 
 from .. import coinage, treasury
 from ..arts import ARTS
+from ..ballots import NameOneRule
 from ..commands import Command, Confirm, Form, Refuse, SectionOps
 from ..form_spec import DialogField
 from ..grids import Grid
@@ -28,6 +29,7 @@ from ..models import Covenant, Saga, TreasuryEntry, Tribunal
 from ..sections import ARCHAI_SECTION, TOKENS_SECTION
 from . import (
     CharterCustom,
+    HallPlan,
     PackageList,
     PackageTab,
     PackageVerb,
@@ -941,6 +943,12 @@ THEBAN = TribunalPackage(
     covenant_fields=covenant_phyle_fields,
     save_covenant=save_covenant_phyle,
     coins=coinage.pounds_in_coins,
+    # The ostrakismos: a name or "no one" on each sherd, the most names
+    # winning and a draw voted again between those tied (p. 34).
+    name_one=NameOneRule(no_one=True, revote=True),
+    # The marble pillars round the agora (p. 76), and the jar the sherds
+    # go into at the ostrakismos.
+    hall=HallPlan(details=("pillar", "jar")),
     charter=CharterCustom(
         reviewed_by="the Conciliatory Board",
         note="A new Theban covenant declares its purpose, has a willing "

@@ -30,6 +30,7 @@ from .merge import merge
 from .models import Saga
 from .rules import siege as siege_rules
 from .story_kinds import old_threat_ids
+from .tribunal_packages import alps as alps_package
 from .tribunal_packages import rhine as rhine_package
 
 #: The record makers name ids through storage (the rules are in ids.py).
@@ -496,6 +497,8 @@ def _from_data(data: object, *, strict: bool = False) -> Saga:
             stories.link_typed_lead(saga, story)
     # The Rhine's held sigils, kept on the magi since each is a seat.
     rhine_package.migrate_held_sigils(saga)
+    # An Alps meeting begun before the ostracism was a step goes on where it stood.
+    alps_package.migrate_meetings_begun_before_the_ostracism(saga)
     shapes.check_built(saga)
     return saga
 

@@ -135,6 +135,43 @@ def _edge_colours(p: Palette) -> dict[str, QColor]:
     }
 
 
+def _jar_path(box: QRectF) -> QPainterPath:
+    """A storage jar filling `box`: lip, neck, shoulders, belly and foot."""
+    x, y, w, h = box.x(), box.y(), box.width(), box.height()
+    cx = x + w / 2
+    lip, neck, foot = w * 0.24, w * 0.17, w * 0.16
+    path = QPainterPath(QPointF(cx - lip, y))
+    path.lineTo(cx + lip, y)
+    path.lineTo(cx + lip, y + h * 0.06)
+    path.lineTo(cx + neck, y + h * 0.1)
+    path.cubicTo(
+        cx + w * 0.66,
+        y + h * 0.16,
+        cx + w * 0.58,
+        y + h * 0.74,
+        cx + foot,
+        y + h * 0.94,
+    )
+    path.lineTo(cx + foot, y + h)
+    path.lineTo(cx - foot, y + h)
+    path.lineTo(cx - foot, y + h * 0.94)
+    path.cubicTo(
+        cx - w * 0.58, y + h * 0.74, cx - w * 0.66, y + h * 0.16, cx - neck, y + h * 0.1
+    )
+    path.lineTo(cx - lip, y + h * 0.06)
+    path.closeSubpath()
+    return path
+
+
+def _paint_drum(painter: QPainter, box: QRectF, panel: QColor) -> None:
+    """A pillar's drum filling `box`, the column's top seen from above."""
+    rad = box.width() / 2
+    painter.setBrush(panel)
+    painter.drawEllipse(box.center(), rad, rad)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.drawEllipse(box.center(), rad * 0.5, rad * 0.5)
+
+
 class GrandHall(QWidget):
     """The hall for `case` (None: the meeting's seats, every vote yet
     undecided). `on_choose` is given the block and seat a click chose (the
@@ -223,6 +260,9 @@ class GrandHall(QWidget):
             s.role: s
             for s in hall.speakers(self.saga, self.tribunal, self.record, self.case)
         }
+        # A name-one ballot's jar on the floor, with what it holds.
+        self._jar = hall.jar_step(self.tribunal, self.record)
+        self._sherds = self._jar.sherds(self.record) if self._jar else None
         # While the vote is called the hall fills covenant by covenant:
         # nothing has changed its vote, so nothing turns over.
         if self.called is None:
@@ -345,7 +385,7 @@ class GrandHall(QWidget):
         while the roll is called, else the line of words."""
         if self.rolling:
             return S + CAPTION_TALL + XS + self.skip.sizeHint().height() + S
-        if self.case is None:
+        if not self._voting():
             return S + 24 + S
         return S + self._bar_tall(scale) + XS + COUNTS_TALL + S
 
@@ -405,11 +445,30 @@ class GrandHall(QWidget):
             self.called += 1
         self._refresh()
 
+    def _tally(self) -> tuple[int, int, int]:
+        """For, against and the rest: under a secret ballot, the counts
+        kept once the vote is held, since no seat shows its side."""
+        return hall.shown_tally(self.tribunal, self.record, self.case, self._benches)
+
+    def _magi(self) -> int:
+        """The magi in the hall, each writing one sherd."""
+        return sum(b.in_person for b in self._benches)
+
+    def _voting(self) -> bool:
+        """Whether a case's tally is drawn under the Hall: not while a
+        name-one ballot's jar stands on the floor."""
+        return self.case is not None and self._jar is None
+
     def calling(self) -> str:
         """What the Praeco is doing, under the tally bar."""
         benches = self._benches
         if self.called is None or self.called >= len(benches):
-            votes = hall.tally_so_far(benches)
+            if self._jar is not None:
+                return (
+                    f"{self._jar.title} · {self._sherds or 0} of "
+                    f"{self._magi()} sealed sherds in the jar"
+                )
+            votes = self._tally()
             if self.case is None:
                 return f"{sum(votes)} votes in the hall"
             return hall.tally_words(votes)
@@ -641,7 +700,7 @@ class GrandHall(QWidget):
         caption = self.caption()
         if caption is not None:
             self._paint_caption(painter, floor, caption)
-        elif self.case is not None:
+        elif self._voting():
             self._paint_tally(painter, floor)
         else:
             painter.setPen(QColor(self.p["label"]))
@@ -738,6 +797,8 @@ class GrandHall(QWidget):
             hall.STONE: stone,
             hall.BANNER: banner,
             hall.LABEL: label,
+            hall.PILLAR: lambda box, _words: _paint_drum(painter, box, panel),
+            hall.JAR: lambda box, _words: self._paint_jar(painter, box, thin),
         }
         painter.save()
         for detail in self._layout.details:
@@ -745,6 +806,41 @@ class GrandHall(QWidget):
             painter.setPen(QPen(rule, thin))
             painters[detail.kind](self._box(detail.box, scale), detail.words)
         painter.restore()
+
+    def _paint_jar(self, painter: QPainter, box: QRectF, thin: float) -> None:
+        """The sherd jar, filled as far as the sherds cast so far reach
+        of the magi in the hall, a sealed sherd dropping in over its lip;
+        nothing while no name-one ballot is in hand."""
+        if self._sherds is None:
+            return
+        p = self.p
+        heading, mark = QColor(p["heading"]), QColor(p["mark"])
+        path = _jar_path(box)
+        painter.setPen(QPen(heading, 1.5 * thin))
+        painter.setBrush(QColor(p["panel"]))
+        painter.drawPath(path)
+        magi = self._magi()
+        share = min(1.0, (self._sherds or 0) / magi) if magi else 0.0
+        painter.save()
+        painter.setClipPath(path)
+        level = box.bottom() - box.height() * 0.85 * share
+        painter.fillRect(
+            QRectF(box.left(), level, box.width(), box.bottom() - level), mark
+        )
+        painter.restore()
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(path)
+        s = box.width() * 0.18
+        top = box.top() - 0.4 * s
+        mid = box.center().x() + box.width() * 0.55
+        drop = QPainterPath(QPointF(mid - s, top))
+        drop.lineTo(mid + s * 0.9, top - s * 0.4)
+        drop.lineTo(mid + s * 0.5, top + s * 1.1)
+        drop.lineTo(mid - s * 0.6, top + s * 0.9)
+        drop.closeSubpath()
+        painter.fillPath(drop, mark)
+        painter.setPen(QPen(heading, thin))
+        painter.drawPath(drop)
 
     def _paint_dividers(self, painter: QPainter) -> None:
         pen = QPen(QColor(self.p["rule"]), 1.0, Qt.PenStyle.DashLine)
@@ -925,7 +1021,7 @@ class GrandHall(QWidget):
         its ends and what is left to decide between them."""
         p = self.p
         scale = self._scale()
-        yes, no, undecided = hall.tally_so_far(self._benches)
+        yes, no, undecided = self._tally()
         total = max(1, yes + no + undecided)
         left, wide = self._bar_span(scale)
         top = floor + S
@@ -980,7 +1076,7 @@ class GrandHall(QWidget):
         return _display(max(COUNTS_LEAST, min(COUNTS_SIZE, scale / 40)))
 
     def _counts_words(self) -> tuple[str, str]:
-        yes, no, _undecided = hall.tally_so_far(self._benches)
+        yes, no, _undecided = self._tally()
         return f"{yes} For", f"Against {no}"
 
     def tally_words_box(self) -> QRectF:

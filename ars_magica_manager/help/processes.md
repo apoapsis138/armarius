@@ -563,6 +563,10 @@ The steps run in a fixed order:
   - Only the magi ticked present can speak at a hearing. A proxy carries a vote, never a voice.
   - Saving it opens the meeting, and cancelling holds none.
 - **Opening and the oaths**: where it's held, how many days it lasts, and the day each case and motion is heard. A meeting lasts as many days as its Tribunal's customs give: Hibernia's seven (The Contested Isle p. 32), three elsewhere. **Days** on the Opening changes it.
+- **The ostracism**, under the Greater Alps customs, the first business after the Opening (Sanctuary of Ice pp. 11-12). Every magus writes on a sherd the name of the one they most despise, or leaves it blank.
+  - Enter the magus most named, the sherds naming them, the next largest pile and every sherd cast, blank ones too. Only these counts are kept.
+  - The magus is ostracised for twenty-one years if at least one sherd in four names them, and goes into the Tribunal's [Ostracism](help:section-trib-ostracism). The book names only "the magus with the largest pile", so a tie for it ostracises no one.
+  - Holding the step again takes back the ostracism it added before counting afresh.
 - **The new magi and the sigils by proxy**, under the Rhine's customs, the first business after the Opening (Guardians of the Forests pp. 24, 26-27).
   - Every magus of its covenants who passed their Gauntlet since the last meeting is introduced. Tick each, or name others not in the saga.
   - Then the rite confers a retired magus's sigil on each master and archmage made since, by the Mark of Approval or the Archmage's Challenge. Name whose sigil it is, typically their master's, if retired.
@@ -572,7 +576,8 @@ The steps run in a fixed order:
   - A decree of citizenship for each metoikos makes them a polites.
   - A decree of contrition for each polites with a shard takes one away. It asks the reparation: what the magus offers, and its vis in pawns of an Art. When the decree is accepted, those pawns leave the magus's own vis for the Tribunal's treasury, as many as they have (The Sundered Eagle p. 33). Holding the step again gives them back first, and the minutes name each reparation.
   - A decree of defamation against a polites, if upheld, gives the accused a shard. If rejected, it gives the one who brought it a shard.
-  - **The ostrakismos**: the logothete reads every polites holding a shard, and the one on the most sherds, or no one, is ostracised. They become a metoikos, lose their tokens and shards, and may not return for seven years.
+  - **The ostrakismos**: the logothete reads every polites holding a shard, and each writes one of them, or "no one", on a sherd (The Sundered Eagle p. 34). Enter the sherds naming each, and those naming no one: only the counts are kept, never who wrote what. The one on the most sherds is ostracised, unless "no one" is on the most. They become a metoikos, lose their tokens and shards, and may not return for seven years.
+  - On a draw for the most sherds the vote is held again between those tied: the step stays in hand, and holding it again asks only for their sherds. The minutes say it was voted again.
 - **The Apprentice Presentation**, under the Theban customs, between the Assembly's decrees and the ostrakismos. These are the Gifted children the Treasury Council found, interviewed for two days before the meeting.
   - Enter each child the troupe's magi interviewed, up to five, with their age. Give who delivered them to the Council, since a polites who did earns a token (The Sundered Eagle p. 28). Give the tokens each magus gave them, up to three magi.
   - Only a polites with no shard may give tokens, or any Bonisagus even with one, since the Code trumps local custom. No magus may give more tokens than they hold (p. 32).
@@ -605,6 +610,7 @@ The steps run in a fixed order:
   - The covenants are called one by one and the tally kept. What's left undecided abstains.
   - On a tie the Praeco casts the deciding vote: choose for or against. On a call for a Wizard's March a tie defeats it.
   - **Hold** on the meeting's step bar holds it with each leaning as it stands, and asks only how the Praeco casts on a tie. **Edit** in The Case opens the vote to change the leanings first.
+  - Under a **Secret ballot** (a house rule a Tribunal on the core rules sets in Edit Tribunal), the vote is held the same way, but the Hall shows no seat's side, only the tally once it's held. The players' Remote seats are sent the counts alone, and the minutes never say how a sigil was cast.
 - **The Sacred Council**, on the first day under Hibernia's customs. Tick each faction's ambassador confirmed for this meeting, from the Tribunal's **Ambassadors**, and write the disputes heard. Each confirmed ambassador votes as a magus does. They're called after the covenants, undecided unless named as a party, and you can change their leaning like a covenant's.
 - **The Praeco's succession**, on the first day under Normandy's customs. With no Praeco, the eldest magus of the Tribunal, by Year Born, is offered. Set them aside by choosing the next eldest. The one named becomes Praeco, and the minutes say who was passed over.
 - **The Library of the Tribunal**, under Normandy's customs (The Lion and the Lily pp. 22-23). The books the Tribunal owns in common are kept at Confluensis, read only by those who win them at the Tourney. Each goes out on a seven-year lease, back before the next meeting. At the Library step:

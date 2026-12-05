@@ -579,8 +579,12 @@ whole with the tally under it, even in a small window.
 A Tribunal with a book's customs meets in that book's hall:
 
 - **An amphitheatre**, each covenant in one wedge, left to right: the
-  core rules, the Grand Tribunal, the Theban (The Sundered Eagle p. 76),
-  the Greater Alps, Novgorod, Normandy and Provence.
+  core rules, the Grand Tribunal, the Greater Alps, Novgorod, Normandy
+  and Provence.
+- **The Theban**: the amphitheatre ringed by marble pillars, drawn as
+  their tops seen from above (The Sundered Eagle p. 76). During the
+  ostrakismos the sherd jar stands on the floor, filling as the sherds
+  are counted.
 - **The Rhine**: the amphitheatre with the arches of the Mercere Portals
   beyond its rim (Guardians of the Forests pp. 25-26).
 - **Transylvania**: horseshoes of seats round the dais and the Praeco's
@@ -598,6 +602,13 @@ A Tribunal with a book's customs meets in that book's hall:
 
 A Tribunal on the core rules chooses its own: **Hall** in Edit
 Tribunal offers each of the five.
+
+It may also hold its votes by **Secret ballot**, a house rule ticked in
+Edit Tribunal (the books give secret ballots to covenant councils, not
+Tribunals: Covenants p. 34). Then no seat in the Hall shows its side,
+and once the vote is held the tally shows its counts alone. The
+players' Remote seats are sent only the counts, never how a covenant
+leaned or a sigil was cast.
 
 - Point at a block or table to see its covenant's name.
 - Click a seat to see whose it is, their House and which of the
@@ -1215,6 +1226,10 @@ named is ostracised, provided at least one sherd in four names them. They
 must leave the Greater Alps before the second full moon, for twenty-one
 years, or be Marched (Sanctuary of Ice p. 12). The form refuses a vote
 where fewer than a quarter of the sherds name them.
+
+The meeting's first business after the Opening is **The ostracism**,
+which counts the sherds and adds the ostracism here itself. Enter one by
+hand for an ostracism voted before the saga began.
 
 Leave **Exile ends** blank for twenty-one years after the meeting. The
 exile ends the day before that year's Tribunal, so the magus may be

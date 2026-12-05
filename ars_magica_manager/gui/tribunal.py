@@ -759,7 +759,8 @@ class TribunalPage(QWidget):
         if not seat.read_only():
             grand.on_mark = self._mark
             grand.on_mark_officer = self._mark_officer
-        if vote_fixes.may_fix(saga, t):
+        # A secret ballot's Hall shows no side to set by clicking.
+        if vote_fixes.may_fix(saga, t) and not tribunal_packages.secret_ballot(t):
             grand.on_again = self._again
         # The inspector shows what was last chosen in the Hall, else what is
         # in hand, never nothing.

@@ -259,6 +259,9 @@ class Meeting(TypedDict, total=False):
     #: (normandy_meeting.py, provence_meeting.py).
     normandy_library: dict[str, Any]
     provence_residency: dict[str, Any]
+    #: The Greater Alps' ostracism, its sherds' counts alone
+    #: (alps_meeting.py).
+    alps: dict[str, Any]
     #: Each bloc's stance on each case, by case id then bloc id
     #: (blocs.py), with the storyguide's note on why, kept from the
     #: players' seats.
@@ -365,6 +368,10 @@ class Tribunal:
     #: The Hall it meets in (HALL_LAYOUTS), when its customs leave that to
     #: the record (the core rules'); a book's customs choose their own.
     hall: str = HALL_LAYOUTS[0]
+    #: Whether its votes are cast by secret ballot, a house rule, when its
+    #: customs leave that to the record (the core rules'). Older saves
+    #: load without.
+    secret_ballot: bool = False
     #: The factions that vote together here (Bloc). Older saves load
     #: without.
     blocs: list[Bloc] = field(default_factory=list)

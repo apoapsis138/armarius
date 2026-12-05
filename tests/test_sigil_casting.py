@@ -480,6 +480,21 @@ def test_a_betrayal_is_revealed_in_the_minutes_with_an_offer_to_open_a_case():
     assert tribunal.cases[-1].title == "Altera v. Hugo"
 
 
+def test_a_secret_ballots_minutes_never_say_how_a_sigil_was_cast():
+    saga = hall()
+    tribunal = saga.tribunals[0]
+    tribunal.package, tribunal.secret_ballot = "core", True
+    altera = char(saga, "n")
+    altera.hermetic.sigil_holder = "h"
+    altera.hermetic.proxy_directions["k"] = DIRECT_AGAINST
+    met: Meeting = {"betray": {"n": ["k"]}}
+    asked = _hold_vote(saga, met)
+    # The minutes reach every seat: under a secret ballot they keep the
+    # tally alone. The storyguide is still offered the case.
+    assert "Altera's sigil" not in tribunal.diary[-1].details
+    assert isinstance(asked, Then)
+
+
 def test_closing_the_case_form_unsaved_asks_about_the_next_betrayal():
     saga = hall()
     for owner, holder in (("n", "h"), ("b", "m")):

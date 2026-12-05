@@ -35,10 +35,11 @@ from . import (
     memberships,
     references,
     stories,
+    tribunal_packages,
     viewing,
     world,
 )
-from .models import Pin, Player, Saga
+from .models import Meeting, Pin, Player, Saga
 from .place_events import diary as place_diary
 from .place_events import tables as place_tables
 from .references import Ref
@@ -197,10 +198,27 @@ def _hide_proxies(view: Saga, viewer: viewing.Viewer, held: set[int]) -> None:
         if id(tribunal) not in held and tribunal.meeting is not None:
             tribunal.meeting.pop("betray", None)
             tribunal.meeting.pop("stance_notes", None)
+            if tribunal_packages.secret_ballot(tribunal):
+                _hide_casts(tribunal.meeting)
         for entry in tribunal.diary:
             entry.free_proxies = {
                 k: v for k, v in entry.free_proxies.items() if k in owns
             }
+
+
+#: What a vote keeps of how each covenant leaned and each seat was cast
+#: (meeting.Vote): under a secret ballot the seats read only the counts.
+_CASTS = ("leanings", "casts", "swayed")
+
+
+def _hide_casts(meeting: Meeting) -> None:
+    """A secret ballot's casts, and the storyguide's flips of single seats
+    (vote_fixes), leaving each vote's counts."""
+    meeting.pop("fixes", None)
+    meeting["votes"] = {
+        case_id: {k: v for k, v in kept.items() if k not in _CASTS}
+        for case_id, kept in meeting.get("votes", {}).items()
+    }
 
 
 def _held(view: Saga, viewer: viewing.Viewer) -> set[int]:
