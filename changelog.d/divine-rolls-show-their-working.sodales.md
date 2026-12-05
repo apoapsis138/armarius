@@ -1,0 +1,1 @@
+**The Divine and the Church show their working.** Holy and Infernal Influence, saints, baraka, exorcism, petitions, circulating a text and a disputatio's exchanges and Stamina rolls use the standard roll card. An influence roll's verdict is the trait it gives; an invocation says only whether it is heard. A botched disputatio Stamina roll totals no higher than 0.

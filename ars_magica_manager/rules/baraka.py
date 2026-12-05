@@ -209,10 +209,12 @@ PIOUS = "Pious"
 
 @dataclass(frozen=True)
 class Asking:
-    """A baraka's total and each term as words."""
+    """A baraka's total and each term as words; `parts`, each term's label
+    and amount, as the roll card lists them."""
 
     total: int
     terms: tuple[str, ...]
+    parts: tuple[tuple[str, int], ...] = ()
 
 
 def asking(
@@ -229,23 +231,25 @@ def asking(
     c = character.characteristics
     charm = ability_level(character, "Charm")
     terms = [f"Communication {c.communication:+d}", f"+ Charm {charm}"]
+    parts = [("Communication", c.communication), ("Charm", charm)]
     total = c.communication + charm
 
-    def add(label: str, value: int) -> None:
+    def add(label: str, value: int, shown: str = "") -> None:
         nonlocal total
         if value:
             terms.append(f"{'+' if value > 0 else '-'} {label} {abs(value)}")
+            parts.append((shown or dv.capitalised(label), value))
             total += value
 
     add("their trait", max(0, trait))
     add("Divine aura", max(0, aura))
     for key in ticks:
         label, value = TICKS[key]
-        add(label.lower(), value)
+        add(label.lower(), value, label)
     add("donation", min(3, max(0, donation)))
     add("recent sin", -min(3, max(0, sin)))
     add("a specific miracle", SPECIFIC if specific else 0)
-    return Asking(total, tuple(terms))
+    return Asking(total, tuple(terms), tuple(parts))
 
 
 def chance(total: int) -> float:

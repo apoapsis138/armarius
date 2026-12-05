@@ -17,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
-from .. import catalog, table_rolls
+from .. import catalog, roll_record, table_rolls
 from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, SectionOps, delete, notes
 from ..form_spec import ChoiceReads, DialogField, pairs
@@ -48,6 +48,8 @@ from ..models.clergy import (
 )
 from ..rules import clergy as cl
 from ..rules import dice
+from ..rules.devotion import capitalised
+from ..rules.dice import DieResult
 from ..sections import (
     CANON_SECTION,
     ORDERS_SECTION,
@@ -1054,7 +1056,9 @@ def _petitioned(
             with table_rolls.drawing(
                 saga, title, character_id=character.id, own=rng
             ) as drawn:
-                cl.roll_arguments(saga, character, made, drawn.dice)
+                thrown = cl.roll_arguments(saga, character, made, drawn.dice)
+                for ability, die in thrown.items():
+                    table_rolls.record(_argument_roll(character, made, ability, die))
                 drawn.lines = _made_lines(made)
             said = drawn.said
         except (ValueError, table_rolls.DiceUnavailable) as problem:
@@ -1067,6 +1071,31 @@ def _petitioned(
     if not made.made:
         return notes(f"Planned: {escape(made.ask)}.")
     return table_rolls.with_dice(_made_lines(made), said)
+
+
+def _argument_roll(
+    character: Character, made: Petition, ability: str, die: DieResult
+) -> roll_record.Roll:
+    """An argument's roll for the roll card: Intelligence + the Ability +
+    stress die against 9; met, its bonus counts; a botch makes the bonus a
+    penalty (The Church p. 46)."""
+    total = made.argument_rolls[ability]
+    bonus = made.arguments[ability]
+    if die.botched:
+        then = f"−{bonus}, a penalty"
+    elif total >= cl.ARGUMENT_EASE:
+        then = f"+{bonus} counts"
+    else:
+        then = "no bonus"
+    return roll_record.check_roll(
+        character.name,
+        f"{ability} argument",
+        cl.argument_terms(character, ability),
+        die,
+        total,
+        against=cl.ARGUMENT_EASE,
+        then=then,
+    )
 
 
 def _made_lines(made: Petition) -> list[str]:
@@ -1362,14 +1391,19 @@ def exorcism_fields(saga: Saga, character: Character) -> list[DialogField]:
 def _exorcism_terms(
     character: Character, values: dict[str, Any]
 ) -> tuple[int, list[str]]:
-    return cl.exorcism_bonus(
-        character.church.grade,
-        int(values.get("points") or 1),
-        holy_water=bool(values.get("water")),
-        crucifix=bool(values.get("cross")),
-        aura_realm=values.get("realm") or "None",
-        aura=int(values.get("aura") or 0),
-    )
+    return cl.exorcism_bonus(**_exorcism_asked(character, values))
+
+
+def _exorcism_asked(character: Character, values: dict[str, Any]) -> dict[str, Any]:
+    """The rite as cl.exorcism_bonus and exorcism_parts take it."""
+    return {
+        "grade": character.church.grade,
+        "points": int(values.get("points") or 1),
+        "holy_water": bool(values.get("water")),
+        "crucifix": bool(values.get("cross")),
+        "aura_realm": values.get("realm") or "None",
+        "aura": int(values.get("aura") or 0),
+    }
 
 
 def exorcism_live(character: Character) -> Callable[[dict[str, Any]], str]:
@@ -1427,9 +1461,21 @@ def _exorcised(
     saga: Saga, character: Character, values: dict[str, Any], rng: random.Random
 ) -> list[str]:
     """The rite rolled against the demon's Might, and what came of it."""
-    total, _terms = _exorcism_terms(character, values)
+    parts = cl.exorcism_parts(**_exorcism_asked(character, values))
+    total = sum(value for _, value in parts)
     might = int(values.get("might") or 0)
     roll = dice.roll(rng, total, ease_factor=might, saga=saga)
+    table_rolls.record(
+        roll_record.check_roll(
+            character.name,
+            "Exorcism",
+            [(capitalised(label), value) for label, value in parts],
+            roll.die,
+            roll.total,
+            against=might,
+            then="the demon is exorcised" if roll.succeeded else "the demon stays",
+        )
+    )
     shown = "a botch" if roll.die.botched else str(roll.die.value)
     lines = [f"Exorcism: the die shows {shown}, total {roll.total} against {might}."]
     if roll.succeeded:

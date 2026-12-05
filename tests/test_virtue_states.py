@@ -397,7 +397,9 @@ def test_a_disputatio_that_tires_to_unconscious_ends_the_riastradh_in_the_diary(
     other = Character(id="o", name="Odo", type="companion")
     saga = Saga(id="s", name="S", characters=[conall, other])
     monkeypatch.setattr(
-        disputations.disputatio, "over_exertion", lambda *a, **k: (0, 2)
+        disputations.disputatio,
+        "over_exertion",
+        lambda *a, **k: (0, 2, DieResult(value=0, faces=(0,), stress=True)),
     )
     form = disputations.disputatio_form(saga, conall, random.Random(3))
     assert isinstance(form, Form)

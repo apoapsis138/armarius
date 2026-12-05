@@ -364,11 +364,13 @@ class Situation:
 @dataclass(frozen=True)
 class Petition:
     """An invocation's total, each term as words, and why the -15 does not
-    apply ("" when it does)."""
+    apply ("" when it does); `parts`, each term's label and amount, as the
+    roll card lists them."""
 
     total: int
     terms: tuple[str, ...]
     familiar: str
+    parts: tuple[tuple[str, int], ...] = ()
 
 
 def familiar(
@@ -416,12 +418,14 @@ def petition(
     c = character.characteristics
     charm = ability_level(character, "Charm")
     terms = [f"Communication {c.communication:+d}", f"+ Charm {charm}"]
+    parts = [("Communication", c.communication), ("Charm", charm)]
     total = c.communication + charm
 
     def add(label: str, value: int) -> None:
         nonlocal total
         if value:
             terms.append(f"{'+' if value > 0 else '-'} {label} {abs(value)}")
+            parts.append((capitalised(label), value))
             total += value
 
     s = situation
@@ -449,7 +453,12 @@ def petition(
         the_church=the_church,
     )
     add("not a patron", 0 if reason else UNFAMILIAR)
-    return Petition(total, tuple(terms), reason)
+    return Petition(total, tuple(terms), reason, tuple(parts))
+
+
+def capitalised(label: str) -> str:
+    """A term's label as the roll card lists it: "Feast day"."""
+    return label[:1].upper() + label[1:]
 
 
 def invocation_die(rng: random.Random, who: str) -> int:
@@ -496,25 +505,51 @@ def threat_total(
     confidence: int = 0,
 ) -> tuple[int, tuple[str, ...]]:
     """Presence + Leadership + the threat's modifiers (+3 a Confidence
-    Point spent)."""
+    Point spent), and each term as words."""
+    parts = threat_parts(
+        character,
+        chosen,
+        miracle_lately=miracle_lately,
+        unfamiliar=unfamiliar,
+        confidence=confidence,
+    )
+    (_, presence), (_, leadership), *more = parts
+    terms = [f"Presence {presence:+d}", f"+ Leadership {leadership}"]
+    terms += [
+        f"{'+' if value > 0 else '-'} "
+        f"{label if label == CONFIDENCE else label.lower()} {abs(value)}"
+        for label, value in more
+    ]
+    return sum(value for _, value in parts), tuple(terms)
+
+
+CONFIDENCE = "Confidence"
+
+
+def threat_parts(
+    character: Character,
+    chosen: tuple[str, ...],
+    *,
+    miracle_lately: bool = False,
+    unfamiliar: bool = False,
+    confidence: int = 0,
+) -> list[tuple[str, int]]:
+    """A threat's terms, each label and amount, as the roll card lists
+    them: Presence, Leadership, the threats made, a miracle this month,
+    an unfamiliar saint and the Confidence spent (p. 88)."""
     c = character.characteristics
-    leadership = ability_level(character, "Leadership")
-    terms = [f"Presence {c.presence:+d}", f"+ Leadership {leadership}"]
-    total = c.presence + leadership
-    for key in chosen:
-        label, value = THREATS[key]
-        terms.append(f"+ {label.lower()} {value}")
-        total += value
+    parts = [
+        ("Presence", c.presence),
+        ("Leadership", ability_level(character, "Leadership")),
+    ]
+    parts += [THREATS[key] for key in chosen]
     if miracle_lately:
-        terms.append(f"- miracle this month {-MIRACLE_LATELY}")
-        total += MIRACLE_LATELY
+        parts.append(("Miracle this month", MIRACLE_LATELY))
     if unfamiliar:
-        terms.append(f"- unfamiliar saint {-UNFAMILIAR}")
-        total += UNFAMILIAR
+        parts.append(("Unfamiliar saint", UNFAMILIAR))
     if confidence > 0:
-        terms.append(f"+ Confidence {3 * confidence}")
-        total += 3 * confidence
-    return total, tuple(terms)
+        parts.append((CONFIDENCE, 3 * confidence))
+    return parts
 
 
 THREAT_GRANTED = "granted"
@@ -530,6 +565,16 @@ THREAT_OUTCOMES: dict[str, str] = {
     THREAT_CURSED: "The saint lays a minor curse on him (one costing 1 Might) "
     "and grants him nothing for a season.",
     THREAT_BOTCHED: "The saint lays his curse on him.",
+}
+
+
+#: What each outcome of a threat brings, as the roll card's verdict says
+#: it after the margin (p. 88).
+THREAT_VERDICTS: dict[str, str] = {
+    THREAT_GRANTED: "the miracle is granted",
+    THREAT_ANNOYED: "no answer for a month",
+    THREAT_CURSED: "a minor curse, and no aid for a season",
+    THREAT_BOTCHED: "the saint's curse",
 }
 
 

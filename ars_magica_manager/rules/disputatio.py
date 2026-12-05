@@ -34,6 +34,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
+from .. import roll_record
 from ..models import Character
 from . import debate, dice, reputations, work_virtues
 from .lab import ability_score
@@ -178,6 +179,8 @@ class Disputatio:
     lost: list[int]
     exchanges: int
     lines: list[str]
+    #: Each statement's Attack and the reply's Defense, for the roll card.
+    rolls: list[roll_record.Roll] = field(default_factory=list)
 
     @property
     def winner(self) -> int | None:
@@ -187,21 +190,23 @@ class Disputatio:
         return 0 if self.lost[0] < self.lost[1] else 1
 
 
-def _roll(rng: random.Random) -> int:
-    die = dice.stress_die(rng)
+def _counted(die: dice.DieResult) -> int:
+    """What a statement's or reply's stress die adds: nothing on a botch."""
     return 0 if die.botched else die.value
 
 
-def _modifier(side: Disputer, lost: int, exchange: int) -> int:
-    """What a side adds to a roll in `exchange` (from 1): its fixed die
-    modifier, its levels' penalty, and Enfeebled's -1 an exchange after
-    the first."""
+def _modifier_terms(side: Disputer, lost: int, exchange: int) -> list[tuple[str, int]]:
+    """What a side adds to a roll in `exchange` (from 1), as the roll
+    card's terms: its fixed die modifier (Poor Disputer, the Gift before a
+    crowd), its levels' penalty, and Enfeebled's -1 an exchange after the
+    first; those that are 0 are left out."""
     tired = side.enfeebled and exchange > 1
-    return (
-        side.die
-        + debate.fatigue_penalty(lost, side.clear_thinker)
-        - (exchange - 1 if tired else 0)
-    )
+    terms = [
+        ("Each roll", side.die),
+        ("Levels lost", debate.fatigue_penalty(lost, side.clear_thinker)),
+        ("Enfeebled", -(exchange - 1) if tired else 0),
+    ]
+    return [(label, amount) for label, amount in terms if amount]
 
 
 def run(
@@ -214,16 +219,18 @@ def run(
     levels: the opponent (sides[0]) states first in each."""
     lost = [0, 0]
     lines: list[str] = []
+    rolls: list[roll_record.Roll] = []
     played = 0
     for number in range(1, max(1, exchanges) + 1):
         played = number
         said = [
-            _statement(sides, attacker, lost, number, rng, ease) for attacker in (0, 1)
+            _statement(sides, attacker, lost, number, rng, ease, rolls)
+            for attacker in (0, 1)
         ]
         lines.append(f"{number}. " + " ".join(s for s in said if s))
         if KNOCKED_OUT in lost:
             break
-    return Disputatio(lost, played, lines)
+    return Disputatio(lost, played, lines, rolls)
 
 
 def _statement(
@@ -233,24 +240,72 @@ def _statement(
     number: int,
     rng: random.Random,
     ease: int,
+    rolls: list[roll_record.Roll],
 ) -> str:
     """One side's statement and the other's reply in question `number`,
-    as a line's half ("" once the disputatio is over); `lost` is updated."""
+    as a line's half ("" once the disputatio is over); `lost` is updated,
+    and the Attack and Defense rolls are kept in `rolls`."""
     if KNOCKED_OUT in lost:
         return ""
     defender = 1 - attacker
     a, d = sides[attacker], sides[defender]
     dice.rolling(rng, f"{a.name}'s statement, question {number}")
-    attack = a.attack + _modifier(a, lost[attacker], number) + _roll(rng)
-    if ease and attack < ease:
-        return f"{a.name} {attack}: short of {ease}, unanswered."
+    a_terms = [("Attack", a.attack), *_modifier_terms(a, lost[attacker], number)]
+    a_die = dice.stress_die(rng)
+    attack = sum(amount for _, amount in a_terms) + _counted(a_die)
+    stated = f"Question {number}: states"
+    if ease:  # a statement short of the Ease Factor goes unanswered
+        short = attack < ease
+        rolls.append(
+            roll_record.check_roll(
+                a.name,
+                stated,
+                a_terms,
+                a_die,
+                attack,
+                against=ease,
+                then="unanswered" if short else "",
+            )
+        )
+        if short:
+            return f"{a.name} {attack}: short of {ease}, unanswered."
+    else:
+        rolls.append(roll_record.side_roll(a.name, stated, a_terms, a_die, attack))
     dice.rolling(rng, f"{d.name}'s reply, question {number}")
-    defence = d.defence + _modifier(d, lost[defender], number) + _roll(rng)
+    d_terms = [("Defense", d.defence), *_modifier_terms(d, lost[defender], number)]
+    d_die = dice.stress_die(rng)
+    defence = sum(amount for _, amount in d_terms) + _counted(d_die)
+    replied = f"Question {number}: replies"
+    # A reply that equals the statement answers it: the tie is the
+    # defender's (Art & Academe p. 104).
     if attack <= defence:
+        rolls.append(
+            roll_record.opposed_roll(
+                d.name,
+                replied,
+                d_terms,
+                d_die,
+                defence,
+                theirs=attack,
+                then="answered",
+            )
+        )
         return f"{a.name} {attack}, {d.name} answers {defence}."
     weakening = a.intelligence + a.weakening + attack - defence
     hit = levels_lost(weakening, d.resistance)
     lost[defender] = min(KNOCKED_OUT, lost[defender] + hit)
+    cost = f"{d.name} −{hit}" if hit else "no level lost"
+    rolls.append(
+        roll_record.opposed_roll(
+            d.name,
+            replied,
+            d_terms,
+            d_die,
+            defence,
+            theirs=attack,
+            then=f"Weakening {weakening} v {d.resistance}, {cost}",
+        )
+    )
     return (
         f"{a.name} {attack} beats {defence}: Weakening {weakening} v "
         f"{d.resistance}, {d.name} -{hit}."
@@ -259,16 +314,17 @@ def _statement(
 
 def over_exertion(
     side: Disputer, exchanges: int, rng: random.Random
-) -> tuple[int, int]:
+) -> tuple[int, int, dice.DieResult]:
     """The over-exertion check afterwards: (its total, Long-Term Fatigue
-    levels lost). Stamina + stress die against the exchanges; a failure
-    loses one level, a botch one more for each 0 on the botch dice."""
+    levels lost, its die). Stamina + stress die against the exchanges; a
+    failure loses one level, a botch one more for each 0 on the botch
+    dice, its total no higher than 0 (DE p. 7)."""
     dice.rolling(rng, f"{side.name}'s Stamina after the disputatio")
     die = dice.stress_die(rng)
-    total = side.stamina + die.value
+    total = dice.rolled_total(side.stamina, die.value, die.botched)
     if die.botched:
-        return total, 1 + die.botches
-    return total, 0 if total >= exchanges else 1
+        return total, 1 + die.botches, die
+    return total, 0 if total >= exchanges else 1, die
 
 
 def reward(kind: str, winner: str, loser: str) -> str:

@@ -13,9 +13,13 @@ from .commands import Command, Confirm, Form, Refuse
 from .form_spec import DialogField, pairs
 from .markup import escape
 from .models import Character, DiaryEntry, Saga
+from .roll_record import Roll, check_roll
 from .rules import disputatio, harm
+from .rules.dice import DieResult
 
 TITLE = "Disputatio"
+#: The over-exertion check's name on the roll card (Art & Academe p. 104).
+EXERTION = "Stamina after the disputatio"
 
 
 def _subject(character: Character) -> str:
@@ -177,6 +181,31 @@ def disputatio_form(
     )
 
 
+def _exertion_roll(
+    side: disputatio.Disputer,
+    exchanges: int,
+    total: int,
+    lost: int,
+    die: DieResult,
+) -> Roll:
+    """A side's over-exertion check for the roll card: Stamina and its
+    die against the exchanges, and the Long-Term Fatigue it cost."""
+    cost = (
+        f"{lost} Long-Term Fatigue level{'s' if lost != 1 else ''} lost"
+        if lost
+        else "no fatigue"
+    )
+    return check_roll(
+        side.name,
+        EXERTION,
+        [("Stamina", side.stamina)],
+        die,
+        total,
+        against=exchanges,
+        then=cost,
+    )
+
+
 def _disputed(
     saga: Saga, character: Character, values: dict[str, Any], dice: random.Random
 ) -> Command:
@@ -187,6 +216,10 @@ def _disputed(
     exchanges = int(values["exchanges"])
     result = disputatio.run(both, exchanges, dice, int(values.get("ease") or 0))
     checks = [disputatio.over_exertion(side, result.exchanges, dice) for side in both]
+    for roll in result.rolls:
+        table_rolls.record(roll)
+    for side, (total, lost, die) in zip(both, checks, strict=True):
+        table_rolls.record(_exertion_roll(side, result.exchanges, total, lost, die))
     kind = values.get("kind") or "deliberative"
     winner = result.winner
     if winner is None:
@@ -200,7 +233,7 @@ def _disputed(
     tired = [
         f"{side.name}: Stamina {total} against {result.exchanges}"
         + (f", {lost} Long-Term Fatigue level(s) lost" if lost else ", no fatigue")
-        for side, (total, lost) in zip(both, checks, strict=True)
+        for side, (total, lost, _die) in zip(both, checks, strict=True)
     ]
     people = _people(character, other, values)
     # Entered dice: the Diaries say who entered them. Marked now, while the
@@ -208,7 +241,7 @@ def _disputed(
     details = table_rolls.marked("\n".join([*result.lines, outcome, *tired]))
 
     def keep() -> None:
-        for who, (_total, lost) in zip(people, checks, strict=True):
+        for who, (_total, lost, _die) in zip(people, checks, strict=True):
             ended: list[str] = []
             for _ in range(lost):
                 harm.lose_fatigue(who, long_term=False, said=ended)

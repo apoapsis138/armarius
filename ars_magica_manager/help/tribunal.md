@@ -529,7 +529,7 @@ Session too, which asks for the die in a box (see
 [Who rolls the dice](help:entered-dice)). At a Session, only someone who
 may roll for the circulator types it.
 
-**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. See [Table rolls](help:table-rolls).
+**At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): the Reputation, the text's level, the seasons already spent and the works bound in, the die and the total against the audience's Ease Factor, then whether it is circulated or the season counts toward the next roll (Transforming Mythic Europe p. 29). See [Table rolls](help:table-rolls).
 
 ## Meeting
 <!-- help: tab-trib-meeting -->

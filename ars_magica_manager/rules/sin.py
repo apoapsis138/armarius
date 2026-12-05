@@ -359,7 +359,16 @@ def gain_text(trait: SinfulTrait, method: str) -> list[str]:
 
 def influence_total(character: Character) -> int:
     """Presence + Leadership, before the die (p. 23)."""
-    return character.characteristics.presence + ability_level(character, "Leadership")
+    return sum(amount for _, amount in influence_parts(character))
+
+
+def influence_parts(character: Character) -> list[tuple[str, int]]:
+    """The influence roll's terms before the die, as the roll card lists
+    them: Presence and Leadership (p. 23)."""
+    return [
+        ("Presence", character.characteristics.presence),
+        ("Leadership", ability_level(character, "Leadership")),
+    ]
 
 
 def influence_trait(total: int) -> int:
