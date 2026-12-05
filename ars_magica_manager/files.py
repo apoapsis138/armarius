@@ -114,7 +114,8 @@ def typed_file(
     (`notes`, `old/notes`) put in `folder`, where the form's default is;
     and `suffix` added unless the name already ends in it or in one of
     `keep`. A name from a drive or the drive's top (`D:notes`, `\\notes`)
-    is kept as typed. Nothing typed is `folder` itself."""
+    is kept as typed, and a drive or root (`C:`, `/`), which names no
+    file to add `suffix` to, as it is. Nothing typed is `folder` itself."""
     name = typed_name(typed)
     if not name:
         return folder
@@ -126,20 +127,23 @@ def typed_file(
     if not path.anchor:
         path = folder / path
     endings = tuple(ending.lower() for ending in (suffix, *keep))
-    if suffix and not path.name.lower().endswith(endings):
+    if suffix and path.name and not path.name.lower().endswith(endings):
         path = path.with_name(path.name + suffix)
     return path
 
 
 def names_a_folder(typed: str, folder: Path, written: Path) -> bool:
     """Whether a form's File field names a folder, not a file to write:
-    one typed with a separator on the end (made or not), one that is a
-    folder as typed, or `written` (the file it would write, its suffix
-    added) being a folder. With nothing typed only `written` counts: the
-    form names the file itself."""
+    one typed with a separator on the end (made or not), a drive or root
+    (`C:`, `/`, `\\\\server\\share`), one that is a folder as typed, or
+    `written` (the file it would write, its suffix added) being a folder.
+    With nothing typed only `written` counts: the form names the file
+    itself."""
     name = typed_name(typed)
-    return (
-        name.endswith(("/", "\\"))
-        or (bool(name) and typed_file(name, folder).is_dir())
-        or written.is_dir()
-    )
+    if name.endswith(("/", "\\")):
+        return True
+    if name:
+        path = typed_file(name, folder)
+        if not path.name or path.is_dir():
+            return True
+    return written.is_dir()

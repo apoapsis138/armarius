@@ -151,6 +151,43 @@ def test_a_folder_is_refused_however_it_is_typed(
         ), typed
 
 
+def _roots(tmp_path: Path) -> list[str]:
+    """A drive or a root as it might be typed: `/`, this drive's top
+    (`C:\\`) and, on Windows, the drive alone (`C:`)."""
+    return [r for r in ("/", tmp_path.anchor, tmp_path.drive) if r]
+
+
+@pytest.mark.parametrize(("action", "kind", "ids"), [p.values[:3] for p in EXPORTS])
+def test_a_drive_or_root_is_refused_as_a_folder(
+    elsewhere: Path,
+    tmp_path: Path,
+    action: str,
+    kind: NodeKind,
+    ids: dict[str, str],
+) -> None:
+    saga = _saga(action)
+    form = _form(saga, action, kind, ids)
+    assert form.validate is not None and form.live is not None
+    for typed in _roots(tmp_path):
+        values = _answer(saga, form, typed)
+        assert form.validate(values) == "That is a folder: add a file name.", typed
+        line = form.live(values)
+        assert "Writes" not in line and "replaced" not in line, typed
+
+
+@pytest.mark.parametrize(
+    "typed", ["/", "\\", "C:", "C:\\", "\\\\server\\share\\", "\\\\server\\share"]
+)
+def test_a_root_names_no_file_to_add_a_suffix_to(tmp_path: Path, typed: str) -> None:
+    root = Path(typed)
+    if root.name:  # off Windows, "C:" and "\\server" are plain names
+        pytest.skip(f"{typed!r} is not a root here")
+    path = files.typed_file(typed, tmp_path, ".md")
+    assert path == root
+    assert files.names_a_folder(typed, tmp_path, path)
+    assert transfer.export_target(path, carries=True) == path
+
+
 def test_a_home_folder_that_cant_be_found_keeps_the_name_as_typed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
