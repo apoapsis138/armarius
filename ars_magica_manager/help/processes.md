@@ -273,6 +273,8 @@ For activities that roll (Study from vis, Search for an apprentice, Seek an insi
 
 **Months lost (0-3)**: each full month lost to distractions cuts the total by a third.
 
+**Wounded a month or more of the season** is shown only while the character's wounds give a Wound Penalty of -3 to -5. Ticked, the season's Advancement Total is halved (DE p. 405). Untick it when the wounds heal, or ease to -2 or better, before a month of the season has passed. At -6 or worse there's no tick, as no study can be done.
+
 ### The line above Save
 <!-- help: plan-season-preview -->
 
@@ -484,6 +486,7 @@ When a season has work planned [until it's done](help:plan-season-repeat), Advan
 
 - **Days away from the laboratory** (lab work): up to 10 cost nothing, 11 to 20 lower the Lab Total, and more rule out lab work this season.
 - **Months lost** (0 to 3), for reading and other study, and a season writing, copying or translating a summa, as on [the plan](help:plan-season-experience).
+- **Wounded a month or more of the season**, for study while the character's Wound Penalty is -3 to -5, as on the plan.
 - **The whole season lost**: nothing is done on the work this season, and no Diary entry is written for it.
 
 If nothing interrupted it, leave them as they are and **Continue**. Once the season is played, the seasons the work still needs are worked out again, as [For several seasons](help:plan-season-repeat) says. The message after the season says what changed.

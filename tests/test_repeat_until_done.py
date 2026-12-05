@@ -16,7 +16,7 @@ from ars_magica_manager import seasons
 from ars_magica_manager.commands import Confirm, Form
 from ars_magica_manager.forms import advance as advance_forms
 from ars_magica_manager.forms import season as season_forms
-from ars_magica_manager.models import SeasonPlan
+from ars_magica_manager.models import SeasonPlan, Wounds
 from ars_magica_manager.rules import activities as rules
 from ars_magica_manager.rules import book_seasons as bs
 from ars_magica_manager.seasons import repeat
@@ -165,6 +165,36 @@ def test_months_lost_set_the_reading_back_a_season():
     assert "Interruptions" in asked
     assert _when(saga.season_plans)[-1] == "Autumn 1224"  # one more season
     assert "now runs to Autumn 1224" in played.message
+
+
+def test_a_wound_under_a_month_doesnt_lengthen_the_estimate():
+    saga, magus = _reader()
+    magus.wounds = Wounds(medium=1)  # -3
+    plan = SeasonPlan(magus.id, 1220, "Spring", rules.READ, book_id="book1")
+    # 105 xp at 6 a season, halved to 3 when the wound lasts a month or more.
+    assert repeat.seasons_needed(saga, magus, plan) == 35
+    plan.wounded_month = False
+    assert repeat.seasons_needed(saga, magus, plan) == 18
+
+
+def test_the_seasons_after_start_wounded_a_month_again():
+    saga, magus = _reader()
+    magus.wounds = Wounds(medium=1)  # -3
+    values = {**READ_UNTIL_DONE, repeat.FOR: "3", "wounded_month": False}
+    added = season_forms.save_season(saga, magus, values)
+    first = seasons.plan_for(saga, magus)
+    assert first is not None and not first.wounded_month
+    assert added and all(p.wounded_month for p in added)
+
+
+def test_interruptions_ask_whether_a_wound_lasted_a_month():
+    saga, magus = _reader()
+    season_forms.save_season(saga, magus, READ_UNTIL_DONE)
+    magus.wounds = Wounds(medium=1)  # -3
+    before = next(a for a in magus.abilities if a.name == "Magic Theory").xp
+    _advance(saga, {"wounded_0": False})
+    after = next(a for a in magus.abilities if a.name == "Magic Theory").xp
+    assert after - before == 6  # Quality 6, not halved
 
 
 def test_a_season_lost_is_not_played_and_is_planned_again():

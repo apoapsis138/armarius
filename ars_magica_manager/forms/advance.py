@@ -39,7 +39,8 @@ from ..form_spec import DialogField
 from ..markup import escape
 from ..models import SEASONS, Character, Saga, Season, SeasonPlan, next_season
 from ..rules import laboratory_seasons as ls
-from ..rules.activities import ACTIVITIES, Outcome
+from ..rules import study
+from ..rules.activities import ACTIVITIES, Outcome, wound_may_halve
 from ..seasons import defaults, repeat
 from ..seasons.advance import Advanced
 from . import charter as charter_forms
@@ -234,6 +235,17 @@ def _interruption_fields(saga: Saga, index: int, plan: SeasonPlan) -> list[Dialo
                 "total by a third (0 to 3).",
             )
         )
+    if study.wounds_may_halve(character) and wound_may_halve(plan.activity):
+        fields.append(
+            DialogField(
+                f"wounded_{index}",
+                "Wounded a month or more of the season",
+                "check",
+                plan.wounded_month,
+                hint="At a Wound Penalty of -3 to -5 for a month or more of "
+                "the season, its Advancement Total is halved (DE p. 405).",
+            )
+        )
     fields.append(
         DialogField(
             f"lost_{index}",
@@ -275,6 +287,8 @@ def _interrupted(saga: Saga, backup: Backup, rng: Callable[[], random.Random]):
                 plan.days_away = values.get(f"days_{index}") or 0
             if f"months_{index}" in values:
                 plan.months_lost = values.get(f"months_{index}") or 0
+            if f"wounded_{index}" in values:
+                plan.wounded_month = bool(values[f"wounded_{index}"])
         return _gaps(saga, tuple(lost), backup, rng)
 
     def fields() -> list[DialogField]:

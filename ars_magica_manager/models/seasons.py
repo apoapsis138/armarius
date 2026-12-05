@@ -104,6 +104,9 @@ class SeasonPlan:
     source_quality: int | None = None
     #: Full months of the season lost to distractions (0-3).
     months_lost: int = 0
+    #: A Wound Penalty of -3 to -5 held for a month or more of the season,
+    #: which halves its Advancement Total (DE p. 405); False: healed sooner.
+    wounded_month: bool = True
     #: Teaching, training, writing and copying: whether the season is
     #: spent in the laboratory, where its Teaching and Texts
     #: Specializations help (DE p. 291).

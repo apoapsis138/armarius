@@ -10,6 +10,7 @@ from dataclasses import asdict
 from support import everything_saga, strip_markup
 
 from ars_magica_manager import seasons, storage
+from ars_magica_manager.forms import season as season_forms
 from ars_magica_manager.models import (
     Ability,
     ArtScore,
@@ -587,3 +588,93 @@ def test_wounds_halve_the_advancement_total_before_affinity():
     plan = _plan(magus, rules.PRACTICE, "ability:Latin", source_quality=4)
     # 4 halved to 2, then Affinity's x1.5 rounded up: 3.
     assert _xp(rules.outcome(magus, plan)) == [("ability:Latin", 3)]
+
+
+def test_a_wound_lasting_a_month_or_more_halves_the_season():
+    # -3 to -5 for a month or more of the season halves it (DE p. 405).
+    magus = _magus()
+    magus.wounds = Wounds(medium=1)  # -3
+    plan = _plan(magus, rules.PRACTICE, "ability:Latin", source_quality=8)
+    assert plan.wounded_month
+    worked = rules.outcome(magus, plan)
+    assert _xp(worked) == [("ability:Latin", 4)]
+    assert any("halved" in note for note in worked.notes)
+
+
+def test_a_wound_lasting_under_a_month_leaves_the_season_whole():
+    magus = _magus()
+    magus.wounds = Wounds(medium=1)  # -3
+    plan = _plan(
+        magus,
+        rules.PRACTICE,
+        "ability:Latin",
+        source_quality=8,
+        wounded_month=False,
+    )
+    worked = rules.outcome(magus, plan)
+    assert _xp(worked) == [("ability:Latin", 8)]
+    assert not any("halved" in note for note in worked.notes)
+    labels = [line.label for gain in worked.gains for line in gain.result.lines]
+    assert not any("Wounded" in label for label in labels)
+
+
+def test_plan_season_asks_how_long_only_at_minus_three_to_minus_five():
+    magus = _magus()
+    saga = Saga(id="s", name="S", characters=[magus])
+
+    def keys() -> set[str]:
+        return {f.key for f in season_forms.season_plan_fields(saga, magus, None)}
+
+    assert "wounded_month" not in keys()
+    magus.wounds = Wounds(light=2)  # -2: study is normal
+    assert "wounded_month" not in keys()
+    magus.wounds = Wounds(heavy=1)  # -5
+    assert "wounded_month" in keys()
+    magus.wounds = Wounds(heavy=1, light=1)  # -6: no study at all
+    assert "wounded_month" not in keys()
+    values = {
+        "activity": rules.PRACTICE,
+        season_forms.WHEN: "Spring 1220",
+        "wounded_month": False,
+    }
+    assert not season_forms.season_plan_from(saga, magus, values).wounded_month
+    del values["wounded_month"]
+    assert season_forms.season_plan_from(saga, magus, values).wounded_month
+    # Hidden (the wounds have changed), an earlier untick is kept.
+    unticked = _plan(magus, rules.PRACTICE, wounded_month=False)
+    assert not season_forms.season_plan_from(
+        saga, magus, values, unticked
+    ).wounded_month
+
+
+def test_the_wound_tick_shows_only_for_a_season_it_can_halve():
+    magus = _magus()
+    magus.wounds = Wounds(heavy=1)  # -5
+    saga = Saga(id="s", name="S", characters=[magus])
+    field = next(
+        f
+        for f in season_forms.season_plan_fields(saga, magus, None)
+        if f.key == "wounded_month"
+    )
+    assert field.show_if is not None
+    assert field.show_if({"activity": rules.PRACTICE})
+    assert field.show_if({"activity": rules.READ})
+    assert not field.show_if({"activity": "convalesce"})
+    assert not field.show_if({"activity": "working_season"})
+
+
+def test_the_halving_note_needs_a_gain_that_was_halved():
+    magus = _magus()
+    magus.wounds = Wounds(medium=1)  # -3
+    plan = _plan(magus, rules.PRACTICE, "ability:Latin", source_quality=8)
+    worked = rules.outcome(magus, plan)
+    assert any("halved" in note for note in worked.notes)
+    worked.gains[0].result.lines.clear()
+    assert not rules.halved_by_wounds(worked)
+
+
+def test_a_wound_at_minus_six_still_rules_out_study_however_long():
+    magus = _magus()
+    magus.wounds = Wounds(heavy=1, light=1)  # -6
+    plan = _plan(magus, rules.PRACTICE, "ability:Latin", wounded_month=False)
+    assert any("nothing productive" in p for p in rules.problems(magus, plan))
