@@ -17,13 +17,20 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QLineEdit
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QLineEdit
 from test_remote_records import Hosted
 from test_seat_view import LEAKS, hidden_saga
 
-from ars_magica_manager import joined_games, players, storage
+from ars_magica_manager import (
+    __version__,
+    joined_games,
+    players,
+    settings,
+    storage,
+    updates,
+)
 from ars_magica_manager.commands import Form
-from ars_magica_manager.gui import joined, pictures
+from ars_magica_manager.gui import joined, pictures, server_behind
 from ars_magica_manager.gui.join import JoinWindow
 from ars_magica_manager.gui.seat_chip import cut
 from ars_magica_manager.gui.themes import PALETTES
@@ -407,6 +414,74 @@ def test_a_storyguides_seat_runs_the_saga_but_not_who_may_join(
     assert main.player is not None and main.player.role == players.PLAYER
     assert not main.store.whole and not viewing.current().is_storyguide
     main.end_joined()
+
+
+def _newer_minor_found(monkeypatch: pytest.MonkeyPatch) -> str:
+    """Checks on, and a check that found the next minor release after the
+    host's (this app's) version: the version found."""
+    monkeypatch.delenv(updates.ENV_VAR, raising=False)
+    running_version = updates.parse_version(__version__)
+    assert running_version is not None
+    major, minor, _patch = running_version
+    newest = f"{major}.{minor + 1}.0"
+    settings.update_settings(**{updates.FOUND: {"version": newest}})
+    return newest
+
+
+def _server_line(main: MainWindow) -> QLabel | None:
+    page = main.page()
+    assert page is not None
+    found = page.findChild(QLabel, "server-behind")
+    return found if isinstance(found, QLabel) and found.isVisibleTo(page) else None
+
+
+@pytest.mark.usefixtures("app")
+def test_a_storyguides_seat_hears_the_server_is_behind_on_players(
+    running: Running, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The server never checks for itself: the storyguide's Players says
+    it runs an older version than the newest release, and links to the
+    help on updating it."""
+    from ars_magica_manager import viewing, virtual_tabletop
+    from ars_magica_manager.gui.help import HelpPage
+
+    newest = _newer_minor_found(monkeypatch)
+    virtual_tabletop.set_on(True)
+    host = storage.load_saga(running.hosted.saga.id)
+    anna = players.find(host, "Anna")
+    assert anna is not None
+    anna.role = players.STORYGUIDE
+    storage.save_saga(host)
+    main, dialog = _joined_window(running)
+    assert dialog.session is not None
+    joined.open_joined(main, dialog.session)
+    try:
+        main.toggle_player_view()
+        assert viewing.current().is_storyguide
+        main.page().codex.open_chapter("Chronicle")  # type: ignore[union-attr]
+        line = _server_line(main)
+        assert line is not None
+        assert f"The server runs {__version__}, and {newest} is out." in line.text()
+        line.linkActivated.emit(server_behind.HELP_LINK)
+        page = main.page()
+        assert isinstance(page, HelpPage)
+        assert page.topic_id == server_behind.HELP_TOPIC
+    finally:
+        main.end_joined()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_players_seat_has_no_server_line(
+    running: Running, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _newer_minor_found(monkeypatch)
+    main, dialog = _joined_window(running)
+    assert dialog.session is not None
+    joined.open_joined(main, dialog.session)
+    try:
+        assert main.page().findChild(QLabel, "server-behind") is None  # type: ignore[union-attr]
+    finally:
+        main.end_joined()
 
 
 @pytest.mark.usefixtures("app")

@@ -12,9 +12,9 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QLabel
 
-from ars_magica_manager import settings, updates
+from ars_magica_manager import settings, storage, updates
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.help import HelpPage
 from ars_magica_manager.gui.join import offers_update, reach_problem
@@ -22,6 +22,7 @@ from ars_magica_manager.gui.settings_window import SettingsWindow
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.updates import UpdateNotices, UpdateRow
 from ars_magica_manager.gui.window import MainWindow
+from ars_magica_manager.models import Saga
 from ars_magica_manager.remote.client import VersionMismatch
 
 NOTES = "### Pagina\n\n- **My sheet.** <b>bold</b> stays text.\n- Second.\n- Third."
@@ -116,6 +117,18 @@ def test_with_checks_off_nothing_shows() -> None:
     remember("99.0.0", NOTES)  # the suite's ARMARIUS_UPDATES=off stands
     window = _titled()
     assert window.title is not None and window.title.update_line.isHidden()
+    window.close()
+
+
+@pytest.mark.usefixtures("app", "found")
+def test_a_desktop_hosting_its_own_saga_has_no_server_line() -> None:
+    """Its own App update notice covers it."""
+    saga = Saga(id="own", name="Own")
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    for chapter in window.page().chapters():  # type: ignore[union-attr]
+        window.page().codex.open_chapter(chapter)  # type: ignore[union-attr]
+        assert window.page().findChild(QLabel, "server-behind") is None  # type: ignore[union-attr]
     window.close()
 
 

@@ -149,6 +149,9 @@ class SagaHooks(TypedDict, total=False):
     open_session: Open
     #: Opens the Host for Players window.
     open_hosting: Callable[[], None]
+    #: Draws a storyguide seat's line saying the server is behind the
+    #: newest release (gui/server_behind.py); None where there is none.
+    server_line: Callable[[], QWidget | None]
     #: Draws the Sessions section and the Scenes library, given the
     #: inspector (gui/scenes_section.py).
     sessions: SectionHook
@@ -1409,6 +1412,7 @@ class SagaPage(QWidget):
         open_familiar = hooks.get("open_familiar", _ignore)
         run = hooks.get("run", lambda _command: None)
         self.open_hosting = hooks.get("open_hosting", lambda: None)
+        self.server_line = hooks.get("server_line", lambda: None)
         open_fight = hooks.get("open_fight", _ignore)
         open_siege = hooks.get("open_siege", _ignore)
         self.saga, self.p = saga, p
@@ -1679,12 +1683,15 @@ class SagaPage(QWidget):
 
     def _who_joins(self, players: SectionHook | None) -> list[QWidget]:
         """The Players section: the host's alone; a storyguide joined from
-        a Remote seat reads why not instead (ADR 0014). The Host for Players
+        a Remote seat reads why not instead (ADR 0014), then whether the
+        server it joined is behind the newest release. The Host for Players
         row is drawn with the chapter's other action rows."""
         p = self.p
         if not viewing.current().hosts:
+            server = self.server_line()
             return [
-                text(HOSTS_ONLY_NOTE, p["dim"], serif(VALUE, italic=True), wrap=True)
+                text(HOSTS_ONLY_NOTE, p["dim"], serif(VALUE, italic=True), wrap=True),
+                *([server] if server is not None else []),
             ]
         if players is not None and viewing.reads(part=PLAYERS_SECTION):
             return [players(self.codex.inspect)]

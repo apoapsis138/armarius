@@ -180,6 +180,7 @@ from .scenes_section import sessions_and_scenes
 from .season_panel import SeasonPanel
 from .seasons import SeasonsPage
 from .seat_chip import SeatChip, cut
+from .server_behind import ServerLine
 from .session_page import SessionPage
 from .settings_window import SettingsWindow
 from .sheet_header import finish_editing
@@ -2587,12 +2588,31 @@ class MainWindow(QMainWindow):
             open_siege=self.open_siege,
             open_session=self.open_session,
             open_hosting=self.open_hosting,
+            server_line=self._server_line,
             sessions=lambda inspect: sessions_and_scenes(saga, p, self.run, inspect),
             players=lambda inspect: players_section(
                 saga, p, self.run, inspect, self.issue_invite
             ),
             handouts=lambda inspect: handouts_section(saga, p, self.run, inspect),
         )
+
+    def _server_line(self) -> QWidget | None:
+        """A storyguide seat's line on Players, saying the server it joined
+        is behind the newest release; none on a player's seat or a desktop
+        that hosts the saga itself (its own App update notice covers it)."""
+        session = self.session
+        if session is None or not joined.is_storyguide(self.player):
+            return None
+        return ServerLine(
+            self.palette_, self.update_notices, session.host_version, self.open_help_at
+        )
+
+    def open_help_at(self, topic_id: str) -> None:
+        """Open Help at `topic_id`, below the page on show."""
+        self.open_help()
+        page = self.page()
+        if isinstance(page, HelpPage):
+            page.show_topic(topic_id)
 
     def _placer(self) -> Placer:
         """What the page on show sets out itself (menu_forms.PLACES)."""

@@ -1,0 +1,1 @@
+**Told when your server is behind.** A storyguide joined to a self-hosted saga from a Remote seat now sees a line under who may join, such as "The server runs 5.3.0, and 5.4.0 is out.", with a link to the help on updating it. It needs update checks on, since the server never checks itself.

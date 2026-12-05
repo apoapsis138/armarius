@@ -2289,7 +2289,9 @@ seat needs the host's major version.
 the Update row: the app then checks only when you choose Check now, and
 shows no notice. Setting the environment variable `ARMARIUS_UPDATES=off`
 turns every check off, Check now included. A saga self-hosted on a server
-never checks.
+never checks: a storyguide who joins it from a Remote seat is told on
+[Players](help:tab-content-players) when the server runs an older version
+than the newest release this check found.
 
 **See also:** [How to update the app](help:guide-update), [Title page](help:title-page)
 

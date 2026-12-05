@@ -569,3 +569,53 @@ def seat_note(seat_version: str, ours: str = __version__) -> str:
     if mismatch(ours, seat_version) is None:
         return ""
     return f"{seat_version}, not tested with yours"
+
+
+# -- a self-hosted server behind the newest release ----------------------------
+
+
+@dataclass(frozen=True)
+class ServerBehind:
+    """A self-hosted saga's server (`host`) runs an older version than the
+    newest release the App update check found (`newest`); `new_major` when
+    that release starts a new major version."""
+
+    host: str
+    newest: str
+    new_major: bool
+
+    @property
+    def words(self) -> str:
+        """The line on the storyguide's Players. A server held at its major
+        (ARMARIUS_VERSION=5) isn't offered a new major's update, and the
+        desktop can't tell whether it is held, so a new major is named as
+        one, not as an update to click."""
+        if self.new_major:
+            major = self.newest.split(".", 1)[0]
+            return (
+                f"The server runs {self.host}, and {self.newest} is out, a new "
+                f"major version: every player moves to {major} with it. A server "
+                f"held at {self.host.split('.', 1)[0]} stays there until you "
+                "change it."
+            )
+        return (
+            f"The server runs {self.host}, and {self.newest} is out. "
+            "Update it in your server's Docker app."
+        )
+
+
+def server_behind(host: str, copy: Copy) -> ServerBehind | None:
+    """Whether the server a storyguide's seat joined, at version `host`, is
+    behind the newest release the last check found. None when checks are
+    off (as for the App update notice) or either version is unknown. The
+    server never checks for itself, so this is how the storyguide hears."""
+    if not copy.checks or not check_at_start():
+        return None
+    release = _remembered()
+    theirs = parse_version(host)
+    newest = parse_version(release.version) if release is not None else None
+    if theirs is None or newest is None or newest <= theirs:
+        return None
+    return ServerBehind(
+        version_text(theirs), version_text(newest), newest[0] > theirs[0]
+    )
