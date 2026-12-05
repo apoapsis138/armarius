@@ -255,3 +255,39 @@ def test_a_catalog_entry_is_hidden_then_offered_again():
     assert confirm.question.endswith("again?")
     confirm.apply()
     assert saga.hidden_entries == {}
+
+
+def test_a_spells_base_level_fills_its_level_and_its_live_line_its_magnitude():
+    saga = _saga()
+    ops = scf.spell_ops(saga, lambda: list(saga.spells))
+    assert ops.add is not None
+    form = ops.add()
+    assert isinstance(form, commands.Form) and form.live is not None
+    fills = {f.key: f.fills for f in form.fields() if f.fills is not None}
+    assert {"range", "duration", "target", "base_level"} <= fills.keys()
+    design = {
+        "base_level": 5,
+        "range": "Voice",
+        "duration": "Momentary",
+        "target": "Individual",
+    }
+    assert fills["base_level"](design) == {"level": 15}  # +2 magnitudes for Voice
+    assert fills["range"](design | {"base_level": None}) == {}
+    assert form.live({"technique": "Creo"}) == "[dim]Choose a Technique and a Form.[/]"
+    said = form.live({"technique": "Creo", "form": "Ignem", "level": 15})
+    assert said.endswith("  magnitude 3")
+    assert form.live({"technique": "Creo", "form": "Ignem"}).endswith("General level")
+    ritual = form.live(
+        {"technique": "Creo", "form": "Ignem", "level": 20, "ritual": True}
+    )
+    assert "pawns" in ritual
+
+
+def test_a_player_ticks_whom_they_play_but_a_storyguide_does_not():
+    saga = _saga()
+    saga.characters[0].background.player_ids.append("p1")  # Ana is played
+    plays = {f.key: f for f in scf.plays_fields(saga, None)}
+    tick = plays[f"{scf.PLAYS}c1"]
+    assert tick.label == "Plays Ana" and tick.show_if is not None
+    assert tick.show_if({"role": pl.PLAYER})
+    assert not tick.show_if({"role": pl.STORYGUIDE})

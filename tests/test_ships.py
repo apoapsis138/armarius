@@ -11,7 +11,7 @@ from ars_magica_manager import actions, ships
 from ars_magica_manager import possessions as pos
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import menu as menu_forms
-from ars_magica_manager.forms import more
+from ars_magica_manager.forms import more, ship_build
 from ars_magica_manager.forms import possession as possession_forms
 from ars_magica_manager.forms import ships as sf
 from ars_magica_manager.models import (
@@ -23,6 +23,7 @@ from ars_magica_manager.models import (
     Saga,
     Ship,
 )
+from ars_magica_manager.rules import ship_building as sb
 from ars_magica_manager.rules import ships as rules
 
 
@@ -378,6 +379,41 @@ def test_a_typed_enemy_and_losing():
     said = " ".join(form.apply(values))
     assert "A pirate slips away" in said
     assert not saga.fights
+
+
+def test_sunk_or_taken_asks_by_whom_only_when_taken():
+    saga, covenant = _saga()
+    form = _form(sf.mark_fate(saga, covenant, 0))
+    fields = {f.key: f for f in form.fields()}
+    assert fields["fate"].value == sf.AFLOAT
+    assert fields["captor"].options == [("Oculus Septentrionalis", "oculus")]
+    for key in ("by", "captor"):
+        shown = fields[key].show_if
+        assert shown is not None
+        assert shown({"fate": sf.TAKEN}) and not shown({"fate": sf.SUNK})
+
+
+def test_build_a_ship_shows_each_methods_roll_and_her_opening():
+    saga, covenant = _saga()
+    bjorn = saga.characters[0]
+    bjorn.abilities.append(Ability(sb.PROFESSION, "General", 50))
+    form = _form(ship_build.build_form(saga, covenant))
+    assert form.live is not None
+    values = _values(form)
+    assert values["builder"] == "bjorn"
+    said = form.live(values)
+    assert said.startswith("Workshop Total 6: ") and "season(s) to build her." in said
+    assert "Opened as her hull alone" in said
+    with_parts = form.live(values | {"part_mast": True})
+    assert "As a compound device with her" in with_parts
+    craft = form.live(values | {"method": sb.CRAFT_MAGIC, "ship_type": "medium_cog"})
+    assert craft.startswith("Perception + Finesse 0 + a stress die against the Ease")
+    ritual = form.live(values | {"method": sb.CREO_RITUAL})
+    assert ritual.startswith(
+        f"Intelligence + Finesse 2 + a stress die against {sb.RITUAL_EASE}."
+    )
+    bjorn.abilities.pop()
+    assert f"Bjorn Ironside has no {sb.PROFESSION}." in form.live(values)
 
 
 def test_editing_a_ship_keeps_her_fate():

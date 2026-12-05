@@ -56,6 +56,10 @@ class Ostracism(core.Step):
     """The sherds counted: the most-named magus, the sherds naming them,
     the next largest pile and every sherd cast."""
 
+    # The sherds are counted at the table, and the count changes who votes.
+    # Hold unattended takes the form as it stands: no one is ostracised.
+    storyguide_decides = True
+
     def _undo(self, tribunal: Tribunal, meeting: Meeting) -> None:
         held = _record(meeting).pop("ostracism", None)
         added = (held or {}).get("entry")

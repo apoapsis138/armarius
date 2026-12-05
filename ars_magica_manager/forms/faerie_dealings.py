@@ -111,6 +111,16 @@ def _dismissal(values: dict[str, Any]) -> str:
     return str(values.get("dismissal") or fd.CANCEL)
 
 
+def _deflecting(character: Character, values: dict[str, Any]) -> bool:
+    """Deflect ticked where it is asked: cancelling a Dismissing. A tick
+    left behind when Release was chosen counts for nothing."""
+    return (
+        _power(character, values) == fd.DISMISSING
+        and _dismissal(values) == fd.CANCEL
+        and bool(values.get("deflect"))
+    )
+
+
 def ars_fields(saga: Saga, character: Character) -> list[DialogField]:
     """What the Ars Fabulosa asks."""
     powers = fd.held_powers(character)
@@ -164,7 +174,7 @@ def ars_fields(saga: Saga, character: Character) -> list[DialogField]:
             "The being's Initiative Total",
             "int",
             0,
-            show_if=lambda v: dismissing(v) and bool(v.get("deflect")),
+            show_if=lambda v: _deflecting(character, v),
         ),
         DialogField(
             "held",
@@ -271,7 +281,7 @@ def ars_lines(saga: Saga, character: Character, values: dict[str, Any]) -> list[
     else:
         said.append("No Arcane Connection: the summons needn't penetrate.")
     said.append(f"It works on a total of {least}: a die of {max(least - base, 0)}.")
-    if power == fd.DISMISSING and values.get("deflect"):
+    if _deflecting(character, values):
         said.append(
             f"Deflecting: Quickness + Finesse {fd.deflect_total(character, applicable):+d} "
             f"+ stress die must beat Initiative {_int(values, 'initiative')}."
@@ -324,7 +334,7 @@ def ars_roll(
     ended: list[str] = []
     harm.lose_fatigue(character, long_term=False, said=ended)
     lines: list[str] = []
-    if power == fd.DISMISSING and values.get("deflect"):
+    if _deflecting(character, values):
         dice.rolling(rng, "Deflecting: Quickness + Finesse")
         quick = dice.roll(
             rng,
