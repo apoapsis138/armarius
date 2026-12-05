@@ -2,8 +2,8 @@
 # this beside the gathered pages and adds docs_dir and the menu (nav), which
 # it makes from the app's help; build the site with that tool, not with
 # mkdocs directly.
-site_name: Armarius
-site_description: A saga manager for Ars Magica 5th Edition, for the storyguide and the troupe.
+site_name: Armarius docs
+site_description: How to install Armarius, answers to common questions, and the app's Help.
 site_url: https://docs.armarius.apoapsis.me/
 repo_url: https://github.com/apoapsis138/armarius
 repo_name: apoapsis138/armarius

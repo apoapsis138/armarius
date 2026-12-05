@@ -2099,7 +2099,7 @@ Your storyguide hosts the saga on their own computer, and tonight you'll
 play from yours, over the internet.
 
 1. **Check your version.** Your Armarius needs the same major version as
-   the storyguide's, the first number (4 in 4.13.0). The title page shows
+   the storyguide's, the first number (5 in 5.0.0). The title page shows
    yours. If the two differ, joining stops and says which one to update
    (see [How to update the app](help:guide-update)); when it's yours,
    **Update** opens the Releases page. If only the second or third number

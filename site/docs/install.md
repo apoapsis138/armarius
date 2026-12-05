@@ -70,7 +70,7 @@ There's no macOS download yet. On a Mac,
 If your troupe shares a saga, move to the new version together. An older
 version still opens a saga a newer one saved, but it says so and can't
 show what only the newer one knows. Players who join with Remote seats
-need the same major version as the host, 4.x with 4.x.
+need the same major version as the host, 5.x with 5.x.
 [How to update to a new version](help/guide-update/index.md) has the
 details.
 

@@ -1,0 +1,1 @@
+**A plainer front page for the docs.** The docs site's front page now says what it's for (installing, troubleshooting and the app's own Help) and is laid out like its other pages. A Website tab on every page leads to armarius.apoapsis.me. Install and the help on Remote seats now give the current major version.

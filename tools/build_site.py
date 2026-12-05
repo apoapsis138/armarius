@@ -46,6 +46,8 @@ BUILD_SRC = ROOT / "build" / "site-src"
 BUILD_OUT = ROOT / "build" / "site"
 #: The repository, for links to files the site doesn't carry.
 REPO = "https://github.com/apoapsis138/armarius"
+#: The Armarius website, the menu's last tab: the way back from the docs.
+WEBSITE = "https://armarius.apoapsis.me/"
 #: The fonts the site is set in (the app's own, under the SIL OFL).
 FONTS = (
     "EBGaramond-wght.ttf",
@@ -433,6 +435,7 @@ def nav_yaml(book: HelpBook) -> str:
     lines += [
         f'    - "What\'s New": {WHATS_NEW_PATH}',
         f"    - About: {ABOUT_PATH}",
+        f"  - Website: {WEBSITE}",
     ]
     return "\n".join(lines) + "\n"
 
