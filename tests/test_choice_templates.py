@@ -7,6 +7,7 @@ import pytest
 
 from ars_magica_manager import catalog, creation
 from ars_magica_manager import choice_templates as ct
+from ars_magica_manager import grog_templates as gt
 from ars_magica_manager.forms import choice_templates as choice_forms
 from ars_magica_manager.forms import creation as creation_forms
 from ars_magica_manager.models import Saga, VirtueFlawInstance
@@ -444,3 +445,40 @@ def test_a_grogs_template_can_be_played_as_a_companion_with_a_story_flaw():
     assert _vf("vf_dark_secret") in madoc.virtues_flaws
     assert ("Loyal", 1) not in [(t.name, t.score) for t in madoc.personality_traits]
     assert "Played as a companion" in madoc.description.biography
+
+
+def test_a_grog_played_as_a_companion_picks_its_own_virtues_and_flaws_as_one():
+    saga = Saga(id="s", name="S", current_year=1220)
+    covenant = creation.add_covenant(saga, "Fengheld", "")
+    values = {"name": "Madoc", "covenant_id": covenant.id}
+    bull = gt.find("gt_bull")
+    assert bull is not None
+    step = choice_forms.grog_companion_steps(saga, values, bull)
+    fields = {f.key: f for f in step.fields()}
+    flaw, virtue = fields["flaw_0"], fields["virtue_0"]
+    assert (flaw.kind, flaw.label, virtue.label) == (
+        "picker",
+        "Another Flaw",
+        "Another Virtue",
+    )
+    assert flaw.hint == "A Story Flaw makes the grog a companion."
+    assert virtue.hint != flaw.hint
+    assert flaw.display is not None
+    assert flaw.display(_vf("vf_dark_secret")) == "Dark Secret"
+
+
+def test_a_recipes_live_lines_name_it_and_count_its_points():
+    saga = Saga(id="s", name="S", current_year=1220)
+    magus = ct.find("ct_quick_magus")
+    assert magus is not None
+    form = choice_forms.choice_template_form(saga, magus, lambda _choices: None)
+    assert form.live is not None
+    said = form.live(PICKS["ct_quick_magus"]).split("\n")
+    assert said[0].startswith(f"[b]{magus.name}[/] (")
+    assert said[1] == ct.tally_line(
+        magus, ct.chosen(magus, choice_forms.choices_from(magus, PICKS[magus.id]))
+    )
+    banco = next(t for t in SAMPLES if t.id.startswith("ct_banco"))
+    sample = choice_forms.choice_template_form(saga, banco, lambda _choices: None)
+    assert sample.live is not None
+    assert f"At {banco.age}: " in sample.live(_sample_values(banco))

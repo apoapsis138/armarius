@@ -3,10 +3,11 @@
 and Saga Content's Goods tab's core (forms/goods.py)."""
 
 from dataclasses import asdict
+from typing import Any
 
 import pytest
 
-from ars_magica_manager import catalog
+from ars_magica_manager import catalog, form_spec
 from ars_magica_manager import goods as gd
 from ars_magica_manager import saga_content as sc
 from ars_magica_manager.commands import Confirm, Form, Refuse
@@ -462,3 +463,63 @@ def test_the_sagas_goods_and_purities_are_saved():
     loaded = Saga.from_dict(asdict(saga))
     assert loaded.custom_goods == saga.custom_goods
     assert loaded.good_purities == saga.good_purities
+
+
+# -- through the form's own fields --
+
+
+def _answer(form: Any, typed: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
+    """The values `form` saves with `typed` over its fields' own, shown
+    fields only, and its validation's refusal (or None)."""
+    assert isinstance(form, Form)
+    fields = form.fields()
+    raw = {f.key: f.value for f in fields} | typed
+    shown = [f for f in fields if f.kind != "info" and form_spec.shown(f, raw)]
+    values = form_spec.result(shown, lambda f: raw[f.key])
+    problem = form.validate(values) if form.validate else None
+    return values, problem
+
+
+def _save(form: Any, typed: dict[str, Any]) -> Any:
+    values, problem = _answer(form, typed)
+    assert problem is None, problem
+    return form.apply(values)
+
+
+def test_the_good_form_asks_a_commoditys_prices_or_a_common_goods_pence():
+    saga = _saga()
+    ops = gf.ops(saga)
+    form = ops.add()
+    values, _ = _answer(form, {"name": "Amber"})
+    assert {"commodity_class", "sold_by", "standard"} <= values.keys()
+    assert "pence" not in values  # a commodity, until Priced says each
+    values, problem = _answer(form, {"name": "Rope", "kind": COMMON})
+    assert "standard" not in values and problem == "Give the standard price in pence."
+    _save(form, {"name": "Rope", "kind": COMMON, "pence": "4"})
+    [rope] = saga.custom_goods
+    assert (rope.kind, rope.pence, rope.sold_by) == (COMMON, (4.0, 4.0), "each")
+    edit = ops.edit(_index(saga, "Rope"))
+    assert isinstance(edit, Form)
+    starts = {f.key: f.value for f in edit.fields()}
+    # "Sold by" is a commodity's field, hidden for a common good, so it
+    # starts at its default rather than the good's "each".
+    assert (starts["kind"], starts["pence"], starts["sold_by"]) == (COMMON, 4.0, "ton")
+    _save(edit, {"kind": COMMODITY, "standard": "12", "pence": ""})
+    assert saga.custom_goods[0].prices == ("", "12", "", "")
+
+
+def test_the_lists_title_and_an_inspectors_heading():
+    saga = _saga()
+    assert gf.title(saga) == f"Goods ({len(gd.listed(saga))})"
+    assert gf.inspector_title(saga, _index(saga, "Grain")) == (
+        "Grain",
+        "Bulk good  ·  sold by the ton",
+    )
+    longbow = gf.inspector_title(saga, _index(saga, "Longbow"))
+    assert longbow == ("Longbow", "Common good  ·  each")
+    saga.custom_goods.append(
+        GoodDef(id="custom_good_rope", name="Rope", kind=COMMON, pence=(4, 4))
+    )
+    assert gf.inspector_title(saga, _index(saga, "Rope"))[1].endswith(
+        "  ·  the saga's own"
+    )

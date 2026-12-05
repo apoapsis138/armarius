@@ -116,6 +116,18 @@ def test_the_saga_and_a_session_keep_scenes_and_older_saves_load_with_none():
     assert Session.from_dict({"id": "old"}).scenes == []
 
 
+def test_a_scenes_regulars_are_named_once_each_and_a_gone_one_said_so():
+    saga = _saga()
+    add = _library(saga).add
+    assert add is not None
+    regulars = _fields(add())["regulars"]
+    assert regulars.display is not None and regulars.items is not None
+    refs = ["characters:gus", "creatures:wolf", "characters:gus", "characters:gone"]
+    assert regulars.display(refs) == "Gus; Grey Wolf; (gone)"
+    assert regulars.display([]) == "(none)"
+    assert regulars.items.row("creatures:wolf") == "Grey Wolf"
+
+
 def test_a_scene_at_a_typed_place_keeps_its_typed_aura():
     saga = _saga()
     scene = _add_scene(saga, where=None, place_name="A glade", aura=2, realm="Faerie")

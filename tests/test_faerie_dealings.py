@@ -2,8 +2,9 @@
 pp. 25-29) and the Ars Fabulosa's bargaining powers (pp. 131-134)."""
 
 import random
+from typing import Any
 
-from ars_magica_manager import deeds
+from ars_magica_manager import deeds, form_spec
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import faerie_dealings as forms
@@ -290,6 +291,33 @@ def test_ars_fabulosa_form_rolls_spends_fatigue_and_keeps_a_diary():
     assert who.diary[-1].name == "Ars Fabulosa: (Faerie) Summoning"
     who.fatigue_level = "unconscious"
     assert "Fatigue" in (form.validate({**values, "might": 8}) or "")
+
+
+def test_ars_fabulosa_asks_what_is_dismissed_only_for_dismissing():
+    saga = _saga()
+    who = saga.character("b")
+    assert who is not None
+    who.abilities.append(Ability("Dismissing", xp=0, xp_table="art"))
+    fields = forms.ars_fields(saga, who)
+
+    def shown(values: dict[str, Any]) -> set[str]:
+        return {f.key for f in fields if form_spec.shown(f, values)}
+
+    dismissal = {"dismissal", "effect_level", "dismissed", "deflect"}
+    assert not dismissal & shown({"power": fd.BONDING})
+    assert dismissal <= shown({"power": fd.DISMISSING})
+    released = shown({"power": fd.DISMISSING, "dismissal": fd.RELEASE})
+    assert "effect_level" not in released and "deflect" not in released
+    deflecting = {"power": fd.DISMISSING, "deflect": True}
+    assert "initiative" in shown(deflecting)
+    assert any("Deflecting:" in line for line in forms.ars_lines(saga, who, deflecting))
+    # Deflect ticked, then Release chosen: the box hides, and so does
+    # all that goes with it.
+    released = {**deflecting, "dismissal": fd.RELEASE}
+    assert "initiative" not in shown(released)
+    assert not any(
+        "Deflecting:" in line for line in forms.ars_lines(saga, who, released)
+    )
 
 
 def test_bargain_form_moves_the_trait_or_adds_the_broken_one():
