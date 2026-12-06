@@ -1527,6 +1527,13 @@ def _plan_handouts(job: _Import) -> None:
         # line is kept while that line is here.
         story = job.link(NEIGHBOUR, handout.story_id) or handout.story_id
         handout.story_id = story if story in stories else ""
+        # Each picture's map or character follows its new id; one not here
+        # is no one's, and the picture is named after whoever has the file.
+        for picture in handout.pictures:
+            if picture.folder == MAPS:
+                picture.holder_id = job.map_map.get(picture.holder_id, "")
+            elif picture.holder_id:
+                picture.holder_id = job.link(CHARACTER, picture.holder_id) or ""
         job.plan.handouts.append(handout)
 
 

@@ -220,7 +220,10 @@ def why_not_handout(
     about_kept = kept is not None and handout.about == kept.about
     if handout.about and not about_kept and saga.character(handout.about) is None:
         return "A Handout is about a character of the saga."
+    # A picture's holder, when it names one, is a map or character with that
+    # file; an older seat's names none.
     known = {ref for _, _, ref in handouts.picture_choices(saga)}
+    known |= {handouts.file_ref(ref) for ref in known}
     known |= {handouts.picture_ref(p) for p in (kept.pictures if kept else [])}
     if any(handouts.picture_ref(p) not in known for p in handout.pictures):
         return "A Handout's pictures are ones the saga already has."

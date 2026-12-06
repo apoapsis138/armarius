@@ -157,10 +157,12 @@ MedallionSet = Literal[
 class HandoutPicture:
     """One of a written Handout's pictures: a file in one of the picture
     folders (picture_files.KINDS: a portrait, a map, or a handout's own
-    picture)."""
+    picture), and the id of the character or map it was chosen as, since
+    two may share one file ("" for a handout's own, and in older saves)."""
 
     folder: str
     name: str
+    holder_id: str = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> HandoutPicture:

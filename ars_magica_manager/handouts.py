@@ -137,8 +137,16 @@ def links_of(
 
 
 def picture_ref(picture: HandoutPicture) -> str:
-    """A picture as a form's list holds it: "folder:name"."""
-    return f"{picture.folder}:{picture.name}"
+    """A picture as a form's list holds it: "folder:name", and ":holder"
+    after it when it was chosen as a character's or a map's."""
+    holder = f":{picture.holder_id}" if picture.holder_id else ""
+    return f"{picture.folder}:{picture.name}{holder}"
+
+
+def file_ref(ref: str) -> str:
+    """A form's picture reference without its holder: the file alone."""
+    folder, _, rest = ref.partition(":")
+    return f"{folder}:{rest.partition(':')[0]}"
 
 
 def new_picture_ref(path: Path) -> str:
@@ -147,13 +155,14 @@ def new_picture_ref(path: Path) -> str:
 
 
 def picture_from(ref: str) -> HandoutPicture | None:
-    """The picture a form's "folder:name" reference names, or None when it
-    isn't one: an unknown folder, or a name that isn't a picture's bare
-    file name (picture_files.safe_name)."""
-    folder, _, name = ref.partition(":")
+    """The picture a form's "folder:name[:holder]" reference names, or None
+    when it isn't one: an unknown folder, or a name that isn't a picture's
+    bare file name (picture_files.safe_name)."""
+    folder, _, rest = ref.partition(":")
+    name, _, holder = rest.partition(":")
     if picture_files.kind(folder) is None or not picture_files.safe_name(name):
         return None
-    return HandoutPicture(folder, name)
+    return HandoutPicture(folder, name, holder)
 
 
 def new_picture(source: Path) -> HandoutPicture | None:
@@ -217,18 +226,20 @@ def pictures_from(refs: list[str]) -> list[HandoutPicture]:
 
 
 def picture_choices(saga: Saga) -> list[tuple[str, str, str]]:
-    """The pictures already in the saga, as (kind, label, "folder:name"):
+    """The pictures already in the saga, as (kind, label, picture_ref):
     the maps', the portraits, then the handouts' own, each once, each
-    kind as Choose a Picture filters them ("Maps")."""
+    kind as Choose a Picture filters them ("Maps"). A map's or portrait's
+    is listed for each map or character that has it, by its own name,
+    though two share one file."""
     found: dict[str, tuple[str, str]] = {}
     for atlas_map in saga.maps:
         if atlas_map.picture:
-            found.setdefault(f"{MAPS}:{atlas_map.picture}", (MAPS, atlas_map.name))
+            mine = HandoutPicture(MAPS, atlas_map.picture, atlas_map.id)
+            found.setdefault(picture_ref(mine), (MAPS, atlas_map.name))
     for character in saga.characters:
         if character.portrait:
-            found.setdefault(
-                f"{PORTRAITS}:{character.portrait}", (PORTRAITS, character.name)
-            )
+            mine = HandoutPicture(PORTRAITS, character.portrait, character.id)
+            found.setdefault(picture_ref(mine), (PORTRAITS, character.name))
     for handout in saga.handouts:
         for picture in handout.pictures:
             if picture.folder == HANDOUTS:
@@ -244,17 +255,19 @@ def picture_choices(saga: Saga) -> list[tuple[str, str, str]]:
 
 
 def picture_name(saga: Saga, picture: HandoutPicture) -> str:
-    """What a picture is called: its map's or portrait's owner, else its
-    file name."""
+    """What a picture is called: the map or character it was chosen as,
+    while that still has the file; else the first that has it (an older
+    save's picture keeps no holder); else its file name."""
+    holders: list[tuple[str, str]] = []
     if picture.folder == MAPS:
-        found = next((m for m in saga.maps if m.picture == picture.name), None)
-        if found is not None:
-            return found.name
-    if picture.folder == PORTRAITS:
-        held = next((c for c in saga.characters if c.portrait == picture.name), None)
-        if held is not None:
-            return held.name
-    return picture.name
+        holders = [(m.id, m.name) for m in saga.maps if m.picture == picture.name]
+    elif picture.folder == PORTRAITS:
+        holders = [
+            (c.id, c.name) for c in saga.characters if c.portrait == picture.name
+        ]
+    own = next((h for h in holders if h[0] == picture.holder_id), None)
+    named = own or (holders[0] if holders else None)
+    return named[1] if named is not None else picture.name
 
 
 def ref_name(saga: Saga, ref: str) -> str:
