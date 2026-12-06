@@ -79,19 +79,35 @@ def _may_send_map(_saga: Saga, player: Player, record: str) -> bool:
 def _may_send_portrait(saga: Saga, player: Player, record: str) -> bool:
     """A portrait is its character's: sent by a seat that may change the
     character (players.may_change_as, as for the character's own change)."""
-    kind, _, key = record.partition(":")
-    character = saga.character(key) if kind == "characters" else None
+    key = picture_files.character_of(record)
+    character = saga.character(key) if key is not None else None
     return character is not None and players.may_change_as(
         saga, viewing.viewer_for(player), character
     )
 
 
+@dataclass(frozen=True)
+class Sendable:
+    """Who may send a kind of picture for which record, and what a seat
+    tells its person when they may not (asked before sending, so nothing
+    the host would refuse goes up)."""
+
+    may: MaySend
+    refused: str
+
+
 #: Which kinds a seat may send a picture of, and who may send one for
 #: which record. Pattern: a Registry of Strategies, one check per kind.
-SENDABLE: dict[str, MaySend] = {
-    picture_files.MAPS: _may_send_map,
-    picture_files.PORTRAITS: _may_send_portrait,
+SENDABLE: dict[str, Sendable] = {
+    picture_files.MAPS: Sendable(
+        _may_send_map, "Only a storyguide may give the Atlas a map."
+    ),
+    picture_files.PORTRAITS: Sendable(
+        _may_send_portrait, "You may change only your own characters' portraits."
+    ),
 }
+#: What a seat is told of a kind no seat sends.
+NOT_SENDABLE = "That picture can't be sent to the host."
 
 #: What a seat is told when the host can't write the picture.
 HOST_CANT_KEEP = "The host couldn't keep the picture: its disk may be full."
@@ -157,15 +173,15 @@ class HostPictures:
         return Reply(NOT_KEPT, {"why": why})
 
     def _may_send(self, session: Session, folder: str, record: str) -> bool:
-        may_send = SENDABLE.get(folder)
-        if may_send is None:
+        sendable = SENDABLE.get(folder)
+        if sendable is None:
             return False
         try:
             saga = storage.load_saga(self._saga_id)
         except OSError, ValueError:
             return False
         player = players.player_by_id(saga, session.player_id)
-        return player is not None and may_send(saga, player, record)
+        return player is not None and sendable.may(saga, player, record)
 
     def head(self, session: Session, body: Body) -> Reply:
         """`picture_up`: what is coming, and its first piece."""
@@ -185,12 +201,7 @@ class HostPictures:
         kind = picture_files.kind(upload.folder)
         assert kind is not None  # SENDABLE names kinds only
         if upload.size > kind.cap:
-            return self._not_kept(
-                session,
-                upload.logged,
-                f"That picture is larger than {kind.megabytes()}, the most a "
-                f"{kind.noun} may be: make it smaller and try again.",
-            )
+            return self._not_kept(session, upload.logged, kind.too_large())
         if session.pictures_sent + upload.size > SIGN_IN_CAP:
             return self._not_kept(session, upload.logged, PAST_SIGN_IN_CAP)
         first = piece(body["data"])

@@ -35,9 +35,18 @@ PORTRAITS, MAPS, HANDOUTS = paths.PORTRAITS, paths.MAPS, paths.HANDOUTS
 SAGA_RECORD = "saga"
 
 
+_CHARACTER = "characters:"
+
+
 def character_record(character_id: str) -> str:
     """What a character's portrait is for, as a PictureKeeper is told."""
-    return f"characters:{character_id}"
+    return f"{_CHARACTER}{character_id}"
+
+
+def character_of(record: str) -> str | None:
+    """The character id a portrait's record names (character_record), or
+    None for a record that names no character."""
+    return record.removeprefix(_CHARACTER) if record.startswith(_CHARACTER) else None
 
 
 #: A megabyte, as the kinds' caps count them.
@@ -62,6 +71,13 @@ class PictureKind:
     def megabytes(self) -> str:
         return f"{self.cap // MB} MB"
 
+    def too_large(self) -> str:
+        """What a picture over the cap is told."""
+        return (
+            f"That picture is larger than {self.megabytes()}, the most a "
+            f"{self.noun} may be: make it smaller and try again."
+        )
+
 
 #: Every kind of Picture, by folder. Pattern: Registry, so a new kind of
 #: record with pictures (a handout) is one entry here. A hand-drawn map is
@@ -85,6 +101,8 @@ def kind(folder: str) -> PictureKind | None:
 
 #: The kinds of picture a portrait or map can be.
 SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif")
+#: The kinds a new picture may be, kept by its hash (store_local).
+KEPT_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp")
 
 #: Names Windows keeps for devices, whatever follows the dot.
 _DEVICES = frozenset(

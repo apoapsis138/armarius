@@ -146,7 +146,10 @@ def _anna_and_another(hosted: Hosted) -> tuple[str, str]:
     """A character of Anna's as a player, and one not hers, as a
     portrait's record."""
     own, other = hosted.saga.characters[:2]
-    return f"characters:{own.id}", f"characters:{other.id}"
+    return (
+        picture_files.character_record(own.id),
+        picture_files.character_record(other.id),
+    )
 
 
 async def test_a_player_sends_their_own_characters_portrait(as_player: Hosted) -> None:

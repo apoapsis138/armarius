@@ -44,9 +44,11 @@ computer. Click it again and a question offers **Choose Another** or **Remove**
 WebP picture of up to 5 MB. The app keeps a copy in the save folder's
 `portraits` folder, so moving or deleting the original doesn't lose it.
 In a Joined game the picture goes up to the host instead, who keeps it,
-so every seat sees it: a player may choose portraits for their own
-characters only, and a storyguide for anyone's. If the host doesn't take
-it, the portrait stays as it was and you're told why.
+so every seat sees it and no copy stays on your computer. While it goes
+the window says it is sending the picture to the host. A player may
+choose portraits for their own characters only, and a storyguide for the
+characters they run. If the host doesn't take it, the portrait stays as
+it was and you're told why.
 
 With no portrait, the frame shows the House symbol. A hedge wizard has
 their tradition's symbol instead, the first of their traditions if they

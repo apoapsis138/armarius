@@ -23,8 +23,8 @@ from PySide6.QtWidgets import QDialog
 from .. import __version__, joined_games, players, undo_season, updates
 from ..joined_games import JoinedGame
 from ..models import Player, Saga
-from ..picture_files import MAPS, PORTRAITS, PictureNotKept
-from ..remote.picture_up import SENDABLE
+from ..picture_files import PictureNotKept
+from ..remote.picture_up import NOT_SENDABLE, SENDABLE
 from ..saga_store import LocalStore, Refreshed, RemoteStore, Saved
 from .forms import ConfirmDialog
 
@@ -92,13 +92,6 @@ def _in_background(work: Callable[[], Any]) -> Future[Any]:
 SENDING_PICTURE = "Sending the picture to the host…"
 #: How often (ms) the window looks whether the picture has gone.
 SENDING_POLL_MS = 50
-#: What a player's seat is told on giving the Atlas a map: only a
-#: storyguide's seat may send one up.
-NOT_A_STORYGUIDE = "Only a storyguide may give the Atlas a map."
-#: ... and on choosing a portrait for a character they may not change.
-NOT_THEIR_CHARACTER = "You may change only your own characters' portraits."
-#: What a seat is told when the host would refuse what it sends, by kind.
-NOT_SENDABLE = {MAPS: NOT_A_STORYGUIDE, PORTRAITS: NOT_THEIR_CHARACTER}
 
 
 class _HoldInput(QObject):
@@ -131,25 +124,22 @@ class _HoldInput(QObject):
 def keep_picture(window: MainWindow, folder: str, record: str, data: bytes) -> str:
     """The window's PictureKeeper (picture_files.py): kept on this computer,
     or, in a Joined game, sent up to the host: a map from a storyguide's
-    seat, a portrait from a seat that may change its character (the host's
-    own check, picture_up.SENDABLE, so nothing it would refuse is sent;
-    NOT_SENDABLE says why). The send runs on a thread of its own while the window goes on drawing, with
-    the wait cursor and a note, but takes no clicks, keys or closing, and no
-    talk with the host starts meanwhile (`window.sending`): the form waiting
-    on it changes the saga once it is done. PictureNotKept, saying why, as
-    the store raises it."""
+    seat, a portrait from a seat that may change its character, asked as
+    the host asks (picture_up.SENDABLE), so nothing it would refuse is sent.
+    The send runs on a thread of its own while the window goes on drawing,
+    with the wait cursor and a note, but takes no clicks, keys or closing,
+    and no talk with the host starts meanwhile (`window.sending`): the form
+    waiting on it changes the saga once it is done. PictureNotKept, saying
+    why, as the store raises it."""
     store = window.store
     if not isinstance(store, RemoteStore):
         return store.store_picture(folder, record, data)
-    may_send = SENDABLE.get(folder)
+    sendable = SENDABLE.get(folder)
+    if sendable is None:
+        raise PictureNotKept(NOT_SENDABLE)
     player, saga = window.player, window.saga
-    if (
-        may_send is None
-        or player is None
-        or saga is None
-        or not may_send(saga, player, record)
-    ):
-        raise PictureNotKept(NOT_SENDABLE.get(folder, NOT_A_STORYGUIDE))
+    if player is None or saga is None or not sendable.may(saga, player, record):
+        raise PictureNotKept(sendable.refused)
     application = QGuiApplication.instance()
     held = _HoldInput()
     window.sending = True

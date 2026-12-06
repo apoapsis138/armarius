@@ -85,7 +85,9 @@ def test_only_pictures_are_taken_and_the_portrait_stays(tmp_path: Path) -> None:
     saga = _sample_saga_with_covenant()
     magus = saga.characters[0]
     step = portraits.portrait(saga, magus)
-    assert isinstance(step, ChooseFile) and ".jpg" in step.suffixes
+    assert isinstance(step, ChooseFile)
+    # Offered only the pictures a portrait may be.
+    assert sorted((step.suffix, *step.more)) == [".jpeg", ".jpg", ".png", ".webp"]
     magus.portrait = "kept.png"
     notes = tmp_path / "notes.txt"
     notes.write_text("hello")
@@ -109,9 +111,28 @@ def test_a_portrait_the_keeper_wont_take_leaves_it_as_it_was(tmp_path: Path) -> 
     assert isinstance(refused, Refuse) and plain(refused.why) == (
         "The host is too busy."
     )
-    assert asked == [(picture_files.PORTRAITS, f"characters:{magus.id}")]
+    assert asked == [
+        (picture_files.PORTRAITS, picture_files.character_record(magus.id))
+    ]
     assert magus.portrait == ""
     assert not list(storage.portraits_dir().glob("*"))
+
+
+def test_a_picture_over_a_portraits_cap_isnt_read_or_kept(tmp_path: Path) -> None:
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    big = tmp_path / "big.png"
+    with big.open("wb") as handle:
+        handle.truncate(5 * picture_files.MB + 1)
+    asked: list[str] = []
+
+    def keeping(folder: str, record: str, data: bytes) -> str:
+        asked.append(record)
+        return picture_files.keep_local(folder, record, data)
+
+    refused = portraits.set_portrait(saga, magus, big, keeping)
+    assert isinstance(refused, Refuse) and "5 MB" in plain(refused.why)
+    assert asked == [] and magus.portrait == ""
 
 
 def test_the_portrait_question_keeps_a_bracketed_name(app, tmp_path):

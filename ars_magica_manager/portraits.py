@@ -18,8 +18,9 @@ from .commands import Answer, ChooseFile, Command, Confirm, Refuse
 from .markup import escape
 from .models import Character, Saga
 from .picture_files import (
+    KEPT_SUFFIXES,
+    KINDS,
     PORTRAITS,
-    SUFFIXES,
     PictureKeeper,
     PictureNotKept,
     character_record,
@@ -56,8 +57,11 @@ def set_portrait(
     """Keep `picture` as the character's portrait, in place of any they
     had: by `keep` (the window's saga store: this computer's portraits
     folder, named by the picture's hash, or a Joined game's host). Why not,
-    with the portrait left as it was, when it can't be read or isn't kept."""
+    with the portrait left as it was, when it can't be read, is larger than
+    a portrait may be (not read at all) or isn't kept."""
     try:
+        if picture.stat().st_size > KINDS[PORTRAITS].cap:
+            return Refuse(NOT_CHANGED, escape(KINDS[PORTRAITS].too_large()))
         data = picture.read_bytes()
         name = keep(PORTRAITS, character_record(character.id), data)
     except OSError:
@@ -96,10 +100,10 @@ def choose_picture(
 ) -> ChooseFile:
     return ChooseFile(
         f"A portrait of {escape(character.name)}",
-        SUFFIXES[0],
+        KEPT_SUFFIXES[0],
         _pictures_folder(),
         lambda picture: set_portrait(saga, character, picture, keep),
-        more=SUFFIXES[1:],
+        more=KEPT_SUFFIXES[1:],
     )
 
 
@@ -113,9 +117,8 @@ def portrait(
     if not character.portrait:
         return choose_picture(saga, character, keep)
     return Confirm(
-        f"Choose another picture for {escape(character.name)}'s portrait (it is "
-        "copied into the save folder, or in a Joined game sent to the host), or "
-        "remove the portrait (the sheet then shows the House symbol)?",
+        f"Choose another picture for {escape(character.name)}'s portrait (a copy "
+        "is kept with the saga), or remove the portrait (the sheet then shows the House symbol)?",
         lambda: choose_picture(saga, character, keep),
         yes_label="Choose Another",
         title=f"Portrait of {escape(character.name)}",
