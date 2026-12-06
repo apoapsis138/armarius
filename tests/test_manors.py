@@ -258,7 +258,7 @@ def test_a_stable_befitting_its_owner_is_free_kennels_and_mews_always_pay():
 
 def test_a_landed_knight_keeps_standard_stables_free_and_pays_for_superior():
     # A knight's row is Standard; one who keeps Superior pays 2 pounds a
-    # horse (LoM pp. 59-60; the landed noble is the knight, p. 102).
+    # horse (LoM pp. 59-60). The app's least title takes the knight's row.
     saga = _saga()
     knight = _lord(saga)
     knight.details["title"] = "landed"

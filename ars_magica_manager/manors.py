@@ -639,9 +639,10 @@ TABLES: dict[str, dict[str, Grade]] = {
 
 #: The stable a lord keeps at no cost, by his title (p. 59: a knight's
 #: Standard, an earl's Excellent; a knight who keeps Superior pays for it).
-#: A landed noble is the knight's rank (p. 102), so Standard; the app takes
-#: a baron's, count's or duke's to be a great noble's. A covenant's is
-#: Standard too (anything better costs it).
+#: Where nobility starts varies by kingdom (p. 30), so the app takes its
+#: least title, a landed noble, at the table's knight row, Standard, and a
+#: baron's, count's or duke's at a great noble's ("greater baron or
+#: higher", p. 31). A covenant's is Standard too (anything better costs it).
 FREE_STABLE: dict[str, str] = {
     "landed": "Standard",
     "baron": "Excellent",
