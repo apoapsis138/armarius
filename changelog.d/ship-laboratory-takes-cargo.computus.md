@@ -1,1 +1,0 @@
-**A laboratory aboard takes a ship's cargo.** As the book says, a ship's laboratory costs her 25 tons of carrying weight, and 25 more for each point of the lab's Size above 0. Cargo left on Add or Edit Ship and her details now count it, and a ship too small for her laboratory can't take it aboard.

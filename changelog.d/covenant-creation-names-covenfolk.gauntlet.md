@@ -1,1 +1,0 @@
-**A covenant's Review names the Covenfolk chapter.** The advice on servants and teamsters, and Add the baseline's people, now name the covenant page's Covenfolk chapter instead of an Inhabitants tab it doesn't have. Move to In Play's question cites Covenants p. 56 for its rate of one Build Point to 10 pounds.

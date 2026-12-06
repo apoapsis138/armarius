@@ -1,1 +1,0 @@
-**A familiar's bond keeps off Acclimation.** A magic creature that a magus's Link names as their familiar now shows, under "Magic being" in its Nature section, that its bond keeps off Acclimation while it lasts (Realms of Power: Magic p. 53). A Link note saying the bond is former or broken leaves it out.

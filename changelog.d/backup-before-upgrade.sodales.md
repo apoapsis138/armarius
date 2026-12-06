@@ -1,1 +1,0 @@
-**A backup before an upgrade.** A self-hosted saga's server now backs the saga up the first time a newer version opens it, before letting anyone in, named for the version it came from. A restart takes no second one, and if the backup can't be made the server stops and says why. "A newer version" says how to go back.

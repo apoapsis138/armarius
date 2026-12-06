@@ -1,1 +1,0 @@
-**The release steps include the website.** The release script and CONTRIBUTING now end with one more step: setting the new version on the website, whose home page shows it on the card a shared link displays.

@@ -1,1 +1,0 @@
-**A quiet close.** Closing Armarius after a sound has played no longer sends a burst of distorted noise through the speakers or headphones: the silence it keeps playing to keep Bluetooth devices awake now stops before the app quits.

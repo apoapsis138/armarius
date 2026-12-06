@@ -1,1 +1,0 @@
-**Long notes no longer hide a creature's Characteristic cards.** What the books make of its kind (As a demon, Magic being...) now has a Nature section in the Traits chapter, so the header keeps to short facts. In a window too short for those, the cards keep their row and the facts are cut short.

@@ -1,1 +1,0 @@
-**Magic Resistance moves with the magus.** It counts the aura where they are, as their casting does: a Divine aura of 4 takes 12. The cast at a glance, Open a Tunnel's target and a blight now count it, the playing Scene's while present, else Current Location's or home's, where before they counted no aura at all.

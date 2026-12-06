@@ -1,1 +1,0 @@
-**Shared pictures keep their own names.** When two characters have the same portrait, or two maps the same picture, a Handout's Choose a Picture now lists each one under its own name, and the Handout names the picture after the one you chose.

@@ -1,1 +1,0 @@
-**A saga with a word the app doesn't know still opens.** A saga, import or pack holding a value outside a field's choices, such as a book type or an income kind, now opens with that value reset, and a note lists each one. Books that older packs gave the type "Summa" are now Art or Ability Summae.

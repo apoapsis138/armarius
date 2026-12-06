@@ -172,9 +172,11 @@ def test_a_pinned_host_is_told_to_take_the_new_compose_file() -> None:
     guide = " ".join(_text(HELP_DIR / "guides-4.md").split())
     pinned = guide.split("**A server set up with a version.**", 1)[1].split("###", 1)[0]
     assert "`compose.yaml`" in pinned and "Compose configuration" in pinned
-    fragment = _text(ROOT / "changelog.d" / "one-click-server-updates.castellum.md")
-    assert "`compose.yaml`" in fragment
-    assert "ARMARIUS_VERSION" not in fragment
+    changelog = _text(ROOT / "CHANGELOG.md")
+    entry = changelog.split("**Self-hosted updates in one click.**", 1)[1]
+    entry = entry.split("\n", 1)[0]
+    assert "`compose.yaml`" in entry
+    assert "ARMARIUS_VERSION" not in entry
 
 
 def test_no_deploy_file_still_says_never_latest() -> None:

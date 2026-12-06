@@ -1,1 +1,0 @@
-**Casting and the lab show their working too.** Cast a Power, the galdor songs, Certamen, Craft by Magic, Cast in a Lacuna and the Ars Goetia draw the standard roll card. A certamen duel is one card for both sides, and its Initiative follows combat's: a botch counts as 0, a tie is rolled again.

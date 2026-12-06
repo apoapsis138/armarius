@@ -1,1 +1,0 @@
-**A storyguide's new map reaches the whole troupe.** In a Joined game, a map a storyguide gives the Atlas from a Remote seat goes up to the host, who keeps it, so every seat sees it. If the host doesn't take it, the map stays as it was and you're told why. Players' seats can't add maps.

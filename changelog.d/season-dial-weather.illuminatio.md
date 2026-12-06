@@ -1,1 +1,0 @@
-**Leaves and snow on the season dial.** When the season turns, the dial first shows the season just ended with its weather: maple leaves tumbling in autumn, snowflakes in winter. As the wheel turns, the old weather gives way to the new season's, which keeps falling until the dial fades. Undo Season turns it back, from the undone season.

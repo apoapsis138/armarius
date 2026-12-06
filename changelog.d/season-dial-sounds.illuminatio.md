@@ -1,1 +1,0 @@
-**Each season's own sound when the season turns.** Birdsong for spring, wind chimes for summer, crows over a breeze for autumn and a howling wind for winter play as the dial turns, in place of the wax seal; Undo Season plays the season the saga is back in. With Reduce motion on, the sound alone marks the turn.

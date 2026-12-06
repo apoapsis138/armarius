@@ -1,1 +1,0 @@
-**Hibernia's ring-fort Hall is round.** The Hall for a Hibernian Tribunal was drawn as a long oval. Now the covenants sit in rows all the way round the Lia Fáil, inside a round rampart, each covenant's banner on the bank behind its seats. Being taller, it is drawn a little smaller in a short window.

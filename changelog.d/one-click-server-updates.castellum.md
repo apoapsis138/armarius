@@ -1,1 +1,0 @@
-**Self-hosted updates in one click.** A self-hosted server now follows the newest release, and a UGREEN NAS's Docker app shows it as Updatable. A server set up with a version number keeps it until it takes this release's `compose.yaml` once (Help's "A newer version" has the steps, and how to hold a major). Each image is now signed.

@@ -1,1 +1,0 @@
-**Puissant counts in an Ability with no score.** An Ability anyone may try, such as Stealth, Ride or a creature's Penetration, is used at 0 plus its Puissant bonus, in a roll from the sheet and in totals that count Puissant. An asterisked Ability with no score, such as Magic Theory or Chirurgy, still gives nothing (DE pp. 105, 157).

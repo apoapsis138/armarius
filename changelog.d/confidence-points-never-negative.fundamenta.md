@@ -1,1 +1,0 @@
-**Confidence Points can't go below none.** Character info refuses negative Confidence Points, and spending more than a character holds leaves none rather than a debt. A saga saved with negative Confidence Points opens with none.

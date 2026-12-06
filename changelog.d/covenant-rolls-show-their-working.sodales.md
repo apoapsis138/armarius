@@ -1,1 +1,0 @@
-**Covenant, manor and town rolls show their working.** At a Session, Covers, Command the Beast, Sell Finished Goods, the Court Roll, Turbulence, a ship's Stress Check and Ship Combat, Open a Tunnel and the hunt get the standard roll card: each term, the die, the total against the Ease Factor or the other side's roll, and what it means.
