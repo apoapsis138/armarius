@@ -89,6 +89,57 @@ def test_no_leader_asks_for_one_and_still_shows_the_ease_factor() -> None:
     assert "A sally, Ease Factor 9: Choose the character" in live
 
 
+def test_a_sally_can_have_no_player_character_leading() -> None:
+    # The troupe picks a focal player character for an event (LoM p. 105);
+    # a garrison with none of the saga inside has none, and no Event Total.
+    saga, siege = _setup(15, 3)
+    form = sieges.next_event(saga, siege)
+    assert isinstance(form, Form)
+    who = next(f for f in form.fields() if f.key == "who")
+    assert who.options is not None and ("(no player character)", "") in who.options
+    assert who.value == "k"
+    live = _live(saga, siege, _scale_the_ladders(event=rules.SALLY, who=""))
+    assert "Stamina" not in live and "Choose the character" not in live
+    # With no player character in a pivotal role, the storyguide decides
+    # the outcome (LoM p. 104, Winning the Battle from Afar).
+    assert (
+        "A sally, Ease Factor 9: No player character leads it, so no Event "
+        "Total; the storyguide decides who won (p. 104)." in live
+    )
+    assert "or none: the storyguide decides it" in who.hint
+
+
+def test_an_escalade_with_no_player_character_is_played_without_a_leader() -> None:
+    saga, siege = _setup(15, 3)
+    live = _live(saga, siege, _scale_the_ladders(who=""))
+    assert (
+        "Engaged, Ease Factor 9: No player character leads it, so no Event Total"
+        in live
+    )
+    form = sieges.next_event(saga, siege)
+    assert isinstance(form, Form)
+    values = {f.key: f.value for f in form.fields()} | _scale_the_ladders(
+        who="", result="won"
+    )
+    form.apply(values)
+    # The storyguide's call stands: the besiegers' win lowers the garrison
+    # a step (p. 115), and the record names no leader.
+    assert siege.garrison < 15
+    assert not any(line.startswith("Led by") for line in siege.events[-1].lines)
+    assert "No player character led it: the storyguide decided it." in (
+        siege.events[-1].lines
+    )
+
+
+def test_with_no_characters_the_event_starts_unled() -> None:
+    siege = Siege("The Siege", castle="Burg", defenses="Superior", garrison=15)
+    saga = Saga(id="s", name="S", sieges=[siege])
+    form = sieges.next_event(saga, siege)
+    assert isinstance(form, Form)
+    who = next(f for f in form.fields() if f.key == "who")
+    assert who.value == "" and who.options == [("(no player character)", "")]
+
+
 def test_the_probe_totals_as_the_battle_event_would() -> None:
     from ars_magica_manager import battles
     from ars_magica_manager.models import Battle, BattleSide

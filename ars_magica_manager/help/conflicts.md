@@ -584,6 +584,12 @@ castle's interval:
   siege began.
 - **Keep the stockade**: nothing but time passes.
 
+For a garrison or besiegers with none of the saga's characters among
+them, choose **(no player character)** to lead an escalade or a sally.
+The Event Total is a player character's (p. 105), so the line shows
+none: the storyguide decides who won (p. 104), and the siege's record
+says no player character led it.
+
 A castle with besiegers at three walls or more is in stockade. Each time
 its Supplies interval passes it makes a supplies roll: the Siege
 Conditions Bonus + stress die against 3 + the Garrison's Weight of Numbers

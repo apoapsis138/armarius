@@ -733,6 +733,7 @@ def event_fields(saga: Saga, siege: Siege) -> list[DialogField]:
             show_if=_battlefield_event,
             side_if=_probe,
             required=False,
+            unled=True,
         ),
         DialogField(
             "result",
@@ -793,12 +794,14 @@ def event_live(saga: Saga, siege: Siege, values: dict[str, Any]) -> str:
 
 def _event_total(saga: Saga, siege: Siege, values: dict[str, Any]) -> tuple[str, str]:
     """A probe's or a sally's battlefield event: what it is fought with,
-    and the leader's Event Total line (LoM pp. 105, 113-115)."""
+    and the leader's Event Total line (LoM pp. 105, 113-115), or none
+    when no player character leads it."""
+    unled = leader.is_unled(values)
     if not _probe(values):
         sally = leader.event(saga, values, territorial=0, weight=0)
         return (
             "A battlefield event with neither ground nor numbers.",
-            leader.total_line(sally, rules.SALLY_EASE, "A sally"),
+            leader.total_line(sally, rules.SALLY_EASE, "A sally", unled=unled),
         )
     need, label = battle.ease_factor(0), battle.stage_name(0)
     standing = rules.outwork(siege)
@@ -808,7 +811,7 @@ def _event_total(saga: Saga, siege: Siege, values: dict[str, Any]) -> tuple[str,
         return (
             f"A battlefield event against {standing.name}, with neither ground "
             "nor numbers.",
-            leader.total_line(probe, need, label),
+            leader.total_line(probe, need, label, unled=unled),
         )
     # No Deployment Totals in a siege, so no ground; only the wall's troops.
     wall = int(values.get("wall") or 0)
@@ -828,7 +831,7 @@ def _event_total(saga: Saga, siege: Siege, values: dict[str, Any]) -> tuple[str,
         )
     if not at_wall[0]:
         where += f" The besiegers have no troops at the {WALLS[wall]} wall."
-    return where, leader.total_line(probe, need, label)
+    return where, leader.total_line(probe, need, label, unled=unled)
 
 
 def escalade_battle(saga: Saga, siege: Siege, wall: int) -> rules.Played:
@@ -938,11 +941,11 @@ def next_event(
             # after it.
             day = castle.days
             who = on.character(values.get("who"))
-            led = (
-                [f"Led by {who.name}: {_event_total(on, castle, values)[1]}"]
-                if who is not None and _battlefield_event(values)
-                else []
-            )
+            led = []
+            if _battlefield_event(values) and who is not None:
+                led = [f"Led by {who.name}: {_event_total(on, castle, values)[1]}"]
+            elif _battlefield_event(values) and leader.is_unled(values):
+                led = [leader.UNLED_RECORD]
             recorded = RecordingDice(source)
             played = play_event(castle, values, recorded, on)
             supplies = [] if castle.ended else rules.pass_interval(castle, recorded, on)
