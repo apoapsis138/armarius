@@ -308,10 +308,17 @@ def war_problem(saga: Saga, case_id: str, values: dict[str, object]) -> str | No
     return None
 
 
+NOT_YET_DECLARED = "to come: not yet declared"
+
+
 def war_state(war: War, year: int, season: Season) -> str:
-    """Where the war stands in the saga's season."""
+    """Where the war stands in the saga's season: the month to prepare runs
+    only once the declaration has arrived (HoH: Societates p. 22)."""
     first = season_order(season=season, year=year) * MONTHS
-    if first + MONTHS - 1 < war.begins:
+    last = first + MONTHS - 1
+    if last < war.declared:
+        return NOT_YET_DECLARED
+    if last < war.begins:
         return "to come: the month to prepare runs"
     if first > war.ends:
         return "over"
@@ -346,14 +353,20 @@ def war_lines(saga: Saga, case: Case) -> list[tuple[str, str]]:
     war = war_of(case)
     if war is None:
         return [("War", "Say the month whose full moon the declaration arrived on.")]
-    lines = [
-        (
-            "War",
+    now = war_state(war, saga.current_year, saga.current_season)
+    if now == NOT_YET_DECLARED:
+        when = (
+            f"to be declared at the full moon of {moon_text(war.declared)}; it "
+            f"will begin at the next ({moon_text(war.begins)}) and last until "
+        )
+    else:
+        when = (
             f"declared at the full moon of {moon_text(war.declared)}; it "
             f"begins at the next ({moon_text(war.begins)}) and lasts until "
-            f"the one after ({moon_text(war.ends)}) (DE p. 21)",
-        ),
-        ("Now", war_state(war, saga.current_year, saga.current_season)),
+        )
+    lines = [
+        ("War", f"{when}the one after ({moon_text(war.ends)}) (DE p. 21)"),
+        ("Now", now),
     ]
     note = _service_note(case)
     if note:

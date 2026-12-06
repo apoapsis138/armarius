@@ -145,6 +145,44 @@ def test_war_state_follows_the_saga_season():
     assert law.war_state(war, 1219, "Winter").startswith("to come")
 
 
+def test_a_war_not_yet_declared_says_so():
+    # Declared at the third full moon of Summer 1223: the month to prepare
+    # runs only once the declaration has arrived (HoH: Societates p. 22).
+    war = law.war_of(_war(month=3, season="Summer", year=1223))
+    assert war is not None
+    assert law.war_state(war, 1221, "Spring") == "to come: not yet declared"
+    assert law.war_state(war, 1223, "Spring") == "to come: not yet declared"
+    assert law.war_state(war, 1223, "Summer") == "to come: the month to prepare runs"
+    assert law.war_state(war, 1223, "Autumn") == "this season"
+
+
+def test_a_war_not_yet_declared_is_worded_as_to_come():
+    saga = everything_saga()
+    saga.current_year, saga.current_season = 1221, "Spring"
+    case = _war(month=3, season="Summer", year=1223)
+    lines = dict(law.war_lines(saga, case))
+    assert lines["War"].startswith("to be declared at the full moon of")
+    assert "it will begin at the next" in lines["War"]
+    saga.current_year, saga.current_season = 1223, "Summer"
+    assert dict(law.war_lines(saga, case))["War"].startswith("declared at")
+
+
+def test_an_older_war_with_no_season_counts_from_spring():
+    case = _war(month=3, year=1223)
+    case.filed_season = ""
+    war = law.war_of(case)
+    assert war is not None
+    assert law.war_state(war, 1222, "Winter") == "to come: not yet declared"
+    assert law.war_state(war, 1223, "Spring") == "to come: the month to prepare runs"
+
+
+def test_a_war_declared_early_in_its_season_begins_in_it():
+    war = law.war_of(_war(month=1, season="Summer", year=1223))
+    assert war is not None
+    assert law.war_state(war, 1223, "Spring") == "to come: not yet declared"
+    assert law.war_state(war, 1223, "Summer") == "this season"
+
+
 # -- the case form --
 
 
