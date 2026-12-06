@@ -1,0 +1,1 @@
+**Teamsters count the servants a covenant needs.** The teamsters needed now add the points of the servants needed, as the book's steps do, so a covenant with no servants yet needs as many teamsters as one fully staffed, and servants beyond those needed no longer raise it. The Inspector's working says so.

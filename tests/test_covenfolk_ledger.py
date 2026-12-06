@@ -60,6 +60,26 @@ def test_a_short_staff_line_says_what_goes_wrong():
     assert "DE p. 196" in servants.detail
 
 
+def test_the_teamsters_working_adds_the_servants_needed_in_words():
+    # DE p. 190: 10 points need 2 servants, whose 2 points are added before
+    # the laborers are taken off: 12 -> 2 teamsters.
+    saga, covenant = _saga()
+    covenant.inhabitants += [
+        Inhabitant(id="t", kind="turb", name="Turb", quantity=10),
+        Inhabitant(
+            id="s", kind="inhabitant", name="Kitchen", quantity=5, role="Servant"
+        ),
+    ]
+    teamsters = next(
+        ln for ln in ledger.staffing_lines(saga, covenant) if ln.name == "Teamsters"
+    )
+    assert teamsters.cells[1] == "2"
+    assert "the points of the servants needed" in teamsters.detail
+    assert "Here: 10 points, plus 2 for the 2 servants needed, less 0" in (
+        teamsters.detail
+    )
+
+
 def test_the_household_ends_with_its_total_and_costs_a_pound_a_point():
     saga, covenant = _saga()
     covenant.inhabitants.append(

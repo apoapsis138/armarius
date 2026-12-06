@@ -280,9 +280,7 @@ def staffing_lines(saga: Saga, covenant: Covenant) -> list[Line]:
     others = covenfolk.inhabitant_points(
         saga, covenant, exclude_roles=("Servant", "Laborer", "Teamster")
     )
-    hauled = covenfolk.inhabitant_points(
-        saga, covenant, exclude_roles=("Laborer", "Teamster")
-    )
+    servant_points = need_servants * covenfolk.other_covenfolk_points(covenant)
     short = (
         "\n\nWith too few, the storyguide decides what goes wrong: overworked "
         "staff, or magi foraging and cooking for themselves (DE p. 196)."
@@ -292,8 +290,12 @@ def staffing_lines(saga: Saga, covenant: Covenant) -> list[Line]:
             "Teamsters",
             (str(teamsters), str(need_teamsters), standing(teamsters, need_teamsters)),
             "1 teamster for every 10 points, or part of 10, of everyone but "
-            "laborers and teamsters, less 2 points for each laborer (DE p. 191).\n\n"
-            f"Here: {hauled} points less {2 * laborers} for laborers; Magic "
+            "laborers, servants and teamsters, plus the points of the servants "
+            "needed (not those hired), less 2 points for each laborer "
+            "(DE pp. 190-191).\n\n"
+            f"Here: {others} points, plus {servant_points} for the "
+            f"{need_servants} servants needed, less {2 * laborers} for "
+            "laborers; Magic "
             f"Teamsters {population.magic_teamsters}, each standing in for one."
             + (short if teamsters < need_teamsters else ""),
         ),

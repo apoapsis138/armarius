@@ -462,6 +462,12 @@ def other_covenfolk_count(saga: Saga, covenant: Covenant, role: str) -> int:
     )
 
 
+def other_covenfolk_points(covenant: Covenant) -> int:
+    """The points one of the Other Covenfolk (a servant, say) counts in
+    the covenant's season: 1, or 2 in Summer and Autumn (DE p. 190)."""
+    return _season_column(OTHER_COVENFOLK_POINTS, covenant)
+
+
 def minimum_servants(saga: Saga, covenant: Covenant) -> int:
     """2 Servants for every 10 points of inhabitants or part of 10,
     excluding Servants, Laborers and Teamsters themselves, less the Magic
@@ -475,10 +481,16 @@ def minimum_servants(saga: Saga, covenant: Covenant) -> int:
 
 
 def minimum_teamsters(saga: Saga, covenant: Covenant) -> int:
-    """1 Teamster for every 10 points of inhabitants (excluding Laborers and
-    Teamsters), after subtracting twice the number of Laborers, less the
-    Magic Teamsters (DE p. 195)."""
-    points = inhabitant_points(saga, covenant, exclude_roles=("Laborer", "Teamster"))
+    """1 Teamster for every 10 points or part of 10, less the Magic
+    Teamsters (DE p. 195). DE p. 190 counts the points of everyone but
+    Laborers, Servants and Teamsters, adds the points of the Servants
+    needed (those `minimum_servants` asks for, so none hired yet still
+    count and any beyond them don't; after the Magic Servants, as in
+    Covenants p. 68), then subtracts twice the number of Laborers."""
+    points = inhabitant_points(
+        saga, covenant, exclude_roles=("Servant", "Laborer", "Teamster")
+    )
+    points += minimum_servants(saga, covenant) * other_covenfolk_points(covenant)
     points -= TEAMSTER_POINTS_PER_LABORER * other_covenfolk_count(
         saga, covenant, "Laborer"
     )

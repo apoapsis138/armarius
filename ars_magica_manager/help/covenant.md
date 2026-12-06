@@ -605,7 +605,10 @@ negative score. The table goes on past 6, to 7 at 140 points and 8 at
 
 A summary of the population. Teamsters, Servants and Laborers are counted
 from the Other Covenfolk list, by each entry's Covenant Role. The number
-needed is worked out from the points of everyone else. Each pair shows in
+needed is worked out from the points of everyone else. Servants come
+first: 2 for every 10 points. Teamsters then count the points of the
+servants needed, whether or not they're hired yet, but not any servants
+beyond them, less 2 points for each laborer (DE p. 190). Each pair shows in
 the success colour when met and the error colour when not. Other People,
 typed with
 **Edit Inhabitants** beside The Household,
