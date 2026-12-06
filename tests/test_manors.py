@@ -256,6 +256,29 @@ def test_a_stable_befitting_its_owner_is_free_kennels_and_mews_always_pay():
     assert manors.upkeep(count, {"kind": "Mews", "quality": "Superior"}) == 5
 
 
+def test_a_landed_knight_keeps_standard_stables_free_and_pays_for_superior():
+    # A knight's row is Standard; one who keeps Superior pays 2 pounds a
+    # horse (LoM pp. 59-60). The app's least title takes the knight's row.
+    saga = _saga()
+    knight = _lord(saga)
+    knight.details["title"] = "landed"
+    standard: manors.Establishment = {
+        "kind": "Stables",
+        "quality": "Standard",
+        "animals": 6,
+    }
+    superior: manors.Establishment = {
+        "kind": "Stables",
+        "quality": "Superior",
+        "animals": 10,
+    }
+    assert manors.upkeep(knight, standard) == 0
+    assert manors.upkeep(knight, superior) == 20
+    assert manors.upkeep(knight, {**superior, "animals": 0}) == 0
+    knight.details["title"] = "baron"
+    assert manors.upkeep(knight, superior) == 0
+
+
 def test_a_failed_winter_roll_lowers_the_quality_not_the_upkeep():
     saga = _saga()
     lord = _lord(saga)
