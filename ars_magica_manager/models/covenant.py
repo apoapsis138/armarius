@@ -520,7 +520,7 @@ class Covenant:
     boons_hooks: list[VirtueFlawInstance] = field(default_factory=list)
     #: Covenant Reputations: a name and a score, with no cap (DE p. 28).
     reputations: list[ScoredTrait] = field(default_factory=list)
-    #: The Inhabitants tab (see Inhabitant, Loyalty and Population).
+    #: The Covenfolk chapter (see Inhabitant, Loyalty and Population).
     inhabitants: list[Inhabitant] = field(default_factory=list)
     loyalty: Loyalty = field(default_factory=Loyalty)
     population: Population = field(default_factory=Population)

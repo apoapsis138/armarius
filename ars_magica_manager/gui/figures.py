@@ -890,6 +890,10 @@ class Seal(QWidget):
         self.disc = self.DISC
         self.setFixedSize(104, self.HEIGHTS[0])
         self.setToolTip(tooltip)
+        # The figure is painted, so it is named in words too ("Magic Aura 4"):
+        # the page read as text finds it.
+        self.setAccessibleName(f"{caption} {value}".strip())
+        self.setAccessibleDescription(tooltip)
         lift(self, p, blur=12, drop=2)
 
     def set_compact(self, compact: bool) -> None:
@@ -942,6 +946,7 @@ class SeasonSeal(Seal):
         self, saga: Saga, season: Season | Literal[""], tooltip: str, p: Palette
     ) -> None:
         super().__init__("", season, p["label"], tooltip, p)
+        self.setAccessibleName(tooltip if season else "No covenant season")
         self.saga = saga
         self.season: Season | Literal[""] = season
 

@@ -414,12 +414,20 @@ def test_the_baseline_s_people_are_added_once():
     ]
     step = worksheet._add_baseline_people(saga, covenant)
     assert isinstance(step, Confirm)
-    step.apply()
+    assert step.question.endswith("to the Covenfolk chapter?")
+    assert step.apply() == [
+        "3 grog(s) and 6 other covenfolk added to the Covenfolk chapter, free of "
+        "Build Points (DE p. 179)."
+    ]
     assert [(i.kind, i.quantity) for i in covenant.inhabitants] == [
         ("turb", 3),
         ("inhabitant", 6),
     ]
-    assert isinstance(worksheet._add_baseline_people(saga, covenant), Refuse)
+    again = worksheet._add_baseline_people(saga, covenant)
+    assert isinstance(again, Refuse)
+    assert again.why == (
+        "They are already in the Covenfolk chapter; change their numbers there."
+    )
 
 
 # -- gilds (gap 51) and a threat's stage (gap 52) ------------------------------

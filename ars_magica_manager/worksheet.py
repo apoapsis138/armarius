@@ -2008,7 +2008,7 @@ def _review_budget(saga: Saga, record: Record) -> str:
     return "\n".join(lines)
 
 
-#: The rows Add the baseline's people adds to the Inhabitants tab.
+#: The rows Add the baseline's people adds to the Covenfolk chapter.
 BASELINE_GROGS = "Grogs (the baseline's)"
 BASELINE_COVENFOLK = "Servants and craftsmen (the baseline's)"
 
@@ -2026,7 +2026,7 @@ def _add_baseline_people(saga: Saga, record: Record) -> Command:
     if BASELINE_GROGS in names or BASELINE_COVENFOLK in names:
         return Refuse(
             "Add the baseline's people",
-            "They are already on the Inhabitants tab; change their numbers there.",
+            "They are already in the Covenfolk chapter; change their numbers there.",
         )
 
     def apply() -> list[str]:
@@ -2043,12 +2043,12 @@ def _add_baseline_people(saga: Saga, record: Record) -> Command:
             )
         return [
             f"{magi} grog(s) and {2 * magi} other covenfolk added to the "
-            "Inhabitants tab, free of Build Points (DE p. 179)."
+            "Covenfolk chapter, free of Build Points (DE p. 179)."
         ]
 
     return Confirm(
         f"Add {magi} grog(s) and {2 * magi} other covenfolk, the baseline's, "
-        "to the Inhabitants tab?",
+        "to the Covenfolk chapter?",
         apply,
         yes_label="Add",
         title="Add the baseline's people",

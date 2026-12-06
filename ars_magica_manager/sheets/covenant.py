@@ -73,7 +73,9 @@ def subtitle(saga: Saga, covenant: Covenant) -> str:
 
 
 def aura(covenant: Covenant) -> Aura:
-    """The covenant's aura: its own, what its Boons add, and the total."""
+    """The covenant's aura: its own, what its Boons add, and the total. An
+    older save's blank realm is Magic, as the rules take it."""
+    realm = covenant.aura_realm or "Magic"
     total = covenant_effective_aura(
         covenant, catalog.load_covenant_boon_hook_catalog_by_id()
     )
@@ -81,8 +83,8 @@ def aura(covenant: Covenant) -> Aura:
         covenant.aura,
         total - covenant.aura,
         total,
-        covenant.aura_realm,
-        realms.aura_note(covenant.aura_realm, total),
+        realm,
+        realms.aura_note(realm, total),
         "from Boons",
     )
 

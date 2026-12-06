@@ -1,0 +1,1 @@
+**A header's seals are named in words.** The aura, Loyalty, season and attitude seals in a covenant's or laboratory's header now carry their figure as text too ("Magic Aura 4", "Toward Arnhaven: ..."), so a screen reader, or anything reading the page as text, finds the covenant's aura on its own page.

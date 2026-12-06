@@ -468,7 +468,8 @@ def test_build_points_left_become_pounds_in_its_wealth_on_moving_to_play():
     assert cov.remaining(saga, covenant) == 280
     assert cov.leftover_note(saga, covenant) == (
         "It has 280 Build Points left. Moving it to In Play turns them into "
-        "2800 Mythic Pounds, added to its Wealth (one Build Point buys 10 pounds). "
+        "2800 Mythic Pounds, added to its Wealth (one Build Point buys 10 pounds, "
+        "Covenants p. 56). "
         "The books don't say what unspent points become: this is the app's rule "
         "(go back and spend them to keep the covenant poor)."
     )
@@ -513,6 +514,10 @@ def test_review_advises_on_servants_and_teamsters():
     assert found["Enough teamsters for its inhabitants"][1].startswith(
         f"0 of {teamsters}, {teamsters} too few"
     )
+    # Both name the chapter they are added in, not a tab the page hasn't got.
+    for role in ("servants", "teamsters"):
+        detail = found[f"Enough {role} for its inhabitants"][1]
+        assert detail.endswith("(Other Covenfolk, in the Covenfolk chapter)")
     covenant.inhabitants = [
         Inhabitant(id="s", kind="inhabitant", role="Servant", quantity=servants),
         Inhabitant(id="t", kind="inhabitant", role="Teamster", quantity=teamsters + 2),
@@ -527,7 +532,7 @@ def test_review_says_what_covenfolk_the_baseline_gives():
     assert cov.baseline_covenfolk_note(saga, saga.covenants[0]) == (
         "The baseline gives about 2 grog(s) and 4 other covenfolk (servants, "
         "craftsmen) for its 2 magi, free of Build Points: Add the baseline's "
-        "people puts them on the Inhabitants tab."
+        "people puts them in the Covenfolk chapter."
     )
 
 

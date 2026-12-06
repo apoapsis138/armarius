@@ -349,6 +349,8 @@ class CovenantPage(QWidget):
             for target in world_forms.attitude_targets(saga, covenant):
                 seal = attitude_seal(world.attitude_toward(covenant, target.id), p)
                 seal.setToolTip(f"Toward {target.name}: {seal.toolTip()}")
+                seal.setAccessibleName(f"Toward {target.name}: {seal.accessibleName()}")
+                seal.setAccessibleDescription(seal.toolTip())
                 row.addWidget(seal)
             row.addWidget(
                 self._edit_button(
