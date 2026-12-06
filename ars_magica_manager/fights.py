@@ -2222,8 +2222,7 @@ def wounds_text(fighter: rules.Fighter) -> str:
         parts.append("Dead")
     parts += [
         f"{n} {name.title()} Bruise{'s' if n > 1 else ''}"
-        for name, n in w.bruises.items()
-        if n
+        for name, n in harm.bruise_counts(w)
     ]
     level = (
         fighter.character.fatigue_level

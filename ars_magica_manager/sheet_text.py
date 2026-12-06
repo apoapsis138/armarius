@@ -37,6 +37,7 @@ from .rules import (
     equipment,
     faerie_blood,
     faerie_sympathy,
+    harm,
     house_magic,
     integrations,
     penetration,
@@ -631,11 +632,8 @@ def recovery_lines(saga: Saga | None, character: Character) -> list[str]:
     ]
     if marked:
         lines.append("Wounds: " + ", ".join(m.replace("(, ", "(") for m in marked))
-    bruises = character.wounds.bruises
-    if bruises:
-        lines.append(
-            "Bruises: " + ", ".join(f"{n} {k.title()}" for k, n in bruises.items() if n)
-        )
+    if bruises := harm.bruise_counts(character.wounds):
+        lines.append("Bruises: " + ", ".join(f"{n} {k.title()}" for k, n in bruises))
     lines += [disease.describe(d) for d in character.wounds.diseases]
     modifiers = disease.condition_lines(saga, character)
     if modifiers:

@@ -403,7 +403,8 @@ def take_harm_form(
 
 FIRST_AID = "first aid"
 SURGERY = "surgery"
-ROLLS = ("all", "worst")
+WORST = "worst"
+ROLLS = ("all", WORST)
 LOCATION_OPTIONS = [
     ("The head", "head"),
     ("The torso", "torso"),
@@ -427,6 +428,8 @@ def recovery_fields(
     to intervene when a roll fails."""
     academe = saga is not None and chirurgy.on(saga)
     which = list(pairs(ROLLS))
+    if not recovery.states(character.wounds):  # a bruise heals only at rest
+        which = [(value, label) for value, label in which if value != WORST]
     chirurgeons: list[Character] = []
     if academe and saga is not None:
         if any(s.source == recovery.INJURY for s in recovery.states(character.wounds)):
@@ -441,7 +444,8 @@ def recovery_fields(
             "select",
             "all",
             options=which,
-            hint="all: one roll for each wound now; worst: the roll for doing "
+            hint="all: one roll for each wound and bruise now; worst: the roll "
+            "for doing "
             "more than the wounds allow (it can only hold or worsen)."
             + (
                 " first aid: within a day of the wounds (A&A p. 61); surgery: "
@@ -626,11 +630,11 @@ def recovery_form(
                         chirurgeon, str(values.get("location") or "torso")
                     )
                 lines = recovery.roll_now(
-                    on, patient, source, worst_only=which == "worst", surgeon=surgeon
+                    on, patient, source, worst_only=which == WORST, surgeon=surgeon
                 ) + disease.roll_now(
                     on, patient, living.living_conditions(on, patient), source
                 )
-                if which != "worst":  # a bruise heals only at rest
+                if which != WORST:  # a bruise heals only at rest
                     lines += harm.roll_bruises(on, patient, source)
             # Marked now: Keep comes after the roll is played.
             kept = _marked_last(lines)

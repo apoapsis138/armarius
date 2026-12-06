@@ -263,6 +263,69 @@ def test_the_recovery_roll_form_rolls_bruises_alone(
     assert patient.wounds.light == 1
 
 
+def test_the_worst_roll_leaves_bruises_alone_and_is_not_offered_for_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga = everything_saga()
+    patient = saga.characters[0]
+    patient.wounds = Wounds(bruises={"heavy": 1})
+    form = health.recovery_form(saga, patient)
+    assert isinstance(form, Form)
+    which = next(f for f in form.fields() if f.key == "which")
+    assert "worst" not in [value for value, _ in which.options or []]
+    # With a wound too, the worst roll is the wound's alone.
+    patient.wounds = Wounds(light=1, bruises={"heavy": 1})
+    monkeypatch.setattr(dice, "stress_die", _die(30))
+    form = health.recovery_form(saga, patient)
+    assert isinstance(form, Form)
+    shown = form.apply({"which": "worst", "aid": 0})
+    assert isinstance(shown, Confirm)
+    assert "Bruise" not in shown.question
+    shown.apply()
+    assert patient.wounds.bruises == {"heavy": 1}
+
+
+def test_all_rolls_both_wounds_and_bruises(monkeypatch: pytest.MonkeyPatch) -> None:
+    saga = everything_saga()
+    patient = saga.characters[0]
+    patient.wounds = Wounds(medium=1, bruises={"light": 1})
+    monkeypatch.setattr(dice, "stress_die", _die(30, 30))
+    form = health.recovery_form(saga, patient)
+    assert isinstance(form, Form)
+    shown = form.apply({"which": "all", "aid": 0})
+    assert isinstance(shown, Confirm)
+    shown.apply()
+    assert (patient.wounds.light, patient.wounds.medium) == (1, 0)
+    assert patient.wounds.bruises == {}
+
+
+def test_a_dead_character_s_bruises_are_not_rolled() -> None:
+    patient = _patient(stamina=0, dead=True)
+    patient.wounds.bruises = {"heavy": 1}
+    assert harm.roll_bruises(None, patient, random.Random()) == []
+    assert patient.wounds.light == 0
+
+
+def test_a_fatal_bruise_improves_to_an_incapacitating_one_still_knocked_out(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    patient = _patient(stamina=0)
+    patient.wounds.bruises = {"fatal": 1}
+    monkeypatch.setattr(dice, "stress_die", _die(15))
+    lines = harm.roll_bruises(None, patient, random.Random())
+    assert lines == [
+        "Fatal Bruise improves to Incapacitating (15), leaving an Incapacitating Wound"
+    ]
+    assert patient.wounds.incapacitated and harm.knocked_out(patient.wounds)
+    # An Incapacitating wound already there is the one it leaves.
+    again = _patient(stamina=0, incapacitated=True)
+    again.wounds.bruises = {"fatal": 1}
+    monkeypatch.setattr(dice, "stress_die", _die(15))
+    assert harm.roll_bruises(None, again, random.Random()) == [
+        "Fatal Bruise improves to Incapacitating (15)"
+    ]
+
+
 def test_an_older_save_s_bruises_have_left_no_wound() -> None:
     wounds = Wounds.from_dict({"bruises": {"heavy": 1}})
     assert wounds.spent_bruises == {}

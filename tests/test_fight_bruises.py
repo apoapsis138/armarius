@@ -156,7 +156,7 @@ def test_a_sharp_lance_still_wounds_and_offers_the_tick():
     assert target.wounds.light == 1
 
 
-def archer_against(target: Combatant) -> tuple[Saga, Fight]:
+def archer_against(target: Combatant, *, blunted: bool = False) -> tuple[Saga, Fight]:
     """An archer with a long bow, quick, against `target`."""
     bow = Possession(
         id="bow",
@@ -165,6 +165,7 @@ def archer_against(target: Combatant) -> tuple[Saga, Fight]:
         gear_id="weapon_long_bow",
         weapon_attack=4,
         weapon_damage=0,
+        blunted=blunted,
     )
     archer = Character(id="archer", name="Archer", type="grog", inventory=[bow])
     fight = fight_of(
@@ -187,6 +188,25 @@ def test_a_bow_shot_cant_be_pulled_to_bruise():
     # A seat's to_bruise for the shot is ignored: it wounds.
     rules.play(saga, fight, rules.Blow(to_bruise=True), Scripted(5, 2, 9, 2))
     assert target.wounds.bruises == {}
+
+
+def test_a_blunted_missile_still_bruises():
+    # Lords of Men p. 132: practice weapons "and the like" inflict Bruises
+    # with no pulled blow; only pulling one is a melee thing.
+    target = typed("Squire", soak=0)
+    saga, fight = archer_against(target, blunted=True)
+    rules.play(saga, fight, rules.Blow(), Scripted(5, 2, 9, 2))
+    assert target.wounds.bruises
+    assert not target.wounds.light + target.wounds.medium + target.wounds.heavy
+
+
+def test_the_fight_panel_lists_bruises_lightest_first():
+    saga = saga_with(fight_of([], []))
+    bruised = typed("Bruised")
+    bruised.wounds.bruises = {"heavy": 1, "light": 1}
+    assert fights.wounds_text(rules.Fighter(saga, bruised)) == (
+        "1 Light Bruise, 1 Heavy Bruise"
+    )
 
 
 def test_a_typed_fighters_blunted_weapon_bruises_and_the_bruise_stays_on_it():

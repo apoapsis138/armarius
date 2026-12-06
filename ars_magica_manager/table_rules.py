@@ -271,7 +271,7 @@ def why_not_act(character: Character) -> str | None:
         return f"{character.name} is Incapacitated: no actions."
     if character.fatigue_level == "unconscious":
         return f"{character.name} is Unconscious."
-    if bruise := harm.knockout(character.wounds):
+    if bruise := harm.knockout_bruise(character.wounds):
         return f"{character.name} is Unconscious ({a_or_an(bruise.title())} Bruise)."
     return None
 
