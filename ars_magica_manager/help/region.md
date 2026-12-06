@@ -664,10 +664,10 @@ Kennels, mews and stables (LoM pp. 58-61).
 - **Young and breeding stock** may add up to a third again of the
   capacity (p. 58).
 - **Cost.** A stable that befits its owner costs nothing: a knight's
-  Standard, an earl's Excellent. The app takes a landed noble's to be
-  Superior, and a baron's, count's or duke's Excellent. A covenant pays
-  for anything better than Standard. Kennels and mews always pay
-  (p. 59).
+  Standard, an earl's Excellent (p. 59). A landed noble is a knight, so
+  Superior stables cost them 2 pounds a horse (pp. 59-60). The app takes
+  a baron's, count's or duke's to be Excellent. A covenant pays for
+  anything better than Standard. Kennels and mews always pay (p. 59).
 - **Staff.** Superior and better need a specialist: a marshal, falconer
   or master of kennels. A positive Living Conditions needs one with the
   Profession at twice it. Or someone with Animal Handling at three times

@@ -1,0 +1,1 @@
+**A knight pays for Superior stables.** A landed noble's Superior stables used to cost nothing. By Lords of Men a knight keeps Standard stables free and pays 2 pounds a horse for Superior ones, so the Establishments upkeep now counts it. Barons, counts and dukes still keep Superior stables free.
