@@ -12,10 +12,15 @@ from typing import Any
 from .form_spec import DialogField
 from .markup import escape
 from .models import Saga
+from .models.conflicts import BattleEnemy, BattleManeuver, BattleSize
 from .rules import battle
 from .rules.lab import ability_score
 
 NO_LEADER = "Choose the character at the heart of the event."
+#: What an event the form hasn't chosen yet is: the fields' defaults.
+MANEUVER: BattleManeuver = "Defend"
+ENEMY: BattleEnemy = "Standard"
+SIZE: BattleSize = "Even"
 
 
 def _as_given(key: str, default: Any) -> Any:
@@ -68,7 +73,7 @@ def fields(
             "maneuver",
             "Maneuver",
             "select",
-            was("maneuver", "Defend"),
+            was("maneuver", MANEUVER),
             options=[(f"{name} (+{n})", name) for name, n in battle.MANEUVERS.items()],
             required=required,
             show_if=show_if,
@@ -77,7 +82,7 @@ def fields(
             "enemy",
             "Enemy",
             "select",
-            was("enemy", "Standard"),
+            was("enemy", ENEMY),
             options=[(f"{name} (+{n})", name) for name, n in battle.ENEMIES.items()],
             required=required,
             show_if=show_if,
@@ -86,7 +91,7 @@ def fields(
             "size",
             "Size",
             "select",
-            was("size", "Even"),
+            was("size", SIZE),
             options=[(f"{name} (+{n})", name) for name, n in battle.SIZES.items()],
             required=required,
             show_if=show_if,
@@ -119,9 +124,9 @@ def event(
         leadership=sum(ability_score(who, "Leadership")),
         territorial=territorial,
         weight=weight,
-        maneuver=values.get("maneuver") or "Defend",
-        enemy=values.get("enemy") or "Inexpensive",
-        size=values.get("size") or "Lesser",
+        maneuver=values.get("maneuver") or MANEUVER,
+        enemy=values.get("enemy") or ENEMY,
+        size=values.get("size") or SIZE,
         gave_up_initiative=bool(values.get("initiative")),
         baggage_short=baggage_short,
     )
@@ -131,9 +136,9 @@ def total_line(chosen: battle.Event | None, need: int, label: str) -> str:
     """`label`, the Ease Factor `need`, the Event Total and its parts, and
     whether it can be won (p. 105: at least equal to the Ease Factor)."""
     if chosen is None:
-        return NO_LEADER
+        return f"{label}, Ease Factor {need}: {NO_LEADER}"
     verdict = (
-        "it can be won" if chosen.total >= need else "it is played, but can't be won"
+        "it can be won" if chosen.reaches(need) else "it is played, but can't be won"
     )
     return (
         f"{label}, Ease Factor {need}: Event Total "

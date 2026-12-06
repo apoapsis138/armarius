@@ -640,6 +640,8 @@ def info_for(saga: Saga, neighbour: Neighbour, index: int) -> str:
 
 
 def event_of(saga: Saga, entry: Battle, values: dict[str, Any]) -> battle.Event | None:
+    if saga.character(values.get("who")) is None:
+        return None
     side = int(values.get("side") or 0)
     return leader.event(
         saga,

@@ -552,7 +552,9 @@ castle's interval:
   fight for, the Maneuver, Enemy and Size, and whether they give up the
   initiative. The line shows the Event Total against Ease Factor 9. Only
   the troops at that wall count for Weight of Numbers, and there is no
-  ground (pp. 105, 114-115). Play it out, then say who won. Each
+  ground (pp. 105, 114-115). The line says when no one holds the wall
+  (an undefended escalade, p. 113), and while an outwork stands it names
+  the outwork and counts no numbers. Play it out, then say who won. Each
   besiegers' win takes the Garrison a step down, and a win at a Shoddy
   wall breaches the castle (p. 115). A wall battered to 0 isn't by itself
   a breach (p. 114). To take the castle in one battle instead, see **An

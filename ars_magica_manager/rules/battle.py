@@ -187,10 +187,14 @@ class Event:
             + (GIVE_UP_INITIATIVE if self.gave_up_initiative else 0)
         )
 
+    def reaches(self, need: int) -> bool:
+        """Whether the Event Total is at least the Ease Factor `need`
+        (below it the event is still played, but can't be won, p. 105)."""
+        return self.total >= need
+
     def can_win(self, stage: int) -> bool:
-        """Whether the Event Total reaches the stage's Ease Factor (below
-        it the event is still played, but can't be won)."""
-        return self.total >= ease_factor(stage)
+        """Whether the Event Total reaches the stage's Ease Factor."""
+        return self.reaches(ease_factor(stage))
 
 
 HOLDS, WAVERS, RALLIES, ROUTS = "holds", "wavers", "rallies", "routs"
