@@ -74,11 +74,13 @@ p. 52's scrying, where Criamon becomes Verditius, and not the rules here).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Final
 
 from ..models import (
     SEASONS,
     Case,
     Character,
+    LawCaseKind,
     Saga,
     Season,
     Tribunal,
@@ -101,7 +103,7 @@ SOURCE = (
 
 @dataclass(frozen=True)
 class LawKind:
-    key: str
+    key: LawCaseKind
     label: str
     #: The label a docket's narrow Kind column shows.
     short: str
@@ -112,9 +114,9 @@ class LawKind:
     about: str
 
 
-WAR = "war"
-MARCH = "march"
-CHARGE = "charge"
+WAR: Final = "war"
+MARCH: Final = "march"
+CHARGE: Final = "charge"
 
 KINDS: tuple[LawKind, ...] = (
     LawKind(

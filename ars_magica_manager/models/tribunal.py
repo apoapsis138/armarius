@@ -27,9 +27,15 @@ MEETS_EVERY = 7
 HallLayout = Literal["amphitheatre", "horseshoe", "ring", "tables", "ringfort"]
 HALL_LAYOUTS: tuple[HallLayout, ...] = get_args(HallLayout)
 
-#: A case's kinds.
-CaseKind = Literal["charge", "motion", "appeal"]
-CASE_KINDS: tuple[CaseKind, ...] = get_args(CaseKind)
+#: The docket's own kinds of case.
+DocketKind = Literal["charge", "motion", "appeal"]
+CASE_KINDS: tuple[DocketKind, ...] = get_args(DocketKind)
+#: The kinds of case Hermetic law adds (rules/hermetic_law.py KINDS says
+#: what each is): a Wizard's War and a Wizard's March.
+LawCaseKind = Literal["war", "march"]
+LAW_CASE_KINDS: tuple[LawCaseKind, ...] = get_args(LawCaseKind)
+#: A case's kinds: the docket's and Hermetic law's.
+CaseKind = Literal[DocketKind, LawCaseKind]
 
 #: A case's status: still to be heard, decided at a meeting, or withdrawn.
 CASE_OPEN: Final = "open"

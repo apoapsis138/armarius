@@ -1,0 +1,1 @@
+**A Wizard's War or March on the Docket no longer stops the saga saving.** A Wizard's War or Wizard's March added to a Tribunal's Docket is saved with the rest of the saga, and keeps its kind when the saga is opened again.
