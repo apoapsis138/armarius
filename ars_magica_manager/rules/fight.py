@@ -92,7 +92,7 @@ from . import (
 from .apprentice_seasons import gifted
 from .breakdown import Breakdown
 from .disputatio import GENTLE_GIFT
-from .scores import ability_level, effective_ability
+from .scores import ability_score, effective_ability, score_words
 
 SOURCE = "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Combat, pp. 394-398"
 MISSILE_ABILITIES = ("Bows", "Thrown Weapon", "Crossbow")
@@ -1165,7 +1165,7 @@ def shock_of_the_charge(
     if mounted:
         ride = struck.combatant.ride
         if struck.character is not None:
-            ride = ability_level(struck.character, "Ride")
+            ride = effective_ability(struck.character, "Ride")
         dexterity = (
             struck.character.characteristics.dexterity if struck.character else 0
         )
@@ -2473,14 +2473,16 @@ def _battle_concentration(
     Factor (Lords of Men p. 109; the roll, DE p. 215)."""
     caster = who.vanguard.character
     stamina = caster.characteristics.stamina if caster is not None else 0
-    skill = ability_level(caster, "Concentration") if caster is not None else 0
+    level, bonus = (
+        ability_score(caster, "Concentration") if caster is not None else (0, 0)
+    )
     ease = STANDING_OFF_CONCENTRATION if blow.standing_off else ENGAGED_CONCENTRATION
     dice.rolling(rng, whose(who.name, "Concentration"))
     die = dice.stress_die(rng, 1, saga=saga)
-    total = 0 if die.botched else stamina + skill + die.value
+    total = 0 if die.botched else stamina + level + bonus + die.value
     lines.append(
         f"Concentration amid the battle: Stamina {stamina:+d} + Concentration "
-        f"{skill} + stress die {'(a botch)' if die.botched else die.value} = "
+        f"{score_words(level, bonus)} + stress die {'(a botch)' if die.botched else die.value} = "
         f"{total} against {ease}"
     )
     return total >= ease

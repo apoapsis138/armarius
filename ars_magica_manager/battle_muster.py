@@ -36,7 +36,7 @@ from .markup import escape, plural, problem
 from .models import Battle, BattleSide, Character, Neighbour, Saga
 from .rules import battle, confidence, dice
 from .rules import siege as siege_rules
-from .rules.scores import ability_level
+from .rules.scores import ability_score, effective_ability, score_words
 
 TITLE = "Muster and Aftermath"
 HELP_ID = "battle-muster"
@@ -116,12 +116,13 @@ def ally_total(saga: Saga, values: dict[str, Any]) -> tuple[int, list[str]]:
     die, and its terms."""
     who = saga.character(values.get("commander"))
     presence = who.characteristics.presence if who else 0
-    leadership = ability_level(who, "Leadership") if who else 0
+    leadership = effective_ability(who, "Leadership") if who else 0
+    shown = score_words(*ability_score(who, "Leadership")) if who else "0"
     affinity = values.get("affinity") or 0
     total = presence + leadership + affinity
     terms = [
         f"Presence {presence:+d}",
-        f"Leadership {leadership}",
+        f"Leadership {shown}",
         f"Affinity {affinity}",
     ]
     for key, (label, amount) in ALLY_MODIFIERS.items():
@@ -382,11 +383,11 @@ def deployment_total(who: Character | None, area_lore: str) -> int:
     if who is None:
         return 0
     lore = (
-        ability_level(who, f"Area Lore: {area_lore}")
+        effective_ability(who, f"Area Lore: {area_lore}")
         if area_lore
         else max(
             (
-                ability_level(who, a.name)
+                effective_ability(who, a.name)
                 for a in who.abilities
                 if a.name.startswith("Area Lore")
             ),

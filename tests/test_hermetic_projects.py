@@ -233,7 +233,7 @@ def test_the_masons_rate_counts_each_kind_of_device_once_up_to_his_score():
     assert (mason.craft, mason.devices, mason.effective) == (6, 2, 8)
     assert mason.levels_a_season == 1
     # At most his Craft: Mason.
-    capped = hp.Mason("x", 0, 2, 5, 0, 0)
+    capped = hp.Mason("x", 0, 2, 5, 0, 0, "2")
     assert capped.effective == 4
     assert hp.levels_a_season(10) == 2 and hp.levels_a_season(15) == 3
 

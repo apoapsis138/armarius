@@ -1,0 +1,1 @@
+**Combat, travel and battle rolls count Puissant Ability.** A battle's allies and deployment, the charge and its shock, Concentration amid a battle, a weapon's breakage rolls, a tournament season, forced travel, siege experts, Turbulence and tunnel Penetration, and a Great Tower's Finesse and mason now add Puissant's 2, shown as "3+2".

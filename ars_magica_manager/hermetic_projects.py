@@ -289,11 +289,11 @@ def mason_text(saga: Saga, covenant: Covenant, project: HermeticProject) -> str:
     )
     return (
         f"[$label]Master mason:[/] {escape(found.name)}, Int "
-        f"{found.intelligence:+d}, {hp.MASON_CRAFT} {found.craft}{devices} = "
+        f"{found.intelligence:+d}, {hp.MASON_CRAFT} {found.craft_words}{devices} = "
         f"[b]{found.effective}[/]: {rate}; {nxt} for "
         f"{_count_words(nxt // hp.LEVEL_PER_SCORE)} levels.\n"
         f"[$label]Workshop Total:[/] Int {found.intelligence} + {hp.MASON_CRAFT} "
-        f"{found.craft} + Innovation {found.innovation}{innovation} + Raw "
+        f"{found.craft_words} + Innovation {found.innovation}{innovation} + Raw "
         f"Materials {found.raw_materials} = [b]{found.workshop_total}[/]: "
         f"{shown_quality} work now."
     )
@@ -1186,7 +1186,7 @@ def conjure_fields(
                 (
                     escape(
                         f"{c.name} (Int {c.characteristics.intelligence:+d}, "
-                        f"{hp.FINESSE} {hp.ability_level(c, hp.FINESSE)})"
+                        f"{hp.FINESSE} {hp.finesse_words(c)})"
                     ),
                     c.id,
                 )
@@ -1220,7 +1220,7 @@ def conjure_live(
         if caster is not None:
             lines.append(
                 f"Int {caster.characteristics.intelligence:+d} + {hp.FINESSE} "
-                f"{hp.ability_level(caster, hp.FINESSE)} + stress die = "
+                f"{hp.finesse_words(caster)} + stress die = "
                 f"[b]{hp.finesse_score(caster)} + die[/] against {ritual.ease}: "
                 "[$text-success]standard[/] if it reaches, "
                 "[$text-warning]shoddy[/] if not."
@@ -1350,7 +1350,8 @@ def _conjure_on(
             else f"stress die {die.value}"
         )
         details = (
-            f"Int + {hp.FINESSE} {hp.finesse_score(caster)} + {shown_die} = "
+            f"Int {caster.characteristics.intelligence:+d} + {hp.FINESSE} "
+            f"{hp.finesse_words(caster)} + {shown_die} = "
             f"{roll.total} against {ritual.ease}: "
             + ("standard." if roll.succeeded else "failed, so shoddy.")
         )

@@ -55,7 +55,7 @@ from .. import dice_text
 from ..models import WALLS, Outwork, Saga, Siege
 from ..models.conflicts import SiegeQuality
 from . import dice
-from .scores import ability_level
+from .scores import effective_ability, learned_level
 
 SOURCE = "Lords of Men, Chapter Eight: Siegecraft, pp. 109-116"
 QUALITIES: tuple[SiegeQuality, ...] = get_args(SiegeQuality)
@@ -343,12 +343,12 @@ def expert(saga: Saga | None, siege: Siege, role: str) -> Expert:
         return Expert(typed)
     intelligence = who.characteristics.intelligence
     ability = EXPERT_ABILITIES[role]
-    score = ability_level(who, ability)
-    if score or not ability.startswith("Profession: Sapper"):
-        return Expert(intelligence + score)
-    miner = ability_level(who, MINER)
-    if miner:
-        return Expert(intelligence + miner, MINER_BOTCH_DICE)
+    # A Sapper, or a Miner standing in, needs a score (p. 114); the total
+    # counts Puissant (DE p. 105).
+    if learned_level(who, ability) or not ability.startswith("Profession: Sapper"):
+        return Expert(intelligence + effective_ability(who, ability))
+    if learned_level(who, MINER) > 0:
+        return Expert(intelligence + effective_ability(who, MINER), MINER_BOTCH_DICE)
     return Expert(
         intelligence,
         problem=f"{who.name} has no Profession: Sapper, which can't be used "
