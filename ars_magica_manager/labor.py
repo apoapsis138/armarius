@@ -19,7 +19,7 @@ from .rules import confidence, dice
 from .rules import merchants as mr
 from .rules import supplement_work as sw
 from .rules.aging import CHARACTERISTICS
-from .rules.scores import ability_level
+from .rules.scores import ability_words, effective_ability
 
 STORY_TITLE = "Labor Points from a Story"
 INVEST_TITLE = "Invest Time or Money"
@@ -707,11 +707,11 @@ def _party(ask: _Ask) -> Outcome:
         return Outcome(problem=f"{c.name} has {c.silver} pounds of silver.")
     trait = str(values.get("party_trait") or "presence")
     theme = str(values.get("theme") or "")
-    intrigue = ability_level(c, "Intrigue")
+    intrigue = effective_ability(c, "Intrigue")
     counted = min(pounds, max(0, intrigue))
     added = (
         f"{trait.title()} + {theme or 'the theme'} + {counted} pound(s) counted "
-        f"(at most Intrigue {intrigue})"
+        f"(at most Intrigue {ability_words(c, 'Intrigue')})"
     )
     if ask.die is None:
         return Outcome(
@@ -726,7 +726,7 @@ def _party(ask: _Ask) -> Outcome:
     total = mr.party_total(
         value,
         getattr(c.characteristics, trait, 0),
-        ability_level(c, theme) if theme else 0,
+        effective_ability(c, theme) if theme else 0,
         pounds,
         intrigue,
     )

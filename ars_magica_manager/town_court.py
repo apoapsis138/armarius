@@ -40,7 +40,10 @@ from .rules import dice, scores
 from .rules.supplement_work import gift_penalty
 from .sections import COURT_CASES_SECTION, SENTENCES_SECTION
 
-SOURCE = "City & Guild, Crime, pp. 28-30; Definitive Edition, The Gift, p. 204"
+SOURCE = (
+    "City & Guild, Crime, pp. 28-30; Definitive Edition, The Gift, p. 204, "
+    "Puissant Ability, p. 105"
+)
 CG = "C&G"
 
 #: The Court Roll's Ease Factor and what changes it (p. 29).
@@ -153,7 +156,9 @@ class Plea:
     ease: int
     terms: tuple[str, ...]
     ease_terms: tuple[str, ...]
-    logic: int | None
+    logic: str | None
+    """The arguer's Artes Liberales as words ("3+2"), which Civil Law
+    weighs; None for a proxy or Common Law."""
     scored: tuple[tuple[str, int], ...] = ()
     """The terms as numbers, for the roll card."""
 
@@ -172,17 +177,19 @@ def plea(saga: Saga, values: dict[str, Any]) -> Plea:
     if character is not None:
         arguer = character.name
         communication = character.characteristics.communication
-        level = scores.ability_level(character, ability)
+        level = scores.effective_ability(character, ability)
+        shown = scores.ability_words(character, ability)
         gift = gift_penalty(character)
-        logic: int | None = scores.ability_level(character, "Artes Liberales")
+        logic: str | None = scores.ability_words(character, "Artes Liberales")
     else:
         arguer = "A proxy"
         communication = _number(values.get("communication"))
         level = _number(values.get("law_score"))
+        shown = str(level)
         gift = 0
         logic = None
     social = _number(values.get("social"))
-    terms = [f"Communication {communication:+d}", f"+ {ability} {level}"]
+    terms = [f"Communication {communication:+d}", f"+ {ability} {shown}"]
     scored = [("Communication", communication), (ability, level)]
     if gift:
         terms.append(f"- The Gift {gift}")

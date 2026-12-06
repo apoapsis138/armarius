@@ -37,9 +37,12 @@ from dataclasses import dataclass
 
 from ..models import Character, Saga
 from . import medicine
-from .scores import ability_level, effective_ability, learned_level
+from .scores import effective_ability, learned_level
 
-SOURCE = "Art & Academe, The Practice of the Apothecary, pp. 63-66"
+SOURCE = (
+    "Art & Academe, The Practice of the Apothecary, pp. 63-66; DE, Puissant "
+    "Ability, p. 105"
+)
 PROFESSION = "Profession: Apothecary"
 
 #: The four degrees of a medicinal (p. 64); the fourth is a poison.
@@ -173,8 +176,9 @@ def search_base(character: Character) -> int:
 
 
 def most_assistants(character: Character) -> int:
-    """An apothecary leads one searching assistant per point of Leadership."""
-    return ability_level(character, "Leadership")
+    """An apothecary leads one searching assistant per point of Leadership,
+    Puissant included (DE p. 105)."""
+    return effective_ability(character, "Leadership")
 
 
 def found_points(total: int, ease: int) -> int:

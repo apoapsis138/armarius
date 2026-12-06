@@ -46,11 +46,11 @@ from dataclasses import dataclass
 
 from ..models import Character, ScoredTrait
 from . import sin
-from .scores import ability_level, learned_level
+from .scores import effective_ability, learned_level
 
 SOURCE = (
     "Realms of Power: The Divine, Holy Influence, Tempers and Schism, pp. "
-    "38-41; Ceremony p. 36"
+    "38-41; Ceremony p. 36; DE, Puissant Ability, p. 105"
 )
 
 DIVINE = "Divine"
@@ -332,8 +332,9 @@ def may_invoke_aid(character: Character) -> str:
 
 
 def aid_total(character: Character) -> int:
-    """Communication + Dominion Lore, before the stress die (p. 41)."""
-    return character.characteristics.communication + ability_level(
+    """Communication + Dominion Lore with Puissant, before the stress die
+    (p. 41)."""
+    return character.characteristics.communication + effective_ability(
         character, "Dominion Lore"
     )
 

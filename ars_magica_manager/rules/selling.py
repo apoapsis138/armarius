@@ -21,9 +21,9 @@ from dataclasses import dataclass
 
 from ..models import Character
 from .rounding import round_down
-from .scores import ability_level
+from .scores import effective_ability
 
-SOURCE = "City & Guild, Selling Finished Goods, pp. 74-76"
+SOURCE = "City & Guild, Selling Finished Goods, pp. 74-76; DE, Puissant Ability, p. 105"
 
 #: The typical customer's Ease Factor.
 EASE = 9
@@ -40,8 +40,8 @@ CUSTOMERS: dict[str, str] = {
 
 
 def bargain_total(character: Character) -> int:
-    """Presence + Bargain, before the die."""
-    return character.characteristics.presence + ability_level(character, "Bargain")
+    """Presence + Bargain with Puissant (DE p. 105), before the die."""
+    return character.characteristics.presence + effective_ability(character, "Bargain")
 
 
 def typical_change(total: int) -> int:

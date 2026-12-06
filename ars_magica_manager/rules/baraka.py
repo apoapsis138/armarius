@@ -34,10 +34,10 @@ from dataclasses import dataclass
 
 from ..models import Character, ScoredTrait
 from . import devotion as dv
-from .scores import ability_level
+from .scores import ability_words, effective_ability
 from .theban_customs import pious
 
-SOURCE = "Realms of Power: The Divine pp. 103-105, 108"
+SOURCE = "Realms of Power: The Divine pp. 103-105, 108; DE, Puissant Ability, p. 105"
 BOOK = "RoP:D"
 
 #: The forbear invoked anywhere (p. 104).
@@ -229,8 +229,11 @@ def asking(
 ) -> Asking:
     """Communication + Charm + the Muslim Invocation Modifiers (p. 103)."""
     c = character.characteristics
-    charm = ability_level(character, "Charm")
-    terms = [f"Communication {c.communication:+d}", f"+ Charm {charm}"]
+    charm = effective_ability(character, "Charm")
+    terms = [
+        f"Communication {c.communication:+d}",
+        f"+ Charm {ability_words(character, 'Charm')}",
+    ]
     parts = [("Communication", c.communication), ("Charm", charm)]
     total = c.communication + charm
 

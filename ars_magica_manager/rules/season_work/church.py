@@ -157,7 +157,7 @@ def _ordination(
         return
     terms = clergy.exam_terms(character, grade)
     sum_words = (
-        f"Intelligence {terms.intelligence:+d} + {grade.ability} {terms.score} "
+        f"Intelligence {terms.intelligence:+d} + {grade.ability} {terms.shown} "
         f"+ stress die against {grade.ease}"
     )
     if rng is None and plan.die is None:

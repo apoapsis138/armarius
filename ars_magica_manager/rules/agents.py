@@ -44,7 +44,10 @@ from ..models.agents import AgentStatus
 from . import scores
 from .supplement_work import gift_penalty
 
-SOURCE = "Lords of Men, Control Through Emotional Bonds, Agents, pp. 22-25"
+SOURCE = (
+    "Lords of Men, Control Through Emotional Bonds, Agents, pp. 22-25; DE, "
+    "Puissant Ability, p. 105"
+)
 
 #: Resistance by the potential agent's Social Status (p. 23).
 STATUS_RESISTANCE: dict[AgentStatus, tuple[str, int]] = {
@@ -127,8 +130,8 @@ def max_agents(presence: int, intrigue: int, leadership: int, gift: int) -> int:
 def character_max_agents(character: Character) -> int:
     return max_agents(
         character.characteristics.presence,
-        scores.ability_level(character, "Intrigue"),
-        scores.ability_level(character, "Leadership"),
+        scores.effective_ability(character, "Intrigue"),
+        scores.effective_ability(character, "Leadership"),
         gift_penalty(character),
     )
 
