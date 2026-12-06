@@ -69,7 +69,16 @@ from . import hall as gui_hall
 from . import marks, motion, print_sheet
 from .bookmark import with_bookmark
 from .character_sheet import TextBlock, secrets_chapter, section
-from .editing import Chooser, RowVerb, Run, empty_line, verb_buttons
+from .editing import (
+    Chooser,
+    RowVerb,
+    Run,
+    empty_line,
+    open_verb,
+    opener,
+    record_at,
+    verb_buttons,
+)
 from .figures import fact_grid, prose
 from .hall import GrandHall, OpeningCard
 from .ledger_rows import ledger_rows
@@ -95,6 +104,13 @@ from .widgets import (
 
 def _none(words: str, p: Palette) -> QLabel:
     return text(words, p["dim"], serif(VALUE, italic=True), wrap=True)
+
+
+def _row_names(grid: Grid) -> list[str]:
+    """Each row's name by its key, for a list with no section's verbs of
+    its own (SectionOps.rows): its first cell; "" for a key with no row."""
+    named = {key: row[0] for key, row in zip(grid.keys, grid.rows) if key is not None}
+    return [named.get(key, "") for key in range(max(named, default=-1) + 1)]
 
 
 #: How long the proxies stepper rests before its count is kept (ms).
@@ -439,11 +455,19 @@ class TribunalPage(QWidget):
         section_id: str | None,
         on_choose: Callable[[int], None] | None = None,
         more: Sequence[RowVerb] = (),
+        opens: Callable[[int], object | None] | None = None,
     ) -> QWidget:
         """`grid` as a table under `title`, with its section's Add, Edit
-        and Delete (and `more`) acting on the row chosen."""
+        and Delete (and `more`) acting on the row chosen. Given `opens`
+        (the record a row names, None for none), Open follows them, on a
+        list with no section too, and a double-click on a row opens it."""
         p = self.p
         chooser = Chooser()
+        ops = self.ops[section_id] if section_id is not None else None
+        if opens is not None:
+            more = [open_verb(opens), *more]
+            if ops is None:
+                ops = SectionOps(rows=partial(_row_names, grid))
 
         def choose(row: int) -> None:
             chooser.choose(row)
@@ -458,14 +482,19 @@ class TribunalPage(QWidget):
                 self.codex.inspect(name, title, text, symbol)
 
         if grid.rows:
-            body = table_view(grid.table(), p, choose)
+            body = table_view(
+                grid.table(),
+                p,
+                choose,
+                opener(self.run, opens) if opens is not None else None,
+            )
         elif section_id is not None:
             body = empty_line(self.ops[section_id], p, otherwise=grid.empty)
         else:
             body = _none(grid.empty, p)
         buttons = (
-            verb_buttons(self.ops[section_id], chooser, self.run, p, more=more)
-            if section_id is not None
+            verb_buttons(ops, chooser, self.run, p, more=more)
+            if ops is not None
             else []
         )
         return section(title, p, body, buttons=buttons)
@@ -561,12 +590,14 @@ class TribunalPage(QWidget):
                 tribunal_sheet.roster_grid(saga, t),
                 ROSTER_SECTION,
                 self._show_covenant,
+                opens=record_at(lambda: tribunals.covenants_of(saga, t)),
             ),
             self._grid(
                 tribunal_sheet.magi_title(saga, t),
                 tribunal_sheet.magi_grid(saga, t),
                 None,
                 self._show_magus,
+                opens=record_at(lambda: tribunal_sheet.magi_of_note(saga, t)),
             ),
         )
 

@@ -1708,10 +1708,14 @@ def art_icon(art: str, p: Palette) -> QIcon:
 
 
 def table_view(
-    table: Table, p: Palette, on_choose: Callable[[int], None]
+    table: Table,
+    p: Palette,
+    on_choose: Callable[[int], None],
+    on_open: Callable[[int], None] | None = None,
 ) -> QTableView:
     """The core's table, every row shown (the chapter scrolls, not the
-    table); choosing a row calls `on_choose` with its key. The first
+    table); choosing a row calls `on_choose` with its key, and
+    double-clicking one `on_open` (editing.opener: open what it names). The first
     column is set in the serif and the table's `stretch` column takes the
     spare room; a column of numbers is centred, the others start at the
     left, and an Art column shows each Art's symbol (a Gild column, each
@@ -1769,6 +1773,15 @@ def table_view(
             on_choose(key)
 
     view.selectionModel().currentRowChanged.connect(chosen)
+    if on_open is not None:
+        opened = on_open
+
+        def double_clicked(index: QModelIndex) -> None:
+            key = table.key(index.row()) if index.isValid() else None
+            if key is not None:
+                opened(key)
+
+        view.doubleClicked.connect(double_clicked)
     return view
 
 

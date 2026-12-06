@@ -161,6 +161,8 @@ from .editing import (
     empty_line,
     follower,
     give_verb,
+    open_verb,
+    opener,
     run_nothing,
     section,
     verb_buttons,
@@ -2699,11 +2701,14 @@ def table_section(
     on_choose: Callable[[int], None] | None = None,
     more: Sequence[RowVerb] = (),
     nouns: tuple[str, str, str] = ("Add", "Edit", "Delete"),
+    opens: Callable[[int], object | None] | None = None,
 ) -> QWidget:
     """`table` under `title`, with the core's Add, Edit and Delete (named
-    `nouns`, and `more`) acting on the row chosen. Empty, it says what
-    adds the first (editing.empty_line; `empty` for a section with no
-    words in the table)."""
+    `nouns`, and `more`) acting on the row chosen. Given `opens` (the
+    record a row names, None for none), Open follows Delete and a
+    double-click on a row opens it too. Empty, it says what adds the first
+    (editing.empty_line; `empty` for a section with no words in the
+    table)."""
     chooser = Chooser()
 
     def choose(row: int) -> None:
@@ -2711,8 +2716,10 @@ def table_section(
         if on_choose is not None:
             on_choose(row)
 
+    if opens is not None:
+        more = [open_verb(opens), *more]
     body = (
-        table_view(table, p, choose)
+        table_view(table, p, choose, opener(run, opens) if opens else None)
         if table.rows
         else empty_line(ops, p, otherwise=empty)
     )

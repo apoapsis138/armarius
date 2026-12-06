@@ -119,6 +119,7 @@ from .editing import (
     choose_cards,
     empty_line,
     give_verb,
+    record_at,
     verb_buttons,
 )
 from .figures import (
@@ -573,23 +574,25 @@ class CovenantPage(QWidget):
         return found
 
     def _sketch(self, covenant: Covenant) -> QWidget:
-        """A Line or Sketch covenant: who it is, its magi and their votes,
-        What Matters, and its attitude to each player covenant, the favours
-        owed, its links and its connections. A Line covenant has no magi or What Matters."""
+        """A Line or Sketch covenant: its arms, its magi and their votes
+        (straight after the arms, so long prose doesn't push them off the
+        screen), who it is, What Matters, and its attitude to each player
+        covenant, the favours owed, its links and its connections. A Line
+        covenant has no magi or What Matters."""
         p, saga = self.p, self.saga
         ops = self._table(covenant)
         summary = covenant.summary.strip()
-        parts: list[QWidget] = [
-            arms_section(covenant, p, self.run),
-            section(
-                "In the Saga",
-                p,
-                prose(summary, p)
-                if summary
-                else _none("Not written yet: edit the covenant to say.", p),
-            ),
-        ]
-        if covenant.detail != LINE:
+        parts: list[QWidget] = [arms_section(covenant, p, self.run)]
+        in_the_saga = section(
+            "In the Saga",
+            p,
+            prose(summary, p)
+            if summary
+            else _none("Not written yet: edit the covenant to say.", p),
+        )
+        if covenant.detail == LINE:
+            parts.append(in_the_saga)
+        else:
 
             def show(index: int) -> None:
                 magus = world.covenant_magi(saga, covenant)[index]
@@ -608,8 +611,10 @@ class CovenantPage(QWidget):
                     self.run,
                     empty="No magi written down.",
                     on_choose=show,
+                    opens=record_at(lambda: world.covenant_magi(saga, covenant)),
                 )
             )
+            parts.append(in_the_saga)
             parts.append(
                 section(
                     "What Matters",
@@ -890,8 +895,8 @@ class CovenantPage(QWidget):
 
     def _guests(self, covenant: Covenant) -> QWidget:
         """The magi staying at the covenant as its guests, with Edit (their
-        Stay as Guest) and Pay the Fee; the chosen one's terms go to the
-        inspector."""
+        Stay as Guest), Open and Pay the Fee; the chosen one's terms go to
+        the inspector, and a double-click opens them."""
         saga = self.saga
         grid = guest_stays.grid(saga, covenant)
 
@@ -910,6 +915,7 @@ class CovenantPage(QWidget):
             self.run,
             empty=grid.empty,
             on_choose=show,
+            opens=record_at(lambda: guest_stays.guests(saga, covenant)),
             more=[
                 (
                     guest_stays.PAY_TITLE,

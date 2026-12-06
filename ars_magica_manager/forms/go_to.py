@@ -1,6 +1,6 @@
 """The records a page names, and opening one: a Links row's Open
-(open_link) and a card's (open_ref) end in a commands.Go, which the
-desktop follows.
+(open_link), a card's (open_ref) and any other table row's that names a
+record (open_record) end in a commands.Go, which the desktop follows.
 
 What a page names comes from its facts' references (references.Ref):
 a neighbour's ruler, liege and place, who answers to it, and what its
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .. import connections, neighbours, references
+from .. import connections, neighbours, references, viewing
 from ..commands import Act, Command, Go, Refuse
 from ..models import Creature, Neighbour, Saga
 from ..references import Fact, Ref
@@ -86,6 +86,21 @@ def open_ref(found: Ref | None) -> Command:
     if found is None:
         return Refuse("Open", "That link points at nothing a page shows.")
     return Act(lambda: Go(found))
+
+
+def open_record(record: Any) -> Command:
+    """A table row's Open: the record the row names (None: none)."""
+    return open_ref(references.ref(record) if record is not None else None)
+
+
+def openable(record: Any) -> bool:
+    """Whether a row naming `record` (None: nothing) has a page to open
+    for whoever is looking: never one they don't know of (viewing.py)."""
+    return (
+        record is not None
+        and references.ref(record) is not None
+        and viewing.reads(record)
+    )
 
 
 def opens(saga: Saga, record: Any, row: int) -> bool:

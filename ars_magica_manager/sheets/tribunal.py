@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from .. import stories, tribunal_packages, tribunals, world
+from .. import stories, tribunal_packages, tribunals, viewing, world
 from ..grids import Grid
 from ..markup import escape
 from ..models import (
@@ -338,7 +338,8 @@ def _offices(saga: Saga, tribunal: Tribunal, magus: Character) -> list[str]:
 def magi_of_note(saga: Saga, tribunal: Tribunal) -> list[Character]:
     """The magi a Tribunal's storyguide keeps an eye on: its officers,
     the magi of its covenants the troupe doesn't play, and anyone
-    prosecuting or defending a case on its docket."""
+    prosecuting or defending a case on its docket; never one the reader
+    doesn't know of (viewing.py)."""
     pleading = {
         name.strip().casefold()
         for case in open_cases(tribunal)
@@ -350,6 +351,7 @@ def magi_of_note(saga: Saga, tribunal: Tribunal) -> list[Character]:
         c
         for c in saga.characters
         if c.type == "magus"
+        and viewing.reads(c)
         and (
             c.id in (tribunal.praeco_id, tribunal.quaesitor_id)
             or c.covenant_id in members
