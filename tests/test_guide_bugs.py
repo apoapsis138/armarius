@@ -8,24 +8,18 @@ the Dark p. 118)."""
 
 from __future__ import annotations
 
-from typing import get_args
-
-import pytest
-
 from ars_magica_manager import book_packs, choice_templates, deeds, sieges, storage
 from ars_magica_manager.commands import Form
 from ars_magica_manager.models import (
     CASE_KINDS,
-    LAW_CASE_KINDS,
+    DOCKET_KINDS,
     Case,
     Character,
-    LawCaseKind,
     Saga,
     SeasonPlan,
     Siege,
     Tribunal,
 )
-from ars_magica_manager.models.tribunal import CaseKind
 from ars_magica_manager.rules import acclaim, faerie_build, hermetic_law
 from ars_magica_manager.rules import apprentice_seasons as aps
 from ars_magica_manager.rules import siege as siege_rules
@@ -85,21 +79,43 @@ def test_a_wizards_war_on_the_docket_is_not_to_be_heard():
     assert "to be heard Spring 1227" in text
 
 
-@pytest.mark.parametrize("kind", [hermetic_law.WAR, hermetic_law.MARCH])
-def test_a_saga_with_a_war_or_march_on_the_docket_saves_and_keeps_it(kind: LawCaseKind):
-    case = Case("Rudolf's case", kind=kind, brought_by="Rudolf", against="Adelheid")
-    tribunal = Tribunal(id="t", name="Rhine", cases=[case])
-    saga = Saga(id="war-kind", name="S", tribunals=[tribunal])
+def _saved_and_opened(case: Case) -> Case:
+    """`case`, on a saga's docket, after the saga is saved and opened again;
+    nothing about it was reset on opening."""
+    saga = Saga(
+        id="docket", name="S", tribunals=[Tribunal(id="t", name="Rhine", cases=[case])]
+    )
     storage.save_saga(saga)
-    loaded = storage.load_saga(saga.id)
-    assert loaded.tribunals[0].cases[0].kind == kind
+    opened = storage.load_saga(saga.id).tribunals[0].cases[0]
     assert storage.reset_note(saga.id) is None
+    return opened
+
+
+def test_a_wizards_war_on_the_docket_is_saved_and_its_month_of_war_kept():
+    war = Case(
+        "Rudolf's war on Adelheid",
+        kind=hermetic_law.WAR,
+        filed_year=1220,
+        filed_season="Spring",
+        month=1,
+    )
+    opened = _saved_and_opened(war)
+    assert opened.kind == hermetic_law.WAR
+    # It begins at the next full moon and ends at the one after (DE p. 21).
+    assert hermetic_law.war_of(opened) == hermetic_law.war_of(war) is not None
+
+
+def test_a_march_on_the_docket_is_saved_and_still_for_the_tribunal_to_ratify():
+    march = Case("The March of Adelheid", kind=hermetic_law.MARCH)
+    opened = _saved_and_opened(march)
+    assert opened.kind == hermetic_law.MARCH
+    # The next Tribunal ratifies it (HoH: True Lineages p. 63).
+    assert hermetic_law.may_march(opened)
 
 
 def test_every_kind_the_docket_offers_is_one_a_case_may_be_saved_with():
-    offered = tuple(key for _, key in hermetic_law.kind_options(CASE_KINDS))
-    assert offered == get_args(CaseKind)
-    assert tuple(k.key for k in hermetic_law.KINDS) == LAW_CASE_KINDS
+    offered = tuple(key for _, key in hermetic_law.kind_options(DOCKET_KINDS))
+    assert offered == CASE_KINDS
 
 
 def test_the_human_like_vampires_might_comes_from_two_minor_virtues():

@@ -80,6 +80,7 @@ from ..models import (
     SEASONS,
     Case,
     Character,
+    DocketKind,
     LawCaseKind,
     Saga,
     Season,
@@ -114,9 +115,9 @@ class LawKind:
     about: str
 
 
-WAR: Final = "war"
-MARCH: Final = "march"
-CHARGE: Final = "charge"
+WAR: Final[LawCaseKind] = "war"
+MARCH: Final[LawCaseKind] = "march"
+CHARGE: Final[DocketKind] = "charge"
 
 KINDS: tuple[LawKind, ...] = (
     LawKind(
