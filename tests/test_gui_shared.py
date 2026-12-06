@@ -68,7 +68,7 @@ def test_a_season_advanced_elsewhere_turns_the_dial_here(
     main, saga = _window()
     turned: list[object] = []
     monkeypatch.setattr(
-        main, "_turn_the_dial", lambda then, was=None: turned.append(was)
+        main, "_turn_the_dial", lambda then, back=False: turned.append(back)
     )
     path = storage.saga_path(saga.id)
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -77,23 +77,23 @@ def test_a_season_advanced_elsewhere_turns_the_dial_here(
     path.write_text(json.dumps(data), encoding="utf-8")
     main.shared_tick()
     # Advanced: the dial turns from the season just ended, as ever.
-    assert turned == [None]
+    assert turned == [False]
     assert (
         main.note.text() == f"Hedda advanced the season to Summer {saga.current_year}."
     )
     _saved_elsewhere(saga.id, "Leandro the Bold")  # no new season: no dial
     main.shared_tick()
-    assert turned == [None]
+    assert turned == [False]
 
 
 @pytest.mark.usefixtures("app")
-def test_a_season_undone_elsewhere_turns_the_dial_from_the_undone_seasons_weather(
+def test_a_season_undone_elsewhere_turns_the_dial_back(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     main, saga = _window()
     turned: list[object] = []
     monkeypatch.setattr(
-        main, "_turn_the_dial", lambda then, was=None: turned.append(was)
+        main, "_turn_the_dial", lambda then, back=False: turned.append(back)
     )
     year = saga.current_year
     assert saga.current_season == "Spring"
@@ -103,7 +103,7 @@ def test_a_season_undone_elsewhere_turns_the_dial_from_the_undone_seasons_weathe
     data["saved_by"] = "Hedda"
     path.write_text(json.dumps(data), encoding="utf-8")
     main.shared_tick()
-    assert turned == [("Spring", year)]
+    assert turned == [True]
 
 
 @pytest.mark.usefixtures("app")

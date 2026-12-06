@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
+from typing import Literal
 
 from PySide6.QtCore import QEasingCurve, QEvent, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
@@ -181,28 +182,30 @@ class SeasonPanel(QAbstractButton):
 #: takes in milliseconds: the old season alone, the wheel's quarter turn,
 #: the pause on the new season, the change to its large medallion, the
 #: pause on that, and the fade.
-STEPS: list[tuple[str, int]] = [
+Step = Literal["still", "turn", "settle", "reveal", "hold", "fade"]
+STEPS: tuple[tuple[Step, int], ...] = (
     ("still", 500),
     ("turn", 1400),
     ("settle", 350),
     ("reveal", 650),
     ("hold", 1400),
     ("fade", 450),
-]
-#: The whole run, and when each step starts, in milliseconds.
+)
+#: The whole run, and how long each step takes and when it starts, in
+#: milliseconds.
 RUN = sum(ms for _step, ms in STEPS)
-STARTS = {
+LENGTHS: dict[Step, int] = dict(STEPS)
+STARTS: dict[Step, int] = {
     step: sum(ms for _earlier, ms in STEPS[:index])
     for index, (step, _ms) in enumerate(STEPS)
 }
 _EASE = QEasingCurve(QEasingCurve.Type.OutCubic)
 
 
-def through(step: str, ms: float) -> float:
+def through(step: Step, ms: float) -> float:
     """How far through `step` the dial is at `ms` into its run, easing
     out: 0 before the step, 1 once it is over."""
-    length = dict(STEPS)[step]
-    part = min(1.0, max(0.0, (ms - STARTS[step]) / length))
+    part = min(1.0, max(0.0, (ms - STARTS[step]) / LENGTHS[step]))
     return _EASE.valueForProgress(part)
 
 
@@ -234,12 +237,12 @@ def wheel_place(index: int, turned: float) -> tuple[float, float]:
 
 class SeasonDial(QWidget):
     """The season's wheel laid over `host` (the window's pages), dimming
-    them: it turns from `saga`'s previous season to its present one, then
+    them: it turns on from `saga`'s previous season to its present one
+    (or, turning `back` after Undo Season, from the season undone), then
     shows the present one large, and fades. `done` is called once it has
     gone, or at once when motion is off (no dial is shown then).
 
-    The leaf carries the weather of the season the saga `was` in (by
-    default the one just ended; after Undo Season, the one undone), then
+    The leaf carries the weather of the season the wheel turns from, then
     the present season's, which takes over as the wheel turns."""
 
     #: The wheel's radius, and its medallions' at the side and at the top.
@@ -255,12 +258,16 @@ class SeasonDial(QWidget):
         saga: Saga,
         p: Palette,
         done: Callable[[], None],
-        was: tuple[Season, int] | None = None,
+        back: bool = False,
     ) -> None:
         super().__init__(host)
         self.saga, self.p, self._done = saga, p, done
         self.season, self.year = saga.current_season, saga.current_year
-        self.wheel = seasons_from(*season_before(self.season, self.year))
+        # The wheel starts on the season it turns from, and a quarter turn
+        # on (anticlockwise) or back (clockwise) brings the present one up.
+        self.way = -1 if back else 1
+        start = (next_season if back else season_before)(self.season, self.year)
+        self.wheel = seasons_from(*start)
         self.ms = 0.0
         self.turned = 0.0
         self.revealed = 0.0
@@ -276,12 +283,11 @@ class SeasonDial(QWidget):
         self._featured = self._render(
             self.season, self.year, self.FEATURED, scale, now=True
         )
-        # The weather of the season the saga was in (the one just ended,
-        # or the one undone), then the present one's.
+        # The weather of the season the wheel turns from, then the present
+        # one's.
         dark = QColor(p["surface"]).lightnessF() < 0.5
-        old = was[0] if was is not None else self.wheel[0][0]
         self._weather = (
-            Weather(old, dark, scale),
+            Weather(self.wheel[0][0], dark, scale),
             Weather(self.season, dark, scale),
         )
 
@@ -390,6 +396,14 @@ class SeasonDial(QWidget):
         self._paint_featured(painter, centre, card)
         painter.end()
 
+    def places(self) -> list[tuple[float, float, Season]]:
+        """Where each season on the wheel is now: its angle (0 at the top,
+        clockwise), how near the top it is (wheel_place), and the season."""
+        return [
+            (*wheel_place(i, self.way * self.turned), season)
+            for i, (season, _year) in enumerate(self.wheel)
+        ]
+
     def _paint_wheel(self, painter: QPainter, centre: QPointF) -> None:
         gilt = QColor(self.p["accent"])
         painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -407,11 +421,7 @@ class SeasonDial(QWidget):
             [top + QPointF(-7, -6), top + QPointF(7, -6), top + QPointF(0, 5)]
         )
         # The farther medallions first, so the one at the top lies over them.
-        placed = [
-            (wheel_place(i, self.turned), season)
-            for i, (season, _year) in enumerate(self.wheel)
-        ]
-        for (angle, near), season in sorted(placed, key=lambda item: item[0][1]):
+        for angle, near, season in sorted(self.places(), key=lambda at: at[1]):
             radius = self.SMALL + (self.LARGE - self.SMALL) * near
             spot = centre + QPointF(
                 self.WHEEL * math.sin(math.radians(angle)),
@@ -466,11 +476,11 @@ def turn_the_dial(
     saga: Saga,
     p: Palette,
     done: Callable[[], None],
-    was: tuple[Season, int] | None = None,
+    back: bool = False,
 ) -> SeasonDial:
     """Lay the season's dial over `host` and play it; `done` once it has
-    gone (at once with no motion). `was`: the season the saga was in, if
-    not the one just before (after Undo Season)."""
-    dial = SeasonDial(host, saga, p, done, was)
+    gone (at once with no motion). `back`: turning back, after Undo
+    Season."""
+    dial = SeasonDial(host, saga, p, done, back)
     dial.play()
     return dial

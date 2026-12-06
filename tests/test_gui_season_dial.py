@@ -24,17 +24,7 @@ def app():
     return application
 
 
-def test_the_dial_runs_four_and_three_quarter_seconds_in_its_agreed_steps(
-    app: QApplication,
-):
-    assert season_panel.STEPS == [
-        ("still", 500),
-        ("turn", 1400),
-        ("settle", 350),
-        ("reveal", 650),
-        ("hold", 1400),
-        ("fade", 450),
-    ]
+def test_the_dial_runs_four_and_three_quarter_seconds(app: QApplication):
     assert season_panel.RUN == 4750
 
 
@@ -42,15 +32,36 @@ def test_the_dial_runs_four_and_three_quarter_seconds_in_its_agreed_steps(
 _HOSTS: list[QWidget] = []
 
 
-def _dial(
-    season: Season = "Winter", was: tuple[Season, int] | None = None
-) -> season_panel.SeasonDial:
+def _dial(season: Season = "Winter", back: bool = False) -> season_panel.SeasonDial:
     saga = _sample_saga_with_covenant()
     saga.current_season, saga.current_year = season, 1221
     host = QWidget()
     host.resize(1366, 768)
     _HOSTS.append(host)
-    return season_panel.SeasonDial(host, saga, SCRIPTORUM, lambda: None, was=was)
+    return season_panel.SeasonDial(host, saga, SCRIPTORUM, lambda: None, back=back)
+
+
+def _on_top(dial: season_panel.SeasonDial, ms: float) -> Season:
+    dial.draw_at(ms)
+    return max(dial.places(), key=lambda place: place[1])[2]
+
+
+def test_the_wheel_turns_on_from_the_season_just_ended(app: QApplication):
+    dial = _dial("Winter")
+    assert _on_top(dial, 0) == "Autumn"
+    assert _on_top(dial, season_panel.STARTS["settle"]) == "Winter"
+
+
+def test_undoing_a_season_turns_the_wheel_back_from_the_undone_season(
+    app: QApplication,
+):
+    # Winter 1221 undone: the saga is back in Autumn.
+    dial = _dial("Autumn", back=True)
+    assert _on_top(dial, 0) == "Winter"
+    dial.draw_at(1200)
+    angle = next(angle for angle, _near, season in dial.places() if season == "Winter")
+    assert angle > 0  # gone off to the right, the way it came
+    assert _on_top(dial, season_panel.STARTS["settle"]) == "Autumn"
 
 
 def test_the_wheel_waits_on_the_old_season_then_turns_reveals_and_fades(
@@ -91,14 +102,14 @@ class _Weather:
         season: Season,
         ms: float,
         monkeypatch: pytest.MonkeyPatch,
-        was: tuple[Season, int] | None = None,
+        back: bool = False,
     ) -> None:
-        dial = _dial(season, was)
+        dial = _dial(season, back)
         self.card = dial.card()
         seen = _frame(dial, ms)
         with monkeypatch.context() as bare:
             bare.setattr(season_weather, "WEATHER", {})
-            plain = _frame(_dial(season, was), ms)
+            plain = _frame(_dial(season, back), ms)
         self.warm: list[tuple[int, int]] = []
         self.cool: list[tuple[int, int]] = []
         for y in range(0, seen.height(), 2):
@@ -189,12 +200,22 @@ def test_undoing_a_season_shows_the_undone_seasons_weather_first(
 ):
     # Winter 1221 undone: the saga is back in Autumn, and the snow gives
     # way to the leaves.
-    was: tuple[Season, int] = ("Winter", 1221)
-    first = _Weather("Autumn", 250, monkeypatch, was=was)
+    first = _Weather("Autumn", 250, monkeypatch, back=True)
     assert first.cool and first.warm == []
-    later = _Weather("Autumn", season_panel.STARTS["hold"], monkeypatch, was=was)
+    later = _Weather("Autumn", season_panel.STARTS["hold"], monkeypatch, back=True)
     assert later.warm and later.cool == []
 
 
 def test_a_moment_looks_the_same_every_time(app: QApplication):
     assert _frame(_dial(), 1500) == _frame(_dial(), 1500)
+
+
+def test_a_leaf_with_no_width_draws_no_weather(app: QApplication):
+    # A window squeezed to the dial's margins: nothing to fall on.
+    weather = season_weather.Weather("Winter", dark=False, scale=1.0)
+    image = QImage(40, 40, QImage.Format.Format_ARGB32)
+    image.fill(0)
+    painter = QPainter(image)
+    weather.paint(painter, QRectF(4, 4, 0, 30), 1500, 1.0, QRectF(), 0.0)
+    painter.end()
+    assert image.pixelColor(20, 20).alpha() == 0

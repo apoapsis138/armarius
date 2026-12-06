@@ -66,7 +66,7 @@ class Shape:
 
 # -- the shapes --
 
-#: Apoapsis's maple leaf, five lobes on a 40 x 40 grid, its stem and veins.
+#: A maple leaf, five lobes on a 40 x 40 grid, its stem and veins.
 MAPLE_OUTLINE = [
     (20, 36), (13, 38), (15, 33), (6, 33), (9, 28), (3, 24), (8, 22),
     (2, 16), (8, 16), (7, 11), (14, 15),
@@ -136,7 +136,7 @@ def _arms(painter: QPainter, colour: str, width: float) -> None:
 
 
 def _flake(painter: QPainter, dark: bool) -> None:
-    """Apoapsis's snowflake: six arms with V branches and a dot at the
+    """A snowflake: six arms with V branches and a dot at the
     middle, with an under-stroke on a light theme to show on pale paper."""
     if not dark:
         _arms(painter, SNOWFLAKE_EDGE, 3.4)
@@ -224,7 +224,7 @@ class Weather:
     ) -> None:
         """Draw the weather `ms` into the dial's run on the gilt `leaf`,
         at `opacity`, and fainter by `hush` (0 to 1) over the `name`."""
-        if opacity <= 0 or not self.pieces:
+        if opacity <= 0 or not self.pieces or leaf.isEmpty():
             return
         seconds = ms / 1000
         fit = min(1.0, leaf.width() / FULL_LEAF)
