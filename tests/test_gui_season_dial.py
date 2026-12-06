@@ -3,6 +3,7 @@ steps, and the weather on its gilt leaf."""
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import replace
 
@@ -368,6 +369,17 @@ class _Shimmer:
     def row(self, image: QImage, y: int, left: int, right: int) -> list[int]:
         return [image.pixel(x, y) for x in range(left, right)]
 
+    def shift(self, y: int, left: int, right: int) -> int:
+        """How far the row at `y`, from `left` to `right`, is moved
+        sideways from the plain frame's."""
+        seen = self.row(self.seen, y, left, right)
+        plain = self.row(self.plain, y, left - 8, right + 8)
+        moved = [
+            dx for dx in range(-8, 9) if seen == plain[8 - dx : 8 - dx + len(seen)]
+        ]
+        assert len(moved) == 1, (y, moved)
+        return moved[0]
+
     def warmed(self, x: int, y: int) -> int:
         """How far the pixel at (x, y) is from the plain frame's."""
         a = QColor.fromRgba(self.seen.pixel(x, y))
@@ -376,6 +388,18 @@ class _Shimmer:
             abs(a.red() - b.red())
             + abs(a.green() - b.green())
             + abs(a.blue() - b.blue())
+        )
+
+    def differs(self, x: int, y: int) -> int:
+        """The most any channel of the pixel at (x, y) is off the plain
+        frame's."""
+        a = QColor.fromRgba(self.seen.pixel(x, y))
+        b = QColor.fromRgba(self.plain.pixel(x, y))
+        return max(
+            abs(a.red() - b.red()),
+            abs(a.green() - b.green()),
+            abs(a.blue() - b.blue()),
+            abs(a.alpha() - b.alpha()),
         )
 
     def changed(self, top: float, bottom: float) -> int:
@@ -394,40 +418,22 @@ class _Shimmer:
 
 
 @pytest.mark.parametrize("theme", [SCRIPTORUM, SCRIPTORUM_DARK])
-def test_summers_shimmer_leaves_the_gilt_frame_crisp(
+def test_summers_shimmer_waves_the_whole_leaf_frame_and_all_most_at_the_foot(
     app: QApplication, monkeypatch: pytest.MonkeyPatch, theme: Palette
 ):
-    shimmer = _Shimmer("Summer", season_panel.STARTS["hold"], monkeypatch, theme)
-    assert shimmer.changed(0.0, 1.0) > 0
-    leaf, inner = shimmer.card, shimmer.inner()
-    for y in range(int(leaf.top()), int(leaf.bottom())):
-        for x in range(int(leaf.left()), int(leaf.right())):
-            if not inner.contains(x, y):
-                assert shimmer.seen.pixel(x, y) == shimmer.plain.pixel(x, y)
-
-
-def test_the_shimmer_leaves_the_top_third_still_and_ripples_the_foot(
-    app: QApplication, monkeypatch: pytest.MonkeyPatch
-):
-    # Without its warm haze, so the foot is the same leaf moved sideways.
+    # Without its warm haze, so each row is the plain row moved sideways.
     clear = replace(season_weather.WEATHER["Summer"], haze=0)
     monkeypatch.setitem(season_weather.WEATHER, "Summer", clear)
-    shimmer = _Shimmer("Summer", season_panel.STARTS["hold"], monkeypatch)
-    assert shimmer.changed(0.0, 1 / 3) == 0
-    assert shimmer.changed(0.8, 1.0) > 500
-    # A row near the foot is the plain row shifted a few pixels sideways.
+    shimmer = _Shimmer("Summer", season_panel.STARTS["hold"], monkeypatch, theme)
     leaf = shimmer.card
-    left, right = int(leaf.left()) + 40, int(leaf.right()) - 40
-    shifted = []
-    for y in range(int(leaf.bottom()) - 30, int(leaf.bottom()) - 16):
-        seen = shimmer.row(shimmer.seen, y, left, right)
-        plain = shimmer.row(shimmer.plain, y, left - 8, right + 8)
-        shifted += [
-            dx
-            for dx in range(-8, 9)
-            if dx and seen == plain[8 - dx : 8 - dx + len(seen)]
-        ]
-    assert shifted
+    # The left of the leaf, its frame and the shadow beside it.
+    left, right = int(leaf.left()) - 2, int(leaf.left()) + 30
+    top, foot = int(leaf.top()), int(leaf.bottom())
+    near_top = [shimmer.shift(y, left, right) for y in range(top + 4, top + 60)]
+    near_foot = [shimmer.shift(y, left, right) for y in range(foot - 60, foot - 4)]
+    # The top wavers a pixel at most; the foot swings several.
+    assert max(abs(dx) for dx in near_top) <= 1
+    assert max(abs(dx) for dx in near_foot) >= 2
 
 
 def test_summers_shimmer_rises_over_the_turn_and_is_gone_by_the_top(
@@ -459,7 +465,9 @@ def test_the_shimmer_leaves_all_outside_the_leaf_as_it_is(
     top = season_panel.STARTS["settle"]
     shimmer = _Shimmer("Summer", top, monkeypatch, size=(420, 330))
     assert shimmer.changed(0.0, 1.0) > 0
-    leaf = shimmer.card
+    # The leaf's edges swing out a few pixels, no further.
+    reach = math.ceil(season_weather.Shimmer().swing) + 1
+    leaf = shimmer.card.adjusted(-reach, 0, reach, 0)
     for y in range(shimmer.seen.height()):
         for x in range(shimmer.seen.width()):
             if not leaf.contains(x, y):
@@ -474,45 +482,37 @@ def test_a_still_shimmer_moves_nothing_at_any_screen_scale(
     monkeypatch.setitem(season_weather.WEATHER, "Summer", still)
     hold = season_panel.STARTS["hold"]
     shimmer = _Shimmer("Summer", hold, monkeypatch, scale=scale)
-    # Every pixel the same but the season's name, whose letters drawn to
-    # the shimmer's picture lose any subpixel smoothing the system's
-    # fonts have (ClearType, or a Linux desktop's), so may differ a little.
-    rows = QRectF(0, shimmer.name.top(), shimmer.seen.width(), shimmer.name.height())
-    for image in (shimmer.seen, shimmer.plain):
-        painter = QPainter(image)
-        painter.fillRect(rows, QColor("black"))
-        painter.end()
-    assert shimmer.seen == shimmer.plain
+    # The leaf's sides, frame and all, top to bottom, in device pixels:
+    # no letters there, which, drawn to the shimmer's picture, lose any
+    # subpixel smoothing the system's fonts have. Blending the picture
+    # back may round a shade or two off; a strip out of place is far more.
+    leaf = shimmer.card
+    for edge in (leaf.left(), leaf.right()):
+        for y in range(int(leaf.top() * scale), int(leaf.bottom() * scale)):
+            for x in range(int((edge - 30) * scale), int((edge + 30) * scale)):
+                assert shimmer.differs(x, y) <= 2, (x, y)
 
 
-def test_the_haze_is_fainter_over_the_seasons_name(
+def test_summers_haze_deepens_towards_the_foot_alike_on_light_and_dark(
     app: QApplication, monkeypatch: pytest.MonkeyPatch
 ):
-    # Haze alone; it deepens towards the foot, but thins over the name.
+    light = season_weather.weather("Summer", dark=False, scale=1.0)
+    assert season_weather.weather("Summer", dark=True, scale=1.0) == light
+    # Haze alone.
     haze = replace(season_weather.WEATHER["Summer"], swing=0)
     monkeypatch.setitem(season_weather.WEATHER, "Summer", haze)
     shimmer = _Shimmer("Summer", season_panel.STARTS["hold"], monkeypatch)
-    x = int(shimmer.inner().left()) + 6
-    over = int(shimmer.name.center().y())
-    above = int(shimmer.name.top()) - 16
-    assert 0 < shimmer.warmed(x, over) < shimmer.warmed(x, above)
-    # It thins gradually, with no hard edge where the name begins.
-    edge = int(shimmer.name.top())
-    assert abs(shimmer.warmed(x, edge + 1) - shimmer.warmed(x, edge - 2)) <= 3
-
-
-def test_the_haze_is_fainter_on_a_dark_theme(app: QApplication):
-    light = season_weather.weather("Summer", dark=False, scale=1.0)
-    dark = season_weather.weather("Summer", dark=True, scale=1.0)
-    assert isinstance(light, season_weather.Shimmer)
-    assert isinstance(dark, season_weather.Shimmer)
-    assert 0 < dark.haze < light.haze
+    # On the paper, clear of the frame, the wheel and the name.
+    leaf = shimmer.card
+    x = int(leaf.left()) + 40
+    middle, foot = int(leaf.center().y()), int(leaf.bottom()) - 24
+    assert 0 < shimmer.warmed(x, middle) < shimmer.warmed(x, foot)
 
 
 def test_a_leaf_with_no_room_does_not_shimmer(app: QApplication):
     shimmer = season_weather.Shimmer()
     for leaf in (QRectF(10, 10, 0, 300), QRectF(10, 10, 300, 0)):
-        assert shimmer.swing_at(leaf, 100, 1000, QRectF(), 1.0) == 0
+        assert shimmer.swing_at(leaf, 100, 1000) == 0
 
 
 def test_nothing_falls_in_summer(app: QApplication):

@@ -372,15 +372,14 @@ class SeasonDial(QWidget):
         painter.fillRect(self.rect(), shade(self.p["shadow"], 110))
         card = self.card()
         # The old weather gives way to the new as the wheel turns; the
-        # leaf is seen through both (summer's shimmer ripples it), and its
-        # frame goes on last, so it stays crisp.
+        # leaf is seen through both (summer's shimmer ripples it).
         old, new = self._weather
         name = self._name_box(card)
         old_part, new_part = 1 - self.turned, self.turned
 
         def paint_leaf(g: QPainter) -> None:
             g.setOpacity(self.shown)
-            gilding.leaf_paper(g, card, self.p)
+            gilding.gilt_leaf(g, card, self.p)
             old.paint(g, card, self.ms, old_part, name, self.revealed)
             new.paint(g, card, self.ms, new_part, name, self.revealed)
             centre = QPointF(card.center().x(), card.top() + card.height() * 0.45)
@@ -393,8 +392,6 @@ class SeasonDial(QWidget):
             new.through(g, card, self.ms, new_part, name, self.revealed, paint_leaf)
 
         old.through(painter, card, self.ms, old_part, name, self.revealed, through_new)
-        painter.setOpacity(self.shown)
-        gilding.leaf_frame(painter, card, self.p)
         painter.end()
 
     def places(self) -> list[tuple[float, float, Season]]:

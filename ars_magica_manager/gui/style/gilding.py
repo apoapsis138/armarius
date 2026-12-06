@@ -53,23 +53,10 @@ def margin_leaf(painter: QPainter, x: float, y: float, colour: str) -> None:
 def gilt_leaf(painter: QPainter, rect: QRectF, p: Palette) -> None:
     """Paint `rect` as a gilt leaf: the page's paper, a little warmer, in
     a burnished frame with a fine inner rule and a flourish in each
-    corner. (The season dial paints the two halves itself, with its
-    weather and wheel between them.)"""
-    leaf_paper(painter, rect, p)
-    leaf_frame(painter, rect, p)
-
-
-def leaf_paper(painter: QPainter, rect: QRectF, p: Palette) -> None:
-    """A gilt leaf's paper on `rect`, without its frame (leaf_frame)."""
+    corner."""
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.drawTiledPixmap(rect.toRect(), paper(p))
     painter.fillRect(rect, shade(p["panel"], 70))
-
-
-def leaf_frame(painter: QPainter, rect: QRectF, p: Palette) -> None:
-    """A gilt leaf's frame on `rect`: its burnished frame, fine inner
-    rule and corner flourishes, laid over whatever is on its paper."""
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     outer = rect.adjusted(8, 8, -8, -8)
     painter.save()
     # A House whose frames are scraped wears the leaf's too.
