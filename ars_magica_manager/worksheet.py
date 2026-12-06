@@ -74,6 +74,7 @@ from .rules import (
     base_covenants,
     childhood,
     covenfolk,
+    harm,
     realms,
     schools,
     scores,
@@ -1398,7 +1399,11 @@ def _equipment_budget(saga: Saga, record: Record) -> str:
 
 
 def _equipment_ops(saga: Saga, record: Record) -> SectionOps:
-    return cf.inventory_ops(_character(record), sourcebooks.saga_books(saga))
+    return cf.inventory_ops(
+        _character(record),
+        sourcebooks.saga_books(saga),
+        bruises=harm.bruising(saga),
+    )
 
 
 def _equipment_verb(saga: Saga, record: Record, index: int, verb: str) -> Start:

@@ -76,6 +76,11 @@ class Combatant:
     #: turning invisible, which Magic Resistance doesn't keep out (older
     #: saves load without one).
     weapon_after_invisible: bool = False
+    #: A typed fighter's or creature's weapon is blunted, so with Lords of
+    #: Men's Bruises option it deals Bruises with no Attack penalty (p.
+    #: 132); a character's weapon item says for itself. Older saves load
+    #: without one.
+    blunted_weapon: bool = False
     #: Why it no longer fights ("Disengaged", "Fled"); "" while it does.
     out: str = ""
     #: The states spells have left on a typed fighter or creature, while

@@ -2509,6 +2509,9 @@ class TurnBody(TypedDict):
     #: The ids of its Personal spells, which the card aims at the unit
     #: itself (DE p. 303).
     personal: NotRequired[list[str]]
+    #: A weapon blow may be pulled to bruise: Lords of Men's Bruises
+    #: option is on and its weapon isn't blunted (p. 132).
+    bruise: NotRequired[bool]
 
 
 # -- the kinds of entry --

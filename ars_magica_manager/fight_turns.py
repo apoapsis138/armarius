@@ -98,6 +98,8 @@ def body_of(call: ActCall) -> dict[str, Any]:
     body["requisite_form"] = forms[0] if forms else ""
     if blow.damage is not None:
         body["spell_damage"] = blow.damage
+    if blow.to_bruise:  # only when ticked: an older host refuses unknown keys
+        body["to_bruise"] = True
     return body
 
 

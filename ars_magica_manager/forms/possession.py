@@ -57,6 +57,7 @@ def possession_fields(
     place: str = "",
     vis_kind_options: Sequence[tuple[str, str]] | None = None,
     books: Collection[str] | None = None,
+    bruises: bool = False,
 ) -> list[DialogField]:
     """The add/edit form for one kind of possession. For a laboratory listed as
     a sanctum, name/owner/location/build points are shown read-only (edit them
@@ -66,7 +67,8 @@ def possession_fields(
     A vis source or store offers `vis_kind_options` as its kind of vis
     (vis_kinds.kind_options; None: every kind). A weapon's book entries
     are those of the `books` in play (sourcebooks.saga_books; None: every
-    book), and the one it was filled from."""
+    book), and the one it was filled from; `bruises`: Lords of Men's
+    Bruises option is on, so a weapon may be blunted."""
     auto = entry is not None and entry.auto
     fields = (
         _sanctum_from_lab_fields(kind, entry)
@@ -80,7 +82,9 @@ def possession_fields(
     elif kind == "sanctum":
         fields += _sanctum_fields(entry, auto)
     elif kind in pos.QUANTITY_KINDS:
-        fields += _quantity_possession_fields(kind, entry, natural=natural, books=books)
+        fields += _quantity_possession_fields(
+            kind, entry, natural=natural, books=books, bruises=bruises
+        )
     elif kind in ("vis_source", "vis_store"):
         fields += _vis_possession_fields(kind, entry, places, place)
         fields += vis_kind_fields(
@@ -110,6 +114,7 @@ def possession_form(
     place: str = "",
     vis_kind_options: Sequence[tuple[str, str]] | None = None,
     books: Collection[str] | None = None,
+    bruises: bool = False,
 ) -> Form:
     """The possession form as a step: `apply` gets its values."""
     return Form(
@@ -122,6 +127,7 @@ def possession_form(
             place=place,
             vis_kind_options=vis_kind_options,
             books=books,
+            bruises=bruises,
         ),
         apply,
         validate=pos.form_problem,
@@ -292,9 +298,11 @@ def _quantity_possession_fields(
     *,
     natural: bool = False,
     books: Collection[str] | None = None,
+    bruises: bool = False,
 ) -> list[DialogField]:
     """The book entry, Type and Quality (gear kinds), Quantity, and a
-    weapon's or armor's combat figures."""
+    weapon's or armor's combat figures; with Lords of Men's Bruises option
+    on (`bruises`), whether a weapon is blunted."""
     fields: list[DialogField] = []
     if kind in GEAR_TYPES_BY_KIND:
         types = GEAR_TYPES_BY_KIND[kind]
@@ -322,26 +330,7 @@ def _quantity_possession_fields(
         DialogField("quantity", "Quantity", "int", attr(entry, "quantity", 1))
     )
     if kind == "weapon":
-        fields += [
-            DialogField("weapon_init", "Init", "int", attr(entry, "weapon_init", 0)),
-            DialogField(
-                "weapon_attack",
-                "Attack",
-                "optint",
-                attr(entry, "weapon_attack", 0),
-                placeholder="n/a",
-            ),
-            DialogField(
-                "weapon_defense", "Defense", "int", attr(entry, "weapon_defense", 0)
-            ),
-            DialogField(
-                "weapon_damage",
-                "Damage",
-                "optint",
-                attr(entry, "weapon_damage", 0),
-                placeholder="n/a",
-            ),
-        ]
+        fields += _weapon_figure_fields(entry)
     elif kind == "armor":
         fields.append(
             DialogField(
@@ -373,14 +362,7 @@ def _quantity_possession_fields(
             ),
         ]
     if kind == "weapon" and not natural:
-        fields.append(
-            DialogField(
-                "carried",
-                "Carried",
-                "check",
-                attr(entry, "carried", True),
-            )
-        )
+        fields += _carried_weapon_fields(entry, bruises)
     if kind == "item":
         fields += [
             DialogField(
@@ -403,6 +385,50 @@ def _quantity_possession_fields(
                 hint="Equipment that isn't essential to the task (Grogs p. 47).",
             ),
         ]
+    return fields
+
+
+def _weapon_figure_fields(entry: pos.PossessionEntry | None) -> list[DialogField]:
+    """A weapon's Init, Attack, Defense and Damage."""
+    return [
+        DialogField("weapon_init", "Init", "int", attr(entry, "weapon_init", 0)),
+        DialogField(
+            "weapon_attack",
+            "Attack",
+            "optint",
+            attr(entry, "weapon_attack", 0),
+            placeholder="n/a",
+        ),
+        DialogField(
+            "weapon_defense", "Defense", "int", attr(entry, "weapon_defense", 0)
+        ),
+        DialogField(
+            "weapon_damage",
+            "Damage",
+            "optint",
+            attr(entry, "weapon_damage", 0),
+            placeholder="n/a",
+        ),
+    ]
+
+
+def _carried_weapon_fields(
+    entry: pos.PossessionEntry | None, bruises: bool
+) -> list[DialogField]:
+    """Whether a weapon (not a natural one) is carried and, with Lords of
+    Men's Bruises option on, blunted."""
+    fields = [DialogField("carried", "Carried", "check", attr(entry, "carried", True))]
+    if bruises:
+        fields.append(
+            DialogField(
+                "blunted",
+                "Blunted: deals Bruises",
+                "check",
+                attr(entry, "blunted", False),
+                hint="A practice sword or tournament lance: its blows bruise "
+                "with no -3 to Attack (Lords of Men p. 132).",
+            )
+        )
     return fields
 
 

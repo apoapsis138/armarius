@@ -103,12 +103,16 @@ def leave(character: Character | Combatant, vf_id: str) -> Condition | None:
     return held
 
 
-def end_at_unconscious(holder: Character | Combatant) -> list[str]:
+def end_at_unconscious(
+    holder: Character | Combatant, *, knocked_out: bool = False
+) -> list[str]:
     """End the Ríastradh of a character fallen Unconscious: it lasts until
     they lose consciousness (The Contested Isle p. 121), so wounds alone,
-    even Incapacitating, keep it. Called wherever Fatigue rises; the line
-    it ends with, or none. Undoing the Fatigue doesn't enter it again."""
-    if holder.fatigue_level != "unconscious":
+    even Incapacitating, keep it. Called wherever Fatigue rises, and after
+    a Fight's blow, `knocked_out` by an Incapacitating or Fatal Bruise
+    (Lords of Men p. 131); the line it ends with, or none. Undoing the
+    Fatigue doesn't enter it again."""
+    if holder.fatigue_level != "unconscious" and not knocked_out:
         return []
     ended = leave(holder, RIASTRADH)
     return [f"{holder.name}'s {ended.name} ends (Unconscious)."] if ended else []

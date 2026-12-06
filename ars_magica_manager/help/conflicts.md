@@ -89,6 +89,7 @@ leaves.
   - **Mounted**. Ride, at most +3, adds to its Attack and Defence (DE p. 397). A character's Ride comes from the sheet, and a typed fighter's is typed. A Gifted rider without the Gentle Gift is warned that a horse throws them without magic (DE pp. 82, 205). A mounted character's lance fights as a Single Weapon. On foot it's a long spear, fought with Great Weapon (DE pp. 400-401; Lords of Men p. 126).
   - **Defending** another on its side, as a shield grog defends a magus. While a defender stands, nobody may strike the one it defends. Only a defender's botched Defence lets a blow through to them (DE p. 397).
   - Given a **Magic Resistance**, such as a creature's Might, against spells and devices. A magus's comes from Parma and Form.
+  - Given a **Blunted weapon**, with the Bruises rule option on: a practice sword or tournament lance, whose blows deal Bruises with no -3 to Attack (Lords of Men p. 132). A character's weapon says it instead, by **Blunted: deals Bruises** on the weapon item.
   - **Invisible**, with how clear the signs that betray it are. See **Invisible fighters** below.
 
   The panel at the foot of the form, **The Fighter**, shows the fighter as the fight will see it.
@@ -259,7 +260,16 @@ it (Houses of Hermes: Societates pp. 32-33; Errata p. 58; DE p. 223).
   Combat Options works the other mounted rules out.
 - **Scuffle**: knocks out rather than kills. The wound becomes Fatigue by
   the Scuffle Effects table. With a real weapon it's at -3 to Attack and
-  without the weapon's Damage.
+  without the weapon's Damage. With the Bruises rule option on, a hit
+  leaves a Bruise as severe as the Wound it would have been instead
+  (Lords of Men pp. 131-132).
+- **To bruise**: with the Bruises rule option on, an Attack, Exertion or
+  Charge can be pulled to bruise. It's -3 to Attack, and a hit leaves a
+  Bruise rather than a Wound. A blunted weapon always bruises with no -3,
+  so the tick isn't offered, and the panel names the weapon instead
+  (Lords of Men p. 132). An Incapacitating or Fatal Bruise leaves the
+  fighter unconscious, out of the fight. A seat's **Act** card has the
+  same tick.
 - **Disarm, Trip, Grab worn item, Take the weapon your opponent is
   using**: succeed with an Attack Advantage of 9, 3, 6 or 12, and deal no
   damage.

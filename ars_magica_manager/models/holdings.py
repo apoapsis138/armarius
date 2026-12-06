@@ -280,6 +280,10 @@ class Possession:
     make_bonus: int = 0
     #: Weapons: carried, so its Load counts (a spare left at home doesn't).
     carried: bool = True
+    #: Weapons: blunted (a wooden practice sword, a tournament lance), so
+    #: with Lords of Men's Bruises option it deals Bruises instead of
+    #: wounds, with no Attack penalty (p. 132). Older saves load without.
+    blunted: bool = False
     #: Gear: the Ability (and specialty) it helps, and how much ("Minor" or
     #: "Major": 1 or 3 off the Ease Factor).
     assists: str = ""

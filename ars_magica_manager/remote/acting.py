@@ -75,6 +75,9 @@ def act_specs(
                 "arcane": text,
                 "named": flag,
                 "symbol": flag,
+                # Lords of Men's Bruises (p. 132); a seat a version behind
+                # doesn't send it.
+                "to_bruise": Field(bool, required=False),
                 "blind": flag,
                 "requisite_technique": text,
                 "requisite_form": text,

@@ -1390,12 +1390,16 @@ INVENTORY_KINDS: list[tuple[str, PossessionKind]] = [
 
 
 def inventory_ops(
-    character: Character, books: Collection[str] | None = None
+    character: Character,
+    books: Collection[str] | None = None,
+    *,
+    bruises: bool = False,
 ) -> SectionOps:
     """Add (which kind first: the section is one combined list, unlike
     the covenant's per-kind sections), Edit and Delete for Personal
     Gear; a weapon is chosen from the `books` in play
-    (sourcebooks.saga_books; None: every book)."""
+    (sourcebooks.saga_books; None: every book) and, with Lords of Men's
+    Bruises option on (`bruises`), may be marked blunted."""
     inventory = character.inventory
 
     def form(kind: PossessionKind, index: int | None) -> Form:
@@ -1422,7 +1426,9 @@ def inventory_ops(
                 )
             )
 
-        return possession_forms.possession_form(title, kind, entry, apply, books=books)
+        return possession_forms.possession_form(
+            title, kind, entry, apply, books=books, bruises=bruises
+        )
 
     return SectionOps(
         add=lambda: Choose(

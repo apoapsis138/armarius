@@ -47,7 +47,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import sourcebooks
-from ..models import Character, Saga
+from ..models import Character, Saga, Wounds
 from . import (
     complexion,
     derived,
@@ -443,11 +443,27 @@ def bruise(
     if wound is None:
         done.lines.append("No bruise.")
         return done
-    severity = "fatal" if wound == "dead" else wound
-    bruises = character.wounds.bruises
-    bruises[severity] = bruises.get(severity, 0) + 1
+    severity = add_bruise(character.wounds, wound)
     done.lines.append(f"A {severity.title()} Bruise.")
     return done
+
+
+#: The bruises that leave their bearer unconscious (Lords of Men p. 131).
+UNCONSCIOUS_BRUISES = ("incapacitating", "fatal")
+
+
+def add_bruise(wounds: Wounds, severity: str) -> str:
+    """One bruise of the Damage Table's `severity` ("dead" is a Fatal
+    Bruise) onto `wounds`; the bruise's severity."""
+    bruise = "fatal" if severity == "dead" else severity
+    wounds.bruises[bruise] = wounds.bruises.get(bruise, 0) + 1
+    return bruise
+
+
+def knocked_out(wounds: Wounds) -> bool:
+    """Unconscious from an Incapacitating or Fatal Bruise (Lords of Men p.
+    131)."""
+    return any(wounds.bruises.get(b, 0) for b in UNCONSCIOUS_BRUISES)
 
 
 def catch_disease(
@@ -551,7 +567,12 @@ HARMS: dict[str, Callable[..., Harmed]] = {
 
 def kinds(saga: Saga | None) -> list[str]:
     """The kinds of harm the saga offers: bruises only with their option."""
-    return [k for k in HARMS if k != BRUISE or options.is_on(saga, BRUISES_OPTION)]
+    return [k for k in HARMS if k != BRUISE or bruising(saga)]
+
+
+def bruising(saga: Saga | None) -> bool:
+    """Whether Lords of Men's Bruises option is on (pp. 131-132)."""
+    return options.is_on(saga, BRUISES_OPTION)
 
 
 def apply(

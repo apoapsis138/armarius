@@ -4504,6 +4504,11 @@ counts toward Load. An Other Item can name an Ability it **Helps** and how
 much. Minor help takes 1 off the Ease Factor and major help 3, one item a
 roll (Grogs p. 47).
 
+**Blunted.** With the Bruises rule option on, a weapon item has
+**Blunted: deals Bruises**, for a practice sword or tournament lance. Its
+blows in a Fight leave Bruises rather than Wounds, with no -3 to Attack
+(Lords of Men p. 132).
+
 **Specialties, Virtues and Flaws.** A specialty in the Combat Ability that
 names the weapon adds 1 to Attack and Defence. It may name it as "pole
 axe" for a Pole Axe, by the weapon's own name or by its catalog name.
