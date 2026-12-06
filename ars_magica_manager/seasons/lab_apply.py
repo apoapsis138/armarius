@@ -405,7 +405,7 @@ def apply_supplement(
         record.points = sw.kept_points(record, plan.season, plan.year) + points
         record.last_season, record.last_year = plan.season, plan.year
         record.target = target or record.target
-        if record.target and _finished(record) and not record.done:
+        if record.target and _points_finish(record) and not record.done:
             record.done = True
             if kind == "formula":
                 character.formulas.append(name)
@@ -651,7 +651,7 @@ def _loyal(saga: Saga, tamer: Character, name: str) -> None:
         trait.name = f"Loyal ({tamer.name})"
 
 
-def _finished(record: Progress) -> bool:
+def _points_finish(record: Progress) -> bool:
     """Whether a record's points finish it: reaching its target, but a
     taming's must exceed the creature's Might (DE p. 384)."""
     if record.kind == "taming":

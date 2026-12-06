@@ -69,6 +69,8 @@ def test_new_creature_can_start_from_the_book():
 
 def test_points_enough_tame_more_of_the_same_kind():
     # Each must have points over its Might 3 (DE p. 384): 4 apiece.
+    assert supplement_work.taming_need(3) == 4
+    assert supplement_work.taming_need(0) == 2  # Might 0 counts as 1.
     assert supplement_work.more_tamed(12, 3, 5) == 2
     assert supplement_work.more_tamed(9, 3, 5) == 1
     assert supplement_work.more_tamed(9, 3, 0) == 0

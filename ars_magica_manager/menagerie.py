@@ -321,8 +321,8 @@ def _beast_body(saga: Saga, beast: Beast, year: int) -> str:
     record = mg.taming_record(saga, beast)
     if record is not None and not record.done and record.points:
         lines.append(
-            f"{_name(saga, beast.tamer_id)}: {record.points} taming points of "
-            f"{mg.taming_might(beast, year)} so far"
+            f"{_name(saga, beast.tamer_id)}: {record.points} taming points so far, "
+            f"tamed over {mg.taming_might(beast, year)}"
             + (
                 f", last in {record.last_season} {record.last_year}."
                 if record.last_year is not None
@@ -644,11 +644,12 @@ def beast_fields(saga: Saga, beast: Beast | None) -> list[DialogField]:
         DialogField("tamed", "Tamed", "check", beast.tamed if beast else False),
         DialogField(
             "born",
-            "Born (year)",
+            "Born here (year)",
             "optint",
             beast.born if beast else None,
-            hint="Blank for a beast grown; a young one's Might is its grown Might / "
-            f"its years to grow ({HP} p. 134).",
+            hint="The year it was born in the menagerie; blank for one caught, "
+            "which Reputation Award counts as captured. Until grown, its Might is "
+            f"its grown Might / its years to grow ({HP} p. 134).",
         ),
         DialogField(
             "maturity",
@@ -1413,7 +1414,9 @@ def tame_live(saga: Saga, beast: Beast) -> Callable[[dict[str, Any]], str]:
             "(DE p. 384).",
         ]
         if mg.is_young(beast, year):
-            lines.append(f"Young, so tamed at Might {might} ({HP} p. 134).")
+            lines.append(
+                f"Young, so tamed over its smaller Might {might} ({HP} p. 134)."
+            )
         lines.append(
             "[dim]"
             + (
@@ -1480,7 +1483,7 @@ def tame_form(saga: Saga, covenant: Covenant, index: int | None) -> Command:
         record.target = might
         record.done = tames(record.points, might)
         return notes(
-            f"{words}: {record.points} of {might}.",
+            f"{words}: {record.points} so far, tamed over {might}.",
             f"{beast.name} is tamed." if record.done else "",
         )
 

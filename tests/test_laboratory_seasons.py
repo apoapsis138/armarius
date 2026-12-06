@@ -183,15 +183,13 @@ def test_moving_by_spell_can_leave_it_disorganized():
     assert _vfs(lab) == [ls.DISORGANIZED]
 
 
-def test_hermetic_taming_until_the_points_reach_its_might():
-    from ars_magica_manager.rules import lab_seasons as labs
-
+def test_hermetic_taming_until_the_points_exceed_its_might():
     saga = _saga()
     magus = saga.character("m")
     magus.arts["rego"] = ArtScore(xp=art_xp(8))
     magus.arts["animal"] = ArtScore(xp=art_xp(6))
     # ReAn 8 + 6 + Int 2 + MT 5 = 21 - Might 15 = 6 a season: 3 seasons.
-    plan = _plan(labs.TAMING, title="Grey Wolf", form="Animal", book_level=15)
+    plan = _plan(lab_seasons.TAMING, title="Grey Wolf", form="Animal", book_level=15)
     added = seasons.plan_lab_work(saga, plan)
     assert [p.season for p in added] == ["Summer", "Autumn"]
     for season in ("Spring", "Summer", "Autumn"):
@@ -207,15 +205,15 @@ def test_hermetic_taming_until_the_points_reach_its_might():
 
 def test_hermetic_taming_landing_on_its_might_isnt_done():
     """Taming completes when the points exceed the Might (DE p. 384)."""
-    from ars_magica_manager.rules import lab_seasons as labs
-
     saga = _saga()
     magus = saga.character("m")
     magus.arts["rego"] = ArtScore(xp=art_xp(8))
     magus.arts["animal"] = ArtScore(xp=art_xp(6))
-    # 21 - Might 14 = 7 a season: 14 after two seasons isn't over 14.
-    plan = _plan(labs.TAMING, title="Grey Wolf", form="Animal", book_level=14)
-    seasons.plan_lab_work(saga, plan)
+    # 21 - Might 14 = 7 a season: 14 after two seasons isn't over 14, so
+    # three seasons are planned.
+    plan = _plan(lab_seasons.TAMING, title="Grey Wolf", form="Animal", book_level=14)
+    added = seasons.plan_lab_work(saga, plan)
+    assert [p.season for p in added] == ["Summer", "Autumn"]
     for season in ("Spring", "Summer"):
         saga.current_season = season
         _run(saga)

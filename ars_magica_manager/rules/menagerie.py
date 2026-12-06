@@ -270,7 +270,8 @@ def state(saga: Saga, beast: Beast, year: int) -> State:
     record = taming_record(saga, beast)
     if record is not None and record.points:
         return State(
-            f"Taming: {record.points} of {taming_might(beast, year)}", "text-warning"
+            f"Taming: {record.points}, tamed over {taming_might(beast, year)}",
+            "text-warning",
         )
     if young:
         return State("Young", "text-success")

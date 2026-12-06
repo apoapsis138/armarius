@@ -1,0 +1,1 @@
+**Taming must exceed the beast's Might.** A beast is tamed when its tamer's points exceed its Might, not when they reach it, and points shared among several beasts must exceed each one's Might (Definitive Edition p. 384). Lab seasons plan the extra season this can take. A taming already finished in a save stays finished.

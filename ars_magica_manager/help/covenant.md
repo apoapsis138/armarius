@@ -1519,7 +1519,9 @@ holds its Might when grown, its Form, Size, sex and diet, and whether it
 has Cunning. "In the Bestiary" ties it to a creature of the saga's
 Bestiary, and choosing one fills its Might, Form, Size and Cunning.
 
-A beast born in the menagerie has the year it was born. Until it's grown,
+A beast born in the menagerie has the year it was born in **Born here**.
+Leave it blank for a beast caught, so Reputation Award counts it as
+captured. Until it's grown,
 five years for most, its Might is its grown Might divided by its years to
 grow, rounded down, at least 1 (HP p. 134). Ferocity is an aggressive
 beast's, taken off its Breeding Roll. Brands are listed one a line. A
@@ -1527,7 +1529,7 @@ brand is an enchanted device of material 2, x2 for a palm's size, x3 a
 haunch, x4 the whole back (HP p. 130).
 
 Its state is Tamed (ticked, or its taming finished), Taming (its tamer's
-points so far), Young or Wild.
+points so far, and the Might they must exceed), Young or Wild.
 
 **Tame a Beast** plans the chosen beast's taming.
 Choose who tames it.
@@ -1542,10 +1544,10 @@ Choose who tames it.
 Plan saves a magus's or companion's season, worked out when the season is
 played. A grog plans no seasons, so a grog's season is kept at once.
 Points last only over consecutive seasons and stay with their tamer. The
-beast is tamed when they exceed its Might, at least 1 (DE p. 384). A young
-beast is tamed at its
-smaller Might (HP p. 134). Only a beast with Cunning can be tamed. An
-Intelligent one must be befriended (HP p. 135).
+beast is tamed when they exceed its Might, at least 1 (DE p. 384). Points
+shared among several of the same kind must exceed each one's Might. A
+young beast is tamed over its smaller Might (HP p. 134). Only a beast with
+Cunning can be tamed. An Intelligent one must be befriended (HP p. 135).
 
 ### Breedings
 <!-- help: section-cov-menagerie-breedings -->

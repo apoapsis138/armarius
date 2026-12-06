@@ -33,6 +33,9 @@ class LabWork:
     level: int
     points_before: int = 0
     points_gained: int = 0
+    #: The points that finish it, when not its level (a taming must
+    #: exceed the creature's Might); 0: the level.
+    points_needed: int = 0
     finished: bool = False
     notes: list[str] = field(default_factory=list)
     #: Extracting vis: pawns gained, and of which Art (Vim, or a Form

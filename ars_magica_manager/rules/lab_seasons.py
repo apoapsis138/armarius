@@ -1328,6 +1328,7 @@ def _taming(
         might,
         points_before=before,
         points_gained=gained,
+        points_needed=supplement_work.taming_need(might),
         finished=supplement_work.tames(before + gained, might),
     )
     more = supplement_work.more_tamed(
@@ -1670,7 +1671,7 @@ def seasons_left(work_: LabWork) -> int:
     """Seasons still needed after this one (0 when this one finishes it)."""
     if work_.finished or not work_.points_gained:
         return 0
-    remaining = work_.level - work_.points_after
+    remaining = (work_.points_needed or work_.level) - work_.points_after
     return round_up(remaining / work_.points_gained)
 
 
