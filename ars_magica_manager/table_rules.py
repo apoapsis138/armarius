@@ -18,9 +18,11 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from . import sessions, viewing
+from .markup import a_or_an
 from .models import Character, Combatant, Creature, Fight, Player, Saga, Session
 from .models.conflicts import CHARACTER_FIGHTER
 from .rules import fight as fight_rules
+from .rules import harm
 
 #: Who sees a roll: everyone at the Session, its roller and the
 #: storyguide, or the storyguide alone (the roller's player is told only
@@ -261,13 +263,16 @@ def why_not_suffer(character: Character) -> str | None:
 
 def why_not_act(character: Character) -> str | None:
     """Why `character` can take no action now (DE p. 404: Incapacitated;
-    an Unconscious or dead character neither), or None."""
+    an Unconscious or dead character neither, nor one knocked out by an
+    Incapacitating or Fatal Bruise, Lords of Men p. 131), or None."""
     if dead := why_not_suffer(character):
         return dead
     if character.wounds.incapacitated:
         return f"{character.name} is Incapacitated: no actions."
     if character.fatigue_level == "unconscious":
         return f"{character.name} is Unconscious."
+    if bruise := harm.knockout_bruise(character.wounds):
+        return f"{character.name} is Unconscious ({a_or_an(bruise.title())} Bruise)."
     return None
 
 

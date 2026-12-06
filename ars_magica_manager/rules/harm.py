@@ -47,7 +47,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import sourcebooks
-from ..models import Character, Saga, Wounds
+from ..markup import a_or_an
+from ..models import BRUISE_SEVERITIES, Character, Saga, Wounds, WoundState
 from . import (
     complexion,
     derived,
@@ -63,6 +64,7 @@ from . import (
     serious_damage,
     virtue_states,
 )
+from .devotion import capitalised
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Other Perils, "
@@ -445,7 +447,11 @@ def bruise(
         done.lines.append("No bruise.")
         return done
     severity = add_bruise(character.wounds, wound)
-    done.lines.append(f"A {severity.title()} Bruise.")
+    done.lines.append(f"{capitalised(a_or_an(severity.title()))} Bruise.")
+    # Knocked out "from Fatigue or other means" (The Contested Isle p. 121).
+    done.lines += virtue_states.end_at_unconscious(
+        character, knocked_out=knocked_out(character.wounds)
+    )
     return done
 
 
@@ -464,7 +470,15 @@ def add_bruise(wounds: Wounds, severity: str) -> str:
 def knocked_out(wounds: Wounds) -> bool:
     """Unconscious from an Incapacitating or Fatal Bruise (Lords of Men p.
     131)."""
-    return any(wounds.bruises.get(b, 0) for b in UNCONSCIOUS_BRUISES)
+    return knockout_bruise(wounds) is not None
+
+
+def knockout_bruise(wounds: Wounds) -> str | None:
+    """The worst bruise leaving its bearer Unconscious ("fatal" or
+    "incapacitating"), or None (Lords of Men p. 131)."""
+    return next(
+        (b for b in reversed(UNCONSCIOUS_BRUISES) if wounds.bruises.get(b, 0)), None
+    )
 
 
 def catch_disease(
@@ -605,17 +619,110 @@ def apply(
     return done
 
 
-def heal_bruises(character: Character) -> list[str]:
-    """Bruises heal within hours, each leaving its residual wound; a season
-    always outlasts them."""
+#: A bruise's (Recovery Interval in hours, Improvement Ease Factor) (Lords
+#: of Men p. 131).
+BRUISE_RECOVERY: dict[str, tuple[float, int]] = {
+    "light": (0.25, 10),
+    "medium": (1, 12),
+    "heavy": (2, 15),
+    "incapacitating": (2, 15),
+    "fatal": (2, 15),
+}
+
+
+def roll_bruises(
+    saga: Saga | None, character: Character, rng: random.Random
+) -> list[str]:
+    """A Recovery roll for each bruise, the worst first, with the Recovery
+    Total of a wound: meeting the bruise's Improvement Ease Factor improves
+    it a category, and a bruise's first improvement leaves its residual
+    wound, its only one (Lords of Men p. 131). Short of it, the bruise
+    holds."""
+    wounds = character.wounds
     lines: list[str] = []
-    for severity, count in sorted(character.wounds.bruises.items()):
+    if wounds.dead:
+        return lines
+    # As they were: a bruise improved now isn't rolled again.
+    bruises, spent_bruises = dict(wounds.bruises), dict(wounds.spent_bruises)
+    for severity in reversed(BRUISE_SEVERITIES):
+        count = bruises.get(severity, 0)
+        spent = spent_bruises.get(severity, 0)
+        hours, improve = BRUISE_RECOVERY[severity]
+        for index in range(count):
+            dice.rolling(
+                rng, f"{character.name}'s Recovery roll, {severity.title()} Bruise"
+            )
+            base = recovery.total(
+                saga, character, WoundState(severity), days=hours / 24
+            ).total
+            die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
+            result = int(base) + (0 if die.botched else die.value)
+            if result < improve:
+                lines.append(f"{severity.title()} Bruise holds ({result})")
+                continue
+            lines.append(
+                _improve_bruise(wounds, severity, result, was_spent=index < spent)
+            )
+    return lines
+
+
+def _improve_bruise(
+    wounds: Wounds, severity: str, result: int, *, was_spent: bool
+) -> str:
+    """One bruise of `severity` a category better, its residual wound left
+    unless it already has; the roll in words."""
+    _count_off(wounds.bruises, severity)
+    if was_spent:
+        _count_off(wounds.spent_bruises, severity)
+    index = BRUISE_SEVERITIES.index(severity)
+    if index == 0:
+        return f"{severity.title()} Bruise heals ({result})"
+    better = BRUISE_SEVERITIES[index - 1]
+    wounds.bruises[better] = wounds.bruises.get(better, 0) + 1
+    text = f"{severity.title()} Bruise improves to {better.title()} ({result})"
+    residual = None if was_spent else RESIDUAL.get(severity)
+    if was_spent or residual is not None:
+        wounds.spent_bruises[better] = wounds.spent_bruises.get(better, 0) + 1
+    if residual is not None and _leave_wound(wounds, residual):
+        text += f", leaving {a_or_an(residual.title())} Wound"
+    return text
+
+
+def _leave_wound(wounds: Wounds, residual: str) -> bool:
+    """A bruise's residual wound onto `wounds`, unless it is an
+    Incapacitating one and they have it already (it is a state, not a
+    count); whether one was left."""
+    if residual == "incapacitating" and wounds.incapacitated:
+        return False
+    recovery.add_wound(wounds, residual)
+    return True
+
+
+def bruise_counts(wounds: Wounds) -> list[tuple[str, int]]:
+    """The bruises on `wounds` by severity, lightest first."""
+    return [(s, n) for s in BRUISE_SEVERITIES if (n := wounds.bruises.get(s, 0))]
+
+
+def _count_off(counts: dict[str, int], key: str) -> None:
+    counts[key] -= 1
+    if not counts[key]:
+        del counts[key]
+
+
+def heal_bruises(character: Character) -> list[str]:
+    """Bruises heal within hours, each that hasn't yet left its residual
+    wound leaving it now; a season always outlasts them."""
+    wounds = character.wounds
+    lines: list[str] = []
+    for severity, count in sorted(wounds.bruises.items()):
         residual = RESIDUAL.get(severity)
-        for _ in range(count):
-            if residual is not None:
-                recovery.add_wound(character.wounds, residual)
+        if residual is None:
+            continue
+        for _ in range(count - wounds.spent_bruises.get(severity, 0)):
+            if _leave_wound(wounds, residual):
                 lines.append(
-                    f"A {severity.title()} Bruise left a {residual.title()} Wound."
+                    f"{capitalised(a_or_an(severity.title()))} Bruise left "
+                    f"{a_or_an(residual.title())} Wound."
                 )
-    character.wounds.bruises = {}
+    wounds.bruises, wounds.spent_bruises = {}, {}
     return lines

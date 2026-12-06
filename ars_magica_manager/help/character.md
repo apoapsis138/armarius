@@ -1137,7 +1137,9 @@ plays.
   worse (p. 407).
 - **A bruise**, with the Bruises rule option (Lords of Men pp. 131-132): a
   non-lethal blow read on the Damage Table as a bruise. Its penalty works
-  as a wound's. It heals within hours, and a Heavy, Incapacitating or
+  as a wound's. An Incapacitating or Fatal one knocks its bearer out, which
+  ends a Ríastradh. It heals within hours (see
+  [Recovery Roll](help:recovery-roll)), and a Heavy, Incapacitating or
   Fatal one leaves a Light, Medium or Incapacitating wound.
 
 With Art & Academe's medicine, an **injury** asks where it struck: the
@@ -1224,6 +1226,15 @@ such as Purification of the Festering Wounds, is a Condition instead,
 counted on the rolls its Duration lasts through (see
 [Conditions](help:section-char-conditions)). Only the better of the two
 counts. It rolls each disease once too. Keep applies the rolls.
+
+With the **Bruises** rule option, Recovery Roll for every wound also rolls
+once for each bruise, after its rest: a quarter hour for a Light one, an
+hour for a Medium one, two hours for the rest. It uses the wound's Recovery
+Total. At or over 10 for a Light bruise, 12 for a Medium one, or 15 for the
+rest, the bruise improves a category, and a Light one heals. Below, it
+holds. A Heavy, Incapacitating or Fatal bruise leaves its Light, Medium or
+Incapacitating wound when it first improves, and only that one (Lords of
+Men p. 131). Bruises still on a character at the season's end heal then.
 
 With the **Art & Academe medicine** rule option, Recovery Roll also
 offers:

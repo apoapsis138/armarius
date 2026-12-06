@@ -351,6 +351,9 @@ class Wounds:
     #: Bruises by severity (Lords of Men's option): they heal within hours
     #: and leave a residual wound.
     bruises: dict[str, int] = field(default_factory=dict)
+    #: How many of each severity's bruises have already left their residual
+    #: wound, at their first improvement: a bruise leaves only one.
+    spent_bruises: dict[str, int] = field(default_factory=dict)
     #: Diseases as their own records (Art & Academe's medicine), and the
     #: conditions the patient heals in (rules.disease.CONDITIONS keys),
     #: each a Recovery Modifier with its extra botch die.
@@ -361,9 +364,8 @@ class Wounds:
     def from_dict(cls, data: dict[str, Any]) -> Wounds:
         d = dict(data)
         d["states"] = [WoundState.from_dict(s) for s in d.get("states") or []]
-        d["bruises"] = {
-            k: int(v) for k, v in (d.get("bruises") or {}).items() if int(v) > 0
-        }
+        for key in ("bruises", "spent_bruises"):
+            d[key] = {k: int(v) for k, v in (d.get(key) or {}).items() if int(v) > 0}
         d["diseases"] = [Disease.from_dict(x) for x in d.get("diseases") or []]
         d["conditions"] = [str(x) for x in d.get("conditions") or []]
         return cls(**known_fields(cls, d))
@@ -394,6 +396,7 @@ class Wounds:
             aid=self.aid,
             crisis=self.crisis if incapacitated else 0,
             bruises=dict(self.bruises),
+            spent_bruises=dict(self.spent_bruises),
             diseases=list(self.diseases),
             conditions=list(self.conditions),
         )
