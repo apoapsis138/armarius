@@ -1737,8 +1737,9 @@ SEASON_PIGMENTS: dict[str, dict[str, Any]] = {
 
 #: The season dial's weather (gui/season_weather.py): autumn's maple
 #: leaves in red, orange and yellow, each (fill, veins, stem); winter's
-#: snowflake and its under-stroke on a light theme; and the small round
-#: flakes, white, edged blue-grey on a light theme.
+#: snowflake and its under-stroke on a light theme; the small round
+#: flakes, white, edged blue-grey on a light theme; then spring's petals
+#: and dandelion seed, below.
 MAPLE_LEAVES = (
     ("#D9432B", "#8C2318", "#7A1C1C"),
     ("#D9761F", "#8F4A12", "#7A3E10"),
@@ -1759,7 +1760,6 @@ PETALS = (
     ("#B9A2DE", "#8A6FB5"),
 )
 SEED_TUFT = "#F4F1EA"
-SEED_GLINT = "#FCFBFA"
 SEED_STALK = "#D8CFAF"
 SEED_BODY = "#8C6D46"
 SEED_EDGE = "#8A8170"

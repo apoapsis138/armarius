@@ -8,12 +8,12 @@ import pytest
 pytest.importorskip("PySide6")
 
 from PySide6.QtCore import QPoint, QRectF
-from PySide6.QtGui import QImage, QPainter, QPixmap
+from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QWidget
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager.gui import pictures, season_panel, season_weather
-from ars_magica_manager.gui.themes import SCRIPTORUM
+from ars_magica_manager.gui.themes import SCRIPTORUM, SCRIPTORUM_DARK, Palette
 from ars_magica_manager.models import Season
 
 
@@ -32,13 +32,15 @@ def test_the_dial_runs_four_and_three_quarter_seconds(app: QApplication):
 _HOSTS: list[QWidget] = []
 
 
-def _dial(season: Season = "Winter", back: bool = False) -> season_panel.SeasonDial:
+def _dial(
+    season: Season = "Winter", back: bool = False, theme: Palette = SCRIPTORUM
+) -> season_panel.SeasonDial:
     saga = _sample_saga_with_covenant()
     saga.current_season, saga.current_year = season, 1221
     host = QWidget()
     host.resize(1366, 768)
     _HOSTS.append(host)
-    return season_panel.SeasonDial(host, saga, SCRIPTORUM, lambda: None, back=back)
+    return season_panel.SeasonDial(host, saga, theme, lambda: None, back=back)
 
 
 def _on_top(dial: season_panel.SeasonDial, ms: float) -> Season:
@@ -95,7 +97,8 @@ def _frame(dial: season_panel.SeasonDial, ms: float) -> QImage:
 class _Weather:
     """What the weather put on a frame: the pixels it changed, told
     apart as warm (redder than the page: leaves) or cool (bluer: snow),
-    found by drawing the same moment with no weather at all."""
+    and pale (near white where the page was dark: seeds and flakes on a
+    dark theme), found by drawing the same moment with no weather at all."""
 
     def __init__(
         self,
@@ -103,15 +106,17 @@ class _Weather:
         ms: float,
         monkeypatch: pytest.MonkeyPatch,
         back: bool = False,
+        theme: Palette = SCRIPTORUM,
     ) -> None:
-        dial = _dial(season, back)
+        dial = _dial(season, back, theme)
         self.card = dial.card()
         seen = _frame(dial, ms)
         with monkeypatch.context() as bare:
             bare.setattr(season_weather, "WEATHER", {})
-            plain = _frame(_dial(season, back), ms)
+            plain = _frame(_dial(season, back, theme), ms)
         self.warm: list[tuple[int, int]] = []
         self.cool: list[tuple[int, int]] = []
+        self.pale: list[tuple[int, int]] = []
         for y in range(0, seen.height(), 2):
             for x in range(0, seen.width(), 2):
                 a, b = seen.pixelColor(x, y), plain.pixelColor(x, y)
@@ -122,6 +127,8 @@ class _Weather:
                     self.warm.append((x, y))
                 elif redder < -20:
                     self.cool.append((x, y))
+                elif a.valueF() > 0.8 > b.valueF() and a.hsvSaturationF() < 0.15:
+                    self.pale.append((x, y))
 
 
 def test_at_first_only_the_old_seasons_weather_is_drawn(
@@ -164,37 +171,54 @@ def test_the_weather_stays_inside_the_gilt_leaf(
 def test_a_season_with_no_weather_yet_draws_none(
     app: QApplication, monkeypatch: pytest.MonkeyPatch
 ):
-    # Summer has come after spring: spring's weather is gone at the top
-    # of the turn, and summer has none yet.
-    weather = _Weather("Summer", season_panel.STARTS["settle"], monkeypatch)
-    assert weather.warm == weather.cool == []
+    # Summer has come after spring: spring's petals fall at first, are
+    # gone at the top of the turn, and summer has none yet.
+    first = _Weather("Summer", 250, monkeypatch)
+    assert first.warm and first.cool
+    top = _Weather("Summer", season_panel.STARTS["settle"], monkeypatch)
+    assert top.warm == top.cool == []
+    assert season_weather.Weather("Summer", dark=False, scale=1.0).pieces == []
 
 
-def test_spring_brings_petals_warm_and_cool(
+def test_spring_brings_seeds_among_petals_warm_and_cool(
     app: QApplication, monkeypatch: pytest.MonkeyPatch
 ):
     # Spring has come after winter: pink and yellow petals, blue and
-    # lilac ones, falling past the medallion.
-    weather = _Weather("Spring", season_panel.STARTS["hold"], monkeypatch)
+    # lilac ones, and pale seeds, falling past the medallion.
+    hold = season_panel.STARTS["hold"]
+    weather = _Weather("Spring", hold, monkeypatch, theme=SCRIPTORUM_DARK)
     assert len(weather.warm) > 50
     assert len(weather.cool) > 50
-    for x, y in weather.warm + weather.cool:
+    for x, y in weather.warm + weather.cool + weather.pale:
         assert weather.card.contains(x, y)
+    # With the seeds left out, nothing pale is drawn.
+    with monkeypatch.context() as petals:
+        petals.setattr(
+            season_weather,
+            "WEATHER",
+            {"Spring": season_weather.WEATHER["Spring"][1:]},
+        )
+        bare = _Weather("Spring", hold, monkeypatch, theme=SCRIPTORUM_DARK)
+    assert len(weather.pale) > 10
+    assert bare.pale == []
 
 
-def _paleness(art: QPixmap) -> float:
-    """How much of a drawn shape is near white, 0 to 1, by its opaque
-    pixels."""
+def _inked(art: QPixmap) -> list[QColor]:
+    """The opaque pixels of a drawn shape."""
     image = art.toImage()
-    inked = [
+    colours = (
         image.pixelColor(x, y)
         for y in range(image.height())
         for x in range(image.width())
-        if image.pixelColor(x, y).alpha() > 200
-    ]
-    return sum(c.hsvSaturationF() < 0.15 and c.valueF() > 0.85 for c in inked) / len(
-        inked
     )
+    return [colour for colour in colours if colour.alpha() > 200]
+
+
+def _paleness(art: QPixmap) -> float:
+    """How much of a drawn shape is near white, 0 to 1."""
+    inked = _inked(art)
+    pale = sum(c.hsvSaturationF() < 0.15 and c.valueF() > 0.85 for c in inked)
+    return pale / len(inked)
 
 
 def test_about_one_spring_piece_in_three_is_a_seed_and_no_petal_is_white(
@@ -209,6 +233,19 @@ def test_about_one_spring_piece_in_three_is_a_seed_and_no_petal_is_white(
             assert _paleness(art) == 0.0
     seeds = sum(seed[piece.shape] for piece in weather.pieces)
     assert 0.25 <= seeds / len(weather.pieces) <= 0.42
+
+
+@pytest.mark.parametrize("season", ["Spring", "Autumn", "Winter"])
+def test_a_weathers_shapes_are_mixed_so_none_always_lies_under_the_rest(
+    app: QApplication, season: Season
+):
+    # Pieces are drawn in turn: a shape whose pieces all came first would
+    # always lie under the others.
+    pieces = season_weather.Weather(season, dark=True, scale=1.0).pieces
+    half = len(pieces) // 2
+    kinds = {piece.shape for piece in pieces}
+    assert {piece.shape for piece in pieces[:half]} == kinds
+    assert {piece.shape for piece in pieces[half:]} == kinds
 
 
 def test_spring_seeds_float_upright_with_a_gentle_rock_and_petals_tumble(
@@ -229,22 +266,19 @@ def test_spring_seeds_float_upright_with_a_gentle_rock_and_petals_tumble(
 
 
 def _greys(art: QPixmap) -> int:
-    image = art.toImage()
+    """How many of a drawn shape's pixels are a middling grey."""
     return sum(
-        image.pixelColor(x, y).alpha() > 200
-        and image.pixelColor(x, y).hsvSaturationF() < 0.25
-        and 0.35 < image.pixelColor(x, y).valueF() < 0.65
-        for y in range(image.height())
-        for x in range(image.width())
+        c.hsvSaturationF() < 0.25 and 0.35 < c.valueF() < 0.65 for c in _inked(art)
     )
 
 
 def test_spring_seeds_are_outlined_grey_on_a_light_theme_only(app: QApplication):
-    # The seed is the first of spring's shapes; drawn large to count.
-    light = season_weather.Weather("Spring", dark=False, scale=4.0).art[0]
-    dark = season_weather.Weather("Spring", dark=True, scale=4.0).art[0]
-    assert _greys(light) > 100
-    assert _greys(dark) == 0
+    # Drawn large to count; the seed is the shape that is mostly pale.
+    dark = season_weather.Weather("Spring", dark=True, scale=4.0).art
+    light = season_weather.Weather("Spring", dark=False, scale=4.0).art
+    seed = next(n for n, art in enumerate(dark) if _paleness(art) > 0.3)
+    assert _greys(light[seed]) > 100
+    assert _greys(dark[seed]) == 0
 
 
 def test_the_weather_is_fainter_over_the_seasons_name(app: QApplication):

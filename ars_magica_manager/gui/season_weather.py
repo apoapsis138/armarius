@@ -6,9 +6,10 @@ clipped to the leaf and fainter where they pass over the season's name.
 `WEATHER` keys each season to the shapes that fall in it; a season with
 none (summer, for now) has no weather. Each shape is drawn
 once to a picture when the dial opens, as its medallions are, then
-placed, turned and faded on every frame. Where each piece is comes from
-a random draw seeded by the season, so the dial looks the same at a
-given moment every time it turns.
+placed, turned and faded on every frame. Each shape gets its share of
+the pieces by weight; how they are mixed and where each piece is come
+from a random draw seeded by the season, so the dial looks the same at
+a given moment every time it turns.
 """
 
 from __future__ import annotations
@@ -28,7 +29,6 @@ from ..style.palettes import (
     PETALS,
     SEED_BODY,
     SEED_EDGE,
-    SEED_GLINT,
     SEED_STALK,
     SEED_TUFT,
     SNOW,
@@ -82,6 +82,18 @@ class Shape:
 
 # -- the shapes --
 
+
+def _round_pen(colour: str, width: float) -> QPen:
+    """A pen with round ends and corners, as every shape here is drawn."""
+    return QPen(
+        QColor(colour),
+        width,
+        Qt.PenStyle.SolidLine,
+        Qt.PenCapStyle.RoundCap,
+        Qt.PenJoinStyle.RoundJoin,
+    )
+
+
 #: A maple leaf, five lobes on a 40 x 40 grid, its stem and veins.
 MAPLE_OUTLINE = [
     (20, 36), (13, 38), (15, 33), (6, 33), (9, 28), (3, 24), (8, 22),
@@ -103,9 +115,7 @@ def _maple(fill: str, vein: str, stem: str) -> Draw:
     def draw(painter: QPainter, dark: bool) -> None:
         # The leaf's middle (20, 22) at the grid's.
         painter.translate(4, 2)
-        painter.setPen(
-            QPen(QColor(stem), 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
-        )
+        painter.setPen(_round_pen(stem, 2.0))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         stalk = QPainterPath(QPointF(20, 35))
         stalk.quadTo(QPointF(19, 42), QPointF(14, 46))
@@ -117,9 +127,7 @@ def _maple(fill: str, vein: str, stem: str) -> Draw:
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(fill))
         painter.drawPath(outline)
-        painter.setPen(
-            QPen(QColor(vein), 1.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
-        )
+        painter.setPen(_round_pen(vein, 1.0))
         for start, end in MAPLE_VEINS:
             painter.drawLine(QPointF(*start), QPointF(*end))
 
@@ -127,16 +135,7 @@ def _maple(fill: str, vein: str, stem: str) -> Draw:
 
 
 def _arms(painter: QPainter, colour: str, width: float) -> None:
-    tone = QColor(colour)
-    painter.setPen(
-        QPen(
-            tone,
-            width,
-            Qt.PenStyle.SolidLine,
-            Qt.PenCapStyle.RoundCap,
-            Qt.PenJoinStyle.RoundJoin,
-        )
-    )
+    painter.setPen(_round_pen(colour, width))
     painter.save()
     painter.translate(GRID / 2, GRID / 2)
     for _arm in range(6):
@@ -146,7 +145,7 @@ def _arms(painter: QPainter, colour: str, width: float) -> None:
         painter.drawLine(QPointF(0, -7), QPointF(-3, -9.5))
         painter.drawLine(QPointF(0, -7), QPointF(3, -9.5))
         painter.rotate(60)
-    painter.setBrush(QBrush(tone))
+    painter.setBrush(QBrush(QColor(colour)))
     painter.drawEllipse(QPointF(0, 0), 2.2, 2.2)
     painter.restore()
 
@@ -177,34 +176,27 @@ def _petal(fill: str, edge: str) -> Draw:
         outline.cubicTo(QPointF(13, 4), QPointF(20, 3), QPointF(24, 7))
         outline.cubicTo(QPointF(28, 3), QPointF(35, 4), QPointF(38, 12))
         outline.cubicTo(QPointF(42, 22), QPointF(36, 38), QPointF(24, 44))
-        painter.setPen(
-            QPen(
-                QColor(edge),
-                2.5,
-                Qt.PenStyle.SolidLine,
-                Qt.PenCapStyle.RoundCap,
-                Qt.PenJoinStyle.RoundJoin,
-            )
-        )
+        painter.setPen(_round_pen(edge, 2.5))
         painter.setBrush(QColor(fill))
         painter.drawPath(outline)
 
     return draw
 
 
-#: A dandelion seed, drawn 414 units tall from the top of its tuft to
-#: the tip of its seed, the tuft's middle at x 200: nine rays fanning up
-#: from the hub, each ending in a dot, then the stalk and the seed.
+#: A dandelion seed, drawn SEED_TALL units from the top of its tuft to
+#: the tip of its seed, its middle at x SEED_MIDDLE: nine rays fanning up
+#: from the hub, each ending in a dot, then the stalk from the hub down
+#: to the brown seed, which runs from SEED_BODY_TOP to SEED_BODY_TIP.
 SEED_TALL = 414.0
-SEED_HUB = (200, 145)
+SEED_MIDDLE = 200
+SEED_HUB = (SEED_MIDDLE, 145)
 SEED_RAYS = [
     (91, 99), (111, 69), (126, 31), (161, 15), (200, 10),
     (239, 15), (274, 31), (289, 69), (309, 99),
 ]  # fmt: skip
-
-
-def _round_pen(colour: str, width: float) -> QPen:
-    return QPen(QColor(colour), width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+SEED_STALK_LINE = ((200, 150), (206, 210), (204, 280), (199, 336))
+SEED_BODY_TOP = 328
+SEED_BODY_TIP = 410
 
 
 def _seed_skeleton(painter: QPainter, tuft: str, stalk: str, grow: float) -> None:
@@ -212,8 +204,9 @@ def _seed_skeleton(painter: QPainter, tuft: str, stalk: str, grow: float) -> Non
     units wider (the grey under-stroke is the same skeleton grown)."""
     painter.setBrush(Qt.BrushStyle.NoBrush)
     painter.setPen(_round_pen(stalk, 11 + grow))
-    line = QPainterPath(QPointF(200, 150))
-    line.cubicTo(QPointF(206, 210), QPointF(204, 280), QPointF(199, 336))
+    start, *bends = (QPointF(*point) for point in SEED_STALK_LINE)
+    line = QPainterPath(start)
+    line.cubicTo(*bends)
     painter.drawPath(line)
     painter.setPen(_round_pen(tuft, 10 + grow))
     for end in SEED_RAYS:
@@ -229,19 +222,19 @@ def _seed(painter: QPainter, dark: bool) -> None:
     on a light theme to show on pale paper, and its brown seed below."""
     painter.translate(GRID / 2, (GRID - OUTLINE) / 2)
     painter.scale(OUTLINE / SEED_TALL, OUTLINE / SEED_TALL)
-    painter.translate(-200, 4)
+    painter.translate(-SEED_MIDDLE, 4)
     if not dark:
         _seed_skeleton(painter, SEED_EDGE, SEED_EDGE, 16)
     _seed_skeleton(painter, SEED_TUFT, SEED_STALK, 0)
-    body = QPainterPath(QPointF(200, 328))
-    body.quadTo(QPointF(216, 360), QPointF(200, 410))
-    body.quadTo(QPointF(184, 360), QPointF(200, 328))
+    top = QPointF(SEED_MIDDLE, SEED_BODY_TOP)
+    tip = QPointF(SEED_MIDDLE, SEED_BODY_TIP)
+    swell = (SEED_BODY_TOP + SEED_BODY_TIP) / 2 - 9
+    body = QPainterPath(top)
+    body.quadTo(QPointF(SEED_MIDDLE + 16, swell), tip)
+    body.quadTo(QPointF(SEED_MIDDLE - 16, swell), top)
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(QColor(SEED_BODY))
     painter.drawPath(body)
-    painter.setBrush(QColor(SEED_GLINT))
-    for end in SEED_RAYS:
-        painter.drawEllipse(QPointF(*end), 4, 4)
 
 
 #: Each season's weather: the shapes that fall in it.
@@ -314,7 +307,9 @@ class Weather:
         self.shapes = WEATHER.get(season, ())
         self.art = [_art(shape, dark, scale) for shape in self.shapes]
         draw = random.Random(season)
-        count = COUNT if self.shapes else 0
+        # Every shape its share, mixed so none always lies under the rest.
+        mix = _shares(self.shapes, COUNT if self.shapes else 0)
+        draw.shuffle(mix)
         self.pieces = [
             _Piece(
                 x=draw.random(),
@@ -325,7 +320,7 @@ class Weather:
                 phase=draw.uniform(0, math.tau),
                 shape=shape,
             )
-            for shape in _shares(self.shapes, count)
+            for shape in mix
         ]
 
     def paint(
