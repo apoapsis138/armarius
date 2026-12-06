@@ -672,14 +672,20 @@ def xp_row(
 
 
 #: The xp steps whose Abilities are typed in a table (step_abilities):
-#: their list keeps the rest, the Arts and the noted spends.
+#: their list keeps the rest, the noted spends and the spells.
 TABLE_STEPS = ("childhood", "later_life", "apprenticeship", "gauntlet")
+#: The table steps whose Arts are typed too, in a grid.
+GRID_STEPS = ("apprenticeship", "gauntlet")
 
 
 def typed_in_table(entry: CreationXp) -> bool:
-    """Whether the step's Abilities table types `entry` (its list then
-    leaves it out)."""
-    return entry.step in TABLE_STEPS and not entry.note and not cx.is_art(entry.target)
+    """Whether the step's Abilities table or Arts grid types `entry` (its
+    list then leaves it out)."""
+    return (
+        entry.step in TABLE_STEPS
+        and not entry.note
+        and (entry.step in GRID_STEPS or not cx.is_art(entry.target))
+    )
 
 
 def xp_rows(
@@ -692,12 +698,6 @@ def xp_rows(
     ]
 
 
-def _arts_only(
-    targets: Callable[[Saga, Character], Sequence[str]],
-) -> Callable[[Saga, Character], Sequence[str]]:
-    return lambda saga, c: [t for t in targets(saga, c) if cx.is_art(t)]
-
-
 def xp_list(
     step: str,
     targets: Callable[[Saga, Character], Sequence[str]],
@@ -707,11 +707,9 @@ def xp_list(
     spends: bool = True,
 ) -> StepList:
     """An xp step's list: Add spends the step's pool xp, Edit changes the
-    chosen spend, Delete takes it back. On a step whose Abilities are typed
-    in its table, Add offers only the Arts; with `spends` False (a step
-    whose xp buys no Art) there is no Add."""
-    if step in TABLE_STEPS:
-        targets = _arts_only(targets)
+    chosen spend, Delete takes it back. A step whose Arts and Abilities
+    are typed in its table and grid has no Add, nor has one with `spends`
+    False."""
     return StepList(
         XP_HEADER,
         rows
@@ -725,7 +723,7 @@ def xp_list(
                 saga, _character(record), step, targets(saga, _character(record))
             )
         )
-        if spends
+        if spends and step not in TABLE_STEPS
         else None,
         add_label=add_label,
         edit_label="Change its xp",

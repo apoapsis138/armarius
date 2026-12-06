@@ -1,0 +1,1 @@
+**The Arts as a grid on a magus's xp steps.** Apprenticeship and the years past Gauntlet show the fifteen Arts in three groups, each with a box for this step's xp and the Score it gives; the years past Gauntlet add what each Art had Before. One Save keeps the Arts with the Abilities.
