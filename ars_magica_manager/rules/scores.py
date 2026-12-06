@@ -133,6 +133,13 @@ def ability_score(character: Character | Familiar, name: str) -> tuple[int, int]
     return ability.level, bonus
 
 
+def art_score(magus: Character, art: str) -> tuple[int, int]:
+    """An Art's score (0 if unstudied) and its fixed bonus (Puissant)."""
+    score = magus.arts.get(art.lower())
+    bonus, _ = art_bonus(magus.virtues_flaws, art)
+    return (score.level if score else 0), bonus
+
+
 def ability_level(character: Character | Familiar, name: str) -> int:
     """The level of the Ability named `name`, 0 when it isn't held."""
     found = next((a for a in character.abilities if a.name == name), None)
