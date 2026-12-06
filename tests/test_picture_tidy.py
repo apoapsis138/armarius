@@ -8,11 +8,12 @@ from __future__ import annotations
 import json
 import os
 import time
+from pathlib import Path
 
 import pytest
 from admin_support import FakeConsole, ok, refused
 
-from ars_magica_manager import paths, picture_tidy, storage
+from ars_magica_manager import handouts, paths, picture_files, picture_tidy, storage
 from ars_magica_manager.models import AtlasMap, Character, Saga
 
 DAY = 24 * 60 * 60
@@ -108,7 +109,7 @@ def test_one_named_after_it_was_listed_is_kept(saga: Saga) -> None:
     listed = picture_tidy.unused()
     saga.maps.append(AtlasMap(id="late", name="Late", picture="late.png"))
     storage.save_saga(saga)
-    assert picture_tidy.remove(listed) == []
+    assert picture_tidy.remove(listed).removed == []
     assert there(paths.MAPS, "late.png")
 
 
@@ -129,13 +130,96 @@ def test_a_saga_that_cant_be_read_stops_it() -> None:
     assert there(paths.MAPS, "unused.png")
 
 
-def test_a_newer_apps_saga_stops_it(saga: Saga) -> None:
-    """A newer app may name pictures where this one doesn't look."""
-    picture(paths.MAPS, "unused.png")
+def test_a_name_anywhere_in_a_saga_keeps_its_picture(saga: Saga) -> None:
+    """A picture Handout names its picture inside its source, and a newer
+    app may name pictures in a field this one doesn't know: either keeps
+    it."""
+    picture(paths.MAPS, "shown.png")
+    picture(paths.PORTRAITS, "newer.png")
     path = storage.saga_path(saga.id)
     data = json.loads(path.read_text(encoding="utf-8"))
+    data["handouts"] = [{"id": "h", "source": "picture:maps:shown.png"}]
     data["app_version"] = "999.0.0"
+    data["a_newer_field"] = {"face": "newer.png"}
     path.write_text(json.dumps(data), encoding="utf-8")
+    assert "nothing to tidy" in ok(["pictures", "tidy", "--yes"]).text
+    assert there(paths.MAPS, "shown.png") and there(paths.PORTRAITS, "newer.png")
+
+
+def test_a_chronicle_keeps_the_pictures_its_entries_show(saga: Saga) -> None:
+    """An old Scene's banner and a Show still open from the Chronicle."""
+    picture(paths.MAPS, "scene.png")
+    folder = paths.data_dir() / paths.CHRONICLES / saga.id
+    folder.mkdir(parents=True)
+    (folder / "s1.jsonl").write_text(
+        json.dumps({"kind": "scene", "body": {"picture": ["maps", "scene.png"]}})
+        + "\n{half a line",
+        encoding="utf-8",
+    )
+    assert "nothing to tidy" in ok(["pictures", "tidy", "--yes"]).text
+    assert there(paths.MAPS, "scene.png")
+
+
+def test_a_stray_file_in_exports_is_passed_over() -> None:
+    """Exports is the person's own folder too: a file that isn't JSON, or
+    is some other program's, names nothing and stops nothing."""
+    exports = paths.data_dir() / paths.EXPORTS
+    exports.mkdir(parents=True)
+    (exports / "notes.json").write_text("not json", encoding="utf-8")
+    (exports / "list.json").write_text("[1, 2]", encoding="utf-8")
+    picture(paths.MAPS, "unused.png")
+    assert "Removed 1 picture" in ok(["pictures", "tidy", "--yes"]).text
+
+
+def test_one_that_cant_be_removed_is_said_and_the_rest_go(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    picture(paths.MAPS, "held.png")
+    picture(paths.MAPS, "loose.png")
+    unlink = Path.unlink
+
+    def held_open(self: Path, missing_ok: bool = False) -> None:
+        if self.name == "held.png":
+            raise PermissionError("in use")
+        unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", held_open)
     why = refused(["pictures", "tidy", "--yes"])
-    assert "dammerstein.json" in why and "newer" in why
-    assert there(paths.MAPS, "unused.png")
+    assert "maps/held.png couldn't be removed" in why
+    assert not there(paths.MAPS, "loose.png")
+
+
+@pytest.mark.parametrize(
+    ("size", "said"),
+    [
+        (0, "0 KB"),
+        (100, "1 KB"),
+        (12 * 1024, "12 KB"),
+        (1024 * 1024 - 1, "1.0 MB"),
+        (3 * 1024 * 1024, "3.0 MB"),
+    ],
+)
+def test_sizes_read_as_a_person_says_them(size: int, said: str) -> None:
+    assert picture_tidy.size_words(size) == said
+
+
+def test_a_picture_chosen_again_counts_as_new() -> None:
+    """The same bytes are kept once, so choosing an old, unnamed picture
+    again writes nothing: it is still left a day for its form's save."""
+    data = b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + b"\0\0\0\1\0\0\0\1" + b"x" * 9
+    name = picture_files.store_local(paths.MAPS, data)
+    then = time.time() - 2 * DAY
+    os.utime(paths.data_dir() / paths.MAPS / name, (then, then))
+    picture_files.store_local(paths.MAPS, data)
+    assert "nothing to tidy" in ok(["pictures", "tidy", "--yes"]).text
+
+
+def test_a_handout_picture_chosen_again_counts_as_new(tmp_path: Path) -> None:
+    source = tmp_path / "seal.png"
+    source.write_bytes(b"\x89PNG\r\n\x1a\n" + b"seal")
+    kept = handouts.store_picture(source)
+    assert kept is not None
+    then = time.time() - 2 * DAY
+    os.utime(paths.data_dir() / paths.HANDOUTS / kept.name, (then, then))
+    handouts.store_picture(source)
+    assert "nothing to tidy" in ok(["pictures", "tidy", "--yes"]).text

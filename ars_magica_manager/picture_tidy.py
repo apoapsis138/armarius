@@ -3,24 +3,34 @@
 A picture a seat sent up whose change was refused or never came, a portrait
 replaced or a map whose picture changed, stays in its kind's folder with
 nothing naming it. `unused` finds them: every file in a Picture kind's
-folder (picture_files.KINDS) that no saga, saga backup or export in the
-data folder names. `remove` takes them away, checking again first, so a
-picture something has come to name since it was listed is kept.
+folder (picture_files.KINDS) whose name appears nowhere in a saga, a saga
+backup, an export or a Chronicle in the data folder. `remove` takes them
+away, checking again first, so a picture something has come to name since
+it was listed is kept.
+
+A picture is kept when its name is any text in those files, whatever the
+field: a picture Handout names its picture inside its source
+("picture:maps:NAME"), a Chronicle's Scene and Show entries name theirs,
+and a newer app may name one where this one doesn't look. Pictures are
+named by a hash of their bytes, so a name appearing by chance costs
+nothing but a picture kept.
 
 A picture written in the last GRACE seconds is never counted: one just
 sent up waits for the change that names it, and one just chosen waits for
-its form's save.
+its form's save (choosing one already here marks it new again:
+picture_files.store_local).
 """
 
 from __future__ import annotations
 
+import json
+import math
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
-from . import incoming, paths, picture_files, record_links, storage
+from . import incoming, paths, picture_files
 
 #: How long a new picture is left alone, in seconds: a day.
 GRACE = 24 * 60 * 60
@@ -39,82 +49,148 @@ class Unused:
         """Where it is in the data folder, as the list prints it."""
         return f"{self.folder}/{self.name}"
 
+    def path(self) -> Path:
+        return picture_files.KINDS[self.folder].directory() / self.name
+
 
 class CantTell(Exception):
-    """A saga, saga backup or export couldn't be read, or a newer Armarius
-    saved it: it might name any picture, so none may be removed. The
-    message says which file, and why."""
+    """A saga or saga backup couldn't be read: it might name any picture,
+    so none may be removed. The message says which file, and why."""
 
 
-def _named_in(path: Path) -> list[tuple[str, str]]:
-    """The pictures a saga file, saga backup or export names; CantTell
-    when that can't be known."""
-    where = path.relative_to(paths.data_dir()).as_posix()
-    try:
-        data: Any = incoming.read_json(path)
-    except (OSError, ValueError) as problem:
-        raise CantTell(
-            f"{where} can't be read ({problem}), so it might name any picture."
-        ) from problem
-    if not isinstance(data, dict):
-        raise CantTell(f"{where} isn't a saga or an export.")
-    if storage.is_newer_version(data.get("app_version")):
-        raise CantTell(
-            f"{where} was saved by a newer Armarius, which may name pictures "
-            "where this one doesn't look: update this one first."
-        )
-    saga = data.get("saga")
-    inner = record_links.pictures_in_data(saga) if isinstance(saga, dict) else []
-    return record_links.pictures_in_data(data) + inner
+def size_words(size: int) -> str:
+    """A file's size as a person reads it: 3.0 MB, or 12 KB under a MB."""
+    kilobytes = math.ceil(size / 1024)
+    if kilobytes < 1024:
+        return f"{kilobytes} KB"
+    return f"{size / picture_files.MB:.1f} MB"
 
 
-def _files_naming() -> Iterable[Path]:
-    """Every saga file, saga backup and export in the data folder."""
-    sagas = paths.data_dir() / paths.SAGAS
-    for folder in (sagas, sagas / "backups", paths.data_dir() / paths.EXPORTS):
-        if folder.is_dir():
-            yield from sorted(folder.glob("*.json"))
+def _texts(value: object) -> Iterator[str]:
+    """Every piece of text in a JSON value, keys aside."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for inner in value.values():
+            yield from _texts(inner)
+    elif isinstance(value, list):
+        for inner in value:
+            yield from _texts(inner)
 
 
-def named() -> set[tuple[str, str]]:
-    """Every picture a saga, saga backup or export names, as (folder,
-    name); CantTell when one of them can't say."""
-    found: set[tuple[str, str]] = set()
-    for path in _files_naming():
-        found.update(_named_in(path))
+def _names(value: object) -> set[str]:
+    """The file names a JSON value could name: each text, and its last
+    part after a ':' or '/' (a picture Handout's source)."""
+    found: set[str] = set()
+    for text in _texts(value):
+        found |= {text, text.rpartition(":")[2], text.rpartition("/")[2]}
     return found
 
 
-def unused(now: Callable[[], float] = time.time) -> list[Unused]:
+def _where(path: Path) -> str:
+    return path.relative_to(paths.data_dir()).as_posix()
+
+
+def _saga_names() -> set[str]:
+    """The names in every saga file and saga backup; CantTell for one that
+    can't be read."""
+    sagas = paths.data_dir() / paths.SAGAS
+    found: set[str] = set()
+    for folder in (sagas, sagas / "backups"):
+        for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+            try:
+                found |= _names(incoming.read_json(path))
+            except (OSError, ValueError) as problem:
+                raise CantTell(
+                    f"{_where(path)} can't be read ({problem}), so it might "
+                    "name any picture."
+                ) from problem
+    return found
+
+
+def _export_names() -> set[str]:
+    """The names in every export. The exports folder is the person's own
+    too: a file there that isn't JSON names nothing."""
+    folder = paths.data_dir() / paths.EXPORTS
+    found: set[str] = set()
+    for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+        try:
+            found |= _names(incoming.read_json(path))
+        except OSError, ValueError:
+            continue
+    return found
+
+
+def _chronicle_names() -> set[str]:
+    """The names in every Chronicle's entries, a line each. A line cut
+    short by a write under way names nothing; the whole line is read next
+    time."""
+    folder = paths.data_dir() / paths.CHRONICLES
+    found: set[str] = set()
+    for path in sorted(folder.glob("*/*.jsonl")) if folder.is_dir() else []:
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+        except (OSError, ValueError) as problem:
+            raise CantTell(
+                f"{_where(path)} can't be read ({problem}), so it might name "
+                "any picture."
+            ) from problem
+        for line in lines:
+            try:
+                found |= _names(json.loads(line))
+            except ValueError:
+                continue
+    return found
+
+
+def named() -> set[str]:
+    """Every picture name a saga, saga backup, export or Chronicle holds;
+    CantTell when one of them can't say."""
+    return _saga_names() | _export_names() | _chronicle_names()
+
+
+def unused() -> list[Unused]:
     """The pictures nothing names and none has written in GRACE, by
     folder and name."""
     keep = named()
+    now = time.time()
     found: list[Unused] = []
     for folder, kind in sorted(picture_files.KINDS.items()):
         directory = kind.directory()
-        if not directory.is_dir():
-            continue
-        for path in sorted(directory.iterdir()):
-            if not picture_files.safe_name(path.name) or not path.is_file():
+        for path in sorted(directory.iterdir()) if directory.is_dir() else []:
+            if path.name in keep or not picture_files.safe_name(path.name):
                 continue
-            if (folder, path.name) in keep:
-                continue
-            stat = path.stat()
-            if now() - stat.st_mtime < GRACE:
-                continue
-            found.append(Unused(folder, path.name, stat.st_size))
+            try:
+                if not path.is_file() or now - path.stat().st_mtime < GRACE:
+                    continue
+                size = path.stat().st_size
+            except OSError:
+                continue  # gone since it was listed
+            found.append(Unused(folder, path.name, size))
     return found
 
 
-def remove(listed: Iterable[Unused]) -> list[Unused]:
-    """Remove those of `listed` that nothing names still: the ones
-    removed."""
-    still = {(u.folder, u.name) for u in unused()}
+@dataclass(frozen=True)
+class Removed:
+    """What `remove` did: the pictures removed, and those that couldn't be
+    (held open by another program, or not this user's)."""
+
+    removed: list[Unused]
+    failed: list[Unused]
+
+
+def remove(listed: Iterable[Unused]) -> Removed:
+    """Remove those of `listed` that nothing names still."""
+    still = set(unused())
     removed: list[Unused] = []
+    failed: list[Unused] = []
     for each in listed:
-        if (each.folder, each.name) not in still:
+        if each not in still:
             continue
-        path = picture_files.KINDS[each.folder].directory() / each.name
-        path.unlink(missing_ok=True)
-        removed.append(each)
-    return removed
+        try:
+            each.path().unlink(missing_ok=True)
+        except OSError:
+            failed.append(each)
+        else:
+            removed.append(each)
+    return Removed(removed, failed)

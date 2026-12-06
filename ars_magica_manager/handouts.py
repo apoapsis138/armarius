@@ -21,6 +21,7 @@ Pattern: a record kind with its core Form and SectionOps
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
 import uuid
 from collections.abc import Collection, Sequence
@@ -182,6 +183,9 @@ def store_picture(source: Path) -> HandoutPicture | None:
     folder.mkdir(parents=True, exist_ok=True)
     if not (folder / picture.name).is_file():
         shutil.copyfile(source, folder / picture.name)
+    else:
+        # Marked new again, so the tidy leaves it while its Handout is saved.
+        os.utime(folder / picture.name)
     return picture
 
 

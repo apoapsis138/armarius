@@ -1,1 +1,0 @@
-**Tidy pictures nothing shows.** `admin pictures tidy` lists the maps, portraits and Handout pictures in the data folder that no saga, saga backup or export names, such as one a player sent whose change never came, with their sizes, and removes them only once you say yes. A picture from the last day is left alone.

@@ -764,10 +764,10 @@ and `--help` after any word says more.
   folder with the listener stopped.
 - **Pictures nothing shows.** A picture a seat sent whose change never
   came, or a portrait or map since replaced, stays in the data folder.
-  `admin pictures tidy` lists every picture that no saga, saga backup or
-  export there names, with its size, then asks before removing them. A
-  picture written in the last day is left alone, as its change may be on
-  its way. If a saga can't be read, or a newer version saved it, it
+  `admin pictures tidy` lists every picture that no saga, saga backup,
+  export or Chronicle there names, with its size, then asks before
+  removing them. A picture written or chosen in the last day is left
+  alone, as its change may be on its way. If a saga can't be read, it
   removes nothing and says which.
 
 Anything that changes a seat asks first. Add `--yes` to skip the

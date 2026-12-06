@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import host_backup, incoming, picture_files, picture_tidy, players, storage
+from . import host_backup, incoming, picture_tidy, players, storage
 from .commands import (
     Cancelled,
     Confirm,
@@ -45,7 +45,7 @@ from .commands import (
 )
 from .form_spec import FieldError, result
 from .forms.remote_seats import IssuedInvite, SeatsDesk, remote_problem
-from .markup import plain
+from .markup import plain, plural
 from .models import Player, Saga
 from .remote.identity import NoKeychainError
 from .remote.passcodes import RemotePasscodes, passcodes_path, read_notes
@@ -488,33 +488,25 @@ def backup(args: argparse.Namespace, console: Console) -> None:
     )
 
 
-def size_text(size: int) -> str:
-    """A file's size as a person reads it: 3.0 MB, or 12 KB under a MB."""
-    if size >= picture_files.MB:
-        return f"{size / picture_files.MB:.1f} MB"
-    return f"{max(1, round(size / 1024))} KB"
-
-
 def pictures_tidy(args: argparse.Namespace, console: Console) -> None:
-    """List the pictures here that no saga, saga backup or export names,
-    with their sizes, then remove them once asked."""
+    """List the pictures here that no saga, saga backup, export or
+    Chronicle names, with their sizes, then remove them once asked."""
     try:
         found = picture_tidy.unused()
     except picture_tidy.CantTell as why:
         raise AdminError(f"{why} Nothing was removed.") from why
     if not found:
         console.say(
-            "Every picture here is named by a saga, a saga backup or an export: "
-            "nothing to tidy."
+            "Every picture here is named by a saga, a saga backup, an export or "
+            "a Chronicle: nothing to tidy."
         )
         return
-    total = sum(each.size for each in found)
     console.say(
-        "No saga, saga backup or export here names these pictures (none "
-        "written in the last day is counted):",
-        *(f"  {each.place}  {size_text(each.size)}" for each in found),
-        f"{len(found)} {'picture' if len(found) == 1 else 'pictures'}, "
-        f"{size_text(total)} in all.",
+        "No saga, saga backup, export or Chronicle here names these pictures "
+        "(none written in the last day is counted):",
+        *(f"  {each.place}  {picture_tidy.size_words(each.size)}" for each in found),
+        f"{plural(len(found), 'picture')}, "
+        f"{picture_tidy.size_words(sum(each.size for each in found))} in all.",
     )
     if not (
         args.yes
@@ -522,13 +514,18 @@ def pictures_tidy(args: argparse.Namespace, console: Console) -> None:
     ):
         raise AdminError("Nothing was removed.")
     try:
-        removed = picture_tidy.remove(found)
+        done = picture_tidy.remove(found)
     except picture_tidy.CantTell as why:
         raise AdminError(f"{why} Nothing was removed.") from why
     console.say(
-        f"Removed {len(removed)} {'picture' if len(removed) == 1 else 'pictures'}, "
-        f"{size_text(sum(each.size for each in removed))}."
+        f"Removed {plural(len(done.removed), 'picture')}, "
+        f"{picture_tidy.size_words(sum(each.size for each in done.removed))}."
     )
+    if done.failed:
+        raise AdminError(
+            "; ".join(f"{each.place} couldn't be removed" for each in done.failed)
+            + " (another program may have it open): try again later."
+        )
 
 
 def saga_delete(args: argparse.Namespace, console: Console) -> None:
