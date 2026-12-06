@@ -348,7 +348,7 @@ The form opens **Quick**, asking only what most rolls need. **Advanced**, the pi
 
 **The roll**, boxed at the foot of the form, says what will be rolled as you choose: the die and its total, the Ease Factor, and each term, such as "Stress die +5 against Ease Factor 9: Strength +1, Athletics +3, Specialty (climbing) +1". Wound and Fatigue penalties are in it too, as the host will count them.
 
-The host adds the wound penalty and the Fatigue penalty itself, as the character's Virtues and Flaws change them: Enduring Constitution eases each by one (DE pp. 403-404). A character who is Incapacitated or Unconscious takes no action, and Roll says so (DE p. 404). In the Chronicle the roll is a [standard roll card](help:chronicle-pane): its terms, the die, the total and, with an Ease Factor, the verdict. After the roll, you may spend Confidence on it (see [The Chronicle](help:chronicle)).
+The host adds the wound penalty and the Fatigue penalty itself, as the character's Virtues and Flaws change them: Enduring Constitution eases each by one (DE pp. 403-404). A character who is Incapacitated or Unconscious takes no action, and Roll says so (DE p. 404). So does one knocked out by an Incapacitating or Fatal Bruise, with the Bruises rule option (Lords of Men p. 131). In the Chronicle the roll is a [standard roll card](help:chronicle-pane): its terms, the die, the total and, with an Ease Factor, the verdict. After the roll, you may spend Confidence on it (see [The Chronicle](help:chronicle)).
 
 On the sheet, **Roll** is a d10, shown only while you may roll for the character:
 

@@ -2220,7 +2220,11 @@ def wounds_text(fighter: rules.Fighter) -> str:
         parts.append("Incapacitated")
     if w.dead:
         parts.append("Dead")
-    parts += [f"{n} {name.title()} Bruise" for name, n in w.bruises.items() if n]
+    parts += [
+        f"{n} {name.title()} Bruise{'s' if n > 1 else ''}"
+        for name, n in w.bruises.items()
+        if n
+    ]
     level = (
         fighter.character.fatigue_level
         if fighter.character is not None
@@ -2228,6 +2232,8 @@ def wounds_text(fighter: rules.Fighter) -> str:
     )
     if level != "fresh":
         parts.append(level.title())
+    if harm.knocked_out(w) and level != "unconscious":
+        parts.append("Unconscious")  # Lords of Men p. 131
     if fighter.combatant.out:
         parts.append(fighter.combatant.out)
     return ", ".join(parts) or "unhurt"

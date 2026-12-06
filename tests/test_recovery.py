@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import random
 
+import pytest
 from support import everything_saga
 
 from ars_magica_manager import health
@@ -20,7 +21,15 @@ from ars_magica_manager.models import (
     Wounds,
     WoundState,
 )
-from ars_magica_manager.rules import casting, derived, dice, harm, recovery
+from ars_magica_manager.rules import (
+    battle_transformation,
+    casting,
+    derived,
+    dice,
+    harm,
+    recovery,
+    virtue_states,
+)
 from ars_magica_manager.rules.xp import ability_xp
 
 
@@ -181,6 +190,82 @@ def test_bruises_need_their_option_and_leave_a_residual_wound(monkeypatch):
     assert derived.wound_penalty(patient.wounds) == -5
     assert harm.heal_bruises(patient) == ["A Heavy Bruise left a Light Wound."]
     assert patient.wounds.light == 1 and not patient.wounds.bruises
+
+
+def test_a_knock_out_bruise_from_take_harm_ends_the_riastradh(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The Contested Isle p. 121: Ríastradh ends when the character loses
+    # consciousness "from Fatigue or other means"; an Incapacitating Bruise
+    # leaves its bearer Unconscious (Lords of Men p. 131).
+    saga = everything_saga()
+    patient = _patient(stamina=0)
+    patient.virtues_flaws.append(VirtueFlawInstance(battle_transformation.RIASTRADH))
+    virtue_states.enter(patient, battle_transformation.RIASTRADH)
+    monkeypatch.setattr(dice, "stress_die", _die(9, 1))
+    done = harm.apply(saga, patient, harm.BRUISE, {"bonus": 12}, random.Random())
+    assert patient.wounds.bruises == {"incapacitating": 1}  # 21 - 1 = 20
+    assert "An Incapacitating Bruise." in done.lines
+    assert "Patient's Ríastradh ends (Unconscious)." in done.lines
+    assert patient.conditions == []
+
+
+def test_a_recovery_roll_improves_a_bruise_leaving_one_residual_wound(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Lords of Men p. 131: a Recovery roll for each Bruise; meeting its
+    # Improvement Ease Factor (Incapacitating 15, Heavy 15, Medium 12)
+    # improves it a category; the residual wound comes with the first
+    # improvement, and a Bruise leaves only one.
+    patient = _patient(stamina=0)
+    patient.wounds.bruises = {"incapacitating": 1}
+    monkeypatch.setattr(dice, "stress_die", _die(15))
+    lines = harm.roll_bruises(None, patient, random.Random())
+    assert lines == [
+        "Incapacitating Bruise improves to Heavy (15), leaving a Medium Wound"
+    ]
+    assert patient.wounds.bruises == {"heavy": 1}
+    assert patient.wounds.medium == 1
+    monkeypatch.setattr(dice, "stress_die", _die(15))
+    harm.roll_bruises(None, patient, random.Random())
+    assert patient.wounds.bruises == {"medium": 1}
+    assert (patient.wounds.light, patient.wounds.medium) == (0, 1)
+    # The season's healing leaves no second wound either.
+    assert harm.heal_bruises(patient) == []
+    assert (patient.wounds.light, patient.wounds.medium) == (0, 1)
+
+
+def test_a_bruise_short_of_its_ease_factor_holds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    patient = _patient(stamina=0)
+    patient.wounds.bruises = {"medium": 1, "light": 1}
+    monkeypatch.setattr(dice, "stress_die", _die(11, 10))
+    lines = harm.roll_bruises(None, patient, random.Random())
+    assert lines == ["Medium Bruise holds (11)", "Light Bruise heals (10)"]
+    assert patient.wounds.bruises == {"medium": 1}
+
+
+def test_the_recovery_roll_form_rolls_bruises_alone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga = everything_saga()
+    patient = saga.characters[0]
+    patient.wounds = Wounds(bruises={"heavy": 1})
+    monkeypatch.setattr(dice, "stress_die", _die(30))
+    form = health.recovery_form(saga, patient)
+    assert isinstance(form, Form)
+    shown = form.apply({"which": "all", "aid": 0})
+    assert isinstance(shown, Confirm)
+    assert "Heavy Bruise improves to Medium" in shown.question
+    shown.apply()
+    assert patient.wounds.bruises == {"medium": 1}
+    assert patient.wounds.light == 1
+
+
+def test_an_older_save_s_bruises_have_left_no_wound() -> None:
+    wounds = Wounds.from_dict({"bruises": {"heavy": 1}})
+    assert wounds.spent_bruises == {}
 
 
 def test_take_harm_is_kept_only_when_confirmed(monkeypatch):

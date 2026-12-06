@@ -265,7 +265,9 @@ it (Houses of Hermes: Societates pp. 32-33; Errata p. 58; DE p. 223).
   (Lords of Men pp. 131-132).
 - **To bruise**: with the Bruises rule option on, an Attack, Exertion or
   Charge can be pulled to bruise. It's -3 to Attack, and a hit leaves a
-  Bruise rather than a Wound. A blunted weapon always bruises with no -3,
+  Bruise rather than a Wound. It's for a melee weapon, struck with the
+  flat of the blade or the butt of the spear, so a bow or other missile
+  weapon isn't offered it. A blunted weapon always bruises with no -3,
   so the tick isn't offered, and the panel names the weapon instead
   (Lords of Men p. 132). An Incapacitating or Fatal Bruise leaves the
   fighter unconscious, out of the fight. A seat's **Act** card has the

@@ -156,6 +156,39 @@ def test_a_sharp_lance_still_wounds_and_offers_the_tick():
     assert target.wounds.light == 1
 
 
+def archer_against(target: Combatant) -> tuple[Saga, Fight]:
+    """An archer with a long bow, quick, against `target`."""
+    bow = Possession(
+        id="bow",
+        kind="weapon",
+        name="Long Bow",
+        gear_id="weapon_long_bow",
+        weapon_attack=4,
+        weapon_damage=0,
+    )
+    archer = Character(id="archer", name="Archer", type="grog", inventory=[bow])
+    fight = fight_of(
+        [Combatant("Archer", "character", "archer", "bow", id="archer")], [target]
+    )
+    return saga_with(fight, characters=[archer]), fight
+
+
+def test_a_bow_shot_cant_be_pulled_to_bruise():
+    # Lords of Men p. 132: the -3 is for striking "with the flat of the blade
+    # or the butt of the spear", a melee blow.
+    target = typed("Squire", soak=0)
+    saga, fight = archer_against(target)
+    every = rules.units(saga, fight)
+    assert not rules.offers_to_bruise(saga, every["archer"])
+    chances = rules.odds(
+        saga, fight, every["archer"], every["squire"], rules.ATTACK, to_bruise=True
+    )
+    assert "To bruise" not in [t.label for t in chances.attack]
+    # A seat's to_bruise for the shot is ignored: it wounds.
+    rules.play(saga, fight, rules.Blow(to_bruise=True), Scripted(5, 2, 9, 2))
+    assert target.wounds.bruises == {}
+
+
 def test_a_typed_fighters_blunted_weapon_bruises_and_the_bruise_stays_on_it():
     aimery = typed("Aimery", soak=0)
     rival = typed("Rival", init=9, attack=5, damage=0)
@@ -185,7 +218,9 @@ def test_a_fatal_bruise_knocks_its_bearer_out_and_bruises_count_as_penalties():
     assert not target.wounds.dead
     assert fight.over or "Squire falls" in played.text
     assert rules.Fighter(saga, target).down()
-    assert fights.wounds_text(rules.Fighter(saga, target)) == "1 Fatal Bruise"
+    assert (
+        fights.wounds_text(rules.Fighter(saga, target)) == "1 Fatal Bruise, Unconscious"
+    )
     stunned = typed("Stunned")
     stunned.wounds.bruises = {"incapacitating": 1}
     assert rules.Fighter(saga, stunned).down()
@@ -193,6 +228,15 @@ def test_a_fatal_bruise_knocks_its_bearer_out_and_bruises_count_as_penalties():
     bruised.wounds.bruises = {"medium": 1}
     figures = rules.Fighter(saga, bruised).figures()
     assert (figures.attack, figures.defence) == (2, 2)
+
+
+def test_the_fight_panel_counts_bruises_in_the_plural():
+    saga = saga_with(fight_of([], []))
+    bruised = typed("Bruised")
+    bruised.wounds.bruises = {"light": 2, "medium": 1}
+    assert fights.wounds_text(rules.Fighter(saga, bruised)) == (
+        "2 Light Bruises, 1 Medium Bruise"
+    )
 
 
 def _field_keys(form: Form) -> list[str]:

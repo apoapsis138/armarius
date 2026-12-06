@@ -178,6 +178,19 @@ def test_an_incapacitated_character_takes_no_action() -> None:
     )
 
 
+def test_a_character_knocked_out_by_a_bruise_takes_no_action() -> None:
+    # Lords of Men p. 131: an Incapacitating or Fatal Bruise leaves its
+    # bearer Unconscious; DE p. 404: no actions.
+    saga, session, _book = _begun()
+    saga.characters[0].wounds = Wounds(bruises={"incapacitating": 1})
+
+    assert chronicle.why_not_roll(saga, session, _sheet(), "ana") == (
+        "Aelfric is Unconscious (an Incapacitating Bruise)."
+    )
+    saga.characters[0].wounds = Wounds(bruises={"heavy": 1})
+    assert chronicle.why_not_roll(saga, session, _sheet(), "ana") is None
+
+
 def test_a_specialty_must_be_the_characters_own() -> None:
     saga, session, _book = _begun()
     saga.characters[0].abilities = [Ability("Athletics", xp=30)]

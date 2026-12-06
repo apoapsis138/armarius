@@ -1271,13 +1271,27 @@ def bruises(saga: Saga, who: Unit, action: str, to_bruise: bool) -> bool:
         return False
     if action == SCUFFLE:
         return True
-    return action in BRUISABLE and (to_bruise or who.vanguard.blunted())
+    if action not in BRUISABLE:
+        return False
+    return who.vanguard.blunted() or (to_bruise and _strikes_in_melee(who))
 
 
 def offers_to_bruise(saga: Saga, who: Unit | None) -> bool:
-    """Whether a turn offers "To bruise": the option on and the weapon not
-    blunted (a blunted one bruises anyway, with no -3)."""
-    return who is not None and harm.bruising(saga) and not who.vanguard.blunted()
+    """Whether a turn offers "To bruise": the option on, the weapon not
+    blunted (a blunted one bruises anyway, with no -3), and not a missile
+    weapon: pulling a blow is striking "with the flat of the blade or the
+    butt of the spear" (Lords of Men p. 132)."""
+    return (
+        who is not None
+        and harm.bruising(saga)
+        and not who.vanguard.blunted()
+        and _strikes_in_melee(who)
+    )
+
+
+def _strikes_in_melee(who: Unit) -> bool:
+    """Whether `who` fights with a melee weapon, not a missile one."""
+    return not who.vanguard.figures().missile
 
 
 def _a(word: str) -> str:

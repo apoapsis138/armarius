@@ -594,7 +594,8 @@ def recovery_form(
     each roll that fails."""
     if character is None:
         return Refuse(RECOVERY_TITLE, "Choose a character first.")
-    if not recovery.states(character.wounds) and not character.wounds.diseases:
+    wounds = character.wounds
+    if not (recovery.states(wounds) or wounds.diseases or wounds.bruises):
         return Refuse(RECOVERY_TITLE, f"{character.name} has no wounds.")
     patient_id = character.id
 
@@ -629,6 +630,8 @@ def recovery_form(
                 ) + disease.roll_now(
                     on, patient, living.living_conditions(on, patient), source
                 )
+                if which != "worst":  # a bruise heals only at rest
+                    lines += harm.roll_bruises(on, patient, source)
             # Marked now: Keep comes after the roll is played.
             kept = _marked_last(lines)
             if surgeon is not None:

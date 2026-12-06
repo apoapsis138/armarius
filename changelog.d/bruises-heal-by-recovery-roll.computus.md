@@ -1,0 +1,1 @@
+**Bruises heal by Recovery rolls, and a knockout bruise means Unconscious.** With the Bruises option, Recovery Roll rolls each bruise against its Ease Factor, leaving its wound once, at its first improvement. An Incapacitating or Fatal Bruise shows Unconscious, stops table actions and ends a Ríastradh from Take Harm too. A bow can't pull a blow to bruise.
