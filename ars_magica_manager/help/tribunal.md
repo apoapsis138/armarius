@@ -609,9 +609,10 @@ A Tribunal with a book's customs meets in that book's hall:
 - **Stonehenge**: a table for each covenant in the cave at Blackthorn,
   half its seats each side, before the platform where the Praeco and the
   Presiding Quaesitor sit (Heirs to Merlin p. 118).
-- **Hibernia**: rows in a ring inside the ring-fort's rampart, each
-  covenant's banner on the rampart behind it, the Lia Fáil in the middle
-  (The Contested Isle p. 32).
+- **Hibernia**: rows all the way round the Lia Fáil inside the
+  ring-fort's round rampart, each covenant's banner behind its seats
+  (The Contested Isle p. 32). The Praeco stands above the stone and the
+  speakers either side of it.
 
 A Tribunal on the core rules chooses its own: **Hall** in Edit
 Tribunal offers each of the five.

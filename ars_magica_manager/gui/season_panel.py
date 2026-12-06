@@ -35,7 +35,7 @@ from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QVBoxLayout, QWidget
 from ..models import Saga, Season
 from ..models.common import SEASONS
 from ..models.seasons import next_season
-from . import motion, sounds
+from . import motion, season_weather, sounds
 from .medallions import ROOM, Medallion, paint_season
 from .season_weather import sound, weather
 from .style import gilding, liveries
@@ -272,11 +272,12 @@ class SeasonDial(QWidget):
             self.season, self.year, self.FEATURED, scale, now=True
         )
         # The weather of the season the wheel turns from, then the present
-        # one's.
+        # one's; none with the Season weather setting off.
         dark = QColor(p["surface"]).lightnessF() < 0.5
+        on = season_weather.shown()
         self._weather = (
-            weather(self.wheel[0][0], dark, scale),
-            weather(self.season, dark, scale),
+            weather(self.wheel[0][0], dark, scale, on=on),
+            weather(self.season, dark, scale, on=on),
         )
 
     def _render(

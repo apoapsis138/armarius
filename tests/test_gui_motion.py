@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QApplication, QTableView, QWidget
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import creation, settings, storage
-from ars_magica_manager.gui import motion, pictures
+from ars_magica_manager.gui import motion, pictures, season_weather
 from ars_magica_manager.gui.character_sheet import CharacterSheet, XpTable
 from ars_magica_manager.gui.season_panel import SeasonDial, wheel_place
 from ars_magica_manager.gui.themes import SCRIPTORUM
@@ -204,6 +204,22 @@ def test_without_motion_no_dial_turns(app):
     window._turn_the_dial(lambda: ended.append("then"))
     assert ended == ["then"]
     assert window.stack.findChildren(SeasonDial) == []
+    window.close()
+
+
+def test_reduce_motion_leaves_out_the_dial_and_keeps_season_weather_as_set(
+    app, monkeypatch
+):
+    monkeypatch.delenv(motion.ENV_VAR)
+    monkeypatch.setattr(motion, "_player", None)
+    season_weather.set_shown(False)
+    motion.set_reduced(True)
+    window = _window(_sample_saga_with_covenant())
+    ended: list[str] = []
+    window._turn_the_dial(lambda: ended.append("then"))
+    assert ended == ["then"]
+    assert window.stack.findChildren(SeasonDial) == []
+    assert settings.load_settings()["season_weather"] is False
     window.close()
 
 

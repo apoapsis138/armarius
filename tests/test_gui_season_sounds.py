@@ -119,6 +119,17 @@ def test_with_reduce_motion_the_seasons_sound_alone_marks_the_turn(
     window.close()
 
 
+def test_with_season_weather_off_the_dial_still_sounds_the_season(
+    moving: _Table,
+) -> None:
+    season_weather.set_shown(False)
+    window = _window()
+    _advance(window)
+    assert moving.heard() == ["summer"]
+    assert "turn" in moving.events
+    window.close()
+
+
 def test_undo_season_sounds_the_season_landed_back_in(moving: _Table) -> None:
     window = _window()
     _advance(window)
@@ -148,5 +159,5 @@ def test_each_season_has_its_own_registered_sound() -> None:
     cues = [WEATHER[season].sound for season in SEASONS]
     assert cues == ["spring", "summer", "autumn", "winter"]
     for cue in cues:
-        assert artwork.SOUNDS[cue].is_file()
+        assert cue is not None and artwork.SOUNDS[cue].is_file()
     assert "seal" in artwork.SOUNDS  # kept for invites
