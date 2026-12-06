@@ -1,12 +1,16 @@
 """Magic beings by the book (Realms of Power: Magic pp. 51-56, 78-79,
 128-139; Definitive Edition pp. 449-451)."""
 
+from ars_magica_manager import viewing
 from ars_magica_manager.forms import creature as creature_forms
 from ars_magica_manager.models import (
     Ability,
+    Character,
     Characteristics,
+    CharacterType,
     Creature,
     CreaturePower,
+    Link,
     Saga,
     VirtueFlawInstance,
 )
@@ -50,7 +54,7 @@ def test_acclimation_tables():
 
 def test_a_magic_beings_advancement_shows_in_its_nature_not_its_header():
     beast = Creature(id="b", name="B", realm="Magic", might=15)
-    [note] = sheet.nature_facts(beast)
+    [note] = sheet.nature_facts(Saga(id="s", name="S"), beast)
     assert note.label == "Magic being"
     assert "loses its Might (15)" in note.value
     assert "8 pawn(s) of vis a year" in note.value
@@ -138,6 +142,62 @@ def test_a_familiar_learns_as_a_human():
     # Errata p. 63's sentence for RoP: Magic p. 52 (DE p. 267).
     being = Creature(id="b", name="Owl", realm="Magic", might=10)
     assert any("familiar" in note for note in mb.advancement_notes(being))
+
+
+def _bound(note: str, kind: CharacterType = "magus") -> tuple[Saga, Creature]:
+    """Sordus, linked from Philippus Niger with `note` (Rhine p. 61)."""
+    saga = Saga(id="s", name="S")
+    sordus = Creature(id="sordus", name="Sordus", realm="Magic", might=30)
+    magus = Character(id="pn", name="Philippus Niger", type=kind)
+    magus.links.append(Link(kind="creatures", target_id=sordus.id, note=note))
+    saga.creatures.append(sordus)
+    saga.characters.append(magus)
+    return saga, sordus
+
+
+#: The bond's own line (RoP: Magic p. 53).
+BOND = (
+    "bound as Philippus Niger's familiar, its bond keeps off Acclimation "
+    "while it lasts, and it needs none of these (p. 53)"
+)
+
+
+def test_a_bound_familiars_bond_keeps_off_acclimation():
+    # RoP: Magic p. 53: the bond's cords help a familiar resist
+    # Acclimation, so it never suffers it again (Errata p. 63 changes only
+    # p. 54's level-30 sentence). The three ways stay, for if it breaks.
+    for note_text in ("his familiar", "His Familiar, bond unbroken"):
+        saga, sordus = _bound(note_text)
+        [note] = sheet.nature_facts(saga, sordus)
+        assert "15 pawn(s) of vis a year (pp. 53-54); " + BOND in note.value
+
+
+def test_without_a_bond_the_three_ways_stand_alone():
+    # An unbound magic creature, one a magus links for another reason, a
+    # familiar whose bond is broken, and a companion's beast (the bond is a
+    # magus's) keep only the three ways (p. 53).
+    unbound = Creature(id="b", name="B", realm="Magic", might=30)
+    for saga, being in (
+        (Saga(id="s", name="S"), unbound),
+        _bound("an old enemy"),
+        _bound("an unfamiliar beast he hunts"),
+        _bound("his former familiar"),
+        _bound("familiar, bond broken"),
+        _bound("her familiar", kind="companion"),
+    ):
+        [note] = sheet.nature_facts(saga, being)
+        assert "its bond keeps off" not in note.value
+        assert "15 pawn(s) of vis a year (pp. 53-54)" in note.value
+
+
+def test_a_hidden_magus_is_not_named_as_the_familiars_partner():
+    # A player who may not read Philippus doesn't learn of him through
+    # Sordus's Nature, as Linked from leaves him out.
+    saga, sordus = _bound("his familiar")
+    saga.characters[0].known = False
+    with viewing.reading_as(viewing.TABLE_VIEWER, saga):
+        [note] = sheet.nature_facts(saga, sordus)
+    assert "Philippus" not in note.value
 
 
 def test_a_magic_thing_never_tires():

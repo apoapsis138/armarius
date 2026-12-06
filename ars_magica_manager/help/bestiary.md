@@ -221,6 +221,11 @@ checked against *Against the Dark*, as advice, never a refusal (pp.
     (always, half the time, or by frequent visits), spend the seasons it
     needs affecting a magical being without Might, or eat Might / 2 pawns
     of vis (pp. 53-54).
+  - A bound familiar has a fourth way: its bond keeps Acclimation off
+    for as long as it lasts, so it needs none of the other three (p. 53).
+    It counts as bound when a magus's Link to it has the word "familiar"
+    in its note; a note with "former" or "broken" in it means the bond
+    is gone. A magus the reader may not see isn't named.
 - *A Beast of Virtue* is a Magic Animal with an Essential Virtue, or with
   "of Virtue" in its name (pp. 55-56).
   - It has an Essential Virtue, and no Flaw that makes it a worse example
