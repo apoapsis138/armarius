@@ -56,7 +56,7 @@ from ..models import Character, Formula, Possession, new_instance_id
 from ..models.philosophy import FormulaKind
 from .lab import ability_score
 from .rounding import round_up
-from .scores import ability_level
+from .scores import effective_ability, learned_level
 from .spell_levels import add_magnitudes
 
 SOURCE = "Art & Academe, Chapter Five: Experimental Philosophy, pp. 67-78"
@@ -313,8 +313,8 @@ LIGATURE_LABOR = 1
 
 def ligature_base(character: Character, ability: str) -> int:
     """Intelligence + the Ability, the ligature roll before its die."""
-    return character.characteristics.intelligence + sum(
-        ability_score(character, ability)
+    return character.characteristics.intelligence + effective_ability(
+        character, ability
     )
 
 
@@ -325,7 +325,7 @@ def ligature_bonus(total: int) -> int:
 
 def ligature_abilities(character: Character) -> list[str]:
     """The Abilities the character can make a ligature with (score 1+)."""
-    return [a for a in LIGATURE_ABILITIES if ability_level(character, a) >= 1]
+    return [a for a in LIGATURE_ABILITIES if learned_level(character, a) >= 1]
 
 
 # -- inceptions' nativities ----------------------------------------------------
@@ -335,6 +335,6 @@ NATIVITY_EASE = 9
 
 def nativity_base(character: Character) -> int:
     """Intelligence + Artes Liberales, the nativity roll before its die."""
-    return character.characteristics.intelligence + sum(
-        ability_score(character, KIND_ABILITY[INCEPTION])
+    return character.characteristics.intelligence + effective_ability(
+        character, KIND_ABILITY[INCEPTION]
     )

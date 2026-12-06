@@ -10,7 +10,7 @@ from ... import book_value
 from ...models import Character, Saga, SeasonPlan
 from .. import activity_groups as groups
 from ..rounding import round_down
-from ..scores import ability_level
+from ..scores import ability_level, learned_level
 from .base import (
     MAGI,
     SimpleActivity,
@@ -64,7 +64,7 @@ def _inspeximus(
     now = (
         character.arts[art].level
         if art in character.arts
-        else ability_level(character, book.ability)
+        else learned_level(character, book.ability)
     )
     then = plan.book_level if plan.book_level is not None else (book.level or 0) * 2
     new = min(

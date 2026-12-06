@@ -47,7 +47,7 @@ from dataclasses import dataclass
 from ..models import Character, ScoredTrait
 from . import confidence, reputations
 from .rounding import round_up
-from .scores import ability_level, ability_score
+from .scores import ability_level, effective_ability
 
 SOURCE = (
     "Art & Academe, Chapter Six: Institutional Education, pp. 79-89; Chapter "
@@ -286,7 +286,7 @@ def entry_total(character: Character, school: str, ability: str, gift: int = 0) 
     _label, _ease, _abilities, bad = ENTRY[school]
     total = (
         character.characteristics.presence
-        + sum(ability_score(character, ability))
+        + effective_ability(character, ability)
         + max(0, min(GIFT_BONUS_MAX, gift))
     )
     return total - (highest_bad(character) if bad else 0)
@@ -314,7 +314,7 @@ def post_total(character: Character, ability: str, bonus: int) -> int:
     Puissant bonus, as any use of it does (DE p. 105)."""
     return (
         character.characteristics.presence
-        + sum(ability_score(character, ability))
+        + effective_ability(character, ability)
         + highest_good_academic(character)
         - highest_bad_academic(character)
         + bonus

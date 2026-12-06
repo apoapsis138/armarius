@@ -39,7 +39,7 @@ from dataclasses import dataclass, field
 from ..models import Character, Disease, Saga, WoundState
 from . import conditions, dice, disease
 from .breakdown import Breakdown, Line
-from .lab import ability_score
+from .scores import effective_ability
 
 SOURCE = "Art & Academe, Chapter Three: Medicine, The Practice of Chirurgy, pp. 59-62"
 CARE_SOURCE = "Art & Academe, First Aid and Palliative Care, pp. 61-62"
@@ -110,17 +110,9 @@ def half(score: int) -> int:
 
 
 def chirurgy(character: Character, specialty: str = "") -> int:
-    """Chirurgy with its fixed bonus, and +1 when its specialty is this use."""
-    score, bonus = ability_score(character, ABILITY)
-    if not score:
-        return 0
-    found = next((a for a in character.abilities if a.name == ABILITY), None)
-    special = bool(
-        specialty
-        and found is not None
-        and (found.specialty or "").strip().casefold() == specialty
-    )
-    return score + bonus + (1 if special else 0)
+    """Chirurgy in use (scores.effective_ability): its fixed bonus, and +1
+    when its specialty is this use."""
+    return effective_ability(character, ABILITY, specialty)
 
 
 def chirurgeons(saga: Saga, patient: Character) -> list[Character]:
@@ -129,7 +121,7 @@ def chirurgeons(saga: Saga, patient: Character) -> list[Character]:
     found = [
         c
         for c in saga.characters
-        if not c.wounds.dead and sum(ability_score(c, ABILITY)) > 0
+        if not c.wounds.dead and effective_ability(c, ABILITY) > 0
     ]
     return sorted(found, key=lambda c: (-chirurgy(c), c.id == patient.id))
 

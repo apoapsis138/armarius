@@ -666,16 +666,16 @@ def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
     extra = 0
     if sheet.ability:
         held = next((a for a in character.abilities if a.name == sheet.ability), None)
-        if held is None and creation_access.needs_experience(sheet.ability):
+        if held is None and scores.needs_experience(sheet.ability):
             raise ValueError(f"{sheet.ability} can't be used without experience in it.")
+        level, bonus = scores.ability_score(character, sheet.ability)
         if held is None:
             terms.append((f"{sheet.ability} (no score)", 0))
             extra = UNTRAINED_BOTCH_DICE
         else:
-            level, bonus = scores.ability_score(character, sheet.ability)
             terms.append((sheet.ability, level))
-            if bonus:
-                terms.append((f"{sheet.ability} bonus", bonus))
+        if bonus:
+            terms.append((f"{sheet.ability} bonus", bonus))
         if sheet.specialty:
             specialty = held.specialty if held is not None else None
             if not specialty:

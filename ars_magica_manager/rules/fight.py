@@ -92,8 +92,7 @@ from . import (
 from .apprentice_seasons import gifted
 from .breakdown import Breakdown
 from .disputatio import GENTLE_GIFT
-from .lab import ability_score
-from .scores import ability_level
+from .scores import ability_level, effective_ability
 
 SOURCE = "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Combat, pp. 394-398"
 MISSILE_ABILITIES = ("Bows", "Thrown Weapon", "Crossbow")
@@ -272,7 +271,7 @@ class Fighter:
         place of Leadership (DE p. 385)."""
         if self.character is None:
             return 0
-        return sum(ability_score(self.character, "Animal Handling"))
+        return effective_ability(self.character, "Animal Handling")
 
     def figures(self, *, bare: bool = False) -> Figures:
         """Its figures with its weapon, or with bare hands (`bare`, for a
@@ -295,7 +294,7 @@ class Fighter:
             # The Ability the totals were worked with (a lance on foot is
             # fought with Great Weapon).
             ability = totals.ability
-            skill = sum(ability_score(c, ability)) if ability else 0
+            skill = effective_ability(c, ability) if ability else 0
             return Figures(
                 init=int(totals.initiative.total),
                 attack=whole(totals.attack),
@@ -305,7 +304,7 @@ class Fighter:
                 size=int(derived.size(c).total),
                 missile_defence=int((totals.missile_defence or totals.defence).total),
                 ability=skill,
-                leadership=sum(ability_score(c, "Leadership")),
+                leadership=effective_ability(c, "Leadership"),
                 bare_damage=c.characteristics.strength,
                 missile=ability in MISSILE_ABILITIES or combat.is_missile(weapon),
                 shield_defence=combat.shield_defence(c),
@@ -1731,7 +1730,7 @@ def ride_bonus(fighter: Fighter) -> int:
     if not fighter.combatant.mounted:
         return 0
     c = fighter.character
-    ride = sum(ability_score(c, "Ride")) if c is not None else fighter.combatant.ride
+    ride = effective_ability(c, "Ride") if c is not None else fighter.combatant.ride
     return max(0, min(MOST_RIDE, ride))
 
 

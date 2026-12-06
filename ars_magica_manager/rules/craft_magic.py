@@ -26,7 +26,7 @@ from __future__ import annotations
 from ..models import Character
 from . import casting, casting_virtues
 from .derived import character_fatigue_penalty, character_wound_penalty
-from .lab import ability_score
+from .scores import effective_ability
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Nine: Hermetic Magic, Magical Craft, "
@@ -149,7 +149,7 @@ def needed(base: int, ease: int) -> int:
 
 def finesse(magus: Character) -> int:
     """The magus's Finesse score."""
-    return sum(ability_score(magus, "Finesse"))
+    return effective_ability(magus, "Finesse")
 
 
 def penalty_names(magus: Character) -> list[str]:

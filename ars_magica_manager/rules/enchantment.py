@@ -25,7 +25,7 @@ from ..models import (
 )
 from ..models.devices import UsesPerDay
 from .rounding import round_up
-from .scores import ability_score, art_score
+from .scores import effective_ability, effective_art
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 8: Laboratory, Enchantments, pp. 252-260"
@@ -114,12 +114,12 @@ def _highest_art(character: Character, arts: Sequence[str]) -> int:
     """The character's highest score among `arts`, each with its Puissant
     bonus, which counts in every total the Art is part of (DE p. 105;
     Errata p. 22), so also in choosing the highest."""
-    return max((sum(art_score(character, a)) for a in arts), default=0)
+    return max((effective_art(character, a) for a in arts), default=0)
 
 
 def _ability(character: Character, name: str) -> int:
     """An Ability's score with its Puissant bonus (DE p. 105)."""
-    return sum(ability_score(character, name)) if name else 0
+    return effective_ability(character, name) if name else 0
 
 
 def talisman_capacity(saga: Saga, device: EnchantedDevice) -> int | None:

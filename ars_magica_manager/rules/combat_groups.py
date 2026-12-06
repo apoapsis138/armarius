@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 from ..models import Character, Possession
 from . import combat
 from .breakdown import Breakdown
-from .lab import ability_score
+from .scores import effective_ability
 
 SOURCE = "Ars Magica Definitive Edition, Chapter 11: Obstacles, Groups and Combat Options, pp. 395-398"
 MOST_MEMBERS = 6
@@ -73,7 +73,7 @@ class Member:
 
     def skill(self) -> int:
         ability = combat.weapon_ability(self.weapon)
-        return sum(ability_score(self.character, ability)) if ability else 0
+        return effective_ability(self.character, ability) if ability else 0
 
 
 @dataclass
@@ -95,7 +95,7 @@ class CombatGroup:
         fighters at most)."""
         if not self.trained or self.leader is None:
             return False
-        lead = sum(ability_score(self.members[self.leader].character, "Leadership"))
+        lead = effective_ability(self.members[self.leader].character, "Leadership")
         return len(self.members) <= lead
 
     def bonus(self) -> int:
@@ -104,7 +104,7 @@ class CombatGroup:
         Leadership."""
         if not self.coordinated() or self.leader is None:
             return 0
-        lead = sum(ability_score(self.members[self.leader].character, "Leadership"))
+        lead = effective_ability(self.members[self.leader].character, "Leadership")
         others = sum(
             m.skill() for i, m in enumerate(self.members) if i != self.vanguard
         )
@@ -139,7 +139,7 @@ def problems(group: CombatGroup) -> list[str]:
                 f"a group's are within {SPREAD} points."
             )
     if group.trained and group.leader is not None and not group.coordinated():
-        lead = sum(ability_score(group.members[group.leader].character, "Leadership"))
+        lead = effective_ability(group.members[group.leader].character, "Leadership")
         found.append(
             f"Leadership {lead} coordinates {lead} fighter(s): with {count}, it "
             "fights as an untrained group."

@@ -60,7 +60,7 @@ from . import dice
 from .apprentice_seasons import gifted
 from .breakdown import Breakdown, Line
 from .experiment import SIDE_EFFECTS
-from .lab import ability_score
+from .scores import effective_ability
 
 SOURCE = (
     "Ars Magica Definitive Edition, Mystery Initiation, pp. 387-389; The "
@@ -287,7 +287,7 @@ def initiation_total(
 ) -> Breakdown:
     lines = [
         Line("Presence", amount=mystagogue.characteristics.presence, source=SOURCE),
-        Line(lore, amount=sum(ability_score(mystagogue, lore)), source=SOURCE),
+        Line(lore, amount=effective_ability(mystagogue, lore), source=SOURCE),
     ]
     lines += [Line(c.name, amount=c.bonus, source=SOURCE) for c in components]
     script_bonus(components)  # validates

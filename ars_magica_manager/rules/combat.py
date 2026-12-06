@@ -64,8 +64,7 @@ from .derived import (
     encumbrance,
     primitive_outfit,
 )
-from .lab import ability_score
-from .scores import sources
+from .scores import effective_ability, sources
 
 SOURCE = "Ars Magica Definitive Edition, Chapter 11: Obstacles, Combat, pp. 393-395"
 CROSSBOW = "Crossbow"
@@ -424,7 +423,7 @@ def _skill_lines(
     weapon or the shield fought with it."""
     if not ability:
         return []
-    skill = sum(ability_score(character, ability))
+    skill = effective_ability(character, ability)
     lines = [Line(ability, amount=skill, source=SOURCE)]
     if specialty_applies(character, ability, weapon, shield):
         lines.append(Line(f"{ability} specialty", amount=1, source=SPECIALTY_SOURCE))
@@ -481,7 +480,7 @@ class Mounted:
 def mounted(character: Character, weapon: Possession) -> Mounted | None:
     """The weapon's totals on horseback (None for a character without
     Ride)."""
-    ride = min(sum(ability_score(character, "Ride")), MOUNTED_MAX)
+    ride = min(effective_ability(character, "Ride"), MOUNTED_MAX)
     if ride <= 0:
         return None
     totals = combat_totals(character, weapon, mounted_=True)
@@ -496,7 +495,7 @@ def mounted(character: Character, weapon: Possession) -> Mounted | None:
     ability = totals.ability
     charge = None
     if attack is not None and melee and ability:
-        charge = attack + sum(ability_score(character, ability))
+        charge = attack + effective_ability(character, ability)
     return Mounted(
         ride=ride,
         initiative=int(totals.initiative.total),

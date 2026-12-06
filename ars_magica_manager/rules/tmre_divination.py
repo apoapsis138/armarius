@@ -65,9 +65,9 @@ from dataclasses import dataclass
 from ..models import Character, SeasonPlan
 from . import dice, lab_virtues, realms
 from .breakdown import Breakdown, Line
-from .lab import ability_score
 from .penetration import ARCANE_CONNECTIONS, MAX_SYMPATHY, Sympathy
 from .rounding import round_down, round_up
+from .scores import effective_ability
 
 SOURCE = (
     "The Mysteries Revised Edition, Chapter Seven: Divination & Augury, "
@@ -299,7 +299,7 @@ def astrology(name: str) -> bool:
 
 def divination_score(character: Character) -> int:
     """Divination with its fixed bonus (0 without it)."""
-    return sum(ability_score(character, DIVINATION))
+    return effective_ability(character, DIVINATION)
 
 
 def magical_bonus(effect_level: int) -> int:
@@ -692,12 +692,12 @@ def best_craft(character: Character) -> tuple[str, int, int]:
     """The Craft he builds a sphere with: (Ability, score with the
     penalty, extra botch dice); Mechanisms or Clocks, else Blacksmith at
     -3 and three more botch dice ("" with none)."""
-    fine = [(name, sum(ability_score(character, name))) for name in CRAFTS]
+    fine = [(name, effective_ability(character, name)) for name in CRAFTS]
     fine = [(name, score) for name, score in fine if score]
     if fine:
         name, score = max(fine, key=lambda pair: pair[1])
         return name, score, 0
-    smith = sum(ability_score(character, BLACKSMITH))
+    smith = effective_ability(character, BLACKSMITH)
     if smith:
         return BLACKSMITH, smith + BLACKSMITH_PENALTY, BLACKSMITH_BOTCH_DICE
     return "", 0, 0

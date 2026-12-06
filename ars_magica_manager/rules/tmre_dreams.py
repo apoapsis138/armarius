@@ -59,7 +59,7 @@ from ..models import Character, Wounds
 from . import casting, casting_virtues, lab_virtues, penetration, realms, spell_levels
 from .breakdown import Breakdown, Line
 from .derived import wound_penalty
-from .lab import ability_score
+from .scores import effective_ability
 
 SOURCE = "The Mysteries Revised Edition, Dream Magic, pp. 102-107"
 SPELLS_SOURCE = "The Mysteries Revised Edition, Dream Magic Spells, pp. 103-104"
@@ -257,7 +257,7 @@ def awareness_base(dreamer: Character) -> Breakdown:
         ),
         Line(
             "Awareness",
-            amount=sum(ability_score(dreamer, "Awareness")),
+            amount=effective_ability(dreamer, "Awareness"),
             source=DREAMER_SOURCE,
         ),
     ]

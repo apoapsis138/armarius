@@ -59,7 +59,7 @@ from dataclasses import dataclass, replace
 from ..models import Character, Disease, Saga
 from . import conditions, derived, dice, options
 from .breakdown import Breakdown, Line
-from .lab import ability_score
+from .scores import effective_ability
 
 SOURCE = "Art & Academe, Chapter Three: Medicine, Disease, pp. 45-51"
 PROGNOSIS_SOURCE = "Art & Academe, Diagnosis and Prognosis, p. 58"
@@ -445,13 +445,13 @@ def _best(saga: Saga | None, character: Character, ability: str) -> Character | 
         if other.id != character.id
         and other.covenant_id == character.covenant_id
         and not other.wounds.dead
-        and sum(ability_score(other, ability)) > 0
+        and effective_ability(other, ability) > 0
     ]
-    return max(found, key=lambda c: sum(ability_score(c, ability)), default=None)
+    return max(found, key=lambda c: effective_ability(c, ability), default=None)
 
 
 def _score(character: Character | None, ability: str) -> int:
-    return sum(ability_score(character, ability)) if character is not None else 0
+    return effective_ability(character, ability) if character is not None else 0
 
 
 def prognosis(saga: Saga | None, character: Character, living: int) -> Breakdown:

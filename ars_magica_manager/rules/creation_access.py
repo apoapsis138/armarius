@@ -17,7 +17,6 @@ from .. import catalog
 from ..arts import ARTS
 from ..models import (
     SUPERNATURAL_CATEGORIES,
-    AbilityDef,
     Character,
     TraditionDef,
     VirtueFlawInstance,
@@ -25,6 +24,9 @@ from ..models import (
 from . import animal_grogs, grog_aging, schools, xp
 from .creation_character import THE_GIFT
 from .rounding import round_up
+
+# The asterisk rule lives with the scores, which read it (DE p. 157).
+from .scores import UNTRAINED_NEVER, ability_def, needs_experience  # noqa: F401
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Five: Abilities, Ability Types, pp. 158-159"
@@ -322,30 +324,6 @@ VIRTUE_XP: dict[str, VirtueXp] = {
     ),
     "vf_improved_abilities": VirtueXp(50),
 }
-
-
-def ability_def(name: str) -> AbilityDef | None:
-    """The catalog entry an Ability name comes from: its own, or its
-    family's ("Area Lore: Rhine" -> "Area Lore: {region}")."""
-    for entry in catalog.load_ability_catalog():
-        if not entry.parameters:
-            if entry.name == name:
-                return entry
-        elif name.startswith(entry.name.split("{", 1)[0]):
-            return entry
-    return None
-
-
-#: Kinds of Ability never used without experience, a saga's own included.
-UNTRAINED_NEVER = frozenset({"Supernatural", "Hedge Art"})
-
-
-def needs_experience(name: str) -> bool:
-    """Whether the Ability `name` can't be used without experience in it
-    (DE p. 157): an asterisked, Supernatural or hedge one, or one the
-    catalog doesn't know."""
-    entry = ability_def(name)
-    return entry is None or entry.needs_experience or entry.category in UNTRAINED_NEVER
 
 
 def ability_category(name: str) -> str:

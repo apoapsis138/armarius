@@ -63,7 +63,7 @@ from dataclasses import dataclass
 
 from ..arts import ART_LOOKUP, FORMS, TECHNIQUES, abbreviation
 from ..models import Character, EnchantedDevice, Laboratory, Saga
-from . import casting, enchantment, lab, lab_virtues
+from . import casting, enchantment, lab, lab_virtues, scores
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
 from .casting_virtues import ritual_vis
@@ -116,21 +116,16 @@ def _has(magus: Character, vf_id: str) -> bool:
     return lab_virtues.has(magus, vf_id)
 
 
-def _specialty(magus: Character) -> str:
-    ability = next((a for a in magus.abilities if a.name == ARTES_LIBERALES), None)
-    return (ability.specialty or "").casefold() if ability else ""
-
-
 def artes_liberales(magus: Character) -> int:
     """The magus's Artes Liberales, with any Puissant bonus: the score these
     Mysteries call Arithmetic and Geometry."""
-    return sum(lab.ability_score(magus, ARTES_LIBERALES))
+    return scores.effective_ability(magus, ARTES_LIBERALES)
 
 
 def roll_bonus(magus: Character, specialty: str) -> int:
     """Artes Liberales for a roll, +1 when its Specialty is `specialty`
     (a Specialty helps rolls only, DE p. 62)."""
-    return artes_liberales(magus) + (1 if _specialty(magus) == specialty else 0)
+    return scores.effective_ability(magus, ARTES_LIBERALES, specialty)
 
 
 def numerologist_book(saga: Saga, magus: Character) -> EnchantedDevice | None:
@@ -378,9 +373,9 @@ def rote_casting_score(
     lines = [
         Line("Stamina", amount=magus.characteristics.stamina, source=ROTE_SOURCE),
         Line(
-            technique, amount=sum(lab.art_score(magus, technique)), source=ROTE_SOURCE
+            technique, amount=scores.effective_art(magus, technique), source=ROTE_SOURCE
         ),
-        Line(form, amount=sum(lab.art_score(magus, form)), source=ROTE_SOURCE),
+        Line(form, amount=scores.effective_art(magus, form), source=ROTE_SOURCE),
         Line(
             "Arithmetic (Artes Liberales)",
             amount=artes_liberales(magus),

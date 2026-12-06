@@ -94,7 +94,7 @@ from . import hybrid_magic as hybrid
 from . import lab as lab_rules
 from . import options as rule_options
 from .breakdown import Line
-from .scores import ability_level
+from .scores import learned_level
 from .study import StudyResult, season_of_study
 
 ASSIGNING_SOURCE = (
@@ -1196,7 +1196,7 @@ def _reading_problems(saga: Saga, character: Character, plan: SeasonPlan) -> lis
             f"Studying {book.name} needs {language} at {READING_LANGUAGE} "
             f"(DE p. 378); {character.name} has {reads}."
         )
-    if typed and ability_level(character, "Artes Liberales") < 1:
+    if typed and learned_level(character, "Artes Liberales") < 1:
         found.append(
             f"{character.name} can't read: studying a book needs a score in "
             "Artes Liberales (DE p. 378)."
@@ -2886,7 +2886,7 @@ def _practice_split_problems(
             for kind, name in (_split(a.subject) for a in chosen)
             if kind == "ability"
             and "Language" in name
-            and ability_level(character, name) >= NATIVE_PRACTICE_UNTIL
+            and learned_level(character, name) >= NATIVE_PRACTICE_UNTIL
         ]
         if fluent:
             found.append(

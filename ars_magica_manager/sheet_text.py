@@ -100,18 +100,13 @@ def adjusted_score(score: int, bonus: int) -> str:
     return f"{score} ({score + bonus})" if bonus else str(score)
 
 
-def bonus_score(score: int, bonus: int) -> str:
-    """A score with any fixed bonus beside it: "5", "5+2", "5-1"."""
-    return f"{score}{bonus:+d}" if bonus else str(score)
-
-
 def xp_line(
     progress: xp_rules.Progress, bonus: int = 0, bonus_from: Sequence[str] = ()
 ) -> str:
     """The details-panel line for an Art or Ability's score and total xp,
     with a line for any fixed bonus and where it comes from."""
     line = (
-        f"[b]Score:[/] {bonus_score(progress.score, bonus)}    "
+        f"[b]Score:[/] {scores.score_words(progress.score, bonus)}    "
         f"[b]XP:[/] {progress.total} "
         f"(score {progress.score + 1} at {progress.next_total} xp)"
     )

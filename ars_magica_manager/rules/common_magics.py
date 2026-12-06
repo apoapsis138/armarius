@@ -31,8 +31,8 @@ from __future__ import annotations
 
 from ..models import Character
 from .breakdown import Line
-from .lab import ability_score
 from .lab_virtues import has
+from .scores import effective_ability
 
 SOURCE = (
     "The Mysteries Revised Edition, Chapter Two: Curious Common Magics, pp. 25-36; "
@@ -63,7 +63,7 @@ def memory_palace(score: int) -> tuple[int, int]:
 def memorize_total(character: Character) -> tuple[int, int]:
     """Intelligence + Art of Memory, and the extra botch dice (three
     without the Ability, who must roll again to recall)."""
-    score = sum(ability_score(character, ART_OF_MEMORY))
+    score = effective_ability(character, ART_OF_MEMORY)
     intelligence = character.characteristics.intelligence
     if score <= 0:
         return intelligence, UNTRAINED_BOTCH
@@ -134,7 +134,7 @@ def component_ease(bonus: int, story: int = 0) -> int:
 
 def components_allowed(character: Character) -> int:
     """How many components a season's experiment may test: Magic Theory."""
-    return max(0, sum(ability_score(character, "Magic Theory")))
+    return max(0, effective_ability(character, "Magic Theory"))
 
 
 def thesis_quality(bonus: int) -> int:
@@ -193,4 +193,4 @@ def lab_lines(
 
 def magic_lore(magus: Character) -> int:
     """What Vulgar Alchemy's Lab Total adds: Magic Lore."""
-    return max(0, sum(ability_score(magus, "Magic Lore")))
+    return max(0, effective_ability(magus, "Magic Lore"))

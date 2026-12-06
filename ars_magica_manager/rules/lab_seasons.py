@@ -69,6 +69,7 @@ from . import (
     lab_virtues,
     laboratory_seasons,
     library,
+    scores,
     spell_levels,
     spell_teaching,
     supplement_work,
@@ -903,7 +904,7 @@ def _extraction(
         ], None
     # Form vis: the Creo Vim total with the Form as a requisite.
     art = "Vim"
-    if form and sum(lab.art_score(magus, form)) < sum(lab.art_score(magus, "Vim")):
+    if form and scores.effective_art(magus, form) < scores.effective_art(magus, "Vim"):
         art = form
     total = lab.lab_total(
         saga,
@@ -1285,7 +1286,7 @@ def _taming(
     extra = [
         Line(name, amount=score, source=TAMING_SOURCE)
         for name in ("Animal Handling", "Animal Ken")
-        if (score := sum(lab.ability_score(magus, name)))
+        if (score := scores.effective_ability(magus, name))
     ]
     # +1 for every 5 levels of the best taming Lab Text of the same Form
     # the magus can consult (DE p. 384).
@@ -1332,7 +1333,7 @@ def _taming(
         finished=supplement_work.tames(before + gained, might),
     )
     more = supplement_work.more_tamed(
-        gained, might, sum(lab.ability_score(magus, "Animal Handling"))
+        gained, might, scores.effective_ability(magus, "Animal Handling")
     )
     if more:
         result.notes.append(
@@ -1581,7 +1582,7 @@ def _helper_lines(
     if (
         familiar is not None
         and plan.activity not in _HELPER_ACTIVITY_SELF
-        and sum(lab.ability_score(familiar, "Magic Theory"))
+        and scores.effective_ability(familiar, "Magic Theory")
     ):
         extra += lab.helper_lines(
             familiar,

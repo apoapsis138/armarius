@@ -37,8 +37,7 @@ from dataclasses import dataclass
 
 from ..models import Character, Saga
 from . import medicine
-from .lab import ability_score
-from .scores import ability_level
+from .scores import ability_level, effective_ability, learned_level
 
 SOURCE = "Art & Academe, The Practice of the Apothecary, pp. 63-66"
 PROFESSION = "Profession: Apothecary"
@@ -84,13 +83,13 @@ ASSISTANT_AREA_LORE = 2
 
 def profession(character: Character) -> int:
     """The character's Profession: Apothecary (with Puissant)."""
-    return sum(ability_score(character, PROFESSION))
+    return effective_ability(character, PROFESSION)
 
 
 def keeps_store(character: Character) -> bool:
     """Whether the character has an apothecary's store to draw on: any
     Profession: Apothecary."""
-    return ability_level(character, PROFESSION) >= 1
+    return learned_level(character, PROFESSION) >= 1
 
 
 def supplier(saga: Saga, physician: Character) -> Character | None:

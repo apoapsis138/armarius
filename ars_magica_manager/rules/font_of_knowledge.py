@@ -10,7 +10,7 @@ nothing on it."""
 from __future__ import annotations
 
 from ..models import Character
-from .scores import ability_level
+from .scores import ability_level, learned_level
 
 SOURCE = (
     "Ars Magica Definitive Edition, Font of Knowledge, pp. 82, 165; Antagonists p. 109"
@@ -42,4 +42,4 @@ def total(character: Character) -> int:
 def untrained(character: Character, ability: str) -> bool:
     """Whether he lacks `ability` (a score of 0): only an untrained Ability
     is drawn from the Font."""
-    return ability_level(character, ability) <= 0
+    return learned_level(character, ability) <= 0

@@ -27,8 +27,8 @@ from dataclasses import dataclass, field
 from ..models import Character, Saga
 from . import dice
 from .breakdown import Breakdown, Line
-from .lab import ability_score
 from .rounding import round_down
+from .scores import effective_ability
 
 SOURCE = "The Sundered Eagle, Diabolai, pp. 121-122"
 
@@ -107,7 +107,7 @@ def total(
     lore = lore_for(realm)
     lines = [
         Line("Presence", amount=caller.characteristics.presence, source=SOURCE),
-        Line(lore, amount=sum(ability_score(caller, lore)), source=SOURCE),
+        Line(lore, amount=effective_ability(caller, lore), source=SOURCE),
     ]
     for key in modifiers:
         if key not in BY_KEY:

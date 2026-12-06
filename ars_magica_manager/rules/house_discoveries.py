@@ -33,9 +33,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import Character
-from .lab import ability_score, art_score
+from .lab import art_score
 from .lab_virtues import has
 from .rounding import round_up
+from .scores import effective_ability
 
 SOURCE = "Houses of Hermes: True Lineages, Bonisagus, Example Discoveries, pp. 30-34"
 
@@ -101,7 +102,7 @@ FOLDS: dict[str, Fold] = {
 
 def known_folds(magus: Character) -> list[str]:
     """The folds the magus knows, at most his Parma Magica score of them."""
-    parma = sum(ability_score(magus, "Parma Magica"))
+    parma = effective_ability(magus, "Parma Magica")
     return [name for name in FOLDS if knows(magus, name)][: max(0, parma)]
 
 
@@ -129,7 +130,7 @@ def fold_resistance(
     """The magus's Magic Resistance against `form` with `fold` raised: the
     Form score + 5 x the folded Parma (no aura)."""
     score, bonus = art_score(magus, form)
-    parma = sum(ability_score(magus, "Parma Magica"))
+    parma = effective_ability(magus, "Parma Magica")
     return max(
         0, score + bonus + 5 * folded_parma(parma, fold, chosen_form=chosen_form)
     )
@@ -137,7 +138,7 @@ def fold_resistance(
 
 def custodia_defense(magus: Character) -> int:
     """Parma Custodia's bonus to Defense: twice Parma Magica."""
-    return 2 * max(0, sum(ability_score(magus, "Parma Magica")))
+    return 2 * max(0, effective_ability(magus, "Parma Magica"))
 
 
 def condensa_needs(parma: int) -> int:
@@ -211,7 +212,7 @@ LORES = {"Magic": "Magic Lore", "Faerie": "Faerie Lore", "Infernal": "Infernal L
 def reminders(magus: Character) -> list[str]:
     """A sentence (plain text) for each discovery the magus has."""
     found: list[str] = []
-    parma = sum(ability_score(magus, "Parma Magica"))
+    parma = effective_ability(magus, "Parma Magica")
     for name in known_folds(magus):
         folded = folded_parma(parma, name)
         found.append(
@@ -225,7 +226,7 @@ def reminders(magus: Character) -> list[str]:
             f"Rego Vim Lab Total {PARMULA_LAB_TOTAL}, jewelry +{PARMULA_JEWELRY})."
         )
     if has(magus, FIGURINE_MAGIC):
-        skill = sum(ability_score(magus, "Figurine Magic"))
+        skill = effective_ability(magus, "Figurine Magic")
         found.append(
             "Figurine Magic: carve with Dexterity + Craft: Sculptor against 6 "
             "(wax, a month, lasts two seasons) or 9 (wood, two months, a year); "
@@ -235,8 +236,7 @@ def reminders(magus: Character) -> list[str]:
         )
     if knows(magus, "Realm-aligned spells"):
         lores = ", ".join(
-            f"{realm} {sum(ability_score(magus, lore))}"
-            for realm, lore in LORES.items()
+            f"{realm} {effective_ability(magus, lore)}" for realm, lore in LORES.items()
         )
         found.append(
             "Realm-aligned spells: invented with Magic Theory no higher than the "

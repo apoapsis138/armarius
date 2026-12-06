@@ -35,7 +35,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 
 from ..models import FATIGUE_LEVELS, Character, Laboratory, Saga, VirtueFlawInstance
-from . import lab, lab_virtues
+from . import lab, lab_virtues, scores
 from .breakdown import Breakdown, Line
 from .casting import magnitude
 from .rounding import round_down, round_up
@@ -795,9 +795,11 @@ def awakening_total(
         ),
         Line(nature_lore, amount=_score(magus, nature_lore), source=NATURE_SOURCE),
         Line(
-            technique, amount=sum(lab.art_score(magus, technique)), source=NATURE_SOURCE
+            technique,
+            amount=scores.effective_art(magus, technique),
+            source=NATURE_SOURCE,
         ),
-        Line(form, amount=sum(lab.art_score(magus, form)), source=NATURE_SOURCE),
+        Line(form, amount=scores.effective_art(magus, form), source=NATURE_SOURCE),
         Line("Aura", amount=aura, source=NATURE_SOURCE),
     ]
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)

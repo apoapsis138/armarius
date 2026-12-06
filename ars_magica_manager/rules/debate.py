@@ -40,8 +40,8 @@ from dataclasses import dataclass, field, replace
 from ..models import Character, Saga
 from ..models.tribunal import ThrowsRecord
 from . import code_of_hermes, dice, hermetic_law, reputations, work_virtues
-from .lab import ability_score
 from .rounding import round_nearest, round_up
+from .scores import effective_ability
 
 SOURCE = (
     "Houses of Hermes: Societates, House Tytalus, The Fine Art of Debate, "
@@ -179,7 +179,7 @@ def has_scores(character: Character) -> bool:
     c = character.characteristics
     if any((c.perception, c.communication, c.intelligence, c.presence)):
         return True
-    return any(sum(ability_score(character, a)) for a in (*ATTACKS, *DEFENCES))
+    return any(effective_ability(character, a) for a in (*ATTACKS, *DEFENCES))
 
 
 def debater(name: str, character: Character | None, skill: str = MIDDLING) -> Debater:
@@ -197,14 +197,14 @@ def debater(name: str, character: Character | None, skill: str = MIDDLING) -> De
         communication=c.communication,
         intelligence=c.intelligence,
         presence=c.presence,
-        attacks={a: sum(ability_score(character, a)) for a in ATTACKS}
+        attacks={a: effective_ability(character, a) for a in ATTACKS}
         | {
-            "Artes Liberales": sum(ability_score(character, "Artes Liberales"))
+            "Artes Liberales": effective_ability(character, "Artes Liberales")
             + sum(
                 n for _, n in work_virtues.artes_liberales(character, DEBATE_SUBJECTS)
             )
         },
-        defences={d: sum(ability_score(character, d)) for d in DEFENCES},
+        defences={d: effective_ability(character, d) for d in DEFENCES},
         resistance=reputation + character.background.confidence_score + strong,
         clear_thinker="vf_clear_thinker" in names,
         found=True,

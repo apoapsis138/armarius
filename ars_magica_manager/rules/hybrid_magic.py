@@ -177,18 +177,13 @@ def _holds(character: Character, name: str) -> bool:
 
 
 def ability(character: Character, name: str) -> int:
-    """An Ability's score with its fixed bonus (Puissant), 0 if absent."""
-    found = next((a for a in character.abilities if a.name == name), None)
-    if found is None:
-        return 0
-    return found.level + scores.ability_bonus(character.virtues_flaws, name)[0]
+    """An Ability's value in use (scores.effective_ability)."""
+    return scores.effective_ability(character, name)
 
 
 def art(character: Character, name: str) -> int:
-    """A Hermetic Art's score with its fixed bonus."""
-    found = character.arts.get(name.lower())
-    level = found.level if found else 0
-    return level + scores.art_bonus(character.virtues_flaws, name)[0]
+    """A Hermetic Art's value in use (scores.effective_art)."""
+    return scores.effective_art(character, name)
 
 
 @cache

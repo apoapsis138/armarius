@@ -46,7 +46,7 @@ from . import creation_access as access
 from . import effects
 from .creation_base import CHARACTER_CHECKS, Check, Record, check, judged
 from .creation_character import age
-from .scores import ability_level, character_source
+from .scores import character_source, learned_level
 
 BOOK = "App"
 CHART_SOURCE = "Apprentices, Chapter Two: Creating Young Characters, Aging Chart, p. 7"
@@ -370,7 +370,7 @@ def vocation_checks(saga: Saga, record: Record) -> list[Check]:
     if not in_play(saga) or not name or years is None or years > VOCATION_UNTIL:
         return []
     cap = vocation_cap(character)
-    level = ability_level(character, name)
+    level = learned_level(character, name)
     parent = character.creation_conditions.vocation_score
     return [
         _check(

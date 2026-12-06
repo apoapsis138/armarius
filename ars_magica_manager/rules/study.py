@@ -41,6 +41,7 @@ from .breakdown import Line
 from .derived import character_wound_penalty
 from .lab import ability_score
 from .rounding import round_down, round_up
+from .scores import effective_ability, learned_level
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long Term Events, Advancement, pp. "
@@ -252,9 +253,10 @@ def teacher_bonus(teacher: Character) -> int:
 
 
 def training_quality(master: Character, ability: str) -> int:
-    """A master's training: his score + 3, plus Virtues such as Good
-    Teacher (+5)."""
-    return sum(ability_score(master, ability)) + 3 + teacher_bonus(master)
+    """A master's training: their score + 3, plus Virtues such as Good
+    Teacher (+5). The plain score: Puissant doesn't count when teaching
+    the Ability (DE p. 105)."""
+    return learned_level(master, ability) + 3 + teacher_bonus(master)
 
 
 def teaching_quality(teacher: Character, students: int = 1) -> int:
@@ -264,7 +266,7 @@ def teaching_quality(teacher: Character, students: int = 1) -> int:
     extra = teacher_bonus(teacher)
     return (
         teacher.characteristics.communication
-        + sum(ability_score(teacher, "Teaching"))
+        + effective_ability(teacher, "Teaching")
         + 3
         + bonus
         + int(extra)
@@ -273,7 +275,7 @@ def teaching_quality(teacher: Character, students: int = 1) -> int:
 
 def max_students(teacher: Character) -> int:
     """Teaching x 5 students at once (1 without Teaching)."""
-    return max(1, 5 * sum(ability_score(teacher, "Teaching")))
+    return max(1, 5 * effective_ability(teacher, "Teaching"))
 
 
 def vis_pawns(art_score: int) -> int:

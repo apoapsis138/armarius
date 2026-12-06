@@ -51,7 +51,7 @@ from .. import activity_groups as groups
 from .. import confidence, dice, realms, work_virtues
 from ..reputations import LOCAL
 from ..rounding import round_down, round_up
-from ..scores import ability_level
+from ..scores import ability_level, learned_level
 from .base import (
     CH,
     COMPANIONS,
@@ -569,7 +569,7 @@ def _workshop_production(
         character, plan, craft, total, level, quality == "Shoddy", result
     )
     if plan.quick:
-        if ability_level(character, "Artes Liberales") < 1:
+        if learned_level(character, "Artes Liberales") < 1:
             result.notes.append("No craft manual: it needs Artes Liberales 1.")
         else:
             score = round_up(ability_level(character, craft) / MANUAL_DIVISOR)

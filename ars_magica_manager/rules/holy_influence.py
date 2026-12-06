@@ -46,7 +46,7 @@ from dataclasses import dataclass
 
 from ..models import Character, ScoredTrait
 from . import sin
-from .scores import ability_level
+from .scores import ability_level, learned_level
 
 SOURCE = (
     "Realms of Power: The Divine, Holy Influence, Tempers and Schism, pp. "
@@ -207,7 +207,7 @@ STANDING = frozenset(
 def has_standing(character: Character) -> bool:
     """One who might lead others to virtue: a holy Virtue or office above,
     or Dominion Lore."""
-    return ability_level(character, "Dominion Lore") > 0 or any(
+    return learned_level(character, "Dominion Lore") > 0 or any(
         vf.vf_id in STANDING for vf in character.virtues_flaws
     )
 

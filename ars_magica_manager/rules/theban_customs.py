@@ -47,7 +47,7 @@ from dataclasses import dataclass
 from ..models import Character, Saga
 from . import artistry, dice
 from .rounding import round_up
-from .scores import ability_level, botch_dice_change, with_botch_change
+from .scores import ability_level, botch_dice_change, learned_level, with_botch_change
 
 SOURCE = (
     "The Sundered Eagle pp. 44, 47, 48, 133-134, 136; Art & Academe p. 76; "
@@ -259,7 +259,7 @@ def icon_problem(character: Character) -> str | None:
             "Only someone in Holy Orders (an ordained priest or senior "
             "cleric) can paint an eikon."
         )
-    if ability_level(character, THEOLOGY) < THEOLOGY_NEEDED:
+    if learned_level(character, THEOLOGY) < THEOLOGY_NEEDED:
         return f"An eikon's painter needs {THEOLOGY} {THEOLOGY_NEEDED} or more."
     return None
 

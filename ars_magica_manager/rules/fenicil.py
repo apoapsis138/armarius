@@ -20,9 +20,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import Character
-from .lab import ability_score
 from .lab_virtues import has
 from .rounding import round_down, round_up
+from .scores import effective_ability
 
 SOURCE = "Houses of Hermes: True Lineages, Guernicus, Fenicil's Rituals, pp. 76-77"
 
@@ -161,7 +161,7 @@ def reminders(magus: Character) -> list[str]:
     knows."""
     found: list[str] = []
     for ritual in known(magus):
-        score = sum(ability_score(magus, ritual.name))
+        score = effective_ability(magus, ritual.name)
         if has(magus, UNSTRUCTURED_CASTER):
             found.append(f"{ritual.name}: an Unstructured Caster can't cast it.")
             continue

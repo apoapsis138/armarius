@@ -60,14 +60,11 @@ def penetration_ability(creature: Creature, power: CreaturePower) -> int:
     """What the creature's Penetration Ability adds to the power, worked
     out as for a magus: its score and any Puissant bonus, plus 1 when its
     specialty is the power or the power's Form. Without the Ability it
-    adds nothing."""
-    ability = next((a for a in creature.abilities if a.name == "Penetration"), None)
-    if ability is None:
-        return 0
-    bonus, _ = scores.ability_bonus(creature.virtues_flaws, "Penetration")
-    specialty = (ability.specialty or "").strip().lower()
-    matches = specialty and specialty in (power.name.lower(), power.form.lower())
-    return ability.level + bonus + (1 if matches else 0)
+    adds only Puissant, as anyone may use it at 0 (DE p. 157)."""
+    return max(
+        scores.effective_ability(creature, "Penetration", power.name),
+        scores.effective_ability(creature, "Penetration", power.form),
+    )
 
 
 def penetration(

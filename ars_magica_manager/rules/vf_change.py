@@ -45,7 +45,7 @@ from __future__ import annotations
 from ..models import SEASONS, Character, Season, VirtueFlawDef, VirtueFlawInstance
 from ..models.seasons import season_order
 from . import warping
-from .scores import ability_level
+from .scores import learned_level
 
 SOURCE = (
     "Grogs, Chapter Five: Creating & Maintaining Grogs, Virtues and Flaws, pp. 61-64"
@@ -204,7 +204,7 @@ def organization_lores(character: Character) -> list[str]:
             a.name.startswith(("Organization Lore", "Mystery Cult Lore"))
             or a.name.endswith("Cult Lore")
         )
-        and ability_level(character, a.name) > 0
+        and learned_level(character, a.name) > 0
     ]
 
 
