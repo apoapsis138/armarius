@@ -272,7 +272,7 @@ class CreaturePage(QWidget):
             if c.abilities
             else empty_line(self.ops[CREATURE_ABILITIES_SECTION], p)
         )
-        nature = crs.nature_facts(c)
+        nature = crs.nature_facts(self.saga, c)
         return scrolling_page(
             p,
             section(

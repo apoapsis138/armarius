@@ -20,7 +20,8 @@ transformed animal, an awakened tree, a Magic Thing and an elemental.
   (`aura_needed`; the Magic Realm counts as aura 10 for half its Might),
   affects or is affected by a magic-aligned being without Might enough
   seasons (`effect_seasons`), or eats Might / 2 pawns of vis, rounded up,
-  rolling on the Vis Consumption chart (`vis_consumption`).
+  rolling on the Vis Consumption chart (`vis_consumption`). A bound
+  familiar's bond keeps it off too, for as long as it lasts (p. 53).
 - **Beasts of Virtue** (pp. 55-56): Magic Animal and an Essential Virtue,
   never a Flaw that makes it a worse example of its kind (Lame, Blind);
   most have a magical Social Status; powers most often Lesser, Personal or
@@ -197,8 +198,9 @@ def is_magic_being(creature: Creature) -> bool:
     return creature.realm == MAGIC and creature.might > 0
 
 
-def advancement_notes(creature: Creature) -> list[str]:
-    """How a magic being advances and stays clear of Acclimation."""
+def advancement_notes(creature: Creature, bound_to: str = "") -> list[str]:
+    """How a magic being advances and stays clear of Acclimation; a
+    familiar bound to the magus `bound_to` also by its bond (p. 53)."""
     if not is_magic_being(creature):
         return []
     might = creature.might
@@ -220,6 +222,8 @@ def advancement_notes(creature: Creature) -> list[str]:
             f"affecting a magical being without Might {constant} season(s) a year"
         )
     ways.append(f"eating {vis_needed(might)} pawn(s) of vis a year")
+    if bound_to:
+        ways.append(f"its bond as {bound_to}'s familiar")
     found.append("it keeps off Acclimation by " + ", or ".join(ways) + " (pp. 53-54)")
     found.append(
         "bound as a Hermetic magus's familiar, it learns as a human does, and "
@@ -617,12 +621,13 @@ def problems(creature: Creature) -> list[str]:
     ]
 
 
-def notes(creature: Creature) -> list[str]:
-    """What its build gives a magic being, a transformed animal or a tree."""
+def notes(creature: Creature, bound_to: str = "") -> list[str]:
+    """What its build gives a magic being, a transformed animal or a tree;
+    `bound_to`, the magus it is a bound familiar of, if any."""
     return [
         *beast_of_virtue_notes(creature),
         *elemental_notes(creature),
         *transformed_notes(creature),
         *tree_notes(creature),
-        *advancement_notes(creature),
+        *advancement_notes(creature, bound_to),
     ]

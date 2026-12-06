@@ -159,10 +159,11 @@ def build_facts(creature: Creature) -> list[Fact]:
     return found
 
 
-def nature_facts(creature: Creature) -> list[Fact]:
+def nature_facts(saga: Saga, creature: Creature) -> list[Fact]:
     """What the books' rules make of a creature of its kind (a demon's
     weakness, a magic being's Acclimation...): too long for the header's
     facts, so its Traits chapter's Nature section shows them."""
+    magus = creatures.bound_to(saga, creature)
     kinds = [
         (
             "As a demon",
@@ -172,7 +173,10 @@ def nature_facts(creature: Creature) -> list[Fact]:
         ),
         ("As a spirit", spirit_build.notes(creature)),
         ("As a jinni", jinn_build.notes(creature)),
-        ("Magic being", magic_build.notes(creature)),
+        (
+            "Magic being",
+            magic_build.notes(creature, magus.name if magus is not None else ""),
+        ),
         ("As an angel", divine_build.notes(creature)),
     ]
     return [Fact(label, "; ".join(notes) + ".") for label, notes in kinds if notes]

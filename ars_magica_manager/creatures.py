@@ -13,7 +13,7 @@ kind of Character; the rules here are plain functions."""
 from __future__ import annotations
 
 from . import record_links, storage, viewing
-from .models import BodyVis, Creature, CreaturePower, Saga
+from .models import BodyVis, Character, Creature, CreaturePower, Saga
 from .rules import derived, realms, scores
 
 #: What the Bestiary calls a creature with no realm.
@@ -28,6 +28,24 @@ def add(saga: Saga, name: str) -> Creature:
     )
     saga.creatures.append(creature)
     return creature
+
+
+#: Words in a Link's note that say the bond is no more.
+_BOND_GONE = ("former", "broken")
+
+
+def bound_to(saga: Saga, creature: Creature) -> Character | None:
+    """The character whose familiar `creature` is: one whose Link to it
+    names it their familiar, and not a former one (its bond broken)."""
+    for pointer in record_links.links_naming(saga, "creatures", creature.id):
+        note = pointer.entry.note.casefold()
+        if (
+            isinstance(pointer.record, Character)
+            and "familiar" in note
+            and not any(word in note for word in _BOND_GONE)
+        ):
+            return pointer.record
+    return None
 
 
 def listed(saga: Saga) -> list[Creature]:

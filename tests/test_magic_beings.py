@@ -4,9 +4,11 @@
 from ars_magica_manager.forms import creature as creature_forms
 from ars_magica_manager.models import (
     Ability,
+    Character,
     Characteristics,
     Creature,
     CreaturePower,
+    Link,
     Saga,
     VirtueFlawInstance,
 )
@@ -50,7 +52,7 @@ def test_acclimation_tables():
 
 def test_a_magic_beings_advancement_shows_in_its_nature_not_its_header():
     beast = Creature(id="b", name="B", realm="Magic", might=15)
-    [note] = sheet.nature_facts(beast)
+    [note] = sheet.nature_facts(Saga(id="s", name="S"), beast)
     assert note.label == "Magic being"
     assert "loses its Might (15)" in note.value
     assert "8 pawn(s) of vis a year" in note.value
@@ -138,6 +140,40 @@ def test_a_familiar_learns_as_a_human():
     # Errata p. 63's sentence for RoP: Magic p. 52 (DE p. 267).
     being = Creature(id="b", name="Owl", realm="Magic", might=10)
     assert any("familiar" in note for note in mb.advancement_notes(being))
+
+
+def _bound(note: str) -> tuple[Saga, Creature]:
+    """Sordus, linked from Philippus Niger with `note` (Rhine p. 61)."""
+    saga = Saga(id="s", name="S")
+    sordus = Creature(id="sordus", name="Sordus", realm="Magic", might=30)
+    magus = Character(id="pn", name="Philippus Niger", type="magus")
+    magus.links.append(Link(kind="creatures", target_id=sordus.id, note=note))
+    saga.creatures.append(sordus)
+    saga.characters.append(magus)
+    return saga, sordus
+
+
+def test_a_bound_familiars_bond_keeps_off_acclimation():
+    # RoP: Magic p. 53: the bond's cords help a familiar resist
+    # Acclimation; it never suffers it again (Errata p. 63 leaves it be).
+    saga, sordus = _bound("his familiar")
+    [note] = sheet.nature_facts(saga, sordus)
+    assert "or its bond as Philippus Niger's familiar (pp. 53-54)" in note.value
+
+
+def test_without_a_bond_the_three_ways_stand_alone():
+    # An unbound magic creature, one a magus links for another reason, and
+    # a familiar whose bond is broken keep only the three ways (p. 53).
+    unbound = Creature(id="b", name="B", realm="Magic", might=30)
+    for saga, being in (
+        (Saga(id="s", name="S"), unbound),
+        _bound("an old enemy"),
+        _bound("his former familiar"),
+        _bound("familiar, bond broken"),
+    ):
+        [note] = sheet.nature_facts(saga, being)
+        assert "familiar (pp. 53-54)" not in note.value
+        assert "15 pawn(s) of vis a year (pp. 53-54)" in note.value
 
 
 def test_a_magic_thing_never_tires():
