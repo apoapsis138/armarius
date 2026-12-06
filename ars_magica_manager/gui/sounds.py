@@ -1,8 +1,9 @@
 """The desktop version's few sounds, kept for the moments that mean
 something: a page turned for a chapter (a longer one for a record), a
 quill when a form is saved, coins for the Treasury, a chest for the
-Inventory, a wax seal for Advance Season and a dull knock when an entry
-is refused. Plain button presses stay silent.
+Inventory, a wax seal for an invite, a dull knock when an entry is
+refused, and each season's own sound as the season turns to it
+(season_weather.WEATHER). Plain button presses stay silent.
 
 `play(cue)` is the one way in. It plays through Windows' own `winsound`,
 so nothing new is installed; on any other system, while the Sounds

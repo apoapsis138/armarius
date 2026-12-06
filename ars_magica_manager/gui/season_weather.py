@@ -27,7 +27,7 @@ import random
 from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import accumulate
-from typing import Protocol
+from typing import Literal, Protocol
 
 from PySide6.QtCore import QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import (
@@ -87,6 +87,8 @@ STRIP = 2
 Draw = Callable[[QPainter, bool], None]
 #: Paints the leaf's painting: the leaf and all on it.
 Leaf = Callable[[QPainter], None]
+#: A season's own sound, by its cue in artwork.SOUNDS.
+SeasonCue = Literal["spring", "summer", "autumn", "winter"]
 
 
 @dataclass(frozen=True)
@@ -300,13 +302,14 @@ class Shimmer:
     pixels a second, swinging up to `swing` pixels at the foot and `still`
     of that at the top, over a warm haze that deepens to `haze` (of 255)
     at the foot. Sizes are for a full-size leaf; a smaller one shrinks
-    them with it. Nothing falls."""
+    them with it. Nothing falls. `sound` is the season's cue (artwork.SOUNDS)."""
 
     swing: float = 3.0
     still: float = 0.15
     wave: float = 44.0
     rise: float = 34.0
     haze: int = 38
+    sound: SeasonCue | None = None
 
     def ready(self, season: Season, dark: bool, scale: float) -> Shimmer:
         """The shimmer for one dial: nothing to draw ahead."""
@@ -464,27 +467,43 @@ def _without(outer: QRectF, hole: QRectF) -> QPainterPath:
 @dataclass(frozen=True)
 class Fall:
     """The shapes that fall in a season's weather (none, for a season
-    with none)."""
+    with none), and the season's `sound` cue (artwork.SOUNDS)."""
 
     shapes: tuple[Shape, ...] = ()
+    sound: SeasonCue | None = None
 
     def ready(self, season: Season, dark: bool, scale: float) -> Falling:
         """The fall made ready for one dial: see Falling."""
         return Falling(self.shapes, season, dark, scale)
 
 
-#: Each season's weather: the shapes that fall in it, or summer's shimmer.
+#: Each season's weather: the shapes that fall in it, or summer's shimmer;
+#: and its sound as the dial turns to it (birdsong, wind chimes, crows
+#: over a breeze, a howling wind).
 WEATHER: dict[Season, Fall | Shimmer] = {
     "Spring": Fall(
         (
             Shape(_seed, 24, 36, weight=2, rock=18),
             *(Shape(_petal(*shades), 9, 13) for shades in PETALS),
-        )
+        ),
+        sound="spring",
     ),
-    "Summer": Shimmer(),
-    "Autumn": Fall(tuple(Shape(_maple(*shades), 16, 27) for shades in MAPLE_LEAVES)),
-    "Winter": Fall((Shape(_flake, 18, 30), Shape(_round_flake, 6, 10, weight=2))),
+    "Summer": Shimmer(sound="summer"),
+    "Autumn": Fall(
+        tuple(Shape(_maple(*shades), 16, 27) for shades in MAPLE_LEAVES),
+        sound="autumn",
+    ),
+    "Winter": Fall(
+        (Shape(_flake, 18, 30), Shape(_round_flake, 6, 10, weight=2)),
+        sound="winter",
+    ),
 }
+
+
+def sound(season: Season) -> SeasonCue | None:
+    """The cue heard as the season turns to `season` (artwork.SOUNDS), or
+    None for a season with none."""
+    return WEATHER.get(season, NO_WEATHER).sound
 
 
 # -- the weather on one dial --

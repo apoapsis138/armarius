@@ -37,7 +37,7 @@ from ..models.common import SEASONS
 from ..models.seasons import next_season
 from . import motion, season_weather, sounds
 from .medallions import ROOM, Medallion, paint_season
-from .season_weather import weather
+from .season_weather import sound, weather
 from .style import gilding, liveries
 from .style.ornaments import corner_flourishes
 from .style.paper import paper, shade
@@ -303,13 +303,16 @@ class SeasonDial(QWidget):
         return art
 
     def play(self) -> None:
-        """Show the dial and turn it; with no motion, `done` at once."""
+        """Show the dial and turn it, with the present season's sound from
+        its first frame (left to run on to its own fade if the dial is
+        ended early); with no motion, `done` at once."""
         if not motion.moving():
             self._finish()
             return
         self.show()
         self.raise_()
         self.setFocus()
+        sound_the_season(self.saga.current_season)
         self._walk(0)
 
     def _walk(self, index: int) -> None:
@@ -320,8 +323,6 @@ class SeasonDial(QWidget):
             self._finish()
             return
         step, ms = STEPS[index]
-        if step == "settle":
-            sounds.play("seal")
         start = STARTS[step]
         motion.tween(
             self,
@@ -468,6 +469,14 @@ class SeasonDial(QWidget):
     def _name_box(card: QRectF) -> QRectF:
         """Where the new season's name and its line are written."""
         return QRectF(card.left(), card.bottom() - 96, card.width(), 64)
+
+
+def sound_the_season(season: Season) -> None:
+    """Play `season`'s own sound as the season turns to it (in silence
+    for a season whose weather has none)."""
+    cue = sound(season)
+    if cue is not None:
+        sounds.play(cue)
 
 
 def turn_the_dial(
