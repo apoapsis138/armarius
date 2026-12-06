@@ -24,7 +24,7 @@ import random
 from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import accumulate
-from typing import Protocol
+from typing import Literal, Protocol
 
 from PySide6.QtCore import QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import (
@@ -83,6 +83,8 @@ STRIP = 2
 Draw = Callable[[QPainter, bool], None]
 #: Paints the leaf's painting: the leaf and all on it.
 Leaf = Callable[[QPainter], None]
+#: A season's own sound, by its cue in artwork.SOUNDS.
+SeasonCue = Literal["spring", "summer", "autumn", "winter"]
 
 
 @dataclass(frozen=True)
@@ -303,7 +305,7 @@ class Shimmer:
     wave: float = 44.0
     rise: float = 34.0
     haze: int = 38
-    sound: str = ""
+    sound: SeasonCue | None = None
 
     def ready(self, season: Season, dark: bool, scale: float) -> Shimmer:
         """The shimmer for one dial: nothing to draw ahead."""
@@ -464,7 +466,7 @@ class Fall:
     with none), and the season's `sound` cue (artwork.SOUNDS)."""
 
     shapes: tuple[Shape, ...] = ()
-    sound: str = ""
+    sound: SeasonCue | None = None
 
     def ready(self, season: Season, dark: bool, scale: float) -> Falling:
         """The fall made ready for one dial: see Falling."""
@@ -494,9 +496,10 @@ WEATHER: dict[Season, Fall | Shimmer] = {
 }
 
 
-def sound(season: Season) -> str:
-    """The cue heard as the season turns to `season` (artwork.SOUNDS)."""
-    return WEATHER[season].sound
+def sound(season: Season) -> SeasonCue | None:
+    """The cue heard as the season turns to `season` (artwork.SOUNDS), or
+    None for a season with none."""
+    return WEATHER.get(season, Fall()).sound
 
 
 # -- the weather on one dial --

@@ -20,7 +20,7 @@ from PySide6.QtWidgets import QApplication
 from support import everything_saga, quiet
 
 from ars_magica_manager import artwork, storage, undo_season
-from ars_magica_manager.gui import motion, pictures, sounds
+from ars_magica_manager.gui import motion, pictures, season_weather, sounds
 from ars_magica_manager.gui.season_weather import WEATHER
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models.common import SEASONS
@@ -129,6 +129,18 @@ def test_undo_season_sounds_the_season_landed_back_in(moving: _Table) -> None:
     assert window.saga.current_season == "Spring"
     assert moving.heard() == ["spring"]
     assert "turn" in moving.events
+    window.close()
+
+
+def test_a_season_whose_weather_has_no_sound_turns_in_silence(
+    monkeypatch: pytest.MonkeyPatch, moving: _Table
+) -> None:
+    monkeypatch.setattr(season_weather, "WEATHER", {"Spring": season_weather.Fall()})
+    window = _window()
+    ended: list[str] = []
+    window._turn_the_dial(lambda: ended.append("then"))  # to Summer: none at all
+    assert ended == ["then"]
+    assert moving.heard() == []
     window.close()
 
 

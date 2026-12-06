@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 from sagas import _sample_saga_with_covenant
+from support import Heard
 
 from ars_magica_manager import familiars as fam
 from ars_magica_manager import library_holding, settings, storage
@@ -1207,18 +1208,8 @@ def test_a_personality_trait_that_gains_experience_shows_it_beside_its_bar(app):
     assert "18/30" in [label.text() for label in page.findChildren(QLabel)]
 
 
-class _Heard:
-    """A player that writes down what it was asked to play."""
-
-    def __init__(self) -> None:
-        self.cues: list[str] = []
-
-    def play(self, path) -> None:
-        self.cues.append(path.stem)
-
-
 def test_chapters_turn_a_page_and_the_inventory_opens_a_chest(app, monkeypatch):
-    heard = _Heard()
+    heard = Heard()
     monkeypatch.setattr(sounds, "_player", heard)
     sheet = _sheet()
     sheet.window_.show()
@@ -1229,7 +1220,7 @@ def test_chapters_turn_a_page_and_the_inventory_opens_a_chest(app, monkeypatch):
 
 
 def test_a_refused_entry_knocks(app, monkeypatch):
-    heard = _Heard()
+    heard = Heard()
     monkeypatch.setattr(sounds, "_player", heard)
     dialog = FieldsDialog("Test", [DialogField("n", "Number", "text")], SCRIPTORUM)
     dialog.refuse("Not a number")

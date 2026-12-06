@@ -1,6 +1,7 @@
 """Helpers shared by several test modules (fixtures live in conftest.py)."""
 
 import re
+from pathlib import Path
 
 from sagas import (  # noqa: F401  (re-exported for the tests)
     aeolus,
@@ -35,6 +36,17 @@ def in_the_riastradh(character, level: str):
     virtue_states.enter(character, "vf_r_astradh")
     character.fatigue_level = level
     return character
+
+
+class Heard:
+    """A sound player (gui/sounds.py) that writes down each cue it was
+    asked to play."""
+
+    def __init__(self) -> None:
+        self.cues: list[str] = []
+
+    def play(self, path: Path) -> None:
+        self.cues.append(path.stem)
 
 
 def strip_markup(markup: str) -> str:

@@ -37,8 +37,7 @@ from ..models.common import SEASONS
 from ..models.seasons import next_season
 from . import motion, sounds
 from .medallions import ROOM, Medallion, paint_season
-from .season_weather import sound as season_sound
-from .season_weather import weather
+from .season_weather import sound, weather
 from .style import gilding, liveries
 from .style.ornaments import corner_flourishes
 from .style.paper import paper, shade
@@ -312,7 +311,7 @@ class SeasonDial(QWidget):
         self.show()
         self.raise_()
         self.setFocus()
-        sounds.play(season_sound(self.saga.current_season))
+        sound_the_season(self.saga.current_season)
         self._walk(0)
 
     def _walk(self, index: int) -> None:
@@ -469,6 +468,14 @@ class SeasonDial(QWidget):
     def _name_box(card: QRectF) -> QRectF:
         """Where the new season's name and its line are written."""
         return QRectF(card.left(), card.bottom() - 96, card.width(), 64)
+
+
+def sound_the_season(season: Season) -> None:
+    """Play `season`'s own sound as the season turns to it (in silence
+    for a season whose weather has none)."""
+    cue = sound(season)
+    if cue is not None:
+        sounds.play(cue)
 
 
 def turn_the_dial(

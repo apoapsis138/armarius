@@ -135,7 +135,6 @@ from . import (
     pictures,
     print_sheet,
     season_panel,
-    season_weather,
     sounds,
 )
 from .bestiary import CreaturePage
@@ -1810,7 +1809,7 @@ class MainWindow(QMainWindow):
             then()
             return
         if not motion.moving():
-            sounds.play(season_weather.sound(saga.current_season))
+            season_panel.sound_the_season(saga.current_season)
             then()
             return
         season_panel.turn_the_dial(self.stack, saga, self.palette_, then, back)
