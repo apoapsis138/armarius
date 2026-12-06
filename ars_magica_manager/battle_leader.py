@@ -17,6 +17,25 @@ from .rules import battle
 from .rules.scores import effective_ability
 
 NO_LEADER = "Choose the character at the heart of the event."
+#: Leading the event's choice of none of the saga's characters, apart from
+#: None (nothing chosen yet).
+NO_PC = ""
+#: An event with no player character in it: p. 105 totals a player
+#: character's Stamina + Leadership, and without one the storyguide decides
+#: the outcome (p. 104, Winning the Battle from Afar).
+UNLED = (
+    "No player character leads it, so no Event Total; the storyguide decides "
+    "who won (p. 104)."
+)
+#: The siege's record of such an event.
+UNLED_RECORD = "No player character led it: the storyguide decided it."
+
+
+def is_unled(values: dict[str, Any]) -> bool:
+    """Whether the fields chose no player character to lead the event."""
+    return values.get("who") == NO_PC
+
+
 #: What an event the form hasn't chosen yet is: the fields' defaults.
 MANEUVER: BattleManeuver = "Defend"
 ENEMY: BattleEnemy = "Standard"
@@ -37,11 +56,18 @@ def fields(
     show_if: Callable[[dict[str, Any]], bool] | None = None,
     side_if: Callable[[dict[str, Any]], bool] | None = None,
     required: bool = True,
+    unled: bool = False,
 ) -> list[DialogField]:
     """Leading the event, Fighting for (given `sides`, as label and value),
     Maneuver, Enemy, Size and Give up the initiative; `was` gives each its
     earlier value, `show_if` shows them only for some events (`side_if`,
-    Fighting for, when it differs)."""
+    Fighting for, when it differs); `unled` offers "(no player character)"
+    first, chosen when the saga has no characters."""
+    people = [(escape(c.name), c.id) for c in saga.characters]
+    default_who = saga.characters[0].id if saga.characters else None
+    if unled:
+        people = [("(no player character)", NO_PC), *people]
+        default_who = NO_PC if default_who is None else default_who
     side = (
         [
             DialogField(
@@ -62,11 +88,12 @@ def fields(
             "who",
             "Leading the event",
             "select",
-            was("who", saga.characters[0].id if saga.characters else None),
-            options=[(escape(c.name), c.id) for c in saga.characters],
+            was("who", default_who),
+            options=people,
             required=required,
             show_if=show_if,
-            hint="The player character at its heart: Stamina + Leadership.",
+            hint="The player character at its heart: Stamina + Leadership"
+            + (", or none: the storyguide decides it." if unled else "."),
         ),
         *side,
         DialogField(
@@ -132,11 +159,14 @@ def event(
     )
 
 
-def total_line(chosen: battle.Event | None, need: int, label: str) -> str:
+def total_line(
+    chosen: battle.Event | None, need: int, label: str, *, unled: bool = False
+) -> str:
     """`label`, the Ease Factor `need`, the Event Total and its parts, and
-    whether it can be won (p. 105: at least equal to the Ease Factor)."""
+    whether it can be won (p. 105: at least equal to the Ease Factor);
+    `unled`, no player character leads it."""
     if chosen is None:
-        return f"{label}, Ease Factor {need}: {NO_LEADER}"
+        return f"{label}, Ease Factor {need}: {UNLED if unled else NO_LEADER}"
     verdict = (
         "it can be won" if chosen.reaches(need) else "it is played, but can't be won"
     )
