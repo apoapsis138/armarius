@@ -1,0 +1,317 @@
+"""The Abilities table on a desktop worksheet xp step (step_abilities):
+each Ability's xp from the stages so far, this step's xp in a box, the
+score as it was and as it would be, and its Specialty. The step's meters
+and the points line under the table move as you type; Save keeps every
+row at once (one command, run through the window), Undo changes drops
+what was typed, and Add an Ability… adds a row.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, field
+from typing import Protocol
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QStandardItemModel
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLineEdit,
+    QPushButton,
+    QSpinBox,
+    QTableView,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .. import seat
+from .. import step_abilities as sa
+from .. import worksheet as ws
+from .. import worksheet_feedback as feedback
+from ..commands import Command, Refuse
+from ..markup import escape
+from ..models import Character, Saga
+from ..tables import Table
+from .character_sheet import TextBlock
+from .editing import Run, hint_line
+from .markup_html import to_html
+from .style.tokens import LABEL, XS, S
+from .themes import Palette
+from .widgets import serif, table_view, text
+
+#: The most pool xp one box takes.
+MOST_XP = 999
+#: The narrowest an xp box's column is, so three figures and the arrows fit.
+BOX_WIDTH = 80
+
+HINT = (
+    "Type this step's xp beside each Ability; the scores and points left "
+    "change as you go. Earlier steps' xp is changed on their own steps."
+)
+SAVE_HINT = " Save keeps them all at once."
+#: The table's own label, under the step's meters.
+LABEL_WORDS = "Abilities: experience so far"
+
+#: Runs a step that saves nothing and gives what it picked (None: nothing).
+Pick = Callable[[Command], object]
+
+
+@dataclass
+class Draft:
+    """What was typed on a step's table and not yet saved: rows added, xp
+    and Specialties by Ability. The window keeps them by saga, character
+    and step (Drafts), so a page drawn again (another button's change, a
+    step left and come back to) keeps them until Save or Undo changes."""
+
+    added: list[str] = field(default_factory=list[str])
+    typed: dict[str, int] = field(default_factory=dict[str, int])
+    specialties: dict[str, str] = field(default_factory=dict[str, str])
+
+
+#: The drafts a window keeps, by (saga id, character id, step).
+Drafts = dict[tuple[str, str, str], Draft]
+
+
+def _button(words: str, on_click: Callable[[], None]) -> QPushButton:
+    """A plain button, as a dialog's are."""
+    button = QPushButton(words)
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    button.clicked.connect(lambda _checked=False: on_click())
+    return button
+
+
+class ShowsMeter(Protocol):
+    """A step's meter bar (gui.worksheet.MeterBar), moved as you type."""
+
+    def show_meter(self, meter: feedback.Meter) -> None: ...
+
+
+class AbilitiesTable(QWidget):
+    """The step's Abilities as a table to type in. `meters` are the step's
+    bars, in feedback.meters' order; `budget` is given the character as
+    the typing would leave it, to show the step's budget lines so;
+    `inspect` shows a clicked row (its name and details)."""
+
+    def __init__(
+        self,
+        saga: Saga,
+        character: Character,
+        step: str,
+        p: Palette,
+        *,
+        run: Run,
+        pick: Pick,
+        inspect: Callable[[str, str], None],
+        meters: Sequence[ShowsMeter] = (),
+        budget: Callable[[Character], None] = lambda _after: None,
+        drafts: Drafts | None = None,
+    ) -> None:
+        super().__init__()
+        self.saga, self.character, self.step, self.p = saga, character, step, p
+        self.run, self.pick, self.inspect = run, pick, inspect
+        self.meters = list(meters)
+        self.budget = budget
+        self.read_only = seat.read_only()
+        #: Typed but not saved (Draft), shared with this step's next table.
+        self._drafts = drafts if drafts is not None else {}
+        self._key = (saga.id, character.id, step)
+        draft = self._drafts.setdefault(self._key, Draft())
+        self.added, self.typed, self.specialties = (
+            draft.added,
+            draft.typed,
+            draft.specialties,
+        )
+        self._boxes: dict[str, QSpinBox] = {}
+        self._specialty_boxes: dict[str, QLineEdit] = {}
+        self._rows: list[str] = []
+        self._saved: dict[str, int] = {}
+        self._saved_specialty: dict[str, str] = {}
+        self._box_column = self._score_column = self._total_column = 0
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(S)
+        self.hint = hint_line(HINT if self.read_only else HINT + SAVE_HINT, p)
+        column.addWidget(self.hint)
+        column.addWidget(text(LABEL_WORDS, p["label"], serif(LABEL, caps=True)))
+        self._holder = QVBoxLayout()
+        self._holder.setContentsMargins(0, 0, 0, 0)
+        column.addLayout(self._holder)
+        self.view = QTableView()
+        self._holder.addWidget(self.view)
+        add_row = QHBoxLayout()
+        add_row.addWidget(_button("Add an Ability…", self._add))
+        add_row.addStretch(1)
+        column.addLayout(add_row)
+        foot = QHBoxLayout()
+        foot.setContentsMargins(0, XS, 0, 0)
+        self.points = TextBlock("", p)
+        foot.addWidget(self.points, 1)
+        foot.addWidget(_button("Undo changes", self.undo))
+        foot.addWidget(_button("Save", self.save))
+        column.addLayout(foot)
+        if self.read_only:
+            for button in self.findChildren(QPushButton):
+                button.hide()
+        self._build()
+
+    # What a test reads and types in.
+
+    def columns(self) -> list[str]:
+        model = self.view.model()
+        return [
+            str(model.headerData(c, Qt.Orientation.Horizontal))
+            for c in range(model.columnCount())
+        ]
+
+    def box(self, name: str) -> QSpinBox:
+        return self._boxes[name]
+
+    def specialty_box(self, name: str) -> QLineEdit:
+        return self._specialty_boxes[name]
+
+    def score_text(self, name: str) -> str:
+        model = self.view.model()
+        return str(model.index(self._rows.index(name), self._score_column).data())
+
+    # Building, and moving as you type.
+
+    def _build(self) -> None:
+        """The table from the saved character, `added` and what was typed."""
+        table = sa.ability_table(self.character, self.step, self.added)
+        self._saved = {row.name: row.xp for row in table.rows}
+        self._saved_specialty = {row.name: row.specialty for row in table.rows}
+        self._rows = [row.name for row in table.rows]
+        self._box_column = 1 + len(table.stages)
+        self._total_column = self._box_column + 1
+        self._score_column = self._box_column + 2
+        specialty_column = self._box_column + 3
+        columns = [
+            "Ability",
+            *map(sa.column_title, table.stages),
+            ws.ENTRY_STEPS[self.step],
+            "Total xp",
+            "Score",
+            "Specialty",
+        ]
+        cells = [
+            [
+                escape(row.name),
+                *(str(row.earlier.get(s) or "") for s in table.stages),
+                "",
+                "",
+                "",
+                "",
+            ]
+            for row in table.rows
+        ]
+        view = table_view(
+            Table(columns, cells, markup=True, stretch=specialty_column),
+            self.p,
+            self._chosen,
+        )
+        self._holder.replaceWidget(self.view, view)
+        self.view.deleteLater()
+        self.view = view
+        self._boxes.clear()
+        self._specialty_boxes.clear()
+        model = view.model()
+        title = ws.ENTRY_STEPS[self.step]
+        for r, row in enumerate(table.rows):
+            spin = QSpinBox()
+            value = self.typed.get(row.name, row.xp)
+            spin.setRange(0, max(MOST_XP, value))
+            spin.setValue(value)
+            spin.setAccessibleName(f"{row.name}: {title} xp")
+            spin.setReadOnly(self.read_only)
+            if not row.buys and not row.xp:
+                # Nothing this step can buy, nothing to take back.
+                spin.setEnabled(False)
+                spin.setToolTip(f"{title} xp can't buy {row.name}.")
+            spin.valueChanged.connect(
+                lambda value, name=row.name: self._typed(name, value)
+            )
+            view.setIndexWidget(model.index(r, self._box_column), spin)
+            self._boxes[row.name] = spin
+            line = QLineEdit(self.specialties.get(row.name, row.specialty))
+            line.setPlaceholderText("(none)")
+            line.setReadOnly(self.read_only)
+            line.setAccessibleName(f"{row.name}: Specialty")
+            line.textChanged.connect(
+                lambda words, name=row.name: self._specialty(name, words)
+            )
+            view.setIndexWidget(model.index(r, specialty_column), line)
+            self._specialty_boxes[row.name] = line
+        view.setColumnWidth(
+            self._box_column, max(view.columnWidth(self._box_column), BOX_WIDTH)
+        )
+        self._moved()
+
+    def _typed(self, name: str, value: int) -> None:
+        self.typed[name] = value
+        self._moved()
+
+    def _specialty(self, name: str, words: str) -> None:
+        self.specialties[name] = words.strip()
+
+    def _changes(self) -> tuple[dict[str, int], dict[str, str]]:
+        """What was typed that differs from what is saved."""
+        typed = {n: v for n, v in self.typed.items() if v != self._saved.get(n, 0)}
+        specialties = {
+            n: s
+            for n, s in self.specialties.items()
+            if s != self._saved_specialty.get(n, "")
+        }
+        return typed, specialties
+
+    def _moved(self) -> None:
+        """The totals, scores, meters and points line as they would be."""
+        typed, specialties = self._changes()
+        after = sa.preview(self.character, self.step, typed, specialties)
+        model = self.view.model()
+        assert isinstance(model, QStandardItemModel)
+        for r, name in enumerate(self._rows):
+            was, _ = ws.target_score(self.character, name)
+            now, _ = ws.target_score(after, name)
+            total = model.item(r, self._total_column)
+            total.setText(str(now.total))
+            score = model.item(r, self._score_column)
+            changed = now.score != was.score
+            score.setText(f"{was.score} → {now.score}" if changed else str(was.score))
+            font = score.font()
+            font.setBold(changed)
+            score.setFont(font)
+        meters = feedback.meters(self.saga, after, self.step)
+        for bar, meter in zip(self.meters, meters, strict=False):
+            bar.show_meter(meter)
+        self.points.setText(to_html(sa.points_line(meters), self.p))
+        self.budget(after)
+
+    def _chosen(self, index: int) -> None:
+        name = self._rows[index]
+        self.inspect(name, ws.xp_details(self.saga, self.character, name))
+
+    # The buttons.
+
+    def save(self) -> None:
+        """Save: the rows typed, as one command (nothing typed: nothing
+        to do). Once it is sent the draft is done with; refused, it stays."""
+        typed, specialties = self._changes()
+        if not typed and not specialties:
+            return
+        command = sa.save_command(self.character, self.step, typed, specialties)
+        if not isinstance(command, Refuse):
+            self._drafts.pop(self._key, None)
+        self.run(command)
+
+    def undo(self) -> None:
+        """Undo changes: back to what is saved."""
+        self.typed.clear()
+        self.specialties.clear()
+        self.added.clear()
+        self._build()
+
+    def _add(self) -> None:
+        name = self.pick(sa.add_ability(self.character, self.step))
+        if isinstance(name, str) and name and name not in self._rows:
+            self.added.append(name)
+            self._build()

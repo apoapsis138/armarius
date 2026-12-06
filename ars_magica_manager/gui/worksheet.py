@@ -38,6 +38,7 @@ from .editing import Chooser, Run, hint_line, section, verb_buttons
 from .figures import fact_grid
 from .markup_html import plain, to_html
 from .pages import page_header
+from .step_abilities import AbilitiesTable, Drafts, Pick
 from .style.tokens import LABEL, VALUE, XS, L, M, S
 from .themes import Palette
 from .widgets import (
@@ -64,10 +65,16 @@ class WorksheetPage(QWidget):
         palette: Palette,
         run: Run = lambda _command: None,
         played: Callable[[Command], None] | None = None,
+        pick: Pick = lambda _command: None,
+        drafts: Drafts | None = None,
     ) -> None:
         super().__init__()
         self.saga, self.record, self.p = saga, record, palette
         self.run = run
+        #: Asks a command's steps without saving; what it picked (None: none).
+        self.pick = pick
+        #: The window's unsaved Abilities tables (step_abilities.Draft).
+        self.drafts: Drafts = drafts if drafts is not None else {}
         self.played = played or run
         outer = QVBoxLayout(self)
         outer.setContentsMargins(L, M, M, S)
@@ -107,29 +114,64 @@ class WorksheetPage(QWidget):
         saga, record, p = self.saga, self.record, self.p
         panel = ws.panel_for(record, step.key)
         budget = panel.budget(saga, record)
-        shown: list[QWidget] = [
-            MeterBar(meter, p) for meter in feedback.meters(saga, record, step.key)
-        ]
+        bars = [MeterBar(meter, p) for meter in feedback.meters(saga, record, step.key)]
+        shown: list[QWidget] = list(bars)
+        slot = Slot()
         if budget:
-            shown.append(budget_view(budget, p))
+            slot.put(budget_view(budget, p))
+            shown.append(slot)
         own = self._own_buttons(step, panel)
+        typed = isinstance(record, Character) and step.key in ws.TABLE_STEPS
+        if typed:
+            assert isinstance(record, Character)
+            # Under the meters, in the step's own section (as A4 drew it);
+            # the budget lines move with the typing, as the meters do.
+            shown.append(
+                AbilitiesTable(
+                    saga,
+                    record,
+                    step.key,
+                    p,
+                    run=self.run,
+                    pick=self.pick,
+                    inspect=lambda name, details: self.codex.inspect(
+                        name, step.title, details
+                    ),
+                    meters=bars,
+                    budget=lambda after: slot.put(
+                        budget_view(panel.budget(saga, after), p)
+                    ),
+                    drafts=self.drafts,
+                )
+            )
+        step_list = panel.list
+        if (
+            typed
+            and step_list is not None
+            and step_list.add is None
+            and not step_list.rows(saga, record)
+        ):
+            # Nothing the table doesn't type, and nothing to add: no list.
+            step_list = None
         parts: list[QWidget] = [
-            self._list(step, panel.list, shown, own)
-            if panel.list is not None
+            self._list(step, step_list, shown, own)
+            if step_list is not None
             else section(step.title, p, *shown, buttons=own)
         ]
         if feedback.shows_ledger(record, step.key):
             assert isinstance(record, Character)
-            table = feedback.ledger(record, step.key)
-            parts.append(
-                section(
-                    "Experience So Far",
-                    p,
-                    table_view(table, p, lambda _row: None)
-                    if table.rows
-                    else hint_line("No experience spent yet.", p),
+            # A table step's Abilities are in its table: the Arts only.
+            table = feedback.ledger(record, step.key, arts_only=typed)
+            if table.rows or not typed:
+                parts.append(
+                    section(
+                        "Experience So Far",
+                        p,
+                        table_view(table, p, lambda _row: None)
+                        if table.rows
+                        else hint_line("No experience spent yet.", p),
+                    )
                 )
-            )
         found = rules.checks(saga, record, step.key)
         parts.append(section("Creation Checks", p, book_text(ws.check_lines(found), p)))
         return scrolling_page(p, *parts)
@@ -294,6 +336,25 @@ def budget_view(words: str, p: Palette) -> QWidget:
     return box
 
 
+class Slot(QWidget):
+    """A place on the page whose one widget can be swapped for another (a
+    step's budget lines, drawn again as the Abilities table is typed in)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._layout = QVBoxLayout(self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self.shown: QWidget | None = None
+
+    def put(self, widget: QWidget) -> None:
+        if self.shown is not None:
+            self._layout.removeWidget(self.shown)
+            self.shown.hide()
+            self.shown.deleteLater()
+        self._layout.addWidget(widget)
+        self.shown = widget
+
+
 def _run_view(kind: str, lines: list[str], p: Palette) -> QWidget:
     """One run of a budget's lines, by its kind (budget_view)."""
     if kind == "aligned":
@@ -325,6 +386,12 @@ class MeterBar(QWidget):
         self.setFixedHeight(self.HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setToolTip(f"{meter.label}: {meter.words()}")
+
+    def show_meter(self, meter: feedback.Meter) -> None:
+        """Show `meter` instead: the budget as typed, before it is saved."""
+        self.meter = meter
+        self.setToolTip(f"{meter.label}: {meter.words()}")
+        self.update()
 
     def colour(self) -> str:
         return self.p["text-error"] if self.meter.over else self.p["mark"]

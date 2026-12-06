@@ -671,10 +671,31 @@ def xp_row(
     )
 
 
+#: The xp steps whose Abilities are typed in a table (step_abilities):
+#: their list keeps the rest, the Arts and the noted spends.
+TABLE_STEPS = ("childhood", "later_life", "apprenticeship", "gauntlet")
+
+
+def typed_in_table(entry: CreationXp) -> bool:
+    """Whether the step's Abilities table types `entry` (its list then
+    leaves it out)."""
+    return entry.step in TABLE_STEPS and not entry.note and not cx.is_art(entry.target)
+
+
 def xp_rows(
     saga: Saga, character: Character, step: str, targets: Sequence[str]
 ) -> list[Row]:
-    return [xp_row(saga, character, x, targets) for x in cx.entries(character, step)]
+    return [
+        xp_row(saga, character, x, targets)
+        for x in cx.entries(character, step)
+        if not typed_in_table(x)
+    ]
+
+
+def _arts_only(
+    targets: Callable[[Saga, Character], Sequence[str]],
+) -> Callable[[Saga, Character], Sequence[str]]:
+    return lambda saga, c: [t for t in targets(saga, c) if cx.is_art(t)]
 
 
 def xp_list(
@@ -682,9 +703,15 @@ def xp_list(
     targets: Callable[[Saga, Character], Sequence[str]],
     rows: Callable[[Saga, Record], list[Row]] | None = None,
     add_label: str = "Spend xp",
+    *,
+    spends: bool = True,
 ) -> StepList:
     """An xp step's list: Add spends the step's pool xp, Edit changes the
-    chosen spend, Delete takes it back."""
+    chosen spend, Delete takes it back. On a step whose Abilities are typed
+    in its table, Add offers only the Arts; with `spends` False (a step
+    whose xp buys no Art) there is no Add."""
+    if step in TABLE_STEPS:
+        targets = _arts_only(targets)
     return StepList(
         XP_HEADER,
         rows
@@ -693,9 +720,13 @@ def xp_list(
                 saga, _character(record), step, targets(saga, _character(record))
             )
         ),
-        add=lambda saga, record: wf.spend_xp(
-            saga, _character(record), step, targets(saga, _character(record))
-        ),
+        add=(
+            lambda saga, record: wf.spend_xp(
+                saga, _character(record), step, targets(saga, _character(record))
+            )
+        )
+        if spends
+        else None,
         add_label=add_label,
         edit_label="Change its xp",
         delete_label="Take it back",
@@ -729,6 +760,8 @@ def _childhood_rows(saga: Saga, record: Record) -> list[Row]:
     targets = cx.childhood_targets(character)
     rows = []
     for entry in cx.entries(character, "childhood"):
+        if typed_in_table(entry):
+            continue
         row = xp_row(saga, character, entry, targets)
         if entry.note == cx.NATIVE:
             row.label = xp_label(character, entry, " (native)")
@@ -747,7 +780,12 @@ PANELS[("character", "childhood")] = Panel(
             lambda: wf.sample_childhood(saga, _character(record)),
         ),
     ],
-    xp_list("childhood", lambda saga, c: cx.childhood_targets(c), rows=_childhood_rows),
+    xp_list(
+        "childhood",
+        lambda saga, c: cx.childhood_targets(c),
+        rows=_childhood_rows,
+        spends=False,
+    ),
 )
 
 
@@ -950,6 +988,7 @@ PANELS[("character", "later_life")] = Panel(
         "later_life",
         lambda saga, c: later.later_life_targets(c),
         rows=_later_life_rows,
+        spends=False,
     ),
 )
 

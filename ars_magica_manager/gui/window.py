@@ -22,6 +22,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
+from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -184,6 +185,7 @@ from .server_behind import ServerLine
 from .session_page import SessionPage
 from .settings_window import SettingsWindow
 from .sheet_header import finish_editing
+from .step_abilities import Drafts
 from .stores import SPOT_LISTS, StorePage
 from .style import focus_ring, gilding, snapping, tab_order
 from .style.frame import (
@@ -481,6 +483,12 @@ class MainWindow(QMainWindow):
     _switched_to: str | None = None
     #: A Scene changed and the Session's page is still to be drawn again.
     _scene_due = False
+
+    @cached_property
+    def _drafts(self) -> Drafts:
+        """What was typed on a worksheet step's Abilities table and not yet
+        saved, kept while the page is drawn again (for this sitting only)."""
+        return {}
 
     def __init__(self, saga_ids: list[str] | None = None) -> None:
         super().__init__()
@@ -854,6 +862,14 @@ class MainWindow(QMainWindow):
             self.tell(end.title, end.why)
             return False, end
         return answered, end
+
+    def _pick(self, command: Command) -> object:
+        """Ask `command`'s steps, which save nothing (Add an Ability…):
+        what it picked, or None if it was cancelled."""
+        answered, end = run_steps(
+            command, self.palette_, self, self.ask, memory=self.picker_filters
+        )
+        return end.value if answered and isinstance(end, Picked) else None
 
     def _shelf_again(self) -> None:
         """Read the sagas again and show the shelf."""
@@ -2197,6 +2213,8 @@ class MainWindow(QMainWindow):
                 played=lambda command: self.run(
                     command, lambda: self._finished(record.id)
                 ),
+                pick=self._pick,
+                drafts=self._drafts,
             )
         character = record if isinstance(record, Character) else None
         if character is None:
