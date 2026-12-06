@@ -74,10 +74,37 @@ def test_the_teamsters_working_adds_the_servants_needed_in_words():
         ln for ln in ledger.staffing_lines(saga, covenant) if ln.name == "Teamsters"
     )
     assert teamsters.cells[1] == "2"
-    assert "the points of the servants needed" in teamsters.detail
+    assert "the points of the servants needed, hired or not" in teamsters.detail
     assert "Here: 10 points, plus 2 for the 2 servants needed, less 0" in (
         teamsters.detail
     )
+
+
+def test_the_teamsters_working_says_a_total_below_zero_counts_as_zero():
+    saga, covenant = _saga()
+    covenant.inhabitants += [
+        Inhabitant(id="t", kind="turb", name="Turb", quantity=5),
+        Inhabitant(
+            id="f", kind="inhabitant", name="Fields", quantity=10, role="Laborer"
+        ),
+    ]
+    teamsters = next(
+        ln for ln in ledger.staffing_lines(saga, covenant) if ln.name == "Teamsters"
+    )
+    assert teamsters.cells[1] == "0"
+    assert "less 20 for laborers: -13, which counts as 0" in teamsters.detail
+
+
+def test_the_teamsters_working_says_magic_servants_lower_it():
+    saga, covenant = _saga()
+    covenant.inhabitants.append(
+        Inhabitant(id="t", kind="turb", name="Turb", quantity=10)
+    )
+    covenant.population.magic_servants = 1
+    teamsters = next(
+        ln for ln in ledger.staffing_lines(saga, covenant) if ln.name == "Teamsters"
+    )
+    assert "plus 1 for the 1 servants needed after Magic Servants" in (teamsters.detail)
 
 
 def test_the_household_ends_with_its_total_and_costs_a_pound_a_point():

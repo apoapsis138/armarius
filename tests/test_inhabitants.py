@@ -846,7 +846,7 @@ def test_minimum_servants_and_teamsters_follow_the_formulas():
     assert covenfolk.minimum_teamsters(saga, cov) == 4
 
 
-def _rabenstein() -> tuple[Saga, Covenant]:
+def _ten_points_no_servants() -> tuple[Saga, Covenant]:
     """10 points of inhabitants and no servants yet: a magus (5), a
     companion (3) and 2 turb (1 each)."""
     saga, cov = _saga()
@@ -857,13 +857,13 @@ def _rabenstein() -> tuple[Saga, Covenant]:
 def test_the_servants_needed_raise_the_teamsters_before_any_are_hired():
     # DE p. 190: 10 points need 2 servants, whose 2 points are added before
     # the teamsters are counted: 12 -> 2 teamsters.
-    saga, cov = _rabenstein()
+    saga, cov = _ten_points_no_servants()
     assert covenfolk.minimum_servants(saga, cov) == 2
     assert covenfolk.minimum_teamsters(saga, cov) == 2
 
 
 def test_servants_beyond_those_needed_do_not_raise_the_teamsters():
-    saga, cov = _rabenstein()
+    saga, cov = _ten_points_no_servants()
     cov.inhabitants.append(
         Inhabitant(
             id="s", kind="inhabitant", name="Servants", quantity=10, role="Servant"
@@ -875,7 +875,7 @@ def test_servants_beyond_those_needed_do_not_raise_the_teamsters():
 def test_the_servants_needed_count_at_summer_points():
     # Summer: magus 10 + companion 5 + 2 turb at 2 = 19 -> 4 servants at 2
     # points each = 27 -> 3 teamsters (DE p. 190 and its points table).
-    saga, cov = _rabenstein()
+    saga, cov = _ten_points_no_servants()
     cov.covenant_season = "Summer"
     assert covenfolk.minimum_servants(saga, cov) == 4
     assert covenfolk.minimum_teamsters(saga, cov) == 3
