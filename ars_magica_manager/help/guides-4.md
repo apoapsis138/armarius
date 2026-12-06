@@ -880,8 +880,9 @@ it start before you run an `admin` command that changes the saga, since
 such a change saves the saga as the new version's, with no backup first.
 
 To go back if the new version goes wrong: stop it (`docker compose
-down`), unzip that backup into the data folder, set `ARMARIUS_VERSION` to
-the old version, and start it again (`docker compose up -d`). The old
+down`), unzip that backup into the data folder, pin the old version in
+both `image:` lines (`:5.3.0`, as in "Holding it on one version" below),
+and start it again (`docker compose up -d`). The old
 version doesn't know these backups' names, so it leaves them out of the
 30 it keeps: delete them by hand when you no longer need them.
 
