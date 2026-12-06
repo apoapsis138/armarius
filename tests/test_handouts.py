@@ -416,6 +416,24 @@ def test_two_characters_sharing_a_portrait_are_each_listed_and_named():
     )
 
 
+def test_one_file_is_kept_once_however_it_was_chosen():
+    saga = _saga()
+    saga.characters.append(
+        Character(id="bertha", name="Bertha", type="companion", portrait="aelfric.png")
+    )
+    # An older save's picture, then the same file chosen as Aelfric's and
+    # as Bertha's: one picture, Aelfric's.
+    handout = _add(
+        saga,
+        pictures=[
+            f"{PORTRAITS}:aelfric.png",
+            f"{PORTRAITS}:aelfric.png:aelfric",
+            f"{PORTRAITS}:aelfric.png:bertha",
+        ],
+    )
+    assert handout.pictures == [HandoutPicture(PORTRAITS, "aelfric.png", "aelfric")]
+
+
 def test_a_picture_is_chosen_from_the_saga_or_a_new_file():
     add = _ops(_saga()).add
     assert add is not None
@@ -838,6 +856,15 @@ def test_a_handout_from_another_computer_keeps_the_apps_own_stationery_and_pictu
     assert handout_access.why_not_handout(saga, wrong, owner="")
 
 
+def test_an_older_seat_may_send_back_a_kept_picture_without_its_holder():
+    saga = _saga()
+    _people(saga)
+    kept = Handout("h", pictures=[HandoutPicture(PORTRAITS, "old.png", "aelfric")])
+    # Aelfric has a new portrait since; an older seat knows no holders.
+    sent = Handout("h", text="x", pictures=[HandoutPicture(PORTRAITS, "old.png")])
+    assert handout_access.why_not_handout(saga, sent, owner="", kept=kept) is None
+
+
 def test_a_handout_about_a_character_says_so_and_offers_the_troupe():
     saga = _saga()
     handout = _add(saga, about="aelfric")
@@ -993,6 +1020,30 @@ def test_a_picture_s_character_or_map_given_a_new_id_on_import_still_holds_it():
     rhine = next(m for m in target.maps if m.name == "The Rhine")
     assert aelfric.id != "aelfric" and rhine.id != "m"
     assert [p.holder_id for p in imported.pictures] == [aelfric.id, rhine.id]
+
+
+def test_an_imported_portrait_s_new_file_name_follows_into_its_handout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr("ars_magica_manager.paths.data_dir", lambda: tmp_path / "data")
+    saga = _saga()
+    _written(saga)
+    saga.handouts[0].pictures = [HandoutPicture(PORTRAITS, "aelfric.png", "aelfric")]
+    data = transfer.export_saga_data(saga)
+    plan = transfer.plan_import(Saga(id="dst", name="Target"), data)
+    # The export's pictures, in folders beside its file.
+    (tmp_path / "export" / PORTRAITS).mkdir(parents=True)
+    (tmp_path / "export" / PORTRAITS / "aelfric.png").write_bytes(b"\x89PNG")
+    plan.pictures = transfer.Pictures(tmp_path / "export" / "saga.json")
+    target = Saga(id="dst", name="Target")
+    transfer.apply(target, plan)
+    (aelfric,) = target.characters
+    (imported,) = target.handouts
+    assert aelfric.portrait != "aelfric.png"
+    assert imported.pictures == [
+        HandoutPicture(PORTRAITS, aelfric.portrait, aelfric.id)
+    ]
+    assert handouts.picture_name(target, imported.pictures[0]) == "Aelfric"
 
 
 def test_a_picture_s_character_not_imported_holds_it_no_longer():

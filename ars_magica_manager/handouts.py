@@ -43,7 +43,7 @@ from . import (
 )
 from .commands import Choice
 from .markup import escape, plain
-from .models import Handout, HandoutPicture, Saga
+from .models import AtlasMap, Character, Handout, HandoutPicture, Saga
 from .paths import HANDOUTS, MAPS, PORTRAITS
 from .references import Ref, where_named
 from .rules import sites
@@ -143,10 +143,17 @@ def picture_ref(picture: HandoutPicture) -> str:
     return f"{picture.folder}:{picture.name}{holder}"
 
 
+def _split_ref(ref: str) -> tuple[str, str, str]:
+    """A form's "folder:name[:holder]" picture reference's three parts."""
+    folder, _, rest = ref.partition(":")
+    name, _, holder = rest.partition(":")
+    return folder, name, holder
+
+
 def file_ref(ref: str) -> str:
     """A form's picture reference without its holder: the file alone."""
-    folder, _, rest = ref.partition(":")
-    return f"{folder}:{rest.partition(':')[0]}"
+    folder, name, _holder = _split_ref(ref)
+    return f"{folder}:{name}"
 
 
 def new_picture_ref(path: Path) -> str:
@@ -158,8 +165,7 @@ def picture_from(ref: str) -> HandoutPicture | None:
     """The picture a form's "folder:name[:holder]" reference names, or None
     when it isn't one: an unknown folder, or a name that isn't a picture's
     bare file name (picture_files.safe_name)."""
-    folder, _, rest = ref.partition(":")
-    name, _, holder = rest.partition(":")
+    folder, name, holder = _split_ref(ref)
     if picture_files.kind(folder) is None or not picture_files.safe_name(name):
         return None
     return HandoutPicture(folder, name, holder)
@@ -201,15 +207,29 @@ def store_picture(source: Path) -> HandoutPicture | None:
 def kept_refs(refs: Sequence[str]) -> list[tuple[str, HandoutPicture]]:
     """The form's picture references a Handout keeps, each with the
     picture it is kept as, in order: anything that isn't a picture the
-    app takes left out, and each picture once (two files with the same
-    bytes are one). Save and Preview both go by this, so a Preview's
-    picture numbers are the saved Handout's. Nothing is copied."""
+    app takes left out, and each picture file once (two files with the
+    same bytes are one), as the first character or map it was chosen as
+    (an older save's picture names none). Save and Preview both go by
+    this, so a Preview's picture numbers are the saved Handout's. Nothing
+    is copied."""
     found: list[tuple[str, HandoutPicture]] = []
     for ref in dict.fromkeys(refs):
         kind, _, rest = ref.partition(":")
         picture = new_picture(Path(rest)) if kind == NEW_FILE else picture_from(ref)
-        if picture is not None and all(picture != held for _, held in found):
+        if picture is None:
+            continue
+        place = next(
+            (
+                at
+                for at, (_, held) in enumerate(found)
+                if (held.folder, held.name) == (picture.folder, picture.name)
+            ),
+            None,
+        )
+        if place is None:
             found.append((ref, picture))
+        elif not found[place][1].holder_id and picture.holder_id:
+            found[place] = (ref, picture)
     return found
 
 
@@ -228,18 +248,17 @@ def pictures_from(refs: list[str]) -> list[HandoutPicture]:
 def picture_choices(saga: Saga) -> list[tuple[str, str, str]]:
     """The pictures already in the saga, as (kind, label, picture_ref):
     the maps', the portraits, then the handouts' own, each once, each
-    kind as Choose a Picture filters them ("Maps"). A map's or portrait's
-    is listed for each map or character that has it, by its own name,
-    though two share one file."""
+    kind as Choose a Picture filters them ("Maps"). A file two maps or
+    characters share is listed for each, by its own name."""
     found: dict[str, tuple[str, str]] = {}
     for atlas_map in saga.maps:
         if atlas_map.picture:
-            mine = HandoutPicture(MAPS, atlas_map.picture, atlas_map.id)
-            found.setdefault(picture_ref(mine), (MAPS, atlas_map.name))
+            picture = HandoutPicture(MAPS, atlas_map.picture, atlas_map.id)
+            found.setdefault(picture_ref(picture), (MAPS, atlas_map.name))
     for character in saga.characters:
         if character.portrait:
-            mine = HandoutPicture(PORTRAITS, character.portrait, character.id)
-            found.setdefault(picture_ref(mine), (PORTRAITS, character.name))
+            picture = HandoutPicture(PORTRAITS, character.portrait, character.id)
+            found.setdefault(picture_ref(picture), (PORTRAITS, character.name))
     for handout in saga.handouts:
         for picture in handout.pictures:
             if picture.folder == HANDOUTS:
@@ -258,16 +277,14 @@ def picture_name(saga: Saga, picture: HandoutPicture) -> str:
     """What a picture is called: the map or character it was chosen as,
     while that still has the file; else the first that has it (an older
     save's picture keeps no holder); else its file name."""
-    holders: list[tuple[str, str]] = []
+    holders: list[AtlasMap] | list[Character] = []
     if picture.folder == MAPS:
-        holders = [(m.id, m.name) for m in saga.maps if m.picture == picture.name]
+        holders = [m for m in saga.maps if m.picture == picture.name]
     elif picture.folder == PORTRAITS:
-        holders = [
-            (c.id, c.name) for c in saga.characters if c.portrait == picture.name
-        ]
-    own = next((h for h in holders if h[0] == picture.holder_id), None)
+        holders = [c for c in saga.characters if c.portrait == picture.name]
+    own = next((h for h in holders if h.id == picture.holder_id), None)
     named = own or (holders[0] if holders else None)
-    return named[1] if named is not None else picture.name
+    return named.name if named is not None else picture.name
 
 
 def ref_name(saga: Saga, ref: str) -> str:
