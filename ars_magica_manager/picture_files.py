@@ -34,6 +34,12 @@ PORTRAITS, MAPS, HANDOUTS = paths.PORTRAITS, paths.MAPS, paths.HANDOUTS
 #: told (a map, in the saga's Atlas): only a storyguide changes the saga.
 SAGA_RECORD = "saga"
 
+
+def character_record(character_id: str) -> str:
+    """What a character's portrait is for, as a PictureKeeper is told."""
+    return f"characters:{character_id}"
+
+
 #: A megabyte, as the kinds' caps count them.
 MB = 1024 * 1024
 
@@ -46,6 +52,8 @@ class PictureKind:
 
     folder: str
     cap: int
+    #: What one is called, in words for the person sending one.
+    noun: str
 
     def directory(self) -> Path:
         """This computer's folder for the kind, in the save folder."""
@@ -62,9 +70,9 @@ class PictureKind:
 KINDS: dict[str, PictureKind] = {
     found.folder: found
     for found in (
-        PictureKind(PORTRAITS, 5 * MB),
-        PictureKind(MAPS, 25 * MB),
-        PictureKind(HANDOUTS, 10 * MB),
+        PictureKind(PORTRAITS, 5 * MB, "portrait"),
+        PictureKind(MAPS, 25 * MB, "map"),
+        PictureKind(HANDOUTS, 10 * MB, "handout's picture"),
     )
 }
 

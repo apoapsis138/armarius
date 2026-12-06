@@ -4,7 +4,9 @@ none."""
 
 from __future__ import annotations
 
+import hashlib
 import os
+from pathlib import Path
 
 import pytest
 
@@ -16,8 +18,8 @@ from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication, QFileDialog
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import portraits, storage
-from ars_magica_manager.commands import OTHER, ChooseFile, Confirm
+from ars_magica_manager import picture_files, portraits, storage
+from ars_magica_manager.commands import OTHER, ChooseFile, Confirm, Refuse
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.forms import ConfirmDialog
 from ars_magica_manager.gui.window import MainWindow
@@ -38,32 +40,78 @@ def _picture(folder, name="leandro.png", colour="#8b0000"):
     return path
 
 
-def test_a_chosen_picture_is_copied_into_the_save_folder(app, tmp_path):
+def test_a_chosen_picture_is_kept_in_the_save_folder_by_its_hash(
+    app: QApplication, tmp_path: Path
+) -> None:
     saga = _sample_saga_with_covenant()
     magus = saga.characters[0]
     assert portraits.path(magus) is None
     original = _picture(tmp_path)
-    portraits.set_portrait(saga, magus, original)
+    assert portraits.set_portrait(saga, magus, original) is None
     copy = portraits.path(magus)
     assert copy is not None and copy.parent == storage.portraits_dir()
+    assert copy.name == hashlib.sha256(original.read_bytes()).hexdigest()[:20] + ".png"
     original.unlink()
     assert portraits.path(magus) == copy
-    # Another picture replaces it, and the old copy goes.
+    # The same picture for another character is the same file, so another
+    # picture replacing the first's leaves it for the second.
+    other = Character("twin", "Twin", "companion")
+    saga.characters.append(other)
+    portraits.set_portrait(saga, other, copy)
     portraits.set_portrait(saga, magus, _picture(tmp_path, "new.jpg"))
-    assert not copy.exists()
-    assert portraits.path(magus) is not None
-    portraits.remove_portrait(magus)
+    assert portraits.path(other) == copy and copy.is_file()
+    assert portraits.path(magus) not in (None, copy)
+    portraits.remove_portrait(saga, magus)
     assert magus.portrait == "" and portraits.path(magus) is None
+    assert copy.is_file()
 
 
-def test_only_pictures_are_taken(tmp_path):
+def test_a_copy_named_for_the_character_goes_when_replaced(
+    app: QApplication, tmp_path: Path
+) -> None:
+    # Portraits were once kept under the saga's and character's ids: one
+    # character's alone, so it goes once another is chosen.
     saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    old = storage.portraits_dir() / f"{saga.id}--{magus.id}.png"
+    old.parent.mkdir(parents=True, exist_ok=True)
+    old.write_bytes(_picture(tmp_path).read_bytes())
+    magus.portrait = old.name
+    portraits.set_portrait(saga, magus, _picture(tmp_path, "new.jpg"))
+    assert not old.exists() and portraits.path(magus) is not None
+
+
+def test_only_pictures_are_taken_and_the_portrait_stays(tmp_path: Path) -> None:
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    step = portraits.portrait(saga, magus)
+    assert isinstance(step, ChooseFile) and ".jpg" in step.suffixes
+    magus.portrait = "kept.png"
     notes = tmp_path / "notes.txt"
     notes.write_text("hello")
-    with pytest.raises(ValueError):
-        portraits.set_portrait(saga, saga.characters[0], notes)
-    step = portraits.portrait(saga, saga.characters[0])
-    assert isinstance(step, ChooseFile) and ".jpg" in step.suffixes
+    refused = portraits.set_portrait(saga, magus, notes)
+    assert isinstance(refused, Refuse)
+    assert plain(refused.why) == picture_files.NOT_A_PICTURE
+    assert magus.portrait == "kept.png"
+
+
+def test_a_portrait_the_keeper_wont_take_leaves_it_as_it_was(tmp_path: Path) -> None:
+    # In a Joined game the keeper is the host (saga_store.RemoteStore).
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    asked: list[tuple[str, str]] = []
+
+    def refusing(folder: str, record: str, _data: bytes) -> str:
+        asked.append((folder, record))
+        raise picture_files.PictureNotKept("The host is too busy.")
+
+    refused = portraits.set_portrait(saga, magus, _picture(tmp_path), refusing)
+    assert isinstance(refused, Refuse) and plain(refused.why) == (
+        "The host is too busy."
+    )
+    assert asked == [(picture_files.PORTRAITS, f"characters:{magus.id}")]
+    assert magus.portrait == ""
+    assert not list(storage.portraits_dir().glob("*"))
 
 
 def test_the_portrait_question_keeps_a_bracketed_name(app, tmp_path):

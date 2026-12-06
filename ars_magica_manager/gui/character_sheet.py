@@ -967,6 +967,7 @@ class CharacterSheet(QWidget):
             self.p,
             self.run,
             self.controls.picture if self.controls else picture_files.local_picture,
+            self.controls.keep if self.controls else picture_files.keep_local,
         )
         return self.portrait
 
@@ -2532,6 +2533,7 @@ class Portrait(Frame):
         p: Palette,
         run: Callable[[Command], None],
         read: PictureSource,
+        keep: picture_files.PictureKeeper = picture_files.keep_local,
     ) -> None:
         super().__init__(
             p,
@@ -2541,7 +2543,7 @@ class Portrait(Frame):
             pictures.portrait(character, read),
         )
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.clicked = lambda: run(portraits.portrait(saga, character))
+        self.clicked = lambda: run(portraits.portrait(saga, character, keep))
         self.setToolTip(
             "Change the portrait" if self.has_picture() else "Choose a portrait"
         )

@@ -9,6 +9,7 @@ import os
 import threading
 import time
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
@@ -33,6 +34,7 @@ from ars_magica_manager import (
 )
 from ars_magica_manager.commands import Form
 from ars_magica_manager.gui import joined, pictures, server_behind
+from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.help import HelpPage
 from ars_magica_manager.gui.join import JoinWindow
 from ars_magica_manager.gui.seat_chip import cut
@@ -43,6 +45,7 @@ from ars_magica_manager.picture_files import (
     PORTRAITS,
     HeldPictures,
     PictureNotKept,
+    character_record,
 )
 from ars_magica_manager.remote import identity as ident
 from ars_magica_manager.remote.bridge import LoopThread
@@ -695,6 +698,56 @@ def test_a_map_the_host_refuses_says_why() -> None:
         with pytest.raises(PictureNotKept, match="storyguide"):
             joined.keep_picture(main, MAPS, "saga", b"\x89PNG map")
         assert not main.sending
+    finally:
+        main.session = None
+        main.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_players_portrait_goes_up_to_the_host_and_shows(
+    running: Running, tmp_path: Path
+) -> None:
+    """A Player's own character's portrait, chosen on their sheet, goes up
+    to the host, which keeps it; the sheet shows it, and the change saved
+    on the host names it, so every seat and the next sitting see it."""
+    from gui_steps import answering
+    from test_atlas import _png
+
+    main, dialog = _joined_window(running)
+    assert dialog.session is not None
+    joined.open_joined(main, dialog.session)
+    saga = main.saga
+    assert saga is not None
+    own = saga.characters[0]
+    main.show_character(own.id)
+    sheet = main.page()
+    assert isinstance(sheet, CharacterSheet)
+    face = tmp_path / "face.png"
+    data = _png(4, 5)
+    face.write_bytes(data)
+    answering(main, face)
+    sheet.portrait.clicked()
+    page = main.page()
+    assert isinstance(page, CharacterSheet) and page.portrait.has_picture()
+    _talk_done(main)
+    hosted = storage.load_saga(running.hosted.saga.id).characters[0]
+    assert hosted.portrait == own.portrait
+    assert (storage.portraits_dir() / hosted.portrait).read_bytes() == data
+    main.end_joined()
+
+
+@pytest.mark.usefixtures("app")
+def test_a_players_seat_sends_no_portrait_for_anothers_character() -> None:
+    host = _SendingHost()
+    host.answer.set()
+    main = _sending_window(host, role=players.PLAYER)
+    try:
+        theirs = main.saga.characters[1]  # type: ignore[union-attr]
+        with pytest.raises(PictureNotKept, match="your own characters"):
+            joined.keep_picture(
+                main, PORTRAITS, character_record(theirs.id), b"\x89PNG face"
+            )
+        assert host.sends == 0
     finally:
         main.session = None
         main.close()

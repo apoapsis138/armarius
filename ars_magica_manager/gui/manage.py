@@ -117,6 +117,9 @@ class RecordControls:
     show_on_map: Callable[[str, str], None] | None = None
     #: Where the page's pictures are read from (the window's saga store).
     picture: PictureSource = picture_files.local_picture
+    #: Where a new picture is kept (the window's saga store: in a Joined
+    #: game, sent up to the host).
+    keep: picture_files.PictureKeeper = picture_files.keep_local
 
     def chapter(self, p: Palette, display: Sequence[QWidget] = ()) -> QWidget:
         return manage_chapter(self, p, display)

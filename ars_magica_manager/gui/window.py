@@ -2240,6 +2240,9 @@ class MainWindow(QMainWindow):
             self.print_pdf,
             self.show_on_map,
             self.store.picture,
+            lambda folder, record, data: joined.keep_picture(
+                self, folder, record, data
+            ),
         )
 
     def show_on_map(self, kind: str, record_id: str) -> None:

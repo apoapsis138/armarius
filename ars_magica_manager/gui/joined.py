@@ -23,7 +23,8 @@ from PySide6.QtWidgets import QDialog
 from .. import __version__, joined_games, players, undo_season, updates
 from ..joined_games import JoinedGame
 from ..models import Player, Saga
-from ..picture_files import PictureNotKept
+from ..picture_files import MAPS, PORTRAITS, PictureNotKept
+from ..remote.picture_up import SENDABLE
 from ..saga_store import LocalStore, Refreshed, RemoteStore, Saved
 from .forms import ConfirmDialog
 
@@ -94,6 +95,10 @@ SENDING_POLL_MS = 50
 #: What a player's seat is told on giving the Atlas a map: only a
 #: storyguide's seat may send one up.
 NOT_A_STORYGUIDE = "Only a storyguide may give the Atlas a map."
+#: ... and on choosing a portrait for a character they may not change.
+NOT_THEIR_CHARACTER = "You may change only your own characters' portraits."
+#: What a seat is told when the host would refuse what it sends, by kind.
+NOT_SENDABLE = {MAPS: NOT_A_STORYGUIDE, PORTRAITS: NOT_THEIR_CHARACTER}
 
 
 class _HoldInput(QObject):
@@ -125,8 +130,10 @@ class _HoldInput(QObject):
 
 def keep_picture(window: MainWindow, folder: str, record: str, data: bytes) -> str:
     """The window's PictureKeeper (picture_files.py): kept on this computer,
-    or, in a Joined game, sent up to the host from a storyguide's seat. The
-    send runs on a thread of its own while the window goes on drawing, with
+    or, in a Joined game, sent up to the host: a map from a storyguide's
+    seat, a portrait from a seat that may change its character (the host's
+    own check, picture_up.SENDABLE, so nothing it would refuse is sent;
+    NOT_SENDABLE says why). The send runs on a thread of its own while the window goes on drawing, with
     the wait cursor and a note, but takes no clicks, keys or closing, and no
     talk with the host starts meanwhile (`window.sending`): the form waiting
     on it changes the saga once it is done. PictureNotKept, saying why, as
@@ -134,8 +141,15 @@ def keep_picture(window: MainWindow, folder: str, record: str, data: bytes) -> s
     store = window.store
     if not isinstance(store, RemoteStore):
         return store.store_picture(folder, record, data)
-    if not is_storyguide(window.player):
-        raise PictureNotKept(NOT_A_STORYGUIDE)
+    may_send = SENDABLE.get(folder)
+    player, saga = window.player, window.saga
+    if (
+        may_send is None
+        or player is None
+        or saga is None
+        or not may_send(saga, player, record)
+    ):
+        raise PictureNotKept(NOT_SENDABLE.get(folder, NOT_A_STORYGUIDE))
     application = QGuiApplication.instance()
     held = _HoldInput()
     window.sending = True

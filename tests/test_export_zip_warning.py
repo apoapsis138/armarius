@@ -55,9 +55,9 @@ def _saga(tmp_path: Path) -> Saga:
     )
     name = picture_files.store_local(picture_files.MAPS, PNG)
     atlas.add_map(saga, "The Rhine", "rhine", picture=name, width=4, height=2)
-    face = tmp_path / "face.jpg"
-    face.write_bytes(b"a face")
-    portraits.set_portrait(saga, saga.characters[0], face)
+    face = tmp_path / "face.png"
+    face.write_bytes(PNG)
+    assert portraits.set_portrait(saga, saga.characters[0], face) is None
     viewing.use(viewing.STORYGUIDE_VIEWER, saga)
     return saga
 
