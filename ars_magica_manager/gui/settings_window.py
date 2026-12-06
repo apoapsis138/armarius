@@ -52,7 +52,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import virtual_tabletop
-from . import motion, pictures, sounds
+from . import motion, pictures, season_weather, sounds
 from .choices import OwnRows, paint_choice
 from .forms import FormWindow
 from .style.frame import CLOSE
@@ -380,21 +380,7 @@ class SettingsWindow(FormWindow):
         beside.addWidget(self.brightness, 0, Qt.AlignmentFlag.AlignVCenter)
         self.column.addLayout(beside)
         self.column.addSpacing(6)
-        self.column.addWidget(
-            text("Sound and motion", p["heading"], heading_font(HEADING, p))
-        )
-        self.sounds = QCheckBox("Sounds")
-        self.sounds.setToolTip("Sounds for moments that mean something")
-        self.sounds.setChecked(sounds.enabled())
-        self.sounds.toggled.connect(self._sounds)
-        self.column.addWidget(self.sounds)
-        self.motion = QCheckBox("Reduce motion")
-        self.motion.setToolTip(
-            "Still the pages' small movements, the dial and the seal"
-        )
-        self.motion.setChecked(motion.reduced())
-        self.motion.toggled.connect(motion.set_reduced)
-        self.column.addWidget(self.motion)
+        self.sounds, self.motion, self.season_weather = self._sound_and_motion(p)
         self.column.addSpacing(6)
         self.column.addWidget(text("Preview", p["heading"], heading_font(HEADING, p)))
         self.virtual_tabletop = QCheckBox("Virtual Tabletop (Preview)")
@@ -413,6 +399,42 @@ class SettingsWindow(FormWindow):
         # Drawn again in a new theme as the arrows step through them, the
         # window keeps the selector ready for the next step.
         self.themes.setFocus()
+
+    def _sound_and_motion(self, p: Palette) -> tuple[QCheckBox, QCheckBox, QCheckBox]:
+        """The "Sound and motion" heading and its boxes: Sounds, Reduce
+        motion and Season weather, each showing its setting and turning it."""
+        self.column.addWidget(
+            text("Sound and motion", p["heading"], heading_font(HEADING, p))
+        )
+        boxes = (
+            (
+                "Sounds",
+                "Sounds for moments that mean something",
+                sounds.enabled(),
+                self._sounds,
+            ),
+            (
+                "Reduce motion",
+                "Still the pages' small movements, the dial and the seal",
+                motion.reduced(),
+                motion.set_reduced,
+            ),
+            (
+                "Season weather",
+                "The leaves, snow, petals and shimmer on the season dial",
+                season_weather.shown(),
+                season_weather.set_shown,
+            ),
+        )
+        made: list[QCheckBox] = []
+        for label, tip, on, turn in boxes:
+            box = QCheckBox(label)
+            box.setToolTip(tip)
+            box.setChecked(on)
+            box.toggled.connect(turn)
+            self.column.addWidget(box)
+            made.append(box)
+        return made[0], made[1], made[2]
 
     def chosen(self) -> str | None:
         """The name of the theme chosen in the selector."""

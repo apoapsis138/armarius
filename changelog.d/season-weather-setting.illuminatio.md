@@ -1,0 +1,1 @@
+**Season weather setting.** A new Season weather box in the Settings window, under Reduce motion, keeps the season dial turning but leaves out its leaves, snow, petals and shimmer when you untick it. It's on until you turn it off, and Armarius remembers your choice on this computer.
