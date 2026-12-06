@@ -1739,7 +1739,7 @@ SEASON_PIGMENTS: dict[str, dict[str, Any]] = {
 #: leaves in red, orange and yellow, each (fill, veins, stem); winter's
 #: snowflake and its under-stroke on a light theme; the small round
 #: flakes, white, edged blue-grey on a light theme; then spring's petals
-#: and dandelion seed, below.
+#: and dandelion seed, and summer's haze, below.
 MAPLE_LEAVES = (
     ("#D9432B", "#8C2318", "#7A1C1C"),
     ("#D9761F", "#8F4A12", "#7A3E10"),
@@ -1763,6 +1763,8 @@ SEED_TUFT = "#F4F1EA"
 SEED_STALK = "#D8CFAF"
 SEED_BODY = "#8C6D46"
 SEED_EDGE = "#8A8170"
+#: Summer's faint warm haze over the foot of the leaf, under its shimmer.
+HEAT_HAZE = "#F2B33D"
 
 #: Burnished gold along a gradient, (stop, colour): dark ochre, bright
 #: yellow, a white glint, and back, so the gold seems to catch the light.

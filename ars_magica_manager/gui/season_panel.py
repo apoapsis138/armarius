@@ -37,7 +37,7 @@ from ..models.common import SEASONS
 from ..models.seasons import next_season
 from . import motion, sounds
 from .medallions import ROOM, Medallion, paint_season
-from .season_weather import Weather
+from .season_weather import weather
 from .style import gilding, liveries
 from .style.ornaments import corner_flourishes
 from .style.paper import paper, shade
@@ -275,8 +275,8 @@ class SeasonDial(QWidget):
         # one's.
         dark = QColor(p["surface"]).lightnessF() < 0.5
         self._weather = (
-            Weather(self.wheel[0][0], dark, scale),
-            Weather(self.season, dark, scale),
+            weather(self.wheel[0][0], dark, scale),
+            weather(self.season, dark, scale),
         )
 
     def _render(
@@ -371,17 +371,27 @@ class SeasonDial(QWidget):
         painter.setOpacity(self.shown)
         painter.fillRect(self.rect(), shade(self.p["shadow"], 110))
         card = self.card()
-        gilding.gilt_leaf(painter, card, self.p)
-        # The old weather gives way to the new as the wheel turns.
+        # The old weather gives way to the new as the wheel turns; the
+        # leaf is seen through both (summer's shimmer ripples it).
         old, new = self._weather
         name = self._name_box(card)
-        old.paint(painter, card, self.ms, 1 - self.turned, name, self.revealed)
-        new.paint(painter, card, self.ms, self.turned, name, self.revealed)
-        centre = QPointF(card.center().x(), card.top() + card.height() * 0.45)
-        painter.setOpacity(self.shown * (1 - self.revealed))
-        self._paint_wheel(painter, centre)
-        painter.setOpacity(self.shown * self.revealed)
-        self._paint_featured(painter, centre, card)
+        old_part, new_part = 1 - self.turned, self.turned
+
+        def paint_leaf(g: QPainter) -> None:
+            g.setOpacity(self.shown)
+            gilding.gilt_leaf(g, card, self.p)
+            old.paint(g, card, self.ms, old_part, name, self.revealed)
+            new.paint(g, card, self.ms, new_part, name, self.revealed)
+            centre = QPointF(card.center().x(), card.top() + card.height() * 0.45)
+            g.setOpacity(self.shown * (1 - self.revealed))
+            self._paint_wheel(g, centre)
+            g.setOpacity(self.shown * self.revealed)
+            self._paint_featured(g, centre, card)
+
+        def through_new(g: QPainter) -> None:
+            new.through(g, card, self.ms, new_part, name, self.revealed, paint_leaf)
+
+        old.through(painter, card, self.ms, old_part, name, self.revealed, through_new)
         painter.end()
 
     def places(self) -> list[tuple[float, float, Season]]:

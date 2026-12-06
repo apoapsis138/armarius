@@ -1,15 +1,20 @@
 """The seasons' weather on the season dial's gilt leaf: spring's
 dandelion seeds and petals, autumn's maple leaves and winter's snow,
 drifting from upper right to lower left (the way the wheel turns),
-clipped to the leaf and fainter where they pass over the season's name.
+clipped to the leaf and fainter where they pass over the season's name;
+and summer's heat shimmer, rippling the lower leaf.
 
-`WEATHER` keys each season to the shapes that fall in it; a season with
-none (summer, for now) has no weather. Each shape is drawn
-once to a picture when the dial opens, as its medallions are, then
-placed, turned and faded on every frame. Each shape gets its share of
-the pieces by weight; how they are mixed and where each piece is come
-from a random draw seeded by the season, so the dial looks the same at
-a given moment every time it turns.
+`WEATHER` keys each season to its weather: the shapes that Fall in it,
+or a Shimmer. Each makes itself ready for one dial (`weather`), and the
+dial draws whichever it is the same way: `paint` lays it over the leaf's
+paper, and `through` draws the leaf's painting through it (a falling
+weather leaves it as it is; the shimmer ripples it).
+
+Each falling shape is drawn once to a picture when the dial opens, as
+its medallions are, then placed, turned and faded on every frame. Each
+shape gets its share of the pieces by weight; how they are mixed and
+where each piece is come from a random draw seeded by the season, so the
+dial looks the same at a given moment every time it turns.
 """
 
 from __future__ import annotations
@@ -19,12 +24,23 @@ import random
 from collections.abc import Callable
 from dataclasses import dataclass
 from itertools import accumulate
+from typing import Protocol
 
-from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QImage,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+)
 
 from ..models import Season
 from ..style.palettes import (
+    HEAT_HAZE,
     MAPLE_LEAVES,
     PETALS,
     SEED_BODY,
@@ -61,8 +77,12 @@ FULL_LEAF = 440.0
 BORDER = 14.0
 #: How much fainter a piece is over the season's name, once it is shown.
 HUSH = 0.65
+#: How tall each strip of the shimmering leaf is, in device pixels.
+STRIP = 2
 
 Draw = Callable[[QPainter, bool], None]
+#: Paints the leaf's painting: the leaf and all on it.
+Leaf = Callable[[QPainter], None]
 
 
 @dataclass(frozen=True)
@@ -237,14 +257,229 @@ def _seed(painter: QPainter, dark: bool) -> None:
     painter.drawPath(body)
 
 
-#: Each season's weather: the shapes that fall in it.
-WEATHER: dict[Season, tuple[Shape, ...]] = {
-    "Spring": (
-        Shape(_seed, 24, 36, weight=2, rock=18),
-        *(Shape(_petal(*shades), 9, 13) for shades in PETALS),
+class Weather(Protocol):
+    """A season's weather made ready for one dial, drawn `ms` into the
+    dial's run on the gilt `leaf` at `opacity` (0 to 1, as it comes and
+    goes with the turn), and fainter by `hush` (0 to 1) over the season's
+    `name`."""
+
+    def paint(
+        self,
+        painter: QPainter,
+        leaf: QRectF,
+        ms: float,
+        opacity: float,
+        name: QRectF,
+        hush: float,
+    ) -> None:
+        """Lay the weather over the leaf's paper."""
+        ...
+
+    def through(
+        self,
+        painter: QPainter,
+        leaf: QRectF,
+        ms: float,
+        opacity: float,
+        name: QRectF,
+        hush: float,
+        inside: Leaf,
+    ) -> None:
+        """Draw the leaf's painting, `inside`, as seen through the weather."""
+        ...
+
+
+@dataclass(frozen=True)
+class Shimmer:
+    """Heat rising from the foot of the leaf: the whole leaf, frame and
+    all, ripples sideways in waves `wave` pixels apart that climb `rise`
+    pixels a second, swinging up to `swing` pixels at the foot and `still`
+    of that at the top, over a warm haze that deepens to `haze` (of 255)
+    at the foot. Sizes are for a full-size leaf; a smaller one shrinks
+    them with it. Nothing falls."""
+
+    swing: float = 3.0
+    still: float = 0.15
+    wave: float = 44.0
+    rise: float = 34.0
+    haze: int = 38
+
+    def ready(self, season: Season, dark: bool, scale: float) -> Shimmer:
+        """The shimmer for one dial: nothing to draw ahead."""
+        return self
+
+    def _room(self, leaf: QRectF, scale: float) -> int:
+        """How far, in device pixels at `scale`, the leaf's rows may swing."""
+        return math.ceil(self.swing * min(1.0, leaf.width() / FULL_LEAF) * scale) + 1
+
+    def _area(self, leaf: QRectF, scale: float) -> QRect:
+        """What shimmers: the leaf, with room either side for its edges to
+        swing into, in whole device pixels at `scale`, so the strips laid
+        on it meet the rest exactly."""
+        if leaf.isEmpty():
+            return QRect()
+        room = self._room(leaf, scale)
+        left = math.floor(leaf.left() * scale) - room
+        right = math.ceil(leaf.right() * scale) + room
+        first, last = math.floor(leaf.top() * scale), math.ceil(leaf.bottom() * scale)
+        return QRect(left, first, right - left, last - first)
+
+    def paint(
+        self,
+        painter: QPainter,
+        leaf: QRectF,
+        ms: float,
+        opacity: float,
+        name: QRectF,
+        hush: float,
+    ) -> None:
+        if opacity <= 0 or self.haze <= 0 or leaf.isEmpty():
+            return
+        # Deepening towards the foot.
+        haze = QLinearGradient(leaf.topLeft(), leaf.bottomLeft())
+        warm = QColor(HEAT_HAZE)
+        warm.setAlpha(0)
+        haze.setColorAt(0.0, warm)
+        warm.setAlpha(round(self.haze * opacity))
+        haze.setColorAt(1.0, warm)
+        painter.fillRect(leaf, haze)
+
+    def swing_at(self, leaf: QRectF, y: float, ms: float) -> float:
+        """How far the row at `y` swings sideways `ms` into the run, in
+        pixels at full strength: a little at the top, most at the foot."""
+        if leaf.height() <= 0 or leaf.width() <= 0:
+            return 0.0
+        down = min(1.0, max(0.0, (y - leaf.top()) / leaf.height()))
+        depth = self.still + (1.0 - self.still) * down**3
+        fit = min(1.0, leaf.width() / FULL_LEAF)
+        # Two waves, the second shorter and quicker, so the ripple never
+        # looks like one regular wave; the phase grows downwards, so the
+        # crests climb.
+        climbed = y - leaf.top() + self.rise * fit * ms / 1000
+        across = 0.7 * math.sin(
+            math.tau * climbed / (self.wave * fit)
+        ) + 0.3 * math.sin(math.tau * 1.7 * climbed / (self.wave * fit) + 1.3)
+        return self.swing * fit * depth * across
+
+    def through(
+        self,
+        painter: QPainter,
+        leaf: QRectF,
+        ms: float,
+        opacity: float,
+        name: QRectF,
+        hush: float,
+        inside: Leaf,
+    ) -> None:
+        scale = _scale(painter)
+        area = self._area(leaf, scale)
+        if opacity <= 0 or area.isEmpty():
+            inside(painter)
+            return
+        shown = _logical(area, scale)
+        # All but the leaf drawn straight on, as it is (the wheel may reach
+        # past the leaf in a small window).
+        painter.save()
+        painter.setClipPath(
+            _without(
+                QRectF(-EVERYWHERE, -EVERYWHERE, 2 * EVERYWHERE, 2 * EVERYWHERE), shown
+            ),
+            Qt.ClipOperation.IntersectClip,
+        )
+        inside(painter)
+        painter.restore()
+        # The leaf drawn to a picture, with room either side for the swing,
+        # and laid back in strips STRIP device pixels tall, each moved
+        # sideways by whole device pixels so it is never blurred.
+        room = self._room(leaf, scale)
+        picture = QImage(
+            area.width() + 2 * room,
+            area.height(),
+            QImage.Format.Format_ARGB32_Premultiplied,
+        )
+        picture.fill(Qt.GlobalColor.transparent)
+        picture.setDevicePixelRatio(scale)
+        drawn = QPainter(picture)
+        drawn.setRenderHints(painter.renderHints())
+        drawn.setOpacity(painter.opacity())
+        drawn.translate(-(area.left() - room) / scale, -area.top() / scale)
+        inside(drawn)
+        drawn.end()
+        painter.save()
+        # The picture already carries the dial's fade.
+        painter.setOpacity(1.0)
+        painter.setClipRect(shown, Qt.ClipOperation.IntersectClip)
+        for row in range(0, area.height(), STRIP):
+            tall = min(STRIP, area.height() - row)
+            y = (area.top() + row + tall / 2) / scale
+            dx = round(self.swing_at(leaf, y, ms) * opacity * scale)
+            dx = max(-room, min(room, dx))
+            painter.drawImage(
+                QRectF(
+                    shown.left(),
+                    (area.top() + row) / scale,
+                    shown.width(),
+                    tall / scale,
+                ),
+                picture,
+                QRectF(room - dx, row, area.width(), tall),
+            )
+        painter.restore()
+
+
+#: Far enough every way to hold all the dial draws.
+EVERYWHERE = 100_000.0
+
+
+def _scale(painter: QPainter) -> float:
+    """The scale of the pixels `painter` draws to (a window's backing
+    store, or the picture a window is rendered to), not the window's own."""
+    engine = painter.paintEngine()
+    target = engine.paintDevice() if engine is not None else None
+    return (target or painter.device()).devicePixelRatioF()
+
+
+def _logical(pixels: QRect, scale: float) -> QRectF:
+    """A rectangle of device pixels at `scale`, in the painter's units."""
+    return QRectF(
+        pixels.left() / scale,
+        pixels.top() / scale,
+        pixels.width() / scale,
+        pixels.height() / scale,
+    )
+
+
+def _without(outer: QRectF, hole: QRectF) -> QPainterPath:
+    """The rectangle `outer` with `hole` cut out of it."""
+    whole, cut = QPainterPath(), QPainterPath()
+    whole.addRect(outer)
+    cut.addRect(hole)
+    return whole.subtracted(cut)
+
+
+@dataclass(frozen=True)
+class Fall:
+    """The shapes that fall in a season's weather (none, for a season
+    with none)."""
+
+    shapes: tuple[Shape, ...] = ()
+
+    def ready(self, season: Season, dark: bool, scale: float) -> Falling:
+        """The fall made ready for one dial: see Falling."""
+        return Falling(self.shapes, season, dark, scale)
+
+
+#: Each season's weather: the shapes that fall in it, or summer's shimmer.
+WEATHER: dict[Season, Fall | Shimmer] = {
+    "Spring": Fall(
+        (
+            Shape(_seed, 24, 36, weight=2, rock=18),
+            *(Shape(_petal(*shades), 9, 13) for shades in PETALS),
+        )
     ),
-    "Autumn": tuple(Shape(_maple(*shades), 16, 27) for shades in MAPLE_LEAVES),
-    "Winter": (Shape(_flake, 18, 30), Shape(_round_flake, 6, 10, weight=2)),
+    "Summer": Shimmer(),
+    "Autumn": Fall(tuple(Shape(_maple(*shades), 16, 27) for shades in MAPLE_LEAVES)),
+    "Winter": Fall((Shape(_flake, 18, 30), Shape(_round_flake, 6, 10, weight=2))),
 }
 
 
@@ -298,13 +533,21 @@ def _art(shape: Shape, dark: bool, scale: float) -> QPixmap:
     return art
 
 
-class Weather:
-    """`season`'s weather made ready for one dial: its shapes drawn for a
-    dark theme or a light one at the screen's `scale`, and its pieces
-    placed. A season with no weather draws nothing."""
+def weather(season: Season, dark: bool, scale: float) -> Weather:
+    """`season`'s weather made ready for one dial, on a dark theme or a
+    light one at the screen's `scale`."""
+    return WEATHER.get(season, Fall()).ready(season, dark, scale)
 
-    def __init__(self, season: Season, dark: bool, scale: float) -> None:
-        self.shapes = WEATHER.get(season, ())
+
+class Falling:
+    """`season`'s falling `shapes` made ready for one dial: drawn for a
+    dark theme or a light one at the screen's `scale`, and their pieces
+    placed. With no shapes, nothing falls."""
+
+    def __init__(
+        self, shapes: tuple[Shape, ...], season: Season, dark: bool, scale: float
+    ) -> None:
+        self.shapes = shapes
         self.art = [_art(shape, dark, scale) for shape in self.shapes]
         draw = random.Random(season)
         # Every shape its share, mixed so none always lies under the rest.
@@ -343,7 +586,10 @@ class Weather:
         base = painter.opacity()
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-        painter.setClipRect(leaf.adjusted(BORDER, BORDER, -BORDER, -BORDER))
+        painter.setClipRect(
+            leaf.adjusted(BORDER, BORDER, -BORDER, -BORDER),
+            Qt.ClipOperation.IntersectClip,
+        )
         for piece in self.pieces:
             fallen = FALL * fit * piece.speed * seconds
             x = (piece.x * room.width() - DRIFT * fallen) % room.width()
@@ -369,3 +615,16 @@ class Weather:
             )
             painter.restore()
         painter.restore()
+
+    def through(
+        self,
+        painter: QPainter,
+        leaf: QRectF,
+        ms: float,
+        opacity: float,
+        name: QRectF,
+        hush: float,
+        inside: Leaf,
+    ) -> None:
+        """Falling weather leaves the leaf's painting as it is."""
+        inside(painter)
