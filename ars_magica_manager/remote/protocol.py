@@ -42,7 +42,8 @@ from .limits import RateLimiter
 #: `dice` and `answer`; `face` on each `form_die` of an entered roll),
 #: which an older host would refuse as out of shape, and is told to wait
 #: past its pictures' limit (`picture_refused`), which an older seat
-#: couldn't read; and a storyguide's seat sends a new map up to the host
+#: couldn't read; and a seat sends a new picture up to the host, a
+#: storyguide's a map and any seat a portrait of a character it may change
 #: (`picture_up`, picture_up.py).
 #: It rises at most once between releases: 4 shipped in 4.16.0; 5 has
 #: never shipped.

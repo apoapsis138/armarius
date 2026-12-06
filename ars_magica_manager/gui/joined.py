@@ -171,7 +171,18 @@ def keep_picture(window: MainWindow, folder: str, record: str, data: bytes) -> s
         window.sending = False
         if window.note.text() == SENDING_PICTURE:
             window.note.hide()
-    return future.result()
+    try:
+        return future.result()
+    except PictureNotKept as refused:
+        # start-up: as join_game.
+        from ..remote.client import NOT_TAKEN
+
+        if refused.why == NOT_TAKEN:
+            # The host's saga moved on since this seat read it: read it at
+            # the next tick, so a second try meets the seat's own check
+            # (`sendable.refused`) rather than another refusal and strike.
+            window.last_asked = 0.0
+        raise
 
 
 def join_game(window: MainWindow) -> None:

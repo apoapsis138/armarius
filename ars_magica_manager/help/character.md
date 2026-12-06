@@ -48,8 +48,9 @@ so every seat sees it and no copy stays on your computer. While it goes
 the window says it is sending the picture to the host. A player may
 choose portraits for their own characters only, and a storyguide for the
 characters they run. If the host doesn't take it, the portrait stays as
-it was and you're told why: too large, not a picture, or not yours to
-send now, when the character changed hands since you last saw the saga.
+it was and you're told why, for example that it is too large, or that
+it isn't yours to send now because the saga changed since you last saw
+it. Then the app reads the host's saga again.
 
 With no portrait, the frame shows the House symbol. A hedge wizard has
 their tradition's symbol instead, the first of their traditions if they

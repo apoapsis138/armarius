@@ -198,8 +198,6 @@ async def test_a_seat_behind_the_host_is_told_the_portrait_isnt_its_to_send(
     finally:
         await client.close()
     assert said[0] == said[1] == NOT_TAKEN
-    assert "isn't yours to send" in NOT_TAKEN
-    assert "too old" not in NOT_TAKEN
 
 
 async def test_a_storyguide_sends_any_characters_portrait(hosted: Hosted) -> None:

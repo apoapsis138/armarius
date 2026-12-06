@@ -68,14 +68,15 @@ HEARTBEAT = 5.0
 UPLOAD_WINDOW = 16
 #: What a seat is told when the host refuses a picture outright. Every
 #: host a seat greets takes pictures (`hello` turns away any older), and
-#: the seat asks first as the host asks (picture_up.SENDABLE), so it means
-#: the host's saga moved on since this seat read it: the character given
-#: to another Player or gone, or the storyguide now a player. Worded as a
-#: refused change is, naming neither cause, so a hidden character can't
-#: be told from a removed one.
+#: the seat asks first as the host asks (picture_up.SENDABLE), so in
+#: practice it means the host's saga moved on since this seat read it: the
+#: character given to another Player or gone, or the storyguide now a
+#: player. Worded as a refused change is (MainWindow.refused) and naming no
+#: cause, so a hidden character can't be told from a removed one; the seat
+#: then reads the host's saga at once (joined.keep_picture).
 NOT_TAKEN = (
     "The host didn't take that picture: it isn't yours to send now. "
-    "The saga may have changed since you last saw it."
+    "The saga may have changed since you last saw it; it is read again now."
 )
 
 

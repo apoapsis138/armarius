@@ -49,6 +49,7 @@ from ars_magica_manager.picture_files import (
 )
 from ars_magica_manager.remote import identity as ident
 from ars_magica_manager.remote.bridge import LoopThread
+from ars_magica_manager.remote.client import NOT_TAKEN
 from ars_magica_manager.remote.host import PATH
 from ars_magica_manager.remote.invites import encode_invite
 from ars_magica_manager.remote.seat_session import SeatSession
@@ -698,6 +699,29 @@ def test_a_map_the_host_refuses_says_why() -> None:
         with pytest.raises(PictureNotKept, match="storyguide"):
             joined.keep_picture(main, MAPS, "saga", b"\x89PNG map")
         assert not main.sending
+    finally:
+        main.session = None
+        main.close()
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize(
+    ("why", "read_due"), [(NOT_TAKEN, True), ("Too large.", False)]
+)
+def test_a_picture_not_the_seats_to_send_asks_for_the_hosts_saga_at_once(
+    why: str, read_due: bool
+) -> None:
+    """The host's saga moved on since this seat read it: the next tick reads
+    it, so the seat's own check refuses a second try with its own words
+    instead of sending it again."""
+    host = _SendingHost(refuse=why)
+    host.answer.set()
+    main = _sending_window(host)
+    main.last_asked = time.monotonic()
+    try:
+        with pytest.raises(PictureNotKept):
+            joined.keep_picture(main, MAPS, "saga", b"\x89PNG map")
+        assert (time.monotonic() - main.last_asked >= joined.ASK_EVERY) is read_due
     finally:
         main.session = None
         main.close()
