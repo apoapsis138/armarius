@@ -173,7 +173,7 @@ The [Treasury](help:tab-cov-economics) chapter shows a year's finances, with the
 3. **Improve a source.** To apply a year's Income Modification, click the source and then **Improve**. Pick the Annual Improvement Effect, check the Projected Income, and choose Commit.
 4. **Settle a contested source.** A contested source shows a red **!** and gives nothing. Once a story settles it, click it and then **Settle**.
 5. **Type the costs.** On [Yearly Expenditure](help:section-eco-expenditure), click Tithes, Inflation or Sundry and then **Edit** to type it. The other rows are worked out, and Edit on them edits only their note.
-6. **Type the savings.** On [Cost Savings](help:section-eco-savings), laborers' and craftspeople's savings come from the Covenfolk chapter. Click Magic and then **Edit** to type its savings. **Craft by Craft** shows what each craft is worth against its cap.
+6. **Type the savings.** On [Cost Savings](help:section-eco-savings), laborers' and craftspeople's savings come from the Covenfolk chapter. Click Magic and then **Edit** to choose the work each device does and type the Rituals cast. **Craft by Craft** shows what each craft is worth against its cap.
 7. **Buy something.** Go to [The Year's Purchases](help:section-eco-purchases). **Buy from Goods** picks from the Goods catalog, and **Add** enters anything else, with the price from Covenants p. 71. It all goes onto Sundry, and into the Diary when the year closes. Add what you bought to Inventory yourself.
 
 **At the end of each year,** see [Winter and the end of the year](help:guide-seasons-winter).

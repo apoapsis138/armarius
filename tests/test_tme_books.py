@@ -17,6 +17,7 @@ from ars_magica_manager.models import (
     Character,
     Characteristics,
     Covenant,
+    DeviceWork,
     Economics,
     EnchantedDevice,
     Inhabitant,
@@ -451,13 +452,13 @@ def test_the_magic_row_adds_devices_rituals_grain_and_the_typed_figure():
     saga, covenant = _covenant_saga()
     economics = covenant.economics
     assert _magic(saga, covenant).savings == 0
-    economics.saving_devices = ["baker"]
+    economics.device_work = {"baker": DeviceWork("labor")}
     economics.ritual_magnitudes = 4
     economics.magic_savings = 2
     row = _magic(saga, covenant)
     # Elfin Baker 4 magnitudes + Ritual 4 x 5 + 2 typed.
     assert row.savings == 26
-    assert "Elfin Oven, 4 magnitude(s) 4" in row.basis
+    assert "Elfin Oven, 4 magnitude(s), within half the Provisions" in row.basis
     points = eco.summarize(saga, covenant).inhabitant_points
     economics.magic_grain = tb.year_need(points)
     with_grain = _magic(saga, covenant)
@@ -479,45 +480,42 @@ def test_magic_doing_laborers_work_shares_their_half_of_the_provisions():
     saga, covenant = _covenant_saga()
     covenant.inhabitants.clear()
     economics = covenant.economics
-    economics.saving_devices = ["baker"]
-    economics.ritual_magnitudes = 4
+    economics.device_work = {"baker": DeviceWork("labor")}
     summary = eco.summarize(saga, covenant)
     provisions = next(r for r in summary.expenditure if r.key == "provisions")
     row = _magic(saga, covenant)
-    # The oven's 4 and the Rituals' 20 are cut to half the Provisions
-    # (Covenants p. 67).
+    # The oven's 4 are cut to half the Provisions (Covenants p. 67).
     assert row.savings <= provisions.first / 2 + 1
     assert "over half the Provisions with the laborers" in row.basis
+    work = tb.MagicWork("half the Provisions", 5, (("Plough", 8),))
     working = tb.magic_savings(
         2,
-        [],
+        [work],
         4,
         points=0,
         grain=0,
         care="Covered only",
         share="Half",
         provisions_room=0,
-        labor_room=5,
     )
-    # The typed 2 isn't capped; the Rituals' 20 are, to 5.
-    assert working.total == 7
+    # The typed 2 and the Rituals' 20 aren't capped; the plough's 8 are, to 5.
+    assert working.total == 27
 
 
-def test_the_magic_row_s_form_marks_devices():
+def test_the_magic_row_s_form_has_each_device_s_work():
     saga, covenant = _covenant_saga()
     row = _magic(saga, covenant)
     fields = covenant_forms.economics_row_fields(covenant, "savings", row, saga)
     keys = [f.key for f in fields]
     assert keys[:2] == ["_n", "magic_savings"]
-    assert {"saves__baker", "saves__wand", "magic_grain", "grain_care"} <= set(keys)
-    assert "saves__baker" not in [
+    assert {"work__baker", "work__wand", "magic_grain", "grain_care"} <= set(keys)
+    assert "work__baker" not in [
         f.key for f in covenant_forms.economics_row_fields(covenant, "savings", row)
     ]
-    covenant.economics.saving_devices = ["gone"]
     values = {f.key: f.value for f in fields if f.kind != "info"}
-    values.update({"saves__baker": True, "ritual_magnitudes": 2})
+    values.update({"work__baker": "labor", "ritual_magnitudes": 2})
     eco.apply_row_edit(covenant.economics, "magic", values)
-    assert covenant.economics.saving_devices == ["gone", "baker"]
+    assert covenant.economics.device_work == {"baker": DeviceWork("labor")}
     assert covenant.economics.ritual_magnitudes == 2
 
 

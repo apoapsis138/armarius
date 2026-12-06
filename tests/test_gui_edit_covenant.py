@@ -27,7 +27,14 @@ from ars_magica_manager.gui.markup_html import plain
 from ars_magica_manager.gui.style.frame import SCREEN_SHARE
 from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import CovenantDiaryEntry, IncomeSource, Possession
+from ars_magica_manager.models import (
+    CovenantDiaryEntry,
+    DeviceWork,
+    EnchantedDevice,
+    IncomeSource,
+    InstilledEffect,
+    Possession,
+)
 
 
 @pytest.fixture(scope="module")
@@ -161,6 +168,43 @@ def test_editing_loyalty_and_a_source_of_income(app):
     controls["Edit"].click()
     assert asked[0].windowTitle() == "Edit Tolls"
     assert [s.income for s in _saved(window).economics.income_sources] == [40, 15]
+
+
+def test_the_magic_row_chooses_the_work_each_device_does(app):
+    saga = _sample_saga_with_covenant()
+    saga.enchanted_devices.append(
+        EnchantedDevice(
+            "oven",
+            "Oven",
+            holder_kind="covenant",
+            holder_id=saga.covenants[0].id,
+            effects=[InstilledEffect("e-oven", "The Elfin Baker", level=20)],
+        )
+    )
+    window = _window(saga)
+    page = _page(window)
+    page.codex.open_chapter("Treasury")
+    table = page.tables["savings"]
+    magic = next(
+        r for r in range(table.model().rowCount())
+        if table.model().index(r, 0).data() == "Magic"
+    )  # fmt: skip
+    table.setCurrentIndex(table.model().index(magic, 0))
+    seen: list[bool] = []
+
+    def choose(dialog: FieldsDialog, key: str) -> None:
+        # Its craft and the cost it saves show only for their kind of work.
+        seen.append(dialog.rows["craft__oven"][1].isHidden())
+        dialog.set_value(key, "direct")
+        seen.append(dialog.rows["direct__oven"][1].isHidden())
+
+    asked = answering(window, {"work__oven": choose, "direct__oven": "Consumables"})
+    section_buttons(page, "Cost Savings")["Edit"].click()
+    assert asked[0].windowTitle() == "Edit Magic"
+    assert seen == [True, False]
+    assert _saved(window).economics.device_work == {
+        "oven": DeviceWork("direct", saves="Consumables")
+    }
 
 
 def test_a_book_is_added_to_the_library_and_a_chosen_one_deleted(app):

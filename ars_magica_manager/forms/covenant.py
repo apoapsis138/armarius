@@ -50,6 +50,7 @@ from ..models import (
     BOON_HOOK_DETAIL,
     BOON_HOOK_RESOURCE,
     BREAD_SHARES,
+    DEVICE_WORK_KINDS,
     GRAIN_CARE,
     INCOME_TYPE_DEFAULTS,
     INCOME_TYPES,
@@ -59,6 +60,9 @@ from ..models import (
     Covenant,
     CovenantBoonHookDef,
     CovenantDiaryEntry,
+    DeviceWork,
+    DeviceWorkKind,
+    EnchantedDevice,
     GoodDef,
     IncomeSource,
     Possession,
@@ -904,24 +908,74 @@ def economics_row_fields(
     return fields
 
 
-def magic_savings_fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
-    """The Magic row's own figures (Covenants p. 67; Transforming Mythic
-    Europe pp. 120-121): which of the covenant's devices do covenfolk's
-    work, the magnitudes of Ritual spells cast for it this year, and its
-    store of grain made by magic."""
-    economics = covenant.economics
-    chosen = set(economics.saving_devices)
-    fields = [
+#: What each kind of work is called on the Magic row's form.
+_WORK_NAMES: dict[DeviceWorkKind, str] = {
+    "labor": "Laborers' work",
+    "craft": "A craft's work",
+    "direct": "Saves a category directly",
+}
+
+#: A device's "work it does" choices on the Magic row's form.
+_WORK_CHOICES: list[tuple[str, str]] = [("None", eco.NO_WORK)] + [
+    (_WORK_NAMES[kind], kind) for kind in DEVICE_WORK_KINDS
+]
+
+
+def _device_work_fields(
+    device: EnchantedDevice, work: DeviceWork | None, crafts: list[tuple[str, str]]
+) -> list[DialogField]:
+    """One device's work on the Magic row's form: the kind of work, then
+    the craft or the cost it saves, shown only for that kind."""
+    key = eco.WORK_PREFIX + device.id
+    kind = work.kind if work else eco.NO_WORK
+    offered = [value for _, value in crafts]
+    craft = eco.craft_choice(work) if work and work.kind == "craft" else ""
+    if craft not in offered:
+        craft = offered[0]
+    saves = work.saves if work and work.kind == "direct" else "Consumables"
+    return [
         DialogField(
-            eco.SAVES_PREFIX + device.id,
-            f"{escape(device.name)} does covenfolk's work",
-            "check",
-            device.id in chosen,
+            key,
+            f"{escape(device.name)}: work it does",
+            "select",
+            kind,
+            options=_WORK_CHOICES,
             hint=f"{tme_books.device_magnitudes(device)} magnitude(s): a pound "
             "each a year (Covenants p. 67).",
-        )
-        for device in eco.covenant_devices(saga, covenant)
+        ),
+        DialogField(
+            eco.CRAFT_PREFIX + device.id,
+            "Its craft",
+            "select",
+            craft,
+            options=crafts,
+            hint="Shares the craft's limit with its craftspeople.",
+            show_if=lambda v: v.get(key) == "craft",
+        ),
+        DialogField(
+            eco.DIRECT_PREFIX + device.id,
+            "The cost it saves",
+            "select",
+            saves,
+            options=eco.saved_cost_choices(),
+            hint="At most the whole cost.",
+            show_if=lambda v: v.get(key) == "direct",
+        ),
     ]
+
+
+def magic_savings_fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
+    """The Magic row's own figures (Covenants p. 67; Transforming Mythic
+    Europe pp. 120-121): the work each of the covenant's devices does for
+    its covenfolk, the magnitudes of Ritual spells cast for it this year,
+    and its store of grain made by magic."""
+    economics = covenant.economics
+    crafts = eco.craft_choices(saga, covenant)
+    fields: list[DialogField] = []
+    for device in eco.covenant_devices(saga, covenant):
+        fields += _device_work_fields(
+            device, economics.device_work.get(device.id), crafts
+        )
     fields += [
         DialogField(
             "ritual_magnitudes",

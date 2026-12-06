@@ -493,9 +493,34 @@ def device_magnitudes(device: EnchantedDevice) -> int:
     )
 
 
+@dataclass(frozen=True)
+class MagicWork:
+    """Items doing one kind of covenfolk's work under one limit (Covenants
+    p. 67: they "may be treated as" the laborers or craftsmen whose work
+    they do, or save a cost directly): each item's name and magnitudes, the
+    pounds the limit leaves them (`room`), how the limit is named ("half the
+    Provisions with the laborers") and, when what the cost has left cuts
+    them sooner than their limit, how that cut is named (`over`)."""
+
+    limit: str
+    room: float
+    items: tuple[tuple[str, int], ...]
+    over: str = ""
+
+    @property
+    def worth(self) -> int:
+        """A pound a magnitude of each item, before the limit."""
+        return ITEM_POUNDS * sum(mags for _, mags in self.items)
+
+    @property
+    def saves(self) -> float:
+        """What the items save within the limit."""
+        return min(float(self.worth), max(0.0, self.room))
+
+
 def magic_savings(
     typed: int,
-    devices: list[EnchantedDevice],
+    works: list[MagicWork],
     ritual_magnitudes: int,
     *,
     points: int,
@@ -503,25 +528,30 @@ def magic_savings(
     care: str,
     share: str,
     provisions_room: float,
-    labor_room: float | None = None,
 ) -> Breakdown:
     """The Magic row of the Cost Savings: the pounds typed, a pound a
-    magnitude of each item doing covenfolk's work, five a magnitude of the
-    Ritual spells cast this year, and the bread a store of magical grain
-    saves while it lasts the year (no more than the Provisions still
-    bought). The items and Rituals do laborers' work, so together they
-    save at most `labor_room`, what the laborers' limit leaves (half the
-    Provisions, less the laborers' own saving; Covenants p. 67)."""
+    magnitude of each item doing covenfolk's work within the limit of the
+    work it does, five a magnitude of the Ritual spells cast this year
+    (approximately, at the storyguide's discretion: the typed pounds
+    adjust it), and the bread a store of magical grain saves while it
+    lasts the year (no more than the Provisions still bought)."""
     lines: list[Line] = []
     if typed:
         lines.append(Line("entered", typed))
-    for device in devices:
-        mags = device_magnitudes(device)
-        if mags:
+    for work in works:
+        lines += [
+            Line(
+                f"{name}, {mags} magnitude(s), within {work.limit}",
+                ITEM_POUNDS * mags,
+                source=SAVINGS_SOURCE,
+            )
+            for name, mags in work.items
+        ]
+        if work.saves < work.worth:
             lines.append(
                 Line(
-                    f"{device.name}, {mags} magnitude(s)",
-                    ITEM_POUNDS * mags,
+                    f"over {work.over or work.limit}",
+                    work.saves - work.worth,
                     source=SAVINGS_SOURCE,
                 )
             )
@@ -530,15 +560,6 @@ def magic_savings(
             Line(
                 f"Ritual spells, {ritual_magnitudes} magnitude(s)",
                 RITUAL_POUNDS * ritual_magnitudes,
-                source=SAVINGS_SOURCE,
-            )
-        )
-    labor = sum(line.amount or 0 for line in lines[1 if typed else 0 :])
-    if labor_room is not None and labor > max(0.0, labor_room):
-        lines.append(
-            Line(
-                "over half the Provisions with the laborers",
-                max(0.0, labor_room) - labor,
                 source=SAVINGS_SOURCE,
             )
         )

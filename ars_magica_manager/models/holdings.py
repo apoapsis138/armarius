@@ -561,6 +561,25 @@ class Purchase:
     note: str = ""
 
 
+#: The work a covenant's enchanted device does for its covenfolk
+#: (Covenants p. 67): a laborer's, a craftsman's, or a cost saved directly.
+DeviceWorkKind = Literal["labor", "craft", "direct"]
+DEVICE_WORK_KINDS: tuple[DeviceWorkKind, ...] = get_args(DeviceWorkKind)
+
+
+@dataclass
+class DeviceWork:
+    """What one covenant device does for the covenfolk, so the limit its
+    saving falls under: the laborers', its craft's (`field_of_work` and the
+    `craft` it shares with the craftspeople, "" for a craft of its own), or
+    the category of cost it `saves` directly."""
+
+    kind: DeviceWorkKind = "labor"
+    field_of_work: CraftField = "None"
+    craft: str = ""
+    saves: CraftField = "None"
+
+
 @dataclass
 class Economics:
     """What is stored for the covenant's Economics tab. Every figure that can be
@@ -587,11 +606,12 @@ class Economics:
     #: Free-text notes by row key ("buildings", "laborers"...).
     notes: dict[str, str] = field(default_factory=dict)
     # Technological savings (Transforming Mythic Europe pp. 120-121): the
-    # covenant's enchanted devices doing covenfolk's work (device ids),
-    # the magnitudes of Ritual spells cast for it this year, and a store of
-    # grain made by magic (bushels), how it is kept and how much of the
-    # provisions is bread.
-    saving_devices: list[str] = field(default_factory=list)
+    # work each of the covenant's enchanted devices does for its covenfolk
+    # (by device id; a device not here does none), the magnitudes of
+    # Ritual spells cast for it this year, and a store of grain made by
+    # magic (bushels), how it is kept and how much of the provisions is
+    # bread.
+    device_work: dict[str, DeviceWork] = field(default_factory=dict)
     ritual_magnitudes: int = 0
     magic_grain: int = 0
     grain_care: GrainCare = "Covered only"
@@ -602,6 +622,13 @@ class Economics:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Economics:
         d = known_fields(cls, data)
+        # Older saves ticked the devices doing covenfolk's work, all counted
+        # with the laborers: they still are.
+        old = data.get("saving_devices") or []
+        works = d.get("device_work", {d_id: {} for d_id in old})
+        d["device_work"] = {
+            d_id: DeviceWork(**known_fields(DeviceWork, w)) for d_id, w in works.items()
+        }
         d["purchases"] = [
             Purchase(**known_fields(Purchase, p)) for p in d.get("purchases", [])
         ]

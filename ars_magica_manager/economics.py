@@ -10,9 +10,9 @@ totals. Nothing here is stored; only what the user types lives in
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 from . import catalog, storage
 from . import inhabitants as inh
@@ -20,12 +20,17 @@ from . import possessions as pos
 from .covenants import contested_now, covenant_modifiers
 from .markup import aligned, escape, markdown_text, problem, todo
 from .models import (
+    CRAFT_FIELDS,
+    DEVICE_WORK_KINDS,
     INCOME_EFFECT_MULTIPLIERS,
     INCOME_TYPE_DEFAULTS,
     SANCTUM_USAGES,
     Covenant,
     CovenantBoonHookDef,
     CovenantDiaryEntry,
+    CraftField,
+    DeviceWork,
+    DeviceWorkKind,
     Economics,
     EnchantedDevice,
     IncomeSource,
@@ -33,8 +38,8 @@ from .models import (
     Modifier,
     Saga,
 )
+from .models.common import is_one_of
 from .rules import covenfolk, enchantment, grog_discipline, tme_books
-from .rules.breakdown import Breakdown
 from .rules.lab_stats import lab_characteristic_total
 from .rules.rounding import round_away_from_zero, round_down
 from .world import covenant_magi, takes_part_in_play
@@ -84,6 +89,10 @@ CRAFT_SAVINGS: dict[str, tuple[str, float]] = {
     "Weapons and Armor": ("weapons", 0.5),
     "Writing Materials": ("writing", 0.5),
 }
+#: The fields of work that save on a row, as a closed set.
+_SAVING_FIELDS: tuple[CraftField, ...] = tuple(
+    field for field in CRAFT_FIELDS if field in CRAFT_SAVINGS
+)
 
 #: Laborers may save at most half of the Provisions cost.
 LABORER_LIMIT = 0.5
@@ -300,9 +309,12 @@ def _craft_worth(
 
 
 def _craft_lines(
-    craftspeople: list[covenfolk.InhabitantEntry], costs: dict[str, float]
+    craftspeople: list[covenfolk.InhabitantEntry],
+    costs: dict[str, float],
+    devices: Mapping[tuple[str, str], list[tuple[str, int]]],
 ) -> list[CraftLine]:
-    """Each craft as Cost Savings counts it, those that save nothing too."""
+    """Each craft as Cost Savings counts it, those that save nothing too:
+    its craftspeople and the devices doing its work, under one cap."""
     row_names = {key: name for key, name, _ in _CALCULATED_ROWS}
     worth = _craft_worth(craftspeople)
     people: dict[tuple[str, str], list[str]] = {}
@@ -310,6 +322,13 @@ def _craft_lines(
         people.setdefault(_craft_of(index, entry), []).append(
             f"{entry.name or '(unnamed)'}, "
             f"{entry.responsibility or entry.linked_ability} {entry.skill_value}"
+        )
+    for key, items in devices.items():
+        people.setdefault(key, []).extend(
+            f"{name} (device), {mags} magnitude(s)" for name, mags in items
+        )
+        worth[key] = worth.get(key, 0.0) + tme_books.ITEM_POUNDS * sum(
+            mags for _, mags in items
         )
     lines = []
     for key, names in people.items():
@@ -393,9 +412,10 @@ def _labor_savings(
 #: The Magic row's rule (Covenants p. 67; Transforming Mythic Europe pp.
 #: 120-121).
 MAGIC_RULE = (
-    "1 pound a magnitude of each device doing covenfolk's work, 5 a magnitude "
-    "of each Ritual cast this year (with the laborers, at most 50% of "
-    "Provisions); bread from magical grain; and any entered"
+    "1 pound a magnitude of each device doing covenfolk's work, within that "
+    "work's limit (the laborers' 50% of Provisions, its craft's cap, or the "
+    "cost it saves); 5 a magnitude of each Ritual cast this year; bread from "
+    "magical grain; and any entered"
 )
 
 
@@ -405,48 +425,206 @@ def covenant_devices(saga: Saga, covenant: Covenant) -> list[EnchantedDevice]:
     return enchantment.held_by(saga, "covenant", covenant.id)
 
 
-def saving_devices(saga: Saga, covenant: Covenant) -> list[EnchantedDevice]:
-    """The covenant's devices the troupe has marked as doing covenfolk's
-    work (a device given away stops counting)."""
-    chosen = set(covenant.economics.saving_devices)
-    return [d for d in covenant_devices(saga, covenant) if d.id in chosen]
+def device_craft(work: DeviceWork, device_id: str) -> tuple[str, str]:
+    """The craft a device doing a craft's work joins: the craftspeople's
+    own (a field plus their Ability or work, as `_craft_of` keys it), or
+    one of its own."""
+    return work.field_of_work, work.craft or f"device {device_id}"
 
 
-def magic_breakdown(
+def craft_name(craft: str) -> str:
+    """A craft as a person reads it: "Baker", "Craft: Baking" -> "Baking"."""
+    return craft.removeprefix("craft: ").capitalize()
+
+
+@dataclass(frozen=True)
+class _LimitInputs:
+    """What the limit on each kind of a device's work is worked out from:
+    the year's costs, what the laborers' half of the Provisions leaves,
+    and what each craft's people save toward its cap."""
+
+    costs: Mapping[str, float]
+    labor_room: float
+    crafts: Mapping[tuple[str, str], float]
+
+
+class WorkLimit(NamedTuple):
+    """The limit one device's work falls under: the group of devices
+    sharing it, how it is named, the pounds it leaves them and the
+    expenditure row they save on."""
+
+    group: tuple[str, ...]
+    label: str
+    room: float
+    row_key: str
+
+
+def _row_name(row_key: str) -> str:
+    return next(name for key, name, _ in _CALCULATED_ROWS if key == row_key)
+
+
+def _labor_limit(
+    limits: _LimitInputs, work: DeviceWork, device_id: str
+) -> WorkLimit | None:
+    """Laborers' work: with the laborers, at most half the Provisions."""
+    return WorkLimit(
+        ("labor",),
+        "half the Provisions with the laborers",
+        limits.labor_room,
+        "provisions",
+    )
+
+
+def _craft_limit(
+    limits: _LimitInputs, work: DeviceWork, device_id: str
+) -> WorkLimit | None:
+    """A craft's work: the craft's cap, shared with its craftspeople."""
+    if work.field_of_work not in CRAFT_SAVINGS:
+        return None
+    row_key, share = CRAFT_SAVINGS[work.field_of_work]
+    key = device_craft(work, device_id)
+    cap = craft_cap(share, limits.costs[row_key])
+    label = (
+        f"the {craft_name(work.craft)} craft's cap"
+        if work.craft
+        else f"its own {work.field_of_work} craft's cap"
+    )
+    room = cap - min(limits.crafts.get(key, 0.0), cap)
+    return WorkLimit(("craft", *key), label, room, row_key)
+
+
+def _direct_limit(
+    limits: _LimitInputs, work: DeviceWork, device_id: str
+) -> WorkLimit | None:
+    """A cost saved directly (an oven needing no fuel saves Consumables;
+    Covenants p. 67): at most that whole cost."""
+    if work.saves not in CRAFT_SAVINGS:
+        return None
+    row_key = CRAFT_SAVINGS[work.saves][0]
+    return WorkLimit(
+        ("direct", row_key),
+        f"the {_row_name(row_key)} cost",
+        limits.costs[row_key],
+        row_key,
+    )
+
+
+def saved_cost_choices() -> list[tuple[str, str]]:
+    """The costs a device may save directly, as the Magic row's form offers
+    them: the categories a craft may save on."""
+    return [
+        (_row_name(row_key), field) for field, (row_key, _) in CRAFT_SAVINGS.items()
+    ]
+
+
+def craft_choices(saga: Saga, covenant: Covenant) -> list[tuple[str, str]]:
+    """The crafts a device may do the work of, as the Magic row's form
+    offers them (label, "field|craft"): the covenant's own crafts, any a
+    device still names, then one of its own in each field."""
+    crafts = covenfolk.entries_for_kind(saga, covenant, "craftsperson")
+    keys = [key for key in _craft_worth(crafts) if not key[1].startswith("#")]
+    for work in covenant.economics.device_work.values():
+        key = (work.field_of_work, work.craft)
+        if work.kind == "craft" and work.craft and key not in keys:
+            keys.append(key)
+    choices = [
+        (
+            f"{craft_name(craft)}: {field}, "
+            f"{round(CRAFT_SAVINGS[field][1] * 100)}% per craft",
+            f"{field}|{craft}",
+        )
+        for field, craft in keys
+        if field in CRAFT_SAVINGS
+    ]
+    return choices + [
+        (f"Its own {field} craft: {round(share * 100)}%", f"{field}|")
+        for field, (_, share) in CRAFT_SAVINGS.items()
+    ]
+
+
+#: Pattern: Strategy. Each kind of work a device does picks the limit its
+#: saving falls under (Covenants p. 67); a new kind is one more entry.
+WORK_LIMITS: dict[
+    DeviceWorkKind, Callable[[_LimitInputs, DeviceWork, str], WorkLimit | None]
+] = {
+    "labor": _labor_limit,
+    "craft": _craft_limit,
+    "direct": _direct_limit,
+}
+
+
+@dataclass(frozen=True)
+class MagicWorks:
+    """The covenant's devices doing covenfolk's work: each group under
+    its limit, what they save on each expenditure row, and the devices
+    doing each craft's work (each one's name and magnitudes) for Craft by
+    Craft."""
+
+    works: list[tme_books.MagicWork]
+    used: dict[str, float]
+    crafts: dict[tuple[str, str], list[tuple[str, int]]]
+
+
+def magic_works(
     saga: Saga,
     covenant: Covenant,
+    limits: _LimitInputs,
+    row_room: Mapping[str, float],
+) -> MagicWorks:
+    """The covenant's devices grouped by the limit of the work they do
+    (a device given away, or doing none, is left out): no group saves more
+    than its row has left, and a cut by the row names the row."""
+    groups: dict[tuple[str, ...], tuple[WorkLimit, list[tuple[str, int]]]] = {}
+    for device in covenant_devices(saga, covenant):
+        work = covenant.economics.device_work.get(device.id)
+        mags = tme_books.device_magnitudes(device)
+        found = WORK_LIMITS[work.kind](limits, work, device.id) if work else None
+        if found is not None and mags:
+            groups.setdefault(found.group, (found, []))[1].append((device.name, mags))
+    left = dict(row_room)
+    used: dict[str, float] = {}
+    works = []
+    for key in sorted(groups, key=lambda k: DEVICE_WORK_KINDS.index(k[0])):
+        limit, items = groups[key]
+        row = limit.row_key
+        over = (
+            f"what is left of the {_row_name(row)} cost"
+            if left[row] < limit.room
+            else ""
+        )
+        work = tme_books.MagicWork(
+            limit.label, min(limit.room, left[row]), tuple(items), over
+        )
+        left[row] -= work.saves
+        used[row] = used.get(row, 0.0) + work.saves
+        works.append(work)
+    crafts = {
+        (key[1], key[2]): items
+        for key, (_, items) in groups.items()
+        if key[0] == "craft"
+    }
+    return MagicWorks(works, used, crafts)
+
+
+def _magic_row(
+    covenant: Covenant,
+    works: list[tme_books.MagicWork],
     people: int,
     provisions_room: float,
-    labor_room: float | None = None,
-) -> Breakdown:
-    """How the Magic row's savings are made up (rules.tme_books): its
-    devices and Rituals within `labor_room`, what the laborers' half of
-    the Provisions leaves (Covenants p. 67)."""
+) -> Row:
+    """The Magic row: the typed pounds and what the covenant's magic saves,
+    its working shown as the basis."""
     eco = covenant.economics
-    return tme_books.magic_savings(
+    working = tme_books.magic_savings(
         eco.magic_savings,
-        saving_devices(saga, covenant),
+        works,
         eco.ritual_magnitudes,
         points=people,
         grain=eco.magic_grain,
         care=eco.grain_care,
         share=eco.bread_share,
         provisions_room=provisions_room,
-        labor_room=labor_room,
     )
-
-
-def _magic_row(
-    saga: Saga,
-    covenant: Covenant,
-    people: int,
-    provisions_room: float,
-    labor_room: float | None = None,
-) -> Row:
-    """The Magic row: the typed pounds and what the covenant's magic saves,
-    its working shown as the basis."""
-    eco = covenant.economics
-    working = magic_breakdown(saga, covenant, people, provisions_room, labor_room)
     return Row(
         "magic",
         "Magic",
@@ -620,6 +798,21 @@ def summarize(saga: Saga, covenant: Covenant) -> Summary:
         key: craft_savings[key] + (laborer_savings if key == "provisions" else 0.0)
         for key in costs
     }
+    # Magic does a laborer's or a craftsman's work, or saves a cost
+    # directly, each within that work's limit (Covenants p. 67).
+    # A craft's people at -6 save half their worth, which leaves the rest
+    # of its cap to the devices doing its work.
+    people_save = PRODUCTIVITY_HALVED if loyalty <= -inh.PRODUCTIVITY_LOYALTY else 1
+    devices = magic_works(
+        saga,
+        covenant,
+        _LimitInputs(
+            costs,
+            LABORER_LIMIT * costs["provisions"] - laborer_savings,
+            {k: v * people_save for k, v in _craft_worth(craftspeople).items()},
+        ),
+        {key: costs[key] - row_savings[key] for key in costs},
+    )
 
     # Round every row's final Cost/Savings to a whole number here (the ratios
     # above stay precise floats so the craft/laborer-limit math is exact); a
@@ -663,14 +856,13 @@ def summarize(saga: Saga, covenant: Covenant) -> Summary:
         *_labor_rows(
             eco, laborers, laborer_savings, craftsmen, craft_savings, productivity
         ),
-        # Magic doing laborers' work shares their half of the Provisions
-        # (Covenants p. 67).
         _magic_row(
-            saga,
             covenant,
+            devices.works,
             people,
-            cost["provisions"] - saved["provisions"],
-            LABORER_LIMIT * costs["provisions"] - laborer_savings,
+            cost["provisions"]
+            - saved["provisions"]
+            - devices.used.get("provisions", 0.0),
         ),
         _typed_row(
             eco,
@@ -705,7 +897,7 @@ def summarize(saga: Saga, covenant: Covenant) -> Summary:
         cost_savings=cost_savings,
         total_expenditure=total_expenditure,
         surplus_deficit=surplus_deficit,
-        crafts=_craft_lines(craftspeople, costs),
+        crafts=_craft_lines(craftspeople, costs, devices.crafts),
     )
 
 
@@ -1034,8 +1226,35 @@ def add_income_source(covenant: Covenant, values: dict[str, Any]) -> IncomeSourc
     return source
 
 
-#: The Magic row form's key for a device's "does covenfolk's work" tick.
-SAVES_PREFIX = "saves__"
+#: The Magic row form's keys for a device's work, the craft it joins
+#: ("field|craft", the craft blank for one of its own) and the cost it
+#: saves directly, each followed by the device's id.
+WORK_PREFIX = "work__"
+CRAFT_PREFIX = "craft__"
+DIRECT_PREFIX = "direct__"
+#: The "work it does" choice for a device doing none.
+NO_WORK = "none"
+
+
+def craft_choice(work: DeviceWork) -> str:
+    """A craft's work as the Magic row's form holds it: "field|craft"."""
+    return f"{work.field_of_work}|{work.craft}"
+
+
+def _device_work(values: dict[str, Any], device_id: str) -> DeviceWork | None:
+    """One device's work from the Magic row's form (popping its fields)."""
+    kind = values.pop(WORK_PREFIX + device_id)
+    craft = str(values.pop(CRAFT_PREFIX + device_id, "") or "")
+    saves = values.pop(DIRECT_PREFIX + device_id, "")
+    field_of_work, _, name = craft.partition("|")
+    # A craft or a cost the treasury doesn't save on is no work it knows.
+    if kind == "labor":
+        return DeviceWork(kind)
+    if kind == "craft" and is_one_of(field_of_work, _SAVING_FIELDS):
+        return DeviceWork(kind, field_of_work=field_of_work, craft=name)
+    if kind == "direct" and is_one_of(saves, _SAVING_FIELDS):
+        return DeviceWork(kind, saves=saves)
+    return None
 
 
 def apply_row_edit(economics: Economics, row_key: str, values: dict[str, Any]) -> None:
@@ -1043,14 +1262,17 @@ def apply_row_edit(economics: Economics, row_key: str, values: dict[str, Any]) -
     note (an empty note removes it)."""
     values = dict(values)
     notes = values.pop("notes")
-    marks = {k: values.pop(k) for k in list(values) if k.startswith(SAVES_PREFIX)}
-    if marks:
-        # The Magic row's devices: those ticked do covenfolk's work; a
-        # device not on the form (given away) keeps its mark.
-        shown = {k.removeprefix(SAVES_PREFIX) for k in marks}
-        kept = [d for d in economics.saving_devices if d not in shown]
-        ticked = [k.removeprefix(SAVES_PREFIX) for k, on in marks.items() if on]
-        economics.saving_devices = kept + ticked
+    # The Magic row's devices: each one's work; a device not on the form
+    # (given away) keeps its own.
+    shown = [k.removeprefix(WORK_PREFIX) for k in values if k.startswith(WORK_PREFIX)]
+    for device_id in shown:
+        work = _device_work(values, device_id)
+        if work is None:
+            economics.device_work.pop(device_id, None)
+        else:
+            economics.device_work[device_id] = work
+    for key in [k for k in values if k.startswith((CRAFT_PREFIX, DIRECT_PREFIX))]:
+        del values[key]
     for attribute, value in values.items():
         setattr(economics, attribute, value)
     if notes:

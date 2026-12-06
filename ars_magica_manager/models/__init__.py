@@ -261,6 +261,7 @@ from .hermetic_projects import ProjectWork as ProjectWork
 from .holdings import BREAD_SHARES as BREAD_SHARES
 from .holdings import COVENANT_ROLES as COVENANT_ROLES
 from .holdings import CRAFT_FIELDS as CRAFT_FIELDS
+from .holdings import DEVICE_WORK_KINDS as DEVICE_WORK_KINDS
 from .holdings import GEAR_POINTS as GEAR_POINTS
 from .holdings import GEAR_QUALITIES as GEAR_QUALITIES
 from .holdings import GEAR_QUALITY_DEFAULT as GEAR_QUALITY_DEFAULT
@@ -285,6 +286,8 @@ from .holdings import SANCTUM_USAGES as SANCTUM_USAGES
 from .holdings import Arrival as Arrival
 from .holdings import CovenantRole as CovenantRole
 from .holdings import CraftField as CraftField
+from .holdings import DeviceWork as DeviceWork
+from .holdings import DeviceWorkKind as DeviceWorkKind
 from .holdings import Economics as Economics
 from .holdings import GearQuality as GearQuality
 from .holdings import GiftChoice as GiftChoice

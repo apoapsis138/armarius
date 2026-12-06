@@ -1881,19 +1881,33 @@ What the covenant saves.
 craftspeople on the category of their Field of Work, each up to the limit
 shown in its details. Both are worked out from Inhabitants.
 
-**Magic** is worked out from what the row's form holds (Covenants p. 67;
-Transforming Mythic Europe pp. 120-121).
+**Magic** is worked out from what the row's form holds (Covenants pp.
+66-67; Transforming Mythic Europe pp. 120-121).
 
-- **Devices.** A pound a year for each magnitude of the effects of each
-  of the covenant's enchanted devices ticked as doing covenfolk's work.
-  The Elfin Baker in an oven, level 20, saves 4. The Instant Harvest,
-  level 45 by the Errata, saves 9.
+- **Devices.** Each of the covenant's enchanted devices has the **work it
+  does**, chosen on the row's form. A device doing work saves a pound a
+  year for each magnitude of its effects, up to that work's limit. The
+  Elfin Baker in an oven, level 20, saves 4. The Instant Harvest, level
+  45 by the Errata, saves 9.
+  - **None.** It saves nothing.
+  - **Laborers' work**, such as a plough that ploughs by itself. It
+    shares the laborers' limit: half the Provisions, less what the
+    laborers already save.
+  - **A craft's work**, such as an oven doing a baker's work. Choose the
+    craft. It shares that craft's cap with the craftspeople already
+    working it (p. 66, "per craft"): a fifth of the category, or half for
+    Buildings, Weapons and Armor, and Writing Materials. Choosing **Its
+    own** craft gives the device a cap of its own.
+  - **Saves a category directly**, such as a lamp that saves on
+    Consumables. It saves at most that category's whole cost.
 - **Rituals.** Five pounds for each magnitude of Ritual spells cast for
-  the covenant this year. It goes back to 0 when the year closes.
-- **The cap.** Magic doing covenfolk's work counts as laborers (Covenants
-  p. 67). So the devices and Rituals together save at most half the
-  Provisions, less what the laborers already save. The row's details show
-  the cut.
+  the covenant this year, on a line of their own outside the laborers'
+  limit. It goes back to 0 when the year closes. A Ritual the storyguide
+  rates differently is left out here and typed instead, as below.
+- **The cut.** When the devices doing one kind of work are worth more
+  than its limit, the row's details show the cut. **Craft by Craft**
+  lists each device doing a craft's work beside that craft's
+  craftspeople.
 - **A store of grain made by magic** (p. 121). While it holds a year's
   bread, 24 bushels a point of inhabitants, the covenant saves 5
   shillings a point of inhabitants a year when half its provisions is
