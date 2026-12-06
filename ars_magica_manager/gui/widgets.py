@@ -13,6 +13,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from PySide6.QtCore import (
+    QEvent,
     QModelIndex,
     QObject,
     QPersistentModelIndex,
@@ -1182,6 +1183,11 @@ def choose_key(view: QTableView, table: Table, key: int | None) -> QWidget | Non
 FOOT_GAP = 14
 
 
+def _row_padding(short: bool) -> int:
+    """The padding above and below each of the rail's rows."""
+    return XS if short else S
+
+
 class Codex(QSplitter):
     """The Codex body every record's page shares: a rail of chapters on
     the left, the chosen chapter in the middle and the inspector, which
@@ -1229,7 +1235,13 @@ class Codex(QSplitter):
         self.rail.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         #: The rows are drawn short, for a short window (set_compact).
         self.compact = False
+        #: The rows are drawn short, as the full rows would not all fit
+        #: above the rail's foot (_fit_rows).
+        self._crowded = False
         self._style_rail()
+        # The viewport's own resize: the rail's comes before its viewport
+        # has its new height.
+        self.rail.viewport().installEventFilter(self)
         self.rail.setItemDelegate(RailRows(self.rail, p))
         self.pages = QStackedWidget()
         self.pages.setMinimumWidth(self.CHAPTER_LEAST)
@@ -1311,6 +1323,7 @@ class Codex(QSplitter):
         if self.rail.count() == 1:
             self.rail.setCurrentRow(0)
         self.fit_rail()
+        self._fit_rows()
 
     def _label_width(self, row: int) -> int:
         """The width the rail's row `row` needs to show its whole label:
@@ -1344,9 +1357,32 @@ class Codex(QSplitter):
             self.side.setFixedWidth(width)
             self.resized.emit()
 
+    def short_rows(self) -> bool:
+        """Whether the rail's rows are drawn short: on a short window, or
+        where the full rows would not all fit above the rail's foot."""
+        return self.compact or self._crowded
+
+    def _fit_rows(self) -> None:
+        """Draw the rows short while the full rows would not all fit in
+        the rail, so every chapter shows above its foot when it can."""
+        rail = self.rail
+        full = sum(rail.sizeHintForRow(row) for row in range(rail.count()))
+        # Each row as tall as it would be with the full padding.
+        grow = _row_padding(short=False) - _row_padding(self.short_rows())
+        full += 2 * grow * rail.count()
+        crowded = full > rail.viewport().height()
+        if crowded != self._crowded:
+            self._crowded = crowded
+            self._style_rail()
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.Resize and watched is self.rail.viewport():
+            self._fit_rows()
+        return super().eventFilter(watched, event)
+
     def _style_rail(self) -> None:
-        """The rail's look: its rows' padding, shorter when compact."""
-        p, tall = self.p, XS if self.compact else S
+        """The rail's look: its rows' padding, shorter when short_rows."""
+        p, tall = self.p, _row_padding(self.short_rows())
         self.rail.setStyleSheet(
             "QListWidget#rail { background:transparent; border:none; }"
             f" QListWidget#rail::item {{ padding:{tall}px 6px; color:{p['label']};"
@@ -1362,6 +1398,7 @@ class Codex(QSplitter):
             return
         self.compact = compact
         self._style_rail()
+        self._fit_rows()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)

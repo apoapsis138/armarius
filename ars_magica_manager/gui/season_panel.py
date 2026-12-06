@@ -2,11 +2,11 @@
 rail, and the dial shown in the middle of the window once the season has
 moved on.
 
-The panel is a card as the page's clickable cards are, round the
-present season's medallion and its date, and the whole card is the
-Advance Season button, so the season can be ended from whichever page
-is on show. Creation
-Worksheets, Fights and Sieges have no rail, and so no panel.
+The panel is a flat gilt card, as the inspector is, round the present
+season's medallion and its date, and the whole card is the Advance
+Season button, so the season can be ended from whichever page is on
+show. Creation Worksheets, Fights and Sieges have no rail, and so no
+panel.
 
 The dial is four medallions on a wheel. It turns a quarter to bring the
 new season to the top, then gives way to the new season's medallion,
@@ -30,45 +30,46 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
 )
-from PySide6.QtWidgets import QAbstractButton, QBoxLayout, QWidget
+from PySide6.QtWidgets import QAbstractButton, QHBoxLayout, QVBoxLayout, QWidget
 
 from ..models import Saga, Season
 from ..models.common import SEASONS
 from ..models.seasons import next_season
-from ..style.palettes import CARD_OPACITY
 from . import motion, sounds
 from .medallions import ROOM, Medallion, paint_season
 from .season_weather import Weather
-from .style import gilding
+from .style import gilding, liveries
 from .style.ornaments import corner_flourishes
-from .style.paper import lift, shade
+from .style.paper import paper, shade
 from .style.pieces import own_sheet, serif, text
 from .style.tokens import HINT, VALUE, XS, M, S
 from .themes import Palette
 
 
 class SeasonPanel(QAbstractButton):
-    """The present season at the foot of the chapter rail, drawn as the
-    page's clickable cards are (a troupe covenant's, with a flourish in
-    each corner): its medallion, glowing as the present season does, its
-    name and year, and the words Advance Season under them. The whole card
-    is the button: a click, Space or Enter advances the season (after
-    asking first); under the mouse its border lights, as a card's does.
+    """The present season at the foot of the chapter rail, laid flat on a
+    gilt leaf as the inspector is (its paper, gilt frame and fine inner
+    rule), with the card's small flourish in each corner: its medallion,
+    glowing as the present season does, beside its name and year, and the
+    words Advance Season under them. The whole card is the button: a
+    click, Space or Enter advances the season (after asking first); under
+    the mouse or with the focus its inner rule lights in the mark. It
+    looks the same on every page and at every height of the window."""
 
-    Compact (set_compact, on a short window, as the page's header is), it
-    is one line: a smaller medallion beside "Spring 1220 · Advance", so
-    the rail above it keeps the room for its chapters."""
-
-    #: The medallion's radius, full and compact.
-    RADIUS = 22
-    COMPACT_RADIUS = 9
+    #: The medallion's radius, and the corner flourishes' size.
+    RADIUS = 12
+    FLOURISH = 12
+    #: In pixels from the card's edge: its gilt frame; the fine rule
+    #: inside that; where the corner flourishes start.
+    FRAME_EDGE = 1.5
+    FRAME_GAP = 3
+    CORNER_INSET = 5.5
 
     def __init__(
         self,
         saga: Saga,
         p: Palette,
         advance: Callable[[], None],
-        compact: bool = False,
     ) -> None:
         super().__init__()
         self.p = p
@@ -78,53 +79,32 @@ class SeasonPanel(QAbstractButton):
         self.season, self.year = saga.current_season, saga.current_year
         self.setAccessibleName("Advance Season")
         self.setToolTip(
-            f"Advance Season: end {self.season} {self.year} and move the saga on,"
-            " after asking first"
+            f"Advance Season: end {self.season} {self.year} and move the saga on"
         )
-        lift(self, p)
-        self.box = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
-        self.box.setSpacing(0)
+        box = QVBoxLayout(self)
+        box.setSpacing(0)
+        box.setContentsMargins(M, S + XS, M, S + XS)
+        line = QHBoxLayout()
+        line.setSpacing(S)
+        line.addStretch(1)
         self.medallion = Medallion(
             saga, self.season, self.year, p, radius=self.RADIUS, now=True
         )
         # The card's own tooltip and click, not the medallion's.
         self.medallion.setToolTip("")
-        self.box.addWidget(self.medallion, 0, Qt.AlignmentFlag.AlignHCenter)
-        self.date = text("", p["heading"], serif(VALUE, caps=True))
-        self.box.addWidget(self.date)
+        line.addWidget(self.medallion, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.date = text(
+            f"{self.season} {self.year}", p["heading"], serif(VALUE, caps=True)
+        )
+        line.addWidget(self.date, 0, Qt.AlignmentFlag.AlignVCenter)
+        line.addStretch(1)
+        box.addLayout(line)
         self.words = text("Advance Season", p["label"], serif(HINT, italic=True))
         self.words.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.box.addWidget(self.words)
+        box.addWidget(self.words)
         for part in (self.medallion, self.date, self.words):
             part.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.clicked.connect(advance)
-        self.set_compact(compact)
-
-    def set_compact(self, compact: bool) -> None:
-        """One line (compact) or the card's three: medallion, date, words."""
-        self.compact = compact
-        date = f"{self.season} {self.year}"
-        self.date.setText(f"{date} · Advance" if compact else date)
-        self.date.setFont(serif(HINT if compact else VALUE, caps=True))
-        self.date.setAlignment(
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-            if compact
-            else Qt.AlignmentFlag.AlignCenter
-        )
-        self.words.setVisible(not compact)
-        self.medallion.set_radius(self.COMPACT_RADIUS if compact else self.RADIUS)
-        self.box.setDirection(
-            QBoxLayout.Direction.LeftToRight
-            if compact
-            else QBoxLayout.Direction.TopToBottom
-        )
-        self.box.setSpacing(XS if compact else 0)
-        self.box.setAlignment(
-            self.medallion,
-            Qt.AlignmentFlag.AlignVCenter if compact else Qt.AlignmentFlag.AlignHCenter,
-        )
-        self.box.setContentsMargins(*((S, XS, S, XS) if compact else (M, S, M, M)))
-        self.updateGeometry()
 
     def sizeHint(self) -> QSize:
         layout = self.layout()
@@ -139,21 +119,29 @@ class SeasonPanel(QAbstractButton):
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        rect = QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
-        lit = self.underMouse() or self.hasFocus()
-        fill = QColor(self.p["surface"])
-        fill.setAlpha(CARD_OPACITY)
-        edge = QColor(self.p["mark"] if lit else self.p["rule"])
-        if not lit:
-            edge.setAlpha(150)
-        painter.setBrush(fill)
-        painter.setPen(QPen(edge, 1))
-        painter.drawRoundedRect(rect, 6, 6)
+        rect = QRectF(self.rect())
+        painter.drawTiledPixmap(self.rect(), paper(self.p))
+        painter.fillRect(rect, shade(self.p["panel"], 70))
         if self.isDown():
-            painter.setBrush(shade(self.p["shadow"], 30))
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.drawRoundedRect(rect, 6, 6)
-        corner_flourishes(painter, rect.adjusted(0.5, 0.5, -0.5, -0.5), self.p, 12)
+            painter.fillRect(rect, shade(self.p["shadow"], 30))
+        edge, gap, inset = self.FRAME_EDGE, self.FRAME_GAP, self.CORNER_INSET
+        frame = rect.adjusted(edge, edge, -edge, -edge)
+        # A House whose frames are scraped wears the card's too, as it
+        # does the inspector's (gilding.gilt_leaf).
+        worn = liveries.look(self.p).worn(frame)
+        if worn is not None:
+            painter.setClipRegion(worn, Qt.ClipOperation.IntersectClip)
+        gilding.gilt_frame(painter, frame, self.p, gap=gap)
+        if self.underMouse() or self.hasFocus():
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(QColor(self.p["mark"]), 1))
+            painter.drawRect(frame.adjusted(gap, gap, -gap, -gap))
+        corner_flourishes(
+            painter,
+            rect.adjusted(inset, inset, -inset, -inset),
+            self.p,
+            self.FLOURISH,
+        )
         painter.end()
 
     def event(self, e: QEvent) -> bool:

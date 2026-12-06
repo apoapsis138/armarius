@@ -124,9 +124,10 @@ When the window is under about 800 pixels tall, such as on a 1366×768 laptop, e
 - The frame over the rail on a character's, familiar's or creature's page, with its portrait or symbol, is 48 pixels wide in its usual 4 by 5 shape. On other pages the symbol or House is 48 pixels square. The seals and dials beside it are smaller.
 - The chapters on the left sit closer together.
 - The Characteristic cards sit in one row. On a laboratory, the compass rose and each card's working line are left out. Click a card to see its working in the Inspector.
-- **Advance Season**, at the foot of the chapters, is one line: a small medallion beside "Spring 1220 · Advance".
 
-Make the window taller and the full header comes back, with the cards in one row or two as chosen in **Manage**. The season band across the top doesn't change.
+Make the window taller and the full header comes back, with the cards in one row or two as chosen in **Manage**. The season band across the top and the Advance Season card at the foot of the chapters don't change.
+
+The chapters on the left always end above the Advance Season card. Taller, while not every chapter would fit at full height, they still sit closer together. On a page with more chapters than fit even then, such as a magus's on a laptop, the chapters scroll above the card.
 
 The rail of chapters is as wide as its longest label. A label too long even for the widest rail ends in "…", and pointing at it shows the whole name.
 
@@ -150,7 +151,7 @@ The rail of chapters is as wide as its longest label. A label too long even for 
 - Buttons in a page's header or chapter heading, such as **Edit Covenant**, act on the record itself.
 - Every other action is on the page itself. A New card ends the cards it adds to (**New Covenant**, **New Character**, **New Laboratory**). Other actions are buttons in the chapter or section they act on, such as **Give** beside a list's Add, Edit and Delete, **Set Up Research Library** on a covenant's Library or **Set Date** in the saga's Seasons chapter.
 - A record's **Manage** chapter holds what acts on the record as a whole: Export, Update from a File, Print to PDF, Show on Map and Delete. Show on Map is there for a covenant, laboratory, neighbour or creature on one of the saga's maps (see [The Atlas](help:saga-atlas)).
-- **Advance Season**, the card at the foot of the chapters on the left, shows the present season's medallion and date. Click anywhere on it to advance the saga by one season, after it asks first. It's on every page of a saga with chapters, but not on a Creation Worksheet, a Fight or a Siege. See [Advance Season](help:advance-season).
+- **Advance Season**, the gilt card at the foot of the chapters on the left, shows the present season's medallion beside its date, with "Advance Season" under them. Click anywhere on it to advance the saga by one season, after it asks first. It's on every page of a saga with chapters, but not on a Creation Worksheet, a Fight or a Siege. See [Advance Season](help:advance-season).
 - The **gear** at the right of the top bar, past a thin rule after Help, opens the [Settings window](help:settings-window), with the theme, the sounds and Reduce motion.
 - The **bookmark**, a ribbon at the right of the header of a character, covenant, laboratory, familiar, Tribunal, neighbour, story or creature, keeps that page on [The Troupe](help:saga-troupe).
 - **Find**, just left of Help, or `Ctrl+F`, opens [Find](help:find), to open any record by its name.
