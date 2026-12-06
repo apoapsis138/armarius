@@ -77,7 +77,7 @@ class KindList:
     #: The record a row (by its key) names, None for a row naming none:
     #: the desktop's Open, and a double-click on the row, open it. None
     #: for a list whose rows name no record.
-    opens: Callable[[Saga, Neighbour, int], Any] | None = None
+    opens: Callable[[Saga, Neighbour, int], object | None] | None = None
 
 
 @dataclass(frozen=True)

@@ -20,8 +20,9 @@ from PySide6.QtWidgets import QApplication, QLabel, QTableView, QWidget
 from sagas import everything_saga
 
 from ars_magica_manager import memberships, storage
+from ars_magica_manager.commands import Refuse
 from ars_magica_manager.forms import go_to
-from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui import editing, pictures
 from ars_magica_manager.gui.editing import Section
 from ars_magica_manager.gui.ledger_rows import LedgerRow
 from ars_magica_manager.gui.widgets import Codex
@@ -131,6 +132,46 @@ def test_double_clicking_a_magus_opens_their_page(app: QApplication) -> None:
     window = _window(everything_saga())
     _double_click(_table(_sketch(window), "Magi"), "Severinus")
     assert window.crumb_names()[-1] == "Severinus"
+
+
+def test_open_waits_for_a_row_to_be_chosen(app: QApplication) -> None:
+    """With two magi listed, Open waits for one (a lone row is chosen
+    already)."""
+    saga = everything_saga()
+    saga.characters.append(
+        Character(
+            id="mag_sketch2",
+            name="Ottilia",
+            type="magus",
+            covenant_id="cov_sketch",
+            detail=SKETCH,
+            in_creation=False,
+        )
+    )
+    window = _window(saga)
+    verbs = section_buttons(_sketch(window), "Magi")
+    assert not verbs["Open"].isEnabled()
+    assert verbs["Open"].toolTip() == "Choose a row first."
+
+
+def test_back_returns_from_the_magus_to_the_covenant(app: QApplication) -> None:
+    window = _window(everything_saga())
+    _double_click(_table(_sketch(window), "Magi"), "Severinus")
+    window.back()
+    QApplication.processEvents()
+    assert window.crumb_names()[-1] == "Fengheld"
+
+
+def test_a_row_whose_magus_was_deleted_since_opens_nothing(app: QApplication) -> None:
+    window = _window(everything_saga())
+    view = _table(_sketch(window), "Magi")
+    saga = window.saga
+    assert saga is not None
+    magus = saga.character("mag_sketch")
+    assert magus is not None
+    saga.characters.remove(magus)
+    _double_click(view, "Severinus")
+    assert window.crumb_names()[-1] == "Fengheld"
 
 
 def test_a_single_click_shows_the_magus_in_the_inspector(app: QApplication) -> None:
@@ -529,3 +570,20 @@ def test_the_unnamed_row_opens_nothing(app: QApplication) -> None:
     view = _table(_sketch(window), "Magi")
     _double_click(view, "2 more")
     assert window.crumb_names()[-1] == "Fengheld"
+
+
+def test_a_list_naming_no_records_gets_no_open() -> None:
+    more: list[editing.RowVerb] = [
+        ("Give", "give", lambda row: Refuse("Give", "No."), lambda row: True)
+    ]
+    verbs, on_open = editing.opening(lambda command: None, None, more)
+    assert (verbs, on_open) == (more, None)
+
+
+def test_a_list_naming_records_gets_open_first_and_a_double_click() -> None:
+    ran: list[object] = []
+    verbs, on_open = editing.opening(ran.append, editing.record_at(lambda: [None]))
+    assert [verb[0] for verb in verbs] == ["Open"]
+    assert on_open is not None
+    on_open(0)  # a row naming nothing opens nothing
+    assert ran == []

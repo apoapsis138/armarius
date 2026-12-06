@@ -119,8 +119,7 @@ from .editing import (
     choose_cards,
     empty_line,
     give_verb,
-    open_verb,
-    opener,
+    opening,
     record_at,
     verb_buttons,
 )
@@ -962,9 +961,11 @@ class CovenantPage(QWidget):
         p = self.p
         chooser = Chooser()
         column = 1 if group.kind == "purchases" else 0
-        opens = record_at(lambda: group.records) if any(group.records) else None
-        if opens is not None:
-            more = [open_verb(opens), *more]
+        more, on_open = opening(
+            self.run,
+            record_at(lambda: group.records) if any(group.records) else None,
+            more,
+        )
 
         def show(row: int) -> None:
             chooser.choose(row)
@@ -993,9 +994,7 @@ class CovenantPage(QWidget):
                 else empty_line(ops, p, otherwise="None recorded.")
             )
             return section(group.title, p, empty, buttons=buttons)
-        view = table_view(
-            group.table, p, show, opener(self.run, opens) if opens else None
-        )
+        view = table_view(group.table, p, show, on_open)
         self.tables[group.kind] = view
         return section(group.title, p, view, buttons=buttons)
 
@@ -1535,7 +1534,9 @@ class CovenantPage(QWidget):
         p, saga = self.p, self.saga
         people = seasons.covenant_people(saga, covenant, kind)
         chooser = Chooser()
-        opens = record_at(lambda: seasons.covenant_people(saga, covenant, kind))
+        more, on_open = opening(
+            self.run, record_at(lambda: seasons.covenant_people(saga, covenant, kind))
+        )
 
         def show(index: int) -> None:
             chooser.choose(index)
@@ -1551,7 +1552,7 @@ class CovenantPage(QWidget):
         return section(
             seasons.season_title(saga, covenant, kind, title),
             p,
-            table_view(table, p, show, opener(self.run, opens))
+            table_view(table, p, show, on_open)
             if table.rows
             else _none("Nobody here.", p),
             buttons=verb_buttons(
@@ -1560,7 +1561,7 @@ class CovenantPage(QWidget):
                 self.run,
                 p,
                 nouns=season_forms.COVENANT_NOUNS,
-                more=[open_verb(opens)],
+                more=more,
             ),
         )
 

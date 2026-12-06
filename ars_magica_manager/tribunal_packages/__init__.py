@@ -93,7 +93,7 @@ class PackageList:
     more: tuple[PackageVerb, ...] = ()
     info: Callable[[Saga, Tribunal, int], str] | None = None
     cards: Callable[[Saga, Tribunal], list[LedgerCard]] | None = None
-    opens: Callable[[Saga, Tribunal, int], Any] | None = None
+    opens: Callable[[Saga, Tribunal, int], object | None] | None = None
 
 
 @dataclass(frozen=True)

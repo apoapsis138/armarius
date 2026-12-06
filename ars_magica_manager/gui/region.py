@@ -80,8 +80,7 @@ from .editing import (
     Run,
     follower,
     hint_line,
-    open_verb,
-    opener,
+    opening,
     verb_buttons,
 )
 from .figures import fact_grid, prose
@@ -570,9 +569,11 @@ class KindChapters:
         title, grid = entry.title(saga, n), entry.grid(saga, n)
         chooser = Chooser()
         named = entry.opens
-        opens = (lambda row: named(saga, n, row)) if named is not None else None
-        if opens is not None:
-            more = [open_verb(opens), *more]
+        more, on_open = opening(
+            self.run,
+            (lambda row: named(saga, n, row)) if named is not None else None,
+            more,
+        )
 
         def choose(row: int) -> None:
             chooser.choose(row)
@@ -589,12 +590,7 @@ class KindChapters:
             body = self._ledger(entry, grid.keys, chooser)
         else:
             body = (
-                table_view(
-                    grid.table(),
-                    p,
-                    choose,
-                    opener(self.run, opens) if opens is not None else None,
-                )
+                table_view(grid.table(), p, choose, on_open)
                 if grid.rows
                 else text(grid.empty, p["dim"], serif(VALUE, italic=True), wrap=True)
             )

@@ -1,6 +1,6 @@
-"""The records a page names, and opening one: a Links row's Open
-(open_link), a card's (open_ref) and any other table row's that names a
-record (open_record) end in a commands.Go, which the desktop follows.
+"""The records a page names, and opening one: a card's Open (open_ref)
+and a table row's that names a record (open_record, a Links row's by
+link_record) end in a commands.Go, which the desktop follows.
 
 What a page names comes from its facts' references (references.Ref):
 a neighbour's ruler, liege and place, who answers to it, and what its
@@ -44,11 +44,15 @@ def _fact_targets(saga: Saga, record: Any) -> list[tuple[str, Ref]]:
     return [(fact.label, found) for fact in facts for found in fact.refs]
 
 
+def _linked(saga: Saga, link: Any) -> Any | None:
+    """The record a Link points at; None for one gone."""
+    return references.find(saga, references.page_kind(link.kind), link.target_id)
+
+
 def link_ref(saga: Saga, link: Any) -> Ref | None:
     """A Ref to what a Link points at, or None for one no page shows (a
     book, a possession) or one gone."""
-    found = references.find(saga, references.page_kind(link.kind), link.target_id)
-    return references.ref(found)
+    return references.ref(_linked(saga, link))
 
 
 def targets(saga: Saga, record: Any) -> list[tuple[str, Ref]]:
@@ -80,13 +84,7 @@ def link_record(saga: Saga, record: Any, row: int) -> Any | None:
     links = getattr(record, "links", [])
     if not 0 <= row < len(links):
         return None
-    link = links[row]
-    return references.find(saga, references.page_kind(link.kind), link.target_id)
-
-
-def open_link(saga: Saga, record: Any, row: int) -> Command:
-    """A Links row's Open: the record it points at."""
-    return open_record(link_record(saga, record, row))
+    return _linked(saga, links[row])
 
 
 def open_ref(found: Ref | None) -> Command:
@@ -110,8 +108,3 @@ def openable(record: Any) -> bool:
         and references.ref(record) is not None
         and viewing.reads(record)
     )
-
-
-def opens(saga: Saga, record: Any, row: int) -> bool:
-    """Whether a Links row's Open has a page to go to."""
-    return openable(link_record(saga, record, row))

@@ -161,8 +161,7 @@ from .editing import (
     empty_line,
     follower,
     give_verb,
-    open_verb,
-    opener,
+    opening,
     run_nothing,
     section,
     verb_buttons,
@@ -2716,10 +2715,9 @@ def table_section(
         if on_choose is not None:
             on_choose(row)
 
-    if opens is not None:
-        more = [open_verb(opens), *more]
+    more, on_open = opening(run, opens, more)
     body = (
-        table_view(table, p, choose, opener(run, opens) if opens else None)
+        table_view(table, p, choose, on_open)
         if table.rows
         else empty_line(ops, p, otherwise=empty)
     )

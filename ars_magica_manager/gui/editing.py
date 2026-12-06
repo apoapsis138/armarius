@@ -110,6 +110,19 @@ def opener(
     return open_row
 
 
+def opening(
+    run: Run,
+    record_of: Callable[[int], object | None] | None,
+    more: Sequence[RowVerb] = (),
+) -> tuple[list[RowVerb], Callable[[int], None] | None]:
+    """A list's Open, when its rows name records (`record_of`, None for a
+    list whose rows name none): its row verbs, Open first, then `more`;
+    and what a double-click on a row does (opener), None when nothing."""
+    if record_of is None:
+        return list(more), None
+    return [open_verb(record_of), *more], opener(run, record_of)
+
+
 def give_verb(
     saga: Saga,
     kind: str,

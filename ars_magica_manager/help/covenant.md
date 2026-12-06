@@ -104,9 +104,11 @@ also shows the Build Points spent.
 ## Sketch
 <!-- help: tab-cov-sketch -->
 
-A Line or Sketch covenant opens here, beside its Diary. It shows its magi and their
-votes, who the covenant is in the saga (typed in its Edit), What Matters, its attitude to each player covenant, the favours owed and
-its links. A Line covenant has only its attitude, favours and links.
+A Line or Sketch covenant opens here, beside its Diary. It shows its
+magi and their votes, who the covenant is in the saga (typed in its
+Edit), What Matters, its attitude to each player covenant, the favours
+owed and its links. A Line covenant has only its attitude, favours and
+links.
 
 **You type:** its magi (a line or a sketch each), how many more are
 unnamed, What Matters, and each reason its attitude moved.

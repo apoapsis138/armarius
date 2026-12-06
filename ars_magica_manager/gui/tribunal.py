@@ -74,8 +74,7 @@ from .editing import (
     RowVerb,
     Run,
     empty_line,
-    open_verb,
-    opener,
+    opening,
     record_at,
     verb_buttons,
 )
@@ -104,13 +103,6 @@ from .widgets import (
 
 def _none(words: str, p: Palette) -> QLabel:
     return text(words, p["dim"], serif(VALUE, italic=True), wrap=True)
-
-
-def _row_names(grid: Grid) -> list[str]:
-    """Each row's name by its key, for a list with no section's verbs of
-    its own (SectionOps.rows): its first cell; "" for a key with no row."""
-    named = {key: row[0] for key, row in zip(grid.keys, grid.rows) if key is not None}
-    return [named.get(key, "") for key in range(max(named, default=-1) + 1)]
 
 
 #: How long the proxies stepper rests before its count is kept (ms).
@@ -429,16 +421,8 @@ class TribunalPage(QWidget):
                 opens=opens,
             )
         chooser = Chooser()
-        more = self._package_more(entry)
-        if opens is not None:
-            more = [open_verb(opens), *more]
-        body = ledger_rows(
-            cards,
-            p,
-            chooser,
-            inspect,
-            opener(self.run, opens) if opens is not None else None,
-        )
+        more, on_open = opening(self.run, opens, self._package_more(entry))
+        body = ledger_rows(cards, p, chooser, inspect, on_open)
         buttons = verb_buttons(
             self.ops[entry.section_id], chooser, self.run, p, more=more
         )
@@ -473,10 +457,9 @@ class TribunalPage(QWidget):
         p = self.p
         chooser = Chooser()
         ops = self.ops[section_id] if section_id is not None else None
-        if opens is not None:
-            more = [open_verb(opens), *more]
-            if ops is None:
-                ops = SectionOps(rows=partial(_row_names, grid))
+        more, on_open = opening(self.run, opens, more)
+        if opens is not None and ops is None:
+            ops = SectionOps(rows=grid.names_by_key)
 
         def choose(row: int) -> None:
             chooser.choose(row)
@@ -491,12 +474,7 @@ class TribunalPage(QWidget):
                 self.codex.inspect(name, title, text, symbol)
 
         if grid.rows:
-            body = table_view(
-                grid.table(),
-                p,
-                choose,
-                opener(self.run, opens) if opens is not None else None,
-            )
+            body = table_view(grid.table(), p, choose, on_open)
         elif section_id is not None:
             body = empty_line(self.ops[section_id], p, otherwise=grid.empty)
         else:
