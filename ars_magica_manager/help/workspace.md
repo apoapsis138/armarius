@@ -198,7 +198,7 @@ The present season's medallion glows. A figure drawn as a medallion, such as an 
 - a wax seal when the new season comes to the top of its dial
 - a dull knock when an entry is refused
 
-Plain button presses stay silent. While the sounds are on and Armarius is the active window, it keeps the audio device awake with silence, so Bluetooth speakers and headphones don't lose the start of each sound. The sounds play on Windows only.
+Plain button presses stay silent. While the sounds are on and Armarius is the active window, it keeps the audio device awake with silence, so Bluetooth speakers and headphones don't lose the start of each sound; the silence stops when you switch away or close Armarius. The sounds play on Windows only.
 
 The pages move a little, never in your way:
 

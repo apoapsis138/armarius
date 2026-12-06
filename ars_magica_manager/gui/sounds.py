@@ -127,13 +127,16 @@ class AwakeLink:
 class Windows:
     """Plays a sound without waiting for it, cutting off one still
     playing (winsound plays one at a time). Holds `link` while the app is
-    the active one."""
+    the active one, and lets it go as the app quits: closing the window
+    leaves the app active, and a stream still open while Python frees its
+    buffer plays that memory as noise."""
 
     def __init__(self, link: AwakeLink | None = None) -> None:
         self.link = link or AwakeLink()
         self._app = QGuiApplication.instance()
         if isinstance(self._app, QGuiApplication):
             self._app.applicationStateChanged.connect(self._follow)
+            self._app.aboutToQuit.connect(self.close)
             self._follow(self._app.applicationState())
 
     def _follow(self, state: Qt.ApplicationState) -> None:
@@ -143,9 +146,12 @@ class Windows:
             self.link.release()
 
     def close(self) -> None:
-        """Let the link go, the sounds having been turned off."""
+        """Let the link go, the sounds having been turned off or the app
+        quitting."""
         if isinstance(self._app, QGuiApplication):
             self._app.applicationStateChanged.disconnect(self._follow)
+            self._app.aboutToQuit.disconnect(self.close)
+            self._app = None  # closed once, so a second close does nothing
         self.link.release()
 
     def play(self, path: Path) -> None:
