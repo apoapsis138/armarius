@@ -419,7 +419,7 @@ ACTIVITIES: dict[str, Activity] = {
             "Hermetic taming: Rego + the creature's Form Lab Total (+ Animal "
             "Handling + Animal Ken, + 1 for every 5 levels of the best taming "
             "Lab Text of its Form at hand) - its Might each season, until the "
-            "points reach its Might; they last only over consecutive seasons "
+            "points exceed its Might; they last only over consecutive seasons "
             "(DE p. 384). Tamed, a creature of the saga gains Loyal +0 to the "
             "magus; a Lab Text of it.",
             lab_seasons.TAMING_SOURCE,

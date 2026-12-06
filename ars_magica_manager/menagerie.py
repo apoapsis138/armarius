@@ -62,7 +62,12 @@ from .rules import activities, confidence, dice, lab_seasons, realms, sites
 from .rules import hermetic_projects as hp
 from .rules import menagerie as mg
 from .rules.scores import ability_level
-from .rules.season_work.definitive import gift_penalty, kept_points, master_of_creatures
+from .rules.season_work.definitive import (
+    gift_penalty,
+    kept_points,
+    master_of_creatures,
+    tames,
+)
 from .seasons.plans import plan_for, set_plan
 from .sections import BEASTS_SECTION, BREEDINGS_SECTION, MENAGERIE_SECTION
 
@@ -316,8 +321,8 @@ def _beast_body(saga: Saga, beast: Beast, year: int) -> str:
     record = mg.taming_record(saga, beast)
     if record is not None and not record.done and record.points:
         lines.append(
-            f"{_name(saga, beast.tamer_id)}: {record.points} taming points of "
-            f"{mg.taming_might(beast, year)} so far"
+            f"{_name(saga, beast.tamer_id)}: {record.points} taming points so far, "
+            f"tamed over {mg.taming_might(beast, year)}"
             + (
                 f", last in {record.last_season} {record.last_year}."
                 if record.last_year is not None
@@ -639,11 +644,12 @@ def beast_fields(saga: Saga, beast: Beast | None) -> list[DialogField]:
         DialogField("tamed", "Tamed", "check", beast.tamed if beast else False),
         DialogField(
             "born",
-            "Born (year)",
+            "Born here (year)",
             "optint",
             beast.born if beast else None,
-            hint="Blank for a beast grown; a young one's Might is its grown Might / "
-            f"its years to grow ({HP} p. 134).",
+            hint="The year it was born in the menagerie; blank for one caught, "
+            "which Reputation Award counts as captured. Until grown, its Might is "
+            f"its grown Might / its years to grow ({HP} p. 134).",
         ),
         DialogField(
             "maturity",
@@ -1397,18 +1403,20 @@ def tame_live(saga: Saga, beast: Beast) -> Callable[[dict[str, Any]], str]:
             return "\n".join(f"[$text-error]{escape(p)}[/]" for p in problems)
         before = _so_far(saga, character, beast, season, year)
         after = before + points
-        done = after >= might
+        done = tames(after, might)
         lines = [
             f"{words}: [b]{points}[/] taming point{'' if points == 1 else 's'}."
             if words
             else f"{plural(points, 'point')}.",
-            f"Points so far {before} → [b]{after}[/] of {might}: "
+            f"Points so far {before} → [b]{after}[/], tamed over {might}: "
             + ("[$text-success]tamed[/]" if done else "[$text-warning]not yet[/]"),
             "Points last only over consecutive seasons, and stay with their tamer "
             "(DE p. 384).",
         ]
         if mg.is_young(beast, year):
-            lines.append(f"Young, so tamed at Might {might} ({HP} p. 134).")
+            lines.append(
+                f"Young, so tamed over its smaller Might {might} ({HP} p. 134)."
+            )
         lines.append(
             "[dim]"
             + (
@@ -1473,9 +1481,9 @@ def tame_form(saga: Saga, covenant: Covenant, index: int | None) -> Command:
         record.points = kept_points(record, season, year) + points
         record.last_season, record.last_year = season, year
         record.target = might
-        record.done = record.points >= might
+        record.done = tames(record.points, might)
         return notes(
-            f"{words}: {record.points} of {might}.",
+            f"{words}: {record.points} so far, tamed over {might}.",
             f"{beast.name} is tamed." if record.done else "",
         )
 
@@ -1549,7 +1557,8 @@ def award_fields(saga: Saga, project: HermeticProject) -> list[DialogField]:
                 False,
             )
             for beast in project.beasts
-            if beast.might > 0
+            # One born here was never captured (HP p. 138).
+            if beast.might > 0 and beast.born is None
         ),
         DialogField(
             "another_year",

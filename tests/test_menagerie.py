@@ -35,6 +35,7 @@ from ars_magica_manager.models.menagerie import (
 )
 from ars_magica_manager.rules import covenfolk, lab_seasons
 from ars_magica_manager.rules import menagerie as mg
+from ars_magica_manager.rules.xp import ability_xp
 from ars_magica_manager.seasons.plans import plan_for
 from ars_magica_manager.sections import (
     BEASTS_SECTION,
@@ -277,7 +278,7 @@ def test_states_tamed_young_wild_and_taming():
     corvinus = saga.character("corvinus")
     assert corvinus is not None
     corvinus.progress.append(Progress("taming", "Sturmfeder", 15, 9))
-    assert mg.state(saga, project.beasts[4], 1220).words == "Taming: 9 of 15"
+    assert mg.state(saga, project.beasts[4], 1220).words == "Taming: 9, tamed over 15"
     corvinus.progress[0].done = True
     assert mg.is_tamed(saga, project.beasts[4])
 
@@ -490,7 +491,46 @@ def test_a_grogs_taming_is_kept_now():
         2,
         2,
     )
-    assert record.done
+    # Points equal to the Might don't tame it: they must exceed it (DE p. 384).
+    assert not record.done
+    kid = _project(saga).beasts[2]
+    assert not mg.is_tamed(saga, kid)
+    # Its state and info say what taming it needs, not "2 of 2".
+    assert mg.state(saga, kid, 1220).words == "Taming: 2, tamed over 2"
+    assert "2 taming points so far, tamed over 2" in men._beast_body(saga, kid, 1220)
+
+
+def test_taming_points_one_over_the_might_tame_it():
+    saga = menagerie_saga()
+    ol = saga.character("ol")
+    assert ol is not None
+    handling = next(a for a in ol.abilities if a.name == "Animal Handling")
+    handling.xp = ability_xp(5)  # 5 - Might 2 = 3, over 2.
+    form = men.tame_form(saga, saga.covenants[0], 2)
+    assert isinstance(form, Form) and form.live is not None
+    values = _values(form, who="ol")
+    assert "tamed" in form.live(values)
+    form.apply(values)
+    assert ol.progress[0].done
+    assert mg.is_tamed(saga, _project(saga).beasts[2])
+
+
+def test_taming_landing_on_the_might_says_not_yet():
+    saga = menagerie_saga()
+    form = men.tame_form(saga, saga.covenants[0], 2)
+    assert isinstance(form, Form) and form.live is not None
+    live = form.live(_values(form, who="ol"))
+    assert "not yet" in live and "over 2" in live
+
+
+def test_a_saved_taming_finished_at_its_might_stays_tamed():
+    """An older save kept a taming done at points equal to the Might: its
+    history isn't undone."""
+    saga = menagerie_saga()
+    ol = saga.character("ol")
+    assert ol is not None
+    ol.progress.append(Progress("taming", "Zicklein", 2, points=2, done=True))
+    _project(saga).beasts[2].tamer_id = "ol"
     assert mg.is_tamed(saga, _project(saga).beasts[2])
 
 
@@ -617,3 +657,34 @@ def test_the_reputation_award_follows_the_book_s_suggestions():
     form.apply({"visitors": 50, "sold": 0, "another_year": False})
     held = next(r for r in owner.reputations if r.name == project.reputation.strip())
     assert held.score == 1
+
+
+def test_the_reputation_award_offers_no_beast_born_here():
+    """HP p. 138 counts a captured beast's Might: a young born in the
+    menagerie, or a young of that young, was never captured."""
+    saga = menagerie_saga()
+    project = _project(saga)
+    project.beasts.append(
+        Beast(id="kid2", name="Zicklein's young", might=10, born=1220)
+    )
+    form = men.award_form(saga, saga.covenants[0])
+    assert isinstance(form, Form)
+    keys = {f.key for f in form.fields()}
+    assert {"captured_bock", "captured_eagle", "captured_hares"} <= keys
+    assert "captured_kid" not in keys and "captured_kid2" not in keys
+    # The eagle captured this year beside the newborns: Might 15, 3 points.
+    owner = saga.character(project.owner_id)
+    assert owner is not None
+    form.apply({"captured_eagle": True, "visitors": 0, "sold": 0})
+    held = next(r for r in owner.reputations if r.name == project.reputation.strip())
+    assert (held.score, held.deeds) == (0, 3)
+
+
+def test_the_born_field_is_for_a_beast_born_in_the_menagerie():
+    saga = menagerie_saga()
+    form = men.beasts_ops(saga, _holder(saga)).add
+    assert form is not None
+    added = form()
+    assert isinstance(added, Form)
+    born = next(f for f in added.fields() if f.key == "born")
+    assert "in the menagerie" in born.label + (born.hint or "")

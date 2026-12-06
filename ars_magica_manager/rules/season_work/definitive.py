@@ -70,11 +70,23 @@ def master_of_creatures(character: Character) -> str | None:
     return None
 
 
+def taming_need(might: int) -> int:
+    """The points that tame a creature: more than its Might, at least 1
+    (DE p. 384, which comes before HP p. 135's "equal or exceed")."""
+    return max(1, might) + 1
+
+
+def tames(points: int, might: int) -> bool:
+    """Whether taming points tame a creature of this Might."""
+    return points >= taming_need(might)
+
+
 def more_tamed(points: int, might: int, handling: int) -> int:
     """How many more creatures of the same species a season's points tame
     beside the first, when they are enough for one in a season: shared out,
-    at most the tamer's Animal Handling more (DE p. 384)."""
-    need = max(1, might)
+    each its share over its Might, at most the tamer's Animal Handling more
+    (DE p. 384)."""
+    need = taming_need(might)
     if points < need:
         return 0
     return min(handling, points // need - 1)
@@ -178,11 +190,12 @@ register(
         "tame_animal",
         "Tame and train an animal",
         "Intelligence + Animal Handling + Animal Ken - its Might (less the "
-        "Gift's 3, 6 Blatant, none Gentle) points a season until they reach "
+        "Gift's 3, 6 Blatant, none Gentle) points a season until they exceed "
         "its Might; a mundane beast's is 1 + 2 x its Confidence. The points "
         "last only over consecutive seasons. A Master of (Form) Creatures "
         "uses Magic Lore in place of Intelligence. Points enough for one in a "
-        "season may be shared among more of the same kind, at most Animal "
+        "season may be shared among more of the same kind, each share over "
+        "its Might, at most Animal "
         "Handling more (DE pp. 384-385). Tamed, a creature of the saga gains "
         "Loyal +0 to its tamer. Exposure 2 in Animal Handling.",
         DE_TAMING,

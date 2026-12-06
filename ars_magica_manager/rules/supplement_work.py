@@ -55,6 +55,8 @@ from .season_work.definitive import (
     kept_points,
     master_of_creatures,
     more_tamed,
+    tames,
+    taming_need,
 )
 from .season_work.initiation import (
     GAIN_FLAW,
@@ -132,6 +134,8 @@ __all__ = [
     "problems",
     "progress_of",
     "quality_for",
+    "tames",
+    "taming_need",
     "touched_realm",
     "wealth",
     "wondrous_aura",
