@@ -4,11 +4,13 @@ creature's facts, combat, powers and vis."""
 
 from __future__ import annotations
 
+import re
+
 from .. import connections, creatures, places, references
 from .. import possessions as pos
 from ..grids import Grid
 from ..markup import escape, plural
-from ..models import REALMS, Creature, Saga
+from ..models import REALMS, Character, Creature, Saga
 from ..references import Fact
 from ..rules import (
     creature_build,
@@ -163,7 +165,6 @@ def nature_facts(saga: Saga, creature: Creature) -> list[Fact]:
     """What the books' rules make of a creature of its kind (a demon's
     weakness, a magic being's Acclimation...): too long for the header's
     facts, so its Traits chapter's Nature section shows them."""
-    magus = creatures.bound_to(saga, creature)
     kinds = [
         (
             "As a demon",
@@ -173,13 +174,31 @@ def nature_facts(saga: Saga, creature: Creature) -> list[Fact]:
         ),
         ("As a spirit", spirit_build.notes(creature)),
         ("As a jinni", jinn_build.notes(creature)),
-        (
-            "Magic being",
-            magic_build.notes(creature, magus.name if magus is not None else ""),
-        ),
+        ("Magic being", magic_build.notes(creature, familiar_of(saga, creature))),
         ("As an angel", divine_build.notes(creature)),
     ]
     return [Fact(label, "; ".join(notes) + ".") for label, notes in kinds if notes]
+
+
+#: A Link note naming the creature a magus's familiar, and one saying
+#: that bond is gone (whole words: "unfamiliar" and "unbroken" aren't).
+_FAMILIAR = re.compile(r"\bfamiliar\b", re.IGNORECASE)
+_BOND_GONE = re.compile(r"\b(former|broken)\b", re.IGNORECASE)
+
+
+def familiar_of(saga: Saga, creature: Creature) -> str:
+    """The name of the magus whose bound familiar `creature` is: one whose
+    Link to it names it their familiar and not a former one (the bond
+    broken), among those whoever is looking may read; "" for none."""
+    for record, note in connections.readable_linking(saga, creature):
+        if (
+            isinstance(record, Character)
+            and record.type == "magus"
+            and _FAMILIAR.search(note)
+            and not _BOND_GONE.search(note)
+        ):
+            return record.name
+    return ""
 
 
 def infernal_facts(creature: Creature) -> list[Fact]:
