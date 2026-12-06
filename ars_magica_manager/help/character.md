@@ -533,7 +533,8 @@ ones. Only academic ones count. It needs a net 1 for the baccalaureus
 after 3 years at university, 2 for the magister after 8, and 3 for the
 doctor after 10, counting the exam season (Art & Academe p. 100). The
 doctor exam needs the Magister in Artibus Virtue already (DE p. 76) and
-uses the faculty's Ability. Disputatio and debate count the highest good
+uses the faculty's Ability. The exam's Ability counts Puissant's +2 (DE
+p. 105). Disputatio and debate count the highest good
 one.
 
 A bad Reputation can be **replaced** (DE pp. 386-387). Start the new one at
@@ -1725,7 +1726,8 @@ Each is written in the scholar's Diary.
 
 - **Seek a place at a school**: the parent's or the scholar's own Presence
   + Bargain, Charm or Guile + a stress die, against the school's Ease
-  Factor (Art & Academe pp. 81-87).
+  Factor (Art & Academe pp. 81-87). The Ability counts Puissant's +2
+  (DE p. 105).
   - 6 for a rural parish school
   - 9 for an urban parish or monastic school, or a citizen's urban school
   - 12 for a cathedral school or a foreigner's urban school

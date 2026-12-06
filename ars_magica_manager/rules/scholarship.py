@@ -44,7 +44,7 @@ from dataclasses import dataclass
 from ..models import Character, ScoredTrait
 from . import confidence, reputations
 from .rounding import round_up
-from .scores import ability_level
+from .scores import ability_level, ability_score
 
 SOURCE = (
     "Art & Academe, Chapter Six: Institutional Education, pp. 79-89; Chapter "
@@ -278,11 +278,12 @@ def highest_bad_academic(character: Character) -> int:
 
 def entry_total(character: Character, school: str, ability: str, gift: int = 0) -> int:
     """Presence + the Ability (+ a gift, - the highest Bad Reputation where
-    the school takes it off)."""
+    the school takes it off). The Ability counts its Puissant bonus, as any
+    use of it does (DE p. 105)."""
     _label, _ease, _abilities, bad = ENTRY[school]
     total = (
         character.characteristics.presence
-        + ability_level(character, ability)
+        + sum(ability_score(character, ability))
         + max(0, min(GIFT_BONUS_MAX, gift))
     )
     return total - (highest_bad(character) if bad else 0)
@@ -306,10 +307,11 @@ def status_bonus(character: Character, categories: dict[str, tuple[str, str]]) -
 
 def post_total(character: Character, ability: str, bonus: int) -> int:
     """Presence + Ability + highest Good Academic Reputation - highest Bad
-    Academic Reputation + the Virtue's bonus."""
+    Academic Reputation + the Virtue's bonus. The Ability counts its
+    Puissant bonus, as any use of it does (DE p. 105)."""
     return (
         character.characteristics.presence
-        + ability_level(character, ability)
+        + sum(ability_score(character, ability))
         + highest_good_academic(character)
         - highest_bad_academic(character)
         + bonus
