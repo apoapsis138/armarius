@@ -37,6 +37,7 @@ from ..models.common import SEASONS
 from ..models.seasons import next_season
 from . import motion, sounds
 from .medallions import ROOM, Medallion, paint_season
+from .season_weather import sound as season_sound
 from .season_weather import weather
 from .style import gilding, liveries
 from .style.ornaments import corner_flourishes
@@ -302,13 +303,16 @@ class SeasonDial(QWidget):
         return art
 
     def play(self) -> None:
-        """Show the dial and turn it; with no motion, `done` at once."""
+        """Show the dial and turn it, with the present season's sound from
+        its first frame (left to run on to its own fade if the dial is
+        ended early); with no motion, `done` at once."""
         if not motion.moving():
             self._finish()
             return
         self.show()
         self.raise_()
         self.setFocus()
+        sounds.play(season_sound(self.saga.current_season))
         self._walk(0)
 
     def _walk(self, index: int) -> None:
@@ -319,8 +323,6 @@ class SeasonDial(QWidget):
             self._finish()
             return
         step, ms = STEPS[index]
-        if step == "settle":
-            sounds.play("seal")
         start = STARTS[step]
         motion.tween(
             self,

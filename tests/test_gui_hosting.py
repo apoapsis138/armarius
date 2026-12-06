@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable
+from pathlib import Path
 
 import pytest
 
@@ -41,7 +42,7 @@ from ars_magica_manager.commands import (
     PickerMemory,
 )
 from ars_magica_manager.forms.remote_seats import SeatsDesk
-from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui import pictures, sounds
 from ars_magica_manager.gui.forms import (
     ChooseDialog,
     ConfirmDialog,
@@ -360,6 +361,26 @@ def test_issuing_an_invite_shows_the_line_once_with_the_words() -> None:
     assert answers.last(FieldsDialog).windowTitle() == "Issue Invite"
     shown.copy.click()
     assert QApplication.clipboard().text() == shown.issued.line
+
+
+class _Heard:
+    """A sound player that writes down what it was asked to play."""
+
+    def __init__(self) -> None:
+        self.cues: list[str] = []
+
+    def play(self, path: Path) -> None:
+        self.cues.append(path.stem)
+
+
+@pytest.mark.usefixtures("app")
+def test_an_invite_still_sounds_the_seal(monkeypatch: pytest.MonkeyPatch) -> None:
+    heard = _Heard()
+    monkeypatch.setattr(sounds, "_player", heard)
+    window = _window(_desk(), Answers())
+    window.issue.click()
+    assert heard.cues == ["seal"]
+    window.close()
 
 
 @pytest.mark.usefixtures("app")

@@ -70,13 +70,26 @@ CHARGE_DRAWINGS: dict[str, Path] = {
 #: The Order of Hermes sigil as a picture.
 SIGIL = ASSETS / "app" / "sigil.png"
 
-#: The desktop version's sounds, by cue (CC0 recordings from Freesound,
-#: credited in NOTICE.md): a page for a chapter and a longer one for a
-#: record, a quill for a saved form, coins for the Treasury, a chest for
-#: the Inventory, a wax seal for Advance Season, a knock for a refusal.
+#: The desktop version's sounds, by cue (CC0 recordings from Freesound and
+#: BigSoundBank, credited in NOTICE.md): a page for a chapter and a longer
+#: one for a record, a quill for a saved form, coins for the Treasury, a
+#: chest for the Inventory, a wax seal for an invite, a knock for a
+#: refusal, and each season's own sound as the season turns to it.
 SOUNDS: dict[str, Path] = {
     cue: SOUNDS_DIR / f"{cue}.wav"
-    for cue in ("page", "page-long", "quill", "coins", "chest", "seal", "tock")
+    for cue in (
+        "page",
+        "page-long",
+        "quill",
+        "coins",
+        "chest",
+        "seal",
+        "tock",
+        "spring",
+        "summer",
+        "autumn",
+        "winter",
+    )
 }
 
 #: Each Art's symbol.

@@ -135,6 +135,7 @@ from . import (
     pictures,
     print_sheet,
     season_panel,
+    season_weather,
     sounds,
 )
 from .bestiary import CreaturePage
@@ -1802,13 +1803,14 @@ class MainWindow(QMainWindow):
     def _turn_the_dial(self, then: Callable[[], None], *, back: bool = False) -> None:
         """The season's dial in the middle of the window, turning to the
         new season (season_panel.py), or `back` to it after Undo Season,
-        then `then`; with no motion, only the seal's sound, then `then`."""
+        then `then`; with no motion, only the season's own sound, then
+        `then`."""
         saga = self.saga
         if saga is None:
             then()
             return
         if not motion.moving():
-            sounds.play("seal")
+            sounds.play(season_weather.sound(saga.current_season))
             then()
             return
         season_panel.turn_the_dial(self.stack, saga, self.palette_, then, back)

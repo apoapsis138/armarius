@@ -14,6 +14,21 @@ https://creativecommons.org/publicdomain/zero/1.0/
 Each was converted from Freesound's preview to mono 44.1 kHz WAV, its
 silence trimmed and its level evened with the others.
 
+The four season sounds are from Freesound and BigSoundBank
+(https://bigsoundbank.com), each also dedicated to the public domain under
+CC0 1.0:
+
+  spring.wav  ambient sound by cballew3251      https://freesound.org/people/cballew3251/sounds/426237/
+  summer.wav  Chimes "Dream" #1 by Joseph Sardin  https://bigsoundbank.com/sound-2079-chimes-dream-1.html
+  autumn.wav  Carrion Crow #4 by Le tiroir du fond  https://bigsoundbank.com/sound-3464-carrion-crow-4.html
+              over 26.07.17- Wind in Tree Leaves by Valerie-Vivegnis  https://freesound.org/people/Valerie-Vivegnis/sounds/865353/
+  winter.wav  Wind howling 1/1 by Jeffreys2      https://freesound.org/people/Jeffreys2/sounds/721216/
+
+Changes made: each was trimmed to 4.75 seconds (spring's and summer's
+looped once with a crossfade, autumn's crows mixed over the breeze, winter's
+cut before an end click), faded in and out, its level evened with the
+others, and saved as mono 44.1 kHz WAV.
+
 CC0 1.0: the person who associated a work with this deed has dedicated the
 work to the public domain by waiving all of their rights to the work
 worldwide under copyright law, including all related and neighboring

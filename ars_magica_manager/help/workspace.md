@@ -196,7 +196,8 @@ The present season's medallion glows. A figure drawn as a medallion, such as an 
 - a page turning when you open a chapter, and a longer one for a record or page
 - a quill when a form is saved
 - coins in a Treasury, and a chest for the Inventory
-- a wax seal when the new season comes to the top of its dial
+- a wax seal when an Invite is issued
+- the new season's own sound when the season advances or is undone: birdsong for spring, wind chimes for summer, crows over a breeze for autumn, a howling wind for winter
 - a dull knock when an entry is refused
 
 Plain button presses stay silent. While the sounds are on and Armarius is the active window, it keeps the audio device awake with silence, so Bluetooth speakers and headphones don't lose the start of each sound; the silence stops when you switch away or close Armarius. The sounds play on Windows only.
@@ -210,7 +211,7 @@ The pages move a little, never in your way:
 - When the season advances, the dial of the four seasons turns (see [Advance Season](help:advance-season)).
 - When a record is moved to In Play, a wax seal with its initial is pressed on the page for a moment.
 
-**Reduce motion**, in the Settings window, stills them. The pages change at once, with no dial and no seal. It shows ticked while it's on, and the app remembers your choice. Until you choose, it follows Windows' own Animation effects setting.
+**Reduce motion**, in the Settings window, stills them. The pages change at once, with no dial and no seal; the season's sound still marks a new season. It shows ticked while it's on, and the app remembers your choice. Until you choose, it follows Windows' own Animation effects setting.
 
 **See also:** [The saga](help:saga), [Saga Content](help:saga-content), [Seasons](help:seasons), [Getting started](help:guide-getting-started), [The Settings window](help:settings-window)
 

@@ -164,6 +164,20 @@ their recordists:
 Changes made: each was converted from Freesound's preview to mono 44.1 kHz
 WAV, its silence trimmed, and its level evened with the others.
 
+The four season sounds, also each dedicated to the public domain under
+CC0 1.0, are from Freesound and [BigSoundBank](https://bigsoundbank.com):
+
+- `spring.wav`: [ambient sound](https://freesound.org/people/cballew3251/sounds/426237/) by cballew3251;
+- `summer.wav`: [Chimes "Dream" #1](https://bigsoundbank.com/sound-2079-chimes-dream-1.html) by Joseph Sardin;
+- `autumn.wav`: [Carrion Crow #4](https://bigsoundbank.com/sound-3464-carrion-crow-4.html) by Le tiroir du fond, over [26.07.17- Wind in Tree Leaves](https://freesound.org/people/Valerie-Vivegnis/sounds/865353/) by Valerie-Vivegnis;
+- `winter.wav`: [Wind howling 1/1](https://freesound.org/people/Jeffreys2/sounds/721216/) by Jeffreys2.
+
+Changes made: each was trimmed to 4.75 seconds (spring's and summer's
+looped once with a crossfade, autumn's crows mixed over the breeze at a
+little over a quarter of their level, winter's cut before an end click),
+faded in and out, its level evened with the others, and saved as mono
+44.1 kHz WAV.
+
 **The fonts** in `ars_magica_manager/style/assets/fonts/` are under the SIL Open
 Font License, version 1.1, with each font's licence beside it: EB Garamond,
 © 2017 The EB Garamond Project Authors; Uncial Antiqua, © 2011 Brian J.
