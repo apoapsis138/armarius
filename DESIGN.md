@@ -253,6 +253,15 @@ NOTICE.md. Never art from an image generator, nor its mockups.
   `gui/markup_html.py` reads the same names; named and hex colours appear
   only in the theme modules (`tests/test_theme_colours.py`).
 - **User text** goes through `markup.py` for escaping and emphasis.
+- **Name it, don't place it.** The text the app shows on a screen
+  (labels, hints, tooltips, empty states, a chapter's lines) never says
+  where something else is on the screen: not "at the top of the window",
+  "on the left" or "below". It names the control or chapter in the
+  screen's own words ("**Advance Season** plays the season out").
+  Layouts move and a wrong place sends the reader hunting; a name stays
+  true. Text found saying where something is, rightly or wrongly, is a
+  bug, and its fix takes the place out (#482). Such text is corrected
+  as it is found, not in a sweep.
 - **Help** is Markdown in `help/`, a topic per tab, section and process
   dialog, opened on what has focus with `?` or F1. It has no front-end
   markers; `tests/test_help.py` fails on a missing topic.
