@@ -66,10 +66,18 @@ from .vault import DeviceVault
 HEARTBEAT = 5.0
 #: Parts of a picture sent ahead of the host's answers (send_picture).
 UPLOAD_WINDOW = 16
-#: What a seat is told when the host refuses a picture outright: a
-#: storyguide's seat (the only one that sends) meets it from a host too
-#: old to take pictures.
-NOT_TAKEN = "The host's Armarius is too old to take pictures: update it."
+#: What a seat is told when the host refuses a picture outright. Every
+#: host a seat greets takes pictures (`hello` turns away any older), and
+#: the seat asks first as the host asks (picture_up.SENDABLE), so in
+#: practice it means the host's saga moved on since this seat read it: the
+#: character given to another Player or gone, or the storyguide now a
+#: player. Worded as a refused change is (MainWindow.refused) and naming no
+#: cause, so a hidden character can't be told from a removed one; the seat
+#: then reads the host's saga at once (joined.keep_picture).
+NOT_TAKEN = (
+    "The host didn't take that picture: it isn't yours to send now. "
+    "The saga may have changed since you last saw it; it is read again now."
+)
 
 
 def new_device_secret() -> str:
@@ -583,8 +591,8 @@ class RemoteClient:
     async def send_picture(self, folder: str, record: str, data: bytes) -> str:
         """Send a new picture up for the host to keep (picture_up.py), for
         `record`: the name the host keeps it under. PictureNotKept, saying
-        why, when the host won't take it (too large, not a picture, not
-        the seat's to send, or a host too old to take pictures).
+        why, when the host won't take it (too large, not a picture, or not
+        the seat's to send as the host's saga now is).
 
         The head goes alone, as every refusal meant for the person comes
         to it; the parts then go a few ahead of their answers, so a large
@@ -596,8 +604,8 @@ class RemoteClient:
         (head_name, head), parts = messages[0], messages[1:]
         reply = await self.request(head_name, head)
         if reply.type == "refused":
-            # The one uniform refusal: not this seat's to send, or a
-            # protocol-5 host from before pictures went up.
+            # The one uniform refusal: not this seat's to send, as the
+            # host's saga now is (NOT_TAKEN).
             raise picture_files.PictureNotKept(NOT_TAKEN)
         if parts:
             if reply.type != "more":

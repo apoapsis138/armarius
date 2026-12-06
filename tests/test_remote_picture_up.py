@@ -181,6 +181,25 @@ async def test_a_player_may_not_send_another_characters_portrait(
     assert not list(picture_files.KINDS[picture_files.PORTRAITS].directory().glob("*"))
 
 
+async def test_a_seat_behind_the_host_is_told_the_portrait_isnt_its_to_send(
+    as_player: Hosted,
+) -> None:
+    # The seat's copy still had the character as Anna's: since given to
+    # another Player, or removed. The host's refusal is the same for both,
+    # and the seat's words blame neither the host's version nor which.
+    _, theirs = _anna_and_another(as_player)
+    said = []
+    client = await as_player.signed_in()
+    try:
+        for record in (theirs, "characters:nobody"):
+            with pytest.raises(picture_files.PictureNotKept) as refused:
+                await client.send_picture(picture_files.PORTRAITS, record, _png(3, 3))
+            said.append(refused.value.why)
+    finally:
+        await client.close()
+    assert said[0] == said[1] == NOT_TAKEN
+
+
 async def test_a_storyguide_sends_any_characters_portrait(hosted: Hosted) -> None:
     _, theirs = _anna_and_another(hosted)
     client = await hosted.signed_in()
