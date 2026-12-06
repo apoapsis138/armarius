@@ -4,7 +4,7 @@ Interaction Table applies to Magic Resistance (DE p. 411)."""
 
 from __future__ import annotations
 
-from ars_magica_manager import cast_sheet
+from ars_magica_manager import cast_sheet, scene_aura
 from ars_magica_manager.commands import DialogField, Form
 from ars_magica_manager.forms import tunnel
 from ars_magica_manager.models import (
@@ -16,7 +16,7 @@ from ars_magica_manager.models import (
     Neighbour,
     Saga,
 )
-from ars_magica_manager.rules import penetration
+from ars_magica_manager.rules import harm, penetration
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 
@@ -41,7 +41,7 @@ def _saga() -> tuple[Saga, Character]:
 
 
 def _here(saga: Saga, magus: Character) -> int:
-    return int(penetration.resistance_here(saga, magus, "Vim").total)
+    return int(scene_aura.magic_resistance_now(saga, magus, "Vim").total)
 
 
 def test_at_home_the_covenant_aura_counts():
@@ -74,6 +74,16 @@ def test_dominion_magic_resistance_counts_the_dominion_where_they_are():
     assert penetration.faith_magic_resistance(grog, saga) == 0
     grog.away_aura, grog.away_realm = 4, "Divine"
     assert penetration.faith_magic_resistance(grog, saga) == 20
+
+
+def test_a_blight_meets_their_resistance_where_they_are():
+    """Magic Resistance stops a blight of Penetration 0 (Dies Irae p. 88),
+    but a Divine aura of 4 takes a Parma of 2 and no Corpus to 0."""
+    saga, magus = _saga()
+    magus.abilities = [Ability("Parma Magica", xp=ability_xp(2))]
+    assert harm._resists_blight(magus, saga)
+    magus.away_aura, magus.away_realm = 4, "Divine"
+    assert not harm._resists_blight(magus, saga)
 
 
 def test_the_cast_at_a_glance_shows_it_where_they_are():

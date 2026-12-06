@@ -265,15 +265,6 @@ def magic_resistance(
     return Breakdown(total=max(0, total), lines=lines)
 
 
-def resistance_here(saga: Saga, magus: Character, form: str) -> Breakdown:
-    """A magus's Magic Resistance against `form` in the aura where they are
-    now (realms.present_aura: their Current Location, a covenant they're a
-    guest at, or home), with its realm's modifier, as their Casting Scores
-    count it (DE p. 411)."""
-    aura, realm = realms.present_aura(saga, magus)
-    return magic_resistance(magus, form, aura=aura, aura_realm=realm)
-
-
 #: Words in a character's religion that make them one of the faithful the
 #: Dominion option protects; a blank religion counts, as most of Mythic
 #: Europe shares in the Divine.

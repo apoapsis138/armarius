@@ -58,6 +58,7 @@ from . import (
     medicine,
     options,
     penetration,
+    realms,
     recovery,
     serious_damage,
     virtue_states,
@@ -531,9 +532,19 @@ def _resists_blight(character: Character, saga: Saga | None) -> bool:
     Penetration 0: magi and all others with Magic Resistance are immune
     (Dies Irae pp. 88, 94). The highest resistance counts, as they don't
     add: a magus's Corpus and Parma, or True Faith's, an office's and
-    relic's, or Angelic Might's (DE pp. 109, 419-420)."""
+    relic's, or Angelic Might's (DE pp. 109, 419-420). A magus's counts
+    the aura where they are (DE p. 411)."""
+    aura, realm = (
+        realms.present_aura(saga, character)
+        if saga is not None
+        else (0, realms.HERMETIC)
+    )
     hermetic = (
-        int(penetration.magic_resistance(character, "Corpus").total)
+        int(
+            penetration.magic_resistance(
+                character, "Corpus", aura=aura, aura_realm=realm
+            ).total
+        )
         if character.type == "magus" or character.arts
         else 0
     )

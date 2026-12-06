@@ -2,9 +2,12 @@
 Session's or a chapter's cast, for the storyguide's side of the table:
 Initiative, Attack and Defence with their readiest weapon (bare hands if
 none), Soak, Magic Resistance (a magus with Parma Magica, against their
-weakest Form, in the aura where they are), Wounds, Fatigue and Confidence, then each one's
-Personality Traits and chosen spells (those mastered, and those marked
-Favourite on Known Spells).
+weakest Form, in the aura where they are), Wounds, Fatigue and
+Confidence, then each one's Personality Traits and chosen spells (those
+mastered, and those marked Favourite on Known Spells).
+
+Where they are is `aura_of`'s answer: realms.present_aura by default, and
+scene_aura.aura_now from the pages, which know the Scene playing.
 
 print_layout.cast_document lays it out for paper in the Scriptorum style;
 `text` is the same for a window.
@@ -15,17 +18,21 @@ questions."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import catalog, sessions
 from .arts import FORMS
 from .markup import escape
 from .models import Character, Saga
-from .rules import combat, derived, penetration, study
+from .rules import combat, derived, penetration, realms, study
 from .rules.fight import bare_hands
 
 #: The figures' column titles, in order.
 COLUMNS = ("Init", "Atk", "Dfn", "Soak", "MR", "Wounds", "Fatigue", "Conf")
+
+#: The aura (score, realm) a character is in now.
+AuraOf = Callable[[Saga, Character], tuple[int, str]]
 
 
 @dataclass(frozen=True)
@@ -50,12 +57,18 @@ def _weapon(character: Character) -> tuple[str, combat.CombatTotals]:
     return combat.row_label(weapon), combat.combat_totals(character, weapon)
 
 
-def _resistance(saga: Saga, character: Character) -> str:
-    """Their weakest Form's Magic Resistance, in the aura where they are."""
+def _resistance(saga: Saga, character: Character, aura_of: AuraOf) -> str:
+    """Their weakest Form's Magic Resistance, in the aura where they are,
+    with its realm's modifier (DE p. 411)."""
     if not study.has_parma(character):
         return "-"
+    aura, realm = aura_of(saga, character)
     worst = min(
-        int(penetration.resistance_here(saga, character, form.title()).total)
+        int(
+            penetration.magic_resistance(
+                character, form.title(), aura=aura, aura_realm=realm
+            ).total
+        )
         for form in FORMS
     )
     return str(worst)
@@ -85,7 +98,9 @@ def chosen_spells(saga: Saga, character: Character) -> list[str]:
     return found
 
 
-def row(saga: Saga, character: Character) -> CastRow:
+def row(
+    saga: Saga, character: Character, aura_of: AuraOf = realms.present_aura
+) -> CastRow:
     weapon, totals = _weapon(character)
     attack = "-" if totals.attack is None else _signed(int(totals.attack.total))
     confidence = character.background
@@ -97,7 +112,7 @@ def row(saga: Saga, character: Character) -> CastRow:
             attack,
             _signed(int(totals.defence.total)),
             _signed(int(derived.soak(character).total)),
-            _resistance(saga, character),
+            _resistance(saga, character, aura_of),
             _wounds(character),
             character.fatigue_level.title(),
             f"{confidence.confidence_score} ({confidence.confidence_points})",
@@ -107,8 +122,10 @@ def row(saga: Saga, character: Character) -> CastRow:
     )
 
 
-def rows(saga: Saga, cast: list[Character]) -> list[CastRow]:
-    return [row(saga, c) for c in cast]
+def rows(
+    saga: Saga, cast: list[Character], aura_of: AuraOf = realms.present_aura
+) -> list[CastRow]:
+    return [row(saga, c, aura_of) for c in cast]
 
 
 def session_cast(saga: Saga, session_id: str | None = None) -> list[Character]:
@@ -122,12 +139,14 @@ def session_cast(saga: Saga, session_id: str | None = None) -> list[Character]:
     return [c for c in found if c is not None]
 
 
-def text(saga: Saga, cast: list[Character]) -> str:
+def text(
+    saga: Saga, cast: list[Character], aura_of: AuraOf = realms.present_aura
+) -> str:
     """The cast at a glance for a window (markup)."""
     if not cast:
         return "No one is cast yet: who played whom is set on the Session."
     lines = []
-    for found in rows(saga, cast):
+    for found in rows(saga, cast, aura_of):
         figures = ", ".join(f"{t} {v}" for t, v in zip(COLUMNS, found.figures))
         lines.append(f"[b]{escape(found.name)}[/] ({escape(found.weapon)}): {figures}")
         if found.traits:

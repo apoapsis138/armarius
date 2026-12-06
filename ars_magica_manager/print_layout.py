@@ -26,7 +26,7 @@ from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import cast_sheet, catalog, recap, viewing
+from . import cast_sheet, catalog, recap, scene_aura, viewing
 from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES, Art
 from .casting_text import halved_mark, halved_notes, known_spell_score
 from .markup import plural
@@ -1386,7 +1386,7 @@ def full_record(
 def cast_document(saga: Saga, title: str, cast: list[Character]) -> Document:
     """The cast at a glance on one page (cast_sheet.py): a table of each
     one's figures, then each one's traits and chosen spells."""
-    found = cast_sheet.rows(saga, cast)
+    found = cast_sheet.rows(saga, cast, scene_aura.aura_now)
     columns = (
         Column("Character", 0.22),
         Column("Weapon", 0.14),

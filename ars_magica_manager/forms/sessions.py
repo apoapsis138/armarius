@@ -30,6 +30,7 @@ from .. import (
     host_table,
     hosting,
     recap,
+    scene_aura,
     scene_play,
     story_aftermath,
     table_rules,
@@ -652,7 +653,11 @@ def cast_glance(saga: Saga, session: Session) -> Form:
     cast = cast_sheet.session_cast(saga, session.id)
     return Form(
         f"The Cast: {escape(ss.when(session))}",
-        lambda: [DialogField("_cast", "", "info", cast_sheet.text(saga, cast))],
+        lambda: [
+            DialogField(
+                "_cast", "", "info", cast_sheet.text(saga, cast, scene_aura.aura_now)
+            )
+        ],
         lambda _values: None,
         save_label="Close",
         help_id="cast-glance",

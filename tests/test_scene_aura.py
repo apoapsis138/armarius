@@ -11,11 +11,12 @@ from __future__ import annotations
 import pytest
 from test_scene_play import HOST, _begun, _set
 
-from ars_magica_manager import chronicle, commands, scene_aura
+from ars_magica_manager import cast_sheet, chronicle, commands, scene_aura
 from ars_magica_manager.forms import hedge_cast, roll_request, sheet_roll
 from ars_magica_manager.forms import show as show_forms
 from ars_magica_manager.models import Ability, Casting, Character, Saga
 from ars_magica_manager.rules import realms
+from ars_magica_manager.rules.xp import ability_xp
 
 SECOND_SIGHT = "Second Sight"
 
@@ -125,6 +126,24 @@ def test_casting_forms_start_on_the_scenes_aura_else_where_he_is() -> None:
     assert scene_aura.aura_now(saga, aelfric) == realms.present_aura(saga, aelfric)
     _set(book, saga, session, "u-ford")
     assert scene_aura.aura_now(saga, aelfric) == (2, "Faerie")
+
+
+def test_magic_resistance_counts_the_scenes_aura_while_present() -> None:
+    """The cast at a glance's MR counts the playing Scene's aura for whoever
+    is present, as their casting does (DE p. 411)."""
+    saga, session, book = _begun()
+    session.scenes[0].present = ["characters:aelfric"]
+    aelfric = saga.characters[0]
+    aelfric.abilities = [Ability("Parma Magica", "Arcane", xp=ability_xp(3))]
+    _set(book, saga, session, "u-ford")
+    figures = dict(
+        zip(
+            cast_sheet.COLUMNS,
+            cast_sheet.row(saga, aelfric, scene_aura.aura_now).figures,
+        )
+    )
+    # Parma 15, and half the Faerie aura of 2 for a Magic power: +1.
+    assert figures["MR"] == "16"
 
 
 # -- the term on a supernatural Ability --
