@@ -6,9 +6,10 @@ SOURCE: Hermetic Projects (HP), The Hermetic Shipyard: Ship Damage p. 53,
 the Ship Sizes and Capacity table p. 54, mundane craftsmen and quality
 p. 63; City & Guild (C&G), Damaged Goods p. 77, superior and excellent
 items pp. 69-70, ships, crews and costs pp. 84-85, Ship Combat pp. 86-87;
-Errata p. 57 (to C&G p. 69: one quality bonus a total) and p. 80 (to HP:
-no change to these rules); Definitive Edition, group combat pp. 395-396
-and Travel p. 408.
+Through the Aegis (TtA), a laboratory aboard p. 25; Errata p. 57 (to
+C&G p. 69: one quality bonus a total) and p. 80 (to HP: no change to
+these rules); Definitive Edition, group combat pp. 395-396 and Travel p.
+408.
 
 - **Damage levels** (HP p. 53; C&G p. 77): the quality's base (Shoddy 1,
   Standard 2, Superior 3, Excellent 4, Supernatural 5) times the size's
@@ -30,6 +31,9 @@ and Travel p. 408.
   20 tons of cargo space. A ballista kills a crewman a hit at up to 600
   yards; a light catapult incapacitates a simple die / 2 at up to 200;
   each reloads in ten rounds.
+- **A laboratory aboard** (Through the Aegis p. 25): a laboratory of
+  standard size costs her 25 tons of carrying weight, and each further
+  point of Size 25 more (TtA's own rule, for labs built by Covenants').
 - **Quality** (HP p. 63; C&G pp. 69-70): Superior +1 to navigation and
   ship-handling rolls; Excellent its bonus (HP's example +2) there and to
   Lab Totals enchanting her; enchanting a Standard ship costs -1, a
@@ -61,6 +65,13 @@ The app's readings, where the books leave a gap:
 - the taller ship is the larger one (by size); equal sizes give neither
   the +3;
 - half again a crew rounds down (DE p. 6's default);
+- a laboratory's Size is its total, Virtues and Flaws included; one of
+  Size below 0 still takes the 25 tons (TtA names only further points);
+- a laboratory's tons come off her cargo left, but her artillery limit
+  still counts her whole cargo space (C&G p. 86 says nothing of a lab);
+- a ship already over her cargo (a lab grown since, or an older save) is
+  marked in her details and can still be edited, as long as the edit
+  doesn't leave her with less cargo left than before;
 - a ballista or catapult shoots once when the ships come within its
   range, then every ten rounds.
 
@@ -76,13 +87,14 @@ from dataclasses import dataclass
 from ..models import Character, Covenant, Possession, Saga
 from ..models.common import is_one_of
 from ..models.ships import Ship, ShipTypeKey
-from . import equipment
+from . import equipment, lab_stats
 from .lab import ability_score
 from .rounding import round_down, round_up
 
 SOURCE = (
     "Hermetic Projects, The Hermetic Shipyard, pp. 53-54, 63, 65; City & "
-    "Guild, Damaged Goods p. 77, pp. 69-70, 84-87; Errata pp. 57, 80; "
+    "Guild, Damaged Goods p. 77, pp. 69-70, 84-87; Through the Aegis p. 25; "
+    "Errata pp. 57, 80; "
     "Definitive Edition pp. 395-396, 408"
 )
 HP = "HP"
@@ -137,6 +149,8 @@ MEN_PER_QUARTER_TON_HOME = 16
 #: Artillery (C&G p. 86).
 ARTILLERY_TONS = 0.25
 TONS_PER_ARTILLERY = 20
+#: A laboratory aboard (TtA p. 25): 25 tons, 25 more a point of Size.
+LAB_TONS = 25
 BALLISTA_RANGE = 600
 CATAPULT_RANGE = 200
 RELOAD_ROUNDS = 10
@@ -311,13 +325,40 @@ def artillery_limit(ship: Ship) -> int:
     return ship.tons // TONS_PER_ARTILLERY
 
 
-def cargo_left(ship: Ship) -> float:
-    """Tons left for cargo once artillery and fighting men are aboard."""
-    return ship.tons - artillery(ship) * ARTILLERY_TONS - ship.fighters_tons
+def lab_tons(lab_size: int | None) -> int:
+    """The cargo a laboratory aboard takes: 25 tons, and 25 more for each
+    point of Size above 0 (TtA p. 25); none for no laboratory."""
+    if lab_size is None:
+        return 0
+    return LAB_TONS * (1 + max(0, lab_size))
+
+
+def lab_tons_words(lab_size: int) -> str:
+    """ "25 tons, TtA p. 25": what a laboratory aboard takes, and why."""
+    return f"{_tons(lab_tons(lab_size))}, TtA p. 25"
+
+
+def lab_size_aboard(saga: Saga | None, lab_id: str | None) -> int | None:
+    """The Size of the laboratory `lab_id` names (its Virtues and Flaws
+    included), or None for no laboratory aboard."""
+    lab = saga.laboratory(lab_id) if saga is not None and lab_id else None
+    return None if lab is None else lab_stats.lab_size(lab, saga)
+
+
+def cargo_left(ship: Ship, lab_size: int | None = None) -> float:
+    """Tons left for cargo once her laboratory (of Size `lab_size`, None
+    for none), artillery and fighting men are aboard."""
+    return (
+        ship.tons
+        - lab_tons(lab_size)
+        - artillery(ship) * ARTILLERY_TONS
+        - ship.fighters_tons
+    )
 
 
 def problem(ship: Ship) -> str | None:
-    """What's wrong with her figures, if anything."""
+    """What's wrong with her own figures, if anything (overloaded says
+    whether what she carries fits)."""
     if ship.tons < 0 or ship.crew < 0:
         return "Cargo and crew can't be negative."
     if ship.damage_lost < 0:
@@ -337,12 +378,34 @@ def problem(ship: Ship) -> str | None:
             f"At most {artillery_limit(ship)} artillery pieces: one per 20 tons "
             "of cargo space (C&G p. 86)."
         )
-    if cargo_left(ship) < 0:
-        return (
-            "Her artillery and fighting men take more than her "
-            f"{_tons(ship.tons)} of cargo space."
-        )
     return None
+
+
+def overloaded(ship: Ship, lab_size: int | None = None) -> str | None:
+    """What she carries past her cargo space, with a laboratory of Size
+    `lab_size` aboard (None for none); None when it all fits."""
+    if cargo_left(ship, lab_size) >= 0:
+        return None
+    return (
+        f"Her {_taking(ship, lab_size)} more than her {_tons(ship.tons)} of "
+        "cargo space."
+    )
+
+
+def _taking(ship: Ship, lab_size: int | None) -> str:
+    """ "laboratory (25 tons, TtA p. 25), artillery and fighting men
+    take": what takes her cargo, and the verb."""
+    takers: list[tuple[str, bool]] = []  # (name, plural)
+    if lab_size is not None:
+        takers.append((f"laboratory ({lab_tons_words(lab_size)})", False))
+    if artillery(ship) > 0:
+        takers.append(("artillery", False))
+    if ship.fighters_tons > 0:
+        takers.append(("fighting men", True))
+    names = [name for name, _ in takers]
+    if len(takers) == 1:
+        return names[0] + (" take" if takers[0][1] else " takes")
+    return ", ".join(names[:-1]) + " and " + names[-1] + " take"
 
 
 # -- quality --

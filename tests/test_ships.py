@@ -19,6 +19,7 @@ from ars_magica_manager.models import (
     Ability,
     Character,
     Covenant,
+    Laboratory,
     Possession,
     Saga,
     Ship,
@@ -180,7 +181,31 @@ def test_crew_fighting_men_artillery_and_cargo():
     assert "only 9" in (
         rules.problem(Ship(size=7, quality="Superior", damage_lost=10)) or ""
     )
-    assert "more than" in (rules.problem(Ship(tons=20, fighters_tons=21)) or "")
+    assert "more than" in (rules.overloaded(Ship(tons=20, fighters_tons=21)) or "")
+
+
+def test_a_laboratory_aboard_takes_25_tons_and_25_more_a_point_of_size():
+    # Through the Aegis p. 25.
+    swallow = Ship(tons=100)
+    assert rules.cargo_left(swallow) == 100
+    assert rules.cargo_left(swallow, lab_size=0) == 75
+    assert rules.cargo_left(swallow, lab_size=-2) == 75
+    assert rules.cargo_left(swallow, lab_size=2) == 25
+    assert rules.overloaded(swallow, lab_size=0) is None
+    small = Ship(tons=20)
+    assert rules.overloaded(small, lab_size=0) == (
+        "Her laboratory (25 tons, TtA p. 25) takes more than her 20 tons of "
+        "cargo space."
+    )
+    assert rules.overloaded(small) is None
+    armed = Ship(tons=40, ballistae=2, fighters_tons=15)
+    assert "TtA p. 25), artillery and fighting men take" in (
+        rules.overloaded(armed, lab_size=0) or ""
+    )
+    assert "fighting men take" in (rules.overloaded(Ship(fighters_tons=21)) or "")
+    assert "artillery takes" in (
+        rules.overloaded(Ship(tons=0, ballistae=1), lab_size=None) or ""
+    )
 
 
 def test_quality_bonus_lab_totals_and_worth():
@@ -286,6 +311,71 @@ def test_add_ship_fills_from_the_book_and_saves():
         "Möwe",
         Ship(ship_type="buss", kind_name="Coastal buss", size=5, tons=20, crew=8),
     )
+
+
+def test_a_laboratory_aboard_takes_her_cargo_in_the_form_and_the_panel():
+    saga, covenant = _saga()
+    lab = Laboratory(id="hold", covenant_id="wadden", name="The Hold")
+    saga.laboratories = [lab]
+    form = _form(
+        possession_forms.covenant_possession_form(saga, covenant, "ship", None)
+    )
+    assert form.live is not None and form.validate is not None
+    values = _values(form, name="Swallow", size=6, tons=100, crew=12)
+    assert "Cargo left:[/] 100 of 100 tons" in form.live(values)
+    values["lab_id"] = "hold"
+    assert "Cargo left:[/] 75 of 100 tons (laboratory 25 tons, TtA p. 25)" in (
+        form.live(values)
+    )
+    lab.characteristics.size = 1
+    assert "Cargo left:[/] 50 of 100 tons" in form.live(values)
+    lab.characteristics.size = 0
+    assert form.validate(values) is None
+    # A ship too small for her laboratory is refused.
+    assert "takes more than her 20 tons" in (form.validate(values | {"tons": 20}) or "")
+    form.apply(values)
+    swallow = covenant.possessions[-1]
+    text = ships.detail_text(swallow, saga)
+    assert "the laboratory The Hold (25 tons, TtA p. 25)" in text
+    assert "✘" not in text
+
+
+def _overloaded() -> tuple[Saga, Covenant, Possession, Laboratory]:
+    """A small ship from an older save, a laboratory already aboard."""
+    saga, covenant = _saga()
+    lab = Laboratory(id="hold", covenant_id="wadden", name="The Hold")
+    saga.laboratories = [lab]
+    small = covenant.possessions[1]  # Seehund, 20 tons
+    small.lab_id = "hold"
+    return saga, covenant, small, lab
+
+
+def test_an_overloaded_ship_is_marked_in_her_details():
+    saga, _, small, lab = _overloaded()
+    text = ships.detail_text(small, saga)
+    assert "✘ Her laboratory (25 tons, TtA p. 25) takes more than her 20" in text
+    # Her laboratory grows after she took it aboard.
+    small.lab_id = None
+    assert "✘" not in ships.detail_text(small, saga)
+    small.ship = Ship(tons=40)
+    small.lab_id = "hold"
+    lab.characteristics.size = 1
+    grown = ships.detail_text(small, saga)
+    assert "✘ Her laboratory (50 tons, TtA p. 25) takes more than her 40" in grown
+
+
+def test_an_overloaded_ship_can_still_be_edited_but_not_loaded_further():
+    saga, covenant, _, _ = _overloaded()
+    entry = pos.entries_for_kind(saga, covenant, "ship")[1]
+    form = _form(
+        possession_forms.covenant_possession_form(saga, covenant, "ship", entry)
+    )
+    assert form.validate is not None
+    assert form.validate(_values(form, damage_lost=1)) is None
+    assert "laboratory" in (form.validate(_values(form, tons=10)) or "")
+    assert "laboratory" in (form.validate(_values(form, ballistae=1)) or "")
+    # Unloading some of her cargo is fine.
+    assert form.validate(_values(form, tons=22)) is None
 
 
 def test_editing_fewer_damage_levels_lost_marks_her_repaired():

@@ -129,6 +129,13 @@ def lab_characteristic_total(
     return manual, virtue_sum, flaw_sum, total
 
 
+def lab_size(lab: Laboratory, saga: Saga | None = None) -> int:
+    """The lab's Size: what is typed, and what its Virtues and Flaws add."""
+    return lab_characteristic_total(
+        lab, catalog.load_lab_virtue_flaw_catalog_by_id(), "size", saga
+    )[3]
+
+
 #: Aesthetics halved after everything else (Covenants pp. 118-119), then
 #: held to -1 at most in a lab with no light (DE p. 296).
 HALVES_AESTHETICS = ("labvf_invisible", "labvf_shrouded")

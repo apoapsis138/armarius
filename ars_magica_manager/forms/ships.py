@@ -205,12 +205,28 @@ def ship_fields(
     ]
 
 
-def ship_live(values: dict[str, Any]) -> str:
+def _lab_size(saga: Saga, values: dict[str, Any]) -> int | None:
+    """The Size of the laboratory the form puts aboard (None: none)."""
+    return rules.lab_size_aboard(saga, values.get("lab_id"))
+
+
+def _cargo_left(ship: Ship, lab_size: int | None) -> str:
+    """ "75 of 100 tons (laboratory 25 tons, TtA p. 25)"."""
+    lab = (
+        f" (laboratory {rules.lab_tons_words(lab_size)})"
+        if lab_size is not None
+        else ""
+    )
+    return f"{rules.cargo_left(ship, lab_size):g} of {ship.tons} tons{lab}"
+
+
+def ship_live(saga: Saga, values: dict[str, Any]) -> str:
     """The Ship inspector: damage levels, crew, cargo left, artillery,
     stress checks and worth."""
     ship = ship_from(values)
     if ship.quality not in rules.BASE_DAMAGE_LEVELS:
         return ""
+    lab_size = _lab_size(saga, values)
     whole = rules.damage_levels(ship)
     most = rules.artillery_limit(ship)
     pieces = rules.artillery(ship)
@@ -230,7 +246,7 @@ def ship_live(values: dict[str, Any]) -> str:
             if ship.fighters_tons
             else ""
         ),
-        f"[b]Cargo left:[/] {rules.cargo_left(ship):g} of {ship.tons} tons",
+        f"[b]Cargo left:[/] {_cargo_left(ship, lab_size)}",
         f"[b]Artillery:[/] {pieces} of at most {most} (one per 20 tons, a quarter "
         "ton each)" + (" [$text-error]too many[/]" if pieces > most else ""),
         f"[b]Stress checks:[/] {rules.QUALITY_STRESS[ship.quality]:+d} quality, "
@@ -256,8 +272,22 @@ def ship_live(values: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def ship_problem(values: dict[str, Any]) -> str | None:
-    return rules.problem(ship_from(values))
+def ship_problem(
+    saga: Saga, record: Possession | None, values: dict[str, Any]
+) -> str | None:
+    """Her figures' problem, or what she carries past her cargo space. A
+    ship already over it (an older save, a lab grown since) may still be
+    edited, so long as the edit leaves her no less cargo than before."""
+    ship = ship_from(values)
+    found = rules.problem(ship)
+    if found is not None:
+        return found
+    lab_size = _lab_size(saga, values)
+    over = rules.overloaded(ship, lab_size)
+    if over is None or record is None or record.ship is None:
+        return over
+    before = rules.cargo_left(record.ship, rules.lab_size_aboard(saga, record.lab_id))
+    return over if rules.cargo_left(ship, lab_size) < before else None
 
 
 def save_ship(
@@ -294,8 +324,8 @@ def ship_form(saga: Saga, covenant: Covenant, record: Possession | None) -> Form
         title,
         lambda: ship_fields(saga, covenant, record),
         lambda values: save_ship(covenant, record, values),
-        validate=ship_problem,
-        live=ship_live,
+        validate=lambda values: ship_problem(saga, record, values),
+        live=lambda values: ship_live(saga, values),
         inspector="The Ship",
     )
 
