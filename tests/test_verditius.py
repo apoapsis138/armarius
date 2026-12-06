@@ -104,6 +104,9 @@ def test_the_outer_mystery_s_mystagogue():
 def test_the_lore_an_inner_mystery_needs():
     initiate = _magus(lore=2)
     assert "Lore 3" in verditius.inner_mystery_problem(initiate, "vf_items_of_quality")
+    # The Lore 3 is the floor for any Inner Mystery, a Major one too: the
+    # first Inner Mystery is a Minor one (p. 118).
+    assert "Lore 3" in verditius.inner_mystery_problem(initiate, "vf_automata")
     initiate = _magus(lore=3)
     assert verditius.inner_mystery_problem(initiate, "vf_items_of_quality") == ""
     # A Major one "should have" the Lore at 5 (p. 118): advice, not a bar.
@@ -137,6 +140,10 @@ def test_a_major_inner_mystery_by_the_house_s_script_below_lore_5():
     assert sw.problems(saga, initiate, plan) == []
     notes = sw.work(saga, initiate, plan, None).notes
     assert any("should have Verditius Cult Lore 5" in n for n in notes)
+    # Below the Lore 3, the Script still fails.
+    low = _magus(lore=2)
+    found = sw.problems(_saga(low, mystagogue), low, plan)
+    assert found and "Mystery Cult Lore: Verditius 3" in found[0]
     # The plain Initiation (no Script chosen) advises it too.
     plan = _initiation(hedge_script="", title=LORE, effect_id="vf_automata")
     assert sw.problems(saga, initiate, plan) == []

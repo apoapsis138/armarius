@@ -361,12 +361,12 @@ HOUSE_COMPONENTS: tuple[mysteries.Component, ...] = tuple(
 OUTER_TARGET = 15
 OUTER_SCRIPT_BONUS = 12
 OUTER_MYSTAGOGUE_LEAST = 3
-#: The Lore a Mystagogue needs to open an apprentice's Arts as he
-#: initiates him, and an Initiate's to be Initiated into a Minor Inner
-#: Mystery; the book only advises the Lore at 5 before a Major one, so
-#: that is advice, not a bar (p. 118).
+#: The Lore a Mystagogue needs to open an apprentice's Arts as they
+#: initiate them, and an Initiate's to receive the Inner Mysteries (the
+#: first is always a Minor one); the book only advises the Lore at 5
+#: before a Major one, so that is advice, not a bar (p. 118).
 LORE_TO_OPEN_ARTS = 2
-LORE_FOR_MINOR = 3
+LORE_FOR_INNER = 3
 LORE_ADVISED_FOR_MAJOR = 5
 #: The House's Inner Mysteries and their tiers (p. 123).
 INNER_MYSTERIES: dict[str, str] = {
@@ -450,7 +450,7 @@ def outer_initiation_total(mystagogue: Character) -> Breakdown:
 def inner_mystery_problem(initiate: Character, vf_id: str) -> str:
     """What stops an Initiation into one of the House's Inner Mysteries
     ("" if nothing, or for any other Virtue): the Initiate must be a
-    Verditius, with the Lore at 3 for a Minor one."""
+    Verditius, with the Lore at 3."""
     tier = INNER_MYSTERIES.get(vf_id)
     if tier is None:
         return ""
@@ -459,10 +459,10 @@ def inner_mystery_problem(initiate: Character, vf_id: str) -> str:
             f"{initiate.name} hasn't the Outer Mystery (Verditius Magic): only a "
             f"Verditius learns the House's Inner Mysteries ({INITIATION_SOURCE})."
         )
-    if tier == "Minor" and cult_lore(initiate) < LORE_FOR_MINOR:
+    if cult_lore(initiate) < LORE_FOR_INNER:
         return (
-            f"{initiate.name} needs Verditius Cult Lore {LORE_FOR_MINOR} to be "
-            f"Initiated into a Minor Inner Mystery ({INITIATION_SOURCE})."
+            f"{initiate.name} needs Verditius Cult Lore {LORE_FOR_INNER} to be "
+            f"Initiated into an Inner Mystery ({INITIATION_SOURCE})."
         )
     return ""
 
