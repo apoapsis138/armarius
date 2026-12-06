@@ -45,13 +45,16 @@ magnitude to a magus.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
-from ..models import Character, Saga, TraditionDef
+from ..models import Ability, Character, Saga, TraditionDef
 from . import hedge_casting as hc
 from . import realms
+from .creation_access import ability_xp_table
 from .lab_virtues import has
 from .rounding import round_down, round_up
+from .xp import xp_for_score
 
 SOURCE = "Hedge Magic, Revised Edition, Folk Witches, pp. 33-54"
 KITCHEN_SOURCE = "Hedge Magic, Revised Edition, Witch's Kitchen, pp. 38-42"
@@ -59,6 +62,9 @@ MOON_SOURCE = "Hedge Magic, Revised Edition, The Witch Moon, pp. 42-43"
 COVEN_SOURCE = "Hedge Magic, Revised Edition, Covens, pp. 43-50"
 
 TRADITION_ID = "trad_folk_witches"
+#: The chapter every folk witch tradition shows (the Bouda and the Bedouin
+#: hakima are folk witches too): its powers follow these rules.
+CHAPTER = "Folk Witch Magic"
 THEORY = "Folk Witch Magic Theory"
 LAB_RULE = "Folk witch Lab Total"
 #: The kitchen's Lab Total with no power in it (vis, Arcane Connections).
@@ -70,6 +76,10 @@ LIFE_LINKED = "vf_life_linked_folk_witch_magic"
 PAINLESS_MOON = "vf_painless_moon"
 HARSH_MOON = "vf_harsh_moon"
 PRIMITIVE = "vf_primitive_tradition"
+ANIMAL_HEALER = "vf_animal_healer"
+ANIMAL_HEALING = "Animal Healing"
+#: The score of the Ability Animal Healer grants (p. 35).
+ANIMAL_HEALER_SCORE = 1
 
 #: The Form of each power, which its potions and boosts spend (pp. 37-38);
 #: Cursing's and Dowsing's depend on the curse or the thing sought.
@@ -81,6 +91,8 @@ POWER_FORMS: dict[str, str] = {
     "Healing": "Corpus",
     "Second Sight": "Vim",
     "Shapeshifter": "Animal",
+    # Animal Healer's power works as Healing does, with Animal vis (p. 35).
+    "Animal Healing": "Animal",
 }
 #: How each power is worked (p. 37): Incantation, Potion or Fetish.
 POWER_METHODS: dict[str, tuple[str, ...]] = {
@@ -91,6 +103,7 @@ POWER_METHODS: dict[str, tuple[str, ...]] = {
     "Healing": ("Incantation", "Potion"),
     "Second Sight": ("Incantation", "Potion"),
     "Shapeshifter": ("Fetish", "Potion"),
+    "Animal Healing": ("Incantation", "Potion"),
 }
 #: What a potion of each power grants, and for how long (p. 41).
 POTION_LASTS: dict[str, str] = {
@@ -172,6 +185,59 @@ def healing_vis(ease: int, *, fatigue: bool = False) -> int:
     return fatigue_vis if fatigue else wound_vis
 
 
+#: The powers whose effect itself costs vis, in their own Form: Healing
+#: spends Corpus, Animal Healing (Animal Healer) Animal (pp. 35, 38).
+EFFECT_VIS_FORMS: dict[str, str] = {
+    power: POWER_FORMS[power] for power in ("Healing", ANIMAL_HEALING)
+}
+#: What a healing heals, as Cast a Power's choice: a wound or a Fatigue level.
+HEALS_WOUND = "wound"
+HEALS_FATIGUE = "fatigue"
+
+
+def effect_vis(
+    power: str, ease: int, *, fatigue: bool = False, familiar: bool = False
+) -> tuple[str, int] | None:
+    """(Form, pawns) the effect of `power` at `ease` costs, whatever the
+    roll; without it the power has no effect (p. 38). Healing her familiar
+    spends Animal vis (p. 42). None for a power whose effect costs none."""
+    form = EFFECT_VIS_FORMS.get(power)
+    if form is None:
+        return None
+    return ("Animal" if familiar else form), healing_vis(ease, fatigue=fatigue)
+
+
+def _held(character: Character, name: str) -> Ability | None:
+    return next((a for a in character.abilities if a.name == name), None)
+
+
+def grant_virtue(character: Character, vf_id: str) -> None:
+    """A newly taken Animal Healer gives Animal Healing at 1 (p. 35): its
+    xp on top of any she bought, so taking it away again leaves those."""
+    if vf_id != ANIMAL_HEALER:
+        return
+    held = _held(character, ANIMAL_HEALING)
+    if held is None:
+        held = Ability(
+            ANIMAL_HEALING, "Supernatural", xp_table=ability_xp_table(ANIMAL_HEALING)
+        )
+        character.abilities.append(held)
+    held.xp += xp_for_score(ANIMAL_HEALER_SCORE, held.factor)
+
+
+def ungrant_virtue(character: Character, vf_id: str) -> None:
+    """Take back the Animal Healing a removed Animal Healer gave: its xp,
+    and the Ability with it when no xp or specialty is left."""
+    if vf_id != ANIMAL_HEALER:
+        return
+    held = _held(character, ANIMAL_HEALING)
+    if held is None:
+        return
+    held.xp = max(held.xp - xp_for_score(ANIMAL_HEALER_SCORE, held.factor), 0)
+    if not held.xp and not held.specialty:
+        character.abilities.remove(held)
+
+
 def mark_ease(*, which_witch: bool) -> int:
     """Perception + Organization Lore: Folk Witches against 9 knows whose
     mark an effect bears, against 6 only that a folk witch cast it (p. 37)."""
@@ -211,6 +277,14 @@ def power_lab_total(
     return times * hc.score(character, power) + plain_lab_total(
         character, tradition, aura=aura, aura_realm=aura_realm
     )
+
+
+def brew_bonus(character: Character, uses: Sequence[str]) -> int:
+    """What a brew adds to the Lab Total of the powers in `uses`: each
+    again, with Expert Potion Brewer (p. 35); else nothing."""
+    if not has(character, EXPERT_BREWER):
+        return 0
+    return sum(hc.score(character, power) for power in uses)
 
 
 def vis_limit(character: Character) -> int:

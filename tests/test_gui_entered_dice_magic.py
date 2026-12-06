@@ -46,6 +46,8 @@ def _witch() -> Character:
     witch.virtues_flaws = [VirtueFlawInstance("vf_the_gift")]
     witch.characteristics = Characteristics(stamina=2)
     witch.abilities = [Ability("Healing", xp=ability_xp(4))]
+    # A Light Wound's Corpus vis (Hedge Magic RE p. 38).
+    witch.raw_vis = {"corpus": 3}
     return witch
 
 
@@ -70,7 +72,7 @@ def _marked(window: MainWindow) -> bool:
 def test_cast_a_power_takes_the_die_typed(app: object) -> None:
     window, _saga, page = _window("w")
     page.open_chapter("Abilities")
-    asked = answering(window, {"level": "5", "dice": ENTER}, {"face": "7"})
+    asked = answering(window, {"level": "6", "dice": ENTER}, {"face": "7"})
     section_buttons(page, "Abilities")["Cast a Power"].click()
     assert asked[0].windowTitle() == "Cast a Power: Grete"
     assert any("Stress die 7" in words for _title, words in window.told)

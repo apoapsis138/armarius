@@ -411,8 +411,8 @@ def _activity_lines(
     for activity in tradition.activities:
         line = f"  {escape(activity.label)}: {escape(activity.summary)}"
         if activity.lab_rule:
-            best = ts.lab_total(
-                character, tradition, activity.lab_rule, "", aura, realm
+            best = ts.activity_total(
+                character, tradition, activity.key, "", aura, realm
             )
             if best is not None:
                 line += (

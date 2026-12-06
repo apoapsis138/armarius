@@ -431,6 +431,8 @@ GRANTS_SUPERNATURAL: dict[str, tuple[str, ...]] = {
     # Partial training in galdor, for one outside it (Land of Fire & Ice p. 59).
     "vf_galdor_conjuring": SONG_TALENTS,
     "vf_galdor_enchantment": SONG_TALENTS,
+    # Animal Healer gives Animal Healing (Hedge Magic RE p. 35).
+    "vf_animal_healer": ("Animal Healing",),
 }
 
 
