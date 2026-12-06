@@ -152,7 +152,7 @@ The rail of chapters is as wide as its longest label. A label too long even for 
 - Every other action is on the page itself. A New card ends the cards it adds to (**New Covenant**, **New Character**, **New Laboratory**). Other actions are buttons in the chapter or section they act on, such as **Give** beside a list's Add, Edit and Delete, **Set Up Research Library** on a covenant's Library or **Set Date** in the saga's Seasons chapter.
 - A record's **Manage** chapter holds what acts on the record as a whole: Export, Update from a File, Print to PDF, Show on Map and Delete. Show on Map is there for a covenant, laboratory, neighbour or creature on one of the saga's maps (see [The Atlas](help:saga-atlas)).
 - **Advance Season**, the gilt card at the foot of the chapters on the left, shows the present season's medallion beside its date, with "Advance Season" under them. Click anywhere on it to advance the saga by one season, after it asks first. It's on every page of a saga with chapters, but not on a Creation Worksheet, a Fight or a Siege. See [Advance Season](help:advance-season).
-- The **gear** at the right of the top bar, past a thin rule after Help, opens the [Settings window](help:settings-window), with the theme, the sounds and Reduce motion.
+- The **gear** at the right of the top bar, past a thin rule after Help, opens the [Settings window](help:settings-window), with the theme, the sounds, Reduce motion and Season weather.
 - The **bookmark**, a ribbon at the right of the header of a character, covenant, laboratory, familiar, Tribunal, neighbour, story or creature, keeps that page on [The Troupe](help:saga-troupe).
 - **Find**, just left of Help, or `Ctrl+F`, opens [Find](help:find), to open any record by its name.
 - **Help**, `?` or `F1` opens Help on the page and chapter on show. `Esc` goes back a page, or cancels a form that's open, and `q` quits. See [Keys](help:keys).
@@ -212,6 +212,8 @@ The pages move a little, never in your way:
 
 **Reduce motion**, in the Settings window, stills them. The pages change at once, with no dial and no seal. It shows ticked while it's on, and the app remembers your choice. Until you choose, it follows Windows' own Animation effects setting.
 
+**Season weather**, under it, keeps the season dial but leaves out its leaves, snow, petals and shimmer when you untick it. It's on until you turn it off, and the app remembers your choice. Reduce motion still leaves out the whole dial, weather and all.
+
 **See also:** [The saga](help:saga), [Saga Content](help:saga-content), [Seasons](help:seasons), [Getting started](help:guide-getting-started), [The Settings window](help:settings-window)
 
 ### The Settings window
@@ -228,6 +230,7 @@ The gear at the right of the top bar opens the Settings window. It stays open be
 - **Light | Dark**, right of the theme, draws every theme light or dark. Choose one and the app and the samples are drawn in it at once. Tab reaches it as one stop, and the left and right arrow keys flip it. Every House has its own colours both ways, drawn in its mood at the other time of day. A printed sheet on the theme's paper follows it too (see [Print to PDF](help:print-record)).
 - **Sounds** turns the app's sounds on or off.
 - **Reduce motion** stills the pages' movements, the season dial and the seal.
+- **Season weather** shows the leaves, snow, petals and shimmer on the season dial. Untick it to keep the dial without them.
 - **Virtual Tabletop (Preview)**, under Preview, turns on the parts of the Virtual Tabletop built so far: Begin Session, End Session, a Session's [Chronicle](help:chronicle) and the saga page's [Chronicle chapter](help:chronicle-chapter). It's off by default until the Virtual Tabletop is finished in 5.0. Remote seats work without it.
 
 A House theme draws the window, its pages and its windows in its House family's form, with the House's own colours, paper and mark:

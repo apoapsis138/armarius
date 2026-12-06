@@ -15,6 +15,9 @@ its medallions are, then placed, turned and faded on every frame. Each
 shape gets its share of the pieces by weight; how they are mixed and
 where each piece is come from a random draw seeded by the season, so the
 dial looks the same at a given moment every time it turns.
+
+The Season weather setting (`shown`, kept in this computer's settings)
+leaves the weather out: the wheel turns on a bare leaf.
 """
 
 from __future__ import annotations
@@ -38,6 +41,7 @@ from PySide6.QtGui import (
     QPixmap,
 )
 
+from .. import settings
 from ..models import Season
 from ..style.palettes import (
     HEAT_HAZE,
@@ -533,10 +537,21 @@ def _art(shape: Shape, dark: bool, scale: float) -> QPixmap:
     return art
 
 
+def shown() -> bool:
+    """Whether the Season weather setting is on (it is unless turned off)."""
+    return settings.load_settings().get("season_weather", True) is not False
+
+
+def set_shown(on: bool) -> None:
+    """Turn the Season weather setting on or off, and remember it."""
+    settings.update_settings(season_weather=on)
+
+
 def weather(season: Season, dark: bool, scale: float) -> Weather:
     """`season`'s weather made ready for one dial, on a dark theme or a
-    light one at the screen's `scale`."""
-    return WEATHER.get(season, Fall()).ready(season, dark, scale)
+    light one at the screen's `scale`; none with Season weather off."""
+    kind = WEATHER.get(season, Fall()) if shown() else Fall()
+    return kind.ready(season, dark, scale)
 
 
 class Falling:

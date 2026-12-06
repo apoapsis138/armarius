@@ -17,8 +17,10 @@ from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QWidget
 from sagas import _sample_saga_with_covenant
 
+from ars_magica_manager import settings
 from ars_magica_manager.gui import pictures, season_panel, season_weather
 from ars_magica_manager.gui.themes import SCRIPTORUM, SCRIPTORUM_DARK, Palette
+from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Season
 
 
@@ -528,6 +530,42 @@ def test_a_weather_with_no_shapes_lets_nothing_fall(app: QApplication):
 
 def test_a_moment_looks_the_same_every_time(app: QApplication):
     assert _frame(_dial(), 1500) == _frame(_dial(), 1500)
+
+
+def _bare(season: Season, ms: float, monkeypatch: pytest.MonkeyPatch) -> QImage:
+    """The dial for `season` at `ms`, drawn with no weather at all."""
+    with monkeypatch.context() as bare:
+        bare.setattr(season_weather, "WEATHER", {})
+        return _frame(_dial(season), ms)
+
+
+def test_the_season_weather_setting_leaves_the_weather_out_and_is_remembered(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+):
+    window = MainWindow(saga_ids=[])
+    window.settings.click()
+    shown = window._settings
+    assert shown is not None
+    box = shown.season_weather
+    assert box.text() == "Season weather" and box.isChecked()
+    box.click()
+    assert not box.isChecked()
+    assert settings.load_settings()["season_weather"] is False
+    # Autumn after summer: summer's shimmer, then the falling leaves.
+    for ms in (250, 1200, season_panel.STARTS["hold"]):
+        assert _frame(_dial("Autumn"), ms) == _bare("Autumn", ms, monkeypatch)
+    box.click()
+    assert box.isChecked() and settings.load_settings()["season_weather"] is True
+    assert len(_Weather("Winter", 250, monkeypatch).warm) > 200
+    shown.close()
+    window.close()
+
+
+def test_with_no_season_weather_setting_the_weather_shows(app: QApplication):
+    assert "season_weather" not in settings.load_settings()
+    assert season_weather.shown()
+    season_weather.set_shown(False)
+    assert not season_weather.shown()
 
 
 def test_a_leaf_with_no_width_draws_no_weather(app: QApplication):
