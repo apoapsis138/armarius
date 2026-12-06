@@ -42,6 +42,7 @@ from ars_magica_manager.models import (
     CreaturePower,
     Description,
     DeviceComponent,
+    DeviceWork,
     DiaryEntry,
     Digestion,
     Discipline,
@@ -267,7 +268,9 @@ def _one_of_everything_filled_in() -> Saga:
     cov.economics.magic_savings = 2
     cov.economics.emergency_savings = 3
     # Technological savings (Transforming Mythic Europe).
-    cov.economics.saving_devices = ["dev-broom"]
+    cov.economics.device_work = {
+        "dev-broom": DeviceWork("craft", field_of_work="Consumables", craft="smith")
+    }
     cov.economics.ritual_magnitudes = 4
     cov.economics.magic_grain = 20000
     cov.economics.grain_care = "Protected"
@@ -430,6 +433,9 @@ def _add_diary_and_charter(covenant: Covenant, magus_id: str) -> None:
     covenant.diary.append(CovenantDiaryEntry(1220))
     covenant.aegis_invited.append(models.AegisInvitation(magus_id, magus_id))
     covenant.economics.purchases.append(models.Purchase("p", "Hay", 1.0))
+    covenant.economics.device_work["oven"] = models.DeviceWork(
+        "direct", saves="Consumables"
+    )
     covenant.inhabitants.append(
         models.Inhabitant(
             id="arr", kind="turb", quantity=2, arrivals=[models.Arrival(1, 1220)]
