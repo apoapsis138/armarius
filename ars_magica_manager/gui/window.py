@@ -1146,8 +1146,8 @@ class MainWindow(QMainWindow):
             self.note.say(line, self.palette_)
         if told.season is not None:
             # Another copy advanced (or undid) the season: the dial turns
-            # here too.
-            self._turn_the_dial(lambda: None)
+            # here too, back if it was undone.
+            self._turn_the_dial(lambda: None, back=told.season_back)
         if role_changed:
             self.note.say(
                 "The host made you a storyguide: you see the whole saga now."
@@ -1799,10 +1799,10 @@ class MainWindow(QMainWindow):
         self.redraw()
         self._turn_the_dial(lambda: self.tell("Advance Season", end.message))
 
-    def _turn_the_dial(self, then: Callable[[], None]) -> None:
+    def _turn_the_dial(self, then: Callable[[], None], *, back: bool = False) -> None:
         """The season's dial in the middle of the window, turning to the
-        new season (season_panel.py), then `then`; with no motion, only
-        the seal's sound, then `then`."""
+        new season (season_panel.py), or `back` to it after Undo Season,
+        then `then`; with no motion, only the seal's sound, then `then`."""
         saga = self.saga
         if saga is None:
             then()
@@ -1811,7 +1811,7 @@ class MainWindow(QMainWindow):
             sounds.play("seal")
             then()
             return
-        season_panel.turn_the_dial(self.stack, saga, self.palette_, then)
+        season_panel.turn_the_dial(self.stack, saga, self.palette_, then, back)
 
     def _finished(self, record_id: str) -> None:
         """A record moved to In Play: leave its worksheet, and press a seal
@@ -1907,10 +1907,11 @@ class MainWindow(QMainWindow):
             self.tell(undo_season.TITLE, step.message)
             return
         if isinstance(step, undo_season.Undone):
-            # The season's dial turns back to the season the saga is in now.
+            # The season's dial turns back from the undone season to the
+            # one the saga is in now.
             said = step.message
             self.redraw()
-            self._turn_the_dial(lambda: self.tell(undo_season.TITLE, said))
+            self._turn_the_dial(lambda: self.tell(undo_season.TITLE, said), back=True)
             return
         sounds.play(self._saved_cue(page))
         if then is not None:

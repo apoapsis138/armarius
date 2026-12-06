@@ -1735,6 +1735,20 @@ SEASON_PIGMENTS: dict[str, dict[str, Any]] = {
     },
 }
 
+#: The season dial's weather (gui/season_weather.py): autumn's maple
+#: leaves in red, orange and yellow, each (fill, veins, stem); winter's
+#: snowflake and its under-stroke on a light theme; and the small round
+#: flakes, white, edged blue-grey on a light theme.
+MAPLE_LEAVES = (
+    ("#D9432B", "#8C2318", "#7A1C1C"),
+    ("#D9761F", "#8F4A12", "#7A3E10"),
+    ("#E0B02A", "#9A7614", "#7D5F10"),
+)
+SNOWFLAKE = "#AEE2FF"
+SNOWFLAKE_EDGE = "#5F7890"
+SNOW = "#FFFFFF"
+SNOW_EDGE = "#7D8FA3"
+
 #: Burnished gold along a gradient, (stop, colour): dark ochre, bright
 #: yellow, a white glint, and back, so the gold seems to catch the light.
 BURNISH = (
