@@ -208,6 +208,9 @@ def store_local(folder: str, data: bytes) -> str:
             os.replace(partial, target)
         finally:
             partial.unlink(missing_ok=True)
+    else:
+        # Marked new again, so the tidy leaves it while its record is saved.
+        os.utime(target)
     return name
 
 

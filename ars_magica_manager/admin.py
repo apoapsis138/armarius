@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from . import host_backup, incoming, players, storage
+from . import host_backup, incoming, picture_tidy, players, storage
 from .commands import (
     Cancelled,
     Confirm,
@@ -45,7 +45,7 @@ from .commands import (
 )
 from .form_spec import FieldError, result
 from .forms.remote_seats import IssuedInvite, SeatsDesk, remote_problem
-from .markup import plain
+from .markup import plain, plural
 from .models import Player, Saga
 from .remote.identity import NoKeychainError
 from .remote.passcodes import RemotePasscodes, passcodes_path, read_notes
@@ -488,6 +488,46 @@ def backup(args: argparse.Namespace, console: Console) -> None:
     )
 
 
+def pictures_tidy(args: argparse.Namespace, console: Console) -> None:
+    """List the pictures here that no saga, saga backup, export or
+    Chronicle names, with their sizes, then remove them once asked."""
+    try:
+        found = picture_tidy.unused()
+    except picture_tidy.CantTell as why:
+        raise AdminError(f"{why} Nothing was removed.") from why
+    if not found:
+        console.say(
+            "Every picture here is named by a saga, a saga backup, an export or "
+            "a Chronicle: nothing to tidy."
+        )
+        return
+    console.say(
+        "No saga, saga backup, export or Chronicle here names these pictures "
+        "(none written in the last day is counted):",
+        *(f"  {each.place}  {picture_tidy.size_words(each.size)}" for each in found),
+        f"{plural(len(found), 'picture')}, "
+        f"{picture_tidy.size_words(sum(each.size for each in found))} in all.",
+    )
+    if not (
+        args.yes
+        or confirmed(console, "Removed, they are gone for good.", "Remove them")
+    ):
+        raise AdminError("Nothing was removed.")
+    try:
+        done = picture_tidy.remove(found)
+    except picture_tidy.CantTell as why:
+        raise AdminError(f"{why} Nothing was removed.") from why
+    console.say(
+        f"Removed {plural(len(done.removed), 'picture')}, "
+        f"{picture_tidy.size_words(sum(each.size for each in done.removed))}."
+    )
+    if done.failed:
+        raise AdminError(
+            "; ".join(f"{each.place} couldn't be removed" for each in done.failed)
+            + " (another program may have it open): try again later."
+        )
+
+
 def saga_delete(args: argparse.Namespace, console: Console) -> None:
     saga = load(args.saga)
     console.say(
@@ -591,6 +631,16 @@ def parser() -> argparse.ArgumentParser:
         default=host_backup.KEEP,
         help=f"how many of the saga's backups to keep (default {host_backup.KEEP})",
     )
+
+    group = groups.add_parser(
+        "pictures", help="the pictures in the data folder"
+    ).add_subparsers(dest="verb", required=True, metavar="VERB")
+    tidy = group.add_parser(
+        "tidy",
+        parents=[sure],
+        help="remove the pictures no saga, saga backup or export names",
+    )
+    tidy.set_defaults(run=pictures_tidy)
 
     group = groups.add_parser(
         "saga", help="bring a saga in, or delete one"

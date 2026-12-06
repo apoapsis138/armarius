@@ -365,7 +365,7 @@ You host from the **Host for Players** window, from the saga page's **Saga Manag
 
 To keep a saga open for Remote seats day and night, even when your computer is off, host it on a server or NAS instead. See [How to self-host a saga](help:guide-self-hosting).
 
-A map a storyguide gives the Atlas from a Remote seat comes to the host, which keeps it in its maps folder beside your own, so every seat sees it. A storyguide's seat may send up to 100 MB of maps each time it signs in. Export Saga carries the Tribunals' maps, and a self-hosted saga's `admin backup` carries every picture the saga names (see [Backups off the server](help:guide-self-hosting-backups)). The backups your own computer keeps before each season hold the saga's file alone, so copy the maps folder with them.
+A map a storyguide gives the Atlas from a Remote seat comes to the host, which keeps it in its maps folder beside your own, so every seat sees it. A storyguide's seat may send up to 100 MB of maps each time it signs in. Export Saga carries the Tribunals' maps, and a self-hosted saga's `admin backup` carries every picture the saga names (see [Backups off the server](help:guide-self-hosting-backups)). The backups your own computer keeps before each season hold the saga's file alone, so copy the maps folder with them. A picture nothing names any more, such as a map since replaced or one whose change never came, stays in the data folder until you tidy it: `admin pictures tidy` lists them and asks before removing any (see [Looking after it with the `admin` command](help:guide-hosting-admin)).
 
 ### Before the first session
 <!-- help: guide-hosting-setup -->
@@ -762,6 +762,13 @@ and `--help` after any word says more.
   the pictures, so a saga with many large maps needs room for 30 of
   them: keep fewer if the disk is small. To restore, unzip it into the data
   folder with the listener stopped.
+- **Pictures nothing shows.** A picture a seat sent whose change never
+  came, or a portrait or map since replaced, stays in the data folder.
+  `admin pictures tidy` lists every picture that no saga, saga backup,
+  export or Chronicle there names, with its size, then asks before
+  removing them. A picture written or chosen in the last day is left
+  alone, as its change may be on its way. If a saga can't be read, it
+  removes nothing and says which.
 
 Anything that changes a seat asks first. Add `--yes` to skip the
 question in a script. The checks are the window's own, so a passcode
