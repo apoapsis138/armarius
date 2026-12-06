@@ -1746,10 +1746,12 @@ You gathers them in one list.
    **Open**
    goes to the record: the story's page for a story, the magus for a
    spell, the holder for an enchanted item, the familiar for a bond
-   power, the threat for a stage.
+   power, the threat for a stage. For a character's Aging Points, it
+   opens [Place Aging Points](help:aging-due) instead.
 3. **Deal with it.** Take up or Resolve the story, or change its
    Revisit year. Describe each experimental effect on its form. Record
-   what became of the stage, or delay the threat.
+   what became of the stage, or delay the threat. Place each Aging
+   Point in a Characteristic.
 4. **Watch it go.** The row leaves the list as soon as nothing is left
    to do. There's nothing to mark as read.
 

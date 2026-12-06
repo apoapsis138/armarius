@@ -6,8 +6,14 @@ from __future__ import annotations
 
 from support import everything_saga
 
-from ars_magica_manager import attention, stories, story_chapters, story_lines
-from ars_magica_manager.commands import Act, Go, Refuse
+from ars_magica_manager import (
+    aging_due,
+    attention,
+    stories,
+    story_chapters,
+    story_lines,
+)
+from ars_magica_manager.commands import Act, Form, Go, Refuse
 from ars_magica_manager.models import ExperimentalEffect, Spell
 from ars_magica_manager.rules import experiment
 
@@ -161,6 +167,46 @@ def test_a_dated_stage_pending_after_its_season_is_overdue():
     crown.details["delay"] = 0
     crown.details[stories.DORMANT] = True
     assert attention.items(saga) == []
+
+
+def test_aging_points_to_place_are_listed_with_why():
+    saga, _covenant = _saga()
+    magus = saga.characters[0]
+    magus.aging.aging_due = [
+        "Aging roll, Winter 1220: any Characteristic (suggested: Stamina)",
+        "Aging roll, Winter 1220: any Characteristic (suggested: Quickness)",
+        "Survived the Ague's Crisis",
+    ]
+    assert _needs(saga) == [
+        (
+            attention.AGING,
+            f"{magus.name}: 3 Aging Points (2 aging rolls, 1 disease Crisis survived)",
+        )
+    ]
+    item = attention.items(saga)[0]
+    assert item.where == f"{magus.name}'s Aging & Warping"
+    # A point whose reason isn't known isn't called a disease.
+    magus.aging.aging_due = ["Given by the storyguide"]
+    assert attention.items(saga)[0].title == f"{magus.name}: 1 Aging Point (1 other)"
+
+
+def test_open_on_aging_points_places_that_characters_points():
+    saga, _covenant = _saga()
+    magus, other = saga.characters[0], saga.characters[1]
+    magus.aging.aging_due = [
+        "Surgical intervention on the torso, Winter 1220 (suggested: Stamina)"
+    ] * 2
+    other.aging.aging_due = ["Survived the Ague's Crisis"]
+    titles = [i.title for i in attention.items(saga)]
+    row = titles.index(f"{magus.name}: 2 Aging Points (2 surgical interventions)")
+    edit = attention.ops(saga).edit
+    assert edit is not None
+    step = edit(row)
+    assert isinstance(step, Form) and step.title == aging_due.TITLE
+    step.apply({})
+    assert magus.aging.aging_due == []
+    assert other.aging.aging_due == ["Survived the Ague's Crisis"]
+    assert "Open opens Place Aging Points" in attention.text(saga, row)
 
 
 def test_open_goes_to_the_record_and_refuses_with_none():

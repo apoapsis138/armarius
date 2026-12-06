@@ -1,21 +1,22 @@
 """Aging Points still to place: an aging roll's points "in any
 Characteristic", which the player chooses (DE p. 392), and a disease
 Crisis survived, which leaves one in a Characteristic the storyguide
-chooses (Art & Academe p. 47). The form
-asks for each; Advance Season asks for them before it plays the next
-season, and More on Aging & Warping places them at any time -- no UI in
-here."""
+chooses (Art & Academe p. 47), as does a surgical intervention (Art &
+Academe p. 62). The form asks for each; Advance Season asks for them
+before it plays the next season, and More on Aging & Warping and Needs
+You's Open place them at any time -- no UI in here."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, Literal, get_args
 
 from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
-from .markup import escape
+from .markup import escape, plural
 from .models import Character, DiaryEntry, Saga
 from .rules import aging as aging_rules
+from .rules import chirurgy, disease
 
 TITLE = "Place Aging Points"
 #: The Characteristics an Aging Point may go into.
@@ -31,9 +32,51 @@ CHARACTERISTICS = (
 )
 
 
+#: Why an Aging Point is due: an aging roll (DE p. 392), a disease's
+#: Crisis survived (Art & Academe p. 47), a surgical intervention (Art &
+#: Academe p. 62), or a reason the app doesn't know.
+Reason = Literal[
+    "aging roll", "disease Crisis survived", "surgical intervention", "other"
+]
+REASONS: tuple[Reason, ...] = get_args(Reason)
+AGING_ROLL, DISEASE, SURGERY, OTHER = REASONS
+#: A reason counted in the plural, where an s isn't enough.
+_PLURAL: dict[Reason, str] = {DISEASE: "disease Crises survived"}
+
+
 def due(saga: Saga) -> list[Character]:
     """The characters with Aging Points still to place."""
     return [c for c in saga.characters if c.aging.aging_due]
+
+
+def reason(point: str) -> Reason:
+    """Why the Aging Point due written `point` is due, from how its
+    source begins it."""
+    if point.startswith(aging_rules.ANY_POINT):
+        return AGING_ROLL
+    if point.startswith(disease.CRISIS_POINT):
+        return DISEASE
+    if point.startswith(chirurgy.INTERVENTION_POINT):
+        return SURGERY
+    return OTHER
+
+
+def summary(character: Character) -> str:
+    """How many Aging Points `character` has to place, and why, as "3
+    Aging Points (2 aging rolls, 1 disease Crisis survived)"."""
+    reasons = [reason(point) for point in character.aging.aging_due]
+    counts = ", ".join(
+        _counted(reasons.count(name), name) for name in REASONS if name in reasons
+    )
+    return f"{plural(len(reasons), 'Aging Point')} ({counts})"
+
+
+def _counted(count: int, name: Reason) -> str:
+    return (
+        f"{count} {_PLURAL[name]}"
+        if count != 1 and name in _PLURAL
+        else plural(count, name)
+    )
 
 
 def _key(character: Character, index: int) -> str:
@@ -45,7 +88,7 @@ def fields(people: list[Character]) -> list[DialogField]:
     found: list[DialogField] = []
     for character in people:
         for index, why in enumerate(character.aging.aging_due):
-            rolled = why.startswith(aging_rules.ANY_POINT)
+            rolled = reason(why) == AGING_ROLL
             found.append(
                 DialogField(
                     _key(character, index),
@@ -77,7 +120,7 @@ def place(saga: Saga, people: list[Character], values: dict[str, Any]) -> list[s
     for character in people:
         for index, why in enumerate(character.aging.aging_due):
             name = str(values.get(_key(character, index)) or _suggested(why))
-            if why.startswith(aging_rules.ANY_POINT):
+            if reason(why) == AGING_ROLL:
                 # Its Decrepitude was counted with the roll.
                 changed = aging_rules.place_points(character, name, 1)
             else:

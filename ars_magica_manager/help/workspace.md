@@ -730,11 +730,12 @@ What in the saga is waiting on the storyguide, gathered from every part of it. N
   - Such a Flaw is a promise of stories (DE p. 66), so any story about the character counts, whichever Flaw it drew on.
   - A character no told story has concerned yet is counted from the first season the saga recorded.
 - **Teach?**: a student's open ask for another Player's character to teach them (see [Teaching Requests](help:teaching-requests)).
+- **Aging**: a character with Aging Points still to place, how many and why (an aging roll, a disease's Crisis survived, or a surgical intervention). Its Open opens [Place Aging Points](help:aging-due) for that character.
 - **Close**: a chapter with a cast whose aftermath hasn't been asked. Its Take Up step opens [Close the Chapter](help:close-chapter).
 - **Away**: an open story about a character none of whose Players is coming to the next planned [Session](help:tab-content-sessions). It's only advice. Keep the story for another evening, or play the character another way. A character everyone in the troupe plays is never named, and nothing shows until the Session says who's coming.
 
 **You type:** nothing here. Choose a row to read what it needs and where.
-**Open** goes to the record it's dealt with on.
+**Open** goes to the record it's dealt with on, or opens the form that deals with it.
 
 **See also:** [How to clear what needs you](help:guide-needs-you)
 
