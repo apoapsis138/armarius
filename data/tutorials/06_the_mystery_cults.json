@@ -4,7 +4,7 @@
   "storyguide": "Alex",
   "description": "The opening state of the guide The Mystery Cults.",
   "current_year": 1223,
-  "current_season": "Spring",
+  "current_season": "Summer",
   "covenants": [
     {
       "id": "cov1",
@@ -24,6 +24,10 @@
       "year_founded": null,
       "aegis_of_the_hearth": 0,
       "aegis_penetration": 0,
+      "aegis_cast_year": null,
+      "aegis_cast_season": "",
+      "aegis_participant_ids": [],
+      "aegis_invited": [],
       "living_conditions_magi": 1,
       "living_conditions_mundane": null,
       "covenant_season": "Spring",
@@ -82,6 +86,7 @@
           "make": "",
           "make_bonus": 0,
           "carried": true,
+          "blunted": false,
           "assists": "",
           "assistance": "",
           "art": "Ignem",
@@ -133,6 +138,7 @@
           "make": "",
           "make_bonus": 0,
           "carried": true,
+          "blunted": false,
           "assists": "",
           "assistance": "",
           "art": "Creo",
@@ -184,6 +190,7 @@
           "make": "",
           "make_bonus": 0,
           "carried": true,
+          "blunted": false,
           "assists": "",
           "assistance": "",
           "art": "Vim",
@@ -235,6 +242,7 @@
           "make": "",
           "make_bonus": 0,
           "carried": true,
+          "blunted": false,
           "assists": "",
           "assistance": "",
           "art": "Animal",
@@ -286,6 +294,7 @@
           "make": "",
           "make_bonus": 0,
           "carried": true,
+          "blunted": false,
           "assists": "",
           "assistance": "",
           "art": "Intellego",
@@ -334,7 +343,7 @@
         "soldier_pay": 0,
         "last_expenditure": 15,
         "notes": {},
-        "saving_devices": [],
+        "device_work": {},
         "ritual_magnitudes": 0,
         "magic_grain": 0,
         "grain_care": "Covered only",
@@ -357,7 +366,6 @@
           "revisit_year": null,
           "build_points": null,
           "concerns": "",
-          "threat_id": null,
           "id": "",
           "story_id": "",
           "about": [],
@@ -381,7 +389,6 @@
           "revisit_year": null,
           "build_points": null,
           "concerns": "",
-          "threat_id": null,
           "id": "",
           "story_id": "",
           "about": [],
@@ -405,7 +412,6 @@
           "revisit_year": null,
           "build_points": null,
           "concerns": "",
-          "threat_id": null,
           "id": "",
           "story_id": "",
           "about": [],
@@ -429,7 +435,6 @@
           "revisit_year": null,
           "build_points": null,
           "concerns": "",
-          "threat_id": null,
           "id": "",
           "story_id": "",
           "about": [],
@@ -453,7 +458,6 @@
           "revisit_year": null,
           "build_points": null,
           "concerns": "",
-          "threat_id": null,
           "id": "",
           "story_id": "",
           "about": [],
@@ -477,7 +481,6 @@
           "revisit_year": null,
           "build_points": null,
           "concerns": "",
-          "threat_id": null,
           "id": "",
           "story_id": "",
           "about": [],
@@ -692,6 +695,7 @@
       "tradition_effects": [],
       "powers": [],
       "constant_effects": [],
+      "conditions": [],
       "covers": [],
       "campaign_seasons": [],
       "bound_beings": [],
@@ -702,7 +706,8 @@
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         }
       ],
       "invented_spells": [],
@@ -775,6 +780,7 @@
         "aid": 0,
         "crisis": 0,
         "bruises": {},
+        "spent_bruises": {},
         "diseases": [],
         "conditions": []
       },
@@ -793,6 +799,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
+        "proxy_directions": {},
+        "standing_leanings": {},
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -968,6 +978,7 @@
         "Apprenticeship",
         "Covenfolk"
       ],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -1332,6 +1343,7 @@
       "tradition_effects": [],
       "powers": [],
       "constant_effects": [],
+      "conditions": [],
       "covers": [],
       "campaign_seasons": [],
       "bound_beings": [],
@@ -1342,70 +1354,80 @@
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_heat_of_the_searing_forge",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_leap_of_the_fire",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_flash_of_the_scarlet_flames",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_pilum_of_fire",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_soothe_the_raging_flames",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_ball_of_abysmal_flame",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_coat_of_flame",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_palm_of_flame",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "saga_pilum_of_the_far_watchtower",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         }
       ],
       "invented_spells": [
@@ -1425,7 +1447,8 @@
           "source": "Invented",
           "page": "",
           "experimental_effects": [],
-          "details_missing": false
+          "details_missing": false,
+          "effects": []
         }
       ],
       "inventory": [],
@@ -1497,6 +1520,7 @@
         "aid": 0,
         "crisis": 0,
         "bruises": {},
+        "spent_bruises": {},
         "diseases": [],
         "conditions": []
       },
@@ -1511,7 +1535,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         },
         {
           "name": "Loyal to House Flambeau",
@@ -1521,7 +1546,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         },
         {
           "name": "Curious",
@@ -1531,7 +1557,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         },
         {
           "name": "Loyal (Partner)",
@@ -1541,7 +1568,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         }
       ],
       "reputations": [],
@@ -1556,6 +1584,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
+        "proxy_directions": {},
+        "standing_leanings": {},
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -1695,6 +1727,7 @@
         "Apprenticeship",
         "Covenfolk"
       ],
+      "interests_chosen": true,
       "creation_xp": [
         {
           "step": "childhood",
@@ -2104,6 +2137,7 @@
       "tradition_effects": [],
       "powers": [],
       "constant_effects": [],
+      "conditions": [],
       "covers": [],
       "campaign_seasons": [],
       "bound_beings": [],
@@ -2179,6 +2213,7 @@
         "aid": 0,
         "crisis": 0,
         "bruises": {},
+        "spent_bruises": {},
         "diseases": [],
         "conditions": []
       },
@@ -2197,6 +2232,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
+        "proxy_directions": {},
+        "standing_leanings": {},
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -2241,6 +2280,7 @@
         "Apprenticeship",
         "Covenfolk"
       ],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -2396,6 +2436,7 @@
       "tradition_effects": [],
       "powers": [],
       "constant_effects": [],
+      "conditions": [],
       "covers": [],
       "campaign_seasons": [],
       "bound_beings": [],
@@ -2471,6 +2512,7 @@
         "aid": 0,
         "crisis": 0,
         "bruises": {},
+        "spent_bruises": {},
         "diseases": [],
         "conditions": []
       },
@@ -2489,6 +2531,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
+        "proxy_directions": {},
+        "standing_leanings": {},
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -2533,6 +2579,7 @@
         "Apprenticeship",
         "Covenfolk"
       ],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -2844,6 +2891,7 @@
       "tradition_effects": [],
       "powers": [],
       "constant_effects": [],
+      "conditions": [],
       "covers": [],
       "campaign_seasons": [],
       "bound_beings": [],
@@ -2854,56 +2902,64 @@
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_agony_of_the_beast",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_circle_of_beast_warding",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_viper_s_gaze",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_eyes_of_the_cat",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_gift_of_the_bear_s_fortitude",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_the_wound_that_weeps",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_lifting_the_dangling_puppet",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         }
       ],
       "invented_spells": [],
@@ -2938,6 +2994,7 @@
           "make": "",
           "make_bonus": 0,
           "carried": true,
+          "blunted": false,
           "assists": "",
           "assistance": "",
           "art": "",
@@ -2989,6 +3046,7 @@
           "make": "",
           "make_bonus": 0,
           "carried": true,
+          "blunted": false,
           "assists": "",
           "assistance": "",
           "art": "",
@@ -3079,6 +3137,7 @@
         "aid": 0,
         "crisis": 0,
         "bruises": {},
+        "spent_bruises": {},
         "diseases": [],
         "conditions": []
       },
@@ -3093,7 +3152,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         },
         {
           "name": "Status-seeking",
@@ -3103,7 +3163,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         },
         {
           "name": "Obedient",
@@ -3113,7 +3174,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         }
       ],
       "reputations": [],
@@ -3128,6 +3190,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
+        "proxy_directions": {},
+        "standing_leanings": {},
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -3173,6 +3239,7 @@
         "Apprenticeship",
         "Covenfolk"
       ],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -3443,6 +3510,7 @@
       "tradition_effects": [],
       "powers": [],
       "constant_effects": [],
+      "conditions": [],
       "covers": [],
       "campaign_seasons": [],
       "bound_beings": [],
@@ -3453,49 +3521,56 @@
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_phantasm_of_the_human_form",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_image_phantom",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_veil_of_invisibility",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_wizard_s_sidestep",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_panic_of_the_trembling_heart",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_the_call_to_slumber",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         }
       ],
       "invented_spells": [],
@@ -3530,6 +3605,7 @@
           "make": "",
           "make_bonus": 0,
           "carried": true,
+          "blunted": false,
           "assists": "",
           "assistance": "",
           "art": "",
@@ -3581,6 +3657,7 @@
           "make": "",
           "make_bonus": 0,
           "carried": true,
+          "blunted": false,
           "assists": "",
           "assistance": "",
           "art": "",
@@ -3671,6 +3748,7 @@
         "aid": 0,
         "crisis": 0,
         "bruises": {},
+        "spent_bruises": {},
         "diseases": [],
         "conditions": []
       },
@@ -3685,7 +3763,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         },
         {
           "name": "Honest",
@@ -3695,7 +3774,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         },
         {
           "name": "Reliable",
@@ -3705,7 +3785,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         }
       ],
       "reputations": [],
@@ -3720,6 +3801,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
+        "proxy_directions": {},
+        "standing_leanings": {},
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -3764,6 +3849,7 @@
         "Apprenticeship",
         "Covenfolk"
       ],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -4030,6 +4116,7 @@
       "tradition_effects": [],
       "powers": [],
       "constant_effects": [],
+      "conditions": [],
       "covers": [],
       "campaign_seasons": [],
       "bound_beings": [],
@@ -4040,49 +4127,56 @@
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_aura_of_the_ennobled_presence",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_piercing_the_faerie_veil",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_piercing_the_magical_veil",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_unravelling_the_fabric_of_imaginem",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_wind_of_mundane_silence",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         },
         {
           "spell_id": "spell_circular_ward_against_demons",
           "mastery_score": 0,
           "mastery_xp": 0,
           "mastery_abilities": [],
-          "favourite": false
+          "favourite": false,
+          "in_focus": false
         }
       ],
       "invented_spells": [],
@@ -4117,6 +4211,7 @@
           "make": "",
           "make_bonus": 0,
           "carried": true,
+          "blunted": false,
           "assists": "",
           "assistance": "",
           "art": "",
@@ -4168,6 +4263,7 @@
           "make": "",
           "make_bonus": 0,
           "carried": true,
+          "blunted": false,
           "assists": "",
           "assistance": "",
           "art": "",
@@ -4258,6 +4354,7 @@
         "aid": 0,
         "crisis": 0,
         "bruises": {},
+        "spent_bruises": {},
         "diseases": [],
         "conditions": []
       },
@@ -4272,7 +4369,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         },
         {
           "name": "Friendly",
@@ -4282,7 +4380,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         },
         {
           "name": "Practical",
@@ -4292,7 +4391,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         }
       ],
       "reputations": [],
@@ -4307,6 +4407,10 @@
         "wizards_sigil": "",
         "holds_own_sigil": false,
         "sigil_challenged": false,
+        "sigil_holder": "",
+        "held_sigils": [],
+        "proxy_directions": {},
+        "standing_leanings": {},
         "certamen_school": "",
         "road_magic": false,
         "renounced_year": null,
@@ -4352,6 +4456,7 @@
         "Apprenticeship",
         "Covenfolk"
       ],
+      "interests_chosen": true,
       "creation_xp": [],
       "creation_conditions": {
         "lab_seasons": 0,
@@ -4936,7 +5041,8 @@
       "source": "ArM5",
       "page": "",
       "experimental_effects": [],
-      "details_missing": false
+      "details_missing": false,
+      "effects": []
     },
     {
       "id": "spell_piercing_the_magical_veil",
@@ -4954,7 +5060,8 @@
       "source": "DE",
       "page": "367",
       "experimental_effects": [],
-      "details_missing": false
+      "details_missing": false,
+      "effects": []
     },
     {
       "id": "spell_unravelling_the_fabric_of_imaginem",
@@ -4972,7 +5079,8 @@
       "source": "DE",
       "page": "370",
       "experimental_effects": [],
-      "details_missing": false
+      "details_missing": false,
+      "effects": []
     }
   ],
   "familiars": [
@@ -5006,7 +5114,8 @@
           "reach": "",
           "deeds": 0,
           "replaces": "",
-          "bad": false
+          "bad": false,
+          "gains_xp": false
         }
       ],
       "reputations": [],
@@ -5041,6 +5150,7 @@
         "aid": 0,
         "crisis": 0,
         "bruises": {},
+        "spent_bruises": {},
         "diseases": [],
         "conditions": []
       },
@@ -5153,17 +5263,23 @@
       "id": "heph_brazier",
       "name": "Bronze Brazier of the Steady Flame",
       "type": "Invested Device",
-      "description": "",
+      "description": "A bronze brazier whose flame burns without fuel.",
       "talisman": false,
       "holder_kind": "character",
       "holder_id": "hephaestina",
       "maker_id": "hephaestina",
       "maker_name": "Hephaestina of Verditius",
       "granted_by": "",
-      "components": [],
+      "components": [
+        {
+          "description": "a bronze brazier",
+          "material": "base metal",
+          "size": "medium"
+        }
+      ],
       "payment": "Sum of components",
       "capacity_override": null,
-      "pawns_opened": 0,
+      "pawns_opened": 15,
       "extra_spaces": 0,
       "bonuses": [],
       "lab_total": null,
@@ -5176,7 +5292,40 @@
       "verditius_item": "",
       "mystery_device": "",
       "attunements": [],
-      "effects": []
+      "effects": [
+        {
+          "id": "heph_brazier_flame",
+          "name": "The Steady Flame",
+          "technique": "Creo",
+          "form": "Ignem",
+          "requisites": "",
+          "range": "Touch",
+          "duration": "Sun",
+          "target": "Individual",
+          "level": 35,
+          "description": "A flame rises in the empty bowl and burns steadily until the next sunrise or sunset, needing no fuel; it is hot enough for a smith's work. (Base 20, a fire doing +25 damage, +1 Touch, +2 Sun: level 35, DE p. 344; once a day, no modifiers, DE p. 258.)",
+          "uses_per_day": "1",
+          "penetration": 0,
+          "weak_penetration": false,
+          "maintains_concentration": false,
+          "restricted_use": false,
+          "restricted_to": "",
+          "environmental_trigger": false,
+          "fast_trigger": false,
+          "linked_trigger": false,
+          "linked_to": "",
+          "trigger": "",
+          "expiry": "None",
+          "first_use_year": null,
+          "known": true,
+          "instilling_progress": null,
+          "instilled_by": "hephaestina",
+          "uses_today": 0,
+          "modified_level_override": null,
+          "vis_override": null,
+          "experimental_effects": []
+        }
+      ]
     }
   ],
   "books_in_play": null,
@@ -5506,7 +5655,7 @@
   "story_flaw_years": 3,
   "teach_requests": [],
   "sessions": [],
-  "app_version": "4.10.0",
+  "app_version": "5.0.0",
   "saved_by": "",
   "marriages": [],
   "maps": [],
