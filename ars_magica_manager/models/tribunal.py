@@ -27,9 +27,16 @@ MEETS_EVERY = 7
 HallLayout = Literal["amphitheatre", "horseshoe", "ring", "tables", "ringfort"]
 HALL_LAYOUTS: tuple[HallLayout, ...] = get_args(HallLayout)
 
-#: A case's kinds.
-CaseKind = Literal["charge", "motion", "appeal"]
-CASE_KINDS: tuple[CaseKind, ...] = get_args(CaseKind)
+#: The kinds of case any Tribunal hears: a charge, a motion, an appeal.
+DocketKind = Literal["charge", "motion", "appeal"]
+DOCKET_KINDS: tuple[DocketKind, ...] = get_args(DocketKind)
+#: The kinds of case Hermetic law adds to the docket (rules/hermetic_law.py
+#: KINDS says what each is): a Wizard's War and a Wizard's March.
+LawCaseKind = Literal["war", "march"]
+LAW_CASE_KINDS: tuple[LawCaseKind, ...] = get_args(LawCaseKind)
+#: Every kind a case on the docket may be.
+CaseKind = Literal[DocketKind, LawCaseKind]
+CASE_KINDS: tuple[CaseKind, ...] = (*DOCKET_KINDS, *LAW_CASE_KINDS)
 
 #: A case's status: still to be heard, decided at a meeting, or withdrawn.
 CASE_OPEN: Final = "open"
@@ -45,7 +52,8 @@ TREASURY_KINDS: tuple[str, ...] = ("vis", "silver", "loan", "fine")
 
 @dataclass
 class Case:
-    """A charge, motion or appeal on the Tribunal's docket. Who brings it
+    """A charge, motion, appeal, Wizard's War or Wizard's March on the
+    Tribunal's docket. Who brings it
     and who it is against are names (or covenant and character names as
     typed); the evidence is one short entry a line."""
 

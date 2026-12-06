@@ -218,7 +218,8 @@ withdrawn before.
 ### Cases
 <!-- help: section-trib-cases -->
 
-Each charge, motion or appeal for the next meeting, with when it was
+Each charge, motion, appeal, Wizard's War or Wizard's March for the
+next meeting, with when it was
 filed, when notice of it is due (as its Tribunal's
 [customs](help:tribunal) say), and what is sought. A case whose notice
 hasn't been given is flagged. A case against one of the troupe's

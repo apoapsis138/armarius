@@ -26,10 +26,10 @@ from ..commands import (
 from ..form_spec import EMPHASIS_HINT, DialogField, attr, pairs
 from ..markup import escape
 from ..models import (
-    CASE_KINDS,
     CASE_OPEN,
     CASE_STATUSES,
     CASE_WITHDRAWN,
+    DOCKET_KINDS,
     HALL_LAYOUTS,
     SEASONS,
     SPELL_DURATIONS,
@@ -399,7 +399,7 @@ def case_fields(saga: Saga, case: Case | None) -> list[DialogField]:
             "Kind",
             "select",
             attr(case, "kind", "charge"),
-            options=hermetic_law.kind_options(CASE_KINDS),
+            options=hermetic_law.kind_options(DOCKET_KINDS),
             hint="A Wizard's War is a declaration kept on the docket; a "
             "Wizard's March one a Quaesitor called, to be ratified.",
         ),

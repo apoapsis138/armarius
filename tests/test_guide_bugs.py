@@ -8,9 +8,11 @@ the Dark p. 118)."""
 
 from __future__ import annotations
 
-from ars_magica_manager import book_packs, choice_templates, deeds, sieges
+from ars_magica_manager import book_packs, choice_templates, deeds, sieges, storage
 from ars_magica_manager.commands import Form
 from ars_magica_manager.models import (
+    CASE_KINDS,
+    DOCKET_KINDS,
     Case,
     Character,
     Saga,
@@ -75,6 +77,45 @@ def test_a_wizards_war_on_the_docket_is_not_to_be_heard():
     war.contested = True
     text = tribunal_sheet.case_text(Saga(id="s", name="S"), tribunal, war)
     assert "to be heard Spring 1227" in text
+
+
+def _saved_and_opened(case: Case) -> Case:
+    """`case`, on a saga's docket, after the saga is saved and opened again;
+    nothing about it was reset on opening."""
+    saga = Saga(
+        id="docket", name="S", tribunals=[Tribunal(id="t", name="Rhine", cases=[case])]
+    )
+    storage.save_saga(saga)
+    opened = storage.load_saga(saga.id).tribunals[0].cases[0]
+    assert storage.reset_note(saga.id) is None
+    return opened
+
+
+def test_a_wizards_war_on_the_docket_is_saved_and_its_month_of_war_kept():
+    war = Case(
+        "Rudolf's war on Adelheid",
+        kind=hermetic_law.WAR,
+        filed_year=1220,
+        filed_season="Spring",
+        month=1,
+    )
+    opened = _saved_and_opened(war)
+    assert opened.kind == hermetic_law.WAR
+    # It begins at the next full moon and ends at the one after (DE p. 21).
+    assert hermetic_law.war_of(opened) == hermetic_law.war_of(war) is not None
+
+
+def test_a_march_on_the_docket_is_saved_and_still_for_the_tribunal_to_ratify():
+    march = Case("The March of Adelheid", kind=hermetic_law.MARCH)
+    opened = _saved_and_opened(march)
+    assert opened.kind == hermetic_law.MARCH
+    # The next Tribunal ratifies it (HoH: True Lineages p. 63).
+    assert hermetic_law.may_march(opened)
+
+
+def test_every_kind_the_docket_offers_is_one_a_case_may_be_saved_with():
+    offered = tuple(key for _, key in hermetic_law.kind_options(DOCKET_KINDS))
+    assert offered == CASE_KINDS
 
 
 def test_the_human_like_vampires_might_comes_from_two_minor_virtues():

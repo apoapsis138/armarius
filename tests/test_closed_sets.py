@@ -61,6 +61,7 @@ from ars_magica_manager.models import (
     saga,
     ships,
     tmre_alchemy,
+    tribunal,
 )
 from ars_magica_manager.models import character as character_model
 from ars_magica_manager.models.atlas import PinKind
@@ -75,6 +76,7 @@ from ars_magica_manager.rules import (
     enchantment,
     experiment,
     faerie_build,
+    hermetic_law,
     lunar,
     siege,
     sites,
@@ -156,6 +158,9 @@ def _words(alias: object) -> set[str]:
         (mystery_cults.CultWho, mystery_cults.CULT_WHO),
         (philosophy.FormulaKind, philosophy.FORMULA_KINDS),
         (tmre_alchemy.DigestProduct, tmre_alchemy.DIGEST_PRODUCTS),
+        (tribunal.DocketKind, tribunal.DOCKET_KINDS),
+        (tribunal.LawCaseKind, tribunal.LAW_CASE_KINDS),
+        (tribunal.CaseKind, tribunal.CASE_KINDS),
     ],
 )
 def test_each_sets_tuple_holds_its_aliass_words(alias: object, tuple_: tuple):
@@ -198,6 +203,7 @@ def test_each_sets_tuple_holds_its_aliass_words(alias: object, tuple_: tuple):
         (ancient_magic.BreakthroughKind, experiment.KINDS),
         (holdings.GearType, holdings.GEAR_POINTS),
         (philosophy.FormulaKind, philosophy_rules.KIND_ABILITY),
+        (tribunal.LawCaseKind, [k.key for k in hermetic_law.KINDS]),
     ],
 )
 def test_each_written_out_alias_matches_the_table_it_keys(
