@@ -53,7 +53,8 @@ def margin_leaf(painter: QPainter, x: float, y: float, colour: str) -> None:
 def gilt_leaf(painter: QPainter, rect: QRectF, p: Palette) -> None:
     """Paint `rect` as a gilt leaf: the page's paper, a little warmer, in
     a burnished frame with a fine inner rule and a flourish in each
-    corner."""
+    corner. (The season dial paints the two halves itself, with its
+    weather and wheel between them.)"""
     leaf_paper(painter, rect, p)
     leaf_frame(painter, rect, p)
 

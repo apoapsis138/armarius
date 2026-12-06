@@ -35,12 +35,15 @@ _HOSTS: list[QWidget] = []
 
 
 def _dial(
-    season: Season = "Winter", back: bool = False, theme: Palette = SCRIPTORUM
+    season: Season = "Winter",
+    back: bool = False,
+    theme: Palette = SCRIPTORUM,
+    size: tuple[int, int] = (1366, 768),
 ) -> season_panel.SeasonDial:
     saga = _sample_saga_with_covenant()
     saga.current_season, saga.current_year = season, 1221
     host = QWidget()
-    host.resize(1366, 768)
+    host.resize(*size)
     _HOSTS.append(host)
     return season_panel.SeasonDial(host, saga, theme, lambda: None, back=back)
 
@@ -86,10 +89,12 @@ def test_the_wheel_waits_on_the_old_season_then_turns_reveals_and_fades(
     assert dial.shown == 0.0
 
 
-def _frame(dial: season_panel.SeasonDial, ms: float) -> QImage:
+def _frame(dial: season_panel.SeasonDial, ms: float, scale: float = 1.0) -> QImage:
     dial.draw_at(ms)
-    # Premultiplied, as the window's own backing store is.
-    image = QImage(dial.size(), QImage.Format.Format_ARGB32_Premultiplied)
+    # Premultiplied, as the window's own backing store is, and at the
+    # screen's scale.
+    image = QImage(dial.size() * scale, QImage.Format.Format_ARGB32_Premultiplied)
+    image.setDevicePixelRatio(scale)
     image.fill(0)
     painter = QPainter(image)
     dial.render(painter, QPoint())
@@ -171,6 +176,15 @@ def test_the_weather_stays_inside_the_gilt_leaf(
             assert leaf.contains(x, y)
 
 
+def _falling(
+    season: Season, dark: bool = True, scale: float = 1.0
+) -> season_weather.Falling:
+    """`season`'s falling weather, made ready as a dial makes it."""
+    fall = season_weather.WEATHER[season]
+    assert isinstance(fall, season_weather.Fall)
+    return fall.ready(season, dark, scale)
+
+
 def test_spring_falls_at_first_when_summer_comes(
     app: QApplication, monkeypatch: pytest.MonkeyPatch
 ):
@@ -195,7 +209,7 @@ def test_spring_brings_seeds_among_petals_warm_and_cool(
         petals.setattr(
             season_weather,
             "WEATHER",
-            {"Spring": season_weather.WEATHER["Spring"][1:]},
+            {"Spring": season_weather.Fall(_falling("Spring").shapes[1:])},
         )
         bare = _Weather("Spring", hold, monkeypatch, theme=SCRIPTORUM_DARK)
     assert len(weather.pale) > 10
@@ -223,7 +237,7 @@ def _paleness(art: QPixmap) -> float:
 def test_about_one_spring_piece_in_three_is_a_seed_and_no_petal_is_white(
     app: QApplication,
 ):
-    weather = season_weather.Falling("Spring", dark=True, scale=1.0)
+    weather = _falling("Spring", dark=True, scale=1.0)
     # A seed is mostly its pale tuft; a petal has none of that white.
     seed = [_paleness(art) > 0.3 for art in weather.art]
     assert any(seed)
@@ -240,7 +254,7 @@ def test_a_weathers_shapes_are_mixed_so_none_always_lies_under_the_rest(
 ):
     # Pieces are drawn in turn: a shape whose pieces all came first would
     # always lie under the others.
-    pieces = season_weather.Falling(season, dark=True, scale=1.0).pieces
+    pieces = _falling(season, dark=True, scale=1.0).pieces
     half = len(pieces) // 2
     kinds = {piece.shape for piece in pieces}
     assert {piece.shape for piece in pieces[:half]} == kinds
@@ -250,7 +264,7 @@ def test_a_weathers_shapes_are_mixed_so_none_always_lies_under_the_rest(
 def test_spring_seeds_float_upright_with_a_gentle_rock_and_petals_tumble(
     app: QApplication,
 ):
-    weather = season_weather.Falling("Spring", dark=True, scale=1.0)
+    weather = _falling("Spring", dark=True, scale=1.0)
     moments = [n / 10 for n in range(48)]
     tumbling = []
     for piece in weather.pieces:
@@ -273,15 +287,15 @@ def _greys(art: QPixmap) -> int:
 
 def test_spring_seeds_are_outlined_grey_on_a_light_theme_only(app: QApplication):
     # Drawn large to count; the seed is the shape that is mostly pale.
-    dark = season_weather.Falling("Spring", dark=True, scale=4.0).art
-    light = season_weather.Falling("Spring", dark=False, scale=4.0).art
+    dark = _falling("Spring", dark=True, scale=4.0).art
+    light = _falling("Spring", dark=False, scale=4.0).art
     seed = next(n for n, art in enumerate(dark) if _paleness(art) > 0.3)
     assert _greys(light[seed]) > 100
     assert _greys(dark[seed]) == 0
 
 
 def test_the_weather_is_fainter_over_the_seasons_name(app: QApplication):
-    weather = season_weather.Falling("Winter", dark=False, scale=1.0)
+    weather = _falling("Winter", dark=False, scale=1.0)
     leaf = QRectF(0, 0, 440, 470)
     name = QRectF(0, 374, 440, 64)
 
@@ -327,26 +341,45 @@ class _Shimmer:
         ms: float,
         monkeypatch: pytest.MonkeyPatch,
         theme: Palette = SCRIPTORUM,
+        back: bool = False,
+        size: tuple[int, int] = (1366, 768),
+        scale: float = 1.0,
     ) -> None:
-        dial = _dial(season, theme=theme)
+        dial = _dial(season, back, theme, size)
         self.card = dial.card()
-        self.seen = _frame(dial, ms)
+        self.name = dial._name_box(self.card)
+        self.seen = _frame(dial, ms, scale)
         with monkeypatch.context() as bare:
             still = {
-                season: kind
-                for season, kind in season_weather.WEATHER.items()
-                if season != "Summer"
+                kind: weather
+                for kind, weather in season_weather.WEATHER.items()
+                if kind != "Summer"
             }
             bare.setattr(season_weather, "WEATHER", still)
-            self.plain = _frame(_dial(season, theme=theme), ms)
+            self.plain = _frame(_dial(season, back, theme, size), ms, scale)
+
+    def inner(self) -> QRectF:
+        """The leaf inside its gilt border."""
+        border = season_weather.BORDER
+        return self.card.adjusted(border, border, -border, -border)
 
     def row(self, image: QImage, y: int, left: int, right: int) -> list[int]:
         return [image.pixel(x, y) for x in range(left, right)]
 
+    def warmed(self, x: int, y: int) -> int:
+        """How far the pixel at (x, y) is from the plain frame's."""
+        a = QColor.fromRgba(self.seen.pixel(x, y))
+        b = QColor.fromRgba(self.plain.pixel(x, y))
+        return (
+            abs(a.red() - b.red())
+            + abs(a.green() - b.green())
+            + abs(a.blue() - b.blue())
+        )
+
     def changed(self, top: float, bottom: float) -> int:
         """How many pixels differ in the leaf's rows from `top` to `bottom`
         of the way down (0 to 1), inside its gilt border."""
-        inner = self.card.adjusted(14, 14, -14, -14)
+        inner = self.inner()
         first = int(self.card.top() + top * self.card.height())
         last = int(self.card.top() + bottom * self.card.height())
         return sum(
@@ -364,7 +397,7 @@ def test_summers_shimmer_leaves_the_gilt_frame_crisp(
 ):
     shimmer = _Shimmer("Summer", season_panel.STARTS["hold"], monkeypatch, theme)
     assert shimmer.changed(0.0, 1.0) > 0
-    leaf, inner = shimmer.card, shimmer.card.adjusted(14, 14, -14, -14)
+    leaf, inner = shimmer.card, shimmer.inner()
     for y in range(int(leaf.top()), int(leaf.bottom())):
         for x in range(int(leaf.left()), int(leaf.right())):
             if not inner.contains(x, y):
@@ -407,10 +440,80 @@ def test_summers_shimmer_rises_over_the_turn_and_is_gone_by_the_top(
     assert _Shimmer("Autumn", top, monkeypatch).changed(0.0, 1.0) == 0
 
 
+def test_undoing_back_to_summer_shimmers(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+):
+    # Autumn undone: the saga is back in summer.
+    hold = season_panel.STARTS["hold"]
+    shimmer = _Shimmer("Summer", hold, monkeypatch, back=True)
+    assert shimmer.changed(0.8, 1.0) > 0
+
+
+def test_the_shimmer_leaves_all_outside_the_leaf_as_it_is(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+):
+    # In a small window the wheel reaches past the leaf; summer at the
+    # height of its turn, when the shimmer is strongest.
+    top = season_panel.STARTS["settle"]
+    shimmer = _Shimmer("Summer", top, monkeypatch, size=(420, 330))
+    assert shimmer.changed(0.0, 1.0) > 0
+    leaf = shimmer.card
+    for y in range(shimmer.seen.height()):
+        for x in range(shimmer.seen.width()):
+            if not leaf.contains(x, y):
+                assert shimmer.seen.pixel(x, y) == shimmer.plain.pixel(x, y)
+
+
+@pytest.mark.parametrize("scale", [1.25, 1.5])
+def test_a_still_shimmer_moves_nothing_at_any_screen_scale(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch, scale: float
+):
+    still = replace(season_weather.WEATHER["Summer"], swing=0, haze=0)
+    monkeypatch.setitem(season_weather.WEATHER, "Summer", still)
+    hold = season_panel.STARTS["hold"]
+    shimmer = _Shimmer("Summer", hold, monkeypatch, scale=scale)
+    assert shimmer.seen == shimmer.plain
+
+
+def test_the_haze_is_fainter_over_the_seasons_name(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+):
+    # Haze alone; it deepens towards the foot, but thins over the name.
+    haze = replace(season_weather.WEATHER["Summer"], swing=0)
+    monkeypatch.setitem(season_weather.WEATHER, "Summer", haze)
+    shimmer = _Shimmer("Summer", season_panel.STARTS["hold"], monkeypatch)
+    x = int(shimmer.inner().left()) + 6
+    over = int(shimmer.name.center().y())
+    above = int(shimmer.name.top()) - 16
+    assert 0 < shimmer.warmed(x, over) < shimmer.warmed(x, above)
+    # It thins gradually, with no hard edge where the name begins.
+    edge = int(shimmer.name.top())
+    assert abs(shimmer.warmed(x, edge + 1) - shimmer.warmed(x, edge - 2)) <= 3
+
+
+def test_the_haze_is_fainter_on_a_dark_theme(app: QApplication):
+    light = season_weather.weather("Summer", dark=False, scale=1.0)
+    dark = season_weather.weather("Summer", dark=True, scale=1.0)
+    assert isinstance(light, season_weather.Shimmer)
+    assert isinstance(dark, season_weather.Shimmer)
+    assert 0 < dark.haze < light.haze
+
+
+def test_a_leaf_with_no_room_does_not_shimmer(app: QApplication):
+    shimmer = season_weather.Shimmer()
+    for leaf in (QRectF(10, 10, 0, 300), QRectF(10, 10, 300, 0)):
+        assert shimmer.swing_at(leaf, 100, 1000, QRectF(), 1.0) == 0
+
+
 def test_nothing_falls_in_summer(app: QApplication):
     for dark in (False, True):
         sky = season_weather.weather("Summer", dark=dark, scale=1.0)
         assert isinstance(sky, season_weather.Shimmer)
+
+
+def test_a_weather_with_no_shapes_lets_nothing_fall(app: QApplication):
+    falling = season_weather.Fall().ready("Spring", dark=False, scale=1.0)
+    assert falling.pieces == []
 
 
 def test_a_moment_looks_the_same_every_time(app: QApplication):
@@ -419,7 +522,7 @@ def test_a_moment_looks_the_same_every_time(app: QApplication):
 
 def test_a_leaf_with_no_width_draws_no_weather(app: QApplication):
     # A window squeezed to the dial's margins: nothing to fall on.
-    weather = season_weather.Falling("Winter", dark=False, scale=1.0)
+    weather = _falling("Winter", dark=False, scale=1.0)
     image = QImage(40, 40, QImage.Format.Format_ARGB32)
     image.fill(0)
     painter = QPainter(image)

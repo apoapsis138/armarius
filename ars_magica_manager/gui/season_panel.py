@@ -378,7 +378,7 @@ class SeasonDial(QWidget):
         name = self._name_box(card)
         old_part, new_part = 1 - self.turned, self.turned
 
-        def leaf(g: QPainter) -> None:
+        def paint_leaf(g: QPainter) -> None:
             g.setOpacity(self.shown)
             gilding.leaf_paper(g, card, self.p)
             old.paint(g, card, self.ms, old_part, name, self.revealed)
@@ -390,7 +390,7 @@ class SeasonDial(QWidget):
             self._paint_featured(g, centre, card)
 
         def through_new(g: QPainter) -> None:
-            new.through(g, card, self.ms, new_part, name, self.revealed, leaf)
+            new.through(g, card, self.ms, new_part, name, self.revealed, paint_leaf)
 
         old.through(painter, card, self.ms, old_part, name, self.revealed, through_new)
         painter.setOpacity(self.shown)
