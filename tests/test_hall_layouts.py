@@ -165,10 +165,17 @@ def _horseshoe(point: hall.Point) -> float:
     return leg + math.atan2(y - cy, 0.5 - x)
 
 
+def _circle(point: hall.Point) -> float:
+    """Where a point is round the ring-fort: its angle from the bottom,
+    going up the left first."""
+    cx, cy = hall.FORT_CENTRE
+    return math.atan2(cx - point[0], point[1] - cy) % (2 * math.pi)
+
+
 ALONG = {
     hall.HORSESHOE: _horseshoe,
     hall.RING: _round(hall.RING_CENTRE, hall.RING_HALF),
-    hall.RINGFORT: _round(hall.FORT_CENTRE, hall.FORT_HALF),
+    hall.RINGFORT: _circle,
 }
 
 
@@ -220,8 +227,10 @@ def test_a_hall_past_its_narrowest_seats_still_seats_every_vote(name: str):
             assert 0 <= x and x + w <= 1 and 0 <= y and y + h <= layout.height
 
 
-@pytest.mark.parametrize("name", [hall.RING, hall.RINGFORT, hall.TABLES])
-def test_the_rings_and_the_tables_lie_flat_enough_to_fit_a_small_screen(name: str):
+@pytest.mark.parametrize("name", [hall.RING, hall.TABLES])
+def test_the_levants_ring_and_the_tables_lie_flat_enough_to_fit_a_small_screen(
+    name: str,
+):
     # Flattened from about three quarters of their width high.
     for counts in HALLS:
         assert _lay(name, counts, quaesitor=True).height <= 0.62, counts
@@ -233,14 +242,92 @@ def test_a_package_can_only_name_a_hall_there_is():
 
 
 def test_a_ring_keeps_its_figures_inside_the_ring():
+    # The ring-fort is round: no straights, a half of none.
     for name, centre, half in (
         (hall.RING, hall.RING_CENTRE, hall.RING_HALF),
-        (hall.RINGFORT, hall.FORT_CENTRE, hall.FORT_HALF),
+        (hall.RINGFORT, hall.FORT_CENTRE, 0.0),
     ):
         layout = _lay(name, HALLS[0], quaesitor=True)
         innermost = min(_off_the_straights(centre, half, s.point) for s in layout.seats)
         for figure in layout.figures:
             assert _off_the_straights(centre, half, figure.point) < innermost
+
+
+# -- Hibernia's ring-fort: round, not drawn out flat --
+
+
+def _stone_centre(layout: hall.Layout) -> hall.Point:
+    (x, y, w, h) = next(d.box for d in layout.details if d.kind == hall.STONE)
+    return (x + w / 2, y + h / 2)
+
+
+def test_the_ring_fort_seats_every_row_round_the_stone():
+    for counts in HALLS:
+        layout = _lay(hall.RINGFORT, counts)
+        centre = _stone_centre(layout)
+        # Every seat the same span from the stone all the way round.
+        for seat in layout.seats:
+            distance = math.dist(seat.point, centre)
+            assert hall.FORT_INNER - 1e-9 <= distance <= hall.FORT_OUTER + 1e-9, counts
+    # The rows reach as far straight above the stone as straight beside
+    # it: round, not drawn out flat.
+    layout = _lay(hall.RINGFORT, HALLS[0])
+    centre = cx, cy = _stone_centre(layout)
+    seats = [s.point for s in layout.seats]
+    above = [p for p in seats if abs(p[0] - cx) < 0.06 and p[1] < cy]
+    beside = [p for p in seats if abs(p[1] - cy) < 0.06]
+    assert above and beside
+    reach_above = max(math.dist(p, centre) for p in above)
+    reach_beside = max(math.dist(p, centre) for p in beside)
+    assert reach_above == pytest.approx(reach_beside, rel=0.06)
+
+
+def test_the_ring_forts_seats_stay_clear_of_the_rampart_all_the_way_round():
+    # The rampart's line is drawn at least a 110th of the Hall's width
+    # thick, half of it inside the circle.
+    clear = hall.RAMPART_RADIUS - 1 / 220
+    for counts in HALLS:
+        layout = _lay(hall.RINGFORT, counts)
+        for seat in layout.seats:
+            x, y, w, h = hall.seat_box(*seat.point, seat.size)
+            for corner in ((x, y), (x + w, y), (x, y + h), (x + w, y + h)):
+                assert math.dist(corner, hall.FORT_CENTRE) < clear, (counts, seat)
+
+
+def test_the_ring_forts_banners_stand_clear_of_the_rampart():
+    # Half the rampart's line lies outside its circle.
+    clear = hall.RAMPART_RADIUS + 1 / 220
+    for counts in HALLS:
+        layout = _lay(hall.RINGFORT, counts)
+        for banner in (d for d in layout.details if d.kind == hall.BANNER):
+            x, y, w, h = banner.box
+            for corner in ((x, y), (x + w, y), (x, y + h), (x + w, y + h)):
+                assert math.dist(corner, hall.FORT_CENTRE) > clear, (counts, banner)
+
+
+def test_the_ring_fort_is_no_taller_than_round():
+    for counts in HALLS:
+        assert _lay(hall.RINGFORT, counts).height <= 0.81, counts
+
+
+def test_the_ring_forts_rampart_and_bank_are_circles_round_the_stone():
+    layout = _lay(hall.RINGFORT, HALLS[0])
+    centre = _stone_centre(layout)
+    for kind in (hall.RAMPART, hall.BANK):
+        (x, y, w, h) = next(d.box for d in layout.details if d.kind == kind)
+        assert w == pytest.approx(h)
+        assert (x + w / 2, y + h / 2) == pytest.approx(centre)
+
+
+def test_each_covenants_banner_stands_outside_the_rampart_behind_its_seats():
+    layout = _lay(hall.RINGFORT, HALLS[0])
+    (rampart,) = [d.box for d in layout.details if d.kind == hall.RAMPART]
+    for banner in (d for d in layout.details if d.kind == hall.BANNER):
+        x, y, w, h = banner.box
+        middle = (x + w / 2, y + h / 2)
+        assert math.dist(middle, hall.FORT_CENTRE) > rampart[2] / 2
+        angles = [_circle(s.point) for s in layout.seats if s.group == banner.group]
+        assert min(angles) <= _circle(middle) <= max(angles)
 
 
 # -- the tables --
@@ -315,7 +402,7 @@ def test_each_hall_draws_its_books_details():
     assert {hall.CAVE, hall.PLATFORM, hall.TABLE} <= kinds(_lay(hall.TABLES, counts))
     fort = _lay(hall.RINGFORT, counts)
     assert {hall.RAMPART, hall.STONE} <= kinds(fort)
-    # Each covenant's cathach banner on the rampart.
+    # Each covenant's cathach banner on the bank beyond the rampart.
     banners = [d.group for d in fort.details if d.kind == hall.BANNER]
     assert banners == list(range(len(counts)))
 
