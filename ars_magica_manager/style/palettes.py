@@ -1748,6 +1748,21 @@ SNOWFLAKE = "#AEE2FF"
 SNOWFLAKE_EDGE = "#5F7890"
 SNOW = "#FFFFFF"
 SNOW_EDGE = "#7D8FA3"
+#: Spring's notched petals in pink, sky blue, buttercup yellow and lilac,
+#: each (fill, edge); never white, which reads as snow. And the dandelion
+#: seed: its pale tuft, its stalk, its brown seed, and the grey it is
+#: outlined in on a light theme.
+PETALS = (
+    ("#F4A6B8", "#C9707F"),
+    ("#7DB4E6", "#4A82B8"),
+    ("#F2CF4A", "#B8932A"),
+    ("#B9A2DE", "#8A6FB5"),
+)
+SEED_TUFT = "#F4F1EA"
+SEED_GLINT = "#FCFBFA"
+SEED_STALK = "#D8CFAF"
+SEED_BODY = "#8C6D46"
+SEED_EDGE = "#8A8170"
 
 #: Burnished gold along a gradient, (stop, colour): dark ochre, bright
 #: yellow, a white glint, and back, so the gold seems to catch the light.

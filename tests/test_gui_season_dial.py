@@ -8,7 +8,7 @@ import pytest
 pytest.importorskip("PySide6")
 
 from PySide6.QtCore import QPoint, QRectF
-from PySide6.QtGui import QImage, QPainter
+from PySide6.QtGui import QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QWidget
 from sagas import _sample_saga_with_covenant
 
@@ -164,9 +164,87 @@ def test_the_weather_stays_inside_the_gilt_leaf(
 def test_a_season_with_no_weather_yet_draws_none(
     app: QApplication, monkeypatch: pytest.MonkeyPatch
 ):
-    # Summer has come after spring: neither has its weather yet.
-    weather = _Weather("Summer", 1200, monkeypatch)
+    # Summer has come after spring: spring's weather is gone at the top
+    # of the turn, and summer has none yet.
+    weather = _Weather("Summer", season_panel.STARTS["settle"], monkeypatch)
     assert weather.warm == weather.cool == []
+
+
+def test_spring_brings_petals_warm_and_cool(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+):
+    # Spring has come after winter: pink and yellow petals, blue and
+    # lilac ones, falling past the medallion.
+    weather = _Weather("Spring", season_panel.STARTS["hold"], monkeypatch)
+    assert len(weather.warm) > 50
+    assert len(weather.cool) > 50
+    for x, y in weather.warm + weather.cool:
+        assert weather.card.contains(x, y)
+
+
+def _paleness(art: QPixmap) -> float:
+    """How much of a drawn shape is near white, 0 to 1, by its opaque
+    pixels."""
+    image = art.toImage()
+    inked = [
+        image.pixelColor(x, y)
+        for y in range(image.height())
+        for x in range(image.width())
+        if image.pixelColor(x, y).alpha() > 200
+    ]
+    return sum(c.hsvSaturationF() < 0.15 and c.valueF() > 0.85 for c in inked) / len(
+        inked
+    )
+
+
+def test_about_one_spring_piece_in_three_is_a_seed_and_no_petal_is_white(
+    app: QApplication,
+):
+    weather = season_weather.Weather("Spring", dark=True, scale=1.0)
+    # A seed is mostly its pale tuft; a petal has none of that white.
+    seed = [_paleness(art) > 0.3 for art in weather.art]
+    assert any(seed)
+    for art, is_seed in zip(weather.art, seed, strict=True):
+        if not is_seed:
+            assert _paleness(art) == 0.0
+    seeds = sum(seed[piece.shape] for piece in weather.pieces)
+    assert 0.25 <= seeds / len(weather.pieces) <= 0.42
+
+
+def test_spring_seeds_float_upright_with_a_gentle_rock_and_petals_tumble(
+    app: QApplication,
+):
+    weather = season_weather.Weather("Spring", dark=True, scale=1.0)
+    moments = [n / 10 for n in range(48)]
+    tumbling = []
+    for piece in weather.pieces:
+        shape = weather.shapes[piece.shape]
+        turns = [season_weather.turn(shape, piece, s) for s in moments]
+        if shape.rock:
+            assert max(abs(t) for t in turns) <= 18
+            assert max(turns) - min(turns) > 20  # it does rock
+        else:
+            tumbling.append(max(turns) - min(turns) > 90)
+    assert sum(tumbling) > 0.5 * len(tumbling)
+
+
+def _greys(art: QPixmap) -> int:
+    image = art.toImage()
+    return sum(
+        image.pixelColor(x, y).alpha() > 200
+        and image.pixelColor(x, y).hsvSaturationF() < 0.25
+        and 0.35 < image.pixelColor(x, y).valueF() < 0.65
+        for y in range(image.height())
+        for x in range(image.width())
+    )
+
+
+def test_spring_seeds_are_outlined_grey_on_a_light_theme_only(app: QApplication):
+    # The seed is the first of spring's shapes; drawn large to count.
+    light = season_weather.Weather("Spring", dark=False, scale=4.0).art[0]
+    dark = season_weather.Weather("Spring", dark=True, scale=4.0).art[0]
+    assert _greys(light) > 100
+    assert _greys(dark) == 0
 
 
 def test_the_weather_is_fainter_over_the_seasons_name(app: QApplication):

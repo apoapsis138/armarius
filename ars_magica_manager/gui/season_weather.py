@@ -1,10 +1,10 @@
-"""The seasons' weather on the season dial's gilt leaf: autumn's maple
-leaves and winter's snow, drifting from upper right to lower left (the
-way the wheel turns), clipped to the leaf and fainter where they pass
-over the season's name.
+"""The seasons' weather on the season dial's gilt leaf: spring's
+dandelion seeds and petals, autumn's maple leaves and winter's snow,
+drifting from upper right to lower left (the way the wheel turns),
+clipped to the leaf and fainter where they pass over the season's name.
 
 `WEATHER` keys each season to the shapes that fall in it; a season with
-none (spring and summer, for now) has no weather. Each shape is drawn
+none (summer, for now) has no weather. Each shape is drawn
 once to a picture when the dial opens, as its medallions are, then
 placed, turned and faded on every frame. Where each piece is comes from
 a random draw seeded by the season, so the dial looks the same at a
@@ -17,12 +17,25 @@ import math
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import accumulate
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPixmap
 
 from ..models import Season
-from ..style.palettes import MAPLE_LEAVES, SNOW, SNOW_EDGE, SNOWFLAKE, SNOWFLAKE_EDGE
+from ..style.palettes import (
+    MAPLE_LEAVES,
+    PETALS,
+    SEED_BODY,
+    SEED_EDGE,
+    SEED_GLINT,
+    SEED_STALK,
+    SEED_TUFT,
+    SNOW,
+    SNOW_EDGE,
+    SNOWFLAKE,
+    SNOWFLAKE_EDGE,
+)
 
 #: The grid a shape is drawn on: its outline fills the middle 40 x 40,
 #: with room round it for a stem or a stroke.
@@ -56,12 +69,15 @@ Draw = Callable[[QPainter, bool], None]
 class Shape:
     """One kind of piece: how it is drawn on the GRID (on a dark theme or
     a light one), how big it falls (pixels across its outline, on a
-    full-size leaf), and how often it falls among its weather's shapes."""
+    full-size leaf), how often it falls among its weather's shapes, and,
+    for a piece that stays upright, how far it rocks to each side in
+    degrees (a piece with no rock tumbles)."""
 
     draw: Draw
     smallest: float
     largest: float
     weight: int = 1
+    rock: float = 0.0
 
 
 # -- the shapes --
@@ -152,8 +168,88 @@ def _round_flake(painter: QPainter, dark: bool) -> None:
     painter.drawEllipse(QPointF(GRID / 2, GRID / 2), 18, 18)
 
 
+def _petal(fill: str, edge: str) -> Draw:
+    """A petal notched at its broad end, in `fill`, edged a darker shade."""
+
+    def draw(painter: QPainter, dark: bool) -> None:
+        outline = QPainterPath(QPointF(24, 44))
+        outline.cubicTo(QPointF(12, 38), QPointF(6, 22), QPointF(10, 12))
+        outline.cubicTo(QPointF(13, 4), QPointF(20, 3), QPointF(24, 7))
+        outline.cubicTo(QPointF(28, 3), QPointF(35, 4), QPointF(38, 12))
+        outline.cubicTo(QPointF(42, 22), QPointF(36, 38), QPointF(24, 44))
+        painter.setPen(
+            QPen(
+                QColor(edge),
+                2.5,
+                Qt.PenStyle.SolidLine,
+                Qt.PenCapStyle.RoundCap,
+                Qt.PenJoinStyle.RoundJoin,
+            )
+        )
+        painter.setBrush(QColor(fill))
+        painter.drawPath(outline)
+
+    return draw
+
+
+#: A dandelion seed, drawn 414 units tall from the top of its tuft to
+#: the tip of its seed, the tuft's middle at x 200: nine rays fanning up
+#: from the hub, each ending in a dot, then the stalk and the seed.
+SEED_TALL = 414.0
+SEED_HUB = (200, 145)
+SEED_RAYS = [
+    (91, 99), (111, 69), (126, 31), (161, 15), (200, 10),
+    (239, 15), (274, 31), (289, 69), (309, 99),
+]  # fmt: skip
+
+
+def _round_pen(colour: str, width: float) -> QPen:
+    return QPen(QColor(colour), width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+
+
+def _seed_skeleton(painter: QPainter, tuft: str, stalk: str, grow: float) -> None:
+    """The stalk in `stalk` and the tuft in `tuft`, every stroke `grow`
+    units wider (the grey under-stroke is the same skeleton grown)."""
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    painter.setPen(_round_pen(stalk, 11 + grow))
+    line = QPainterPath(QPointF(200, 150))
+    line.cubicTo(QPointF(206, 210), QPointF(204, 280), QPointF(199, 336))
+    painter.drawPath(line)
+    painter.setPen(_round_pen(tuft, 10 + grow))
+    for end in SEED_RAYS:
+        painter.drawLine(QPointF(*SEED_HUB), QPointF(*end))
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(tuft))
+    for end in SEED_RAYS:
+        painter.drawEllipse(QPointF(*end), 14 + grow / 2, 14 + grow / 2)
+
+
+def _seed(painter: QPainter, dark: bool) -> None:
+    """A dandelion seed, upright: its pale tuft and stalk, outlined grey
+    on a light theme to show on pale paper, and its brown seed below."""
+    painter.translate(GRID / 2, (GRID - OUTLINE) / 2)
+    painter.scale(OUTLINE / SEED_TALL, OUTLINE / SEED_TALL)
+    painter.translate(-200, 4)
+    if not dark:
+        _seed_skeleton(painter, SEED_EDGE, SEED_EDGE, 16)
+    _seed_skeleton(painter, SEED_TUFT, SEED_STALK, 0)
+    body = QPainterPath(QPointF(200, 328))
+    body.quadTo(QPointF(216, 360), QPointF(200, 410))
+    body.quadTo(QPointF(184, 360), QPointF(200, 328))
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(SEED_BODY))
+    painter.drawPath(body)
+    painter.setBrush(QColor(SEED_GLINT))
+    for end in SEED_RAYS:
+        painter.drawEllipse(QPointF(*end), 4, 4)
+
+
 #: Each season's weather: the shapes that fall in it.
 WEATHER: dict[Season, tuple[Shape, ...]] = {
+    "Spring": (
+        Shape(_seed, 24, 36, weight=2, rock=18),
+        *(Shape(_petal(*shades), 9, 13) for shades in PETALS),
+    ),
     "Autumn": tuple(Shape(_maple(*shades), 16, 27) for shades in MAPLE_LEAVES),
     "Winter": (Shape(_flake, 18, 30), Shape(_round_flake, 6, 10, weight=2)),
 }
@@ -175,6 +271,25 @@ class _Piece:
     spin: float
     phase: float
     shape: int
+
+
+def _shares(shapes: tuple[Shape, ...], count: int) -> list[int]:
+    """Which shape each of `count` pieces is, every shape getting its
+    share by weight (rounded), so a weather's mix is the same each time."""
+    total = sum(shape.weight for shape in shapes)
+    bounds = list(accumulate(shape.weight / total for shape in shapes))
+    return [
+        next(i for i, bound in enumerate(bounds) if (n + 0.5) / count <= bound)
+        for n in range(count)
+    ]
+
+
+def turn(shape: Shape, piece: _Piece, seconds: float) -> float:
+    """How far `piece` is turned, in degrees, `seconds` into its fall: a
+    piece that stays upright rocks with its sway; any other tumbles."""
+    if shape.rock:
+        return shape.rock * math.sin(piece.phase + SWAY_RATE * piece.speed * seconds)
+    return math.degrees(piece.phase) + SPIN * piece.spin * seconds
 
 
 def _art(shape: Shape, dark: bool, scale: float) -> QPixmap:
@@ -199,7 +314,7 @@ class Weather:
         self.shapes = WEATHER.get(season, ())
         self.art = [_art(shape, dark, scale) for shape in self.shapes]
         draw = random.Random(season)
-        weights = [shape.weight for shape in self.shapes]
+        count = COUNT if self.shapes else 0
         self.pieces = [
             _Piece(
                 x=draw.random(),
@@ -208,9 +323,9 @@ class Weather:
                 speed=draw.uniform(0.75, 1.25),
                 spin=draw.uniform(-1, 1),
                 phase=draw.uniform(0, math.tau),
-                shape=draw.choices(range(len(self.shapes)), weights)[0],
+                shape=shape,
             )
-            for _ in range(COUNT if self.shapes else 0)
+            for shape in _shares(self.shapes, count)
         ]
 
     def paint(
@@ -251,7 +366,7 @@ class Weather:
             painter.save()
             painter.setOpacity(base * opacity * faint)
             painter.translate(spot)
-            painter.rotate(math.degrees(piece.phase) + SPIN * piece.spin * seconds)
+            painter.rotate(turn(shape, piece, seconds))
             painter.drawPixmap(
                 QRectF(-side / 2, -side / 2, side, side),
                 self.art[piece.shape],
