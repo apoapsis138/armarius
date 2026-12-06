@@ -51,7 +51,7 @@ from PySide6.QtWidgets import QWidget
 from .. import artwork
 from .. import print_layout as pl
 from ..pdf_outline import add_outline
-from ..style.palettes import in_brightness
+from ..style.palettes import CARD_OPACITY, in_brightness
 from . import marks, pictures
 from .markup_html import to_html
 from .style import liveries
@@ -142,6 +142,16 @@ def _art_picture(art: str, colour: str) -> QPixmap:
 MARK, HEAD_MARK, SIGIL = 34.0, 11.0, 150.0
 #: How strongly the sigil shows through, out of 1.
 SIGIL_OPACITY = 0.07
+#: The wash inside a ruled panel on light paper: a faint warm cream.
+CREAM_WASH = QColor(255, 250, 240, 70)
+
+
+def _card_wash(palette: Palette) -> QColor:
+    """The wash inside a ruled panel on dark paper: the palette's surface at
+    the opacity of the app's cards, the ground its contrast floors check."""
+    wash = QColor(palette["surface"])
+    wash.setAlpha(CARD_OPACITY)
+    return wash
 
 
 class Sheet:
@@ -191,6 +201,9 @@ class Sheet:
         self.label = QColor(self.p["label"])
         self.tint = _shade(self.p["panel"], 90)
         self.band = _shade(self.p["panel"], 45)
+        #: The wash inside a ruled panel: cream over light paper, the app's
+        #: card ground over dark paper (a cream would grey it).
+        self.wash = _card_wash(self.p) if self.p.dark else QColor(CREAM_WASH)
         self._measures: dict[type, Callable] = {
             pl.Title: self._title_h,
             pl.Heading: self._heading_h,
@@ -292,7 +305,7 @@ class Sheet:
         """A ruled box with its title, as the printed sheet boxes each part;
         the area inside it."""
         self.qp.setPen(QPen(self.gold, 0.9))
-        self.qp.setBrush(QColor(255, 250, 240, 70))
+        self.qp.setBrush(self.wash)
         self.qp.drawRoundedRect(QRectF(x, y, w, h), 3, 3)
         self.qp.setBrush(Qt.BrushStyle.NoBrush)
         self.text(

@@ -12,13 +12,20 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import print_layout as pl
 from ars_magica_manager import print_records as pr
-from ars_magica_manager.gui.print_sheet import Sheet, print_book, print_document
+from ars_magica_manager.gui.print_sheet import (
+    CREAM_WASH,
+    Sheet,
+    print_book,
+    print_document,
+)
 from ars_magica_manager.pdf_outline import outline_titles
+from ars_magica_manager.style.palettes import CARD_OPACITY
 from ars_magica_manager.viewing import STORYGUIDE_VIEWER
 
 
@@ -95,6 +102,20 @@ def test_on_the_themes_paper_a_sheet_is_drawn_in_the_apps_brightness(app, tmp_pa
     assert Sheet(tmp_path / "white.pdf", doc, white, "Scriptorum").p.name == (
         "Scriptorum"
     )
+
+
+@pytest.mark.parametrize("theme", ["Scriptorum", "Tremere"])
+def test_a_panel_on_dark_paper_is_washed_like_the_apps_cards(app, tmp_path, theme):
+    saga = _sample_saga_with_covenant()
+    doc = pl.character_document(saga, saga.characters[0], pl.DEFAULT_OPTIONS)
+    dark = Sheet(tmp_path / "d.pdf", doc, pl.PrintOptions(dark=True), theme)
+    # The card ground the contrast floors check: the surface at the card's
+    # opacity, not the light paper's cream, which greys a dark page.
+    card = QColor(dark.p["surface"])
+    card.setAlpha(CARD_OPACITY)
+    assert dark.wash.rgba() == card.rgba()
+    light = Sheet(tmp_path / "l.pdf", doc, pl.PrintOptions(), theme)
+    assert light.wash.rgba() == CREAM_WASH.rgba()
 
 
 def test_without_texture_the_pages_are_plain_white(app, tmp_path):
