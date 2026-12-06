@@ -1,0 +1,1 @@
+**Magic Resistance moves with the magus.** Away from home, a magus's Magic Resistance counts the aura where Current Location puts them, as their Casting Scores do: an Infernal aura of 3 takes 3, a Divine aura of 4 takes 12. The cast at a glance and Open a Tunnel's target count it there too.

@@ -149,9 +149,11 @@ def tunnel_fields(saga: Saga, magus: Character) -> list[DialogField]:
 
 
 def _resistance(saga: Saga, values: dict[str, Any], form: str) -> tuple[int, str]:
+    """The target's Magic Resistance against `form`, in the aura where they
+    are, else the Parma typed."""
     target = saga.character(values.get("target"))
     if target is not None:
-        found = penetration.magic_resistance(target, form)
+        found = penetration.resistance_here(saga, target, form)
         return int(found.total), f"{escape(target.name)}'s Magic Resistance"
     parma = (values.get("parma") or 0) * 5
     return parma, f"Parma {values.get('parma') or 0} x 5"

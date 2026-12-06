@@ -65,7 +65,7 @@ One page of the figures the storyguide reaches for during play, for each charact
 
 - Initiative, and Attack and Defence with their first weapon, or bare hands if none
 - Soak
-- Magic Resistance, for a magus with Parma Magica against their weakest Form
+- Magic Resistance, for a magus with Parma Magica against their weakest Form, in the aura where they are ([Current Location](help:whereabouts))
 - Wounds, Fatigue and Confidence, score and points
 - their Personality Traits
 - chosen spells, those with a Mastery score and those ticked **Favourite** in their Known Spells' Mastery form

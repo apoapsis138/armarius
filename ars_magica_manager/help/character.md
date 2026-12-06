@@ -3477,17 +3477,18 @@ Spells offers [Learn a Cantation](help:learn-cantation).
 ## Current Location
 <!-- help: whereabouts -->
 
-A character's Casting Scores and Penetration, and their tradition's and
-Mysteries' totals, count the aura where they are. At home, that's their
-covenant's.
+A character's Casting Scores and Penetration, their Magic Resistance, and
+their tradition's and Mysteries' totals, count the aura where they are. At
+home, that's their covenant's.
 
 **Current Location**, the button at the top of the Hermetic Magic chapter
 under the line saying where they are, sets where they are now when away.
 Choose a place of the saga, whose aura and its kind are used, or somewhere
 else, with its aura and realm typed. A foreign realm's aura then counts as
 the realms' interactions say (DE pp. 410-411). A Magic magus's casting is
-lowered in a Divine or Infernal aura, for example. The Casting Scores say
-they're away.
+lowered in a Divine or Infernal aura, for example, and so is their Magic
+Resistance: an Infernal aura of 3 takes 3 from it, a Divine aura of 4
+takes 12 (DE p. 411). The Casting Scores say they're away.
 
 Their seasons, laboratory work, aging and warping stay at home. Set them
 back **At home** when they return. While they're a guest at another
@@ -3648,7 +3649,8 @@ It works out a Wizard's War tunnel (Hermetic Projects pp. 78-81; DE pp.
 - the sympathetic connections they hold, such as a signature, name,
   horoscope or symbolic representation, at most +2 each
 - the target: a magus of the saga, whose own Magic Resistance against each
-  Form counts, or a Parma Magica typed, and any Aegis they shelter in.
+  Form counts, in the aura where they are, or a Parma Magica typed, and any
+  Aegis they shelter in.
 
 The inspector gives the Penetration multiplier, 1 + the connection + the
 sympathies (DE p. 219). It gives the tunnel's Penetration against the

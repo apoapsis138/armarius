@@ -1,8 +1,8 @@
 """The cast at a glance: one line of figures for each character of a
 Session's or a chapter's cast, for the storyguide's side of the table:
 Initiative, Attack and Defence with their readiest weapon (bare hands if
-none), Soak, Magic Resistance (a magus with Parma Magica, against his
-weakest Form), Wounds, Fatigue and Confidence, then each one's
+none), Soak, Magic Resistance (a magus with Parma Magica, against their
+weakest Form, in the aura where they are), Wounds, Fatigue and Confidence, then each one's
 Personality Traits and chosen spells (those mastered, and those marked
 Favourite on Known Spells).
 
@@ -50,11 +50,12 @@ def _weapon(character: Character) -> tuple[str, combat.CombatTotals]:
     return combat.row_label(weapon), combat.combat_totals(character, weapon)
 
 
-def _resistance(character: Character) -> str:
+def _resistance(saga: Saga, character: Character) -> str:
+    """Their weakest Form's Magic Resistance, in the aura where they are."""
     if not study.has_parma(character):
         return "-"
     worst = min(
-        int(penetration.magic_resistance(character, form.title()).total)
+        int(penetration.resistance_here(saga, character, form.title()).total)
         for form in FORMS
     )
     return str(worst)
@@ -96,7 +97,7 @@ def row(saga: Saga, character: Character) -> CastRow:
             attack,
             _signed(int(totals.defence.total)),
             _signed(int(derived.soak(character).total)),
-            _resistance(character),
+            _resistance(saga, character),
             _wounds(character),
             character.fatigue_level.title(),
             f"{confidence.confidence_score} ({confidence.confidence_points})",
