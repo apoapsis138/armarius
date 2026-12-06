@@ -253,6 +253,10 @@ class PossessionEntry:
         return self._own("carried", True)
 
     @property
+    def blunted(self) -> bool:
+        return self._own("blunted", False)
+
+    @property
     def assists(self) -> str:
         return self._own("assists", "")
 

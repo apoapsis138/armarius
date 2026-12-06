@@ -80,6 +80,7 @@ from . import (
     fatigue,
     general_spells,
     group_morale,
+    harm,
     magic_combat,
     options,
     penetration,
@@ -121,6 +122,13 @@ CHARGE = "Charge"
 HORSE_SIZE = 2
 #: The actions fought with bare hands, not a weapon.
 BARE_ACTIONS = (SCUFFLE, GRAPPLE, BREAK_FREE)
+#: With Lords of Men's Bruises option, the weapon blows that may be pulled
+#: to bruise, for -3 to the Attack Total; a blunted weapon (a practice
+#: sword, a tournament lance) always bruises, with no penalty (p. 132).
+BRUISABLE = (ATTACK, EXERTION, CHARGE)
+BRUISE_PENALTY = -3
+#: What a hit leaves: a wound, a Scuffle's Fatigue, or a bruise.
+WOUND, BRUISE = "wound", "bruise"
 #: Searching a round for an invisible foe (HoH:S p. 32); offered only
 #: while one is unlocated.
 LOCATE = "Locate the unseen"
@@ -364,10 +372,37 @@ class Fighter:
             if self.character is not None
             else self.combatant.fatigue_level
         )
-        return self.wounds.dead or self.wounds.incapacitated or level == "unconscious"
+        return (
+            self.wounds.dead
+            or self.wounds.incapacitated
+            or level == "unconscious"
+            or harm.knocked_out(self.wounds)
+        )
 
     def wound(self, severity: str) -> None:
         recovery.add_wound(self.wounds, severity)
+
+    def bruise(self, severity: str) -> str:
+        """A bruise of the Damage Table's `severity` ("dead": a Fatal
+        Bruise); the bruise's own severity."""
+        return harm.add_bruise(self.wounds, severity)
+
+    def blunted(self) -> bool:
+        """Whether it fights with a blunted weapon, which deals Bruises: a
+        character's weapon item says, a typed fighter or creature its own
+        tick."""
+        c = self.character
+        if c is not None:
+            return _weapon(c, self.combatant.weapon_id).blunted
+        return self.combatant.blunted_weapon
+
+    def weapon_name(self) -> str:
+        """What it fights with, as the inspector names it: a character's
+        weapon item, else just "weapon"."""
+        c = self.character
+        if c is not None:
+            return _weapon(c, self.combatant.weapon_id).name or "weapon"
+        return "weapon"
 
     def bearer(self) -> Character | Combatant:
         """Who bears its wounds and Fatigue: the sheet, else the combatant."""
@@ -535,6 +570,9 @@ class Blow:
     arcane: str = ""
     named: bool = False
     symbol: bool = False
+    #: With the Bruises option, a weapon blow pulled to bruise, at -3 to
+    #: Attack (Lords of Men p. 132).
+    to_bruise: bool = False
 
 
 @dataclass
@@ -935,8 +973,18 @@ def _action_need(
             chances.blocked = f"{target.name} is already held."
 
 
-def odds(saga: Saga, fight: Fight, who: Unit, target: Unit, action: str) -> Odds:
-    """`who`'s blow at `target` with `action`, before the dice."""
+def odds(
+    saga: Saga,
+    fight: Fight,
+    who: Unit,
+    target: Unit,
+    action: str,
+    *,
+    to_bruise: bool = False,
+) -> Odds:
+    """`who`'s blow at `target` with `action`, before the dice; pulled
+    `to_bruise` with the Bruises option, -3 to Attack (Lords of Men p.
+    132)."""
     mine = who.vanguard.figures(bare=action == GRAPPLE)
     theirs = target.vanguard.figures()
     if mine.attack is None:
@@ -948,6 +996,14 @@ def odds(saga: Saga, fight: Fight, who: Unit, target: Unit, action: str) -> Odds
         attack=_attack_terms(fight, who, action, mine, mine.attack),
         defence=_defence_terms(target, mine, theirs),
     )
+    if to_bruise and action in BRUISABLE and offers_to_bruise(saga, who):
+        chances.attack.append(
+            Term(
+                "To bruise",
+                BRUISE_PENALTY,
+                f"To bruise: {BRUISE_PENALTY} (Lords of Men p. 132)",
+            )
+        )
     _invisible_terms(saga, fight, who, target, chances, mine.missile)
     _harm_terms(chances, who, target, action, mine, theirs)
     _action_need(fight, chances, who, target, action)
@@ -968,7 +1024,9 @@ def _strike(
             f"{who.name} is routed: it tries to disengage and flee (LoM p. "
             "135); rally it first."
         )
-    chances = odds(saga, fight, who, target, action)
+    chances = odds(
+        saga, fight, who, target, action, to_bruise=blow is not None and blow.to_bruise
+    )
     if chances.blocked:
         return Played(chances.blocked)
     lines = [term.line for term in chances.attack + chances.defence if term.line]
@@ -1072,7 +1130,14 @@ def _landed(
         lines.append(
             f"{who.name} is disordered: {blows} of its attacks hit (LoM p. 135)."
         )
-    told = _land(victims, blows, excess, scuffle=action == SCUFFLE)
+    leaves = (
+        BRUISE
+        if bruises(saga, who, action, blow is not None and blow.to_bruise)
+        else SCUFFLE
+        if action == SCUFFLE
+        else WOUND
+    )
+    told = _land(victims, blows, excess, leaves)
     lines += told
     if action == CHARGE and who.vanguard.combatant.mounted:
         lines += shock_of_the_charge(saga, blow or Blow(CHARGE), target, damage, rng)
@@ -1165,12 +1230,11 @@ def group_dice(unit: Unit, lines: list[str] | None = None) -> int:
     return 1 + extra
 
 
-def _land(
-    victims: list[Fighter], blows: int, excess: int, *, scuffle: bool
-) -> list[str]:
+def _land(victims: list[Fighter], blows: int, excess: int, leaves: str) -> list[str]:
     """A hit landing once per attacker, spread over the defenders (the
-    vanguard first): each a wound for the defender's Size, or in a scuffle
-    the Scuffle Effects' Fatigue."""
+    vanguard first): each a wound for the defender's Size (`leaves` WOUND),
+    in a scuffle the Scuffle Effects' Fatigue (SCUFFLE), or with Lords of
+    Men's option a bruise of the same severity (BRUISE; pp. 131-132)."""
     told: list[str] = []
     spread = combat_groups.blows(blows, len(victims))
     for fighter, count in zip(victims, spread, strict=True):
@@ -1181,7 +1245,10 @@ def _land(
             if band is None:
                 continue
             severity = band.lower()
-            if scuffle:
+            if leaves == BRUISE:
+                bruise = fighter.bruise(severity)
+                told.append(f"{fighter.name} takes {_a(bruise.title())} Bruise")
+            elif leaves == SCUFFLE:
                 levels, wound = combat_groups.scuffle(severity)
                 fighter.tire(levels)
                 if wound:
@@ -1194,6 +1261,23 @@ def _land(
                 fighter.wound(severity)
                 told.append(f"{fighter.name} takes {_a(band)} Wound")
     return told
+
+
+def bruises(saga: Saga, who: Unit, action: str, to_bruise: bool) -> bool:
+    """Whether `who`'s hit with `action` leaves a bruise: with the Bruises
+    option, a Scuffle always, and a weapon blow pulled to bruise or struck
+    with a blunted weapon (Lords of Men pp. 131-132)."""
+    if not harm.bruising(saga):
+        return False
+    if action == SCUFFLE:
+        return True
+    return action in BRUISABLE and (to_bruise or who.vanguard.blunted())
+
+
+def offers_to_bruise(saga: Saga, who: Unit | None) -> bool:
+    """Whether a turn offers "To bruise": the option on and the weapon not
+    blunted (a blunted one bruises anyway, with no -3)."""
+    return who is not None and harm.bruising(saga) and not who.vanguard.blunted()
 
 
 def _a(word: str) -> str:
@@ -1360,7 +1444,9 @@ def _knocked_out(saga: Saga, fight: Fight) -> list[str]:
         line
         for unit in units(saga, fight).values()
         for fighter in unit.fighters
-        for line in virtue_states.end_at_unconscious(fighter.bearer())
+        for line in virtue_states.end_at_unconscious(
+            fighter.bearer(), knocked_out=harm.knocked_out(fighter.wounds)
+        )
     ]
 
 

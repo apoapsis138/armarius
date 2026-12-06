@@ -228,7 +228,9 @@ OPTIONS: tuple[RuleOption, ...] = (
         effect=(
             "Non-lethal blows deal bruises instead of costing Fatigue: a "
             "bruise's penalty works as a wound's, it heals within hours, and "
-            "a Heavy or worse one leaves a residual wound."
+            "a Heavy or worse one leaves a residual wound. In a Fight a "
+            "Scuffle bruises, a blow can be pulled with To bruise at -3 to "
+            "Attack, and a Blunted weapon bruises with no -3."
         ),
         source="Lords of Men, Chapter Nine: Non-Lethal Combat, pp. 131-132",
         book="LoM",

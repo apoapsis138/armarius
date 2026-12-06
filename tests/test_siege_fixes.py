@@ -103,10 +103,10 @@ def test_ride_is_added_to_a_mounted_blow_once():
 
 def test_an_incapacitating_wound_takes_an():
     victim = fight_rules.Fighter(Saga(id="s", name="S"), Combatant("Bandit"))
-    told = fight_rules._land([victim], 1, 16, scuffle=False)
+    told = fight_rules._land([victim], 1, 16, fight_rules.WOUND)
     assert told == ["Bandit takes an Incapacitating Wound"]
     heavy = fight_rules.Fighter(Saga(id="s", name="S"), Combatant("Robber"))
-    assert fight_rules._land([heavy], 1, 11, scuffle=False) == [
+    assert fight_rules._land([heavy], 1, 11, fight_rules.WOUND) == [
         "Robber takes a Heavy Wound"
     ]
 

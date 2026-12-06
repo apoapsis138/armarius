@@ -60,6 +60,7 @@ from .rules import (
     casting_virtues,
     combat_groups,
     conditions,
+    harm,
     magic_combat,
     penetration,
     spell_effects,
@@ -377,8 +378,9 @@ def _defend_options(saga: Saga, fight: Fight, own: str = "") -> list[tuple[str, 
 def _stance_fields(
     saga: Saga, fight: Fight, c: Combatant | None, from_sheet: Any
 ) -> list[DialogField]:
-    """Mounted, Ride, Magic Resistance and whom it defends: what a
-    combatant brings beyond its figures (DE pp. 396-397)."""
+    """Mounted, Ride, Magic Resistance, a blunted weapon (with Lords of
+    Men's Bruises option) and whom it defends: what a combatant brings
+    beyond its figures (DE pp. 396-397)."""
     v = c or Combatant()
     typed = lambda values: not from_sheet(values)
     return [
@@ -404,6 +406,21 @@ def _stance_fields(
             v.resistance,
             show_if=typed,
             hint="Against spells and devices; a creature's is its Might.",
+        ),
+        *(
+            [
+                DialogField(
+                    "blunted_weapon",
+                    "Blunted weapon",
+                    "check",
+                    v.blunted_weapon,
+                    show_if=typed,
+                    hint="Its blows deal Bruises with no -3 to Attack (Lords of "
+                    "Men p. 132); a character's weapon item says it.",
+                )
+            ]
+            if harm.bruising(saga)
+            else []
         ),
         DialogField(
             "defends",
@@ -449,6 +466,8 @@ def _write_stance(combatant: Combatant, values: dict[str, Any]) -> None:
     combatant.ride = max(0, int(values.get("ride") or 0))
     combatant.resistance = max(0, int(values.get("resistance") or 0))
     combatant.defends = values.get("defends") or ""
+    if "blunted_weapon" in values:  # asked only with the Bruises option on
+        combatant.blunted_weapon = bool(values["blunted_weapon"])
 
 
 def combatant_fields(saga: Saga, fight: Fight) -> list[DialogField]:
@@ -1051,6 +1070,7 @@ def blow_fields(saga: Saga, fight: Fight) -> list[DialogField]:
         damage=damage_fills(rules.spell_damages(saga, character)),
         caster=(who.name, who.id) if who is not None else None,
         personal=rules.personal_spells(saga, character),
+        bruise=rules.offers_to_bruise(saga, who),
     )
 
 
@@ -1066,6 +1086,7 @@ def turn_fields(
     damage: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
     caster: tuple[str, str] | None = None,
     personal: Sequence[str] = (),
+    bruise: bool = False,
 ) -> list[DialogField]:
     """What a turn asks, from what the unit may do: the action, the foe
     (`foes`: name and id) it is against, and what a spell or a device
@@ -1073,11 +1094,20 @@ def turn_fields(
     form also has the spell's own `damage` filled in. A unit knowing
     `personal` spells (their ids) is offered as a target itself
     (`caster`: its name and id), which choosing one of them aims at (DE p.
-    303)."""
+    303). With `bruise` (rules.offers_to_bruise), a weapon blow may be
+    pulled to bruise (Lords of Men p. 132)."""
     against = [(escape(name), id_) for name, id_ in foes]
     if caster is not None and personal:
         against.append((f"{escape(caster[0])} (the caster)", caster[1]))
         damage = _aims_at_caster(caster[1], personal, target, damage)
+    to_bruise = DialogField(
+        "to_bruise",
+        "To bruise",
+        "check",
+        False,
+        hint="-3 to Attack; a hit leaves a Bruise, not a Wound.",
+        show_if=lambda v: v.get("action") in rules.BRUISABLE,
+    )
     return [
         DialogField(
             "action",
@@ -1088,6 +1118,7 @@ def turn_fields(
             hint=action_hint,
             fills=damage,
         ),
+        *([to_bruise] if bruise else []),
         DialogField(
             "target",
             "Against",
@@ -1397,6 +1428,12 @@ ACTION_WORDS: dict[str, str] = {
     rules.WAIT: "Holds its action this turn.",
 }
 
+#: A Scuffle's words with Lords of Men's Bruises option on (p. 131).
+BRUISING_SCUFFLE_WORDS = (
+    "Knocks out rather than kills: a hit leaves a Bruise as severe as the "
+    "Wound it would have been."
+)
+
 
 def blow_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
     """The inspector under Next Blow: who acts, against whom, what the
@@ -1418,7 +1455,12 @@ def blow_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
             f"[$label]against[/] [b]{escape(target.name)}[/]  "
             f"[$label]{escape(unit_line(saga, target))}[/]"
         )
-    lines.append(f"[i]{ACTION_WORDS.get(action, '')}[/]")
+    words = (
+        BRUISING_SCUFFLE_WORDS
+        if action == rules.SCUFFLE and harm.bruising(saga)
+        else ACTION_WORDS.get(action, "")
+    )
+    lines.append(f"[i]{words}[/]")
     if target is None or action in (rules.DISENGAGE, rules.WAIT):
         return "\n".join(lines)
     if action == rules.LOCATE:
@@ -1427,7 +1469,8 @@ def blow_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
     if action in (rules.CAST, rules.DEVICE):
         lines += _magic_lines(saga, fight, who, target, action, values)
         return "\n".join(lines)
-    chances = rules.odds(saga, fight, who, target, action)
+    to_bruise = bool(values.get("to_bruise"))
+    chances = rules.odds(saga, fight, who, target, action, to_bruise=to_bruise)
     if chances.blocked:
         lines.append(f"[$text-error]{escape(chances.blocked)}[/]")
         return "\n".join(lines)
@@ -1449,7 +1492,23 @@ def blow_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
             f"On a hit: Damage {_terms(chances.damage)} + the Advantage against "
             f"Soak {_terms(chances.soak)}."
         )
+        if action in rules.BRUISABLE:
+            lines += _bruise_lines(saga, who, action, to_bruise)
     return "\n".join(lines)
+
+
+def _bruise_lines(
+    saga: Saga, who: rules.Unit, action: str, to_bruise: bool
+) -> list[str]:
+    """What a weapon blow's hit leaves when it bruises (Lords of Men p.
+    132): a blunted weapon always does, with no -3; a blow pulled to
+    bruise takes the -3 shown in its Attack."""
+    if not rules.bruises(saga, who, action, to_bruise):
+        return []
+    if who.vanguard.blunted():
+        name = who.vanguard.weapon_name()
+        return [f"Blunted {escape(name)}: deals Bruises, no -3."]
+    return ["It leaves a Bruise, not a Wound."]
 
 
 def _locate_lines(who: rules.Unit, target: rules.Unit) -> list[str]:
@@ -1492,6 +1551,7 @@ def blow_of(values: dict[str, Any]) -> rules.Blow:
         arcane=values.get("arcane") or "",
         named=bool(values.get("named")),
         symbol=bool(values.get("symbol")),
+        to_bruise=bool(values.get("to_bruise")),
     )
 
 
@@ -2160,6 +2220,7 @@ def wounds_text(fighter: rules.Fighter) -> str:
         parts.append("Incapacitated")
     if w.dead:
         parts.append("Dead")
+    parts += [f"{n} {name.title()} Bruise" for name, n in w.bruises.items() if n]
     level = (
         fighter.character.fatigue_level
         if fighter.character is not None

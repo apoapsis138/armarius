@@ -425,6 +425,24 @@ def test_a_turn_names_the_personal_spells_its_caster_aims_at_themself() -> None:
     assert chronicle.TurnBody.__annotations__["personal"]
 
 
+def test_a_turn_offers_to_bruise_only_with_the_bruises_option() -> None:
+    saga, session, _book = begun()
+    session.coming = ["ana"]
+    fight = _fight(saga)
+    fight.sides[1].combatants[0].init = 40
+    _round(saga, fight)
+    assert "bruise" not in _everything(saga, session)[-1].body
+
+    saga, session, _book = begun()
+    saga.rule_options = {"bruises": True}
+    session.coming = ["ana"]
+    fight = _fight(saga)
+    fight.sides[1].combatants[0].init = 40
+    _round(saga, fight)
+    assert _everything(saga, session)[-1].body["bruise"] is True
+    assert chronicle.TurnBody.__annotations__["bruise"]
+
+
 def test_two_foes_the_player_doesnt_know_read_apart_on_the_card() -> None:
     saga, session, _book = begun()
     session.coming = ["ana"]

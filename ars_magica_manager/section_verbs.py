@@ -83,6 +83,7 @@ from .models import (
     Tribunal,
 )
 from .models.holdings import INHABITANT_KINDS, POSSESSION_KINDS
+from .rules import harm
 from .seasons.covenant import SEASON_KINDS
 from .sections import (
     AGENTS_SECTION,
@@ -169,7 +170,9 @@ def character_ops(saga: Saga, character: Character) -> dict[str, SectionOps]:
         ABILITIES_SECTION: abilities(),
         KNOWN_SPELLS_SECTION: spell_forms.known_spell_ops(saga, character),
         RESEARCH_GOALS_SECTION: character_forms.research_goal_ops(character),
-        INVENTORY_SECTION: character_forms.inventory_ops(character, books),
+        INVENTORY_SECTION: character_forms.inventory_ops(
+            character, books, bruises=harm.bruising(saga)
+        ),
         SEASON_SECTION: season_forms.character_season_ops(saga, character),
         CHAR_AHEAD_SECTION: season_forms.ahead_season_ops(saga, character),
         DIARY_SECTION: diary_forms.entry_ops(
