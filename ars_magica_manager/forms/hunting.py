@@ -411,7 +411,10 @@ def _hawker_terms(ground: Ground, values: dict[str, Any]) -> list[tuple[str, int
     gift = gift_social_penalty(character)
     return [
         ("Presence", character.characteristics.presence),
-        ("Animal Handling", scores.ability_level(character, hr.ANIMAL_HANDLING)),
+        (
+            scores.ability_line(character, hr.ANIMAL_HANDLING, "").label,
+            scores.effective_ability(character, hr.ANIMAL_HANDLING),
+        ),
         *([("The Gift", -gift)] if gift else []),
     ]
 

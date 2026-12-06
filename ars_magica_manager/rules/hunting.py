@@ -392,10 +392,11 @@ def creature_quarry(
 
 
 def area_lores(character: Character) -> list[tuple[str, int]]:
-    """The character's Area Lores, (name, score), best first: the
-    abilities named "Area Lore: ..." (the ability catalog's family)."""
+    """The character's Area Lores, (name, score as used, Puissant and
+    all: DE p. 105), best first: the abilities named "Area Lore: ..."
+    (the ability catalog's family)."""
     found = [
-        (a.name, a.level)
+        (a.name, scores.effective_ability(character, a.name))
         for a in character.abilities
         if a.name.casefold().startswith(AREA_LORE.casefold())
     ]
@@ -405,7 +406,7 @@ def area_lores(character: Character) -> list[tuple[str, int]]:
 def area_lore(character: Character, name: str | None = None) -> int:
     """His score in the Area Lore named, or with none named his best."""
     if name:
-        return scores.ability_level(character, name)
+        return scores.effective_ability(character, name)
     found = area_lores(character)
     return found[0][1] if found else 0
 
@@ -441,10 +442,10 @@ def hunter_of(character: Character, area: str | None = None) -> Hunter:
     return Hunter(
         character.name,
         c.dexterity,
-        scores.ability_level(character, RIDE),
+        scores.effective_ability(character, RIDE),
         c.stamina,
         c.perception,
-        scores.ability_level(character, HUNT),
+        scores.effective_ability(character, HUNT),
         area_lore(character, area),
     )
 
@@ -456,8 +457,8 @@ def huntsman_of(character: Character, area: str | None = None) -> Huntsman:
         c.perception,
         c.presence,
         c.intelligence,
-        scores.ability_level(character, HUNT),
-        scores.ability_level(character, ANIMAL_HANDLING),
+        scores.effective_ability(character, HUNT),
+        scores.effective_ability(character, ANIMAL_HANDLING),
         area_lore(character, area),
     )
 
@@ -1028,7 +1029,7 @@ def hawker_total(character: Character) -> int:
     DE p. 204)."""
     return (
         character.characteristics.presence
-        + scores.ability_level(character, ANIMAL_HANDLING)
+        + scores.effective_ability(character, ANIMAL_HANDLING)
         - gift_social_penalty(character)
     )
 

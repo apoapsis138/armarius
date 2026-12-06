@@ -53,7 +53,7 @@ from .references import Fact
 from .rules import derived, dice, realms
 from .rules import hermetic_projects as hp
 from .rules import staged_projects as sp
-from .rules.scores import ability_level
+from .rules.scores import effective_ability
 from .sections import STAGE_WORKS_SECTION, STAGED_SECTION, STAGED_STAGES_SECTION
 
 HP = sp.HP
@@ -994,7 +994,7 @@ def _traits_total(character: Character) -> int:
 
 
 def _lore(character: Character) -> tuple[str, int]:
-    scored = [(name, ability_level(character, name)) for name in LORES]
+    scored = [(name, effective_ability(character, name)) for name in LORES]
     return max(scored, key=lambda pair: pair[1])
 
 
@@ -1002,7 +1002,7 @@ def _player_roll(
     saga: Saga, character: Character, rng: random.Random
 ) -> tuple[int, bool, str]:
     aura, _realm = realms.present_aura(saga, character)
-    lore = ability_level(character, "Magic Lore")
+    lore = effective_ability(character, "Magic Lore")
     vim = derived.form_bonus(character, "Vim")
     die = dice.stress_die(rng, saga=saga)
     total = (0 if die.botched else die.value) + aura + lore + vim

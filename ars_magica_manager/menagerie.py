@@ -61,7 +61,7 @@ from .references import Fact
 from .rules import activities, confidence, dice, lab_seasons, realms, sites
 from .rules import hermetic_projects as hp
 from .rules import menagerie as mg
-from .rules.scores import ability_level
+from .rules.scores import ability_score, effective_ability, score_words
 from .rules.season_work.definitive import (
     gift_penalty,
     kept_points,
@@ -149,12 +149,19 @@ def staff_text(saga: Saga, project: HermeticProject) -> str:
     people = mg.handlers(saga, project)
     if not people:
         return "none yet"
-    return ", ".join(
-        f"{c.name} (Animal Handling {ability_level(c, mg.ANIMAL_HANDLING)})"
-        if ability_level(c, mg.ANIMAL_HANDLING)
-        else c.name
-        for c in people
-    )
+    return ", ".join(_staff_member(c) for c in people)
+
+
+def _staff_member(character: Character) -> str:
+    handling = ability_score(character, mg.ANIMAL_HANDLING)
+    if not sum(handling):
+        return character.name
+    return f"{character.name} (Animal Handling {score_words(*handling)})"
+
+
+def _score(character: Character, ability: str) -> str:
+    """The Ability as used, with any Puissant bonus: "3+2" (DE p. 105)."""
+    return score_words(*ability_score(character, ability))
 
 
 def reputation_text(saga: Saga, project: HermeticProject) -> str:
@@ -786,8 +793,8 @@ def _beast_label(beast: Beast, year: int) -> str:
 def _handler_label(character: Character) -> str:
     return escape(
         f"{character.name} (Animal Handling "
-        f"{ability_level(character, mg.ANIMAL_HANDLING)}, Magic Lore "
-        f"{ability_level(character, mg.MAGIC_LORE)})"
+        f"{_score(character, mg.ANIMAL_HANDLING)}, Magic Lore "
+        f"{_score(character, mg.MAGIC_LORE)})"
     )
 
 
@@ -947,7 +954,7 @@ def breed_live(saga: Saga, project: HermeticProject) -> Callable[[dict[str, Any]
             "Botch: one escapes (1), is sterile (2), is hurt mating (3+).",
         ]
         handler = conditions.handler
-        hand = ability_level(handler, mg.ANIMAL_HANDLING) if handler else 0
+        hand = effective_ability(handler, mg.ANIMAL_HANDLING) if handler else 0
         lines.append(
             f"Birth: the dam rolls as for a Medium Wound every "
             f"{mg.birth_interval(dam.size)} hours"
@@ -1289,16 +1296,18 @@ def unplanned_points(
     might = mg.taming_might(beast, year)
     master = master_of_creatures(character)
     if master is not None:
-        base, label = ability_level(character, mg.MAGIC_LORE), "Magic Lore"
+        lore = ability_score(character, mg.MAGIC_LORE)
+        base, label, shown = sum(lore), "Magic Lore", score_words(*lore)
     else:
         base, label = character.characteristics.intelligence, "Int"
-    handling = ability_level(character, mg.ANIMAL_HANDLING)
-    ken = ability_level(character, "Animal Ken")
+        shown = str(base)
+    handling = ability_score(character, mg.ANIMAL_HANDLING)
+    ken = ability_score(character, "Animal Ken")
     gift = gift_penalty(character)
-    points = max(0, base + handling + ken - might - gift)
+    points = max(0, base + sum(handling) + sum(ken) - might - gift)
     words = (
-        f"{label} {base} + Animal Handling {handling}"
-        + (f" + Animal Ken {ken}" if ken else "")
+        f"{label} {shown} + Animal Handling {score_words(*handling)}"
+        + (f" + Animal Ken {score_words(*ken)}" if sum(ken) else "")
         + f" − Might {might}"
         + (f" − the Gift {gift}" if gift else "")
         + f" = {points}"

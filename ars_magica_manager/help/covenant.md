@@ -2110,7 +2110,7 @@ summed, must be at least that. A scribe copies a whole folio the way a
 summa is copied, until the points reach the Colentes' Magic Theory
 (Houses of Hermes: True Lineages pp. 22-23):
 
-- carefully, at 6 + Profession: Scribe points a season
+- carefully, at 6 + Profession: Scribe points a season (Puissant Profession: Scribe counts, DE p. 105)
 - or quickly, at 18 + 3 x Profession: Scribe. Its tractatus are then 1
   Quality lower, and reading them no longer teaches Order of Hermes Lore.
 

@@ -10,6 +10,9 @@ wealth, repairs and merchant ventures.
   quality it reaches (Standard 6, Superior 12, Excellent 15). Exertion adds
   a simple die, rolls the exertion table and an Aging roll. A craft manual
   (Artes Liberales 1, 1 Labor Point) scores Craft / 3.
+- Puissant Craft or Profession counts in every total, the Labor Points, an
+  excellent item's cap and a helper's half Craft (DE p. 105); a manual is
+  writing about the Craft, so it takes the plain score.
 - Excellent and wondrous items are progress records on the character,
   carried season to season.
 - Exertion (City & Guild pp. 73-74; an excellent or wondrous item's
@@ -51,7 +54,7 @@ from .. import activity_groups as groups
 from .. import confidence, dice, realms, work_virtues
 from ..reputations import LOCAL
 from ..rounding import round_down, round_up
-from ..scores import ability_level, learned_level
+from ..scores import effective_ability, learned_level
 from .base import (
     CH,
     COMPANIONS,
@@ -140,7 +143,7 @@ STATION_COST = {"poor": 120, "average": 360, "wealthy": 1080}
 def workshop_total(character: Character, plan: SeasonPlan, craft: str) -> int:
     return (
         characteristic(character, plan, "dexterity")
-        + ability_level(character, craft)
+        + effective_ability(character, craft)
         + character.workshop_innovation
         + character.workshop_raw_materials
         + plan.other_modifier
@@ -471,7 +474,7 @@ def _working_season(
     used = (default if laborer else (plan.characteristic or default)).lower()
     lp = (
         getattr(character.characteristics, used, 0)
-        + ability_level(character, craft)
+        + effective_ability(character, craft)
         + penalty
     ) * wm
     result.labor_points = lp
@@ -496,7 +499,7 @@ def labor_total(character: Character, plan: SeasonPlan, profession: str) -> int:
     """A laborer's Labor Total: his primary Characteristic (the plan's,
     else Strength) + Profession (City & Guild pp. 67, 76)."""
     name = plan.characteristic or LABORER_CHARACTERISTIC
-    return getattr(character.characteristics, name.lower(), 0) + ability_level(
+    return getattr(character.characteristics, name.lower(), 0) + effective_ability(
         character, profession
     )
 
@@ -550,7 +553,7 @@ def _workshop_production(
     quality = quality_for(total, level)
     lp = (
         characteristic(character, plan, "dexterity")
-        + ability_level(character, craft)
+        + effective_ability(character, craft)
         + penalty
     ) * wm
     result.labor_points = lp
@@ -572,7 +575,8 @@ def _workshop_production(
         if learned_level(character, "Artes Liberales") < 1:
             result.notes.append("No craft manual: it needs Artes Liberales 1.")
         else:
-            score = round_up(ability_level(character, craft) / MANUAL_DIVISOR)
+            # Writing about the Craft: the plain score (DE p. 105).
+            score = round_up(learned_level(character, craft) / MANUAL_DIVISOR)
             result.labor_points -= 1
             result.books.append(
                 Book(
@@ -606,7 +610,7 @@ def _make_excellent_item(
     level = plan.book_level if plan.book_level is not None else EXCELLENT_LEVEL
     total = workshop_total(character, plan, craft)
     total += _exert(saga, character, plan, rng, result, craft)
-    bonus = excellent_bonus(total, level, ability_level(character, craft))
+    bonus = excellent_bonus(total, level, effective_ability(character, craft))
     # The standard goods' Craft Level the Reputation counts from: this
     # item's level moved down as excellent's 15 is from standard's 6.
     standard = level - (EXCELLENT_LEVEL - 6)
@@ -682,7 +686,7 @@ def _make_wondrous_item(
         )
     helper = saga.character(plan.teacher_id) if plan.teacher_id else None
     if helper is not None:
-        helped = round_down(ability_level(helper, craft) / 2)
+        helped = round_down(effective_ability(helper, craft) / 2)
         total += helped
         parts.append(f"{helper.name}'s help +{helped}")
     gained = max(0, total - level)

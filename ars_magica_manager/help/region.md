@@ -574,6 +574,8 @@ The Manors list's own buttons:
   neighbouring lords. Type the acres cleared for either.
 
 **The Hunt** (More, on the chosen manor) rolls a day's hunt there.
+Every Ability a hunter, huntsman or hawker rolls counts Puissant's +2
+(DE p. 105), and the best Area Lore is picked with it counted.
 
 - *Hunting with hounds* (Lords of Men pp. 51-53).
   - Before dawn each huntsman quests with a lymer. Perception + the
@@ -683,7 +685,8 @@ Kennels, mews and stables (LoM pp. 58-61).
 **Winter Roll**
 on the chosen establishment, once a year in winter, rolls a stress die
 + Intelligence + Animal Handling against 9. Profession: Marshal,
-Falconer or Master of Kennels may stand in for Animal Handling.
+Falconer or Master of Kennels may stand in for Animal Handling. The
+Ability counts Puissant's +2, shown as "Animal Handling 3+2" (DE p. 105).
 
 - A failure drops it a class until a success in a later year brings it
   back one. Its maintenance stays as it was.

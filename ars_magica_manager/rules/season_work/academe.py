@@ -24,7 +24,7 @@ from .. import (
     scholarship,
 )
 from ..rounding import round_down, round_up
-from ..scores import ability_level, effective_ability, learned_level
+from ..scores import effective_ability, learned_level
 from .base import (
     CH,
     COMPANIONS,
@@ -259,8 +259,9 @@ def _medical_season(
     result: SupplementWork,
 ) -> None:
     result.notes.append(
-        f"Can care for {ability_level(character, 'Chirurgy')} patients (palliative) "
-        f"and treat {ability_level(character, 'Medicine')} (therapy) alongside, or "
+        f"Can care for {effective_ability(character, 'Chirurgy')} patients "
+        f"(palliative) and treat {effective_ability(character, 'Medicine')} "
+        "(therapy) alongside, or "
         "five times as many as the season's whole work."
     )
 
@@ -523,7 +524,7 @@ def _record_lectures(
     teacher = saga.character(plan.teacher_id)
     assert teacher is not None
     quality = teacher.characteristics.communication + round_down(
-        ability_level(character, "Profession: Scribe") / LECTURES_SCRIBE_DIVISOR
+        effective_ability(character, "Profession: Scribe") / LECTURES_SCRIBE_DIVISOR
     )
     subject = next((a.subject for a in plan.allocations if a.subject), "")
     kind, _, what = subject.partition(":")
