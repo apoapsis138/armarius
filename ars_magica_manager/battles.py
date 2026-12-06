@@ -42,7 +42,7 @@ from .rules import battle, confidence, dice
 from .rules import fleet_battle as fleet_rules
 from .rules import options as rule_options
 from .rules import siege as siege_rules
-from .rules.lab import ability_score
+from .rules.scores import effective_ability
 
 #: What a side can be: a covenant, or one of the Region's powers (or a
 #: story of the kind Threat).
@@ -1001,7 +1001,7 @@ def _leader_roll(
     p. 7)."""
     named = f"{who.name}'s {what}"
     dice.rolling(source, named)
-    lead = who.characteristics.presence + sum(ability_score(who, "Leadership"))
+    lead = who.characteristics.presence + effective_ability(who, "Leadership")
     die = dice.stress_die(source, 1, saga=saga)
     total = min(0, lead) if die.botched else lead + value_of(die)
     terms = [("Presence + Leadership", lead)]

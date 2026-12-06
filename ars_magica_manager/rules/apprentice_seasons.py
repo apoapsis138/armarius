@@ -40,7 +40,7 @@ from ..models import (
 from . import lab, lab_stats, study
 from .creation_access import traditions_of
 from .effects import fill_name
-from .scores import ability_level
+from .scores import learned_level
 
 SUPERNATURAL_SOURCE = (
     "Ars Magica Definitive Edition, Chapter 8: Laboratory, Opening the Arts, "
@@ -175,7 +175,7 @@ def work(
         return [f"{magus.name} doesn't have {virtue.name}."], None
     if any(vf.vf_id == virtue.id for vf in student.virtues_flaws):
         return [f"{student.name} already has {virtue.name}."], None
-    if ability_level(student, "Magic Theory") < 1:
+    if learned_level(student, "Magic Theory") < 1:
         return [f"{student.name} needs Magic Theory."], None
     minor, major = _hermetic(student)
     target = (21 if virtue.tier == "Major" else 15) + 3 * minor + 9 * major
@@ -235,7 +235,7 @@ def supernatural_needs(student: Character) -> list[tuple[str, int, str | None]]:
     the Virtue's id): 5 x the Ability, at least 10 for a Minor's and 30 for
     a Major's."""
     return [
-        (name, max(5 * ability_level(student, name), least) if name else least, vf_id)
+        (name, max(5 * learned_level(student, name), least) if name else least, vf_id)
         for name, least, vf_id in _needs_with_least(student)
     ]
 

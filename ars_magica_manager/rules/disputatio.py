@@ -37,8 +37,8 @@ from dataclasses import dataclass, field
 from .. import roll_record
 from ..models import Character
 from . import debate, dice, reputations, work_virtues
-from .lab import ability_score
 from .rounding import round_up
+from .scores import effective_ability
 
 SOURCE = "Art & Academe, Chapter Seven: Universities, Disputatio, pp. 103-105"
 
@@ -106,7 +106,7 @@ def subject_score(character: Character, subject: str) -> int:
     """The subject's Ability (Puissant counted), with Academic
     Concentration's logic or rhetoric when the subject is Artes
     Liberales."""
-    score = sum(ability_score(character, subject))
+    score = effective_ability(character, subject)
     if subject == "Artes Liberales":
         score += sum(
             n

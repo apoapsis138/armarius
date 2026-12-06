@@ -60,14 +60,10 @@ def has(magus: Character, vf_id: str) -> bool:
 
 
 def lore(magus: Character, realm: str) -> int:
-    """His score in `realm`'s Lore, Puissant counted (0 without it)."""
+    """Their score in `realm`'s Lore, Puissant counted (0 without it: a
+    Lore needs experience, DE p. 157)."""
     name = LORES.get(realm)
-    if name is None:
-        return 0
-    found = next((a for a in magus.abilities if a.name == name), None)
-    if found is None:
-        return 0
-    return found.level + scores.ability_bonus(magus.virtues_flaws, name)[0]
+    return 0 if name is None else scores.effective_ability(magus, name)
 
 
 def understood(magus: Character, aura_realm: str) -> int:

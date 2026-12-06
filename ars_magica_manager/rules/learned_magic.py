@@ -60,7 +60,7 @@ from ..models import SEASONS, Character, Season
 from . import holy_powers
 from .languages import understanding_score
 from .rounding import round_down
-from .scores import ability_level
+from .scores import ability_level, learned_level
 
 SOURCE = (
     "Realms of Power: The Divine, Ars Notoria pp. 97-100 and Jewish Mysticism "
@@ -115,7 +115,7 @@ def reading_shortfalls(character: Character) -> list[str]:
         for language in TEXT_LANGUAGES
         if (score := language_score(character, language)) < TEXT_LANGUAGE_SCORE
     ]
-    artes = ability_level(character, "Artes Liberales")
+    artes = learned_level(character, "Artes Liberales")
     if artes < TEXT_ARTES_LIBERALES:
         short.append(f"Artes Liberales {artes} of {TEXT_ARTES_LIBERALES}")
     return short

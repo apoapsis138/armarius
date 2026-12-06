@@ -26,7 +26,7 @@ from ..models.ships import Ship
 from ..rules import dice
 from ..rules import ship_building as sb
 from ..rules import ships as rules
-from ..rules.lab import ability_score
+from ..rules.scores import effective_ability
 from . import ships as ship_forms
 
 TITLE = "Build a Ship"
@@ -35,7 +35,7 @@ HELP_ID = "build-ship"
 
 def _score(character: Character, name: str) -> int:
     """An Ability's score with its Puissant bonus."""
-    return sum(ability_score(character, name))
+    return effective_ability(character, name)
 
 
 def _people(saga: Saga, covenant: Covenant) -> list[Character]:

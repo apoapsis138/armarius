@@ -47,7 +47,7 @@ from ..markup import escape
 from ..models import Character, Saga
 from ..models.definitions import ROLL_CHARACTERISTICS
 from ..rules import characteristics as characteristic_rules
-from ..rules import creation_access, realms, scores, turbulence
+from ..rules import realms, scores, turbulence
 from . import free_roll
 
 HELP_ID = "sheet-roll"
@@ -123,7 +123,7 @@ def untrained_options(character: Character) -> list[tuple[str, str]]:
         for entry in sorted(catalog.load_ability_catalog(), key=lambda a: a.name)
         if not entry.parameters
         and entry.name not in held
-        and not creation_access.needs_experience(entry.name)
+        and not scores.needs_experience(entry.name)
     ]
 
 

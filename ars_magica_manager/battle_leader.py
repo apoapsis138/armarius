@@ -14,7 +14,7 @@ from .markup import escape
 from .models import Saga
 from .models.conflicts import BattleEnemy, BattleManeuver, BattleSize
 from .rules import battle
-from .rules.lab import ability_score
+from .rules.scores import effective_ability
 
 NO_LEADER = "Choose the character at the heart of the event."
 #: What an event the form hasn't chosen yet is: the fields' defaults.
@@ -121,7 +121,7 @@ def event(
         return None
     return battle.Event(
         stamina=who.characteristics.stamina,
-        leadership=sum(ability_score(who, "Leadership")),
+        leadership=effective_ability(who, "Leadership"),
         territorial=territorial,
         weight=weight,
         maneuver=values.get("maneuver") or MANEUVER,

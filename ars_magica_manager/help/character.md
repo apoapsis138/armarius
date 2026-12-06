@@ -2608,6 +2608,8 @@ Most hedge Arts, and Accelerated Abilities such as the vitkir's runes, advance o
 
 **The app works out:** the score from the XP, and the XP the next score needs, shown as score and then XP over the next total (Ars Magica Definitive Edition, Chapter 3: Characters, Advancement Table). When a Virtue or Flaw gives a fixed bonus or penalty, such as Puissant, the score used follows in brackets.
 
+**Puissant (Ability)** adds 2 whenever the Ability is used, in every roll and total. It doesn't count when the character learns the Ability (reading, practice, being taught), teaches it or writes about it, nor for a prerequisite such as "needs a score of 1" (Definitive Edition p. 105). An Ability the character has no score in is used as if its score were 0, so Puissant still adds 2, unless the book asterisks it (such as Magic Theory) or it is Supernatural: those can't be used without a score, and give nothing (p. 157). One the character holds at 0, such as a Supernatural Ability a Virtue grants, is used at 0 and takes Puissant. A matching specialty adds 1 on top.
+
 While the XP is typed, the form shows the score it buys and the total XP the next score needs ("Latin: Score 2 · Score 3 at 30 xp").
 
 Some Abilities' details give their rules:
@@ -3213,6 +3215,8 @@ The five Techniques and ten Forms, side by side, each with its symbol,
 score and XP. Clicking an Art shows it in the inspector. The section's
 **Edit** button edits every Art at once.
 You type the XP and the app works out the score (Ars Magica Definitive Edition, Chapter 3: Characters, Advancement Table). It's shown beside the XP as you type, with the total XP the next score needs (Next at). A fixed bonus from a Virtue, such as Puissant, shows the score used in brackets.
+
+**Puissant (Art)** adds 3 to every total the Art's score is part of, even at a score of 0. It doesn't count when the magus learns, teaches or writes about the Art, nor in the vis limit, which stays at the plain score (Definitive Edition p. 105).
 
 ### Casting Scores
 <!-- help: section-casting -->

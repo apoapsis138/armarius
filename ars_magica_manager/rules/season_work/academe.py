@@ -24,7 +24,7 @@ from .. import (
     scholarship,
 )
 from ..rounding import round_down, round_up
-from ..scores import ability_level, ability_score
+from ..scores import ability_level, effective_ability, learned_level
 from .base import (
     CH,
     COMPANIONS,
@@ -91,10 +91,10 @@ def _lecture_problems(saga: Saga, teacher: Character, plan: SeasonPlan) -> list[
         and b.author_id == teacher.id
         and b.ability == name
     )
-    if made >= ability_level(teacher, name):
+    if made >= learned_level(teacher, name):
         return [
             f"{teacher.name} has {made} lecture commentaries on {name}: the most "
-            f"a score of {ability_level(teacher, name)} allows."
+            f"a score of {learned_level(teacher, name)} allows."
         ]
     return []
 
@@ -501,7 +501,7 @@ def _attend_university(
         die = dice.stress_die(rng, 1, saga=saga)
         total = (
             character.characteristics.communication
-            + sum(ability_score(character, subject))  # with Puissant, DE p. 105
+            + effective_ability(character, subject)  # with Puissant, DE p. 105
             + reps
             + die.value
         )
@@ -754,7 +754,7 @@ def post_ability(character: Character, post: str) -> str:
     """The Ability a post's roll uses: the best of those that suit it,
     counting Puissant (DE p. 105)."""
     _label, _ease, abilities, _needs = scholarship.POSTS[post]
-    return max(abilities, key=lambda a: sum(ability_score(character, a)))
+    return max(abilities, key=lambda a: effective_ability(character, a))
 
 
 def post_bonus(character: Character) -> int:

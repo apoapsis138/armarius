@@ -29,7 +29,7 @@ from . import creation_access as access
 from .creation_base import CHARACTER_CHECKS, Check, Record, check, judged
 from .creation_character import DEFAULT_APPRENTICESHIP_AGE, age, aging_age
 from .creation_xp import entries, is_art, spent
-from .scores import ability_level
+from .scores import learned_level
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Three: Characters, Magus Only — "
@@ -304,8 +304,8 @@ def _model_checks(
     found += [
         _check(
             f"{name.removeprefix('Dead Language: ')} at least {least} by Gauntlet",
-            ability_level(character, name) >= least,
-            f"{ability_level(character, name)}",
+            learned_level(character, name) >= least,
+            f"{learned_level(character, name)}",
             MINIMUMS_SOURCE,
             advice=True,
         )
@@ -318,7 +318,7 @@ def _gauntlet_minimums(character: Character) -> list[Check]:
     """The Abilities a magus must have at Gauntlet, and those advised."""
     found: list[Check] = []
     for name, least in REQUIRED:
-        level = ability_level(character, name)
+        level = learned_level(character, name)
         found.append(
             _check(
                 f"{name.removeprefix('Dead Language: ')} at least {least}",
@@ -328,7 +328,7 @@ def _gauntlet_minimums(character: Character) -> list[Check]:
             )
         )
     for name, least in ADVISED:
-        level = ability_level(character, name)
+        level = learned_level(character, name)
         found.append(
             _check(
                 f"{name.removeprefix('Dead Language: ')} should be {least} "
@@ -339,7 +339,7 @@ def _gauntlet_minimums(character: Character) -> list[Check]:
                 advice=True,
             )
         )
-    parma = ability_level(character, "Parma Magica")
+    parma = learned_level(character, "Parma Magica")
     if parma > 1:
         found.append(
             _check(

@@ -31,10 +31,10 @@ from collections.abc import Sequence
 from .. import catalog
 from ..models import Breakthrough, Character
 from ..models.ancient_magic import AncientChapter, GrigoriSecret, IntegrationNote
-from .lab import ability_score
 from .penetration import ARCANE_CONNECTIONS, Sympathy
 from .powers import magnitude
 from .rounding import round_down
+from .scores import effective_ability
 
 SOURCE = (
     "Ancient Magic, Introduction pp. 7-9, The Language of Adam pp. 10-11, "
@@ -290,7 +290,7 @@ def mechanica_total(character: Character, aura: int = 0) -> int:
     the lower of Philosophiae and Artes Liberales + aura (pp. 77-78)."""
     return (
         character.characteristics.intelligence
-        + sum(ability_score(character, "Mechanica of Heron"))
+        + effective_ability(character, "Mechanica of Heron")
         + _lower_learning(character)
         + aura
     )
@@ -298,8 +298,8 @@ def mechanica_total(character: Character, aura: int = 0) -> int:
 
 def _lower_learning(character: Character) -> int:
     return min(
-        sum(ability_score(character, "Philosophiae")),
-        sum(ability_score(character, "Artes Liberales")),
+        effective_ability(character, "Philosophiae"),
+        effective_ability(character, "Artes Liberales"),
     )
 
 
@@ -313,7 +313,7 @@ def anima_might(character: Character, size: int, material_points: int) -> int:
 def anima_points_a_season(character: Character) -> int:
     """Might points built into a simulacrum a season: Mechanica of Heron +
     Intelligence (p. 78)."""
-    return sum(ability_score(character, "Mechanica of Heron")) + (
+    return effective_ability(character, "Mechanica of Heron") + (
         character.characteristics.intelligence
     )
 
@@ -379,7 +379,7 @@ LASTING_CONNECTION = "Indefinitely"
 
 
 def adamic_score(character: Character) -> int:
-    return sum(ability_score(character, ADAMIC))
+    return effective_ability(character, ADAMIC)
 
 
 def adamic_fluent(character: Character) -> bool:
@@ -441,8 +441,8 @@ def observation_ease() -> int:
 def observation_total(character: Character, handy_tables: bool = False) -> int:
     """Intelligence + Artes Liberales, +1 with sound copies of the Handy
     Tables (p. 90), before the die; it must reach the Ease Factor."""
-    total = character.characteristics.intelligence + sum(
-        ability_score(character, OBSERVATION_ABILITY)
+    total = character.characteristics.intelligence + effective_ability(
+        character, OBSERVATION_ABILITY
     )
     if handy_tables:
         total += _value(HESPERIDES_ID, "handy_tables_bonus")

@@ -29,11 +29,11 @@ from .rules import (
     house_mastery,
     lacunae,
     penetration,
+    scores,
     sites,
     tmre_numerology,
 )
 from .rules import hybrid_magic as hybrid
-from .rules import lab as lab_rules
 from .rules.book_seasons import (
     TABLET_ARTES_LIBERALES,
     TABLET_LATIN,
@@ -156,7 +156,7 @@ def casting_scores_text(saga: Saga, magus: Character) -> str:
         )
         for form in FORMS
     ]
-    parma = sum(lab_rules.ability_score(magus, "Parma Magica"))
+    parma = scores.effective_ability(magus, "Parma Magica")
     lines.append(
         f"Magic Resistance (Form + Parma {parma} x 5 + aura): " + ", ".join(resistances)
     )
@@ -219,7 +219,7 @@ def halved_notes(grid: Mapping[tuple[str, str], Breakdown]) -> list[str]:
         (f, [grid[t, f] for t in TECHNIQUES]) for f in FORMS
     ]
     notes = []
-    for art, scores in arts:
+    for art, totals in arts:
         shared = set.intersection(
             *(
                 {
@@ -227,7 +227,7 @@ def halved_notes(grid: Mapping[tuple[str, str], Breakdown]) -> list[str]:
                     for ln in s.lines
                     if ln.multiplier is not None
                 }
-                for s in scores
+                for s in totals
             )
         )
         for label, times in sorted(shared):
@@ -320,9 +320,9 @@ def option_lines(saga: Saga, magus: Character) -> list[str]:
         "against 15 - its magnitude (DE p. 217).",
     ]
     if casting.can_ceremonial(magus):
-        learned = sum(lab_rules.ability_score(magus, "Artes Liberales")) + sum(
-            lab_rules.ability_score(magus, "Philosophiae")
-        )
+        learned = scores.effective_ability(
+            magus, "Artes Liberales"
+        ) + scores.effective_ability(magus, "Philosophiae")
         lines.append(
             f"Ceremonial casting (Spontaneous): + Artes Liberales + Philosophiae "
             f"{learned:+d} and props +1 to +5, in place of words and gestures; "

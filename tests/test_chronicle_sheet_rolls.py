@@ -158,6 +158,29 @@ def test_an_ability_with_no_score_is_rolled_at_0_with_three_extra_botch_dice() -
     assert not roll.body["botches"]
 
 
+def test_puissant_counts_in_an_ability_with_no_score() -> None:
+    # DE p. 157: used as if its score were 0; p. 105: Puissant whenever used.
+    saga, session, book = _begun()
+    aelfric = saga.character("aelfric")
+    assert aelfric is not None
+    aelfric.virtues_flaws.append(V("vf_puissant_ability", {"ability": "Stealth"}))
+
+    roll = chronicle.free_roll(
+        book,
+        saga,
+        session,
+        _sheet("Dexterity", "Stealth"),
+        by="ana",
+        rng=Faces(5),
+    )
+
+    assert _terms(roll) == [
+        ("Dexterity", 2),
+        ("Stealth (no score)", 0),
+        ("Stealth bonus", 2),
+    ]
+
+
 def test_an_asterisked_ability_with_no_experience_is_refused() -> None:
     saga, session, _book = _begun()
 

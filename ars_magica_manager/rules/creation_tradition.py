@@ -23,7 +23,7 @@ from . import creation_access as access
 from .creation_base import CHARACTER_CHECKS, Check, Record, check, judged
 from .creation_character import THE_GIFT
 from .creation_xp import entries, spent
-from .scores import ability_level
+from .scores import learned_level
 
 SOURCE = "Hedge Magic, Revised Edition, each tradition's Character Creation, pp. 17-141"
 STEP = "training"
@@ -286,7 +286,7 @@ def training_checks(saga: Saga, record: Record) -> list[Check]:
                 )
             )
         for name, least in t.training.minimums.items():
-            level = ability_level(character, name)
+            level = learned_level(character, name)
             found.append(_check(f"{name} at least {least}", level >= least, f"{level}"))
     if t.training.art_cap:
         over = [

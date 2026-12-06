@@ -81,8 +81,9 @@ from .derived import (
     character_wound_penalty,
     encumbrance,
 )
-from .lab import ability_score, art_score
+from .lab import art_score
 from .rounding import round_down
+from .scores import effective_ability, effective_art
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Casting Spells, "
@@ -156,7 +157,7 @@ def _lowest(magus: Character, art: str, requisites: Sequence[str]) -> tuple[str,
     score, counting fixed bonuses."""
     kind = TECHNIQUES if art in TECHNIQUES else FORMS
     candidates = [art, *(r for r in requisites if r in kind)]
-    scored = [(name, sum(art_score(magus, name))) for name in candidates]
+    scored = [(name, effective_art(magus, name)) for name in candidates]
     return min(scored, key=lambda pair: pair[1])
 
 
@@ -445,8 +446,7 @@ def _ritual_lines(
     under Insight of the Realms, when better), or a hybrid magus's Method +
     Power when better."""
     found = {
-        ability: sum(ability_score(magus, ability))
-        for ability in realm_insight.LEARNING
+        ability: effective_ability(magus, ability) for ability in realm_insight.LEARNING
     }
     chosen = realm_insight.learning_scores(found, magus, aura_realm, aura)
     learned = [
@@ -805,7 +805,7 @@ def fast_casting_speed(magus: Character, quick: int = 0) -> int:
     after the first that round takes -6 more."""
     return (
         magus.characteristics.quickness
-        + sum(ability_score(magus, "Finesse"))
+        + effective_ability(magus, "Finesse")
         + quick
         + (FAST_CASTER_BONUS if _has(magus, FAST_CASTER) else 0)
         + _wounds(magus)
@@ -820,7 +820,7 @@ def concentration_base(magus: Character, imperturbable: int = 0) -> int:
     Fatigue penalty (DE pp. 215, 225, 404)."""
     return (
         magus.characteristics.stamina
-        + sum(ability_score(magus, "Concentration"))
+        + effective_ability(magus, "Concentration")
         + imperturbable
         + CONCENTRATION_WOUND_MULTIPLE * _wounds(magus)
         + _fatigue(magus)
@@ -835,7 +835,7 @@ def aiming_base(magus: Character, precise: int = 0) -> int:
     Casting (DE pp. 223, 226, 404)."""
     return (
         magus.characteristics.perception
-        + sum(ability_score(magus, "Finesse"))
+        + effective_ability(magus, "Finesse")
         + precise
         + _wounds(magus)
         + _fatigue(magus)

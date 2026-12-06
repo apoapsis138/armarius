@@ -78,7 +78,7 @@ from ..models import (
     Season,
     next_season,
 )
-from . import lab, lab_virtues
+from . import lab, lab_virtues, scores
 from . import xp as xp_rules
 from .breakdown import Breakdown, Line
 from .rounding import round_down, round_up
@@ -140,7 +140,7 @@ def _has(magus: Character, vf_id: str) -> bool:
 
 def magic_theory(magus: Character) -> int:
     """Magic Theory with its bonuses, which every limit here is."""
-    return sum(lab.ability_score(magus, "Magic Theory"))
+    return scores.effective_ability(magus, "Magic Theory")
 
 
 # -- Philosophic Alchemy -------------------------------------------------------

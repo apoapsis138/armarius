@@ -87,7 +87,7 @@ from ..models import (
 )
 from . import code_of_hermes
 from .casting import magnitude
-from .lab import ability_score
+from .scores import effective_ability
 
 SOURCE = (
     "Ars Magica Definitive Edition, The Code of Hermes, pp. 18-21; Houses of "
@@ -798,7 +798,7 @@ def intrigue_total(
     base = c.presence if sought.asks == INFLUENCE else c.communication
     return (
         base
-        + sum(ability_score(character, "Intrigue"))
+        + effective_ability(character, "Intrigue")
         - gift_penalty(character, both_under_parma=both_under_parma, blatant=blatant)
     )
 

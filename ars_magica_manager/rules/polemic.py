@@ -57,7 +57,7 @@ from dataclasses import dataclass
 from ..models import APOLOGIA, DIATRIBE, POLEMIC, Character, ScoredTrait
 from . import xp
 from .confidence import add_deeds
-from .lab import ability_score
+from .scores import effective_ability
 
 SOURCE = (
     "Transforming Mythic Europe, The Tools of Politics, Writing and "
@@ -285,7 +285,7 @@ def law_score(character: Character | None, in_england: bool = False) -> tuple[st
     law = law_of(in_england)
     if character is None:
         return law, 0
-    return law, sum(ability_score(character, law))
+    return law, effective_ability(character, law)
 
 
 def charter_total(character: Character | None, in_england: bool = False) -> int:

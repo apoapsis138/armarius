@@ -81,7 +81,7 @@ from . import divine_state as ds
 from . import holy_influence
 from . import hybrid_magic as hybrid
 from . import pilgrimage as pil
-from .scores import ability_level
+from .scores import ability_level, learned_level
 from .theban_customs import pious
 
 SOURCE = (
@@ -202,7 +202,7 @@ def practice_xp(character: Character, ability: str) -> int:
     """A season's practice of `ability`: his Concentration for a monist
     practising a Holy Ability (TC p. 23), else 4."""
     if path(character) == MONISTIC and ability in holy_abilities(character):
-        return max(USUAL_PRACTICE, ability_level(character, CONCENTRATION))
+        return max(USUAL_PRACTICE, learned_level(character, CONCENTRATION))
     return USUAL_PRACTICE
 
 

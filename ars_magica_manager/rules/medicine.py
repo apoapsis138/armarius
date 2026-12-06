@@ -17,7 +17,7 @@ Wizard's Twilight, and takes another year to win back.
 from __future__ import annotations
 
 from ..models import Character, Saga
-from .lab import ability_score
+from .scores import effective_ability
 
 SOURCE = "Art & Academe, Chapter Three: Medicine, Prevention of Disease, p. 59"
 
@@ -43,7 +43,7 @@ def regimen_multiplier(step: int) -> float:
 
 
 def medicine(physician: Character) -> int:
-    return sum(ability_score(physician, "Medicine"))
+    return effective_ability(physician, "Medicine")
 
 
 def regimen_level(medicine_score: int, wanted: int) -> int:
@@ -81,7 +81,7 @@ def chirurgeon(saga: Saga, physician: Character) -> Character | None:
     someone at his covenant (anyone in the saga when he has none)."""
     for c in [physician, *saga.characters]:
         same = physician.covenant_id is None or c.covenant_id == physician.covenant_id
-        if same and sum(ability_score(c, "Chirurgy")) >= CHIRURGY_NEEDED:
+        if same and effective_ability(c, "Chirurgy") >= CHIRURGY_NEEDED:
             return c
     return None
 

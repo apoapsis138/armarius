@@ -31,7 +31,7 @@ from __future__ import annotations
 
 from ..models import Character
 from .derived import carried_load, encumbrance
-from .lab import ability_score
+from .scores import effective_ability
 
 SOURCE = "Lords of Men, Chapter Nine: Optional Combat Rules, pp. 117-135"
 HELPLESS_DEFENCE = -10
@@ -124,7 +124,7 @@ SADDLES = {"cantled": 3, "": 0, "no stirrups": -3}
 
 
 def _score(character: Character, ability: str) -> int:
-    return sum(ability_score(character, ability))
+    return effective_ability(character, ability)
 
 
 def _encumbrance(character: Character) -> int:

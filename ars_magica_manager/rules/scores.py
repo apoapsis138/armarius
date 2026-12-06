@@ -5,14 +5,19 @@ it is used but are not part of the xp (the sheet's X+Y notation)."""
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Protocol
 
 from .. import catalog
-from ..models import Character, Familiar, VirtueFlawInstance
+from ..models import Ability, AbilityDef, Character, VirtueFlawInstance
 from . import conditions, effects
+from .breakdown import Line
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Three: Characters, Advancement Table, p. 49 "
-    "(X+Y(Z): Y is a fixed bonus, usually Puissant, not part of the xp score)"
+    "(X+Y(Z): Y is a fixed bonus, usually Puissant, not part of the xp score); "
+    "Chapter Four: Virtues and Flaws, Puissant (Ability) and Puissant (Art), "
+    "p. 105 (bonus whenever it is used); Chapter Five: Abilities, Abilities "
+    "with no score and Specialties, p. 157"
 )
 
 
@@ -124,13 +129,55 @@ def _legacy_bonus(virtues_flaws: Sequence[VirtueFlawInstance], ability: str) -> 
     return 0
 
 
-def ability_score(character: Character | Familiar, name: str) -> tuple[int, int]:
-    """An Ability's score and its fixed bonus (Puissant), 0 if absent."""
-    ability = next((a for a in character.abilities if a.name == name), None)
-    if ability is None:
+class HasAbilities(Protocol):
+    """Anyone with Abilities and Virtues: a character, a familiar or a
+    creature."""
+
+    @property
+    def abilities(self) -> list[Ability]: ...
+
+    @property
+    def virtues_flaws(self) -> list[VirtueFlawInstance]: ...
+
+
+def ability_def(name: str) -> AbilityDef | None:
+    """The catalog entry an Ability name comes from: its own, or its
+    family's ("Area Lore: Rhine" -> "Area Lore: {region}")."""
+    for entry in catalog.load_ability_catalog():
+        if not entry.parameters:
+            if entry.name == name:
+                return entry
+        elif name.startswith(entry.name.split("{", 1)[0]):
+            return entry
+    return None
+
+
+#: Kinds of Ability never used without experience, a saga's own included.
+UNTRAINED_NEVER = frozenset({"Supernatural", "Hedge Art"})
+
+
+def needs_experience(name: str) -> bool:
+    """Whether the Ability `name` can't be used without experience in it
+    (DE p. 157): an asterisked, Supernatural or hedge one, or one the
+    catalog doesn't know."""
+    entry = ability_def(name)
+    return entry is None or entry.needs_experience or entry.category in UNTRAINED_NEVER
+
+
+def _held(character: HasAbilities, name: str) -> Ability | None:
+    return next((a for a in character.abilities if a.name == name), None)
+
+
+def ability_score(character: HasAbilities, name: str) -> tuple[int, int]:
+    """An Ability's score and its fixed bonus (Puissant, Faerie Legacy) as
+    used (DE p. 105). Not held, one anyone may try counts as 0 plus its
+    bonus, and one that needs experience is (0, 0) (DE p. 157); one held at
+    0, such as a Supernatural Ability a Virtue grants, is used at 0."""
+    ability = _held(character, name)
+    if ability is None and needs_experience(name):
         return 0, 0
     bonus, _ = ability_bonus(character.virtues_flaws, name)
-    return ability.level, bonus
+    return (ability.level if ability is not None else 0), bonus
 
 
 def art_score(magus: Character, art: str) -> tuple[int, int]:
@@ -140,7 +187,58 @@ def art_score(magus: Character, art: str) -> tuple[int, int]:
     return (score.level if score else 0), bonus
 
 
-def ability_level(character: Character | Familiar, name: str) -> int:
-    """The level of the Ability named `name`, 0 when it isn't held."""
-    found = next((a for a in character.abilities if a.name == name), None)
+def effective_ability(
+    character: HasAbilities, name: str, specialty: str | None = None
+) -> int:
+    """An Ability's value whenever it is used: its score, its fixed bonuses
+    (Puissant, DE p. 105) and 1 when `specialty` is the character's own
+    (DE p. 157); an Ability with no score as ability_score says. Every
+    roll and total that uses an Ability reads it here; learning, teaching
+    and writing about it read learned_level."""
+    level, bonus = ability_score(character, name)
+    held = _held(character, name)
+    wanted = (specialty or "").strip().casefold()
+    matches = bool(
+        wanted
+        and held is not None
+        and (held.specialty or "").strip().casefold() == wanted
+    )
+    return level + bonus + matches
+
+
+def effective_art(magus: Character, art: str) -> int:
+    """An Art's value in every total its score is part of: score plus
+    Puissant (DE p. 105), the Art at 0 still taking the bonus."""
+    return sum(art_score(magus, art))
+
+
+def score_words(score: int, bonus: int) -> str:
+    """A score with its fixed bonus as the sheet writes it: "3+2", "3",
+    "3-1"."""
+    return f"{score}{bonus:+d}" if bonus else str(score)
+
+
+def ability_line(character: HasAbilities, name: str, source: str) -> Line:
+    """A breakdown line for an Ability's value in use, named "Bargain 3+2"
+    when a fixed bonus counts, else just "Bargain"."""
+    level, bonus = ability_score(character, name)
+    label = f"{name} {score_words(level, bonus)}" if bonus else name
+    return Line(label, amount=level + bonus, source=source)
+
+
+def learned_level(character: HasAbilities, name: str) -> int:
+    """The score the xp alone buys in the Ability `name`, 0 when it isn't
+    held: the plain score, without Puissant. Only for what the books keep
+    to it: learning, teaching and writing about the Ability (DE p. 105),
+    prerequisites and thresholds, creation checks, and Power or level
+    counts the books exclude. Every other use is effective_ability."""
+    found = _held(character, name)
     return found.level if found is not None else 0
+
+
+def ability_level(character: HasAbilities, name: str) -> int:
+    """Deprecated: the plain score under its old name, left only in the
+    totals still to move onto effective_ability (or, where the book keeps
+    the plain score, learned_level). tests/test_puissant_guard.py keeps it
+    from spreading."""
+    return learned_level(character, name)

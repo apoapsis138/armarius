@@ -52,7 +52,7 @@ from ..models import (
 )
 from . import effects, general_spells, lab_stats, library, options, scholarship
 from .rounding import round_down, round_up
-from .scores import ability_level, character_source
+from .scores import ability_level, character_source, learned_level
 from .study import after_distraction, supernatural_ability
 
 SOURCE = (
@@ -212,7 +212,7 @@ TABLET_SOURCE = (
 def reads_tablets(character: Character) -> bool:
     """Whether `character` can read a Casting Tablet to cast from it."""
     return (
-        ability_level(character, "Artes Liberales") >= TABLET_ARTES_LIBERALES
+        learned_level(character, "Artes Liberales") >= TABLET_ARTES_LIBERALES
         and language_score(character, "Latin") >= TABLET_LATIN
     )
 
@@ -247,7 +247,7 @@ def subject_score(character: Character, subject: str) -> tuple[bool, int]:
     if kind == "mastery":
         known = next((k for k in character.spells_known if k.spell_id == name), None)
         return False, known.mastery_score if known else 0
-    return False, ability_level(character, name)
+    return False, learned_level(character, name)
 
 
 def book_subject(book: Book) -> str:
@@ -570,7 +570,7 @@ def _transcribe(
     needed = (level if is_art else 5 * level) if is_summa else 1
     if source < 3:
         return [f"Copying needs {book.language} at 3."], None
-    if (is_art or book.ability == PARMA) and ability_level(
+    if (is_art or book.ability == PARMA) and learned_level(
         character, "Magic Theory"
     ) < 1:
         return [f"Copying a book on {book.art or PARMA} needs Magic Theory 1."], None
@@ -616,7 +616,7 @@ def _translate(
     if source < 5 or language_score(character, target) < 5:
         return [f"Translating needs {book.language} and {target} at 5."], None
     artes = scholarship.translation_artes(book.language or "Latin", target)
-    if ability_level(character, "Artes Liberales") < artes:
+    if learned_level(character, "Artes Liberales") < artes:
         return [
             f"Translating from {book.language} into {target} needs Artes "
             f"Liberales {artes} (A&A p. 87)."
@@ -654,7 +654,7 @@ REALM_LORES = ("Magic Lore", "Faerie Lore", "Dominion Lore", "Infernal Lore")
 def _can_copy_supernatural(character: Character, ability: str) -> bool:
     """Whether the scribe has the Ability, or a Realm Lore (the catalog
     doesn't say which realm an Ability belongs to, so any counts), at 1."""
-    return any(ability_level(character, name) >= 1 for name in (ability, *REALM_LORES))
+    return any(learned_level(character, name) >= 1 for name in (ability, *REALM_LORES))
 
 
 def _copy_of(
@@ -800,7 +800,7 @@ def _lab_texts(
     student = saga.character(plan.subject_id)
     if student is None or student is character:
         return ["Choose the student."], None
-    if ability_level(student, "Magic Theory") < 1:
+    if learned_level(student, "Magic Theory") < 1:
         return [f"{student.name} needs Magic Theory 1 to learn abbreviations."], None
     if latin <= 0:
         return ["Teaching abbreviations needs Latin."], None

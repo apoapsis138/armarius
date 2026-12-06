@@ -56,6 +56,7 @@ from dataclasses import dataclass, field
 from ..models import Character, Saga
 from . import dice, rhine_ranks
 from .lab import ability_score
+from .scores import effective_ability
 
 SOURCE = (
     "Guardians of the Forests: The Rhine Tribunal pp. 55-57 (Studying in the "
@@ -484,7 +485,7 @@ def search_notes(
             ],
         )
     intelligence = magus.characteristics.intelligence
-    theory = sum(ability_score(magus, "Magic Theory"))
+    theory = effective_ability(magus, "Magic Theory")
     roll_ = dice.roll(rng, intelligence + theory, ease_factor=search.ease, saga=saga)
     shown = "0, a botch" if roll_.die.botched else str(roll_.die.value)
     roll = f"{roll_.total} vs {search.ease}"
@@ -512,7 +513,7 @@ def search_records(
             ],
         )
     intelligence = magus.characteristics.intelligence
-    lore = sum(ability_score(magus, "Order of Hermes Lore"))
+    lore = effective_ability(magus, "Order of Hermes Lore")
     base = intelligence + lore
     day = 1
     while True:
@@ -649,13 +650,13 @@ def odds(saga: Saga, magus: Character, wanted: Search) -> list[str]:
     if wanted.sought == NOTES:
         if wanted.ease is None:
             return ["A named author's notes: found in a few days, no roll."]
-        theory = sum(ability_score(magus, "Magic Theory"))
+        theory = effective_ability(magus, "Magic Theory")
         return [
             f"A season: Intelligence {magus.characteristics.intelligence} + Magic "
             f"Theory {theory} + stress die against {wanted.ease}. Blank the Ease "
             "Factor for a named author's notes: no roll."
         ]
-    lore_score = sum(ability_score(magus, "Order of Hermes Lore"))
+    lore_score = effective_ability(magus, "Order of Hermes Lore")
     if wanted.ease is None:
         return [
             "A season extracts every entry on the subject, with no roll. Give an "

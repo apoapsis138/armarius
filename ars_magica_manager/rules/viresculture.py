@@ -40,7 +40,7 @@ from __future__ import annotations
 import random
 
 from ..models import Character, Saga
-from . import dice, lab, realms
+from . import dice, lab, realms, scores
 from . import hybrid_magic as hybrid
 from .breakdown import Line
 from .rounding import round_up
@@ -98,8 +98,8 @@ def _total(saga: Saga, magus: Character, form: str) -> lab.LabTotal:
     aura, realm = realms.home_aura(saga, magus)
     aura_label, aura_amount = hybrid.aura_label(magus, realm, aura)
     lines = [
-        Line("Creo", amount=sum(lab.art_score(magus, "Creo")), source=SOURCE),
-        Line(form, amount=sum(lab.art_score(magus, form)), source=SOURCE),
+        Line("Creo", amount=scores.effective_art(magus, "Creo"), source=SOURCE),
+        Line(form, amount=scores.effective_art(magus, form), source=SOURCE),
         Line("Intelligence", amount=magus.characteristics.intelligence, source=SOURCE),
         vires,
         Line(aura_label, amount=aura_amount, source=realms.SOURCE),
@@ -121,7 +121,7 @@ def requisite_form(magus: Character, form: str) -> str:
         return form
     return (
         "Vim"
-        if sum(lab.art_score(magus, "Vim")) < sum(lab.art_score(magus, form))
+        if scores.effective_art(magus, "Vim") < scores.effective_art(magus, form)
         else form
     )
 

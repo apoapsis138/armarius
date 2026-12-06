@@ -34,8 +34,9 @@ from .derived import (
     character_fatigue_penalty,
     character_wound_penalty,
 )
-from .lab import ability_score, art_score
+from .lab import art_score
 from .rounding import round_down, round_up
+from .scores import effective_ability, effective_art
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Certamen, pp. 231-233"
@@ -55,10 +56,6 @@ class CertamenTotals:
     defence_technique: int
     weakening_base: int  # before the Attack Advantage
     resistance: int
-
-
-def _art(magus: Character, art: str) -> int:
-    return sum(art_score(magus, art))
 
 
 def certamen_focus(magus: Character) -> bool:
@@ -103,8 +100,8 @@ def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTota
         defence_form=total(False, form),
         attack_form=total(True, form),
         defence_technique=total(False, technique),
-        weakening_base=c.intelligence + sum(ability_score(magus, "Penetration")),
-        resistance=c.stamina + sum(ability_score(magus, "Parma Magica")),
+        weakening_base=c.intelligence + effective_ability(magus, "Penetration"),
+        resistance=c.stamina + effective_ability(magus, "Parma Magica"),
     )
 
 
@@ -113,7 +110,7 @@ def initiative_terms(magus: Character) -> list[tuple[str, int]]:
     p. 231)."""
     return [
         ("Quickness", magus.characteristics.quickness),
-        ("Finesse", sum(ability_score(magus, "Finesse"))),
+        ("Finesse", effective_ability(magus, "Finesse")),
     ]
 
 
@@ -126,7 +123,7 @@ def total_terms(
     Fatigue take from it (DE pp. 403-404), and a Deficiency halves it (DE
     p. 125), shown as what the halving takes."""
     c = magus.characteristics
-    tech, frm = _art(magus, technique), _art(magus, form)
+    tech, frm = effective_art(magus, technique), effective_art(magus, form)
     doubled = ""
     if certamen_focus(magus):
         doubled = technique if tech <= frm else form
@@ -212,8 +209,8 @@ def style_score(magus: Character, style_id: str, technique: str) -> int:
     """The score a style's limits count in: Finesse, or a Bestiarius'
     Heartbeast in a Muto duel (HoH: TL p. 136)."""
     if style_id == "bestiarius" and _is(technique, "Muto"):
-        return sum(ability_score(magus, "Heartbeast"))
-    return sum(ability_score(magus, "Finesse"))
+        return effective_ability(magus, "Heartbeast")
+    return effective_ability(magus, "Finesse")
 
 
 def styled_totals(
@@ -232,7 +229,7 @@ def styled_totals(
     totals = certamen_totals(magus, technique, form)
     if style_id != "bestiarius":
         return totals
-    heartbeast = sum(ability_score(magus, "Heartbeast"))
+    heartbeast = effective_ability(magus, "Heartbeast")
     if not follower:
         return replace(totals, resistance=totals.resistance + heartbeast)
     if not _is(technique, "Muto"):

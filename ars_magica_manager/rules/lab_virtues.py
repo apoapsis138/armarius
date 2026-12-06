@@ -48,7 +48,7 @@ from . import hybrid_magic as hybrid
 from . import work_virtues
 from .breakdown import Line
 from .rounding import round_down, round_up
-from .scores import ability_score
+from .scores import effective_ability
 
 SOURCE = "Ars Magica Definitive Edition, Chapter Four: Virtues and Flaws, pp. 59-154"
 MYSTERIES_SOURCE = "The Mysteries Revised Edition, Chapter 6: Hermetic Astrology"
@@ -126,7 +126,7 @@ def horoscope_score(magus: Character) -> int:
     astronomy (Academic Concentration, rules.work_virtues)."""
 
     ability = horoscope_ability(magus)
-    score = magus.characteristics.intelligence + sum(ability_score(magus, ability))
+    score = magus.characteristics.intelligence + effective_ability(magus, ability)
     if ability == "Artes Liberales":
         score += sum(n for _, n in work_virtues.artes_liberales(magus, ("astronomy",)))
     return score

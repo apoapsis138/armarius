@@ -58,7 +58,7 @@ from ..models import Character, Creature, KnownSpell, Spell
 from . import casting
 from .breakdown import Breakdown, Line
 from .derived import carried_load, encumbrance, fatigue_penalty, wound_penalty
-from .lab import ability_score
+from .scores import effective_ability
 
 SOURCE = (
     "Houses of Hermes: Societates, House Flambeau, Schools of Magical Combat "
@@ -431,7 +431,7 @@ def reaches_unlocated(range_: str, target: str) -> bool:
 
 def _level(holder: Character | Creature, name: str) -> int:
     if isinstance(holder, Character):
-        return sum(ability_score(holder, name))
+        return effective_ability(holder, name)
     return next((a.level for a in holder.abilities if a.name == name), 0)
 
 

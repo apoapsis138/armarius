@@ -76,7 +76,7 @@ from ..models import (
     Spell,
 )
 from ..models.traits import is_hubris
-from . import confidence, dice, enchantment, lab, lab_virtues, mysteries, xp
+from . import confidence, dice, enchantment, lab, lab_virtues, mysteries, scores, xp
 from .breakdown import Breakdown, Line
 from .casting import magnitude
 from .rounding import round_up
@@ -613,7 +613,7 @@ def elder_rune_lines(
             lines.append(
                 Line(
                     f"Elder rune doubles {art}",
-                    amount=sum(lab.art_score(magus, art)),
+                    amount=scores.effective_art(magus, art),
                     source=ELDER_RUNES_SOURCE,
                 )
             )

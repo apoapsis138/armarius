@@ -32,7 +32,7 @@ from functools import cache
 
 from ..models import Character
 from . import holy_influence as holy
-from .scores import ability_level
+from .scores import ability_level, learned_level
 
 SOURCE = "Realms of Power: The Divine, Invoking God's Aid, pp. 41-42"
 BOOK = "RoP:D"
@@ -63,7 +63,7 @@ def group_problem(character: Character, *, for_group: bool, ceremony: bool) -> s
             "Asking it for followers needs spiritual authority over them "
             "(p. 41): clergy, True Faith, Dominion Lore..."
         )
-    if ceremony and ability_level(character, CEREMONY) <= 0:
+    if ceremony and learned_level(character, CEREMONY) <= 0:
         return "Only one with the Ceremony Ability leads the prayer with it (p. 42)."
     return ""
 
