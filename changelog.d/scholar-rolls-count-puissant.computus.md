@@ -1,0 +1,1 @@
+**A scholar's rolls count Puissant Ability.** Seeking a teaching or clerkly post, seeking a place at a school and a university exam now add Puissant's 2 to the Ability rolled. A post also rolls the Ability that is highest once Puissant is counted.

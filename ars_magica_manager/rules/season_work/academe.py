@@ -24,7 +24,7 @@ from .. import (
     scholarship,
 )
 from ..rounding import round_down, round_up
-from ..scores import ability_level
+from ..scores import ability_level, ability_score
 from .base import (
     CH,
     COMPANIONS,
@@ -501,7 +501,7 @@ def _attend_university(
         die = dice.stress_die(rng, 1, saga=saga)
         total = (
             character.characteristics.communication
-            + ability_level(character, subject)
+            + sum(ability_score(character, subject))  # with Puissant, DE p. 105
             + reps
             + die.value
         )
@@ -682,7 +682,8 @@ register(
 
 SCHOLAR_SOURCE = (
     "Art & Academe, Chapter Six, Acquiring a Teaching Position, p. 89; Chapter "
-    "Seven, Lecture Commentaries and Academic Reputations, pp. 102-103"
+    "Seven, Lecture Commentaries and Academic Reputations, pp. 102-103; DE, "
+    "Puissant Ability, p. 105"
 )
 SEEK_POST = "seek_post"
 EDIT_LECTURES = "edit_lectures"
@@ -750,9 +751,10 @@ def _status_categories() -> dict[str, tuple[str, str]]:
 
 
 def post_ability(character: Character, post: str) -> str:
-    """The Ability a post's roll uses: the best of those that suit it."""
+    """The Ability a post's roll uses: the best of those that suit it,
+    counting Puissant (DE p. 105)."""
     _label, _ease, abilities, _needs = scholarship.POSTS[post]
-    return max(abilities, key=lambda a: ability_level(character, a))
+    return max(abilities, key=lambda a: sum(ability_score(character, a)))
 
 
 def post_bonus(character: Character) -> int:

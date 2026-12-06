@@ -9,13 +9,15 @@ posts, the Academic Reputation's experience, and translating.
 - Getting in (pp. 81-86): the parent's (or his own) Presence + Bargain,
   Charm or Guile (Intrigue too for a cathedral) + a stress die against
   ENTRY_EASE; a cathedral takes off the highest Bad Reputation; a
-  wealthy family's gift +1 to +3. Failure may try again next year; a
+  wealthy family's gift +1 to +3. The Ability counts Puissant's +2,
+  as any roll that uses it does (DE p. 105). Failure may try again next year; a
   botch, never with that teacher. A year costs FEES Mythic Pounds.
 - A teaching or clerkly post (p. 89): a season looking, then Presence +
   the post's Ability + the highest Good Academic Reputation - the highest
   Bad one + 1 for a Minor Social Status Virtue or a General Virtue of
   education or privilege (3 for a Major Social Status Virtue; one bonus
-  only) + a stress die against POST_EASE. Failure wastes the season; a
+  only) + a stress die against POST_EASE, the Ability with its Puissant
+  +2 (DE p. 105). Failure wastes the season; a
   botch also costs a Medium Wound or a Bad Reputation. A magister's or
   doctor's chair needs the licence; a monastic school's, a monk.
 - A cathedral teacher's students (p. 84): a simple die for each point of
@@ -34,7 +36,8 @@ posts, the Academic Reputation's experience, and translating.
   most his score in the Ability of them, and two earn an Academic
   Reputation xp.
 
-The errata (pp. 12, 61) correct nothing on these pages.
+The errata (pp. 12, 61) correct nothing on these pages; p. 16 gives
+Puissant Ability's wording that DE p. 105 prints.
 """
 
 from __future__ import annotations
@@ -44,12 +47,12 @@ from dataclasses import dataclass
 from ..models import Character, ScoredTrait
 from . import confidence, reputations
 from .rounding import round_up
-from .scores import ability_level
+from .scores import ability_level, ability_score
 
 SOURCE = (
     "Art & Academe, Chapter Six: Institutional Education, pp. 79-89; Chapter "
     "Seven: Universities, Lecture Commentaries and Academic Reputations, pp. "
-    "102-103"
+    "102-103; DE, Puissant Ability, p. 105"
 )
 EDUCATED = "vf_educated"
 
@@ -278,11 +281,12 @@ def highest_bad_academic(character: Character) -> int:
 
 def entry_total(character: Character, school: str, ability: str, gift: int = 0) -> int:
     """Presence + the Ability (+ a gift, - the highest Bad Reputation where
-    the school takes it off)."""
+    the school takes it off). The Ability counts its Puissant bonus, as any
+    use of it does (DE p. 105)."""
     _label, _ease, _abilities, bad = ENTRY[school]
     total = (
         character.characteristics.presence
-        + ability_level(character, ability)
+        + sum(ability_score(character, ability))
         + max(0, min(GIFT_BONUS_MAX, gift))
     )
     return total - (highest_bad(character) if bad else 0)
@@ -306,10 +310,11 @@ def status_bonus(character: Character, categories: dict[str, tuple[str, str]]) -
 
 def post_total(character: Character, ability: str, bonus: int) -> int:
     """Presence + Ability + highest Good Academic Reputation - highest Bad
-    Academic Reputation + the Virtue's bonus."""
+    Academic Reputation + the Virtue's bonus. The Ability counts its
+    Puissant bonus, as any use of it does (DE p. 105)."""
     return (
         character.characteristics.presence
-        + ability_level(character, ability)
+        + sum(ability_score(character, ability))
         + highest_good_academic(character)
         - highest_bad_academic(character)
         + bonus

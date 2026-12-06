@@ -630,6 +630,25 @@ def test_university_exams():
     ]
 
 
+def test_a_university_exam_counts_puissant():
+    # Puissant adds 2 to the Ability whenever it is used (DE p. 105).
+    years = [Progress("university", "University", points=39)]
+    good = [ScoredTrait("Academic", 1)]
+    exam = _plan("attend_university", title="Baccalaureus")
+    plain = _work(_with(progress=years, reputations=good), exam, random.Random(4))
+    puissant = _with(
+        progress=years,
+        reputations=good,
+        virtues_flaws=[
+            VirtueFlawInstance("vf_puissant_ability", {"ability": "Artes Liberales"})
+        ],
+    )
+    sharp = _work(puissant, exam, random.Random(4))
+    # Com 1 + Artes Liberales 1 + Academic 1 + the die, and 2 more with Puissant.
+    assert plain.notes == ["The baccalaureus exam: 6 against 6: passed."]
+    assert sharp.notes == ["The baccalaureus exam: 8 against 6: passed."]
+
+
 def test_pilgrimage_care_of_souls_and_taming():
     saga = _saga()
     rome = _work(

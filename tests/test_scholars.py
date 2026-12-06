@@ -384,6 +384,47 @@ def test_a_post_its_total_and_its_needs():
     assert scholarship.students_taught(julian) == 10
 
 
+def _puissant(character: Character, ability: str) -> Character:
+    character.virtues_flaws.append(
+        VirtueFlawInstance("vf_puissant_ability", {"ability": ability})
+    )
+    return character
+
+
+def test_puissant_counts_in_a_place_at_a_school():
+    # Puissant adds 2 to the Ability whenever it is used (DE p. 105).
+    charming = _puissant(_scholar(), "Charm")
+    # Pre 1 + Charm 2+2 at a cathedral school.
+    assert scholarship.entry_total(charming, "cathedral", "Charm") == 5
+    # Puissant in another Ability adds nothing to the roll.
+    assert scholarship.entry_total(charming, "cathedral", "Guile") == 1
+
+
+def test_puissant_counts_in_a_post():
+    # Albrecht's case: Presence 1, Puissant Artes Liberales 3, Educated, a
+    # cathedral school's teacher: 1 + 3+2 + 1 = 7 (DE p. 105, A&A p. 89).
+    albrecht = _puissant(_scholar(), "Artes Liberales")
+    albrecht.abilities = [
+        Ability("Artes Liberales", xp=ability_xp(3))
+        if a.name == "Artes Liberales"
+        else a
+        for a in albrecht.abilities
+    ]
+    assert scholarship.post_total(albrecht, "Artes Liberales", 1) == 7
+    assert scholarship.post_total(albrecht, "Theology", 1) == 5
+    plan = SeasonPlan("j", 1220, "Spring", "seek_post", title="cathedral_teacher")
+    preview = sw.work(_saga(albrecht), albrecht, plan, None).notes
+    assert "= 7, + a stress die against 18" in preview[0]
+
+
+def test_a_post_rolls_the_ability_puissant_makes_best():
+    # Theology 3+2 beats Artes Liberales 4 for a cathedral school's post.
+    julian = _puissant(_scholar(), "Theology")
+    plan = SeasonPlan("j", 1220, "Spring", "seek_post", title="cathedral_teacher")
+    preview = sw.work(_saga(julian), julian, plan, None).notes
+    assert "Presence + Theology" in preview[0] and "= 7," in preview[0]
+
+
 def test_academic_reputation_xp_good_and_bad():
     julian = _scholar()
     good = scholarship.add_academic_xp(julian, 5)

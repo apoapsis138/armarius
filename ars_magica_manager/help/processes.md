@@ -217,7 +217,7 @@ A finished piece is an Arcane Connection to the artist for half the time it took
 
 **Edit a lecture commentary** (p. 102): a season rewriting a commentary of the teacher's own lectures adds 1 Quality and their writing Virtues, such as Good Teacher, once. Every second commentary of a teacher's lectures earns them an Academic Reputation xp (p. 103).
 
-**Seek a teaching or clerkly post** (p. 89): a season looking, then a roll. It's Presence + the post's Ability + the highest Good Academic Reputation - the highest Bad one + a bonus + a stress die. The bonus is +1 for a Minor Social Status Virtue or Educated, Privileged Upbringing, Famous or Wealthy, or +3 for a Major Social Status Virtue.
+**Seek a teaching or clerkly post** (p. 89): a season looking, then a roll. It's Presence + the post's Ability + the highest Good Academic Reputation - the highest Bad one + a bonus + a stress die. The Ability counts Puissant's +2 (DE p. 105), and of the Abilities that suit the post, the roll takes the highest. The bonus is +1 for a Minor Social Status Virtue or Educated, Privileged Upbringing, Famous or Wealthy, or +3 for a Major Social Status Virtue.
 
 - 12 for a secular jurist or copyist.
 - 15 for a municipal, royal court or monastic teacher (a monk).
