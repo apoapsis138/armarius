@@ -841,9 +841,60 @@ def test_minimum_servants_and_teamsters_follow_the_formulas():
     # Points excluding servants/laborers/teamsters: 1 magus(5) + 1 companion(3)
     # + 17 turb(1 each) = 25 -> 2 servants per 10 or part of 10 -> 6.
     assert covenfolk.minimum_servants(saga, cov) == 6
-    # Points excluding laborers/teamsters: same 25 (no servants/laborers
-    # hired yet) -> 1 teamster per 10 -> 3 (rounded up from 2.5).
+    # The same 25 plus the 6 servants needed (DE p. 190) = 31 -> 1 teamster
+    # per 10 or part of 10 -> 4.
+    assert covenfolk.minimum_teamsters(saga, cov) == 4
+
+
+def _ten_points_no_servants() -> tuple[Saga, Covenant]:
+    """10 points of inhabitants and no servants yet: a magus (5), a
+    companion (3) and 2 turb (1 each)."""
+    saga, cov = _saga()
+    cov.inhabitants.append(Inhabitant(id="t", kind="turb", name="Turb", quantity=2))
+    return saga, cov
+
+
+def test_the_servants_needed_raise_the_teamsters_before_any_are_hired():
+    # DE p. 190: 10 points need 2 servants, whose 2 points are added before
+    # the teamsters are counted: 12 -> 2 teamsters.
+    saga, cov = _ten_points_no_servants()
+    assert covenfolk.minimum_servants(saga, cov) == 2
+    assert covenfolk.minimum_teamsters(saga, cov) == 2
+
+
+def test_servants_beyond_those_needed_do_not_raise_the_teamsters():
+    saga, cov = _ten_points_no_servants()
+    cov.inhabitants.append(
+        Inhabitant(
+            id="s", kind="inhabitant", name="Servants", quantity=10, role="Servant"
+        )
+    )
+    assert covenfolk.minimum_teamsters(saga, cov) == 2
+
+
+def test_the_servants_needed_count_at_summer_points():
+    # Summer: magus 10 + companion 5 + 2 turb at 2 = 19 -> 4 servants at 2
+    # points each = 27 -> 3 teamsters (DE p. 190 and its points table).
+    saga, cov = _ten_points_no_servants()
+    cov.covenant_season = "Summer"
+    assert covenfolk.minimum_servants(saga, cov) == 4
     assert covenfolk.minimum_teamsters(saga, cov) == 3
+
+
+def test_teamsters_count_only_the_servants_left_after_magic_servants():
+    # Covenants p. 68, Semita Errabunda: 100 points need 20 servants, magic
+    # items take the place of 4, leaving 16 (116); less twice 40 laborers
+    # = 36 -> 4 teamsters.
+    saga, cov = _saga()
+    cov.inhabitants += [
+        Inhabitant(id="t", kind="turb", name="Turb", quantity=92),
+        Inhabitant(
+            id="f", kind="inhabitant", name="Laborers", quantity=40, role="Laborer"
+        ),
+    ]
+    cov.population.magic_servants = 4
+    assert covenfolk.minimum_servants(saga, cov) == 16
+    assert covenfolk.minimum_teamsters(saga, cov) == 4
 
 
 def test_magic_servants_and_teamsters_lower_the_minimums():
@@ -866,9 +917,9 @@ def test_laborers_reduce_the_minimum_teamsters_but_not_servants():
     # The servants formula excludes laborers entirely, so hiring some doesn't
     # change it: still 25 points -> 6.
     assert covenfolk.minimum_servants(saga, cov) == 6
-    # The teamsters formula also excludes laborers' own points, then
-    # subtracts 2 per laborer on top: 25 - 2*5 = 15 -> 2 (rounded up from 1.5).
-    assert covenfolk.minimum_teamsters(saga, cov) == 2
+    # The teamsters formula also excludes laborers' own points, adds the 6
+    # servants needed, then subtracts 2 per laborer: 25 + 6 - 2*5 = 21 -> 3.
+    assert covenfolk.minimum_teamsters(saga, cov) == 3
 
 
 def test_minimum_teamsters_never_goes_negative():

@@ -605,7 +605,12 @@ negative score. The table goes on past 6, to 7 at 140 points and 8 at
 
 A summary of the population. Teamsters, Servants and Laborers are counted
 from the Other Covenfolk list, by each entry's Covenant Role. The number
-needed is worked out from the points of everyone else. Each pair shows in
+needed is worked out from the points of everyone else. Servants come
+first: 2 for every 10 points or part of 10, less the Magic Servants.
+Teamsters then count the points of those servants needed, whether or not
+they're hired yet, but not any servants beyond them, less 2 points for
+each laborer: 1 for every 10 points or part of 10 (DE pp. 190-191;
+Covenants p. 68). Each pair shows in
 the success colour when met and the error colour when not. Other People,
 typed with
 **Edit Inhabitants** beside The Household,
@@ -620,7 +625,8 @@ Servants, Teamsters and Turbula, all typed with
 **Edit Miscellaneous** beside The Household.
 Magic Servants and Magic Teamsters lower the Servants and Teamsters
 needed, one each, since a device doing that work stands in for a person
-(DE p. 195; Covenants p. 68). The others are kept as a record.
+(DE p. 195; Covenants p. 68). Fewer servants needed means fewer points
+for the teamsters too. The others are kept as a record.
 
 ### Magi
 <!-- help: section-inh-magus -->

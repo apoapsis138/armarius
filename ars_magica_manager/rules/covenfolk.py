@@ -24,14 +24,16 @@ from .rounding import round_away_from_zero, round_up
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Six: Covenants, Points for Inhabitants of a "
-    "Typical Covenant, p. 190"
+    "Typical Covenant, pp. 190-191; Magic, p. 195. Covenants, The Finances of "
+    "Semita Errabunda, p. 68"
 )
 
 
 #: Minimum servants: SERVANTS_PER_TEN for every 10 inhabitant points or part
-#: of 10 (2 x ceil(points / 10): 25 points -> 6); minimum
-#: teamsters: one per 10, less TEAMSTER_POINTS_PER_LABORER per laborer
-#: (INHABITANTS_SOURCE). Fractions round up (covenant finances).
+#: of 10 (2 x ceil(points / 10): 25 points -> 6); minimum teamsters: one per
+#: 10 or part of 10 of those points plus the servants needed, less
+#: TEAMSTER_POINTS_PER_LABORER per laborer (teamster_working). Fractions
+#: round up (covenant finances).
 SERVANTS_PER_TEN = 2
 
 
@@ -387,9 +389,7 @@ def inhabitant_points(
             entries = [e for e in entries if e.role not in exclude_roles]
         total += headcount(entries) * _season_column(pair, covenant)
     total += animal_points(saga, covenant)
-    total += covenant.population.other_people * _season_column(
-        OTHER_COVENFOLK_POINTS, covenant
-    )
+    total += covenant.population.other_people * covenfolk_points_each(covenant)
     if not exclude_roles:
         total += regimen_points(saga, covenant)
     # A Menagerie's beasts cost points as horses do (Hermetic Projects p. 123).
@@ -462,6 +462,28 @@ def other_covenfolk_count(saga: Saga, covenant: Covenant, role: str) -> int:
     )
 
 
+def covenfolk_points_each(covenant: Covenant) -> int:
+    """The points one of the Other Covenfolk (a servant, say) counts in
+    the covenant's season: 1, or 2 in Summer and Autumn (DE p. 190)."""
+    return _season_column(OTHER_COVENFOLK_POINTS, covenant)
+
+
+@dataclass(frozen=True)
+class TeamsterWorking:
+    """The parts of the teamsters' total (DE pp. 190-191): everyone's points
+    but the Laborers', Servants' and Teamsters', plus the points of the
+    servants needed, less the laborers' share."""
+
+    others: int
+    servants_needed: int
+    servant_points: int
+    laborer_points: int
+
+    @property
+    def total(self) -> int:
+        return self.others + self.servant_points - self.laborer_points
+
+
 def minimum_servants(saga: Saga, covenant: Covenant) -> int:
     """2 Servants for every 10 points of inhabitants or part of 10,
     excluding Servants, Laborers and Teamsters themselves, less the Magic
@@ -474,13 +496,27 @@ def minimum_servants(saga: Saga, covenant: Covenant) -> int:
     return max(needed - covenant.population.magic_servants, 0)
 
 
-def minimum_teamsters(saga: Saga, covenant: Covenant) -> int:
-    """1 Teamster for every 10 points of inhabitants (excluding Laborers and
-    Teamsters), after subtracting twice the number of Laborers, less the
-    Magic Teamsters (DE p. 195)."""
-    points = inhabitant_points(saga, covenant, exclude_roles=("Laborer", "Teamster"))
-    points -= TEAMSTER_POINTS_PER_LABORER * other_covenfolk_count(
-        saga, covenant, "Laborer"
+def teamster_working(saga: Saga, covenant: Covenant) -> TeamsterWorking:
+    """DE pp. 190-191: the points of everyone but Laborers, Servants and
+    Teamsters, plus the points of the Servants needed (those
+    `minimum_servants` asks for, so none hired yet still count and any
+    beyond them don't; after the Magic Servants, as in Covenants p. 68),
+    less twice the number of Laborers."""
+    needed = minimum_servants(saga, covenant)
+    return TeamsterWorking(
+        others=inhabitant_points(
+            saga, covenant, exclude_roles=("Servant", "Laborer", "Teamster")
+        ),
+        servants_needed=needed,
+        servant_points=needed * covenfolk_points_each(covenant),
+        laborer_points=TEAMSTER_POINTS_PER_LABORER
+        * other_covenfolk_count(saga, covenant, "Laborer"),
     )
+
+
+def minimum_teamsters(saga: Saga, covenant: Covenant) -> int:
+    """1 Teamster for every 10 points or part of 10 of `teamster_working`'s
+    total (at least 0), less the Magic Teamsters (DE pp. 190-191, 195)."""
+    points = teamster_working(saga, covenant).total
     needed = round_away_from_zero(max(points, 0) / 10)
     return max(needed - covenant.population.magic_teamsters, 0)
