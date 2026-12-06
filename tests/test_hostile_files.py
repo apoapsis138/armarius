@@ -10,6 +10,7 @@ from dataclasses import asdict
 import pytest
 from admin_support import refused
 from support import everything_saga
+from test_atlas import _png
 
 from ars_magica_manager import (
     books,
@@ -138,9 +139,13 @@ def test_a_portrait_is_never_named_outside_the_portraits_folder(tmp_path):
     character.id = "../../escaped"
     picture = tmp_path / "face.png"
     picture.write_bytes(b"not really a png")
-    with pytest.raises(ValueError, match="outside the portraits folder"):
-        portraits.set_portrait(saga, character, picture)
+    assert portraits.set_portrait(saga, character, picture) is not None
     assert character.portrait == ""
+    # A real picture is named by its bytes, never by the character's id.
+    picture.write_bytes(_png(3, 3))
+    assert portraits.set_portrait(saga, character, picture) is None
+    assert picture_files.safe_name(character.portrait)
+    assert (storage.portraits_dir() / character.portrait).is_file()
     assert not any(storage.portraits_dir().parent.rglob("*escaped*"))
 
 

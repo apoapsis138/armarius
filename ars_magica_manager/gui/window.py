@@ -2240,7 +2240,12 @@ class MainWindow(QMainWindow):
             self.print_pdf,
             self.show_on_map,
             self.store.picture,
+            self.keep_picture,
         )
+
+    def keep_picture(self, folder: str, record: str, data: bytes) -> str:
+        """The window's PictureKeeper (joined.keep_picture)."""
+        return joined.keep_picture(self, folder, record, data)
 
     def show_on_map(self, kind: str, record_id: str) -> None:
         """Open the saga page's Atlas on the record's pin."""
@@ -2571,9 +2576,7 @@ class MainWindow(QMainWindow):
             open_familiar=self.open_familiar,
             run=self.run,
             picture=self.store.picture,
-            keep_picture=lambda folder, record, data: joined.keep_picture(
-                self, folder, record, data
-            ),
+            keep_picture=self.keep_picture,
             run_ended=lambda command, ended: self.run(command, ended=ended),
             open_fight=self.open_fight,
             open_siege=self.open_siege,

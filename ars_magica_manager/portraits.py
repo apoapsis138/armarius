@@ -1,6 +1,8 @@
 """A character's portrait: a picture chosen from anywhere on the computer
-and copied into the save folder's portraits folder, so it travels with the
-saves and survives the original being moved or deleted.
+and kept as a map's is (picture_files.PictureKeeper, the window's saga
+store): copied into the save folder's portraits folder, named by its hash,
+so it travels with the saves and survives the original being moved or
+deleted; in a Joined game, sent up to the host, which keeps it (ADR 0029).
 
 The saga holds only the copy's file name (Character.portrait); a name whose
 file is missing (a character imported from another computer) shows no
@@ -9,14 +11,22 @@ portrait, as does an older save, which has none.
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 
 from . import storage
-from .commands import Answer, ChooseFile, Command, Confirm
+from .commands import Answer, ChooseFile, Command, Confirm, Refuse
 from .markup import escape
 from .models import Character, Saga
-from .picture_files import SUFFIXES, safe_name
+from .picture_files import (
+    KEPT_SUFFIXES,
+    KINDS,
+    PORTRAITS,
+    PictureKeeper,
+    PictureNotKept,
+    character_record,
+    keep_local,
+    safe_name,
+)
 
 
 def path(character: Character) -> Path | None:
@@ -37,27 +47,46 @@ def file_name(saga: Saga, character: Character, suffix: str) -> str:
     return name
 
 
-def set_portrait(saga: Saga, character: Character, picture: Path) -> None:
-    """Copy `picture` into the portraits folder as the character's
-    portrait, in place of any they had."""
-    if picture.suffix.lower() not in SUFFIXES:
-        raise ValueError(f"{picture.name} isn't a picture.")
-    folder = storage.portraits_dir()
-    folder.mkdir(parents=True, exist_ok=True)
-    name = file_name(saga, character, picture.suffix)
-    old = path(character)
-    shutil.copyfile(picture, folder / name)
-    if old is not None and old.name != name:
-        old.unlink(missing_ok=True)
+#: What a portrait that wasn't kept is told under.
+NOT_CHANGED = "Portrait Not Changed"
+
+
+def set_portrait(
+    saga: Saga, character: Character, picture: Path, keep: PictureKeeper = keep_local
+) -> Refuse | None:
+    """Keep `picture` as the character's portrait, in place of any they
+    had: by `keep` (the window's saga store: this computer's portraits
+    folder, named by the picture's hash, or a Joined game's host). Why not,
+    with the portrait left as it was, when it can't be read, is larger than
+    a portrait may be (not read at all) or isn't kept."""
+    try:
+        if picture.stat().st_size > KINDS[PORTRAITS].cap:
+            return Refuse(NOT_CHANGED, escape(KINDS[PORTRAITS].too_large()))
+        data = picture.read_bytes()
+        name = keep(PORTRAITS, character_record(character.id), data)
+    except OSError:
+        return Refuse(NOT_CHANGED, f"{escape(picture.name)} can't be read.")
+    except PictureNotKept as refused:
+        return Refuse(NOT_CHANGED, escape(refused.why))
+    if name != character.portrait:
+        _forget_own_copy(saga, character)
     character.portrait = name
+    return None
 
 
-def remove_portrait(character: Character) -> None:
-    """Take the portrait off (its copy in the portraits folder goes too)."""
-    old = path(character)
-    if old is not None:
-        old.unlink(missing_ok=True)
+def remove_portrait(saga: Saga, character: Character) -> None:
+    """Take the portrait off. A picture kept by its hash stays, as another
+    character may show it too."""
+    _forget_own_copy(saga, character)
     character.portrait = ""
+
+
+def _forget_own_copy(saga: Saga, character: Character) -> None:
+    """Delete the character's portrait if it is a copy named for them alone
+    (as portraits were once kept, `file_name`), so no other shows it."""
+    old = path(character)
+    if old is not None and old.stem == f"{saga.id}--{character.id}":
+        old.unlink(missing_ok=True)
 
 
 def _pictures_folder() -> Path:
@@ -66,27 +95,32 @@ def _pictures_folder() -> Path:
     return pictures if pictures.is_dir() else home
 
 
-def choose_picture(saga: Saga, character: Character) -> ChooseFile:
+def choose_picture(
+    saga: Saga, character: Character, keep: PictureKeeper = keep_local
+) -> ChooseFile:
     return ChooseFile(
         f"A portrait of {escape(character.name)}",
-        SUFFIXES[0],
+        KEPT_SUFFIXES[0],
         _pictures_folder(),
-        lambda picture: set_portrait(saga, character, picture),
-        more=SUFFIXES[1:],
+        lambda picture: set_portrait(saga, character, picture, keep),
+        more=KEPT_SUFFIXES[1:],
     )
 
 
-def portrait(saga: Saga, character: Character) -> Command:
-    """Choose the character's portrait: straight to the pictures while
-    they have none, else asks: another picture, or none."""
-    if path(character) is None:
-        return choose_picture(saga, character)
+def portrait(
+    saga: Saga, character: Character, keep: PictureKeeper = keep_local
+) -> Command:
+    """Choose the character's portrait, kept by `keep` (the window's saga
+    store): straight to the pictures while they have none, else asks:
+    another picture, or none. Asked by the name the saga holds, as in a
+    Joined game the picture is the host's, not on this computer."""
+    if not character.portrait:
+        return choose_picture(saga, character, keep)
     return Confirm(
-        f"Choose another picture for {escape(character.name)}'s portrait (it is "
-        "copied into the save folder), or remove the portrait (the sheet then "
-        "shows the House symbol)?",
-        lambda: choose_picture(saga, character),
+        f"Choose another picture for {escape(character.name)}'s portrait (a copy "
+        "is kept with the saga), or remove the portrait (the sheet then shows the House symbol)?",
+        lambda: choose_picture(saga, character, keep),
         yes_label="Choose Another",
         title=f"Portrait of {escape(character.name)}",
-        others=(Answer("Remove", lambda: remove_portrait(character)),),
+        others=(Answer("Remove", lambda: remove_portrait(saga, character)),),
     )

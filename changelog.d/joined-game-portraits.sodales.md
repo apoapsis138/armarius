@@ -1,0 +1,1 @@
+**A portrait chosen at a Remote seat reaches the whole troupe.** In a Joined game, a portrait chosen for a character goes up to the host, who keeps it, so every seat sees it. Players choose their own characters' portraits, storyguides those they run. A new portrait is a PNG, JPEG or WebP of up to 5 MB.

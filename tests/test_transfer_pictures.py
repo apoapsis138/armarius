@@ -22,13 +22,6 @@ from ars_magica_manager import (
 )
 from ars_magica_manager.models import Character, Saga, Tribunal
 
-
-def _picture(tmp_path: Path, name: str, data: bytes) -> Path:
-    found = tmp_path / name
-    found.write_bytes(data)
-    return found
-
-
 # A real PNG header is all store_local reads: 4 by 2 pixels.
 PNG = (
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x04\x00\x00\x00\x02"
@@ -47,9 +40,11 @@ def _saga(tmp_path: Path) -> Saga:
     )
     name = picture_files.store_local(picture_files.MAPS, PNG)
     atlas.add_map(saga, "The Rhine", "rhine", picture=name, width=4, height=2)
-    portraits.set_portrait(
-        saga, saga.characters[0], _picture(tmp_path, "face.jpg", b"a face")
-    )
+    # Named as an import names a portrait (portraits.file_name).
+    face = storage.portraits_dir() / "home--leandro.jpg"
+    face.parent.mkdir(parents=True, exist_ok=True)
+    face.write_bytes(b"a face")
+    saga.characters[0].portrait = face.name
     return saga
 
 

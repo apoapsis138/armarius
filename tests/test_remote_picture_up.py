@@ -45,7 +45,12 @@ async def hosted() -> AsyncIterator[Hosted]:
 
 @pytest_asyncio.fixture
 async def as_player() -> AsyncIterator[Hosted]:
-    serving = Hosted(hidden_saga())
+    saga = hidden_saga()
+    anna = players.find(saga, "Anna")
+    assert anna is not None
+    # Anna plays the first character, and no other.
+    saga.characters[0].background.player_ids = [anna.id]
+    serving = Hosted(saga)
     serving.port = await serving.host.start()
     yield serving
     await serving.host.stop()
@@ -135,6 +140,79 @@ async def test_only_a_map_for_the_saga_may_be_sent(
     finally:
         await client.close()
     assert _events(hosted) == [(audit.PICTURE_REFUSED, f"{folder}:{record}")]
+
+
+def _anna_and_another(hosted: Hosted) -> tuple[str, str]:
+    """A character of Anna's as a player, and one not hers, as a
+    portrait's record."""
+    own, other = hosted.saga.characters[:2]
+    return (
+        picture_files.character_record(own.id),
+        picture_files.character_record(other.id),
+    )
+
+
+async def test_a_player_sends_their_own_characters_portrait(as_player: Hosted) -> None:
+    data = _png(30, 40)
+    own, _ = _anna_and_another(as_player)
+    client = await as_player.signed_in()
+    try:
+        name = await client.send_picture(picture_files.PORTRAITS, own, data)
+    finally:
+        await client.close()
+    kept = picture_files.KINDS[picture_files.PORTRAITS].directory() / name
+    assert kept.read_bytes() == data
+    assert _events(as_player) == [
+        (audit.PICTURE_KEPT, f"portraits:{own}:{name}:{len(data)}")
+    ]
+
+
+async def test_a_player_may_not_send_another_characters_portrait(
+    as_player: Hosted,
+) -> None:
+    _, theirs = _anna_and_another(as_player)
+    client = await as_player.signed_in()
+    try:
+        with pytest.raises(picture_files.PictureNotKept):
+            await client.send_picture(picture_files.PORTRAITS, theirs, _png(3, 3))
+    finally:
+        await client.close()
+    assert _events(as_player) == [(audit.PICTURE_REFUSED, f"portraits:{theirs}")]
+    assert not list(picture_files.KINDS[picture_files.PORTRAITS].directory().glob("*"))
+
+
+async def test_a_storyguide_sends_any_characters_portrait(hosted: Hosted) -> None:
+    _, theirs = _anna_and_another(hosted)
+    client = await hosted.signed_in()
+    try:
+        name = await client.send_picture(picture_files.PORTRAITS, theirs, _png(3, 3))
+    finally:
+        await client.close()
+    assert (picture_files.KINDS[picture_files.PORTRAITS].directory() / name).is_file()
+
+
+async def test_a_portrait_for_no_character_is_refused(hosted: Hosted) -> None:
+    client = await hosted.signed_in()
+    try:
+        with pytest.raises(picture_files.PictureNotKept):
+            await client.send_picture(
+                picture_files.PORTRAITS, "characters:nobody", _png(3, 3)
+            )
+    finally:
+        await client.close()
+
+
+async def test_a_portrait_over_its_cap_is_refused_naming_it(as_player: Hosted) -> None:
+    own, _ = _anna_and_another(as_player)
+    client = await as_player.signed_in()
+    try:
+        with pytest.raises(picture_files.PictureNotKept) as refused:
+            await client.send_picture(
+                picture_files.PORTRAITS, own, _big_png(5 * picture_files.MB + 1)
+            )
+    finally:
+        await client.close()
+    assert "5 MB, the most a portrait may be" in refused.value.why
 
 
 async def test_a_file_that_isnt_a_picture_is_refused_with_why(hosted: Hosted) -> None:
