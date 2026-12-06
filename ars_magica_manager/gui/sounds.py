@@ -147,12 +147,12 @@ class Windows:
 
     def close(self) -> None:
         """Let the link go, the sounds having been turned off or the app
-        quitting."""
-        if isinstance(self._app, QGuiApplication):
-            self._app.applicationStateChanged.disconnect(self._follow)
-            self._app.aboutToQuit.disconnect(self.close)
-            self._app = None  # closed once, so a second close does nothing
+        quitting. The link goes first, whatever the disconnecting does."""
         self.link.release()
+        if isinstance(self._app, QGuiApplication):
+            app, self._app = self._app, None  # a second close won't disconnect again
+            app.applicationStateChanged.disconnect(self._follow)
+            app.aboutToQuit.disconnect(self.close)
 
     def play(self, path: Path) -> None:
         if sys.platform == "win32":

@@ -1272,9 +1272,11 @@ def test_quitting_lets_the_audio_link_go_while_the_app_is_still_active(
     link = _Link()
     player = sounds.Windows(link)
     player._follow(Qt.ApplicationState.ApplicationActive)
+    assert link.held
     app.aboutToQuit.emit()
     assert not link.held
-    player.close()  # turning the sounds off after that is harmless
+    player.close()  # turning the sounds off after that raises nothing
+    assert not link.held
 
 
 def test_the_sounds_are_silent_under_test_and_remember_being_turned_off(monkeypatch):
