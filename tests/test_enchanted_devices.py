@@ -117,6 +117,33 @@ def test_attuned_item_capacity_counts_puissant_art_too():
     assert enchantment.capacity(saga, device) == 11 + 10
 
 
+def test_a_puissant_art_with_no_score_yet_counts_its_bonus():
+    device = _device(talisman=True, maker_id="mag1")
+    saga = _saga(device)
+    saga.characters[0].arts = {"creo": ArtScore(xp=art_xp(5))}
+    _puissant(saga, "vim")
+    assert enchantment.capacity(saga, device) == 5 + 3
+
+
+def test_attuned_item_capacity_counts_puissant_philosophiae_and_craft():
+    # Puissant (Ability) adds 2 whenever the Ability is used (DE p. 105).
+    device = _device(
+        verditius_item=enchantment.ATTUNED,
+        maker_id="mag1",
+        verditius_craft="Craft: Woodworking",
+    )
+    saga = _saga(device)
+    saga.characters[0].abilities += [
+        Ability("Philosophiae", xp=ability_xp(3)),
+        Ability("Craft: Woodworking", xp=ability_xp(4)),
+    ]
+    saga.characters[0].virtues_flaws += [
+        VirtueFlawInstance(vf_id="vf_puissant_ability", params={"ability": name})
+        for name in ("Philosophiae", "Craft: Woodworking")
+    ]
+    assert enchantment.capacity(saga, device) == 8 + 10 + (3 + 2) + (4 + 2)
+
+
 def test_capacity_override_wins_and_charged_items_have_none():
     device = _device(components=_staff(), capacity_override=30)
     assert enchantment.capacity(_saga(device), device) == 30

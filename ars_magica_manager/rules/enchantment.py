@@ -25,7 +25,7 @@ from ..models import (
 )
 from ..models.devices import UsesPerDay
 from .rounding import round_up
-from .scores import ability_level, art_bonus
+from .scores import ability_score, art_score
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 8: Laboratory, Enchantments, pp. 252-260"
@@ -114,14 +114,12 @@ def _highest_art(character: Character, arts: Sequence[str]) -> int:
     """The character's highest score among `arts`, each with its Puissant
     bonus, which counts in every total the Art is part of (DE p. 105;
     Errata p. 22), so also in choosing the highest."""
-    return max(
-        (
-            character.arts[a.lower()].level + art_bonus(character.virtues_flaws, a)[0]
-            for a in arts
-            if a.lower() in character.arts
-        ),
-        default=0,
-    )
+    return max((sum(art_score(character, a)) for a in arts), default=0)
+
+
+def _ability(character: Character, name: str) -> int:
+    """An Ability's score with its Puissant bonus (DE p. 105)."""
+    return sum(ability_score(character, name)) if name else 0
 
 
 def talisman_capacity(saga: Saga, device: EnchantedDevice) -> int | None:
@@ -136,18 +134,15 @@ def talisman_capacity(saga: Saga, device: EnchantedDevice) -> int | None:
 def attuned_capacity(saga: Saga, device: EnchantedDevice) -> int | None:
     """An attuned item's capacity: its maker's highest Technique + highest
     Form + Philosophiae + the Craft they made it with, or None with no maker
-    in the saga."""
+    in the saga (HoH:MC p. 135), each with its Puissant bonus."""
     maker = saga.character(device.maker_id)
     if maker is None:
         return None
-    craft = (
-        ability_level(maker, device.verditius_craft) if device.verditius_craft else 0
-    )
     return (
         _highest_art(maker, TECHNIQUES)
         + _highest_art(maker, FORMS)
-        + ability_level(maker, "Philosophiae")
-        + craft
+        + _ability(maker, "Philosophiae")
+        + _ability(maker, device.verditius_craft)
     )
 
 

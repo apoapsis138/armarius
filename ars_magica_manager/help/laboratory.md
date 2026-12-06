@@ -590,7 +590,7 @@ Revised Edition pp. 91-98).
 
 **Talismans.** A talisman holds its magus's highest Technique + highest
 Form, whatever its material and size (DE p. 259). Puissant Art counts, both
-in finding the highest Art and in the sum (DE p. 105): Ignem 12 with
+in finding the highest Art and in the sum (DE p. 105; Errata p. 22): Ignem 12 with
 Puissant Ignem is 15, higher than Corpus 14. A talisman's details say what
 its magus's Talisman Mysteries allow (The Mysteries Revised Edition pp.
 89-90).
@@ -625,7 +625,8 @@ Mysteries.
   needs its Mystery.
   - Item Attunement (p. 135): the item holds its maker's highest Technique
     + highest Form + Philosophiae + the Craft they made it with, whatever
-    its material and size. Puissant Art counts here as for a talisman.
+    its material and size. Puissant Art counts here as for a talisman, and
+    Puissant Philosophiae or Craft adds its 2.
   - Automata (pp. 129-130): type its Magic Might, 10 + Size + the
     material's base points, as its **Capacity**. It can't be a talisman,
     and its powers can't maintain concentration.

@@ -46,7 +46,7 @@ from .lab_stats import (
 )
 from .realms import covenant_effective_aura
 from .rounding import round_down, round_up
-from .scores import ability_score
+from .scores import ability_score, art_score
 
 HELP_SOURCE = "Ars Magica Definitive Edition, Help in the Laboratory, pp. 264-265"
 SOURCE = (
@@ -80,13 +80,6 @@ ACTIVITY_SOURCE = (
     "Ars Magica Definitive Edition, Chapter 8: Laboratory, Inventing Spells, Laboratory "
     "Texts, Longevity Rituals, Vis Extraction, Shape and Material, pp. 250-263, 282-285"
 )
-
-
-def art_score(magus: Character, art: str) -> tuple[int, int]:
-    """An Art's score and its fixed bonus (Puissant)."""
-    score = magus.arts.get(art.lower())
-    bonus, _ = scores.art_bonus(magus.virtues_flaws, art)
-    return (score.level if score else 0), bonus
 
 
 def max_assistants(magus: Character) -> int:
