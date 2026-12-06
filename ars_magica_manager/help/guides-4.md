@@ -544,7 +544,7 @@ The recipe below works anywhere Docker runs. On a NAS, run each `docker` command
 ### The files and folders
 <!-- help: guide-self-hosting-files -->
 
-In `.env`, set `ARMARIUS_VERSION`, the version to run, such as `4.13.0`. Always give a number, never "latest". Set `ARMARIUS_SAGA` to the saga's id, which is the name of its file in your save folder's `sagas`, without `.json`.
+In `.env`, set `ARMARIUS_SAGA` to the saga's id, which is the name of its file in your save folder's `sagas`, without `.json`. The server follows the newest release (see [A newer version](help:guide-self-hosting-update) to hold it on one).
 
 The three folders, `data`, `keys` and `backups`, are owned by the app's own user (number 10001) and private to it:
 
@@ -601,9 +601,9 @@ first. Once you've run `docker compose up -d` the first time, add it:
 3. **Choose the folder.** Pick the `armarius` shared folder. UGOS loads the `compose.yaml` already there: leave it as it is, and leave the environment variables empty, since `.env` and `tunnel.env` are in the folder.
 4. **Create it.** The project shows 3/3 running.
 
-From there you can start it, stop it and watch it. It never shows
-"Updatable", because `.env` pins the version, so update it as before (see
-[A newer version](help:guide-self-hosting-update)).
+From there you can start it, stop it and watch it. When a newer release
+is out, the project shows **Updatable**, and its update takes it there in
+one click (see [A newer version](help:guide-self-hosting-update)).
 
 ### Bringing the saga in
 <!-- help: guide-self-hosting-move -->
@@ -859,12 +859,16 @@ seen by someone else:
 The server never updates itself, and never checks for an App update: the
 image sets `ARMARIUS_UPDATES=off`. Your own desktop still tells you when a
 newer version is out (see [How to check for an App update](help:guide-app-update)).
-To move the server to a newer version:
+The server follows the newest release, since `compose.yaml` names the
+`latest` image. To move it there:
 
-1. **Read its notes** on the Releases page.
+1. **Read its notes** on the Releases page. If they say the compose file
+   changed, copy the new `compose.yaml` from the `deploy` folder over
+   yours first.
 2. **Take a backup** with `admin backup`.
-3. **Set the version.** Set `ARMARIUS_VERSION` in `.env` to it.
-4. **Pull and restart.** `docker compose pull`, then `docker compose up -d`.
+3. **Update it.** On a UGREEN NAS, the project in the Docker app shows
+   **Updatable**: update it there. Anywhere else, run
+   `docker compose pull`, then `docker compose up -d`.
 
 **The backup it takes first.** The first time a newer version opens the
 saga, before it lets anyone in, it takes a backup like `admin backup`'s,
@@ -876,8 +880,9 @@ it start before you run an `admin` command that changes the saga, since
 such a change saves the saga as the new version's, with no backup first.
 
 To go back if the new version goes wrong: stop it (`docker compose
-down`), unzip that backup into the data folder, set `ARMARIUS_VERSION` to
-the old version, and start it again (`docker compose up -d`). The old
+down`), unzip that backup into the data folder, pin the old version in
+both `image:` lines (`:5.3.0`, as in "Holding it on one version" below),
+and start it again (`docker compose up -d`). The old
 version doesn't know these backups' names, so it leaves them out of the
 30 it keeps: delete them by hand when you no longer need them.
 
@@ -885,6 +890,46 @@ Within the same first number (4.13 to 4.14, say) seats keep working, though
 a player on another version is told the two haven't been tested together.
 A new first number (5.0) means every player moves to it too, since a seat
 refuses a host of another major version.
+
+**Holding it on one version.** To choose when the troupe moves to a new
+first number, change `:latest` to `:5` at the end of both `image:` lines
+in `compose.yaml`: the server still takes 5's newer versions, and stays on
+5 when 6 comes out, until you change it. To pin one version exactly, give
+all of it, such as `:5.4.0`. On a UGREEN NAS, make the change in the
+project's **Compose configuration** and redeploy; anywhere else, run
+`docker compose pull`, then `docker compose up -d`. A new `compose.yaml`
+copied from a release puts `latest` back, so change it again. The tags
+for a major and `latest` began with the release that brought one-click
+updates: a server on 4 has no `4` to follow, so pin its exact version
+instead.
+
+**A server set up with a version.** The setup steps once asked for a
+number in `.env`, which the Docker app can't follow, so a server set up
+that way never shows Updatable. To have it follow the newest release,
+take this release's `compose.yaml` once: copy it from the `deploy` folder
+over yours, or on a UGREEN NAS paste it into the project's
+**Compose configuration**, then redeploy with the latest image pulled
+(or run `docker compose pull` and `docker compose up -d`). The version
+line in `.env` is then ignored, and you can delete it. From then on, each
+update is one click. See [Checking an image is ours](help:guide-self-hosting-signature)
+to check what you pulled.
+
+### Checking an image is ours
+<!-- help: guide-self-hosting-signature -->
+
+Each image is signed by the project's own release workflow on GitHub, with
+no key anyone keeps. Neither the Docker app nor `docker pull` checks the
+signature, so check it yourself if you want to be sure an image came from
+the project before you run it. Install `cosign` (from Sigstore, its
+project's site), then run, with the version you're checking:
+
+```
+cosign verify ghcr.io/apoapsis138/armarius:5.4.0 --certificate-identity-regexp '^https://github\.com/apoapsis138/armarius/\.github/workflows/image\.yml@refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$' --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+It prints "The cosign claims were validated" and the signature's details.
+An error means the image wasn't signed by that workflow: don't run it, and
+report it (see the project's security policy).
 
 **See also:** [How to host a saga](help:guide-hosting)
 **And:** [Remote seats: hosting safely](help:guide-hosting-safety), which a self-hosted saga follows too.
@@ -2452,8 +2497,9 @@ fixed. A bug report on the project's GitHub page does that.
 3. **Give the version.**
    It's on the title page, under Armarius's name, and on Help's About
    page.
-   For a saga on a headless host, it's `ARMARIUS_VERSION` in its `.env`
-   (see [How to self-host a saga](help:guide-self-hosting)).
+   For a saga on a headless host,
+   `sudo docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' armarius`
+   prints it (see [How to self-host a saga](help:guide-self-hosting)).
 4. **Add whatever helps.** The form's last box, **Anything else**, is
    for where it runs (the app on your own computer, a Remote seat in a
    hosted saga, or a headless host), your operating system, and any error text the app

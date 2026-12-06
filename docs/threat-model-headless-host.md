@@ -37,7 +37,7 @@ Actors A to F of the Remote seats model still apply at the listener. These are a
 flowchart LR
     subgraph GH["GitHub (maintainer's account)"]
         WF["image.yml on a vX.Y.Z tag"]
-        REG[("ghcr.io/apoapsis138/armarius:X.Y.Z")]
+        REG[("ghcr.io/apoapsis138/armarius: X.Y.Z, X.Y, X, latest, signed")]
         WF --> REG
     end
 
@@ -104,7 +104,7 @@ Each is checked in the code unless it says otherwise.
 - **A saga brought in is checked as any saga file is** (`storage.saga_from_data`, ADR 0012), its id must be a plain name (`admin.py:58, 437`; `test_import_refuses_an_id_that_is_a_path`), and an existing saga is never overwritten. The old host's passcode notes are shape-checked and kept only for a passcode whose salt still matches (`remote/passcodes.py`, `carry_over`; `test_import_carries_over_matching_passcode_records`).
 - **Only the app reaches the image build.** The ignore file is an allow-list (`deploy/Dockerfile.dockerignore:5-16`), so no virtual environment, note, key or saga is sent to the builder (`test_only_the_app_reaches_the_image`).
 - **Libraries are exactly the locked ones.** `uv sync --frozen --no-dev` installs what `uv.lock` names, with its hashes, and leaves out the desktop's `gui` group (`Dockerfile:26, 30`).
-- **The image is published by version only, never `latest`**, and only from a tag that matches `pyproject.toml` and sits on `main` (`.github/workflows/image.yml:29-42, 58`; `test_the_image_is_published_by_version_only`). Every action is pinned to a commit SHA; the job alone has `packages: write`; the build carries provenance and an SBOM (`image.yml:13-22, 56-57`). Compose refuses to start without a version (`compose.yaml:25`), so a box moves to a new version only on purpose.
+- **The image is published only from a tag that matches `pyproject.toml` and sits on `main`**, with floating tags that move forward only, and is signed (section 12; `.github/workflows/image.yml`; `test_the_image_is_published_with_its_floating_tags_and_signed`). Every action is pinned to a commit SHA; the job alone has `packages: write` and `id-token: write`; the build carries provenance and an SBOM. Compose names `latest` unless its storyguide changes the image lines to a major or a version, and a box moves only when its storyguide pulls (the Docker app's update, or `docker compose pull`).
 - **The tunnel token stays out of the repository and the image**: `tunnel.env` is git-ignored and only read by compose at start (`compose.yaml:47`; `test_the_tunnel_token_and_settings_are_never_committed`). Its file mode (600) is the person's job, set by the guide's steps, not checked by the program.
 - **Cloudflare terminates the outer TLS only.** It sees the HTTP upgrade, addresses, timing and sizes; the inner TLS 1.3 session is between the player's app and the listener (Remote seats model section 4). Cloudflare Access is not used: nothing in the guide or the compose file sets it up, and the listener's own handshake is the gate. (That the players' app couldn't pass an Access login is likely, since it opens a plain WebSocket; claimed, not checked.)
 
@@ -114,9 +114,9 @@ S spoofing, T tampering, R repudiation, I information disclosure, D denial of se
 
 | Boundary | | Threat | Control | Rating |
 |---|---|---|---|---|
-| B1 registry to box | T, E | A changed image at an existing version tag (J): tags on ghcr.io can be pushed again, and compose pulls by tag | Tag must be on `main` and match `pyproject.toml`; actions pinned by SHA; provenance and SBOM. **Gap**: no signature and no digest pin, so a box cannot tell a re-pushed tag from the original | Low x High: Medium |
+| B1 registry to box | T, E | A changed image at an existing version tag, or `latest` pointed at one (J): tags on ghcr.io can be pushed again, and compose pulls by tag | Tag must be on `main` and match `pyproject.toml`; actions pinned by SHA; provenance and SBOM; each image signed by the workflow (section 12). **Gap**: nothing on the box checks the signature, and no digest pin, so only a host who runs `cosign verify` can tell | Low x High: Medium |
 | | T, E | A compromised base image or tool (J): `python:3.14.2-slim-trixie`, `uv:0.9.18`, `cloudflared:2026.11.0` are pinned by tag, not digest (`Dockerfile:14, 18`, `compose.yaml:43`) | Exact version tags; `uv.lock` hashes for Python libraries. **Gap**: no digest pin, no vulnerability scan, and a base image's security fixes arrive only with the app's next release | Low x High: Medium |
-| | E | A known flaw in a library or the base OS, unpatched between releases (J, K) | The box updates only on purpose (Help, A newer version). **Gap**: nothing tells the host a fix is waiting | Medium x Medium: Medium |
+| | E | A known flaw in a library or the base OS, unpatched between releases (J, K) | A box following `latest` or its major takes a fix with one update, and UGOS's Docker app shows it as Updatable (Help, A newer version). **Gap**: a box pinned to an exact version is never told; base-image fixes still wait for the app's next release | Medium x Medium: Medium |
 | B2 cloudflared to Cloudflare | S | A stolen tunnel token lets someone serve the address (G, or a leaked `tunnel.env`) | Players' pins refuse any host without the key, so the token alone gives denial of service and metadata, not the saga; rotation runbook (section 7). File mode 600 is a person control | Low x Medium: Low |
 | | I | The token is readable from `docker inspect` and from the cloudflared process's environment (G) | None in the app: G is out of scope. Stated so it isn't mistaken for a secret kept from the box's admins | accepted |
 | | S, D | Cloudflare account takeover: routes changed or the tunnel deleted (L, or whoever takes the account) | Pins refuse another host; content stays end-to-end. Account security (two-factor) is a person control | Low x Medium: Low |
@@ -185,8 +185,9 @@ A leaked backup without the key needs no rotation, but every passcode in it shou
 - On a box with no usable encrypted volume (UGOS Pro 1.21's encrypted folders can't be used), a disk theft gives up the key and the saga together.
 - The key file is unwrapped at rest; a passphrase-wrapped key was deferred in ADR 0022 so the host restarts on its own after a power cut.
 - A compromised listener can still reach the internet, through the network namespace cloudflared needs.
-- The image isn't signed, and neither the image nor its base images are pinned by digest: the box trusts that a version tag on ghcr.io and on Docker Hub never changes.
-- Base-image security fixes wait for the app's next release, and nothing tells the host one is due.
+- The image is signed, but nothing on the box checks the signature, and neither the image nor its base images are pinned by digest: a box that doesn't run `cosign verify` trusts whatever its tag on ghcr.io points at (section 12).
+- A box following `latest` runs the next release as soon as its storyguide updates, so a hostile release reaches every such box that updates before it is found.
+- Base-image security fixes wait for the app's next release, and a box pinned to an exact version is never told one is due.
 - A backup zip copied off the box by anything other than restic is the whole saga in plain form, and the app doesn't check a zip's integrity before a restore.
 - The admin word trusts whoever can run it; the Log doesn't say which box account ran it.
 
@@ -194,7 +195,7 @@ A leaked backup without the key needs no rotation, but every passcode in it shou
 
 These are options for the board, not commitments; none has a story yet.
 
-1. Sign the image (cosign, keyless through GitHub's OIDC) and have the guide verify it, or publish each version's digest in the release notes and let `.env` pin `image@sha256:...`. Also pin the base images and cloudflared by digest.
+1. (Signing built, section 12.) Publish each version's digest in the release notes so a compose file can pin `image@sha256:...`. Also pin the base images and cloudflared by digest.
 2. Rebuild and republish the current version's image when its base image has a security fix, or say in the guide how to tell one is due.
 3. Have `admin backup` write a SHA-256 beside each zip, and the guide's restore step check it.
 4. Give the armarius container only the egress cloudflared needs, for example by moving the listener into a namespace of its own with cloudflared reaching it over an internal network, so a compromised listener can't send data out directly.
@@ -207,7 +208,53 @@ These are options for the board, not commitments; none has a story yet.
 - **The trade-off:** a plain folder keeps the key from everyone on the box but its administrators (actor G), not from someone who takes the drives (actor H).
 - **Backups:** the keys folder and `tunnel.env` are backed up apart from the nightly zips, encrypted, or not at all.
 
+## 12. Moving tags and signed images
+
+Added 2026-12-05 with [ADR 0042](adr/0042-a-headless-host-follows-the-newest-release.md). A box now follows `latest` unless its compose file's image lines name a major (`5`) or an exact version, and its storyguide updates it with one click in UGOS's Docker app. That turns boundary B1 from "a version chosen on purpose" into "whatever the tag points at when the storyguide clicks", so the image workflow becomes the box's supply chain.
+
+**What changes.** Before, a hostile image reached a box only if its storyguide typed its version into `.env` (as the setup once asked). Now one reaches every box that follows `latest` (or its major) and updates. The asset at stake is still the first two of section 1: a hostile listener holds the host key and the saga.
+
+**Decisions made while modelling.**
+
+- **Floating tags move forward only.** `tools/image_tags.py` gives a release `X.Y`, `X` and `latest` only when it is the newest of that line among the repository's `vX.Y.Z` tags, so a patch to an older line never moves a box backwards to it (`test_a_floating_tag_moves_only_to_the_newest_of_its_line`). Only tags on `main` count, and the workflow runs one release at a time (`concurrency`), so two releases tagged close together can't finish in the wrong order and move `latest` back. A pre-release carries only its own version.
+- **Each image is signed by the workflow, by digest.** cosign keyless signing with the workflow's GitHub OIDC identity, no key to keep or leak; the signature names the digest, not a tag, so it still holds after the tags move (`image.yml`, `id-token: write`; `test_the_image_is_published_with_its_floating_tags_and_signed`). Help's "Checking an image is ours" gives the `cosign verify` command, with the identity tied to `image.yml` on a `refs/tags/vX.Y.Z` ref (`test_help_checks_a_signature_against_the_workflow_that_signs`).
+- **Only the maintainer may push a `v*` tag.** A GitHub tag ruleset (repository settings; person, not checked by the program) is the guard that holds for every box, signature checked or not: the workflow runs only on such a tag, and the tag must sit on `main`.
+- **Nothing on the box holds the Docker socket.** No Watchtower or other updater in the compose file: an update is the storyguide's click, never unattended, and no container can start another (`compose.yaml`; claimed, not checked by a test).
+- **The server still never asks GitHub.** `ARMARIUS_UPDATES=off` stays in the image; the storyguide's desktop does the noticing.
+
+**Threats.**
+
+| Boundary | | Threat | Control | Rating |
+|---|---|---|---|---|
+| B0 maintainer to workflow | T, E | Someone else pushes a `v*` tag on a commit of `main` and the workflow publishes `latest` from it (a collaborator, a leaked token with repo write) | Tag ruleset limiting `v*` to the maintainer (person); tag must match `pyproject.toml` and sit on `main` | Low x High: Medium |
+| | T, E | A pinned action or base image is compromised and the real workflow builds and signs a hostile image (J) | Actions and cosign-installer pinned by commit SHA; base images by exact tag. **Gap**: a signature proves the workflow, not the inputs; base images aren't pinned by digest | Low x High: Medium |
+| B1 registry to box | T, E | An image pushed to ghcr.io outside the workflow, with a token holding `write:packages`, under `latest` (J, or the maintainer's stolen token) | It carries no signature from `image.yml`. **Gap**: UGOS and `docker pull` don't check; only a host who runs `cosign verify` sees it | Low x High: Medium |
+| | T | `latest` or `5` moved back to an older release with a known flaw | Floating tags move forward only (`image_tags.py`); a re-push needs the routes above | Low x Medium: Low |
+| | D | A broken release reaches every following box that updates | Release notes first (Help, step 1); a backup before updating (Help, step 2); a host can hold a major or pin; restoring is the existing how-to | Medium x Medium: Medium |
+| | S | A look-alike image name (`armarius` on Docker Hub) in a hand-written command | Help never names a bare `armarius:TAG` (`test_help_never_names_a_bare_image_tag`) | Low x High: Medium |
+
+**Attack paths for the worst: a hostile listener on every following box.**
+
+```
+Hostile code runs as the host on boxes that follow latest
+├── OR  The real workflow publishes it
+│   ├── AND  Push a v* tag (needs past the tag ruleset: the maintainer's account)
+│   │        and a matching commit on main (needs past branch protection)
+│   └──      A pinned action or base image is hostile at build time   ← signed anyway
+└── OR  Push to ghcr.io directly with a token holding write:packages   ← cheapest
+         (no workflow, no signature; UGOS pulls it all the same)
+```
+
+The cheapest path skips the workflow altogether, and the signature catches it only for a host who checks. The control that pays most is on the maintainer's side: no long-lived token with `write:packages` (the workflow's own `GITHUB_TOKEN` is the only publisher), and two-factor sign-in on the account. Both are person controls, stated here rather than enforced.
+
+**Residual risks.**
+
+- Signatures are checked only by hand; a box that just clicks Update trusts the registry and the maintainer's account.
+- A signed image is only as good as the workflow's pinned inputs.
+- A host following `latest` takes each release, a hostile or broken one included, the moment its storyguide clicks.
+
 ## Related
 
 - [Threat model: Remote seats](threat-model-remote-seats.md): the listener, the handshake, Invites, passcodes and what a seat may read, all unchanged on a headless host.
 - [ADR 0022: A headless host keeps its key in a file](adr/0022-a-headless-host-keeps-its-key-in-a-file.md).
+- [ADR 0042: A headless host follows the newest release](adr/0042-a-headless-host-follows-the-newest-release.md).
