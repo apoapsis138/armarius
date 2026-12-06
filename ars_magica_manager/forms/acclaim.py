@@ -23,7 +23,7 @@ from ..models import Character, DiaryEntry, Saga, ScoredTrait
 from ..rules import acclaim as ac
 from ..rules.book_seasons import language_score
 from ..rules.confidence import add_deeds
-from ..rules.scores import ability_level
+from ..rules.scores import effective_ability
 
 TITLE = "House Acclaim"
 ROLL_TITLE = "Reputation Roll"
@@ -267,12 +267,13 @@ def _score(character: Character) -> int:
 
 def folio_bonus(character: Character, values: dict[str, Any]) -> int:
     """The argument's modifiers: Presence + Leadership, or Communication +
-    Artes Liberales, + House Acclaim."""
+    Artes Liberales, + House Acclaim; Puissant counts in the style's
+    Ability (DE p. 105)."""
     traits = character.characteristics
     if values.get("style") == CRAFTY:
-        base = traits.communication + ability_level(character, "Artes Liberales")
+        base = traits.communication + effective_ability(character, "Artes Liberales")
     else:
-        base = traits.presence + ability_level(character, "Leadership")
+        base = traits.presence + effective_ability(character, "Leadership")
     return base + _score(character)
 
 

@@ -54,9 +54,12 @@ from dataclasses import dataclass
 from .. import catalog
 from ..models import Character, ScoredTrait
 from .flaw_traits import flaw_trait_score
-from .scores import ability_level, learned_level
+from .scores import effective_ability, learned_level
 
-SOURCE = "Realms of Power: The Infernal, Chapter Two: Sin and Temptation, pp. 20-24"
+SOURCE = (
+    "Realms of Power: The Infernal, Chapter Two: Sin and Temptation, pp. 20-24; "
+    "DE, Puissant Ability, p. 105"
+)
 REDEMPTION_SOURCE = (
     "Realms of Power: The Infernal, Redemption, p. 22; False Power, p. 89; "
     "False Magic, p. 124"
@@ -367,7 +370,7 @@ def influence_parts(character: Character) -> list[tuple[str, int]]:
     them: Presence and Leadership (p. 23)."""
     return [
         ("Presence", character.characteristics.presence),
-        ("Leadership", ability_level(character, "Leadership")),
+        ("Leadership", effective_ability(character, "Leadership")),
     ]
 
 

@@ -70,12 +70,13 @@ from dataclasses import dataclass
 
 from ..models import Character, Progress, Season
 from . import dice, xp
-from .scores import ability_level
+from .scores import ability_words, effective_ability
 from .theban_customs import pious
 
 SOURCE = (
     "The Church pp. 11-15; Realms of Power: The Divine pp. 85-91; The "
-    "Sundered Eagle pp. 133-137; The Contested Isle pp. 134-138; DE p. 419"
+    "Sundered Eagle pp. 133-137; The Contested Isle pp. 134-138; DE p. 419; "
+    "DE, Puissant Ability, p. 105"
 )
 TC = "TC"
 ROPD = "RoP:D"
@@ -416,8 +417,11 @@ def petition(
     """Communication + Charm + the modifiers: with The Church's rules, the
     Devotion Total and The Church's relic bonus and fast."""
     c = character.characteristics
-    charm = ability_level(character, "Charm")
-    terms = [f"Communication {c.communication:+d}", f"+ Charm {charm}"]
+    charm = effective_ability(character, "Charm")
+    terms = [
+        f"Communication {c.communication:+d}",
+        f"+ Charm {ability_words(character, 'Charm')}",
+    ]
     parts = [("Communication", c.communication), ("Charm", charm)]
     total = c.communication + charm
 
@@ -540,7 +544,7 @@ def threat_parts(
     c = character.characteristics
     parts = [
         ("Presence", c.presence),
-        ("Leadership", ability_level(character, "Leadership")),
+        ("Leadership", effective_ability(character, "Leadership")),
     ]
     parts += [THREATS[key] for key in chosen]
     if miracle_lately:

@@ -15,7 +15,7 @@ from .markup import escape
 from .models import Character, Saga
 from .rules import dice
 from .rules import selling as sl
-from .rules.scores import ability_level
+from .rules.scores import ability_words, effective_ability
 
 TITLE = "Sell Finished Goods"
 HELP_ID = "sell-finished-goods"
@@ -32,13 +32,13 @@ def _important(values: dict[str, Any]) -> bool:
 
 def sell_fields(character: Character) -> list[DialogField]:
     presence = character.characteristics.presence
-    bargain = ability_level(character, "Bargain")
+    bargain_shown = ability_words(character, "Bargain")
     return [
         DialogField(
             "bargaining",
             "Their bargaining",
             "info",
-            f"Presence {presence:+d} + Bargain {bargain} = "
+            f"Presence {presence:+d} + Bargain {bargain_shown} = "
             f"{sl.bargain_total(character)}",
         ),
         DialogField(
@@ -194,7 +194,7 @@ def _sale_roll(
     customer's roll, the higher winning (City & Guild p. 75)."""
     terms = (
         ("Presence", character.characteristics.presence),
-        ("Bargain", ability_level(character, "Bargain")),
+        ("Bargain", effective_ability(character, "Bargain")),
     )
     then = outcome.removeprefix("A botch: ").removesuffix(".")
     then = then[:1].lower() + then[1:]

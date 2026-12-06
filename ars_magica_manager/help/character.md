@@ -1415,6 +1415,8 @@ price for them in pence, and the customer.
 - **A typical customer**: Presence + Bargain + a simple die against 9.
   Making it sells for 10% over the standard price, and each point over 9
   another 10%, at most 50% over. Missing it sells at the standard price.
+  Puissant Bargain adds its 2 here and against an important customer
+  (DE p. 105).
 - **An important character or another player**: Presence + Bargain + a
   stress die against their Communication + Bargain + a stress die. Type
   their roll. Each point you win by is 10% more, and each you lose by 10%
@@ -1479,7 +1481,7 @@ Each is written in the apothecary's Diary.
   Perception + Profession + a stress die against 9, a month's search.
   - Area Lore where they search lowers the Ease Factor, and so does each
     assistant. They may have no more assistants than their Leadership,
-    each with Profession: Apothecary 1 or Area Lore 2.
+    Puissant included (DE p. 105), each with Profession: Apothecary 1 or Area Lore 2.
   - Inhospitable ground is +1, barren +3 and winter +2.
   - A finding spell such as Hunt for the Wild Herb is -3.
 
@@ -1789,7 +1791,8 @@ chapter's Faith.
   Lore against the same. Nothing is kept.
 - **Invoke a Broken Oath**: made by the injured party, back where the oath
   was sworn (p. 48). It's Communication + Charm + a simple die, +6 if Styx
-  was named in the oath, against 15 + a simple die. Heard, the spirit that
+  was named in the oath, against 15 + a simple die. Puissant Charm adds
+  its 2 (DE p. 105). Heard, the spirit that
   witnessed the oath punishes the oath-breaker with a Flaw. It's a Minor
   one, or a Major one from an entity of Might 40 or more. Choose the
   oath-breaker and a malediction, and a heard oath lays it on their sheet.
@@ -1823,7 +1826,8 @@ chapter's Faith.
   God's aid for an icon of Christ (pp. 133-134). Veneration takes an hour of
   contemplation. In an
   emergency it takes a Fatigue level and Presence + Concentration + a
-  stress die against 15. The saint's miracle comes when the saint decides.
+  stress die against 15, Puissant Concentration adding its 2 (DE p. 105).
+  The saint's miracle comes when the saint decides.
 - **A Mother's Curse**: any Mediterranean mother may curse her child, for
   a good reason (p. 136). It's the Lesser Malediction: A Mother's Curse, -3
   to every roll in one military, academic or professional area of the
@@ -1851,7 +1855,8 @@ acts of piety:
   Sundered Eagle, The Contested Isle or The Cradle and the Crescent in
   play. It's a heartfelt request for a miracle, once a day (RoP: The
   Divine p. 87). Roll Communication + Charm + the modifiers + a simple die,
-  against 15 + the storyguide's simple die.
+  against 15 + the storyguide's simple die. Puissant Charm adds its 2
+  (DE p. 105).
   - **Modifiers**: at the saint's tomb +1, a Divine aura its level, the
     feast day +3, a pilgrimage in the saint's honour within the year +2, a
     donation now +1 to +3 or none within a year -3, imminent peril +2, True
@@ -1887,7 +1892,8 @@ acts of piety:
   saint may be chosen. A threat, or a later miracle from the saint, takes
   them off the list.
   - **The roll**: Presence + Leadership + the threats + a stress die,
-    against 9 + a fifth of the saint's Divine Might.
+    against 9 + a fifth of the saint's Divine Might. Puissant Leadership
+    adds its 2 (DE p. 105).
   - **Threats**: exposing the bones +1, defiling the relics +2, berating
     the saint before others +1, barring others from the saint +3, imminent
     peril +1. A miracle this month is -20, and an unfamiliar saint -15.
@@ -2175,7 +2181,8 @@ The roll is a stress die + Communication + Dominion Lore. 9 gives +1, 15
 +2, and 24 +3, to every roll in the scene clearly made toward the aim
 named, spellcasting too. It lasts until one fails or the scene ends. A 0
 rolls three botch dice, and a botch is divine disfavour: struck dumb,
-blind or clumsy until penance.
+blind or clumsy until penance. Puissant Dominion Lore adds its 2 (DE
+p. 105).
 
 Tick **For their followers too** to ask it for those in the character's
 spiritual care, and they and the one praying gain the bonus. With the
@@ -2394,7 +2401,7 @@ While the saga allows entered dice, **Dice** offers I'll roll it, at a Session t
 
 Anyone who works for Labor Points can **put money into the business**. The pounds come from the silver on Personal Gear, and buy Labor Points at the money table read the other way, 9 for a quarter of the year's income (p. 40; Errata p. 56). A trader can also invest (pp. 110-114). That's anyone with the Merchant, Merchant Adventurer, Factor, Capo, Partner or Redcap Virtue.
 
-- **Charity.** The Labor Points given are lost. Each season's worth given, over the years, is an experience point in the Reputation you name. Having given at least 1 x the Wealth Multiplier in the past year, the trader can call a crowd of the people it helps. It's (Communication + Leadership) x that Reputation x 1 for an urban merchant, 2 for a local carrier, 3 for a merchant adventurer, 4 for a factor and 5 for a capo. A week's notice brings twice as many. This Season shows the crowd.
+- **Charity.** The Labor Points given are lost. Each season's worth given, over the years, is an experience point in the Reputation you name. Having given at least 1 x the Wealth Multiplier in the past year, the trader can call a crowd of the people it helps. It's (Communication + Leadership) x that Reputation x 1 for an urban merchant, 2 for a local carrier, 3 for a merchant adventurer, 4 for a factor and 5 for a capo. A week's notice brings twice as many. This Season shows the crowd. Puissant Leadership adds its 2 (DE p. 105).
 - **Commodity speculation.** At least 10 Labor Points are stored as goods and kept. They pay 1 a year for every 10, each Winter from the next year, with a guard for each half season's worth invested. **End an investment** takes them back, or loses them to the story events that burned the warehouse.
 - **Drawings.** A sumptuous item of hand-tool size or smaller for each 1 x the Wealth Multiplier.
 - **Introduction agent.** Two seasons' worth put in, three back in Winter two years on. The junior merchant owes the trader a Favor until then. Spend the season introducing them.
@@ -2405,8 +2412,8 @@ Anyone who works for Labor Points can **put money into the business**. The pound
 Each kind of merchant has investments of its own, also open to the richer kinds:
 
 - A local carrier's **season smuggling**, (Intelligence + Intrigue) x the Wealth Multiplier (p. 117), or **sponsoring smugglers**, a season's worth each Winter beside their own work.
-- A factor's **change of government**, (Communication + Intrigue) x the Wealth Multiplier and a minor political figure's Favor (p. 122). Or **young talent**, (Communication + Leadership) x the Wealth Multiplier and a Favor for each 10, rounded up (p. 128).
-- A capo's **lavish party**, a simple die (a party is no stressful moment, DE p. 7) + a Characteristic + the theme's Ability + a point a pound spent, at most their Intrigue. It gives a Favor for each 5, rounded up (p. 129), and the pounds come from their silver.
+- A factor's **change of government**, (Communication + Intrigue) x the Wealth Multiplier and a minor political figure's Favor (p. 122). Or **young talent**, (Communication + Leadership) x the Wealth Multiplier and a Favor for each 10, rounded up (p. 128). In each, a Puissant Ability adds its 2 before the multiplier (DE p. 105).
+- A capo's **lavish party**, a simple die (a party is no stressful moment, DE p. 7) + a Characteristic + the theme's Ability + a point a pound spent, at most their Intrigue, Puissant included (DE p. 105). It gives a Favor for each 5, rounded up (p. 129), and the pounds come from their silver.
 
 Investments that are time, not points, take a season, so plan it as a Merchant venture. Each is written in the Diary. An investment costing more than the character's Labor Points is refused.
 
@@ -2489,8 +2496,8 @@ A character's other identities (Houses of Hermes: Societates pp. 87-90). The sec
   - Questioned, its Disguise roll's Ease Factor falls by the Reputation. With those it sees regularly, The Gift's penalty falls by as much.
   - A role needing a Minor Social Status Virtue costs a Minor Story Flaw's obligations. A Major one costs a Major Story Flaw's and doesn't last. One needing other Virtues can't be built.
   - Unused, it keeps its Reputation as many years as its score, then loses a point a year.
-- **A persona** is a whole different person of the Persona Ability, one for each point of it.
-  - Changing into one is a round's concentration and Stamina + Persona against 9.
+- **A persona** is a whole different person of the Persona Ability, one for each point of it, Puissant's 2 included (DE p. 105).
+  - Changing into one is a round's concentration and Stamina + Persona against 9, Puissant adding its 2.
   - Each persona has a Reputation of 1 when it's made. Every xp put into Persona after that goes to every persona's Reputation too (p. 90).
 
 **Disguise Roll**, a button on Covers, rolls a deep cover's Disguise roll, or a talk with someone in disguise ([Disguise Roll](help:disguise-roll)). A cover is defended when, say, a suspicious priest questions it or it covers a comrade's slip. Untick **Convincing someone of it** for the roll that first establishes it (HoH:S p. 88). The result is shown, not kept.
@@ -2502,6 +2509,7 @@ A deep cover's two rolls (Houses of Hermes: Societates pp. 87-88). The Definitiv
 
 - **The Disguise roll** is Intelligence + Guile + stress die against an Ease Factor of 9 + the modifiers that apply. While the cover is defended rather than established, its Reputation comes off the Ease Factor. The modifiers are a change of social status +3, a minor alteration in appearance +1 or a major one +3, a change of sex +6, and minimal preparation +3 or none +6.
 - **Talking with someone** in disguise is Presence + Guile + stress die against their Intelligence + Folk Ken + stress die. It's a social roll, so The Gift's penalty counts.
+- In each roll, a Puissant Guile, Folk Ken or Persona adds its 2 (DE p. 105).
 
 The app rolls the dice. While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn, the other's too (see [Who rolls the dice](help:entered-dice)). Nothing is changed, and the form shows whether the cover holds.
 
@@ -2608,7 +2616,7 @@ Most hedge Arts, and Accelerated Abilities such as the vitkir's runes, advance o
 
 **The app works out:** the score from the XP, and the XP the next score needs, shown as score and then XP over the next total (Ars Magica Definitive Edition, Chapter 3: Characters, Advancement Table). When a Virtue or Flaw gives a fixed bonus or penalty, such as Puissant, the score used follows in brackets.
 
-**Puissant (Ability)** adds 2 whenever the Ability is used, in every roll and total. It doesn't count when the character learns the Ability (reading, practice, being taught), teaches it or writes about it, nor for a prerequisite such as "needs a score of 1" (Definitive Edition p. 105). An Ability the character has no score in is used as if its score were 0, so Puissant still adds 2, unless the book asterisks it (such as Magic Theory) or it is Supernatural: those can't be used without a score, and give nothing (p. 157). One the character holds at 0, such as a Supernatural Ability a Virtue grants, is used at 0 and takes Puissant. A matching specialty adds 1 on top.
+**Puissant (Ability)** adds 2 whenever the Ability is used, in every roll and total. That includes the social, agent and political rolls, such as Charm in an invocation, Bargain in a sale, Guile in a disguise or a law in court, and the limits a score sets, such as how many agents Intrigue or Leadership allow, an apothecary's assistants or the personae Persona allows. A line that spells the roll out writes the score as "Charm 3+2". It doesn't count when the character learns the Ability (reading, practice, being taught), teaches it or writes about it, nor for a prerequisite such as "needs a score of 1" (Definitive Edition p. 105). An Ability the character has no score in is used as if its score were 0, so Puissant still adds 2, unless the book asterisks it (such as Magic Theory) or it is Supernatural: those can't be used without a score, and give nothing (p. 157). One the character holds at 0, such as a Supernatural Ability a Virtue grants, is used at 0 and takes Puissant. A matching specialty adds 1 on top.
 
 While the XP is typed, the form shows the score it buys and the total XP the next score needs ("Latin: Score 2 · Score 3 at 30 xp").
 
@@ -3912,7 +3920,8 @@ already that magus's apprentice (DE p. 270), whom the storyguide names.
 
 **An argument over a folio** (Bonisagus, TL p. 23): Presence + Leadership,
 or Communication + Artes Liberales, + House Acclaim + a stress die. It's
-against the other magus's total, and the higher wins.
+against the other magus's total, and the higher wins. A Puissant
+Leadership or Artes Liberales adds its 2 (DE p. 105).
 
 **Trianoma's cipher** (TL p. 21): a day's work, Intelligence + Latin +
 stress die. It decodes when higher than 6 + the author's Communication +
@@ -4631,6 +4640,7 @@ them, and the rolls to impress them and to set them a task.
 
 **The limit.** A character can keep 2 x (Presence + the higher of Intrigue
 or Leadership - the Gift's social penalty) agents, at least 1 (p. 22).
+A Puissant Intrigue or Leadership counts its 2 (DE p. 105).
 Only recruited agents count against it, their resistance worn to nothing.
 The people still being won show as a separate number beside it. The count
 turns red past the limit. Beside it is the **Agency experience** not yet
@@ -4688,7 +4698,8 @@ sin (p. 25). Paying comes out of the silver the character carries.
 
 **Setting a task** needs an agent with a Bond of +1 or more. Roll a stress
 die + Communication + Charm, Intrigue or Leadership as suits the request,
-+ Bond - the Gift's penalty. The Ease Factor is:
++ Bond - the Gift's penalty, Puissant adding its 2 (DE p. 105). The Ease
+Factor is:
 
 - 3, 6 or 9 for the task
 - +1 for within a few days, or +3 for within a day
@@ -4901,7 +4912,8 @@ against the grade's Ease Factor:
 - Priest 12, Church Lore
 - a bishop is elected (p. 33).
 
-Church Lore is the sheet's Organization Lore: Church.
+Church Lore is the sheet's Organization Lore: Church. A Puissant Ability
+adds its 2, written "Church Lore 3+2" (DE p. 105).
 
 **Toward Priest** (p. 35). A priest must be 25, freeborn, legitimate,
 sound of body and mind and educated for their office. They need a
@@ -5015,7 +5027,8 @@ Choose the book's example it's most like, or type the Ease Factor (p. 47):
 **Petition Total** (p. 46). A letter is Communication + Church Lore. A
 scribe's Communication + Church Lore may stand in (type their name and
 total), and The Gift doesn't apply. An audience is Presence + Church Lore,
-and The Gift's penalty applies. Then add:
+and The Gift's penalty applies. Puissant Church Lore adds its 2 (DE
+p. 105). Then add:
 
 - many testify +1, magical evidence +1, a holy vision +3, miracles +6
 - the highest clergy support, once: +1 a priest or deacon, +3 a senior

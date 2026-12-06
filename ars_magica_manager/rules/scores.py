@@ -218,6 +218,12 @@ def score_words(score: int, bonus: int) -> str:
     return f"{score}{bonus:+d}" if bonus else str(score)
 
 
+def ability_words(character: HasAbilities, name: str) -> str:
+    """An Ability's value in use as a line writes it: "3+2" with Puissant,
+    else "3"."""
+    return score_words(*ability_score(character, name))
+
+
 def ability_line(character: HasAbilities, name: str, source: str) -> Line:
     """A breakdown line for an Ability's value in use, named "Bargain 3+2"
     when a fixed bonus counts, else just "Bargain"."""

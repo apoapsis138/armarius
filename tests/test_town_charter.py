@@ -378,7 +378,7 @@ def test_the_court_roll_is_communication_and_law_against_six():
     saga = _saga()
     plea = town_court.plea(saga, {"arguer": "leandro", "law": "civil"})
     assert (plea.total, plea.ease) == (5, 6)
-    assert plea.logic == 2  # Civil Law weighs Artes Liberales
+    assert plea.logic == "2"  # Civil Law weighs Artes Liberales
     assert town_court.plea(saga, {"arguer": "leandro", "law": "common"}).logic is None
 
 
