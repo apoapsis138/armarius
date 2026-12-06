@@ -1,0 +1,1 @@
+**A Major Verditius Inner Mystery is no longer refused below Lore 5.** Houses of Hermes: Mystery Cults only advises Verditius Cult Lore 5 before a Major Inner Mystery, so the Initiation now goes ahead and its season notes the advice. The Lore 3 every Inner Mystery needs is still a must.
