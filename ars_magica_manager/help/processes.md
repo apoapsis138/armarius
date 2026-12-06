@@ -1015,7 +1015,7 @@ The aging is then played once, with every face you gave. Cancelling any table le
 
 The last step has **Move to In Play**. It lists every check that doesn't pass and asks before moving the record.
 
-A covenant with Build Points left over is told how many. Moving it to In Play turns them into Mythic Pounds in its Wealth, 10 pounds for each Build Point, the rate money is bought at (Covenants p. 56). The books don't say what becomes of unspent Build Points. Without bought money a covenant starts with no significant cash (Covenants p. 56). So turning them into money is the app's own rule, at the rate Covenants gives for buying a starting reserve. To keep the covenant poor, go back and spend them first.
+A covenant with Build Points left over is told how many. Moving it to In Play turns them into Mythic Pounds in its Wealth, 10 pounds for each Build Point, the rate money is bought at (Covenants p. 56). The books don't say what becomes of unspent Build Points. Without bought money a covenant starts with no significant cash. So turning them into money is the app's own rule, at the rate Covenants gives for buying a starting reserve. To keep the covenant poor, go back and spend them first.
 
 Checks never stop an edit. If the saga has **Enforce creation rules strictly** turned on in its settings, a record that breaks a rule it must follow stays In Creation until that's fixed. Advice never stops it.
 

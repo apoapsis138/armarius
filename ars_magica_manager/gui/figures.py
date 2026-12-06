@@ -946,6 +946,7 @@ class SeasonSeal(Seal):
         self, saga: Saga, season: Season | Literal[""], tooltip: str, p: Palette
     ) -> None:
         super().__init__("", season, p["label"], tooltip, p)
+        self.setAccessibleName(tooltip if season else "No covenant season")
         self.saga = saga
         self.season: Season | Literal[""] = season
 

@@ -207,7 +207,7 @@ The rules each step checks, with their book pages, are in [Steps and their marks
 8. **Boons & Hooks: balance them.** Add a Boon adds a Boon and Add a Hook adds a Hook. Edit edits the chosen one and Remove removes it. The step shows the chosen one's rules, and the Boon and Hook points, which should balance.
 9. **Tie a resource Hook to its source.** A Contested, Indiscreet or Dwindling Resource Hook is about one of the covenant's vis or income sources. Edit on it chooses which, and that source is then marked Contested or Dwindling. That can wait until the source exists.
 10. **Review Interests.** Edit Interests turns off what the covenant will never take up, such as its Manors or its Ships, leaving them off the sheet. Everything starts on, and you can change them at any time as its interests grow (see [Interests](help:interests)).
-11. **Review.** It lists every step that still has a check open, and the Build Points tally. **Add the baseline's people** puts the grogs and other covenfolk the baseline gives for free among the covenant's inhabitants (DE p. 179).
+11. **Review.** It lists every step that still has a check open, and the Build Points tally. **Add the baseline's people** puts the grogs and other covenfolk the baseline gives for free in the covenant's **Covenfolk** chapter (DE p. 179).
 
 The covenant's [Build chapter](help:tab-cov-build) shows the same Build Points.
 
