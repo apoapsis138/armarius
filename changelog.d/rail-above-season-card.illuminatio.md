@@ -1,0 +1,1 @@
+**Every chapter above the season card.** The Advance Season card at the foot of the chapters is slimmer and lies flat in a gilt frame, its medallion beside the date. The chapters always end above it: on a shorter window their rows sit closer together so they all show, and only past that do they scroll.

@@ -14,7 +14,8 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QPoint, QRect
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF
+from PySide6.QtGui import QPainterPath
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -185,22 +186,82 @@ def test_the_window_switches_only_when_it_crosses_800_px(app, monkeypatch):
     assert not page.header.compact
 
 
-def test_the_season_panel_is_one_line_when_compact(app):
+def test_the_season_card_is_the_same_on_a_short_window(app):
+    """The card keeps one look at every height: a short window draws the
+    header compact, not the card."""
     window = _window(app, 1366, 768)
     window.show_character("char1")
     _settle(app)
     panel = window.season_panel
     assert isinstance(panel, SeasonPanel)
-    assert panel.compact
-    assert panel.date.text().endswith("· Advance")
-    assert panel.words.isHidden()
-    medallion, date = panel.medallion.geometry(), panel.date.geometry()
-    assert date.left() >= medallion.right()
-    assert date.top() < medallion.bottom()
+    short = (panel.size(), panel.date.text(), panel.medallion.radius)
+    assert not panel.words.isHidden()
+    assert panel.date.text() == "Spring 1220"
     window.resize(1366, 900)
     _settle(app)
-    assert not panel.compact
-    assert not panel.words.isHidden()
+    assert (panel.size(), panel.date.text(), panel.medallion.radius) == short
+
+
+@pytest.mark.parametrize("height", [768, 900])
+def test_the_season_card_keeps_its_words_clear_of_the_corners(app, height):
+    """The date's letters and the medallion's disc lie clear of the card's
+    corner flourishes (Scriptorum's: a curl, and a bracket with a dot at
+    each end of its arms, as style/flourish.py draws them)."""
+    window = _window(app, 1366, height)
+    window.show_character("char1")
+    _settle(app)
+    panel = window.season_panel
+    assert isinstance(panel, SeasonPanel)
+    marks = _corner_marks(panel)
+    medallion = panel.medallion
+    disc = QPainterPath()
+    disc.addEllipse(
+        QPointF(medallion.geometry().center()), medallion.radius, medallion.radius
+    )
+    date = panel.date
+    cap = date.fontMetrics().capHeight()
+    letters = QRectF(
+        date.x(), date.geometry().center().y() - cap / 2, date.width(), cap
+    )
+    for mark in marks:
+        assert not disc.intersects(mark), (mark, disc.boundingRect())
+        assert not mark.intersects(letters), (mark, letters)
+
+
+def _corner_marks(panel: SeasonPanel) -> list[QRectF]:
+    """Where the card's corner flourishes are drawn, each corner as its
+    curl and its bracket's two arms (with their dots)."""
+    edge = panel.CORNER_INSET + 3  # flourish.py draws 3 inside its rect
+    arm = edge + panel.FLOURISH + 3.2
+    w, h = panel.width(), panel.height()
+    marks: list[QRectF] = []
+    for left in (True, False):
+        for top in (True, False):
+            parts = [
+                QRectF(0, 0, edge + 9, edge + 9),
+                QRectF(0, edge - 1, arm, 2.2),
+                QRectF(edge - 1, 0, 2.2, arm),
+            ]
+            for part in parts:
+                x = part.x() if left else w - part.x() - part.width()
+                y = part.y() if top else h - part.y() - part.height()
+                marks.append(QRectF(x, y, part.width(), part.height()))
+    return marks
+
+
+def test_the_full_season_card_is_slim(app):
+    """Full, the card is the medallion beside the date, with the words
+    Advance Season under them."""
+    window = _window(app, 1366, 900)
+    window.show_character("char1")
+    _settle(app)
+    panel = window.season_panel
+    assert isinstance(panel, SeasonPanel)
+    medallion, date = panel.medallion.geometry(), panel.date.geometry()
+    words = panel.words.geometry()
+    assert date.left() >= medallion.right()
+    assert date.top() < medallion.bottom()
+    assert words.top() >= max(date.bottom(), medallion.bottom())
 
 
 def test_compact_keeps_the_header_inside_the_page(app):
@@ -261,12 +322,58 @@ def test_a_label_past_the_widest_rail_is_cut_short_with_a_tooltip(app):
     assert codex.rail.item(0).toolTip() == ""
 
 
-def test_the_character_rail_shows_every_chapter_at_1366x768(app):
-    window = _window(app, 1366, 768)
+def _tallest_rail(app, height: int) -> Codex:
+    """A magus's sheet, whose rail has the most chapters, `height` high."""
+    window = _window(app, 1366, height)
     window.show_character("char1")
     _settle(app)
     codex = _codex(window)
+    assert codex.rail.count() >= 11, "the tallest rail is a magus's"
+    foot = window.season_panel
+    assert foot is not None
+    rail_foot = codex.rail.mapTo(codex.side, QPoint(0, codex.rail.height())).y()
+    assert rail_foot <= foot.mapTo(codex.side, QPoint(0, 0)).y(), "under the card"
+    return codex
+
+
+def test_the_tallest_rail_shows_every_chapter_above_the_season_card(app):
+    """From 900 high up, every chapter shows without scrolling."""
+    codex = _tallest_rail(app, 900)
     assert _rail_rows_shown(codex.rail) == codex.chapters()
+
+
+@pytest.mark.parametrize("height", [768, 800, 850, 950, 1000])
+def test_a_rail_scrolls_only_once_its_rows_are_short(app, height):
+    """Whatever the window's height, the rail never scrolls rows it could
+    have shown by drawing them short; what is still too many scrolls
+    within the rail, above the card."""
+    codex = _tallest_rail(app, height)
+    if codex.rail.verticalScrollBar().maximum() > 0:
+        assert codex.short_rows()
+
+
+def test_resizing_restyles_the_rail_only_when_its_rows_change(app, monkeypatch):
+    """The rail is restyled when its rows go short or full, not on every
+    resize of the window."""
+    codex = _tallest_rail(app, 1100)
+    styled: list[bool] = []
+    restyle = codex._style_rail
+    monkeypatch.setattr(
+        codex, "_style_rail", lambda: (styled.append(True), restyle())[1]
+    )
+    window = codex.window()
+    for height in (1080, 1060, 1040):
+        window.resize(1366, height)
+        _settle(app)
+    assert styled == []
+
+
+def test_a_tall_window_draws_the_rail_rows_at_full_height(app):
+    window = _window(app, 1366, 1100)
+    window.show_character("char1")
+    _settle(app)
+    codex = _codex(window)
+    assert not codex.short_rows()
 
 
 def test_compact_draws_the_seals_and_dials_short(app):

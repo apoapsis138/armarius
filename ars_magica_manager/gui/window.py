@@ -2317,23 +2317,15 @@ class MainWindow(QMainWindow):
         return next((f for f in saga.familiars if f.id == familiar_id), None)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
-        """Crossing COMPACT_BELOW switches the page's header and the season
-        panel between compact and full; a resize that crosses nothing
-        lays nothing out again."""
+        """Crossing COMPACT_BELOW switches the page's header between
+        compact and full; a resize that crosses nothing lays nothing out
+        again."""
         super().resizeEvent(event)
         compact = self.height() < COMPACT_BELOW
         if compact == self.compact:
             return
         self.compact = compact
-        page = self.page()
-        _make_compact(page, compact)
-        # The panel at the foot of the page on show (an older page's went
-        # with it).
-        codex = getattr(page, "codex", None)
-        foot = codex.foot if isinstance(codex, Codex) else None
-        if isinstance(codex, Codex) and isinstance(foot, SeasonPanel):
-            foot.set_compact(compact)
-            codex.fit_rail()
+        _make_compact(self.page(), compact)
 
     def _show(self, page: QWidget, turned: bool) -> None:
         """Put `page` in place of the one on show. A record's page opened
@@ -2524,9 +2516,7 @@ class MainWindow(QMainWindow):
             and self.trail[-1].kind != WORKSHEET
             and viewing.offers("advance_season")
         ):
-            self.season_panel = SeasonPanel(
-                saga, self.palette_, self.advance_season, compact=self.compact
-            )
+            self.season_panel = SeasonPanel(saga, self.palette_, self.advance_season)
             codex.set_foot(self.season_panel)
         else:
             self.season_panel = None

@@ -119,6 +119,16 @@ def test_the_saga_page_opens_the_seasons_kept(app):
     assert page.chapters() == [AHEAD, NEEDS_YOU, "Spring 1220 (2 people)"]
 
 
+def test_the_season_card_lies_flat_and_says_what_it_does(app):
+    """The card has no shadow lifting it off the page, as nothing else in
+    the app stands up so; its tooltip says what a click does."""
+    window = _window(everything_saga())
+    panel = window.season_panel
+    assert panel is not None
+    assert panel.graphicsEffect() is None
+    assert panel.toolTip() == "Advance Season: end Spring 1220 and move the saga on"
+
+
 def test_advance_season_is_under_the_chapters_but_not_on_a_worksheet(app):
     from ars_magica_manager import creation
 
