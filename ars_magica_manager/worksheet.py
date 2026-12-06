@@ -707,9 +707,9 @@ def xp_list(
     spends: bool = True,
 ) -> StepList:
     """An xp step's list: Add spends the step's pool xp, Edit changes the
-    chosen spend, Delete takes it back. A step whose Arts and Abilities
-    are typed in its table and grid has no Add, nor has one with `spends`
-    False."""
+    chosen spend, Delete takes it back. A table step has no Add (its
+    Abilities, and on a grid step its Arts, are typed there), nor has one
+    with `spends` False."""
     return StepList(
         XP_HEADER,
         rows

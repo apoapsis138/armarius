@@ -101,3 +101,36 @@ def test_two_spends_on_one_art_are_saved_as_one():
     assert ("Mentem", 10, "") in _entries(magus, "apprenticeship")
     assert len([e for e in _entries(magus, "apprenticeship") if e[0] == "Mentem"]) == 1
     assert _art_xp(magus, "Mentem") == 10
+
+
+def test_an_affinitys_untouched_spends_are_kept_apart():
+    # The sample magus has an Affinity with Creo: half again, rounded up on
+    # each spend, so 5 and 5 give 16 where one 10 would give 15.
+    _saga, magus = _magus_in_creation()
+    creation.spend_creation_xp(magus, CreationXp("apprenticeship", "Creo", 5))
+    creation.spend_creation_xp(magus, CreationXp("apprenticeship", "Creo", 5))
+    had = _art_xp(magus, "Creo")
+    sa.save(magus, "apprenticeship", {"Ignem": 10}, {})
+    assert _art_xp(magus, "Creo") == had
+    assert [e for e in _entries(magus, "apprenticeship") if e[0] == "Creo"] == [
+        ("Creo", 5, ""),
+        ("Creo", 5, ""),
+        ("Creo", 36, ""),
+    ]
+
+
+def test_only_apprenticeship_and_years_past_gauntlet_have_the_grid():
+    # An old save's Art spend on Later Life stays in the step's list.
+    _saga, magus = _magus_in_creation()
+    creation.spend_creation_xp(magus, CreationXp("later_life", "Vim", 5))
+    assert sa.art_grid(magus, "later_life") is None
+
+
+def test_before_is_never_below_nothing():
+    # The sheet's xp lowered by hand below what the worksheet gave.
+    _saga, magus = _magus_in_creation()
+    creation.spend_creation_xp(magus, CreationXp("gauntlet", "Vim", 20))
+    magus.arts["vim"].xp = 5
+    grid = sa.art_grid(magus, "gauntlet")
+    assert grid is not None
+    assert next(r for r in grid.rows() if r.name == "Vim").before == 0

@@ -45,7 +45,8 @@ from .widgets import serif, table_view, text
 MOST_XP = 999
 #: The narrowest an xp box's column is, so three figures and the arrows fit.
 BOX_WIDTH = 80
-#: An Art's box: three groups share the row, so narrower (G1's).
+#: An Art's box: three groups share the row, so it is as narrow as three
+#: figures and the arrows allow in the grid's own font.
 ART_BOX_WIDTH = 64
 
 HINT = (
@@ -57,7 +58,7 @@ ARTS_HINT = (
     "Type this step's xp beside each Art and Ability; the scores and points "
     "left change as you go. Earlier steps' xp is changed on their own steps."
 )
-#: The hint on a step whose grid shows each Art's xp before it (G1).
+#: The hint on a step whose grid shows each Art's xp before it.
 BEFORE_HINT = (
     "Type the xp these years gave under Add; Before is what the Art already "
     "had, changed on its own step."
@@ -233,30 +234,31 @@ class AbilitiesTable(QWidget):
 
     def _build_grid(self) -> dict[str, int]:
         """The Arts grid from the saved character and what was typed, in
-        three groups side by side (G1): an Art, on Years past Gauntlet what
-        it had Before, its box, its Score. Gives each Art's saved xp."""
+        three groups side by side: an Art, on Years past Gauntlet what it
+        had Before, its box, its Score. Gives each Art's saved xp."""
         arts = sa.art_grid(self.character, self.step)
         self._art_boxes.clear()
         self._art_places.clear()
         if arts is None:
             return {}
-        before = ["Before"] if arts.before else []
-        self._art_width = width = 3 + len(before)
+
+        def group_cells(name: str, before: str, box: str, score: str) -> list[str]:
+            # Before only where the step shows it.
+            return [name, before, box, score] if arts.before else [name, box, score]
+
         box_title = "Add" if arts.before else "Xp"
         columns = [
             words
             for group in arts.groups
-            for words in (group.title, *before, box_title, "Score")
+            for words in group_cells(group.title, "Before", box_title, "Score")
         ]
+        self._art_width = width = len(columns) // len(arts.groups)
         cells = [
             [
                 cell
                 for group in arts.groups
-                for cell in (
-                    escape(group.rows[r].name),
-                    *([str(group.rows[r].before or "")] if arts.before else []),
-                    "",
-                    "",
+                for cell in group_cells(
+                    escape(group.rows[r].name), str(group.rows[r].before or ""), "", ""
                 )
             ]
             for r in range(len(arts.groups[0].rows))
@@ -267,9 +269,12 @@ class AbilitiesTable(QWidget):
         model = view.model()
         for g, group in enumerate(arts.groups):
             first = g * width
-            # Each Art's name whole; the groups share the room left after
-            # their Scores, so they stand apart as G1 drew them.
-            header.setSectionResizeMode(first, QHeaderView.ResizeMode.ResizeToContents)
+            # Each Art's name and Before whole; the groups share the room
+            # left after their Scores, so they stand apart.
+            for fitted in range(first, first + width - 2):
+                header.setSectionResizeMode(
+                    fitted, QHeaderView.ResizeMode.ResizeToContents
+                )
             header.setSectionResizeMode(
                 first + width - 1, QHeaderView.ResizeMode.Stretch
             )
@@ -281,7 +286,9 @@ class AbilitiesTable(QWidget):
             view.setColumnWidth(first + width - 2, ART_BOX_WIDTH)
         view.selectionModel().currentChanged.connect(
             lambda index, _previous, groups=arts.groups: (
-                self._art_chosen(groups[index.column() // width].rows[index.row()].name)
+                self._inspect_target(
+                    groups[index.column() // width].rows[index.row()].name
+                )
                 if index.isValid()
                 else None
             )
@@ -420,9 +427,9 @@ class AbilitiesTable(QWidget):
         return now.total
 
     def _chosen(self, index: int) -> None:
-        self._art_chosen(self._rows[index])
+        self._inspect_target(self._rows[index])
 
-    def _art_chosen(self, name: str) -> None:
+    def _inspect_target(self, name: str) -> None:
         self.inspect(name, ws.xp_details(self.saga, self.character, name))
 
     # The buttons.

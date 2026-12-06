@@ -209,5 +209,18 @@ def test_the_grid_fits_a_1366_by_768_window(app: QApplication):
     table.art_box("Vim").setValue(60)
     app.processEvents()
     assert table.grid.horizontalScrollBar().maximum() == 0
-    assert table.art_box("Creo").width() >= 50
+    window.close()
+
+
+def test_an_art_box_shows_three_figures(app: QApplication):
+    window, _magus = _open("gauntlet")
+    window.resize(1366, 768)
+    window.show()
+    app.processEvents()
+    box = _table(window).art_box("Creo")
+    box.setValue(120)
+    app.processEvents()
+    line = box.lineEdit()
+    # The widest three figures fit beside the arrows.
+    assert line.fontMetrics().horizontalAdvance("999") < line.width()
     window.close()
