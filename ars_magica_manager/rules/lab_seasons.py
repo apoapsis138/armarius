@@ -1265,7 +1265,7 @@ def _taming(
 ) -> tuple[list[str], LabWork | None]:
     """Hermetic taming (Realms of Power: Magic): the creature housed in the
     lab; Rego + its Form Lab Total (+ Animal Handling + Animal Ken) - its
-    Might each season, until the points reach its Might."""
+    Might each season, until the points exceed its Might (DE p. 384)."""
     if not plan.title.strip():
         return ["Name the creature."], None
     if not plan.form:
@@ -1328,7 +1328,7 @@ def _taming(
         might,
         points_before=before,
         points_gained=gained,
-        finished=before + gained >= might,
+        finished=supplement_work.tames(before + gained, might),
     )
     more = supplement_work.more_tamed(
         gained, might, sum(lab.ability_score(magus, "Animal Handling"))

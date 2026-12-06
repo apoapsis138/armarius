@@ -130,6 +130,20 @@ def test_taming_an_animal():
     assert wulf.progress[0].points == 0 + 4 - 2  # Int + Handling - Might
 
 
+def test_taming_points_must_exceed_the_might():
+    """2 points on a Might 2 beast don't tame it; 3 on Might 2 do (DE p. 384)."""
+    level = _plan(
+        "tame_animal", subject="ability:Animal Handling", title="Grey", book_level=2
+    )
+    wulf = _run(_saga(), level)
+    assert wulf.progress[0].points == 2 and not wulf.progress[0].done
+    lower = _plan(
+        "tame_animal", subject="ability:Animal Handling", title="Grey", book_level=1
+    )
+    wulf = _run(_saga(), lower)
+    assert wulf.progress[0].points == 3 and wulf.progress[0].done
+
+
 def test_a_formula_needs_five_xp():
     wulf = _run(
         _saga(),

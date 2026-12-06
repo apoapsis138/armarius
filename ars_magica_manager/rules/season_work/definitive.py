@@ -70,11 +70,19 @@ def master_of_creatures(character: Character) -> str | None:
     return None
 
 
+def tames(points: int, might: int) -> bool:
+    """Whether taming points tame a creature: they must exceed its Might,
+    at least 1 (DE p. 384, which comes before HP p. 135's "equal or
+    exceed")."""
+    return points > max(1, might)
+
+
 def more_tamed(points: int, might: int, handling: int) -> int:
     """How many more creatures of the same species a season's points tame
     beside the first, when they are enough for one in a season: shared out,
-    at most the tamer's Animal Handling more (DE p. 384)."""
-    need = max(1, might)
+    each its share over its Might, at most the tamer's Animal Handling more
+    (DE p. 384)."""
+    need = max(1, might) + 1
     if points < need:
         return 0
     return min(handling, points // need - 1)

@@ -68,16 +68,18 @@ def test_new_creature_can_start_from_the_book():
 
 
 def test_points_enough_tame_more_of_the_same_kind():
-    assert supplement_work.more_tamed(9, 3, 5) == 2
-    assert supplement_work.more_tamed(9, 3, 1) == 1
-    assert supplement_work.more_tamed(2, 3, 5) == 0
+    # Each must have points over its Might 3 (DE p. 384): 4 apiece.
+    assert supplement_work.more_tamed(12, 3, 5) == 2
+    assert supplement_work.more_tamed(9, 3, 5) == 1
+    assert supplement_work.more_tamed(9, 3, 0) == 0
+    assert supplement_work.more_tamed(3, 3, 5) == 0
 
 
 def test_a_master_of_creatures_tames_with_magic_lore():
     tamer = Character(id="t", name="Ulf", type="companion")
     tamer.characteristics = Characteristics(intelligence=0)
     tamer.abilities = [
-        Ability("Magic Lore", xp=ability_xp(4)),
+        Ability("Magic Lore", xp=ability_xp(5)),
         Ability("Animal Handling", xp=ability_xp(3)),
     ]
     tamer.virtues_flaws = [
@@ -88,8 +90,9 @@ def test_a_master_of_creatures_tames_with_magic_lore():
     plan = SeasonPlan("t", 1220, "Spring", "tame_animal", title="Wolf", book_level=2)
     result = supplement_work.SupplementWork()
     supplement_work._tame_animal(saga, tamer, plan, None, result)
-    # Magic Lore 4 + Animal Handling 3 - Might 2 = 5.
-    assert result.progress == [("taming", "Wolf", 2, 5)]
+    # Magic Lore 5 + Animal Handling 3 - Might 2 = 6: 3 apiece (over Might 2),
+    # so two wolves.
+    assert result.progress == [("taming", "Wolf", 2, 6)]
     assert any("more of the same kind" in note for note in result.notes)
 
 

@@ -1,0 +1,1 @@
+**Taming must exceed the beast's Might.** A beast is tamed when its tamer's points exceed its Might, not when they reach it, and points shared among several beasts must exceed each one's Might (Definitive Edition p. 384). A taming already finished in a save stays finished. Reputation Award no longer offers a beast born in the menagerie as captured.

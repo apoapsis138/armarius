@@ -205,6 +205,27 @@ def test_hermetic_taming_until_the_points_reach_its_might():
     assert (text.text_kind, text.technique, text.form) == ("Other", "Rego", "Animal")
 
 
+def test_hermetic_taming_landing_on_its_might_isnt_done():
+    """Taming completes when the points exceed the Might (DE p. 384)."""
+    from ars_magica_manager.rules import lab_seasons as labs
+
+    saga = _saga()
+    magus = saga.character("m")
+    magus.arts["rego"] = ArtScore(xp=art_xp(8))
+    magus.arts["animal"] = ArtScore(xp=art_xp(6))
+    # 21 - Might 14 = 7 a season: 14 after two seasons isn't over 14.
+    plan = _plan(labs.TAMING, title="Grey Wolf", form="Animal", book_level=14)
+    seasons.plan_lab_work(saga, plan)
+    for season in ("Spring", "Summer"):
+        saga.current_season = season
+        _run(saga)
+    (record,) = magus.progress
+    assert record.points == 14 and not record.done
+    saga.current_season = "Autumn"
+    _run(saga)
+    assert record.done and record.points == 21
+
+
 # -- work() and roll() branch by branch -----------------------------
 
 

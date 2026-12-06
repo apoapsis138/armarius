@@ -1496,7 +1496,8 @@ suggestions (p. 138):
 
 - a point for every ten visitors
 - a point per magnitude of the Might of each beast captured this year
-  (ticked)
+  (ticked). A beast born in the menagerie wasn't captured, so it isn't
+  offered.
 - a point for a year past the menagerie's first
 - a point for each beast sold to another magus.
 
@@ -1541,7 +1542,8 @@ Choose who tames it.
 Plan saves a magus's or companion's season, worked out when the season is
 played. A grog plans no seasons, so a grog's season is kept at once.
 Points last only over consecutive seasons and stay with their tamer. The
-beast is tamed when they reach its Might. A young beast is tamed at its
+beast is tamed when they exceed its Might, at least 1 (DE p. 384). A young
+beast is tamed at its
 smaller Might (HP p. 134). Only a beast with Cunning can be tamed. An
 Intelligent one must be befriended (HP p. 135).
 
