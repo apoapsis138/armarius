@@ -38,7 +38,7 @@ from .. import catalog
 from ..models import Character, Saga, VirtueFlawInstance
 from . import childhood, dice, options
 from .creation_character import DEFAULT_APPRENTICESHIP_AGE, age
-from .scores import ability_level
+from .scores import ability_words, effective_ability
 
 SOURCE = (
     "Apprentices, Chapter Five: Adulescentia, Apprenticeship's End: The Gauntlet, "
@@ -166,7 +166,9 @@ def gauntlet_notes(saga: Saga, character: Character) -> list[str]:
 
 
 def roll_base(character: Character, ability: str) -> int:
-    return character.characteristics.intelligence + ability_level(character, ability)
+    return character.characteristics.intelligence + effective_ability(
+        character, ability
+    )
 
 
 @dataclass(frozen=True)
@@ -206,11 +208,12 @@ def pass_gauntlet(character: Character) -> list[str]:
     if HERMETIC_MAGUS not in _ids(character):
         character.virtues_flaws.append(VirtueFlawInstance(HERMETIC_MAGUS))
     character.type = "magus"
-    parma = ability_level(character, "Parma Magica")
+    parma = effective_ability(character, "Parma Magica")
+    words = ability_words(character, "Parma Magica")
     return [
         "Hermetic Magus replaces Apprentice: they swear the Oath of Hermes and "
         "are given Parma Magica's final key"
-        + (f" (Parma Magica {parma} now protects them)." if parma else "."),
+        + (f" (Parma Magica {words} now protects them)." if parma else "."),
     ]
 
 

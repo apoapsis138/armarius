@@ -23,7 +23,7 @@ Vituperation in place of Wizard's Twilight, sacrifice and profaning.
 from __future__ import annotations
 
 from ..models import Character
-from .scores import ability_level
+from .scores import effective_ability
 
 SOURCE = (
     "Realms of Power: The Infernal, Chapter Nine: Infernal Characters, "
@@ -56,7 +56,7 @@ def avoid_total(character: Character) -> int:
     """Stamina + Concentration + Confidence Score, before the stress die."""
     return (
         character.characteristics.stamina
-        + ability_level(character, "Concentration")
+        + effective_ability(character, "Concentration")
         + character.background.confidence_score
     )
 

@@ -32,7 +32,7 @@ from functools import cache
 
 from ..models import Character
 from . import holy_influence as holy
-from .scores import ability_level, learned_level
+from .scores import effective_ability, learned_level
 
 SOURCE = "Realms of Power: The Divine, Invoking God's Aid, pp. 41-42"
 BOOK = "RoP:D"
@@ -82,7 +82,7 @@ def total(character: Character, *, ceremony: bool = False, others: int = 0) -> i
     participant's Communication + Dominion Lore, before the die."""
     found = holy.aid_total(character)
     if ceremony:
-        found += ability_level(character, CEREMONY) + max(0, others)
+        found += effective_ability(character, CEREMONY) + max(0, others)
     return found
 
 

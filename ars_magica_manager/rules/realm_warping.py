@@ -105,7 +105,7 @@ from . import confidence, dice, faerie_sympathy, hybrid_magic, infernalists, mys
 from . import divine_state as ds
 from . import warping as warping_rules
 from .realms import home_aura
-from .scores import ability_level
+from .scores import effective_ability
 
 FAERIE_SOURCE = (
     "Realms of Power: Faerie, Homunculi Wizards, p. 118; Faerie Warping and "
@@ -433,8 +433,8 @@ def divine_ascent(
         notes.append("The holy character seeks the Ascent: no roll to avoid it.")
     else:
         focus = max(
-            ability_level(character, "Concentration"),
-            ability_level(character, "Meditation"),
+            effective_ability(character, "Concentration"),
+            effective_ability(character, "Meditation"),
         )
         mine = dice.stress_die(rng, 1, saga=saga)
         theirs = dice.stress_die(rng, 0, saga=saga).value
@@ -573,7 +573,7 @@ def faerie_calling(
     score = character.aging.warping_score
     act = CALLING_FACTOR * (score + gained)
     die = dice.stress_die(rng, 1, saga=saga)
-    total = stats.perception + ability_level(character, "Concentration") + die.value
+    total = stats.perception + effective_ability(character, "Concentration") + die.value
     rank = good_calling_rank(score, total)
     notes = [
         "Faerie Calling: dazed until the scene ends; to act, Perception + "

@@ -75,7 +75,7 @@ def guide_words(guide: cr.Guide | None) -> str:
 
 
 def _lore_words(character: Character, path: cr.Path | None) -> str:
-    lore = cr.cult_lore(character)
+    lore = cr.learned_lore(character)
     found = cr.next_station(character, path)
     if found is None:
         return str(lore)
@@ -267,7 +267,7 @@ def _guide_value(saga: Saga, character: Character) -> str:
 def guide_options(saga: Saga, character: Character) -> list[tuple[str, str]]:
     found = [
         (
-            f"{c.name} (Pre {c.characteristics.presence:+d}, Lore {cr.cult_lore(c)}"
+            f"{c.name} (Pre {c.characteristics.presence:+d}, Lore {cr.lore_words(c)}"
             + ("; not of the House" if not cr.is_criamon(c) else "")
             + ")",
             c.id,
@@ -530,7 +530,7 @@ def _station_entry(
         )
     elif nxt is not None and nxt[0] == place:
         needs = cr.lore_needed(place)
-        if cr.cult_lore(character) < needs:
+        if cr.learned_lore(character) < needs:
             when, tone = f"needs Lore {needs}", "text-warning"
         else:
             when, tone = "next", "text-success"

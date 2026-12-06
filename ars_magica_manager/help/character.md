@@ -1174,6 +1174,7 @@ rolled every day once its Crisis passes.
 
 A magus's **Form Bonus**, the Form's score / 5 rounded up, adds to Soak or
 to the roll resisting harm of its Form (Definitive Edition pp. 206-209).
+The score counts Puissant Art's +3 (p. 105).
 For an injury or a bruise, choose **What it comes from**:
 
 - fire or heat, or cold or ice: Ignem
@@ -2086,7 +2087,8 @@ it also offers **Spiritual Path** or **Monistic Revelation**.
   Arts.
 - **Monistic Revelation** (a monist's, after an Ascent, p. 24):
   Intelligence + Concentration + stress die against their Warping Score +
-  stress die, with no botch. The inspector shows the chance. Failing, the
+  stress die, with no botch, Concentration counting Puissant's +2 (DE p.
+  105). The inspector shows the chance. Failing, the
   Gloom comes as usual. Succeeding, they also choose one of these:
   - no mundane experience lost to this Gloom
   - a Minor Virtue (3 or more Warping Points) or a Major one (5 or more),
@@ -2180,7 +2182,7 @@ blind or clumsy until penance.
 Tick **For their followers too** to ask it for those in the character's
 spiritual care, and they and the one praying gain the bonus. With the
 Ceremony Ability the one praying leads them, adding it and each one's
-Communication + Dominion Lore.
+Communication + Dominion Lore. Ceremony counts Puissant's +2 (DE p. 105).
 
 **In battle**, God's aid is asked only against infidels or heretics, as
 the one praying sees them, or a supernatural menace not of the Divine. A
@@ -2202,7 +2204,8 @@ It's in the [Deeds chapter](help:tab-deeds) under Insight, for one with
 Font of Knowledge (DE p. 165; Antagonists p. 109).
 
 The roll is Intelligence + Font of Knowledge + stress die, against 6 + 3
-for each time they've drawn on it today, failures counted. Succeeding,
+for each time they've drawn on it today, failures counted, the Ability
+counting Puissant's +2 (DE p. 105). Succeeding,
 they attempt a task with the Ability they lack as if they had it at 2.
 Name the Ability, and how often they've drawn on it today. The inspector
 shows the chance, and the Diary the roll.
@@ -2906,7 +2909,7 @@ What the tradition does with its seasons, with the character's own totals.
 - **Advancement** says whether the tradition's Arts may be practised or studied from vis.
 - **Seasons of work** lists the tradition's own seasons, with the character's best Lab Total for each. A folk witch's brew counts Expert Potion Brewer, and binding a familiar uses only the Animal Ken Lab Total (HMRE pp. 35, 42).
 
-**The app works out:** the Opening Total, the Initiation Totals and the Lab Totals. Most Opening Totals are a Lab Total of Intelligence + an Ability + Arts + the aura. The elementalists' uses their highest Technique and lowest Form, and a vitki's their lowest rune. An Initiation Total is Presence + the tradition's Lore + the Script's bonus, or an elementalist's best Organization Lore.
+**The app works out:** the Opening Total, the Initiation Totals and the Lab Totals. Most Opening Totals are a Lab Total of Intelligence + an Ability + Arts + the aura. The elementalists' uses their highest Technique and lowest Form, and a vitki's their lowest rune. An Initiation Total is Presence + the tradition's Lore + the Script's bonus, or an elementalist's best Organization Lore, the Lore counting Puissant's +2 (DE p. 105).
 
 The seasons themselves are planned on This Season (see [Activities offered](help:plan-season-activities)). A hedge Initiation is an **Undergo an Initiation** season with the **Hedge Script** chosen, which brings its bonus. See [How to initiate a character into a Mystery](help:guide-initiation).
 
@@ -3002,7 +3005,7 @@ The section gives what sets it off and the rolls it calls for, with the characte
 
 An infernalist's **Vituperation** is worked out on their tradition's Warping (Realms of Power: The Infernal pp. 94-96). On 2 or more Warping Points at once, it's Stamina + Concentration + Confidence against Warping Score + the points + Hierarchy + the aura. Hierarchy is the infernalist's highest Infernal Reputation. Sacrifice adds +2 (an effigy) to +10 (an innocent) to an effect. Profaning a holy thing makes a pawn of Infernal vis for a Confidence Point.
 
-Two or more Warping Points at once roll the tradition's answer straight away, as Twilight is rolled for a magus, and write it in the Diary.
+Two or more Warping Points at once roll the tradition's answer straight away, as Twilight is rolled for a magus, and write it in the Diary. Each roll's Ability, and the Vim Form Bonus avoiding Twilight, counts Puissant (DE p. 105).
 
 - **Divine Ascent**, for a holy tradition's member or anyone with a holy Method or Power (Realms of Power: The Divine pp. 63-65). The roll is Presence + Concentration (or Meditation) + stress die against Warping Score + the points + True Faith + the aura + stress die. Only the character's own die can botch. Failing, they gain the margin in Warping Points more. They ascend for Warping Score + every point gained - True Faith days, at least 1, or months from Warping Score 6. The Diary gives what each of the three forms brings: Gloom, Form and Unity.
 - **Vituperation**, for an infernalist (Realms of Power: The Infernal p. 95). Failing, they're torn away as long as Twilight's table gives their Warping Score. The app writes the Aging roll they must make, adding their Warping Score. They gain a Confidence Point a Warping Point at once, unless they botched the avoidance roll. Once the ordeal is over, their Confidence Score rises by 1 if it's below their Warping Score or their Decrepitude. When it's already below the Warping Score, the Diary says so outright. Otherwise it says it depends on the Aging roll's Decrepitude, for you to change on the Character Info form.
@@ -3061,12 +3064,16 @@ The first recitation takes a season, and later ones 10 days less Ars Notoria, at
 
 Each point of Ars Notoria takes 3 off a Divine aura's penalty to casting the character's other magic. It shows on the Casting Score's aura line as "Ars Notoria". Lab Totals and Penetration take the whole penalty. While a Ring is in effect, a Divine aura gives no Warping (p. 100).
 
+Each Ability in these totals, and in the aura's relief, counts Puissant's +2 (DE p. 105).
+
 ## Jewish Mysticism
 <!-- help: jewish-mysticism -->
 
 - **Shinnui Shem** (RoP:D p. 141). Once a life, a season's renaming severs every Arcane Connection. It gives (simple die + Intelligence + Gematria + Understanding + book Quality + Dominion aura) / 5 to Aging Rolls until the next Aging Point.
 - **A golem** (pp. 142-143). A season shapes the clay. Then seasons of Intelligence + Kabbalah + Wonders + Ceremony bonus + Dominion aura against 30 bank the excess. Its Divine Might is the points + a stress die, at most 5 x the leader's Kabbalah. Its powers bank the same way against their level, up to its Might in magnitudes.
 - **Merkavah** (p. 144). Stamina + Merkavah + Adjuration + Ceremony + aura against the being's Might banks until the points exceed it. That wins its True Name, for +5 Penetration.
+
+Each Ability in these totals counts Puissant's +2 (DE p. 105).
 
 ## Solomonic Integration
 <!-- help: solomonic-integration -->
@@ -5490,7 +5497,8 @@ character with the Apprentice Social Status. Choose how it's decided:
 - **Played as a story**: the parens says whether the apprentice passed.
 - **Passed without a story**, once they've served their 15 years.
 - **Rolled**: Intelligence + an Ability fitting their House + stress die,
-  against 9. A botch means something dire happened.
+  against 9, the Ability counting Puissant's +2 (DE p. 105). A botch
+  means something dire happened.
 
 Failed, they spend another year as an apprentice. After three failures the
 Quaesitores set their Gauntlet. An apprentice kept more than 20 years is a

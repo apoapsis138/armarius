@@ -53,7 +53,7 @@ from .references import Fact
 from .rules import derived, dice, realms
 from .rules import hermetic_projects as hp
 from .rules import staged_projects as sp
-from .rules.scores import ability_level
+from .rules.scores import ability_words, effective_ability
 from .sections import STAGE_WORKS_SECTION, STAGED_SECTION, STAGED_STAGES_SECTION
 
 HP = sp.HP
@@ -994,7 +994,7 @@ def _traits_total(character: Character) -> int:
 
 
 def _lore(character: Character) -> tuple[str, int]:
-    scored = [(name, ability_level(character, name)) for name in LORES]
+    scored = [(name, effective_ability(character, name)) for name in LORES]
     return max(scored, key=lambda pair: pair[1])
 
 
@@ -1002,13 +1002,14 @@ def _player_roll(
     saga: Saga, character: Character, rng: random.Random
 ) -> tuple[int, bool, str]:
     aura, _realm = realms.present_aura(saga, character)
-    lore = ability_level(character, "Magic Lore")
+    lore = effective_ability(character, "Magic Lore")
     vim = derived.form_bonus(character, "Vim")
     die = dice.stress_die(rng, saga=saga)
     total = (0 if die.botched else die.value) + aura + lore + vim
     words = (
         f"their stress die {die.value}{' (a botch)' if die.botched else ''} + aura "
-        f"{aura} + Magic Lore {lore} + Vim Form Bonus {vim} = {total}"
+        f"{aura} + Magic Lore {ability_words(character, 'Magic Lore')} + Vim Form Bonus "
+        f"{vim} = {total}"
     )
     return total, die.botched, words
 
@@ -1020,7 +1021,7 @@ def _storyguide_roll(character: Character, rng: random.Random) -> tuple[int, str
     total = die.value + traits + lore
     words = (
         f"the storyguide's stress die {die.value} + their Personality Traits {traits} "
-        f"+ {lore_name} {lore} = {total}"
+        f"+ {lore_name} {ability_words(character, lore_name)} = {total}"
     )
     return total, lore_name, words
 

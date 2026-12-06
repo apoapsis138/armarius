@@ -55,7 +55,7 @@ from . import faerie_sympathy
 from . import hedge_effects as he
 from .casting import magnitude
 from .rounding import round_up
-from .scores import ability_level
+from .scores import learned_level
 
 SOURCE = (
     "Realms of Power: Faerie, Chapter Six: Faerie Wizardry, pp. 121-131; "
@@ -162,7 +162,8 @@ def enchantment_ease_factor(level: int) -> int:
 
 def evocation_vis_cap(evocation: int, power: int) -> int:
     """The most pawns Evocation lets a rite use: Evocation + the Power
-    (p. 123)."""
+    (p. 123), their plain scores, as a vis limit is a limit and not a
+    total Puissant raises (DE p. 105)."""
     return max(0, evocation) + max(0, power)
 
 
@@ -225,7 +226,7 @@ def _method_notes(
         ]
     if method == EVOCATION:
         cap = evocation_vis_cap(
-            ability_level(character, EVOCATION), ability_level(character, power)
+            learned_level(character, EVOCATION), learned_level(character, power)
         )
         return [
             f"a Warping or Confidence Point; vis +{EVOCATION_VIS} a pawn, up to "

@@ -81,7 +81,7 @@ from . import divine_state as ds
 from . import holy_influence
 from . import hybrid_magic as hybrid
 from . import pilgrimage as pil
-from .scores import ability_level, learned_level
+from .scores import effective_ability, learned_level
 from .theban_customs import pious
 
 SOURCE = (
@@ -459,7 +459,7 @@ def lore_realms(character: Character) -> list[str]:
 
 def integration_total(character: Character) -> int:
     """Intelligence + Concentration, before the stress die."""
-    return character.characteristics.intelligence + ability_level(
+    return character.characteristics.intelligence + effective_ability(
         character, CONCENTRATION
     )
 

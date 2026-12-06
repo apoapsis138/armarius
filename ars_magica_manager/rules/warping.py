@@ -35,7 +35,7 @@ from ..models import SEASONS, Character, ConstantEffect, Saga
 from ..models.character import AuraTime
 from . import dice, effects
 from .derived import form_bonus
-from .scores import ability_level, character_source
+from .scores import character_source, effective_ability
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Warping, pp. 389-391"
@@ -218,7 +218,7 @@ def twilight(
     from one event, already added to the character's Warping. With
     `enter`, the magus chooses Twilight and makes no avoidance roll."""
     a = character.aging
-    wisdom = ability_level(character, "Enigmatic Wisdom")
+    wisdom = effective_ability(character, "Enigmatic Wisdom")
     stats = character.characteristics
     vim = form_bonus(character, "Vim")
     notes: list[str] = []
@@ -229,7 +229,10 @@ def twilight(
         mine = dice.stress_die(rng, 1, saga=saga)
         theirs = dice.stress_die(rng, 0, saga=saga).value
         resist = (
-            stats.stamina + ability_level(character, "Concentration") + vim + mine.value
+            stats.stamina
+            + effective_ability(character, "Concentration")
+            + vim
+            + mine.value
         )
         against = a.warping_score + gained + wisdom + aura + theirs
         notes.append(

@@ -29,7 +29,7 @@ from dataclasses import dataclass, replace
 
 from ..models import Character, VirtueFlawDef, VirtueFlawInstance
 from . import faerie_sympathy
-from .scores import ability_level
+from .scores import effective_ability
 
 SOURCE = "Realms of Power: Faerie, Chapter Five: Faerie Blood and Charms, pp. 104-111"
 
@@ -231,6 +231,6 @@ def folk_charm_total(character: Character, aura: int = 0) -> int:
     Lore + the aura (p. 105)."""
     return (
         character.characteristics.intelligence
-        + ability_level(character, "Faerie Lore")
+        + effective_ability(character, "Faerie Lore")
         + aura
     )

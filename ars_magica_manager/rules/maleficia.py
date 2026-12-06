@@ -38,7 +38,7 @@ from dataclasses import dataclass
 from ..models import Character, TraditionDef, TraditionEffect
 from . import infernalists
 from .rounding import round_up
-from .scores import ability_level
+from .scores import learned_level
 
 SOURCE = "Realms of Power: The Infernal, Chapter Ten: The Maleficia, pp. 102-112; Errata p. 56"
 
@@ -84,7 +84,8 @@ def failure(total: int, level: int, hierarchy: int = 0) -> Failure:
 
 def vis_cap(incantation: int, power: int) -> int:
     """The most pawns of vis Incantation may use: Incantation + the Power
-    (p. 104)."""
+    (p. 104), their plain scores, as a vis limit is a limit and not a
+    total Puissant raises (DE p. 105)."""
     return max(0, incantation) + max(0, power)
 
 
@@ -121,7 +122,7 @@ def effect_notes(
         )
     elif method == INCANTATION:
         cap = vis_cap(
-            ability_level(character, INCANTATION), ability_level(character, power)
+            learned_level(character, INCANTATION), learned_level(character, power)
         )
         found.append(
             f"a Confidence Point, or a Warping Point for a fitting sin; vis +{VIS_BONUS} "

@@ -10,7 +10,7 @@ nothing on it."""
 from __future__ import annotations
 
 from ..models import Character
-from .scores import ability_level, learned_level
+from .scores import effective_ability, learned_level
 
 SOURCE = (
     "Ars Magica Definitive Edition, Font of Knowledge, pp. 82, 165; Antagonists p. 109"
@@ -36,7 +36,9 @@ def ease(uses_today: int) -> int:
 
 def total(character: Character) -> int:
     """Intelligence + Font of Knowledge, before the stress die."""
-    return character.characteristics.intelligence + ability_level(character, ABILITY)
+    return character.characteristics.intelligence + effective_ability(
+        character, ABILITY
+    )
 
 
 def untrained(character: Character, ability: str) -> bool:

@@ -1671,6 +1671,7 @@ chart's simple die, or a contest.
   Traits + their highest Dominion, Infernal or Faerie Lore. Equal or
   higher is a magic ghost, 3 higher a specter, 6 a shade, 9 an
   apparition. Lower is a ghost of that Lore's realm, and a botch none.
+  Each Lore, and the Vim Form Bonus, counts Puissant (DE p. 105).
 - An unGifted character's magic ghost is only ever a specter.
 
 Then it gives:
