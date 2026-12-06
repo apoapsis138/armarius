@@ -60,6 +60,14 @@ class Grid:
             if cell.strip()
         )
 
+    def names_by_key(self) -> list[str]:
+        """Each key's row named by its first cell, in key order ("" for a
+        key no row has), for the verbs of a list chosen by key."""
+        named = {
+            key: row[0] for key, row in zip(self.keys, self.rows) if key is not None
+        }
+        return [named.get(key, "") for key in range(max(named, default=-1) + 1)]
+
     def lines(self) -> list[tuple[int | None, str]]:
         """The grid as a list's rows (key, markup): a heading of the
         column titles, then each row padded into columns."""

@@ -7,6 +7,7 @@ tribunal_packages.LedgerCard."""
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from functools import partial
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
@@ -60,9 +61,11 @@ def ledger_rows(
     p: Palette,
     chooser: Chooser,
     on_choose: Callable[[int], None],
+    on_open: Callable[[int], None] | None = None,
 ) -> QWidget:
     """`cards` stacked as ledger entries; clicking one chooses its row for
-    the section's buttons, brackets it and calls `on_choose(row)`."""
+    the section's buttons, brackets it and calls `on_choose(row)`, and
+    double-clicking one calls `on_open(row)` when given."""
     body = QWidget()
     stack = QVBoxLayout(body)
     stack.setContentsMargins(0, 0, 0, 0)
@@ -75,6 +78,8 @@ def ledger_rows(
             on_choose(index)
 
         row.clicked = clicked
+        if on_open is not None:
+            row.double_clicked = partial(on_open, index)
         stack.addWidget(row)
 
     def mark(chosen: int | None) -> None:

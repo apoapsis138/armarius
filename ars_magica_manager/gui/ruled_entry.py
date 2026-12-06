@@ -1,5 +1,6 @@
 """The widget every ledger-style list shares: an entry ruled off on the page,
-clickable, bracketed when chosen (ornaments.ledger_entry). Each list's own
+clickable (and double-clickable, where its list opens what an entry
+names), bracketed when chosen (ornaments.ledger_entry). Each list's own
 entry class fills in what the entry says."""
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ class RuledEntry(QWidget):
         self.p = p
         self.chosen = False
         self.clicked: Callable[[], None] = lambda: None
+        self.double_clicked: Callable[[], None] = lambda: None
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def ruled_row(self) -> QHBoxLayout:
@@ -39,6 +41,10 @@ class RuledEntry(QWidget):
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self.clicked()
         super().mousePressEvent(event)
+
+    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
+        self.double_clicked()
+        super().mouseDoubleClickEvent(event)
 
     def paintEvent(self, _event: QPaintEvent) -> None:
         painter = QPainter(self)

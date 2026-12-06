@@ -44,6 +44,7 @@ from ..markup import escape
 from ..models import Book, Character, Saga, Tribunal
 from ..models.common import SEASONS
 from ..models.seasons import season_order
+from ..neighbour_lists import named_character
 from ..rules import great_library as gl
 from ..rules.library import can_read, lent
 from ..sections import (
@@ -1116,6 +1117,9 @@ LIBRARY_TAB = PackageTab(
             credit_ops,
             info=credit_info,
             cards=credit_cards,
+            opens=lambda saga, tribunal, row: named_character(
+                saga, ledgers(tribunal), row, "magus_id"
+            ),
         ),
         PackageList(
             LIBRARY_SEARCHES_SECTION,

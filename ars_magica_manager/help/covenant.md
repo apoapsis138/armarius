@@ -104,10 +104,11 @@ also shows the Build Points spent.
 ## Sketch
 <!-- help: tab-cov-sketch -->
 
-A Line or Sketch covenant opens here, beside its Diary. It shows who the
-covenant is in the saga (typed in its Edit), its magi and their votes,
-What Matters, its attitude to each player covenant, the favours owed and
-its links. A Line covenant has only its attitude, favours and links.
+A Line or Sketch covenant opens here, beside its Diary. It shows its
+magi and their votes, who the covenant is in the saga (typed in its
+Edit), What Matters, its attitude to each player covenant, the favours
+owed and its links. A Line covenant has only its attitude, favours and
+links.
 
 **You type:** its magi (a line or a sketch each), how many more are
 unnamed, What Matters, and each reason its attitude moved.
@@ -126,6 +127,8 @@ Edit.
 - **Edit** changes their name, House, detail and part in the saga.
 - **Delete** removes them from the saga, saying first what goes with
   them.
+- **Open** opens the chosen magus's page. Double-clicking a magus does
+  the same.
 
 Proxies are carried at each Tribunal meeting, not here.
 Click a magus to see their statblock in the inspector.
@@ -174,8 +177,9 @@ A neighbour's or place's links are cards on its
 **Delete** change them. A story's are its **Involves**, the records the
 story is about, shown the same way. Each of them lists the story under
 **In stories**, not under Linked from.
-**Open** opens the record the chosen link points at. A book or a
-possession has no page of its own to open.
+**Open** opens the record the chosen link points at, and so does
+double-clicking the link. A book or a possession has no page of its own
+to open.
 
 ### Connections
 <!-- help: section-connections -->
@@ -545,6 +549,10 @@ Click any figure or line and the Inspector shows its working and its
 rule. Money, for instance, lists each salary with its Loyalty points and
 what it does to Wages.
 
+In a list of people, **Open** opens the chosen person's character sheet,
+and so does double-clicking them. A list offers it once someone on it
+has a sheet; one added by hand has none to open.
+
 **You type:** the Loyalty choices (Equipment, Money, Pension,
 Familiarity, Actions and events, Magical Influence, and the Type of
 Governance when no Boon sets it), Other People, the Miscellaneous
@@ -837,7 +845,8 @@ their stay, their yearly fee and **This Year**. This Year is *Due* while
 this year's fee is owed, and *Paid* once it is. A sketch covenant lists
 them on its Overview, while it has any.
 **Edit** opens the chosen guest's stay. **Pay the Fee**, on a guest who
-owes this year's fee, takes it.
+owes this year's fee, takes it. **Open** opens the guest's page, and so
+does double-clicking them.
 
 **Pay the Fee** takes the year's vis from the guest's own, in the Art you
 choose, or takes their silver. It gives it to the covenant as Give does,
@@ -861,7 +870,8 @@ Assigning Seasons). It counts those in their Diary and those planned for
 the rest of the year. Each title counts how many are planned this season.
 The
 inspector
-shows the chosen person's plan in full, then each season ahead. People
+shows the chosen person's plan in full, then each season ahead. **Open**
+opens the chosen person's page, and so does double-clicking them. People
 marked departed in Inhabitants are left out.
 The Seasons chapter also draws a timeline of everyone's seasons below the
 lists. Click a season on it to read it in the inspector.
@@ -1344,7 +1354,8 @@ sees the Aegis without the buttons.
 Those invited into the Aegis since it was cast, each with the magus who
 gave them its token (**Given by**). The invited are natives, as those who
 took part are: the Aegis doesn't hinder their magic (DE p. 371). The
-covenant's printed record lists them too.
+covenant's printed record lists them too. **Open** opens the page of
+the one chosen, and so does double-clicking them.
 
 **Invite** gives someone a token. Choose who is invited, from the saga's
 characters who aren't native already, and who gives it, from the

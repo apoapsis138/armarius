@@ -75,7 +75,7 @@ def test_planning_from_the_covenants_seasons(app):
     window.open_covenant("cov1")
     open_chapter(window.page(), "Seasons")
     controls = section_buttons(window.page(), "Magi")
-    assert list(controls) == ["Plan", "Clear"]
+    assert list(controls) == ["Plan", "Clear", "Open"]
     asked = answering(window, {"activity": "practice"})
     controls["Plan"].click()
     # Practice needs a subject: refused, nothing saved. The line above the

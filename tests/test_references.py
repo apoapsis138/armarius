@@ -160,12 +160,15 @@ def test_a_links_row_opens_the_record_it_points_at():
     crown = saga.neighbour("crown")
     assert crown is not None
     crown.links.append(Link("books", saga.books[0].id))
-    assert go_to_forms.opens(saga, crown, 0)
-    assert not go_to_forms.opens(saga, crown, 1)  # a book has no page
-    step = go_to_forms.open_link(saga, crown, 0)
+    linked = go_to_forms.link_record(saga, crown, 0)
+    book = go_to_forms.link_record(saga, crown, 1)
+    assert go_to_forms.openable(linked)
+    assert not go_to_forms.openable(book)  # a book has no page
+    step = go_to_forms.open_record(linked)
     assert isinstance(step, Act)
     assert step.apply() == Go(Ref("creatures", "aeolus", "Aeolus"))
-    assert isinstance(go_to_forms.open_link(saga, crown, 1), Refuse)
+    assert isinstance(go_to_forms.open_record(book), Refuse)
+    assert go_to_forms.link_record(saga, crown, 2) is None  # past the end
 
 
 def test_the_ruler_is_chosen_from_the_records_or_typed():

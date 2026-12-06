@@ -41,6 +41,7 @@ from ..form_spec import DialogField
 from ..grids import Grid
 from ..markup import escape
 from ..models import Character, Covenant, Saga, Tribunal
+from ..neighbour_lists import named_character
 from ..sections import OSTRACISM_SECTION
 from . import (
     PackageList,
@@ -361,7 +362,13 @@ ALPS = TribunalPackage(
             "tab-trib-ostracism",
             (
                 PackageList(
-                    OSTRACISM_SECTION, ostracism_title, ostracism_grid, ostracism_ops
+                    OSTRACISM_SECTION,
+                    ostracism_title,
+                    ostracism_grid,
+                    ostracism_ops,
+                    opens=lambda saga, tribunal, row: named_character(
+                        saga, ostracised(tribunal), row, "character_id"
+                    ),
                 ),
             ),
         ),

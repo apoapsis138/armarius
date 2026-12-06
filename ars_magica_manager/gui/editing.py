@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 
 from .. import actions, giving, seat, viewing
 from ..commands import Act, Command, Go, SectionOps
+from ..forms import go_to
 from ..models import Saga
 from ..references import Ref
 from .style.ornaments import FleuronRule
@@ -69,6 +70,57 @@ def follower(run: Run) -> Callable[[Ref], None]:
     """What a link to a record does: open it, through the window's steps
     (a commands.Go)."""
     return lambda found: run(Act(lambda: Go(found)))
+
+
+def open_verb(record_of: Callable[[int], object | None]) -> RowVerb:
+    """Open: the record the chosen row names (`record_of(row)`, None for a
+    row naming none), offered while it has a page the reader may open."""
+    return (
+        "Open",
+        "open",
+        lambda row: go_to.open_record(record_of(row)),
+        lambda row: go_to.openable(record_of(row)),
+    )
+
+
+def record_at(
+    records: Callable[[], Sequence[object]],
+) -> Callable[[int], object | None]:
+    """The record a row keyed by its place in `records()` names (None past
+    its end: one gone since the table was drawn), for open_verb."""
+
+    def record_of(row: int) -> object | None:
+        found = records()
+        return found[row] if 0 <= row < len(found) else None
+
+    return record_of
+
+
+def opener(
+    run: Run, record_of: Callable[[int], object | None]
+) -> Callable[[int], None]:
+    """What a double-click on a row does: open the record it names, as
+    open_verb's Open does; nothing for a row naming none."""
+
+    def open_row(row: int) -> None:
+        record = record_of(row)
+        if go_to.openable(record):
+            run(go_to.open_record(record))
+
+    return open_row
+
+
+def opening(
+    run: Run,
+    record_of: Callable[[int], object | None] | None,
+    more: Sequence[RowVerb] = (),
+) -> tuple[list[RowVerb], Callable[[int], None] | None]:
+    """A list's Open, when its rows name records (`record_of`, None for a
+    list whose rows name none): its row verbs, Open first, then `more`;
+    and what a double-click on a row does (opener), None when nothing."""
+    if record_of is None:
+        return list(more), None
+    return [open_verb(record_of), *more], opener(run, record_of)
 
 
 def give_verb(

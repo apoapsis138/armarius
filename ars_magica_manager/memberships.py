@@ -204,7 +204,15 @@ def member_ops(saga: Saga, faction: Neighbour) -> SectionOps:
     )
 
 
-MEMBERS = KindList(MEMBERS_SECTION, members_title, members_grid, member_ops)
+def member_record(saga: Saga, faction: Neighbour, row: int) -> Any | None:
+    """The record the roster's `row` names, for Open."""
+    found = roster(faction)
+    return record_of(saga, found[row]) if 0 <= row < len(found) else None
+
+
+MEMBERS = KindList(
+    MEMBERS_SECTION, members_title, members_grid, member_ops, opens=member_record
+)
 
 
 def members_fact(saga: Saga, faction: Neighbour) -> list[Fact]:

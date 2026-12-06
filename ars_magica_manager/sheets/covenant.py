@@ -11,7 +11,7 @@ markup.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from .. import (
@@ -44,6 +44,7 @@ from ..models import (
     LINE,
     POSSESSION_KINDS,
     Book,
+    Character,
     Covenant,
     CovenantDiaryEntry,
     IncomeSource,
@@ -299,13 +300,15 @@ def _table(
 
 @dataclass(frozen=True)
 class Group:
-    """One kind of inhabitant or possession: its title, its table and the
-    details of each row (markup), in the same order."""
+    """One kind of inhabitant or possession: its title, its table, the
+    details of each row (markup) and the character each row names (None:
+    none; empty: no row names one), in the same order."""
 
     kind: str
     title: str
     table: Table
     details: list[str]
+    records: list[Character | None] = field(default_factory=list)
 
 
 ARRIVING_KINDS = inh.ARRIVING_KINDS
@@ -395,6 +398,7 @@ def inhabitant_groups(saga: Saga, covenant: Covenant) -> list[Group]:
                     )
                     for e in entries
                 ],
+                [e.character for e in entries],
             )
         )
     return groups

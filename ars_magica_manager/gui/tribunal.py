@@ -69,7 +69,15 @@ from . import hall as gui_hall
 from . import marks, motion, print_sheet
 from .bookmark import with_bookmark
 from .character_sheet import TextBlock, secrets_chapter, section
-from .editing import Chooser, RowVerb, Run, empty_line, verb_buttons
+from .editing import (
+    Chooser,
+    RowVerb,
+    Run,
+    empty_line,
+    opening,
+    record_at,
+    verb_buttons,
+)
 from .figures import fact_grid, prose
 from .hall import GrandHall, OpeningCard
 from .ledger_rows import ledger_rows
@@ -380,12 +388,15 @@ class TribunalPage(QWidget):
 
     def _package_list(self, entry: tribunal_packages.PackageList) -> QWidget:
         """A package's list: ruled off as ledger entries when it gives them
-        as cards, else a table; the chosen row shows in the inspector."""
+        as cards, else a table; the chosen row shows in the inspector. A
+        list whose rows name a record opens it, by Open or a double-click."""
         saga, tribunal, p = self.saga, self.tribunal, self.p
         title = entry.section_title(saga, tribunal)
         grid = entry.grid(saga, tribunal)
         info = entry.info
         cards = entry.cards(saga, tribunal) if entry.cards is not None else []
+        named = entry.opens
+        opens = (lambda row: named(saga, tribunal, row)) if named is not None else None
 
         def inspect(row: int) -> None:
             if info is None or row >= len(grid.rows):
@@ -407,15 +418,13 @@ class TribunalPage(QWidget):
                 entry.section_id,
                 inspect if info is not None else None,
                 more=self._package_more(entry),
+                opens=opens,
             )
         chooser = Chooser()
-        body = ledger_rows(cards, p, chooser, inspect)
+        more, on_open = opening(self.run, opens, self._package_more(entry))
+        body = ledger_rows(cards, p, chooser, inspect, on_open)
         buttons = verb_buttons(
-            self.ops[entry.section_id],
-            chooser,
-            self.run,
-            p,
-            more=self._package_more(entry),
+            self.ops[entry.section_id], chooser, self.run, p, more=more
         )
         return section(title, p, body, buttons=buttons)
 
@@ -439,11 +448,18 @@ class TribunalPage(QWidget):
         section_id: str | None,
         on_choose: Callable[[int], None] | None = None,
         more: Sequence[RowVerb] = (),
+        opens: Callable[[int], object | None] | None = None,
     ) -> QWidget:
         """`grid` as a table under `title`, with its section's Add, Edit
-        and Delete (and `more`) acting on the row chosen."""
+        and Delete (and `more`) acting on the row chosen. Given `opens`
+        (the record a row names, None for none), Open follows them, on a
+        list with no section too, and a double-click on a row opens it."""
         p = self.p
         chooser = Chooser()
+        ops = self.ops[section_id] if section_id is not None else None
+        more, on_open = opening(self.run, opens, more)
+        if opens is not None and ops is None:
+            ops = SectionOps(rows=grid.names_by_key)
 
         def choose(row: int) -> None:
             chooser.choose(row)
@@ -458,14 +474,14 @@ class TribunalPage(QWidget):
                 self.codex.inspect(name, title, text, symbol)
 
         if grid.rows:
-            body = table_view(grid.table(), p, choose)
+            body = table_view(grid.table(), p, choose, on_open)
         elif section_id is not None:
             body = empty_line(self.ops[section_id], p, otherwise=grid.empty)
         else:
             body = _none(grid.empty, p)
         buttons = (
-            verb_buttons(self.ops[section_id], chooser, self.run, p, more=more)
-            if section_id is not None
+            verb_buttons(ops, chooser, self.run, p, more=more)
+            if ops is not None
             else []
         )
         return section(title, p, body, buttons=buttons)
@@ -561,12 +577,14 @@ class TribunalPage(QWidget):
                 tribunal_sheet.roster_grid(saga, t),
                 ROSTER_SECTION,
                 self._show_covenant,
+                opens=record_at(lambda: tribunals.covenants_of(saga, t)),
             ),
             self._grid(
                 tribunal_sheet.magi_title(saga, t),
                 tribunal_sheet.magi_grid(saga, t),
                 None,
                 self._show_magus,
+                opens=record_at(lambda: tribunal_sheet.magi_of_note(saga, t)),
             ),
         )
 

@@ -35,7 +35,7 @@ from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import BULLET, cant_add_title, escape
 from .models import Character, Neighbour, Saga, details_list
-from .neighbour_lists import KindList, KindTab, list_ops
+from .neighbour_lists import KindList, KindTab, list_ops, named_character
 from .rules import scores
 from .sections import GUILD_MEMBERS_SECTION, GUILDS_SECTION
 
@@ -560,7 +560,14 @@ GUILDS_TAB = KindTab(
             guilds_header,
         ),
         KindList(
-            GUILD_MEMBERS_SECTION, members_title, members_grid, member_ops, member_info
+            GUILD_MEMBERS_SECTION,
+            members_title,
+            members_grid,
+            member_ops,
+            member_info,
+            opens=lambda saga, n, row: named_character(
+                saga, members(n), row, "character_id"
+            ),
         ),
     ),
     icon="faction",

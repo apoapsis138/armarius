@@ -8,7 +8,7 @@ unchanged."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -16,7 +16,7 @@ from .commands import Command, Confirm, Form, SectionOps
 from .form_spec import DialogField
 from .grids import Grid
 from .markup import escape
-from .models import Neighbour, Saga, details_list
+from .models import Character, Neighbour, Saga, details_list
 from .references import Fact
 
 Entry = dict[str, Any]
@@ -74,6 +74,10 @@ class KindList:
     #: Its Add, Edit and Delete buttons' words on the desktop (an Aegis'
     #: Invited: Invite and Revoke).
     nouns: tuple[str, str, str] = ("Add", "Edit", "Delete")
+    #: The record a row (by its key) names, None for a row naming none:
+    #: the desktop's Open, and a double-click on the row, open it. None
+    #: for a list whose rows name no record.
+    opens: Callable[[Saga, Neighbour, int], object | None] | None = None
 
 
 @dataclass(frozen=True)
@@ -150,6 +154,16 @@ def tab_ops(saga: Saga, neighbour: Neighbour, tab: KindTab) -> dict[str, Section
             if block.edit is not None
         },
     }
+
+
+def named_character(
+    saga: Saga, entries: Sequence[Mapping[str, Any]], row: int, key: str
+) -> Character | None:
+    """The character the entry at `row` names under `key` (a KindList's
+    opens): None past the list's end, or for an entry naming none."""
+    if not 0 <= row < len(entries):
+        return None
+    return saga.character(cast(str | None, entries[row].get(key)))
 
 
 def block_ops(saga: Saga, neighbour: Neighbour, block: KindBlock) -> SectionOps:

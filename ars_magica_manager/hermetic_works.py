@@ -469,6 +469,15 @@ def invited_grid(saga: Saga, holder: Neighbour) -> Grid:
     )
 
 
+def invited_record(saga: Saga, holder: Neighbour, row: int) -> Character | None:
+    """The one invited at `row`, for Open."""
+    covenant = saga.covenant(holder.id)
+    invited = covenant.aegis_invited if covenant is not None else []
+    return (
+        saga.character(invited[row].character_id) if 0 <= row < len(invited) else None
+    )
+
+
 def invited_ops(saga: Saga, holder: Neighbour) -> SectionOps:
     """The Invited section's Invite and Revoke."""
     covenant = saga.covenant(holder.id)
@@ -490,6 +499,7 @@ INVITED_LIST = KindList(
     invited_grid,
     invited_ops,
     nouns=(INVITE, "", REVOKE),
+    opens=invited_record,
 )
 
 

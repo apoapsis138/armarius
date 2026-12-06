@@ -83,7 +83,8 @@ class PackageList:
     rows and its Add, Edit and Delete, and its More commands. `info`, if
     given, is a chosen row's details (markup) for the tab's details panel
     and the desktop's inspector; `cards`, the rows as the desktop rules
-    them off, in the grid's order (None: a table)."""
+    them off, in the grid's order (None: a table); `opens`, the record a
+    row names (None for none), for its Open and double-click."""
 
     section_id: str
     section_title: Callable[[Saga, Tribunal], str]
@@ -92,6 +93,7 @@ class PackageList:
     more: tuple[PackageVerb, ...] = ()
     info: Callable[[Saga, Tribunal, int], str] | None = None
     cards: Callable[[Saga, Tribunal], list[LedgerCard]] | None = None
+    opens: Callable[[Saga, Tribunal, int], object | None] | None = None
 
 
 @dataclass(frozen=True)

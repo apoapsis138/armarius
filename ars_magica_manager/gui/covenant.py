@@ -119,6 +119,8 @@ from .editing import (
     choose_cards,
     empty_line,
     give_verb,
+    opening,
+    record_at,
     verb_buttons,
 )
 from .figures import (
@@ -573,23 +575,25 @@ class CovenantPage(QWidget):
         return found
 
     def _sketch(self, covenant: Covenant) -> QWidget:
-        """A Line or Sketch covenant: who it is, its magi and their votes,
-        What Matters, and its attitude to each player covenant, the favours
-        owed, its links and its connections. A Line covenant has no magi or What Matters."""
+        """A Line or Sketch covenant: its arms, its magi and their votes
+        (straight after the arms, so long prose doesn't push them off the
+        screen), who it is, What Matters, and its attitude to each player
+        covenant, the favours owed, its links and its connections. A Line
+        covenant has no magi or What Matters."""
         p, saga = self.p, self.saga
         ops = self._table(covenant)
         summary = covenant.summary.strip()
-        parts: list[QWidget] = [
-            arms_section(covenant, p, self.run),
-            section(
-                "In the Saga",
-                p,
-                prose(summary, p)
-                if summary
-                else _none("Not written yet: edit the covenant to say.", p),
-            ),
-        ]
-        if covenant.detail != LINE:
+        parts: list[QWidget] = [arms_section(covenant, p, self.run)]
+        in_the_saga = section(
+            "In the Saga",
+            p,
+            prose(summary, p)
+            if summary
+            else _none("Not written yet: edit the covenant to say.", p),
+        )
+        if covenant.detail == LINE:
+            parts.append(in_the_saga)
+        else:
 
             def show(index: int) -> None:
                 magus = world.covenant_magi(saga, covenant)[index]
@@ -608,8 +612,10 @@ class CovenantPage(QWidget):
                     self.run,
                     empty="No magi written down.",
                     on_choose=show,
+                    opens=record_at(lambda: world.covenant_magi(saga, covenant)),
                 )
             )
+            parts.append(in_the_saga)
             parts.append(
                 section(
                     "What Matters",
@@ -890,8 +896,8 @@ class CovenantPage(QWidget):
 
     def _guests(self, covenant: Covenant) -> QWidget:
         """The magi staying at the covenant as its guests, with Edit (their
-        Stay as Guest) and Pay the Fee; the chosen one's terms go to the
-        inspector."""
+        Stay as Guest), Open and Pay the Fee; the chosen one's terms go to
+        the inspector, and a double-click opens them."""
         saga = self.saga
         grid = guest_stays.grid(saga, covenant)
 
@@ -910,6 +916,7 @@ class CovenantPage(QWidget):
             self.run,
             empty=grid.empty,
             on_choose=show,
+            opens=record_at(lambda: guest_stays.guests(saga, covenant)),
             more=[
                 (
                     guest_stays.PAY_TITLE,
@@ -949,10 +956,16 @@ class CovenantPage(QWidget):
         trail: Sequence[QWidget] = (),
     ) -> QWidget:
         """A table under its title; `lead` are buttons before its verbs,
-        `trail` after them."""
+        `trail` after them. A table one of whose rows names a character
+        has Open, and a double-click on such a row opens them."""
         p = self.p
         chooser = Chooser()
         column = 1 if group.kind == "purchases" else 0
+        more, on_open = opening(
+            self.run,
+            record_at(lambda: group.records) if any(group.records) else None,
+            more,
+        )
 
         def show(row: int) -> None:
             chooser.choose(row)
@@ -981,7 +994,7 @@ class CovenantPage(QWidget):
                 else empty_line(ops, p, otherwise="None recorded.")
             )
             return section(group.title, p, empty, buttons=buttons)
-        view = table_view(group.table, p, show)
+        view = table_view(group.table, p, show, on_open)
         self.tables[group.kind] = view
         return section(group.title, p, view, buttons=buttons)
 
@@ -1516,10 +1529,14 @@ class CovenantPage(QWidget):
 
     def _season_list(self, covenant: Covenant, kind: str, title: str) -> QWidget:
         """The covenant's people of `kind` and what each has planned this
-        season, with Plan and Clear for the one chosen."""
+        season, with Plan, Clear and Open for the one chosen; a
+        double-click opens them."""
         p, saga = self.p, self.saga
         people = seasons.covenant_people(saga, covenant, kind)
         chooser = Chooser()
+        more, on_open = opening(
+            self.run, record_at(lambda: seasons.covenant_people(saga, covenant, kind))
+        )
 
         def show(index: int) -> None:
             chooser.choose(index)
@@ -1535,13 +1552,16 @@ class CovenantPage(QWidget):
         return section(
             seasons.season_title(saga, covenant, kind, title),
             p,
-            table_view(table, p, show) if table.rows else _none("Nobody here.", p),
+            table_view(table, p, show, on_open)
+            if table.rows
+            else _none("Nobody here.", p),
             buttons=verb_buttons(
                 self._table(covenant)[f"section-cov-seasons-{kind}"],
                 chooser,
                 self.run,
                 p,
                 nouns=season_forms.COVENANT_NOUNS,
+                more=more,
             ),
         )
 
