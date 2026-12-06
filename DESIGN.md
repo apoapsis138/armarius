@@ -253,8 +253,8 @@ NOTICE.md. Never art from an image generator, nor its mockups.
   `gui/markup_html.py` reads the same names; named and hex colours appear
   only in the theme modules (`tests/test_theme_colours.py`).
 - **User text** goes through `markup.py` for escaping and emphasis.
-- **Name it, don't place it.** The text the app shows on a screen
-  (labels, hints, tooltips, empty states, a chapter's lines) never says
+- **Name it, don't place it.** The text the app shows (labels, hints,
+  tooltips, empty states, a chapter's lines, and the Help pages) never says
   where something else is on the screen: not "at the top of the window",
   "on the left" or "below". It names the control or chapter in the
   screen's own words ("**Advance Season** plays the season out").
