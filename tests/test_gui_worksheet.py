@@ -31,6 +31,7 @@ from ars_magica_manager.gui.forms import (
 )
 from ars_magica_manager.gui.manage import ModeToggle
 from ars_magica_manager.gui.pages import RecordHeader
+from ars_magica_manager.gui.step_abilities import AbilitiesTable
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.gui.worksheet import (
@@ -92,6 +93,24 @@ def _press(page: WorksheetPage, words: str) -> None:
     raise AssertionError(f"No button {words!r} on this step")
 
 
+def _abilities(window: MainWindow) -> AbilitiesTable:
+    """The Abilities table on the step on show."""
+    chapter = _worksheet(window).codex.pages.currentWidget()
+    assert chapter is not None
+    table = chapter.findChild(AbilitiesTable)
+    assert table is not None
+    return table
+
+
+def _press_in(table: AbilitiesTable, words: str) -> None:
+    """Click the table's button `words`."""
+    for button in table.findChildren(QPushButton):
+        if button.text().strip() == words:
+            button.click()
+            return
+    raise AssertionError(f"No button {words!r} under the table")
+
+
 def _new_companion(saga):
     character = creation.add_character(saga, "Brother Anselm", "companion", "cov1")
     character.background.year_born = saga.current_year - 25
@@ -120,9 +139,11 @@ def test_the_worksheet_spends_childhood_xp_and_takes_it_back(app):
     asked = answering(window, {"language": "German"})
     _press(page, "Native Language")
     assert isinstance(asked[0], FieldsDialog)
-    page = _worksheet(window)
-    asked = answering(window, {"target": "Brawl", "xp": "15"})
-    section_buttons(page, "Early Childhood")["Spend xp"].click()
+    # The step's Abilities are typed in its table, and saved together.
+    answering(window, {"target": "Brawl"})
+    _press_in(_abilities(window), "Add an Ability…")
+    _abilities(window).box("Brawl").setValue(15)
+    _press_in(_abilities(window), "Save")
     saved = storage.load_saga(saga.id).character(character.id)
     assert saved is not None
     assert [(x.step, x.target, x.xp) for x in saved.creation_xp] == [
@@ -132,11 +153,8 @@ def test_the_worksheet_spends_childhood_xp_and_takes_it_back(app):
     page = _worksheet(window)
     # The window stays on the step it was on.
     assert page.codex.rail.currentRow() == 3
-    _choose_row(page, "Early Childhood", 1)
-    assert "Brawl" in page.codex.inspector.title.text()
-    asked = answering(window, True)
-    section_buttons(page, "Early Childhood")["Take it back"].click()
-    assert isinstance(asked[0], ConfirmDialog)
+    _abilities(window).box("Brawl").setValue(0)
+    _press_in(_abilities(window), "Save")
     saved = storage.load_saga(saga.id).character(character.id)
     assert saved is not None
     assert [x.target for x in saved.creation_xp] == ["Living Language: German"]
@@ -292,13 +310,6 @@ def test_a_rows_verbs_are_greyed_out_where_they_cant_act(app):
     page = _worksheet(window)
     # The only row there is is the one they act on.
     assert section_buttons(page, "Early Childhood")["Change its xp"].isEnabled()
-    answering(window, {"target": "Brawl", "xp": "15"})
-    section_buttons(page, "Early Childhood")["Spend xp"].click()
-    page = _worksheet(window)
-    buttons = section_buttons(page, "Early Childhood")
-    assert not buttons["Change its xp"].isEnabled()
-    _choose_row(page, "Early Childhood", 0)
-    assert buttons["Change its xp"].isEnabled()
     # The Virtues step has no Edit: its rows are only removed.
     page.open_step("virtues_flaws")
     assert "Edit" not in section_buttons(page, "Virtues and Flaws")

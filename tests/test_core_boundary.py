@@ -300,6 +300,8 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
                 "where",
                 "worksheet",
                 "worksheet_feedback",
+                # A worksheet xp step's Abilities table and its one Save.
+                "step_abilities",
                 # Transylvania's meeting steps.
                 "transylvania_meeting",
                 # Normandy's Library and Provence's residency steps.

@@ -842,8 +842,11 @@ The page's header counts how many steps pass and sums up the checks ("2 warnings
 
 The rail gives each step's whole name, with its mark beside it. Click a step to show it. Its buttons sit beside its heading, and its checks are under **Creation Checks**. Clicking a row of the list shows its details in the inspector on the right.
 
-One button adds: **Add a Virtue** on Virtues and Flaws, with **Add a Flaw** beside it, or **Spend xp** on the xp steps. For the row last clicked, **Change its xp** and **Take it back** (or **Remove**) act on it, asking first.
-On an xp step each row shows the pool xp spent and the xp it gained. That's half again with an Affinity, rounded up on the whole spend. As you type, the Spend xp dialog shows what the pool xp gains, the score that buys and the pool xp the next score needs. It warns past the creation cap, and an Ability's Specialty can be given there too. Taking xp back always gives back the pool xp spent and takes off exactly what it gained. On the Later Life step, taking back a training package's row drops the whole package.
+One button adds: **Add a Virtue** on Virtues and Flaws, with **Add a Flaw** beside it, or **Spend xp** on Apprenticeship and the years past Gauntlet, for the Arts. For the row last clicked, **Change its xp** and **Take it back** (or **Remove**) act on it, asking first.
+
+**Abilities on an xp step.** Early Childhood, Later Life, Apprenticeship and the years past Gauntlet show a character's Abilities as one table under **Abilities: experience so far**. Each row is an Ability, with the xp each earlier step put in it (Early Childhood has the Native Language's 75 xp beside it), a box for this step's xp, the total, the score and its Specialty. Type in the boxes and the totals, scores, budget bars and the **Points** line under the table change as you go; a score that would change shows as "2 → 3". **Save** keeps every row at once, and **Undo changes** drops what was typed. **Add an Ability…** adds a row for an Ability not shown yet, which is kept once you Save. Over budget is saved all the same, marked ✘ in the Points line. Earlier steps' xp is changed on their own steps. Clicking a row shows the Ability's details in the inspector. The Arts are still spent with Spend xp, and **Experience So Far** under the table lists them.
+
+On an xp step each row of the list shows the pool xp spent and the xp it gained. That's half again with an Affinity, rounded up on the whole spend. As you type, the Spend xp dialog shows what the pool xp gains, the score that buys and the pool xp the next score needs. It warns past the creation cap, and an Ability's Specialty can be given there too. Taking xp back always gives back the pool xp spent and takes off exactly what it gained. On the Later Life step, taking back a training package's row drops the whole package.
 
 Each budget is also a bar that fills as it's spent: in the theme's marking colour while some is left, red once it's over, with the sums beside it.
 
@@ -879,7 +882,7 @@ Specialists bought with Build Points are checked too. Each one's score in the Ab
 
 **Later Life: parent's vocation** (Apprentices p. 14). From 6 to 14 a child may put xp in the Ability their same-sex parent earns a living by: a Craft or Profession, or a knight's Ride and Single Weapon. That holds even for an Ability of a type they couldn't otherwise learn, but their score stays at most half the parent's until 14. "Parent's vocation" on this step names the Ability and the parent's score.
 
-**The Gift's Supernatural Ability** (DE p. 64; Apprentices p. 13). A Gifted character who isn't a magus may put Later Life or Tradition Training xp in one Supernatural Ability without the Virtue for it. Spend xp offers them all, and "The Gift allows one Supernatural Ability without its Virtue" warns if there's more than one. A tradition's own Abilities don't count against the one.
+**The Gift's Supernatural Ability** (DE p. 64; Apprentices p. 13). A Gifted character who isn't a magus may put Later Life or Tradition Training xp in one Supernatural Ability without the Virtue for it. Add an Ability… offers them all, and "The Gift allows one Supernatural Ability without its Virtue" warns if there's more than one. A tradition's own Abilities don't count against the one.
 
 **Apprenticeship: standard apprenticeship model** (a saga option, with Apprentices in play). A magus still in apprenticeship has, for each year so far, 19 xp for the first 12 years, then 6 xp and 40 spell levels a year for the last 3. Xp may buy spell levels, and spell levels xp, one for one. A Skilled Parens gives 5 xp and 10 levels a year more, a Weak Parens as much less (Apprentices pp. 10, 14). Parma Magica, Magic Theory and Latin are only advice until Gauntlet. A magus past Gauntlet keeps the Definitive Edition's 240 xp and 120 levels.
 
@@ -942,7 +945,7 @@ Uninspirational can't be taken while Presence or Communication is above 0. **Fil
 
 **Finishing Touches.** Its list holds the character's Personality Traits and Reputations, each under its heading; choose one to Edit or Delete it, as on the character sheet. The review expects Confidence 1 with 3 points, or 2 with 5 for Self-Confident or Heroic Personality, and none for Low Self-Esteem.
 
-**Specialties.** Each step that spends xp on Abilities advises (☞) giving every Ability a specialization, Spell Mastery aside (DE p. 157). Spend xp's Specialty box sets it, and the check names any left blank.
+**Specialties.** Each step that spends xp on Abilities advises (☞) giving every Ability a specialization, Spell Mastery aside (DE p. 157). The Abilities table's Specialty box sets it, and the check names any left blank.
 
 **Virtues and Flaws that change creation** (Definitive Edition, Chapters Three to Five):
 

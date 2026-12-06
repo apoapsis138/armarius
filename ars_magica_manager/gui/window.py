@@ -855,6 +855,14 @@ class MainWindow(QMainWindow):
             return False, end
         return answered, end
 
+    def _pick(self, command: Command) -> object:
+        """Ask `command`'s steps, which save nothing (Add an Ability…):
+        what it picked, or None if it was cancelled."""
+        answered, end = run_steps(
+            command, self.palette_, self, self.ask, memory=self.picker_filters
+        )
+        return end.value if answered and isinstance(end, Picked) else None
+
     def _shelf_again(self) -> None:
         """Read the sagas again and show the shelf."""
         self.end_joined()
@@ -2197,6 +2205,7 @@ class MainWindow(QMainWindow):
                 played=lambda command: self.run(
                     command, lambda: self._finished(record.id)
                 ),
+                pick=self._pick,
             )
         character = record if isinstance(record, Character) else None
         if character is None:

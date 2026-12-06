@@ -174,11 +174,16 @@ def _ledger_order(character: Character, target: str) -> tuple[int, int, str]:
     return (0, 0, target)
 
 
-def ledger(character: Character, step: str) -> Table:
-    """Every Ability and Art the worksheet has put xp into: a column of
-    the xp each stage put in (this `step`'s first and in bold), then the
-    total it came to and the score it buys."""
-    entries = [x for x in character.creation_xp if x.step in ENTRY_STEPS]
+def ledger(character: Character, step: str, *, arts_only: bool = False) -> Table:
+    """Every Ability and Art the worksheet has put xp into (with
+    `arts_only`, the Arts: a step whose Abilities table shows its own): a
+    column of the xp each stage put in (this `step`'s first and in bold),
+    then the total it came to and the score it buys."""
+    entries = [
+        x
+        for x in character.creation_xp
+        if x.step in ENTRY_STEPS and (not arts_only or x.target in ARTS)
+    ]
     used = [s for s in ENTRY_STEPS if any(x.step == s for x in entries)]
     stages = ([step] if step in used else []) + [s for s in used if s != step]
     targets = sorted(

@@ -1,0 +1,221 @@
+"""The Abilities of a Creation Worksheet xp step as one table to type in:
+each Ability the stages so far have given xp, the xp each earlier stage
+put in (read-only), and this step's xp in a box. One save writes the step's
+entries for every row shown, one entry an Ability, replacing what the step
+spent on them before; the step's noted entries (the Native Language) and
+the other steps are left alone. Over budget is allowed: the meters say so.
+
+Pattern: Builder. `ability_table` builds the rows from the character, and
+`save` applies what was typed in one go (the desktop runs it as one Act,
+so a Remote seat sends it as one change).
+"""
+
+from __future__ import annotations
+
+import copy
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from . import creation
+from .commands import Act, Form, Picked
+from .forms import worksheet as wf
+from .markup import escape, problem
+from .models import Character, CreationXp
+from .rules import creation_later as later
+from .rules import creation_magus as magus
+from .rules import creation_xp as cx
+from .worksheet import ENTRY_STEPS
+from .worksheet_feedback import Meter
+
+#: How far into a life each stage is: a step shows the stages up to its own.
+_RANK = {
+    "childhood": 0,
+    "youth": 0,
+    "later_life": 1,
+    "package": 1,
+    "virtue": 1,
+    "free": 1,
+    "training": 2,
+    "apprenticeship": 2,
+    "gauntlet": 3,
+}
+
+#: Early Childhood's own read-only column: the Native Language's 75 xp.
+NATIVE_COLUMN = "native"
+
+
+def column_title(key: str) -> str:
+    """An earlier stage's column heading."""
+    return "Native Language" if key == NATIVE_COLUMN else ENTRY_STEPS[key]
+
+
+@dataclass(frozen=True)
+class AbilityRow:
+    """One Ability: the xp this step spent on it (its box), the xp each
+    earlier column gave it, and its Specialty."""
+
+    name: str
+    xp: int
+    earlier: dict[str, int] = field(default_factory=dict[str, int])
+    specialty: str = ""
+
+
+@dataclass(frozen=True)
+class AbilityTable:
+    step: str
+    #: The earlier columns, in order (ENTRY_STEPS keys, or NATIVE_COLUMN).
+    stages: list[str]
+    rows: list[AbilityRow]
+
+
+def _own(character: Character, step: str, target: str) -> list[CreationXp]:
+    """The step's unnoted entries on `target`: what its box writes."""
+    return [x for x in cx.entries(character, step) if x.target == target and not x.note]
+
+
+def _column(step: str, entry: CreationXp) -> str | None:
+    """The read-only column `entry` shows in on `step` (None: not shown)."""
+    if cx.is_art(entry.target) or entry.step not in _RANK:
+        return None
+    if entry.step == step:
+        return NATIVE_COLUMN if entry.note == cx.NATIVE else None
+    return entry.step if _RANK[entry.step] <= _RANK[step] else None
+
+
+def ability_table(
+    character: Character, step: str, added: Iterable[str] = ()
+) -> AbilityTable:
+    """The step's Abilities, by name: those the stages up to this one gave
+    xp, those on the sheet the worksheet never touched (from a Virtue, say),
+    and `added`."""
+    rank = _RANK[step]
+    worked = [x for x in character.creation_xp if x.step in _RANK]
+    names = {
+        x.target for x in worked if not cx.is_art(x.target) and _RANK[x.step] <= rank
+    }
+    touched = {x.target for x in worked}
+    names |= {a.name for a in character.abilities if a.name not in touched}
+    names |= set(added)
+    earlier: dict[str, dict[str, int]] = {}
+    for x in worked:
+        key = _column(step, x)
+        if key is not None:
+            cell = earlier.setdefault(x.target, {})
+            cell[key] = cell.get(key, 0) + creation.gained_xp(x)
+    used = {key for cells in earlier.values() for key in cells}
+    stages = [k for k in (NATIVE_COLUMN, *ENTRY_STEPS) if k in used]
+    specialties = {a.name: a.specialty or "" for a in character.abilities}
+    rows = [
+        AbilityRow(
+            name,
+            sum(x.xp for x in _own(character, step, name)),
+            earlier.get(name, {}),
+            specialties.get(name, ""),
+        )
+        for name in sorted(names)
+    ]
+    return AbilityTable(step, stages, rows)
+
+
+def save(
+    character: Character,
+    step: str,
+    typed: Mapping[str, int],
+    specialties: Mapping[str, str],
+) -> None:
+    """Write `typed` (Ability -> this step's xp, below 0 taken as 0) as the
+    step's one entry on each, and give the Abilities their `specialties`."""
+    for target, wanted in typed.items():
+        xp = max(0, wanted)
+        old = _own(character, step, target)
+        if len(old) == 1 and old[0].xp == xp:
+            continue
+        keep = old[0] if old and xp else None
+        for entry in old:
+            if entry is not keep:
+                creation.refund_creation_xp(character, entry)
+        if keep is not None:
+            creation.change_creation_xp(character, keep, target, xp)
+        elif xp:
+            creation.spend_creation_xp(character, CreationXp(step, target, xp))
+    for target, specialty in specialties.items():
+        creation.set_specialty(character, target, specialty)
+
+
+def save_command(
+    character: Character,
+    step: str,
+    typed: Mapping[str, int],
+    specialties: Mapping[str, str],
+) -> Act:
+    """The step's Save, as one command."""
+    typed, specialties = dict(typed), dict(specialties)
+    return Act(lambda: save(character, step, typed, specialties))
+
+
+#: A meter's unit as the points line says it.
+_UNIT_WORDS = {"levels": "spell levels"}
+
+
+def points_line(meters: Sequence[Meter]) -> str:
+    """ "Points: 180 of 240 xp, 60 left · 35 of 120 spell levels, 85
+    left" (what is left in bold), a budget that is over marked with the
+    app's ✘; budgets in the same unit are named, so the line says which is
+    which."""
+    units = [m.unit for m in meters]
+    parts = []
+    for meter in meters:
+        rest = f"{-meter.left} over" if meter.over else f"{meter.left} left"
+        unit = _UNIT_WORDS.get(meter.unit, meter.unit)
+        words = f"{meter.spent} of {meter.total} {unit}, [b]{rest}[/]"
+        if units.count(meter.unit) > 1:
+            words = f"{escape(meter.label)} {words}"
+        parts.append(problem(words) if meter.over else words)
+    return "[b]Points:[/] " + " · ".join(parts)
+
+
+#: What each table step's xp may buy (its Spend xp form's targets).
+_TARGETS: dict[str, Callable[[Character], Sequence[str]]] = {
+    "childhood": cx.childhood_targets,
+    "later_life": later.later_life_targets,
+    "apprenticeship": magus.targets,
+    "gauntlet": magus.gauntlet_targets,
+}
+
+
+def add_ability(character: Character, step: str) -> Form:
+    """Add an Ability…: an Ability the step's xp may buy that isn't a row
+    yet (a family, "Area Lore", asks which one). It ends with the name
+    picked and changes nothing: the row waits for Save."""
+    shown = {row.name for row in ability_table(character, step).rows}
+    targets = [
+        t for t in _TARGETS[step](character) if not cx.is_art(t) and t not in shown
+    ]
+
+    def missing(values: dict[str, Any]) -> str | None:
+        prefix = wf.family_prefix(values["target"] or "")
+        if prefix and not (values.get("detail") or "").strip():
+            return f"Say which {prefix.rstrip(': ')}."
+        return None
+
+    return Form(
+        "Add an Ability",
+        lambda: wf.creation_xp_fields(targets)[:2],
+        lambda values: Picked(wf.creation_xp_target(values)),
+        validate=missing,
+        save_label="Add",
+    )
+
+
+def preview(
+    character: Character,
+    step: str,
+    typed: Mapping[str, int],
+    specialties: Mapping[str, str],
+) -> Character:
+    """A copy of `character` as if `typed` were saved: its scores and the
+    step's meters as they would be."""
+    after = copy.deepcopy(character)
+    save(after, step, typed, specialties)
+    return after
