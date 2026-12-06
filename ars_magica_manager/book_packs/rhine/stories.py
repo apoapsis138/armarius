@@ -25,8 +25,9 @@ if TYPE_CHECKING:
     from . import Rhine
 
 S = Builder.stage
-#: A Tale's stage the book dates before 1220: it has happened.
-HISTORY = kind_named(TALE).came
+#: A Tale's stage the book dates before 1220 ships as Happened: it is
+#: history, not to come (St Georgen, GotF p. 63).
+HAPPENED = kind_named(TALE).came
 
 
 def build(rhine: Rhine) -> None:
@@ -313,7 +314,7 @@ def _black_forest(rhine: Rhine) -> None:
                 year=1208,
                 clues="Travellers find St Georgen in ruin, its monks hanging in dark vines.",
                 happened="The Order suspects Dankmar; the house is not refounded.",
-                outcome=HISTORY,
+                outcome=HAPPENED,
             ),
             S(
                 "The Tribunal declines to investigate",
@@ -321,7 +322,7 @@ def _black_forest(rhine: Rhine) -> None:
                 clues="Jiphella denies Dankmar's involvement; the vote is close.",
                 happened="The suspicion stays unanswered and the forest's power grows.",
                 otherwise="A new case brought at the next Tribunal reopens the question.",
-                outcome=HISTORY,
+                outcome=HAPPENED,
             ),
         ],
     )

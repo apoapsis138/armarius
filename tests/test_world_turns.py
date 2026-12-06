@@ -8,7 +8,14 @@ import random
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import place_events, stories, towns, world, world_turns
+from ars_magica_manager import (
+    attention,
+    place_events,
+    stories,
+    towns,
+    world,
+    world_turns,
+)
 from ars_magica_manager.commands import Confirm, Form
 from ars_magica_manager.forms import advance as advance_forms
 from ars_magica_manager.models import CovenantDiaryEntry, TreasuryEntry
@@ -66,9 +73,8 @@ def test_an_opportunitys_dated_stage_comes_as_missed():
 
 
 def test_a_stage_dated_before_the_year_isnt_offered():
-    # GotF p. 63: St Georgen's monks were found dead in 1208, long before
-    # a 1220 saga; the turn offers only the turning year's stages, and an
-    # older pending one stays in Needs You as overdue.
+    # A stage dated years before the turn (as a pack's history, or a story
+    # added late) isn't offered as coming; it stays in Needs You as overdue.
     saga = _winter()
     crown = saga.neighbour("crown")
     assert crown is not None
@@ -76,6 +82,8 @@ def test_a_stage_dated_before_the_year_isnt_offered():
     ford["year"], ford["season"] = 1208, "Summer"
     _found, texts = _review(saga)
     assert not any("The ford floods" in t for t in texts)
+    overdue = [i.title for i in attention.items(saga) if i.need == attention.OVERDUE]
+    assert "The Hollow Crown: The ford floods" in overdue
 
 
 def _apply(saga, found, **values):

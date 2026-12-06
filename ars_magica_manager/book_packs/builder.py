@@ -124,11 +124,15 @@ STAGE_WORDS = frozenset(key for k in STORY_KINDS.values() for key, _label in k.w
 
 def _in_words(story: str, kind: str, stage: dict[str, Any]) -> dict[str, Any]:
     """`stage` (`Builder.stage`) with only `kind`'s words: another kind's
-    left blank are dropped, one filled in is refused."""
+    left blank are dropped, one filled in is refused, as is an outcome
+    `kind` hasn't."""
     own = {key for key, _label in STORY_KINDS[kind].words}
     wrong = [k for k in STAGE_WORDS - own if stage.get(k)]
     if wrong:
         raise ValueError(f"{story}: a {kind}'s stage has no {', '.join(sorted(wrong))}")
+    outcome = stage.get("outcome")
+    if outcome and STORY_KINDS[kind].consequence(outcome) is None:
+        raise ValueError(f"{story}: a {kind}'s stage can't be {outcome}")
     return {k: v for k, v in stage.items() if k in own or k not in STAGE_WORDS}
 
 

@@ -291,7 +291,7 @@ def _places(saga: Saga, start: int, stop: int) -> list[Entry]:
 
 
 @register
-def _threats(saga: Saga, start: int, stop: int) -> list[Entry]:
+def _stories(saga: Saga, start: int, stop: int) -> list[Entry]:
     found = []
     for threat in saga.neighbours:
         if not stories.is_under_way(threat) or not stories.by_date(threat):

@@ -8,11 +8,18 @@ import json
 from dataclasses import asdict, replace
 from typing import Any
 
-from ars_magica_manager import book_packs, catalog, packs, sourcebooks, transfer
+from ars_magica_manager import (
+    book_packs,
+    catalog,
+    packs,
+    sourcebooks,
+    stories,
+    transfer,
+)
 from ars_magica_manager.book_packs import builder, overlays
 from ars_magica_manager.book_packs.generated import HERMETIC_LANGUAGES, LIVING
 from ars_magica_manager.forms import creation as creation_forms
-from ars_magica_manager.models import Character, Saga, season_order
+from ars_magica_manager.models import Character, Neighbour, Saga, season_order
 from ars_magica_manager.models.common import split_secrets
 from ars_magica_manager.rules import creation_access as access
 from ars_magica_manager.rules import creation_virtues
@@ -245,18 +252,19 @@ def test_no_shipped_story_holds_a_stage_from_before_its_saga_as_pending():
             by_tribunal[tribunal["name"]] = start
     for key, overlay in overlays.OVERLAYS.items():
         for s in transfer.read(overlays.path_of(overlay))[packs.OVERLAY]:
+            assert s["tribunal"] in by_tribunal, f"{key}: no pack for {s['tribunal']}"
             sagas.append((key, s["pack"]["saga"], by_tribunal[s["tribunal"]]))
     pending = []
     for key, saga, start in sagas:
-        for story in saga.get("neighbours") or []:
-            for stage in (story.get("details") or {}).get("stages") or []:
-                if stage.get("year") is None or stage.get("outcome"):
+        for raw in saga.get("neighbours") or []:
+            story = Neighbour.from_dict(raw)
+            for stage in stories.stages(story):
+                if stories.outcome_of(stage) != stories.PENDING:
                     continue
-                when = season_order(
-                    season=stage.get("season") or "", year=stage["year"]
-                )
-                if when < start:
-                    pending.append(f"{key}: {story['name']}: {stage['title']}")
+                # As Needs You dates it: a year alone is its Winter.
+                when = stories.comes(story, stage)
+                if when is not None and when < start:
+                    pending.append(f"{key}: {story.name}: {stage['title']}")
     assert not pending, pending
 
 

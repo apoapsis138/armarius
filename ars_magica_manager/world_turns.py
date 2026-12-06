@@ -417,7 +417,7 @@ def _places(saga: Saga, year: int, rng: random.Random) -> list[Proposal]:
     return found
 
 
-def _threats(saga: Saga, year: int) -> list[Proposal]:
+def _stories(saga: Saga, year: int) -> list[Proposal]:
     found = []
     # Only the turning year's stages: an older one still pending (a
     # pack's history, a story added late) stays in Needs You as overdue.
@@ -606,7 +606,7 @@ def proposals(saga: Saga, rng: random.Random) -> list[Proposal]:
     year = saga.current_year
     return [
         *_places(saga, year, rng),
-        *_threats(saga, year),
+        *_stories(saga, year),
         *_fairs(saga, year, rng),
         *_loans(saga, year),
         *_attitudes(saga, year),
