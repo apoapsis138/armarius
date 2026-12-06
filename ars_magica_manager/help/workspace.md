@@ -1136,6 +1136,8 @@ The Players are in the saga page's **Saga Management**, beside **Host for Player
 
 Only the storyguide sees it: your own window, or someone signed in with the Storyguide role. A storyguide joined from a Remote seat doesn't, since who may join is the host's.
 
+**When the server is behind.** A saga self-hosted on a server never checks for an App update itself, so a storyguide joined to it from a Remote seat is told instead, under the sentence saying who may join is the host's: when your app's [update check](help:guide-app-update) has found a newer release than the server runs, a line says so, such as "The server runs 5.3.0, and 5.4.0 is out. Update it in your server's Docker app.", with a link to [A newer version](help:guide-self-hosting-update). When that release is a new major version, the line names it as one: a server held at its major version (`ARMARIUS_VERSION=5`) stays there until you change it. The line goes once the server is updated and you join it again, and never shows while update checks are off.
+
 Players stay in this saga. No export or pack carries them, nor which player plays a character, though a character keeps the Player named on its sheet.
 
 **You type:** with **Add** and **Edit**,

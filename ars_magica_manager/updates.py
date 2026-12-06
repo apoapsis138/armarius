@@ -569,3 +569,53 @@ def seat_note(seat_version: str, ours: str = __version__) -> str:
     if mismatch(ours, seat_version) is None:
         return ""
     return f"{seat_version}, not tested with yours"
+
+
+# -- a self-hosted server behind the newest release ----------------------------
+
+
+@dataclass(frozen=True)
+class ServerBehind:
+    """A self-hosted saga's server (`host`) runs an older version than the
+    newest release the App update check found (`newest`)."""
+
+    host: Version
+    newest: Version
+
+    @property
+    def new_major(self) -> bool:
+        """Whether the newest release starts a new major version."""
+        return self.newest[0] > self.host[0]
+
+    @property
+    def words(self) -> str:
+        """The line on the storyguide's Players. A server held at its major
+        (ARMARIUS_VERSION=5) isn't offered a new major's update, and the
+        desktop can't tell whether it is held, so a new major is named as
+        one, not as an update to click."""
+        host, newest = version_text(self.host), version_text(self.newest)
+        if self.new_major:
+            return (
+                f"The server runs {host}, and {newest} is out, a new major "
+                f"version: every player moves to {self.newest[0]} with it. A "
+                f"server held at {self.host[0]} stays there until you change it."
+            )
+        return (
+            f"The server runs {host}, and {newest} is out. "
+            "Update it in your server's Docker app."
+        )
+
+
+def server_behind(host: str, copy: Copy) -> ServerBehind | None:
+    """Whether the server a storyguide's seat joined, at version `host`, is
+    behind the newest release the last check found. None when checks are
+    off (as for the App update notice) or either version is unknown. The
+    server never checks for itself, so this is how the storyguide hears."""
+    if not copy.checks or not check_at_start():
+        return None
+    release = _remembered()
+    theirs = parse_version(host)
+    newest = parse_version(release.version) if release is not None else None
+    if theirs is None or newest is None or newest <= theirs:
+        return None
+    return ServerBehind(theirs, newest)
