@@ -72,9 +72,8 @@ from dataclasses import dataclass
 
 from ..models import ArtworkPlan, Character, ScoredTrait
 from . import confidence, derived, realms
-from .lab import ability_score
 from .rounding import round_down, round_up
-from .scores import ability_level
+from .scores import ability_score, effective_ability, effective_art
 
 SOURCE = "Art & Academe, Chapter Eight: Artists, pp. 123-135"
 MAGIC_SOURCE = "Art & Academe, Chapter Eight: Artists, Art and Magic, p. 132"
@@ -335,7 +334,7 @@ def aesthetic_quality(
         add(
             "Artes Liberales / 3",
             round_up(
-                ability_level(character, "Artes Liberales") / LIBERAL_ARTS_DIVISOR
+                effective_ability(character, "Artes Liberales") / LIBERAL_ARTS_DIVISOR
             ),
         )
     add("a muse's Might", round_down(max(0, plan.muse_might) / MUSE_MIGHT_PER_POINT))
@@ -632,9 +631,9 @@ def instill_total(character: Character, craft: str, plan: ArtworkPlan) -> int:
     form = inclination_form(character)
     level, bonus = ability_score(character, craft)
     name = "communication" if performed(craft) else "dexterity"
-    art = character.arts.get(form.lower()) if form else None
     total = getattr(character.characteristics, name, 0) + level + bonus
-    total += art.level if art is not None else 0
+    # The Art as used, Puissant Art and all (DE p. 105).
+    total += effective_art(character, form) if form else 0
     if plan.realm and plan.aura_realm and plan.aura:
         total += realms.aura_modifier(plan.realm, plan.aura_realm, plan.aura)
     return total

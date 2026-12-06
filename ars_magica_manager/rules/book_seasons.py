@@ -52,7 +52,7 @@ from ..models import (
 )
 from . import effects, general_spells, lab_stats, library, options, scholarship
 from .rounding import round_down, round_up
-from .scores import ability_level, character_source, learned_level
+from .scores import character_source, effective_ability, learned_level
 from .study import after_distraction, supernatural_ability
 
 SOURCE = (
@@ -580,7 +580,8 @@ def _transcribe(
         return [
             f"Copying a book on {book.ability} needs it, or a Realm Lore, at 1."
         ], None
-    scribe = ability_level(character, "Profession: Scribe") + texts_bonus(
+    # Copying uses Scribe, so Puissant counts (DE p. 105).
+    scribe = effective_ability(character, "Profession: Scribe") + texts_bonus(
         saga, character, plan
     )
     quick = plan.quick
@@ -784,7 +785,7 @@ def _lab_texts(
             ], None
         if general_spells.text_at_no_level(book, saga):
             return [general_spells.text_not_set_reason(book.name)], None
-        scribe = ability_level(character, "Profession: Scribe") + texts_bonus(
+        scribe = effective_ability(character, "Profession: Scribe") + texts_bonus(
             saga, character, plan
         )
         level = max(1, text_level(book, saga))

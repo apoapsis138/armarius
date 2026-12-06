@@ -10,7 +10,7 @@ import random
 from ... import catalog
 from ...models import Character, Progress, Saga, Season, SeasonPlan, next_season
 from .. import activity_groups as groups
-from ..scores import ability_level
+from ..scores import effective_ability
 from .base import (
     ANYONE,
     SimpleActivity,
@@ -117,13 +117,13 @@ def _tame_animal(
     name = plan.title.strip()
     might = plan.book_level or 0
     gift = gift_penalty(character)
-    handling = ability_level(character, "Animal Handling")
-    ken = ability_level(character, "Animal Ken")
+    handling = effective_ability(character, "Animal Handling")
+    ken = effective_ability(character, "Animal Ken")
     master = master_of_creatures(character)
     if master is not None:
         # A Master of (Form) Creatures tames with his Magic Lore in place of
         # Might (DE p. 385).
-        base, label = ability_level(character, "Magic Lore"), "Magic Lore"
+        base, label = effective_ability(character, "Magic Lore"), "Magic Lore"
         creature = next((c for c in saga.creatures if c.name == name), None)
         if creature is not None and creature.might_form not in ("", master):
             result.notes.append(

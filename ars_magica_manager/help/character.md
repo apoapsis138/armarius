@@ -2610,6 +2610,8 @@ Most hedge Arts, and Accelerated Abilities such as the vitkir's runes, advance o
 
 **Puissant (Ability)** adds 2 whenever the Ability is used, in every roll and total. It doesn't count when the character learns the Ability (reading, practice, being taught), teaches it or writes about it, nor for a prerequisite such as "needs a score of 1" (Definitive Edition p. 105). An Ability the character has no score in is used as if its score were 0, so Puissant still adds 2, unless the book asterisks it (such as Magic Theory) or it is Supernatural: those can't be used without a score, and give nothing (p. 157). One the character holds at 0, such as a Supernatural Ability a Virtue grants, is used at 0 and takes Puissant. A matching specialty adds 1 on top.
 
+That takes in the seasons' totals too: a workshop's or laborer's, an excellent or wondrous item's, copying with Profession: Scribe and recording lectures, the class size Teaching allows, the patients Chirurgy and Medicine care for, library research, a work of art's Artes Liberales, taming, commanding and breeding animals, a menagerie's staff, the Winter Roll, the hunt, and a staged project's Lore rolls. A craft manual is writing about the Craft, so it takes the plain score. Where a total names the score, it shows the bonus, as in "Animal Handling 3+2".
+
 While the XP is typed, the form shows the score it buys and the total XP the next score needs ("Latin: Score 2 · Score 3 at 30 xp").
 
 Some Abilities' details give their rules:

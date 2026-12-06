@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from .. import roll_record
 from ..models import Character, Saga
 from . import dice
-from .scores import ability_level
+from .scores import ability_line, effective_ability
 
 SOURCE = "Ars Magica Definitive Edition, Chapter 10: Training Creatures, pp. 385-386"
 
@@ -62,7 +62,7 @@ def loyalty(animal: Character) -> int:
 
 def command_total(commander: Character, ability: str) -> int:
     """Presence + the Ability used, before the die."""
-    return commander.characteristics.presence + ability_level(commander, ability)
+    return commander.characteristics.presence + effective_ability(commander, ability)
 
 
 @dataclass(frozen=True)
@@ -105,7 +105,10 @@ def commanded(
     base = command_total(commander, ability)
     terms = (
         ("Presence", commander.characteristics.presence),
-        (ability, ability_level(commander, ability)),
+        (
+            ability_line(commander, ability, "").label,
+            effective_ability(commander, ability),
+        ),
     )
     dice.rolling(rng, f"{commander.name}'s command")
     die = dice.stress_die(rng, 1, saga=saga)

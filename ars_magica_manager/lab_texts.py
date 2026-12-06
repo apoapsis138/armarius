@@ -164,7 +164,8 @@ def copy_text(saga: Saga, reader: Character | None, book: Book) -> str:
         return ""
     if not bs.can_use_lab_text(reader, book):
         return "Copy: decode first"
-    budget = 60 * scores.ability_level(reader, "Profession: Scribe")
+    # Copying uses Scribe, so Puissant counts (DE p. 105).
+    budget = 60 * scores.effective_ability(reader, "Profession: Scribe")
     if budget <= 0:
         return "Copy: needs Profession: Scribe"
     size = max(1, level(saga, book))

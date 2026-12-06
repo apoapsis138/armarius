@@ -1018,10 +1018,17 @@ class Husbandry:
     ability: str
     intelligence: int
     score: int
+    #: Puissant's fixed bonus to the Ability, which counts in the roll (DE p. 105).
+    bonus: int = 0
 
     @property
     def total(self) -> int:
-        return self.intelligence + self.score
+        return self.intelligence + self.score + self.bonus
+
+    @property
+    def words(self) -> str:
+        """The Ability's score as the sheet writes it: "3+2"."""
+        return scores.score_words(self.score, self.bonus)
 
 
 def husbandry(saga: Saga, entry: Establishment, values: dict[str, Any]) -> Husbandry:
@@ -1036,7 +1043,7 @@ def husbandry(saga: Saga, entry: Establishment, values: dict[str, Any]) -> Husba
             character.name,
             ability,
             character.characteristics.intelligence,
-            scores.ability_level(character, ability),
+            *scores.ability_score(character, ability),
         )
     return Husbandry(
         entry.get("specialist") or "The specialist",
@@ -1091,7 +1098,7 @@ def winter_live(saga: Saga, entry: Establishment) -> Any:
         lines = [
             f"[b]{escape(_kind(entry))}[/]  [$label]{quality_now(entry)}[/]",
             f"Stress die + [b]{h.total}[/] [dim]= Intelligence {h.intelligence:+d} + "
-            f"{escape(h.ability)} {h.score}[/]  against [b]{WINTER_EASE}[/]",
+            f"{escape(h.ability)} {h.words}[/]  against [b]{WINTER_EASE}[/]",
             f"Well run on a die of [b]{max(need, 1)} or more[/]"
             + (" (any roll but a botch)" if need <= 0 else "")
             + f"; a failure drops it a class, a botch is a catastrophe [dim]({LOM} "

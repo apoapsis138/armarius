@@ -10,7 +10,7 @@ from ... import book_value
 from ...models import Character, Saga, SeasonPlan
 from .. import activity_groups as groups
 from ..rounding import round_down
-from ..scores import ability_level, learned_level
+from ..scores import effective_ability, learned_level
 from .base import (
     MAGI,
     SimpleActivity,
@@ -117,7 +117,9 @@ def _library_research(
             else f"{found[0].name} +{found[0].bonus}"
         )
     total = (
-        character.characteristics.intelligence + ability_level(character, name) + best
+        character.characteristics.intelligence
+        + effective_ability(character, name)
+        + best
     )
     text = f"Research roll: Intelligence + {name}"
     text += f" + {cited}" if cited else " (no library bonus)"

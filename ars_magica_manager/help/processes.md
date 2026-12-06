@@ -213,7 +213,7 @@ Experimenting adds a simple die / 2, rounded up, to the Aesthetic Quality, and a
 - A praised piece gives xp equal to its Quality.
 - A praised artist gains a whole Reputation level.
 
-A finished piece is an Arcane Connection to the artist for half the time it took, a week less for each assistant. A castle, church or cathedral is none. A maestro with Hermetic Inclination may instill a Personal, constant effect of their Form as they work. Each season adds the points of Dexterity + Craft + the Form + the aura's realm interaction over the effect's level, until they reach it. They lose a Fatigue level per 10 levels while they work.
+A finished piece is an Arcane Connection to the artist for half the time it took, a week less for each assistant. A castle, church or cathedral is none. A maestro with Hermetic Inclination may instill a Personal, constant effect of their Form as they work. Each season adds the points of Dexterity + Craft + the Form + the aura's realm interaction over the effect's level, until they reach it. Puissant counts in the Craft and the Form, even a Form at 0 (DE p. 105). They lose a Fatigue level per 10 levels while they work.
 
 **Edit a lecture commentary** (p. 102): a season rewriting a commentary of the teacher's own lectures adds 1 Quality and their writing Virtues, such as Good Teacher, once. Every second commentary of a teacher's lectures earns them an Academic Reputation xp (p. 103).
 
@@ -223,7 +223,7 @@ A finished piece is an Arcane Connection to the artist for half the time it took
 - 15 for a municipal, royal court or monastic teacher (a monk).
 - 18 for a cathedral school teacher, or a magister's or doctor's chair (the licence).
 
-A failure wastes the season, and a botch also costs a Medium Wound or a Bad Reputation. A post won is an Academic Reputation xp. A cathedral teacher's students are a simple die for each point of their Presence + Good Academic Reputation, and they teach five times their Teaching.
+A failure wastes the season, and a botch also costs a Medium Wound or a Bad Reputation. A post won is an Academic Reputation xp. A cathedral teacher's students are a simple die for each point of their Presence + Good Academic Reputation, and they teach five times their Teaching, Puissant counted (DE p. 105).
 
 **Translating** (p. 87) now needs Artes Liberales 2, or 1 between languages of one alphabet. A translator with both languages at 6 loses one Quality point less.
 
@@ -249,7 +249,7 @@ A failure wastes the season, and a botch also costs a Medium Wound or a Bad Repu
   - **The exertion table**: a botch is a disaster, 4-5 disappointing ramifications, 6-7 no benefit (the simple die isn't added) and 8 a story event. A 9 is invention, a simple die of Labor Points put toward Innovation, shown on This Season and spent by the next Innovation raised. A 10-11 is a simple die of experience in their (Craft) Reputation, and 12+ a simple die of experience in the Craft.
   - A **(Craft) Reputation** (p. 74) is named for the trade, so Craft: Smith's is "Smith". It starts at 0 and rises as an Ability. A season whose Workshop Total is 6 or more over the standard goods' Craft Level (6) earns 1 experience, a wondrous item's season included. The season a wondrous item is finished earns 1 more on top.
   - A season of shoddy goods straight after another takes 1 off. Below 0 the character gains a Reputation as a bad craftsman ("Shoddy Smith"), scored like any Reputation, the "bad" being in its name (DE p. 386).
-  - A **laborer's working season** (p. 76) with a Profession sets their Labor Total, their primary Characteristic + Profession, against the Profession Level. The Characteristic is the one the season names, or Strength if it names none (p. 67). Their Labor Points stay Communication + Profession (p. 38).
+  - A **laborer's working season** (p. 76) with a Profession sets their Labor Total, their primary Characteristic + Profession (Puissant counted, DE p. 105), against the Profession Level. The Characteristic is the one the season names, or Strength if it names none (p. 67). Their Labor Points stay Communication + Profession (p. 38).
   - The Profession Level is 6, raised by 1 where they live in an Infernal, Faerie or Magic aura, as a Craft Level is (p. 69). A Divine aura doesn't raise it. The season gives shoddy, standard (at the level) or superior (6 over it) service, never excellent. Their (Profession) Reputation follows the same rules.
 - **Other:** anything else. It's written in the Diary with your notes, and no experience is worked out for it. Say in Notes what the season is spent on.
 
