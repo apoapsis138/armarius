@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .markup import escape, fit
-from .models import Possession, Saga
+from .models import Laboratory, Possession, Saga
 from .models.ships import Ship
 from .rules import equipment, journeys, sites
 from .rules import ships as rules
@@ -126,9 +126,14 @@ def detail_lines(record: Possession, saga: Saga | None) -> list[str]:
             "[$text-error]Wrecked: every damage level lost, and any enchantment "
             "in her with them (HP p. 65).[/]"
         )
-    taken = _taken_from_cargo(ship)
+    lab = saga.laboratory(record.lab_id) if saga and record.lab_id else None
+    lab_size = rules.lab_size_aboard(saga, record.lab_id)
+    taken = _taken_from_cargo(ship, lab, lab_size)
     if taken:
         lines.append(_line("Taken from cargo", taken))
+    over = rules.overloaded(ship, lab_size)
+    if over:
+        lines.append(f"[$text-error]✘ {escape(over)}[/]")
     if ship.magnitudes:
         lines.append(
             _line(
@@ -153,7 +158,6 @@ def detail_lines(record: Possession, saga: Saga | None) -> list[str]:
     lines.append(_line("Speed", _speed(ship)))
     if ship.home_port:
         lines.append(_line("Home port", escape(ship.home_port)))
-    lab = saga.laboratory(record.lab_id) if saga and record.lab_id else None
     if lab is not None:
         lines.append(_line("Laboratory aboard", escape(lab.name)))
     apart = apart_words(saga, record)
@@ -183,8 +187,12 @@ def apart_words(saga: Saga | None, record: Possession) -> str:
     return words
 
 
-def _taken_from_cargo(ship: Ship) -> str:
+def _taken_from_cargo(ship: Ship, lab: Laboratory | None, lab_size: int | None) -> str:
     parts: list[str] = []
+    if lab is not None and lab_size is not None:
+        parts.append(
+            f"the laboratory {escape(lab.name)} ({rules.lab_tons_words(lab_size)})"
+        )
     if ship.fighters_tons:
         rate = (
             "16 a quarter ton close to home"

@@ -1031,7 +1031,11 @@ Choose a ship, then the buttons beside Add, Edit and Delete:
   Power has a victor claim the ships they board (pp. 109-110).
 
 **Laboratory aboard** names the lab she carries, so it can leave with
-her.
+her. It takes 25 tons of her cargo, and 25 more for each point of the
+lab's Size above 0 (Through the Aegis p. 25). A ship with too little
+cargo for it can't take it aboard. One already over her cargo, say
+because her lab has grown since, shows ✘ in her details. She can still
+be edited, as long as she's left no more loaded than before.
 
 The captain's Profession is the best of their seafaring Professions:
 Sailor, Mariner, Captain, Ship, Navigator or Pilot. Sailing speed is City
