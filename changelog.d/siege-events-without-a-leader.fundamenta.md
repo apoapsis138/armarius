@@ -1,1 +1,0 @@
-**A siege's event needs no player character.** Next Siege Event's escalade and sally can be led by "(no player character)", for a garrison or besiegers with none of the saga's characters among them. The line then shows no Event Total, and the storyguide says who won.

@@ -1,1 +1,0 @@
-**A Wizard's War waits for its declaration.** A war filed for a later full moon now reads "to come: not yet declared" on the Docket, and says when it is to be declared, until the season of its declaring moon. The month to prepare runs only once the declaration has arrived.

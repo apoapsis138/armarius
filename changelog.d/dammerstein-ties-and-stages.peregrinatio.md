@@ -1,1 +1,0 @@
-**The Dammërstein starter's stories carry their Tied lines.** Each of its stories now ties the Secrets it uncovers, and more of them have stages, Hildegund's peace with the Court among them. The Serpent Under the Watchtower's Might is Mentem, and a saga started from the starter no longer opens with values reset.

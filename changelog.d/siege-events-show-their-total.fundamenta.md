@@ -1,1 +1,0 @@
-**A siege's escalade and sally show their Event Total.** Next Siege Event asks who leads one, with its Maneuver, Enemy, Size and initiative, and shows whether it can be won. A probing escalade counts only the troops at its wall; the garrison's numbers and walls count only when taking the castle in one battle (Lords of Men p. 114).

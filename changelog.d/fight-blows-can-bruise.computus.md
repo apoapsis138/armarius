@@ -1,1 +1,0 @@
-**A Fight blow can bruise.** With the Bruises rule option on, a Scuffle leaves a Bruise, and Next Blow and a seat's Act card have a "To bruise" tick: -3 to Attack, and a hit leaves a Bruise, not a Wound. A weapon marked Blunted, such as a tournament lance, bruises with no -3, as does a fighter's Blunted weapon.

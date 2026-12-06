@@ -1,1 +1,0 @@
-**A folk witch's healing spends its vis.** Cast a Power now takes Healing's Corpus vis, or Animal vis for Animal Healing or a familiar, from the witch's chosen stores, and won't cast without it. Animal Healer, when taken, gives Animal Healing at 1, and the kitchen's Seasons lines count Expert Potion Brewer and use Animal Ken to bind a familiar.

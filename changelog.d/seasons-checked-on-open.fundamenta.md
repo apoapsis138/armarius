@@ -1,1 +1,0 @@
-**Seasons are checked when a saga opens.** A season that isn't Spring, Summer, Autumn or Winter, such as a misspelt one in an import or pack, is now reset as the saga opens and listed in the note with the other unknown words. A date that may be left blank is cleared rather than guessed.

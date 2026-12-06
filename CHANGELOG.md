@@ -141,6 +141,112 @@ change in it.
 
 <!-- towncrier release notes start -->
 
+## 5.1.0 — 2026-12-06
+
+### Pagina
+
+- **A header's seals are named in words.** The aura, Loyalty, season and attitude seals in a covenant's or laboratory's header now carry their figure as text too ("Magic Aura 4", "Toward Arnhaven: ..."), so a screen reader, or anything reading the page as text, finds the covenant's aura on its own page.
+
+### Computus
+
+- **Bruises heal by Recovery rolls, and a knockout bruise means Unconscious.** With the Bruises option, Recovery Roll rolls each bruise against its Ease Factor, leaving its wound once, at its first improvement. An Incapacitating or Fatal Bruise shows Unconscious, stops table actions and ends a Ríastradh from Take Harm too. A bow can't pull a blow to bruise.
+- **Combat, travel and battle rolls count Puissant Ability.** A battle's allies and deployment, the charge and its shock, Concentration amid a battle, a weapon's breakage rolls, a tournament season, forced travel, siege experts, Turbulence and tunnel Penetration, and a Great Tower's Finesse and mason now add Puissant's 2, shown as "3+2".
+- **Crafts, animals and season work count Puissant.** Puissant's bonus now counts in workshop, labor and item totals, copying with Scribe, recording lectures, class size, patients, library research, works of art, taming, commanding and breeding animals, the Winter Roll and the hunt. A craft manual, which is writing about the Craft, keeps the plain score.
+- **Elemental Magic and Magian Lineage share half the Source Quality.** As the book says, the other Arts or Abilities now get half the Source Quality, so a month lost, a wound, Poor Student or Savantism no longer shrinks their share. Book Learner and other Virtues that raise the Source Quality still count, and the gain line says what was halved.
+- **A familiar's bond keeps off Acclimation.** A magic creature that a magus's Link names as their familiar now shows, under "Magic being" in its Nature section, that its bond keeps off Acclimation while it lasts (Realms of Power: Magic p. 53). A Link note saying the bond is former or broken leaves it out.
+- **A Fight blow can bruise.** With the Bruises rule option on, a Scuffle leaves a Bruise, and Next Blow and a seat's Act card have a "To bruise" tick: -3 to Attack, and a hit leaves a Bruise, not a Wound. A weapon marked Blunted, such as a tournament lance, bruises with no -3, as does a fighter's Blunted weapon.
+- **Magic saves as the worker it replaces.** Each covenant device on the treasury's Magic row does laborers' work, a craft's work or saves a category directly, and saves a pound a magnitude within that work's limit. A craft device shares its craft's cap with the craftspeople. Rituals save on a line of their own. Older saves' devices do laborers' work.
+- **A beast born in the menagerie isn't captured.** Reputation Award no longer offers a young born in the menagerie as a beast captured this year (Hermetic Projects p. 138). A beast's Born field is now "Born here": leave it blank for one caught.
+- **Puissant counts in an Ability with no score.** An Ability anyone may try, such as Stealth, Ride or a creature's Penetration, is used at 0 plus its Puissant bonus, in a roll from the sheet and in totals that count Puissant. An asterisked Ability with no score, such as Magic Theory or Chirurgy, still gives nothing (DE pp. 105, 157).
+- **A scholar's rolls count Puissant Ability.** Seeking a teaching or clerkly post, seeking a place at a school and a university exam now add Puissant's 2 to the Ability rolled. A post also rolls the Ability that is highest once Puissant is counted.
+- **A laboratory aboard takes a ship's cargo.** As the book says, a ship's laboratory costs her 25 tons of carrying weight, and 25 more for each point of the lab's Size above 0. Cargo left on Add or Edit Ship and her details now count it, and a ship too small for her laboratory can't take it aboard.
+- **Social, agent and political rolls count Puissant Ability.** Invoking a saint, forbear or oath, selling goods, haggling, pleading in court, disguises, personae, agents' tasks and church exams now add Puissant's 2, and so do the limits a score sets, such as how many agents or assistants a character keeps. Their lines write the score as "Charm 3+2".
+- **Supernatural and mystery totals count Puissant.** The Form Bonus now counts Puissant Art, for Soak and avoiding Twilight. Puissant Ability now counts in learned magic, folk charms, God's aid, infernalists' rolls, Font of Knowledge, the Gauntlet, the Divine Ascent, Faerie Calling, Enigmatic Wisdom and Initiation Totals. A Lore's prerequisite and a vis limit still take the plain score.
+- **A talisman's capacity counts Puissant Art.** A talisman holds its magus's highest Technique + highest Form, and Puissant Art now adds its 3 both in finding the highest Art and in the sum. A Verditius attuned item's capacity counts it the same way, and Puissant Philosophiae or Craft too.
+- **Taming must exceed the beast's Might.** A beast is tamed when its tamer's points exceed its Might, not when they reach it, and points shared among several beasts must exceed each one's Might (Definitive Edition p. 384). Lab seasons plan the extra season this can take. A taming already finished in a save stays finished.
+- **Teamsters count the servants a covenant needs.** The teamsters needed now add the points of the servants needed, as the book's steps do, whether those servants are hired yet or not. A covenant short of servants no longer needs too few teamsters, and servants beyond those needed no longer raise it. The Inspector's working says so.
+- **A Major Verditius Inner Mystery is no longer refused below Lore 5.** Houses of Hermes: Mystery Cults only advises Verditius Cult Lore 5 before a Major Inner Mystery, so the Initiation now goes ahead and its season notes the advice. The Lore 3 every Inner Mystery needs is still a must.
+
+### Book of Hours
+
+- **A short wound no longer halves a season's study.** As the book says, a Wound Penalty of -3 to -5 halves the season only when it lasts a month or more. Plan Season now asks with a tick, shown only for a character at that penalty and ticked to begin with: untick it when the wounds heal sooner.
+
+### Gauntlet
+
+- **A covenant's Review names the Covenfolk chapter.** The advice on servants and teamsters, and Add the baseline's people, now name the covenant page's Covenfolk chapter instead of an Inhabitants tab it doesn't have. Move to In Play's question cites Covenants p. 56 for its rate of one Build Point to 10 pounds.
+
+### Glossa
+
+- **A plainer front page for the docs.** The docs site's front page now says what it's for (installing, troubleshooting and the app's own Help) and is laid out like its other pages. A Website tab on every page leads to armarius.apoapsis.me. Install and the help on Remote seats now give the current major version.
+- **The help has moved.** The help, the install guide and the FAQ on the web are now at docs.armarius.apoapsis.me, and the old address leads there. The new armarius.apoapsis.me shows what Armarius does and has the walkthrough guides, a page each.
+- **The tutorials match the reworked walkthroughs.** Eight tutorial sagas now hold what their guides describe, so each step plays as written: the covenant's founding year, the Verditius brazier's power, the physician's laboratory, the hedge witch's Corpus vis, the woodward's hunting Abilities, the joust's blunted lances, the turb captain's Virtues and the Rhine Tribunal's covenants. The bundled Walkthroughs book is rebuilt.
+
+### Fundamenta
+
+- **Aging & Warping keeps Warping and Decrepitude in range.** The form now refuses Warping Points that would have raised the Warping Score, and a Decrepitude outside 0 to 5, saying why. A saga saved with either out of range opens with the Warping Score worked out from all its points and Decrepitude brought back within 0 to 5.
+- **Arts are checked when a saga opens.** A Technique or Form that isn't one of the fifteen Arts, such as a misspelt one in an import or pack, is now reset as the saga opens and listed in the note with the other unknown words. An Art that may be left blank is cleared rather than guessed.
+- **Confidence Points can't go below none.** Character info refuses negative Confidence Points, and spending more than a character holds leaves none rather than a debt. A saga saved with negative Confidence Points opens with none.
+- **More fixed lists are checked when a saga opens.** A word outside its list in a covenant's Power Level, a place's or Scene's realm, a laboratory's research log, a marriage, a land-shaping project, a canon case or petition, a deep cover, a bound being's bond or a mystery cult now resets as the saga opens, and the note lists it.
+- **A knight pays for Superior stables.** Lords of Men keeps a knight's Standard stables free and charges 2 pounds a horse for Superior ones. A landed noble's Superior stables used to cost nothing; now a landed noble, or a lord with no title, keeps only Standard free. Barons, counts and dukes still keep stables up to Excellent free.
+- **Long-term Fatigue comes back with the level.** Setting a character's Fatigue from the Health chips or a form now brings their long-term Fatigue down with the levels regained, rather than leaving it behind. A saga saved with more long-term Fatigue than levels lost, or with vis below none, opens with them put right.
+- **Seasons are checked when a saga opens.** A season that isn't Spring, Summer, Autumn or Winter, such as a misspelt one in an import or pack, is now reset as the saga opens and listed in the note with the other unknown words. A date that may be left blank is cleared rather than guessed.
+- **A siege's escalade and sally show their Event Total.** Next Siege Event asks who leads one, with its Maneuver, Enemy, Size and initiative, and shows whether it can be won. A probing escalade counts only the troops at its wall; the garrison's numbers and walls count only when taking the castle in one battle (Lords of Men p. 114).
+- **A siege's event needs no player character.** Next Siege Event's escalade and sally can be led by "(no player character)", for a garrison or besiegers with none of the saga's characters among them. The line then shows no Event Total, and the storyguide says who won.
+- **A saga with a word the app doesn't know still opens.** A saga, import or pack holding a value outside a field's choices, such as a book type or an income kind, now opens with that value reset, and a note lists each one. Books that older packs gave the type "Summa" are now Art or Ability Summae.
+- **The release steps include the website.** The release script and CONTRIBUTING now end with one more step: setting the new version on the website, whose home page shows it on the card a shared link displays.
+
+### Sodales
+
+- **A player's Atlas offers only what they can do.** At a player's Remote seat the Atlas no longer shows New Map, Edit Map, Place on Map, Set Scale or Remove Map, which only a storyguide may use. Their maps are still there to look over, zoom and, once the storyguide sets a scale, measure.
+- **A backup before an upgrade.** A self-hosted saga's server now backs the saga up the first time a newer version opens it, before letting anyone in, named for the version it came from. A restart takes no second one, and if the backup can't be made the server stops and says why. "A newer version" says how to go back.
+- **Casting and the lab show their working too.** Cast a Power, the galdor songs, Certamen, Craft by Magic, Cast in a Lacuna and the Ars Goetia draw the standard roll card. A certamen duel is one card for both sides, and its Initiative follows combat's: a botch counts as 0, a tie is rolled again.
+- **Covenant, manor and town rolls show their working.** At a Session, Covers, Command the Beast, Sell Finished Goods, the Court Roll, Turbulence, a ship's Stress Check and Ship Combat, Open a Tunnel and the hunt get the standard roll card: each term, the die, the total against the Ease Factor or the other side's roll, and what it means.
+- **The Divine and the Church show their working.** Holy and Infernal Influence, saints, baraka, exorcism, petitions, circulating a text and a disputatio's exchanges and Stamina rolls use the standard roll card. An influence roll's verdict is the trait it gives; an invocation says only whether it is heard. A botched disputatio Stamina roll totals no higher than 0.
+- **A self-hosted saga's backup holds its pictures.** `admin backup` now puts the maps, portraits and Handout pictures the saga names into the zip, those players sent included, so restoring it brings them back, with no maps folder to copy by hand. A picture missing from the server is left out, and the backup says which.
+- **A storyguide's new map reaches the whole troupe.** In a Joined game, a map a storyguide gives the Atlas from a Remote seat goes up to the host, who keeps it, so every seat sees it. If the host doesn't take it, the map stays as it was and you're told why. Players' seats can't add maps.
+- **A portrait chosen at a Remote seat reaches the whole troupe.** In a Joined game, a portrait chosen for a character goes up to the host, who keeps it, so every seat sees it. Players choose their own characters' portraits, storyguides those they run. A new portrait is a PNG, JPEG or WebP of up to 5 MB.
+- **Every roll shows its working.** A roll from the sheet, a Free roll and each answer to a Roll request get the standard roll card in the Chronicle: the terms, the die, the total against the Ease Factor and the verdict in words (Succeeds, 2 over; Fails by 3; Botch). A hidden Ease Factor's verdicts are the storyguide's alone.
+- **Change Save Folder takes your Remote seats along.** Moving the saves now brings each hosted saga's Invites, seats, passcode records and Log, a written Handout's pictures and the crash log, so there's nothing left to copy by hand. While a saga is hosted for players, Change Save Folder asks you to Stop Hosting first.
+- **Shared pictures keep their own names.** When two characters have the same portrait, or two maps the same picture, a Handout's Choose a Picture now lists each one under its own name, and the Handout names the picture after the one you chose.
+
+### Illuminatio
+
+- **Long notes no longer hide a creature's Characteristic cards.** What the books make of its kind (As a demon, Magic being...) now has a Nature section in the Traits chapter, so the header keeps to short facts. In a window too short for those, the cards keep their row and the facts are cut short.
+- **A quiet close.** Closing Armarius after a sound has played no longer sends a burst of distorted noise through the speakers or headphones: the silence it keeps playing to keep Bluetooth devices awake now stops before the app quits.
+- **Every chapter above the season card.** The Advance Season card at the foot of the chapters is slimmer and lies flat in a gilt frame, its medallion beside the date. The chapters always end above it: on a shorter window their rows sit closer together so they all show, and only past that do they scroll.
+- **Each season's own sound when the season turns.** Birdsong for spring, wind chimes for summer, crows over a breeze for autumn and a howling wind for winter play as the dial turns, in place of the wax seal; Undo Season plays the season the saga is back in. With Reduce motion on, the sound alone marks the turn.
+- **Dandelion seeds and petals on the season dial in spring.** Seeds float upright with a gentle rock among petals in pink, sky blue, buttercup yellow and lilac, the seeds outlined in grey on light themes.
+- **A heat shimmer on the season dial in summer.** The gilt leaf, frame and all, ripples sideways in rising waves, strongest at the foot, over a faint warm haze. Nothing falls.
+- **Leaves and snow on the season dial.** When the season turns, the dial first shows the season just ended with its weather: maple leaves tumbling in autumn, snowflakes in winter. As the wheel turns, the old weather gives way to the new season's, which keeps falling until the dial fades. Undo Season turns it back, from the undone season.
+- **Season weather setting.** A new Season weather box in the Settings window, under Reduce motion, keeps the season dial turning but leaves out its leaves, snow, petals and shimmer when you untick it. It's on until you turn it off, and Armarius remembers your choice on this computer.
+
+### Orbis
+
+- **An ended marriage keeps the dead lord's name.** After End a Marriage and Settle an Inheritance, the Marriages tab named the heir as the husband. Now a lord keeps their name on a marriage once it ends. A marriage that ended before this update still shows the lordship's present ruler.
+- **The world turns only the year's stages.** A Rhine pack saga's first Winter offered St Georgen's 1208 and 1214 stages as coming. Now only stages dated in the turning year are offered; an older Pending one waits in Needs You as overdue. The Rhine pack starts both as Happened, and the group and Ahead's chip are now **Stories**.
+
+### Concilium
+
+- **Hibernia's ring-fort Hall is round.** The Hall for a Hibernian Tribunal was drawn as a long oval. Now the covenants sit in rows all the way round the Lia Fáil, inside a round rampart, each covenant's banner on the bank behind its seats. Being taller, it is drawn a little smaller in a short window.
+- **A Wizard's War or March on the Docket no longer stops the saga saving.** A Wizard's War or Wizard's March added to a Tribunal's Docket is saved with the rest of the saga, and keeps its kind when the saga is opened again.
+- **A Wizard's War waits for its declaration.** A war filed for a later full moon now reads "to come: not yet declared" on the Docket, and says when it is to be declared, until the season of its declaring moon. The month to prepare runs only once the declaration has arrived.
+
+### Peregrinatio
+
+- **Covenants keep their site's aura.** In the Rhine, Provence and Iceland packs, Irencillia, Roznov, the Coenobium Rhodanien and Wormhout had an aura of 0. Imported now, they take their site's: Faerie 1, Magic 4, Magic 3 and Magic 5. A saga that already holds them keeps 0 until you set the aura on the covenant.
+- **The Dammërstein starter's stories carry their Tied lines.** Each of its stories now ties the Secrets it uncovers, and more of them have stages, Hildegund's peace with the Court among them. The Serpent Under the Watchtower's Might is Mentem, and a saga started from the starter no longer opens with values reset.
+- **Magic Resistance moves with the magus.** It counts the aura where they are, as their casting does: a Divine aura of 4 takes 12. The cast at a glance, Open a Tunnel's target and a blight now count it, the playing Scene's while present, else Current Location's or home's, where before they counted no aura at all.
+
+### Hedge Magic
+
+- **A folk witch's healing spends its vis.** Cast a Power now takes Healing's Corpus vis, or Animal vis for Animal Healing or a familiar, from the witch's chosen stores, and won't cast without it. Animal Healer, when taken, gives Animal Healing at 1, and the kitchen's Seasons lines count Expert Potion Brewer and use Animal Ken to bind a familiar.
+
+### Castellum
+
+- **Self-hosted updates in one click.** A self-hosted server now follows the newest release, and a UGREEN NAS's Docker app shows it as Updatable. A server set up with a version number keeps it until it takes this release's `compose.yaml` once (Help's "A newer version" has the steps, and how to hold a major). Each image is now signed.
+- **Told when your server is behind.** A storyguide joined to a self-hosted saga from a Remote seat now sees a line under who may join, such as "The server runs 5.3.0, and 5.4.0 is out.", with a link to the help on updating it. It needs update checks on, since the server never checks itself.
+- **Tidy pictures nothing shows.** `admin pictures tidy` lists the maps, portraits and Handout pictures in the data folder that no saga, saga backup, export or Chronicle names, such as one a player sent whose change never came, with their sizes, and removes them only once you say yes. A picture from the last day is left alone.
+
 ## 5.0.0 — 2026-12-05
 
 ### Pagina

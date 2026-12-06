@@ -1,1 +1,0 @@
-**A beast born in the menagerie isn't captured.** Reputation Award no longer offers a young born in the menagerie as a beast captured this year (Hermetic Projects p. 138). A beast's Born field is now "Born here": leave it blank for one caught.

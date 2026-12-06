@@ -1,1 +1,0 @@
-**Social, agent and political rolls count Puissant Ability.** Invoking a saint, forbear or oath, selling goods, haggling, pleading in court, disguises, personae, agents' tasks and church exams now add Puissant's 2, and so do the limits a score sets, such as how many agents or assistants a character keeps. Their lines write the score as "Charm 3+2".

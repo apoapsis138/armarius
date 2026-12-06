@@ -1,1 +1,0 @@
-**Magic saves as the worker it replaces.** Each covenant device on the treasury's Magic row does laborers' work, a craft's work or saves a category directly, and saves a pound a magnitude within that work's limit. A craft device shares its craft's cap with the craftspeople. Rituals save on a line of their own. Older saves' devices do laborers' work.

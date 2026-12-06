@@ -1,1 +1,0 @@
-**A self-hosted saga's backup holds its pictures.** `admin backup` now puts the maps, portraits and Handout pictures the saga names into the zip, those players sent included, so restoring it brings them back, with no maps folder to copy by hand. A picture missing from the server is left out, and the backup says which.

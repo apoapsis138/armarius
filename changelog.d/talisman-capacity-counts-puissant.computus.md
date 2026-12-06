@@ -1,1 +1,0 @@
-**A talisman's capacity counts Puissant Art.** A talisman holds its magus's highest Technique + highest Form, and Puissant Art now adds its 3 both in finding the highest Art and in the sum. A Verditius attuned item's capacity counts it the same way, and Puissant Philosophiae or Craft too.

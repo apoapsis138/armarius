@@ -1,1 +1,0 @@
-**Dandelion seeds and petals on the season dial in spring.** Seeds float upright with a gentle rock among petals in pink, sky blue, buttercup yellow and lilac, the seeds outlined in grey on light themes.
