@@ -25,7 +25,7 @@ from ..models import (
 )
 from ..models.devices import UsesPerDay
 from .rounding import round_up
-from .scores import ability_level
+from .scores import ability_level, art_bonus
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 8: Laboratory, Enchantments, pp. 252-260"
@@ -39,7 +39,7 @@ ELDER_RUNES_SOURCE = (
     "Houses of Hermes: Mystery Cults, Verditius Elder Runes, pp. 127-128"
 )
 #: Item Attunement: an attuned item holds its maker's highest Technique +
-#: highest Form + Philosophiae (+ the Craft he made it with), whatever its
+#: highest Form + Philosophiae (+ the Craft they made it with), whatever its
 #: material and size (Houses of Hermes: Mystery Cults p. 135).
 ATTUNED = "attuned"
 AUTOMATON = "automaton"
@@ -110,42 +110,42 @@ def component_capacity(component: DeviceComponent) -> int:
     )
 
 
+def _highest_art(character: Character, arts: Sequence[str]) -> int:
+    """The character's highest score among `arts`, each with its Puissant
+    bonus, which counts in every total the Art is part of (DE p. 105;
+    Errata p. 22), so also in choosing the highest."""
+    return max(
+        (
+            character.arts[a.lower()].level + art_bonus(character.virtues_flaws, a)[0]
+            for a in arts
+            if a.lower() in character.arts
+        ),
+        default=0,
+    )
+
+
 def talisman_capacity(saga: Saga, device: EnchantedDevice) -> int | None:
-    """The magus's highest Technique + highest Form (DE ch. 8, Talisman
+    """The magus's highest Technique + highest Form (DE p. 259, Talisman
     Attunement), or None with no magus to take them from."""
     magus = saga.character(talisman_magus_id(device))
     if magus is None:
         return None
-
-    def highest(arts: Sequence[str]) -> int:
-        return max(
-            (magus.arts[a.lower()].level for a in arts if a.lower() in magus.arts),
-            default=0,
-        )
-
-    return highest(TECHNIQUES) + highest(FORMS)
+    return _highest_art(magus, TECHNIQUES) + _highest_art(magus, FORMS)
 
 
 def attuned_capacity(saga: Saga, device: EnchantedDevice) -> int | None:
     """An attuned item's capacity: its maker's highest Technique + highest
-    Form + Philosophiae + the Craft he made it with, or None with no maker
+    Form + Philosophiae + the Craft they made it with, or None with no maker
     in the saga."""
     maker = saga.character(device.maker_id)
     if maker is None:
         return None
-
-    def highest(arts: Sequence[str]) -> int:
-        return max(
-            (maker.arts[a.lower()].level for a in arts if a.lower() in maker.arts),
-            default=0,
-        )
-
     craft = (
         ability_level(maker, device.verditius_craft) if device.verditius_craft else 0
     )
     return (
-        highest(TECHNIQUES)
-        + highest(FORMS)
+        _highest_art(maker, TECHNIQUES)
+        + _highest_art(maker, FORMS)
         + ability_level(maker, "Philosophiae")
         + craft
     )

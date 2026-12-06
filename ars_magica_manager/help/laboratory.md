@@ -588,8 +588,12 @@ Revised Edition pp. 91-98).
   it also adds to the Lab Totals for instilling effects in a component,
   shown as its own line.
 
-**Talismans.** A talisman's details say what its magus's Talisman Mysteries
-allow (The Mysteries Revised Edition pp. 89-90).
+**Talismans.** A talisman holds its magus's highest Technique + highest
+Form, whatever its material and size (DE p. 259). Puissant Art counts, both
+in finding the highest Art and in the sum (DE p. 105): Ignem 12 with
+Puissant Ignem is 15, higher than Corpus 14. A talisman's details say what
+its magus's Talisman Mysteries allow (The Mysteries Revised Edition pp.
+89-90).
 
 - **Great Talisman**: an attunement each season merely by using it, without
   working on it, still one a season. New components are crafted in
@@ -621,7 +625,7 @@ Mysteries.
   needs its Mystery.
   - Item Attunement (p. 135): the item holds its maker's highest Technique
     + highest Form + Philosophiae + the Craft they made it with, whatever
-    its material and size.
+    its material and size. Puissant Art counts here as for a talisman.
   - Automata (pp. 129-130): type its Magic Might, 10 + Size + the
     material's base points, as its **Capacity**. It can't be a talisman,
     and its powers can't maintain concentration.

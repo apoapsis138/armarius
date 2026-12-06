@@ -23,6 +23,7 @@ from ars_magica_manager.models import (
     Laboratory,
     Saga,
     ShapeMaterialBonus,
+    VirtueFlawInstance,
 )
 from ars_magica_manager.rules import enchantment
 from ars_magica_manager.rules.xp import ability_xp, art_xp
@@ -88,6 +89,32 @@ def test_compound_item_pays_the_sum_or_the_highest_component():
 def test_talisman_capacity_is_the_magus_highest_technique_plus_form():
     device = _device(talisman=True, maker_id="mag1", components=_staff())
     assert enchantment.capacity(_saga(device), device) == 8 + 10
+
+
+def _puissant(saga: Saga, art: str) -> None:
+    saga.characters[0].virtues_flaws.append(
+        VirtueFlawInstance(vf_id="vf_puissant_art", params={"art": art})
+    )
+
+
+def test_talisman_capacity_counts_puissant_art_in_choosing_and_summing():
+    # Puissant adds 3 to every total the Art is part of (DE p. 105; Errata
+    # p. 22): Ignem 12 (15) beats Corpus 14, and the sum takes the 15.
+    device = _device(talisman=True, maker_id="mag1")
+    saga = _saga(device)
+    saga.characters[0].arts["ignem"] = ArtScore(xp=art_xp(12))
+    saga.characters[0].arts["corpus"] = ArtScore(xp=art_xp(14))
+    _puissant(saga, "ignem")
+    assert enchantment.capacity(saga, device) == 8 + 15
+
+
+def test_attuned_item_capacity_counts_puissant_art_too():
+    # The same highest Technique + Form (HoH:MC p. 135), Puissant Intellego
+    # 8 (11) included; the magus has no Philosophiae.
+    device = _device(verditius_item=enchantment.ATTUNED, maker_id="mag1")
+    saga = _saga(device)
+    _puissant(saga, "intellego")
+    assert enchantment.capacity(saga, device) == 11 + 10
 
 
 def test_capacity_override_wins_and_charged_items_have_none():
