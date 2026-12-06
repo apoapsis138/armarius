@@ -233,6 +233,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "ars_magica_manager/fights.py": ("test_gui_conflicts.py",),
     "ars_magica_manager/sieges.py": ("test_gui_conflicts.py",),
     "ars_magica_manager/battles.py": ("test_gui_conflicts.py",),
+    "ars_magica_manager/battle_leader.py": ("test_gui_conflicts.py",),
     "ars_magica_manager/forms/menu.py": (
         "test_gui_edit_seasons.py",
         "test_gui_sheet.py",

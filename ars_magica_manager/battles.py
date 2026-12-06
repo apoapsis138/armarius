@@ -19,6 +19,7 @@ from typing import Any
 
 from . import armies, diaries, fight_morale, stories, story_kinds, table_rolls
 from . import battle_fights as bf
+from . import battle_leader as leader
 from . import entered_dice as entering
 from . import fleet_battles as fleet
 from .commands import Command, Confirm, Form, Refuse, SectionOps
@@ -639,21 +640,16 @@ def info_for(saga: Saga, neighbour: Neighbour, index: int) -> str:
 
 
 def event_of(saga: Saga, entry: Battle, values: dict[str, Any]) -> battle.Event | None:
-    who = saga.character(values.get("who"))
-    if who is None:
+    if saga.character(values.get("who")) is None:
         return None
     side = int(values.get("side") or 0)
-    return battle.Event(
-        stamina=who.characteristics.stamina,
-        leadership=sum(ability_score(who, "Leadership")),
+    return leader.event(
+        saga,
+        values,
         territorial=territorial(entry, side),
         weight=fleet.event_weight(saga, sides(entry), values, side)
         if entry.at_sea
         else weight(entry, side),
-        maneuver=values.get("maneuver") or "Defend",
-        enemy=values.get("enemy") or "Inexpensive",
-        size=values.get("size") or "Lesser",
-        gave_up_initiative=bool(values.get("initiative")),
         baggage_short=baggage_short(entry, side),
     )
 
@@ -672,21 +668,10 @@ def event_live(saga: Saga, entry: Battle, values: dict[str, Any]) -> str:
 
 def _event_total_live(saga: Saga, entry: Battle, values: dict[str, Any]) -> str:
     stage = len(entry.events)
-    event = event_of(saga, entry, values)
-    if event is None:
-        return "Choose the character at the heart of the event."
-    need = battle.ease_factor(stage)
-    verdict = (
-        "it can be won" if event.can_win(stage) else "it is played, but can't be won"
-    )
-    return (
-        f"{battle.stage_name(stage)}, Ease Factor {need}: Event Total "
-        f"{event.total} (Stamina {event.stamina:+d}, Leadership {event.leadership}, "
-        f"Ground {event.territorial:+d}, Numbers {event.weight:+d}, Event Bonus "
-        f"{event.bonus}"
-        + (", +1 for the initiative" if event.gave_up_initiative else "")
-        + (f", -{event.baggage_short} baggage short" if event.baggage_short else "")
-        + f"): {verdict}."
+    return leader.total_line(
+        event_of(saga, entry, values),
+        battle.ease_factor(stage),
+        battle.stage_name(stage),
     )
 
 
@@ -703,58 +688,12 @@ def _event_fields(saga: Saga, entry: Battle) -> list[DialogField]:
     return (
         _awaited_fields(saga, entry)
         + at_sea
+        + leader.fields(
+            saga,
+            was=was,
+            sides=[(escape(side_name(saga, entry, i)), str(i)) for i in range(2)],
+        )
         + [
-            DialogField(
-                "who",
-                "Leading the event",
-                "select",
-                was("who", saga.characters[0].id if saga.characters else None),
-                options=[(escape(c.name), c.id) for c in saga.characters],
-                required=True,
-                hint="The player character at its heart: Stamina + Leadership.",
-            ),
-            DialogField(
-                "side",
-                "Fighting for",
-                "select",
-                was("side", "0"),
-                options=[(escape(side_name(saga, entry, i)), str(i)) for i in range(2)],
-                required=True,
-            ),
-            DialogField(
-                "maneuver",
-                "Maneuver",
-                "select",
-                was("maneuver", "Defend"),
-                options=[
-                    (f"{name} (+{n})", name) for name, n in battle.MANEUVERS.items()
-                ],
-                required=True,
-            ),
-            DialogField(
-                "enemy",
-                "Enemy",
-                "select",
-                was("enemy", "Standard"),
-                options=[
-                    (f"{name} (+{n})", name) for name, n in battle.ENEMIES.items()
-                ],
-                required=True,
-            ),
-            DialogField(
-                "size",
-                "Size",
-                "select",
-                was("size", "Even"),
-                options=[(f"{name} (+{n})", name) for name, n in battle.SIZES.items()],
-                required=True,
-            ),
-            DialogField(
-                "initiative",
-                "Give up the initiative (+1)",
-                "check",
-                bool(was("initiative", False)),
-            ),
             *on_land,
             *_rally_fields(saga, entry),
             DialogField(

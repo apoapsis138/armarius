@@ -12,6 +12,7 @@ import random
 from typing import Any
 
 from . import armies, diaries, medallions, table_rolls
+from . import battle_leader as leader
 from . import entered_dice as entering
 from .commands import Command, Confirm, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
@@ -633,7 +634,19 @@ def _needs_wall(values: dict[str, Any]) -> bool:
     )
 
 
-def event_fields(siege: Siege) -> list[DialogField]:
+def _battlefield_event(values: dict[str, Any]) -> bool:
+    """A sally, or an escalade played as one battlefield event (a probe):
+    its leader and Event Total are asked here."""
+    return values.get("event") == rules.SALLY or _probe(values)
+
+
+def _probe(values: dict[str, Any]) -> bool:
+    """An escalade to probe the walls, not to take the castle in one
+    battle (LoM p. 114)."""
+    return values.get("event") == rules.ESCALADE and not values.get("one_battle")
+
+
+def event_fields(saga: Saga, siege: Siege) -> list[DialogField]:
     return [
         DialogField(
             "event",
@@ -714,22 +727,26 @@ def event_fields(siege: Siege) -> list[DialogField]:
             "troops, the Garrison's Weight of Numbers and Defense Bonus, and no "
             "baggage; each win lowers the Garrison a step (LoM pp. 114-115).",
         ),
+        *leader.fields(
+            saga,
+            sides=[("The besiegers", "0"), ("The garrison", "1")],
+            show_if=_battlefield_event,
+            side_if=_probe,
+            required=False,
+        ),
         DialogField(
             "result",
             "How the battlefield event went",
             "select",
             "won",
             options=[("The besiegers won", "won"), ("The garrison won", "lost")],
-            show_if=lambda v: (
-                v.get("event") == rules.SALLY
-                or (v.get("event") == rules.ESCALADE and not v.get("one_battle"))
-            ),
+            show_if=_battlefield_event,
             hint="Play it out as a battlefield event (Battles), then say who won it.",
         ),
     ]
 
 
-def event_live(siege: Siege, values: dict[str, Any]) -> str:
+def event_live(saga: Saga, siege: Siege, values: dict[str, Any]) -> str:
     event = values.get("event")
     castle = rules.castle_of(siege)
     wall = int(values.get("wall") or 0)
@@ -751,19 +768,17 @@ def event_live(siege: Siege, values: dict[str, Any]) -> str:
             f"engine's Attack + stress die against {siege.engineer} + Defense Bonus "
             f"{bonus} + stress die."
         )
-    if event == rules.ESCALADE:
+    if event == rules.ESCALADE and values.get("one_battle"):
         weight = rules.garrison(siege.garrison)[1]
         bonus = rules.wall_bonus(siege, wall)
         return (
-            f"{when} A battlefield event at Ease Factor {battle.ease_factor(0)}+: the "
-            f"garrison's Weight of Numbers (+{weight}) and the Defense Bonus (+{bonus}) "
-            "stand in for numbers and ground (on the besiegers' side, as penalties)."
+            f"{when} A battle on Conflicts: the garrison's Weight of Numbers "
+            f"(+{weight}) and the Defense Bonus (+{bonus}) stand in for numbers and "
+            "ground (on the besiegers' side, as penalties)."
         )
-    if event == rules.SALLY:
-        return (
-            f"{when} A battlefield event at Battle Ease Factor {rules.SALLY_EASE}, "
-            "with neither ground nor numbers."
-        )
+    if _battlefield_event(values):
+        where, total = _event_total(saga, siege, values)
+        return f"{when} {where}\n{total}"
     if event == rules.SEAL:
         left, whole = rules.walls(siege)[wall], rules.full_wall(siege)
         return (
@@ -774,6 +789,46 @@ def event_live(siege: Siege, values: dict[str, Any]) -> str:
     return f"{when} The stockade holds" + (
         "; supplies rolls come due as they fall." if rules.stockaded(siege) else "."
     )
+
+
+def _event_total(saga: Saga, siege: Siege, values: dict[str, Any]) -> tuple[str, str]:
+    """A probe's or a sally's battlefield event: what it is fought with,
+    and the leader's Event Total line (LoM pp. 105, 113-115)."""
+    if not _probe(values):
+        sally = leader.event(saga, values, territorial=0, weight=0)
+        return (
+            "A battlefield event with neither ground nor numbers.",
+            leader.total_line(sally, rules.SALLY_EASE, "A sally"),
+        )
+    need, label = battle.ease_factor(0), battle.stage_name(0)
+    standing = rules.outwork(siege)
+    if standing is not None:
+        # The book deploys no troops at an outwork: neither side's numbers.
+        probe = leader.event(saga, values, territorial=0, weight=0)
+        return (
+            f"A battlefield event against {standing.name}, with neither ground "
+            "nor numbers.",
+            leader.total_line(probe, need, label),
+        )
+    # No Deployment Totals in a siege, so no ground; only the wall's troops.
+    wall = int(values.get("wall") or 0)
+    side = int(values.get("side") or 0)
+    at_wall = (siege.besieger_walls[wall], siege.garrison_walls[wall])
+    probe = leader.event(
+        saga,
+        values,
+        territorial=0,
+        weight=battle.weight_of_numbers(at_wall[side], at_wall[1 - side]),
+    )
+    where = f"A battlefield event with the troops at the {WALLS[wall]} wall."
+    if not at_wall[1]:
+        where += (
+            f" No one of the garrison holds the {WALLS[wall]} wall: an "
+            "undefended escalade (p. 113)."
+        )
+    if not at_wall[0]:
+        where += f" The besiegers have no troops at the {WALLS[wall]} wall."
+    return where, leader.total_line(probe, need, label)
 
 
 def escalade_battle(saga: Saga, siege: Siege, wall: int) -> rules.Played:
@@ -882,6 +937,12 @@ def next_event(
             # siege is invested, LoM p. 112); the interval it begins passes
             # after it.
             day = castle.days
+            who = on.character(values.get("who"))
+            led = (
+                [f"Led by {who.name}: {_event_total(on, castle, values)[1]}"]
+                if who is not None and _battlefield_event(values)
+                else []
+            )
             recorded = RecordingDice(source)
             played = play_event(castle, values, recorded, on)
             supplies = [] if castle.ended else rules.pass_interval(castle, recorded, on)
@@ -893,6 +954,7 @@ def next_event(
                     values.get("event") or rules.WAIT,
                     played.text,
                     [
+                        *led,
                         *played.lines,
                         *supplies,
                         *([said] if table_rolls.entered_now() and said else []),
@@ -900,14 +962,18 @@ def next_event(
                 )
             )
             return notes(
-                played.text, *played.lines, *supplies, *record_ending(on, castle)
+                played.text,
+                *led,
+                *played.lines,
+                *supplies,
+                *record_ending(on, castle),
             )
 
         return Form(
             f"Next Siege Event: {escape(castle.name)}",
-            lambda: event_fields(castle),
+            lambda: event_fields(on, castle),
             apply,
-            live=lambda v: event_live(castle, v),
+            live=lambda v: event_live(on, castle, v),
             save_label="Play",
             help_id="sieges",
         )
