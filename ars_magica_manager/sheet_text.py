@@ -540,7 +540,7 @@ def combat_text(character: Character, weapon: Possession) -> str:
             + (" (not for a crossbow)" if totals.ability == combat.CROSSBOW else "")
             + ".[/]"
         )
-    skill = scores.ability_level(character, totals.ability) if totals.ability else 0
+    skill = scores.effective_ability(character, totals.ability) if totals.ability else 0
     types = equipment.damage_types(weapon)
     lines.append(
         f"[dim]{equipment.damage_levels(weapon)} damage level(s)"

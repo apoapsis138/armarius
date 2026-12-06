@@ -155,10 +155,11 @@ def opponent_light_wounds(event: int) -> int:
 
 
 def weapon_score(character: Character) -> int:
-    """The better of his Single Weapon and Great Weapon."""
+    """The better of their Single Weapon and Great Weapon in use, Puissant
+    counted (DE p. 105)."""
     return max(
-        scores.ability_level(character, "Single Weapon"),
-        scores.ability_level(character, "Great Weapon"),
+        scores.effective_ability(character, "Single Weapon"),
+        scores.effective_ability(character, "Great Weapon"),
     )
 
 

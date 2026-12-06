@@ -1022,7 +1022,8 @@ battlefield events (Lords of Men, Chapter Eight):
     groups. The lord's title gives the groups, levies only on home
     ground.
   - Tick the Allied Troops Table's modifiers that apply.
-  - Roll Presence + Leadership + Affinity + a simple die. 6 adds half
+  - Roll Presence + Leadership + Affinity + a simple die, Leadership
+    counting Puissant (DE p. 105). 6 adds half
     the core force, 12 as much again, 18 double, 24 treble.
   - The allies join the side.
 - **Hire Mercenaries** (pp. 103-104). Groups of knights, serjeants,
@@ -1047,7 +1048,7 @@ battlefield events (Lords of Men, Chapter Eight):
 - **Roll a Deployment Total** (pp. 104-105). Intelligence + Area Lore +
   a stress die for the one who chooses the ground, the commander or a
   lieutenant, plus the highest magnitude of a spell that shapes it in
-  the commander's favour.
+  the commander's favour. Area Lore counts Puissant (DE p. 105).
 - **End of the Day** (pp. 108-109). A side wins, or a truce holds at
   nightfall.
   - The victors who led events gain a Confidence Point for each event

@@ -3673,7 +3673,8 @@ It works out a Wizard's War tunnel (Hermetic Projects pp. 78-81; DE pp.
   Aegis they shelter in.
 
 The inspector gives the Penetration multiplier, 1 + the connection + the
-sympathies (DE p. 219). It gives the tunnel's Penetration against the
+sympathies (DE p. 219), applied to Penetration with Puissant counted
+(DE p. 105). It gives the tunnel's Penetration against the
 target's Vim, then each spell the caster knows that fits through. A spell
 fits at Touch range or more, and no higher than the tunnel allows:
 
@@ -4456,6 +4457,7 @@ it's made (-1 Shoddy, +1 Superior, +3 Excellent), against 15 (City &
 Guild p. 77). The optional Clash of Weapons, when an Attack Total exactly
 equals a Defence Total, is a lower check. It's a stress die + the Combat
 Ability against 9, or 15 for an improvised weapon (Lords of Men p. 138).
+Both count Puissant in the Combat Ability (DE p. 105).
 
 The totals also give the weapon's damage types (crushing, piercing,
 slashing) and damage levels, from Lords of Men's tables (pp. 137-138):

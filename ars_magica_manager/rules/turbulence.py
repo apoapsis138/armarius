@@ -50,7 +50,7 @@ from .breakdown import Line
 from .creation_character import age
 from .penetration import aegis_penalty
 from .rounding import round_down, round_up
-from .scores import ability_level
+from .scores import effective_ability
 
 SOURCE = "Apprentices, Chapter Three: Infans, Turbulence, pp. 22-24; Errata, p. 83"
 PRONE_SOURCE = (
@@ -122,9 +122,10 @@ def suggested_arts(character: Character) -> list[str]:
 
 
 def penetration(character: Character, sympathy: int = 0) -> int:
-    """A Turbulence's Penetration: Penetration x (1 + the sympathetic
-    multiplier); 0 without the Ability (p. 24)."""
-    return ability_level(character, "Penetration") * (1 + max(0, sympathy))
+    """A Turbulence's Penetration: Penetration, Puissant counted (DE p.
+    105), x (1 + the sympathetic multiplier); 0 without the Ability (p.
+    24)."""
+    return effective_ability(character, "Penetration") * (1 + max(0, sympathy))
 
 
 def magnitude_level(magnitude: int) -> str:
