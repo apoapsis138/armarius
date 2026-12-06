@@ -309,8 +309,11 @@ def war_problem(saga: Saga, case_id: str, values: dict[str, object]) -> str | No
 
 
 def war_state(war: War, year: int, season: Season) -> str:
-    """Where the war stands in the saga's season."""
+    """Where the war stands in the saga's season: the month to prepare runs
+    only once the declaration has arrived (HoH: Societates p. 22)."""
     first = season_order(season=season, year=year) * MONTHS
+    if first + MONTHS - 1 < war.declared:
+        return "to come: not yet declared"
     if first + MONTHS - 1 < war.begins:
         return "to come: the month to prepare runs"
     if first > war.ends:

@@ -301,6 +301,13 @@ The war begins at the next full moon and lasts until the one after. That
 gives a month to prepare, then a month of war (Ars Magica Definitive
 Edition p. 21).
 
+The war's **Now** line says where it stands in the saga's season. Before
+the season of the declaring full moon it reads "to come: not yet
+declared": the month to prepare runs only once the declaration has
+arrived (HoH: Societates p. 22). From that season until the war begins it
+reads "to come: the month to prepare runs", then "this season" while the
+war is fought, and "over" once it has ended.
+
 **Served** says how the declaration reached its target (HoH: Societates
 p. 23):
 
