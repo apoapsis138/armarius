@@ -547,15 +547,22 @@ castle's interval:
   engine's Attack + stress die. That's against the castle's engineer
   (Intelligence + Profession: Siege Engineer) + the Defense Bonus + stress
   die. A hit costs the wall a damage level for each engine in the group.
-- **Escalade**: play a battlefield event as in
-  [Battles](help:section-nb-battles), then say who won. The garrison's
-  Weight of Numbers and the Defense Bonus stand in for numbers and ground.
-  Each besiegers' win takes the Garrison a step down, and a win at a
-  Shoddy wall breaches the castle (p. 115). A wall battered to 0 isn't by
-  itself a breach (p. 114).
+- **Escalade**: a probe of the walls, one battlefield event as in
+  [Battles](help:section-nb-battles). Choose who leads it, the side they
+  fight for, the Maneuver, Enemy and Size, and whether they give up the
+  initiative. The line shows the Event Total against Ease Factor 9. Only
+  the troops at that wall count for Weight of Numbers, and there is no
+  ground (pp. 105, 114-115). Play it out, then say who won. Each
+  besiegers' win takes the Garrison a step down, and a win at a Shoddy
+  wall breaches the castle (p. 115). A wall battered to 0 isn't by itself
+  a breach (p. 114). To take the castle in one battle instead, see **An
+  escalade as one battle** under [More on a siege](help:siege-more): only
+  then do the garrison's Weight of Numbers and the Defense Bonus
+  stand in for numbers and ground.
 - **The garrison sallies out**: a battlefield event at Battle Ease Factor
-  9, against the miners, a group of engines or a group of soldiers. A
-  garrison's win removes them.
+  9, against the miners, a group of engines or a group of soldiers. Choose
+  who leads it, as for an escalade; the line shows its Event Total, with
+  neither ground nor numbers (p. 115). A garrison's win removes them.
 - **The magi seal a breach**: the ritual Seal the Breach (CrTe 20, Lords
   of Men p. 116, its level from the errata) knits a wall back together. It
   restores up to five damage levels, never more than the wall had when the
