@@ -137,7 +137,7 @@ AheadShow = Literal[
     "Tribunal",
     "Neighbours",
     "Places",
-    "Threats",
+    "Stories",
     "Characters",
     "Income",
     "Calendar",
@@ -696,8 +696,11 @@ def _older_settings(d: dict[str, Any]) -> None:
     """Settings older saves kept another way. They listed the traditions
     turned on, each off until turned on; they move to the default, every
     one on. They had entered dice as an on/off optional rule: on is
-    Entered dice allowed, off The app rolls."""
+    Entered dice allowed, off The app rolls. Ahead's "Threats" chip is
+    now "Stories"."""
     d.pop("traditions", None)
+    if d.get("ahead_show") == "Threats":
+        d["ahead_show"] = "Stories"
     rule_options = dict(d.get("rule_options") or {})
     if "entered_dice_allowed" not in rule_options:
         return

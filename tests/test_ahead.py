@@ -3,9 +3,11 @@ its filters, a covenant's own view, and the storyguide's calendar."""
 
 from __future__ import annotations
 
+from dataclasses import asdict
+
 from support import everything_saga
 
-from ars_magica_manager import ahead
+from ars_magica_manager import ahead, storage
 from ars_magica_manager.commands import Confirm, Form, Refuse
 from ars_magica_manager.forms import ahead as ahead_forms
 from ars_magica_manager.models import EVERY, YEARLY, CalendarEntry, season_order
@@ -46,6 +48,16 @@ def test_the_span_is_kept_with_the_saga():
     form.apply(values)
     assert (saga.ahead_span, saga.ahead_show) == (3, ahead.PLACES)
     assert {e.show for e in ahead.shown(saga)} == {ahead.PLACES}
+
+
+def test_the_stories_chip_is_remembered_from_an_older_save():
+    saga = everything_saga()
+    data = asdict(saga)
+    # Saves made before the chip was "Stories" kept it as "Threats".
+    data["ahead_show"] = "Threats"
+    opened = storage.saga_from_data(data)
+    assert opened.ahead_show == ahead.STORIES == "Stories"
+    assert ahead.STORIES in ahead.SHOWS
 
 
 def test_a_calendar_entry_comes_once_or_again():

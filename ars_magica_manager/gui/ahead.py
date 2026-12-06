@@ -53,7 +53,7 @@ def _chips(saga: Saga, p: Palette, run: Run) -> QWidget:
 
 
 def _edge(p: Palette, entry: ahead.Entry) -> str | None:
-    if entry.show == ahead.THREATS:
+    if entry.show == ahead.STORIES:
         return p["text-warning"]
     if entry.show in (ahead.TRIBUNAL, ahead.EVERYTHING):
         return p["heading"]

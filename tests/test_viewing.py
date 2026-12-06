@@ -287,7 +287,7 @@ def test_an_app_written_diary_line_about_an_unknown_record_is_the_storyguides():
 def test_ahead_shows_the_players_only_public_dates():
     saga = _saga()
     found = [
-        ahead.Entry(1220, "Summer", "A stage", ahead.THREATS, "The Dark"),
+        ahead.Entry(1220, "Summer", "A stage", ahead.STORIES, "The Dark"),
         ahead.Entry(1220, "Summer", "A trigger", ahead.PLACES, "Lord Odo"),
         ahead.Entry(1220, "Summer", "Fair", ahead.NEIGHBOURS, "The Hidden Grove"),
         ahead.Entry(1220, "Summer", "Tribunal", ahead.TRIBUNAL, "Rhine"),

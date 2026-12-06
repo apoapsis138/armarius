@@ -12601,6 +12601,7 @@
           "position": 2,
           "stages": [
             {
+              "outcome": "Happened",
               "title": "The monks found dead",
               "year": 1208,
               "season": "",
@@ -12609,6 +12610,7 @@
               "happened": "The Order suspects Dankmar; the house is not refounded."
             },
             {
+              "outcome": "Happened",
               "title": "The Tribunal declines to investigate",
               "year": 1214,
               "season": "",

@@ -1291,16 +1291,19 @@ class Builder:
         missed: str = "",
         taken: str = "",
         gives_away: Sequence[Secret] = (),
+        outcome: str = "",
     ) -> dict[str, Any]:
         """One stage of a story, for `story(stages=[...])` or
         `threat(stages=[...])`: when it comes (a date, or a number on the
         track), the clues before it, what follows each outcome in its
         kind's words (a Threat's if ignored, stopped or turned; a Tale's
         if it happens or otherwise; an Opportunity's if missed or taken),
-        and the Secrets (`tie`) it Gives away."""
+        and the Secrets (`tie`) it Gives away. `outcome` settles a stage
+        the book dates before the pack's year: it is history, not to come."""
         others = {"happened": happened, "otherwise": otherwise}
         others |= {"missed": missed, "taken": taken}
         return {
+            **({"outcome": outcome} if outcome else {}),
             "title": title,
             "year": year,
             "season": season,
