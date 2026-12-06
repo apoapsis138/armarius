@@ -58,6 +58,7 @@ class Player(Protocol):
         start: float,
         end: float,
         done: Done | None,
+        steady: bool = False,
     ) -> None: ...
 
     def hold(self, owner: QObject, ms: int, then: Done) -> None: ...
@@ -76,6 +77,7 @@ class Still:
         start: float,
         end: float,
         done: Done | None,
+        steady: bool = False,
     ) -> None:
         step(end)
         if done is not None:
@@ -86,7 +88,8 @@ class Still:
 
 
 class Moving:
-    """Moves from `start` to `end` over `ms`, easing out. A movement of
+    """Moves from `start` to `end` over `ms`, easing out (or at an even
+    pace, `steady`, for a clock that something else eases). A movement of
     the same `name` still running on `owner` is stopped first, so a quick
     run of choices never stacks up."""
 
@@ -100,6 +103,7 @@ class Moving:
         start: float,
         end: float,
         done: Done | None,
+        steady: bool = False,
     ) -> None:
         running = owner.findChild(
             QVariantAnimation, name, Qt.FindChildOption.FindDirectChildrenOnly
@@ -113,7 +117,9 @@ class Moving:
         tween.setStartValue(float(start))
         tween.setEndValue(float(end))
         tween.setDuration(ms)
-        tween.setEasingCurve(QEasingCurve.Type.OutCubic)
+        tween.setEasingCurve(
+            QEasingCurve.Type.Linear if steady else QEasingCurve.Type.OutCubic
+        )
         tween.valueChanged.connect(lambda value: step(float(value)))
         if done is not None:
             tween.finished.connect(done)
@@ -176,10 +182,14 @@ def tween(
     start: float = 0.0,
     end: float = 1.0,
     done: Done | None = None,
+    steady: bool = False,
 ) -> None:
     """Call `step` with values from `start` to `end` over `ms`, then
-    `done`; with no motion, `step(end)` and `done` at once."""
-    player().tween(owner, step, ms, name=name, start=start, end=end, done=done)
+    `done`; with no motion, `step(end)` and `done` at once. Values ease
+    out, or keep an even pace if `steady`."""
+    player().tween(
+        owner, step, ms, name=name, start=start, end=end, done=done, steady=steady
+    )
 
 
 def hold(owner: QObject, ms: int, then: Done) -> None:

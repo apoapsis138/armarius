@@ -120,8 +120,10 @@ from ..models import (
     Neighbour,
     Player,
     Saga,
+    Season,
     Tribunal,
 )
+from ..models.seasons import next_season, season_order
 from ..paths import APP_NAME
 from ..saga_store import LocalStore, Refreshed, SagaStore, picked_up
 from ..sheets import laboratory as ls
@@ -1146,8 +1148,15 @@ class MainWindow(QMainWindow):
             self.note.say(line, self.palette_)
         if told.season is not None:
             # Another copy advanced (or undid) the season: the dial turns
-            # here too.
-            self._turn_the_dial(lambda: None)
+            # here too; undone, from the undone season's weather.
+            (year_was, name_was), (year, name) = told.season
+            undone = season_order(season=name_was, year=year_was) > season_order(
+                season=name, year=year
+            )
+            self._turn_the_dial(
+                lambda: None,
+                next_season(saga.current_season, saga.current_year) if undone else None,
+            )
         if role_changed:
             self.note.say(
                 "The host made you a storyguide: you see the whole saga now."
@@ -1799,10 +1808,13 @@ class MainWindow(QMainWindow):
         self.redraw()
         self._turn_the_dial(lambda: self.tell("Advance Season", end.message))
 
-    def _turn_the_dial(self, then: Callable[[], None]) -> None:
+    def _turn_the_dial(
+        self, then: Callable[[], None], was: tuple[Season, int] | None = None
+    ) -> None:
         """The season's dial in the middle of the window, turning to the
         new season (season_panel.py), then `then`; with no motion, only
-        the seal's sound, then `then`."""
+        the seal's sound, then `then`. `was`: the season the saga was in,
+        if not the one just before (Undo Season)."""
         saga = self.saga
         if saga is None:
             then()
@@ -1811,7 +1823,7 @@ class MainWindow(QMainWindow):
             sounds.play("seal")
             then()
             return
-        season_panel.turn_the_dial(self.stack, saga, self.palette_, then)
+        season_panel.turn_the_dial(self.stack, saga, self.palette_, then, was)
 
     def _finished(self, record_id: str) -> None:
         """A record moved to In Play: leave its worksheet, and press a seal
@@ -1907,10 +1919,17 @@ class MainWindow(QMainWindow):
             self.tell(undo_season.TITLE, step.message)
             return
         if isinstance(step, undo_season.Undone):
-            # The season's dial turns back to the season the saga is in now.
+            # The season's dial turns back to the season the saga is in
+            # now, from the undone season's weather.
             said = step.message
             self.redraw()
-            self._turn_the_dial(lambda: self.tell(undo_season.TITLE, said))
+            saga = self.saga
+            undone = (
+                next_season(saga.current_season, saga.current_year)
+                if saga is not None
+                else None
+            )
+            self._turn_the_dial(lambda: self.tell(undo_season.TITLE, said), undone)
             return
         sounds.play(self._saved_cue(page))
         if then is not None:

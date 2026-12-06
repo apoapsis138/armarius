@@ -38,7 +38,7 @@ class _Moves:
     def __init__(self) -> None:
         self.names: list[str] = []
 
-    def tween(self, owner, step, ms, *, name, start, end, done) -> None:
+    def tween(self, owner, step, ms, *, name, start, end, done, steady=False) -> None:
         self.names.append(name)
         step(start)
         step(end)
@@ -190,9 +190,9 @@ def test_advance_season_turns_the_seasons_dial(app, moves):
     window = _window(_sample_saga_with_covenant())
     ended: list[str] = []
     window._turn_the_dial(lambda: ended.append("then"))
-    # The quarter turn, the new season shown large, then the fade; and
-    # only once it has gone does the window go on.
-    assert moves.names[-3:] == ["turn", "reveal", "fade"]
+    # The old season alone, the quarter turn, the new season shown large,
+    # then the fade; and only once it has gone does the window go on.
+    assert moves.names[-6:] == ["still", "turn", "settle", "reveal", "hold", "fade"]
     assert ended == ["then"]
     assert not any(d.isVisible() for d in window.stack.findChildren(SeasonDial))
     window.close()
