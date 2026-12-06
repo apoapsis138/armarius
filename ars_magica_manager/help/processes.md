@@ -925,7 +925,7 @@ A specialist's Ability comes from the Ability picker, and it says where they bel
 
 **A covenant's Boons & Hooks.** The checks ask that the Boon and Hook points balance, and that an aura realm other than Magic comes with its Hook. A Contested, Indiscreet or Dwindling Resource Hook says it needs its source until Edit chooses one.
 
-**A covenant's Review.** It advises when the covenant has fewer servants or teamsters than its inhabitants need (Other Covenfolk among its inhabitants), since they cost no Build Points. It also says how many grogs and other covenfolk the baseline gives for free, about one grog and two others per magus. **Add the baseline's people** puts them among the covenant's inhabitants as a row of grogs and a row of servants and craftsmen, whose numbers you can change there (DE p. 179).
+**A covenant's Review.** It advises when the covenant has fewer servants or teamsters than its inhabitants need (Other Covenfolk, in the **Covenfolk** chapter), since they cost no Build Points. It also says how many grogs and other covenfolk the baseline gives for free, about one grog and two others per magus. **Add the baseline's people** puts them in the Covenfolk chapter as a row of grogs and a row of servants and craftsmen, whose numbers you can change there (DE p. 179).
 
 **A character's Characteristics.** A free point from a heritage Virtue costs nothing and shows beside the budget:
 
@@ -1015,7 +1015,7 @@ The aging is then played once, with every face you gave. Cancelling any table le
 
 The last step has **Move to In Play**. It lists every check that doesn't pass and asks before moving the record.
 
-A covenant with Build Points left over is told how many. Moving it to In Play turns them into Mythic Pounds in its Wealth, 10 pounds for each Build Point, the rate money is bought at. The books don't say what becomes of unspent Build Points. Without bought money a covenant starts with no significant cash (Covenants p. 56). So turning them into money is the app's own rule, at the rate Covenants gives for buying a starting reserve. To keep the covenant poor, go back and spend them first.
+A covenant with Build Points left over is told how many. Moving it to In Play turns them into Mythic Pounds in its Wealth, 10 pounds for each Build Point, the rate money is bought at (Covenants p. 56). The books don't say what becomes of unspent Build Points. Without bought money a covenant starts with no significant cash (Covenants p. 56). So turning them into money is the app's own rule, at the rate Covenants gives for buying a starting reserve. To keep the covenant poor, go back and spend them first.
 
 Checks never stop an edit. If the saga has **Enforce creation rules strictly** turned on in its settings, a record that breaks a rule it must follow stays In Creation until that's fixed. Advice never stops it.
 

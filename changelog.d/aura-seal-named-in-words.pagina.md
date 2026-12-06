@@ -1,0 +1,1 @@
+**The aura and Loyalty seals are named in words.** A covenant's or laboratory's header seal now carries its figure as text too ("Magic Aura 4"), so a screen reader, or anything reading the page as text, finds the covenant's aura on its own page.

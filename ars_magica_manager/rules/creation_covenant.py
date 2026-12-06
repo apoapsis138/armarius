@@ -117,7 +117,7 @@ def in_band(power: PowerLevel, points: int) -> bool:
 VIS_SOURCE_BP = 5  # a pawn a year
 VIS_STOCK_PAWNS = 5  # pawns for 1 BP
 EFFECT_LEVELS = 5  # levels of an enchanted effect for 2 BP
-MONEY_POUNDS = 10  # pounds for 1 BP (Covenants)
+MONEY_POUNDS = 10  # pounds for 1 BP (Covenants p. 56)
 SPARE_LAB = 50
 SIZE_BP = LAB_SIZE_BUILD_POINTS
 BUILDER_MAGIC_THEORY = 3
@@ -201,7 +201,7 @@ def baseline_covenfolk_note(saga: Saga, covenant: Covenant) -> str:
         f"The baseline gives about {magi} grog(s) and {2 * magi} other "
         "covenfolk (servants, craftsmen) for its "
         f"{magi} magi, free of Build Points: Add the baseline's people puts "
-        "them on the Inhabitants tab."
+        "them in the Covenfolk chapter."
     )
 
 
@@ -378,9 +378,9 @@ def leftover_note(saga: Saga, covenant: Covenant) -> str:
     return (
         f"It has {left} Build Points left. Moving it to In Play turns them into "
         f"{left * MONEY_POUNDS} Mythic Pounds, added to its Wealth (one Build "
-        f"Point buys {MONEY_POUNDS} pounds). The books don't say what unspent "
-        "points become: this is the app's rule (go back and spend them to "
-        "keep the covenant poor)."
+        f"Point buys {MONEY_POUNDS} pounds, Covenants p. 56). The books don't "
+        "say what unspent points become: this is the app's rule (go back and "
+        "spend them to keep the covenant poor)."
     )
 
 
@@ -900,7 +900,8 @@ def staff_checks(saga: Saga, record: Record) -> list[Check]:
                 "finish",
                 f"Enough {role.lower()}s for its inhabitants",
                 have >= needed,
-                f"{have} of {needed}{short} (Other Covenfolk on the Inhabitants tab)",
+                f"{have} of {needed}{short} (Other Covenfolk, in the Covenfolk "
+                "chapter)",
                 STAFF_SOURCE,
                 advice=True,
             )
