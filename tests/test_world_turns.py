@@ -8,7 +8,14 @@ import random
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import place_events, stories, towns, world, world_turns
+from ars_magica_manager import (
+    attention,
+    place_events,
+    stories,
+    towns,
+    world,
+    world_turns,
+)
 from ars_magica_manager.commands import Confirm, Form
 from ars_magica_manager.forms import advance as advance_forms
 from ars_magica_manager.models import CovenantDiaryEntry, TreasuryEntry
@@ -39,7 +46,7 @@ def test_the_review_lists_what_the_year_brought():
     saga = _winter()
     found, texts = _review(saga)
     assert "Places: The Drachenfels: Level 2 opens" in texts
-    assert "Threats: The Hollow Crown: The ford floods has come" in texts
+    assert "Stories: The Hollow Crown: The ford floods has come" in texts
     assert any(t.startswith("Neighbours: Soest fair: Keep's income") for t in texts)
     assert any(
         t.startswith("Tribunal treasury: Rhine: the loan to Keep") for t in texts
@@ -63,6 +70,20 @@ def test_an_opportunitys_dated_stage_comes_as_missed():
     _apply(saga, found)
     assert ford["outcome"] == "Missed"
     assert stories.consequence(crown, ford["outcome"]) == "missed"
+
+
+def test_a_stage_dated_before_the_year_isnt_offered():
+    # A stage dated years before the turn (as a pack's history, or a story
+    # added late) isn't offered as coming; it stays in Needs You as overdue.
+    saga = _winter()
+    crown = saga.neighbour("crown")
+    assert crown is not None
+    ford = next(s for s in stories.stages(crown) if s["title"] == "The ford floods")
+    ford["year"], ford["season"] = 1208, "Summer"
+    _found, texts = _review(saga)
+    assert not any("The ford floods" in t for t in texts)
+    overdue = [i.title for i in attention.items(saga) if i.need == attention.OVERDUE]
+    assert "The Hollow Crown: The ford floods" in overdue
 
 
 def _apply(saga, found, **values):

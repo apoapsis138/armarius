@@ -8,11 +8,18 @@ import json
 from dataclasses import asdict, replace
 from typing import Any
 
-from ars_magica_manager import book_packs, catalog, packs, sourcebooks, transfer
+from ars_magica_manager import (
+    book_packs,
+    catalog,
+    packs,
+    sourcebooks,
+    stories,
+    transfer,
+)
 from ars_magica_manager.book_packs import builder, overlays
 from ars_magica_manager.book_packs.generated import HERMETIC_LANGUAGES, LIVING
 from ars_magica_manager.forms import creation as creation_forms
-from ars_magica_manager.models import Character, Saga
+from ars_magica_manager.models import Character, Neighbour, Saga, season_order
 from ars_magica_manager.models.common import split_secrets
 from ars_magica_manager.rules import creation_access as access
 from ars_magica_manager.rules import creation_virtues
@@ -229,6 +236,36 @@ def _shipped_sagas() -> list[tuple[str, dict[str, Any], dict[str, Any]]]:
             base = by_tribunal[s["tribunal"]]
             found.append((key, s["pack"]["saga"], placed(base, s["pack"]["saga"])))
     return found
+
+
+def test_no_shipped_story_holds_a_stage_from_before_its_saga_as_pending():
+    """A stage the book dates before the pack's year is history (GotF
+    p. 63: St Georgen's monks found dead in 1208), so it ships settled;
+    pending, the first world turn would offer it as coming."""
+    sagas: list[tuple[str, dict[str, Any], int]] = []
+    by_tribunal = {}
+    for key, pack in book_packs.PACKS.items():
+        saga = transfer.read(book_packs.path_of(pack))["saga"]
+        start = season_order(season=saga["current_season"], year=saga["current_year"])
+        sagas.append((key, saga, start))
+        for tribunal in saga.get("tribunals") or []:
+            by_tribunal[tribunal["name"]] = start
+    for key, overlay in overlays.OVERLAYS.items():
+        for s in transfer.read(overlays.path_of(overlay))[packs.OVERLAY]:
+            assert s["tribunal"] in by_tribunal, f"{key}: no pack for {s['tribunal']}"
+            sagas.append((key, s["pack"]["saga"], by_tribunal[s["tribunal"]]))
+    pending = []
+    for key, saga, start in sagas:
+        for raw in saga.get("neighbours") or []:
+            story = Neighbour.from_dict(raw)
+            for stage in stories.stages(story):
+                if stories.outcome_of(stage) != stories.PENDING:
+                    continue
+                # As Needs You dates it: a year alone is its Winter.
+                when = stories.comes(story, stage)
+                if when is not None and when < start:
+                    pending.append(f"{key}: {story.name}: {stage['title']}")
+    assert not pending, pending
 
 
 def test_no_shipped_covenant_has_aura_0_where_its_site_has_one():

@@ -61,10 +61,10 @@ from .models import (
 from .rules import aura_change, dice, sites
 
 #: The groups the review lists, in order.
-CLOCKS, PLACES, THREATS, NEIGHBOURS, TREASURY, ATTITUDES = (
+CLOCKS, PLACES, STORIES, NEIGHBOURS, TREASURY, ATTITUDES = (
     "Threat clocks",
     "Places",
-    "Threats",
+    "Stories",
     "Neighbours",
     "Tribunal treasury",
     "Attitudes",
@@ -72,7 +72,7 @@ CLOCKS, PLACES, THREATS, NEIGHBOURS, TREASURY, ATTITUDES = (
 _GROUP_NOTES = {
     CLOCKS: "triggers tied to a threat: failed moves it on, kept leaves it",
     PLACES: "from each place's triggers and its aura",
-    THREATS: "from each threat's dated stages",
+    STORIES: "from each story's dated stages",
     NEIGHBOURS: "each town's fairs: the income rolls",
     TREASURY: "loans the Tribunals are owed this year",
     ATTITUDES: "the year's events with each neighbour: you give the change "
@@ -417,9 +417,12 @@ def _places(saga: Saga, year: int, rng: random.Random) -> list[Proposal]:
     return found
 
 
-def _threats(saga: Saga, year: int) -> list[Proposal]:
+def _stories(saga: Saga, year: int) -> list[Proposal]:
     found = []
-    end = year * len(SEASONS) + len(SEASONS) - 1
+    # Only the turning year's stages: an older one still pending (a
+    # pack's history, a story added late) stays in Needs You as overdue.
+    start = year * len(SEASONS)
+    end = start + len(SEASONS) - 1
     for threat in saga.neighbours:
         if not stories.is_under_way(threat) or not stories.by_date(threat):
             continue
@@ -427,11 +430,11 @@ def _threats(saga: Saga, year: int) -> list[Proposal]:
             if stories.outcome_of(stage) != stories.PENDING:
                 continue
             when = stories.stage_when(threat, stage)
-            if when is None or when > end:
+            if when is None or not start <= when <= end:
                 continue
             found.append(
                 Proposal(
-                    THREATS,
+                    STORIES,
                     f"{threat.name}: {stage['title']} has come",
                     [
                         set_change(
@@ -603,7 +606,7 @@ def proposals(saga: Saga, rng: random.Random) -> list[Proposal]:
     year = saga.current_year
     return [
         *_places(saga, year, rng),
-        *_threats(saga, year),
+        *_stories(saga, year),
         *_fairs(saga, year, rng),
         *_loans(saga, year),
         *_attitudes(saga, year),

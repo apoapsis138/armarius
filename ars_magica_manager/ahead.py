@@ -47,7 +47,7 @@ EVERYTHING: Final = "Everything"
 TRIBUNAL: Final = "Tribunal"
 NEIGHBOURS: Final = "Neighbours"
 PLACES: Final = "Places"
-THREATS: Final = "Threats"
+STORIES: Final = "Stories"
 CHARACTERS: Final = "Characters"
 INCOME: Final = "Income"
 CALENDAR: Final = "Calendar"
@@ -291,7 +291,7 @@ def _places(saga: Saga, start: int, stop: int) -> list[Entry]:
 
 
 @register
-def _threats(saga: Saga, start: int, stop: int) -> list[Entry]:
+def _stories(saga: Saga, start: int, stop: int) -> list[Entry]:
     found = []
     for threat in saga.neighbours:
         if not stories.is_under_way(threat) or not stories.by_date(threat):
@@ -312,7 +312,7 @@ def _threats(saga: Saga, start: int, stop: int) -> list[Entry]:
                         # The clock first: a long title is cut at its end.
                         (f"{clock} " if clock else "")
                         + f"{threat.name}: {stage['title']}",
-                        THREATS,
+                        STORIES,
                         threat.name,
                     )
                 )
@@ -407,7 +407,7 @@ def concerns(saga: Saga, entry: Entry, covenant: Covenant) -> bool:
         return entry.covenant_id == covenant.id
     if entry.show == TRIBUNAL:
         return entry.tribunal_id == covenant.tribunal_id
-    return entry.show in (THREATS, PLACES, CALENDAR)
+    return entry.show in (STORIES, PLACES, CALENDAR)
 
 
 def entries(

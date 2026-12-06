@@ -1,0 +1,1 @@
+**The world turns only the year's stages.** A Rhine pack saga's first Winter offered St Georgen's 1208 and 1214 stages as coming. Now only stages dated in the turning year are offered; an older Pending one waits in Needs You as overdue. The Rhine pack starts both as Happened, and the group and Ahead's chip are now **Stories**.

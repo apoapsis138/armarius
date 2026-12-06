@@ -128,6 +128,24 @@ def test_a_story_stage_in_another_kind_s_words_is_refused():
         )
 
 
+def test_a_stage_settled_as_history_takes_only_its_kind_s_outcome():
+    b = Builder("Test")
+    tale = b.story(
+        "A wedding",
+        kind=story_kinds.TALE,
+        summary="",
+        stages=[Builder.stage("The feast", year=1208, outcome="Happened")],
+    )
+    assert tale.details["stages"][0]["outcome"] == "Happened"
+    with pytest.raises(ValueError, match="Happened"):
+        b.story(
+            "A ride",
+            kind=story_kinds.OPPORTUNITY,
+            summary="",
+            stages=[Builder.stage("The ride", year=1208, outcome="Happened")],
+        )
+
+
 def test_a_built_story_involves_its_place_and_faction_and_names_its_lead():
     b = Builder("Test")
     forest = b.place("The Black Forest", summary="Dark woods.")

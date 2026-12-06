@@ -744,7 +744,7 @@ The yearly step. When Winter is played, Advance Season asks one more question be
 - **Threat clocks**: a place's trigger tied to a threat comes up in the season it comes, Winter or not. Answer **Failed**, **Kept** or **Leave it unanswered**. Failed moves the threat on its steps, and the line says which stage that reaches. Kept leaves it where it is, and Leave it unanswered writes nothing. Failed and Kept are written in the threat's Diary and the place's.
 - In a season other than Winter, the threat clocks are the only questions. They're titled *The World This Season*, and they go into an entry of their own.
 - **Places**: each place's triggers that came this year, written into the place's Diary. With the Auras change rule option, each aura's year comes too. That's a Magic aura's yearly modifier and its roll on the Strengthening or Weakening table, or an Infernal aura's erosion. They're already rolled, so what you see is what's applied.
-- **Threats**: a dated stage whose season has come is marked as having happened.
+- **Stories**: a story's stage dated this year is marked as having come. One dated in an earlier year and still Pending isn't offered: it waits in Needs You as overdue, for you to say what became of it.
 - **Neighbours**: each fair a covenant trades at rolls its income for the year.
 - **Tribunal treasury**: a loan due this year. Tick it if it was repaid. It starts unticked.
 - **Attitudes**: the year's events with each neighbour, such as favours begun or repaid, or a covenant's Diary entries naming it.

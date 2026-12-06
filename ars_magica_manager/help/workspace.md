@@ -748,7 +748,7 @@ It's laid out as a calendar, a year to a row and a season to a column. A season 
 - **Tribunal**: each Tribunal's next meeting, and the season notice of its open cases is due.
 - **Neighbours** and **Income**: each town's fairs and markets. A fair a covenant trades at is its income roll.
 - **Places**: each place's dated triggers.
-- **Threats**: a threat's dated stages still to come.
+- **Stories**: each story's dated stages still to come.
 - **Characters**: the year a character's aging rolls begin, and the season one comes back from Twilight.
 - **Every Winter**: the world turns, the yearly step.
 - **Calendar**: your own entries, once, each year or every so many years, for the whole saga or one covenant.
