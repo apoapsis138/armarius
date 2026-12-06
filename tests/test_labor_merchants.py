@@ -149,6 +149,23 @@ def test_charity_trickles_into_a_reputation_and_calls_a_crowd():
     lines = mr.investment_lines(marco, saga.current_year)
     # (Communication 2 + Leadership 2) x 2 x 2 (a local carrier).
     assert "a crowd of 16 at short notice, 32 with a week's" in lines[0]
+
+
+def test_a_charity_crowd_counts_puissant_leadership():
+    # Puissant Leadership adds 2 whenever it is used (DE p. 105).
+    saga, marco = _merchant()
+    marco.virtues_flaws.append(
+        VirtueFlawInstance("vf_puissant_ability", {"ability": "Leadership"})
+    )
+    form = labor.invest_form(saga, marco)
+    assert isinstance(form, Form)
+    marco.labor_points = 60
+    gift = {"kind": "charity", "name": "bread dole", "lp": 25, **WORK}
+    form.apply(gift | {"reputation": "Generous", "merchant": mr.CARRIER})
+    next(r for r in marco.reputations if r.name == "Generous").score = 2
+    lines = mr.investment_lines(marco, saga.current_year)
+    # (Communication 2 + Leadership 2+2) x 2 x 2 (a local carrier).
+    assert "a crowd of 24 at short notice" in lines[0]
     assert "a crowd needs" in mr.investment_lines(marco, saga.current_year + 2)[0]
 
 

@@ -19,7 +19,7 @@ from .form_spec import DialogField, pairs
 from .markup import escape
 from .models import CHARACTER_FIGHTER, Character, Fight, Saga
 from .rules import combat_options as co
-from .rules.scores import ability_level
+from .rules.scores import ability_score, score_words
 
 TITLE = "Combat Options"
 HELP_ID = "combat-options"
@@ -36,9 +36,11 @@ def _characters(saga: Saga, fight: Fight) -> list[tuple[str, str]]:
 
 def _charge(who: Character | None, values: dict[str, Any]) -> str:
     ability = values.get("ability") or "Single Weapon"
-    score = ability_level(who, ability) if who else 0
+    level, bonus = ability_score(who, ability) if who else (0, 0)
+    shown = f" {score_words(level, bonus)}" if bonus else ""
     return (
-        f"[$label]Charge[/] +{score} to the Attack ({escape(ability)}), and a "
+        f"[$label]Charge[/] +{level + bonus} to the Attack ({escape(ability)}"
+        f"{shown}), and a "
         "Fatigue level spent: the horse's, mounted; none across difficult "
         "ground (LoM pp. 123, 126). The one charged resists its shock: "
         f"[$label]mounted[/] {co.resist_charge(who, 0, mounted=True) if who else 0} "

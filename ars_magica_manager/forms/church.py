@@ -168,7 +168,7 @@ def next_line(saga: Saga, character: Character) -> str:
     terms = cl.exam_terms(character, grade)
     line = (
         f"[$label]Next:[/] {grade.name}: Intelligence {terms.intelligence:+d} + "
-        f"{grade.ability} {terms.score} + stress die against {grade.ease}, a "
+        f"{grade.ability} {terms.shown} + stress die against {grade.ease}, a "
         f"season's work (Plan a Season: Ordination).  [dim]({TC} pp. 33-35)[/]"
     )
     age = _age(saga, character)
@@ -553,7 +553,7 @@ def examination_text(saga: Saga, character: Character, grade_name: str) -> str:
     ease = grade.ease
     lines = [
         f"[b]{grade.name}[/]: Intelligence {terms.intelligence:+d} + "
-        f"{grade.ability} {terms.score} + stress die = {terms.base} + die, "
+        f"{grade.ability} {terms.shown} + stress die = {terms.base} + die, "
         f"against [b]{ease}[/]",
         "",
         f"  {ok(f'{2 * ease + 1}+')}  ordained, and a Reputation of 1, "

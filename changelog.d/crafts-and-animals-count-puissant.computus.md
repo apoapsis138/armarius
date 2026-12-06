@@ -1,0 +1,1 @@
+**Crafts, animals and season work count Puissant.** Puissant's bonus now counts in workshop, labor and item totals, copying with Scribe, recording lectures, class size, patients, library research, works of art, taming, commanding and breeding animals, the Winter Roll and the hunt. A craft manual, which is writing about the Craft, keeps the plain score.

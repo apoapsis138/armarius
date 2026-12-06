@@ -53,15 +53,20 @@ def title(character: Character) -> str:
     return f"Agents ({len(character.agents)})"
 
 
-def _better(character: Character) -> tuple[str, int]:
-    """The higher of Intrigue and Leadership, which the limit uses."""
-    intrigue = scores.ability_level(character, "Intrigue")
-    leadership = scores.ability_level(character, "Leadership")
-    if intrigue == leadership:
-        return "Intrigue or Leadership", intrigue
-    if intrigue > leadership:
-        return "Intrigue", intrigue
-    return "Leadership", leadership
+def _better(character: Character) -> str:
+    """The higher of Intrigue and Leadership, which the limit uses, each
+    with Puissant (DE p. 105), as the header writes it: "Intrigue 3+2", or
+    both on a tie."""
+    found = {
+        name: scores.effective_ability(character, name)
+        for name in ("Intrigue", "Leadership")
+    }
+    best = max(found.values())
+    return " or ".join(
+        f"{name} {scores.ability_words(character, name)}"
+        for name, level in found.items()
+        if level == best
+    )
 
 
 def header(character: Character, *, two_lines: bool = False) -> str:
@@ -70,13 +75,13 @@ def header(character: Character, *, two_lines: bool = False) -> str:
     kept = ag.kept(character)
     pending = ag.pending(character)
     limit = ag.character_max_agents(character)
-    name, level = _better(character)
+    better = _better(character)
     presence = character.characteristics.presence
     gift = gift_penalty(character)
     shown = "[$text-error]" if kept > limit else "[b]"
     first = (
         f"Agents: {shown}{kept} of {limit}[/] [dim](2 x (Presence {presence} + "
-        f"{name} {level} - Gift {gift}), at least 1; LoM p. 22)[/]"
+        f"{better} - Gift {gift}), at least 1; LoM p. 22)[/]"
     )
     rest = (f"{pending} being recruited  ·  " if pending else "") + (
         f"Agency experience: [b]{character.agency_xp}[/] unspent"
@@ -133,10 +138,11 @@ def recruitment_lines(agent: Agent) -> list[str]:
 
 
 def _persuader(character: Character, name: str | None = None) -> tuple[str, int]:
-    """The Ability a persuasion uses: `name`, or his best of the three."""
+    """The Ability a persuasion uses: `name`, or their best of the three,
+    each with Puissant (DE p. 105)."""
     if name in PERSUADERS:
-        return name, scores.ability_level(character, name)
-    found = [(n, scores.ability_level(character, n)) for n in PERSUADERS]
+        return name, scores.effective_ability(character, name)
+    found = [(n, scores.effective_ability(character, n)) for n in PERSUADERS]
     return max(found, key=lambda pair: pair[1])
 
 
@@ -149,7 +155,8 @@ def persuasion(
     name, level = _persuader(character, ability)
     total = ag.persuasion_total(communication, level, agent.bond, gift)
     return total, (
-        f"Communication {communication} + {name} {level} + Bond {agent.bond} "
+        f"Communication {communication} + {name} "
+        f"{scores.ability_words(character, name)} + Bond {agent.bond} "
         f"- Gift {gift}"
     )
 
@@ -159,7 +166,7 @@ def _impress_dice_terms(character: Character) -> list[dice_text.Term]:
     its terms are read, for its total, its panel text and its dice line."""
     return [
         ("Presence", character.characteristics.presence),
-        ("Leadership", scores.ability_level(character, "Leadership")),
+        ("Leadership", scores.effective_ability(character, "Leadership")),
         ("Gift", -gift_penalty(character)),
     ]
 
@@ -168,7 +175,8 @@ def _impress_terms(character: Character) -> tuple[int, str]:
     """The Impress roll's total (ag.impress_total) and its terms in words."""
     (_, presence), (_, leadership), (_, minus_gift) = _impress_dice_terms(character)
     return ag.impress_total(presence, leadership, -minus_gift), (
-        f"Presence {presence} + Leadership {leadership} - Gift {-minus_gift}"
+        f"Presence {presence} + Leadership "
+        f"{scores.ability_words(character, 'Leadership')} - Gift {-minus_gift}"
     )
 
 
@@ -699,7 +707,7 @@ def task_fields(character: Character, agent: Agent) -> list[DialogField]:
             "select",
             best,
             options=[
-                (f"{name} {scores.ability_level(character, name)}", name)
+                (f"{name} {scores.ability_words(character, name)}", name)
                 for name in PERSUADERS
             ],
             hint="Charm, Intrigue or Leadership, as suits the request (LoM p. 24).",

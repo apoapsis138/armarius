@@ -83,7 +83,7 @@ from ..models.hermetic_projects import (
     ProjectWork,
     WorkQuality,
 )
-from .scores import ability_level
+from .scores import ability_score, effective_ability, score_words
 
 SOURCE = "Hermetic Projects, The Great Tower, pp. 36-41"
 TUNNEL_SOURCE = "Hermetic Projects, Wizard's War, pp. 78-81; DE pp. 219, 372"
@@ -258,13 +258,20 @@ def ritual_botch_dice(ritual: Ritual, failed: int) -> int:
 
 
 def finesse_score(caster: Character) -> int:
-    return caster.characteristics.intelligence + ability_level(caster, FINESSE)
+    """Intelligence + Finesse, Puissant counted (DE p. 105)."""
+    return caster.characteristics.intelligence + effective_ability(caster, FINESSE)
+
+
+def finesse_words(caster: Character) -> str:
+    """The caster's Finesse as a line shows it: "3", or "3+2" with Puissant."""
+    return score_words(*ability_score(caster, FINESSE))
 
 
 @dataclass(frozen=True)
 class Mason:
-    """What the master mason brings: his Intelligence and Craft: Mason,
-    the craft devices' bonus (at most his score), the effective score and
+    """What the master mason brings: their Intelligence and Craft: Mason
+    (Puissant counted, DE p. 105, and `craft_words` as a line shows it),
+    the craft devices' bonus (at most their score), the effective score and
     the levels a season it builds; the Workshop Total and the quality."""
 
     name: str
@@ -273,6 +280,7 @@ class Mason:
     devices: int
     innovation: int
     raw_materials: int
+    craft_words: str
 
     @property
     def effective(self) -> int:
@@ -346,10 +354,11 @@ def mason_of(saga: Saga, project: HermeticProject, covenant_id: str) -> Mason | 
     return Mason(
         name=who.name,
         intelligence=who.characteristics.intelligence,
-        craft=ability_level(who, MASON_CRAFT),
+        craft=effective_ability(who, MASON_CRAFT),
         devices=craft_devices(project),
         innovation=innovation(saga, project, covenant_id),
         raw_materials=min(WORKSHOP_CAP, project.raw_materials),
+        craft_words=score_words(*ability_score(who, MASON_CRAFT)),
     )
 
 
@@ -376,12 +385,12 @@ def stress_check(
 ) -> StressCheck:
     """The modifiers to the tower's stress check (p. 38)."""
     who = mason(saga, project)
-    craft = ability_level(who, MASON_CRAFT) if who is not None else 0
+    craft = effective_ability(who, MASON_CRAFT) if who is not None else 0
     parts: list[str] = []
     total = 0
     if who is not None:
         total += craft
-        parts.append(f"{MASON_CRAFT} {craft}")
+        parts.append(f"{MASON_CRAFT} {score_words(*ability_score(who, MASON_CRAFT))}")
     shown = quality(project)
     if shown and STRESS_MODIFIER[shown]:
         total += STRESS_MODIFIER[shown]

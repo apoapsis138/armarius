@@ -66,14 +66,14 @@ from ..models.clergy import (
     ChurchStanding,
 )
 from . import confidence, dice, realms
-from .scores import ability_level
+from .scores import ability_words, effective_ability
 from .study import gift_social_penalty
 
 SOURCE = (
     "The Church, Ordination pp. 33-35, Canon Law pp. 35-38, Petitioning the "
     "Church pp. 46-48; Ars Magica Definitive Edition, Clerk p. 74, Priest p. "
     "104, Religious p. 106, Senior Clergy p. 107, the Realm Interaction Table "
-    "p. 411"
+    "p. 411, Puissant Ability p. 105"
 )
 TC = "The Church"
 
@@ -119,16 +119,21 @@ STANDING_LABELS: dict[ChurchStanding, str] = {
 # -- the grades --
 
 
+def _sheet_name(character: Character, ability: str) -> str:
+    """The name the Ability counts under: Church Lore's higher spelling."""
+    if ability != CHURCH_LORE:
+        return ability
+    return max(CHURCH_LORE_NAMES, key=lambda name: effective_ability(character, name))
+
+
 def church_lore(character: Character) -> int:
-    """His Church Lore, under either name."""
-    return max(ability_level(character, name) for name in CHURCH_LORE_NAMES)
+    """Their Church Lore, under either name, with Puissant (DE p. 105)."""
+    return score_in(character, CHURCH_LORE)
 
 
 def score_in(character: Character, ability: str) -> int:
-    """His score in the Ability an examination tests."""
-    if ability == CHURCH_LORE:
-        return church_lore(character)
-    return ability_level(character, ability)
+    """Their score in the Ability an examination tests, with Puissant."""
+    return effective_ability(character, _sheet_name(character, ability))
 
 
 def rank(grade: str) -> int:
@@ -244,6 +249,8 @@ class ExamTerms:
     grade: Grade
     intelligence: int
     score: int
+    shown: str
+    """The score as a line writes it: "3+2" with Puissant."""
 
     @property
     def base(self) -> int:
@@ -251,10 +258,12 @@ class ExamTerms:
 
 
 def exam_terms(character: Character, grade: Grade) -> ExamTerms:
+    name = _sheet_name(character, grade.ability)
     return ExamTerms(
         grade,
         character.characteristics.intelligence,
-        score_in(character, grade.ability),
+        effective_ability(character, name),
+        ability_words(character, name),
     )
 
 
@@ -751,7 +760,7 @@ def argument_terms(character: Character, ability: str) -> list[tuple[str, int]]:
     Intelligence and the Ability (p. 46)."""
     return [
         ("Intelligence", character.characteristics.intelligence),
-        (ability, ability_level(character, ability)),
+        (ability, effective_ability(character, ability)),
     ]
 
 

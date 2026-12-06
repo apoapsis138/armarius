@@ -246,14 +246,15 @@ it (Houses of Hermes: Societates pp. 32-33; Errata p. 58; DE p. 223).
   the defender's Soak instead (The Sundered Eagle p. 47).
 - **Attack with Exertion**: spends a Fatigue level, each member's in a
   group, for + the Combat Ability.
-- **Charge**: moves and attacks for + the Combat Ability, never across
-  difficult ground. It spends a Fatigue level: the charger's on foot, or
+- **Charge**: moves and attacks for + the Combat Ability (Puissant
+  counted, DE p. 105), never across difficult ground. It spends a Fatigue level: the charger's on foot, or
   mounted the horse's, which the app doesn't track. A mounted charge that
   hits a target smaller than **The horse's Size** tests its shock (Lords
   of Men pp. 123, 126-127).
   - The target rolls Dexterity + Ride + saddle if mounted, or Strength +
     Size + Combat Ability on foot, + a stress die. **The target's saddle**
-    is +3 for cantled, -3 for no stirrups.
+    is +3 for cantled, -3 for no stirrups. Ride and the Combat Ability
+    count Puissant (DE p. 105).
   - That's against the Damage Total before Soak + the horse's Size.
   - Failing, the target is unhorsed or knocked down, prone.
 
@@ -297,10 +298,10 @@ it (Houses of Hermes: Societates pp. 32-33; Errata p. 58; DE p. 223).
   battle** on Edit Fight, a magus must first pass a Concentration roll to
   cast (Lords of Men p. 109; DE p. 215). It's Stamina + Concentration + a
   stress die against 12, or 9 with **Standing off, not engaged** ticked.
-  Failing it, the spell is lost. A Group target rarely fits a battle's mass
-  of troops. A unit separated from the army is reached with one magnitude
-  more (100 people), and a Boundary a magnitude more covers about 300
-  paces.
+  Concentration counts Puissant (DE p. 105). Failing it, the spell is
+  lost. A Group target rarely fits a battle's mass of troops. A unit
+  separated from the army is reached with one magnitude more (100
+  people), and a Boundary a magnitude more covers about 300 paces.
 - **Cast a spell**: a magus casts one of the spells they know, or
   spontaneous magic (its Arts and level, fatiguing or not), at their place
   in the order (DE pp. 214-215, 394, 397).
@@ -720,7 +721,8 @@ Supplies and moat, and its Defenses by its kind (Lords of Men p. 111):
 besiegers' sapper and engine master or the castle's counter-miner and
 engineer. The
 sheet's Intelligence + Profession: Sapper, Siege Weapon or Profession:
-Siege Engineer is used in place of the total typed. Profession: Sapper
+Siege Engineer is used in place of the total typed, the Ability counting
+Puissant (DE p. 105). Profession: Sapper
 can't be used untrained. A character with Profession: Miner may run a mine
 with three botch dice (p. 114).
 

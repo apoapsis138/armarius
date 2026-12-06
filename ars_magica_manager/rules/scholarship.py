@@ -47,7 +47,7 @@ from dataclasses import dataclass
 from ..models import Character, ScoredTrait
 from . import confidence, reputations
 from .rounding import round_up
-from .scores import ability_level, effective_ability
+from .scores import effective_ability
 
 SOURCE = (
     "Art & Academe, Chapter Six: Institutional Education, pp. 79-89; Chapter "
@@ -337,7 +337,9 @@ def student_dice(character: Character) -> int:
 
 
 def students_taught(character: Character) -> int:
-    return STUDENTS_PER_TEACHING * ability_level(character, "Teaching")
+    """The class Teaching allows: 5 a point, Puissant Teaching counted, as
+    the Ability is in use (DE p. 105)."""
+    return STUDENTS_PER_TEACHING * effective_ability(character, "Teaching")
 
 
 # -- Academic Reputation xp ---------------------------------------------------

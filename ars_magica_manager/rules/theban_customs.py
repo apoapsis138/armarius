@@ -47,11 +47,18 @@ from dataclasses import dataclass
 from ..models import Character, Saga
 from . import artistry, dice
 from .rounding import round_up
-from .scores import ability_level, botch_dice_change, learned_level, with_botch_change
+from .scores import (
+    ability_words,
+    botch_dice_change,
+    effective_ability,
+    learned_level,
+    with_botch_change,
+)
 
 SOURCE = (
     "The Sundered Eagle pp. 44, 47, 48, 133-134, 136; Art & Academe p. 76; "
-    "Covenants p. 111; Definitive Edition pp. 132, 135, 288"
+    "Covenants p. 111; Definitive Edition pp. 132, 135, 288, Puissant Ability "
+    "p. 105"
 )
 TSE = "TSE"
 
@@ -91,8 +98,12 @@ def letter(character: Character, mode: str, lore: str, subtlety: int) -> Letter:
         name, score = "Intelligence", c.intelligence
     else:
         name, score = "Communication", c.communication
-    level = ability_level(character, lore) if lore else 0
-    terms = [f"{name} {score:+d}", f"+ {lore or 'no Lore'} {level}"]
+    level, shown = (
+        (effective_ability(character, lore), ability_words(character, lore))
+        if lore
+        else (0, "0")
+    )
+    terms = [f"{name} {score:+d}", f"+ {lore or 'no Lore'} {shown}"]
     return Letter(score + level, LETTER_EASE + max(0, subtlety), tuple(terms))
 
 
@@ -129,8 +140,8 @@ class Invocation:
 def oath_total(character: Character, styx: bool) -> tuple[int, tuple[str, ...]]:
     """Communication + Charm, +6 with Styx named in the oath."""
     com = character.characteristics.communication
-    charm = ability_level(character, "Charm")
-    terms = [f"Communication {com:+d}", f"+ Charm {charm}"]
+    charm = effective_ability(character, "Charm")
+    terms = [f"Communication {com:+d}", f"+ Charm {ability_words(character, 'Charm')}"]
     if styx:
         terms.append(f"+ {STYX_BONUS} Styx")
     return com + charm + (STYX_BONUS if styx else 0), tuple(terms)
@@ -318,7 +329,7 @@ def invocation_bonus(quality: int) -> int:
 
 def emergency_total(character: Character) -> int:
     """Presence + Concentration, for venerating an icon in an emergency."""
-    return character.characteristics.presence + ability_level(
+    return character.characteristics.presence + effective_ability(
         character, "Concentration"
     )
 

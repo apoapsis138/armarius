@@ -71,7 +71,7 @@ from ..models.menagerie import (
 from .creature_build import magnitude
 from .magic_build import aura_needed
 from .rounding import round_down, round_up
-from .scores import ability_level
+from .scores import ability_score, effective_ability, score_words
 
 SOURCE = "Hermetic Projects, The Menagerie of Magical Beasts, pp. 119-142"
 HP = "Hermetic Projects"
@@ -169,7 +169,7 @@ def can_tend(saga: Saga, project: HermeticProject) -> int:
     """How many domesticated herbivores its handlers can tend: 10 for each
     point of their Animal Handling (p. 136)."""
     return TEND_PER_POINT * sum(
-        ability_level(c, ANIMAL_HANDLING) for c in handlers(saga, project)
+        effective_ability(c, ANIMAL_HANDLING) for c in handlers(saga, project)
     )
 
 
@@ -345,14 +345,15 @@ def breeding_modifiers(
         mods.append(("herbivore", 1))
     if conditions.handler is not None:
         name = conditions.handler.name
-        handling = ability_level(conditions.handler, ANIMAL_HANDLING)
-        lore = ability_level(conditions.handler, MAGIC_LORE)
-        if handling:
-            mods.append(
-                (f"{name}'s Animal Handling {handling} / 5", round_up(handling / 5))
-            )
-        if lore:
-            mods.append((f"{name}'s Magic Lore {lore} / 5", round_up(lore / 5)))
+        for ability in (ANIMAL_HANDLING, MAGIC_LORE):
+            score, bonus = ability_score(conditions.handler, ability)
+            if score + bonus:
+                mods.append(
+                    (
+                        f"{name}'s {ability} {score_words(score, bonus)} / 5",
+                        round_up((score + bonus) / 5),
+                    )
+                )
     might = max(might_now(sire, year), might_now(dam, year))
     if might > 0:
         mods.append((f"magical, Might {might}", -might_magnitudes(might)))

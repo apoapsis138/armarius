@@ -62,7 +62,7 @@ from ..models import COVER, PERSONA_KIND, Character, DeepCover, InstilledEffect,
 from . import house_discoveries, house_mastery, lab_virtues, spell_levels
 from .breakdown import Breakdown, Line
 from .lab import LabTotal
-from .scores import ability_level
+from .scores import ability_line
 from .study import gift_social_penalty
 from .xp import ABILITY_FACTOR, score_from_xp
 
@@ -71,9 +71,12 @@ SOC = "Houses of Hermes: Societates"
 MUTANTUM_SOURCE = f"{TL}, Mutantum Magic and Mutantum Spells, p. 101; Errata p. 46"
 PORTAL_SOURCE = f"{TL}, Mercere's Portals, pp. 100-101"
 HEROES_SOURCE = f"{TL}, Other Spells, p. 103"
-DISGUISE_SOURCE = f"{SOC}, Disguises and Personae, pp. 87-90"
+DISGUISE_SOURCE = (
+    f"{SOC}, Disguises and Personae, pp. 87-90; DE, Puissant Ability, p. 105"
+)
 PERSONA_SOURCE = (
-    f"Ars Magica Definitive Edition, Persona, p. 169; {SOC}, Personae, pp. 89-90"
+    "Ars Magica Definitive Edition, Persona, p. 169, Puissant Ability, p. 105; "
+    f"{SOC}, Personae, pp. 89-90"
 )
 SOURCE = f"{MUTANTUM_SOURCE}; {PORTAL_SOURCE}; {HEROES_SOURCE}; {DISGUISE_SOURCE}"
 
@@ -458,7 +461,7 @@ def disguise_total(character: Character) -> Breakdown:
             amount=character.characteristics.intelligence,
             source=DISGUISE_SOURCE,
         ),
-        Line("Guile", amount=ability_level(character, "Guile"), source=DISGUISE_SOURCE),
+        ability_line(character, "Guile", DISGUISE_SOURCE),
     ]
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
 
@@ -495,7 +498,7 @@ def deceive_total(character: Character) -> Breakdown:
             amount=character.characteristics.presence,
             source=DISGUISE_SOURCE,
         ),
-        Line("Guile", amount=ability_level(character, "Guile"), source=DISGUISE_SOURCE),
+        ability_line(character, "Guile", DISGUISE_SOURCE),
     ]
     gift = gift_social_penalty(character)
     if gift:
@@ -511,11 +514,7 @@ def see_through_total(character: Character) -> Breakdown:
             amount=character.characteristics.intelligence,
             source=DISGUISE_SOURCE,
         ),
-        Line(
-            "Folk Ken",
-            amount=ability_level(character, "Folk Ken"),
-            source=DISGUISE_SOURCE,
-        ),
+        ability_line(character, "Folk Ken", DISGUISE_SOURCE),
     ]
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
 
@@ -629,7 +628,7 @@ def persona_total(character: Character) -> Breakdown:
         Line(
             "Stamina", amount=character.characteristics.stamina, source=PERSONA_SOURCE
         ),
-        Line(PERSONA, amount=ability_level(character, PERSONA), source=PERSONA_SOURCE),
+        ability_line(character, PERSONA, PERSONA_SOURCE),
     ]
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
 

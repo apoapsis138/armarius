@@ -30,11 +30,11 @@ from dataclasses import dataclass
 from ..models import Character, Investment
 from . import supplement_work as sw
 from .rounding import round_down, round_nearest, round_up
-from .scores import ability_level
+from .scores import effective_ability
 
 SOURCE = (
     "City & Guild, Chapter Two: Labor, pp. 37-40 (Errata p. 56); Chapter "
-    "Seven: Trade, pp. 107-133"
+    "Seven: Trade, pp. 107-133; DE, Puissant Ability, p. 105"
 )
 
 # -- income bands and money -------------------------------------------------
@@ -148,7 +148,7 @@ def season_labor(character: Character, ability: str, characteristic: str) -> int
     Wealth Multiplier (p. 39)."""
     value = getattr(character.characteristics, characteristic.lower(), 0)
     return max(
-        0, (value + ability_level(character, ability)) * sw.multiplier(character)
+        0, (value + effective_ability(character, ability)) * sw.multiplier(character)
     )
 
 
@@ -654,7 +654,10 @@ def smuggling_season(character: Character) -> int:
     Multiplier (p. 117)."""
     return max(
         0,
-        (character.characteristics.intelligence + ability_level(character, "Intrigue"))
+        (
+            character.characteristics.intelligence
+            + effective_ability(character, "Intrigue")
+        )
         * sw.multiplier(character),
     )
 
@@ -664,7 +667,10 @@ def government_points(character: Character) -> int:
     Wealth Multiplier (p. 122)."""
     return max(
         0,
-        (character.characteristics.communication + ability_level(character, "Intrigue"))
+        (
+            character.characteristics.communication
+            + effective_ability(character, "Intrigue")
+        )
         * sw.multiplier(character),
     )
 
@@ -676,7 +682,7 @@ def talent_points(character: Character) -> int:
         0,
         (
             character.characteristics.communication
-            + ability_level(character, "Leadership")
+            + effective_ability(character, "Leadership")
         )
         * sw.multiplier(character),
     )
@@ -766,7 +772,7 @@ def _charity_line(character: Character, record: Investment, year: int, wm: int) 
         return text + f"; a crowd needs {wm} given in the past year"
     called = crowd(
         character.characteristics.communication,
-        ability_level(character, "Leadership"),
+        effective_ability(character, "Leadership"),
         reputation.score,
         kind,
     )

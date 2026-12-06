@@ -1390,6 +1390,8 @@ rituals made and the failed Finesse rolls so far. Then the master mason.
   Innovation, and the Water Wheel +1. Innovation never passes +3 (pp. 37,
   41). City & Guild leaves the Characteristic to the troupe (p. 67), so
   the tower's Intelligence doesn't change its workshops'.
+- Craft: Mason counts Puissant (DE p. 105) in the rate, the Workshop
+  Total and the stress check, and the lines show it as "3+2".
 - **Damage levels** (p. 38, after City & Guild p. 77). 1, 2, 3 or 4 by
   quality, x4 for a tower of size 10 or more, giving 4, 8, 12 or 16. The
   weakest work in the tower sets them, so they can fall as well as rise.
@@ -1414,7 +1416,8 @@ That's a partial collapse and a story. Roll keeps it in the works.
 foundations and two levels. Heights of the Great Tower (CrTe 50) raises
 four more, a magnitude larger 40, two larger 400.
 
-- The roll is Int + Finesse + stress die against 12, +3 a magnitude. The
+- The roll is Int + Finesse (Puissant counted, DE p. 105) + stress die
+  against 12, +3 a magnitude. The
   work is standard if it reaches, shoddy if not.
 - Heights' botch dice are 1 + one for each earlier level built on a
   failed roll, whoever cast it, and +3 a magnitude. A failed Conjuring
@@ -2108,7 +2111,7 @@ summed, must be at least that. A scribe copies a whole folio the way a
 summa is copied, until the points reach the Colentes' Magic Theory
 (Houses of Hermes: True Lineages pp. 22-23):
 
-- carefully, at 6 + Profession: Scribe points a season
+- carefully, at 6 + Profession: Scribe points a season (Puissant Profession: Scribe counts, DE p. 105)
 - or quickly, at 18 + 3 x Profession: Scribe. Its tractatus are then 1
   Quality lower, and reading them no longer teaches Order of Hermes Lore.
 

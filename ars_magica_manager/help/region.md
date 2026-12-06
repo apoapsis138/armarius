@@ -574,6 +574,8 @@ The Manors list's own buttons:
   neighbouring lords. Type the acres cleared for either.
 
 **The Hunt** (More, on the chosen manor) rolls a day's hunt there.
+Every Ability a hunter, huntsman or hawker rolls counts Puissant's +2
+(DE p. 105), and the best Area Lore is picked with it counted.
 
 - *Hunting with hounds* (Lords of Men pp. 51-53).
   - Before dawn each huntsman quests with a lymer. Perception + the
@@ -683,7 +685,8 @@ Kennels, mews and stables (LoM pp. 58-61).
 **Winter Roll**
 on the chosen establishment, once a year in winter, rolls a stress die
 + Intelligence + Animal Handling against 9. Profession: Marshal,
-Falconer or Master of Kennels may stand in for Animal Handling.
+Falconer or Master of Kennels may stand in for Animal Handling. The
+Ability counts Puissant's +2, shown as "Animal Handling 3+2" (DE p. 105).
 
 - A failure drops it a class until a success in a later year brings it
   back one. Its maintenance stays as it was.
@@ -989,8 +992,8 @@ rules (Chapter Nine) for one of its characters, to play at the table. It
 changes nothing in the fight. Choose the **Option**:
 
 - **A charge, and its shock** (on foot p. 123, mounted pp. 126-127). It
-  gives the Combat Ability added to the Attack and the Fatigue it costs,
-  the horse's when mounted. It also gives what the one charged rolls to
+  gives the Combat Ability added to the Attack, shown as "3+2" with
+  Puissant (DE p. 105), and the Fatigue it costs, the horse's when mounted. It also gives what the one charged rolls to
   resist its shock.
 - **A horse's gait** (p. 127, with the Errata's corrected table, p. 75).
   It gives the missile penalty, falling damage, extended-action Ease
@@ -1022,7 +1025,8 @@ battlefield events (Lords of Men, Chapter Eight):
     groups. The lord's title gives the groups, levies only on home
     ground.
   - Tick the Allied Troops Table's modifiers that apply.
-  - Roll Presence + Leadership + Affinity + a simple die. 6 adds half
+  - Roll Presence + Leadership + Affinity + a simple die, Leadership
+    counting Puissant (DE p. 105). 6 adds half
     the core force, 12 as much again, 18 double, 24 treble.
   - The allies join the side.
 - **Hire Mercenaries** (pp. 103-104). Groups of knights, serjeants,
@@ -1047,7 +1051,7 @@ battlefield events (Lords of Men, Chapter Eight):
 - **Roll a Deployment Total** (pp. 104-105). Intelligence + Area Lore +
   a stress die for the one who chooses the ground, the commander or a
   lieutenant, plus the highest magnitude of a spell that shapes it in
-  the commander's favour.
+  the commander's favour. Area Lore counts Puissant (DE p. 105).
 - **End of the Day** (pp. 108-109). A side wins, or a truce holds at
   nightfall.
   - The victors who led events gain a Confidence Point for each event
