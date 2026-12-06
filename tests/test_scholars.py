@@ -404,7 +404,12 @@ def test_puissant_counts_in_a_post():
     # Albrecht's case: Presence 1, Puissant Artes Liberales 3, Educated, a
     # cathedral school's teacher: 1 + 3+2 + 1 = 7 (DE p. 105, A&A p. 89).
     albrecht = _puissant(_scholar(), "Artes Liberales")
-    albrecht.abilities[0] = Ability("Artes Liberales", xp=ability_xp(3))
+    albrecht.abilities = [
+        Ability("Artes Liberales", xp=ability_xp(3))
+        if a.name == "Artes Liberales"
+        else a
+        for a in albrecht.abilities
+    ]
     assert scholarship.post_total(albrecht, "Artes Liberales", 1) == 7
     assert scholarship.post_total(albrecht, "Theology", 1) == 5
     plan = SeasonPlan("j", 1220, "Spring", "seek_post", title="cathedral_teacher")

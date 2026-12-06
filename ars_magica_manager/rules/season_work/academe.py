@@ -682,7 +682,8 @@ register(
 
 SCHOLAR_SOURCE = (
     "Art & Academe, Chapter Six, Acquiring a Teaching Position, p. 89; Chapter "
-    "Seven, Lecture Commentaries and Academic Reputations, pp. 102-103"
+    "Seven, Lecture Commentaries and Academic Reputations, pp. 102-103; DE, "
+    "Puissant Ability, p. 105"
 )
 SEEK_POST = "seek_post"
 EDIT_LECTURES = "edit_lectures"

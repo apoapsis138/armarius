@@ -643,9 +643,10 @@ def test_a_university_exam_counts_puissant():
             VirtueFlawInstance("vf_puissant_ability", {"ability": "Artes Liberales"})
         ],
     )
-    sharp = _work(puissant, exam, random.Random(4)).notes[0]
-    total = int(plain.notes[0].split(": ")[1].split()[0])
-    assert f": {total + 2} against" in sharp
+    sharp = _work(puissant, exam, random.Random(4))
+    # Com 1 + Artes Liberales 1 + Academic 1 + the die, and 2 more with Puissant.
+    assert plain.notes == ["The baccalaureus exam: 6 against 6: passed."]
+    assert sharp.notes == ["The baccalaureus exam: 8 against 6: passed."]
 
 
 def test_pilgrimage_care_of_souls_and_taming():

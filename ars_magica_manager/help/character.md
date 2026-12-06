@@ -533,9 +533,10 @@ ones. Only academic ones count. It needs a net 1 for the baccalaureus
 after 3 years at university, 2 for the magister after 8, and 3 for the
 doctor after 10, counting the exam season (Art & Academe p. 100). The
 doctor exam needs the Magister in Artibus Virtue already (DE p. 76) and
-uses the faculty's Ability. The exam's Ability counts Puissant's +2 (DE
-p. 105). Disputatio and debate count the highest good
+uses the faculty's Ability. Disputatio and debate count the highest good
 one.
+
+An exam's Ability counts Puissant's +2 (DE p. 105).
 
 A bad Reputation can be **replaced** (DE pp. 386-387). Start the new one at
 1 with a deed spectacular enough to begin a Reputation, and choose the bad
