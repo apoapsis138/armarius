@@ -758,7 +758,8 @@ class GrandHall(QWidget):
             painter.fillRect(box, rule)
 
         def bank(box: QRectF, _words: str) -> None:
-            # Round at either end, straight between, as the rows run.
+            # Ends rounded by half its height: a circle when its box is
+            # square, round at either end and straight between when long.
             painter.drawRoundedRect(box, box.height() / 2, box.height() / 2)
 
         def rampart(box: QRectF, words: str) -> None:

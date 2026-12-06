@@ -783,7 +783,8 @@ def horseshoe(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
     return Layout(banded.seats, figures, banded.dividers, height, details)
 
 
-# -- the rings: the Levant's courtyard and Hibernia's ring-fort --
+# -- the rings: the Levant's courtyard, drawn out flat, and Hibernia's
+# ring-fort, round --
 
 
 def _ring_path(centre: Point, half: float, outer: float, inner: float) -> _Path:
@@ -880,27 +881,29 @@ def ring(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
     return Layout(banded.seats, figures, banded.dividers, height, details)
 
 
-#: Hibernia's ring-fort: its centre, how far its straights run either
-#: side of it, the rows, the rampart the banners stand on, the bank beyond
-#: it, and a banner's and the Lia Fail's size.
-FORT_CENTRE, FORT_HALF = (0.5, 0.305), 0.18
-FORT_OUTER, FORT_INNER = 0.22, 0.165
-RAMPART_RADIUS, BANNER_RADIUS, BANK_RADIUS = 0.255, 0.273, 0.3
+#: Hibernia's ring-fort, round: its centre (the Lia Fail's), the rows,
+#: the rampart, the banners standing on the bank beyond it, and a
+#: banner's and the stone's size.
+FORT_CENTRE = (0.5, 0.405)
+FORT_OUTER, FORT_INNER = 0.305, 0.19
+RAMPART_RADIUS, BANNER_RADIUS, BANK_RADIUS = 0.35, 0.376, 0.385
 BANNER_SIZE, STONE_SIZE = (0.02, 0.03), (0.028, 0.045)
 
 
 def ringfort(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
-    """Rows in a ring inside the rampart, its groups round from the bottom
-    up the left, each covenant's banner on the rampart behind it; the Lia
-    Fail in the middle, the Praeco above it, the speakers either side."""
-    path = _ring_path(FORT_CENTRE, FORT_HALF, FORT_OUTER, FORT_INNER)
+    """Rows in a circle round the Lia Fail inside the rampart, its groups
+    round from the bottom up the left, each covenant's banner on the bank
+    behind it; the Praeco above the stone, the speakers either side."""
+    path = _arc(FORT_CENTRE, -math.pi / 2, -1)._replace(
+        outer=FORT_OUTER, inner=FORT_INNER, end=2 * math.pi, closed=True
+    )
     banded = _band(counts, path)
     cx, cy = FORT_CENTRE
     stone_w, stone_h = STONE_SIZE
     details = [
-        Detail(BANK, _ring_box(FORT_CENTRE, FORT_HALF, BANK_RADIUS)),
-        Detail(RAMPART, _ring_box(FORT_CENTRE, FORT_HALF, RAMPART_RADIUS)),
-        Detail(STONE, (cx - stone_w / 2, cy - 0.02, stone_w, stone_h)),
+        Detail(BANK, _round_box(FORT_CENTRE, BANK_RADIUS)),
+        Detail(RAMPART, _round_box(FORT_CENTRE, RAMPART_RADIUS)),
+        Detail(STONE, (cx - stone_w / 2, cy - stone_h / 2, stone_w, stone_h)),
     ]
     wide, tall = BANNER_SIZE
     for group, (first, last) in banded.stretches.items():
@@ -908,8 +911,9 @@ def ringfort(counts: Sequence[int], plan: HallPlan = PLAIN) -> Layout:
         details.append(
             Detail(BANNER, (x - wide / 2, y - tall / 2, wide, tall), group=group)
         )
-    figures = _ring_floor(FORT_CENTRE, plan.quaesitor)
-    height = cy + BANK_RADIUS + 0.01
+    figures = _officers(cx, cy - 0.09, 0.03, 0.14, plan.quaesitor)
+    figures += _speakers(cx, cy + 0.005, 0.08, 0.026, 0.13)
+    height = cy + BANK_RADIUS + 0.012
     return Layout(banded.seats, figures, banded.dividers, height, details)
 
 
