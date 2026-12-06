@@ -3,11 +3,13 @@ steps, and the weather on its gilt leaf."""
 
 from __future__ import annotations
 
+import os
 from dataclasses import replace
 
 import pytest
 
 pytest.importorskip("PySide6")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QPoint, QRectF
 from PySide6.QtGui import QColor, QImage, QPainter, QPixmap
@@ -472,6 +474,14 @@ def test_a_still_shimmer_moves_nothing_at_any_screen_scale(
     monkeypatch.setitem(season_weather.WEATHER, "Summer", still)
     hold = season_panel.STARTS["hold"]
     shimmer = _Shimmer("Summer", hold, monkeypatch, scale=scale)
+    # Every pixel the same but the season's name, whose letters drawn to
+    # the shimmer's picture lose any subpixel smoothing the system's
+    # fonts have (ClearType, or a Linux desktop's), so may differ a little.
+    rows = QRectF(0, shimmer.name.top(), shimmer.seen.width(), shimmer.name.height())
+    for image in (shimmer.seen, shimmer.plain):
+        painter = QPainter(image)
+        painter.fillRect(rows, QColor("black"))
+        painter.end()
     assert shimmer.seen == shimmer.plain
 
 
