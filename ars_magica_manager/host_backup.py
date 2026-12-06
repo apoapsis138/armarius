@@ -35,6 +35,7 @@ from pathlib import Path
 from . import (
     chronicle,
     handout_arrangement,
+    incoming,
     paths,
     picture_files,
     record_links,
@@ -46,9 +47,15 @@ from .remote.key_files import FOLDER_VARIABLE
 
 #: Where backups go when no folder is given (the container sets it).
 BACKUPS_VARIABLE = "ARMARIUS_BACKUPS"
+#: The compose file's setting for the backups folder on the host.
+BACKUPS_DIR = "BACKUPS_DIR"
 #: How many of a saga's backups are kept unless told otherwise.
 KEEP = 30
 _STAMP = "%Y%m%dT%H%M%SZ"
+
+
+class UpgradeBackupError(Exception):
+    """The backup an upgrade is due couldn't be taken: why, and what to do."""
 
 
 @dataclass(frozen=True)
@@ -73,19 +80,47 @@ def backups_folder(given: str | None) -> Path:
     return Path(chosen)
 
 
+#: A version as the app records it (5.3.0), as an upgrade's backup is named.
+_VERSION = r"\d+(?:\.\d+)*"
+
+
 def _name_pattern(saga_id: str) -> re.Pattern[str]:
-    return re.compile(rf"{re.escape(saga_id)}-(\d{{8}}T\d{{6}}Z)(-\d+)?\.zip")
+    """A backup's name: the saga, the moment, the version it was taken
+    before (an upgrade's backup only), and a count for two in one second."""
+    return re.compile(
+        rf"{re.escape(saga_id)}-(?P<moment>\d{{8}}T\d{{6}}Z)"
+        rf"(?:-before-(?P<before>{_VERSION}))?(?:-(?P<count>\d+))?\.zip"
+    )
+
+
+def _named(folder: Path, saga_id: str) -> list[tuple[Path, re.Match[str]]]:
+    """The saga's backups in `folder` with their names read, oldest first
+    (two in one second in the order they were taken)."""
+    if not folder.is_dir():
+        return []
+    pattern = _name_pattern(saga_id)
+    found = [(p, m) for p in folder.iterdir() if (m := pattern.fullmatch(p.name))]
+    found.sort(key=lambda pm: (pm[1]["moment"], int(pm[1]["count"] or 0)))
+    return found
 
 
 def saga_backups(folder: Path, saga_id: str) -> list[Path]:
     """The saga's backups in `folder`, oldest first (two in one second in
     the order they were taken)."""
-    if not folder.is_dir():
-        return []
-    pattern = _name_pattern(saga_id)
-    found = [(p, m) for p in folder.iterdir() if (m := pattern.fullmatch(p.name))]
-    found.sort(key=lambda pm: (pm[1].group(1), int((pm[1].group(2) or "-0")[1:])))
-    return [p for p, _ in found]
+    return [path for path, _ in _named(folder, saga_id)]
+
+
+def missing_note(missing: tuple[str, ...]) -> str | None:
+    """What to say of the pictures a backup left out; None for none."""
+    if not missing:
+        return None
+    count = len(missing)
+    return (
+        f"{count} {'picture' if count == 1 else 'pictures'} the saga names "
+        "couldn't be copied (not in the data folder, or not readable), so "
+        f"the backup leaves {'it' if count == 1 else 'them'} out: "
+        f"{', '.join(missing)}."
+    )
 
 
 def _pictures(saga_text: bytes) -> dict[str, Path | None]:
@@ -136,13 +171,15 @@ def take(
     saga_id: str,
     saga_name: str,
     folder: Path,
-    keep: int = KEEP,
+    keep: int | None = KEEP,
     now: Callable[[], datetime.datetime] = lambda: datetime.datetime.now(datetime.UTC),
+    before: str = "",
 ) -> Backup:
-    """Back the saga up into `folder` and keep its newest `keep` backups.
-    ValueError for a folder that can't hold one, OSError if a file can't
-    be read or written."""
-    if keep < 1:
+    """Back the saga up into `folder` and keep its newest `keep` backups
+    (None: remove none, for the next one to count); `before` names the
+    version an upgrade's backup was taken before. ValueError for a folder
+    that can't hold one, OSError if a file can't be read or written."""
+    if keep is not None and keep < 1:
         raise ValueError("Keep at least one backup.")
     _check_apart_from_keys(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -150,7 +187,9 @@ def take(
     pictures = _pictures(contents[f"{paths.SAGAS}/{saga_id}.json"])
     written = list(contents)
     missing = [name for name, path in pictures.items() if path is None]
-    stem = f"{saga_id}-{now().strftime(_STAMP)}"
+    stem = f"{saga_id}-{now().strftime(_STAMP)}" + (
+        f"-before-{before}" if before else ""
+    )
     target = folder / f"{stem}.zip"
     count = 1
     while target.exists():
@@ -185,7 +224,70 @@ def take(
     except BaseException:
         Path(temp).unlink(missing_ok=True)
         raise
-    older = saga_backups(folder, saga_id)[:-keep]
+    older = [] if keep is None else saga_backups(folder, saga_id)[:-keep]
     for path in older:
         path.unlink(missing_ok=True)
     return Backup(target, tuple(written), tuple(older), tuple(missing))
+
+
+def before_upgrade(saga_id: str) -> Backup | None:
+    """The backup a headless host takes before this version first serves a
+    saga an older one last saved, named for that version; None when no
+    backup is due. ValueError or OSError when one is due and can't be
+    taken."""
+    text = storage.saga_text_now(saga_id)
+    data = incoming.loads(text)
+    if not isinstance(data, dict):
+        raise ValueError(f"{saga_id}.json isn't a saga.")
+    recorded = data.get("app_version")
+    if not isinstance(recorded, str) or not re.fullmatch(_VERSION, recorded):
+        return None  # an old saga records none
+    if not storage.is_older_version(recorded):
+        return None
+    folder = backups_folder(None)
+    if _holds(_upgrade_backups(folder, saga_id, recorded), saga_id, text):
+        return None  # a restart: nothing has saved the saga since
+    name = data.get("name")
+    try:
+        # How many the host keeps is the rotation's to say (the backup
+        # service's BACKUPS_KEPT, or admin backup's --keep): none removed.
+        return take(
+            saga_id,
+            name if isinstance(name, str) else "",
+            folder,
+            keep=None,
+            before=recorded,
+        )
+    except ValueError as error:  # a folder that may not hold backups
+        raise UpgradeBackupError(_cant(recorded, str(error))) from error
+    except OSError as error:
+        raise UpgradeBackupError(
+            _cant(recorded, str(error.strerror or error))
+            + f" Make the backups folder ({BACKUPS_DIR} on the host, {folder} "
+            "here) writable, with room for a backup, and start it again."
+        ) from error
+
+
+def _cant(version: str, reason: str) -> str:
+    return (
+        f"Can't back the saga up before upgrading from {version} ({reason}), "
+        "so it isn't served."
+    )
+
+
+def _upgrade_backups(folder: Path, saga_id: str, version: str) -> list[Path]:
+    """The saga's backups taken before upgrading from `version`, oldest first."""
+    return [path for path, name in _named(folder, saga_id) if name["before"] == version]
+
+
+def _holds(backups: list[Path], saga_id: str, text: str) -> bool:
+    """Whether the newest of `backups` holds the saga's file as `text` (a
+    damaged one holds nothing)."""
+    if not backups:
+        return False
+    try:
+        with zipfile.ZipFile(backups[-1]) as archive:
+            held = archive.read(f"{paths.SAGAS}/{saga_id}.json")
+    except OSError, KeyError, zipfile.BadZipFile:
+        return False
+    return held == text.encode()

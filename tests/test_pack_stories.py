@@ -5,7 +5,9 @@ nothing."""
 
 from __future__ import annotations
 
+import json
 import re
+from dataclasses import asdict
 from typing import Any
 
 import pytest
@@ -272,6 +274,23 @@ def _starters() -> list[tuple[str, dict[str, Any]]]:
         (path.name, transfer.read(path)["saga"])
         for path in sorted(packs.STARTERS_DIR.glob("*" + transfer.SUFFIX))
     ]
+
+
+def test_every_saga_starter_starts_and_reopens_with_no_values_reset():
+    """A word outside its field's set (a Technique as a Might Form) would
+    show the Values Reset notice on every saga started from it, or on
+    every reopening."""
+    offenders = []
+    for name, data in _starters():
+        _saga, resets = storage.opened_from_data(data)
+        offenders += [(name, str(r)) for r in resets]
+        started = Saga(id="s", name="S")
+        packs.start_from(started, packs.STARTERS_DIR / name)
+        _saga, resets = storage.opened_from_data(
+            json.loads(json.dumps(asdict(started)))
+        )
+        offenders += [(name, "reopened: " + str(r)) for r in resets]
+    assert offenders == []
 
 
 def _shipped_neighbours() -> list[tuple[str, dict[str, Any]]]:

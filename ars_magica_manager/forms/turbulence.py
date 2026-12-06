@@ -15,7 +15,7 @@ from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import BULLET, escape
 from ..models import REALMS, Character, DiaryEntry, Saga, SeasonPlan
-from ..rules import lab_seasons, realms
+from ..rules import confidence, lab_seasons, realms
 from ..rules import turbulence as tb
 
 TITLE = "Turbulence"
@@ -302,7 +302,7 @@ def roll(
     Assist plan, and a Diary entry."""
     occasion = _occasion(values)
     spent = _spent(values)
-    character.background.confidence_points -= spent
+    confidence.spend(character, spent)
     incurring = tb.incur(saga, character, rng, _incur_lines(saga, character, values))
     controlling = None
     if incurring.incurred:

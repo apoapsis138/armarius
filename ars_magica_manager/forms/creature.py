@@ -28,7 +28,7 @@ from ..models import (
     CreaturePower,
     Saga,
 )
-from ..rules import creature_build, divine_build, faerie_build
+from ..rules import confidence, creature_build, divine_build, faerie_build, fatigue
 from ..sections import (
     BESTIARY_SECTION,
     CREATURE_ABILITIES_SECTION,
@@ -340,8 +340,10 @@ def apply_info(saga: Saga, creature: Creature, values: dict[str, Any]) -> None:
         values["faerie_role"] = values.get("faerie_role") or ""
         for key in ("vampire_precautions", "vampire_limitations", "vampire_death"):
             values[key] = (values.get(key) or "").strip()
-    if values.get("confidence_score") is None:
-        values["confidence_points"] = 0
+    points = values.pop("confidence_points", 0) or 0
+    confidence.set_points(
+        creature, 0 if values.get("confidence_score") is None else points
+    )
     if not values.get("many"):
         values["how_many"] = ""
     for key, value in values.items():
@@ -423,7 +425,16 @@ def edit_creature_form(saga: Saga, creature: Creature) -> Form:
         f"Edit {escape(creature.name)}",
         lambda: info_fields(saga, creature),
         lambda values: apply_info(saga, creature, values),
+        validate=_confidence_problem,
     )
+
+
+def _confidence_problem(values: dict[str, Any]) -> str | None:
+    """Why the Confidence Points typed can't stand (DE p. 29); None if they
+    can, or the creature has no Confidence."""
+    if values.get("confidence_score") is None:
+        return None
+    return confidence.points_problem(values.get("confidence_points") or 0)
 
 
 def characteristics_form(creature: Creature) -> Form:
@@ -531,7 +542,7 @@ def health_form(creature: Creature) -> Form:
 
     def apply(values: dict[str, Any]) -> None:
         values = dict(values)
-        creature.fatigue_level = values.pop("level")
+        fatigue.set_fatigue(creature, values.pop("level"))
         creature.wounds = creature.wounds.with_counts(**values)
 
     return Form("Edit Wounds and Fatigue", fields, apply)

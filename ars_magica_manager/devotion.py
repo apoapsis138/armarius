@@ -736,7 +736,7 @@ def _threatened(
     total, _, ease = _threat(saga, character, values)
     parts = dv.threat_parts(character, **_threat_asked(saga, character, values))
     spent = _number(values.get("confidence"))
-    character.background.confidence_points -= max(0, spent)
+    confidence.spend(character, spent)
     roll = dice.Roll(total, dice.stress_die(rng, saga=saga), ease)
     outcome = dv.threat_outcome(roll)
     table_rolls.record(
@@ -1097,7 +1097,7 @@ def piety_form(saga: Saga, character: Character | None) -> Command:
             task = str(values.get("task") or "").strip()
             ended: list[str] = []
             out = harm.lose_fatigue(character, long_term=True, said=ended)
-            character.background.confidence_points += 1
+            confidence.award(character, 1)
             lines = [
                 f"A night's vigil before {task}: a Confidence Point for it"
                 + (" (already unconscious)." if out else ", and a Fatigue level."),

@@ -148,6 +148,18 @@ another computer is refused (ADR 0041).
 migration, or use `models.known_fields()` to filter a stale dict to the
 dataclass's current fields.
 
+**A saved value with a rule that must always hold changes only through its
+`rules/` function.** Warping, Decrepitude, Aging Points, Confidence Points
+and Fatigue each have one module that changes them (`rules/warping.py`,
+`rules/aging.py`, `rules/confidence.py`, `rules/fatigue.py`); a form or a
+season calls it instead of setting the field. A starting value, set as a
+record is made (a pack or template character), may be set directly. An old
+save outside the rule loads clamped inside it, never refused.
+`tests/test_guarded_writes.py` names the guarded fields and fails on a
+direct write anywhere else: an assignment (an item of it too), a `setattr`
+naming the field, or a dict method changing it in place. A `setattr` loop
+over a form's values isn't seen, so keep guarded keys out of one.
+
 **Look for an existing helper before writing one** (a season as a number,
 an Ability's score by name, finding a record by id or name). Helpers shared
 by the Tribunal packs go in `book_packs/builder.py`.

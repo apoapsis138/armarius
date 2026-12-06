@@ -279,7 +279,7 @@ def influence(
     )
     lines: list[str] = []
     if method == sin_rules.CEREMONY:
-        character.background.confidence_points -= 1
+        confidence.spend(character, 1)
         lines.append(
             "A Confidence Point spent on the ceremony; "
             f"{character.background.confidence_points} left."

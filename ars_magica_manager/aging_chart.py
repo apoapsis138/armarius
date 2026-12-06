@@ -117,8 +117,7 @@ def apply(
     )
     for name, score in scores.items():
         setattr(stats, name, score)
-    aging.decrepitude_points += sum_up.points
-    aging.decrepitude = aging_rules.decrepitude_score(aging.decrepitude_points)
+    aging_rules.add_decrepitude(aging, sum_up.points)
     apparent = (
         aging.apparent_age if aging.apparent_age is not None else found[0].first - 1
     )

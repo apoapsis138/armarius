@@ -249,10 +249,9 @@ def place_points(
             else where
         )
         applied.gained[name] = applied.gained.get(name, 0) + 1
-        aging_points[name] = aging_points.get(name, 0) + 1
-        if aging_points[name] > abs(scores[name]) and not unaging:
-            scores[name] -= 1
-            aging_points[name] = 0
+        before = scores[name]
+        scores[name] = aging.put_points(aging_points, name, 1, before, unaging)
+        if scores[name] != before:
             applied.notes.append(f"{name.title()} falls to {scores[name]:+d}.")
     return applied
 

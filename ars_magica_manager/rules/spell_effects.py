@@ -36,7 +36,6 @@ from ..models import (
     WoundState,
 )
 from ..models.character import without_one
-from ..models.common import FATIGUE_LEVELS
 from ..models.traits import (
     CONDITION,
     DAMAGE,
@@ -46,7 +45,7 @@ from ..models.traits import (
     WOUND,
     new_instance_id,
 )
-from . import conditions, derived, recovery
+from . import conditions, derived, fatigue, recovery
 
 __all__ = ["CONDITION", "DAMAGE", "FATIGUE", "HEALING", "WOUND"]
 
@@ -348,10 +347,8 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
         before = _wound_state(holder)
         recovery.add_wound(holder.wounds, harm.wound)
         wound = harm.wound if _wound_state(holder) != before else ""
-    index = _fatigue_index(holder)
-    after = min(len(FATIGUE_LEVELS) - 1, index + harm.fatigue)
-    holder.fatigue_level = FATIGUE_LEVELS[after]
-    applied: Applied = {"wound": wound, "fatigue": after - index}
+    lost = fatigue.tire(holder, harm.fatigue)
+    applied: Applied = {"wound": wound, "fatigue": lost}
     crisis = holder.wounds.crisis
     healed = _heal(holder.wounds, harm.heal, harm.sources) if harm.heal else None
     if healed is not None:
@@ -407,9 +404,7 @@ def undo(
     if applied["wound"]:
         recovery.heal_wound(holder.wounds, applied["wound"])
     if applied["fatigue"]:
-        holder.fatigue_level = FATIGUE_LEVELS[
-            max(0, _fatigue_index(holder) - applied["fatigue"])
-        ]
+        fatigue.tire(holder, -applied["fatigue"])
     healed = applied.get("healed_state")
     if healed is not None:
         recovery.set_states(
@@ -435,8 +430,3 @@ def undo(
 def _wound_state(holder: Character | Combatant) -> tuple[int, int, int, bool, bool]:
     w = holder.wounds
     return (w.light, w.medium, w.heavy, w.incapacitated, w.dead)
-
-
-def _fatigue_index(holder: Character | Combatant) -> int:
-    level = holder.fatigue_level
-    return FATIGUE_LEVELS.index(level) if level in FATIGUE_LEVELS else 0

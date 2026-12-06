@@ -525,7 +525,7 @@ def end_of_day(saga: Saga, entry: Battle) -> Form:
         for who_id in heroes:
             hero = saga.character(who_id)
             if hero is not None and won:
-                hero.background.confidence_points += won
+                confidence.award(hero, won)
                 told.append(f"{hero.name}: +{plural(won, 'Confidence Point')}.")
         leader = saga.character(values.get("commander"))
         if leader is not None:
