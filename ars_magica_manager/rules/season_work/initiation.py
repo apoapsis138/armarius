@@ -452,7 +452,9 @@ def _undergo_initiation(
     mystagogue = saga.character(plan.teacher_id) or character
     trait, name, lore, script = _initiation_terms(mystagogue, plan, character)
     result.notes += _script_notes(character, plan)
-    result.notes += _later_lore_warning(character, plan)
+    result.notes += _later_lore_warning(character, plan) + (
+        verditius.inner_mystery_advice(character, plan.effect_id or "")
+    )
     result.notes += _repeated_quest_warning(character, plan)
     beast = _bjornaer_terms(character, mystagogue, plan, name, result)
     beast = beast or _criamon_terms(character, mystagogue, plan, name, result)

@@ -106,13 +106,42 @@ def test_the_lore_an_inner_mystery_needs():
     assert "Lore 3" in verditius.inner_mystery_problem(initiate, "vf_items_of_quality")
     initiate = _magus(lore=3)
     assert verditius.inner_mystery_problem(initiate, "vf_items_of_quality") == ""
-    assert "Lore 5" in verditius.inner_mystery_problem(initiate, "vf_automata")
+    # A Major one "should have" the Lore at 5 (p. 118): advice, not a bar.
+    assert verditius.inner_mystery_problem(initiate, "vf_automata") == ""
     outsider = Character(id="x", name="Outsider", type="magus")
     assert "Outer Mystery" in verditius.inner_mystery_problem(outsider, "vf_bind_curse")
     assert verditius.inner_mystery_problem(outsider, "vf_puissant_art") == ""
     # The other names of the Lore count.
     initiate.abilities[-1].name = "Verditius Cult Lore"
     assert verditius.cult_lore(initiate) == 3
+
+
+def test_a_major_inner_mystery_below_lore_5_is_advised_against():
+    """p. 118: the Lore 3 "may receive" a Minor Inner Mystery (a rule);
+    one "should have" the Lore 5 before a Major (advice)."""
+    initiate = _magus(lore=3)
+    assert verditius.inner_mystery_advice(initiate, "vf_automata") == [
+        "Hephaestion should have Verditius Cult Lore 5 before a Major Inner "
+        f"Mystery (they have 3): the House's advice ({verditius.INITIATION_SOURCE})."
+    ]
+    assert verditius.inner_mystery_advice(initiate, "vf_items_of_quality") == []
+    assert verditius.inner_mystery_advice(initiate, "vf_puissant_art") == []
+    assert verditius.inner_mystery_advice(_magus(lore=5), "vf_automata") == []
+
+
+def test_a_major_inner_mystery_by_the_house_s_script_below_lore_5():
+    initiate = _magus(lore=3)
+    mystagogue = _magus("vf_automata", id_="v", name="Valens", lore=6)
+    saga = _saga(initiate, mystagogue)
+    plan = _initiation(hedge_script=f"{TRADITION}/Automata", effect_id="vf_automata")
+    assert sw.problems(saga, initiate, plan) == []
+    notes = sw.work(saga, initiate, plan, None).notes
+    assert any("should have Verditius Cult Lore 5" in n for n in notes)
+    # The plain Initiation (no Script chosen) advises it too.
+    plan = _initiation(hedge_script="", title=LORE, effect_id="vf_automata")
+    assert sw.problems(saga, initiate, plan) == []
+    notes = sw.work(saga, initiate, plan, None).notes
+    assert any("should have Verditius Cult Lore 5" in n for n in notes)
 
 
 def test_the_first_inner_mystery_brings_hubris():
