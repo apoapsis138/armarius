@@ -179,7 +179,7 @@ def test_invite_from_the_desktop(app):
     window, saga_id = _invited_window(invited=False)
     page = _page(window, WORKS)
     invited = section_buttons(page, INVITED_TITLE)
-    assert list(invited) == [INVITE, REVOKE]
+    assert list(invited) == [INVITE, REVOKE, "Open"]
     asked = answering(window, {"invited": "v", "giver": "m"})
     invited[INVITE].click()
     assert [d.windowTitle() for d in asked] == [INVITE]
@@ -237,7 +237,7 @@ def _player_window(invited: bool, plays_a_participant: bool = True) -> MainWindo
 def test_a_player_invites_as_their_own_magus_from_the_covenant_page(app):
     window = _player_window(invited=False)
     page = _page(window, WORKS)
-    assert list(section_buttons(page, INVITED_TITLE)) == [INVITE, REVOKE]
+    assert list(section_buttons(page, INVITED_TITLE)) == [INVITE, REVOKE, "Open"]
     assert not _shown(page) & {"Edit Aegis", "Cast"}
     asked = answering(window, {"invited": "v", "giver": "m"})
     section_buttons(page, INVITED_TITLE)[INVITE].click()
