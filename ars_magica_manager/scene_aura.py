@@ -27,7 +27,8 @@ from dataclasses import dataclass
 
 from . import chronicle, host_table, record_links, scene_play, scenes, table_rules
 from .models import Character, Saga, Session
-from .rules import realms
+from .rules import penetration, realms
+from .rules.breakdown import Breakdown
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Twelve: Realms, Realm Interaction, "
@@ -140,3 +141,12 @@ def aura_now(saga: Saga, character: Character) -> tuple[int, str]:
     if found is None:
         return realms.present_aura(saga, character)
     return found.aura, found.realm
+
+
+def magic_resistance_now(saga: Saga, magus: Character, form: str) -> Breakdown:
+    """A magus's Magic Resistance against `form` in the aura they are in now
+    (aura_now: the playing Scene's while present, else their Current
+    Location, a covenant they're a guest at, or home), with its realm's
+    modifier, as their casting counts it (DE p. 411)."""
+    aura, realm = aura_now(saga, magus)
+    return penetration.magic_resistance(magus, form, aura=aura, aura_realm=realm)

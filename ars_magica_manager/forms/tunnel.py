@@ -13,7 +13,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
-from .. import dice_text, roll_record, table_rolls
+from .. import dice_text, roll_record, scene_aura, table_rolls
 from .. import entered_dice as entering
 from ..catalog import find_spell
 from ..commands import Command, Form, Refuse, notes
@@ -123,7 +123,8 @@ def tunnel_fields(saga: Saga, magus: Character) -> list[DialogField]:
             options=_targets(saga, magus),
             allow_blank=True,
             placeholder="(someone not in the saga)",
-            hint="A magus of the saga: their own Magic Resistance against each Form.",
+            hint="A magus of the saga: their own Magic Resistance against each "
+            "Form, in the aura where they are.",
         ),
         DialogField(
             "parma",
@@ -149,9 +150,11 @@ def tunnel_fields(saga: Saga, magus: Character) -> list[DialogField]:
 
 
 def _resistance(saga: Saga, values: dict[str, Any], form: str) -> tuple[int, str]:
+    """The target's Magic Resistance against `form`, in the aura where they
+    are, else the Parma typed."""
     target = saga.character(values.get("target"))
     if target is not None:
-        found = penetration.magic_resistance(target, form)
+        found = scene_aura.magic_resistance_now(saga, target, form)
         return int(found.total), f"{escape(target.name)}'s Magic Resistance"
     parma = (values.get("parma") or 0) * 5
     return parma, f"Parma {values.get('parma') or 0} x 5"
