@@ -26,6 +26,7 @@ from ..form_spec import DialogField
 from ..grids import Grid
 from ..markup import add_title, escape
 from ..models import Covenant, Saga, TreasuryEntry, Tribunal
+from ..neighbour_lists import named_character
 from ..sections import ARCHAI_SECTION, TOKENS_SECTION
 from . import (
     CharterCustom,
@@ -918,6 +919,9 @@ THEBAN = TribunalPackage(
                         ),
                         PackageVerb("lend_vis", "Lend Vis", lend_step),
                         PackageVerb("repay_vis_loan", "Repay a Loan", repay_step),
+                    ),
+                    opens=lambda saga, tribunal, row: named_character(
+                        saga, magi(tribunal), row, "character_id"
                     ),
                 ),
                 PackageList(ARCHAI_SECTION, archai_title, archai_grid, archon_ops),

@@ -61,7 +61,7 @@ from .models import (
     details_list,
     season_order,
 )
-from .neighbour_lists import KindBlock, KindList, KindTab, list_ops
+from .neighbour_lists import KindBlock, KindList, KindTab, list_ops, named_character
 from .references import Fact
 from .rules import options
 from .sections import (
@@ -1060,7 +1060,14 @@ CHARTER_TAB = KindTab(
     (
         KindList(CHARTER_LORDS_SECTION, lords_title, lords_grid, lord_ops, lord_info),
         KindList(
-            CITIZENS_SECTION, citizens_title, citizens_grid, citizen_ops, citizen_info
+            CITIZENS_SECTION,
+            citizens_title,
+            citizens_grid,
+            citizen_ops,
+            citizen_info,
+            opens=lambda saga, n, row: named_character(
+                saga, citizens(n), row, "character_id"
+            ),
         ),
     ),
     blocks=(

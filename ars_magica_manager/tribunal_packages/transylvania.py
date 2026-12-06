@@ -25,6 +25,7 @@ from ..form_spec import DialogField
 from ..grids import Grid
 from ..markup import escape
 from ..models import Character, Covenant, Saga, Tribunal
+from ..neighbour_lists import named_character
 from ..rules import enchantment
 from ..sections import PRIVILEGES_SECTION
 from ..treasury import LEVY, NOTE
@@ -716,7 +717,18 @@ TRANSYLVANIA = TribunalPackage(
         PackageTab(
             "The Five Covenants",
             "tab-trib-privileges",
-            (PackageList(PRIVILEGES_SECTION, members_title, members_grid, member_ops),),
+            (
+                PackageList(
+                    PRIVILEGES_SECTION,
+                    members_title,
+                    members_grid,
+                    member_ops,
+                    # The grid's keys are indices into members, not its rows.
+                    opens=lambda saga, tribunal, key: named_character(
+                        saga, members(saga, tribunal), key, "character_id"
+                    ),
+                ),
+            ),
         ),
     ),
     about="Its magi live in oppida, and each belongs to one of five legal "

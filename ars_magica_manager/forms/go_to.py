@@ -74,10 +74,19 @@ def record_kind(record: Any) -> str:
     return references.KINDS.get(type(record), "")
 
 
+def link_record(saga: Saga, record: Any, row: int) -> Any | None:
+    """What `record`'s Links row (keyed by its link's place) points at:
+    None past the end or for one gone."""
+    links = getattr(record, "links", [])
+    if not 0 <= row < len(links):
+        return None
+    link = links[row]
+    return references.find(saga, references.page_kind(link.kind), link.target_id)
+
+
 def open_link(saga: Saga, record: Any, row: int) -> Command:
     """A Links row's Open: the record it points at."""
-    links = getattr(record, "links", [])
-    return open_ref(link_ref(saga, links[row]) if row < len(links) else None)
+    return open_record(link_record(saga, record, row))
 
 
 def open_ref(found: Ref | None) -> Command:
@@ -105,5 +114,4 @@ def openable(record: Any) -> bool:
 
 def opens(saga: Saga, record: Any, row: int) -> bool:
     """Whether a Links row's Open has a page to go to."""
-    links = getattr(record, "links", [])
-    return row < len(links) and link_ref(saga, links[row]) is not None
+    return openable(link_record(saga, record, row))

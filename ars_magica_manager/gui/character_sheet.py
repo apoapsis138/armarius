@@ -2775,14 +2775,7 @@ def relations(
             ops[world_forms.LINKS_SECTION],
             p,
             run,
-            more=[
-                (
-                    "Open",
-                    "open",
-                    lambda row: go_to_forms.open_link(saga, record, row),
-                    lambda row: go_to_forms.opens(saga, record, row),
-                )
-            ],
+            opens=lambda row: go_to_forms.link_record(saga, record, row),
         ),
     ]
     return parts

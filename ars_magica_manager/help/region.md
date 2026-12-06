@@ -1325,7 +1325,8 @@ season a year later.
   so first.
 - Clerics are rarely citizens (pp. 9-10), and the panel warns.
 
-Add, edit or delete a citizen.
+Add, edit or delete a citizen. **Open** opens the chosen citizen's page,
+and so does double-clicking them.
 
 ### Size and people
 <!-- help: section-nb-town-people -->
@@ -1393,7 +1394,8 @@ Profession:.
   Guild Master, Senior Master, Guild Dean.
 
 Choosing one shows the rough guide for their rank by age (p. 42) and
-what they lack. Add one once the guild is listed.
+what they lack. Add one once the guild is listed. **Open** opens the
+chosen member's page, and so does double-clicking them.
 
 ## Court
 <!-- help: tab-nb-court -->
@@ -1565,7 +1567,8 @@ Reputation:
 - 2 for a Magister in Artibus or a cathedral school master
 - 3 for a Doctor
 
-Add, edit or delete one.
+Add, edit or delete one. **Open** opens the page of a master chosen from
+the saga's characters, and so does double-clicking them.
 
 # A faction
 <!-- help: tab-nb-faction -->
@@ -1619,6 +1622,8 @@ of the gild.
 - Add one by choosing their record. Filter the list by Kind, or type to
   search.
 - Edit their role, or take them off the roster. Their own record stays.
+- **Open** opens the chosen member's record, and so does double-clicking
+  them.
 - A record can belong to several factions, and each one lists it. The
   record's page shows every faction under **Member of**, a character's
   in its [Connections](help:section-connections).

@@ -6,6 +6,7 @@ record, or one the reader doesn't know of, has nothing to open."""
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 
 import pytest
 
@@ -18,13 +19,23 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QTableView, QWidget
 from sagas import everything_saga
 
-from ars_magica_manager import storage
+from ars_magica_manager import memberships, storage
 from ars_magica_manager.forms import go_to
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.editing import Section
+from ars_magica_manager.gui.ledger_rows import LedgerRow
 from ars_magica_manager.gui.widgets import Codex
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import SKETCH, Character, GuestStay, Saga
+from ars_magica_manager.models import (
+    SKETCH,
+    AegisInvitation,
+    Character,
+    GuestStay,
+    Link,
+    Neighbour,
+    Saga,
+    Tribunal,
+)
 
 
 @pytest.fixture(scope="module")
@@ -274,6 +285,243 @@ def test_double_clicking_a_guest_opens_their_page(app: QApplication) -> None:
     window = _window(_with_a_guest())
     _double_click(_table(_covenfolk(window), "Guests"), "Severinus")
     assert window.crumb_names()[-1] == "Severinus"
+
+
+def test_open_on_a_covenant_s_magi_opens_the_chosen_magus(app: QApplication) -> None:
+    window = _window(everything_saga())
+    chapter = _covenfolk(window)
+    _choose(_table(chapter, "Magi"), "Leandro")
+    click(section_buttons(chapter, "Magi")["Open"])
+    assert window.crumb_names()[-1] == "Leandro"
+
+
+def test_double_clicking_a_covenant_s_magus_opens_their_page(
+    app: QApplication,
+) -> None:
+    window = _window(everything_saga())
+    _double_click(_table(_covenfolk(window), "Magi"), "Leandro")
+    assert window.crumb_names()[-1] == "Leandro"
+
+
+def test_a_list_naming_no_one_offers_no_open(app: QApplication) -> None:
+    chapter = _covenfolk(_window(everything_saga()))
+    assert "Open" not in section_buttons(chapter, "Horses")
+
+
+def _seasons(window: MainWindow) -> QWidget:
+    window.open_covenant("cov1")
+    QApplication.processEvents()
+    return _chapter(window, "Seasons")
+
+
+def test_open_on_this_season_s_magi_opens_the_chosen_magus(
+    app: QApplication,
+) -> None:
+    window = _window(everything_saga())
+    chapter = _seasons(window)
+    _choose(_table(chapter, "Magi"), "Leandro")
+    click(section_buttons(chapter, "Magi")["Open"])
+    assert window.crumb_names()[-1] == "Leandro"
+
+
+def test_double_clicking_a_magus_on_the_seasons_page_opens_them(
+    app: QApplication,
+) -> None:
+    window = _window(everything_saga())
+    _double_click(_table(_seasons(window), "Magi"), "Leandro")
+    assert window.crumb_names()[-1] == "Leandro"
+
+
+def _holding(window: MainWindow, title: str) -> QWidget:
+    """The chapter of the page on show that holds the table `title`."""
+    codex = _codex(window)
+    for name in codex.chapters():
+        chapter = _chapter(window, name)
+        try:
+            if _table(chapter, title) is not None:
+                return chapter
+        except AssertionError, IndexError:
+            continue
+    raise AssertionError(f"No {title} table on the page")
+
+
+def _links(window: MainWindow) -> QWidget:
+    return _holding(window, "Links")
+
+
+def test_open_on_a_creature_s_links_opens_the_one_linked(app: QApplication) -> None:
+    window = _window(everything_saga())
+    window.open_creature("aeolus")
+    QApplication.processEvents()
+    chapter = _links(window)
+    _choose(_table(chapter, "Links"), "Leandro")
+    click(section_buttons(chapter, "Links")["Open"])
+    assert window.crumb_names()[-1] == "Leandro"
+
+
+def test_double_clicking_a_creature_s_link_opens_it(app: QApplication) -> None:
+    window = _window(everything_saga())
+    window.open_creature("aeolus")
+    QApplication.processEvents()
+    _double_click(_table(_links(window), "Links"), "Leandro")
+    assert window.crumb_names()[-1] == "Leandro"
+
+
+def test_double_clicking_a_covenant_s_link_opens_it(app: QApplication) -> None:
+    saga = everything_saga()
+    sketch = saga.covenant("cov_sketch")
+    assert sketch is not None
+    sketch.links = [Link("creatures", "aeolus", "Carries its messengers")]
+    window = _window(saga)
+    window.open_covenant("cov_sketch")
+    QApplication.processEvents()
+    _double_click(_table(_links(window), "Links"), "Aeolus")
+    assert window.crumb_names()[-1] == "Aeolus"
+
+
+# -- a region's lists, each naming a character --
+
+
+def _neighbour(saga: Saga, neighbour_id: str) -> Neighbour:
+    found = saga.neighbour(neighbour_id)
+    assert found is not None
+    return found
+
+
+def _with_leandro_listed() -> Saga:
+    """everything_saga, Leandro on the coven's roster, a master of the
+    Studium, a citizen of Soest and in its weavers' guild, and Severinus
+    invited into the Keep's Aegis."""
+    saga = everything_saga()
+    leandro = saga.character("mag1")
+    _neighbour(saga, "coven").details["roster"] = [
+        {"who": memberships.who_of(leandro), "role": "Envoy"}
+    ]
+    _neighbour(saga, "studium").details["masters"].append(
+        {"name": "", "licence": "Doctor", "faculty": "Arts", "who": "mag1"}
+    )
+    soest = _neighbour(saga, "soest")
+    soest.details["citizens"] = [{"character_id": "mag1"}]
+    soest.details["guild_members"] = [
+        {"character_id": "mag1", "guild": "Weavers", "rank": "master"}
+    ]
+    keep = saga.covenant("cov1")
+    assert keep is not None
+    keep.aegis_invited = [AegisInvitation("mag_sketch", "mag1")]
+    return saga
+
+
+@pytest.mark.parametrize(
+    ("open_page", "title", "name"),
+    [
+        (lambda w: w.open_neighbour("coven"), "Members", "Leandro"),
+        (lambda w: w.open_neighbour("studium"), "Masters", "Leandro"),
+        (lambda w: w.open_neighbour("soest"), "Citizens", "Leandro"),
+        (lambda w: w.open_neighbour("soest"), "Members from the Saga", "Leandro"),
+        (lambda w: w.open_covenant("cov1"), "Invited", "Severinus"),
+    ],
+    ids=["faction", "university", "citizens", "guild", "aegis"],
+)
+def test_open_and_double_click_on_a_region_list(
+    app: QApplication,
+    open_page: Callable[[MainWindow], object],
+    title: str,
+    name: str,
+) -> None:
+    window = _window(_with_leandro_listed())
+    open_page(window)
+    QApplication.processEvents()
+    chapter = _holding(window, title)
+    _choose(_table(chapter, title), name)
+    click(section_buttons(chapter, title)["Open"])
+    assert window.crumb_names()[-1] == name
+    window.back()
+    QApplication.processEvents()
+    _double_click(_table(_holding(window, title), title), name)
+    assert window.crumb_names()[-1] == name
+
+
+# -- a Tribunal package's lists, each naming a magus --
+
+
+def _with_packages_naming_leandro() -> Saga:
+    """everything_saga, a Grand Tribunal with Leandro a delegate, and
+    Leandro with credit at the Rhine's library."""
+    saga = everything_saga()
+    saga.tribunals.append(
+        Tribunal(
+            id="grand",
+            name="Grand Tribunal",
+            package="grand",
+            package_data={
+                "grand": {
+                    "delegates": [
+                        {"id": "d1", "name": "Leandro", "character_id": "mag1"}
+                    ]
+                }
+            },
+        )
+    )
+    rhine = saga.tribunal("rhine")
+    assert rhine is not None
+    rhine.package_data["rhine"]["library_credit"] = [{"magus_id": "mag1"}]
+    return saga
+
+
+@pytest.mark.parametrize(
+    ("tribunal_id", "title"),
+    [
+        ("alps", "Ostracism"),
+        ("thebes", "Tokens and Shards"),
+        ("transylvania", "The Five Covenants"),
+        ("grand", "Delegates"),
+    ],
+    ids=["alps", "theban", "transylvania", "grand"],
+)
+def test_open_and_double_click_on_a_tribunal_package_list(
+    app: QApplication, tribunal_id: str, title: str
+) -> None:
+    window = _window(_with_packages_naming_leandro())
+    window.open_tribunal(tribunal_id)
+    QApplication.processEvents()
+    chapter = _holding(window, title)
+    _choose(_table(chapter, title), "Leandro")
+    click(section_buttons(chapter, title)["Open"])
+    assert window.crumb_names()[-1] == "Leandro"
+    window.back()
+    QApplication.processEvents()
+    _double_click(_table(_holding(window, title), title), "Leandro")
+    assert window.crumb_names()[-1] == "Leandro"
+
+
+def _ledger_entry(window: MainWindow, title: str) -> tuple[QWidget, LedgerRow]:
+    """The chapter holding the ruled-off list `title`, and its first entry."""
+    codex = _codex(window)
+    for name in codex.chapters():
+        chapter = _chapter(window, name)
+        try:
+            rows = _section(chapter, title).findChildren(LedgerRow)
+        except AssertionError:
+            continue
+        if rows:
+            return chapter, rows[0]
+    raise AssertionError(f"No {title} entries on the page")
+
+
+def test_open_and_double_click_on_the_library_s_credit(app: QApplication) -> None:
+    window = _window(_with_packages_naming_leandro())
+    window.open_tribunal("rhine")
+    QApplication.processEvents()
+    chapter, entry = _ledger_entry(window, "Credit")
+    QTest.mouseClick(entry, Qt.MouseButton.LeftButton)
+    click(section_buttons(chapter, "Credit")["Open"])
+    assert window.crumb_names()[-1] == "Leandro"
+    window.back()
+    QApplication.processEvents()
+    _, entry = _ledger_entry(window, "Credit")
+    QTest.mouseClick(entry, Qt.MouseButton.LeftButton)
+    QTest.mouseDClick(entry, Qt.MouseButton.LeftButton)
+    assert window.crumb_names()[-1] == "Leandro"
 
 
 def test_the_unnamed_row_opens_nothing(app: QApplication) -> None:

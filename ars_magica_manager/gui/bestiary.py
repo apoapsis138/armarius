@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from .. import artwork, creatures, page_summary, section_verbs
 from .. import sheet_text as st
+from ..forms import go_to as go_to_forms
 from ..forms import secrets as secret_forms
 from ..forms import virtue as virtue_forms
 from ..forms import world as world_forms
@@ -407,5 +408,6 @@ class CreaturePage(QWidget):
                 p,
                 self.run,
                 empty="No links.",
+                opens=lambda row: go_to_forms.link_record(self.saga, c, row),
             ),
         )

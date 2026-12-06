@@ -187,8 +187,9 @@ held by** and **Sigils held** in their Hermetic Background (see
 holder's covenant, and isn't counted here.
 
 Choose a covenant to read about it beside the list, and **Edit** to set
-the proxies it holds. Choose a covenant's Tribunal in its Edit Covenant
-to add it here.
+the proxies it holds. **Open** opens the chosen covenant's sheet, and so
+does double-clicking it. Choose a covenant's Tribunal in its Edit
+Covenant to add it here.
 
 ### Magi of Note
 <!-- help: section-trib-magi -->
@@ -196,6 +197,7 @@ to add it here.
 The Tribunal's Praeco and Presiding Quaesitor, the magi of its covenants
 the troupe doesn't play, and anyone prosecuting or defending a case on
 its docket. Each shows their House, covenant and part in the Tribunal.
+**Open** opens the chosen magus's page, and so does double-clicking them.
 Edit a magus on their covenant's sheet or their own.
 
 ## History
@@ -1053,6 +1055,8 @@ green, one amber and none red. A Bonisagus or one of Durenmar's shows
 - **Edit** sets the seasons the librarian granted besides, or took back,
   the seasons used and a note.
 - **Delete** forgets the magus's credit. Their searches stay.
+- **Open** opens the chosen magus's page. Double-clicking a magus does
+  the same.
 
 Every magus of the saga may hold credit, since magi travel to Durenmar
 from all over (Guardians of the Forests p. 55).
@@ -1185,6 +1189,7 @@ Each magus of note, with:
 Tokens aren't votes, since every magus present votes once. A metoikos
 holds no tokens or shards, so the form refuses them. Any polites with a
 shard may be ostracised. Add a magus, edit their entry or delete it.
+**Open** opens the chosen magus's page, and so does double-clicking them.
 
 Four buttons beside the list work on it.
 
@@ -1259,6 +1264,7 @@ Leave **Exile ends** blank for twenty-one years after the meeting. The
 exile ends the day before that year's Tribunal, so the magus may be
 ostracised again on their return. An exile still running shows in red,
 and on the magus's sheet. Add an ostracism, edit it or delete it.
+**Open** opens the chosen magus's page, and so does double-clicking them.
 
 ## The Five Covenants
 <!-- help: tab-trib-privileges -->
@@ -1286,7 +1292,8 @@ of rank:
 The Office column shows Praeco and Presiding Quaesitor from the Tribunal,
 Aedile from the oppidum's own form, and any other office entered, such as
 the Curantis. Add a magus, edit their entry or delete it. A magus has one
-entry, so adding a second for them is refused.
+entry, so adding a second for them is refused. **Open** opens the chosen
+magus's page, and so does double-clicking them.
 
 The book ranks the five no further than cives first, and the app lists
 them in this order. What a privilege says of office is checked (Against
@@ -1404,7 +1411,8 @@ cast, each a seat beside theirs.
 Holding the meeting counts the delegates for its quorum, as for any legal
 Tribunal. That's at least twelve magi from at least four covenants, with a
 Quaesitor, the Primus of Guernicus or a Guernicus magus among them (DE
-p. 22). Add one, edit it or delete it.
+p. 22). Add one, edit it or delete it. **Open** opens the page of a
+delegate who is a magus of the saga, and so does double-clicking them.
 
 ## Ambassadors
 <!-- help: tab-trib-ambassadors -->

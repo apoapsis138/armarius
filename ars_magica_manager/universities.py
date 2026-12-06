@@ -24,7 +24,7 @@ from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
 from .models import Neighbour, Saga, details_list
-from .neighbour_lists import KindList, KindTab, list_ops
+from .neighbour_lists import KindList, KindTab, list_ops, named_character
 from .references import Fact
 from .sections import FACULTIES_SECTION, MASTERS_SECTION
 
@@ -324,6 +324,12 @@ TAB = KindTab(
     "tab-nb-studium",
     (
         KindList(FACULTIES_SECTION, faculties_title, faculties_grid, faculty_ops),
-        KindList(MASTERS_SECTION, masters_title, masters_grid, master_ops),
+        KindList(
+            MASTERS_SECTION,
+            masters_title,
+            masters_grid,
+            master_ops,
+            opens=lambda saga, n, row: named_character(saga, masters(n), row, "who"),
+        ),
     ),
 )

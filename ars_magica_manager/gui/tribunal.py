@@ -396,12 +396,15 @@ class TribunalPage(QWidget):
 
     def _package_list(self, entry: tribunal_packages.PackageList) -> QWidget:
         """A package's list: ruled off as ledger entries when it gives them
-        as cards, else a table; the chosen row shows in the inspector."""
+        as cards, else a table; the chosen row shows in the inspector. A
+        list whose rows name a record opens it, by Open or a double-click."""
         saga, tribunal, p = self.saga, self.tribunal, self.p
         title = entry.section_title(saga, tribunal)
         grid = entry.grid(saga, tribunal)
         info = entry.info
         cards = entry.cards(saga, tribunal) if entry.cards is not None else []
+        named = entry.opens
+        opens = (lambda row: named(saga, tribunal, row)) if named is not None else None
 
         def inspect(row: int) -> None:
             if info is None or row >= len(grid.rows):
@@ -423,15 +426,21 @@ class TribunalPage(QWidget):
                 entry.section_id,
                 inspect if info is not None else None,
                 more=self._package_more(entry),
+                opens=opens,
             )
         chooser = Chooser()
-        body = ledger_rows(cards, p, chooser, inspect)
-        buttons = verb_buttons(
-            self.ops[entry.section_id],
-            chooser,
-            self.run,
+        more = self._package_more(entry)
+        if opens is not None:
+            more = [open_verb(opens), *more]
+        body = ledger_rows(
+            cards,
             p,
-            more=self._package_more(entry),
+            chooser,
+            inspect,
+            opener(self.run, opens) if opens is not None else None,
+        )
+        buttons = verb_buttons(
+            self.ops[entry.section_id], chooser, self.run, p, more=more
         )
         return section(title, p, body, buttons=buttons)
 

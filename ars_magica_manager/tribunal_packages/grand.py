@@ -31,6 +31,7 @@ from ..form_spec import DialogField
 from ..grids import Grid
 from ..markup import escape
 from ..models import Meeting, Saga, Tribunal, new_instance_id
+from ..neighbour_lists import named_character
 from ..sections import DELEGATES_SECTION
 from . import (
     Envoy,
@@ -317,7 +318,14 @@ GRAND = TribunalPackage(
             "tab-trib-delegates",
             (
                 PackageList(
-                    DELEGATES_SECTION, delegates_title, delegates_grid, delegate_ops
+                    DELEGATES_SECTION,
+                    delegates_title,
+                    delegates_grid,
+                    delegate_ops,
+                    # A delegate not of the saga names no one to open.
+                    opens=lambda saga, tribunal, row: named_character(
+                        saga, delegates(tribunal), row, "character_id"
+                    ),
                 ),
             ),
         ),

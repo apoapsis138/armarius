@@ -74,7 +74,16 @@ from .character_sheet import (
     section,
     side_by_side,
 )
-from .editing import Chooser, RowVerb, Run, follower, hint_line, verb_buttons
+from .editing import (
+    Chooser,
+    RowVerb,
+    Run,
+    follower,
+    hint_line,
+    open_verb,
+    opener,
+    verb_buttons,
+)
 from .figures import fact_grid, prose
 from .manage import RecordControls
 from .overview import PageParts, overview_chapter
@@ -555,10 +564,15 @@ class KindChapters:
     ) -> QWidget:
         """The list `entry` as a table under its title, with its section's
         Add, Edit and Delete (and `more`) acting on the row chosen;
-        choosing a row also shows it in full in the inspector."""
+        choosing a row also shows it in full in the inspector. A list
+        whose rows name a record has Open, and a double-click opens it."""
         saga, n, p = self.saga, self.n, self.p
         title, grid = entry.title(saga, n), entry.grid(saga, n)
         chooser = Chooser()
+        named = entry.opens
+        opens = (lambda row: named(saga, n, row)) if named is not None else None
+        if opens is not None:
+            more = [open_verb(opens), *more]
 
         def choose(row: int) -> None:
             chooser.choose(row)
@@ -575,7 +589,12 @@ class KindChapters:
             body = self._ledger(entry, grid.keys, chooser)
         else:
             body = (
-                table_view(grid.table(), p, choose)
+                table_view(
+                    grid.table(),
+                    p,
+                    choose,
+                    opener(self.run, opens) if opens is not None else None,
+                )
                 if grid.rows
                 else text(grid.empty, p["dim"], serif(VALUE, italic=True), wrap=True)
             )

@@ -119,6 +119,8 @@ from .editing import (
     choose_cards,
     empty_line,
     give_verb,
+    open_verb,
+    opener,
     record_at,
     verb_buttons,
 )
@@ -955,10 +957,14 @@ class CovenantPage(QWidget):
         trail: Sequence[QWidget] = (),
     ) -> QWidget:
         """A table under its title; `lead` are buttons before its verbs,
-        `trail` after them."""
+        `trail` after them. A table one of whose rows names a character
+        has Open, and a double-click on such a row opens them."""
         p = self.p
         chooser = Chooser()
         column = 1 if group.kind == "purchases" else 0
+        opens = record_at(lambda: group.records) if any(group.records) else None
+        if opens is not None:
+            more = [open_verb(opens), *more]
 
         def show(row: int) -> None:
             chooser.choose(row)
@@ -987,7 +993,9 @@ class CovenantPage(QWidget):
                 else empty_line(ops, p, otherwise="None recorded.")
             )
             return section(group.title, p, empty, buttons=buttons)
-        view = table_view(group.table, p, show)
+        view = table_view(
+            group.table, p, show, opener(self.run, opens) if opens else None
+        )
         self.tables[group.kind] = view
         return section(group.title, p, view, buttons=buttons)
 
@@ -1522,10 +1530,12 @@ class CovenantPage(QWidget):
 
     def _season_list(self, covenant: Covenant, kind: str, title: str) -> QWidget:
         """The covenant's people of `kind` and what each has planned this
-        season, with Plan and Clear for the one chosen."""
+        season, with Plan, Clear and Open for the one chosen; a
+        double-click opens them."""
         p, saga = self.p, self.saga
         people = seasons.covenant_people(saga, covenant, kind)
         chooser = Chooser()
+        opens = record_at(lambda: seasons.covenant_people(saga, covenant, kind))
 
         def show(index: int) -> None:
             chooser.choose(index)
@@ -1541,13 +1551,16 @@ class CovenantPage(QWidget):
         return section(
             seasons.season_title(saga, covenant, kind, title),
             p,
-            table_view(table, p, show) if table.rows else _none("Nobody here.", p),
+            table_view(table, p, show, opener(self.run, opens))
+            if table.rows
+            else _none("Nobody here.", p),
             buttons=verb_buttons(
                 self._table(covenant)[f"section-cov-seasons-{kind}"],
                 chooser,
                 self.run,
                 p,
                 nouns=season_forms.COVENANT_NOUNS,
+                more=[open_verb(opens)],
             ),
         )
 
