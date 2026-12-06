@@ -5467,8 +5467,9 @@ die (Errata p. 83). Half the difference is the effect's magnitude, in any
 Technique and Form. An Affinity or Puissant Art is a good choice. The book
 gives no rounding for an odd difference, so the app rounds down.
 Controlled, the player chooses the effect. Uncontrolled, the storyguide
-does. It has no Penetration unless they have the Ability, and then it's
-its score x (1 + a sympathetic multiplier). More Confidence may be spent
+does. Its Penetration is their Penetration, Puissant counted, x (1 + a
+sympathetic multiplier). With no score it's 0 plus any Puissant, since
+anyone may try Penetration (DE p. 157). More Confidence may be spent
 on either roll, +3 a point, at most their Confidence Score on one roll.
 
 In the laboratory, an uncontrolled Turbulence halves their aid to the Lab

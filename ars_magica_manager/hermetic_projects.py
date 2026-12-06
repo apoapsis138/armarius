@@ -1350,7 +1350,8 @@ def _conjure_on(
             else f"stress die {die.value}"
         )
         details = (
-            f"Int + {hp.FINESSE} {hp.finesse_score(caster)} + {shown_die} = "
+            f"Int {caster.characteristics.intelligence:+d} + {hp.FINESSE} "
+            f"{hp.finesse_words(caster)} + {shown_die} = "
             f"{roll.total} against {ritual.ease}: "
             + ("standard." if roll.succeeded else "failed, so shoddy.")
         )

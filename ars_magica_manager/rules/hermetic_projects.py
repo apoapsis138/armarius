@@ -269,9 +269,9 @@ def finesse_words(caster: Character) -> str:
 
 @dataclass(frozen=True)
 class Mason:
-    """What the master mason brings: his Intelligence and Craft: Mason
+    """What the master mason brings: their Intelligence and Craft: Mason
     (Puissant counted, DE p. 105, and `craft_words` as a line shows it),
-    the craft devices' bonus (at most his score), the effective score and
+    the craft devices' bonus (at most their score), the effective score and
     the levels a season it builds; the Workshop Total and the quality."""
 
     name: str
@@ -280,7 +280,7 @@ class Mason:
     devices: int
     innovation: int
     raw_materials: int
-    craft_words: str = ""
+    craft_words: str
 
     @property
     def effective(self) -> int:

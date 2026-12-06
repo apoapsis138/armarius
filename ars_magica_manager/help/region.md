@@ -989,8 +989,8 @@ rules (Chapter Nine) for one of its characters, to play at the table. It
 changes nothing in the fight. Choose the **Option**:
 
 - **A charge, and its shock** (on foot p. 123, mounted pp. 126-127). It
-  gives the Combat Ability added to the Attack and the Fatigue it costs,
-  the horse's when mounted. It also gives what the one charged rolls to
+  gives the Combat Ability added to the Attack, shown as "3+2" with
+  Puissant (DE p. 105), and the Fatigue it costs, the horse's when mounted. It also gives what the one charged rolls to
   resist its shock.
 - **A horse's gait** (p. 127, with the Errata's corrected table, p. 75).
   It gives the missile penalty, falling damage, extended-action Ease

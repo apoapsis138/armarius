@@ -343,12 +343,12 @@ def expert(saga: Saga | None, siege: Siege, role: str) -> Expert:
         return Expert(typed)
     intelligence = who.characteristics.intelligence
     ability = EXPERT_ABILITIES[role]
-    # A Sapper needs a score (p. 114); the total counts Puissant (DE p. 105).
+    # A Sapper, or a Miner standing in, needs a score (p. 114); the total
+    # counts Puissant (DE p. 105).
     if learned_level(who, ability) or not ability.startswith("Profession: Sapper"):
         return Expert(intelligence + effective_ability(who, ability))
-    miner = effective_ability(who, MINER)
-    if miner:
-        return Expert(intelligence + miner, MINER_BOTCH_DICE)
+    if learned_level(who, MINER) > 0:
+        return Expert(intelligence + effective_ability(who, MINER), MINER_BOTCH_DICE)
     return Expert(
         intelligence,
         problem=f"{who.name} has no Profession: Sapper, which can't be used "

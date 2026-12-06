@@ -1,10 +1,9 @@
-"""How far a character can push himself in a day (Grogs pp. 51-52).
+"""How far a character can push themselves in a day (Grogs pp. 51-52).
 
 - On foot: 15 + 2 x Athletics miles on good roads (5 to 10 fewer cross
   country), Encumbrance taken off Athletics first (Athletics and Ride
-  count Puissant, DE p. 105); it costs two Long-Term
-  Fatigue levels, and after as many days as his Athletics he regains only
-  one a night.
+  count Puissant, DE p. 105); it costs two Long-Term Fatigue levels, and
+  after as many days as their Athletics they regain only one a night.
 - On horseback: 30 + 2 x Ride (10 to 20 fewer cross country), and 2 x Ride
   more for each change of horse; without Ride, 20 miles and always one
   Long-Term Fatigue level. The horse tires as its rider does.
@@ -18,7 +17,7 @@ from __future__ import annotations
 
 from ..models import Character
 from . import derived
-from .scores import effective_ability
+from .scores import effective_ability, learned_level
 
 SOURCE = "Grogs, Guides and Messengers and Travel Speeds, pp. 51-52"
 
@@ -49,8 +48,9 @@ def forced_march(character: Character) -> int:
 
 def forced_ride(character: Character, changes: int = 0) -> int:
     """Miles a day on horseback on good roads, pushing hard, with this many
-    changes of horse (up to three, when they wait ready)."""
-    ride = effective_ability(character, "Ride")
-    if ride <= 0:
+    changes of horse (up to three, when they wait ready). One who lacks
+    the Ride Ability rides 20 miles, Puissant or not (p. 52)."""
+    if learned_level(character, "Ride") <= 0:
         return UNSKILLED_RIDER
+    ride = effective_ability(character, "Ride")
     return HORSE_BASE + 2 * ride * (1 + max(0, changes))

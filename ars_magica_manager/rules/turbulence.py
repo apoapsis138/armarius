@@ -122,9 +122,10 @@ def suggested_arts(character: Character) -> list[str]:
 
 
 def penetration(character: Character, sympathy: int = 0) -> int:
-    """A Turbulence's Penetration: Penetration, Puissant counted (DE p.
-    105), x (1 + the sympathetic multiplier); 0 without the Ability (p.
-    24)."""
+    """A Turbulence's Penetration: Penetration x (1 + the sympathetic
+    multiplier) (Apprentices p. 24), Puissant counted (DE p. 105). With no
+    score it is used at 0 plus its bonus, as Penetration needs no training
+    (DE p. 157)."""
     return effective_ability(character, "Penetration") * (1 + max(0, sympathy))
 
 

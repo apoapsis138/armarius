@@ -82,7 +82,8 @@ def _stress(c: Character) -> int:
     return hp.stress_check(saga, project).total
 
 
-def _concentration(c: Character) -> int:
+def _concentration_line(c: Character) -> str:
+    """The line a magus amid a battle rolls Concentration on, a 6 rolled."""
     me = Combatant("Clara", "character", c.id)
     fight = Fight("Melee", sides=[FightSide("Us", combatants=[me]), FightSide("Them")])
     saga = Saga(id="s", name="S", characters=[c], fights=[fight])
@@ -91,7 +92,12 @@ def _concentration(c: Character) -> int:
     fight_rules._battle_concentration(
         saga, unit, fight_rules.Blow(fight_rules.CAST), Six(), lines
     )
-    return int(lines[0].rsplit("= ", 1)[1].split()[0])
+    return lines[0]
+
+
+def _concentration(c: Character) -> int:
+    # "... + stress die 6 = <total> against 12"
+    return int(_concentration_line(c).rsplit("= ", 1)[1].split()[0])
 
 
 def _shock(c: Character) -> int:
@@ -147,12 +153,34 @@ def test_each_total_adds_puissant(
     assert total(_character(ability, 3, puissant=True)) == plain + 2 * per_point
 
 
-def test_the_ride_without_a_score_counts_puissant_ride():
-    # DE p. 157: Ride can be used untrained, at 0 + Puissant.
-    assert travel.forced_ride(_character("Ride", None, puissant=False)) == (
-        travel.UNSKILLED_RIDER
-    )
-    assert travel.forced_ride(_character("Ride", None, puissant=True)) == 34
+@pytest.mark.parametrize("puissant", [False, True])
+def test_a_rider_who_lacks_ride_is_unskilled_even_with_puissant(puissant: bool):
+    # Grogs p. 52: one who lacks the Ride Ability is limited to 20 miles.
+    clara = _character("Ride", None, puissant=puissant)
+    assert travel.forced_ride(clara) == travel.UNSKILLED_RIDER
+
+
+def test_a_miner_needs_a_score_to_run_a_mine():
+    # Lords of Men p. 114: characters with Profession: Miner may mine.
+    clara = _character("Profession: Miner", None, puissant=True)
+    saga = Saga(id="s", name="S", characters=[clara])
+    found = Siege("Burg")
+    found.experts = {"sapper": clara.id}
+    assert siege.expert(saga, found, "sapper").problem
+    clara.abilities = [Ability("Profession: Miner", xp=ability_xp(2))]
+    assert siege.expert(saga, found, "sapper") == siege.Expert(4, 3)
+
+
+def test_the_mounted_cap_on_ride_applies_after_puissant():
+    # DE p. 397: Ride adds at most +3 mounted; Ride 2 + Puissant is +3.
+    clara = _character("Ride", 2, puissant=True)
+    rider = Combatant("Clara", "character", clara.id, mounted=True)
+    fight = Fight("Joust", sides=[FightSide("A", combatants=[rider]), FightSide("B")])
+    saga = Saga(id="s", name="S", characters=[clara], fights=[fight])
+    fighter = fight_rules.units(saga, fight)[rider.id].vanguard
+    assert fight_rules.ride_bonus(fighter) == 3
+    clara.abilities = [Ability("Ride", xp=ability_xp(1))]
+    assert fight_rules.ride_bonus(fighter) == 3
 
 
 def test_the_better_weapon_is_picked_by_its_value_in_use():
@@ -188,15 +216,7 @@ def test_the_charge_option_adds_puissant():
 
 def test_battle_concentration_shows_puissant():
     clara = _character("Concentration", 2, puissant=True)
-    me = Combatant("Clara", "character", clara.id)
-    fight = Fight("Melee", sides=[FightSide("Us", combatants=[me]), FightSide("Them")])
-    saga = Saga(id="s", name="S", characters=[clara], fights=[fight])
-    unit = fight_rules.units(saga, fight)[me.id]
-    lines: list[str] = []
-    fight_rules._battle_concentration(
-        saga, unit, fight_rules.Blow(fight_rules.CAST), Six(), lines
-    )
-    assert "Concentration 2+2" in lines[0]
+    assert "Concentration 2+2" in _concentration_line(clara)
 
 
 def test_the_sheet_breakage_and_clash_rolls_add_puissant():
@@ -241,3 +261,15 @@ def test_the_conjuring_shows_puissant_finesse():
         {"ritual": "conjuring", "caster": caster.id}
     )
     assert "Finesse 3+2" in text
+
+
+def test_the_conjured_work_shows_intelligence_and_puissant_finesse():
+    caster = _character("Finesse", 3, puissant=True)
+    caster.type = "magus"
+    caster.characteristics.intelligence = 2
+    saga, project = _tower_saga(caster)
+    covenant = saga.covenants[0]
+    caster.covenant_id = covenant.id
+    form = hpc._conjure_on(saga, covenant, project, Six())
+    form.apply({"ritual": "conjuring", "caster": caster.id})
+    assert "Int +2 + Finesse 3+2 + stress die 6 = 13" in project.works[-1].details
