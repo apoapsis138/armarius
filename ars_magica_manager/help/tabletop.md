@@ -435,7 +435,7 @@ With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows t
 
   Anything else in square brackets is shown as you typed it.
 - the records it **Links**, up to 20: any character, covenant, laboratory, familiar, Tribunal, neighbour or creature you may open. Linking one writes its name on a new line of the text if it isn't there, and its name must stay there. Wherever the text names it (past an illuminated initial's letter), Preview from the Handouts list draws a link for a reader who may open that record; anyone else reads the name as plain words. Opened from a Show's card, it reads the words alone. If a linked record is renamed, the Handout keeps the link; it draws again once the text uses the new name.
-- its **Pictures**, up to four: a map or portrait already in the saga, or **A new picture file…**, copied into the save folder's handouts folder
+- its **Pictures**, up to four: a map or portrait already in the saga, or **A new picture file…**, copied into the save folder's handouts folder. A picture two characters or maps share is listed under each name, and the Handout names it after the one you chose
 - who it was **Found by**, **Where** (a Place), and the open **Story** it belongs to
 - the character it is **About**, if any
 - for each Player, **Reads**, **Edits** or nothing, as [Share](help:handouts-sharing) sets them, on a Handout you own

@@ -1527,6 +1527,13 @@ def _plan_handouts(job: _Import) -> None:
         # line is kept while that line is here.
         story = job.link(NEIGHBOUR, handout.story_id) or handout.story_id
         handout.story_id = story if story in stories else ""
+        # Each picture's map or character follows its new id; one not here
+        # is no one's, and the picture is named after whoever has the file.
+        for picture in (p for p in handout.pictures if p.holder_id):
+            if picture.folder == MAPS:
+                picture.holder_id = job.map_map.get(picture.holder_id, "")
+            else:
+                picture.holder_id = job.link(CHARACTER, picture.holder_id) or ""
         job.plan.handouts.append(handout)
 
 
@@ -1728,6 +1735,10 @@ def _copy_pictures(target: Saga, plan: ImportPlan) -> None:
         storage.portraits_dir().mkdir(parents=True, exist_ok=True)
         (storage.portraits_dir() / name).write_bytes(found)
         character.portrait = name
+        # A Handout's picture chosen as this character's portrait follows.
+        for picture in (p for h in plan.handouts for p in h.pictures):
+            if picture.folder == PORTRAITS and picture.holder_id == character.id:
+                picture.name = name
 
 
 def apply(target: Saga, plan: ImportPlan) -> None:

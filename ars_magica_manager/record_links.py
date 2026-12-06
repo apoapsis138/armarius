@@ -875,6 +875,19 @@ LINKS: dict[type, tuple[LinkField, ...]] = {
             on_delete=KEEP,
             folder_from="folder",
         ),
+        # The character or map it was chosen as. Kept once that is gone (a
+        # cleared kind_from would empty the folder too): the picture is
+        # then named after the first that still has the file
+        # (handouts.picture_name). An import maps it itself (transfer).
+        _f(
+            "holder_id",
+            CHARACTERS,
+            MAPS_KIND,
+            noun=_of("Handout picture", "Handout pictures", "holder"),
+            on_delete=KEEP,
+            kind_from="folder",
+            kind_names={PORTRAITS: CHARACTERS, MAPS: MAPS_KIND},
+        ),
     ),
     SceneUse: (
         # A use of a Scene since deleted goes with it (scenes.delete refuses
