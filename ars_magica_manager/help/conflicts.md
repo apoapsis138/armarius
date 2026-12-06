@@ -118,8 +118,8 @@ leaves.
 - A group's hit lands once for each of its fighters, spread over the
   defending group with its vanguard taking the most. When a group's
   vanguard or leader falls, the group splits into individuals.
-- A magus's **Form Bonus** (the Form / 5, rounded up) adds to Soak against
-  harm of its Form (DE pp. 206-209):
+- A magus's **Form Bonus** (the Form / 5, rounded up, Puissant Art
+  counted) adds to Soak against harm of its Form (DE pp. 105, 206-209):
   - Animal against teeth and claws
   - Corpus against bare hands
   - Herbam against wooden weapons

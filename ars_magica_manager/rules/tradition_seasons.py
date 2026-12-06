@@ -58,6 +58,7 @@ from . import realms, tradition_totals
 from .breakdown import Breakdown, Line
 from .creation_access import ability_def, ability_xp_table, traditions_of
 from .creation_tradition import opened_ability
+from .scores import learned_level
 from .warping import opened_to_arts
 
 SOURCE = (
@@ -462,12 +463,26 @@ def hedge_lore(tradition: TraditionDef) -> str:
 
 
 def lore_score(character: Character, lore: str) -> int:
+    """The Lore in use, the best of a family such as Organization Lore,
+    Puissant counted (DE p. 105)."""
+    return _best_lore(character, lore, hc.score)
+
+
+def learned_lore_score(character: Character, lore: str) -> int:
+    """The Lore's plain score, for a prerequisite Puissant doesn't make
+    up (DE p. 105)."""
+    return _best_lore(character, lore, learned_level)
+
+
+def _best_lore(
+    character: Character, lore: str, score: Callable[[Character, str], int]
+) -> int:
     if not lore:
         return 0
     if ":" in lore or any(a.name == lore for a in character.abilities):
-        return hc.score(character, lore)
+        return score(character, lore)
     lores = [a.name for a in character.abilities if a.name.startswith(lore + ":")]
-    return max((hc.score(character, n) for n in lores), default=0)
+    return max((score(character, n) for n in lores), default=0)
 
 
 # ---------------------------------------------------------------------------

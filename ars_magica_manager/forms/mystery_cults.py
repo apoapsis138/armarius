@@ -681,7 +681,7 @@ def _mystagogue_label(cult: MysteryCult, degree: CultDegree, c: Character) -> st
     short = cult.characteristic[:3]
     value = getattr(c.characteristics, cult.characteristic.lower(), 0)
     has = ", has the Virtue" if mc.holds(c, degree) else ""
-    return f"{escape(c.name)} ({short} {value:+d}, Lore {mc.lore_score(c, cult)}{has})"
+    return f"{escape(c.name)} ({short} {value:+d}, Lore {mc.lore_words(c, cult)}{has})"
 
 
 def _flaw_options() -> list[tuple[str, str]]:
@@ -903,7 +903,7 @@ def script_live(saga: Saga, cult: MysteryCult) -> Callable[[dict[str, Any]], str
             value = getattr(mystagogue.characteristics, cult.characteristic.lower(), 0)
             lines.append(
                 f"[b]{escape(mystagogue.name)}:[/] {cult.characteristic} {value} + Lore "
-                f"{mc.lore_score(mystagogue, cult)} + {bonus} = [b]{total}[/] against "
+                f"{mc.lore_words(mystagogue, cult)} + {bonus} = [b]{total}[/] against "
                 f"Target {target} ({mc.tier_of(degree)}, {knows}): {verdict}"
             )
         lines += [
@@ -1112,7 +1112,7 @@ def _experiment_fields(
                     f"{escape(c.name)} ({cult.characteristic[:3]} "
                     f"{getattr(c.characteristics, cult.characteristic.lower(), 0):+d}, "
                     f"Int {c.characteristics.intelligence:+d}, Lore "
-                    f"{mc.lore_score(c, cult)})",
+                    f"{mc.lore_words(c, cult)})",
                     c.id,
                 )
                 for c in guides

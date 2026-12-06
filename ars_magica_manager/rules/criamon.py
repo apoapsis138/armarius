@@ -52,7 +52,7 @@ from dataclasses import dataclass, field
 
 from ..models import Character, Saga, VirtueFlawInstance
 from ..models.criamon import GHOST_GUIDE, HOUSE_GUIDE
-from .scores import ability_level
+from .scores import ability_words, effective_ability, learned_level
 
 MC = "Houses of Hermes: Mystery Cults"
 SOURCE = f"{MC}, House Criamon, The Paths, pp. 58-73; Errata p. 55"
@@ -525,13 +525,32 @@ def has_enigma_tab(character: Character) -> bool:
     return character.type == "magus" and is_criamon(character)
 
 
+def _lore_name(character: Character) -> str:
+    """The name their House Criamon Lore is best under, Puissant counted."""
+    return max(LORE_NAMES, key=lambda name: effective_ability(character, name))
+
+
 def cult_lore(character: Character) -> int:
-    """His House Criamon Lore, by the best of its names."""
-    return max(ability_level(character, name) for name in LORE_NAMES)
+    """Their House Criamon Lore in use, by the best of its names, Puissant
+    counted (DE p. 105)."""
+    return effective_ability(character, _lore_name(character))
+
+
+def lore_words(character: Character) -> str:
+    """That Lore as a line writes it: "2+2" with Puissant."""
+    return ability_words(character, _lore_name(character))
+
+
+def learned_lore(character: Character) -> int:
+    """Their House Criamon Lore's plain score, by the best of its names:
+    what a station or a guide needs (p. 60), which Puissant doesn't make
+    up."""
+    return max(learned_level(character, name) for name in LORE_NAMES)
 
 
 def wisdom(character: Character) -> int:
-    return ability_level(character, WISDOM)
+    """Their Enigmatic Wisdom in use, Puissant counted (DE p. 105)."""
+    return effective_ability(character, WISDOM)
 
 
 def held(character: Character) -> set[str]:
@@ -679,7 +698,7 @@ def guides(saga: Saga, magus: Character) -> list[Character]:
     """The saga's characters who could guide him: any but himself who knows
     House Criamon Lore, the Lore the Initiation uses (DE p. 387; p. 59).
     One not of the House is unusual (outsider_warning), not refused."""
-    return [c for c in saga.characters if c is not magus and cult_lore(c) >= 1]
+    return [c for c in saga.characters if c is not magus and learned_lore(c) >= 1]
 
 
 def outsider_warning(name: str) -> str:
@@ -749,9 +768,9 @@ def avenue(
     script = station.bonus + aptitude_bonus(character, path, place)
     problems: list[str] = []
     needs = lore_needed(place)
-    if cult_lore(character) < needs:
+    if learned_lore(character) < needs:
         problems.append(
-            f"But their House Criamon Lore is {cult_lore(character)}: the "
+            f"But their House Criamon Lore is {learned_lore(character)}: the "
             f"{ordinal(place)} station needs {needs}."
         )
     if guide is None:

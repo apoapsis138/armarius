@@ -1068,7 +1068,7 @@ If the rite still stands, a second form asks for the storyguide's sympathy (-5 t
 - each major benefit, a Virtue
 - a modified effect, the different Virtue it Initiates in place of the degree's own
 
-The Initiation Total is then the Characteristic + Lore + bonus + sympathy + risk, against the Target, lowered by the Initiate's past Ordeals as above.
+The Initiation Total is then the Characteristic + Lore + bonus + sympathy + risk, against the Target, lowered by the Initiate's past Ordeals as above. The Lore counts Puissant's +2 (DE p. 105), but a Mystagogue or Initiate still needs a Lore score of 1 without it.
 
 If it succeeds, the degree gets its Script, replacing a Script that fell short. The Script is the rite as proposed with its Ordeal, the sympathy, the extra Ordeal Flaws, Virtues and Personality Traits, without the risk. The Initiate gains the Virtue, or the one Initiated instead, and the extra Virtues, the Personality Traits and the Ordeal Flaws. The largest of these is kept as their Ordeal. The Initiate's season isn't planned for them. A failed rite's Quests and Ordeals can't count again (TMRE p. 19).
 

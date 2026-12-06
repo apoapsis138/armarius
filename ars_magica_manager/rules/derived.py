@@ -30,7 +30,7 @@ from . import armour as armour_rules
 from . import conditions, divine_state, effects
 from .breakdown import Breakdown, Line
 from .rounding import round_up
-from .scores import character_source, sources
+from .scores import character_source, effective_art, sources
 
 #: The Magic Resistance the Divine gives the ordained and anointed, by
 #: office; their wives share their husbands' (DE p. 420; Commanding Aura,
@@ -331,8 +331,8 @@ def terms(breakdown: Breakdown, *, skip_first_zero: bool = False) -> str:
 
 
 def form_bonus(character: Character, form: str) -> int:
-    """A magus's Form Bonus: the Form's score / 5, rounded up (DE p. 206).
-    It adds to Soak against harm of that Form and, for Vim, to avoiding
-    Twilight."""
-    art = character.arts.get(form.lower())
-    return round_up(art.level / 5) if art is not None and art.level > 0 else 0
+    """A magus's Form Bonus: the Form's score / 5, rounded up (DE p. 206),
+    the score counting Puissant Art (DE p. 105). It adds to Soak against
+    harm of that Form and, for Vim, to avoiding Twilight."""
+    score = effective_art(character, form)
+    return round_up(score / 5) if score > 0 else 0

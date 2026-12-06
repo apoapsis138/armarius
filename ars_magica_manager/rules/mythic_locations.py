@@ -290,6 +290,8 @@ def transformation_aura(leader: Character, aura: int, penetration: int) -> int:
 
 
 def _art(magus: Character, art: str) -> int:
+    """The Art's plain score: no Art may be below twice the aura (p. 99), a
+    threshold Puissant doesn't make up (DE p. 105)."""
     score = magus.arts.get(art.lower())
     return score.level if score else 0
 

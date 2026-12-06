@@ -67,7 +67,12 @@ from .models.mystery_cults import (
 )
 from .rules import dice, mysteries
 from .rules.breakdown import Breakdown, Line
-from .rules.scores import ability_level
+from .rules.scores import (
+    ability_line,
+    ability_words,
+    effective_ability,
+    learned_level,
+)
 from .rules.season_work.initiation import ordeal_reduction
 
 SOURCE = (
@@ -213,7 +218,18 @@ def founder_name(saga: Saga, cult: MysteryCult) -> str:
 
 
 def lore_score(character: Character, cult: MysteryCult) -> int:
-    return ability_level(character, cult.lore) if cult.lore else 0
+    """The cult's Lore in use, Puissant counted (DE p. 105)."""
+    return effective_ability(character, cult.lore) if cult.lore else 0
+
+
+def lore_words(character: Character, cult: MysteryCult) -> str:
+    """The cult's Lore as a line writes it: "3+2" with Puissant."""
+    return ability_words(character, cult.lore) if cult.lore else "0"
+
+
+def knows_lore(character: Character, cult: MysteryCult) -> bool:
+    """Whether the character has learned the cult's Lore (a score of 1)."""
+    return bool(cult.lore) and learned_level(character, cult.lore) >= 1
 
 
 def holds_lore(character: Character, cult: MysteryCult) -> bool:
@@ -293,9 +309,7 @@ def holders(saga: Saga, degree: CultDegree) -> list[Character]:
 def mystagogues(saga: Saga, cult: MysteryCult) -> list[Character]:
     """Who may lead the cult's Initiations: its members with the Lore at 1
     or more, best Presence + Lore first."""
-    found = [
-        m.character for m in members(saga, cult) if lore_score(m.character, cult) >= 1
-    ]
+    found = [m.character for m in members(saga, cult) if knows_lore(m.character, cult)]
     return sorted(
         found, key=lambda c: -(_characteristic(c, cult) + lore_score(c, cult))
     )
@@ -325,7 +339,11 @@ def initiation_total(
         Line(
             cult.characteristic, amount=_characteristic(mystagogue, cult), source=SOURCE
         ),
-        Line(cult.lore or "Lore", amount=lore_score(mystagogue, cult), source=SOURCE),
+        (
+            ability_line(mystagogue, cult.lore, SOURCE)
+            if cult.lore
+            else Line("Lore", amount=0, source=SOURCE)
+        ),
         Line("Script", amount=bonus, source=SOURCE),
     ]
     if risk:
@@ -576,7 +594,7 @@ def experiment(
     found.notes.append(
         f"The rite's validity: die {die} + risk {risk} + Intelligence "
         f"{mystagogue.characteristics.intelligence} + Lore "
-        f"{lore_score(mystagogue, cult)} = {valid} against {ease}: "
+        f"{lore_words(mystagogue, cult)} = {valid} against {ease}: "
         + ("valid." if valid >= ease else "invalid, so no Virtue is gained.")
     )
     found.goes_on = not rite.no_virtue and valid >= ease

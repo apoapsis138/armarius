@@ -60,7 +60,7 @@ from ..models import SEASONS, Character, Season
 from . import holy_powers
 from .languages import understanding_score
 from .rounding import round_down
-from .scores import ability_level, learned_level
+from .scores import effective_ability, learned_level
 
 SOURCE = (
     "Realms of Power: The Divine, Ars Notoria pp. 97-100 and Jewish Mysticism "
@@ -96,7 +96,7 @@ def find_text_total(character: Character, die: int) -> int:
     stress die (p. 97)."""
     return (
         character.characteristics.intelligence
-        + ability_level(character, "Divine Lore")
+        + effective_ability(character, "Divine Lore")
         + die
     )
 
@@ -223,7 +223,7 @@ def recitation_score(
     apply, fasting and the storyguide's included."""
     return (
         character.characteristics.intelligence
-        + ability_level(character, ARS_NOTORIA)
+        + effective_ability(character, ARS_NOTORIA)
         + modifiers
         + supernatural_modifier(character, supernatural)
         + max(0, character.background.true_faith_score)
@@ -406,7 +406,7 @@ DIVINATIONS: tuple[Question, ...] = (
 def auspicious_bonus(character: Character) -> int:
     """What a successful divination of an auspicious time adds to the
     Casting Total: the Ars Notoria score (p. 100)."""
-    return ability_level(character, ARS_NOTORIA)
+    return effective_ability(character, ARS_NOTORIA)
 
 
 #: Each point of Ars Notoria takes this off a Divine aura's penalty (p. 100).
@@ -418,7 +418,7 @@ def divine_aura_relief(character: Character, penalty: int) -> int:
     point of Ars Notoria, never above 0 (p. 100). A bonus is unchanged."""
     if penalty >= 0:
         return penalty
-    return min(0, penalty + DIVINE_RELIEF * ability_level(character, ARS_NOTORIA))
+    return min(0, penalty + DIVINE_RELIEF * effective_ability(character, ARS_NOTORIA))
 
 
 def divine_aura_warps(*, ring_active: bool) -> bool:
@@ -464,8 +464,8 @@ def shinnui_shem_bonus(
     total = (
         die
         + character.characteristics.intelligence
-        + ability_level(character, "Gematria")
-        + ability_level(character, "Understanding")
+        + effective_ability(character, "Gematria")
+        + effective_ability(character, "Understanding")
         + book_quality
         + aura
     )
@@ -487,8 +487,8 @@ def golem_total(
     (pp. 142-143)."""
     return (
         character.characteristics.intelligence
-        + ability_level(character, "Kabbalah")
-        + ability_level(character, "Wonders")
+        + effective_ability(character, "Kabbalah")
+        + effective_ability(character, "Wonders")
         + ceremony
         + aura
         + removed
@@ -574,8 +574,8 @@ def merkavah_total(character: Character, *, aura: int = 0, ceremony: int = 0) ->
     season costs a long-term Fatigue level, kept till the end (p. 144)."""
     return (
         character.characteristics.stamina
-        + ability_level(character, "Merkavah")
-        + ability_level(character, "Adjuration")
+        + effective_ability(character, "Merkavah")
+        + effective_ability(character, "Adjuration")
         + ceremony
         + aura
     )
