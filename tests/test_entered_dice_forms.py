@@ -379,6 +379,8 @@ def _witch_saga() -> Saga:
     witch.virtues_flaws = [VirtueFlawInstance("vf_the_gift")]
     witch.characteristics = Characteristics(stamina=2)
     witch.abilities = [Ability("Healing", xp=ability_xp(4))]
+    # A Light Wound's Corpus vis (Hedge Magic RE p. 38).
+    witch.raw_vis = {"corpus": 9}
     singer = Character(id="e", name="Einar", type="companion")
     singer.traditions = [galdor_rules.TRADITION_ID]
     singer.characteristics = Characteristics(communication=2, stamina=2)
@@ -408,7 +410,7 @@ def _witch_saga() -> Saga:
 def _hedge_cast(saga: Saga) -> tuple[Command, dict[str, Any]]:
     witch = saga.characters[0]
     values = {f.key: f.value for f in hedge_cast.fields(saga, witch)}
-    return hedge_cast.cast_form(saga, witch), {**values, "level": 5}
+    return hedge_cast.cast_form(saga, witch), {**values, "level": 6}
 
 
 SONG = {"song": "Ol-galdor", "level": 10, "aura": 2, "aura_realm": "Magic"}

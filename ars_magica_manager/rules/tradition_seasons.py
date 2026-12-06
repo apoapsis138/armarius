@@ -36,6 +36,7 @@ initiations and laboratory work.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from .. import catalog, sourcebooks
@@ -481,6 +482,33 @@ def activity(key: str) -> tuple[TraditionDef, TraditionActivity] | None:
     return None
 
 
+def activity_total(
+    character: Character,
+    tradition: TraditionDef,
+    key: str,
+    subject: str,
+    aura: int,
+    realm: str,
+) -> tuple[str, int] | None:
+    """The best Lab Total the activity `key` works with: of its lab rule,
+    from the castings it must use (tradition_totals.ACTIVITY_CASTINGS), with
+    what it adds to each (ACTIVITY_BONUS); None when it has no lab rule or
+    the character no casting it uses."""
+    chosen = next((a for a in tradition.activities if a.key == key), None)
+    if chosen is None or not chosen.lab_rule:
+        return None
+    return lab_total(
+        character,
+        tradition,
+        chosen.lab_rule,
+        subject,
+        aura,
+        realm,
+        allowed_uses=tradition_totals.ACTIVITY_CASTINGS.get(key),
+        bonus=lambda uses: tradition_totals.activity_bonus(character, key, uses),
+    )
+
+
 def lab_total(
     character: Character,
     tradition: TraditionDef,
@@ -488,28 +516,31 @@ def lab_total(
     subject: str,
     aura: int,
     realm: str,
+    *,
+    allowed_uses: tuple[str, ...] | None = None,
+    bonus: Callable[[Sequence[str]], int] | None = None,
 ) -> tuple[str, int] | None:
     """The best Lab Total of `rule_name` that uses `subject` (any, when
-    none does): its label and total."""
+    none does), among the castings that use nothing outside `allowed_uses`
+    (all, when None), with `bonus` added to each: its label and total."""
     rule = next((r for r in tradition.casting if r.name == rule_name), None)
     if rule is None:
         return None
     found = hc.castings(character, tradition, rule)
+    if allowed_uses is not None:
+        found = [c for c in found if c.uses and set(c.uses) <= set(allowed_uses)]
     using = [c for c in found if subject in c.uses] or found
     if not using:
         return None
-    best = max(
-        using,
-        key=lambda c: (
-            hc.casting_score(
-                character, tradition, rule, c.uses, aura=aura, aura_realm=realm
-            ).total
-        ),
-    )
-    total = hc.casting_score(
-        character, tradition, rule, best.uses, aura=aura, aura_realm=realm
-    ).total
-    return best.label, int(total)
+
+    def total(uses: Sequence[str]) -> int:
+        score = hc.casting_score(
+            character, tradition, rule, uses, aura=aura, aura_realm=realm
+        ).total
+        return int(score) + (bonus(uses) if bonus is not None else 0)
+
+    best = max(using, key=lambda c: total(c.uses))
+    return best.label, total(best.uses)
 
 
 def work(
@@ -533,7 +564,7 @@ def work(
     result = TraditionWork(tradition.id)
     if chosen.lab_rule:
         aura, realm = realms.home_aura(saga, character)
-        total = lab_total(character, tradition, chosen.lab_rule, subject, aura, realm)
+        total = activity_total(character, tradition, chosen.key, subject, aura, realm)
         if total is not None:
             label, value = total
             result.total = value

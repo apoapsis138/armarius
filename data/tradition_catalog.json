@@ -293,6 +293,16 @@
         {
           "name": "Folk witch powers",
           "kind": "ability",
+          "scores": [
+            "Animal Ken",
+            "Cursing",
+            "Dowsing",
+            "Flight",
+            "Healing",
+            "Second Sight",
+            "Shapeshifter",
+            "Animal Healing"
+          ],
           "characteristics": {
             "Animal Ken": "Communication",
             "Cursing": "Dexterity",
@@ -300,7 +310,8 @@
             "Flight": "Stamina",
             "Healing": "Stamina",
             "Second Sight": "Perception",
-            "Shapeshifter": "Stamina"
+            "Shapeshifter": "Stamina",
+            "Animal Healing": "Stamina"
           },
           "die": "stress",
           "against": "Ease Factor",
@@ -322,7 +333,8 @@
             "Flight",
             "Healing",
             "Second Sight",
-            "Shapeshifter"
+            "Shapeshifter",
+            "Animal Healing"
           ],
           "characteristic": "Intelligence",
           "adds": [

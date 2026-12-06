@@ -2674,6 +2674,8 @@ Virtues and Flaws count:
 
 More beside a hedge wizard's Abilities rolls one casting by the tradition's own rule, as its [chapter](help:tradition-chapter) lists it. Choose the **Way of casting** and the **Arts or Ability used**. Type the effect's **Level or Ease Factor**, the **Aura** where it's cast (the covenant's, to start with) and any **Pawns of vis**, then choose Cast.
 
+**A folk witch's healing** costs vis of its own, besides any Pawns of vis that boost the casting (Hedge Magic RE pp. 35, 38, 42). For Healing or Animal Healing the form asks what **It heals**, a wound or a Fatigue level, whether it's **On their familiar**, and where **The effect's vis** comes from: their own, their laboratory's or the covenant's stores. The Ease Factor is 6, 9, 12 or 15. A Light to an Incapacitating Wound costs 3 to 6 pawns, and Winded to Dazed 1 to 4. Healing spends Corpus vis, and Animal Healing, or any healing of the familiar, Animal vis. The vis is spent whatever the roll. Without enough of it the form won't cast, since the power then has no effect.
+
 The app works out the Casting Score and rolls the rule's die. While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)). It divides as the rule says and says whether the casting works. A rule that may fall short at a Fatigue level says so. A botch's zeroes give a Warping Point each (DE pp. 227, 389; Hedge Magic RE pp. 37, 96), which can bring on the character's answer to Warping as any other event does. No hedge tradition has Wizard's Twilight (Hedge Magic p. 10), so a tradition's answer is rolled at once; an infernalist is asked next whether to resist Vituperation or accept it without the roll (RoP: The Infernal p. 95). A galdraman's botch does the same. The casting goes in the Diary.
 
 **At the table.** While a Session is under way, the host rolls the dice and the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the roll** says. Its card is a [standard roll card](help:chronicle-pane): the Casting Score's terms, the die, the total and the verdict. A rule against a level is a cast, titled with the power and its level; one against an Ease Factor reads as Ease Factors do. See [Table rolls](help:table-rolls).
@@ -2886,7 +2888,7 @@ What the tradition does with its seasons, with the character's own totals.
 - **Opening** gives the character's Opening Total as the master, and what it's set against.
 - **Initiation** lists the tradition's printed Scripts, with the character's Initiation Total as Mystagogue against each one's Ease Factor, what it gives and its Ordeal.
 - **Advancement** says whether the tradition's Arts may be practised or studied from vis.
-- **Seasons of work** lists the tradition's own seasons, with the character's best Lab Total for each.
+- **Seasons of work** lists the tradition's own seasons, with the character's best Lab Total for each. A folk witch's brew counts Expert Potion Brewer, and binding a familiar uses only the Animal Ken Lab Total (HMRE pp. 35, 42).
 
 **The app works out:** the Opening Total, the Initiation Totals and the Lab Totals. Most Opening Totals are a Lab Total of Intelligence + an Ability + Arts + the aura. The elementalists' uses their highest Technique and lowest Form, and a vitki's their lowest rune. An Initiation Total is Presence + the tradition's Lore + the Script's bonus, or an elementalist's best Organization Lore.
 
@@ -3066,7 +3068,7 @@ shows its effects and rules text in the inspector.
 
 **You type:** what some of them name. You pick each Virtue or Flaw from the catalog, and choose what it names from a list, such as Puissant's Ability, Affinity's Art or a Great Characteristic's Characteristic. A Flaw such as Fear, Dependent or True Love asks what it is, which you may leave blank. That is typed, and the card shows it as you typed it, as in "Fear (spiders)"; Edit can change it or clear it. A pack's characters name only what each catalog entry asks for.
 
-**The app works out:** the points each side comes to, in the section titles, coloured by whether the two sides balance (Ars Magica Definitive Edition, Chapter 4: Virtues and Flaws). It also works out each one's effects on the rest of the sheet.
+**The app works out:** the points each side comes to, in the section titles, coloured by whether the two sides balance (Ars Magica Definitive Edition, Chapter 4: Virtues and Flaws). It also works out each one's effects on the rest of the sheet. Taking Animal Healer adds 5 xp to Animal Healing, score 1, on top of any already bought, and removing it takes them back (Hedge Magic RE p. 35).
 
 **See also:** [Abilities](help:tab-abilities),
 [Hermetic Background](help:section-hermetic-background)

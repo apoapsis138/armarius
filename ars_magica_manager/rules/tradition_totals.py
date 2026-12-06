@@ -27,7 +27,7 @@ Rules: the books cited on each function.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from ..models import Character, Saga
 from . import folk_witches, galdor, hyperborean
@@ -154,6 +154,27 @@ SEASON_YIELDS: dict[str, Callable[[Saga, Character, int], list[str]]] = {
 def season_notes(saga: Saga, character: Character, key: str, total: int) -> list[str]:
     found = SEASON_YIELDS.get(key)
     return found(saga, character, total) if found is not None else []
+
+
+#: The castings a tradition activity's Lab Total must use, by its key (any
+#: of its rule's, when unlisted): a folk witch binds a familiar with her
+#: Animal Ken Lab Total (Hedge Magic RE p. 42).
+ACTIVITY_CASTINGS: dict[str, tuple[str, ...]] = {
+    "folk_witch_familiar": ("Animal Ken",),
+}
+#: What an activity adds to a casting's Lab Total, by its key (a Strategy
+#: registry): a brew counts the power again with Expert Potion Brewer
+#: (Hedge Magic RE p. 35).
+ACTIVITY_BONUS: dict[str, Callable[[Character, Sequence[str]], int]] = {
+    "folk_witch_brew": folk_witches.brew_bonus,
+}
+
+
+def activity_bonus(character: Character, key: str, uses: Sequence[str]) -> int:
+    """What the activity `key` adds to the Lab Total of a casting using
+    `uses` (ACTIVITY_BONUS); 0 for one that adds nothing."""
+    found = ACTIVITY_BONUS.get(key)
+    return found(character, uses) if found is not None else 0
 
 
 #: Worked-out lines under a tradition's pool, by "tradition id:pool name",

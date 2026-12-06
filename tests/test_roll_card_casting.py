@@ -267,13 +267,13 @@ def test_a_hedge_casting_keeps_its_roll_against_the_effect_s_level(
     [roll] = _rolls(entry)
     # A folk witch's power rolls against an Ease Factor: a check, in an
     # Ease Factor's words (DE p. 7).
-    assert (roll.who, roll.kind, roll.against) == ("Grete", "check", 5)
+    assert (roll.who, roll.kind, roll.against) == ("Grete", "check", 6)
     _adds_up(roll)
     assert roll.total == (roll.score + 7) // roll.divisor == 13
-    assert roll.verdict == "Succeeds, 8 over"
+    assert roll.verdict == "Succeeds, 7 over"
     [line] = [line for line in entry.body["lines"] if "Casting Score" in line]
     assert f"Casting Score {roll.score}, " in line
-    assert ": 13 against Ease Factor 5. It works." in line
+    assert ": 13 against Ease Factor 6. It works." in line
 
 
 def test_a_hedge_casting_against_a_level_is_a_cast():

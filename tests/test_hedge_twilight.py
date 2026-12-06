@@ -37,7 +37,9 @@ def _botched(saga: Saga, grete: Character) -> object:
     """Cast Healing with 3 pawns of vis (more botch dice) on a stress die
     of 0, every botch die a zero."""
     values = {f.key: f.value for f in hedge_cast.fields(saga, grete)}
-    values |= {"casting": "Healing", "level": 5, "vis": 3}
+    # A Light Wound and its Corpus vis (Hedge Magic RE p. 38).
+    grete.raw_vis = {"corpus": 3}
+    values |= {"casting": "Healing", "level": 6, "vis": 3}
     return hedge_cast.cast(saga, grete, values, EnteringDice((0,) * 12))
 
 
