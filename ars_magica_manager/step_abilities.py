@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import creation
-from .commands import Act, Form, Picked
+from .commands import Act, Form, Picked, Refuse
 from .forms import worksheet as wf
 from .markup import escape, problem
 from .models import Character, CreationXp
@@ -59,6 +59,9 @@ class AbilityRow:
     xp: int
     earlier: dict[str, int] = field(default_factory=dict[str, int])
     specialty: str = ""
+    #: Whether the step's xp may buy it (a Virtue's Ability may not): if
+    #: not, and the step spent nothing on it, its box is shut.
+    buys: bool = True
 
 
 @dataclass(frozen=True)
@@ -67,6 +70,23 @@ class AbilityTable:
     #: The earlier columns, in order (ENTRY_STEPS keys, or NATIVE_COLUMN).
     stages: list[str]
     rows: list[AbilityRow]
+
+
+#: What each table step's xp may buy (its Spend xp form's targets).
+_TARGETS: dict[str, Callable[[Character], Sequence[str]]] = {
+    "childhood": cx.childhood_targets,
+    "later_life": later.later_life_targets,
+    "apprenticeship": magus.targets,
+    "gauntlet": magus.gauntlet_targets,
+}
+
+
+def _buys(targets: Sequence[str], name: str) -> bool:
+    """Whether `name` is one of `targets`, a family's ("Area Lore:
+    {region}") taking any of its members."""
+    return name in targets or any(
+        (prefix := wf.family_prefix(t)) and name.startswith(prefix) for t in targets
+    )
 
 
 def _own(character: Character, step: str, target: str) -> list[CreationXp]:
@@ -106,12 +126,14 @@ def ability_table(
     used = {key for cells in earlier.values() for key in cells}
     stages = [k for k in (NATIVE_COLUMN, *ENTRY_STEPS) if k in used]
     specialties = {a.name: a.specialty or "" for a in character.abilities}
+    targets = _TARGETS[step](character)
     rows = [
         AbilityRow(
             name,
             sum(x.xp for x in _own(character, step, name)),
             earlier.get(name, {}),
             specialties.get(name, ""),
+            _buys(targets, name),
         )
         for name in sorted(names)
     ]
@@ -125,8 +147,14 @@ def save(
     specialties: Mapping[str, str],
 ) -> None:
     """Write `typed` (Ability -> this step's xp, below 0 taken as 0) as the
-    step's one entry on each, and give the Abilities their `specialties`."""
-    for target, wanted in typed.items():
+    step's one entry on each, an Ability not typed but spent on more than
+    once kept as one entry too, and give the Abilities their `specialties`
+    ("" clears one)."""
+    stacked: dict[str, int] = {}
+    for entry in cx.entries(character, step):
+        if not entry.note and not cx.is_art(entry.target):
+            stacked[entry.target] = stacked.get(entry.target, 0) + entry.xp
+    for target, wanted in {**stacked, **typed}.items():
         xp = max(0, wanted)
         old = _own(character, step, target)
         if len(old) == 1 and old[0].xp == xp:
@@ -140,7 +168,12 @@ def save(
         elif xp:
             creation.spend_creation_xp(character, CreationXp(step, target, xp))
     for target, specialty in specialties.items():
-        creation.set_specialty(character, target, specialty)
+        if specialty:
+            creation.set_specialty(character, target, specialty)
+        else:
+            for ability in character.abilities:
+                if ability.name == target:
+                    ability.specialty = None
 
 
 def save_command(
@@ -148,9 +181,19 @@ def save_command(
     step: str,
     typed: Mapping[str, int],
     specialties: Mapping[str, str],
-) -> Act:
-    """The step's Save, as one command."""
+) -> Act | Refuse:
+    """The step's Save, as one command; refused if a Specialty is given
+    to an Ability the save leaves off the sheet (it has no xp)."""
     typed, specialties = dict(typed), dict(specialties)
+    after = preview(character, step, typed, specialties)
+    held = {a.name for a in after.abilities}
+    lost = sorted(n for n, s in specialties.items() if s and n not in held)
+    if lost:
+        return Refuse(
+            "Save",
+            f"{escape(', '.join(lost))}: give it some xp before its Specialty, "
+            "or clear the Specialty.",
+        )
     return Act(lambda: save(character, step, typed, specialties))
 
 
@@ -173,15 +216,6 @@ def points_line(meters: Sequence[Meter]) -> str:
             words = f"{escape(meter.label)} {words}"
         parts.append(problem(words) if meter.over else words)
     return "[b]Points:[/] " + " · ".join(parts)
-
-
-#: What each table step's xp may buy (its Spend xp form's targets).
-_TARGETS: dict[str, Callable[[Character], Sequence[str]]] = {
-    "childhood": cx.childhood_targets,
-    "later_life": later.later_life_targets,
-    "apprenticeship": magus.targets,
-    "gauntlet": magus.gauntlet_targets,
-}
 
 
 def add_ability(character: Character, step: str) -> Form:

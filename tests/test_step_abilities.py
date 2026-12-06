@@ -15,7 +15,7 @@ from ars_magica_manager import step_abilities as sa
 from ars_magica_manager import worksheet as ws
 from ars_magica_manager import worksheet_feedback as feedback
 from ars_magica_manager.arts import ARTS
-from ars_magica_manager.commands import Form, Picked
+from ars_magica_manager.commands import Act, Form, Picked, Refuse
 from ars_magica_manager.markup import PROBLEM_GLYPH
 from ars_magica_manager.models import Ability, Character, CreationXp, Saga
 from ars_magica_manager.seat_changes import ChangeRefused, apply_change
@@ -149,6 +149,7 @@ def test_a_box_cannot_go_below_nothing():
 def test_the_save_is_one_act():
     _saga, magus = _magus_in_creation()
     act = sa.save_command(magus, "later_life", {"Athletics": 20}, {})
+    assert isinstance(act, Act)
     act.apply()
     assert ("Athletics", 20, "") in _entries(magus, "later_life")
 
@@ -245,6 +246,41 @@ def test_a_seat_saves_a_step_as_one_change_to_its_character():
 def test_the_host_refuses_a_step_saved_for_a_character_the_seat_may_not_change():
     with pytest.raises(ChangeRefused):
         _seat_save(theirs=False)
+
+
+def test_a_row_the_step_cannot_buy_is_marked_so():
+    _saga, magus = _magus_in_creation()
+    magus.abilities.append(Ability("Second Sight", "Supernatural", 5))
+    rows = {row.name: row for row in sa.ability_table(magus, "childhood").rows}
+    # A Virtue's Ability childhood can't buy; a family member it can.
+    assert not rows["Second Sight"].buys
+    assert rows["Athletics"].buys and rows["Living Language: French"].buys
+
+
+def test_an_emptied_specialty_is_cleared():
+    _saga, magus = _magus_in_creation()
+    _ability(magus, "Athletics").specialty = "running"
+    sa.save(magus, "later_life", {}, {"Athletics": ""})
+    assert _ability(magus, "Athletics").specialty is None
+
+
+def test_saving_merges_an_untouched_rows_stacked_spends():
+    _saga, magus = _magus_in_creation()
+    creation.spend_creation_xp(magus, CreationXp("later_life", "Athletics", 5, ""))
+    sa.save(magus, "later_life", {"Magic Theory": 50}, {})
+    assert _entries(magus, "later_life") == [
+        ("Athletics", 15, ""),
+        ("Magic Theory", 50, ""),
+    ]
+    assert _ability(magus, "Athletics").xp == 30
+
+
+def test_a_specialty_for_an_ability_with_no_xp_is_refused():
+    _saga, magus = _magus_in_creation()
+    command = sa.save_command(magus, "later_life", {}, {"Brawl": "fists"})
+    assert isinstance(command, Refuse)
+    assert "Brawl" in command.why
+    assert not any(a.name == "Brawl" for a in magus.abilities)
 
 
 def test_a_preview_scores_what_is_typed_without_saving():

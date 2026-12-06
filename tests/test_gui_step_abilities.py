@@ -12,17 +12,17 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering
-from PySide6.QtWidgets import QApplication, QPushButton
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import creation, storage
+from ars_magica_manager import creation, seat, storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import FieldsDialog
 from ars_magica_manager.gui.step_abilities import AbilitiesTable
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.gui.worksheet import MeterBar, WorksheetPage
 from ars_magica_manager.markup import PROBLEM_GLYPH
-from ars_magica_manager.models import Character, CreationXp
+from ars_magica_manager.models import Ability, Character, CreationXp
 
 
 @pytest.fixture(scope="module")
@@ -157,6 +157,91 @@ def test_the_table_fits_a_1366_by_768_window(app: QApplication):
     assert table.view.horizontalScrollBar().maximum() == 0
     assert table.box("Athletics").width() >= 60
     window.close()
+
+
+def test_save_with_nothing_changed_runs_nothing(app: QApplication):
+    _window, _character, table = _open()
+    ran: list[object] = []
+    table.run = ran.append
+    _press(table, "Save")
+    assert ran == []
+
+
+def test_an_emptied_specialty_is_cleared_on_save(app: QApplication):
+    window, character, table = _open()
+    table.specialty_box("Athletics").setText("running")
+    _press(table, "Save")
+    table = _table(window)
+    table.specialty_box("Athletics").setText("")
+    _press(table, "Save")
+    saga = storage.load_saga(window.saga.id if window.saga else "")
+    found = saga.character(character.id)
+    assert found is not None
+    athletics = next(a for a in found.abilities if a.name == "Athletics")
+    assert athletics.specialty is None
+
+
+def test_a_box_holds_more_than_the_most_typed_if_saved_so(app: QApplication):
+    saga = _sample_saga_with_covenant()
+    character = creation.add_character(saga, "Brother Anselm", "companion", "cov1")
+    creation.spend_creation_xp(
+        character, CreationXp("later_life", "Athletics", 1500, "")
+    )
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_worksheet(character.id)
+    page = window.page()
+    assert isinstance(page, WorksheetPage)
+    page.open_step("later_life")
+    assert _table(window).box("Athletics").value() == 1500
+
+
+def test_a_row_the_step_cannot_buy_has_its_box_shut(app: QApplication):
+    saga = _sample_saga_with_covenant()
+    character = creation.add_character(saga, "Brother Anselm", "companion", "cov1")
+    character.abilities.append(Ability("Second Sight", "Supernatural", 5))
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_worksheet(character.id)
+    page = window.page()
+    assert isinstance(page, WorksheetPage)
+    page.open_step("childhood")
+    table = _table(window)
+    assert not table.box("Second Sight").isEnabled()
+    assert table.box("Second Sight").toolTip()
+
+
+def test_a_read_only_seat_types_nothing(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(seat, "read_only", lambda _part="": True)
+    _window, _character, table = _open()
+    assert table.box("Athletics").isReadOnly()
+    assert table.specialty_box("Athletics").isReadOnly()
+    assert "Save" not in table.hint.text()
+
+
+def test_what_was_typed_outlives_a_redraw(app: QApplication):
+    window, _character, table = _open()
+    table.box("Athletics").setValue(30)
+    window.redraw()
+    table = _table(window)
+    assert table.box("Athletics").value() == 30
+    assert table.score_text("Athletics") == "2 → 3"
+    _press(table, "Undo changes")
+    window.redraw()
+    assert _table(window).box("Athletics").value() == 15
+
+
+def test_the_steps_budget_moves_as_you_type(app: QApplication):
+    window, _character, table = _open()
+    table.box("Athletics").setValue(45)
+    page = window.page()
+    assert isinstance(page, WorksheetPage)
+    chapter = page.codex.pages.currentWidget()
+    assert chapter is not None
+    # The budget's own "Other childhood xp" value, not the points line.
+    assert "45 of 45" in [label.text() for label in chapter.findChildren(QLabel)]
 
 
 def test_a_clicked_row_shows_in_the_inspector(app: QApplication):
