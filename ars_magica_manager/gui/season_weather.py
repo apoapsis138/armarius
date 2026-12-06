@@ -547,10 +547,15 @@ def set_shown(on: bool) -> None:
     settings.update_settings(season_weather=on)
 
 
-def weather(season: Season, dark: bool, scale: float) -> Weather:
+#: No weather: nothing falls and nothing shimmers.
+NO_WEATHER = Fall()
+
+
+def weather(season: Season, dark: bool, scale: float, *, on: bool = True) -> Weather:
     """`season`'s weather made ready for one dial, on a dark theme or a
-    light one at the screen's `scale`; none with Season weather off."""
-    kind = WEATHER.get(season, Fall()) if shown() else Fall()
+    light one at the screen's `scale`; none unless `on` (the Season
+    weather setting, read once by the dial)."""
+    kind = WEATHER.get(season, NO_WEATHER) if on else NO_WEATHER
     return kind.ready(season, dark, scale)
 
 

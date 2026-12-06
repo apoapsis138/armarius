@@ -561,6 +561,32 @@ def test_the_season_weather_setting_leaves_the_weather_out_and_is_remembered(
     window.close()
 
 
+def test_a_dial_reads_the_season_weather_setting_once(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+):
+    reads: list[None] = []
+    load = settings.load_settings
+
+    def counted() -> dict[str, object]:
+        reads.append(None)
+        return load()
+
+    monkeypatch.setattr(settings, "load_settings", counted)
+    _dial("Autumn")
+    assert len(reads) == 1
+
+
+def test_undo_season_turns_back_with_no_weather_when_it_is_off(
+    app: QApplication, monkeypatch: pytest.MonkeyPatch
+):
+    season_weather.set_shown(False)
+    for ms in (250, season_panel.STARTS["hold"]):
+        turned_back = _frame(_dial("Summer", back=True), ms)
+        with monkeypatch.context() as bare:
+            bare.setattr(season_weather, "WEATHER", {})
+            assert turned_back == _frame(_dial("Summer", back=True), ms)
+
+
 def test_with_no_season_weather_setting_the_weather_shows(app: QApplication):
     assert "season_weather" not in settings.load_settings()
     assert season_weather.shown()
