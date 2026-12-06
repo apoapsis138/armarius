@@ -104,7 +104,7 @@ Each is checked in the code unless it says otherwise.
 - **A saga brought in is checked as any saga file is** (`storage.saga_from_data`, ADR 0012), its id must be a plain name (`admin.py:58, 437`; `test_import_refuses_an_id_that_is_a_path`), and an existing saga is never overwritten. The old host's passcode notes are shape-checked and kept only for a passcode whose salt still matches (`remote/passcodes.py`, `carry_over`; `test_import_carries_over_matching_passcode_records`).
 - **Only the app reaches the image build.** The ignore file is an allow-list (`deploy/Dockerfile.dockerignore:5-16`), so no virtual environment, note, key or saga is sent to the builder (`test_only_the_app_reaches_the_image`).
 - **Libraries are exactly the locked ones.** `uv sync --frozen --no-dev` installs what `uv.lock` names, with its hashes, and leaves out the desktop's `gui` group (`Dockerfile:26, 30`).
-- **The image is published only from a tag that matches `pyproject.toml` and sits on `main`**, with floating tags that move forward only, and is signed (section 12; `.github/workflows/image.yml`; `test_the_image_is_published_with_its_floating_tags_and_signed`). Every action is pinned to a commit SHA; the job alone has `packages: write` and `id-token: write`; the build carries provenance and an SBOM. Compose follows `latest` unless `.env` names a version, and a box moves only when its storyguide pulls (the Docker app's update, or `docker compose pull`).
+- **The image is published only from a tag that matches `pyproject.toml` and sits on `main`**, with floating tags that move forward only, and is signed (section 12; `.github/workflows/image.yml`; `test_the_image_is_published_with_its_floating_tags_and_signed`). Every action is pinned to a commit SHA; the job alone has `packages: write` and `id-token: write`; the build carries provenance and an SBOM. Compose names `latest` unless its storyguide changes the image lines to a major or a version, and a box moves only when its storyguide pulls (the Docker app's update, or `docker compose pull`).
 - **The tunnel token stays out of the repository and the image**: `tunnel.env` is git-ignored and only read by compose at start (`compose.yaml:47`; `test_the_tunnel_token_and_settings_are_never_committed`). Its file mode (600) is the person's job, set by the guide's steps, not checked by the program.
 - **Cloudflare terminates the outer TLS only.** It sees the HTTP upgrade, addresses, timing and sizes; the inner TLS 1.3 session is between the player's app and the listener (Remote seats model section 4). Cloudflare Access is not used: nothing in the guide or the compose file sets it up, and the listener's own handshake is the gate. (That the players' app couldn't pass an Access login is likely, since it opens a plain WebSocket; claimed, not checked.)
 
@@ -195,7 +195,7 @@ A leaked backup without the key needs no rotation, but every passcode in it shou
 
 These are options for the board, not commitments; none has a story yet.
 
-1. (Signing built, section 12.) Publish each version's digest in the release notes so `.env` can pin `image@sha256:...`. Also pin the base images and cloudflared by digest.
+1. (Signing built, section 12.) Publish each version's digest in the release notes so a compose file can pin `image@sha256:...`. Also pin the base images and cloudflared by digest.
 2. Rebuild and republish the current version's image when its base image has a security fix, or say in the guide how to tell one is due.
 3. Have `admin backup` write a SHA-256 beside each zip, and the guide's restore step check it.
 4. Give the armarius container only the egress cloudflared needs, for example by moving the listener into a namespace of its own with cloudflared reaching it over an internal network, so a compromised listener can't send data out directly.
@@ -210,9 +210,9 @@ These are options for the board, not commitments; none has a story yet.
 
 ## 12. Moving tags and signed images
 
-Added 2026-12-05 with [ADR 0042](adr/0042-a-headless-host-follows-the-newest-release.md). A box now follows `latest` unless `.env` names a major (`5`) or an exact version, and its storyguide updates it with one click in UGOS's Docker app. That turns boundary B1 from "a version chosen on purpose" into "whatever the tag points at when the storyguide clicks", so the image workflow becomes the box's supply chain.
+Added 2026-12-05 with [ADR 0042](adr/0042-a-headless-host-follows-the-newest-release.md). A box now follows `latest` unless its compose file's image lines name a major (`5`) or an exact version, and its storyguide updates it with one click in UGOS's Docker app. That turns boundary B1 from "a version chosen on purpose" into "whatever the tag points at when the storyguide clicks", so the image workflow becomes the box's supply chain.
 
-**What changes.** Before, a hostile image reached a box only if its storyguide typed its version into `.env`. Now one reaches every box that follows `latest` (or its major) and updates. The asset at stake is still the first two of section 1: a hostile listener holds the host key and the saga.
+**What changes.** Before, a hostile image reached a box only if its storyguide typed its version into `.env` (as the setup once asked). Now one reaches every box that follows `latest` (or its major) and updates. The asset at stake is still the first two of section 1: a hostile listener holds the host key and the saga.
 
 **Decisions made while modelling.**
 

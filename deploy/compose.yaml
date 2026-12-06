@@ -17,16 +17,18 @@
 # so it alone reaches the listener and carries players in from outside.
 #
 # The headless host never checks for App updates itself: the image sets
-# ARMARIUS_UPDATES=off. It follows the newest release unless .env names a
-# version (5 holds a major, 5.4.0 pins one), and the storyguide updates it
-# with the NAS's Docker app or `docker compose pull` (ADR 0042). Nothing
-# here holds the Docker socket, so nothing updates it unattended.
+# ARMARIUS_UPDATES=off. It follows the newest release, and the storyguide
+# updates it with the NAS's Docker app or `docker compose pull` (ADR 0042).
+# To hold it, change latest in both image lines: 5 holds a major, 5.4.0
+# pins one. The tag stays written here, not in .env, since a NAS's Docker
+# app checks for updates only from this file. Nothing here holds the
+# Docker socket, so nothing updates it unattended.
 
 name: armarius
 
 services:
   armarius:
-    image: ghcr.io/apoapsis138/armarius:${ARMARIUS_VERSION:-latest}
+    image: ghcr.io/apoapsis138/armarius:latest
     container_name: armarius
     restart: unless-stopped
     environment:
@@ -64,7 +66,7 @@ services:
   # says), keeping the newest BACKUPS_KEPT. It never sees the keys, and has
   # no network at all.
   backup:
-    image: ghcr.io/apoapsis138/armarius:${ARMARIUS_VERSION:-latest}
+    image: ghcr.io/apoapsis138/armarius:latest
     restart: unless-stopped
     environment:
       ARMARIUS_SAGA: ${ARMARIUS_SAGA:?set ARMARIUS_SAGA in .env}

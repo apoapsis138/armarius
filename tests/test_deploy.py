@@ -76,7 +76,6 @@ def test_compose_keeps_the_listener_locked_down_and_unpublished() -> None:
     ):
         assert line in compose, line
     assert "ports:" not in compose
-    assert ":latest" not in compose
     assert "TUNNEL_TOKEN=" not in compose
 
 
@@ -124,15 +123,23 @@ def test_the_image_is_published_with_its_floating_tags_and_signed() -> None:
         assert re.fullmatch(r"[\w./-]+@[0-9a-f]{40}", action), action
 
 
-def test_both_services_follow_latest_unless_env_names_a_version() -> None:
-    """`:-` rather than `-`: the version left empty in .env, as example.env
-    ships it, also follows the newest release."""
+def test_both_services_name_latest_in_the_compose_file() -> None:
+    """Written out, not taken from .env: a UGREEN NAS's Docker app checks
+    a project's image for updates only when its tag is in the compose
+    file itself (checked on a DXP2800, UGOS Pro, 2026-12)."""
     compose = _text(DEPLOY / "compose.yaml")
     images = re.findall(r"^\s+image: (ghcr\.io/\S+)$", compose, re.MULTILINE)
-    assert images == ["ghcr.io/apoapsis138/armarius:${ARMARIUS_VERSION:-latest}"] * 2
-    assert re.search(
-        r"^ARMARIUS_VERSION=$", _text(DEPLOY / "example.env"), re.MULTILINE
-    )
+    assert images == ["ghcr.io/apoapsis138/armarius:latest"] * 2
+    assert "ARMARIUS_VERSION" not in compose
+    assert "ARMARIUS_VERSION" not in _text(DEPLOY / "example.env")
+
+
+def test_help_holds_a_version_in_the_compose_file() -> None:
+    guide = " ".join(_text(HELP_DIR / "guides-4.md").split())
+    hold = guide.split("**Holding it on one version.**", 1)[1].split("**", 1)[0]
+    assert "both `image:` lines" in hold
+    assert "`:5`" in hold and "`:5.4.0`" in hold
+    assert "ARMARIUS_VERSION" not in guide
 
 
 def test_help_checks_a_signature_against_the_workflow_that_signs() -> None:
@@ -159,14 +166,15 @@ def test_help_checks_a_signature_against_the_workflow_that_signs() -> None:
     assert "It never shows" not in guide  # the Docker app's Updatable
 
 
-def test_a_pinned_host_is_told_a_value_its_old_compose_accepts() -> None:
-    """A server set up before has a compose file that refuses an empty
-    version (`:?`), so the one-off change is `latest`, not an empty line."""
+def test_a_pinned_host_is_told_to_take_the_new_compose_file() -> None:
+    """A server set up before names its version through .env, which the
+    Docker app can't follow, so the one-off change is the compose file."""
     guide = " ".join(_text(HELP_DIR / "guides-4.md").split())
     pinned = guide.split("**A server set up with a version.**", 1)[1].split("###", 1)[0]
-    assert "`ARMARIUS_VERSION=latest`" in pinned
+    assert "`compose.yaml`" in pinned and "Compose configuration" in pinned
     fragment = _text(ROOT / "changelog.d" / "one-click-server-updates.castellum.md")
-    assert "`ARMARIUS_VERSION=latest`" in fragment
+    assert "`compose.yaml`" in fragment
+    assert "ARMARIUS_VERSION" not in fragment
 
 
 def test_no_deploy_file_still_says_never_latest() -> None:

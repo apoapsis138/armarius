@@ -544,7 +544,7 @@ The recipe below works anywhere Docker runs. On a NAS, run each `docker` command
 ### The files and folders
 <!-- help: guide-self-hosting-files -->
 
-In `.env`, set `ARMARIUS_SAGA` to the saga's id, which is the name of its file in your save folder's `sagas`, without `.json`. Leave `ARMARIUS_VERSION` empty, and the server follows the newest release (see [A newer version](help:guide-self-hosting-update) to hold it on one).
+In `.env`, set `ARMARIUS_SAGA` to the saga's id, which is the name of its file in your save folder's `sagas`, without `.json`. The server follows the newest release (see [A newer version](help:guide-self-hosting-update) to hold it on one).
 
 The three folders, `data`, `keys` and `backups`, are owned by the app's own user (number 10001) and private to it:
 
@@ -856,8 +856,8 @@ seen by someone else:
 The server never updates itself, and never checks for an App update: the
 image sets `ARMARIUS_UPDATES=off`. Your own desktop still tells you when a
 newer version is out (see [How to check for an App update](help:guide-app-update)).
-With `ARMARIUS_VERSION` left empty in `.env`, the server follows the
-newest release. To move it there:
+The server follows the newest release, since `compose.yaml` names the
+`latest` image. To move it there:
 
 1. **Read its notes** on the Releases page. If they say the compose file
    changed, copy the new `compose.yaml` from the `deploy` folder over
@@ -873,20 +873,25 @@ A new first number (5.0) means every player moves to it too, since a seat
 refuses a host of another major version.
 
 **Holding it on one version.** To choose when the troupe moves to a new
-first number, set `ARMARIUS_VERSION=5` in `.env`: the server still takes
-5's newer versions, and stays on 5 when 6 comes out, until you change it.
-To pin one version exactly, give all of it, such as `5.4.0`. After you
-change it, run `docker compose pull`, then `docker compose up -d`. The
-tags for a major and `latest` began with the release that brought
-one-click updates: a server on 4 has no `4` to follow, so pin its exact
-version instead.
+first number, change `:latest` to `:5` at the end of both `image:` lines
+in `compose.yaml`: the server still takes 5's newer versions, and stays on
+5 when 6 comes out, until you change it. To pin one version exactly, give
+all of it, such as `:5.4.0`. On a UGREEN NAS, make the change in the
+project's **Compose configuration** and redeploy; anywhere else, run
+`docker compose pull`, then `docker compose up -d`. A new `compose.yaml`
+copied from a release puts `latest` back, so change it again. The tags
+for a major and `latest` began with the release that brought one-click
+updates: a server on 4 has no `4` to follow, so pin its exact version
+instead.
 
 **A server set up with a version.** The setup steps once asked for a
-number in `ARMARIUS_VERSION`, and a server pinned that way never shows
-Updatable. To have it follow the newest release, set
-`ARMARIUS_VERSION=latest` in `.env` once (its older `compose.yaml` refuses
-an empty one), then run `docker compose pull` and
-`docker compose up -d`. From then on, each
+number in `.env`, which the Docker app can't follow, so a server set up
+that way never shows Updatable. To have it follow the newest release,
+take this release's `compose.yaml` once: copy it from the `deploy` folder
+over yours, or on a UGREEN NAS paste it into the project's
+**Compose configuration**, then redeploy with the latest image pulled
+(or run `docker compose pull` and `docker compose up -d`). The version
+line in `.env` is then ignored, and you can delete it. From then on, each
 update is one click. See [Checking an image is ours](help:guide-self-hosting-signature)
 to check what you pulled.
 
