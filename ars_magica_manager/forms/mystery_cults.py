@@ -54,6 +54,7 @@ from ..models.mystery_cults import (
     needs_lore_ability,
 )
 from ..recorded_dice import RecordingDice
+from ..references import kind_word
 from ..rules import mysteries
 from ..sections import (
     CULT_DEGREES_SECTION,
@@ -418,6 +419,7 @@ def _cult_fields(saga: Saga, existing: MysteryCult | None) -> list[DialogField]:
             "select",
             attr(existing, "founder_id", "") or None,
             options=[(escape(c.name), c.id) for c in saga.characters],
+            option_kinds={c.id: kind_word(c) for c in saga.characters},
             allow_blank=True,
             placeholder="(none named)",
         ),

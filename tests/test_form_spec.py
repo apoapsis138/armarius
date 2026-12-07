@@ -4,7 +4,18 @@ involved (any front-end draws the fields; these rules are shared)."""
 import pytest
 
 from ars_magica_manager import form_spec as fs
+from ars_magica_manager.catalog_filters import KIND
+from ars_magica_manager.commands import (
+    Choose,
+    Form,
+    Picked,
+    PickerKind,
+    bar,
+    filter_values,
+)
 from ars_magica_manager.form_spec import DialogField
+from ars_magica_manager.forms import cast_spell, laboratory, travel
+from ars_magica_manager.models import Character, Covenant, Laboratory, Neighbour, Saga
 
 
 def _fields() -> list[DialogField]:
@@ -124,3 +135,111 @@ def test_select_without_a_value_is_blank_or_first(allow_blank, chosen):
         allow_blank=allow_blank,
     )
     assert fs.select_choices(spec)[1] == chosen
+
+
+def test_forms_have_no_dropdowns_over_fifteen_options():
+    caster = Character(id="caster", name="Caster", type="magus")
+    saga = Saga(
+        id="saga",
+        name="Saga",
+        characters=[
+            caster,
+            *(
+                Character(id=f"grog-{i}", name=f"Grog {i}", type="grog")
+                for i in range(16)
+            ),
+        ],
+        covenants=[Covenant(id="c", name="The covenant", saga_id="saga")],
+        neighbours=[
+            Neighbour(f"town-{i}", f"Town {i}", kind="town") for i in range(16)
+        ],
+    )
+    feature = laboratory.feature_ops(saga, Laboratory("lab", None, "Lab")).add
+    assert feature is not None
+    forms = [cast_spell.cast_form(saga, caster), feature(), travel.travel(saga)]
+    too_long = []
+    for form in forms:
+        assert isinstance(form, Form)
+        for spec in form.dialog_fields():
+            if spec.kind == "select":
+                options, _ = fs.select_choices(spec)
+                size = len(options) + spec.allow_blank
+                if size > 15:
+                    too_long.append(f"{form.title} / {spec.label}: {size}")
+    assert not too_long
+
+
+def test_a_long_cast_target_list_filters_by_character_kind():
+    caster = Character("caster", "Caster", "magus")
+    saga = Saga(
+        "s",
+        "Saga",
+        characters=[
+            caster,
+            *(Character(f"grog-{i}", f"Grog {i}", "grog") for i in range(16)),
+        ],
+    )
+    target = next(
+        spec
+        for spec in cast_spell.cast_form(saga, caster).dialog_fields()
+        if spec.key == "target"
+    )
+    step = fs.first_choice(target, target.value, {})
+    choices = step.choices()
+    assert [facet.name for facet in bar(step, choices)] == [KIND]
+    assert filter_values(choices, KIND) == ["Magi", "Grogs"]
+
+
+def test_fifteen_options_stay_a_dropdown_and_a_sixteenth_opens_a_picker():
+    options = fs.pairs(f"Option {i}" for i in range(15))
+    form = Form(
+        "Edit",
+        lambda: [DialogField("option", "Option", "select", options=options)],
+        lambda values: values,
+    )
+    assert form.dialog_fields()[0].kind == "select"
+
+    options.append(("Sixteenth", "16"))
+    [spec] = form.dialog_fields()
+    assert spec.kind == "picker"
+    assert spec.value is None
+    assert fs.picker_value(spec, spec.value) == "Option 0"
+    step = fs.first_choice(spec, spec.value, {})
+    assert isinstance(step, Choose)
+    assert step.kind is PickerKind.RECORD
+    assert [(choice.label, choice.value) for choice in step.choices()] == options
+    assert step.apply("16") == Picked("16")
+    assert fs.first_choice(spec, "16", {}).apply("16") is None
+
+
+def test_long_select_keeps_blank_and_unlisted_values():
+    options = fs.pairs(f"Option {i}" for i in range(15))
+
+    def form_with(stored: str | None) -> Form:
+        return Form(
+            "Edit",
+            lambda: [
+                DialogField(
+                    "option",
+                    "Option",
+                    "select",
+                    stored,
+                    options=options,
+                    allow_blank=True,
+                    placeholder="No option",
+                )
+            ],
+            lambda values: values,
+        )
+
+    [blank] = form_with(None).dialog_fields()
+    assert blank.kind == "picker"
+    assert blank.value is None
+    assert blank.allow_blank and blank.placeholder == "No option"
+
+    [legacy] = form_with("Old option").dialog_fields()
+    assert legacy.value == "Old option"
+    assert legacy.display is not None
+    assert legacy.display(legacy.value) == "Old option (not in the list)"
+    step = fs.first_choice(legacy, legacy.value, {})
+    assert step.choices()[-1].value == "Old option"

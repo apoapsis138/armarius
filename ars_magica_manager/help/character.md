@@ -958,7 +958,8 @@ where the caster is in one, or else their covenant's, and can be changed.
 At a Session the caster is the character the form was opened on, since the
 roll is theirs in the Chronicle.
 
-The **Target** is No one, a character in the saga, or **Another target**,
+In a large saga, click **Target** and type part of a character's name to
+find them. The **Target** is No one, a character in the saga, or **Another target**,
 which asks for its **Magic Resistance** (blank for none; a Magic Resistance
 of 0 still needs a Penetration of 1, DE p. 221), **Soak**, **Size** and
 **Defence**. A character's Magic Resistance is their Parma Magica and

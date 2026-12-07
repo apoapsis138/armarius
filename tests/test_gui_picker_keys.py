@@ -16,13 +16,15 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QListWidgetItem, QToolButton
+from PySide6.QtWidgets import QApplication, QDialog, QListWidgetItem, QToolButton
 
 from ars_magica_manager import commands
 from ars_magica_manager.commands import Choice
+from ars_magica_manager.forms import cast_spell
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.forms import ChooseDialog, step_dialog
+from ars_magica_manager.gui.choices import PickerButton
+from ars_magica_manager.gui.forms import ChooseDialog, FieldsDialog, step_dialog
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.models import Character, Saga
 
@@ -52,6 +54,40 @@ def _opened(dialog: ChooseDialog) -> ChooseDialog:
     dialog.show()
     QApplication.processEvents()
     return dialog
+
+
+@pytest.mark.usefixtures("app")
+def test_cast_target_opens_a_picker_and_search_selects_the_character() -> None:
+    caster = Character(id="caster", name="Caster", type="magus")
+    target = Character(id="wulf", name="Wulf of the Wood", type="grog")
+    saga = Saga(
+        id="s",
+        name="Saga",
+        characters=[
+            caster,
+            target,
+            *(Character(f"grog-{i}", f"Grog {i}", "grog") for i in range(16)),
+        ],
+    )
+
+    def search(dialog: QDialog) -> int:
+        assert isinstance(dialog, ChooseDialog)
+        _opened(dialog)
+        assert dialog.focusWidget() is dialog.search
+        QTest.keyClicks(dialog.search, "wulf")
+        assert dialog.shown() == [target.name]
+        QTest.keyClick(dialog.search, Qt.Key.Key_Return)
+        return dialog.result()
+
+    form = step_dialog(cast_spell.cast_form(saga, caster), SCRIPTORUM, None, ask=search)
+    assert isinstance(form, FieldsDialog)
+    button = form.inputs["target"].findChild(PickerButton)
+    assert button is not None
+    assert button.text() == "No one"
+    button.click()
+    assert button.text() == target.name
+    form.try_save()
+    assert form.values["target"] == target.id
 
 
 @pytest.mark.usefixtures("app")

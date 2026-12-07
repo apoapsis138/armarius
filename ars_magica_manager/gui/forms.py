@@ -728,7 +728,7 @@ class _PickerField(QWidget):
     def __init__(self, spec: DialogField, form: FieldsDialog) -> None:
         super().__init__()
         self.spec, self.form = spec, form
-        self.value: Any = spec.value
+        self.value: Any = form_spec.picker_value(spec, spec.value)
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         self.button = PickerButton()
@@ -759,7 +759,7 @@ class _PickerField(QWidget):
             self._set(result.value)
 
     def put(self, value: Any) -> None:
-        self.value = value
+        self.value = form_spec.picker_value(self.spec, value)
         self._show()
 
     def _set(self, value: Any) -> None:
@@ -1695,7 +1695,7 @@ def step_dialog(
     if isinstance(step, Form) and step.cards is not None:
         return CardsDialog(
             step.title,
-            step.fields(),
+            step.dialog_fields(),
             step.cards(),
             step.cards_lead,
             p,
@@ -1709,7 +1709,7 @@ def step_dialog(
             step.title,
             # Led by its Advanced toggle, kept by its help topic, if it has
             # Advanced rows.
-            form_spec.with_advanced(step.fields(), step.help_id or step.title),
+            form_spec.with_advanced(step.dialog_fields(), step.help_id or step.title),
             p,
             parent,
             validate=step.validate,

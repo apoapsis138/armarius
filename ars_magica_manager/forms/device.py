@@ -57,6 +57,7 @@ from ..models import (
     new_instance_id,
 )
 from ..models.common import is_one_of
+from ..references import kind_word
 from ..rules import enchantment, lab_items, tmre_numerology, verditius
 from ..rules.powers import ITEM_VIRTUES
 from . import experimental_effects
@@ -527,6 +528,11 @@ def _device_holder_fields(
             "select",
             holder_value,
             options=[*holder_options(saga, holder_value), (NO_HOLDER, "")],
+            option_kinds={
+                **{f"character:{c.id}": kind_word(c) for c in saga.characters},
+                **{f"laboratory:{lab.id}": kind_word(lab) for lab in saga.laboratories},
+                **{f"covenant:{c.id}": kind_word(c) for c in saga.covenants},
+            },
             hint="None: it waits, unassigned, in the Custodia Mirabilium for "
             "someone to find.",
         ),

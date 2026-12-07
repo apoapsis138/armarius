@@ -44,7 +44,7 @@ from .catalog_filters import (
     Filter,
     Tick,
 )
-from .form_spec import DialogField
+from .form_spec import DialogField, select_choices
 from .handout_layout import Preview, Reading
 from .markup import escape, plain
 from .models import Saga
@@ -112,6 +112,16 @@ class Form:
     #: question whose silence has a meaning, such as Wizard's Twilight's,
     #: where closing resists). The desktop's Cancel and close do it.
     closed: Callable[[], Any] | None = None
+
+    def dialog_fields(self) -> list[DialogField]:
+        """Fields to draw, with long selects exposed as record pickers."""
+        build = self.fields
+        name = getattr(build, "__qualname__", type(build).__qualname__)
+        form_id = self.help_id or f"{build.__module__}.{name}"
+        return [
+            _picker_for_long_select(spec, picker=f"form-select:{form_id}:{spec.key}")
+            for spec in self.fields()
+        ]
 
 
 @dataclass(frozen=True)
@@ -718,6 +728,47 @@ class Picked:
     with: the field's new value. Nothing in the saga changes."""
 
     value: Any
+
+
+def _picker_for_long_select(spec: DialogField, *, picker: str) -> DialogField:
+    if spec.kind != "select":
+        return spec
+    options, _ = select_choices(spec)
+    if len(options) + spec.allow_blank <= 15:
+        return spec
+
+    def display(value: str) -> str:
+        for label, option in options:
+            if option == value:
+                return label
+        return f"{escape(value)} (not in the list)"
+
+    def choose(current: str | None) -> Choose:
+        return Choose(
+            f"Choose {spec.label}",
+            lambda: [
+                Choice(
+                    label,
+                    value,
+                    facets=((KIND, spec.option_kinds[value]),)
+                    if value in spec.option_kinds
+                    else (),
+                )
+                for label, value in options
+            ],
+            lambda value: Picked(value) if value != current else None,
+            kind=PickerKind.RECORD,
+            picker=picker,
+        )
+
+    return replace(
+        spec,
+        kind="picker",
+        options=options,
+        placeholder=spec.placeholder or "(none)",
+        display=display,
+        choose=choose,
+    )
 
 
 @dataclass(frozen=True)
