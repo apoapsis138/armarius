@@ -143,6 +143,9 @@ def travel_fields(saga: Saga, start: str | None = None) -> list[DialogField]:
     miles and the means (or two named ports), who goes, the party and its
     cargo."""
     offered = places(saga)
+    kinds = {
+        record.id: kind_word(record) for record in (*saga.covenants, *saga.neighbours)
+    }
     ports = [(escape(port), port) for port in tr.PORTS_LISTED]
     name = traveller_name(saga)
     return [
@@ -152,6 +155,7 @@ def travel_fields(saga: Saga, start: str | None = None) -> list[DialogField]:
             "select",
             start,
             options=offered,
+            option_kinds=kinds,
             allow_blank=True,
             fills=_from_the_atlas(saga),
         ),
@@ -161,6 +165,7 @@ def travel_fields(saga: Saga, start: str | None = None) -> list[DialogField]:
             "select",
             None,
             options=offered,
+            option_kinds=kinds,
             allow_blank=True,
             fills=_from_the_atlas(saga),
         ),

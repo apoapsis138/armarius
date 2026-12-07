@@ -405,8 +405,9 @@ Feature Virtues. The title counts the Features against those Virtues.
 
 Adding one takes two steps:
 
-1. **Choose the kind and the Virtue.** Pick the kind of Feature from the
-   catalog, or Custom, and the Virtue it's built on. With no free Feature
+1. **Choose the kind and the Virtue.** Click **Feature** and search for
+   a kind from the catalog or choose **Custom**. Then choose the Virtue
+   it's built on. With no free Feature
    Virtue, it offers to add one.
 2. **Fill in the Feature.** Give its name, where its points go, and whether
    it's the laboratory's Focus.

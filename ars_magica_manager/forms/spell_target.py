@@ -24,6 +24,7 @@ from ..commands import Then
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Character, Saga, Spell
+from ..references import kind_word
 from ..rules import options, penetration, spell_effects, virtue_states
 from ..rules import table_cast as rules
 
@@ -100,6 +101,7 @@ def fields(
             "select",
             start,
             options=_choices(saga),
+            option_kinds={c.id: kind_word(c) for c in saga.characters},
             hint="Whom the spell must penetrate or hit. Another target's "
             "figures are typed below.",
             show_if=seen if shown is not None else None,

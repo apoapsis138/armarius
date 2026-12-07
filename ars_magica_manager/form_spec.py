@@ -86,6 +86,9 @@ class DialogField:
     #: An Advanced row: shown, and counted, only while the form's Advanced
     #: toggle (with_advanced) is on, besides any `show_if`.
     advanced: bool = False
+    #: Kind by option value, if a select lists more than one kind of record.
+    #: Used when the select opens as a record picker.
+    option_kinds: dict[str, str] = dataclass_field(default_factory=dict)
 
 
 #: The key of a form's Advanced toggle among its values, and the app
@@ -265,6 +268,13 @@ def select_choices(spec: DialogField) -> tuple[list[tuple[str, str]], str | None
     if spec.allow_blank or not values:
         return options, None
     return options, values[0]
+
+
+def picker_value(spec: DialogField, value: Any) -> Any:
+    """An option-backed picker follows the same fallback as a dropdown."""
+    if not spec.options or any(option == value for _, option in spec.options):
+        return value
+    return None if spec.allow_blank else spec.options[0][1]
 
 
 # -- what form builders share --

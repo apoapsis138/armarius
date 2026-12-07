@@ -26,6 +26,7 @@ from ..commands import Form, notes
 from ..form_spec import DialogField
 from ..markup import escape, plural
 from ..models import Saga, Session
+from ..references import kind_word
 
 #: Hands a Confidence spend (the points) to the host; the reason it was
 #: refused, or None. The Remote seat's takes the roll's number first.
@@ -230,6 +231,7 @@ def free_roll_form(
                 "select",
                 characters[0][1] if characters else "",
                 options=characters,
+                option_kinds={c.id: kind_word(c) for c in saga.characters},
                 fills=lambda values: {
                     "visibility": table_rules.default_visibility(
                         saga, session, who, values.get("character_id") or ""
