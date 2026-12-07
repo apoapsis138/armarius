@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
     QComboBox,
+    QPushButton,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionSpinBox,
@@ -97,38 +98,49 @@ class OwnRows(QComboBox):
         """Draw the chosen row in `room`, the blank above its line."""
 
 
-def choice_ink(combo: QComboBox, p: Palette) -> str:
+class PickerButton(QPushButton):
+    """A button that opens a form's chooser and wears a dropdown's blank."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("formPicker")
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+
+def choice_ink(widget: QWidget, p: Palette) -> str:
     """The colour a closed drop-down's choice is written in: the faint
     disabled ink while it can't be changed (`dim` is helper text, which
     stays readable), the label's colour on a quiet one at rest, else the
     foreground."""
-    if not combo.isEnabled():
+    if not widget.isEnabled():
         return p["disabled"]
-    if combo.objectName() == "quiet" and not _lively(combo):
+    if widget.objectName() == "quiet" and not _lively(widget):
         return p["label"]
     return p["foreground"]
 
 
-def paint_choice(painter: QPainter, combo: QComboBox, p: Palette) -> None:
-    """A closed drop-down: its choice in italic on a dotted line (solid
+def paint_choice(
+    painter: QPainter, widget: QComboBox | PickerButton, p: Palette
+) -> None:
+    """A closed drop-down or picker field: its choice on a dotted line (solid
     purple while it has focus or the pointer), its bookmark at its right."""
-    box = QRectF(combo.rect()).adjusted(1, 1, -1, -1)
+    box = QRectF(widget.rect()).adjusted(1, 1, -1, -1)
     purple = murex(p)
-    paint_blank(painter, combo, box.right() - RIBBON_ROOM, p)
-    if isinstance(combo, OwnRows):
-        combo.paint_choice_row(painter, box.adjusted(0, 0, -RIBBON_ROOM - 4, -5))
-        paint_ribbon(painter, box.right() - 17, box.top(), box.bottom() + 1, purple)
-        return
-    font = combo.font()
-    painter.setFont(font)
-    painter.setPen(QColor(choice_ink(combo, p)))
-    room = box.adjusted(5, 0, -RIBBON_ROOM - 4, -5)
-    words = QFontMetricsF(font).elidedText(
-        combo.currentText(), Qt.TextElideMode.ElideRight, room.width()
-    )
-    painter.drawText(
-        room, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, words
-    )
+    paint_blank(painter, widget, box.right() - RIBBON_ROOM, p)
+    if isinstance(widget, OwnRows):
+        widget.paint_choice_row(painter, box.adjusted(0, 0, -RIBBON_ROOM - 4, -5))
+    else:
+        font = widget.font()
+        painter.setFont(font)
+        painter.setPen(QColor(choice_ink(widget, p)))
+        room = box.adjusted(5, 0, -RIBBON_ROOM - 4, -5)
+        value = widget.currentText() if isinstance(widget, QComboBox) else widget.text()
+        words = QFontMetricsF(font).elidedText(
+            value, Qt.TextElideMode.ElideRight, room.width()
+        )
+        painter.drawText(
+            room, Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, words
+        )
     paint_ribbon(painter, box.right() - 17, box.top(), box.bottom() + 1, purple)
 
 
@@ -215,10 +227,9 @@ class InkSlipRows(QStyledItemDelegate):
 
 
 class InkedChoices(QObject):
-    """Draws every drop-down and spin box in the application as an inked
-    blank and rules a drop-down's open list, in the palette `p` (set again when the theme
-    changes). The window's style sheet still sizes them; this only paints
-    them, as gilding.GiltRods paints the scroll bars."""
+    """Draws drop-downs, picker fields and spin boxes as inked blanks and
+    rules a drop-down's open list. The style sheet sizes the controls and
+    the palette supplies the ink, including after a theme change."""
 
     def __init__(self, p: Palette) -> None:
         super().__init__()
@@ -227,14 +238,14 @@ class InkedChoices(QObject):
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if isinstance(watched, QComboBox) and not watched.isEditable():
             widget: QWidget = watched
-        elif isinstance(watched, QAbstractSpinBox):
+        elif isinstance(watched, (QAbstractSpinBox, PickerButton)):
             widget = watched
         else:
             return False
         kind = event.type()
         if kind == QEvent.Type.Paint:
             painter = QPainter(widget)
-            if isinstance(widget, QComboBox):
+            if isinstance(widget, (QComboBox, PickerButton)):
                 paint_choice(painter, widget, self.p)
             elif isinstance(widget, QAbstractSpinBox):
                 paint_spin(painter, widget, self.p)
@@ -266,8 +277,7 @@ _choices: InkedChoices | None = None
 
 
 def ink_choices(app: QApplication, p: Palette) -> None:
-    """Draw every drop-down and spin box in `app` as an inked blank, in
-    palette `p`."""
+    """Draw drop-downs, picker fields and spin boxes in palette `p`."""
     global _choices
     if _choices is None:
         _choices = InkedChoices(p)
@@ -277,5 +287,5 @@ def ink_choices(app: QApplication, p: Palette) -> None:
         if isinstance(widget, QComboBox) and not widget.isEditable():
             _choices.rule(widget)
             widget.update()
-        elif isinstance(widget, QAbstractSpinBox):
+        elif isinstance(widget, (QAbstractSpinBox, PickerButton)):
             widget.update()

@@ -89,6 +89,7 @@ from ..handout_layout import FOLLOW, Preview
 from ..markup import escape
 from ..shows import GONE_NOTE
 from . import shields, sounds
+from .choices import PickerButton
 from .filter_bar import FilterBar
 from .form_tiles import Tiles
 from .handout_copy import copy_window
@@ -730,10 +731,7 @@ class _PickerField(QWidget):
         self.value: Any = spec.value
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
-        self.button = QPushButton()
-        self.button.setObjectName("picker")
-        self.button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.button.setStyleSheet(own_sheet("text-align:left; padding:3px 8px"))
+        self.button = PickerButton()
         self.button.clicked.connect(lambda _checked=False: self.pick())
         row.addWidget(self.button, 1)
         self.clear = QPushButton("Clear")

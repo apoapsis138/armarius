@@ -160,6 +160,10 @@ The rail of chapters is as wide as its longest label. A label too long even for 
 ### Choosing from a list
 <!-- help: picker-keys -->
 
+A dotted line and a bookmark mark a form field that lets you choose from a
+list. Select the field to see its choices. If the field has a **Clear**
+button, use it to leave the field blank.
+
 Every list to choose from, such as Add a spell's or a Virtue's, works the same way. Its window is always the same size, and it opens with the cursor in its search box, which says what it searches, such as "Search spells by name or Arts (e.g. CrIg)…". Each letter typed narrows the list. It lists the entries with every word you typed, in any order, so "fire pilum" finds Pilum of Fire. The entries whose name has each word you typed come first, then those whose other words have it.
 
 - **Up**, **Down**, **PgUp** and **PgDn** move the highlight while you go on typing, or click a row.

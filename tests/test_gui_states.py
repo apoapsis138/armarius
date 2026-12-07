@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Generator
+from itertools import pairwise
 
 import pytest
 
@@ -14,7 +15,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QPalette
+from PySide6.QtGui import QColor, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -35,12 +36,14 @@ from PySide6.QtWidgets import (
 from support import everything_saga
 
 from ars_magica_manager import ahead, players, saga_content, seat, storage
+from ars_magica_manager.forms.scenes import scene_form
 from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.choices import choice_ink
+from ars_magica_manager.gui.choices import choice_ink, ink_choices
 from ars_magica_manager.gui.filter_bar import FilterBar
+from ars_magica_manager.gui.forms import ChooseDialog, FieldsDialog, step_dialog
 from ars_magica_manager.gui.style.pieces import TIER_BADGE, heading_ink, tier_badge
 from ars_magica_manager.gui.style.sheet import style_sheet
-from ars_magica_manager.gui.themes import PALETTES, Palette
+from ars_magica_manager.gui.themes import PALETTES, Palette, murex
 from ars_magica_manager.gui.widgets import (
     FILTER,
     STATUS,
@@ -50,7 +53,8 @@ from ars_magica_manager.gui.widgets import (
     pill,
 )
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.models import Player
+from ars_magica_manager.models import Covenant, Player, Saga
+from ars_magica_manager.models.saga import Scene
 from ars_magica_manager.sheets import character as cs
 from ars_magica_manager.style import fonts
 from ars_magica_manager.style import palettes as pal
@@ -312,6 +316,60 @@ def test_a_settings_value_is_a_dropdown_under_its_title(app: QApplication) -> No
     assert value.geometry().top() >= title.geometry().bottom()
     assert title.width() > chosen.width() * 0.7
     window.close()
+
+
+def test_a_form_picker_draws_a_dropdown_and_still_chooses_and_clears(
+    app: QApplication, sheet: Callable[[Palette], None]
+) -> None:
+    p = pal.SCRIPTORUM
+    sheet(p)
+    ink_choices(app, p)
+    saga = Saga("scene", "Scene", covenants=[Covenant("cov", "scene", "Durenmar")])
+
+    def choose_place(dialog: QDialog) -> int:
+        assert isinstance(dialog, ChooseDialog)
+        dialog.choose("Durenmar")
+        dialog.try_save()
+        return dialog.result()
+
+    form = step_dialog(scene_form(saga, Scene("scene", "A meeting")), p, None)
+    assert isinstance(form, FieldsDialog)
+    form.ask = choose_place
+    form.show()
+    form.save.setFocus()
+    QTest.mouseMove(form.save, form.save.rect().center())
+    app.processEvents()
+    [picker] = [
+        b for b in form.findChildren(QPushButton) if "somewhere else" in b.text()
+    ]
+    image = picker.grab().toImage()
+    scale = image.devicePixelRatio()
+    # The dotted rule alternates between ink and paper below the words.
+    has_dots = False
+    rule_rows = range(
+        image.height() - round(6 * scale), image.height() - round(2 * scale)
+    )
+    rule_columns = range(round(10 * scale), round(90 * scale))
+    for y in rule_rows:
+        shades = [image.pixelColor(x, y).lightness() for x in rule_columns]
+        has_dots |= sum(abs(a - b) >= 10 for a, b in pairwise(shades)) > 15
+    assert has_dots
+    # Halfway down the bookmark is a stroke in the theme's murex ink.
+    ribbon = QColor(murex(p))
+    edge = image.width()
+    assert any(
+        abs(image.pixelColor(x, image.height() // 2).hue() - ribbon.hue()) <= 5
+        for x in range(edge - round(18 * scale), edge - round(5 * scale))
+    )
+
+    QTest.mouseClick(picker, Qt.MouseButton.LeftButton)
+    assert picker.text() == "Durenmar"
+    [clear] = [b for b in form.findChildren(QPushButton) if b.text() == "Clear"]
+    QTest.mouseClick(clear, Qt.MouseButton.LeftButton)
+    assert "somewhere else" in picker.text()
+    form.save.click()
+    assert form.result() == QDialog.DialogCode.Accepted
+    assert form.values["where"] is None
 
 
 def _seated_window() -> tuple[MainWindow, Player]:
