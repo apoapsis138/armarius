@@ -212,6 +212,55 @@ def test_the_grid_fits_a_1366_by_768_window(app: QApplication):
     window.close()
 
 
+def _mentem_from(before: int, add: int, width: int) -> AbilitiesTable:
+    """Years past Gauntlet in a window `width` wide, Mentem with `before`
+    xp and `add` typed."""
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    magus.in_creation = True
+    magus.abilities = []
+    magus.arts = {}
+    magus.creation_xp = []
+    creation.spend_creation_xp(magus, CreationXp("apprenticeship", "Mentem", before))
+    window, _ = _open("gauntlet", (saga, magus))
+    window.resize(width, 768)
+    window.show()
+    QApplication.processEvents()
+    table = _table(window)
+    table.art_box("Mentem").setValue(add)
+    QApplication.processEvents()
+    return table
+
+
+def test_a_change_too_wide_for_its_column_shows_the_new_score(app: QApplication):
+    # 66 xp is 11, 105 is 14: two figures each side.
+    table = _mentem_from(66, 39, 1366)
+    assert table.art_score_text("Mentem") == "11 → 14"
+    assert table.art_score_shown("Mentem") == ("14", True)
+    table.window().close()
+
+
+def test_a_wide_window_shows_the_whole_change(app: QApplication):
+    table = _mentem_from(66, 39, 1400)
+    assert table.art_score_shown("Mentem") == ("11 → 14", True)
+    table.window().close()
+
+
+def test_narrowing_the_window_shortens_the_change(app: QApplication):
+    table = _mentem_from(66, 39, 1400)
+    table.window().resize(1366, 768)
+    QApplication.processEvents()
+    assert table.art_score_shown("Mentem") == ("14", True)
+    table.window().close()
+
+
+def test_a_change_to_three_figures_shows_the_new_score(app: QApplication):
+    # 4950 xp is 99, 5050 is 100.
+    table = _mentem_from(4950, 100, 1366)
+    assert table.art_score_shown("Mentem") == ("100", True)
+    table.window().close()
+
+
 def test_an_art_box_shows_three_figures(app: QApplication):
     window, _magus = _open("gauntlet")
     window.resize(1366, 768)

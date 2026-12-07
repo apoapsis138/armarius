@@ -12,15 +12,19 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QModelIndex, QPersistentModelIndex, Qt
 from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QApplication,
     QHBoxLayout,
     QHeaderView,
     QLineEdit,
     QPushButton,
     QSpinBox,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
     QTableView,
     QVBoxLayout,
     QWidget,
@@ -39,7 +43,7 @@ from .editing import Run, hint_line
 from .markup_html import to_html
 from .style.tokens import LABEL, XS, S
 from .themes import Palette
-from .widgets import serif, table_view, text
+from .widgets import RuledRows, serif, table_view, text
 
 #: The most pool xp one box takes.
 MOST_XP = 999
@@ -68,6 +72,31 @@ SAVE_HINT = " Save keeps them all at once."
 LABEL_WORDS = "Abilities: experience so far"
 #: The Arts grid's label, above the Abilities.
 ARTS_WORDS = "Arts"
+
+#: Between a changing Score's old and new figures ("11 → 14").
+CHANGE_ARROW = " → "
+
+
+class NewScoreWhenNarrow(QStyledItemDelegate):
+    """An Art's Score cell: a change ("11 → 14") too wide for its column
+    is drawn as its new Score alone ("14"), still bold as a change."""
+
+    def initStyleOption(
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> None:
+        super().initStyleOption(option, index)
+        words = option.text
+        if CHANGE_ARROW not in words:
+            return
+        widget = option.widget
+        style = widget.style() if widget is not None else QApplication.style()
+        margin = style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
+        if (
+            option.fontMetrics.horizontalAdvance(words)
+            > option.rect.width() - 2 * margin
+        ):
+            option.text = words.split(CHANGE_ARROW)[-1]
+
 
 #: Runs a step that saves nothing and gives what it picked (None: nothing).
 Pick = Callable[[Command], object]
@@ -227,6 +256,25 @@ class AbilitiesTable(QWidget):
     def art_score_text(self, name: str) -> str:
         return self._art_cell(name, self._art_width - 1)
 
+    def art_score_shown(self, name: str) -> tuple[str, bool]:
+        """`name`'s Score as its cell draws it at its column's width, and
+        whether it is bold."""
+        option = self._art_score_option(name)
+        return option.text, option.font.bold()
+
+    def _art_score_option(self, name: str) -> QStyleOptionViewItem:
+        assert self.grid is not None
+        row, first = self._art_places[name]
+        index = self.grid.model().index(row, first + self._art_width - 1)
+        option = QStyleOptionViewItem()
+        option.initFrom(self.grid)
+        option.rect = self.grid.visualRect(index)
+        ruled = self.grid.itemDelegateForIndex(index)
+        assert isinstance(ruled, RuledRows)
+        assert isinstance(ruled.inner, QStyledItemDelegate)
+        ruled.inner.initStyleOption(option, index)
+        return option
+
     def art_before_text(self, name: str) -> str:
         return self._art_cell(name, 1)
 
@@ -267,6 +315,8 @@ class AbilitiesTable(QWidget):
         view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectItems)
         header = view.horizontalHeader()
         model = view.model()
+        ruled = view.itemDelegate()
+        assert isinstance(ruled, RuledRows)
         for g, group in enumerate(arts.groups):
             first = g * width
             # Each Art's name and Before whole; the groups share the room
@@ -284,6 +334,17 @@ class AbilitiesTable(QWidget):
                 view.setIndexWidget(model.index(r, first + width - 2), spin)
                 self._art_boxes[row.name] = spin
             view.setColumnWidth(first + width - 2, ART_BOX_WIDTH)
+            # Its Score ruled as the rest, but shortened when narrow.
+            view.setItemDelegateForColumn(
+                first + width - 1,
+                RuledRows(
+                    NewScoreWhenNarrow(view),
+                    self.p,
+                    view,
+                    margin=False,
+                    spread=ruled.spread,
+                ),
+            )
         view.selectionModel().currentChanged.connect(
             lambda index, _previous, groups=arts.groups: (
                 self._inspect_target(
@@ -420,7 +481,9 @@ class AbilitiesTable(QWidget):
         was, _ = ws.target_score(self.character, name)
         now, _ = ws.target_score(after, name)
         changed = now.score != was.score
-        cell.setText(f"{was.score} → {now.score}" if changed else str(was.score))
+        cell.setText(
+            f"{was.score}{CHANGE_ARROW}{now.score}" if changed else str(was.score)
+        )
         font = cell.font()
         font.setBold(changed)
         cell.setFont(font)
