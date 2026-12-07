@@ -12,14 +12,14 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from gui_steps import answering
-from PySide6.QtWidgets import QApplication
+from gui_steps import answering, open_chapter, section_buttons
+from PySide6.QtWidgets import QApplication, QTableView
 from support import everything_saga, quiet
 
+from ars_magica_manager import aging_due, attention, seasons, storage
 from ars_magica_manager import economics as eco
-from ars_magica_manager import seasons, storage
 from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.forms import ConfirmDialog
+from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog
 from ars_magica_manager.gui.pages import SagaPage
 from ars_magica_manager.gui.seasons import AHEAD, NEEDS_YOU, RESULTS, SeasonsPage
 from ars_magica_manager.gui.window import MainWindow
@@ -117,6 +117,42 @@ def test_the_saga_page_opens_the_seasons_kept(app):
     page = window.page()
     assert isinstance(page, SeasonsPage)
     assert page.chapters() == [AHEAD, NEEDS_YOU, "Spring 1220 (2 people)"]
+
+
+def test_open_on_needs_you_places_a_characters_aging_points(app):
+    """Needs You's Open on a character's Aging Points opens Place Aging
+    Points; once they are placed, the row is gone."""
+    saga = everything_saga()
+    magus = saga.characters[0]
+    magus.aging.aging_due = ["Survived the Ague's Crisis"]
+    window = _window(saga)
+    page = window.page()
+    assert isinstance(page, SagaPage)
+    page.seasons.clicked()
+    page = window.page()
+    assert isinstance(page, SeasonsPage)
+    open_chapter(page, NEEDS_YOU)
+    buttons = section_buttons(page, "Needs You")
+    view = buttons["Open"].parentWidget().parentWidget().findChild(QTableView)
+    assert view is not None
+    model = view.model()
+    rows = [model.index(r, 0).data() for r in range(model.rowCount())]
+    title = f"{magus.name}: 1 Aging Point (1 disease Crisis survived)"
+    view.selectRow(rows.index(title))
+    # Cancelled, the points still wait.
+    answering(window, None)
+    buttons["Open"].click()
+    saved = storage.load_saga(saga.id)
+    assert any(i.title == title for i in attention.items(saved))
+    asked = answering(window, {})
+    buttons["Open"].click()
+    assert isinstance(asked[0], FieldsDialog)
+    assert asked[0].windowTitle() == aging_due.TITLE
+    saved = storage.load_saga(saga.id)
+    loaded = saved.character(magus.id)
+    assert loaded is not None and loaded.aging.aging_due == []
+    assert all(magus.name not in i.title for i in attention.items(saved))
+    window.close()
 
 
 def test_the_season_card_lies_flat_and_says_what_it_does(app):

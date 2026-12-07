@@ -8,10 +8,11 @@ come first, those whose Revisit year has come before the rest; the creations
 experiments changed, their experimental effects not yet described (a
 spell, through a magus who knows it; an enchanted item's effect, through
 its holder; a familiar's bond power); and the threats their dated stages
-still Pending after their season has passed.
+still Pending after their season has passed; and the characters with
+Aging Points still to place (aging_due).
 
 Each item names the record where it is dealt with (a references.Ref),
-which the desktop opens.
+which the desktop opens, or the form that deals with it (Item.opens).
 
 Pattern: Registry, reduced to a list of functions (SOURCES) that each
 answer the same question, as Ahead's sources do; register() adds one."""
@@ -22,6 +23,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from . import (
+    aging_due,
     references,
     sessions,
     spotlight,
@@ -58,6 +60,7 @@ AWAY = "Away"
 CLOSE = "Close"
 SPOTLIGHT = "Spotlight"
 ASK = "Teach?"
+AGING = "Aging"
 
 OPEN_TITLE = "Open"
 
@@ -66,8 +69,10 @@ OPEN_TITLE = "Open"
 class Item:
     """One thing waiting on the storyguide: what kind (one of the names
     above), what it is, the record it is dealt with on and where there,
-    a line or two on what to do (plain text), and Take Up the Tale's
-    first step for a story or a threat (None for neither)."""
+    a line or two on what to do (plain text), Take Up the Tale's first
+    step for a story or a threat (None for neither), and what Open does
+    instead of going to the record, for an item dealt with in a form
+    (None: Open goes to the record)."""
 
     need: str
     title: str
@@ -75,6 +80,7 @@ class Item:
     where: str
     detail: str = ""
     take_up: Callable[[], Command] | None = None
+    opens: Callable[[], Command] | None = None
 
 
 Source = Callable[[Saga], list[Item]]
@@ -223,6 +229,24 @@ def _teaching(saga: Saga) -> list[Item]:
             )
         )
     return found
+
+
+@register
+def _aging(saga: Saga) -> list[Item]:
+    """Characters with Aging Points still to place (aging_due.py)."""
+    return [
+        Item(
+            AGING,
+            f"{character.name}: {aging_due.summary(character)}",
+            references.ref(character),
+            f"{character.name}'s Aging & Warping",
+            "Place each Aging Point in a Characteristic: an aging roll's "
+            "where the player chooses (DE p. 392), a disease Crisis's or a "
+            "surgical intervention's where it fits (Art & Academe pp. 47, 62).",
+            opens=lambda character=character: aging_due.character_form(saga, character),
+        )
+        for character in aging_due.due(saga)
+    ]
 
 
 @register
@@ -434,8 +458,8 @@ def grid(saga: Saga) -> Grid:
         ["What", "Needs", "Where"],
         [[item.title, item.need, item.where] for item in found],
         list(range(len(found))),
-        "Nothing needs you: open stories, experimental effects to describe "
-        "and overdue threat stages show here.",
+        "Nothing needs you: open stories, experimental effects to describe, "
+        "overdue threat stages and Aging Points to place show here.",
         styles,
         caps=[52, 10, 0],
         stretch=1,
@@ -455,18 +479,24 @@ def text(saga: Saga, row: int) -> str:
     ]
     if item.detail:
         lines.append(escape(item.detail))
-    if item.ref is not None:
+    if item.opens is not None:
+        lines.append(f"[$label]Open opens {escape(item.opens().title)}.[/]")
+    elif item.ref is not None:
         lines.append(f"[$label]Open opens {escape(item.ref.name)}.[/]")
     return "\n".join(lines)
 
 
 def ops(saga: Saga) -> SectionOps:
-    """Needs You's one verb: Edit opens the chosen item's record (the
-    steps end in a commands.Go, which the desktop follows)."""
+    """Needs You's one verb: Edit (the desktop's Open) runs the chosen
+    item's form when it has one (Item.opens), and otherwise opens its
+    record (the steps end in a commands.Go, which the desktop follows)."""
 
     def open_row(row: int) -> Command:
         found = items(saga)
-        ref = found[row].ref if 0 <= row < len(found) else None
+        item = found[row] if 0 <= row < len(found) else None
+        if item is not None and item.opens is not None:
+            return item.opens()
+        ref = item.ref if item is not None else None
         if ref is None:
             return Refuse(OPEN_TITLE, "Nothing in the saga keeps this one to open.")
         return Act(lambda: Go(ref))

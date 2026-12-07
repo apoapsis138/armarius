@@ -46,6 +46,8 @@ CARE_SOURCE = "Art & Academe, First Aid and Palliative Care, pp. 61-62"
 FIRST_AID_SOURCE = "Art & Academe, First Aid, p. 61"
 SURGERY_SOURCE = disease.SURGERY_SOURCE
 INTERVENTION_SOURCE = "Art & Academe, Surgical Intervention, p. 62"
+#: How an Aging Point due from a surgical intervention begins.
+INTERVENTION_POINT = "Surgical intervention"
 OPTION = disease.OPTION
 
 ABILITY = "Chirurgy"
@@ -417,7 +419,7 @@ def aging_due_lines(
             continue
         suggested = LOCATIONS[consequence.location][2][0].title()
         patient.aging.aging_due += [
-            f"Surgical intervention on the {consequence.location}, {when} "
+            f"{INTERVENTION_POINT} on the {consequence.location}, {when} "
             f"(suggested: {suggested})"
         ] * INTERVENTION_AGING_POINTS
         lines.append(

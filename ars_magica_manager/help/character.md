@@ -2564,7 +2564,7 @@ An aging roll of 10-12 gives an Aging Point in any Characteristic. A 13 or 22+ g
 - Place them before the survival roll, since one in Stamina may lower it.
 - A character who survives a disease's Crisis gains an Aging Point in a fitting Characteristic, the storyguide's choice (Art & Academe p. 47).
 
-Until they're placed, the Aging section lists them. Advance Season asks for each one before it plays the next season, and Cancel leaves the date where it is.
+Until they're placed, the Aging section lists them, and so does the Seasons page's [Needs You](help:section-attention), whose Open opens this form. Advance Season asks for each one before it plays the next season, and Cancel leaves the date where it is.
 **Place Aging Points** is also on the Aging section, beside its Edit.
 Each point counts toward Decrepitude. Once a Characteristic's Aging Points pass its score, it falls by one, as for an aging roll.
 

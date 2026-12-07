@@ -147,7 +147,8 @@ class SeasonsPage(QWidget):
 
     def _needs_you(self) -> QWidget:
         """What is waiting on the storyguide: a row each, Open going to
-        the record it is dealt with on."""
+        the record it is dealt with on or opening the form that deals
+        with it."""
         saga = self.saga
         found = attention.items(saga)
 

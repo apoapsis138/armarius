@@ -70,6 +70,8 @@ OPTION = "art_academe_medicine"
 
 LEVELS: tuple[str, ...] = ("Minor", "Serious", "Major", "Critical")
 CRITICAL = "Critical"
+#: How an Aging Point due from a disease's Crisis survived begins.
+CRISIS_POINT = "Survived "
 BASE_SEVERITY = {"Minor": 6, "Serious": 9, "Major": 12, "Critical": 15}
 PENALTY = derived.DISEASE_PENALTIES
 SEVERITY_STEP = 3
@@ -586,7 +588,7 @@ def roll(
             return f"{disease.name}, in Crisis: {total}, the terminal stage: dies."
         if total >= stable:
             disease.level, disease.crisis = "Major", 0
-            character.aging.aging_due.append(f"Survived {disease.name}'s Crisis")
+            character.aging.aging_due.append(f"{CRISIS_POINT}{disease.name}'s Crisis")
             return (
                 f"{disease.name}, in Crisis: {total}, the Crisis passes (Major); "
                 "an Aging Point in a fitting Characteristic is due (A&A p. 47)."
