@@ -11,6 +11,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from sagas import _sample_saga_with_covenant
 
@@ -240,14 +241,28 @@ def test_a_change_too_wide_for_its_column_shows_the_new_score(app: QApplication)
     table.window().close()
 
 
+def _has_room_for(table: AbilitiesTable, words: str) -> bool:
+    """Whether the grid's last Score column is wider than `words` in bold,
+    in this platform's fonts."""
+    grid = table.grid
+    assert grid is not None
+    bold = QFont(grid.font())
+    bold.setBold(True)
+    column = grid.model().columnCount() - 1
+    return QFontMetrics(bold).horizontalAdvance(words) + 8 < grid.columnWidth(column)
+
+
 def test_a_wide_window_shows_the_whole_change(app: QApplication):
-    table = _mentem_from(66, 39, 1400)
+    # A window wide enough for the whole change in any platform's fonts.
+    table = _mentem_from(66, 39, 1920)
+    assert _has_room_for(table, "11 → 14")
     assert table.art_score_shown("Mentem") == ("11 → 14", True)
     table.window().close()
 
 
 def test_narrowing_the_window_shortens_the_change(app: QApplication):
-    table = _mentem_from(66, 39, 1400)
+    table = _mentem_from(66, 39, 1920)
+    assert table.art_score_shown("Mentem") == ("11 → 14", True)
     table.window().resize(1366, 768)
     QApplication.processEvents()
     assert table.art_score_shown("Mentem") == ("14", True)
