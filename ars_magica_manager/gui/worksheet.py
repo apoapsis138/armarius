@@ -24,6 +24,7 @@ from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPaintEvent, QPixmap
 from PySide6.QtWidgets import QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from .. import page_summary
+from .. import step_abilities as sa
 from .. import worksheet as ws
 from .. import worksheet_feedback as feedback
 from ..commands import Command, SectionOps
@@ -158,7 +159,12 @@ class WorksheetPage(QWidget):
             if step_list is not None
             else section(step.title, p, *shown, buttons=own)
         ]
-        if feedback.shows_ledger(record, step.key):
+        if feedback.shows_ledger(record, step.key) and not (
+            # The Arts grid shows the Arts the ledger would.
+            isinstance(record, Character)
+            and typed
+            and sa.art_grid(record, step.key) is not None
+        ):
             assert isinstance(record, Character)
             # A table step's Abilities are in its table: the Arts only.
             table = feedback.ledger(record, step.key, arts_only=typed)

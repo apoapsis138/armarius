@@ -15,7 +15,7 @@ from ars_magica_manager import step_abilities as sa
 from ars_magica_manager import worksheet as ws
 from ars_magica_manager import worksheet_feedback as feedback
 from ars_magica_manager.arts import ARTS
-from ars_magica_manager.commands import Act, Form, Picked, Refuse
+from ars_magica_manager.commands import Act, Picked, Refuse
 from ars_magica_manager.markup import PROBLEM_GLYPH
 from ars_magica_manager.models import Ability, Character, CreationXp, Saga
 from ars_magica_manager.seat_changes import ChangeRefused, apply_change
@@ -202,14 +202,12 @@ def test_the_steps_list_keeps_only_what_the_table_does_not_type():
     assert later_life is not None and later_life.add is None
     assert later_life.rows(saga, magus) == []
     apprenticeship = ws.panel_for(magus, "apprenticeship").list
-    assert apprenticeship is not None and apprenticeship.add is not None
+    # The Arts are typed in the step's grid: the list keeps the spells.
+    assert apprenticeship is not None and apprenticeship.add is None
     rows = apprenticeship.rows(saga, magus)
-    # The Arts, then the spells under their heading.
-    assert [(r.cells or [""])[0] for r in rows][:2] == ["Creo", "Spells"]
-    spend = apprenticeship.add(saga, magus)
-    assert isinstance(spend, Form)
-    offered = [value for _label, value in spend.fields()[0].options or []]
-    assert offered and all(value in ARTS for value in offered)
+    assert [(r.cells or [""])[0] for r in rows][:1] == ["Spells"]
+    gauntlet = ws.panel_for(magus, "gauntlet").list
+    assert gauntlet is not None and gauntlet.add is None
 
 
 def test_the_ledger_on_a_table_step_keeps_only_the_arts():

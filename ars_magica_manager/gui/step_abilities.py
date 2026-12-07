@@ -13,9 +13,11 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QStandardItemModel
+from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QHBoxLayout,
+    QHeaderView,
     QLineEdit,
     QPushButton,
     QSpinBox,
@@ -43,14 +45,29 @@ from .widgets import serif, table_view, text
 MOST_XP = 999
 #: The narrowest an xp box's column is, so three figures and the arrows fit.
 BOX_WIDTH = 80
+#: An Art's box: three groups share the row, so it is as narrow as three
+#: figures and the arrows allow in the grid's own font.
+ART_BOX_WIDTH = 64
 
 HINT = (
     "Type this step's xp beside each Ability; the scores and points left "
     "change as you go. Earlier steps' xp is changed on their own steps."
 )
+#: The hint on a step with an Arts grid (Apprenticeship).
+ARTS_HINT = (
+    "Type this step's xp beside each Art and Ability; the scores and points "
+    "left change as you go. Earlier steps' xp is changed on their own steps."
+)
+#: The hint on a step whose grid shows each Art's xp before it.
+BEFORE_HINT = (
+    "Type the xp these years gave under Add; Before is what the Art already "
+    "had, changed on its own step."
+)
 SAVE_HINT = " Save keeps them all at once."
 #: The table's own label, under the step's meters.
 LABEL_WORDS = "Abilities: experience so far"
+#: The Arts grid's label, above the Abilities.
+ARTS_WORDS = "Arts"
 
 #: Runs a step that saves nothing and gives what it picked (None: nothing).
 Pick = Callable[[Command], object]
@@ -127,11 +144,30 @@ class AbilitiesTable(QWidget):
         self._saved: dict[str, int] = {}
         self._saved_specialty: dict[str, str] = {}
         self._box_column = self._score_column = self._total_column = 0
+        #: The Arts grid (None: the step has no Arts), its boxes, and each
+        #: Art's place in it (row, its group's first column).
+        self.grid: QTableView | None = None
+        self._art_boxes: dict[str, QSpinBox] = {}
+        self._art_places: dict[str, tuple[int, int]] = {}
+        self._art_width = 0
+        self._lay_out(sa.art_grid(character, step))
+        self._build()
+
+    def _lay_out(self, arts: sa.ArtGrid | None) -> None:
+        """The hint, the Arts grid's place (with `arts`), the Abilities
+        table's, Add an Ability…, and the foot: points, Undo and Save."""
+        p = self.p
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(S)
-        self.hint = hint_line(HINT if self.read_only else HINT + SAVE_HINT, p)
+        hint = HINT if arts is None else BEFORE_HINT if arts.before else ARTS_HINT
+        self.hint = hint_line(hint if self.read_only else hint + SAVE_HINT, p)
         column.addWidget(self.hint)
+        self._grid_holder = QVBoxLayout()
+        self._grid_holder.setContentsMargins(0, 0, 0, 0)
+        if arts is not None:
+            column.addWidget(text(ARTS_WORDS, p["label"], serif(LABEL, caps=True)))
+            column.addLayout(self._grid_holder)
         column.addWidget(text(LABEL_WORDS, p["label"], serif(LABEL, caps=True)))
         self._holder = QVBoxLayout()
         self._holder.setContentsMargins(0, 0, 0, 0)
@@ -152,7 +188,6 @@ class AbilitiesTable(QWidget):
         if self.read_only:
             for button in self.findChildren(QPushButton):
                 button.hide()
-        self._build()
 
     # What a test reads and types in.
 
@@ -173,12 +208,121 @@ class AbilitiesTable(QWidget):
         model = self.view.model()
         return str(model.index(self._rows.index(name), self._score_column).data())
 
+    def grid_columns(self) -> list[str]:
+        assert self.grid is not None
+        model = self.grid.model()
+        return [
+            str(model.headerData(c, Qt.Orientation.Horizontal))
+            for c in range(model.columnCount())
+        ]
+
+    def art_box(self, name: str) -> QSpinBox:
+        return self._art_boxes[name]
+
+    def _art_cell(self, name: str, offset: int) -> str:
+        assert self.grid is not None
+        row, first = self._art_places[name]
+        return str(self.grid.model().index(row, first + offset).data() or "")
+
+    def art_score_text(self, name: str) -> str:
+        return self._art_cell(name, self._art_width - 1)
+
+    def art_before_text(self, name: str) -> str:
+        return self._art_cell(name, 1)
+
     # Building, and moving as you type.
+
+    def _build_grid(self) -> dict[str, int]:
+        """The Arts grid from the saved character and what was typed, in
+        three groups side by side: an Art, on Years past Gauntlet what it
+        had Before, its box, its Score. Gives each Art's saved xp."""
+        arts = sa.art_grid(self.character, self.step)
+        self._art_boxes.clear()
+        self._art_places.clear()
+        if arts is None:
+            return {}
+
+        def group_cells(name: str, before: str, box: str, score: str) -> list[str]:
+            # Before only where the step shows it.
+            return [name, before, box, score] if arts.before else [name, box, score]
+
+        box_title = "Add" if arts.before else "Xp"
+        columns = [
+            words
+            for group in arts.groups
+            for words in group_cells(group.title, "Before", box_title, "Score")
+        ]
+        self._art_width = width = len(columns) // len(arts.groups)
+        cells = [
+            [
+                cell
+                for group in arts.groups
+                for cell in group_cells(
+                    escape(group.rows[r].name), str(group.rows[r].before or ""), "", ""
+                )
+            ]
+            for r in range(len(arts.groups[0].rows))
+        ]
+        view = table_view(Table(columns, cells, markup=True), self.p, lambda _row: None)
+        view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectItems)
+        header = view.horizontalHeader()
+        model = view.model()
+        for g, group in enumerate(arts.groups):
+            first = g * width
+            # Each Art's name and Before whole; the groups share the room
+            # left after their Scores, so they stand apart.
+            for fitted in range(first, first + width - 2):
+                header.setSectionResizeMode(
+                    fitted, QHeaderView.ResizeMode.ResizeToContents
+                )
+            header.setSectionResizeMode(
+                first + width - 1, QHeaderView.ResizeMode.Stretch
+            )
+            for r, row in enumerate(group.rows):
+                self._art_places[row.name] = (r, first)
+                spin = self._spin(row.name, row.xp, row.buys)
+                view.setIndexWidget(model.index(r, first + width - 2), spin)
+                self._art_boxes[row.name] = spin
+            view.setColumnWidth(first + width - 2, ART_BOX_WIDTH)
+        view.selectionModel().currentChanged.connect(
+            lambda index, _previous, groups=arts.groups: (
+                self._inspect_target(
+                    groups[index.column() // width].rows[index.row()].name
+                )
+                if index.isValid()
+                else None
+            )
+        )
+        if self.grid is None:
+            self._grid_holder.addWidget(view)
+        else:
+            self._grid_holder.replaceWidget(self.grid, view)
+            self.grid.deleteLater()
+        self.grid = view
+        return {row.name: row.xp for row in arts.rows()}
+
+    def _spin(self, name: str, saved: int, buys: bool) -> QSpinBox:
+        """A box for this step's xp on `name`: what was typed, else what is
+        saved; shut if the step can't buy it and spent nothing on it."""
+        title = ws.ENTRY_STEPS[self.step]
+        spin = QSpinBox()
+        value = self.typed.get(name, saved)
+        spin.setRange(0, max(MOST_XP, value))
+        spin.setValue(value)
+        spin.setAccessibleName(f"{name}: {title} xp")
+        spin.setReadOnly(self.read_only)
+        if not buys and not saved:
+            # Nothing this step can buy, nothing to take back.
+            spin.setEnabled(False)
+            spin.setToolTip(f"{title} xp can't buy {name}.")
+        spin.valueChanged.connect(lambda value, name=name: self._typed(name, value))
+        return spin
 
     def _build(self) -> None:
         """The table from the saved character, `added` and what was typed."""
+        saved_arts = self._build_grid()
         table = sa.ability_table(self.character, self.step, self.added)
-        self._saved = {row.name: row.xp for row in table.rows}
+        self._saved = {**saved_arts, **{row.name: row.xp for row in table.rows}}
         self._saved_specialty = {row.name: row.specialty for row in table.rows}
         self._rows = [row.name for row in table.rows]
         self._box_column = 1 + len(table.stages)
@@ -215,21 +359,8 @@ class AbilitiesTable(QWidget):
         self._boxes.clear()
         self._specialty_boxes.clear()
         model = view.model()
-        title = ws.ENTRY_STEPS[self.step]
         for r, row in enumerate(table.rows):
-            spin = QSpinBox()
-            value = self.typed.get(row.name, row.xp)
-            spin.setRange(0, max(MOST_XP, value))
-            spin.setValue(value)
-            spin.setAccessibleName(f"{row.name}: {title} xp")
-            spin.setReadOnly(self.read_only)
-            if not row.buys and not row.xp:
-                # Nothing this step can buy, nothing to take back.
-                spin.setEnabled(False)
-                spin.setToolTip(f"{title} xp can't buy {row.name}.")
-            spin.valueChanged.connect(
-                lambda value, name=row.name: self._typed(name, value)
-            )
+            spin = self._spin(row.name, row.xp, row.buys)
             view.setIndexWidget(model.index(r, self._box_column), spin)
             self._boxes[row.name] = spin
             line = QLineEdit(self.specialties.get(row.name, row.specialty))
@@ -270,24 +401,35 @@ class AbilitiesTable(QWidget):
         model = self.view.model()
         assert isinstance(model, QStandardItemModel)
         for r, name in enumerate(self._rows):
-            was, _ = ws.target_score(self.character, name)
-            now, _ = ws.target_score(after, name)
-            total = model.item(r, self._total_column)
-            total.setText(str(now.total))
-            score = model.item(r, self._score_column)
-            changed = now.score != was.score
-            score.setText(f"{was.score} → {now.score}" if changed else str(was.score))
-            font = score.font()
-            font.setBold(changed)
-            score.setFont(font)
+            now = self._score(model.item(r, self._score_column), name, after)
+            model.item(r, self._total_column).setText(str(now))
+        if self.grid is not None:
+            grid = self.grid.model()
+            assert isinstance(grid, QStandardItemModel)
+            for name, (r, first) in self._art_places.items():
+                self._score(grid.item(r, first + self._art_width - 1), name, after)
         meters = feedback.meters(self.saga, after, self.step)
         for bar, meter in zip(self.meters, meters, strict=False):
             bar.show_meter(meter)
         self.points.setText(to_html(sa.points_line(meters), self.p))
         self.budget(after)
 
+    def _score(self, cell: QStandardItem, name: str, after: Character) -> int:
+        """Set `cell` to `name`'s Score, "was → now" in bold if the typing
+        changes it; gives its total xp as it would be."""
+        was, _ = ws.target_score(self.character, name)
+        now, _ = ws.target_score(after, name)
+        changed = now.score != was.score
+        cell.setText(f"{was.score} → {now.score}" if changed else str(was.score))
+        font = cell.font()
+        font.setBold(changed)
+        cell.setFont(font)
+        return now.total
+
     def _chosen(self, index: int) -> None:
-        name = self._rows[index]
+        self._inspect_target(self._rows[index])
+
+    def _inspect_target(self, name: str) -> None:
         self.inspect(name, ws.xp_details(self.saga, self.character, name))
 
     # The buttons.

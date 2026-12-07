@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from . import creation
+from .arts import FORMS, TECHNIQUES
 from .commands import Act, Form, Picked, Refuse
 from .forms import worksheet as wf
 from .markup import escape, problem
@@ -25,7 +26,7 @@ from .models import Character, CreationXp
 from .rules import creation_later as later
 from .rules import creation_magus as magus
 from .rules import creation_xp as cx
-from .worksheet import ENTRY_STEPS
+from .worksheet import ENTRY_STEPS, GRID_STEPS, target_score
 from .worksheet_feedback import Meter
 
 #: How far into a life each stage is: a step shows the stages up to its own.
@@ -140,24 +141,102 @@ def ability_table(
     return AbilityTable(step, stages, rows)
 
 
+@dataclass(frozen=True)
+class ArtRow:
+    """One Art: the xp this step spent on it (its box), and the xp it had
+    before this step (shown on Years past Gauntlet)."""
+
+    name: str
+    xp: int
+    before: int = 0
+    buys: bool = True
+
+
+@dataclass(frozen=True)
+class ArtGroup:
+    """One column of the grid: its heading (Technique or Form) and its
+    Arts."""
+
+    title: str
+    rows: list[ArtRow]
+
+
+@dataclass(frozen=True)
+class ArtGrid:
+    """A magus's Arts on an xp step, in three groups: the Techniques, the
+    first five Forms and the last five. `before`: the step shows what each
+    Art had already (Years past Gauntlet)."""
+
+    before: bool
+    groups: list[ArtGroup]
+
+    def rows(self) -> list[ArtRow]:
+        return [row for group in self.groups for row in group.rows]
+
+
+#: The step whose Arts grid shows each Art's xp before it.
+BEFORE_STEPS = ("gauntlet",)
+
+
+def art_grid(character: Character, step: str) -> ArtGrid | None:
+    """The step's Arts grid, or None on a step with no grid or when its xp
+    buys no Art and it has spent none on one (a character with no Arts)."""
+    if step not in GRID_STEPS:
+        return None
+    targets = _TARGETS[step](character)
+    if not any(cx.is_art(t) for t in targets) and not any(
+        cx.is_art(x.target) for x in cx.entries(character, step) if not x.note
+    ):
+        return None
+
+    def row(art: str) -> ArtRow:
+        own = _own(character, step, art)
+        had, _ = target_score(character, art)
+        # Not below 0 where the sheet's xp was lowered by hand.
+        before = max(0, had.total - sum(creation.gained_xp(x) for x in own))
+        return ArtRow(art, sum(x.xp for x in own), before, art in targets)
+
+    groups = [
+        ArtGroup("Technique", [row(t) for t in TECHNIQUES]),
+        ArtGroup("Form", [row(f) for f in FORMS[:5]]),
+        ArtGroup("Form", [row(f) for f in FORMS[5:]]),
+    ]
+    return ArtGrid(step in BEFORE_STEPS, groups)
+
+
+def _merging_changes_gain(
+    character: Character, target: str, entries: Sequence[CreationXp]
+) -> bool:
+    """Whether one spend of `entries`' xp together would add a different
+    xp to `target` than they add apart."""
+    gained, _total = creation.spend_preview(
+        character, target, sum(x.xp for x in entries)
+    )
+    return gained != sum(creation.gained_xp(x) for x in entries)
+
+
 def save(
     character: Character,
     step: str,
     typed: Mapping[str, int],
     specialties: Mapping[str, str],
 ) -> None:
-    """Write `typed` (Ability -> this step's xp, below 0 taken as 0) as the
-    step's one entry on each, an Ability not typed but spent on more than
-    once kept as one entry too, and give the Abilities their `specialties`
-    ("" clears one)."""
+    """Write `typed` (Ability or Art -> this step's xp, below 0 taken as
+    0) as the step's one entry on each, one not typed but spent on more
+    than once kept as one entry too (unless an Affinity would make the one
+    gain less than the several), and give the Abilities their
+    `specialties` ("" clears one)."""
     stacked: dict[str, int] = {}
     for entry in cx.entries(character, step):
-        if not entry.note and not cx.is_art(entry.target):
+        if not entry.note:
             stacked[entry.target] = stacked.get(entry.target, 0) + entry.xp
     for target, wanted in {**stacked, **typed}.items():
         xp = max(0, wanted)
         old = _own(character, step, target)
         if len(old) == 1 and old[0].xp == xp:
+            continue
+        if target not in typed and _merging_changes_gain(character, target, old):
+            # An Affinity rounds up on each spend: merged, it would gain less.
             continue
         keep = old[0] if old and xp else None
         for entry in old:
