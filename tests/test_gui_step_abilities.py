@@ -146,8 +146,8 @@ def test_the_table_fits_a_1366_by_768_window(app: QApplication):
     table = _table(window)
     assert table.columns() == [
         "Ability",
-        "Early Childhood",
-        "Later Life",
+        "Child.",
+        "Later",
         "Total xp",
         "Score",
         "Specialty",
@@ -156,6 +156,61 @@ def test_the_table_fits_a_1366_by_768_window(app: QApplication):
     # wide enough for three figures.
     assert table.view.horizontalScrollBar().maximum() == 0
     assert table.box("Athletics").width() >= 60
+    window.close()
+
+
+def _magus_with_every_stage(step: str) -> tuple[MainWindow, AbilitiesTable]:
+    """A magus with Ability xp from every stage up to Years past Gauntlet,
+    on `step` in a 1366 x 768 window."""
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    magus.in_creation = True
+    magus.abilities = []
+    magus.creation_xp = []
+    for at, target, xp, note in (
+        ("childhood", "Living Language: German", 75, "native"),
+        ("childhood", "Athletics", 5, ""),
+        ("later_life", "Athletics", 10, ""),
+        ("later_life", "Organization Lore: Order of Hermes", 15, ""),
+        ("apprenticeship", "Artes Liberales", 5, ""),
+        ("apprenticeship", "Magic Theory", 30, ""),
+        ("gauntlet", "Magic Theory", 15, ""),
+    ):
+        creation.spend_creation_xp(magus, CreationXp(at, target, xp, note))
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_worksheet(magus.id)
+    page = window.page()
+    assert isinstance(page, WorksheetPage)
+    page.open_step(step)
+    window.resize(1366, 768)
+    window.show()
+    QApplication.processEvents()
+    return window, _table(window)
+
+
+@pytest.mark.parametrize("step", ["apprenticeship", "gauntlet"])
+def test_every_stage_fits_a_1366_by_768_window(app: QApplication, step: str):
+    window, table = _magus_with_every_stage(step)
+    assert table.view.horizontalScrollBar().maximum() == 0
+    # The Specialty box is wider than with whole stage headings (95 px),
+    # and a Specialty shows whole in it.
+    box = table.specialty_box("Athletics")
+    assert box.width() >= 100
+    box.setText("running")
+    assert box.fontMetrics().horizontalAdvance("running") < box.width() - 10
+    window.close()
+
+
+def test_short_stage_headings_name_their_stage_in_full(app: QApplication):
+    window, table = _magus_with_every_stage("gauntlet")
+    assert table.columns()[:5] == ["Ability", "Child.", "Later", "Appr.", "Gauntlet"]
+    assert table.column_tips()[1:5] == [
+        "Early Childhood",
+        "Later Life",
+        "Apprenticeship",
+        "Years past Gauntlet",
+    ]
     window.close()
 
 

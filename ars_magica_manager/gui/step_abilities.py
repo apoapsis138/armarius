@@ -69,6 +69,16 @@ LABEL_WORDS = "Abilities: experience so far"
 #: The Arts grid's label, above the Abilities.
 ARTS_WORDS = "Arts"
 
+#: A stage column's heading, short so every stage fits beside the
+#: Specialty; the heading's tooltip names it in full. Years past Gauntlet
+#: is only ever this step's own box column, headed "Gauntlet".
+SHORT_STAGES = {
+    "childhood": "Child.",
+    "later_life": "Later",
+    "apprenticeship": "Appr.",
+    "gauntlet": "Gauntlet",
+}
+
 #: Runs a step that saves nothing and gives what it picked (None: nothing).
 Pick = Callable[[Command], object]
 
@@ -192,9 +202,15 @@ class AbilitiesTable(QWidget):
     # What a test reads and types in.
 
     def columns(self) -> list[str]:
+        return self._headings(Qt.ItemDataRole.DisplayRole)
+
+    def column_tips(self) -> list[str]:
+        return self._headings(Qt.ItemDataRole.ToolTipRole)
+
+    def _headings(self, role: Qt.ItemDataRole) -> list[str]:
         model = self.view.model()
         return [
-            str(model.headerData(c, Qt.Orientation.Horizontal))
+            str(model.headerData(c, Qt.Orientation.Horizontal, role) or "")
             for c in range(model.columnCount())
         ]
 
@@ -329,10 +345,15 @@ class AbilitiesTable(QWidget):
         self._total_column = self._box_column + 1
         self._score_column = self._box_column + 2
         specialty_column = self._box_column + 3
+        # Each stage's whole name, the earlier ones then this step's box.
+        stages = [sa.column_title(s) for s in table.stages]
+        stages.append(ws.ENTRY_STEPS[self.step])
         columns = [
             "Ability",
-            *map(sa.column_title, table.stages),
-            ws.ENTRY_STEPS[self.step],
+            *(
+                SHORT_STAGES.get(key, whole)
+                for key, whole in zip([*table.stages, self.step], stages)
+            ),
             "Total xp",
             "Score",
             "Specialty",
@@ -359,6 +380,11 @@ class AbilitiesTable(QWidget):
         self._boxes.clear()
         self._specialty_boxes.clear()
         model = view.model()
+        for c, whole in enumerate(stages, start=1):
+            if columns[c] != whole:
+                model.setHeaderData(
+                    c, Qt.Orientation.Horizontal, whole, Qt.ItemDataRole.ToolTipRole
+                )
         for r, row in enumerate(table.rows):
             spin = self._spin(row.name, row.xp, row.buys)
             view.setIndexWidget(model.index(r, self._box_column), spin)
