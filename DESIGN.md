@@ -320,6 +320,10 @@ fix afterwards.
   spacing in steps of 4, 8, 12, 18 and 24 px. A raw size, spacing or
   margin in `gui/` fails `tests/test_type_tokens.py`, whose list of the
   old ones only shrinks.
+- **Choosing in a form.** Dropdowns and picker fields draw the current
+  value on a dotted line with a bookmark. Both use `InkedChoices` and
+  share the same sizing and type rules in the style sheet. An optional
+  picker field has Clear beside it.
 - **Buttons, not letters**: a section's Add / Edit / Delete are buttons
   (Edit and Delete greyed until a row is clicked), New and More are
   buttons and New cards where `menu_forms` places them, and a step opens

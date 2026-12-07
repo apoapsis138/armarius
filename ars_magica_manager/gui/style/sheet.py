@@ -125,7 +125,7 @@ def style_sheet(p: Palette, serif: str) -> str:
     }}
     QPushButton#crumb:hover {{ color: {p["heading"]}; }}
     QPushButton#crumb:disabled {{ color: {p["foreground"]}; }}
-    QComboBox {{
+    QComboBox, QPushButton#formPicker {{
         background: transparent;
         border: none;
         font-family: "{DATA.face}";
