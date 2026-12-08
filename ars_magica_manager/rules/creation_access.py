@@ -304,8 +304,7 @@ VIRTUE_XP: dict[str, VirtueXp] = {
     "vf_herbalism": VirtueXp(50, names=("Herbalism", "Profession: Apothecary")),
     # Guardians of the Forests p. 20: 30 xp on Order of Hermes Lore,
     # Intrigue and Durenmar Lore, and 60 more on General or Arcane
-    # Abilities, Arts and spells suited to the gild. Spell levels aren't
-    # bought with pooled xp here, so the 60 go on Abilities and Arts.
+    # Abilities, Arts and spells suited to the gild.
     "vf_gild_trained": VirtueXp(
         30,
         names=(
@@ -320,7 +319,7 @@ VIRTUE_XP: dict[str, VirtueXp] = {
         types=("General", ARCANE),
         arts=True,
         virtue="vf_gild_trained",
-        label="the gild's Abilities and Arts",
+        label="the gild's Abilities, Arts and spells",
     ),
     "vf_improved_abilities": VirtueXp(50),
 }
@@ -544,6 +543,18 @@ def virtue_xp_allows(rule: VirtueXp, name: str) -> bool:
         ability_category(name) in rule.types
         or name in rule.names
         or name.startswith(rule.prefixes)
+    )
+
+
+def pool_spent(character: Character, pool: str) -> int:
+    """Gild training may buy both xp and spells (Guardians of the Forests p. 20)."""
+    steps = (
+        {"virtue", "apprenticeship_spells", "gauntlet_spells"}
+        if pool == GILD_POOL
+        else {"virtue"}
+    )
+    return sum(
+        x.xp for x in character.creation_xp if x.note == pool and x.step in steps
     )
 
 

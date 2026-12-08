@@ -20,7 +20,7 @@ from .. import covenants as cov_rules
 from .. import inhabitants as inh
 from .. import sheet_text as st
 from ..arts import ART_DESCRIPTIONS, ARTS
-from ..catalog_filters import KIND
+from ..catalog_filters import KIND, WITHIN_LAB
 from ..commands import (
     SPELL_SEARCH_HINT,
     Act,
@@ -686,58 +686,63 @@ def array_placement(character: Character, array: tuple[int, ...]) -> Form:
 # -- spells learned at creation, the years past Gauntlet and aging --
 
 
-def learn_spell(saga: Saga, character: Character, step: str) -> Choose:
+def learn_spell(
+    saga: Saga, character: Character, step: str, *, draft: bool = False
+) -> Choose:
     """Pick a spell to learn at `step` ("apprenticeship_spells" or
     "gauntlet_spells"); a General-level spell asks at what level."""
 
-    def offered() -> list[Choice]:
+    def offered(in_play: bool = True) -> list[Choice]:
         found = []
         for choice in spell_forms.spell_choices(
-            saga, {k.spell_id for k in character.spells_known}
+            saga, {k.spell_id for k in character.spells_known}, in_play=in_play
         ):
             spell = catalog.find_spell(saga, choice.value)
             if spell is None:
                 continue
-            cap = magus.spell_cap(saga, character, spell)
+            status, detail = magus.spell_assessment(saga, character, spell, spell.level)
+            mark = {"pass": "", "warn": PROBLEM_GLYPH, "advice": TODO_GLYPH}[status]
             found.append(
                 dataclasses.replace(
                     choice,
+                    label=f"{mark} {choice.label}".strip(),
+                    facets=(
+                        *choice.facets,
+                        (WITHIN_LAB, "yes" if status != "warn" else ""),
+                    ),
                     detail=choice.detail
-                    + f"\n[b]{escape(character.name)}'s Lab Total for it (aura 3):[/]"
-                    f" {cap}",
+                    + f"\n[b]Creation (aura 3):[/] {escape(detail)}",
                 )
             )
         return found
 
-    def chosen(spell_id: str) -> Command | None:
+    def chosen(spell_id: str) -> Command | Picked | None:
         spell = catalog.find_spell(saga, spell_id)
         if spell is None:
             return None
-        if spell.level is not None:
-            creation.learn_creation_spell(saga, character, step, spell.id, spell.level)
+
+        def learn(level: int) -> Picked | None:
+            if draft:
+                return Picked((spell.id, level))
+            creation.learn_creation_spell(saga, character, step, spell.id, level)
             return None
-        return spell_forms.general_level_form(
-            saga,
-            character,
-            spell,
-            lambda level: creation.learn_creation_spell(
-                saga, character, step, spell.id, level
-            ),
-        )
+
+        if spell.level is not None:
+            return learn(spell.level)
+        return spell_forms.general_level_form(saga, character, spell, learn)
 
     return Choose(
         f"A spell {escape(character.name)} learns",
         offered,
         chosen,
         empty="No more spells to learn.",
-        others=lambda: spell_forms.spell_choices(
-            saga, {k.spell_id for k in character.spells_known}, in_play=False
-        ),
+        others=lambda: offered(False),
+        starts_on={WITHIN_LAB: True},
         things="spells",
         search_hint=SPELL_SEARCH_HINT,
         kind=PickerKind.CATALOG,
         picker="worksheet_spell",
-        catalog="spells",
+        catalog="creation_spells",
     )
 
 

@@ -23,17 +23,26 @@ from __future__ import annotations
 
 from .. import catalog
 from ..arts import FORMS, TECHNIQUES
-from ..models import Character, Laboratory, Saga, Spell
-from . import animal_aging, childhood, lab, options
+from ..models import Character, Saga, Spell
+from . import (
+    animal_aging,
+    casting_virtues,
+    childhood,
+    house_magic,
+    hybrid_magic,
+    lab_virtues,
+    options,
+    spell_levels,
+)
 from . import creation_access as access
-from .creation_base import CHARACTER_CHECKS, Check, Record, check, judged
+from .creation_base import CHARACTER_CHECKS, Check, Record, Status, check, judged
 from .creation_character import DEFAULT_APPRENTICESHIP_AGE, age, aging_age
 from .creation_xp import entries, is_art, spent
-from .scores import learned_level
+from .scores import effective_ability, effective_art, learned_level
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Three: Characters, Magus Only — "
-    "Apprenticeship, p. 49"
+    "Apprenticeship, pp. 44, 49-50"
 )
 MINIMUMS_SOURCE = (
     "Ars Magica Definitive Edition, Chapter Three: Characters, Hermetic Magi "
@@ -120,33 +129,55 @@ def allowed(character: Character, target: str) -> bool:
     return is_art(target) or access.may_learn(character, target, apprenticed=True)
 
 
-#: A stand-in laboratory for the creation Lab Total: no covenant, aura 3.
-def _creation_lab() -> Laboratory:
-    return Laboratory(
-        id="_creation", covenant_id=None, name="Creation", aura_modifier=CREATION_AURA
+def spell_cap(
+    saga: Saga, character: Character, spell: Spell, *, field_bonus: bool = False
+) -> int:
+    """Creation Lab Total with aura 3 (DE pp. 44, 49-50). A field bonus
+    applies only if the troupe judges the spell within the field."""
+    arts = [spell.technique, spell.form, *spell.requisites]
+    elemental = {"Aquam", "Auram", "Ignem", "Terram"}
+    if spell.form in elemental and lab_virtues.has(character, "vf_elemental_magic"):
+        arts = [art for art in arts if art == spell.form or art not in elemental]
+    technique, form = (
+        min(
+            [primary, *(art for art in arts if art in kind)],
+            key=lambda art: effective_art(character, art),
+        )
+        for primary, kind in ((spell.technique, TECHNIQUES), (spell.form, FORMS))
     )
-
-
-def _score(character: Character, art: str) -> int:
-    score, bonus = lab.art_score(character, art)
-    return score + bonus
-
-
-def spell_cap(saga: Saga, character: Character, spell: Spell) -> int:
-    """The highest level of `spell` the magus can learn at creation: the
-    Lab Total with an aura of 3, using the lower Art where a requisite
-    applies."""
-    techniques = [spell.technique, *(r for r in spell.requisites if r in TECHNIQUES)]
-    forms = [spell.form, *(r for r in spell.requisites if r in FORMS)]
-    technique = min(techniques, key=lambda art: _score(character, art))
-    form = min(forms, key=lambda art: _score(character, art))
-    total = lab.lab_total(
-        saga, character, technique, form, _creation_lab(), activity="invent_spells"
+    scores = [effective_art(character, art) for art in (technique, form)]
+    holy = (
+        hybrid_magic.HOLY in hybrid_magic.styles(character)
+        or "trad_karaites" in character.traditions
     )
-    # The cap is a Lab Total, so a Magic Theory specialty that applies adds
-    # its 1, as Darius's in inventing spells does (DE pp. 50, 168).
-    specialty = theory_specialty_applies(character, technique, form)
-    return int(total.total) + (1 if specialty else 0)
+    ability = "Holy Magic" if holy else "Magic Theory"
+    theory = effective_ability(character, ability)
+    specialty = not holy and theory_specialty_applies(character, technique, form)
+    total = (
+        sum(scores)
+        + character.characteristics.intelligence
+        + theory
+        + specialty
+        + CREATION_AURA
+    )
+    if field_bonus:
+        total += lab_virtues.potent_bonus(character)
+        if casting_virtues.has_focus(character):
+            total += min(scores)
+    deficient = {
+        str(value).casefold()
+        for vf in character.virtues_flaws
+        if vf.vf_id in {"vf_deficient_technique", "vf_deficient_form"}
+        for value in vf.params.values()
+    }
+    halvings = len(deficient.intersection(art.casefold() for art in arts))
+    if (
+        spell.range
+        and spell.range not in lab_virtues.NEAR_RANGES
+        and lab_virtues.has(character, lab_virtues.SHORT_RANGED)
+    ):
+        halvings += 1
+    return total // (2**halvings)
 
 
 #: Words in a Magic Theory specialty that make it apply to learning a
@@ -167,6 +198,14 @@ def theory_specialty_applies(character: Character, technique: str, form: str) ->
     )
 
 
+def levels_spent(character: Character, step: str) -> int:
+    if access.GILD_POOL not in access.virtue_xp(character):
+        return spent(character, step)
+    return sum(
+        entry.xp for entry in entries(character, step) if entry.note != access.GILD_POOL
+    )
+
+
 def spell_entries(character: Character, step: str = SPELLS_STEP):
     return entries(character, step)
 
@@ -175,6 +214,37 @@ def _check(
     label: str, ok: bool, detail: str, source: str = SOURCE, *, advice: bool = False
 ):
     return judged("apprenticeship", label, ok, detail, source, advice=advice)
+
+
+def spell_assessment(
+    saga: Saga, character: Character, spell: Spell, level: int | None
+) -> tuple[Status, str]:
+    """Whether the level is possible, including bonuses the troupe judges."""
+    cap = spell_cap(saga, character, spell)
+    if level is None:
+        level = spell_levels.RITUAL_MINIMUM if spell.ritual else 1
+        detail = f"General, Lab Total {cap}"
+    else:
+        detail = f"level {level}, Lab Total {cap}"
+    if requirement := house_magic.learning_requirement(character, spell):
+        return "warn", detail + " (" + requirement + ")"
+    if spell.ritual and level < spell_levels.RITUAL_MINIMUM:
+        return "warn", detail + " (a Ritual starts at level 20)"
+    if not spell.ritual and level > spell_levels.MAX_NON_RITUAL:
+        return "warn", detail + " (a formulaic spell ends at level 50)"
+    if casting_virtues.incompatible(
+        character, spell.technique, spell.form, tuple(spell.requisites)
+    ):
+        return "warn", detail + " (Incompatible Arts)"
+    if spell.ritual and lab_virtues.has(character, "vf_unstructured_caster"):
+        return "warn", detail + " (Unstructured Caster)"
+    if level > cap:
+        if level <= spell_cap(saga, character, spell, field_bonus=True):
+            return "advice", detail + " (if the field applies)"
+        return "warn", detail
+    if spell.ritual and lab_virtues.has(character, casting_virtues.RIGID):
+        return "advice", detail + " (Rigid Magic prevents casting)"
+    return "pass", detail
 
 
 def spell_checks(saga: Saga, character: Character, step: str) -> list[Check]:
@@ -193,13 +263,13 @@ def spell_checks(saga: Saga, character: Character, step: str) -> list[Check]:
                 )
             )
             continue
-        cap = spell_cap(saga, character, spell)
+        status, detail = spell_assessment(saga, character, spell, entry.xp)
         found.append(
             Check(
                 step.removesuffix("_spells"),
                 f"{spell.name} at most the Lab Total",
-                "pass" if entry.xp <= cap else "warn",
-                f"level {entry.xp}, Lab Total {cap}",
+                status,
+                detail,
                 SOURCE,
             )
         )
@@ -233,7 +303,7 @@ def apprenticeship_checks(saga: Saga, record: Record) -> list[Check]:
         )
     found += _wrong_targets(character)
     levels = level_budget(character)
-    used_levels = spent(character, SPELLS_STEP)
+    used_levels = levels_spent(character, SPELLS_STEP)
     found.append(
         _check(
             f"Spell levels: {levels}",
@@ -277,7 +347,10 @@ def _model_checks(
     """An apprentice's checks under the standard model: the xp and spell
     levels together within the years so far (either may buy the other),
     and the minimums at Gauntlet only as advice, being still to come."""
-    used, learned = spent(character, "apprenticeship"), spent(character, SPELLS_STEP)
+    used, learned = (
+        spent(character, "apprenticeship"),
+        levels_spent(character, SPELLS_STEP),
+    )
     total = used + learned
     found = [
         _check(
@@ -398,7 +471,7 @@ def gauntlet_points(saga: Saga, character: Character) -> int:
 
 def gauntlet_spent(character: Character) -> int:
     """Points spent: xp in Arts and Abilities, and levels of spells."""
-    return spent(character, "gauntlet") + spent(character, GAUNTLET_SPELLS)
+    return spent(character, "gauntlet") + levels_spent(character, GAUNTLET_SPELLS)
 
 
 def gauntlet_targets(character: Character) -> list[str]:

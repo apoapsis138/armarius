@@ -1,0 +1,1 @@
+**Spells on the worksheet.** Add and remove spells alongside Arts and Abilities on Apprenticeship and Years past Gauntlet. The picker opens on spells within the magus’s creation Lab Total. Points update before Save, including the shared (Gild) Trained pool when chosen.

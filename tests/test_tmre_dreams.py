@@ -28,7 +28,7 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
     Wounds,
 )
-from ars_magica_manager.rules import casting, casting_virtues, lab_seasons, spell_levels
+from ars_magica_manager.rules import casting, casting_virtues, house_magic, spell_levels
 from ars_magica_manager.rules import tmre_dreams as dr
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
@@ -202,9 +202,9 @@ def test_a_dream_target_spell_without_mentem_is_refused():
         duration="Momentary",
         target="Dream",
     )
-    assert lab_seasons._mystery_needed(magus, gate) == ""
+    assert house_magic.learning_requirement(magus, gate) == ""
     bare = replace(gate, requisites=["Muto"])
-    assert "Mentem" in lab_seasons._mystery_needed(magus, bare)
+    assert "Mentem" in house_magic.learning_requirement(magus, bare)
 
 
 # -- Hermetic Sacrifice -----------------------------------------------------------------

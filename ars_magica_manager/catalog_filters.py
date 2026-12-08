@@ -340,6 +340,8 @@ BOOK_FACET = Facet(BOOK, alphabetical=True, chips=False)
 
 #: The spells' filters, in bar order: a spell picker's, and a spell
 #: template picker's after From.
+WITHIN_LAB = "Within their Lab Total"
+
 SPELL_FILTERS: tuple[Filter, ...] = (
     Facet(TECHNIQUE, TECHNIQUES),
     Facet(FORM, FORMS),
@@ -398,6 +400,9 @@ CATALOGS: dict[str, CatalogFilters] = {
             "training_packages",
         )
     },
+    "creation_spells": CatalogFilters(
+        (*SPELL_FILTERS, Tick(WITHIN_LAB)), headings=FORM
+    ),
     "spells": CatalogFilters(SPELL_FILTERS, headings=FORM),
     "spell_templates": CatalogFilters(
         (Facet(FROM, any_words="Any source"), *SPELL_FILTERS), headings=FROM

@@ -87,11 +87,25 @@ def _later_life(saga: Saga, character: Character) -> list[Meter]:
         meters.append(
             Meter(
                 access.pool_name(vf_id),
-                cx.spent(character, "virtue", note=vf_id),
+                access.pool_spent(character, vf_id),
                 rule.xp,
             )
         )
     return meters
+
+
+def _gild_meter(character: Character) -> list[Meter]:
+    pool = access.virtue_xp(character).get(access.GILD_POOL)
+    if pool is None:
+        return []
+    return [
+        Meter(
+            "(Gild) Trained",
+            access.pool_spent(character, access.GILD_POOL),
+            pool.xp,
+            "gild points",
+        )
+    ]
 
 
 def _apprenticeship(saga: Saga, character: Character) -> list[Meter]:
@@ -103,10 +117,11 @@ def _apprenticeship(saga: Saga, character: Character) -> list[Meter]:
         ),
         Meter(
             "Spell levels",
-            cx.spent(character, magus.SPELLS_STEP),
+            magus.levels_spent(character, magus.SPELLS_STEP),
             magus.level_budget(character, saga),
             "levels",
         ),
+        *_gild_meter(character),
     ]
 
 
@@ -124,7 +139,8 @@ def _gauntlet(saga: Saga, character: Character) -> list[Meter]:
             magus.gauntlet_spent(character),
             magus.gauntlet_points(saga, character),
             "points",
-        )
+        ),
+        *_gild_meter(character),
     ]
 
 

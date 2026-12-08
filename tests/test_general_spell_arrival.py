@@ -11,7 +11,7 @@ from ars_magica_manager import catalog, character_templates, creation
 from ars_magica_manager import spells as spl
 from ars_magica_manager.book_packs import builder
 from ars_magica_manager.book_packs import templates as pack_templates
-from ars_magica_manager.commands import Choose, Form
+from ars_magica_manager.commands import Act, Choose, Form
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.forms import twilight
 from ars_magica_manager.forms import worksheet as worksheet_forms
@@ -319,3 +319,40 @@ def test_galerius_knows_maintaining_the_demanding_spell_at_level_20():
         if general_spells.general_of(saga, catalog.find_spell(saga, k.spell_id))
     )
     assert _owns(character, version.spell_id)
+
+
+def test_worksheet_picker_starts_within_the_creation_lab_total():
+    saga = _saga()
+    magus = saga.characters[0]
+    step = worksheet_forms.learn_spell(saga, magus, creation_magus.SPELLS_STEP)
+    assert step.starts_on == {"Within their Lab Total": True}
+    entries = {choice.value: dict(choice.facets) for choice in step.choices()}
+    assert not entries["bolt"].get("Within their Lab Total")
+    assert entries[WIND]["Within their Lab Total"]
+
+
+def test_one_step_save_trades_a_spell_for_a_general_spell_using_gild_points():
+    from ars_magica_manager import step_abilities as sa
+    from ars_magica_manager.models import VirtueFlawInstance
+    from ars_magica_manager.rules.creation_access import GILD_POOL
+    from ars_magica_manager.worksheet_feedback import meters
+
+    saga = _saga()
+    magus = saga.characters[0]
+    magus.virtues_flaws.append(VirtueFlawInstance("vf_gild_trained"))
+    creation.learn_creation_spell(saga, magus, creation_magus.SPELLS_STEP, "bolt", 15)
+    changes = sa.SpellChanges(added=[(WIND, 10, True)], removed={"bolt"})
+    command = sa.save_command(
+        magus, "apprenticeship", {"Creo": 5}, {}, saga=saga, spells=changes
+    )
+    assert isinstance(command, Act)
+    command.apply()
+    assert _known(saga, magus) == [("Wind of Mundane Silence (10)", 10)]
+    assert [(m.spent, m.total) for m in meters(saga, magus, "apprenticeship")] == [
+        (5, 240),
+        (0, 120),
+        (10, 60),
+    ]
+    assert magus.creation_xp[-1].note == GILD_POOL
+    magus.virtues_flaws.clear()
+    assert meters(saga, magus, "apprenticeship")[1].spent == 10

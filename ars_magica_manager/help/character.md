@@ -3402,6 +3402,16 @@ Diaries record it.
 ### Known Spells
 <!-- help: section-known-spells -->
 
+During creation, add spells on **Apprenticeship** or **Years past Gauntlet**.
+**Add a spell…** opens with **Within their Lab Total** ticked. Clear it to
+see spells above the cap. A General spell asks for its level. Each row shows
+the Arts and level. × removes it from the draft. **Save** keeps all the step’s
+edits and puts its spells on Known Spells. **Undo changes** restores the
+saved step. With (Gild) Trained, tick **Use gild** beside a spell suited to
+the gild to spend its level from the shared 60 points. Its bar beneath the XP
+bar counts gild-funded spell levels and XP spent from that pool on Arts and
+Abilities. The spell-level bar sits above the Apprenticeship spells.
+
 The spells the magus knows, chosen with **Add** from the spell catalog and
 the saga's own spells. The list shows the chosen spell's details beside it,
 description included, so you can compare spells before choosing. **Edit**

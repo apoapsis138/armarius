@@ -826,3 +826,31 @@ def test_points_text_follows_the_scores_being_typed():
     assert lines[2].startswith("[$text-warning]☞ Intelligence: bought from -3 to +3")
     # The sheet's own scores are untouched by what is typed.
     assert character.characteristics.intelligence == 0
+
+
+def test_creation_spell_cap_leaves_out_inventive_genius():
+    from ars_magica_manager.rules import creation_magus
+
+    saga = _saga()
+    magus = _magus_with(creo=15, ignem=21)
+    magus.virtues_flaws.append(VirtueFlawInstance("vf_inventive_genius"))
+    spell = catalog.find_spell(saga, "spell_pilum_of_fire")
+    assert spell is not None
+    assert creation_magus.spell_cap(saga, magus, spell) == 19
+
+
+def test_creation_marks_spells_requiring_a_virtue_or_another_level():
+    from ars_magica_manager.models import Spell
+    from ars_magica_manager.rules import creation_magus
+
+    saga = _saga()
+    magus = _magus_with(creo=3000, ignem=3000)
+    for spell in (
+        Spell("fae", "Charm", "Creo", "Ignem", 5, duration="Fire"),
+        Spell("minor", "Small ritual", "Creo", "Ignem", 5, ritual=True),
+        Spell("great", "Great flame", "Creo", "Ignem", 55),
+    ):
+        assert (
+            creation_magus.spell_assessment(saga, magus, spell, spell.level or 1)[0]
+            == "warn"
+        )

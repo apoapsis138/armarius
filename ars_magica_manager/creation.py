@@ -263,7 +263,13 @@ def set_specialty(character: Character, ability_name: str, specialty: str) -> No
 
 
 def learn_creation_spell(
-    saga: Saga, character: Character, step: str, spell_id: str, level: int
+    saga: Saga,
+    character: Character,
+    step: str,
+    spell_id: str,
+    level: int,
+    *,
+    pool: str = "",
 ) -> None:
     """A spell learned at a creation step: onto Known Spells, and recorded
     against the step's spell levels. A General spell is learned at the
@@ -271,7 +277,7 @@ def learn_creation_spell(
     already isn't recorded, so forgetting the step never takes it away."""
     learned = spells.learn_at_level(saga, character, spell_id, level)
     if learned is not None:
-        character.creation_xp.append(CreationXp(step, learned, level))
+        character.creation_xp.append(CreationXp(step, learned, level, note=pool))
 
 
 def forget_creation_spell(saga: Saga, character: Character, entry: CreationXp) -> None:

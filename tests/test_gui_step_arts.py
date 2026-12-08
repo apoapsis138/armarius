@@ -12,15 +12,14 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtGui import QFont, QFontMetrics
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+from PySide6.QtWidgets import QApplication, QCheckBox, QLabel, QPushButton
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import creation, storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.step_abilities import AbilitiesTable
 from ars_magica_manager.gui.window import MainWindow
-from ars_magica_manager.gui.worksheet import WorksheetPage
-from ars_magica_manager.markup import PROBLEM_GLYPH
+from ars_magica_manager.gui.worksheet import MeterBar, WorksheetPage
 from ars_magica_manager.models import Character, CreationXp, Saga
 
 
@@ -102,13 +101,13 @@ def test_apprenticeship_draws_the_arts_in_three_groups(app: QApplication):
     assert table.art_score_text("Mentem") == "2"
 
 
-def test_typing_an_art_moves_its_score_and_the_points_line(app: QApplication):
+def test_typing_an_art_moves_its_score_and_the_xp_bar(app: QApplication):
     window, _magus = _open("apprenticeship")
     table = _table(window)
     table.art_box("Ignem").setValue(15)
     assert table.art_score_text("Ignem") == "0 → 5"
     # 30 + 3 + 1 saved, and Ignem's 15.
-    assert "49 of" in table.points.text()
+    assert _meter(window, "Arts and Abilities").meter.spent == 49
 
 
 def test_arts_and_abilities_save_at_once(app: QApplication):
@@ -138,7 +137,7 @@ def test_over_budget_on_the_arts_is_marked_and_saved(app: QApplication):
     window, magus = _open("apprenticeship")
     table = _table(window)
     table.art_box("Vim").setValue(400)
-    assert PROBLEM_GLYPH in table.points.text()
+    assert _meter(window, "Arts and Abilities").meter.over
     _press(table, "Save")
     assert ("Vim", 400, "") in _saved(window, magus, "apprenticeship")
 
@@ -287,4 +286,81 @@ def test_an_art_box_shows_three_figures(app: QApplication):
     line = box.lineEdit()
     # The widest three figures fit beside the arrows.
     assert line.fontMetrics().horizontalAdvance("999") < line.width()
+    window.close()
+
+
+def test_add_and_remove_a_spell_before_saving_the_step(app: QApplication):
+    from gui_steps import answering
+
+    window, magus = _open("apprenticeship")
+    table = _table(window)
+    answering(
+        window,
+        lambda dialog: dialog.choose(
+            next(
+                label for label in dialog.shown() if "Wind of Mundane Silence" in label
+            )
+        ),
+        {"level": "10"},
+    )
+    _press(table, "Add a spell…")
+    assert table.spell_view is not None
+    table.spell_view.selectRow(0)
+    table.art_box("Perdo").setValue(6)
+    assert table.spell_view.currentIndex().row() == 0
+    assert _meter(window, "Spell levels").meter.left == 110
+    assert _saved(window, magus, "apprenticeship_spells") == []
+    _press(table, "×")
+    assert _meter(window, "Spell levels").meter.left == 120
+    window.close()
+
+
+def _meter(window: MainWindow, label: str) -> MeterBar:
+    page = window.page()
+    assert isinstance(page, WorksheetPage)
+    chapter = page.codex.pages.currentWidget()
+    assert chapter is not None
+    return next(
+        bar for bar in chapter.findChildren(MeterBar) if bar.meter.label == label
+    )
+
+
+@pytest.mark.parametrize("gild", [False, True])
+def test_spell_meter_sits_above_spells_and_gild_controls_follow_the_virtue(
+    app: QApplication, gild: bool
+):
+    from ars_magica_manager.models import VirtueFlawInstance
+
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    magus.in_creation = True
+    if gild:
+        magus.virtues_flaws.append(VirtueFlawInstance("vf_gild_trained"))
+        creation.spend_creation_xp(
+            magus, CreationXp("virtue", "Creo", 7, note="vf_gild_trained:gild")
+        )
+    creation.learn_creation_spell(
+        saga, magus, "apprenticeship_spells", "spell_lamp_without_flame", 10
+    )
+    window, _ = _open("apprenticeship", (saga, magus))
+    table = _table(window)
+    bar = _meter(window, "Spell levels")
+    assert bar.parentWidget() is table
+    layout = table.layout()
+    assert layout is not None
+    assert layout.indexOf(bar) < layout.indexOf(
+        next(w for w in table.findChildren(QLabel) if w.text() == "Spells")
+    )
+    assert _meter(window, "Arts and Abilities").parentWidget() is not table
+    ticks = [box for box in table.findChildren(QCheckBox) if box.text() == "Use gild"]
+    assert bool(ticks) == gild
+    if gild:
+        gild_bar = _meter(window, "(Gild) Trained")
+        assert (
+            gild_bar.parentWidget()
+            is _meter(window, "Arts and Abilities").parentWidget()
+        )
+        ticks[0].click()
+        assert gild_bar.meter.left == 43
+        assert bar.meter.left == 120
     window.close()

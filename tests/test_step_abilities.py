@@ -202,10 +202,10 @@ def test_the_steps_list_keeps_only_what_the_table_does_not_type():
     assert later_life is not None and later_life.add is None
     assert later_life.rows(saga, magus) == []
     apprenticeship = ws.panel_for(magus, "apprenticeship").list
-    # The Arts are typed in the step's grid: the list keeps the spells.
+    # The Arts and spells have their own tables.
     assert apprenticeship is not None and apprenticeship.add is None
     rows = apprenticeship.rows(saga, magus)
-    assert [(r.cells or [""])[0] for r in rows][:1] == ["Spells"]
+    assert rows == []
     gauntlet = ws.panel_for(magus, "gauntlet").list
     assert gauntlet is not None and gauntlet.add is None
 
