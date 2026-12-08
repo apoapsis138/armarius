@@ -252,8 +252,8 @@ apply; never leave one empty.
   diagram that shows it (a mermaid flowchart, a before/after table), or
   none when words are enough.
 - **Evidence**: before and after, as the template lays them out: a bullet
-  with `**Before:**`, and `**After:**` on the next line, indented in the
-  same bullet. What it did, what it does now, and how that was seen: a
+  with `**Before:**`, and `**After:**` on the same line or the next,
+  indented in the same bullet (not a table). What it did, what it does now, and how that was seen: a
   test, a probe's screen text, a screenshot. Further bullets may follow.
 - **Merge Danger**: a `**Door:**` paragraph saying only one-way (a saved
   field renamed, a pack's ids changed: a revert won't undo it) or two-way
@@ -274,8 +274,8 @@ requires both `checks` and `pr-description`), and fails on:
 
 - a missing heading or an empty section;
 - an Evidence or Merge Danger section laid out otherwise than above
-  (unless it says None), or a template placeholder such as `<one word>`
-  left in;
+  (unless it opens with None or n/a), or one of the template's
+  placeholders, such as `<one word>`, left in;
 - first-person narration (I, I'm, I'd, me, my and the like);
 - attribution lines (Co-Authored-By and the like) anywhere;
 - he, she and the like, as in screen text (quoted book text aside);

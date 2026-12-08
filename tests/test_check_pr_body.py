@@ -290,6 +290,18 @@ PAIR = "- **Before:** the Trait never moved.\n  **After:** a won Hubris roll add
             "| Before | After |\n| --- | --- |\n| old | new |",
             "Evidence: no **Before:** line",
         ),
+        (
+            "| **Before:** | **After:** |\n| --- | --- |\n| old | new |",
+            "Evidence: **Before:** starts a bullet",
+        ),
+        (
+            "**Before:** it never moved.\n**After:** it does.",
+            "Evidence: **Before:** starts a bullet",
+        ),
+        (
+            "```\n- **Before:** it never moved.\n  **After:** it does.\n```",
+            "Evidence: no **Before:** line",
+        ),
     ],
 )
 def test_evidence_needs_a_paired_before_and_after(evidence: str, problem: str):
@@ -323,22 +335,45 @@ def test_merge_danger_needs_a_door_and_a_one_word_blast_radius(
     assert any(problem in p for p in check.problems(GOOD.replace(old, new, 1)))
 
 
-@pytest.mark.parametrize("door", ["One-way", "two-way", "**Door:** two-way."])
-def test_the_door_verdict_ignores_case_and_a_full_stop(door: str):
-    verdict = door if door.startswith("**") else f"**Door:** {door}"
-    assert check.problems(GOOD.replace(DOOR, verdict + "\n", 1)) == []
+@pytest.mark.parametrize("verdict", ["One-way", "two-way", "two-way."])
+def test_the_door_verdict_ignores_case_and_a_full_stop(verdict: str):
+    door_line = f"**Door:** {verdict}\n"
+    assert check.problems(GOOD.replace(DOOR, door_line, 1)) == []
 
 
-def test_door_and_blast_radius_each_stand_in_their_own_paragraph():
-    run_on = GOOD.replace(
-        "**Door:** two-way\n\nThe rule is one function, easily reverted.\n\n",
-        "**Door:** two-way\n",
-        1,
-    )
-    assert any("own paragraph" in p for p in check.problems(run_on))
+DOOR_DETAIL = "The rule is one function, easily reverted.\n\n"
+RADIUS_DETAIL = "\n\nThe character sheet's Personality section.\n"
 
 
-@pytest.mark.parametrize("word", ["None", "n/a"])
+@pytest.mark.parametrize(
+    ("body", "problem"),
+    [
+        (
+            GOOD.replace(DOOR_DETAIL, "", 1).replace(DOOR + "\n", DOOR, 1),
+            "own paragraph",
+        ),
+        (GOOD.replace(DOOR_DETAIL, "", 1), "a paragraph of detail after **Door:**"),
+        (GOOD.replace(RADIUS_DETAIL, "\n", 1), "a paragraph of detail after **Blast"),
+        (
+            GOOD.replace(DOOR, "@@", 1).replace(RADIUS, DOOR, 1).replace("@@", RADIUS),
+            "**Door:** comes before **Blast Radius:**",
+        ),
+        (GOOD.replace(DOOR, DOOR + "\n" + DOOR, 1), "one **Door:** line"),
+    ],
+    ids=["run-on", "no door detail", "no radius detail", "order", "two doors"],
+)
+def test_merge_danger_is_door_detail_radius_detail(body: str, problem: str):
+    assert any(problem in p for p in check.problems(body))
+
+
+def test_a_door_inside_code_is_not_the_door():
+    fenced = "```\n**Door:** maybe\n```\n\n" + DOOR
+    assert check.problems(GOOD.replace(DOOR, fenced, 1)) == []
+
+
+@pytest.mark.parametrize(
+    "word", ["None", "n/a", "None.", "n/a (docs only)", "None: nothing is saved."]
+)
 def test_evidence_and_merge_danger_may_say_none(word: str):
     body = GOOD.replace(PAIR + "- A test rolls Hubris and sees the point.\n", word, 1)
     start = body.index("## Merge Danger\n") + len("## Merge Danger\n")
@@ -347,18 +382,41 @@ def test_evidence_and_merge_danger_may_say_none(word: str):
     assert check.problems(body) == []
 
 
+def test_an_empty_evidence_section_is_named_once():
+    body = GOOD.replace(PAIR + "- A test rolls Hubris and sees the point.\n", "", 1)
+    assert [p for p in check.problems(body) if "Evidence" in p] == [
+        "empty section: Evidence (write None or n/a if it doesn't apply)"
+    ]
+
+
 @pytest.mark.parametrize(
-    "line", ["The <one word> detail.", "**After:** <what it does now>"]
+    "line",
+    ["The <one word> detail.", "**After:** <what it does now, and how that was seen>"],
 )
 def test_a_placeholder_left_in_fails(line: str):
     assert any("placeholder" in p for p in check.problems(_with(line)))
 
 
 @pytest.mark.parametrize(
-    "text", ["`<one word>` in code.", "Press <Enter>.", "x < y and y > z."]
+    "text",
+    [
+        "`<one word>` in code.",
+        "Press <Enter>.",
+        "x < y and y > z.",
+        "<details open>",
+        "A dict<str, int> here.",
+        "Raised on <function foo at 0x7f>.",
+        "<https://example.com/a b>",
+    ],
 )
 def test_angle_brackets_that_are_not_placeholders_pass(text: str):
     assert check.problems(_with(text)) == []
+
+
+def test_placeholders_are_the_templates_own():
+    assert "<one word>" in check.PLACEHOLDERS
+    assert "<one-way or two-way>" in check.PLACEHOLDERS
+    assert all(p.startswith("<") and p.endswith(">") for p in check.PLACEHOLDERS)
 
 
 def test_the_template_filled_in_passes():
