@@ -347,14 +347,20 @@ def sings(wanted: Callable[[Character], bool], facts: ActionFacts) -> bool:
 
 
 def joins_traditions(facts: ActionFacts) -> bool:
-    """A full or sketched character, with a tradition the saga offers or
-    one they belong to."""
+    """A character with a tradition to join or leave, or a realm for Sihr."""
     character = facts.selected_character
     return (
         facts.selected_kind == NodeKind.CHARACTER
         and character is not None
         and character.detail != LINE
-        and bool(traditions.offered(facts.saga) or character.traditions)
+        and bool(
+            character.traditions
+            or traditions.joinable(facts.saga, character, on_sheet=True)
+            or (
+                any(a.name == hedge_casting.SIHR for a in character.abilities)
+                and traditions.offered(facts.saga)
+            )
+        )
     )
 
 

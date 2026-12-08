@@ -1,6 +1,8 @@
 """Non-Hermetic traditions: the catalog, the saga's switches, a member's
 chapter, and hedge Arts on the Art xp table."""
 
+import re
+
 import pytest
 
 from ars_magica_manager import catalog, traditions
@@ -216,6 +218,33 @@ def test_initiation_scripts_alone_dont_make_a_mystery_cult():
     assert folk.category == "Hedge Tradition"
 
 
+def test_membership_virtues_exclude_initiation_gains():
+    def name(text: str) -> str:
+        return (
+            re.split(r"[:(]", text, maxsplit=1)[0].strip().lower().removeprefix("the ")
+        )
+
+    # Outer Mysteries are membership Virtues too. The two other overlaps
+    # need a rules check before their membership lists change.
+    known = {
+        ("trad_bjornaer_mysteries", "heartbeast"),
+        ("trad_verditius_mysteries", "verditius magic"),
+        ("trad_children_of_olympos", "elysian ecstasy"),
+        ("trad_storm_wizards", "giant blood"),
+    }
+    virtues = catalog.load_virtue_flaw_catalog_by_id()
+    overlaps = set()
+    for tradition in traditions.all_traditions():
+        if tradition.initiation is None:
+            continue
+        required = {name(virtues[v].name) for v in tradition.virtues}
+        for script in tradition.initiation.scripts:
+            gain = name(script.gains)
+            if gain in required:
+                overlaps.add((tradition.id, gain))
+    assert overlaps <= known
+
+
 def test_a_tradition_cites_only_the_books_it_is_in():
     sources = {t.id: t.source for t in traditions.all_traditions()}
     assert sources["trad_debterah"] == "LotN"
@@ -279,6 +308,21 @@ def test_the_traditions_form_sets_the_realm_of_sihr_for_one_who_has_it():
     other = Character(id="o", name="O", type="companion")
     keys = [f.key for f in menu_steps.character_traditions_fields(saga, other)]
     assert "sihr_realm" not in keys
+
+
+def test_the_traditions_form_offers_eligible_and_held_traditions():
+    saga = Saga(id="s", name="S")
+    traditions.set_on(saga, "trad_vitkir", False)
+    companion = Character(id="c", name="A", type="companion")
+    companion.traditions = ["trad_beast_masters", "trad_vitkir"]
+    form = menu_steps.character_traditions(saga, companion)
+    ticks = {f.key: f.value for f in form.fields()}
+    assert "tradition-trad_criamon_mysteries" not in ticks
+    assert ticks["tradition-trad_folk_witches"] is False
+    assert ticks["tradition-trad_beast_masters"] is True
+    assert ticks["tradition-trad_vitkir"] is True
+    form.apply({**ticks, "tradition-trad_beast_masters": False})
+    assert companion.traditions == ["trad_vitkir"]
 
 
 def test_a_bad_realm_of_sihr_is_reported_on_load():

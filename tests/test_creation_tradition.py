@@ -2,7 +2,8 @@
 
 from support import offer_only
 
-from ars_magica_manager import creation, worksheet
+from ars_magica_manager import creation, traditions, worksheet
+from ars_magica_manager.forms import menu_steps
 from ars_magica_manager.forms import worksheet as wf
 from ars_magica_manager.models import Character, CreationXp, Saga, VirtueFlawInstance
 from ars_magica_manager.rules import creation as rules
@@ -141,6 +142,32 @@ def _ex_misc(*vf_ids: str) -> Character:
     magus = _member("trad_tempestaria", "vf_the_gift", *vf_ids, kind="magus")
     magus.hermetic.house = "house_ex_miscellanea"
     return magus
+
+
+def test_only_magi_are_offered_the_hermetic_house_traditions():
+    saga = _saga(
+        "trad_beast_masters",
+        "trad_criamon_mysteries",
+        "trad_bjornaer_mysteries",
+        "trad_merinita_mysteries",
+        "trad_verditius_mysteries",
+        "trad_folk_witches",
+    )
+    companion = Character(id="c", name="Agnes", type="companion")
+    assert [t.id for t in traditions.joinable(saga, companion)] == ["trad_folk_witches"]
+    assert [t.id for t in traditions.joinable(saga, _ex_misc())] == [
+        "trad_beast_masters"
+    ]
+
+
+def test_joining_house_criamon_adds_only_the_enigma():
+    magus = Character(id="c", name="A", type="magus")
+    form = menu_steps.character_traditions(_saga("trad_criamon_mysteries"), magus)
+    (field,) = form.fields()
+    assert field.key == "tradition-trad_criamon_mysteries"
+    form.apply({field.key: True})
+    assert magus.traditions == ["trad_criamon_mysteries"]
+    assert [vf.vf_id for vf in magus.virtues_flaws] == ["vf_the_enigma"]
 
 
 def test_a_magus_of_ex_miscellanea_chooses_his_houses_tradition():

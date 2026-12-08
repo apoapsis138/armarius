@@ -299,7 +299,7 @@ def _concept_budget(saga: Saga, record: Record) -> str:
             rows.append(("House benefit", escape(house_def.benefit)))
     else:
         member = ct.tradition(character)
-        if member is not None or traditions.offered(saga):
+        if member is not None or traditions.joinable(saga, character):
             rows.append(("Tradition", escape(member.name) if member else "(none)"))
     rows.append(
         (

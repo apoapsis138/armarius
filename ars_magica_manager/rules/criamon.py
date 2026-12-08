@@ -55,7 +55,7 @@ from ..models.criamon import GHOST_GUIDE, HOUSE_GUIDE
 from .scores import ability_words, effective_ability, learned_level
 
 MC = "Houses of Hermes: Mystery Cults"
-SOURCE = f"{MC}, House Criamon, The Paths, pp. 58-73; Errata p. 55"
+SOURCE = f"DE pp. 46, 78, 235, 388; {MC} pp. 58-73; Errata p. 55"
 PATHS_SOURCE = f"{MC} pp. 58-60"
 STIGMATA_SOURCE = f"{MC}, Stigmata, pp. 50-51, 60"
 
