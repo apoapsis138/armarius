@@ -23,7 +23,6 @@ from . import covenants as cov_rules
 from . import laboratories as lab_rules
 from . import possessions as pos
 from . import sheet_text as st
-from . import spells as spl
 from .arts import ART_DESCRIPTIONS, ARTS
 from .boon_hook_text import boon_hook_info_text
 from .commands import (
@@ -890,7 +889,7 @@ def _later_life_budget(saga: Saga, record: Record) -> str:
         f"[b]{spent} spent, {budget - spent} left[/]"
     ]
     for vf_id, rule in access.virtue_xp(character).items():
-        own = sum(x.xp for x in cx.entries(character, "virtue") if x.note == vf_id)
+        own = access.pool_spent(character, vf_id)
         lines.append(f"{escape(access.pool_name(vf_id))}: {rule.xp} xp, {own} spent")
     cap = access.character_ability_cap(character, ag.cap_age(saga, character))
     moved = aging_chart.cap_text(character.creation_conditions.aging_chart_cap)
@@ -991,67 +990,6 @@ PANELS[("character", "later_life")] = Panel(
 )
 
 
-#: The spells' columns, under the xp rows.
-SPELL_NAME = 38
-
-
-def spell_rows(saga: Saga, character: Character, step: str, heading: str) -> list[Row]:
-    """A heading, then the spells learned at `step`: each with its level
-    and the magus's Lab Total for it; Delete forgets one."""
-    found = cx.entries(character, step)
-    rows = [Row(heading, heading=True, cells=[heading, "", "", "Level", "Lab Total"])]
-    for entry in found:
-        spell = catalog.find_spell(saga, entry.target)
-
-        def forget(entry: CreationXp = entry) -> Command:
-            return wf.forget_spell(saga, character, entry)
-
-        if spell is None:
-            rows.append(
-                Row(
-                    f"{pad(entry.target, SPELL_NAME)} (missing)  level {entry.xp}",
-                    delete=forget,
-                    cells=[
-                        f"{escape(entry.target)} (missing)",
-                        "",
-                        "",
-                        str(entry.xp),
-                        "",
-                    ],
-                )
-            )
-            continue
-        cap = magus.spell_cap(saga, character, spell)
-        over = " [$text-error](over its Lab Total)[/]" if entry.xp > cap else ""
-        rows.append(
-            Row(
-                f"{pad(spell.name, SPELL_NAME)}{spl.shorthand(spell):<9}"
-                f"level {entry.xp:>3}  Lab Total {cap}{over}",
-                spl.detail_text(saga, spell)
-                + f"\n\n[b]Learned at level:[/] {entry.xp}"
-                + f"\n[b]{escape(character.name)}'s Lab Total for it (aura 3):[/] {cap}",
-                delete=forget,
-                cells=[
-                    f"{escape(spell.name)} ({spl.shorthand(spell)})",
-                    "",
-                    "",
-                    str(entry.xp),
-                    f"{cap}{over}",
-                ],
-            )
-        )
-    if not found:
-        empty = "[dim](no spells yet: Learn a spell)[/]"
-        rows.append(Row(empty, heading=True, cells=[empty]))
-    return rows
-
-
-def _learn_spell(saga: Saga, record: Record, step: str) -> Action:
-    return Action(
-        "Learn a spell", lambda: wf.learn_spell(saga, _character(record), step)
-    )
-
-
 # -- Tradition Training --
 
 
@@ -1109,8 +1047,7 @@ def _apprenticeship_budget(saga: Saga, record: Record) -> str:
     character = _character(record)
     budget = magus.xp_budget(character, saga)
     spent = cx.spent(character, "apprenticeship")
-    levels = magus.level_budget(character, saga)
-    learned = cx.spent(character, magus.SPELLS_STEP)
+    learned = magus.levels_spent(character, magus.SPELLS_STEP)
     model = magus.standard_model(saga, character)
     if model is not None:
         left = model.points - spent - learned
@@ -1123,32 +1060,24 @@ def _apprenticeship_budget(saga: Saga, record: Record) -> str:
                 f"[b]{spent} xp and {learned} levels spent, {left} left[/]",
             ]
         )
-    return "\n".join(
-        [
-            f"Apprenticeship: {budget} xp for Arts and Abilities, "
-            f"[b]{spent} spent, {budget - spent} left[/]",
-            f"Spells: {levels} levels, {learned} learned (each at most its Lab "
-            "Total with aura 3)",
-        ]
+    return (
+        f"Apprenticeship: {budget} xp for Arts and Abilities, "
+        f"[b]{spent} spent, {budget - spent} left[/]"
     )
 
 
-def _apprenticeship_rows(saga: Saga, record: Record) -> list[Row]:
-    character = _character(record)
-    return [
-        *xp_rows(saga, character, "apprenticeship", magus.targets(character)),
-        *spell_rows(saga, character, magus.SPELLS_STEP, "Spells"),
-    ]
+def apprenticeship_spell_budget(saga: Saga, character: Character) -> str:
+    levels = magus.level_budget(character, saga)
+    learned = magus.levels_spent(character, magus.SPELLS_STEP)
+    return (
+        f"Spells: {levels} levels, {learned} learned "
+        "(each at most its Lab Total with aura 3)"
+    )
 
 
 PANELS[("character", "apprenticeship")] = Panel(
     _apprenticeship_budget,
-    lambda saga, record: [_learn_spell(saga, record, magus.SPELLS_STEP)],
-    xp_list(
-        "apprenticeship",
-        lambda saga, c: magus.targets(c),
-        rows=_apprenticeship_rows,
-    ),
+    list=xp_list("apprenticeship", lambda saga, c: magus.targets(c)),
 )
 
 
@@ -1206,19 +1135,10 @@ def _gauntlet_budget(saga: Saga, record: Record) -> str:
     return "\n".join(lines)
 
 
-def _gauntlet_rows(saga: Saga, record: Record) -> list[Row]:
-    character = _character(record)
-    return [
-        *xp_rows(saga, character, "gauntlet", magus.gauntlet_targets(character)),
-        *spell_rows(saga, character, magus.GAUNTLET_SPELLS, "Spells"),
-    ]
-
-
 def _gauntlet_actions(saga: Saga, record: Record) -> list[Action]:
     character = _character(record)
     return [
         Action("Years and conditions", lambda: wf.gauntlet_conditions(character)),
-        _learn_spell(saga, record, magus.GAUNTLET_SPELLS),
         *_aging_actions(saga, character),
     ]
 
@@ -1229,7 +1149,6 @@ PANELS[("character", "gauntlet")] = Panel(
     xp_list(
         "gauntlet",
         lambda saga, c: magus.gauntlet_targets(c),
-        rows=_gauntlet_rows,
         add_label="Spend points on xp",
     ),
 )

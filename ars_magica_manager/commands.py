@@ -251,6 +251,8 @@ class Choose:
                 "Show everything"
             )
         names = {f if isinstance(f, str) else f.name for f in self.filters}
+        if self.catalog:
+            names.update(f.name for f in CATALOGS[self.catalog].filters)
         if unknown := sorted(set(self.starts_on) - names):
             raise ValueError(
                 f"{self.title!r}: starts on filters it doesn't offer: {unknown}"

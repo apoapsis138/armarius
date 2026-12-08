@@ -159,7 +159,9 @@ def test_every_worksheet_list_row_has_its_cells():
     saga = everything_saga()
     covenant = creation.add_covenant(saga, "New Keep")
     magus = creation.add_character(saga, "Anselm", "magus", covenant.id)
-    magus.creation_xp.append(CreationXp("childhood", "Brawl", 15))
+    magus.creation_xp.append(
+        CreationXp("childhood", "Living Language: French", 75, "native")
+    )
     lab = creation.add_laboratory(saga, "Cell", 0, covenant.id)
     seen = 0
     for record in (magus, covenant, lab):

@@ -9,7 +9,7 @@ what was typed, and Add an Ability… adds a row.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Protocol
 
 from PySide6.QtCore import QModelIndex, QPersistentModelIndex, Qt
@@ -17,6 +17,7 @@ from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
+    QCheckBox,
     QHBoxLayout,
     QHeaderView,
     QLineEdit,
@@ -30,13 +31,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import seat
+from .. import catalog, seat, spells
 from .. import step_abilities as sa
 from .. import worksheet as ws
 from .. import worksheet_feedback as feedback
 from ..commands import Command, Refuse
-from ..markup import escape
-from ..models import Character, Saga
+from ..forms import worksheet as wf
+from ..markup import PROBLEM_GLYPH, TODO_GLYPH, escape
+from ..models import Character, Saga, Spell
+from ..rules import creation_access as access
+from ..rules import creation_magus as magus
 from ..tables import Table
 from .character_sheet import TextBlock
 from .editing import Run, hint_line
@@ -119,6 +123,7 @@ class Draft:
     and step (Drafts), so a page drawn again (another button's change, a
     step left and come back to) keeps them until Save or Undo changes."""
 
+    spells: sa.SpellChanges = field(default_factory=sa.SpellChanges)
     added: list[str] = field(default_factory=list[str])
     typed: dict[str, int] = field(default_factory=dict[str, int])
     specialties: dict[str, str] = field(default_factory=dict[str, str])
@@ -159,6 +164,7 @@ class AbilitiesTable(QWidget):
         pick: Pick,
         inspect: Callable[[str, str], None],
         meters: Sequence[ShowsMeter] = (),
+        spell_bar: QWidget | None = None,
         budget: Callable[[Character], None] = lambda _after: None,
         drafts: Drafts | None = None,
     ) -> None:
@@ -166,12 +172,15 @@ class AbilitiesTable(QWidget):
         self.saga, self.character, self.step, self.p = saga, character, step, p
         self.run, self.pick, self.inspect = run, pick, inspect
         self.meters = list(meters)
+        self.spell_bar = spell_bar
+        self.spell_budget: TextBlock | None = None
         self.budget = budget
         self.read_only = seat.read_only()
         #: Typed but not saved (Draft), shared with this step's next table.
         self._drafts = drafts if drafts is not None else {}
         self._key = (saga.id, character.id, step)
         draft = self._drafts.setdefault(self._key, Draft())
+        self.spells = draft.spells
         self.added, self.typed, self.specialties = (
             draft.added,
             draft.typed,
@@ -217,10 +226,27 @@ class AbilitiesTable(QWidget):
         add_row.addWidget(_button("Add an Ability…", self._add))
         add_row.addStretch(1)
         column.addLayout(add_row)
+        self._spell_structure: tuple[tuple[str, str], ...] | None = None
+        self.spell_view: QTableView | None = None
+        if self.character.type == "magus" and self.step in sa.SPELL_STEPS:
+            if self.spell_bar is not None:
+                column.addWidget(self.spell_bar)
+                self.spell_budget = TextBlock("", p)
+                column.addWidget(self.spell_budget)
+            column.addWidget(text("Spells", p["label"], serif(LABEL, caps=True)))
+            self.spell_view = QTableView()
+            self._spell_holder = QVBoxLayout()
+            self._spell_holder.addWidget(self.spell_view)
+            column.addLayout(self._spell_holder)
+            add_spell = _button("Add a spell…", self._add_spell)
+            column.addWidget(add_spell, alignment=Qt.AlignmentFlag.AlignLeft)
         foot = QHBoxLayout()
         foot.setContentsMargins(0, XS, 0, 0)
         self.points = TextBlock("", p)
         foot.addWidget(self.points, 1)
+        if self.spell_view is not None:
+            self.points.hide()
+            foot.addStretch(1)
         foot.addWidget(_button("Undo changes", self.undo))
         foot.addWidget(_button("Save", self.save))
         column.addLayout(foot)
@@ -470,6 +496,8 @@ class AbilitiesTable(QWidget):
 
     def _specialty(self, name: str, words: str) -> None:
         self.specialties[name] = words.strip()
+        if self.spell_view is not None:
+            self._moved()
 
     def _changes(self) -> tuple[dict[str, int], dict[str, str]]:
         """What was typed that differs from what is saved."""
@@ -495,11 +523,141 @@ class AbilitiesTable(QWidget):
             assert isinstance(grid, QStandardItemModel)
             for name, (r, first) in self._art_places.items():
                 self._score(grid.item(r, first + self._art_width - 1), name, after)
+        if self.spell_view is not None:
+            draft_saga = replace(
+                self.saga,
+                characters=[
+                    after if c.id == after.id else c for c in self.saga.characters
+                ],
+            )
+            self.spells.apply(draft_saga, after, self.step)
+            self._spell_saga, self._spell_character = draft_saga, after
+            self._show_spells()
         meters = feedback.meters(self.saga, after, self.step)
         for bar, meter in zip(self.meters, meters, strict=False):
             bar.show_meter(meter)
-        self.points.setText(to_html(sa.points_line(meters), self.p))
+        if self.spell_view is None:
+            self.points.setText(to_html(sa.points_line(meters), self.p))
+        if self.spell_budget is not None:
+            self.spell_budget.setText(
+                to_html(ws.apprenticeship_spell_budget(self.saga, after), self.p)
+            )
         self.budget(after)
+
+    def _show_spells(self) -> None:
+        saga, character = self._spell_saga, self._spell_character
+        ledger = sa.SPELL_STEPS[self.step]
+        entries = magus.spell_entries(character, ledger)
+        saved = {
+            x.target for x in magus.spell_entries(self.character, ledger)
+        } - self.spells.removed
+        gild = access.GILD_POOL in access.virtue_xp(character)
+        headers = ["Spell", "Arts", "Level"]
+        if gild:
+            headers.append("Gild points")
+        if not self.read_only:
+            headers.append("Remove")
+        bindings = tuple((entry.target, entry.note) for entry in entries)
+        rows: list[list[str]] = []
+        self._spell_details: list[tuple[str, Spell | None, str]] = []
+        for entry in entries:
+            spell = catalog.find_spell(saga, entry.target)
+            name = spell.name if spell else entry.target
+            status, detail = (
+                magus.spell_assessment(saga, character, spell, entry.xp)
+                if spell
+                else ("warn", "Missing spell")
+            )
+            mark = {"warn": PROBLEM_GLYPH, "advice": TODO_GLYPH}.get(status, "")
+            rows.append(
+                [
+                    escape(name),
+                    spells.arts(spell) if spell else "",
+                    f"{mark} {entry.xp}".strip(),
+                    *([""] if gild else []),
+                    *([""] if not self.read_only else []),
+                ]
+            )
+            self._spell_details.append((name, spell, detail))
+        if self._spell_structure == bindings and self.spell_view is not None:
+            model = self.spell_view.model()
+            assert isinstance(model, QStandardItemModel)
+            for row, cells in enumerate(rows):
+                model.item(row, 2).setText(cells[2])
+            return
+        self._spell_structure = bindings
+        view = table_view(
+            Table(headers, rows, markup=True), self.p, self._inspect_spell
+        )
+        assert self.spell_view is not None
+        self._spell_holder.replaceWidget(self.spell_view, view)
+        self.spell_view.setParent(None)
+        self.spell_view.deleteLater()
+        self.spell_view = view
+        added_index = 0
+        for row, entry in enumerate(entries):
+            index = None if entry.target in saved else added_index
+            if index is not None:
+                added_index += 1
+            if gild:
+                tick = QCheckBox("Use gild")
+                tick.setAccessibleName(
+                    f"Use gild points for {self._spell_details[row][0]}"
+                )
+                tick.setChecked(entry.note == access.GILD_POOL)
+                tick.setEnabled(not self.read_only)
+                tick.toggled.connect(
+                    lambda on, target=entry.target, i=index: self._fund_spell(
+                        target, i, on
+                    )
+                )
+                view.setIndexWidget(view.model().index(row, 3), tick)
+                view.setColumnWidth(
+                    3, max(view.columnWidth(3), tick.sizeHint().width())
+                )
+            if not self.read_only:
+                remove = _button(
+                    "×",
+                    lambda target=entry.target, i=index: self._remove_spell(target, i),
+                )
+                remove.setAccessibleName(f"Remove {self._spell_details[row][0]}")
+                view.setIndexWidget(view.model().index(row, len(headers) - 1), remove)
+
+    def _inspect_spell(self, row: int) -> None:
+        name, spell, detail = self._spell_details[row]
+        description = (
+            spells.detail_text(self._spell_saga, spell) + "\n" if spell else ""
+        )
+        self.inspect(name, description + escape(detail))
+
+    def _fund_spell(self, target: str, index: int | None, gild: bool) -> None:
+        if index is None:
+            self.spells.funding[target] = gild
+        else:
+            spell_id, level, _ = self.spells.added[index]
+            self.spells.added[index] = (spell_id, level, gild)
+        self._moved()
+
+    def _remove_spell(self, target: str, index: int | None) -> None:
+        if index is None:
+            self.spells.removed.add(target)
+        else:
+            self.spells.added.pop(index)
+        self._moved()
+
+    def _add_spell(self) -> None:
+        chosen = self.pick(
+            wf.learn_spell(
+                self._spell_saga,
+                self._spell_character,
+                sa.SPELL_STEPS[self.step],
+                draft=True,
+            )
+        )
+        if isinstance(chosen, tuple):
+            spell_id, level = chosen
+            self.spells.added.append((spell_id, level, False))
+            self._moved()
 
     def _score(self, cell: QStandardItem, name: str, after: Character) -> int:
         """Set `cell` to `name`'s Score, "was → now" in bold if the typing
@@ -527,15 +685,29 @@ class AbilitiesTable(QWidget):
         """Save: the rows typed, as one command (nothing typed: nothing
         to do). Once it is sent the draft is done with; refused, it stays."""
         typed, specialties = self._changes()
-        if not typed and not specialties:
+        if (
+            not typed
+            and not specialties
+            and not (self.spells.added or self.spells.removed or self.spells.funding)
+        ):
             return
-        command = sa.save_command(self.character, self.step, typed, specialties)
+        command = sa.save_command(
+            self.character,
+            self.step,
+            typed,
+            specialties,
+            saga=self.saga,
+            spells=self.spells if self.spell_view is not None else None,
+        )
         if not isinstance(command, Refuse):
             self._drafts.pop(self._key, None)
         self.run(command)
 
     def undo(self) -> None:
         """Undo changes: back to what is saved."""
+        self.spells.added.clear()
+        self.spells.removed.clear()
+        self.spells.funding.clear()
         self.typed.clear()
         self.specialties.clear()
         self.added.clear()

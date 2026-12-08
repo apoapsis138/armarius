@@ -22,10 +22,11 @@ from .arts import FORMS, TECHNIQUES
 from .commands import Act, Form, Picked, Refuse
 from .forms import worksheet as wf
 from .markup import escape, problem
-from .models import Character, CreationXp
+from .models import Character, CreationXp, Saga
 from .rules import creation_later as later
 from .rules import creation_magus as magus
 from .rules import creation_xp as cx
+from .rules.creation_access import GILD_POOL
 from .worksheet import ENTRY_STEPS, GRID_STEPS, target_score
 from .worksheet_feedback import Meter
 
@@ -255,11 +256,36 @@ def save(
                     ability.specialty = None
 
 
+SPELL_STEPS = {"apprenticeship": magus.SPELLS_STEP, "gauntlet": magus.GAUNTLET_SPELLS}
+
+
+@dataclass
+class SpellChanges:
+    added: list[tuple[str, int, bool]] = field(default_factory=list)
+    removed: set[str] = field(default_factory=set)
+    funding: dict[str, bool] = field(default_factory=dict)
+
+    def apply(self, saga: Saga, character: Character, step: str) -> None:
+        ledger = SPELL_STEPS[step]
+        for entry in cx.entries(character, ledger):
+            if entry.target in self.removed:
+                creation.forget_creation_spell(saga, character, entry)
+            elif entry.target in self.funding:
+                entry.note = GILD_POOL if self.funding[entry.target] else ""
+        for spell_id, level, gild in self.added:
+            creation.learn_creation_spell(
+                saga, character, ledger, spell_id, level, pool=GILD_POOL if gild else ""
+            )
+
+
 def save_command(
     character: Character,
     step: str,
     typed: Mapping[str, int],
     specialties: Mapping[str, str],
+    *,
+    saga: Saga | None = None,
+    spells: SpellChanges | None = None,
 ) -> Act | Refuse:
     """The step's Save, as one command; refused if a Specialty is given
     to an Ability the save leaves off the sheet (it has no xp)."""
@@ -273,7 +299,13 @@ def save_command(
             f"{escape(', '.join(lost))}: give it some xp before its Specialty, "
             "or clear the Specialty.",
         )
-    return Act(lambda: save(character, step, typed, specialties))
+
+    def apply() -> None:
+        save(character, step, typed, specialties)
+        if spells is not None and saga is not None:
+            spells.apply(saga, character, step)
+
+    return Act(apply)
 
 
 #: A meter's unit as the points line says it.

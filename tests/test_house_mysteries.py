@@ -25,6 +25,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.rules import (
     casting_virtues,
+    house_magic,
     house_virtue,
     lab_seasons,
     lab_virtues,
@@ -144,10 +145,10 @@ def test_only_an_initiate_learns_a_mysterys_parameters():
         duration="Fire",
         target="Individual",
     )
-    assert lab_seasons._mystery_needed(_magus(), spell) == (
+    assert house_magic.learning_requirement(_magus(), spell) == (
         "Mira can't learn Hearth Ward: Fire Duration needs Faerie Magic."
     )
-    assert lab_seasons._mystery_needed(_magus("vf_faerie_magic"), spell) == ""
+    assert house_magic.learning_requirement(_magus("vf_faerie_magic"), spell) == ""
 
 
 # -- Faerie Magic in the lab ---------------------------------------------------

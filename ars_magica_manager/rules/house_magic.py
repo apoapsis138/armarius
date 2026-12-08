@@ -135,6 +135,35 @@ def missing_qualities(vf_ids: set[str], found: Iterable[str]) -> list[str]:
     return [q for q in found if not any(v in vf_ids for v in QUALITY_VIRTUES[q])]
 
 
+def learning_requirement(
+    magus: Character, spell: Spell, *, inventing: bool = False
+) -> str:
+    """Why the magus can't learn a spell with a Mystery's own parameter
+    (Faerie Magic, Spell Timing, Sensory Magic) he lacks, a Dream Target
+    spell with no Mentem in its Form or requisites (TMRE p. 104), or a
+    Mutantum spell beyond his Virtues (house_magic); "" when he can."""
+    if why := learn_problem(magus, spell, inventing=inventing):
+        return why
+    if spell.target == "Dream" and (
+        why := spell_levels.dream_target_problem(
+            spell.technique, spell.form, spell.requisites
+        )
+    ):
+        return f"{magus.name} can't learn {spell.name}: {why}"
+    needed = spell_levels.virtue_needed(
+        spell_levels.opening_ids(
+            {vf.vf_id for vf in magus.virtues_flaws},
+            learned_road=magus.hermetic.road_magic,
+        ),
+        spell.range,
+        spell.duration,
+        spell.target,
+    )
+    if not needed:
+        return ""
+    return f"{magus.name} can't learn {spell.name}: " + " ".join(needed)
+
+
 def learn_problem(magus: Character, spell: Spell, *, inventing: bool = False) -> str:
     """Why the magus can't learn (or, `inventing`, invent) a Mutantum
     spell; "" when he can. A magus who can't manage one of its qualities

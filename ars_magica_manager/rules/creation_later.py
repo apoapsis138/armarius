@@ -222,7 +222,7 @@ def _virtue_xp_checks(character: Character) -> list[Check]:
     for vf_id, rule in access.virtue_xp(character).items():
         name = access.pool_name(vf_id)
         own = [x for x in entries(character, "virtue") if x.note == vf_id]
-        total = sum(x.xp for x in own)
+        total = access.pool_spent(character, vf_id)
         found.append(
             _check(
                 f"{name}: {rule.xp} xp",

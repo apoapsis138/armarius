@@ -29,7 +29,7 @@ from .. import worksheet as ws
 from .. import worksheet_feedback as feedback
 from ..commands import Command, SectionOps
 from ..forms import worksheet as wf
-from ..markup import escape
+from ..markup import PROBLEM_GLYPH, escape
 from ..models import Character, Saga
 from ..references import Fact
 from ..rules import creation as rules
@@ -116,7 +116,8 @@ class WorksheetPage(QWidget):
         panel = ws.panel_for(record, step.key)
         budget = panel.budget(saga, record)
         bars = [MeterBar(meter, p) for meter in feedback.meters(saga, record, step.key)]
-        shown: list[QWidget] = list(bars)
+        spell_bar = next((bar for bar in bars if bar.meter.unit == "levels"), None)
+        shown: list[QWidget] = [bar for bar in bars if bar is not spell_bar]
         slot = Slot()
         if budget:
             slot.put(budget_view(budget, p))
@@ -139,6 +140,7 @@ class WorksheetPage(QWidget):
                         name, step.title, details
                     ),
                     meters=bars,
+                    spell_bar=spell_bar,
                     budget=lambda after: slot.put(
                         budget_view(panel.budget(saga, after), p)
                     ),
@@ -441,7 +443,7 @@ class MeterBar(QWidget):
         painter.drawText(
             QRectF(track.right() + 12, 0, words_width, whole.height()),
             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
-            meter.words(),
+            f"{PROBLEM_GLYPH} {meter.words()}" if meter.over else meter.words(),
         )
         painter.end()
 

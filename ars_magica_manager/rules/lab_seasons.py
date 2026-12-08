@@ -565,7 +565,9 @@ def _spell_work(
         and any(k.spell_id == spell.id for k in magus.spells_known)
     ):
         return [f"{magus.name} already knows {spell.name}."], None
-    if needed := _mystery_needed(magus, spell, inventing=plan.activity == INVENT):
+    if needed := house_magic.learning_requirement(
+        magus, spell, inventing=plan.activity == INVENT
+    ):
         return [needed], None
     source = catalog.find_spell(
         saga, plan.design.source_spell_id if plan.design else None
@@ -664,33 +666,6 @@ def _spell_work(
     return [], result
 
 
-def _mystery_needed(magus: Character, spell: Spell, *, inventing: bool = False) -> str:
-    """Why the magus can't learn a spell with a Mystery's own parameter
-    (Faerie Magic, Spell Timing, Sensory Magic) he lacks, a Dream Target
-    spell with no Mentem in its Form or requisites (TMRE p. 104), or a
-    Mutantum spell beyond his Virtues (house_magic); "" when he can."""
-    if why := house_magic.learn_problem(magus, spell, inventing=inventing):
-        return why
-    if spell.target == "Dream" and (
-        why := spell_levels.dream_target_problem(
-            spell.technique, spell.form, spell.requisites
-        )
-    ):
-        return f"{magus.name} can't learn {spell.name}: {why}"
-    needed = spell_levels.virtue_needed(
-        spell_levels.opening_ids(
-            {vf.vf_id for vf in magus.virtues_flaws},
-            learned_road=magus.hermetic.road_magic,
-        ),
-        spell.range,
-        spell.duration,
-        spell.target,
-    )
-    if not needed:
-        return ""
-    return f"{magus.name} can't learn {spell.name}: " + " ".join(needed)
-
-
 def teacher_of(saga: Saga, plan: SeasonPlan) -> Character | None:
     return saga.character(plan.teacher_id) if plan.teacher_id else None
 
@@ -736,7 +711,7 @@ def _taught(
             # A General spell is taught at the level the teacher knows it
             # (DE p. 313); one known at no level has none to teach.
             return [general_spells.not_set_reason(spell.name, teacher.name)], None
-        if needed := _mystery_needed(magus, spell):
+        if needed := house_magic.learning_requirement(magus, spell):
             return [needed], None
         technique, form = requisite_arts(magus, spell)
         mine = lab.lab_total(

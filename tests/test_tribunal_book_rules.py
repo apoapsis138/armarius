@@ -564,7 +564,9 @@ def test_gild_trained_is_thirty_on_lore_and_sixty_on_abilities_and_arts():
     assert access.virtue_xp_allows(gild, "Creo")
     assert not access.virtue_xp_allows(lore, "Creo")
     assert "Ignem" in later.virtue_targets(magus, access.GILD_POOL)
-    assert access.pool_name(access.GILD_POOL).endswith("the gild's Abilities and Arts")
+    assert access.pool_name(access.GILD_POOL).endswith(
+        "the gild's Abilities, Arts and spells"
+    )
 
 
 def test_the_rhine_pack_seats_its_magi_in_gilds_and_counts_tremere_sigils_once():

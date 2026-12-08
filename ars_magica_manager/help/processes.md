@@ -836,7 +836,7 @@ Each step is marked by how its checks stand:
 
 A companion may take The Gift, which is free, and then Hermetic Virtues and Flaws. The Definitive Edition says this should be extremely unusual, mainly to play through a magus's apprenticeship, since without magical training The Gift is almost entirely a Flaw (Chapter 3, page 45). So Virtues and Flaws gives that as advice. A Mythic Companion has no Gift, and a grog never has it.
 
-Each step shows its budget and what's left, its list, its checks (each with what the record has), and buttons for its other edits, such as Edit Characteristics, Learn a spell or Buy a specialist. A row's details give a Virtue's or Flaw's rules, or an Ability's or Art's score, any Affinity, its creation cap, every worksheet spend on it and what it covers.
+Each step shows its budget and what's left, its list, its checks (each with what the record has), and buttons for its other edits, such as Edit Characteristics or Buy a specialist. A row's details give a Virtue's or Flaw's rules, or an Ability's or Art's score, any Affinity, its creation cap, every worksheet spend on it and what it covers.
 
 The page's header counts how many steps pass and sums up the checks ("2 warnings, 1 advice", or "all checks pass").
 
@@ -869,7 +869,7 @@ The Ability cap at creation goes by age, 5 under 30. An Affinity with the Abilit
 
 The school's masters' knowledge then caps the subjects it teaches. Its major subjects are capped at the school's limit (a cathedral school's is 6), its minor ones at half of it, rounded up, and a subject it doesn't teach at 0. A cathedral school teaches no Medicine, for one. The subjects are Artes Liberales, Latin, Greek, Hebrew, Theology, Civil and Canon Law, Philosophiae and Medicine. Other Academic Abilities keep only the age cap. Leave the school blank for no school's limits, for a university education, say. An Ability's details show when its cap is the school's.
 
-On Later Life, (Gild) Trained gives two pools (Guardians of the Forests p. 20). One is 30 xp on Order of Hermes Lore, Intrigue and Durenmar Lore. The other is 60 more on General or Arcane Abilities and the Arts suited to the gild. The book lets the 60 buy spells too, a point a level. The worksheet doesn't spend pooled xp on spells yet, so give those levels by hand.
+On Later Life, (Gild) Trained gives two pools (Guardians of the Forests p. 20). One is 30 xp on Order of Hermes Lore, Intrigue and Durenmar Lore. The other is 60 more on General or Arcane Abilities and the Arts suited to the gild. On Apprenticeship or Years past Gauntlet, tick **Use gild** beside an eligible spell to spend from the same 60 points, one point per level.
 
 Specialists bought with Build Points are checked too. Each one's score in the Ability they serve with, and a teacher's Teaching, may be no higher than a new character of their age could have: 5 under 30, 6 to 35, 7 to 40, 8 to 45, 9 after that (DE pp. 180-181, p. 48). One with no Year Born is taken as under 30. A bought teacher can't have The Gift, so can't teach a Hermetic Art. They teach as the magi direct, two seasons a year (DE p. 180). The form for buying a teacher says so.
 
