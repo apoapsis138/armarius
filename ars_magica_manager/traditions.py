@@ -16,6 +16,11 @@ from . import catalog, sourcebooks
 from .models import Ability, Character, Saga, TraditionDef
 from .models.mystery_cults import is_saga_cult
 from .rules import creation_access as access
+from .rules.tradition_seasons import VIRTUE_MEMBERS
+
+SOURCE = (
+    "Ars Magica Definitive Edition pp. 12, 46, 272; Houses of Hermes: Societates p. 103"
+)
 
 #: The sheet ids of a tradition's chapter: its tab, its Arts and Abilities
 #: section (the a / e / d section, see actions.SECTION_VERBS), and the
@@ -122,11 +127,23 @@ def offered(saga: Saga | None) -> list[TraditionDef]:
     return [t for t in in_play(saga) if is_on(saga, t.id)]
 
 
-def joinable(saga: Saga | None, character: Character) -> list[TraditionDef]:
-    """The offered traditions the character can be made a member of at
-    creation: any for a non-magus; for a magus, the Hermetic societies,
-    and House Ex Miscellanea's traditions for one of that House."""
+def joinable(
+    saga: Saga | None, character: Character, *, on_sheet: bool = False
+) -> list[TraditionDef]:
+    """The saga's offered traditions the character can join.
+
+    House traditions and the four Mystery Cult Houses require a magus.
+    The sheet lists all saga-offered traditions for magi. At creation,
+    magi can choose Hermetic societies and, in House Ex Miscellanea,
+    their House's traditions.
+    """
     if character.type != "magus":
+        return [
+            t
+            for t in offered(saga)
+            if t.hermetic != "house" and t.id not in VIRTUE_MEMBERS
+        ]
+    if on_sheet:
         return offered(saga)
     house = character.hermetic.house == EX_MISCELLANEA
     return [

@@ -2777,9 +2777,10 @@ A sahir may have another summoning art in place of Sihr: (Faerie) Summoning, as 
 
 **You type:** **Add** adds one of the tradition's Arts or Abilities,
 **Edit** sets its XP and Specialty, and **Delete** deletes it. The
-**Traditions** button in the Abilities chapter chooses the traditions the
-character belongs to. Only those the saga offers are listed (see
-[Traditions Offered](help:section-traditions)).
+**Traditions** button in the Abilities chapter lists the traditions the
+character can join from [Traditions Offered](help:section-traditions), plus
+any they already belong to so they can leave them. A magus's sheet lists all
+traditions the saga offers.
 
 Ticking a tradition the character didn't belong to joins it. The Virtues and Social Status its members need are added, and a note says what was added. Leaving a tradition takes nothing away, and its Arts and Abilities move back among the character's Abilities.
 

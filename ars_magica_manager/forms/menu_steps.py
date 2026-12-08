@@ -584,10 +584,11 @@ TRADITION_KEY = "tradition-"
 
 def character_traditions_fields(saga: Saga, character: Character) -> list[DialogField]:
     """A tick for each tradition the character could belong to: those the
-    saga offers, and any they already belong to."""
-    choices = traditions.offered(saga) + [
-        t for t in traditions.of(character) if not traditions.is_on(saga, t.id)
-    ]
+    character can join, and those already held."""
+    choices = {t.id: t for t in traditions.joinable(saga, character, on_sheet=True)}
+    choices.update(
+        (t.id, t) for t in traditions.of(character) if t.id in character.traditions
+    )
     return [
         *_sihr_realm_field(character),
         *(
@@ -597,7 +598,7 @@ def character_traditions_fields(saga: Saga, character: Character) -> list[Dialog
                 "check",
                 t.id in character.traditions,
             )
-            for t in choices
+            for t in choices.values()
         ),
     ]
 

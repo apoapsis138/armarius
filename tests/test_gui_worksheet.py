@@ -376,3 +376,39 @@ def test_a_companion_joins_a_tradition_and_gains_its_training_step(app):
     assert saved is not None
     assert saved.traditions == ["trad_vitkir"]
     assert "Fehu" in {a.name for a in saved.abilities}
+
+
+def test_a_companions_tradition_pickers_leave_out_house_criamon(app):
+    saga = _sample_saga_with_covenant()
+    offer_only(saga, "trad_vitkir", "trad_criamon_mysteries")
+    character = _new_companion(saga)
+    window = _window(saga)
+    window.show_character(character.id)
+    sheet = window.page()
+    assert isinstance(sheet, CharacterSheet)
+    sheet.codex.open_chapter("Abilities")
+    asked = answering(window, None)
+    section_buttons(sheet, "Abilities")["Traditions"].click()
+    (form,) = asked
+    assert isinstance(form, FieldsDialog)
+    assert "tradition-trad_vitkir" in form.inputs
+    assert "tradition-trad_criamon_mysteries" not in form.inputs
+
+    _open_worksheet(window)
+    asked = answering(window, "Vitkir")
+    _press(_worksheet(window), "Choose tradition")
+    (picker,) = asked
+    assert isinstance(picker, ChooseDialog)
+    assert [choice.label for choice in picker.choices] == ["Vitkir"]
+
+
+def test_a_companion_with_no_joinable_traditions_has_no_traditions_button(app):
+    saga = _sample_saga_with_covenant()
+    offer_only(saga, "trad_criamon_mysteries")
+    character = _new_companion(saga)
+    window = _window(saga)
+    window.show_character(character.id)
+    sheet = window.page()
+    assert isinstance(sheet, CharacterSheet)
+    sheet.codex.open_chapter("Abilities")
+    assert "Traditions" not in section_buttons(sheet, "Abilities")
