@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any
 
 import shiboken6
-from PySide6.QtCore import QEvent, QObject, QSize, Qt
+from PySide6.QtCore import QEvent, QObject, QSignalBlocker, QSize, Qt
 from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QKeyEvent, QResizeEvent
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -909,8 +909,13 @@ class ChooseDialog(FormWindow):
         others: Callable[[], list[Choice]] | None = None,
         step: Choose | None = None,
         memory: PickerMemory | None = None,
+        ask: Ask | None = None,
     ) -> None:
         super().__init__(title, p, "Choose", parent)
+        if ask is not None:
+            self.ask = ask
+        self.batch = step.batch if step is not None else None
+        self._ticks: list[tuple[int, Any]] = []
         #: The entries Show everything adds, worked out once.
         self.not_offered = others() if others is not None else []
         self.filters = bar(step, choices, self.not_offered) if step is not None else ()
@@ -961,7 +966,7 @@ class ChooseDialog(FormWindow):
         self.empty = text(plain(empty), p["dim"], serif(VALUE, italic=True))
         self.column.addWidget(self.empty)
         self.list.currentRowChanged.connect(self._show)
-        self.list.itemDoubleClicked.connect(lambda _item: self.try_save())
+        self._picker_controls()
         self.save.clicked.connect(self.try_save)
         self.finish()
         self._list_first(step, choices, memory)
@@ -969,6 +974,84 @@ class ChooseDialog(FormWindow):
         # Typing starts at once: the search box, not the title bar's button.
         self.search.setFocus()
         self.search.installEventFilter(self)
+
+    def _picker_controls(self) -> None:
+        if self.batch is None:
+            self.list.itemDoubleClicked.connect(lambda _item: self.try_save())
+            return
+        self._batch_summary = QLabel()
+        self._batch_summary.setFont(serif(VALUE))
+        self._batch_summary.setTextFormat(Qt.TextFormat.RichText)
+        self._batch_summary.setWordWrap(True)
+        self._batch_summary.setAlignment(Qt.AlignmentFlag.AlignTop)
+        foot = QScrollArea()
+        foot.setWidgetResizable(True)
+        foot.setWidget(self._batch_summary)
+        foot.setFixedHeight(111)
+        self.column.addWidget(foot)
+        self.list.itemChanged.connect(self._tick)
+        self._show_batch()
+
+    def _show_batch(self) -> None:
+        assert self.batch is not None
+        preview = self.batch.preview(self._picked_values())
+        words = (
+            f"[$text-error]{preview.why}[/]" if isinstance(preview, Refuse) else preview
+        )
+        self._batch_summary.setText(to_html(words, self.p))
+        self.save.setText(f"Add {len(self._ticks)}")
+        self.save.setEnabled(bool(self._ticks) and not isinstance(preview, Refuse))
+        self._show_repeat(self._highlighted())
+
+    def _picked_values(self) -> list[Any]:
+        return [value for _, value in self._ticks]
+
+    def _ticked(self, choice: Choice) -> bool:
+        return any(key == id(choice) for key, _ in self._ticks)
+
+    def _tick(self, item: QListWidgetItem) -> None:
+        choice = self._choice_at(item)
+        if self.batch is None or choice is None:
+            return
+        checked = item.checkState() == Qt.CheckState.Checked
+        if checked == self._ticked(choice):
+            return
+        if checked:
+            if not self._prepare_tick(choice):
+                with QSignalBlocker(self.list):
+                    item.setCheckState(Qt.CheckState.Unchecked)
+        else:
+            self.error.hide()
+            self._ticks = [
+                (key, value) for key, value in self._ticks if key != id(choice)
+            ]
+        self._show_batch()
+
+    def _prepare_tick(self, choice: Choice) -> bool:
+        assert self.batch is not None
+        self.error.hide()
+        outcome = drive(
+            self.batch.prepare(choice.value, self._picked_values()),
+            lambda step: ask_question(step, self.p, self, self.ask, memory=self.memory),
+        )
+        if isinstance(outcome, Finished) and isinstance(outcome.end, Picked):
+            self._ticks.append((id(choice), outcome.end.value))
+            return True
+        if isinstance(outcome, Refuse):
+            self.refuse(outcome.why)
+        return False
+
+    def _repeat_tick(self) -> None:
+        if (choice := self._highlighted()) is not None and self._prepare_tick(choice):
+            self._show_batch()
+
+    def _show_repeat(self, choice: Choice | None) -> None:
+        if self.batch is not None:
+            self.repeat.setVisible(
+                choice is not None
+                and self._ticked(choice)
+                and self.batch.repeatable(choice.value)
+            )
 
     def _list_first(
         self, step: Choose | None, choices: list[Choice], memory: PickerMemory | None
@@ -1041,7 +1124,14 @@ class ChooseDialog(FormWindow):
         beside = QVBoxLayout(details)
         beside.setContentsMargins(0, 0, 0, 0)
         beside.addWidget(scroll, 1)
-        beside.addWidget(self.read_button, 0, Qt.AlignmentFlag.AlignLeft)
+        buttons = QHBoxLayout()
+        buttons.addWidget(self.read_button)
+        if self.batch is not None:
+            self.repeat = edit_button("Tick another copy", p, self._repeat_tick, "add")
+            self.repeat.hide()
+            buttons.addWidget(self.repeat)
+        buttons.addStretch(1)
+        beside.addLayout(buttons)
         return details
 
     def _make_list(self) -> QListWidget:
@@ -1158,6 +1248,12 @@ class ChooseDialog(FormWindow):
             heading_now = under
             item = QListWidgetItem(plain(choice.label))
             item.setData(Qt.ItemDataRole.UserRole, index)
+            if self.batch is not None and index not in self._extra:
+                item.setCheckState(
+                    Qt.CheckState.Checked
+                    if self._ticked(choice)
+                    else Qt.CheckState.Unchecked
+                )
             if choice.action:
                 font = QFont(self.list.font())
                 font.setItalic(True)
@@ -1238,6 +1334,7 @@ class ChooseDialog(FormWindow):
         choice = self._choice_at(item) if item is not None else None
         self.details.setText(to_html(choice.detail, self.p) if choice else "")
         self.read_button.setEnabled(choice is not None and choice.read is not None)
+        self._show_repeat(choice)
 
     def read_in_full(self) -> None:
         """The highlighted entry's page, in the window a shown Handout
@@ -1256,6 +1353,11 @@ class ChooseDialog(FormWindow):
         self.list.setCurrentRow(rows[self.shown().index(label)])
 
     def try_save(self) -> None:
+        if self.batch is not None:
+            if self.save.isEnabled():
+                self.chosen = self._picked_values()
+                self.accept()
+            return
         choice = self._highlighted()
         if choice is None:
             self.refuse("Choose one first.")
@@ -1742,6 +1844,7 @@ def step_dialog(
             others=step.others,
             step=step,
             memory=memory,
+            ask=ask,
         )
     return ConfirmDialog(
         step.question,

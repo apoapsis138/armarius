@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager import commands, creation, form_spec
+from ars_magica_manager import commands, creation, form_spec, worksheet
 from ars_magica_manager import covenant_templates as templates
 from ars_magica_manager import covenants as cov_rules
 from ars_magica_manager.arts import ART_DESCRIPTIONS
@@ -83,6 +83,41 @@ def _saga(*characters: Character) -> Saga:
         covenants=[Covenant(id="cov", saga_id="s", name="Keep", in_creation=True)],
         characters=list(characters),
     )
+
+
+def test_batch_virtues_preview_matches_worksheet_after_one_add():
+    character = _companion()
+    saga = _saga(character)
+    chooser = worksheet.batch_virtues_flaws(saga, character, "Virtue")
+    assert isinstance(chooser, commands.Choose) and chooser.batch is not None
+    picks = []
+    for name in ("Improved Characteristics", "Tough"):
+        choice = next(c for c in chooser.choices() if c.label.startswith(name))
+        picked = chooser.batch.prepare(choice.value, picks)
+        assert isinstance(picked, commands.Picked)
+        picks.append(picked.value)
+
+    preview = chooser.batch.preview(picks)
+    assert isinstance(preview, str)
+    preview = plain(preview)
+    assert "Virtue points balance Flaw points" in preview
+    assert "✘" in preview
+    assert not character.virtues_flaws
+    assert commands.drive(chooser, lambda _: commands.CANCELLED) == commands.CANCELLED
+    assert not character.virtues_flaws
+
+    assert commands.saves(commands.drive(chooser, lambda _: picks))
+    assert [vf.vf_id for vf in character.virtues_flaws] == [
+        "vf_improved_characteristics",
+        "vf_tough",
+    ]
+    warnings = [
+        check
+        for check in rules.checks(saga, character, "virtues_flaws")
+        if check.status in ("warn", "advice")
+    ]
+    for warning in warnings:
+        assert plain(worksheet.check_lines([warning])) in preview
 
 
 # -- spending a step's xp --

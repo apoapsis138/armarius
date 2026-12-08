@@ -13,6 +13,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, click, section_buttons
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView, QWidget
 from sagas import _sample_saga_with_covenant
@@ -41,7 +42,7 @@ from ars_magica_manager.gui.worksheet import (
     step_mark,
 )
 from ars_magica_manager.markup import aligned
-from ars_magica_manager.models import ScoredTrait, VirtueFlawInstance
+from ars_magica_manager.models import CreationXp, ScoredTrait, VirtueFlawInstance
 from ars_magica_manager.style import fonts
 from ars_magica_manager.worksheet_feedback import Meter
 
@@ -312,7 +313,160 @@ def test_a_rows_verbs_are_greyed_out_where_they_cant_act(app):
     assert section_buttons(page, "Early Childhood")["Change its xp"].isEnabled()
     # The Virtues step has no Edit: its rows are only removed.
     page.open_step("virtues_flaws")
-    assert "Edit" not in section_buttons(page, "Virtues and Flaws")
+    for title in ("Virtues", "Flaws"):
+        assert "Edit" not in section_buttons(page, title)
+
+
+def test_worksheet_chooser_ticks_two_virtues_and_keeps_their_choices(app):
+    saga = _sample_saga_with_covenant()
+    character = _new_companion(saga)
+    character.virtues_flaws = []
+    window = _window(saga)
+    window.open_worksheet(character.id)
+    page = _worksheet(window)
+    page.open_step("virtues_flaws")
+
+    def tick_two(dialog: ChooseDialog) -> None:
+        for word in ("Educated", "Tough"):
+            dialog.search.setText(word)
+            dialog.choose(
+                next(label for label in dialog.shown() if label.startswith(word))
+            )
+            dialog.list.currentItem().setCheckState(Qt.CheckState.Checked)
+        assert dialog.save.text() == "Add 2"
+        assert any(
+            "Virtue points balance Flaw points" in label.text()
+            for label in dialog.findChildren(QLabel)
+        )
+        dialog.save.click()
+
+    asked = answering(window, tick_two, {"school": "cathedral school"})
+    _press(page, "Add Virtues…")
+    assert isinstance(asked[1], FieldsDialog)
+    saved = storage.load_saga(saga.id).character(character.id)
+    assert saved is not None
+    assert [vf.vf_id for vf in saved.virtues_flaws] == ["vf_educated", "vf_tough"]
+    assert saved.virtues_flaws[0].params == {"school": "cathedral school"}
+
+
+def test_worksheet_has_two_tables_and_warns_about_xp_on_removal(app):
+    saga = _sample_saga_with_covenant()
+    character = _new_companion(saga)
+    character.virtues_flaws = [VirtueFlawInstance("vf_second_sight")]
+    creation.spend_creation_xp(character, CreationXp("later_life", "Second Sight", 10))
+    window = _window(saga)
+    window.open_worksheet(character.id)
+    page = _worksheet(window)
+    page.open_step("virtues_flaws")
+    assert "Add Virtues…" in section_buttons(page, "Virtues")
+    assert "Add Flaws…" in section_buttons(page, "Flaws")
+    asked = answering(window, True)
+    remove = next(
+        button
+        for button in page.findChildren(QPushButton)
+        if button.accessibleName() == "Remove Second Sight"
+    )
+    remove.click()
+    assert isinstance(asked[0], ConfirmDialog)
+    assert any("10 xp" in label.text() for label in asked[0].findChildren(QLabel))
+    saved = storage.load_saga(saga.id).character(character.id)
+    assert saved is not None and not saved.virtues_flaws
+    assert creation.target_xp(saved, "Second Sight") == 10
+
+
+def test_batch_keeps_the_chooser_open_when_a_required_pick_is_unticked(app):
+    saga = _sample_saga_with_covenant()
+    character = _new_companion(saga)
+    character.characteristics.strength = 2
+    character.characteristics.stamina = 3
+    window = _window(saga)
+    window.open_worksheet(character.id)
+    page = _worksheet(window)
+    page.open_step("virtues_flaws")
+
+    def tick(dialog: ChooseDialog, words: str, state: Qt.CheckState) -> None:
+        dialog.search.setText(words)
+        dialog.choose(
+            next(label for label in dialog.shown() if label.startswith(words))
+        )
+        dialog.list.currentItem().setCheckState(state)
+
+    def try_batch(dialog: ChooseDialog) -> None:
+        tick(dialog, "Giant Blood", Qt.CheckState.Checked)
+        tick(dialog, "Great (Characteristic)", Qt.CheckState.Checked)
+        assert dialog.save.text() == "Add 2" and dialog.save.isEnabled()
+        dialog.repeat.click()
+        assert dialog.save.text() == "Add 3" and dialog.save.isEnabled()
+        tick(dialog, "Giant Blood", Qt.CheckState.Unchecked)
+        assert dialog.save.text() == "Add 2" and not dialog.save.isEnabled()
+        assert any(
+            "needs Strength at +3" in label.text()
+            for label in dialog.findChildren(QLabel)
+        )
+        dialog.reject()
+
+    asked = answering(
+        window, try_batch, {"characteristic": "strength"}, {"characteristic": "stamina"}
+    )
+    _press(page, "Add Virtues…")
+    assert len(asked) == 3
+    saved = storage.load_saga(saga.id).character(character.id)
+    assert saved is not None and saved.virtues_flaws == character.virtues_flaws
+
+
+def test_worksheet_can_add_a_grogs_flaws_with_advice_and_a_broken_limit(app):
+    saga = _sample_saga_with_covenant()
+    grog = _new_companion(saga)
+    grog.type = "grog"
+    grog.virtues_flaws = []
+    window = _window(saga)
+    window.open_worksheet(grog.id)
+    page = _worksheet(window)
+    page.open_step("virtues_flaws")
+
+    def tick_flaws(dialog: ChooseDialog) -> None:
+        for word in ("Mentor", "Clumsy", "Overconfident", "Weak Characteristics"):
+            dialog.search.setText(word)
+            dialog.choose(
+                next(label for label in dialog.shown() if label.startswith(word))
+            )
+            dialog.list.currentItem().setCheckState(Qt.CheckState.Checked)
+        assert dialog.save.text() == "Add 4"
+        footer = next(
+            label.text()
+            for label in dialog.findChildren(QLabel)
+            if "A grog should have no Story Flaws" in label.text()
+        )
+        assert "☞" in footer and "✘" in footer and "At most 3 Flaw points" in footer
+
+    answering(window, tick_flaws, {})
+    _press(page, "Add Flaws…")
+    saved = storage.load_saga(saga.id).character(grog.id)
+    assert saved is not None
+    assert len(saved.virtues_flaws) == 4
+
+
+def test_free_house_virtue_fits_the_worksheet_with_no_remove_button(app):
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    magus.in_creation = True
+    magus.hermetic.house = "house_flambeau"
+    magus.virtues_flaws = [VirtueFlawInstance("vf_puissant_art", {"art": "ignem"})]
+    window = _window(saga)
+    window.resize(1366, 768)
+    window.show()
+    window.open_worksheet(magus.id)
+    page = _worksheet(window)
+    page.open_step("virtues_flaws")
+    QApplication.processEvents()
+    table = next(
+        v for v in page.findChildren(QTableView) if v.accessibleName() == "Virtues"
+    )
+    model = table.model()
+    assert model.index(0, 0).data() == "Puissant Ignem"
+    assert model.index(0, 3).data() == "free"
+    assert table.indexWidget(model.index(0, 4)) is None
+    assert table.horizontalScrollBar().maximum() == 0
 
 
 def test_a_new_covenant_buys_a_vis_source_with_its_build_points(app):

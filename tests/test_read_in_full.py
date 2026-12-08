@@ -55,7 +55,9 @@ def test_the_creation_worksheet_shows_a_long_virtues_whole_text() -> None:
     magus = _magus(LONG_VF)
     saga = Saga(id="s", name="Saga", characters=[magus])
 
-    details = [plain(row.details) for row in worksheet._virtue_rows(saga, magus)]
+    details = [
+        plain(row.details) for row in worksheet.virtue_flaw_rows(saga, magus, "Virtue")
+    ]
 
     assert any(entry.description[:60] in d for d in details)
     assert not any("Read in full" in d for d in details)

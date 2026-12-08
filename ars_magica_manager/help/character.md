@@ -3101,6 +3101,19 @@ The Cradle and the Crescent pp. 44-45.
 The character's Virtues and Flaws, side by side, each a card. Clicking one
 shows its effects and rules text in the inspector.
 
+On the Creation Worksheet, **Add Virtues…** and **Add Flaws…** open a catalog
+where you can tick several entries. Fill in each entry's Choice when asked.
+The foot lists the ticks, the running points, and the same checks as the
+worksheet. ✘ marks a broken rule and ☞ marks advice. **Add** shows how many
+entries it will keep and saves them together even when the worksheet shows
+a warning. Cancel closes the chooser and discards all its ticks.
+For an entry that allows repeats, select its ticked row and use **Tick
+another copy**. Unticking the row drops its queued copies.
+Each worksheet table shows name, tier, type, and points. Click a row to read
+its rules in the inspector. Use **×** to remove an entry. Free entries have
+no remove button. When a Virtue grants an Ability with xp, the confirmation
+names the xp that stays on the character.
+
 **You type:** what some of them name. You pick each Virtue or Flaw from the catalog, and choose what it names from a list, such as Puissant's Ability, Affinity's Art or a Great Characteristic's Characteristic. A Flaw such as Fear, Dependent or True Love asks what it is, which you may leave blank. That is typed, and the card shows it as you typed it, as in "Fear (spiders)"; Edit can change it or clear it. A pack's characters name only what each catalog entry asks for.
 
 **The app works out:** the points each side comes to, in the section titles, coloured by whether the two sides balance (Ars Magica Definitive Edition, Chapter 4: Virtues and Flaws). It also works out each one's effects on the rest of the sheet. Taking Animal Healer adds 5 xp to Animal Healing, score 1, on top of any already bought, and removing it takes them back (Hedge Magic RE p. 35).

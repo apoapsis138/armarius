@@ -15,7 +15,7 @@ Feature Virtue takes its Feature too.
 from __future__ import annotations
 
 import copy
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from functools import partial
 from typing import Any
@@ -26,6 +26,7 @@ from .. import laboratories as lab_rules
 from .. import sheet_text as st
 from ..arts import ARTS, FORMS, TECHNIQUES
 from ..commands import (
+    BatchPick,
     Choice,
     Choose,
     Command,
@@ -712,6 +713,71 @@ def choose_virtue_flaw(
         kind=PickerKind.CATALOG,
         picker="choose_virtue",
         catalog="virtues_flaws",
+    )
+
+
+def choose_virtue_flaws(
+    saga: Saga,
+    character: Character,
+    side: str,
+    summarize: Callable[[Character, Sequence[VirtueFlawInstance]], str],
+    *,
+    picker: str,
+) -> Choose:
+    """Gather completed Choices and apply them together on the worksheet."""
+    current = _Adder(saga, character, side)
+    by_id = catalog.load_virtue_flaw_catalog_by_id()
+    title = f"Add {ADD_THINGS[side]}"
+
+    def project(picks: Sequence[VirtueFlawInstance]) -> Character | Refuse:
+        after = copy.deepcopy(character)
+        for instance in picks:
+            entry = by_id.get(instance.vf_id)
+            if entry is None or entry.side != side:
+                return Refuse(title, "This entry is no longer in the list.")
+            adder = _Adder(saga, after, side)
+            why = adder.chooser.refusal(entry) or adder.refusal(entry, instance.params)
+            if why:
+                return Refuse(escape(entry.name), escape(why))
+            adder.add(entry, instance.params)
+        return after
+
+    def prepare(
+        entry: VirtueFlawDef, picks: Sequence[VirtueFlawInstance]
+    ) -> Command | Picked:
+        after = project(picks)
+        if isinstance(after, Refuse):
+            return after
+        adder = _Adder(saga, after, side)
+        if why := adder.chooser.refusal(entry):
+            return Refuse(escape(entry.name), escape(why))
+        return adder.picked(entry)
+
+    def preview(picks: Sequence[VirtueFlawInstance]) -> str | Refuse:
+        after = project(picks)
+        return after if isinstance(after, Refuse) else summarize(after, picks)
+
+    def apply(picks: Sequence[VirtueFlawInstance]) -> Refuse | None:
+        if not picks:
+            return Refuse(title, "Tick at least one entry.")
+        after = project(picks)
+        if isinstance(after, Refuse):
+            return after
+        for instance in picks:
+            current.add(by_id[instance.vf_id], dict(instance.params))
+        return None
+
+    return Choose(
+        title,
+        lambda: [virtue_flaw_choice(entry) for entry in current.offered()],
+        apply,
+        empty=NONE_LEFT[side],
+        others=current.others,
+        things=ADD_THINGS[side],
+        kind=PickerKind.CATALOG,
+        picker=picker,
+        catalog="virtues_flaws",
+        batch=BatchPick(prepare, preview, lambda entry: entry.repeatable),
     )
 
 

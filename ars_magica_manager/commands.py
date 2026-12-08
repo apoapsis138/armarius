@@ -169,6 +169,19 @@ class PickerKind(Enum):
 
 
 @dataclass(frozen=True)
+class BatchPick:
+    """Prepare a tick without saving it and describe the current draft.
+
+    The picker collects the resulting Picked values and passes them in
+    order to Choose.apply once the user accepts.
+    """
+
+    prepare: Callable[[Any, Sequence[Any]], Command | Picked]
+    preview: Callable[[Sequence[Any]], str | Refuse]
+    repeatable: Callable[[Any], bool]
+
+
+@dataclass(frozen=True)
 class Choose:
     """A list to choose one entry from, searchable; `apply` gets the
     chosen entry's value. `others` are the entries not offered (from a
@@ -223,6 +236,7 @@ class Choose:
     #: remembers: where the form knows better (who takes part in an Aegis
     #: starts on its covenant). A value no entry has is any.
     starts_on: dict[str, Any] = field(default_factory=dict, kw_only=True)
+    batch: BatchPick | None = field(default=None, kw_only=True)
 
     def __post_init__(self) -> None:
         if (self.kind is PickerKind.CATALOG) != bool(self.catalog):
