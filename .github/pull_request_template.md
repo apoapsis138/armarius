@@ -4,17 +4,28 @@
 
 ## Evidence
 
-<!-- Before and after: what it did, what it does now, and how that was seen (a test, a probe's screen text, a screenshot). -->
+<!-- Keep the bullet as it is laid out: **Before:**, then **After:** on the next line, indented two spaces, in the same bullet (not a table, not two bullets). Say how the after was seen: a test, a probe's screen text, a screenshot. Further bullets for tests, probes or timings go below it. -->
+
+- **Before:** <what it did, or the test that failed>
+  **After:** <what it does now, and how that was seen>
 
 ## Merge Danger
 
-<!-- One-way or two-way door (can it be undone by a revert?), and the blast radius: which saves, screens, packs or seats it touches. -->
+<!-- Keep the four paragraphs, with the blank lines between them. **Door:** says only one-way or two-way: two-way when a revert puts everything back, one-way when it can't (a saved field renamed, a pack's ids changed). **Blast Radius:** is one word. The detail goes in the paragraph after each. -->
+
+**Door:** <one-way or two-way>
+
+<what a revert puts back, and anything it doesn't>
+
+**Blast Radius:** <one word>
+
+<which saves, screens, packs or seats it touches>
 
 ## Armarius
 
 ### Story
 
-<!-- STORY-n, or each story the change covers, one per line. -->
+<!-- STORY-n, or each story the change covers, one per line; then "Fixes #n" for each issue it fixes. -->
 
 ### Pattern
 
@@ -34,4 +45,4 @@
 
 ### Checks
 
-<!-- story_check --full: N passed; anything else run. -->
+<!-- `story_check --full`: N passed, N skipped; then anything else run. -->

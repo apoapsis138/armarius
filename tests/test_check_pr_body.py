@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -36,12 +37,19 @@ flowchart LR
 
 ## Evidence
 
-Before: the Trait never moved. After: a won Hubris roll adds one point.
+- **Before:** the Trait never moved.
+  **After:** a won Hubris roll adds one point.
+- A test rolls Hubris and sees the point.
 
 ## Merge Danger
 
-Two-way door: the rule is one function, easily reverted. Blast radius: the
-character sheet's Personality section.
+**Door:** two-way
+
+The rule is one function, easily reverted.
+
+**Blast Radius:** sheet
+
+The character sheet's Personality section.
 
 ## Armarius
 
@@ -260,6 +268,116 @@ def test_problems_name_their_line():
     assert found == [
         f"line {line}: first person: 'I' (describe the change, not who made it)"
     ]
+
+
+PAIR = "- **Before:** the Trait never moved.\n  **After:** a won Hubris roll adds one point.\n"
+
+
+@pytest.mark.parametrize(
+    ("evidence", "problem"),
+    [
+        ("Before: it never moved. After: it does.", "Evidence: no **Before:** line"),
+        ("- **Before:** it never moved.", "Evidence: **After:** must follow"),
+        (
+            "- **Before:** it never moved.\n- **After:** it does.",
+            "Evidence: **After:** must follow",
+        ),
+        (
+            "- **Before:** it never moved.\n\n  **After:** it does.",
+            "Evidence: **After:** must follow",
+        ),
+        (
+            "| Before | After |\n| --- | --- |\n| old | new |",
+            "Evidence: no **Before:** line",
+        ),
+    ],
+)
+def test_evidence_needs_a_paired_before_and_after(evidence: str, problem: str):
+    body = GOOD.replace(PAIR, evidence + "\n", 1)
+    assert any(problem in p for p in check.problems(body))
+
+
+def test_after_may_sit_on_the_before_line_or_the_next():
+    one_line = "- **Before:** it never moved. **After:** it does.\n"
+    assert check.problems(GOOD.replace(PAIR, one_line, 1)) == []
+
+
+DOOR = "**Door:** two-way\n"
+RADIUS = "**Blast Radius:** sheet\n"
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "problem"),
+    [
+        (DOOR, "Two-way door.\n", "Merge Danger: no **Door:** line"),
+        (DOOR, "**Door** Two-way.\n", "Merge Danger: no **Door:** line"),
+        (DOOR, "**Door:** two-way, easily\n", "**Door:** is one-way or two-way"),
+        (DOOR, "**Door:** <one-way or two-way>\n", "**Door:** is one-way or two-way"),
+        (RADIUS, "Blast radius: the sheet.\n", "Merge Danger: no **Blast Radius:**"),
+        (RADIUS, "**Blast Radius:** the sheet\n", "**Blast Radius:** is one word"),
+    ],
+)
+def test_merge_danger_needs_a_door_and_a_one_word_blast_radius(
+    old: str, new: str, problem: str
+):
+    assert any(problem in p for p in check.problems(GOOD.replace(old, new, 1)))
+
+
+@pytest.mark.parametrize("door", ["One-way", "two-way", "**Door:** two-way."])
+def test_the_door_verdict_ignores_case_and_a_full_stop(door: str):
+    verdict = door if door.startswith("**") else f"**Door:** {door}"
+    assert check.problems(GOOD.replace(DOOR, verdict + "\n", 1)) == []
+
+
+def test_door_and_blast_radius_each_stand_in_their_own_paragraph():
+    run_on = GOOD.replace(
+        "**Door:** two-way\n\nThe rule is one function, easily reverted.\n\n",
+        "**Door:** two-way\n",
+        1,
+    )
+    assert any("own paragraph" in p for p in check.problems(run_on))
+
+
+@pytest.mark.parametrize("word", ["None", "n/a"])
+def test_evidence_and_merge_danger_may_say_none(word: str):
+    body = GOOD.replace(PAIR + "- A test rolls Hubris and sees the point.\n", word, 1)
+    start = body.index("## Merge Danger\n") + len("## Merge Danger\n")
+    end = body.index("## Armarius")
+    body = body[:start] + f"\n{word}\n\n" + body[end:]
+    assert check.problems(body) == []
+
+
+@pytest.mark.parametrize(
+    "line", ["The <one word> detail.", "**After:** <what it does now>"]
+)
+def test_a_placeholder_left_in_fails(line: str):
+    assert any("placeholder" in p for p in check.problems(_with(line)))
+
+
+@pytest.mark.parametrize(
+    "text", ["`<one word>` in code.", "Press <Enter>.", "x < y and y > z."]
+)
+def test_angle_brackets_that_are_not_placeholders_pass(text: str):
+    assert check.problems(_with(text)) == []
+
+
+def test_the_template_filled_in_passes():
+    template = (ROOT / ".github" / "pull_request_template.md").read_text(
+        encoding="utf-8"
+    )
+    unfilled = check.problems(template)
+    assert any("placeholder" in p for p in unfilled)
+    filled = template.replace("<one-way or two-way>", "two-way").replace(
+        "<one word>", "sheet"
+    )
+    filled = re.sub(r"<[a-z][^<>\n]*>", "Filled in.", filled)
+    filled = re.sub(
+        r"(### \w+\n\n<!--.*?-->\n)", r"\1\nNone\n", filled, flags=re.DOTALL
+    )
+    filled = re.sub(
+        r"(## Summary\n\n<!--.*?-->\n)", r"\1\nA change.\n", filled, flags=re.DOTALL
+    )
+    assert check.problems(filled) == []
 
 
 def _run(

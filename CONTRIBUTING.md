@@ -251,12 +251,15 @@ apply; never leave one empty.
 - **Summary**: what the change does, in a few sentences, with the smallest
   diagram that shows it (a mermaid flowchart, a before/after table), or
   none when words are enough.
-- **Evidence**: before and after. What it did, what it does now, and how
-  that was seen: a test, a probe's screen text, a screenshot.
-- **Merge Danger**: is it a one-way door (a saved field renamed, a pack's
-  ids changed: a revert won't undo it) or a two-way door (a revert puts
-  everything back)? And its blast radius: which saves, screens, packs or
-  seats it touches.
+- **Evidence**: before and after, as the template lays them out: a bullet
+  with `**Before:**`, and `**After:**` on the next line, indented in the
+  same bullet. What it did, what it does now, and how that was seen: a
+  test, a probe's screen text, a screenshot. Further bullets may follow.
+- **Merge Danger**: a `**Door:**` paragraph saying only one-way (a saved
+  field renamed, a pack's ids changed: a revert won't undo it) or two-way
+  (a revert puts everything back), then a `**Blast Radius:**` paragraph of
+  one word, each followed by a paragraph of detail: what a revert puts
+  back, and which saves, screens, packs or seats it touches.
 - **Story** (STORY-n, or each story the change covers, and `fixes #n` for
   each issue it fixes, so the issue closes when the pull request merges),
   **Pattern** (the design pattern and why), **Rules**
@@ -270,6 +273,9 @@ every edit (`.github/workflows/pr-description.yml`; branch protection
 requires both `checks` and `pr-description`), and fails on:
 
 - a missing heading or an empty section;
+- an Evidence or Merge Danger section laid out otherwise than above
+  (unless it says None), or a template placeholder such as `<one word>`
+  left in;
 - first-person narration (I, I'm, I'd, me, my and the like);
 - attribution lines (Co-Authored-By and the like) anywhere;
 - he, she and the like, as in screen text (quoted book text aside);

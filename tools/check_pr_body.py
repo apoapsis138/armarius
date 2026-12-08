@@ -8,6 +8,11 @@ Exits 1 and prints one line per problem:
 - a missing heading of `.github/pull_request_template.md`, or a section left
   empty (write "None" or "n/a" where it doesn't apply); a section's text
   may sit under a subheading of its own;
+- Evidence without a `**Before:**` whose `**After:**` is on the same line
+  or the next one;
+- Merge Danger without a `**Door:**` line saying one-way or two-way and a
+  `**Blast Radius:**` line of one word, each a paragraph of its own;
+- a template placeholder left in, such as "<one word>";
 - first-person narration (I, I'm, I've, I'd, I'll, me, my; not "I/O", nor
   "Me", Mentem's abbreviation);
 - an attribution line (one starting Co-Authored-By: or "Generated with"),
@@ -69,6 +74,16 @@ _CLOSING_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})[ \t]*$")
 _CODE_SPAN = re.compile(r"(`+).+?\1")
 _QUOTED = re.compile(r'"[^"\n]*"|“[^”\n]*”')
 _COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+#: A template placeholder left in, such as "<one word>": lower-case words
+#: in angle brackets, so "<Enter>" and "<br />" pass.
+_PLACEHOLDER = re.compile(r"<[a-z][\w'’,-]*(?: [\w'’,.()-]+)+>")
+_BEFORE = "**Before:**"
+_AFTER = "**After:**"
+_DOOR = re.compile(r"^\s*\*\*Door:\*\*(.*)$")
+_RADIUS = re.compile(r"^\s*\*\*Blast Radius:\*\*(.*)$")
+_DOORS = frozenset({"one-way", "two-way"})
+#: What a section that doesn't apply says instead.
+_NOT_APPLICABLE = frozenset({"none", "n/a"})
 
 
 def _blank(match: re.Match[str]) -> str:
@@ -130,6 +145,67 @@ def _heading_problems(body: str) -> Iterator[str]:
             yield f"empty section: {heading} (write None or n/a if it doesn't apply)"
 
 
+def _applies(lines: list[str]) -> bool:
+    """False for a section that says only None or n/a."""
+    text = " ".join(s.strip() for s in lines if s.strip()).rstrip(".").lower()
+    return text not in _NOT_APPLICABLE
+
+
+def _evidence_problems(lines: list[str]) -> Iterator[str]:
+    """Every **Before:** has its **After:** on the same line or the next."""
+    befores = [i for i, s in enumerate(lines) if _BEFORE in s]
+    if not befores:
+        yield (
+            f"Evidence: no {_BEFORE} line (a bullet with {_BEFORE},"
+            f" then {_AFTER} on the next line)"
+        )
+    for i in befores:
+        after_next = i + 1 < len(lines) and lines[i + 1].strip().startswith(_AFTER)
+        if _AFTER not in lines[i] and not after_next:
+            yield (
+                f"Evidence: {_AFTER} must follow {_BEFORE} on the next line,"
+                " indented in the same bullet"
+            )
+
+
+def _own_paragraph(lines: list[str], i: int) -> bool:
+    return all(
+        not (0 <= j < len(lines)) or not lines[j].strip() for j in (i - 1, i + 1)
+    )
+
+
+def _merge_danger_problems(lines: list[str]) -> Iterator[str]:
+    """A **Door:** verdict and a one-word **Blast Radius:**, each a paragraph."""
+    for pattern, label in ((_DOOR, "**Door:**"), (_RADIUS, "**Blast Radius:**")):
+        found = [(i, m) for i, s in enumerate(lines) if (m := pattern.match(s))]
+        if not found:
+            yield f"Merge Danger: no {label} line"
+            continue
+        i, match = found[0]
+        value = match.group(1).strip().rstrip(".")
+        if pattern is _DOOR and value.lower() not in _DOORS:
+            yield "Merge Danger: **Door:** is one-way or two-way, and nothing more"
+        if pattern is _RADIUS and len(value.split()) != 1:
+            yield (
+                "Merge Danger: **Blast Radius:** is one word; the detail goes"
+                " in the paragraph after it"
+            )
+        if not _own_paragraph(lines, i):
+            yield f"Merge Danger: {label} must stand in its own paragraph"
+
+
+def _layout_problems(body: str) -> Iterator[str]:
+    """The Evidence and Merge Danger layouts, unless the section says None."""
+    sections = _sections(body)
+    for heading, check in (
+        ("Evidence", _evidence_problems),
+        ("Merge Danger", _merge_danger_problems),
+    ):
+        lines = sections.get(heading)
+        if lines and _applies(lines):
+            yield from check(lines)
+
+
 def _listed(words: Sequence[str]) -> list[tuple[int, re.Pattern[str]]]:
     """Each listed word or phrase with its place in the list, as a
     case-blind whole-word pattern."""
@@ -146,6 +222,8 @@ def _wording_problems(body: str, blocked_terms: Sequence[str]) -> Iterator[str]:
         if in_code:
             continue
         line = _CODE_SPAN.sub(" ", raw)
+        for match in _PLACEHOLDER.finditer(line):
+            yield f"line {number}: placeholder left in: {match.group(0)!r}"
         for place, term in terms:
             if term.search(line):
                 yield f"line {number}: blocked term #{place} from BLOCKED_TERMS"
@@ -178,6 +256,7 @@ def problems(
     """Every problem with a pull request description, in a stable order."""
     return [
         *_heading_problems(body),
+        *_layout_problems(body),
         *_wording_problems(body, blocked_terms),
         *_anywhere_problems(body, blocked_names),
     ]
