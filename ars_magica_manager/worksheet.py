@@ -14,7 +14,7 @@ worksheet_forms.move_to_play.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from . import aging_chart, catalog, creation, sourcebooks, storage, traditions
@@ -67,6 +67,7 @@ from .models import (
     Possession,
     Saga,
     ScoredTrait,
+    VirtueFlawInstance,
 )
 from .rules import (
     animal_aging,
@@ -427,38 +428,60 @@ def _remove_virtue_flaw(saga: Saga, owner: Any, instance: Any) -> Start:
     )
 
 
-def _virtue_rows(saga: Saga, record: Record) -> list[Row]:
-    """The character's Virtues, then its Flaws, each with its book text."""
-    character = _character(record)
+def virtue_flaw_rows(saga: Saga, character: Character, side: str) -> list[Row]:
+    """The worksheet's table for one side, including its free entries."""
     by_id = catalog.load_virtue_flaw_catalog_by_id()
+    benefits = cv.free_benefit(character)
     rows: list[Row] = []
-    for side, heading in (("Virtue", "Virtues"), ("Flaw", "Flaws")):
-        taken = [
-            (index, instance, definition)
-            for index, instance in enumerate(character.virtues_flaws)
-            if (definition := by_id.get(instance.vf_id)) is not None
-            and definition.side == side
-        ]
-        if not taken:
+    for index, instance in enumerate(character.virtues_flaws):
+        definition = by_id.get(instance.vf_id)
+        if definition is None or definition.side != side:
             continue
-        rows.append(Row(heading, heading=True, cells=[heading]))
-        for index, instance, definition in taken:
-            name = catalog.describe_virtue_flaw(instance, by_id)
-            rows.append(
-                Row(
-                    f"{pad(name, VF_NAME)}{definition.tier:<{VF_TIER}}"
-                    f"{escape(definition.category_label)}",
-                    # No Read in full here, so the whole text.
-                    st.vf_info_text(character.virtues_flaws, index, None),
-                    delete=_remove_virtue_flaw(saga, character, instance),
-                    cells=[
-                        escape(name),
-                        definition.tier,
-                        escape(definition.category_label),
-                    ],
-                )
+        counted = ag.counted(character, definition)
+        points = abs(int(counted.cost)) if counted is not None else 0
+        free = index in benefits.free_indices or not points
+        name = escape(catalog.describe_virtue_flaw(instance, by_id))
+        rows.append(
+            Row(
+                name,
+                st.vf_info_text(character.virtues_flaws, index, None),
+                delete=None
+                if free
+                else lambda index=index: _remove_worksheet_virtue_flaw(
+                    saga, character, index
+                ),
+                cells=[
+                    name,
+                    (counted or definition).tier,
+                    escape(definition.category_label),
+                    "free" if free else str(points),
+                ],
             )
+        )
     return rows
+
+
+def _remove_worksheet_virtue_flaw(
+    saga: Saga, character: Character, index: int
+) -> Command:
+    confirm = vf.remove_virtue_flaw(saga, character, index)
+    after = replace(
+        character,
+        virtues_flaws=character.virtues_flaws[:index]
+        + character.virtues_flaws[index + 1 :],
+    )
+    lost = access.granted_supernatural(character) - access.granted_supernatural(after)
+    retained = [
+        f"{escape(name)} keeps its {xp} xp"
+        for name in sorted(lost)
+        if (xp := creation.target_xp(character, name)) > 0
+    ]
+    if retained:
+        return replace(
+            confirm,
+            question=f"{confirm.question} {'. '.join(retained)}. Review Ability access in Later Life.",
+        )
+    return confirm
 
 
 def _add_virtue_flaw(saga: Saga, owner: Any, side: str | None) -> Command:
@@ -467,22 +490,32 @@ def _add_virtue_flaw(saga: Saga, owner: Any, side: str | None) -> Command:
     return add()
 
 
-PANELS[("character", "virtues_flaws")] = Panel(
-    _virtues_budget,
-    lambda saga, record: [
-        Action("Add a Flaw", lambda: _add_virtue_flaw(saga, record, "Flaw"))
-    ],
-    StepList(
-        VF_HEADER,
-        _virtue_rows,
-        columns=VF_COLUMNS,
-        add=lambda saga, record: _add_virtue_flaw(saga, record, "Virtue"),
-        add_label="Add a Virtue",
-        edit_label=None,
-        delete_label="Remove",
-        hint="Choose a Virtue or Flaw to read its rules.",
-    ),
-)
+def batch_virtues_flaws(saga: Saga, character: Character, side: str) -> Command:
+    def summary(after: Character, picks: Sequence[VirtueFlawInstance]) -> str:
+        by_id = catalog.load_virtue_flaw_catalog_by_id()
+        names = ", ".join(catalog.describe_virtue_flaw(pick, by_id) for pick in picks)
+        tally = cv.tally(after)
+        points = f"{tally.virtue_points} in Virtues, {tally.flaw_points} in Flaws"
+        warnings = [
+            check
+            for check in rules.checks(saga, after, "virtues_flaws")
+            if check.status in ("warn", "advice")
+        ]
+        lines = [escape(names) if names else "Tick the entries to add.", points]
+        if warnings:
+            lines.append(check_lines(warnings))
+        return "\n".join(lines)
+
+    if side == "Virtue":
+        return vf.choose_virtue_flaws(
+            saga, character, side, summary, picker="worksheet_virtues"
+        )
+    return vf.choose_virtue_flaws(
+        saga, character, side, summary, picker="worksheet_flaws"
+    )
+
+
+PANELS[("character", "virtues_flaws")] = Panel(_virtues_budget)
 
 
 # -- Characteristics --

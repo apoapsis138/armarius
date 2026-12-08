@@ -23,7 +23,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPaintEvent, QPixmap
 from PySide6.QtWidgets import QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
-from .. import page_summary
+from .. import page_summary, seat
 from .. import step_abilities as sa
 from .. import worksheet as ws
 from .. import worksheet_feedback as feedback
@@ -161,6 +161,10 @@ class WorksheetPage(QWidget):
             if step_list is not None
             else section(step.title, p, *shown, buttons=own)
         ]
+        if step.key == "virtues_flaws" and isinstance(record, Character):
+            parts.extend(
+                self._virtue_flaw_table(record, side) for side in ("Virtue", "Flaw")
+            )
         if feedback.shows_ledger(record, step.key) and not (
             # The Arts grid shows the Arts the ledger would.
             isinstance(record, Character)
@@ -183,6 +187,57 @@ class WorksheetPage(QWidget):
         found = rules.checks(saga, record, step.key)
         parts.append(section("Creation Checks", p, book_text(ws.check_lines(found), p)))
         return scrolling_page(p, *parts)
+
+    def _virtue_flaw_table(self, character: Character, side: str) -> QWidget:
+        """One side of the worksheet, with its own chooser and row removals."""
+        saga, p = self.saga, self.p
+        rows = ws.virtue_flaw_rows(saga, character, side)
+        title = f"{side}s"
+        editable = not seat.read_only()
+        columns = ["Name", "Tier", "Type", "Points"]
+        if editable:
+            columns.append("")
+
+        def inspect(index: int) -> None:
+            row = rows[index]
+            self.codex.inspect(plain(row.label), title, row.details)
+
+        table = table_view(
+            Table(
+                columns,
+                [list(row.cells or []) + ([""] if editable else []) for row in rows],
+                markup=True,
+            ),
+            p,
+            inspect,
+        )
+        table.setAccessibleName(title)
+        for column, width in enumerate((64, 128, 66), 1):
+            table.setColumnWidth(column, width)
+        buttons: list[QPushButton] = []
+        if editable:
+            buttons.append(
+                edit_button(
+                    f"Add {title}…",
+                    p,
+                    lambda: self.run(ws.batch_virtues_flaws(saga, character, side)),
+                    "add",
+                )
+            )
+            for index, row in enumerate(rows):
+                if (remove := row.delete) is None:
+                    continue
+                button = QPushButton("×")
+                button.setCursor(Qt.CursorShape.PointingHandCursor)
+                button.setAccessibleName(f"Remove {plain(row.label)}")
+                button.setToolTip(button.accessibleName())
+                button.clicked.connect(
+                    lambda _checked=False, start=remove: self.run(start())
+                )
+                table.setIndexWidget(
+                    table.model().index(index, len(columns) - 1), button
+                )
+        return section(title, p, table, buttons=buttons)
 
     def _own_buttons(self, step: rules.Step, panel: ws.Panel) -> list[QPushButton]:
         """The step's own buttons (its panel's actions; Move to In Play on
