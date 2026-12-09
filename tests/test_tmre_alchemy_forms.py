@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from chronicle_support import Faces
 
 from ars_magica_manager import commands, form_spec
@@ -130,6 +131,33 @@ def test_settling_a_vis_digestion_previews_it_then_records_it():
     )
     assert plain(said[0]).startswith("Settled a digestion (Vim vis) for 4 season(s)")
     assert magus.diary[-1].name == af.TITLE
+
+
+@pytest.mark.parametrize("product", ["vis:", DIGEST_SPACES])
+def test_the_creo_or_vim_specialty_is_offered_counted_and_saved(product: str):
+    saga, magus = _alchemist()
+    magus.abilities = [Ability("Magic Theory", xp=ability_xp(3), specialty="Creo")]
+    form = af.digestion_form(saga, magus)
+    assert isinstance(form, commands.Form) and form.live is not None
+    field = next(f for f in form.fields() if f.key == "specialty")
+    assert (field.label, field.value) == ("Magic Theory (Creo)", False)
+    plain_values, _ = _answer(form, {"product": product})
+    ticked, _ = _answer(form, {"product": product, "specialty": True})
+    # CrVi 14 + Int 2 + Magic Theory 3 + aura 1 = 20; the specialty adds 1.
+    assert "Lab Total 20 " in plain(form.live(plain_values))
+    assert "Lab Total 21 " in plain(form.live(ticked))
+    _save(form, {"product": product, "specialty": True})
+    assert magus.alchemy is not None and magus.alchemy.digestion is not None
+    assert magus.alchemy.digestion.theory_specialty is True
+
+
+@pytest.mark.parametrize("specialty", ["", "Ignem", "inventing spells"])
+def test_no_specialty_tick_without_a_creo_or_vim_one(specialty: str):
+    saga, magus = _alchemist()
+    magus.abilities = [Ability("Magic Theory", xp=ability_xp(3), specialty=specialty)]
+    form = af.digestion_form(saga, magus)
+    assert isinstance(form, commands.Form)
+    assert "specialty" not in [f.key for f in form.fields()]
 
 
 def test_a_digestion_for_open_spaces_names_an_unopened_device_of_hers():

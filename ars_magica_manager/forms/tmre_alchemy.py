@@ -99,6 +99,16 @@ def digestion_fields(saga: Saga, character: Character) -> list[DialogField]:
             DialogField("abandon", "Abandon it", "check", False),
         ]
     found = devices(saga, character)
+    specialty = lab_seasons.digestion_specialty(character)
+    ticks = (
+        [
+            DialogField(
+                "specialty", f"Magic Theory ({escape(specialty)})", "check", False
+            )
+        ]
+        if specialty
+        else []
+    )
     return [
         DialogField(
             "product",
@@ -143,6 +153,7 @@ def digestion_fields(saga: Saga, character: Character) -> list[DialogField]:
             hint="Pawns of its capacity already opened, or room on top of what "
             "it could normally hold (TMRE p. 41).",
         ),
+        *ticks,
     ]
 
 
@@ -161,6 +172,7 @@ def _digestion(character: Character, values: dict[str, Any]) -> Digestion:
         season="",
         year=0,
         seasons=alchemy.digestion_seasons(character) or 1,
+        theory_specialty=bool(values.get("specialty")),
     )
 
 
