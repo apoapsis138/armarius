@@ -52,7 +52,7 @@ from dataclasses import dataclass, field
 
 from ..models import Character, Saga, VirtueFlawInstance
 from ..models.criamon import GHOST_GUIDE, HOUSE_GUIDE
-from .scores import ability_words, effective_ability, learned_level
+from .scores import ability_words, best_learned, effective_ability
 
 MC = "Houses of Hermes: Mystery Cults"
 SOURCE = f"DE pp. 46, 78, 235, 388; {MC} pp. 58-73; Errata p. 55"
@@ -545,7 +545,7 @@ def learned_lore(character: Character) -> int:
     """Their House Criamon Lore's plain score, by the best of its names:
     what a station or a guide needs (p. 60), which Puissant doesn't make
     up."""
-    return max(learned_level(character, name) for name in LORE_NAMES)
+    return best_learned(character, LORE_NAMES)
 
 
 def wisdom(character: Character) -> int:
