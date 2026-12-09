@@ -51,7 +51,7 @@ from . import (
 )
 from .breakdown import Breakdown, Line
 from .lab import ability_score
-from .scores import character_source
+from .scores import sources
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Recovering "
@@ -216,8 +216,8 @@ def total(
         lines.append(Line(f"{ability} ({name})", amount=score, source=SOURCE))
     if state.bonus:
         lines.append(Line("Stable rolls", amount=state.bonus, source=SOURCE))
-    days = interval_days(state.severity) if days is None else days
-    lines += conditions.aid_lines(character, days)
+    interval = interval_days(state.severity) if days is None else days
+    lines += conditions.aid_lines(character, interval)
     if saga is not None:
         lab = saga.laboratory(character.assigned_lab_id)
         if lab is not None:
@@ -232,15 +232,15 @@ def total(
             lines.append(
                 Line("Bronze Cord", amount=familiar.bronze_cord, source=CORD_SOURCE)
             )
-    held = [
-        character_source(character.virtues_flaws),
-        conditions.source(conditions.holding(character, days)),
-    ]
+    held = sources(character, conditions.holding(character, interval))
     for effect in effects.collect(held, "recovery"):
         if effect.modifier.amount:
-            source = conditions.KIND if effect.kind == conditions.KIND else ""
             lines.append(
-                Line(effect.name, amount=effect.modifier.amount, source=source)
+                Line(
+                    effect.name,
+                    amount=effect.modifier.amount,
+                    source=conditions.line_source(effect, ""),
+                )
             )
     if saga is not None:
         aura, realm = realms.home_aura(saga, character)

@@ -7,6 +7,8 @@ from __future__ import annotations
 import random
 from pathlib import Path
 
+import pytest
+
 from ars_magica_manager import catalog, lab_planning
 from ars_magica_manager.models import (
     Ability,
@@ -24,6 +26,7 @@ from ars_magica_manager.rules import (
     activities,
     aging,
     book_seasons,
+    conditions,
     experiment,
     grog_aging,
     lab,
@@ -315,20 +318,21 @@ def test_an_aging_condition_counts_on_a_grogs_aging_score() -> None:
 #: Conditions, how many times, and why. Every other total goes through
 #: rules.scores.sources, so a Condition counts on it.
 _VIRTUES_ALONE = {
-    "scores.py": (3, "defines the source, builds sources() from it, Puissant"),
-    "derived.py": (1, "pairs it with the Conditions held"),
-    "recovery.py": (1, "pairs it with the Conditions that last the interval"),
-    "casting.py": (1, "fatigue_levels takes a bare Virtue list"),
-    "certamen.py": (1, "an Art Deficiency's halving, a Virtue's alone"),
-    "childhood.py": (1, "Size from Virtues as a child grows"),
-    "covenfolk.py": (1, "the Gift's loyalty, from Gift Virtues"),
+    "rules/scores.py": (3, "defines the source, builds sources() from it, Puissant"),
+    "rules/derived.py": (1, "pairs it with the Conditions held"),
+    "rules/casting.py": (1, "fatigue_levels takes a bare Virtue list"),
+    "rules/certamen.py": (1, "an Art Deficiency's halving, a Virtue's alone"),
+    "rules/childhood.py": (1, "Size from Virtues as a child grows"),
+    "rules/covenfolk.py": (1, "the Gift's loyalty, from Gift Virtues"),
 }
 
 
 def test_no_total_reads_virtues_without_conditions_unless_listed() -> None:
     package = Path(scores.__file__).parent.parent
     found = {
-        path.name: path.read_text(encoding="utf-8").count("character_source(")
+        path.relative_to(package).as_posix(): path.read_text(encoding="utf-8").count(
+            "character_source("
+        )
         for path in package.rglob("*.py")
     }
     assert {name: count for name, count in found.items() if count} == {
@@ -342,3 +346,79 @@ def test_a_troupes_condition_can_change_the_season_totals() -> None:
     assert {"lab_total", "study_total", "recovery", "aging_roll"} <= set(
         CONDITION_TOTALS
     )
+
+
+def _passing(name: str, modifier: Modifier, duration: str) -> Condition:
+    held = _held(name, modifier)
+    held.duration = duration
+    return held
+
+
+@pytest.mark.parametrize(
+    "duration", ["Momentary", "Concentration", "Diameter", "Sun", "Moon"]
+)
+def test_a_condition_that_cannot_last_the_season_stays_off_its_totals(
+    duration: str,
+) -> None:
+    saga, magus, laboratory = _lab_saga()
+    plain_study = study.season_of_study(
+        magus, "Creo", 10, activity="reading", is_art=True
+    )
+    plain_botch = experiment.botch_dice(magus, 1, 3)
+    magus.conditions += [
+        _passing("Blessing", Modifier("lab_total", amount=3), duration),
+        _passing(
+            "Fiery", Modifier("art_score_effective", amount=2, target="Ignem"), duration
+        ),
+        _passing(
+            "Clear",
+            Modifier("ability_score_effective", amount=1, target="Magic Theory"),
+            duration,
+        ),
+        _passing("Hornet Fire", Modifier("botch_dice", amount=2), duration),
+        _passing("Keen Eyes", Modifier("study_total", amount=2), duration),
+    ]
+    assert _lab(saga, magus, laboratory) == 27
+    assert experiment.botch_dice(magus, 1, 3) == plain_botch
+    found = study.season_of_study(magus, "Creo", 10, activity="reading", is_art=True)
+    assert found.advancement_total == plain_study.advancement_total
+
+
+def test_a_short_condition_kept_up_counts_on_the_season() -> None:
+    saga, magus, laboratory = _lab_saga()
+    held = _passing("Blessing", Modifier("lab_total", amount=3), "Sun")
+    held.kept_up = True
+    magus.conditions.append(held)
+    assert _lab(saga, magus, laboratory) == 27 + 3
+
+
+def test_a_condition_on_magic_theory_raises_the_shape_and_material_cap() -> None:
+    _, magus, _ = _lab_saga()
+    magus.conditions.append(
+        _held(
+            "Clear Mind",
+            Modifier("ability_score_effective", amount=3, target="Magic Theory"),
+        )
+    )
+    assert lab.shape_material_cap(magus) == 5 + 3
+
+
+def test_a_study_condition_line_is_marked_as_a_condition() -> None:
+    _, magus, _ = _lab_saga()
+    magus.conditions.append(_held("Keen Eyes", Modifier("study_total", amount=2)))
+    found = study.season_of_study(magus, "Creo", 10, activity="reading", is_art=True)
+    assert next(line for line in found.lines if line.label == "Keen Eyes").source == (
+        conditions.KIND
+    )
+
+
+def test_the_lab_tab_finds_the_shared_terms_past_a_condition_named_intelligence() -> (
+    None
+):
+    saga, magus, laboratory = _lab_saga()
+    magus.conditions.append(
+        _held("Intelligence", Modifier("art_score_effective", amount=2, target="Creo"))
+    )
+    base = lab_planning.base_lab_total_text(saga, laboratory, magus)
+    assert base.splitlines()[0].startswith("Int ")
+    assert len([line for line in base.splitlines() if line.startswith("Int ")]) == 1

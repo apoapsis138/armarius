@@ -109,7 +109,9 @@ def base_lab_total_text(saga: Saga, lab: Laboratory, magus: Character | None) ->
     assert magus is not None
     sample = lab_rules.lab_total(saga, magus, TECHNIQUES[0], FORMS[0], lab)
     shared = next(
-        i for i, line in enumerate(sample.lines) if line.label == _SHARED_FIRST
+        i
+        for i, line in enumerate(sample.lines)
+        if line.label == _SHARED_FIRST and line.source == lab_rules.SOURCE
     )
     lines = _columns(
         [
@@ -132,7 +134,7 @@ def base_lab_total_text(saga: Saga, lab: Laboratory, magus: Character | None) ->
         lines += _columns([(s.name, signed(s.points)) for s in activity_specs])
     multiplied = [
         e
-        for e in effects.collect(scores.sources(magus), "lab_total")
+        for e in effects.collect(scores.season_sources(magus), "lab_total")
         if e.modifier.multiplier is not None and e.modifier.activity is None
     ]
     if multiplied:

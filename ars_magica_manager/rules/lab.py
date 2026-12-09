@@ -169,11 +169,13 @@ def _art_lines(magus: Character, art: str) -> list[Line]:
 
 
 def _condition_lines(holder: scores.Holder, applies_to: str, target: str) -> list[Line]:
-    """A line for each Condition on `holder` that changes the Art or
-    Ability `target`, named for the Condition."""
+    """A line for each Condition on `holder` lasting the season that
+    changes the Art or Ability `target`, named for the Condition."""
     return [
         Line(name, amount=amount, source=conditions.KIND)
-        for name, amount in scores.condition_parts(holder, applies_to, target)
+        for name, amount in scores.condition_parts(
+            holder, applies_to, target, conditions.lasting_season(holder)
+        )
     ]
 
 
@@ -287,11 +289,11 @@ def lab_total(
 
 def _magus_lines(magus: Character, technique: str, form: str) -> list[Line]:
     """The Arts, Intelligence and Magic Theory, each Condition that changes
-    one on a line of its own after it."""
+    an Art or Magic Theory on a line of its own after it."""
     label, theory = hybrid.theory(magus)
     # Its fixed bonus (Puissant) shown apart, as an Art's is, so the line
     # agrees with the score the Diary gives.
-    name = label.removesuffix(" (for Magic Theory)")
+    name = _theory_name(label)
     score, bonus = ability_score(magus, name)
     if bonus and score + bonus == theory:
         label = f"{label} ({score}{bonus:+d})"
@@ -302,6 +304,12 @@ def _magus_lines(magus: Character, technique: str, form: str) -> list[Line]:
         Line(label, amount=theory, source=SOURCE),
         *_condition_lines(magus, "ability_score_effective", name),
     ]
+
+
+def _theory_name(label: str) -> str:
+    """The Ability a magus's lab theory label names (Magic Theory, or Holy
+    Magic for a holy magus)."""
+    return label.removesuffix(" (for Magic Theory)")
 
 
 def _aura_line(
@@ -503,7 +511,7 @@ def _virtue_effects(
     covenant's and place's Virtues and Flaws, that change this Lab
     Total."""
 
-    sources = [*scores.sources(magus), laboratory_source(lab, lab_catalog)]
+    sources = [*scores.season_sources(magus), laboratory_source(lab, lab_catalog)]
     if covenant is not None:
         sources.append(effects.EffectSource("covenant", covenant.boons_hooks, boons))
     sources.append(sites.lab_source(saga, lab))
@@ -572,7 +580,7 @@ def helper_lines(
     amounts count, not a helper's halvings."""
     lines = _theory_lines(helper, label, HELP_SOURCE)
     found = _pair_effects(
-        scores.sources(helper),
+        scores.season_sources(helper),
         technique,
         form,
         activity,
@@ -685,8 +693,11 @@ def ritual_vis_problem(
 
 def shape_material_cap(magus: Character) -> int:
     """Shape and material bonuses to one enchanted effect are capped at the
-    magus's Magic Theory (Holy Magic for a holy magus)."""
-    return hybrid.theory(magus)[1]
+    magus's Magic Theory (Holy Magic for a holy magus), with the Conditions
+    the Lab Total counts on it."""
+    label, theory = hybrid.theory(magus)
+    found = _condition_lines(magus, "ability_score_effective", _theory_name(label))
+    return theory + int(sum(line.amount or 0 for line in found))
 
 
 def lowest_total(totals: Sequence[int]) -> int:

@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 
 from .. import book_kinds, catalog
 from ..models import Book, Character, Saga
-from . import animal_grogs, effects, lab_virtues, scores, xp
+from . import animal_grogs, conditions, effects, lab_virtues, scores, xp
 from . import creation_access as access
 from . import hybrid_magic as hybrid
 from .breakdown import Line
@@ -226,21 +226,25 @@ def supernatural_penalty(student: Character, name: str) -> int:
 
 
 def season_bonus(student: Character, activity: str) -> int:
-    """What the student's Virtues add to a season's Source Quality for
-    `activity` (Independent Study: +3 to an Adventure)."""
+    """What the student's Virtues, and Conditions lasting the season, add
+    to a season's Source Quality for `activity` (Independent Study: +3 to
+    an Adventure)."""
     return int(
         effects.amount_total(
-            effects.collect(scores.sources(student), "study_total", activity=activity)
+            effects.collect(
+                scores.season_sources(student), "study_total", activity=activity
+            )
         )
     )
 
 
 def teacher_bonus(teacher: Character) -> int:
-    """What the teacher's or master's Virtues add to the Source Quality of
-    anyone who studies with him: Good Teacher +5 (DE p. 83)."""
+    """What the teacher's or master's Virtues, and Conditions lasting the
+    season, add to the Source Quality of anyone who studies with them:
+    Good Teacher +5 (DE p. 83)."""
     return int(
         effects.amount_total(
-            effects.collect(scores.sources(teacher), "teaching_source_quality")
+            effects.collect(scores.season_sources(teacher), "teaching_source_quality")
         )
     )
 
@@ -358,9 +362,15 @@ def _opening_lines(
     else:
         first = Line("Source Quality", amount=source_quality, source=SOURCE)
     quality, after = [first, *bonuses], []
-    found = effects.collect(scores.sources(student), "study_total", activity=activity)
+    found = effects.collect(
+        scores.season_sources(student), "study_total", activity=activity
+    )
     for effect in found:
-        line = Line(effect.name, amount=effect.amount or 0, source="character")
+        line = Line(
+            effect.name,
+            amount=effect.amount or 0,
+            source=conditions.line_source(effect, "character"),
+        )
         (after if effect.entry.id in ON_ADVANCEMENT_TOTAL else quality).append(line)
     return quality, after
 
@@ -406,7 +416,7 @@ def season_of_study(
     total = max(0, int(sum(line.amount or 0 for line in lines)))
     if activity in ("teaching", "reading"):
         total = max(total, 1)  # Poor Student can't take it below 1
-    held = scores.sources(student)
+    held = scores.season_sources(student)
     slowed = nephilim_penalty(student, age)
     if slowed and total > NEPHILIM_FLOOR:
         lowered = max(NEPHILIM_FLOOR, total - slowed)
@@ -456,7 +466,7 @@ def season_of_study(
                 Line(
                     effect.name,
                     multiplier=effect.modifier.multiplier,
-                    source=AFFINITY_SOURCE,
+                    source=conditions.line_source(effect, AFFINITY_SOURCE),
                 )
             )
     gained_xp = round_up(gained)
@@ -494,7 +504,7 @@ def _multiplied(
             Line(
                 effect.name,
                 multiplier=effect.modifier.multiplier,
-                source="character",
+                source=conditions.line_source(effect, "character"),
             )
         )
     if factor == 1:

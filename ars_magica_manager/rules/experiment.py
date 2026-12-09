@@ -39,7 +39,7 @@ from ..markup import plural
 from ..models import Breakthrough, Character, ExperimentalEffect, Saga
 from ..models.ancient_magic import BREAKTHROUGH_KINDS, BreakthroughKind
 from ..models.common import is_one_of
-from . import dice, scores
+from . import conditions, dice, scores
 from . import xp as xp_rules
 from .rounding import round_up
 
@@ -213,7 +213,9 @@ def botch_dice(
     then less the lab's Safety (a negative Safety adds dice)."""
     count = 1 + risk + max(0, aura)
     if character is not None:
-        change, _ = scores.botch_dice_change(character, ("laboratory",))
+        change, _ = scores.botch_dice_change(
+            character, ("laboratory",), conditions.lasting_season(character)
+        )
         count = scores.with_botch_change(count, change)
     return max(0, count - safety)
 
@@ -533,7 +535,9 @@ def accident_dice(character: Character | None, safety: int) -> int:
     botch dice, and always at least one."""
     count = max(0, -safety)
     if character is not None:
-        change, _ = scores.botch_dice_change(character, ("laboratory",))
+        change, _ = scores.botch_dice_change(
+            character, ("laboratory",), conditions.lasting_season(character)
+        )
         count = scores.with_botch_change(count, change)
     return max(1, count)
 

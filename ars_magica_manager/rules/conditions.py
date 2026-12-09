@@ -48,6 +48,9 @@ REACH: dict[str, float] = {"Sun": 0.5, "Moon": 14, "Ring": math.inf, "Year": mat
 #: The season ends a Year Condition holds through: it ends at the fourth
 #: equinox or solstice after its casting (DE p. 304).
 YEAR_SEASONS = 4
+#: The Durations that end inside a season (DE p. 304): a Condition with
+#: one, unless kept up, can't last a season's work.
+PASSING = ("Momentary", "Concentration", "Diameter", "Sun", "Moon")
 
 
 @dataclass(frozen=True)
@@ -90,6 +93,21 @@ def holding(character: Character, days: float) -> list[Condition]:
         for condition in character.conditions
         if condition.kept_up or days <= 0 or REACH.get(condition.duration, -1) >= days
     ]
+
+
+def line_source(effect: effects.Effect, other: str) -> str:
+    """The source a breakdown line for `effect` names: a Condition's own
+    kind, or `other` for a Virtue or Flaw."""
+    return KIND if effect.kind == KIND else other
+
+
+def lasting_season(holder: object) -> list[Condition]:
+    """The holder's Conditions that last a season's work, for its lab,
+    study and writing totals: kept up, or of a Duration the season doesn't
+    end (a Virtue's state, Ring, Year, or one the storyguide entered with
+    none)."""
+    held: Sequence[Condition] = getattr(holder, "conditions", ())
+    return [c for c in held if c.kept_up or c.duration not in PASSING]
 
 
 def magical_aid(character: Character, days: float) -> int:

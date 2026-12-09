@@ -52,7 +52,7 @@ from ..models import (
 )
 from . import effects, general_spells, lab_stats, library, options, scholarship
 from .rounding import round_down, round_up
-from .scores import effective_ability, learned_level, sources
+from .scores import effective_ability, learned_level, season_sources
 from .study import after_distraction, supernatural_ability
 
 SOURCE = (
@@ -163,7 +163,7 @@ def quality_bonus(character: Character) -> int:
     """What the author's Virtues and Conditions add to the Quality of their
     books (Good Teacher +3, DE p. 83)."""
     return int(
-        effects.amount_total(effects.collect(sources(character), "book_quality"))
+        effects.amount_total(effects.collect(season_sources(character), "book_quality"))
     )
 
 
