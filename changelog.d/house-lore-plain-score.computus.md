@@ -1,0 +1,1 @@
+**A House's Lore needs count the plain score.** Puissant's +2 no longer meets the Lore that House Bjornaer's Inner Heartbeast, Merinita's and Verditius's Inner Mysteries, or opening an apprentice's Arts need. It still counts in the Initiation Total and a Mystagogue's Presence + Lore (DE p. 105).

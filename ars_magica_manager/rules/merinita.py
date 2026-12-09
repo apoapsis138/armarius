@@ -54,7 +54,7 @@ LORE_NAMES = (CULT_LORE, "House Merinita Lore", "Merinita Lore")
 CULT_TRADITION = "trad_merinita_mysteries"
 FAERIE_MAGIC = "vf_faerie_magic"
 NATURE_LORE = "vf_nature_lore"
-#: The Lore an Initiate needs for an Inner Mystery (p. 88).
+#: The Lore an Initiate needs for an Inner Mystery (pp. 79, 88).
 LORE_FOR_INNER = 1
 
 ARCADIAN, FOLK, ILLUSION, NATURE, HOUSE = (
@@ -113,6 +113,13 @@ def cult_lore(magus: Character) -> int:
     return max((_score(magus, name) for name in LORE_NAMES), default=0)
 
 
+def learned_lore(magus: Character) -> int:
+    """The magus's House Merinita Lore's plain score, by the best of its
+    names: what an Inner Mystery needs (p. 79), which Puissant doesn't make
+    up (DE p. 105)."""
+    return max(scores.learned_level(magus, name) for name in LORE_NAMES)
+
+
 def faerie_magic(magus: Character) -> int:
     """The magus's Faerie Magic Ability (0 without it)."""
     return lab_virtues.faerie_magic(magus)
@@ -134,7 +141,7 @@ def inner_mystery_problem(initiate: Character, vf_id: str) -> str:
             f"{initiate.name} hasn't the Outer Mystery {OUTER_NAMES[needs]}: the "
             f"{school} Mysteries build on it ({SOURCE})."
         )
-    if school != NATURE and cult_lore(initiate) < LORE_FOR_INNER:
+    if school != NATURE and learned_lore(initiate) < LORE_FOR_INNER:
         return (
             f"{initiate.name} needs House Merinita Lore {LORE_FOR_INNER} to be "
             f"Initiated into a {tier} Inner Mystery ({INITIATION_SOURCE})."

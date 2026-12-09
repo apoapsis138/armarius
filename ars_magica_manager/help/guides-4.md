@@ -229,6 +229,8 @@ A plan whose vis isn't there to give is refused, since a Sacrifice that isn't ma
 
 Four Houses' Scripts are listed under the House's name on the Initiation's Script field, and each brings rules of its own.
 
+The Lore a House's Mystery needs is the plain score. Puissant's +2 counts in the Initiation Total and in a Mystagogue's Presence + Lore, but it doesn't make up what the Initiate must have (DE p. 105).
+
 **House Verditius** (Houses of Hermes: Mystery Cults pp. 118-135)
 
 - **Scripts.** Every magus with Verditius Magic can follow the House's sample Scripts, listed under House Verditius (Mystery Cult). There's one for each of the eight Inner Mysteries, the Outer Mystery and four confraternities'.
@@ -247,7 +249,7 @@ Four Houses' Scripts are listed under the House's name on the Initiation's Scrip
   - The Shadow-Masters' Glamour.
   - The Vestals' Nature Lore, as Lares Lore.
   - The True Merinitae's Wilding.
-- **Lore.** The Lore is Mystery Cult Lore: Merinita, the book's House Merinita Lore. An Initiate needs it at 1 for an Inner Mystery (p. 88).
+- **Lore.** The Lore is Mystery Cult Lore: Merinita, the book's House Merinita Lore. An Initiate needs it at 1 for an Inner Mystery (pp. 79, 88).
 - **What each needs.** The Arcadian, Folk and Illusion Mysteries need Faerie Magic, and Binding the Gift is the House's own. The Nature Mysteries, such as Awakening, Wilding and Guardian of Nature, need Nature Lore instead, not the House's Lore (pp. 86, 102-104).
 - **Glamour** always brings the Major Flaw Vulnerable Magic as its Ordeal. The season adds it, unless the plan's Ordeal names it already, and a Script written out as components counts its Major Ordeal.
 - **Vulnerable Magic's condition.** Type it on the plan. It must be one the magus doesn't have the Flaw for already, since the Flaw is taken again only with a new condition (pp. 87, 102).
