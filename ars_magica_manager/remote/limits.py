@@ -38,24 +38,44 @@ class Limits:
     max_message: int = 16 * 1024
 
 
+#: Keys the connection limiter tracks at once, at most; and how many keys
+#: any limiter holds before it forgets the quiet ones.
+MAX_KEYS = 1024
+
+
 class RateLimiter:
-    """At most `count` events per `window` seconds for each key (a sliding window)."""
+    """At most `count` events per `window` seconds for each key (a sliding
+    window). Once the table holds MAX_KEYS keys, the quiet ones are
+    forgotten in one sweep at most once a window, so a flood can't make
+    every event pay for a walk of the whole table.
+
+    With `max_keys`, a new key that still finds the table full is refused,
+    so a flood from many addresses can't push out the ones already counted
+    (the connection limiter: a new address is turned away until a sweep
+    makes room). Without it, a new key is always taken: a message's limiter
+    is shared by every connection, and strangers filling it mustn't make a
+    seated player wait; the door's own limits bound how many keys come."""
 
     def __init__(
         self,
         count: int,
         window: float,
         clock: Callable[[], float] = time.monotonic,
+        *,
+        max_keys: int | None = None,
     ) -> None:
         self._count = count
         self._window = window
         self._clock = clock
+        self._max_keys = max_keys
         self._events: dict[str, deque[float]] = {}
+        self._swept: float | None = None
 
     def allow(self, key: str) -> bool:
         """Record an event for `key` and say whether it is within the limit."""
         now = self._clock()
-        self._forget_quiet_keys(now)
+        if key not in self._events and not self._room(now):
+            return False
         events = self._events.setdefault(key, deque())
         while events and now - events[0] >= self._window:
             events.popleft()
@@ -64,16 +84,21 @@ class RateLimiter:
         events.append(now)
         return True
 
-    def _forget_quiet_keys(self, now: float) -> None:
-        # Keeps the table from growing with every address ever seen.
-        if len(self._events) < 1024:
-            return
-        for key in [
-            k
-            for k, ev in self._events.items()
-            if not ev or now - ev[-1] >= self._window
-        ]:
-            del self._events[key]
+    def _room(self, now: float) -> bool:
+        """Whether the table has room for one more key, after forgetting
+        the quiet ones if it is full and hasn't been swept this window."""
+        cap = self._max_keys if self._max_keys is not None else MAX_KEYS
+        if len(self._events) < cap:
+            return True
+        if self._swept is None or now - self._swept >= self._window:
+            self._swept = now
+            for key in [
+                k
+                for k, ev in self._events.items()
+                if not ev or now - ev[-1] >= self._window
+            ]:
+                del self._events[key]
+        return self._max_keys is None or len(self._events) < self._max_keys
 
 
 class ConnectionGate:
