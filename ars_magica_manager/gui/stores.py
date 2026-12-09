@@ -114,8 +114,9 @@ class StorePage(QWidget):
         )
         return scrolling_page(p, heading)
 
-    def _show(self, shown: list[Choice]) -> None:
-        """Draw the table of the items the bar lets through (`shown`)."""
+    def _show(self, shown: list[Choice], said: str) -> None:
+        """Draw the table of the items the bar lets through (`shown`), or
+        what to say when it lets none through (`said`)."""
         p, saga, store = self.p, self.saga, self.store
         self.shown = [self.items[entry.value] for entry in shown]
         if self.table is not None:
@@ -124,7 +125,7 @@ class StorePage(QWidget):
             self.table.hide()
             self.table.deleteLater()
         grid = stores.grid(saga, store, self.shown)
-        empty = pls.NOTHING_MATCHES if self.items else grid.empty
+        empty = said if self.items else grid.empty
         self.table = (
             table_view(grid.table(), p, self._inspect)
             if self.shown

@@ -424,6 +424,12 @@ def shown(saga: Saga) -> list[Handout]:
     return [saga.handouts[entry.value] for entry in found]
 
 
+def nothing_matches(saga: Saga) -> str:
+    """What the list says when the search and filters let no Handout
+    through, naming the filters only where one is chosen."""
+    return pls.nothing_matches_in(pls.HANDOUTS, saga.id, lambda: entries(saga))
+
+
 def title(saga: Saga) -> str:
     """ "Handouts (3)", or "Handouts (1 of 3)" while narrowed."""
     total = len(saga.handouts)

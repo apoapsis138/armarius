@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from sagas import _sample_saga_with_covenant
 from support import everything_saga
 
@@ -255,6 +256,113 @@ def test_an_old_saved_holder_name_finds_its_lone_holder_or_is_ignored() -> None:
     entries = pls.store_entries(saga, store)
     north = pls.kept(page, entries)
     assert [e.label for e in pls.matching(page, entries, "", north)] == ["North book"]
+
+
+def test_an_old_saved_holder_name_is_saved_back_as_its_id_once() -> None:
+    # Read back, the old words are rewritten to the record's id, so a
+    # rename later keeps the filter; a second read writes nothing.
+    page = pls.STORE_LISTS[stores.ARMARIUM]
+    store = stores.STORES[stores.ARMARIUM]
+    settings.update_settings(
+        page_filters={page.key: {pls.HOLDER: "Covenant: Fengheld", pls.TYPE: "Gone"}}
+    )
+    saga = _two_fenghelds()
+    saga.covenants[1].name = "Crintera"
+    pls.kept(page, pls.store_entries(saga, store))
+    path = settings.settings_path()
+    saved = settings.load_settings()[pls.SETTING][page.key]
+    # Only the name found is rewritten; the rest stays as it was saved.
+    assert saved == {pls.HOLDER: "covenant:north", pls.TYPE: "Gone"}
+    written = path.read_text(encoding="utf-8") + " "
+    path.write_text(written, encoding="utf-8")
+    pls.kept(page, pls.store_entries(saga, store))
+    assert path.read_text(encoding="utf-8") == written
+    saga.covenants[0].name = "Fengheld Renamed"
+    entries = pls.store_entries(saga, store)
+    north = pls.kept(page, entries)
+    assert [e.label for e in pls.matching(page, entries, "", north)] == ["North book"]
+
+
+def test_an_old_saved_name_of_two_records_is_left_as_saved() -> None:
+    page = pls.STORE_LISTS[stores.ARMARIUM]
+    old = {page.key: {pls.HOLDER: "Covenant: Fengheld"}}
+    settings.update_settings(page_filters=old)
+    pls.kept(page, pls.store_entries(_two_fenghelds(), stores.STORES[stores.ARMARIUM]))
+    assert settings.load_settings()[pls.SETTING] == old
+
+
+def test_an_old_saved_name_is_still_found_where_the_file_cannot_be_written(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    page = pls.STORE_LISTS[stores.ARMARIUM]
+    store = stores.STORES[stores.ARMARIUM]
+    settings.update_settings(
+        page_filters={page.key: {pls.HOLDER: "Covenant: Fengheld"}}
+    )
+
+    def held(**_values: object) -> None:
+        raise PermissionError("held by another program")
+
+    monkeypatch.setattr(settings, "update_settings", held)
+    saga = _two_fenghelds()
+    saga.covenants[1].name = "Crintera"
+    assert pls.kept(page, pls.store_entries(saga, store))[pls.HOLDER] == (
+        "covenant:north"
+    )
+
+
+def _holder_words(saga: Saga) -> dict[str, str]:
+    """The Armarium's holder filter's words, by the holder's value."""
+    entries = pls.store_entries(saga, stores.STORES[stores.ARMARIUM])
+    holders = pls.STORE_LISTS[stores.ARMARIUM].filters[0]
+    assert isinstance(holders, cf.Facet)
+    return {value: words for words, value in facet_options(holders, entries)}
+
+
+def test_same_named_holders_are_numbered_in_saga_order_whatever_the_items() -> None:
+    saga = _two_fenghelds()
+    before = _holder_words(saga)
+    saga.books.reverse()
+    assert (
+        _holder_words(saga)
+        == before
+        == {
+            "covenant:north": "Covenant: Fengheld (1)",
+            "covenant:south": "Covenant: Fengheld (2)",
+        }
+    )
+
+
+def test_a_numbered_holder_never_takes_another_holders_own_name() -> None:
+    saga = _two_fenghelds()
+    saga.covenants.append(Covenant(id="third", saga_id="s", name="Fengheld (2)"))
+    saga.books.append(
+        Book(
+            id="third-book",
+            name="Third book",
+            type="Art Summa",
+            owner_kind="covenant",
+            owner_id="third",
+        )
+    )
+    assert _holder_words(saga) == {
+        "covenant:north": "Covenant: Fengheld (1)",
+        "covenant:south": "Covenant: Fengheld (3)",
+        "covenant:third": "Covenant: Fengheld (2)",
+    }
+
+
+def test_three_records_of_one_name_are_numbered_one_to_three() -> None:
+    assert pls.told_apart(
+        [("c", "Rabenstein", ""), ("a", "Rabenstein", ""), ("b", "Rabenstein", "")]
+    ) == {"c": "Rabenstein (1)", "a": "Rabenstein (2)", "b": "Rabenstein (3)"}
+
+
+def test_a_page_list_hidden_by_its_search_alone_says_nothing_matches() -> None:
+    page = pls.STORE_LISTS[stores.ARMARIUM]
+    assert pls.nothing_matches(page, blank(page.filters)) == "Nothing matches."
+    chosen = blank(page.filters) | {pls.TYPE: "Art Summa"}
+    assert pls.nothing_matches(page, chosen) == "Nothing matches: clear the filters."
 
 
 def _device_saga() -> Saga:

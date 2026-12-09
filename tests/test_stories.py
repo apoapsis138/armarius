@@ -19,17 +19,22 @@ from ars_magica_manager import (
     viewing,
 )
 from ars_magica_manager.actions import SECTION_VERBS, NodeKind
+from ars_magica_manager.catalog_filters import (
+    NOTHING_MATCHES_ALL_SHOWN,
+    NOTHING_MATCHES_UNFILTERED,
+)
 from ars_magica_manager.commands import Choose, Form, Picked
 from ars_magica_manager.forms import neighbour as neighbour_forms
 from ars_magica_manager.forms import page as page_forms
 from ars_magica_manager.forms import story as story_forms
 from ars_magica_manager.forms.more import available
 from ars_magica_manager.models import Link, Neighbour, Saga
-from ars_magica_manager.page_lists import KIND, NOTHING_MATCHES
+from ars_magica_manager.page_lists import KIND, STATE
 from ars_magica_manager.references import Fact, Ref
 from ars_magica_manager.sections import NEIGHBOUR_INFO_SECTION, STORIES_SECTION
 from ars_magica_manager.sheets import region as region_sheet
 from ars_magica_manager.sheets import stories as stories_sheet
+from ars_magica_manager.story_kinds import TOLD_STATE
 from tests.sagas import everything_saga
 
 
@@ -183,7 +188,10 @@ def test_the_chapter_says_why_it_shows_no_card_and_offers_the_rest() -> None:
         "Every story here is told: the State filter shows them."
     )
     story_filter.choose(saga, {}, "no story is called this")
-    assert stories_sheet.empty(saga) == NOTHING_MATCHES
+    # Only the search hides them: no filter to clear.
+    assert stories_sheet.empty(saga) == NOTHING_MATCHES_UNFILTERED
+    story_filter.choose(saga, {STATE: TOLD_STATE}, "no story is called this")
+    assert stories_sheet.empty(saga) == NOTHING_MATCHES_ALL_SHOWN
     assert stories_sheet.more_cards(2) == ("Show 2 more", "The rest of the Stories")
 
 

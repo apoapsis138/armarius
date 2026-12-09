@@ -665,7 +665,7 @@ def story_list_part(
                 pls.REGION_STORIES,
                 lambda: story_filter.entries(saga),
                 p,
-                lambda _shown: fill(),
+                lambda _shown, _said: fill(),
                 saga_id=saga.id,
             )
         )
@@ -827,7 +827,11 @@ def region_chapter(
             )
         if any_neighbours and not groups_column.count():
             groups_column.addWidget(
-                text(pls.NOTHING_MATCHES, p["dim"], serif(VALUE, italic=True))
+                text(
+                    neighbour_filter.nothing_matches(saga),
+                    p["dim"],
+                    serif(VALUE, italic=True),
+                )
             )
 
     bar = (
@@ -835,7 +839,7 @@ def region_chapter(
             pls.REGION_NEIGHBOURS,
             lambda: neighbour_filter.entries(saga),
             p,
-            lambda _shown: fill_groups(),
+            lambda _shown, _said: fill_groups(),
             saga_id=saga.id,
         )
         if any_neighbours

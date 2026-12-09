@@ -93,6 +93,12 @@ def choose(saga: Saga, chosen: dict[str, Any], typed: str = "") -> None:
     pls.choose(PAGE, saga.id, chosen, typed)
 
 
+def nothing_matches(saga: Saga) -> str:
+    """What the Stories say when the search and filters let none through,
+    naming the filters only where one is chosen."""
+    return pls.nothing_matches_in(PAGE, saga.id, lambda: entries(saga))
+
+
 def active(saga: Saga) -> bool:
     """Whether a filter is set or a search typed."""
     return pls.let_through(PAGE, saga.id, lambda: entries(saga)) is not None
