@@ -163,6 +163,39 @@ def test_next_round_asks_nothing_when_the_app_rolls() -> None:
     assert isinstance(fights.next_round(saga, fight), Act)
 
 
+def _tied() -> tuple[Saga, Fight]:
+    """The fight with Slow as quick as Quick: Initiatives can tie."""
+    saga, fight = _fight()
+    fight.sides[1].combatants[0].init = 10
+    return saga, fight
+
+
+def test_a_tied_initiatives_re_roll_is_asked_for_like_any_die() -> None:
+    """The tied re-roll a fresh Initiative Total (DE p. 394)."""
+    saga, fight = _tied()
+    table = _Table(5, 5, 2, 7, 6, 3)
+    drive(fights.next_blow(saga, fight), table)
+    assert table.asked == [
+        "Quick's Initiative: stress die",
+        "Slow's Initiative: stress die",
+        "Quick's Initiative re-roll: stress die",
+        "Slow's Initiative re-roll: stress die",
+        "Slow's Attack: stress die",
+        "Quick's Defence: stress die",
+    ]
+    assert fight.initiative == {"quick": 15, "slow": 15}
+    assert fight.order == ["slow", "quick"]
+    assert "Slow: re-roll 17" in fight.log[0].lines
+
+
+def test_cancelling_a_tied_re_roll_leaves_initiative_unrolled() -> None:
+    saga, fight = _tied()
+    table = _Table(5, 5, 2, stop_after=3)
+    drive(fights.next_blow(saga, fight), table)
+    assert len(table.asked) == 4
+    assert (fight.round, fight.log, fight.order, fight.initiative) == (0, [], [], {})
+
+
 def test_a_fight_is_found_again_when_the_list_changes_mid_entry() -> None:
     saga, fight = _fight()
     other = Fight("Earlier fray")

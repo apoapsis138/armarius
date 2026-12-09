@@ -1,8 +1,9 @@
-"""Playing a fight blow by blow (DE Chapter Eleven, Combat, pp. 394-398).
+"""Playing a fight blow by blow (DE Chapter Eleven, Combat, pp. 393-398).
 
-- **Initiative** is rolled once for the whole fight (Init + stress die)
-  and stays the same every round; each party acts in order of decreasing
-  Initiative, ties re-rolled between themselves (p. 394).
+- **Initiative** is rolled once for the whole fight (Init + stress die,
+  p. 393) and stays the same every round; each party acts in order of
+  decreasing Initiative, the tied re-rolling among themselves until the
+  tie breaks, the re-roll ordering only them (p. 394).
 - **A blow**: the attacker's Attack + stress die against the defender's
   Defence + stress die; a hit beats it, by the Attack Advantage. The
   Damage Total (Damage + the Advantage) less the defender's Soak is read
@@ -94,7 +95,7 @@ from .breakdown import Breakdown
 from .disputatio import GENTLE_GIFT
 from .scores import ability_score, effective_ability, score_words
 
-SOURCE = "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Combat, pp. 394-398"
+SOURCE = "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Combat, pp. 393-398"
 MISSILE_ABILITIES = ("Bows", "Thrown Weapon", "Crossbow")
 #: The actions a unit may take on its turn.
 ATTACK, EXERTION, SCUFFLE, DISENGAGE, WAIT = (
@@ -501,23 +502,69 @@ def side_name(fight: Fight, index: int) -> str:
 # -- initiative --
 
 
+#: Each Initiative roll: what entered dice ask it as, and its chronicle word.
+_FIRST = ("Initiative", "Init")
+_REROLL = ("Initiative re-roll", "re-roll")
+
+
+def _initiative_total(
+    saga: Saga,
+    unit: Unit,
+    rng: random.Random,
+    roll: tuple[str, str],
+    lines: list[str],
+) -> int:
+    """A unit's Initiative Total, its vanguard's Init + a stress die (DE
+    p. 393), its chronicle line added to `lines`. A botch's total is never
+    above 0, so a negative Init stays negative (p. 7; p. 393)."""
+    asked, said = roll
+    dice.rolling(rng, whose(unit.name, asked))
+    die = dice.stress_die(rng, saga=saga)
+    init = unit.vanguard.figures().init
+    total = min(0, init) if die.botched else init + die.value
+    lines.append(f"{unit.name}: {said} {total}{' (a botch)' if die.botched else ''}")
+    return total
+
+
+def _in_order(
+    saga: Saga,
+    rolled: dict[str, int],
+    every: dict[str, Unit],
+    rng: random.Random,
+    lines: list[str],
+    *,
+    again: bool = False,
+) -> list[str]:
+    """The units of `rolled`, highest total first, each tie re-rolled among
+    the tied only, a fresh Initiative Total that orders only them, again
+    while they still tie (DE p. 394, "Initiative Ties"). `again`: `rolled`
+    holds re-rolls, so a tie there is a tie again."""
+    order: list[str] = []
+    for total in sorted(set(rolled.values()), reverse=True):
+        tied = [u for u in rolled if rolled[u] == total]
+        if len(tied) == 1:
+            order += tied
+            continue
+        names = ", ".join(every[u].name for u in tied)
+        lines.append(f"Tied {'again ' if again else ''}at {total}: {names} re-roll.")
+        rerolled: dict[str, int] = {}
+        for u in tied:
+            rerolled[u] = _initiative_total(saga, every[u], rng, _REROLL, lines)
+        order += _in_order(saga, rerolled, every, rng, lines, again=True)
+    return order
+
+
 def roll_initiative(saga: Saga, fight: Fight, rng: random.Random) -> list[str]:
-    """Roll every unit's Initiative (Init + stress die, a botch 0) and set
+    """Roll every unit's Initiative (Init + stress die, a botch at most 0) and set
     the order, highest first, ties re-rolled among themselves. Returns
     the chronicle's lines."""
-    rolled: dict[str, int] = {}
-    tie: dict[str, float] = {}
-    lines: list[str] = []
-    for unit in units(saga, fight).values():
-        dice.rolling(rng, whose(unit.name, "Initiative"))
-        die = dice.stress_die(rng, saga=saga)
-        total = unit.vanguard.figures().init + (0 if die.botched else die.value)
-        rolled[unit.id] = total
-        tie[unit.id] = rng.random()
-        lines.append(f"{unit.name}: Init {total}")
-    fight.initiative = rolled
-    fight.order = sorted(rolled, key=lambda u: (-rolled[u], -tie[u]))
     every = units(saga, fight)
+    rolled: dict[str, int] = {}
+    lines: list[str] = []
+    for unit in every.values():
+        rolled[unit.id] = _initiative_total(saga, unit, rng, _FIRST, lines)
+    fight.initiative = rolled
+    fight.order = _in_order(saga, rolled, every, rng, lines)
     # An invisible fighter nobody has located goes first in the first
     # round (HoH:S p. 32); from the second the rolled order stands.
     surprising = [u for u in fight.order if every[u].vanguard.hidden()]
