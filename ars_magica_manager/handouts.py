@@ -28,10 +28,8 @@ from collections.abc import Collection, Sequence
 from pathlib import Path
 from typing import Any
 
-from . import handout_layout as layout
-from . import handout_markup as hm
-from . import page_lists as pls
 from . import (
+    atlas,
     picture_files,
     record_links,
     references,
@@ -41,6 +39,9 @@ from . import (
     story_chapters,
     viewing,
 )
+from . import handout_layout as layout
+from . import handout_markup as hm
+from . import page_lists as pls
 from .commands import Choice
 from .markup import escape, plain
 from .models import AtlasMap, Character, Handout, HandoutPicture, Saga
@@ -245,20 +246,27 @@ def pictures_from(refs: list[str]) -> list[HandoutPicture]:
     return found
 
 
+def picture_holders(saga: Saga) -> list[tuple[HandoutPicture, str]]:
+    """Each map's or character's picture and the name of its holder."""
+    return [
+        (HandoutPicture(MAPS, m.picture, m.id), m.name)
+        for m, _tribunal in atlas.maps(saga)
+        if m.picture
+    ] + [
+        (HandoutPicture(PORTRAITS, c.portrait, c.id), c.name)
+        for c in saga.characters
+        if c.portrait
+    ]
+
+
 def picture_choices(saga: Saga) -> list[tuple[str, str, str]]:
     """The pictures already in the saga, as (kind, label, picture_ref):
     the maps', the portraits, then the handouts' own, each once, each
     kind as Choose a Picture filters them ("Maps"). A file two maps or
     characters share is listed for each, by its own name."""
     found: dict[str, tuple[str, str]] = {}
-    for atlas_map in saga.maps:
-        if atlas_map.picture:
-            picture = HandoutPicture(MAPS, atlas_map.picture, atlas_map.id)
-            found.setdefault(picture_ref(picture), (MAPS, atlas_map.name))
-    for character in saga.characters:
-        if character.portrait:
-            picture = HandoutPicture(PORTRAITS, character.portrait, character.id)
-            found.setdefault(picture_ref(picture), (PORTRAITS, character.name))
+    for picture, name in picture_holders(saga):
+        found.setdefault(picture_ref(picture), (picture.folder, name))
     for handout in saga.handouts:
         for picture in handout.pictures:
             if picture.folder == HANDOUTS:
@@ -279,7 +287,9 @@ def picture_name(saga: Saga, picture: HandoutPicture) -> str:
     save's picture keeps no holder); else its file name."""
     holders: list[AtlasMap] | list[Character] = []
     if picture.folder == MAPS:
-        holders = [m for m in saga.maps if m.picture == picture.name]
+        # Keep the saga's maps first for Handouts saved without a holder.
+        all_maps = [m for m, tribunal in atlas.maps(saga) if tribunal is not None]
+        holders = [m for m in [*saga.maps, *all_maps] if m.picture == picture.name]
     elif picture.folder == PORTRAITS:
         holders = [c for c in saga.characters if c.portrait == picture.name]
     own = next((h for h in holders if h.id == picture.holder_id), None)

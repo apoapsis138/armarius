@@ -341,7 +341,10 @@ def _hello(session: Session, body: Body) -> Reply:
     spoken = body["protocol"]
     if isinstance(spoken, int) and spoken < PROTOCOL_VERSION:
         return Reply(UPDATE, {"message": UPDATE_MESSAGE})
-    return Reply("welcome", {"protocol": PROTOCOL_VERSION, "app": __version__})
+    return Reply(
+        "welcome",
+        {"protocol": PROTOCOL_VERSION, "app": __version__, "show_picture_holder": True},
+    )
 
 
 HELLO = MessageSpec(

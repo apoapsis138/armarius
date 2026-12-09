@@ -27,7 +27,6 @@ from .. import (
     host_table,
     picture_files,
     print_handouts,
-    record_links,
     references,
     revealing,
     scene_aura,
@@ -52,7 +51,7 @@ from ..commands import (
 )
 from ..form_spec import DialogField, ListEditor
 from ..markup import escape
-from ..models import Handout, Saga, Session
+from ..models import Handout, HandoutPicture, Saga, Session
 from . import reveal
 from . import secrets as secret_titles
 
@@ -74,17 +73,16 @@ def _record_key(ref: references.Ref) -> str:
     return f"{_RECORD}:{ref.kind}:{ref.id}"
 
 
-def _picture_key(picture: tuple[str, str]) -> str:
-    return f"{_PICTURE}:{picture[0]}:{picture[1]}"
+def _picture_key(picture: chronicle.ShowPicture) -> str:
+    return f"{_PICTURE}:{handouts.picture_ref(HandoutPicture(*picture))}"
 
 
 def _handout_key(handout: Handout) -> str:
     return f"{_HANDOUT}:{handout.id}"
 
 
-#: What a Show may start on: a record, a picture as (folder, file name), or
-#: a written Handout.
-Showable = references.Ref | tuple[str, str] | Handout
+#: What a Show may start on: a record, a picture, or a written Handout.
+Showable = references.Ref | chronicle.ShowPicture | Handout
 
 
 #: The key of the "Also reveal" tick.
@@ -197,14 +195,17 @@ def _also_reveal(saga: Saga, ref: references.Ref, rows: tuple[int, ...]) -> None
         revealing.set_revealed(saga, record, record.secrets[row], True)
 
 
-def _key_of(preset: Showable | None) -> str:
+def _key_of(preset: Showable | None, options: list[tuple[str, str]]) -> str:
     if preset is None:
         return ""
     if isinstance(preset, references.Ref):
         return _record_key(preset)
     if isinstance(preset, Handout):
         return _handout_key(preset)
-    return _picture_key(preset)
+    key = _picture_key(preset)
+    if len(preset) == 2:
+        return next((value for _, value in options if value.startswith(f"{key}:")), key)
+    return key
 
 
 def what_options(saga: Saga) -> list[tuple[str, str]]:
@@ -221,13 +222,9 @@ def what_options(saga: Saga) -> list[tuple[str, str]]:
         for h in saga.handouts
         if not (h.owner or h.source)
     ]
-    named = (
-        record_links.pictures(saga)
-        if at_table.seat() is not None
-        else shows.pictures(saga)
-    )
     pictures = [
-        (f"Picture: {shows.picture_label(saga, p)}", _picture_key(p)) for p in named
+        (f"Picture: {name}", _picture_key(picture))
+        for picture, name in shows.pictures(saga, on_disk=at_table.seat() is None)
     ]
     return records + written + pictures
 
@@ -239,7 +236,7 @@ def story_options(saga: Saga) -> list[tuple[str, str]]:
 
 def _chosen(
     saga: Saga, key: str
-) -> tuple[references.Ref | None, tuple[str, str] | None, str]:
+) -> tuple[references.Ref | None, chronicle.ShowPicture | None, str]:
     """The record or picture `key` names, and its name ("" for none)."""
     kind, _, rest = key.partition(":")
     if kind == _RECORD:
@@ -247,9 +244,10 @@ def _chosen(
         record = references.find(saga, list_kind, record_id)
         if record is not None:
             return references.Ref(list_kind, record_id, record.name), None, record.name
-    if kind == _PICTURE:
-        folder, _, name = rest.partition(":")
-        return None, (folder, name), shows.picture_label(saga, (folder, name))
+    if kind == _PICTURE and (held := handouts.picture_from(rest)) is not None:
+        file = (held.folder, held.name)
+        picture = (*file, held.holder_id) if held.holder_id else file
+        return None, picture, handouts.picture_name(saga, held)
     written = _handout_of(saga, key)
     if written is not None:
         return None, None, written.title or UNTITLED
@@ -300,7 +298,6 @@ def show_form(
     not at the Session left off; none: the Table)."""
     storyguide = table_rules.storyguide_of(session, saga)
     people = [p for p in chronicle.at_session(saga, session) if p != storyguide]
-    first = _key_of(preset)
     first_to = [p for p in dict.fromkeys(to) if p in people]
 
     def person(each: Any) -> str:
@@ -321,13 +318,15 @@ def show_form(
         return {"title": _chosen(saga, str(values.get("what") or ""))[2], SECRETS: []}
 
     def fields() -> list[DialogField]:
+        options = what_options(saga)
+        first = _key_of(preset, options)
         return [
             DialogField(
                 "what",
                 "Show",
                 "select",
                 first,
-                options=[("(choose)", ""), *what_options(saga)],
+                options=[("(choose)", ""), *options],
                 fills=named,
                 hint="Those it is shown to read it as it is whenever they open "
                 "it: a record as they may read it, a written Handout or a "

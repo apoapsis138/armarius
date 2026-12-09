@@ -287,6 +287,7 @@ class RemoteClient:
         self._ws = ws
         self._channel = channel
         self._pin = pin
+        self._show_picture_holder = False
 
     @classmethod
     async def connect(cls, url: str, pin: str, timeout: float = 15.0) -> RemoteClient:
@@ -442,6 +443,7 @@ class RemoteClient:
             and their_major != ours_major
         ):
             raise VersionMismatch(__version__, theirs)
+        self._show_picture_holder = reply.body.get("show_picture_holder") is True
         return theirs
 
     async def _parts(self, head: Reply, cap: int) -> bytes:
@@ -752,6 +754,8 @@ class RemoteClient:
             body |= {"kind": call.record.kind, "id": call.record.id}
         elif call.picture is not None:
             body |= {"folder": call.picture[0], "name": call.picture[1]}
+            if self._show_picture_holder and len(call.picture) == 3:
+                body["holder_id"] = call.picture[2]
         reply = await self.request("show", body)
         number = reply.body.get("number")
         if reply.type == "shown" and isinstance(number, int):

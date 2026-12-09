@@ -37,7 +37,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.remote import showing
 from ars_magica_manager.remote.client import RemoteClient, ShowRefused
-from ars_magica_manager.remote.protocol import Body
+from ars_magica_manager.remote.protocol import REFUSED_TYPE, Body
 
 HOST = viewing.HOST
 PICTURE = b"\x89PNG\r\n\x1a\n" + b"map" * 30
@@ -261,7 +261,97 @@ async def test_a_storyguides_seat_shows_through_the_host(table: Table) -> None:
     saga = storage.load_saga(table.saga.id)
     [handout] = saga.handouts
     assert handout.source == "picture:maps:rhine.png"
+    assert handout.pictures == [HandoutPicture(paths.MAPS, "rhine.png")]
     assert set(handout.grants) == {table.id_of("Anna")}
+
+
+async def test_a_seat_shows_the_chosen_holder_of_a_shared_picture(table: Table) -> None:
+    _leads_as_storyguide(table, "Bea")
+    ford = "ford-" + "long-name-" * 11 + "map"
+    table.saga.maps.append(AtlasMap(id=ford, name="The Ford", picture="rhine.png"))
+    storage.save_saga(table.saga)
+    async with await table.seat("Bea") as bea:
+        await bea.hello()
+        for holder in ("m", ford):
+            await bea.show(
+                chronicle.ShowCall(holder, picture=(paths.MAPS, "rhine.png", holder))
+            )
+        with pytest.raises(ShowRefused, match=shows.CHOOSE):
+            await bea.show(
+                chronicle.ShowCall("Gone", picture=(paths.MAPS, "rhine.png", "gone"))
+            )
+
+    saga = storage.load_saga(table.saga.id)
+    assert [h.pictures for h in saga.handouts] == [
+        [HandoutPicture(paths.MAPS, "rhine.png", "m")],
+        [HandoutPicture(paths.MAPS, "rhine.png", ford)],
+    ]
+
+
+async def test_show_refuses_a_malformed_picture_holder(table: Table) -> None:
+    _leads_as_storyguide(table, "Bea")
+    storage.save_saga(table.saga)
+    async with await table.seat("Bea") as bea:
+        for holder in (123, "x" * 201):
+            reply = await bea.request(
+                "show",
+                {
+                    "title": "Map",
+                    "folder": paths.MAPS,
+                    "name": "rhine.png",
+                    "holder_id": holder,
+                },
+            )
+            assert reply.type == REFUSED_TYPE
+
+
+async def test_a_seat_gets_a_shown_portrait_without_its_hidden_holder(
+    table: Table,
+) -> None:
+    anna_id = table.id_of("Anna")
+    _wolf(table)
+    wolf = table.saga.character("wolf")
+    assert wolf is not None
+    wolf.portrait = "face.png"
+    portraits = paths.data_dir() / paths.PORTRAITS
+    portraits.mkdir(parents=True, exist_ok=True)
+    (portraits / wolf.portrait).write_bytes(PICTURE)
+    _host_show(
+        table,
+        chronicle.ShowCall(
+            "A face",
+            picture=(paths.PORTRAITS, "face.png", "wolf"),
+            to=(anna_id,),
+        ),
+    )
+    async with await table.seat("Anna") as anna:
+        held = await _saga_of(anna)
+        assert held.character("wolf") is None
+        [handout] = held.handouts
+        assert handout.pictures == [HandoutPicture(paths.PORTRAITS, "face.png")]
+        assert await anna.picture(paths.PORTRAITS, "face.png") == PICTURE
+
+        # A separate record Show can leave the character in Anna's snapshot
+        # to draw its Handout. That still gives no right to Show the holder.
+        _host_show(
+            table,
+            chronicle.ShowCall(
+                "The Wolf",
+                references.Ref("characters", "wolf", ""),
+                to=(anna_id,),
+            ),
+        )
+        table.saga.sessions[0].storyguide_id = anna_id
+        storage.save_saga(table.saga)
+        assert (await _saga_of(anna)).character("wolf") is not None
+        await anna.hello()
+        with pytest.raises(ShowRefused, match=shows.CHOOSE):
+            await anna.show(
+                chronicle.ShowCall(
+                    "A face",
+                    picture=(paths.PORTRAITS, "face.png", "wolf"),
+                )
+            )
 
 
 async def test_a_storyguides_seat_sends_the_secrets_it_ticked(table: Table) -> None:

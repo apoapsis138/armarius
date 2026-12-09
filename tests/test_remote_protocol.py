@@ -54,7 +54,10 @@ def test_hello_is_answered() -> None:
         Session(), message("hello", {"protocol": PROTOCOL_VERSION})
     )
     assert ok
-    assert reply == Reply("welcome", {"protocol": PROTOCOL_VERSION, "app": __version__})
+    assert reply == Reply(
+        "welcome",
+        {"protocol": PROTOCOL_VERSION, "app": __version__, "show_picture_holder": True},
+    )
 
 
 def test_the_public_registry_holds_only_hello() -> None:
