@@ -30,10 +30,19 @@ def _tribunal(saga: Saga, ident: str) -> Tribunal:
     return found
 
 
+def _open(saga: Saga, tribunal: Tribunal) -> None:
+    """The meeting opened with Hold Tribunal, its roll call as it stands."""
+    form = meeting.hold(saga, tribunal)
+    assert isinstance(form, Form)
+    form.apply(_as_it_stands(form))
+    assert tribunal.meeting is not None
+
+
 def _to_the_closing(saga: Saga, tribunal: Tribunal) -> None:
     """The meeting opened and each step held as Quick hold holds it, up to
     the Closing."""
-    tribunal.meeting = meeting._begin(saga, tribunal)
+    _open(saga, tribunal)
+    assert tribunal.meeting is not None
     while type(meeting.current(tribunal, tribunal.meeting)) is not meeting.Closing:
         meeting_run.hold_step(saga, tribunal)
 
@@ -68,11 +77,11 @@ def test_the_details_say_what_each_held_step_of_the_rhine_meeting_worked_out():
     details = _details(saga, rhine)
     roll = details["The roll call and proxies"]
     assert "The First Day, held" in roll
-    assert "[$label]Present:[/] 3 votes, 1 by proxy" in roll
-    assert "[$label]Quorum:[/] 3 magi from 1 covenant" in roll
+    assert "[$label]Present:[/] 4 votes, 1 by proxy" in roll
+    assert "[$label]Quorum:[/] 4 magi from 2 covenants, and no Quaesitor" in roll
     assert "[$label]The debate:[/]" in details["Fengheld v. Keep"]
     assert (
-        "[$label]The vote:[/] For 3, against 0: it is carried."
+        "[$label]The vote:[/] For 3, against 1: it is carried."
         in details["The vote: Fengheld v. Keep"]
     )
     treasury = details["Treasury and vis"]
@@ -86,7 +95,7 @@ def test_the_details_say_what_each_held_step_of_the_rhine_meeting_worked_out():
 def test_a_vote_not_yet_cast_has_nothing_to_show():
     saga = everything_saga()
     rhine = _tribunal(saga, "rhine")
-    rhine.meeting = meeting._begin(saga, rhine)
+    _open(saga, rhine)
     details = _details(saga, rhine)
     assert "Hold it with Hold step." in details["The vote: Fengheld v. Keep"]
 
@@ -94,7 +103,8 @@ def test_a_vote_not_yet_cast_has_nothing_to_show():
 def test_the_treasury_names_the_loans_that_fall_due_at_the_meeting():
     saga = everything_saga()
     rhine = _tribunal(saga, "rhine")
-    rhine.meeting = meeting._begin(saga, rhine)
+    _open(saga, rhine)
+    assert rhine.meeting is not None
     loan = next(e for e in rhine.treasury if e.kind == "loan")
     loan.due_year = rhine.meeting.get("year")
     loan.paid = False
@@ -146,4 +156,4 @@ def test_the_votes_live_line_follows_the_leanings():
     _to_the_closing(saga, rhine)
     vote = _form(saga, rhine, "The vote: Fengheld v. Keep")
     assert vote.live is not None
-    assert vote.live(_as_it_stands(vote)) == "For 3, against 0: it is carried"
+    assert vote.live(_as_it_stands(vote)) == "For 3, against 1: it is carried"

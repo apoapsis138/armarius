@@ -6,6 +6,7 @@ storyguide's may), and malformed ones, which get the one refusal
 
 from __future__ import annotations
 
+import asyncio
 import random
 from collections.abc import AsyncIterator
 from dataclasses import asdict
@@ -21,11 +22,14 @@ from ars_magica_manager import (
     entered_dice,
     handout_arrangement,
     players,
+    presence,
     storage,
     table_rolls,
     viewing,
 )
 from ars_magica_manager.models import Casting, Character, Handout, Session
+from ars_magica_manager.remote import audit
+from ars_magica_manager.remote.audit import AuditLog, audit_path
 from ars_magica_manager.remote.client import SignInError, UnreadableReply
 from ars_magica_manager.remote.limits import Limits
 from ars_magica_manager.remote.protocol import REFUSED_TYPE, Body, Reply
@@ -213,6 +217,8 @@ async def test_a_storyguides_switch_is_noted_and_a_players_refused(
         await _off(lambda: session.switched(playing=False))
     finally:
         await _off(session.close)
+    noted = [e.event for e in AuditLog(audit_path(hosted.saga.name)).entries()]
+    assert noted[-2:] == [audit.SWITCHED_TO_PLAYING, audit.SWITCHED_TO_STORYGUIDE]
     hosted.anna.role = players.PLAYER
     storage.save_saga(hosted.saga)
     player = await _joined(hosted)
@@ -221,6 +227,8 @@ async def test_a_storyguides_switch_is_noted_and_a_players_refused(
             await _off(lambda: player.switched(playing=True))
     finally:
         await _off(player.close)
+    after = [e.event for e in AuditLog(audit_path(hosted.saga.name)).entries()]
+    assert after.count(audit.SWITCHED_TO_PLAYING) == 1
 
 
 # -- presence and Handouts --
@@ -231,7 +239,11 @@ async def test_a_seat_says_what_it_has_open(hosted: Hosted) -> None:
     try:
         record = f"characters:{hosted.saga.characters[0].id}"
         assert await _off(session.here, record) == []
+        # The storyguide's window, on the same record, sees Anna there.
+        saga_id = hosted.saga.id
+        assert presence.others_on("storyguide", saga_id, record) == ["Anna"]
         assert await _off(session.here, "") == []
+        assert presence.others_on("storyguide", saga_id, record) == []
     finally:
         await _off(session.close)
 
@@ -306,12 +318,12 @@ async def test_a_form_roll_cancelled_before_a_die_sends_nothing(
         roll = session.table(chronicle.SeatChronicle()).open_form_roll(_opening(hosted))
         assert isinstance(roll, SeatFormRoll)
         roll.cancel()
-        assert roll._client is None
     finally:
         await _off(session.close)
+    assert _form_rolls(hosted) == []
 
 
-async def test_a_form_roll_cancelled_after_its_dice_closes_its_connection(
+async def test_a_form_roll_cancelled_after_its_dice_is_written_as_cancelled(
     hosted: Hosted,
 ) -> None:
     session = await _joined(hosted)
@@ -320,9 +332,31 @@ async def test_a_form_roll_cancelled_after_its_dice_closes_its_connection(
         face = await _off(roll.dice.randint, 1, 10)
         assert 1 <= face <= 10
         await _off(roll.cancel)
-        assert roll._client is None
+        # Closed with the cancel: nothing is left to finish.
+        assert await _off(roll.finish, ["Cast a Power: it works."]) is None
     finally:
         await _off(session.close)
+    [entry] = await _settled(hosted)
+    assert entry.body["cancelled"]
+
+
+def _form_rolls(hosted: Hosted) -> list[chronicle.Entry]:
+    """The form rolls in tonight's Chronicle, as the host wrote them."""
+    book = chronicle.Chronicle(
+        chronicle.path_of(hosted.saga, hosted.saga.sessions[-1]), []
+    )
+    book.refresh()
+    return [e for e in book.entries if e.kind == chronicle.FORM_ROLL]
+
+
+async def _settled(hosted: Hosted) -> list[chronicle.Entry]:
+    """The form rolls once one is on file (the host may write a cancelled
+    roll as its connection closes)."""
+    for _ in range(100):
+        if found := _form_rolls(hosted):
+            return found
+        await asyncio.sleep(0.02)
+    return _form_rolls(hosted)
 
 
 async def test_entered_faces_are_the_ones_sent_for_the_host_to_write(
@@ -378,11 +412,12 @@ async def test_refused_messages_past_the_limit_end_the_connection(
 ) -> None:
     session = await _joined(hosted)
     try:
-        for _ in range(Limits().max_strikes - 1):
+        # build() gives the host the default Limits. The last refusal is
+        # still answered; the connection ends after it.
+        for _ in range(Limits().max_strikes):
             reply = await _off(_raw, session, "open_the_vault", {})
             assert reply.type == REFUSED_TYPE
         with pytest.raises(ConnectionError):
-            await _off(_raw, session, "open_the_vault", {})
             await _off(session.here, "")
         # The seat connects again with the key it kept.
         assert await _off(session.reconnect) == "Anna"

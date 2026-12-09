@@ -24,8 +24,8 @@ before the stress die, and the Ease Factors and modifiers it sets.
   rallying; replacing a vanguard or taking the lead in combat (9).
 
 Combat Options on a fight (combat_options_form) and a fight's morale
-(fight_morale) word most of them; Evasion, a giant's Defence and keeping
-a panicking horse in hand have no screen yet.
+(fight_morale) word most of them; Evasion, a giant's Defence, a gait's
+paces and keeping a panicking horse in hand have no screen yet.
 """
 
 from __future__ import annotations
