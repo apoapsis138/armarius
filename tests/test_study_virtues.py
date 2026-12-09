@@ -3,6 +3,10 @@ multipliers, experience shared with other subjects, Study Bonus and Study
 Requirement, what a character can't learn, Master of None, and the working
 seasons a companion owes."""
 
+import random
+
+from chronicle_support import Faces
+
 from ars_magica_manager import seasons
 from ars_magica_manager.arts import FORMS, TECHNIQUES
 from ars_magica_manager.commands import Form, Picked, Refuse
@@ -92,8 +96,10 @@ def _plan(activity: str, *subjects: str, season="Spring", **kw) -> SeasonPlan:
     )
 
 
-def _xp(saga: Saga, plan: SeasonPlan) -> dict[str, int]:
-    worked = rules.outcome(saga.characters[0], plan, saga)
+def _xp(
+    saga: Saga, plan: SeasonPlan, rng: random.Random | None = None
+) -> dict[str, int]:
+    worked = rules.outcome(saga.characters[0], plan, saga, rng)
     assert worked.ok, worked.problems
     return {g.subject: g.result.xp for g in worked.gains}
 
@@ -296,8 +302,8 @@ def test_study_bonus_adds_two_when_the_art_is_present():
     assert _xp(saga, _plan(rules.READ, book_id="creo")) == {"art:Creo": 10}
     present = _plan(rules.READ, book_id="creo", art_present=True)
     assert _xp(saga, present) == {"art:Creo": 12}
-    vis = _plan(rules.VIS_STUDY, "art:Creo", die=5, art_present=True)
-    assert _xp(saga, vis) == {"art:Creo": 7}
+    vis = _plan(rules.VIS_STUDY, "art:Creo", art_present=True)
+    assert _xp(saga, vis, Faces(5)) == {"art:Creo": 7}
 
 
 def test_study_requirement_refuses_an_art_away_from_its_substance():

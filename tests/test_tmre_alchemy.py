@@ -290,8 +290,8 @@ def test_experimenting_spoils_the_digestion():
     saga = _saga(alchemy.PHILOSOPHIC_MAJOR)
     magus = saga.characters[0]
     _settle(saga)
-    plan = _plan(saga, experimenting=True, experiment_die=5)
-    _found, work = lab_seasons.work(saga, magus, plan)
+    plan = _plan(saga, experimenting=True)
+    _found, work = lab_seasons.work(saga, magus, plan, experiment_die=5)
     assert work is not None and any("spoils" in n for n in work.notes)
     seasons.set_plan(saga, plan)
     _advance(saga)

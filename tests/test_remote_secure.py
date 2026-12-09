@@ -17,9 +17,11 @@ from ars_magica_manager.remote.secure import (
     SecureChannel,
     Wire,
     client_context,
+    server_context,
 )
 
 IDENTITY = ident.build(ident.ec.generate_private_key(ident.ec.SECP256R1()))
+SERVER = server_context(IDENTITY)
 
 
 class Pipe:
@@ -55,7 +57,7 @@ async def pair(
     client_pipe, server_pipe = pipes()
     client, server = await asyncio.gather(
         SecureChannel.connect(client_pipe, pin),
-        SecureChannel.accept(server_pipe, IDENTITY),
+        SecureChannel.accept(server_pipe, SERVER),
     )
     return client, server, client_pipe, server_pipe
 
@@ -77,7 +79,7 @@ async def test_a_pin_pasted_with_spaces_colons_or_capitals_still_matches() -> No
         client_pipe, server_pipe = pipes()
         client, _ = await asyncio.gather(
             SecureChannel.connect(client_pipe, text),
-            SecureChannel.accept(server_pipe, IDENTITY),
+            SecureChannel.accept(server_pipe, SERVER),
         )
         assert client.version() == "TLSv1.3"
 
@@ -110,7 +112,7 @@ async def test_a_wrong_pin_is_refused_before_anything_is_sent() -> None:
     client_pipe, server_pipe = pipes()
     results = await asyncio.gather(
         SecureChannel.connect(client_pipe, "0" * 64),
-        SecureChannel.accept(server_pipe, IDENTITY),
+        SecureChannel.accept(server_pipe, SERVER),
         return_exceptions=True,
     )
     assert isinstance(results[0], HostKeyMismatch)
@@ -150,7 +152,7 @@ async def test_an_old_tls_version_is_refused() -> None:
 
     async def server() -> None:
         try:
-            await SecureChannel.accept(server_pipe, IDENTITY)
+            await SecureChannel.accept(server_pipe, SERVER)
         finally:
             await server_pipe.outbox.put(
                 None

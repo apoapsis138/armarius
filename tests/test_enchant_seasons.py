@@ -4,6 +4,7 @@ a device recorded on an Inventory tab."""
 
 import random
 
+from chronicle_support import Faces
 from support import strip_markup
 
 from ars_magica_manager import seasons
@@ -418,13 +419,13 @@ def test_attuning_makes_the_talisman():
 
 def test_investigating_finds_powers_weakest_first():
     saga = _saga()
-    plan = _plan(es.INVESTIGATE, device_id="box", die=3)
+    plan = _plan(es.INVESTIGATE, device_id="box")
     found, work = _work(saga, plan)
     assert found == [] and int(work.lab_total.total) == 18 and work.level == 5
     seasons.plan_lab_work(saga, plan)
-    _run(saga)
+    seasons.apply(saga, seasons.resolve(saga, Faces(3, 2)))
     box = _device(saga, "box")
-    # A typed die is used for one roll: 18 + 3 finds the level 5 power.
+    # 18 + 3 finds the level 5 power; 18 + 2 falls short of the level 25.
     assert [e.known for e in box.effects] == [True, False]
     assert "found Lid" in saga.character("m").diary[-1].details
 

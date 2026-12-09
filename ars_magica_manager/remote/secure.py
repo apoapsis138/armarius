@@ -124,9 +124,11 @@ class SecureChannel:
         )
 
     @classmethod
-    async def accept(cls, wire: Wire, identity: HostIdentity) -> SecureChannel:
-        """The host's end, after the handshake."""
-        channel = cls(wire, server_context(identity), server_side=True)
+    async def accept(cls, wire: Wire, context: ssl.SSLContext) -> SecureChannel:
+        """The host's end, after the handshake, with the host's context
+        (`server_context`, built once per host and shared by every
+        connection)."""
+        channel = cls(wire, context, server_side=True)
         await channel._handshake()
         return channel
 

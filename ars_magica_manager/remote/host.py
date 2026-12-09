@@ -25,7 +25,7 @@ from aiohttp import web
 
 from .events import EVENTS
 from .identity import HostIdentity
-from .limits import ConnectionGate, Limits, RateLimiter
+from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
 from .picture_up import PART as PICTURE_PART
 from .plan import PATH
 from .protocol import (
@@ -37,7 +37,13 @@ from .protocol import (
     member_registry,
     public_registry,
 )
-from .secure import MAX_FRAME, ChannelClosed, ChannelError, SecureChannel
+from .secure import (
+    MAX_FRAME,
+    ChannelClosed,
+    ChannelError,
+    SecureChannel,
+    server_context,
+)
 
 __all__ = ["FORWARDED_HEADER", "PATH", "RemoteHost"]
 
@@ -81,6 +87,9 @@ class RemoteHost:
         events_every: float = 1.0,
     ) -> None:
         self._identity = identity
+        #: Built once: making it writes and reads the key, which a burst of
+        #: connections shouldn't each pay for.
+        self._tls = server_context(identity)
         self._limits = limits or Limits()
         self._registry = registry or public_registry(self._limits.max_message)
         self._members = members or member_registry(self._limits.max_message)
@@ -89,7 +98,7 @@ class RemoteHost:
         self._trust_forwarded = trust_forwarded_address
         self._forwarded_header = forwarded_header
         self._connects = RateLimiter(
-            self._limits.connects_per_window, self._limits.window
+            self._limits.connects_per_window, self._limits.window, max_keys=MAX_KEYS
         )
         self._gate = ConnectionGate(
             self._limits.max_connections, self._limits.max_per_address
@@ -176,7 +185,7 @@ class RemoteHost:
     async def _converse(self, ws: web.WebSocketResponse, session: Session) -> None:
         limits = self._limits
         async with asyncio.timeout(limits.handshake_timeout):
-            channel = await SecureChannel.accept(_ServerWire(ws), self._identity)
+            channel = await SecureChannel.accept(_ServerWire(ws), self._tls)
         pace = RateLimiter(limits.messages_per_window, limits.window)
         strikes = 0
         session.opened = time.monotonic()

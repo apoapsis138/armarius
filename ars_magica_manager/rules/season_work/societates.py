@@ -49,13 +49,10 @@ def _search_lacuna(
             "Lore practice, and the Area Lore's specialty may become lacunae." + known
         )
         return
-    if plan.die is not None:
-        die = plan.die
-    elif rng is not None:
-        die = dice.stress_die(rng, 1, saga=saga).value
-    else:
+    if rng is None:
         result.notes.append("The search is rolled when the season is played.")
         return
+    die = dice.stress_die(rng, 1, saga=saga).value
     total = lacunae.search_base(character, score) + die
     if total < lacunae.SEARCH_EASE:
         result.notes.append(

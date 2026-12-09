@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import random
 
+from chronicle_support import Faces
+
 from ars_magica_manager.forms import acclaim as forms
 from ars_magica_manager.models import (
     Ability,
@@ -116,17 +118,15 @@ def test_the_season_search_adds_a_ranked_bonisagus_acclaim():
         year=1220,
         season="Spring",
         activity="search_apprentice",
-        die=5,
     )
-    outcome = activities.outcome(character, plan, saga, random.Random(0))
+    outcome = activities.outcome(character, plan, saga, Faces(5))
     assert any(
         "House Acclaim 2 + die 5 = 8 against 9" in note and "from another magus" in note
         for note in outcome.notes
     )
     # Taken by right: another magus's apprentice, not a new child (DE p. 270).
     assert not outcome.effect_of(activities.FoundChild)
-    plan.die = 6
-    assert activities.outcome(character, plan, saga, random.Random(0)).effect_of(
+    assert activities.outcome(character, plan, saga, Faces(6)).effect_of(
         activities.FoundChild
     )
 

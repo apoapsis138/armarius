@@ -225,17 +225,14 @@ def roll(
 ) -> list[str]:
     """The season's stress die + Intelligence + Magic Theory (and for a
     take-over, the Perception + Magic Theory roll against 3 x the old
-    Refinement). A die typed on the plan is used for the first roll."""
+    Refinement)."""
     if plan.activity == MOVE:
         if not plan.by_spell:
             return []
         return _move_by_spell(work_, magus, plan, rng, saga)
     base = magus.characteristics.intelligence + magic_theory(magus)
-    if plan.die is not None:
-        value, botched = plan.die, plan.die == 0
-    else:
-        die = dice.stress_die(rng, 1, saga=saga)
-        value, botched = die.value, die.botched
+    die = dice.stress_die(rng, 1, saga=saga)
+    value, botched = die.value, die.botched
     notes: list[str] = []
     if botched:
         work_.gains_vf.append(HIDDEN_DEFECT)
@@ -314,11 +311,8 @@ def _move_by_spell(
     finesse = next((a.level for a in magus.abilities if a.name == "Finesse"), 0)
     base = magus.characteristics.perception + finesse
     ease = 9 + 3 * work_.refinement + plan.other_modifier
-    if plan.die is not None:
-        value, botched = plan.die, plan.die == 0
-    else:
-        die = dice.stress_die(rng, 1, saga=saga)
-        value, botched = die.value, die.botched
+    die = dice.stress_die(rng, 1, saga=saga)
+    value, botched = die.value, die.botched
     if botched:
         work_.gains_vf.append(HIDDEN_DEFECT)
         return ["Botch: the laboratory gains a Hidden Defect."]

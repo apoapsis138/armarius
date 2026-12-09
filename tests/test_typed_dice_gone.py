@@ -38,7 +38,6 @@ UNSEEDED_KEPT = {
     "fights": "a fight's own I'll roll it, posted through the fight's posts",
     "forms.advance": "Advance Season's table asks for the season's dice",
     "forms.downtime": "downtime plays each season through Advance Season",
-    "rules.activities": "season rolls, through Advance Season's table",
     "seasons.chance": "the season's source, through Advance Season's table",
     "seasons.experiment_results": "season rolls, through Advance Season's table",
     "meeting": "the app's own world rolls (a Theban sortition, a lot)",

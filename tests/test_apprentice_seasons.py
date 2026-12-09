@@ -1,6 +1,8 @@
 """Apprentices: searching, Opening the Arts, teaching Hermetic
 Virtues."""
 
+from chronicle_support import Faces
+
 from ars_magica_manager import seasons
 from ars_magica_manager.markup import escape, todo
 from ars_magica_manager.models import (
@@ -34,8 +36,8 @@ def _plan(activity, **kw):
     return SeasonPlan("m", 1220, "Spring", activity, **kw)
 
 
-def _run(saga):
-    return seasons.apply(saga, seasons.resolve(saga))
+def _run(saga, rng=None):
+    return seasons.apply(saga, seasons.resolve(saga, rng))
 
 
 def test_opening_the_arts_gives_arts_at_0_and_deficiencies():
@@ -175,8 +177,8 @@ def test_teaching_a_hermetic_virtue():
 
 def test_searching_for_an_apprentice():
     saga = _saga()
-    seasons.set_plan(saga, _plan(aps.SEARCH, die=8))
-    _run(saga)
+    seasons.set_plan(saga, _plan(aps.SEARCH))
+    _run(saga, Faces(8))
     assert "a Gifted child is found" in saga.character("m").diary[-1].details
 
 
