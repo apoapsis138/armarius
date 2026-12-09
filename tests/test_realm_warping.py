@@ -2,10 +2,11 @@
 or more points at once, leaving Faerie and instant travel."""
 
 import random
+from dataclasses import asdict
 
 import pytest
 
-from ars_magica_manager import seasons
+from ars_magica_manager import seasons, storage
 from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.models import (
     Ability,
@@ -135,8 +136,15 @@ def test_a_saved_count_is_checked_on_load():
         "Faerie": 4
     }
     assert Aging.from_dict({}).warping_realms == {}
-    with pytest.raises(ValueError, match="Faerie"):
-        Aging.from_dict({"warping_realms": {"Faerie": "four"}})
+    data = asdict(
+        Saga(id="s", name="S", characters=[Character(id="m", name="M", type="magus")])
+    )
+    data["characters"][0]["aging"]["warping_realms"] = {"Faerie": "four"}
+    with pytest.raises(ValueError) as refused:
+        storage.saga_from_data(data)
+    assert str(refused.value) == (
+        "characters[m].aging.warping_realms[Faerie]: expected int, not str"
+    )
 
 
 # --- the answer to 2 or more points at once --------------------------------

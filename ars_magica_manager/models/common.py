@@ -141,6 +141,13 @@ def known_fields(cls: type, data: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in data.items() if k in names}
 
 
+def is_whole(value: object) -> TypeIs[int]:
+    """Whether a saved value is a whole number (an int, not a bool). A
+    load's clamp or migration acts only on one, and leaves any other kind
+    for the shape check to refuse by its field (shapes.check_built)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 #: The heading older saves and packs wrote a record's secrets under, at the
 #: end of its summary or notes; a record now keeps them in `secrets`.
 SECRETS_HEADING = "Secrets"

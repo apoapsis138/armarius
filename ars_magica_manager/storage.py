@@ -524,10 +524,22 @@ def _from_data(
     `strict`, with each word outside its set that was repaired."""
     shapes.check_raw(data, Saga, strict=strict)
     assert isinstance(data, dict)  # check_raw refuses anything else
+    try:
+        saga = _migrated(cast(dict[str, Any], data))
+    except ValueError as failed:
+        # A record's own refusal of a value of the wrong kind, met while
+        # building: refused by its field instead.
+        named = shapes.wrong_kind(data, Saga)
+        if named is None:
+            raise
+        raise named from failed
+    return saga, shapes.check_built(saga, strict=strict)
+
+
+def _migrated(data: dict[str, Any]) -> Saga:
+    """The saga built from `data`, older shapes brought up to date."""
     threats = old_threat_ids(data.get("neighbours"))
-    saga = Saga.from_dict(
-        cast(dict[str, Any], data), lab_feature_names=catalog.lab_feature_names()
-    )
+    saga = Saga.from_dict(data, lab_feature_names=catalog.lab_feature_names())
     for lab in saga.laboratories:
         # Specialization grants typed in before the catalog carried them.
         laboratories.migrate_specialty_stand_ins(lab)
@@ -546,7 +558,7 @@ def _from_data(
     rhine_package.migrate_held_sigils(saga)
     # An Alps meeting begun before the ostracism was a step goes on where it stood.
     alps_package.migrate_meetings_begun_before_the_ostracism(saga)
-    return saga, shapes.check_built(saga, strict=strict)
+    return saga
 
 
 def delete_saga(saga_id: str) -> None:

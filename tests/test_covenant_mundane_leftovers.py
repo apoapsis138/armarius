@@ -334,6 +334,11 @@ def test_a_mythic_farrier_makes_wondrous_horseshoes():
     smith.virtues_flaws = [_vf("vf_mythic_farrier", realm="Faerie")]
     assert supplement_work.problems(saga, smith, _wondrous()) == []
     assert supplement_work.problems(saga, smith, _wondrous(characteristic="presence"))
+    # A Characteristic saved with a capital, as older saves have it.
+    assert (
+        supplement_work.problems(saga, smith, _wondrous(characteristic="Dexterity"))
+        == []
+    )
     work = supplement_work.work(saga, smith, _wondrous(), None)
     assert any("horseshoes only" in n for n in work.notes)
 

@@ -213,6 +213,44 @@ async def test_a_record_of_the_wrong_shape_is_refused_not_crashed_on(
         await client.close()
 
 
+@pytest.mark.parametrize(
+    ("part", "field", "wrong", "named"),
+    [
+        ("background", "confidence_points", "lots", "confidence_points"),
+        ("aging", "warping_realms", {"Faerie": "three"}, "warping_realms[Faerie]"),
+        ("aging", "decrepitude", "frail", "decrepitude"),
+        ("wounds", "bruises", {"Fatigue": "two"}, "bruises[Fatigue]"),
+    ],
+)
+def test_a_seat_change_with_a_wrong_kind_of_value_is_refused_and_logged(
+    part: str, field: str, wrong: object, named: str
+) -> None:
+    """A wrong kind of value deep in a character is refused by the shape
+    check, never a crash in the record's own load, and the refusal logged."""
+    player = Player(id="anna", name="Anna")
+    magus = Character(id="leandro", name="Leandro", type="magus")
+    magus.background.player_ids = [player.id]
+    saga = Saga(id="hosted", name="Hosted Saga", players=[player], characters=[magus])
+    storage.save_saga(saga)
+    log = AuditLog(audit_path(saga.name))
+    before = asdict(seat_view(saga, viewing.viewer_for(player)).characters[0])
+    after = {**before, part: {**before[part], field: wrong}}
+
+    with pytest.raises(Refused):
+        SeatChanges(saga.id, log).take(
+            SeatSession(player_id=player.id),
+            "characters",
+            magus.id,
+            pack_change(before, after),
+        )
+
+    assert asdict(storage.load_saga(saga.id).characters[0]) == asdict(magus)
+    # The field, never what it held.
+    assert [e.record for e in log.entries() if e.event == audit.CHANGE_REFUSED] == [
+        f"characters:leandro characters[leandro].{part}.{named}: expected int, not str"
+    ]
+
+
 async def test_a_seat_shares_its_own_handout_and_the_chronicle_tells_its_reader() -> (
     None
 ):
