@@ -262,6 +262,15 @@ def set_specialty(character: Character, ability_name: str, specialty: str) -> No
         ability.specialty = specialty
 
 
+def drop_if_unlearned(character: Character, ability_name: str) -> None:
+    """Drop the Ability `ability_name` if no xp is left in it, its
+    Specialty and all (once its xp moved to another Ability, or was taken
+    back with its spend)."""
+    ability = next((a for a in character.abilities if a.name == ability_name), None)
+    if ability is not None and ability.xp == 0:
+        character.abilities.remove(ability)
+
+
 def learn_creation_spell(
     saga: Saga,
     character: Character,

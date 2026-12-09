@@ -1,0 +1,1 @@
+**The Native Language takes a Specialty on the worksheet.** On Early Childhood, Change its xp on the Native Language's row, and the step's Native Language button, now have a Specialty box beside the language, as every other xp row does. Its 75 xp stay fixed, and a renamed language keeps its Specialty.

@@ -173,12 +173,6 @@ def creation_xp_fields(
     options = [(t.replace("{", "(").replace("}", ")"), t) for t in targets]
     if existing is not None and target not in targets:
         options.append((existing[0], existing[0]))
-    ability = (
-        next((a for a in character.abilities if a.name == existing[0]), None)
-        if character is not None and existing is not None
-        else None
-    )
-    specialty = (ability.specialty or "") if ability is not None else ""
     return [
         DialogField(
             "target",
@@ -199,12 +193,9 @@ def creation_xp_fields(
             show_if=lambda values: bool(family_prefix(values["target"] or "")),
         ),
         DialogField("xp", xp_label, "int", existing[1] if existing else 5),
-        DialogField(
-            "specialty",
-            "Specialty",
-            "text",
-            specialty,
-            placeholder="(optional) e.g. Swords",
+        specialty_field(
+            character,
+            existing[0] if existing else "",
             show_if=lambda values: (
                 character is not None
                 and bool(values["target"])
@@ -212,6 +203,43 @@ def creation_xp_fields(
             ),
         ),
     ]
+
+
+def specialty_field(
+    character: Character | None,
+    ability: str,
+    *,
+    placeholder: str = "(optional) e.g. Swords",
+    show_if: Callable[[dict[str, Any]], bool] | None = None,
+) -> DialogField:
+    """The Specialty box of a creation xp form, filled from `ability`'s
+    Specialty on `character`."""
+    found = (
+        next((a for a in character.abilities if a.name == ability), None)
+        if character is not None and ability
+        else None
+    )
+    return DialogField(
+        "specialty",
+        "Specialty",
+        "text",
+        (found.specialty or "") if found is not None else "",
+        placeholder=placeholder,
+        show_if=show_if,
+    )
+
+
+def typed_specialty(values: dict[str, Any]) -> str:
+    """What specialty_field's box holds ("" when empty or hidden)."""
+    return (values.get("specialty") or "").strip()
+
+
+def move_specialty(character: Character, old: str, new: str, specialty: str) -> None:
+    """Give `new` the Specialty the form shows, once xp moved there from
+    `old`; `old`, if no xp is left in it, goes (its Specialty with it)."""
+    creation.set_specialty(character, new, specialty)
+    if new != old:
+        creation.drop_if_unlearned(character, old)
 
 
 def creation_xp_target(values: dict[str, Any]) -> str:
@@ -246,9 +274,7 @@ def creation_xp_form(
         title,
         lambda: creation_xp_fields(targets, current, character=character),
         lambda values: apply(
-            creation_xp_target(values),
-            values["xp"],
-            (values.get("specialty") or "").strip(),
+            creation_xp_target(values), values["xp"], typed_specialty(values)
         ),
         validate=creation_xp_problem,
         live=lambda values: spend_live(
@@ -285,8 +311,9 @@ def change_xp(
     exactly)."""
 
     def apply(target: str, xp: int, specialty: str) -> None:
+        old = entry.target
         creation.change_creation_xp(character, entry, target, xp)
-        creation.set_specialty(character, target, specialty)
+        move_specialty(character, old, target, specialty)
 
     return creation_xp_form(
         saga, character, "Change xp", targets, apply, existing=entry
@@ -315,7 +342,8 @@ def native_entry(character: Character) -> CreationXp | None:
 
 
 def native_language(character: Character) -> Form:
-    """Choose the Native Language: its 75 childhood xp."""
+    """Choose the Native Language (its 75 childhood xp, fixed) and its
+    Specialty; a renamed language keeps the Specialty the form shows."""
     native = native_entry(character)
     current = native.target if native else ""
 
@@ -327,6 +355,7 @@ def native_language(character: Character) -> Form:
             )
         else:
             creation.change_creation_xp(character, native, language, cx.NATIVE_XP)
+        move_specialty(character, current, language, typed_specialty(values))
 
     return Form(
         "Native Language",
@@ -338,7 +367,8 @@ def native_language(character: Character) -> Form:
                 current.removeprefix("Living Language: "),
                 required=True,
                 placeholder="e.g. German",
-            )
+            ),
+            specialty_field(character, current, placeholder="(optional) e.g. Swabian"),
         ],
         apply,
     )
@@ -367,8 +397,11 @@ def use_childhood(character: Character, childhood: cx.Childhood) -> Command:
 
     def apply(filled: list[tuple[str, int]]) -> None:
         for entry in cx.entries(character, "childhood"):
-            if entry.note != cx.NATIVE or cx.feral(character):
+            if entry.note != cx.NATIVE:
                 creation.refund_creation_xp(character, entry)
+            elif cx.feral(character):
+                creation.refund_creation_xp(character, entry)
+                creation.drop_if_unlearned(character, entry.target)
         for target, xp in filled:
             creation.spend_creation_xp(character, CreationXp("childhood", target, xp))
 
