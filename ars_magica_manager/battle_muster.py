@@ -36,7 +36,7 @@ from .markup import escape, plural, problem
 from .models import Battle, BattleSide, Character, Neighbour, Saga
 from .rules import battle, confidence, dice
 from .rules import siege as siege_rules
-from .rules.scores import ability_score, effective_ability, score_words
+from .rules.scores import ability_words, effective_ability
 
 TITLE = "Muster and Aftermath"
 HELP_ID = "battle-muster"
@@ -117,7 +117,7 @@ def ally_total(saga: Saga, values: dict[str, Any]) -> tuple[int, list[str]]:
     who = saga.character(values.get("commander"))
     presence = who.characteristics.presence if who else 0
     leadership = effective_ability(who, "Leadership") if who else 0
-    shown = score_words(*ability_score(who, "Leadership")) if who else "0"
+    shown = ability_words(who, "Leadership") if who else "0"
     affinity = values.get("affinity") or 0
     total = presence + leadership + affinity
     terms = [

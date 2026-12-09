@@ -143,5 +143,3 @@ def test_learned_level_is_the_plain_score():
     clara = _character(_puissant("Bargain"), Bargain=3)
     assert scores.learned_level(clara, "Bargain") == 3
     assert scores.learned_level(clara, "Charm") == 0
-    # The old name stays, for the totals still to move.
-    assert scores.ability_level(clara, "Bargain") == 3

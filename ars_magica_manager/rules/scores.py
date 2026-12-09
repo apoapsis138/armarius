@@ -338,11 +338,3 @@ def learned_level(character: HasAbilities, name: str) -> int:
     counts the books exclude. Every other use is effective_ability."""
     found = _held(character, name)
     return found.level if found is not None else 0
-
-
-def ability_level(character: HasAbilities, name: str) -> int:
-    """Deprecated: the plain score under its old name, left only in the
-    totals still to move onto effective_ability (or, where the book keeps
-    the plain score, learned_level). tests/test_puissant_guard.py keeps it
-    from spreading."""
-    return learned_level(character, name)

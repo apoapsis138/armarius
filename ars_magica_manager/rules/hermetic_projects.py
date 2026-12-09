@@ -83,7 +83,7 @@ from ..models.hermetic_projects import (
     ProjectWork,
     WorkQuality,
 )
-from .scores import ability_score, effective_ability, limit_ability, score_words
+from .scores import ability_words, effective_ability, limit_ability
 
 SOURCE = "Hermetic Projects, The Great Tower, pp. 36-41"
 TUNNEL_SOURCE = "Hermetic Projects, Wizard's War, pp. 78-81; DE pp. 219, 372"
@@ -264,7 +264,7 @@ def finesse_score(caster: Character) -> int:
 
 def finesse_words(caster: Character) -> str:
     """The caster's Finesse as a line shows it: "3", or "3+2" with Puissant."""
-    return score_words(*ability_score(caster, FINESSE))
+    return ability_words(caster, FINESSE)
 
 
 @dataclass(frozen=True)
@@ -364,7 +364,7 @@ def mason_of(saga: Saga, project: HermeticProject, covenant_id: str) -> Mason | 
         devices=min(craft_devices(project), mason_device_cap(who, saga=saga)),
         innovation=innovation(saga, project, covenant_id),
         raw_materials=min(WORKSHOP_CAP, project.raw_materials),
-        craft_words=score_words(*ability_score(who, MASON_CRAFT)),
+        craft_words=ability_words(who, MASON_CRAFT),
     )
 
 
@@ -396,7 +396,7 @@ def stress_check(
     total = 0
     if who is not None:
         total += craft
-        parts.append(f"{MASON_CRAFT} {score_words(*ability_score(who, MASON_CRAFT))}")
+        parts.append(f"{MASON_CRAFT} {ability_words(who, MASON_CRAFT)}")
     shown = quality(project)
     if shown and STRESS_MODIFIER[shown]:
         total += STRESS_MODIFIER[shown]
