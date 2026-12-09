@@ -17,6 +17,7 @@ from ars_magica_manager.models import (
     Spell,
     VirtueFlawInstance,
 )
+from ars_magica_manager.rules import activities as rules
 from ars_magica_manager.rules import enchant_seasons as es
 from ars_magica_manager.rules import experiment as ex
 from ars_magica_manager.rules import lab_seasons
@@ -324,15 +325,64 @@ def _investigation(protected: bool):
         risk=1,
     )
     seasons.set_plan(saga, plan)
-    # The investigation's 3 and 2, the experiment's simple die 5; then the
-    # chart's stress die 0, and both botch dice 0: a Disaster of two.
-    worked = seasons.resolve(saga, _Dice(3, 2, 5, 0, 0, 0))
+    # The experiment's simple die 5; then the chart's stress die 0, and both
+    # botch dice 0: a Disaster of two. Then the investigation's 3 and 2.
+    worked = seasons.resolve(saga, _Dice(5, 0, 0, 0, 3, 2))
     chart = worked[0].lab_work.experiment
     assert chart.zeroes == 2 and chart.item_at_risk
     form = _form(saga, worked)
     form.apply(_values(form, a_protected=protected))
     seasons.apply(saga, worked)
     return saga
+
+
+def test_an_experimental_investigation_rolls_with_its_die_and_keeps_its_finds():
+    import test_enchant_seasons as te
+
+    saga = te._saga()
+    plan = te._plan(es.INVESTIGATE, device_id="box", experimenting=True, risk=1)
+    seasons.set_plan(saga, plan)
+    # Simple die 3: Lab Total 18 + 3 + risk 1 = 22. The chart's 3 + 1 = 4,
+    # nothing extraordinary. Then 22 + 2 finds Lid (5), 22 + 3 Lock (25).
+    worked = seasons.resolve(saga, _Dice(3, 3, 2, 3))
+    assert worked[0].lab_work.revealed == ["a", "b"]
+    seasons.apply(saga, worked)
+    box = te._device(saga, "box")
+    assert [e.known for e in box.effects] == [True, True]
+
+
+def test_the_other_roll_over_no_benefit_gets_the_die_back():
+    saga = _saga()
+    magus = saga.character("m")
+    magus.virtues_flaws = [VirtueFlawInstance("vf_creative_block")]
+    seasons.set_plan(saga, _plan())
+    # Simple die 8; the chart's rolls 6 + 1 = 7, No Benefit, and 3 + 1 = 4.
+    (worked,) = seasons.resolve(saga, _Dice(8, 6, 3))
+    work = worked.lab_work
+    assert work.experiment.no_benefit
+    without = int(work.lab_total.total)
+    work.experiment = ex.take_other(work.experiment)
+    rules.settle_chart(worked, magus, saga)
+    # The die 8 and the risk 1 count again.
+    assert int(worked.lab_work.lab_total.total) == without + 8 + 1
+    assert not worked.lab_work.experiment.no_benefit
+
+
+def _no_benefit_total(*vf_ids: str) -> int:
+    saga = _saga()
+    saga.character("m").virtues_flaws = [VirtueFlawInstance(v) for v in vf_ids]
+    seasons.set_plan(saga, _plan())
+    # Simple die 8; the chart's 6 + 1 = 7, No Benefit.
+    (worked,) = seasons.resolve(saga, _Dice(8, 6))
+    assert worked.lab_work.experiment.no_benefit
+    return int(worked.lab_work.lab_total.total)
+
+
+def test_no_benefit_loses_the_die_and_risk_but_keeps_inventive_genius():
+    plain = _no_benefit_total("vf_creative_block")
+    genius = _no_benefit_total("vf_creative_block", "vf_inventive_genius")
+    # Experimenting, Inventive Genius adds 6, die or none.
+    assert genius == plain + 6
 
 
 def test_an_experiment_can_destroy_the_item_investigated_unless_it_is_protected():

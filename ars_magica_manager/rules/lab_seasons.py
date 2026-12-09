@@ -534,13 +534,7 @@ def _work(
     if plan.activity == experiment.STABILIZE:
         return _stabilize(saga, magus, plan)
 
-    def options(
-        m: Character, p: SeasonPlan, technique: str, form: str, total: lab.LabTotal
-    ):
-        return _with_options(
-            m, p, technique, form, total, saga, experiment_die=experiment_die
-        )
-
+    options = _options(saga, experiment_die)
     family = family_of(plan.activity)
     if family is not None:
         return family.work(saga, magus, plan, lab_, options)
@@ -1448,6 +1442,20 @@ def theory_specialty(magus: Character) -> str:
     return (ability.specialty or "") if ability else ""
 
 
+def _options(saga: Saga, experiment_die: int | None = None) -> lab.LabOptions:
+    """_with_options as the LabOptions a family's work calls, with the
+    saga and the experiment's simple die (if any) already given."""
+
+    def options(
+        m: Character, p: SeasonPlan, technique: str, form: str, total: lab.LabTotal
+    ) -> lab.LabTotal:
+        return _with_options(
+            m, p, technique, form, total, saga, experiment_die=experiment_die
+        )
+
+    return options
+
+
 def _with_options(
     magus: Character,
     plan: SeasonPlan,
@@ -1745,15 +1753,7 @@ def digestion_season(
     lab_ = laboratory(saga, magus, plan)
     if lab_ is None:
         return ["The digestion's laboratory is gone."], None
-    return _one_season_work(
-        saga,
-        magus,
-        plan,
-        lab_,
-        lambda m, p, technique, form, total: _with_options(
-            m, p, technique, form, total, saga
-        ),
-    )
+    return _one_season_work(saga, magus, plan, lab_, _options(saga))
 
 
 # -- the families of lab work --

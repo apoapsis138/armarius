@@ -1637,9 +1637,10 @@ def _experiment(
         result.pending_roll = True
         return
     if not stabilizing:
-        _, result.lab_work = lab_seasons.work(
-            saga, character, plan, experiment_die=dice.simple_die(rng)
-        )
+        die = dice.simple_die(rng)
+        _, result.lab_work = lab_seasons.work(saga, character, plan, experiment_die=die)
+        if result.lab_work is not None:
+            result.lab_work.experiment_die = die
     work = result.lab_work
     if work is None:
         return
@@ -1727,6 +1728,23 @@ def _note_chart(result: Outcome, chart: experiment.Extraordinary) -> None:
     ]
 
 
+def _rework(
+    result: Outcome,
+    old: lab_seasons.LabWork,
+    new: lab_seasons.LabWork,
+    *,
+    die_lost: bool,
+) -> None:
+    """The work worked out again for the chart that stands, keeping what
+    the season already rolled: the chart, the die and an investigation's
+    finds."""
+    new.experiment = old.experiment
+    new.experiment_die = old.experiment_die
+    new.revealed = old.revealed
+    new.die_lost = die_lost
+    result.lab_work = new
+
+
 def settle_chart(result: Outcome, character: Character, saga: Saga) -> None:
     """The work as the season's chart roll leaves it: with No Benefit the
     die and risk are lost (a Discovery may still come with it), and the
@@ -1736,7 +1754,8 @@ def settle_chart(result: Outcome, character: Character, saga: Saga) -> None:
     assert work is not None and work.experiment is not None
     chart = work.experiment
     plan = result.plan
-    if chart.no_benefit and plan.activity != experiment.STABILIZE:
+    stabilizing = plan.activity == experiment.STABILIZE
+    if chart.no_benefit and not stabilizing and not work.die_lost:
         # Only the die and the risk are lost: the work is still an
         # experiment (Inventive Genius, an Experimentation Specialization).
         _, plain = lab_seasons.work(
@@ -1747,8 +1766,14 @@ def settle_chart(result: Outcome, character: Character, saga: Saga) -> None:
             chart.discovery = False
             chart.discovery_shift = None
         else:
-            plain.experiment = chart
-            result.lab_work = plain
+            _rework(result, work, plain, die_lost=True)
+    elif not chart.no_benefit and work.die_lost:
+        # The other roll stands instead of No Benefit: the die counts again.
+        _, kept = lab_seasons.work(
+            saga, character, plan, experiment_die=work.experiment_die
+        )
+        if kept is not None:
+            _rework(result, work, kept, die_lost=False)
     chart.item_at_risk = (
         plan.activity == enchant_seasons.INVESTIGATE and experiment.harms_item(chart)
     )
@@ -2070,15 +2095,16 @@ def _lab_outcome(
             for n in result.lab_work.lab_total.notes
             if n.startswith("Laboratory Horoscope")
         ]
+    if result.lab_work is not None and (
+        plan.experimenting or plan.activity == experiment.STABILIZE
+    ):
+        _experiment(result, character, saga, rng)
+    # After the experiment, so the investigation counts its simple die.
     if plan.activity == enchant_seasons.INVESTIGATE and result.lab_work is not None:
         if rng is None:
             result.pending_roll = True
         else:
             result.notes += enchant_seasons.investigate(result.lab_work, rng, saga)
-    if result.lab_work is not None and (
-        plan.experimenting or plan.activity == experiment.STABILIZE
-    ):
-        _experiment(result, character, saga, rng)
     if result.lab_work is not None and rng is not None:
         _lab_hazards(result, character, saga, rng)
     if result.lab_work is not None and result.lab_work.too_low:
@@ -2105,7 +2131,7 @@ def _horoscope_botched(
     result: Outcome,
 ) -> bool:
     """A Laboratory Horoscope to roll as the season is played: the stress
-    die joins the plan (as one typed at the table would); a botch wastes
+    die is kept on the plan for the Lab Total to read; a botch wastes
     the season (The Mysteries, Planetary Magic)."""
     if not plan.horoscope or plan.horoscope_die is not None or rng is None:
         return False
