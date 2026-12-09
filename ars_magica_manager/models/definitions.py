@@ -1156,6 +1156,9 @@ class CharacterTemplateDef:
     #: Each {"kind": "weapon"|"armor", "gear_id", "full"?} or
     #: {"kind": "item", "name"}.
     equipment: list[dict[str, Any]] = field(default_factory=list)
+    #: The grade in holy orders it starts at (rules.clergy.GRADES' names),
+    #: "" for a layman.
+    church_grade: str = ""
     #: The book's Customization Notes, condensed.
     notes: str = ""
     #: Where this entry differs from the page's text, and why.

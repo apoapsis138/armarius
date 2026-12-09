@@ -12,6 +12,7 @@ from ars_magica_manager.arts import ARTS
 from ars_magica_manager.forms import creation as creation_forms
 from ars_magica_manager.models import Saga
 from ars_magica_manager.rules import creation_access as access
+from ars_magica_manager.rules.clergy import has_church_tab
 from ars_magica_manager.rules.creation_characteristics import CHARACTERISTICS
 from ars_magica_manager.rules.xp import score_from_xp
 
@@ -105,6 +106,23 @@ def test_xp_toward_the_next_score_and_aging_are_kept():
     tremere = creation.add_character(saga, "Tre", "magus", None)
     ct.apply(saga, tremere, ct.find("tpl_tremere"), NAMES)
     assert tremere.arts["aquam"].xp == 36 + 3
+
+
+def test_the_priest_template_is_ordained_a_priest():
+    """Social Status Priest is "ordained a priest" (DE p. 104; The Church
+    p. 26), so the sheet starts at that grade, a major order."""
+    saga = Saga(id="s", name="S", current_year=1220)
+    priest = creation.add_character(saga, "Father", "companion", None)
+    ct.apply(saga, priest, ct.find("tpl_priest"), NAMES)
+    assert priest.church.grade == "Priest"
+    assert has_church_tab(priest)
+
+
+def test_a_template_without_orders_leaves_the_character_a_layman():
+    saga = Saga(id="s", name="S", current_year=1220)
+    veteran = creation.add_character(saga, "Vet", "grog", None)
+    ct.apply(saga, veteran, ct.find("tpl_grizzled_veteran"), NAMES)
+    assert veteran.church.grade == ""
 
 
 def test_a_version_the_spell_catalog_lacks_is_added_to_the_saga_once():

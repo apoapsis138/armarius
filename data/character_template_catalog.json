@@ -433,6 +433,7 @@
    "name": "The Priest",
    "type": "companion",
    "house": null,
+   "church_grade": "Priest",
    "characteristics": {"intelligence": 1, "perception": 2, "presence": 1, "communication": 2, "strength": 0, "stamina": 0, "dexterity": -1, "quickness": 0},
    "aging_points": {},
    "size": 0,

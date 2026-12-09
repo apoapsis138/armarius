@@ -154,6 +154,7 @@ def apply(
         c.inventory.append(_possession(c, entry))
     if template.house:
         c.hermetic.house = template.house
+    c.church.grade = template.church_grade
     c.description.biography = _biography(template)
     # Ready to play: it starts with its Default Interests, kept as its own.
     c.in_creation, c.interests_chosen = True, False
