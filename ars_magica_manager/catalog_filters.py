@@ -171,26 +171,43 @@ REVERSED_RANGE = "The lowest level is above the highest."
 LOWEST_LEVEL, HIGHEST_LEVEL = 0, 100
 
 
-def clamp_level(typed: int) -> int:
-    """A level typed for an end of a level range, kept to LOWEST_LEVEL to
-    HIGHEST_LEVEL."""
-    return max(LOWEST_LEVEL, min(HIGHEST_LEVEL, typed))
-
-
 @dataclass(frozen=True)
 class LevelRange:
     """A filter on a level from one figure to another, either end open
-    (None), each end from LOWEST_LEVEL to HIGHEST_LEVEL. An entry with no
-    level (a General spell, which "may be learned at any level", ArM5 DE
-    p. 313) passes whatever is set, unless `any_level` is False: a spell
-    known is known at one level alone (DE p. 314), so a known one with no
-    level recorded passes only an open range. A range from above its end
-    (`problem`) passes nothing."""
+    (None), each end from `lowest` to `highest` (spell levels unless
+    declared otherwise: a Diary's years), stepped by `step`. An entry
+    with no level (a General spell, which "may be learned at any level",
+    ArM5 DE p. 313) passes whatever is set, unless `any_level` is False: a
+    spell known is known at one level alone (DE p. 314), so a known one
+    with no level recorded passes only an open range. A range from above
+    its end (`problem`, saying `backwards`) passes nothing. `fitted`: the
+    bar's From and To run over the entries' own figures (a Diary's years),
+    not from `lowest` to `highest`."""
 
     name: str
     any_level: bool = True
+    lowest: int = LOWEST_LEVEL
+    highest: int = HIGHEST_LEVEL
+    step: int = 5
+    backwards: str = REVERSED_RANGE
+    fitted: bool = False
 
     blank: ClassVar[Any] = (None, None)
+
+    def clamp(self, typed: int) -> int:
+        """A figure typed for an end, kept to `lowest` to `highest`."""
+        return max(self.lowest, min(self.highest, typed))
+
+    def span(self, values: Iterable[str]) -> tuple[int, int]:
+        """The lowest and highest figure the bar's From and To offer, given
+        the entries' `values`: `lowest` to `highest`, or, `fitted`, the
+        entries' own first and last (a Diary's years), kept to those."""
+        found = [
+            self.clamp(int(value))
+            for value in values
+            if self.fitted and value.lstrip("-").isdigit()
+        ]
+        return (min(found), max(found)) if found else (self.lowest, self.highest)
 
     def passes(self, value: str, wanted: tuple[int | None, int | None]) -> bool:
         low, high = wanted
@@ -202,12 +219,12 @@ class LevelRange:
         return (low is None or level >= low) and (high is None or level <= high)
 
     def problem(self, wanted: tuple[int | None, int | None]) -> str:
-        """What is wrong with what is wanted: its lowest level above its
-        highest (REVERSED_RANGE), which passes nothing, a General spell
+        """What is wrong with what is wanted: its lowest figure above its
+        highest (`backwards`), which passes nothing, a General spell
         neither; else nothing."""
         low, high = wanted
         return (
-            REVERSED_RANGE
+            self.backwards
             if low is not None and high is not None and low > high
             else ""
         )
@@ -216,17 +233,16 @@ class LevelRange:
         self, saved: object, offered: Sequence[tuple[str, str]]
     ) -> tuple[int | None, int | None]:
         """What was wanted, read back (a [from, to] pair, from the
-        settings file or a picker's memory), an end outside LOWEST_LEVEL
-        to HIGHEST_LEVEL taken as the nearer (clamp_level); anything else
-        is any."""
+        settings file or a picker's memory), an end outside `lowest` to
+        `highest` taken as the nearer (clamp); anything else is any."""
         if not isinstance(saved, list | tuple) or len(saved) != 2:
             return self.blank
         low, high = saved
         if not all(_level_or_none(end) for end in (low, high)):
             return self.blank
         return (
-            None if low is None else clamp_level(low),
-            None if high is None else clamp_level(high),
+            None if low is None else self.clamp(low),
+            None if high is None else self.clamp(high),
         )
 
 

@@ -7,7 +7,8 @@ don't fit.
 Each kind of filter draws its own way (Builder over the declaration): a
 facet of 2 to 4 values as chips, filled when chosen; a facet of more, or
 one declared never chips (Book), as a drop-down; a level range as From
-and To; a tick as a check box. A facet whose values change in number (Show
+and To (a Diary's years over the years its entries have); a tick as a
+check box. A facet whose values change in number (Show
 everything) is drawn again by the same rule; a choice only lights its
 chips again, in place.
 """
@@ -36,7 +37,6 @@ from ..page_lists import PageList
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
 from .widgets import (
-    ANY_LEVEL,
     FlowLayout,
     chip_row,
     clear_layout,
@@ -114,7 +114,16 @@ class FilterBar(QWidget):
             self.row.addWidget(self._facet_control(each, values))
             self._show_facet(each, values)
         elif isinstance(each, LevelRange):
-            low, high = level_box(f"{each.name} from"), level_box("to")
+            lowest, highest = each.span(
+                value
+                for choice in choices
+                for name, value in choice.facets
+                if name == each.name
+            )
+            low, high = (
+                level_box(words, lowest, highest, each.step)
+                for words in (f"{each.name} from", "to")
+            )
             # From and To stay on one line together.
             ends = QWidget()
             pair = QHBoxLayout(ends)
@@ -129,6 +138,10 @@ class FilterBar(QWidget):
                 pair.addWidget(spin)
             self.row.addWidget(ends)
             self.controls[each.name] = (low, high)
+            # Fitted to entries all of one year, it would narrow nothing.
+            if each.fitted and lowest == highest:
+                ends.setVisible(False)
+                self._hidden.add(each.name)
         elif isinstance(each, Tick):
             tick = QCheckBox(each.name)
             tick.toggled.connect(lambda on, name=each.name: self._set(name, on))
@@ -296,7 +309,10 @@ class FilterBar(QWidget):
                 control.setChecked(bool(wanted))
             elif isinstance(control, tuple):
                 for spin, end in zip(control, wanted, strict=True):
-                    spin.setValue(ANY_LEVEL if end is None else end)
+                    _reach(spin, end)
+                # Set here, not by the boxes' signal, which a box widened
+                # to reach its old any doesn't send (its value unchanged).
+                self._chosen[each.name] = tuple(_level(s) for s in control)
         self._changed = changed
         changed()
 
@@ -333,7 +349,7 @@ class FilterBar(QWidget):
                 control.setChecked(False)
             elif isinstance(control, tuple):
                 for spin in control:
-                    spin.setValue(ANY_LEVEL)
+                    spin.setValue(spin.minimum())
         self._chosen = blank(self.filters)
         for each in self._chips:
             self._light_chips(each)
@@ -404,5 +420,19 @@ def page_list_bar(
 
 
 def _level(spin: QSpinBox) -> int | None:
-    # Anything typed below the lowest level reads as any, as ANY_LEVEL does.
-    return None if spin.value() < cf.LOWEST_LEVEL else spin.value()
+    # Anything typed below the lowest figure (one step above the box's
+    # any) reads as any.
+    return None if spin.value() < spin.minimum() + spin.singleStep() else spin.value()
+
+
+def _reach(spin: QSpinBox, end: int | None) -> None:
+    """Set a From or To to `end` (None: any), widening a fitted box that
+    doesn't reach it (a year kept from entries since deleted)."""
+    if end is None:
+        spin.setValue(spin.minimum())
+        return
+    if end < spin.minimum() + spin.singleStep():
+        spin.setMinimum(end - spin.singleStep())
+    if end > spin.maximum():
+        spin.setMaximum(end)
+    spin.setValue(end)

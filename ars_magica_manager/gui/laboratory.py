@@ -73,6 +73,7 @@ from .editing import (
     choose_cards,
     empty_line,
     give_verb,
+    listed_ops,
     verb_buttons,
 )
 from .figures import CompassRose, aura_seal, bar_list, fact_grid, trait_list
@@ -826,25 +827,6 @@ class LaboratoryPage(QWidget):
             who=lab.name,
             saga=saga,
         )
-        entries = []
-        for index, entry in enumerate(lab.diary):
-            card = ClickableCard(p, pad=8)
-            card.column.addWidget(
-                text(
-                    f"{entry.season} {entry.year}  ·  {entry.activity or '—'}",
-                    p["label"],
-                    serif(LABEL, caps=True),
-                )
-            )
-            if entry.name:
-                card.column.addWidget(text(entry.name, p["foreground"], serif(VALUE)))
-            card.clicked = lambda index=index: self.inspect(
-                "Diary", "", labs.diary_info_text(lab.diary, index)
-            )
-            entries.append(card)
-        # Chosen by their place in the Diary, though shown newest first.
-        diary = Chooser()
-        choose_cards(entries, diary)
         return scrolling_page(
             p,
             self._planning(),
@@ -852,23 +834,73 @@ class LaboratoryPage(QWidget):
             # Titled as the character sheet's calendar is, by the one
             # section builder, so no heading stands alone over nothing.
             section("Seasons", p, legend(p), self.calendar),
-            section(
-                f"Diary ({len(lab.diary)})",
-                p,
-                card_grid(list(reversed(entries)), 2)
-                if entries
-                else empty_line(
-                    self._table()[section_verbs.LAB_DIARY_SECTION],
-                    p,
-                    otherwise="Nothing written yet.",
-                ),
-                buttons=verb_buttons(
-                    self._table()[section_verbs.LAB_DIARY_SECTION],
-                    diary,
-                    self.run,
-                    p,
-                ),
-            ),
+            self._diary(),
+        )
+
+    def _diary(self) -> QWidget:
+        """The laboratory's Diary as cards, newest first, under the filter
+        bar of a Diary's filters (page_lists: Activity, years, Season),
+        which come back as last chosen; Add, Edit and Delete for the card
+        clicked."""
+        p, lab = self.p, self.lab
+        ops = self._table()[section_verbs.LAB_DIARY_SECTION]
+        # The card clicked, by its place among those listed (oldest first,
+        # though shown newest first).
+        diary = Chooser()
+        # The entries the bar lets through, by their place in the Diary.
+        shown: list[int] = []
+        holder = QVBoxLayout()
+        holder.setContentsMargins(0, 0, 0, 0)
+        box = QWidget()
+        box.setLayout(holder)
+
+        def card(index: int) -> ClickableCard:
+            entry = lab.diary[index]
+            made = ClickableCard(p, pad=8)
+            made.column.addWidget(
+                text(
+                    f"{entry.season} {entry.year}  ·  {entry.activity or '—'}",
+                    p["label"],
+                    serif(LABEL, caps=True),
+                )
+            )
+            if entry.name:
+                made.column.addWidget(text(entry.name, p["foreground"], serif(VALUE)))
+            made.clicked = lambda: self.inspect(
+                "Diary", "", labs.diary_info_text(lab.diary, index)
+            )
+            return made
+
+        def show(passing: list[Choice]) -> None:
+            listed_now = [entry.value for entry in passing]
+            if diary.index is not None and shown[diary.index] not in listed_now:
+                # The entry inspected is filtered out: let go of it.
+                self.inspect("Diary", "", labs.diary_info_text(lab.diary, None))
+            shown[:] = listed_now
+            diary.choose(None)
+            rows = list(reversed(range(len(shown))))
+            cards = [card(shown[row]) for row in rows]
+            choose_cards(cards, diary, rows=rows)
+            clear_layout(holder)
+            holder.addWidget(
+                card_grid(cards, 2)
+                if cards
+                else text(pls.NOTHING_MATCHES, p["dim"], serif(VALUE, italic=True))
+                if lab.diary
+                else empty_line(ops, p, otherwise="Nothing written yet.")
+            )
+
+        listed = pls.diary_entries(lab.diary)
+        bar = page_list_bar(pls.LAB_DIARY, lambda: listed, p, show)
+        # Over an empty Diary, the bar would filter nothing.
+        bar.setVisible(bool(lab.diary))
+        self.lab_diary_bar = bar
+        return section(
+            f"Diary ({len(lab.diary)})",
+            p,
+            bar,
+            box,
+            buttons=verb_buttons(listed_ops(ops, lambda: shown), diary, self.run, p),
         )
 
     def _planning(self) -> QWidget:

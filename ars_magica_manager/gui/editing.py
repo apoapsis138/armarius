@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import contextlib
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from functools import partial
 from typing import Protocol
 
@@ -317,7 +318,11 @@ def choose_cards(
         for index, card in zip(indexes, cards, strict=True):
             card.set_chosen(index == chosen)
 
-    chooser.listeners.append(outline)
+    if cards:
+        chooser.listeners.append(outline)
+        # Cards drawn again (a filter changed) leave the chooser: it
+        # would outline cards gone.
+        cards[0].destroyed.connect(partial(_stop_listening, chooser, outline))
 
     def let_go() -> None:
         if not showing and chooser.index is not None:
@@ -328,6 +333,27 @@ def choose_cards(
         # The cards may go while the inspector stays (a chapter drawn
         # again): it lets go of them then.
         cards[0].destroyed.connect(partial(_disconnect, shown, let_go))
+
+
+def _stop_listening(chooser: Chooser, listener: Callable[[int | None], None]) -> None:
+    with contextlib.suppress(ValueError):
+        chooser.listeners.remove(listener)
+
+
+def listed_ops(ops: SectionOps, listed: Callable[[], Sequence[int]]) -> SectionOps:
+    """`ops` over the rows a filter lets through (Adapter): row i is the
+    whole list's `listed()[i]`, so Edit and Delete act on the row clicked
+    among those listed, and on none the filter hides."""
+
+    def whole(step: Callable[[int], Command] | None) -> Callable[[int], Command] | None:
+        return None if step is None else lambda row: step(listed()[row])
+
+    return replace(
+        ops,
+        rows=lambda: [ops.rows()[index] for index in listed()],
+        edit=whole(ops.edit),
+        remove=whole(ops.remove),
+    )
 
 
 def _disconnect(signal: SignalInstance, slot: Callable[[], None]) -> None:
