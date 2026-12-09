@@ -363,6 +363,8 @@ The troupe can't all sit at your table, but everyone wants the saga open on thei
 Players join with **Remote seats**. Each player runs Armarius on their own computer and joins over the internet, through a tunnel you set up, such as Cloudflare Tunnel.
 You host from the **Host for Players** window, from the saga page's **Saga Management** chapter. See [How to host for Remote seats](help:guide-hosting-internet).
 
+When you and a player at a Remote seat save changes to different parts of the saga at the same time, Armarius keeps both edits.
+
 To keep a saga open for Remote seats day and night, even when your computer is off, host it on a server or NAS instead. See [How to self-host a saga](help:guide-self-hosting).
 
 A map a storyguide gives the Atlas from a Remote seat comes to the host, which keeps it in its maps folder beside your own, so every seat sees it. A storyguide's seat may send up to 100 MB of maps each time it signs in. Export Saga carries the Tribunals' maps, and a self-hosted saga's `admin backup` carries every picture the saga names (see [Backups off the server](help:guide-self-hosting-backups)). The backups your own computer keeps before each season hold the saga's file alone, so copy the maps folder with them. A picture nothing names any more, such as a map since replaced or one whose change never came, stays in the data folder until you tidy it: `admin pictures tidy` lists them and asks before removing any (see [Looking after it with the `admin` command](help:guide-hosting-admin)).

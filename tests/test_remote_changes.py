@@ -4,10 +4,13 @@ a change that isn't the Player's is refused, logged and counted."""
 
 from __future__ import annotations
 
+import json
+import os
 import secrets
 import zlib
 from collections.abc import AsyncIterator
 from dataclasses import asdict
+from pathlib import Path
 
 import pytest
 import pytest_asyncio
@@ -15,18 +18,22 @@ from test_remote_records import Hosted
 from test_seat_view import hidden_saga
 
 from ars_magica_manager import chronicle, handout_sharing, players, storage, viewing
-from ars_magica_manager.models import Character, Handout, Secret, Session
-from ars_magica_manager.remote import audit
+from ars_magica_manager.files import write_atomic
+from ars_magica_manager.models import Character, Handout, Player, Saga, Secret, Session
+from ars_magica_manager.remote import audit, events
 from ars_magica_manager.remote.audit import AuditLog, audit_path
 from ars_magica_manager.remote.changes import (
     CHANGE_PART,
     MAX_CHANGE,
+    SeatChanges,
     change_messages,
     pack_change,
     unpack_change,
 )
 from ars_magica_manager.remote.client import ChangeNotSaved
 from ars_magica_manager.remote.protocol import Refused
+from ars_magica_manager.remote.protocol import Session as SeatSession
+from ars_magica_manager.seat_view import seat_view
 
 
 @pytest_asyncio.fixture
@@ -65,6 +72,45 @@ async def test_a_seat_changes_its_character_and_hidden_data_survives(
     log = AuditLog(audit_path(hosted.saga.name))
     changed = [e for e in log.entries() if e.event == audit.RECORD_CHANGED]
     assert [e.record for e in changed] == [f"characters:{magus.id}"]
+
+
+def test_events_poll_during_a_seat_save_keeps_the_desktop_edit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    player = Player(id="anna", name="Anna")
+    magus = Character(id="leandro", name="Leandro", type="magus")
+    magus.background.player_ids = [player.id]
+    saga = Saga(id="hosted", name="Hosted Saga", players=[player], characters=[magus])
+    path = storage.save_saga(saga).path
+    desktop_data = json.loads(path.read_text(encoding="utf-8"))
+    desktop_data["description"] = "The desktop's new description"
+
+    before = asdict(seat_view(saga, viewing.viewer_for(player)).characters[0])
+    packed = pack_change(before, {**before, "name": "Leandro the Bold"})
+    poll = events.poller(saga.id)
+    lock_path = path.with_name(f".{saga.id}.lock")
+    open_file = os.open
+
+    def open_after_desktop_save(
+        file: Path, flags: int, mode: int = 0o777, *, dir_fd: int | None = None
+    ) -> int:
+        if file == lock_path:
+            # The host has loaded the seat's change. Another process has saved
+            # to disk, and the worker reads that save before the host merges.
+            write_atomic(path, json.dumps(desktop_data))
+            for _ in range(2):
+                poll(player.id, ("", 0))
+        return open_file(file, flags, mode, dir_fd=dir_fd)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "open", open_after_desktop_save)
+        SeatChanges(saga.id).take(
+            SeatSession(player_id=player.id), "characters", magus.id, packed
+        )
+
+    saved = storage.load_saga(saga.id)
+    assert saved.characters[0].name == "Leandro the Bold"
+    assert saved.description == "The desktop's new description"
 
 
 async def test_a_teaching_ask_reaches_the_host_from_a_seat(hosted: Hosted) -> None:
