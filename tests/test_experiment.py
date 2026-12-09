@@ -1,7 +1,6 @@
 """Arcane experimentation and Arcane Discovery."""
 
 import random
-from dataclasses import replace
 
 from ars_magica_manager import catalog, seasons
 from ars_magica_manager.models import (
@@ -103,7 +102,7 @@ def test_a_two_dice_flaw_shows_both_results():
 
 def test_experimenting_adds_a_simple_die_and_the_risk():
     saga = _saga()
-    _, work = lab_seasons.work(saga, saga.character("m"), _plan(experiment_die=4))
+    _, work = lab_seasons.work(saga, saga.character("m"), _plan(), experiment_die=4)
     assert int(work.lab_total.total) == 10 + 10 + 2 + 6 + 4 + 1
 
 
@@ -235,12 +234,10 @@ def test_stabilizing_repeats_the_experiment_s_seasons_and_vis():
 
 def test_seeking_an_insight():
     saga = _saga()
-    plan = SeasonPlan(
-        "m", 1220, "Spring", experiment.INTEGRATE, research="Ignem", die=10
-    )
+    plan = SeasonPlan("m", 1220, "Spring", experiment.INTEGRATE, research="Ignem")
     assert rules.problems(saga.character("m"), plan, saga) == []
     seasons.set_plan(saga, plan)
-    seasons.apply(saga, seasons.resolve(saga))
+    seasons.apply(saga, seasons.resolve(saga, _Dice(1, 5)))
     assert saga.character("m").breakthroughs[0].insights == 1  # 2 + 6 + 10 = 18
 
 
@@ -411,14 +408,13 @@ def test_an_insight_roll():
     saga = _saga()
     magus = saga.character("m")
 
-    def roll(die):
-        return experiment.insight_roll(magus, _plan(die=die), None, 6)
+    def roll(*faces):
+        return experiment.insight_roll(magus, _Dice(*faces), 6)
 
-    assert roll(0) == (False, "Botch: a false insight (it seems real until tried).")
-    assert roll(10) == (True, "18 against 18: an insight.")  # Int 2 + MT 6 + 10
+    assert roll(0, 0) == (False, "Botch: a false insight (it seems real until tried).")
+    # Int 2 + MT 6 + 10 (a 1 rolls again, doubled: 1 then 5).
+    assert roll(1, 5) == (True, "18 against 18: an insight.")
     assert roll(9) == (False, "17 against 18: nothing this season.")
-    rolled, text = experiment.insight_roll(magus, _plan(), _Dice(9), 6)
-    assert (rolled, text) == (False, "17 against 18: nothing this season.")
 
 
 def test_the_discovery_comes_besides_the_roll_s_own_result():
@@ -523,7 +519,7 @@ def test_a_failed_stabilization_is_retried_the_next_season():
 def test_inventive_genius_helps_an_insight():
     magus = _saga().character("m")
     magus.virtues_flaws = [VirtueFlawInstance(experiment.INVENTIVE)]
-    assert experiment.insight_roll(magus, _plan(die=7), None, 6) == (
+    assert experiment.insight_roll(magus, _Dice(7), 6) == (
         True,
         "18 against 18: an insight.",
     )  # Int 2 + MT 6 + 7 + 3
@@ -583,7 +579,7 @@ def test_a_wasted_experiment_spends_its_vis():
     lab = saga.laboratories[0]
     lab.raw_vis = {"creo": 5}
     plan = _plan(vis_from="laboratory")
-    _, work = lab_seasons.work(saga, magus, replace(plan, experiment_die=4))
+    _, work = lab_seasons.work(saga, magus, plan, experiment_die=4)
     assert work is not None
     work.vis_cost = {"Creo": 2}
     work.experiment = experiment.Extraordinary(wasted=True, failure=True)

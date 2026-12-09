@@ -133,7 +133,6 @@ NOT_TABLE: frozenset[str] = frozenset(
         "labor",
         "manors",
         "menagerie",
-        "rules.activities",
         "seasons.chance",
         "seasons.experiment_results",
         "staged_projects",

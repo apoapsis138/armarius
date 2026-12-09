@@ -1341,8 +1341,6 @@ def _vis_study_problems(
                 f"Studying {art} takes {pawns} pawn(s) of {art} vis; "
                 f"{whose_vis(character, plan)} raw vis has {held}."
             )
-    if plan.die is not None and plan.die < 0:
-        found.append("A die roll can't be negative.")
     return found
 
 
@@ -1631,22 +1629,17 @@ def _experiment(
     result: Outcome, character: Character, saga: Saga, rng: random.Random | None
 ) -> None:
     """Experimenting: the simple die joins the Lab Total, then
-    the Extraordinary Results chart; stabilizing rolls the chart too."""
+    the Extraordinary Results chart; stabilizing rolls the chart too. Both
+    are rolled through the dice seam (`rng`); a preview rolls neither."""
     plan = result.plan
     stabilizing = plan.activity == experiment.STABILIZE
-    if rng is None and (stabilizing or plan.experiment_die is None):
+    if rng is None:
         result.pending_roll = True
         return
-    roll_rng = rng or random.Random()
     if not stabilizing:
-        die = (
-            plan.experiment_die
-            if plan.experiment_die is not None
-            else dice.simple_die(roll_rng)
+        _, result.lab_work = lab_seasons.work(
+            saga, character, plan, experiment_die=dice.simple_die(rng)
         )
-        plan = replace(plan, experiment_die=die)
-        result.plan = plan
-        _, result.lab_work = lab_seasons.work(saga, character, plan)
     work = result.lab_work
     if work is None:
         return
@@ -1667,7 +1660,7 @@ def _experiment(
     # Stabilizing repeats the Discovery's experiment: its risk, not the plan's.
     risk = goal.discovery_risk if stabilizing and goal is not None else plan.risk
     chart = experiment.chart(
-        roll_rng,
+        rng,
         risk,
         aura,
         art,
@@ -1683,7 +1676,7 @@ def _experiment(
     if stabilizing:
         assert result.lab_work is not None
         result.lab_work.research_warping = max(
-            0, result.lab_work.research_magnitude - dice.simple_die(roll_rng)
+            0, result.lab_work.research_magnitude - dice.simple_die(rng)
         )
 
 
@@ -1747,7 +1740,7 @@ def settle_chart(result: Outcome, character: Character, saga: Saga) -> None:
         # Only the die and the risk are lost: the work is still an
         # experiment (Inventive Genius, an Experimentation Specialization).
         _, plain = lab_seasons.work(
-            saga, character, replace(plan, experiment_die=0, risk=0)
+            saga, character, replace(plan, risk=0), experiment_die=0
         )
         if plain is None or plain.too_low:
             chart.wasted = chart.abandoned = True
@@ -1768,9 +1761,9 @@ def outcome(
     saga: Saga | None = None,
     rng: random.Random | None = None,
 ) -> Outcome:
-    """What `plan` gives `character`, from their current figures. Vis study
-    rolls a stress die (or uses the one typed on the plan); without `rng`
-    and a typed die it is a preview, `pending_roll`."""
+    """What `plan` gives `character`, from their current figures. Every die
+    is rolled from `rng`, the dice seam; without it the season is a preview
+    and rolls nothing, `pending_roll`."""
     activity = ACTIVITIES.get(plan.activity)
     found = problems(character, plan, saga)
     result = Outcome(character.id, plan, activity, problems=found)
@@ -2040,12 +2033,6 @@ def _with_saga(
     return Handler(checked, worked)
 
 
-def _pending(plan: SeasonPlan, rng: random.Random | None) -> bool:
-    """A roll left for when the season is played: no die typed on the plan
-    and nothing to roll it with (a preview)."""
-    return plan.die is None and rng is None
-
-
 def _exposure(character: Character, ability: str, plan: SeasonPlan) -> XpGain:
     """Exposure in `ability` (DE Ch. 10, Exposure)."""
     return _gain(
@@ -2084,12 +2071,10 @@ def _lab_outcome(
             if n.startswith("Laboratory Horoscope")
         ]
     if plan.activity == enchant_seasons.INVESTIGATE and result.lab_work is not None:
-        if _pending(plan, rng):
+        if rng is None:
             result.pending_roll = True
         else:
-            result.notes += enchant_seasons.investigate(
-                result.lab_work, plan, rng or random.Random(), saga
-            )
+            result.notes += enchant_seasons.investigate(result.lab_work, rng, saga)
     if result.lab_work is not None and (
         plan.experimenting or plan.activity == experiment.STABILIZE
     ):
@@ -2103,11 +2088,11 @@ def _lab_outcome(
     )
     if rolled and result.lab_work is not None:
         result.notes += result.lab_work.notes
-        if _pending(plan, rng):
+        if rng is None:
             result.pending_roll = True
         else:
             result.notes += laboratory_seasons.roll(
-                result.lab_work, character, plan, rng or random.Random(), saga
+                result.lab_work, character, plan, rng, saga
             )
     result.gains.append(_exposure(character, "Magic Theory", plan))
 
@@ -2251,15 +2236,11 @@ def _apprentice_outcome(
     if plan.activity != apprentice_seasons.SEARCH:
         result.gains.append(_exposure(character, "Teaching", plan))
         return
-    if _pending(plan, rng):
+    if rng is None:
         result.pending_roll = True
         return
-    botched = False
-    if plan.die is not None:
-        die = plan.die
-    else:
-        rolled = dice.stress_die(rng or random.Random(), 1, saga=saga)
-        die, botched = rolled.value, rolled.botched
+    rolled = dice.stress_die(rng, 1, saga=saga)
+    die, botched = rolled.value, rolled.botched
     total = character.characteristics.perception + die
     bonus = acclaim.apprentice_bonus(character)
     if bonus:
@@ -2314,13 +2295,11 @@ def _integrate_outcome(
     rng: random.Random | None,
     result: Outcome,
 ) -> None:
-    if _pending(plan, rng):
+    if rng is None:
         result.pending_roll = True
         return
     theory = laboratory_seasons.magic_theory(character)
-    gained, note = experiment.insight_roll(
-        character, plan, rng or random.Random(), theory, saga
-    )
+    gained, note = experiment.insight_roll(character, rng, theory, saga)
     result.effects.append(SeekInsight(bool(gained)))
     result.notes.append(note)
 
@@ -2764,21 +2743,12 @@ def _vis_study_outcome(
         f"Source Quality: stress die + aura {aura_mod:+d} ({aura} {realm}); "
         f"{pawns} pawn(s) of {art} vis; {botch_dice} botch dice."
     )
-    if _pending(plan, rng):
+    if rng is None:
         result.pending_roll = True
         return
-    if plan.die is not None and plan.die > 0:
-        die_value, botches = plan.die, 0
-        result.notes.append(f"Die {plan.die} (as rolled at the table).")
-    else:
-        roll_rng = rng or random.Random()
-        if plan.die == 0:
-            faces = [roll_rng.randrange(10) for _ in range(botch_dice)]
-            die_value, botches = 0, faces.count(0)
-        else:
-            die = dice.stress_die(roll_rng, botch_dice, saga=saga)
-            die_value, botches = die.value, die.botches
-        result.notes.append(f"Die rolled: {die_value}.")
+    die = dice.stress_die(rng, botch_dice, saga=saga)
+    die_value, botches = die.value, die.botches
+    result.notes.append(f"Die rolled: {die_value}.")
     if botches:
         # A Warping Point for each zero, as for any supernatural botch (DE
         # p. 390); two or more bring the Twilight check (DE pp. 228, 378).

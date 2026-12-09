@@ -802,23 +802,19 @@ def hidden_powers(device: EnchantedDevice) -> list[tuple[int, str]]:
 
 
 def investigate(
-    work_: LabWork, plan: SeasonPlan, rng: random.Random, saga: Saga | None = None
+    work_: LabWork, rng: random.Random, saga: Saga | None = None
 ) -> list[str]:
     """Roll the investigation: Lab Total + a stress die against each hidden
     power, weakest first, until one fails. Records the found effect ids on
-    `work_` and returns notes. A die typed on the plan is used for one roll."""
+    `work_` and returns notes."""
 
     device = work_.device
     assert device is not None
     lab_total = int(work_.lab_total.total)
     notes: list[str] = []
     for level, effect_id in hidden_powers(device):
-        if plan.die is not None:
-            die, botched = plan.die, plan.die == 0
-            notes.append(f"Die {plan.die} (as rolled at the table).")
-        else:
-            rolled = dice.stress_die(rng, 1, saga=saga)
-            die, botched = rolled.value, rolled.botched
+        rolled = dice.stress_die(rng, 1, saga=saga)
+        die, botched = rolled.value, rolled.botched
         if botched:
             notes.append(
                 "Botch: a power is misread, or the item goes off (storyguide); "
@@ -837,6 +833,4 @@ def investigate(
             f"{lab_total} + {die} = {total} against level {level}: found "
             f"{effect.name or 'a power'}."
         )
-        if plan.die is not None:
-            break
     return notes

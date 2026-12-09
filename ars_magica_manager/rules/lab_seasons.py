@@ -424,13 +424,19 @@ def _more_texts(
 
 
 def work(
-    saga: Saga, magus: Character, plan: SeasonPlan
+    saga: Saga,
+    magus: Character,
+    plan: SeasonPlan,
+    *,
+    experiment_die: int | None = None,
 ) -> tuple[list[str], LabWork | None]:
-    """The problems with a lab plan, or what it does."""
+    """The problems with a lab plan, or what it does. `experiment_die` is
+    the simple die an experimenting season rolled for its Lab Total (None:
+    not rolled yet, a preview; 0: No Benefit's, the die and risk lost)."""
     beside = _digestion_problems(saga, magus, plan)
     if beside:
         return beside, None
-    found, made = _work(saga, magus, plan)
+    found, made = _work(saga, magus, plan, experiment_die)
     if made is not None and plan.experimenting and _tends_digestion(magus, plan):
         made.notes.append(
             "Experimenting while the extraction digests spoils it "
@@ -482,7 +488,7 @@ def categories(plan: SeasonPlan) -> tuple[str, ...]:
 
 
 def _work(
-    saga: Saga, magus: Character, plan: SeasonPlan
+    saga: Saga, magus: Character, plan: SeasonPlan, experiment_die: int | None
 ) -> tuple[list[str], LabWork | None]:
     lab_ = laboratory(saga, magus, plan)
     if lab_ is None:
@@ -531,7 +537,9 @@ def _work(
     def options(
         m: Character, p: SeasonPlan, technique: str, form: str, total: lab.LabTotal
     ):
-        return _with_options(m, p, technique, form, total, saga)
+        return _with_options(
+            m, p, technique, form, total, saga, experiment_die=experiment_die
+        )
 
     family = family_of(plan.activity)
     if family is not None:
@@ -539,8 +547,8 @@ def _work(
     if plan.activity == TAUGHT_SPELLS:
         return _taught(saga, magus, plan, lab_)
     if plan.activity not in SPELL_ACTIVITIES:
-        return _one_season_work(saga, magus, plan, lab_)
-    return _spell_work(saga, magus, plan, lab_)
+        return _one_season_work(saga, magus, plan, lab_, options)
+    return _spell_work(saga, magus, plan, lab_, experiment_die)
 
 
 def recreated_spell(plan: SeasonPlan) -> str:
@@ -551,7 +559,11 @@ def recreated_spell(plan: SeasonPlan) -> str:
 
 
 def _spell_work(
-    saga: Saga, magus: Character, plan: SeasonPlan, lab_: Laboratory
+    saga: Saga,
+    magus: Character,
+    plan: SeasonPlan,
+    lab_: Laboratory,
+    experiment_die: int | None,
 ) -> tuple[list[str], LabWork | None]:
     """Inventing a spell, or learning spells from Lab Texts."""
     found, spell = _chosen_spell(saga, magus, plan)
@@ -614,6 +626,7 @@ def _spell_work(
             total,
             saga,
             [learned.technique, learned.form, *learned.requisites],
+            experiment_die=experiment_die,
         )
 
     total = spell_total(spell)
@@ -921,7 +934,11 @@ def _extraction(
 
 
 def _one_season_work(
-    saga: Saga, magus: Character, plan: SeasonPlan, lab_: Laboratory
+    saga: Saga,
+    magus: Character,
+    plan: SeasonPlan,
+    lab_: Laboratory,
+    options: lab.LabOptions,
 ) -> tuple[list[str], LabWork | None]:
     """Extracting vis, fixing an Arcane Connection or a Longevity Ritual."""
     days = max(0, plan.days_away)
@@ -934,7 +951,7 @@ def _one_season_work(
         return _fix_connection(saga, magus, plan)
     if plan.activity == EXTRACT:
         return _extract(saga, magus, plan, lab_, days)
-    return _longevity(saga, magus, plan, lab_, days)
+    return _longevity(saga, magus, plan, lab_, days, options)
 
 
 def _fix_connection(
@@ -983,7 +1000,12 @@ def _extract(
 
 
 def _longevity(
-    saga: Saga, magus: Character, plan: SeasonPlan, lab_: Laboratory, days: int
+    saga: Saga,
+    magus: Character,
+    plan: SeasonPlan,
+    lab_: Laboratory,
+    days: int,
+    options: lab.LabOptions,
 ) -> tuple[list[str], LabWork | None]:
     """A Longevity Ritual, for the magus or for someone else."""
     pool = vis_pool(saga, magus, plan)
@@ -1023,7 +1045,7 @@ def _longevity(
         days_missed=days,
         experimenting=plan.experimenting,
     )
-    total = _with_options(magus, plan, "Creo", "Corpus", total, saga)
+    total = options(magus, plan, "Creo", "Corpus", total)
     extra: list[Line] = []
     if plan.extra_vis:
         extra.append(Line("Extra vis", amount=plan.extra_vis, source=LONGEVITY_SOURCE))
@@ -1237,7 +1259,11 @@ def _stabilize(
 
 
 def _taming(
-    saga: Saga, magus: Character, plan: SeasonPlan, lab_: Laboratory
+    saga: Saga,
+    magus: Character,
+    plan: SeasonPlan,
+    lab_: Laboratory,
+    options: lab.LabOptions,
 ) -> tuple[list[str], LabWork | None]:
     """Hermetic taming (Realms of Power: Magic): the creature housed in the
     lab; Rego + its Form Lab Total (+ Animal Handling + Animal Ken) - its
@@ -1282,7 +1308,7 @@ def _taming(
             )
         )
     total = lab.with_lines(total, extra)
-    total = _with_options(magus, plan, "Rego", plan.form, total, saga)
+    total = options(magus, plan, "Rego", plan.form, total)
     gained = int(total.total) - might
     if gained <= 0:
         return [
@@ -1430,15 +1456,20 @@ def _with_options(
     total: lab.LabTotal,
     saga: Saga | None = None,
     requisites: Sequence[str] = (),
+    *,
+    experiment_die: int | None = None,
 ) -> lab.LabTotal:
     """The Lab Total with the plan's options (`requisites`: the work's own
     Arts besides `technique` and `form`, for its Magical Focus): a Magical
     Focus counts the lowest applicable Art twice, a requisite included (DE
     p. 94), a Magic Theory Specialty that applies adds 1, any
-    other modifier the troupe allows, and the Virtues and Flaws of
+    other modifier the troupe allows, an experiment's simple die (work()'s
+    `experiment_die`) and risk, and the Virtues and Flaws of
     rules.lab_virtues (Potent Magic, a Laboratory Horoscope... and the
     halvings, last)."""
-    extra = _chosen_lines(magus, plan, technique, form, saga, requisites)
+    extra = _chosen_lines(
+        magus, plan, technique, form, saga, requisites, experiment_die
+    )
     if saga is not None:
         extra += _helper_lines(saga, magus, plan, technique, form)
     virtues, notes = lab_virtues.option_lines(
@@ -1479,10 +1510,11 @@ def _chosen_lines(
     form: str,
     saga: Saga | None,
     requisites: Sequence[str],
+    experiment_die: int | None,
 ) -> list[Line]:
     """The terms the plan itself asks for: a Magical Focus, Magic Theory
     Specialty, Chthonic Magic, a recreated experiment, another modifier, the
-    lab's Mastery and the Experimentation die."""
+    lab's Mastery and the Experimentation die (`experiment_die`)."""
     extra: list[Line] = []
     focused = plan.focus or (
         plan.focus_by_arts and in_focus(magus, technique, form, requisites)
@@ -1517,7 +1549,7 @@ def _chosen_lines(
         extra.append(Line("Other", amount=plan.other_modifier, source=""))
     extra += lab.lab_mastery_lines(saga, magus, plan.similar_spell_id)
     if plan.experimenting and plan.activity in EXPERIMENTAL:
-        die = plan.experiment_die
+        die = experiment_die
         # Seeking a Discovery, the risk goes on the chart roll only.
         risk = 0 if seeking(plan) else plan.risk
         # A die of 0 (a simple die never shows one) is No Benefit's: the
@@ -1713,7 +1745,15 @@ def digestion_season(
     lab_ = laboratory(saga, magus, plan)
     if lab_ is None:
         return ["The digestion's laboratory is gone."], None
-    return _one_season_work(saga, magus, plan, lab_)
+    return _one_season_work(
+        saga,
+        magus,
+        plan,
+        lab_,
+        lambda m, p, technique, form, total: _with_options(
+            m, p, technique, form, total, saga
+        ),
+    )
 
 
 # -- the families of lab work --
@@ -1768,7 +1808,7 @@ FAMILIES: tuple[LabFamily, ...] = (
         frozenset(laboratory_seasons.ACTIVITIES),
         _without_options(laboratory_seasons.work),
     ),
-    LabFamily(TAMING_FAMILY, frozenset({TAMING}), _without_options(_taming)),
+    LabFamily(TAMING_FAMILY, frozenset({TAMING}), _taming),
     LabFamily(
         DECODING, frozenset({book_seasons.DECODE_TEXT}), _without_options(_decode)
     ),

@@ -320,14 +320,13 @@ def _investigation(protected: bool):
     plan = te._plan(
         es.INVESTIGATE,
         device_id="box",
-        die=3,
         experimenting=True,
         risk=1,
-        experiment_die=5,
     )
     seasons.set_plan(saga, plan)
-    # The chart's stress die 0, then both botch dice 0: a Disaster of two.
-    worked = seasons.resolve(saga, _Dice(0, 0, 0))
+    # The investigation's 3 and 2, the experiment's simple die 5; then the
+    # chart's stress die 0, and both botch dice 0: a Disaster of two.
+    worked = seasons.resolve(saga, _Dice(3, 2, 5, 0, 0, 0))
     chart = worked[0].lab_work.experiment
     assert chart.zeroes == 2 and chart.item_at_risk
     form = _form(saga, worked)
