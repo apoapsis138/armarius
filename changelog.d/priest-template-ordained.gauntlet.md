@@ -1,0 +1,1 @@
+**A template priest is ordained.** A new character made from The Priest template, or any template with the Priest Social Status, now holds the grade of Priest in the Holy Orders, instead of showing as a layman. Older characters keep the grade they have.

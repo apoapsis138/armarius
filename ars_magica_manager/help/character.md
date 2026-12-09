@@ -4943,7 +4943,9 @@ which law they're under. The minor orders are doorkeeper, lector, exorcist
 and acolyte. The major orders are sub-deacon, deacon, priest and bishop.
 It also shows the Faith Points their ordinations brought, one each, even
 for several grades at once (p. 34). A cleric of any grade is under canon
-law, not secular law (pp. 34-35).
+law, not secular law (pp. 34-35). A character made from a template
+with the Priest Social Status, such as The Priest, starts as a priest
+(DE p. 104; The Church p. 26).
 
 **The ladder** shows the grades held, the next one, and its examination.
 That's Intelligence + Church Lore or Civil and Canon Law + a stress die,
