@@ -784,6 +784,57 @@ def test_building_a_ship_by_a_shipwright_and_opening_her():
     assert saga.calendar[-1].title == "The Hermes is finished"
 
 
+def _shipwright_saga():
+    from ars_magica_manager.models import Ability, Characteristics, Covenant
+    from ars_magica_manager.rules.xp import ability_xp
+
+    covenant = Covenant(id="c", saga_id="s", name="Oculus")
+    wright = Character(id="w", name="Marcus", type="companion", covenant_id="c")
+    wright.characteristics = Characteristics(intelligence=3)
+    wright.abilities = [Ability("Profession: Shipwright", xp=ability_xp(5))]
+    saga = Saga(id="s", name="S", characters=[wright], covenants=[covenant])
+    return saga, covenant
+
+
+def _barge(**more):
+    return {
+        "name": "The Hermes",
+        "ship_type": "river_barge",
+        "method": "shipwright",
+        "builder": "w",
+        **more,
+    }
+
+
+def test_building_a_ship_charges_her_cost_to_the_years_purchases():
+    """City & Guild p. 65: a barge costs 4 pounds."""
+    import random
+
+    from ars_magica_manager.forms import ship_build
+
+    saga, covenant = _shipwright_saga()
+    ship_build.build(saga, covenant, _barge(), random.Random(1))
+    (line,) = covenant.economics.purchases
+    assert (line.name, line.pounds, line.season) == (
+        "The Hermes",
+        4,
+        saga.current_season,
+    )
+
+
+def test_a_typed_cost_replaces_the_books_and_zero_charges_nothing():
+    import random
+
+    from ars_magica_manager.forms import ship_build
+
+    saga, covenant = _shipwright_saga()
+    ship_build.build(saga, covenant, _barge(cost=7.5), random.Random(1))
+    assert [p.pounds for p in covenant.economics.purchases] == [7.5]
+    saga, covenant = _shipwright_saga()
+    ship_build.build(saga, covenant, _barge(cost=0), random.Random(1))
+    assert covenant.economics.purchases == []
+
+
 def test_a_melee_event_rolls_the_table_and_says_the_fair_ransom():
     """Lords of Men pp. 67-68."""
     import random

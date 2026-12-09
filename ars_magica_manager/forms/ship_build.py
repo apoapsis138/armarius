@@ -20,7 +20,15 @@ from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
 from ..markup import escape
-from ..models import CalendarEntry, Character, Covenant, Saga, next_season
+from ..models import (
+    CalendarEntry,
+    Character,
+    Covenant,
+    Purchase,
+    Saga,
+    new_instance_id,
+    next_season,
+)
 from ..models.checked import one_of
 from ..models.ships import Ship
 from ..rules import dice
@@ -55,6 +63,15 @@ def fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
             "buss",
             options=rules.type_options(),
             hint="Her size, cargo and crew, from the book's table (HP p. 54).",
+        ),
+        DialogField(
+            "cost",
+            "Her cost (pounds)",
+            "optfloat",
+            None,
+            hint="Charged to the Treasury's The Year's Purchases. Blank: "
+            "the book's price for her type (HP p. 54; City & Guild p. 85 "
+            "prices by tons). 0 for a ship salvaged or given.",
         ),
         DialogField(
             "method",
@@ -294,6 +311,12 @@ METHODS: dict[
 }
 
 
+def _cost(values: dict[str, Any], book: float) -> float:
+    """What she costs: the pounds typed, else the book's price (0 is free)."""
+    typed = values.get("cost")
+    return book if typed is None else float(typed)
+
+
 def build(
     saga: Saga, covenant: Covenant, values: dict[str, Any], rng: random.Random
 ) -> list[str]:
@@ -322,6 +345,19 @@ def build(
             },
         )
         lines.append(f"{record.name} joins the Ships list.")
+        pounds = _cost(values, kind.cost)
+        if pounds > 0:
+            covenant.economics.purchases.append(
+                Purchase(
+                    f"purchase_{new_instance_id()}",
+                    name,
+                    pounds,
+                    "Other",
+                    saga.current_season,
+                    note=f"Build a Ship: {kind.name}",
+                )
+            )
+            lines.append(f"£{pounds:g} goes onto this year's Purchases.")
         if seasons > 1:
             season, year = saga.current_season, saga.current_year
             for _ in range(seasons - 1):
