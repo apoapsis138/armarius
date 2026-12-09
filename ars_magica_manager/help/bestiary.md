@@ -9,7 +9,9 @@ threat it serves or a lord whose woods it haunts.
 
 On the saga's page, the Bestiary is the second part of the
 [Compendium](help:saga-compendium) chapter. Each creature is a card that
-opens its own page, and a New card adds one.
+opens its own page, and a New card adds one. Once there are creatures, a
+search and filters sit over the cards, and the cards sit under the book's
+realm headings (see [The creatures](help:section-bestiary)).
 
 **New Creature** can start from the book. **Start from the book** lists
 the Definitive Edition's 64 creatures (DE pp. 428-492), from the bear and
@@ -46,7 +48,7 @@ charger and palfrey (DE p. 432) are there as their own horses.
 
 How many creatures there are, how many are found at a place, and how many
 of each realm: Magic, Faerie, Divine, Infernal, and mundane beasts with no
-Might.
+Might. These always count the whole Bestiary, whatever the filters show.
 
 ## Creatures
 <!-- help: tab-bestiary-creatures -->
@@ -60,6 +62,37 @@ chosen.
 Each creature's name, its Might and Form, its Size and where it's found. A
 name marked "many" stands for a kind, such as a pack of wolves. Add, edit
 or delete one. Editing changes its facts, and its own sheet holds the rest.
+
+On the saga's page, the cards have a search and filters over them:
+
+- **Search** matches a creature's name, its "many" words (such as "Tribes"
+  or "Herds") and its source (such as "Guardians of the Forests"). The
+  count beside it says how many match of how many there are.
+- **Realm**: Magic, Faerie, Divine, Infernal or Mundane (a beast with no
+  realm).
+- **Form**: the Form its Might is aligned to. A mundane beast has no Might
+  and so no Form (DE p. 426), so while Realm is Mundane the Form filter is
+  hidden and goes back to any. A creature of a realm with no Form written
+  shows only while Form is at any.
+- **Region**: the outermost place it's found in, so a creature at an oasis
+  counts as in the desert round it. Two regions of one name are told apart
+  as on the Region page.
+- **Clear filters** puts every filter back to any.
+
+A filter offering one choice or none is left off. At a seat, the filters
+offer only what the player's own copy of the saga shows, never a hidden
+creature's realm or place.
+
+**Group by** chooses how the cards are laid out. **Realm** puts them under
+the Bestiary chapter's headings, in the book's order: Mundane Beasts,
+Magic, Faerie, Infernal, Divine (DE pp. 428-488). Each heading counts its
+creatures, such as "Magic (36)", or "Magic (5 of 36)" while the search or
+a filter narrows them, and a heading with nothing to show is left out.
+**None** shows one grid. Either way the cards are by name.
+
+The filters and Group by are kept on this computer for next time; the
+search is not. If nothing matches, the page says so and the New card is
+still there.
 
 # A creature
 <!-- help: creature -->

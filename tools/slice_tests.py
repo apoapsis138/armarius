@@ -86,6 +86,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     # Every ruled table (RuledRows), across the pages swapped in turn, and
     # the chip rows (chip_row) that wrap on the pages showing them.
     "ars_magica_manager/gui/widgets.py": (
+        "test_gui_bestiary_filters.py",
         "test_gui_ruled_rows.py",
         "test_gui_chip_rows.py",
         "test_gui_mark_colour.py",
@@ -280,6 +281,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     ),
     "ars_magica_manager/gui/filter_bar.py": (
         "test_gui_filter_bar.py",
+        "test_gui_bestiary_filters.py",
         "test_activity_picker.py",
     ),
     # The type and spacing scale, and the font pieces that ask for it.
@@ -391,6 +393,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "ars_magica_manager/gui/ledger_rows.py": ("test_tribunals.py",),
     # The saga page's chapters: the Region must fit a laptop's window.
     "ars_magica_manager/gui/pages.py": (
+        "test_gui_bestiary_filters.py",
         "test_gui_region_layout.py",
         "test_gui_menus.py",
         "test_gui_seat_pages.py",

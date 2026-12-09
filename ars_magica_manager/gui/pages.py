@@ -49,10 +49,11 @@ from .. import (
     virtual_tabletop,
     world,
 )
+from .. import bestiary_filter as bf
 from .. import page_lists as pls
 from .. import saga_overview as ov
 from ..actions import NodeKind
-from ..commands import Command, SectionOps
+from ..commands import Choice, Command, SectionOps
 from ..forms import menu as menu_forms
 from ..forms.more.saga import CHRONICLE_CHAPTER
 from ..joined_games import JoinedGame
@@ -77,7 +78,7 @@ from . import pictures
 from .atlas import AtlasChapter
 from .editing import empty_line, empty_list, section
 from .figures import card_facts, compact_figures, fact_grid
-from .filter_bar import page_list_bar
+from .filter_bar import FilterBar, page_list_bar
 from .medallions import ROOM, Medallion
 from .menus import ICONS as menu_icons
 from .menus import Placer
@@ -90,6 +91,7 @@ from .troupe_print import print_troupe
 from .widgets import (
     CARDS_ACROSS,
     Card,
+    CardDeck,
     ClickableCard,
     Codex,
     card_grid,
@@ -888,18 +890,88 @@ def bestiary_part(
     saga: Saga, p: Palette, open_creature: Open, new: QWidget | None
 ) -> list[QWidget]:
     """The Bestiary: its heading and facts (how many creatures, of which
-    realms), then every creature as a card, by name, and the New card that
-    adds one."""
-    cards: list[QWidget] = [
-        creature_card(saga, c, p, open_creature) for c in creatures.listed(saga)
-    ]
-    listed = with_new(cards, new)
-    return [
+    realms, always the whole Bestiary), then, while there are creatures,
+    the Group by chips and the filter bar (bestiary_filter), the cards the
+    bar lets through under the book's realm headings or in one grid, by
+    name, and the New card that adds one."""
+    parts: list[QWidget] = [
         chapter_title("The Bestiary", p),
         fact_grid(crs.bestiary_facts(saga), p, 3),
-        *([card_grid(listed)] if listed else []),
-        *([] if cards else [empty_list(BESTIARY_SECTION, new is not None, p)]),
     ]
+    listed = creatures.listed(saga)
+    if not listed:
+        return [
+            *parts,
+            *([card_grid([new])] if new is not None else []),
+            empty_list(BESTIARY_SECTION, new is not None, p),
+        ]
+    by_id = {c.id: c for c in listed}
+    # The cards are drawn again as the bar or Group by changes; the chips
+    # and the bar stay, so the chip clicked keeps the focus and typing in
+    # the search keeps its place.
+    deck = CardDeck(lambda i: creature_card(saga, by_id[i], p, open_creature), p)
+    #: What the bar lets through last and what it says for none, the bar
+    #: once it is built, and how the cards are grouped (read once, then
+    #: set by the chips).
+    passing: list[list[Choice]] = [[]]
+    none_words = [""]
+    built: list[FilterBar] = []
+    grouping = [bf.group_by()]
+
+    def fill() -> None:
+        shown = [str(e.value) for e in passing[0]]
+        filters = built[0]
+        if not shown:
+            deck.draw([], none_words[0])
+        elif grouping[0] == bf.BY_NONE:
+            deck.draw([("", None, shown)])
+        else:
+            narrowed = pls.narrows(bf.PAGE, filters.wanted(), filters.search.text())
+            deck.draw(
+                [
+                    (group, title, [c.id for c in under])
+                    for group, title, under in crs.bestiary_groups(
+                        listed, set(shown), narrowed
+                    )
+                ]
+            )
+
+    def show(shown: list[Choice], nothing: str) -> None:
+        passing[0], none_words[0] = shown, nothing
+        if built:
+            fill()
+
+    def regroup(chosen: str) -> None:
+        grouping[0] = chosen
+        fill()
+
+    bar = page_list_bar(bf.PAGE, lambda: bf.entries(saga), p, show, rule=bf.rule)
+    built.append(bar)
+    fill()
+    parts += [_group_by_chips(p, grouping[0], regroup), bar, deck]
+    if new is not None:
+        parts.append(card_grid([new]))
+    return parts
+
+
+def _group_by_chips(p: Palette, now: str, then: Callable[[str], None]) -> QWidget:
+    """Group by Realm or None, `now` lit, kept for next time. A click
+    lights the chip in place (the row is never drawn again) and runs
+    `then` with the way chosen."""
+    ways = ((bf.BY_REALM, "Realm"), (bf.BY_NONE, "None"))
+
+    def group(chosen: str) -> Callable[[], None]:
+        def flip() -> None:
+            bf.choose_group_by(chosen)
+            relight_chips(row, [way == chosen for way, _words in ways], p)
+            then(chosen)
+
+        return flip
+
+    row = chip_row(
+        "Group by", [(words, now == way, group(way)) for way, words in ways], p
+    )
+    return row
 
 
 def store_card(
