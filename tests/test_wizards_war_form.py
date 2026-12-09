@@ -1,7 +1,7 @@
 """More's War's End (forms/wizards_war.py) at the core: the form for a
 Wizard's War on a Tribunal's docket, filled and applied, the case decided
-and the Flambeau's House Acclaim earned; and its refusal for a row that
-isn't a war."""
+and the Flambeau's House Acclaim earned; its refusal for a row that
+isn't a war; and each outcome waiting until the war has got that far."""
 
 from __future__ import annotations
 
@@ -75,6 +75,46 @@ def test_wars_end_asks_the_flambeaus_acclaim_and_records_the_win():
     assert any("won the war" in line for line in said)
     assert rhine.diary[-1].title == "War's End: Ignatius on Tytus"
     assert saga.characters[1].diary[-1].details.splitlines()[-2] == "Fire at dawn"
+
+
+def _problem(saga: Saga, rhine: Tribunal, outcome: str) -> str | None:
+    form = wizards_war.end_form(saga, rhine, 0)
+    assert isinstance(form, commands.Form)
+    return _answer(form, {"outcome": outcome})[1]
+
+
+def test_wars_end_waits_for_each_outcome_to_be_possible():
+    """DE p. 21; HoH: Societates p. 22: declared on a full moon, the war
+    begins at the next and lasts until the third."""
+    saga, rhine, war = _saga()
+    # Declared the second month of Summer 1223: begins the third month,
+    # lasts until the first month of Autumn.
+    war.filed_year, war.filed_season, war.month = 1223, "Summer", 2
+    saga.current_year, saga.current_season = 1223, "Spring"
+    # Before the declaration arrives nothing can end it.
+    for outcome in wizards_war.OUTCOMES:
+        assert "declaration" in (_problem(saga, rhine, outcome) or "")
+    saga.current_season = "Summer"
+    # The month to prepare: peace can be made, no one has fought or run out.
+    assert _problem(saga, rhine, "peace") is None
+    # It begins in the third month of the same season: a slaying fits.
+    assert _problem(saga, rhine, "declarer_won") is None
+    assert _problem(saga, rhine, "foe_won") is None
+    refused = _problem(saga, rhine, "ran_out")
+    assert refused and "the first month of Autumn 1223" in refused
+    saga.current_season = "Autumn"
+    assert _problem(saga, rhine, "ran_out") is None
+
+
+def test_wars_end_opens_for_a_war_filed_in_the_sagas_own_season():
+    saga, rhine, _ = _saga()  # filed Spring 1220, the saga's own season
+    assert _problem(saga, rhine, "ran_out") is None
+
+
+def test_wars_end_still_opens_for_a_war_with_no_month():
+    saga, rhine, war = _saga()
+    war.month = None
+    assert _problem(saga, rhine, "ran_out") is None
 
 
 def test_wars_end_refuses_a_row_that_is_not_a_war():

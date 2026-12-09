@@ -71,9 +71,10 @@ drawn larger. A record can have a pin on each.
   - Give the placeholder the shape of the map to come, such as 3 by 2
     or the size in pixels you'll export at, so the pins land as near as
     they can (see [The map form](help:atlas-map-form)).
-- A map whose picture is missing, such as a saga opened on another
-  computer, shows the same placeholder in the picture's shape, with its
-  pins still on it.
+- If a picture cannot be drawn, the Atlas shows why and keeps its pins
+  on a placeholder in the picture's shape. A storyguide can use **Edit
+  Map** to replace a missing, damaged or unsupported picture. In a
+  Joined game, the Atlas says when a picture is still on its way.
 - A pin's place is kept as a share of the map's width and height. So a
   new export of the same map at another size keeps every pin where it
   was. When a new picture's proportions differ, the Atlas says so. Check
@@ -87,6 +88,9 @@ drawn larger. A record can have a pin on each.
   saga's own map of a region with no Tribunal.
 - **Picture**: the picture to show, chosen from your files. Delete
   clears it.
+  If the picture is too large to draw, the form leaves the map as it
+  was and gives the picture's dimensions and the pixel limit. Export
+  a smaller copy and choose it again.
 - **Placeholder width** and **Placeholder height**: the shape of the
   map to come, while there is no picture. It's 3 by 2 when left blank.
   Give both or neither.

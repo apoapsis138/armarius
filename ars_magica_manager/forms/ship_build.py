@@ -3,7 +3,8 @@ shipwright and his team, by Rego craft magic or by a Creo ritual, and
 what opening her for enchantment takes (rules.ship_building; Hermetic
 Projects pp. 62-67). The ship joins the Ships list and the covenant's
 Diary says how she was made; a shipwright's ship is on Ahead for the
-season she is finished.
+season she is finished. Her cost (typed, else HP p. 54's price) goes onto the
+covenant's The Year's Purchases in the season her building starts.
 
 Pattern: METHODS is a Strategy, reduced to a dict of the functions that
 build by each way.
@@ -11,6 +12,7 @@ build by each way.
 
 from __future__ import annotations
 
+import math
 import random
 from collections.abc import Callable
 from typing import Any
@@ -20,7 +22,15 @@ from .. import entered_dice as entering
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
 from ..markup import escape
-from ..models import CalendarEntry, Character, Covenant, Saga, next_season
+from ..models import (
+    CalendarEntry,
+    Character,
+    Covenant,
+    Purchase,
+    Saga,
+    new_instance_id,
+    next_season,
+)
 from ..models.checked import one_of
 from ..models.ships import Ship
 from ..rules import dice
@@ -55,6 +65,15 @@ def fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
             "buss",
             options=rules.type_options(),
             hint="Her size, cargo and crew, from the book's table (HP p. 54).",
+        ),
+        DialogField(
+            "cost",
+            "Her cost (pounds)",
+            "optfloat",
+            None,
+            hint="Charged to the Treasury's The Year's Purchases. Blank: "
+            "the book's price for her type (HP p. 54; City & Guild p. 85 "
+            "prices by tons). 0 for a ship salvaged or given.",
         ),
         DialogField(
             "method",
@@ -212,6 +231,9 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
     builder = _builder(saga, values)
     if builder is None:
         return "Choose who builds her."
+    typed = values.get("cost")
+    if typed is not None and not (math.isfinite(typed) and typed >= 0):
+        return "Her cost can't be below 0."
     if values.get("method") == sb.CRAFT_MAGIC and _ease(values) is None:
         return (
             "HP p. 63's table names a river barge, coastal buss, large cog and "
@@ -294,6 +316,12 @@ METHODS: dict[
 }
 
 
+def _cost(values: dict[str, Any], book: float) -> float:
+    """What she costs: the pounds typed, else the book's price (0 is free)."""
+    typed = values.get("cost")
+    return book if typed is None else float(typed)
+
+
 def build(
     saga: Saga, covenant: Covenant, values: dict[str, Any], rng: random.Random
 ) -> list[str]:
@@ -322,6 +350,20 @@ def build(
             },
         )
         lines.append(f"{record.name} joins the Ships list.")
+        pounds = _cost(values, kind.cost)
+        if pounds > 0:
+            covenant.economics.purchases.append(
+                Purchase(
+                    f"purchase_{new_instance_id()}",
+                    name,
+                    pounds,
+                    "Other",
+                    saga.current_season,
+                    note=f"Build a Ship: {kind.name}",
+                )
+            )
+            said = f"{pounds:,.2f}".rstrip("0").rstrip(".")
+            lines.append(f"£{said} goes onto The Year's Purchases.")
         if seasons > 1:
             season, year = saga.current_season, saga.current_year
             for _ in range(seasons - 1):

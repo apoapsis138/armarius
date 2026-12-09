@@ -5,10 +5,17 @@ it is used but are not part of the xp (the sheet's X+Y notation)."""
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from typing import Final, Protocol
+from typing import Final, Protocol, cast
 
 from .. import catalog
-from ..models import Ability, AbilityDef, Character, Saga, VirtueFlawInstance
+from ..models import (
+    Ability,
+    AbilityDef,
+    Character,
+    Condition,
+    Saga,
+    VirtueFlawInstance,
+)
 from ..models.saga import PuissantLimits
 from . import conditions, effects
 from .breakdown import Line
@@ -33,50 +40,88 @@ def character_source(
     )
 
 
-def sources(character: Character) -> list[effects.EffectSource]:
-    """Everything that changes a character's totals: its Virtues and Flaws
-    and the Conditions on it."""
+class HasAbilities(Protocol):
+    """Anyone with Abilities and Virtues: a character, a familiar or a
+    creature."""
+
+    @property
+    def abilities(self) -> list[Ability]: ...
+
+    @property
+    def virtues_flaws(self) -> list[VirtueFlawInstance]: ...
+
+
+#: Whoever a bonus is looked up for: a character, familiar or creature
+#: (its Virtues and any Conditions on it), or a bare list of Virtues.
+Holder = HasAbilities | Sequence[VirtueFlawInstance]
+
+
+def virtues_of(holder: Holder) -> Sequence[VirtueFlawInstance]:
+    """The holder's Virtues and Flaws."""
+    if isinstance(holder, Sequence):
+        return cast("Sequence[VirtueFlawInstance]", holder)
+    return cast("HasAbilities", holder).virtues_flaws
+
+
+def sources(holder: Holder) -> list[effects.EffectSource]:
+    """Everything that changes a holder's totals: its Virtues and Flaws and
+    the Conditions on it (ADR 0002). A bare list of Virtues holds none."""
+    found = [character_source(virtues_of(holder))]
+    held: Sequence[Condition] = getattr(holder, "conditions", ())
+    if held:
+        found.append(conditions.source(held))
+    return found
+
+
+def _named(found: Iterable[effects.Effect]) -> list[str]:
+    """What each effect comes from: a Virtue or Flaw as the sheet writes
+    it, a Condition by its own name."""
+    by_id = catalog.load_virtue_flaw_catalog_by_id()
     return [
-        character_source(character.virtues_flaws),
-        conditions.source(character.conditions),
-    ]
-
-
-def _bonus(
-    virtues_flaws: Sequence[VirtueFlawInstance], applies_to: str, target: str
-) -> tuple[int, list[str]]:
-    found = effects.collect(
-        [character_source(virtues_flaws)], applies_to, target=target
-    )
-    # Only targeted bonuses: an untargeted one would raise every score.
-    found = [e for e in found if e.target is not None]
-    names = [
-        catalog.describe_virtue_flaw(
-            e.instance, catalog.load_virtue_flaw_catalog_by_id()
-        )
+        e.name
+        if e.kind == conditions.KIND
+        else catalog.describe_virtue_flaw(e.instance, by_id)
         for e in found
     ]
-    return int(effects.amount_total(found)), names
+
+
+def _targeted(holder: Holder, applies_to: str, target: str) -> list[effects.Effect]:
+    found = effects.collect(sources(holder), applies_to, target=target)
+    # Only targeted bonuses: an untargeted one would raise every score.
+    return [e for e in found if e.target is not None]
+
+
+def _bonus(holder: Holder, applies_to: str, target: str) -> tuple[int, list[str]]:
+    found = _targeted(holder, applies_to, target)
+    return int(effects.amount_total(found)), _named(found)
+
+
+def condition_parts(
+    holder: Holder, applies_to: str, target: str
+) -> list[tuple[str, int]]:
+    """The part of a targeted bonus each Condition on the holder gives, by
+    name, for a breakdown that shows each Condition on its own line."""
+    held: Sequence[Condition] = getattr(holder, "conditions", ())
+    if not held:
+        return []
+    found = effects.collect([conditions.source(held)], applies_to, target=target)
+    return [
+        (e.name, int(e.amount or 0)) for e in found if e.target is not None and e.amount
+    ]
 
 
 def botch_dice_change(
-    virtues_flaws: Sequence[VirtueFlawInstance], activities: Sequence[str]
+    holder: Holder, activities: Sequence[str]
 ) -> tuple[int, list[str]]:
-    """The botch dice Virtues and Flaws add or take away for a roll that is
-    any of `activities`, and the Virtues and Flaws they come
+    """The botch dice the holder's Virtues, Flaws and Conditions add or
+    take away for a roll that is any of `activities`, and what they come
     from."""
     found = [
         e
-        for e in effects.collect([character_source(virtues_flaws)], "botch_dice")
+        for e in effects.collect(sources(holder), "botch_dice")
         if e.modifier.activity in (None, *activities)
     ]
-    names = [
-        catalog.describe_virtue_flaw(
-            e.instance, catalog.load_virtue_flaw_catalog_by_id()
-        )
-        for e in found
-    ]
-    return int(effects.amount_total(found)), names
+    return int(effects.amount_total(found)), _named(found)
 
 
 def with_botch_change(count: int, change: int) -> int:
@@ -87,21 +132,17 @@ def with_botch_change(count: int, change: int) -> int:
     return max(1, count + change)
 
 
-def art_bonus(
-    virtues_flaws: Sequence[VirtueFlawInstance], art: str
-) -> tuple[int, list[str]]:
+def art_bonus(holder: Holder, art: str) -> tuple[int, list[str]]:
     """The flat bonus to one Art's score whenever it is used, and the
-    Virtues it comes from."""
-    return _bonus(virtues_flaws, "art_score_effective", art)
+    Virtues and Conditions it comes from."""
+    return _bonus(holder, "art_score_effective", art)
 
 
-def ability_bonus(
-    virtues_flaws: Sequence[VirtueFlawInstance], ability: str
-) -> tuple[int, list[str]]:
+def ability_bonus(holder: Holder, ability: str) -> tuple[int, list[str]]:
     """The flat bonus to one Ability's score whenever it is used, and the
-    Virtues it comes from."""
-    bonus, names = _bonus(virtues_flaws, "ability_score_effective", ability)
-    extra = _legacy_bonus(virtues_flaws, ability)
+    Virtues and Conditions it comes from."""
+    bonus, names = _bonus(holder, "ability_score_effective", ability)
+    extra = _legacy_bonus(virtues_of(holder), ability)
     return bonus + extra, names + ["Faerie Legacy"] * bool(extra)
 
 
@@ -129,17 +170,6 @@ def _legacy_bonus(virtues_flaws: Sequence[VirtueFlawInstance], ability: str) -> 
             if prefix and wanted.startswith(prefix) and favored == wanted:
                 return 1
     return 0
-
-
-class HasAbilities(Protocol):
-    """Anyone with Abilities and Virtues: a character, a familiar or a
-    creature."""
-
-    @property
-    def abilities(self) -> list[Ability]: ...
-
-    @property
-    def virtues_flaws(self) -> list[VirtueFlawInstance]: ...
 
 
 def ability_def(name: str) -> AbilityDef | None:
@@ -174,7 +204,8 @@ def ability_score(character: HasAbilities, name: str) -> tuple[int, int]:
     """An Ability's score and its fixed bonus (Puissant, Faerie Legacy) as
     used (DE p. 105). Not held, one anyone may try counts as 0 plus its
     bonus, and one that needs experience is (0, 0) (DE p. 157); one held at
-    0, such as a Supernatural Ability a Virtue grants, is used at 0."""
+    0, such as a Supernatural Ability a Virtue grants, is used at 0. A
+    Condition's change isn't in it, as art_score says."""
     ability = _held(character, name)
     if ability is None and needs_experience(name):
         return 0, 0
@@ -183,7 +214,9 @@ def ability_score(character: HasAbilities, name: str) -> tuple[int, int]:
 
 
 def art_score(magus: Character, art: str) -> tuple[int, int]:
-    """An Art's score (0 if unstudied) and its fixed bonus (Puissant)."""
+    """An Art's score (0 if unstudied) and its fixed bonus (Puissant). A
+    Condition's change to the score isn't in it: the totals that count one
+    add it on a line of its own (condition_parts)."""
     score = magus.arts.get(art.lower())
     bonus, _ = art_bonus(magus.virtues_flaws, art)
     return (score.level if score else 0), bonus

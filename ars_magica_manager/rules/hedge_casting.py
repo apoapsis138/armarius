@@ -471,9 +471,7 @@ def penetration_bonus(character: Character) -> int:
 def penetration_total(
     character: Character, casting_total: int, level: int, bonus: int
 ) -> int:
-    return penetration.penetration_total(
-        casting_total, bonus, level, character.virtues_flaws
-    )
+    return penetration.penetration_total(casting_total, bonus, level, character)
 
 
 def botch_dice(

@@ -170,7 +170,30 @@ def end_form(saga: Saga, tribunal: Tribunal, index: int) -> Command:
         lambda: fields(saga, case),
         lambda values: apply(saga, tribunal, case, values),
         help_id=HELP_ID,
+        validate=lambda values: too_soon(saga, case, str(values.get("outcome"))),
     )
+
+
+def too_soon(saga: Saga, case: Case, outcome: str) -> str | None:
+    """Why `outcome` can't be recorded yet, or None: peace once the
+    declaration has arrived, a slaying once the war has begun, and the
+    month of war running out once it has (DE p. 21; HoH: Societates p. 22).
+    A war with no month said is let through."""
+    war = hermetic_law.war_of(case)
+    if war is None:
+        return None
+    steps = {
+        "peace": [],
+        "declarer_won": [(war.begins, "the war begins")],
+        "foe_won": [(war.begins, "the war begins")],
+    }.get(outcome, [(war.ends, "the month of war has run")])
+    for moon, what in [(war.declared, "the declaration arrives"), *steps]:
+        if not hermetic_law.reached(moon, saga.current_year, saga.current_season):
+            return (
+                f"Not yet: this waits until {what}, at the full moon of "
+                f"{hermetic_law.moon_text(moon)}."
+            )
+    return None
 
 
 def is_war(tribunal: Tribunal, index: int) -> bool:

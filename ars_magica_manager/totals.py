@@ -109,6 +109,10 @@ ACTIVITIES_BY_TYPE: dict[str, dict[str, str]] = {
     "casting_total": {
         "formulaic": "Formulaic spells",
         "ritual": "Ritual spells",
+        "spoken": "Spells cast with words",
+    },
+    "spontaneous_total": {
+        "spoken": "Spells cast with words",
     },
     "casting_fatigue": {
         "formulaic": "A Formulaic spell cast up to 10 short",

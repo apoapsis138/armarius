@@ -78,7 +78,7 @@ from ..markup import escape
 from ..models import Saga, Session
 from ..picture_files import PictureSource
 from ..rules import dice as dice_rules
-from . import handout_copy, sounds
+from . import handout_copy, pictures, sounds
 from .chronicle_foot import LINK_RECORD, ROLL_REQUEST, ChronicleFoot
 from .drawn_die import Die, number_font
 from .figures import linked_value
@@ -597,14 +597,14 @@ class ShownPicture(Window):
         self.setObjectName("shown-picture")
         if shown.title:  # a Scene's map may come with none
             self.add_heading(shown.title)
-        picture = QPixmap()
-        picture.loadFromData(shown.picture or b"")
+        loaded = pictures.load_picture(shown.picture)
         self.picture = QLabel()
         self.picture.setObjectName("picture")
         self.column.addWidget(self.picture)
         #: The buttons under it (Save as PDF joins Close here).
         self.buttons_row = self.add_close_row()
-        if not picture.isNull():
+        if not isinstance(loaded, pictures.PictureProblem):
+            picture = QPixmap.fromImage(loaded)
             fit = self._fit()
             if picture.width() > fit.width() or picture.height() > fit.height():
                 picture = picture.scaled(
@@ -616,7 +616,9 @@ class ShownPicture(Window):
         elif shown.coming:
             self.picture.setText("The picture is on its way from the host…")
         else:
-            self.picture.setText("This picture can't be drawn.")
+            self.picture.setTextFormat(Qt.TextFormat.PlainText)
+            self.picture.setWordWrap(True)
+            self.picture.setText(loaded.reason)
 
     def _fit(self) -> QSize:
         """The most the picture may take: PICTURE_FIT, or less where the

@@ -1,0 +1,1 @@
+**War's End waits for the war.** A Wizard's War can no longer be closed before it has been fought: peace waits for the declaration, a slaying for the war to begin, and the month of war running out for its last full moon. A choice made too early says when it can be saved.

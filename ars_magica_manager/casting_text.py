@@ -161,7 +161,7 @@ def casting_scores_text(saga: Saga, magus: Character) -> str:
         f"Magic Resistance (Form + Parma {parma} x 5 + aura): " + ", ".join(resistances)
     )
     bonus = int(penetration.penetration_bonus(magus).total)
-    weak = penetration.penetration_halved_by(magus.virtues_flaws)
+    weak = penetration.penetration_halved_by(magus)
     lines.append(
         f"Penetration: Casting Total - spell level {bonus:+d} (Penetration), "
         "multiplied by Arcane Connections"

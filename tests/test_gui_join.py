@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -24,6 +24,7 @@ from test_seat_view import LEAKS, hidden_saga
 
 from ars_magica_manager import (
     __version__,
+    atlas,
     joined_games,
     players,
     settings,
@@ -34,6 +35,7 @@ from ars_magica_manager import (
 )
 from ars_magica_manager.commands import Form
 from ars_magica_manager.gui import joined, pictures, server_behind
+from ars_magica_manager.gui.atlas import AtlasChapter
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.help import HelpPage
 from ars_magica_manager.gui.join import JoinWindow
@@ -160,6 +162,49 @@ def test_a_player_joins_reads_and_changes_their_character(running: Running) -> N
     )
     main.end_joined()
     assert main.session is None and not main.store.remote
+
+
+@pytest.mark.usefixtures("app")
+def test_a_joined_atlas_explains_a_damaged_map_once_it_arrives(
+    running: Running,
+) -> None:
+    from test_atlas import _png
+
+    from ars_magica_manager.picture_files import store_local
+
+    data = _png(200, 100)[:33]
+    name = store_local(MAPS, data)
+    saga = storage.load_saga(running.hosted.saga.id)
+    anna = players.find(saga, "Anna")
+    assert anna is not None
+    anna.role = players.STORYGUIDE
+    atlas.add_map(saga, "The Rhine", picture=name, width=200, height=100)
+    storage.save_saga(saga)
+    main, dialog = _joined_window(running)
+    session = dialog.session
+    assert session is not None
+    requests: list[Callable[[], None]] = []
+    session.pictures = HeldPictures(session.picture, start=requests.append)
+    joined.open_joined(main, session)
+    try:
+        main.toggle_player_view()
+        codex = main.page().codex
+        codex.open_chapter("The Atlas")
+        chapter = codex.pages.currentWidget()
+        assert isinstance(chapter, AtlasChapter)
+        assert chapter.may_change
+        assert "The map's picture is on its way from the host" in chapter.line.text()
+        assert "Use Edit Map" not in chapter.line.text()
+
+        [fetch] = requests
+        fetch()
+        main.pictures_arrived()
+        chapter = main.page().codex.pages.currentWidget()
+        assert isinstance(chapter, AtlasChapter)
+        assert "The picture is damaged or unreadable." in chapter.line.text()
+        assert "Use Edit Map" in chapter.line.text()
+    finally:
+        main.end_joined()
 
 
 class _SilentHost:
