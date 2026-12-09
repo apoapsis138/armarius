@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..markup import plural
-from ..models import Breakthrough, Character, ExperimentalEffect, Saga, SeasonPlan
+from ..models import Breakthrough, Character, ExperimentalEffect, Saga
 from ..models.ancient_magic import BREAKTHROUGH_KINDS, BreakthroughKind
 from ..models.common import is_one_of
 from . import dice, scores
@@ -896,18 +896,14 @@ def goal(
 
 def insight_roll(
     character: Character,
-    plan: SeasonPlan,
     rng: random.Random,
     theory: int,
     saga: Saga | None = None,
 ):
     """Integrating: stress die + Intelligence + Magic Theory vs 18, +3 for
     Inventive Genius."""
-    if plan.die is not None:
-        value, botched = plan.die, plan.die == 0
-    else:
-        die = dice.stress_die(rng, 1, saga=saga)
-        value, botched = die.value, die.botched
+    die = dice.stress_die(rng, 1, saga=saga)
+    value, botched = die.value, die.botched
     genius = (
         INVENTIVE_INSIGHT
         if any(vf.vf_id == INVENTIVE for vf in character.virtues_flaws)

@@ -139,6 +139,7 @@ class SagaHooks(TypedDict, total=False):
     run: Callable[[Command], None]
     #: Where the page's pictures are read from (the window's saga store).
     picture: PictureSource
+    picture_coming: Callable[[str, str], bool] | None
     #: Where a new picture is kept (the window's saga store: in a Joined
     #: game, sent up to the host).
     keep_picture: picture_files.PictureKeeper
@@ -1560,6 +1561,7 @@ class SagaPage(QWidget):
                 self.codex.inspect,
                 self.read,
                 hooks.get("keep_picture", picture_files.keep_local),
+                hooks.get("picture_coming"),
             ),
         )
         #: The store cards Compendium shows, by store, once built.

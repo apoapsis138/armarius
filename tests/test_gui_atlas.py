@@ -17,6 +17,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering
 from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtGui import QImageReader
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 
@@ -187,6 +188,14 @@ def test_new_map_adds_one_and_shows_it(app, tmp_path):
     saga = _saga(tmp_path)
     window = _window(saga)
     chapter = _atlas(window)
+    reads: list[str] = []
+    read_picture = chapter.read
+
+    def read(folder: str, name: str) -> bytes | None:
+        reads.append(name)
+        return read_picture(folder, name)
+
+    chapter.read = read
     city = tmp_path / "basel.png"
     city.write_bytes(_png(60, 60))
     answering(window, {"name": "Basel", "tribunal": "rhine", "picture": str(city)})
@@ -197,6 +206,30 @@ def test_new_map_adds_one_and_shows_it(app, tmp_path):
     ]
     assert chapter.choice.currentText() == "Basel (The Rhine)"
     assert chapter.view is not None and chapter.view.pins == []
+    assert chapter.view.size_ == (60, 60)
+    assert reads == []
+
+
+def test_edit_map_refuses_a_picture_over_the_decode_limit(app, tmp_path):
+    saga = _saga(tmp_path)
+    original = saga.tribunals[0].maps[0].picture
+    window = _window(saga)
+    chapter = _atlas(window)
+    chosen = tmp_path / "large.png"
+    chosen.write_bytes(_png(600, 600))
+    answering(window, {"picture": str(chosen)})
+    limit = QImageReader.allocationLimit()
+    try:
+        QImageReader.setAllocationLimit(1)
+        _buttons(chapter)["Edit Map"].click()
+    finally:
+        QImageReader.setAllocationLimit(limit)
+    saved = storage.load_saga(saga.id).tribunals[0].maps[0]
+    assert saved.picture == original
+    [(title, words)] = window.told
+    assert title == "Map Not Changed"
+    assert "600 × 600 pixels" in words
+    assert "512 × 512 pixels" in words
 
 
 def test_a_map_with_its_picture_missing_shows_a_placeholder(app, tmp_path):
@@ -207,6 +240,30 @@ def test_a_map_with_its_picture_missing_shows_a_placeholder(app, tmp_path):
     # The placeholder keeps the missing picture's shape.
     assert chapter.view is not None and chapter.view.size_ == (2400, 1200)
     assert len(_names(chapter)) == 2
+
+
+@pytest.mark.parametrize(
+    ("data", "notice"),
+    [
+        (b"not a picture", "The file isn't a supported picture."),
+        (_png(200, 100)[:33], "The picture is damaged or unreadable."),
+    ],
+)
+def test_an_unreadable_stored_map_explains_why_and_keeps_its_pins(
+    app, tmp_path, data: bytes, notice: str
+) -> None:
+    saga = _with_players(_saga(tmp_path))
+    name = saga.tribunals[0].maps[0].picture
+    (storage.maps_dir() / name).write_bytes(data)
+    window = _window(saga)
+    chapter = _atlas(window)
+    assert notice in chapter.line.text()
+    assert "Edit Map" in chapter.line.text()
+    assert ["Durenmar", "The Tower"] in _names(chapter)
+    window.sit_as(saga.players[0])
+    chapter = _atlas(window)
+    assert notice in chapter.line.text()
+    assert "Edit Map" not in chapter.line.text()
 
 
 def test_a_saga_with_no_maps_offers_new_map(app, tmp_path):
@@ -246,25 +303,16 @@ def test_a_players_seat_has_no_buttons_that_change_the_maps(app, tmp_path):
     window.close()
 
 
-def test_a_players_missing_map_picture_isnt_blamed_on_their_folder(
-    app, tmp_path, monkeypatch
-):
-    drawn: list[str] = []
-    real = atlas_page.placeholder
-
-    def spy(name, words, size, p):
-        drawn.append(words)
-        return real(name, words, size, p)
-
-    monkeypatch.setattr(atlas_page, "placeholder", spy)
+def test_a_players_missing_map_picture_isnt_blamed_on_their_folder(app, tmp_path):
     saga = _with_players(_saga(tmp_path))
     saga.tribunals[0].maps[0].picture = "gone.png"
     window = _window(saga)
-    _atlas(window)
-    assert "missing from the maps folder" in drawn[-1]
+    chapter = _atlas(window)
+    assert "The picture is missing. Use Edit Map" in chapter.line.text()
     window.sit_as(saga.players[0])
-    _atlas(window)
-    assert drawn[-1] == "The map's picture isn't here yet."
+    chapter = _atlas(window)
+    assert "The map's picture isn't here yet." in chapter.line.text()
+    assert "Edit Map" not in chapter.line.text()
     window.close()
 
 

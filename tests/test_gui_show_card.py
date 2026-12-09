@@ -5,6 +5,7 @@ read that record now."""
 
 from __future__ import annotations
 
+import gc
 import os
 from copy import deepcopy
 from pathlib import Path
@@ -475,7 +476,7 @@ def test_a_shown_picture_still_coming_is_drawn_once_it_comes() -> None:
 
     shown = _the_open(pane)
     assert isinstance(shown, ShownPicture)
-    assert shown.picture.text() == "This picture can't be drawn."
+    assert shown.picture.text() == "The file isn't a supported picture."
 
 
 @pytest.mark.usefixtures("app")
@@ -572,6 +573,16 @@ def _picture_window(folder: Path, width: int, height: int) -> ShownPicture:
     return ShownPicture(shows.Shown("A picture", picture=file.read_bytes()), SCRIPTORUM)
 
 
+def _delete(window: ShownPicture) -> None:
+    """Close the window and have Qt delete it, as the app's own opener does
+    (delete_once_closed). A window opened with no parent and left to the
+    collector is freed with the buttons it holds, deleting them twice
+    (Window.exec), which hangs the process."""
+    window.close()
+    window.deleteLater()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
 @pytest.mark.usefixtures("app")
 def test_a_small_picture_is_drawn_at_its_own_size_a_large_one_fits(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -581,11 +592,21 @@ def test_a_small_picture_is_drawn_at_its_own_size_a_large_one_fits(
     def drawn(width: int, height: int) -> tuple[int, int]:
         window = _picture_window(tmp_path, width, height)
         found = window.picture.pixmap()
-        window.close()
-        return found.width(), found.height()
+        size = found.width(), found.height()
+        _delete(window)
+        return size
 
     assert drawn(150, 200) == (150, 200)
     assert drawn(1800, 700) == (900, 350)
+
+
+@pytest.mark.usefixtures("app")
+def test_picture_windows_opened_one_after_another_are_deleted_safely(
+    tmp_path: Path,
+) -> None:
+    for width, height in [(150, 200), (1800, 700)] * 10:
+        _delete(_picture_window(tmp_path, width, height))
+        gc.collect()
 
 
 @pytest.mark.usefixtures("app")
@@ -602,7 +623,7 @@ def test_a_large_picture_on_a_short_screen_fits_with_its_close_in_reach(
         assert window.picture.pixmap().height() < 700
         assert window.close_button.isVisible()
     finally:
-        window.close()
+        _delete(window)
 
 
 @pytest.mark.usefixtures("app")
@@ -612,5 +633,5 @@ def test_a_picture_on_a_tiny_screen_is_still_drawn(
     _work_area(monkeypatch, 120, 90)
     window = _picture_window(tmp_path, 2000, 1500)
     drawn = window.picture.pixmap()
-    window.close()
+    _delete(window)
     assert not drawn.isNull() and drawn.height() > 0

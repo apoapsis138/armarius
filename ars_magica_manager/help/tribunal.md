@@ -399,7 +399,17 @@ case to read all of it beside the list.
 <!-- help: wars-end -->
 
 **War's End** (More on a Wizard's War on the docket) records how the war
-came out, with a line on what happened:
+came out, with a line on what happened. Each outcome waits for the war
+to get that far. The war begins at the full moon after its declaration
+and lasts until the one after (DE p. 21; HoH: Societates p. 22):
+
+- peace can be made once the declaration has arrived
+- a slaying can be recorded once the war has begun
+- the month of war running out waits until the war's last full moon
+
+A choice that is too early says when it can be saved. The season a full
+moon falls in counts, since a season is the smallest step the saga takes.
+A war with no month said has no wait.
 
 - the month of war ran out with both alive
 - the declarer slew their foe

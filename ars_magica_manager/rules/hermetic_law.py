@@ -328,6 +328,14 @@ def war_state(war: War, year: int, season: Season) -> str:
     return "this season"
 
 
+def reached(full_moon: int, year: int, season: Season) -> bool:
+    """Whether the saga's season has got as far as `full_moon` (a war's
+    declaration, beginning or end; DE p. 21; HoH: Societates p. 22). A
+    season is the saga's smallest step, so the season a moon falls in
+    counts."""
+    return moon(year, season, MONTHS) >= full_moon
+
+
 #: Declarations in seven years that the docket warns of: a storyguide's
 #: default the app chose, since no book gives a number (DE p. 21 says only
 #: "too often"; HoH: Societates p. 24 only extreme abuse).

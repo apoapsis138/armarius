@@ -1,0 +1,1 @@
+**The Atlas says why a map picture won't load.** A missing, damaged, unsupported or oversized picture leaves the pins on a placeholder with an explanation. New Map and Edit Map leave the map as it was if the chosen picture can't be drawn. For an oversized picture, they give its dimensions and a size limit for a smaller copy.

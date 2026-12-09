@@ -160,18 +160,12 @@ def _ordination(
         f"Intelligence {terms.intelligence:+d} + {grade.ability} {terms.shown} "
         f"+ stress die against {grade.ease}"
     )
-    if rng is None and plan.die is None:
+    if rng is None:
         result.notes.append(f"Examination for {grade.name}: {sum_words}.")
         return
-    if plan.die is not None:
-        record = clergy.examine_with(
-            character, grade, plan.die, season=plan.season, year=plan.year
-        )
-    else:
-        assert rng is not None
-        record = clergy.examine(
-            saga, character, grade, rng, season=plan.season, year=plan.year
-        )
+    record = clergy.examine(
+        saga, character, grade, rng, season=plan.season, year=plan.year
+    )
     record.examiner = plan.examiner
     record.elsewhere = plan.ordained_elsewhere
     result.ordination = record

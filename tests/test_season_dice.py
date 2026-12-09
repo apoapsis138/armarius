@@ -623,7 +623,7 @@ def test_a_saved_plan_s_typed_die_is_dropped_on_load():
     for activity in TYPED:
         data = {"character_id": "m", "year": 1220, "season": "Spring"}
         plan = SeasonPlan.from_dict({**data, "activity": activity, "die": 7})
-        assert plan.die is None
+        assert not hasattr(plan, "die")
     lab = SeasonPlan.from_dict(
         {
             "character_id": "m",
@@ -636,7 +636,8 @@ def test_a_saved_plan_s_typed_die_is_dropped_on_load():
         }
     )
     # Lab Planning's Die and Horoscope die went too.
-    assert (lab.die, lab.horoscope_die, lab.horoscope) == (None, None, 3)
+    assert not hasattr(lab, "die")
+    assert (lab.horoscope_die, lab.horoscope) == (None, 3)
 
 
 def _ordination_saga() -> Saga:

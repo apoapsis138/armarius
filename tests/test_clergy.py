@@ -400,8 +400,8 @@ def test_the_ordination_season_examines_and_ordains():
     c = _clerk(cl.CLERK)
     c.church.grade = "Exorcist"
     saga = _saga(c)
-    plan = _plan(saga, c, die=9, examiner="The bishop")
-    found = season_work(saga, c, plan, random.Random(1))
+    plan = _plan(saga, c, examiner="The bishop")
+    found = season_work(saga, c, plan, Faces(9))
     assert found.ordination is not None
     assert (found.ordination.total, found.ordination.result) == (11, cl.ORDAINED)
     apply_supplement(saga, c, plan, found)

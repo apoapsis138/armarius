@@ -54,8 +54,8 @@ def _plan(activity, **kw):
     return SeasonPlan("m", 1220, "Spring", activity, lab_id="lab", **kw)
 
 
-def _run(saga):
-    seasons.apply(saga, seasons.resolve(saga))
+def _run(saga, rng=None):
+    seasons.apply(saga, seasons.resolve(saga, rng))
 
 
 def _vfs(lab):
@@ -76,8 +76,8 @@ def test_setting_up_takes_two_seasons_basic_after_the_first():
 
 def test_refining_raises_refinement_and_rolls_for_organization():
     saga = _saga()
-    seasons.plan_lab_work(saga, _plan(ls.REFINE, die=6))  # 2 + 5 + 6 = 13
-    _run(saga)
+    seasons.plan_lab_work(saga, _plan(ls.REFINE))  # 2 + 5 + 6 = 13
+    _run(saga, _Dice(6))
     lab = saga.laboratories[0]
     assert lab.characteristics.refinement == 2  # MT 5 >= 2 + 3
     assert _vfs(lab) == [ls.HIGHLY_ORGANIZED]
@@ -92,8 +92,8 @@ def test_refinement_needs_magic_theory():
 
 def test_a_botch_hides_a_defect():
     saga = _saga()
-    seasons.plan_lab_work(saga, _plan(ls.REFINE, die=0))
-    _run(saga)
+    seasons.plan_lab_work(saga, _plan(ls.REFINE))
+    _run(saga, _Dice(0, 0))
     assert _vfs(saga.laboratories[0]) == [ls.HIDDEN_DEFECT]
 
 
@@ -174,10 +174,8 @@ def test_moving_by_mundane_means_takes_three_seasons():
 def test_moving_by_spell_can_leave_it_disorganized():
     saga = _saga()
     # Perception 1 + Finesse 0 + die 3 = 4 against 9 + 3 x Refinement 1.
-    seasons.plan_lab_work(
-        saga, _plan(ls.MOVE, title="the cellar", by_spell=True, die=3)
-    )
-    _run(saga)
+    seasons.plan_lab_work(saga, _plan(ls.MOVE, title="the cellar", by_spell=True))
+    _run(saga, _Dice(3))
     lab = saga.laboratories[0]
     assert lab.location == "the cellar"
     assert _vfs(lab) == [ls.DISORGANIZED]
@@ -270,9 +268,9 @@ def test_the_organization_roll_with_the_dice():
     # Int 2 + Magic Theory 5 + a stress die of 9.
     notes = ls.roll(work, magus, plan, _Dice(9), saga)
     assert notes[0].startswith("Intelligence + Magic Theory 7 + die 9 = 16")
-    high = _plan(ls.REFINE, die=20)
-    _, work = _work(saga, high)
-    assert ls.roll(work, magus, high, None, saga) == [
+    _, work = _work(saga, plan)
+    # A 1 rolls again, doubled: 1 then 10 is 20.
+    assert ls.roll(work, magus, plan, _Dice(1, 0), saga) == [
         "Intelligence + Magic Theory 7 + die 20 = 27: Highly Organized; any Hidden "
         "Defect is found."
     ]
@@ -283,22 +281,22 @@ def test_the_organization_roll_with_the_dice():
 def test_taking_over_checks_the_predecessors_arrangements():
     saga = _saga()
     magus = saga.character("m")
-    plan = _plan(ls.TAKE_OVER, die=5)
+    plan = _plan(ls.TAKE_OVER)
     _, work = _work(saga, plan)
     assert work.old_refinement == 1
-    # Perception 1 + Magic Theory 5 + 2 = 8 against 3 x 1: fine (a stress
-    # die's 1 would roll again, doubled).
-    assert ls.roll(work, magus, plan, _Dice(2), saga) == [
+    # The organization roll's 5, then Perception 1 + Magic Theory 5 + 2 = 8
+    # against 3 x 1: fine (a stress die's 1 would roll again, doubled).
+    assert ls.roll(work, magus, plan, _Dice(5, 2), saga) == [
         "Intelligence + Magic Theory 7 + die 5 = 12: Highly Organized."
     ]
     saga.laboratories[0].characteristics.refinement = 3
     _, work = _work(saga, plan)
-    notes = ls.roll(work, magus, plan, _Dice(2), saga)
+    notes = ls.roll(work, magus, plan, _Dice(5, 2), saga)
     assert notes[-1] == (
         "Perception + Magic Theory 6 + 2 < 9: the Predecessor's arrangements remain."
     )
     _, work = _work(saga, plan)
-    botched = ls.roll(work, magus, plan, _Dice(0, 0), saga)
+    botched = ls.roll(work, magus, plan, _Dice(5, 0, 0), saga)
     assert botched[-1] == (
         "The storyguide's roll botched: Predecessor and a Hidden Defect."
     )
@@ -316,10 +314,9 @@ def test_moving_by_spell_with_the_dice():
         "= 10 against 12: it arrives Disorganized (and loses Highly Organized)."
     )
     _, work = _work(saga, plan)
-    moved = ls.roll(
-        work, magus, _plan(ls.MOVE, title="v", by_spell=True, die=11), None, saga
-    )
-    assert moved == ["Perception + Finesse 1 + 11 = 12 against 12: moved."]
+    # A 1 rolls again, doubled: 1 then 6 is 12.
+    moved = ls.roll(work, magus, plan, _Dice(1, 6), saga)
+    assert moved == ["Perception + Finesse 1 + 12 = 13 against 12: moved."]
     _, work = _work(saga, plan)
     assert ls.roll(work, magus, plan, _Dice(0, 0), saga) == [
         "Botch: the laboratory gains a Hidden Defect."

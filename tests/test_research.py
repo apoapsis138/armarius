@@ -2,7 +2,6 @@
 rolls, and the Research log each season adds to."""
 
 import json
-import random
 from dataclasses import asdict
 
 from support import strip_markup
@@ -128,11 +127,10 @@ def test_a_stabilization_is_logged_with_its_points_and_warping():
 
 def test_an_insight_season_is_logged():
     saga = _saga()
-    plan = SeasonPlan(
-        "m", 1220, "Spring", experiment.INTEGRATE, research="Ignem", die=10
-    )
+    plan = SeasonPlan("m", 1220, "Spring", experiment.INTEGRATE, research="Ignem")
     seasons.set_plan(saga, plan)
-    seasons.apply(saga, seasons.resolve(saga, random.Random(0)))
+    # A 1 rolls again, doubled: 1 then 10 is 20.
+    seasons.apply(saga, seasons.resolve(saga, _Dice(1, 0)))
     (attempt,) = saga.character("m").breakthroughs[0].log
     assert (attempt.kind, attempt.die) == ("insight", None)
     assert "an insight" in attempt.result

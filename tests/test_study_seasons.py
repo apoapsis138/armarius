@@ -3,6 +3,7 @@ vis study as planned seasons, and who may read which book."""
 
 import random
 
+from chronicle_support import Faces
 from support import strip_markup
 
 from ars_magica_manager import books, seasons
@@ -230,15 +231,15 @@ def test_training_is_the_masters_score_plus_3_up_to_it():
 # -- vis study -----------------------------------------------------------------------
 
 
-def test_vis_study_with_a_typed_die():
+def test_vis_study_with_the_dice():
     saga = _saga()
-    plan = _plan("tib", rules.VIS_STUDY, "art:Creo", die=7, vis_from="character")
-    worked = _outcome(saga, plan)
+    plan = _plan("tib", rules.VIS_STUDY, "art:Creo", vis_from="character")
+    worked = _outcome(saga, plan, Faces(7))
     # Creo 4: 1 pawn; no covenant aura: Source Quality = 7.
     assert _xp(worked) == [("art:Creo", 7)]
     assert worked.effect_of(rules.SpendVis) == rules.SpendVis("character", "Creo", 1)
     seasons.set_plan(saga, plan)
-    seasons.apply(saga, seasons.resolve(saga))
+    seasons.apply(saga, seasons.resolve(saga, Faces(7)))
     assert saga.characters[0].raw_vis == {"creo": 2}
     assert saga.characters[0].arts["creo"].xp == art_xp(4) + 7
 
@@ -255,26 +256,26 @@ def test_vis_study_is_rolled_when_applied_and_previewed_before():
 
 def test_vis_study_needs_the_vis():
     saga = _saga()
-    plan = _plan("tib", rules.VIS_STUDY, "art:Creo", die=5, vis_from="laboratory")
-    worked = _outcome(saga, plan)
+    plan = _plan("tib", rules.VIS_STUDY, "art:Creo", vis_from="laboratory")
+    worked = _outcome(saga, plan, Faces(5))
     assert "the laboratory's raw vis has 0" in worked.problems[0]
     saga.laboratories[0].raw_vis = {"creo": 1}
-    assert _outcome(saga, plan).ok
+    assert _outcome(saga, plan, Faces(5)).ok
 
 
 def test_vis_study_can_pay_from_the_covenants_vis_stores():
     saga = _saga()
     keep = saga.covenants[0]
-    plan = _plan("tib", rules.VIS_STUDY, "art:Creo", die=5, vis_from="covenant")
-    assert "the covenant's raw vis has 0" in _outcome(saga, plan).problems[0]
+    plan = _plan("tib", rules.VIS_STUDY, "art:Creo", vis_from="covenant")
+    assert "the covenant's raw vis has 0" in _outcome(saga, plan, Faces(5)).problems[0]
     keep.possessions = [
         Possession(id="v1", kind="vis_store", name="Cask", art="Creo", pawns=1),
         Possession(id="v2", kind="vis_store", name="Urn", art="Vim", pawns=2),
     ]
-    assert _outcome(saga, plan).ok
+    assert _outcome(saga, plan, Faces(5)).ok
     own = dict(saga.characters[0].raw_vis)
     seasons.set_plan(saga, plan)
-    seasons.apply(saga, seasons.resolve(saga))
+    seasons.apply(saga, seasons.resolve(saga, Faces(5)))
     # The emptied store is gone, his own vis untouched, the Diary notes it.
     assert [p.name for p in keep.possessions] == ["Urn"]
     assert saga.characters[0].raw_vis == own
@@ -307,7 +308,7 @@ def test_a_vis_study_botch_warps_and_a_double_one_brings_twilight():
     saga = _saga()
     student = saga.characters[0]
     student.arts["creo"] = ArtScore(xp=art_xp(10))  # 2 pawns: 2 botch dice
-    plan = _plan("tib", rules.VIS_STUDY, "art:Creo", die=0, vis_from="character")
+    plan = _plan("tib", rules.VIS_STUDY, "art:Creo", vis_from="character")
     worked = _outcome(saga, plan, _Zeros())
     assert worked.effect_of(rules.Warp).points == 2
     seasons.set_plan(saga, plan)
