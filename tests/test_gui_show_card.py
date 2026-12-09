@@ -475,7 +475,7 @@ def test_a_shown_picture_still_coming_is_drawn_once_it_comes() -> None:
 
     shown = _the_open(pane)
     assert isinstance(shown, ShownPicture)
-    assert shown.picture.text() == "This picture can't be drawn."
+    assert shown.picture.text() == "The file isn't a supported picture."
 
 
 @pytest.mark.usefixtures("app")

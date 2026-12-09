@@ -24,6 +24,7 @@ from PySide6.QtGui import (
     QBrush,
     QColor,
     QFontMetricsF,
+    QImage,
     QKeyEvent,
     QMouseEvent,
     QPainter,
@@ -137,7 +138,7 @@ def placeholder_size(atlas_map: AtlasMap) -> tuple[int, int]:
         else at.PLACEHOLDER_SHAPE
     )
     scale = PLACEHOLDER / max(width, height)
-    return round(width * scale), round(height * scale)
+    return max(1, round(width * scale)), max(1, round(height * scale))
 
 
 def placeholder(name: str, words: str, size: tuple[int, int], p: Palette) -> QPixmap:
@@ -198,7 +199,8 @@ def placeholder(name: str, words: str, size: tuple[int, int], p: Palette) -> QPi
     g.setFont(serif(30, italic=True))
     g.drawText(
         box.adjusted(32, 110, -30, -16),
-        Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+        int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        | int(Qt.TextFlag.TextWordWrap),
         words,
     )
     g.end()
@@ -358,7 +360,9 @@ class MapView(QGraphicsView):
     """One map's picture (a blank page while it has none) with its pins;
     the wheel zooms, a drag pans."""
 
-    def __init__(self, chapter: AtlasChapter, atlas_map: AtlasMap) -> None:
+    def __init__(
+        self, chapter: AtlasChapter, atlas_map: AtlasMap, image: QImage | None = None
+    ) -> None:
         super().__init__()
         self.chapter, self.p, self.map = chapter, chapter.p, atlas_map
         self.chosen: PinItem | None = None
@@ -380,36 +384,52 @@ class MapView(QGraphicsView):
             f" background:{self.p['panel']}; }}"
         )
         self._shown = False
-        self._draw_picture()
+        self.picture_notice = ""
+        self._draw_picture(image)
         self.draw_pins()
 
     # The picture and the pins
 
-    def _draw_picture(self) -> None:
+    def _draw_picture(self, image: QImage | None) -> None:
         scene = self.scene()
-        picture = QPixmap()
-        found = self.chapter.read(picture_files.MAPS, self.map.picture)
-        if found is not None:
-            picture.loadFromData(found)
-        if not picture.isNull():
-            scene.addPixmap(picture)
-            self.size_ = (picture.width(), picture.height())
+        data = None
+        if image is None:
+            data = self.chapter.read(picture_files.MAPS, self.map.picture)
+            loaded = pictures.load_picture(data)
+        else:
+            loaded = image
+        if not isinstance(loaded, pictures.PictureProblem):
+            scene.addPixmap(QPixmap.fromImage(loaded))
+            self.size_ = (loaded.width(), loaded.height())
         else:
             # A placeholder in the map's shape, the pins still on it.
             self.size_ = placeholder_size(self.map)
-            # A player can't mend it, so is told only what is so.
-            if not self.chapter.may_change:
+            if not self.map.picture:
                 words = (
-                    "The map's picture isn't here yet."
-                    if self.map.picture
+                    "A placeholder: Edit Map adds the picture."
+                    if self.chapter.may_change
                     else "A placeholder: the picture is still to come."
                 )
-            elif self.map.picture:
-                words = (
-                    f"The picture {self.map.picture} is missing from the maps folder."
+            elif (
+                data is None
+                and self.chapter.picture_coming is not None
+                and self.chapter.picture_coming(picture_files.MAPS, self.map.picture)
+            ):
+                words = self.picture_notice = (
+                    "The map's picture is on its way from the host."
                 )
             else:
-                words = "A placeholder: Edit Map adds the picture."
+                words = (
+                    loaded.reason
+                    if data is not None
+                    else "The map's picture isn't here yet."
+                )
+                self.picture_notice = words
+                if self.chapter.may_change:
+                    words = loaded.reason
+                    self.picture_notice = (
+                        loaded.message() + " Use Edit Map to choose a replacement."
+                    )
             scene.addPixmap(placeholder(self.map.name, words, self.size_, self.p))
         scene.setSceneRect(QRectF(0, 0, *self.size_))
 
@@ -668,12 +688,14 @@ class AtlasChapter(QWidget):
         inspect: Inspect,
         read: PictureSource = picture_files.local_picture,
         keep: picture_files.PictureKeeper = picture_files.keep_local,
+        picture_coming: Callable[[str, str], bool] | None = None,
     ) -> None:
         super().__init__()
         self.saga, self.p = saga, p
         #: Where the map's picture is read from, and where a new one is
         #: kept (the window's saga store: a Joined game's host).
         self.read, self.keep = read, keep
+        self.picture_coming = picture_coming
         self.run, self.run_ended, self._inspect = run, run_ended, inspect
         self.view: MapView | None = None
         self.view_map: AtlasMap | None = None
@@ -703,7 +725,12 @@ class AtlasChapter(QWidget):
         empty(self.column)
         self.view, self.view_map = None, None
 
-    def _fill(self, focus: tuple[str, str] | None = None) -> None:
+    def _fill(
+        self,
+        focus: tuple[str, str] | None = None,
+        *,
+        kept: tuple[str, QImage] | None = None,
+    ) -> None:
         """Draw the chapter for the map chosen (one showing `focus`, the
         record Show on Map asked for, when given)."""
         self._clear()
@@ -725,11 +752,11 @@ class AtlasChapter(QWidget):
         # or told of, what its save would take back (seat.py).
         self.may_change = may_change = not seat.read_only()
         buttons: list[tuple[str, str, Callable[[], None]]] = (
-            [("New Map", "add", self._new_map)] if may_change else []
+            [("New Map", "add", self._change_map)] if may_change else []
         )
         if chosen is not None and may_change:
             buttons += [
-                ("Edit Map", "edit", lambda: self._edit_map(chosen)),
+                ("Edit Map", "edit", lambda: self._change_map(chosen)),
                 ("Place on Map", "add", self.place),
                 ("Set Scale", "edit", self.set_scale),
                 ("Remove Map", "delete", lambda: self._remove_map(chosen)),
@@ -756,7 +783,8 @@ class AtlasChapter(QWidget):
             return
         self.view_map = chosen
         self.column.addLayout(self._controls())
-        self.view = MapView(self, chosen)
+        image = kept[1] if kept is not None and chosen.picture == kept[0] else None
+        self.view = MapView(self, chosen, image)
         self.column.addWidget(self.view, 1)
         self.line = text("", p["label"], serif(HINT, italic=True), wrap=True)
         self.column.addWidget(self.line)
@@ -769,24 +797,28 @@ class AtlasChapter(QWidget):
 
     # The maps
 
-    def _new_map(self) -> None:
-        before = {m.id for m, _t in at.maps(self.saga)}
+    def _change_map(self, atlas_map: AtlasMap | None = None) -> None:
+        before = {m.id for m, _t in at.maps(self.saga)} if atlas_map is None else set()
+        kept: tuple[str, QImage] | None = None
 
-        def made(done: object) -> None:
-            new = [m.id for m, _t in at.maps(self.saga) if m.id not in before]
-            if new:
-                KEPT.chosen[self.saga.id] = new[0]
-            self._fill()
-            self._tell(done)
+        def keep(folder: str, record: str, data: bytes) -> str:
+            nonlocal kept
+            loaded = pictures.load_picture(data)
+            if isinstance(loaded, pictures.PictureProblem):
+                raise picture_files.PictureNotKept(loaded.message())
+            name = self.keep(folder, record, data)
+            kept = name, loaded
+            return name
 
-        self.run_ended(at.map_form(self.saga, keep=self.keep), made)
-
-    def _edit_map(self, atlas_map: AtlasMap) -> None:
         def edited(done: object) -> None:
-            self._fill()
+            if atlas_map is None:
+                new = [m.id for m, _t in at.maps(self.saga) if m.id not in before]
+                if new:
+                    KEPT.chosen[self.saga.id] = new[0]
+            self._fill(kept=kept)
             self._tell(done)
 
-        self.run_ended(at.map_form(self.saga, atlas_map, self.keep), edited)
+        self.run_ended(at.map_form(self.saga, atlas_map, keep), edited)
 
     def _remove_map(self, atlas_map: AtlasMap) -> None:
         self.run_ended(
@@ -884,7 +916,8 @@ class AtlasChapter(QWidget):
                     else ""
                 )
             )
-        self.line.setText(words)
+        problem = self.view.picture_notice
+        self.line.setText(f"{problem}  {words}" if problem else words)
 
     # The pins
 
