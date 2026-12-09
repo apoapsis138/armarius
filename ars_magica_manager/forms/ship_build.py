@@ -3,7 +3,8 @@ shipwright and his team, by Rego craft magic or by a Creo ritual, and
 what opening her for enchantment takes (rules.ship_building; Hermetic
 Projects pp. 62-67). The ship joins the Ships list and the covenant's
 Diary says how she was made; a shipwright's ship is on Ahead for the
-season she is finished.
+season she is finished. Her cost (typed, else HP p. 54's price) goes onto the
+covenant's The Year's Purchases in the season her building starts.
 
 Pattern: METHODS is a Strategy, reduced to a dict of the functions that
 build by each way.
@@ -11,6 +12,7 @@ build by each way.
 
 from __future__ import annotations
 
+import math
 import random
 from collections.abc import Callable
 from typing import Any
@@ -229,6 +231,9 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
     builder = _builder(saga, values)
     if builder is None:
         return "Choose who builds her."
+    typed = values.get("cost")
+    if typed is not None and not (math.isfinite(typed) and typed >= 0):
+        return "Her cost can't be below 0."
     if values.get("method") == sb.CRAFT_MAGIC and _ease(values) is None:
         return (
             "HP p. 63's table names a river barge, coastal buss, large cog and "
@@ -357,7 +362,8 @@ def build(
                     note=f"Build a Ship: {kind.name}",
                 )
             )
-            lines.append(f"£{pounds:g} goes onto this year's Purchases.")
+            said = f"{pounds:,.2f}".rstrip("0").rstrip(".")
+            lines.append(f"£{said} goes onto The Year's Purchases.")
         if seasons > 1:
             season, year = saga.current_season, saga.current_year
             for _ in range(seasons - 1):

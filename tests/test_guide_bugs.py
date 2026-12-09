@@ -807,7 +807,7 @@ def _barge(**more):
 
 
 def test_building_a_ship_charges_her_cost_to_the_years_purchases():
-    """City & Guild p. 65: a barge costs 4 pounds."""
+    """Hermetic Projects p. 54: a river barge costs 4 pounds."""
     import random
 
     from ars_magica_manager.forms import ship_build
@@ -822,6 +822,30 @@ def test_building_a_ship_charges_her_cost_to_the_years_purchases():
     )
 
 
+def test_a_long_build_charges_in_the_season_it_starts():
+    import random
+
+    from ars_magica_manager.forms import ship_build
+
+    saga, covenant = _shipwright_saga()
+    saga.characters[0].abilities[0].xp = 0  # no Profession: slow, Shoddy
+    saga.current_season = "Winter"
+    ship_build.build(saga, covenant, _barge(), random.Random(1))
+    assert [p.season for p in covenant.economics.purchases] == ["Winter"]
+
+
+def test_a_failed_magic_build_costs_nothing():
+    import random
+
+    from ars_magica_manager.forms import ship_build
+
+    saga, covenant = _shipwright_saga()
+    saga.characters[0].characteristics.intelligence = -5
+    values = _barge(method="creo_ritual", quality="Superior")
+    ship_build.build(saga, covenant, values, random.Random(1))
+    assert covenant.economics.purchases == []
+
+
 def test_a_typed_cost_replaces_the_books_and_zero_charges_nothing():
     import random
 
@@ -833,6 +857,26 @@ def test_a_typed_cost_replaces_the_books_and_zero_charges_nothing():
     saga, covenant = _shipwright_saga()
     ship_build.build(saga, covenant, _barge(cost=0), random.Random(1))
     assert covenant.economics.purchases == []
+
+
+def test_a_ship_cost_below_nothing_or_not_a_number_is_refused():
+    from ars_magica_manager.forms import ship_build
+
+    saga, _ = _shipwright_saga()
+    for bad in (-5, float("inf"), float("nan")):
+        assert ship_build.problem(saga, _barge(cost=bad))
+    assert ship_build.problem(saga, _barge(cost=0)) is None
+    assert ship_build.problem(saga, _barge()) is None
+
+
+def test_a_large_typed_cost_is_said_in_plain_pounds():
+    import random
+
+    from ars_magica_manager.forms import ship_build
+
+    saga, covenant = _shipwright_saga()
+    said = ship_build.build(saga, covenant, _barge(cost=1234567), random.Random(1))
+    assert any("£1,234,567" in str(line) for line in said)
 
 
 def test_a_melee_event_rolls_the_table_and_says_the_fair_ransom():

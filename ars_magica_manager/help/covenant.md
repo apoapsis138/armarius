@@ -1085,7 +1085,7 @@ Sailor, Mariner, Captain, Ship, Navigator or Pilot. Sailing speed is City
   She's a copy of the ritual's template, of the template's quality.
 
 **Her cost** goes onto the covenant's [The Year's Purchases](help:section-eco-purchases)
-in the season she's built, and so onto this year's Sundry. Leave **Her cost**
+in the season her building starts, and so onto this year's Sundry. Leave **Her cost**
 blank for the book's price for her type (HP p. 54; City & Guild p. 85 prices
 a sailing ship by its tons instead, so type that figure if the troupe prefers
 it). Type 0 for a ship salvaged or given. A ship that isn't made, a botched
