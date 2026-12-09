@@ -38,24 +38,38 @@ class Limits:
     max_message: int = 16 * 1024
 
 
+#: Keys a RateLimiter tracks at once, at most.
+MAX_KEYS = 1024
+
+
 class RateLimiter:
-    """At most `count` events per `window` seconds for each key (a sliding window)."""
+    """At most `count` events per `window` seconds for each key (a sliding
+    window), for at most `max_keys` keys at once. A new key that finds the
+    table full is refused, so a flood from many addresses can't push out
+    the ones already counted; quiet keys are forgotten to make room, in one
+    sweep at most once a window, so a flood can't make every event pay for
+    a walk of the whole table."""
 
     def __init__(
         self,
         count: int,
         window: float,
         clock: Callable[[], float] = time.monotonic,
+        *,
+        max_keys: int = MAX_KEYS,
     ) -> None:
         self._count = count
         self._window = window
         self._clock = clock
+        self._max_keys = max_keys
         self._events: dict[str, deque[float]] = {}
+        self._swept: float | None = None
 
     def allow(self, key: str) -> bool:
         """Record an event for `key` and say whether it is within the limit."""
         now = self._clock()
-        self._forget_quiet_keys(now)
+        if key not in self._events and not self._room(now):
+            return False
         events = self._events.setdefault(key, deque())
         while events and now - events[0] >= self._window:
             events.popleft()
@@ -64,16 +78,21 @@ class RateLimiter:
         events.append(now)
         return True
 
-    def _forget_quiet_keys(self, now: float) -> None:
-        # Keeps the table from growing with every address ever seen.
-        if len(self._events) < 1024:
-            return
+    def _room(self, now: float) -> bool:
+        """Whether the table has room for one more key, after forgetting
+        the quiet ones if it is full and hasn't been swept this window."""
+        if len(self._events) < self._max_keys:
+            return True
+        if self._swept is not None and now - self._swept < self._window:
+            return False
+        self._swept = now
         for key in [
             k
             for k, ev in self._events.items()
             if not ev or now - ev[-1] >= self._window
         ]:
             del self._events[key]
+        return len(self._events) < self._max_keys
 
 
 class ConnectionGate:

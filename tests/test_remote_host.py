@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
+import ssl
 from collections.abc import AsyncIterator, Awaitable, Callable
 
 import aiohttp
@@ -11,6 +12,7 @@ import pytest
 import pytest_asyncio
 
 from ars_magica_manager import __version__
+from ars_magica_manager.remote import host as host_module
 from ars_magica_manager.remote import identity as ident
 from ars_magica_manager.remote.client import RemoteClient
 from ars_magica_manager.remote.host import PATH, RemoteHost
@@ -62,6 +64,26 @@ async def test_a_player_says_hello_and_is_welcomed(start: Start) -> None:
         "welcome",
         {"protocol": PROTOCOL_VERSION, "app": __version__, "show_picture_holder": True},
     )
+
+
+async def test_the_hosts_secure_handshake_is_built_once_for_every_connection(
+    start: Start, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Building the TLS context writes and reads the key; a burst of
+    connections must not each pay for it (M4)."""
+    built: list[ident.HostIdentity] = []
+    build = host_module.server_context
+
+    def counted(identity: ident.HostIdentity) -> ssl.SSLContext:
+        built.append(identity)
+        return build(identity)
+
+    monkeypatch.setattr(host_module, "server_context", counted)
+    address = await start()
+    for _ in range(3):
+        async with await RemoteClient.connect(url(address), IDENTITY.pin) as client:
+            assert (await client.request("hello", HELLO)).type == "welcome"
+    assert built == [IDENTITY]
 
 
 async def test_a_wrong_pin_is_refused(start: Start) -> None:

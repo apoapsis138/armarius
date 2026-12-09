@@ -21,6 +21,7 @@ import base64
 import binascii
 import hashlib
 import json
+import logging
 import zlib
 from dataclasses import dataclass, field
 from typing import Any, cast
@@ -43,6 +44,7 @@ MAX_PARTS = -(-MAX_CHANGE // CHANGE_PART)
 KEY_MAX = 200
 #: The kind of a storyguide's change to the whole saga (saga_delta.py).
 SAGA = "saga"
+_log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -150,6 +152,12 @@ class SeatChanges:
             # A change that would leave a saga that couldn't be opened again
             # is refused before anything is written (storage.checked).
             storage.checked(applied.saga)
+            # Saved in the Player's name, with no further guard: the change
+            # was checked above (apply_change). Named here rather than taken
+            # from this process's own reader, which isn't the listener's to
+            # use. A save that fails (the saga busy in another copy, the disk
+            # refusing, too big to open again) is refused like any other.
+            storage.save_saga(applied.saga, storage.Saver(player.name))
         except ChangeRefused as refused:
             # Which field, for a change of the wrong shape: the record's
             # structure, never what it held.
@@ -159,10 +167,6 @@ class SeatChanges:
         except Refused, OSError, ValueError:
             self._note(audit.CHANGE_REFUSED, session, record)
             raise Refused from None
-        # Saved in the Player's name, with no further guard: the change was
-        # checked above (apply_change). Named here rather than taken from
-        # this process's own reader, which isn't the listener's to use.
-        storage.save_saga(applied.saga, storage.Saver(player.name))
         self._note(audit.RECORD_CHANGED, session, record)
         if kind == "handouts":
             _tell_chronicle(saga, applied.saga, by=player.id)
@@ -185,6 +189,9 @@ class SeatChanges:
             folded = fold(saga, before, after, by=player.id)
             # Checked before the backup, so a refused change leaves none.
             storage.checked(folded.saga)
+            if folded.advanced:
+                storage.backup_saga(saga)
+            storage.save_saga(folded.saga, storage.Saver(player.name))
         except DeltaRefused as refused:
             if refused.advanced:
                 raise
@@ -194,11 +201,7 @@ class SeatChanges:
             self._note(audit.CHANGE_REFUSED, session, SAGA)
             raise Refused from None
         if folded.advanced:
-            storage.backup_saga(saga)
-        storage.save_saga(folded.saga, storage.Saver(player.name))
-        if folded.advanced:
-            # Beside the backup, so the advance can be undone (undo_season.py).
-            storage.remember_after(folded.saga)
+            _keep_after(folded.saga)
         self._note(
             audit.SEASON_ADVANCED if folded.advanced else audit.RECORD_CHANGED,
             session,
@@ -206,6 +209,21 @@ class SeatChanges:
         )
         _tell_chronicle(saga, folded.saga, by=player.id)
         return folded.overlaps
+
+
+def _keep_after(saga: Saga) -> None:
+    """The copy beside the backup, so the advance can be undone
+    (undo_season.py). The advance stands whatever happens here: a copy that
+    can't be written costs only Undo's list of what changed since, and the
+    host's log says so."""
+    try:
+        storage.remember_after(saga)
+    except OSError, ValueError:
+        _log.warning(
+            "Saved the advance, but couldn't keep the copy Undo Last Season "
+            "compares with",
+            exc_info=True,
+        )
 
 
 def _tell_chronicle(was: Saga, now: Saga, *, by: str) -> None:

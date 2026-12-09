@@ -127,6 +127,49 @@ def test_the_host_runs_the_seats_listener_until_stop_hosting_ends_it(
         socket.create_connection(("127.0.0.1", port), timeout=2).close()
 
 
+#: A listener that writes a long log and stops as it starts.
+_TALKATIVE = (
+    "import sys\n"
+    "sys.stderr.write('filler line\\n' * 200_000)\n"
+    "sys.stderr.write('one\\ntwo\\nthree\\nfour\\nCouldn\\'t open the saga.\\n')\n"
+    "sys.exit(1)\n"
+)
+
+
+def test_a_host_that_stops_says_its_last_lines_read_from_the_end_of_its_log(
+    host: hosting.Host, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only the end of what the host wrote is read: a host that logged for
+    hours doesn't make the desktop read it all (E5)."""
+    reads: list[int] = []
+    make = hosting.tempfile.TemporaryFile
+
+    class Counted:
+        def __init__(self) -> None:
+            self._file = make()
+
+        def __getattr__(self, name: str) -> object:
+            return getattr(self._file, name)
+
+        def read(self, size: int = -1) -> bytes:
+            got = self._file.read(size)
+            reads.append(len(got))
+            return got
+
+    monkeypatch.setattr(hosting.tempfile, "TemporaryFile", Counted)
+    monkeypatch.setattr(
+        hosting.launch,
+        "command",
+        lambda _word, *arguments: [sys.executable, "-c", _TALKATIVE, *arguments],
+    )
+    plan = RemotePlan("test", "Test", "https://saga.example.com", _free_port())
+
+    said = host.start(plan)
+
+    assert said == "two\nthree\nfour\nCouldn't open the saga."
+    assert sum(reads) <= hosting.TAIL_BYTES
+
+
 def _hosted(host: hosting.Host, monkeypatch: pytest.MonkeyPatch) -> RemotePlan:
     """`host` running the stand-in on a free port."""
     monkeypatch.setattr(

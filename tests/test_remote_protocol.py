@@ -153,14 +153,36 @@ def test_a_rate_limit_counts_a_sliding_window() -> None:
     assert limiter.allow("a")  # the window has moved on
 
 
-def test_a_rate_limiter_forgets_quiet_keys() -> None:
+def test_a_full_rate_limiter_refuses_new_keys_and_keeps_the_ones_it_has() -> None:
+    """A flood from many addresses fills the table: a new address is
+    refused, and the ones already in it keep their allowance (M7)."""
     now = [0.0]
-    limiter = RateLimiter(1, 1.0, clock=lambda: now[0])
-    for i in range(1100):
+    limiter = RateLimiter(2, 10.0, clock=lambda: now[0], max_keys=3)
+    assert all(limiter.allow(f"k{i}") for i in range(3))
+    assert not limiter.allow("newcomer")
+    assert limiter.allow("k0")
+
+
+def test_a_full_rate_limiter_forgets_quiet_keys_and_takes_new_ones() -> None:
+    now = [0.0]
+    limiter = RateLimiter(1, 10.0, clock=lambda: now[0], max_keys=3)
+    for i in range(3):
+        limiter.allow(f"k{i}")
+    now[0] = 10.0
+    assert limiter.allow("fresh")
+
+
+def test_a_full_rate_limiter_sweeps_at_most_once_a_window() -> None:
+    now = [0.0]
+    limiter = RateLimiter(1, 10.0, clock=lambda: now[0], max_keys=3)
+    for i in range(3):
         limiter.allow(f"k{i}")
     now[0] = 5.0
-    limiter.allow("fresh")
-    assert len(limiter._events) < 10  # pyright: ignore
+    assert not limiter.allow("a")  # swept: none quiet yet
+    now[0] = 12.0
+    assert not limiter.allow("b")  # quiet now, but swept under a window ago
+    now[0] = 15.0
+    assert limiter.allow("c")
 
 
 def test_a_declared_limit_is_kept_before_the_handler_runs() -> None:
