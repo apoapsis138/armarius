@@ -1,6 +1,7 @@
 """The page lists on the filter bar (Saga Content's Spells and Handouts, a
-character's Spells, a laboratory's Lab Texts, the Armarium, the Custodia
-Mirabilium and The Region's neighbours and stories), each declared as a picker is:
+character's Spells and Diary, a laboratory's Lab Texts and Diary, the
+Armarium, the Custodia Mirabilium and The Region's neighbours and
+stories), each declared as a picker is:
 what it lists and the filters it offers, a catalog's
 (catalog_filters.CATALOGS) or its own. The desktop builds the page's
 bar from the declaration (Builder), and narrow its entries (Choices with
@@ -44,7 +45,16 @@ from .catalog_filters import (
     Tick,
 )
 from .commands import Choice, blank, filter_values, has_words, passes, restored
-from .models import LAB_TEXT_KINDS, Book, Character, Covenant, Saga, Spell
+from .models import (
+    LAB_TEXT_KINDS,
+    SEASONS,
+    Book,
+    Character,
+    Covenant,
+    DiaryEntry,
+    Saga,
+    Spell,
+)
 from .rules import book_seasons as bs
 from .rules import library
 
@@ -165,6 +175,35 @@ REGION_STORIES = PageList(
 #: The written Handouts, by the Story each belongs to.
 HANDOUTS = PageList("handouts", "Handouts", own=(Facet(STORY, alphabetical=True),))
 
+#: A Diary's filters: its entries' Activity Type, year and season.
+ACTIVITY, YEAR, SEASON = "Activity", "Year", "Season"
+
+#: The Activity of a Diary entry with none chosen.
+NO_ACTIVITY = "No activity"
+
+#: What a Diary's bar says while its first year is after its last.
+REVERSED_YEARS = "The first year is after the last."
+
+#: A Diary's filters: Activity A-Z, the years from and to (over the years
+#: its entries have), and the season in the year's order; a few values
+#: as chips, more as a drop-down, as every page list's.
+_DIARY_FILTERS: tuple[Filter, ...] = (
+    Facet(ACTIVITY, alphabetical=True),
+    LevelRange(
+        YEAR,
+        lowest=1,
+        highest=9999,
+        step=1,
+        backwards=REVERSED_YEARS,
+        fitted=True,
+    ),
+    Facet(SEASON, tuple(SEASONS)),
+)
+
+#: A character's Diary and a laboratory's, each keeping its own filters.
+CHARACTER_DIARY = PageList("character_diary", "Diary entries", own=_DIARY_FILTERS)
+LAB_DIARY = PageList("lab_diary", "Diary entries", own=_DIARY_FILTERS)
+
 #: Every page list on the filter bar, by its key (Registry).
 PAGE_LISTS: dict[str, PageList] = {
     page.key: page
@@ -176,6 +215,8 @@ PAGE_LISTS: dict[str, PageList] = {
         REGION_NEIGHBOURS,
         REGION_STORIES,
         HANDOUTS,
+        CHARACTER_DIARY,
+        LAB_DIARY,
     )
 }
 
@@ -260,6 +301,26 @@ def lab_text_entries(
             )
         )
     return entries
+
+
+def diary_entries(diary: Sequence[DiaryEntry]) -> list[Choice]:
+    """A character's or a laboratory's Diary as its page list's entries,
+    in Diary order: each its name, its place in the Diary as its value
+    (what Edit and Delete take), its details for the search, and its
+    Activity (NO_ACTIVITY for none), year and season as its facets."""
+    return [
+        Choice(
+            entry.name,
+            index,
+            search=entry.details,
+            facets=(
+                (ACTIVITY, entry.activity or NO_ACTIVITY),
+                (YEAR, str(entry.year)),
+                (SEASON, entry.season),
+            ),
+        )
+        for index, entry in enumerate(diary)
+    ]
 
 
 def told_apart(named: Iterable[tuple[str, str, str]]) -> dict[str, str]:

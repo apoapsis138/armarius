@@ -75,7 +75,7 @@ from PySide6.QtWidgets import (
 from .. import artwork, seat, viewing
 from ..arts import ART_ABBREVIATIONS, ARTS, FORMS, TECHNIQUES, Technique
 from ..arts import Form as ArtForm
-from ..catalog_filters import HIGHEST_LEVEL
+from ..catalog_filters import HIGHEST_LEVEL, LOWEST_LEVEL
 from ..page_summary import Summary
 from ..tables import Table
 from ..tribunal_packages.rhine import gild_tree
@@ -1785,11 +1785,6 @@ def table_view(
     return view
 
 
-#: A level filter left at "any": one step of five below LOWEST_LEVEL, so
-#: stepping up from any lands on 0, 5, 10 and on, as spell levels run.
-ANY_LEVEL = -5
-
-
 class WholeListCombo(QComboBox):
     """A drop-down whose open list is as wide as its longest value, however
     narrow the box: a value told apart from another of its name only at
@@ -1812,13 +1807,17 @@ def filter_choice(blank: str, options: Sequence[tuple[str, object]]) -> QComboBo
     return combo
 
 
-def level_box(prefix: str) -> QSpinBox:
-    """A filter's level: ANY_LEVEL (shown "`prefix`: any") for none."""
+def level_box(
+    prefix: str, lowest: int = LOWEST_LEVEL, highest: int = HIGHEST_LEVEL, step: int = 5
+) -> QSpinBox:
+    """A filter's level (or year), from `lowest` to `highest` by `step`:
+    one step below `lowest` (shown "`prefix`: any") for none, so stepping
+    up from any lands on `lowest` (a spell level: -5 for any, then 0, 5,
+    10)."""
     spin = QSpinBox()
-    # Any (just below LOWEST_LEVEL), then the levels up to HIGHEST_LEVEL.
-    spin.setRange(ANY_LEVEL, HIGHEST_LEVEL)
-    spin.setSingleStep(5)
-    spin.setValue(ANY_LEVEL)
+    spin.setRange(lowest - step, highest)
+    spin.setSingleStep(step)
+    spin.setValue(spin.minimum())
     spin.setSpecialValueText(f"{prefix}: any")
     spin.setPrefix(f"{prefix}: ")
     return spin

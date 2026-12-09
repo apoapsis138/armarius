@@ -710,6 +710,17 @@ A record of what has happened in the laboratory, by season. The Diary is
 at the foot of the laboratory's **Seasons**
 chapter, newest first, with Add, Edit and Delete.
 
+A search box and a row of filters sit over the entries. The search looks
+in each entry's name and details. The filters narrow them by
+**Activity** (**No activity** for an entry with none), a **Year** from and
+to, and **Season**; a filter that would narrow nothing (every entry in one
+year, say) is left off. **Clear filters** puts them all back, and the count
+says how many entries are listed of those the Diary has (or "The first
+year is after the last." while Year's from is after its to, which lists
+none). Edit and Delete act on the entry clicked among those listed. The
+filters, not the search, are kept on this computer and come back the next
+time the app opens, for every laboratory, never in the saga.
+
 **You type:** entries of your own, each a year, season, activity type, name
 and details.
 
