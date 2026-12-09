@@ -50,7 +50,7 @@ from ..rules.creation_magus import (
     CREATION_AURA,
     POINTS_A_YEAR,
 )
-from ..rules.xp import ability_xp, art_xp
+from ..rules.xp import ABILITY_FACTOR, ability_xp, art_xp, score_from_xp
 from .builder import (
     NAMED_ONLY,
     Builder,
@@ -552,7 +552,9 @@ def stat_block(
     spread = {n: w**ABILITY_SPREAD for n, w in ability_weights.items()}
     abilities = _Pool(spread, ability_cost, {native: 5}, ABILITY_CAP)
     for name, xp in CHILDHOOD.items():
-        abilities.scores[name] = max(abilities.scores.get(name, 0), _score(xp))
+        abilities.scores[name] = max(
+            abilities.scores.get(name, 0), score_from_xp(xp, ABILITY_FACTOR)
+        )
     later = (start - CHILDHOOD_ENDS) * XP_A_YEAR
     mundane = _Pool(
         {
@@ -625,13 +627,6 @@ def _apprenticeship(
             abilities.scores[name] = abilities.scores.get(name, 0) + 1
     arts.spend(xp)
     return float(APPRENTICESHIP_LEVELS)
-
-
-def _score(xp: int) -> int:
-    score = 0
-    while ability_xp(score + 1) <= xp:
-        score += 1
-    return score
 
 
 def _aging(age: int, gifted: bool, gauntlet: int) -> dict[str, Any]:

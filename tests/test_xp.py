@@ -1,10 +1,16 @@
 """Scores derived from xp: the Advancement Table and the
 migration of saves that typed a score beside the xp."""
 
-import pytest
+import json
+import time
+from dataclasses import asdict
 
+import pytest
+from support import everything_saga
+
+from ars_magica_manager import storage
 from ars_magica_manager.models import Ability, ArtScore, Character
-from ars_magica_manager.rules import xp
+from ars_magica_manager.rules import warping, xp
 
 
 @pytest.mark.parametrize(
@@ -33,7 +39,53 @@ def test_progress_keeps_the_total():
 
 def test_negative_xp_scores_zero():
     assert xp.score_from_xp(-3, xp.ART_FACTOR) == 0
+    assert xp.score_from_xp(-(10**24), xp.ABILITY_FACTOR) == 0
     assert xp.progress(-3, xp.ART_FACTOR).total == 0
+
+
+def _counted_up(total: int, factor: int) -> int:
+    """The score found the old way, one step at a time."""
+    score = 0
+    while xp.xp_for_score(score + 1, factor) <= total:
+        score += 1
+    return score
+
+
+@pytest.mark.parametrize("factor", [xp.ART_FACTOR, xp.ABILITY_FACTOR])
+def test_the_score_is_the_one_counting_up_finds_for_every_total(factor: int):
+    for total in range(-5, 5001):
+        assert xp.score_from_xp(total, factor) == _counted_up(total, factor), total
+
+
+def test_warping_points_give_the_score_counting_up_finds():
+    for total in range(-5, 5001):
+        assert warping.score_for(total) == _counted_up(total, xp.ABILITY_FACTOR)
+
+
+@pytest.mark.timeout(5)
+@pytest.mark.parametrize("factor", [xp.ART_FACTOR, xp.ABILITY_FACTOR])
+def test_each_threshold_and_the_total_just_below_it(factor: int):
+    for score in (1, 2, 10, 10**6, 10**12):
+        at = xp.xp_for_score(score, factor)
+        assert xp.score_from_xp(at, factor) == score
+        assert xp.score_from_xp(at - 1, factor) == score - 1
+
+
+@pytest.mark.timeout(5)
+def test_a_saga_with_an_enormous_warping_total_or_art_xp_opens_at_once():
+    data = json.loads(json.dumps(asdict(everything_saga())))
+    magus = data["characters"][0]
+    magus["aging"]["warping_points"] = 10**24
+    magus["arts"]["creo"] = {"xp": 10**24}
+    started = time.perf_counter()
+    saga = storage.saga_from_data(data, strict=True)
+    loaded = saga.characters[0]
+    assert loaded.arts["creo"].level == xp.score_from_xp(10**24, xp.ART_FACTOR)
+    total = xp.ability_xp(loaded.aging.warping_score) + loaded.aging.warping_points
+    assert total == 10**24
+    assert xp.ability_xp(loaded.aging.warping_score) <= total
+    assert total < xp.ability_xp(loaded.aging.warping_score + 1)
+    assert time.perf_counter() - started < 1
 
 
 @pytest.mark.parametrize(
