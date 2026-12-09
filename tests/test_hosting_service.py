@@ -131,7 +131,7 @@ def test_the_host_runs_the_seats_listener_until_stop_hosting_ends_it(
 _TALKATIVE = (
     "import sys\n"
     "sys.stderr.write('filler line\\n' * 200_000)\n"
-    "sys.stderr.write('one\\ntwo\\nthree\\nfour\\nCouldn\\'t open the saga.\\n')\n"
+    "sys.stderr.write('x' * 20_000 + '\\nthree\\nfour\\nCouldn\\'t open the saga.\\n')\n"
     "sys.exit(1)\n"
 )
 
@@ -140,7 +140,8 @@ def test_a_host_that_stops_says_its_last_lines_read_from_the_end_of_its_log(
     host: hosting.Host, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Only the end of what the host wrote is read: a host that logged for
-    hours doesn't make the desktop read it all (E5)."""
+    hours doesn't make the desktop read it all, and a line cut by where the
+    reading starts isn't shown."""
     reads: list[int] = []
     make = hosting.tempfile.TemporaryFile
 
@@ -166,7 +167,7 @@ def test_a_host_that_stops_says_its_last_lines_read_from_the_end_of_its_log(
 
     said = host.start(plan)
 
-    assert said == "two\nthree\nfour\nCouldn't open the saga."
+    assert said == "three\nfour\nCouldn't open the saga."
     assert sum(reads) <= hosting.TAIL_BYTES
 
 

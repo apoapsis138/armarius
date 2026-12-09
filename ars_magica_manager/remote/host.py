@@ -25,7 +25,7 @@ from aiohttp import web
 
 from .events import EVENTS
 from .identity import HostIdentity
-from .limits import ConnectionGate, Limits, RateLimiter
+from .limits import MAX_KEYS, ConnectionGate, Limits, RateLimiter
 from .picture_up import PART as PICTURE_PART
 from .plan import PATH
 from .protocol import (
@@ -98,7 +98,7 @@ class RemoteHost:
         self._trust_forwarded = trust_forwarded_address
         self._forwarded_header = forwarded_header
         self._connects = RateLimiter(
-            self._limits.connects_per_window, self._limits.window
+            self._limits.connects_per_window, self._limits.window, max_keys=MAX_KEYS
         )
         self._gate = ConnectionGate(
             self._limits.max_connections, self._limits.max_per_address

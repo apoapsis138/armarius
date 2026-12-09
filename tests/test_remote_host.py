@@ -70,7 +70,7 @@ async def test_the_hosts_secure_handshake_is_built_once_for_every_connection(
     start: Start, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Building the TLS context writes and reads the key; a burst of
-    connections must not each pay for it (M4)."""
+    connections must not each pay for it."""
     built: list[ident.HostIdentity] = []
     build = host_module.server_context
 

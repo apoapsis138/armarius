@@ -147,8 +147,12 @@ class Host:
             return ""
         # Only the end: a host that logged for hours has a long file.
         size = errors.seek(0, os.SEEK_END)
-        errors.seek(max(0, size - TAIL_BYTES))
-        said = errors.read(TAIL_BYTES).decode("utf-8", "replace").strip()
+        start = max(0, size - TAIL_BYTES)
+        errors.seek(start)
+        lines = errors.read(TAIL_BYTES).decode("utf-8", "replace").splitlines()
+        if start:
+            lines = lines[1:]  # cut where the reading began
+        said = "\n".join(lines).strip()
         return "\n".join(said.splitlines()[-4:])
 
     def _forget(self) -> None:

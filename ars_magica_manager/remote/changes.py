@@ -130,13 +130,20 @@ class SeatChanges:
         self._log = log
 
     def _note(self, event: str, session: Session, record: str) -> None:
-        if self._log is not None:
+        """The audit line. A log that can't be written (a full disk) is a
+        warning in the host's log: the change is answered all the same,
+        saved or refused, rather than the connection dropped."""
+        if self._log is None:
+            return
+        try:
             self._log.record(
                 event,
                 player_id=session.player_id,
                 device_id=session.device_id,
                 record=record,
             )
+        except OSError:
+            _log.warning("Couldn't write %s for %s to the audit log", event, record)
 
     def take(self, session: Session, kind: str, key: str, packed: bytes) -> list[str]:
         """Merge the change onto the saga and save it; the overlaps. Refused
@@ -214,14 +221,14 @@ class SeatChanges:
 def _keep_after(saga: Saga) -> None:
     """The copy beside the backup, so the advance can be undone
     (undo_season.py). The advance stands whatever happens here: a copy that
-    can't be written costs only Undo's list of what changed since, and the
-    host's log says so."""
+    can't be written means Undo Last Season can't offer this advance, and
+    the host's log says so."""
     try:
         storage.remember_after(saga)
     except OSError, ValueError:
         _log.warning(
             "Saved the advance, but couldn't keep the copy Undo Last Season "
-            "compares with",
+            "needs: this advance can't be undone",
             exc_info=True,
         )
 

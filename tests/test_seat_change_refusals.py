@@ -1,7 +1,7 @@
 """A seat's change the host can't save, for any reason, is refused and in
-the audit log; never a dropped connection with no line (H3). A season
-advance whose backup or save fails saves nothing; once the save has stood,
-a failure keeping Undo's after-copy loses only that copy."""
+the audit log; never a dropped connection with no line. A season advance
+whose backup or save fails leaves the saga as it was; once the save has
+stood, a failure keeping Undo's after-copy is logged and the advance stays."""
 
 from __future__ import annotations
 
@@ -88,6 +88,27 @@ def test_a_record_change_meeting_another_copys_lock_is_refused_and_logged(
 
     assert _refusals(log) == [f"characters:{magus.id}"]
     assert storage.load_saga(saga.id).characters[0].name == "Leandro"
+
+
+def test_a_saved_change_whose_audit_line_cant_be_written_is_still_saved(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The save has stood: a log that can't be written (a full disk) is a
+    warning in the host's log, not a dropped connection."""
+    saga, player, magus, log = _hosted_magus(tmp_path)
+    before = asdict(seat_view(saga, viewing.viewer_for(player)).characters[0])
+    packed = pack_change(before, {**before, "name": "Leandro the Bold"})
+    monkeypatch.setattr(AuditLog, "record", _failing(OSError("disk full")))
+
+    overlaps = SeatChanges(saga.id, log).take(
+        SeatSession(player_id=player.id), "characters", magus.id, packed
+    )
+
+    assert overlaps == []
+    assert storage.load_saga(saga.id).characters[0].name == "Leandro the Bold"
+    assert "record_changed" in caplog.text
 
 
 def _storyguides_saga() -> tuple[Saga, Player]:

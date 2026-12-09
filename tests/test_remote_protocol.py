@@ -7,7 +7,7 @@ import json
 import pytest
 
 from ars_magica_manager import __version__
-from ars_magica_manager.remote.limits import ConnectionGate, RateLimiter
+from ars_magica_manager.remote.limits import MAX_KEYS, ConnectionGate, RateLimiter
 from ars_magica_manager.remote.protocol import (
     CHEAP,
     PROTOCOL_VERSION,
@@ -155,12 +155,22 @@ def test_a_rate_limit_counts_a_sliding_window() -> None:
 
 def test_a_full_rate_limiter_refuses_new_keys_and_keeps_the_ones_it_has() -> None:
     """A flood from many addresses fills the table: a new address is
-    refused, and the ones already in it keep their allowance (M7)."""
+    refused, and the ones already in it keep their allowance."""
     now = [0.0]
     limiter = RateLimiter(2, 10.0, clock=lambda: now[0], max_keys=3)
     assert all(limiter.allow(f"k{i}") for i in range(3))
     assert not limiter.allow("newcomer")
     assert limiter.allow("k0")
+
+
+def test_a_message_limiter_never_refuses_a_seat_it_hasnt_counted_yet() -> None:
+    """A message's limiter is shared by every connection, a key apiece:
+    strangers filling it mustn't make a seated player wait."""
+    now = [0.0]
+    limiter = RateLimiter(1, 10.0, clock=lambda: now[0])
+    for i in range(MAX_KEYS + 10):
+        limiter.allow(f"c:{i}")
+    assert limiter.allow("device:anna")
 
 
 def test_a_full_rate_limiter_forgets_quiet_keys_and_takes_new_ones() -> None:
