@@ -11,6 +11,7 @@ from ars_magica_manager import character_templates as ct
 from ars_magica_manager.arts import ARTS
 from ars_magica_manager.forms import creation as creation_forms
 from ars_magica_manager.models import Saga
+from ars_magica_manager.rules import clergy
 from ars_magica_manager.rules import creation_access as access
 from ars_magica_manager.rules.clergy import has_church_tab
 from ars_magica_manager.rules.creation_characteristics import CHARACTERISTICS
@@ -116,6 +117,21 @@ def test_the_priest_template_is_ordained_a_priest():
     ct.apply(saga, priest, ct.find("tpl_priest"), NAMES)
     assert priest.church.grade == "Priest"
     assert has_church_tab(priest)
+
+
+def test_every_template_with_social_status_priest_starts_as_a_priest():
+    """Pack templates too (Father Joseph, the cloistered Monk...)."""
+    saga = Saga(id="s", name="S", current_year=1220)
+    priests = [
+        t
+        for t in [*TEMPLATES, *catalog.load_pack_template_catalog()]
+        if any(vf["vf_id"] == "vf_priest" for vf in t.virtues_flaws)
+    ]
+    assert len(priests) > 1
+    for template in priests:
+        character = creation.add_character(saga, "P", template.type, None)
+        ct.apply(saga, character, template, NAMES)
+        assert character.church.grade == clergy.PRIEST, template.id
 
 
 def test_a_template_without_orders_leaves_the_character_a_layman():

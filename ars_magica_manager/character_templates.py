@@ -35,14 +35,14 @@ from .models import (
     Spell,
     VirtueFlawInstance,
 )
-from .rules import aging, general_spells, warping
+from .rules import aging, clergy, general_spells, warping
 from .rules import creation_access as access
 from .rules import creation_xp as cx
 from .rules.xp import ability_xp, art_xp
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Three: Characters, Character Templates, pp. "
-    "30-43"
+    "30-43; a priest's grade, DE p. 104 and The Church p. 26"
 )
 
 
@@ -154,7 +154,9 @@ def apply(
         c.inventory.append(_possession(c, entry))
     if template.house:
         c.hermetic.house = template.house
-    c.church.grade = template.church_grade
+    # Social Status Priest is "ordained a priest" (DE p. 104).
+    if any(vf["vf_id"] == "vf_priest" for vf in template.virtues_flaws):
+        c.church.grade = clergy.PRIEST
     c.description.biography = _biography(template)
     # Ready to play: it starts with its Default Interests, kept as its own.
     c.in_creation, c.interests_chosen = True, False
