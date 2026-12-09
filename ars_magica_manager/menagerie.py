@@ -153,10 +153,9 @@ def staff_text(saga: Saga, project: HermeticProject) -> str:
 
 
 def _staff_member(character: Character) -> str:
-    handling = ability_score(character, mg.ANIMAL_HANDLING)
-    if not sum(handling):
+    if not effective_ability(character, mg.ANIMAL_HANDLING):
         return character.name
-    return f"{character.name} (Animal Handling {score_words(*handling)})"
+    return f"{character.name} (Animal Handling {ability_words(character, mg.ANIMAL_HANDLING)})"
 
 
 def reputation_text(saga: Saga, project: HermeticProject) -> str:
