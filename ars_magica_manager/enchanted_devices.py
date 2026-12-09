@@ -126,13 +126,6 @@ def holder_label(saga: Saga, kind: str | None, holder_id: str | None) -> str:
     return f"{record.name} ({kind})"
 
 
-def magic_theory(character: Character) -> int | None:
-    """The character's Magic Theory score, or None if they don't have it."""
-    return next(
-        (a.level for a in character.abilities if a.name == "Magic Theory"), None
-    )
-
-
 def device_of(saga: Saga, effect: InstilledEffect) -> EnchantedDevice | None:
     return next((d for d in saga.enchanted_devices if effect in d.effects), None)
 

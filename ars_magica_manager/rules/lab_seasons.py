@@ -1493,6 +1493,7 @@ def _with_options(
         magus,
         enchanting=plan.activity in _ENCHANTING,
         experimenting=plan.experimenting and plan.activity in EXPERIMENTAL,
+        saga=saga,
     )
     extra += alchemy
     notes += why

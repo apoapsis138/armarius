@@ -341,12 +341,14 @@ def test_forge_companions_help_with_their_master_s_craft():
         smith = Character(id=f"f{n}", name=f"Smith {n}", type="companion")
         smith.abilities = [Ability("Craft: Metalsmith", xp=ability_xp(score))]
         smiths.append(smith)
-    lines, notes = verditius.forge_companion_lines(master, smiths, "Craft: Metalsmith")
+    lines, notes = verditius.forge_companion_lines(
+        master, smiths, "Craft: Metalsmith", saga=None
+    )
     # Leadership 2: two help, +2 and +1; the third is beyond his Leadership.
     assert [line.amount for line in lines] == [2, 1]
     assert "only the first 2 help" in notes[0]
     lines, notes = verditius.forge_companion_lines(
-        master, smiths[:1], "Craft: Carpenter"
+        master, smiths[:1], "Craft: Carpenter", saga=None
     )
     assert lines == [] and "adds nothing" in notes[0]
 

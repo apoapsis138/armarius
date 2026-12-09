@@ -419,11 +419,11 @@ def test_items_of_quality_and_reforging():
     # The wand of the example: 4 pawns of Vim, 4 more held, +20 levels.
     assert verditius.reforged(4) == (4, 4, 20)
     assert verditius.reforge_opened_target(6) == 30
-    assert verditius.smelting_limit(magus) == 10
-    assert verditius.smelted(magus, 12) == 10
-    assert verditius.smelted(magus, 5) == 4
+    assert verditius.smelting_limit(magus, saga=None) == 10
+    assert verditius.smelted(magus, 12, saga=None) == 10
+    assert verditius.smelted(magus, 5, saga=None) == 4
     magus.virtues_flaws.append(VirtueFlawInstance(verditius.ELDER_RUNES))
-    assert verditius.smelting_limit(magus) == 20
+    assert verditius.smelting_limit(magus, saga=None) == 20
 
 
 def test_binding_magical_creatures_and_curses():

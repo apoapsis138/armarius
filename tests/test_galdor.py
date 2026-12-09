@@ -88,14 +88,14 @@ def test_the_ground_halves_the_total_rounding_down():
 
 def test_a_song_counts_no_higher_than_galdor_wisdom():
     c = galdraman(Ol_galdor=10)
-    assert galdor.song_score(c, "Ol-galdor") == 8
+    assert galdor.song_score(c, "Ol-galdor", saga=None) == 8
     assert conjuring_score(c) == 2 + 8 + 8 + 8 + 2
 
 
 def test_a_service_of_more_magnitudes_than_the_song_is_refused():
     c = galdraman()
-    assert galdor.song_problem(c, "Ol-galdor", 30) is None
-    assert "magnitude 7" in galdor.song_problem(c, "Ol-galdor", 35)
+    assert galdor.song_problem(c, "Ol-galdor", 30, saga=None) is None
+    assert "magnitude 7" in galdor.song_problem(c, "Ol-galdor", 35, saga=None)
 
 
 def test_a_song_takes_a_minute_a_magnitude_and_a_ritual_fifteen_and_vis():
@@ -208,9 +208,9 @@ def test_conjure_ends_when_a_song_falls_more_than_three_short(monkeypatch):
 
 def test_conjure_refuses_a_level_above_the_song_or_none():
     c = galdraman()
-    assert forms.conjure_problem(c, values(level=0))
-    assert forms.conjure_problem(c, values(level=35))
-    assert forms.conjure_problem(c, values()) is None
+    assert forms.conjure_problem(saga(), c, values(level=0))
+    assert forms.conjure_problem(saga(), c, values(level=35))
+    assert forms.conjure_problem(saga(), c, values()) is None
 
 
 # ---------------------------------------------------------------------------
@@ -369,7 +369,10 @@ def test_with_nothing_to_choose_the_forms_still_open():
     ]
     fields = {f.key: f for f in forms.bind_fields(saga(), c)}
     assert all(fields[key].allow_blank for key in ("deal", "song", "craft"))
-    assert forms.conjure_problem(c, values(song=None)) == "Asgeir knows no Song Talent."
+    assert (
+        forms.conjure_problem(saga(), c, values(song=None))
+        == "Asgeir knows no Song Talent."
+    )
 
 
 def test_a_lords_brackets_stay_in_the_deal_a_binding_names():
@@ -417,7 +420,12 @@ def test_binding_for_life_needs_double_the_level_and_the_frequency():
 def test_the_craft_limits_galdor_wisdom_and_the_song():
     c = galdraman()
     # Com 2 + Music 8 + min(8, 5) + min(6, 5) + bonuses 3 + aura 2.
-    assert galdor.bind_score(c, "Ol-galdor", "Craft: Weaving", bonuses=3, aura=2) == 25
+    assert (
+        galdor.bind_score(
+            c, "Ol-galdor", "Craft: Weaving", bonuses=3, aura=2, saga=None
+        )
+        == 25
+    )
 
 
 def bind_values(**more):
@@ -439,9 +447,9 @@ def bind_values(**more):
 
 def test_binding_needs_a_deal_first():
     c = galdraman()
-    assert "bargain" in forms.bind_problem(c, bind_values())
+    assert "bargain" in forms.bind_problem(saga(), c, bind_values())
     c.bound_beings.append(BoundBeing("The Ol lord", galdor.TRADITION_ID, galdor.DEAL))
-    assert forms.bind_problem(c, bind_values()) is None
+    assert forms.bind_problem(saga(), c, bind_values()) is None
 
 
 def test_a_binding_that_takes_goes_on_the_chapters_list():

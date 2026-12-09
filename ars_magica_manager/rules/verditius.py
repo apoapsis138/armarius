@@ -787,22 +787,19 @@ def reforge_opened_target(pawns_to_open: int) -> int:
     return 5 * pawns_to_open
 
 
-def smelting_limit(magus: Character) -> int:
-    """The most pawns smelting can draw from an item: Magic Theory x 2, or
-    x Philosophiae with Elder Runes."""
-    theory = _score(magus, "Magic Theory")
-    if lab_virtues.has(magus, ELDER_RUNES):
-        return theory * _score(magus, PHILOSOPHIAE)
-    return theory * 2
+def smelting_limit(magus: Character, *, saga: Saga | None) -> int:
+    """The most pawns smelting can draw from an item: the season's enchanting
+    vis limit (HoH:MC pp. 126, 128)."""
+    return enchanting_vis_limit(magus, saga=saga)
 
 
-def smelted(magus: Character, pawns: int) -> int:
+def smelted(magus: Character, pawns: int, *, saga: Saga | None) -> int:
     """The pawns smelting gives of the `pawns` used to instil an item's
     powers: one in ten is lost (at least one), and no more than the limit."""
     if pawns <= 0:
         return 0
     lost = max(1, round_up(pawns / 10))
-    return max(0, min(smelting_limit(magus), pawns - lost))
+    return max(0, min(smelting_limit(magus, saga=saga), pawns - lost))
 
 
 # -- Automata (pp. 128-131) ----------------------------------------------------
@@ -998,7 +995,11 @@ FORGE_CRAFT_STEP = 5
 
 
 def forge_companion_lines(
-    magus: Character, companions: Sequence[Character], craft: str
+    magus: Character,
+    companions: Sequence[Character],
+    craft: str,
+    *,
+    saga: Saga | None,
 ) -> tuple[list[Line], list[str]]:
     """The forge-companions' help on a Verditius's Lab Total: each adds +1
     per 5 points of `craft`, the Craft the magus uses this season (one
@@ -1007,7 +1008,7 @@ def forge_companion_lines(
     notes on what doesn't count."""
     lines: list[Line] = []
     notes: list[str] = []
-    most = max(0, _score(magus, "Leadership"))
+    most = scores.limit_ability(magus, "Leadership", saga=saga)
     if len(companions) > most:
         notes.append(
             f"{magus.name} may have {most} forge-companions (their Leadership); "

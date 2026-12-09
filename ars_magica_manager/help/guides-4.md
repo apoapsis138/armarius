@@ -1256,7 +1256,7 @@ Iceland's two magus-equivalents are hedge wizards here, and both come with *Land
 1. **Make a Gifted companion.** On the worksheet, give the character The Gift.
 2. **Join the tradition.** Choose the tradition Traditional Galdramen, whose chapter is Galdor. Then use the Concept step's **Add the tradition's Virtues**. Its Virtues come free: Free Expression, Second Sight, Premonitions, Galdor Conjuring and Galdor Enchantment.
 3. **Take the ground's Flaw.** Take Deleterious Circumstances (touching the ground) as well. The totals are halved on the ground either way.
-4. **Spend their xp.** Spend it on Galdor Wisdom, Music, Bargain and two Song Talents. A Song can't pass Galdor Wisdom (see [Puissant in Limits](help:saga-settings)), and it goes up by practice and experience, never by teaching.
+4. **Spend their xp.** Spend it on Galdor Wisdom, Music, Bargain and two Song Talents. A Song can't pass Galdor Wisdom, and it goes up by practice and experience, never by teaching.
 
 In play, a galdraman works in three ways:
 

@@ -27,9 +27,11 @@ from ars_magica_manager.rules import (
     artistry,
     casting,
     certamen,
+    common_magics,
     experiment,
     faerie_rites,
     folk_witches,
+    galdor,
     hermetic_projects,
     hybrid_magic,
     lab,
@@ -155,6 +157,23 @@ def _components_allowed(saga: Saga, maker: Character) -> int:
         if any("components" in w for w in enchanted_devices.warnings(saga, item)):
             return count - 1
     return 11
+
+
+def _binding_craft(saga: Saga, singer: Character) -> int:
+    """The Craft's cap on a Galdor binding's Wisdom and Song."""
+    return galdor.bind_score(singer, "Biarg-galdor", "Craft: Weaving", saga=saga)
+
+
+def _weaver(name: str, level: int, *, puissant: bool) -> Character:
+    weaver = _ability_holder(name, level, puissant=puissant)
+    return _with(_with(weaver, "Galdor Wisdom", 10), "Biarg-galdor", 10)
+
+
+def _forge_companions(saga: Saga, master: Character) -> int:
+    smiths = [_ability_holder("Craft: Smith", 5, puissant=False) for _ in range(12)]
+    return len(
+        verditius.forge_companion_lines(master, smiths, "Craft: Smith", saga=saga)[0]
+    )
 
 
 def _accepts(problem: str) -> int:
@@ -337,7 +356,7 @@ LIMITS: list[tuple[str, Limit, Holder, str, bool]] = [
     ),
     (
         "alchemy's Magic Theory limits",
-        lambda s, c: tmre_alchemy.theory_limit(c, saga=s),
+        lambda s, c: tmre_alchemy.alchemy_limit(c, saga=s),
         _theorist,
         "Magic Theory",
         True,
@@ -351,6 +370,29 @@ LIMITS: list[tuple[str, Limit, Holder, str, bool]] = [
         True,
     ),
     ("an item's components", _components_allowed, _theorist, "Magic Theory", True),
+    (
+        "a Song's own score",
+        lambda s, c: galdor.song_score(c, "Biarg-galdor", saga=s),
+        _singer,
+        "Galdor Wisdom",
+        True,
+    ),
+    ("a binding's Craft cap", _binding_craft, _weaver, "Craft: Weaving", True),
+    (
+        "Vulgar Alchemy's components",
+        lambda s, c: common_magics.components_allowed(c, saga=s),
+        _theorist,
+        "Magic Theory",
+        True,
+    ),
+    (
+        "smelting vis",
+        lambda s, c: verditius.smelting_limit(c, saga=s),
+        _theorist,
+        "Magic Theory",
+        False,
+    ),
+    ("forge-companions", _forge_companions, _ability_holder, "Leadership", True),
     ("a song's Galdor Wisdom cap", _song_in_the_total, _singer, "Galdor Wisdom", True),
 ]
 

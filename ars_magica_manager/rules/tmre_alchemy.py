@@ -139,7 +139,7 @@ def _has(magus: Character, vf_id: str) -> bool:
     return lab_virtues.has(magus, vf_id)
 
 
-def theory_limit(magus: Character, *, saga: Saga | None) -> int:
+def alchemy_limit(magus: Character, *, saga: Saga | None) -> int:
     """Magic Theory as a limit, which every use of it here is."""
     return scores.limit_ability(magus, "Magic Theory", saga=saga)
 
@@ -359,7 +359,7 @@ def add_ingredient(
     if magus.alchemy is None:
         magus.alchemy = Alchemy()
     magus.alchemy.ingredients.append(ingredient)
-    theory = theory_limit(magus, saga=saga)
+    theory = alchemy_limit(magus, saga=saga)
     points = elixir_points(magus.alchemy.ingredients, theory)
     magus.alchemy.elixir_level = elixir_level(points, theory)
     magus.alchemy.elixir_active = True
@@ -484,7 +484,7 @@ def magus_test_lines(magus: Character, *, saga: Saga | None) -> list[Line]:
         magus.characteristics.stamina,
         alchemy_.elixir_level if alchemy_ is not None else 0,
         alchemy_.great_attempts if alchemy_ is not None else 0,
-        theory_limit(magus, saga=saga),
+        alchemy_limit(magus, saga=saga),
     )
 
 
@@ -565,7 +565,7 @@ def component_limit(magus: Character, *, saga: Saga | None) -> int:
     """The most components a compound device of the magus's may have:
     his Magic Theory (DE p. 255; a great talisman's too, TMRE p. 90). The
     device panel warns of more (enchanted_devices.warnings)."""
-    return theory_limit(magus, saga=saga)
+    return alchemy_limit(magus, saga=saga)
 
 
 def great_talisman(magus: Character) -> bool:

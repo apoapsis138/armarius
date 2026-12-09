@@ -353,11 +353,11 @@ Everything about the saga that can be set, on one chapter of its page, as cards 
 - **Optional Rules** are sorted by what they touch, each naming its book. All are off until you turn them on, except The storyguide confirms spell effects, which is on until you turn it off. A rule whose book is out of play is greyed out and can't be switched. It counts as off, and your choice is kept for when the book comes back. Books are chosen on [Saga Content](help:section-books-in-play).
 - **Puissant in Limits**, first under Magi and Characters, says whether a Puissant Ability or Art counts in the limits its score sets. These are:
 
-- the pawns of vis one casting, ritual, round of Certamen or season of work may use;
-- how many students a teacher takes, and how many agents, personae or assistants someone keeps;
-- what a score caps: Shape and Material bonuses, Names of Power, the Lesser and Great Elixirs, a talisman's components, a Numerologist's Arithmetic and a Song under Galdor Wisdom.
+  - the pawns of vis one casting, ritual, round of Certamen or season of work may use;
+  - how many students a teacher takes, and how many agents, personae or assistants someone keeps;
+  - what a score caps: Shape and Material bonuses, Names of Power, the Lesser and Great Elixirs, a talisman's components, a Numerologist's Arithmetic, a Discovery's risk, a Song under Galdor Wisdom and a Galdor binding under its Craft.
 
-**As ruled**, the default, counts Puissant in every such limit except a vis limit, which uses the score alone (Ars Magica Definitive Edition p. 105; Errata pp. 16 and 22). **Never** leaves it out of every limit, and **Always** counts it in every one. Any other fixed bonus, such as a Faerie Blood's, stays as it is.
+  **As ruled**, the default, counts Puissant in every such limit except a vis limit, which uses the score alone (Ars Magica Definitive Edition p. 105; Errata pp. 16 and 22). **Never** leaves it out of every limit, and **Always** counts it in every one. Any other fixed bonus, such as a Faerie Blood's, stays as it is.
 
 ### Compendium
 <!-- help: saga-compendium -->

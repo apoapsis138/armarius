@@ -82,7 +82,7 @@ def _reinvent(
         year=plan.year,
     )
     result.elixir_ingredient = ingredient
-    theory = alchemy.theory_limit(character, saga=saga)
+    theory = alchemy.alchemy_limit(character, saga=saga)
     had = character.alchemy.ingredients if character.alchemy is not None else []
     points = alchemy.elixir_points([*had, ingredient], theory)
     level = alchemy.elixir_level(points, theory)

@@ -2730,7 +2730,7 @@ More beside a galdraman's Abilities. A song calls a spirit to work one effect (*
 - Tick **A ritual effect** where a magus would need a ritual. The song then takes 15 minutes a magnitude in place of one, and the spirit takes a pawn of vis a magnitude.
 - Tick **Touching the ground** if the galdraman isn't on a platform, a chair or a table. It halves the total.
 
-The total is Com + Music + Galdor Wisdom + the Song + the aura + a stress die, and it must be greater than the level. Landvaettir count as Faerie in every aura but a Magic one, so a Dominion hurts as a faerie would feel it. The spirit's Might is the total, and Penetration is reckoned as the Definitive Edition does.
+The total is Com + Music + Galdor Wisdom + the Song + the aura + a stress die, and it must be greater than the level. The Song counts no higher than Galdor Wisdom, Puissant included unless [Puissant in Limits](help:saga-settings) says. Landvaettir count as Faerie in every aura but a Magic one, so a Dominion hurts as a faerie would feel it. The spirit's Might is the total, and Penetration is reckoned as the Definitive Edition does.
 
 With **Hours they hold the song**, the app rolls Sta + Music for each hour, against 6 + the hours. Up to 3 short costs a Fatigue level, and worse ends the song. A total of twice the level leaves a Concentration effect working on for a die of hours. No vis boosts a song. It goes in the Diary, and a botch's zeroes give Warping Points.
 
@@ -2768,7 +2768,7 @@ More beside a galdraman's Abilities, once a deal with a lord is on their sheet (
 - **For their lifetime**, the total must reach double the level plus the Effect Frequency Table's levels. The Duration is Momentary or Concentration, and Constant Use adds 5 to a Concentration effect's level.
 - **A single service** needs only the level, and lasts a year and a day.
 
-The total is Com + Music + Galdor Wisdom + the Song + the item's bonuses + the aura + a stress die. Galdor Wisdom and the Song each count no higher than the **Craft used**. Craft: Runes, the book's Scribe Runes, may stand as the Craft and inscribes a ready-made item, but adds nothing. The Song must be at least the magnitude. The spirit takes about the vis a magus would spend, first. The item goes on the tradition's Effects and Items.
+The total is Com + Music + Galdor Wisdom + the Song + the item's bonuses + the aura + a stress die. Galdor Wisdom and the Song each count no higher than the **Craft used** (Puissant included unless [Puissant in Limits](help:saga-settings) says). Craft: Runes, the book's Scribe Runes, may stand as the Craft and inscribes a ready-made item, but adds nothing. The Song must be at least the magnitude. The spirit takes about the vis a magus would spend, first. The item goes on the tradition's Effects and Items.
 
 While the saga allows entered dice, **Dice** offers I'll roll it, at a Session too, which asks for each die in turn (see [Who rolls the dice](help:entered-dice)).
 
@@ -2942,7 +2942,7 @@ At a folk witches' sabbat, helping Gifted witches add +1 each to the Opening Tot
 
 - A brew's Brew Potency is its power's Lab Total, or the power twice with Expert Potion Brewer. Add 1 for each sister helping at a sabbat, up to the Magic aura there.
 - It makes Folk Witch Magic Theory doses, + a Lab Text's level, at a pawn each + the effect's own vis.
-- A season may use twice the witch's Folk Witch Magic Theory in vis, or four times with Concentrated Potions.
+- A season may use twice the witch's Folk Witch Magic Theory in vis, or four times with Concentrated Potions. The score counts alone, without Puissant, unless [Puissant in Limits](help:saga-settings) says.
 - Extracting vis gives a tenth of the witch's Lab Total with no power in it, rounded up, in Vim.
 - Fixing an Arcane Connection makes it last that Lab Total in its next unit up, along hours, days, weeks, months, years and decades. One lasting decades can't step further, and indefinite connections are the laboratory's.
 
@@ -2950,7 +2950,7 @@ The brewing season's notes say what it makes.
 
 An elementalist's **Refining** season shows what its Refining Total makes (HMRE pp. 26-27):
 
-- a longevity potion of Total / 5, for age / 5 pawns
+- a longevity potion of Total / 5, for age / 5 pawns, no more than the sum of the elementalist's Form scores (without Puissant unless [Puissant in Limits](help:saga-settings) says)
 - by the elementalist's Refining types, a Characteristic potion (Total / 5, to at most half the Form), vis from an aura (Total / 10), vis moved (Total / 5 pawns), or a being's Might restored or drained by the Total less its Might.
 
 The divisions round down, as the book's do when it says nothing (DE p. 6). Only the potion's vis, age / 5, rounds up.
@@ -3405,7 +3405,7 @@ The Bestiarius, for Bjornaer only, uses Heartbeast in place of Finesse in a Muto
 A lab plan counts two of these (see [Lab Total](help:invent-spell-total)):
 
 - Holy Magic halves the Lab Total from a Hermetic Lab Text, and halves reading from a Hermetic book on an Art or an Arcane Ability. A text by a holy magus, or one ticked Holy on its form, isn't halved.
-- Chthonic Magic stands in for Magic Theory on a dark or sinister effect.
+- Chthonic Magic stands in for Magic Theory on a dark or sinister effect. The infernal vis it limits counts the score alone unless [Puissant in Limits](help:saga-settings) says.
 
 What can't be worked out, such as Chthonic Magic's sinful acts and the faerie rite parameters, is written in that closing line as the books word it.
 

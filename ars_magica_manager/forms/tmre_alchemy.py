@@ -340,7 +340,7 @@ def _great_live(
             f"Grant Might level {level}: Magic Might {test.might}.",
             "Success: they become a being of Magic, no longer aging or gaining "
             "Warping; failure wastes the potion, and the next adds 1 more (at "
-            f"most Magic Theory {alchemy.theory_limit(character, saga=saga)}).",
+            f"most Magic Theory {alchemy.alchemy_limit(character, saga=saga)}).",
         ]
         if alchemy.transformed(character):
             lines.insert(

@@ -29,7 +29,8 @@ rules.casting).
 
 from __future__ import annotations
 
-from ..models import Character
+from ..models import Character, Saga
+from . import scores
 from .breakdown import Line
 from .lab_virtues import has
 from .scores import effective_ability
@@ -132,9 +133,9 @@ def component_ease(bonus: int, story: int = 0) -> int:
     return 3 + 3 * bonus - max(-5, min(5, story))
 
 
-def components_allowed(character: Character) -> int:
+def components_allowed(character: Character, *, saga: Saga | None) -> int:
     """How many components a season's experiment may test: Magic Theory."""
-    return max(0, effective_ability(character, "Magic Theory"))
+    return scores.limit_ability(character, "Magic Theory", saga=saga)
 
 
 def thesis_quality(bonus: int) -> int:
@@ -172,7 +173,7 @@ def reminders(magus: Character) -> list[str]:
 
 
 def lab_lines(
-    magus: Character, *, enchanting: bool, experimenting: bool
+    magus: Character, *, enchanting: bool, experimenting: bool, saga: Saga | None
 ) -> tuple[list[Line], list[str]]:
     """Vulgar Alchemy's Magic Lore line and note for a season that
     experiments while enchanting (none otherwise)."""
@@ -185,7 +186,7 @@ def lab_lines(
     return lines, [
         "Vulgar Alchemy (charged or lesser devices only): share the "
         "Experimentation Bonus among up to "
-        f"{components_allowed(magus)} components, each tested at simple die + "
+        f"{components_allowed(magus, saga=saga)} components, each tested at simple die + "
         "Perception + Magic Lore against 3 + 3 x its bonus; found bonuses add, "
         "capped by Magic Theory."
     ]
