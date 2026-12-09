@@ -11,6 +11,7 @@ reached (score 1 at 5 xp, score 2 at 15).
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 SOURCE = (
@@ -30,11 +31,15 @@ def xp_for_score(score: int, factor: int) -> int:
 
 def score_from_xp(xp: int, factor: int) -> int:
     """The score `xp` total experience buys (the highest score whose total
-    cost is no more than `xp`)."""
-    score = 0
-    while xp_for_score(score + 1, factor) <= xp:
-        score += 1
-    return score
+    cost is no more than `xp`), worked out at once for any total.
+
+    Score s costs factor * s(s+1)/2, so s is the highest with
+    s(s+1) <= m, m being 2 * xp // factor (a whole number even when xp
+    isn't); that holds exactly when 2s+1 <= isqrt(4m+1)."""
+    if xp <= 0:
+        return 0
+    m = int(2 * xp // factor)
+    return (math.isqrt(4 * m + 1) - 1) // 2
 
 
 def art_xp(score: int) -> int:

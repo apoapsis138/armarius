@@ -28,6 +28,7 @@ from .. import catalog
 from ..models import Character, Condition, Possession, VirtueFlawInstance, Wounds
 from . import armour as armour_rules
 from . import conditions, divine_state, effects
+from . import xp as xp_rules
 from .breakdown import Breakdown, Line
 from .rounding import round_up
 from .scores import character_source, effective_art, sources
@@ -193,11 +194,8 @@ def character_fatigue_penalty(character: Character) -> int:
 
 
 def burden(load: int) -> int:
-    """The highest n with Load >= n(n+1)/2."""
-    n = 0
-    while (n + 1) * (n + 2) // 2 <= load:
-        n += 1
-    return n
+    """The highest n with Load >= n(n+1)/2: the Art table's shape."""
+    return xp_rules.score_from_xp(load, xp_rules.ART_FACTOR)
 
 
 def encumbrance(load: int, strength: int) -> int:

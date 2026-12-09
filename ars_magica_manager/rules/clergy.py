@@ -66,6 +66,7 @@ from ..models.clergy import (
     ChurchStanding,
 )
 from . import confidence, dice, realms
+from . import xp as xp_rules
 from .scores import ability_words, effective_ability
 from .study import gift_social_penalty
 
@@ -425,9 +426,7 @@ def shift_reputation(character: Character, ability: str, step: int) -> ScoredTra
         return found
     sign = -1 if found.score < 0 else 1
     signed = sign * (_level_xp(abs(found.score)) + found.deeds) + step
-    level = 0
-    while _level_xp(level + 1) <= abs(signed):
-        level += 1
+    level = xp_rules.score_from_xp(abs(signed), confidence.XP_PER_LEVEL)
     found.score = level if signed >= 0 else -level
     found.deeds = abs(signed) - _level_xp(level)
     return found
