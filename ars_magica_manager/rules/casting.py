@@ -157,8 +157,15 @@ def _lowest(magus: Character, art: str, requisites: Sequence[str]) -> tuple[str,
     score, counting fixed bonuses."""
     kind = TECHNIQUES if art in TECHNIQUES else FORMS
     candidates = [art, *(r for r in requisites if r in kind)]
-    scored = [(name, effective_art(magus, name)) for name in candidates]
+    scored = [(name, _held_art(magus, name)) for name in candidates]
     return min(scored, key=lambda pair: pair[1])
+
+
+def _held_art(magus: Character, art: str) -> int:
+    """An Art as it counts in a casting: effective_art plus what each
+    Condition on the magus does to it."""
+    held = scores.condition_parts(magus, "art_score_effective", art)
+    return effective_art(magus, art) + sum(amount for _, amount in held)
 
 
 def lowest_applicable_art(
@@ -250,8 +257,8 @@ def casting_score(
     # Method Caster's bonus needs the method: firm words, bold gestures.
     method = ritual or ceremonial or (words, gestures) == ("Firm", "Bold")
     # A Ritual or ceremonial casting speaks at some point; otherwise the
-    # words say whether it is spoken.
-    spoken = ritual or ceremonial or words != "None"
+    # words say whether it is spoken, unless the caster can't speak them.
+    spoken = ritual or ceremonial or (words != "None" and not _silenced(magus, form))
     found = _modifiers(
         magus, technique, form, requisites, spontaneous, ritual, method, spoken
     )
@@ -509,6 +516,16 @@ def _voice(
     if amount < 0 and relief:
         amount = min(0, amount + relief)
     return amount, name
+
+
+def _silenced(magus: Character, form: str) -> bool:
+    """Whether a Flaw or Condition makes the magus cast as with no words
+    (Mute)."""
+    return any(
+        (e.amount or 0) <= WORDS["None"]
+        for e in effects.collect(scores.sources(magus), "casting_words")
+        if e.target is None or e.target.casefold() == form.casefold()
+    )
 
 
 def fatigue_levels(
@@ -964,6 +981,7 @@ class BotchTerms(TypedDict, total=False):
     saga: Saga | None
     virtues_flaws: Sequence[VirtueFlawInstance]
     magus: Character | None
+    spoken: bool
 
 
 def botch_dice(**terms: Unpack[BotchTerms]) -> int:
@@ -982,7 +1000,9 @@ def botch_dice(**terms: Unpack[BotchTerms]) -> int:
     Arts (counted in `vis_pawns` too) counts double (RoP: Magic p. 122).
     A Magic Realm boundary adds its level (`boundary_dice`, from
     sites.boundary_botch_dice) while the aura is Magic, as casting is a
-    roll the Magic aura helps (RoP: Magic p. 22).
+    roll the Magic aura helps (RoP: Magic p. 22). The magus's Conditions
+    count with the Virtues; one for spells cast with words only when
+    `spoken` (the default).
     """
     saga = terms.get("saga")
     magus = terms.get("magus")
@@ -1009,7 +1029,8 @@ def botch_dice(**terms: Unpack[BotchTerms]) -> int:
         dice += max(0, terms.get("boundary_dice", 0))
     change, _ = scores.botch_dice_change(
         magus if magus is not None else terms.get("virtues_flaws", ()),
-        ("casting", "casting_words", "casting_gestures"),
+        ("casting", "casting_gestures")
+        + (("casting_words",) if terms.get("spoken", True) else ()),
     )
     dice = scores.with_botch_change(dice, change)
     golden_cord = terms.get("golden_cord", 0)

@@ -473,7 +473,7 @@ the spells that:
 Curse of the Unruly Tongue, Befuddled Speaker and Face of Molded Clay only
 hinder a spoken spell, so their Condition counts on a Casting Total with
 words and not on one cast with none. The first two also add a botch die to
-casting. Shape of the Siren hinders every Casting Total.
+a spoken casting. Shape of the Siren hinders every Casting Total.
 
 Others are left for the storyguide to judge: damage that varies, comes each
 round or only after a roll of the target's own (Tower of Whirling Water,

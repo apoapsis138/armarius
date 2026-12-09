@@ -204,18 +204,21 @@ def ability_score(character: HasAbilities, name: str) -> tuple[int, int]:
     """An Ability's score and its fixed bonus (Puissant, Faerie Legacy) as
     used (DE p. 105). Not held, one anyone may try counts as 0 plus its
     bonus, and one that needs experience is (0, 0) (DE p. 157); one held at
-    0, such as a Supernatural Ability a Virtue grants, is used at 0."""
+    0, such as a Supernatural Ability a Virtue grants, is used at 0. A
+    Condition's change isn't in it, as art_score says."""
     ability = _held(character, name)
     if ability is None and needs_experience(name):
         return 0, 0
-    bonus, _ = ability_bonus(character, name)
+    bonus, _ = ability_bonus(character.virtues_flaws, name)
     return (ability.level if ability is not None else 0), bonus
 
 
 def art_score(magus: Character, art: str) -> tuple[int, int]:
-    """An Art's score (0 if unstudied) and its fixed bonus (Puissant)."""
+    """An Art's score (0 if unstudied) and its fixed bonus (Puissant). A
+    Condition's change to the score isn't in it: the totals that count one
+    add it on a line of its own (condition_parts)."""
     score = magus.arts.get(art.lower())
-    bonus, _ = art_bonus(magus, art)
+    bonus, _ = art_bonus(magus.virtues_flaws, art)
     return (score.level if score else 0), bonus
 
 

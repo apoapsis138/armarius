@@ -4,6 +4,8 @@ Certamen totals where the book gives them, each on its own named line
 
 from __future__ import annotations
 
+from typing import Unpack
+
 import pytest
 
 from ars_magica_manager import catalog
@@ -40,15 +42,25 @@ def _held(name: str, *modifiers: Modifier) -> Condition:
     return Condition(name, modifiers=list(modifiers))
 
 
-def _score(magus: Character, **terms: object) -> int:
-    return int(casting.casting_score(magus, "Creo", "Ignem", **terms).total)  # type: ignore[arg-type]
+def _score(magus: Character, **terms: Unpack[casting.CastingTerms]) -> int:
+    return int(casting.casting_score(magus, "Creo", "Ignem", **terms).total)
 
 
-def _labels(magus: Character, **terms: object) -> list[str]:
+def _labels(magus: Character, **terms: Unpack[casting.CastingTerms]) -> list[str]:
     return [
         line.label
-        for line in casting.casting_score(magus, "Creo", "Ignem", **terms).lines  # type: ignore[arg-type]
+        for line in casting.casting_score(magus, "Creo", "Ignem", **terms).lines
     ]
+
+
+def _catalog_condition(spell_id: str) -> Condition:
+    effect = next(
+        e
+        for e in catalog.load_spell_catalog_by_id()[spell_id].effects
+        if e.kind == "condition"
+    )
+    assert effect.condition is not None
+    return _held(effect.condition, *effect.modifiers)
 
 
 def _attack(magus: Character) -> int:
@@ -210,7 +222,7 @@ def test_a_conditions_words_change_counts() -> None:
     assert _score(magus) == plain - 5
 
 
-def test_a_grog_holding_a_condition_counts_it_on_an_ability() -> None:
+def test_a_grog_holding_a_condition_counts_it_on_an_ability_bonus() -> None:
     grog = Character(
         id="g",
         name="Hob",
@@ -220,8 +232,67 @@ def test_a_grog_holding_a_condition_counts_it_on_an_ability() -> None:
     grog.conditions.append(
         _held("Fury", Modifier("ability_score_effective", amount=1, target="Brawl"))
     )
-    assert scores.effective_ability(grog, "Brawl") == 3
     assert scores.ability_bonus(grog, "Brawl") == (1, ["Fury"])
+
+
+def test_an_art_condition_stays_out_of_the_score_other_totals_read() -> None:
+    # The lab, study and the sheet's figure move onto Conditions later; till
+    # then only the casting, Penetration and Certamen lines count one.
+    magus = _magus()
+    magus.conditions.append(
+        _held(
+            "Fiery Blessing", Modifier("art_score_effective", amount=2, target="Ignem")
+        )
+    )
+    assert scores.effective_art(magus, "Ignem") == 6
+    assert scores.art_score(magus, "Ignem") == (6, 0)
+
+
+def test_a_conditions_spoken_botch_die_spares_a_silent_casting() -> None:
+    magus = _magus()
+    magus.conditions.append(_catalog_condition("spell_curse_of_the_unruly_tongue"))
+    assert casting.botch_dice(magus=magus) == 2
+    assert casting.botch_dice(magus=magus, spoken=False) == 1
+
+
+def test_a_mute_caster_takes_no_spoken_only_penalty() -> None:
+    mute = _magus(virtues_flaws=[VirtueFlawInstance("vf_mute")])
+    before = _score(mute)
+    mute.conditions.append(_catalog_condition("spell_curse_of_the_unruly_tongue"))
+    assert _score(mute) == before
+
+
+def test_hornet_fire_from_the_catalog_reaches_casting_certamen_and_botches() -> None:
+    magus = _magus()
+    plain = certamen.certamen_totals(magus, "Creo", "Ignem")
+    before = _score(magus)
+    magus.conditions.append(_catalog_condition("spell_hornet_fire"))
+    stung = certamen.certamen_totals(magus, "Creo", "Ignem")
+    assert _score(magus) == before - 3
+    assert "Hornet Fire" in _labels(magus)
+    assert casting.botch_dice(magus=magus) == 3
+    # "All rolls" (DE p. 345): every certamen roll.
+    assert stung.attack_technique == plain.attack_technique - 3
+    assert stung.defence_form == plain.defence_form - 3
+    assert stung.initiative == plain.initiative - 3
+    assert stung.weakening_base == plain.weakening_base - 3
+    assert stung.resistance == plain.resistance - 3
+    assert ("Hornet Fire", -3) in certamen.initiative_terms(magus)
+
+
+def test_a_certamen_focus_doubles_an_art_condition_and_says_so() -> None:
+    magus = _magus()
+    magus.hermetic.house = certamen.TREMERE
+    magus.conditions.append(
+        _held(
+            "Fiery Blessing", Modifier("art_score_effective", amount=1, target="Ignem")
+        )
+    )
+    terms = certamen.total_terms(magus, "Creo", "Ignem", "Ignem", attacking=True)
+    assert terms[1:3] == [
+        ("Ignem (doubled by the certamen Focus)", 12),
+        ("Fiery Blessing (doubled by the certamen Focus)", 2),
+    ]
 
 
 def test_a_bare_list_of_virtues_counts_as_a_holder_without_conditions() -> None:
@@ -278,7 +349,7 @@ def test_a_catalog_casting_condition_is_spoken_only_where_the_book_says(
     [
         # "All rolls" (DE p. 345): Certamen too, and two botch dice.
         ("spell_hornet_fire", -3, 2),
-        # "Most other rolls" (DE p. 337): Certamen is no physical roll.
+        # "Most other rolls" (DE p. 337): Certamen is one of them.
         ("spell_despair_of_the_quivering_manacles", -1, 0),
         # Spoken casting only, and a botch die (HP p. 84; DE p. 337).
         ("spell_befuddled_speaker", 0, 1),

@@ -101,9 +101,8 @@ def penetration_bonus(
     Secret Name."""
     score, bonus = ability_score(magus, "Penetration")
     held = scores.condition_parts(magus, "ability_score_effective", "Penetration")
-    own = score + bonus - sum(amount for _, amount in held)
     lines = [
-        Line("Penetration", amount=own, source=SOURCE),
+        Line("Penetration", amount=score + bonus, source=SOURCE),
         *(Line(n, amount=a, source=conditions.KIND) for n, a in held),
     ]
     if specialty:
