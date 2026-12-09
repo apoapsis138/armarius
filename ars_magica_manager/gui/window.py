@@ -2601,6 +2601,7 @@ class MainWindow(QMainWindow):
             open_familiar=self.open_familiar,
             run=self.run,
             picture=self.store.picture,
+            picture_coming=self.session.pictures.coming if self.session else None,
             keep_picture=self.keep_picture,
             run_ended=lambda command, ended: self.run(command, ended=ended),
             open_fight=self.open_fight,

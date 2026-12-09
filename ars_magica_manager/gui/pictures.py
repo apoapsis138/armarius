@@ -8,11 +8,21 @@ putting the wanted colour in its place before Qt reads it.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from PySide6.QtCore import QByteArray, QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QPointF, QRectF, QSize, Qt
+from PySide6.QtGui import (
+    QColor,
+    QIcon,
+    QImage,
+    QImageReader,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+)
 from PySide6.QtSvg import QSvgRenderer
 
 from .. import artwork, picture_files
@@ -29,6 +39,47 @@ __all__ = [
     "UI",
     "register_fonts",
 ]
+
+
+@dataclass(frozen=True)
+class PictureProblem:
+    reason: str
+    detail: str = ""
+
+    def message(self) -> str:
+        return f"{self.reason} {self.detail}".strip()
+
+
+def load_picture(data: bytes | None) -> QImage | PictureProblem:
+    """Decode a stored picture, or say why it can't be drawn."""
+    if data is None:
+        return PictureProblem("The picture is missing.")
+    source = QBuffer()
+    source.setData(QByteArray(data))
+    source.open(QIODevice.OpenModeFlag.ReadOnly)
+    reader = QImageReader(source)
+    size = reader.size()
+    limit = QImageReader.allocationLimit()
+    if limit and size.isValid():
+        # Qt budgets at least 32 bits per pixel, and more for deep colour.
+        depth = QImage.toPixelFormat(reader.imageFormat()).bitsPerPixel()
+        max_pixels = limit * picture_files.MB * 8 // max(32, depth)
+        if size.width() * size.height() > max_pixels:
+            side = math.isqrt(max_pixels)
+            return PictureProblem(
+                f"The picture is too large to draw ({size.width()} × {size.height()} pixels).",
+                f"Use a smaller copy with at most {max_pixels:,} pixels "
+                f"({side} × {side} pixels for a square picture).",
+            )
+    image = reader.read()
+    if not image.isNull():
+        return image
+    if (
+        reader.error() == QImageReader.ImageReaderError.UnsupportedFormatError
+        and picture_files.sniffed_suffix(data) is None
+    ):
+        return PictureProblem("The file isn't a supported picture.")
+    return PictureProblem("The picture is damaged or unreadable.", reader.errorString())
 
 
 @cache
