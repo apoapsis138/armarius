@@ -67,7 +67,6 @@ from .rules import (
 )
 from .rules import fight as rules
 
-SOURCE = rules.SOURCE
 #: A standard combat group of Lords of Men (p. 108): five typed fighters
 #: with the table's figures, formed into a group as they are added.
 TROOP = "troop"
@@ -2236,63 +2235,3 @@ def wounds_text(fighter: rules.Fighter) -> str:
     if fighter.combatant.out:
         parts.append(fighter.combatant.out)
     return ", ".join(parts) or "unhurt"
-
-
-def order_text(saga: Saga, fight: Fight) -> str:
-    """The order of blows on a line, the one acting now marked."""
-    if fight.round == 0:
-        return "Initiative not rolled yet."
-    every = rules.units(saga, fight)
-    parts = []
-    for i, unit_id in enumerate(fight.order):
-        unit = every.get(unit_id)
-        if unit is None:
-            continue
-        name = escape(unit.name)
-        text = f"{fight.initiative.get(unit_id, 0)} {name}"
-        if unit.down():
-            text = f"[dim]{text}[/]"
-        elif i == fight.turn and not fight.over:
-            text = f"[b]> {text}[/]"
-        parts.append(text)
-    return "  ·  ".join(parts)
-
-
-def info(saga: Saga, fight: Fight) -> str:
-    """A fight in full, as markup: its state, the order of blows, each
-    side's units and wounds, the last blow's working and the chronicle."""
-    lines = [
-        f"[b]{escape(fight.name)}[/]  [dim]{fight.season} {fight.year}"
-        + (f", {escape(fight.place)}" if fight.place else "")
-        + f"[/]  {escape(state_text(fight))}",
-        f"[$label]Where:[/] {rules.range_text(fight)}"
-        + (f", aura {fight.aura:+d}" if fight.aura else ""),
-        f"[$label]Order of blows:[/] {order_text(saga, fight)}",
-    ]
-    every = rules.units(saga, fight).values()
-    for index in range(len(sides(fight))):
-        lines.append(f"[b]{escape(rules.side_name(fight, index))}[/]")
-        for unit in (u for u in every if u.side == index):
-            head = escape(unit.name)
-            if unit.group is not None:
-                head += (
-                    " [dim](group"
-                    + (", trained" if unit.group.trained else "")
-                    + ")[/]"
-                )
-            lines.append(f"  {head}: {unit_line(saga, unit)}")
-            tags = rules.tags(saga, fight, unit)
-            if tags:
-                lines.append(f"    [i $label]{escape('  ·  '.join(tags))}[/]")
-            for fighter in unit.fighters:
-                lines.append(
-                    f"    {escape(fighter.name)}: {escape(wounds_text(fighter))}"
-                )
-    if fight.log:
-        last = fight.log[-1]
-        lines.append(f"[$label]Last:[/] {escape(last.text)}")
-        lines += [f"  [dim]{escape(x)}[/]" for x in last.lines]
-        lines.append("[$label]Chronicle:[/]")
-        lines += [f"  {e.round}. {escape(e.text)}" for e in fight.log[-12:]]
-    lines.append(f"[dim]{SOURCE}.[/]")
-    return "\n".join(lines)

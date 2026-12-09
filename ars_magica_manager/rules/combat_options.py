@@ -23,8 +23,9 @@ before the stress die, and the Ease Factors and modifiers it sets.
   (leader's Presence + Leadership, + the members' lowest Loyal or Brave);
   rallying; replacing a vanguard or taking the lead in combat (9).
 
-No screen plays combat rounds yet: these are the rules for one still to
-come, and only the tests call them.
+Combat Options on a fight (combat_options_form) and a fight's morale
+(fight_morale) word most of them; Evasion, a giant's Defence and keeping
+a panicking horse in hand have no screen yet.
 """
 
 from __future__ import annotations
@@ -206,12 +207,6 @@ def panic_ease(horse_wound_penalty: int) -> int:
 def giant_defence(size: int, other: int) -> int:
     """What a far larger creature adds to its Defence against maneuvers."""
     return max(0, 2 * (size - other))
-
-
-def leadership_roll(leader: Character) -> int:
-    """Discipline, Morale, rallying and taking charge: Presence +
-    Leadership, before the die."""
-    return leader.characteristics.presence + _score(leader, "Leadership")
 
 
 def rally_ease(situation: str, casualties: int, members: int) -> int:

@@ -968,15 +968,6 @@ def tally_text(votes: tuple[int, int, int], tie: str = "") -> str:
     return f"For {yes}, against {no}{rest}: {verdict}"
 
 
-def tally_bar(votes: tuple[int, int, int], width: int = 30) -> str:
-    """The tally as a bar: for, abstaining, against."""
-    total = sum(votes) or 1
-    yes = round(votes[0] * width / total)
-    no = round(votes[1] * width / total)
-    middle = max(0, width - yes - no)
-    return "█" * yes + "░" * middle + "▓" * no
-
-
 # -- the steps (Template Method) --
 
 
