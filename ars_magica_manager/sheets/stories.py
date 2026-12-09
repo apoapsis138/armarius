@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from .. import stories, story_filter, viewing
 from ..models import Neighbour, Saga
-from ..page_lists import NOTHING_MATCHES
 from ..references import Fact
 
 
@@ -95,7 +94,7 @@ def empty(saga: Saga) -> str:
     story through: why, and what to do."""
     held = bool(story_filter.every(saga))
     if story_filter.active(saga) and held:
-        return NOTHING_MATCHES
+        return story_filter.nothing_matches(saga)
     if held:
         return "Every story here is told: the State filter shows them."
     return "None yet: add a tale, a threat or an opportunity here."

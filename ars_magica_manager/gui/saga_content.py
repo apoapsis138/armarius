@@ -673,8 +673,9 @@ class SagaContentPage(QWidget):
         typed and that pass every filter chosen."""
         self.spell_bar.refresh()
 
-    def _show_spells(self, shown: list[Choice]) -> None:
-        """Fill the table with the spells the bar lets through (`shown`)."""
+    def _show_spells(self, shown: list[Choice], _said: str) -> None:
+        """Fill the table with the spells the bar lets through (`shown`);
+        an empty table says nothing of its own."""
         p, saga = self.p, self.saga
         shown_at = [entry.value for entry in shown]
         self.shown_spells = [self.all_spells[at] for at in shown_at]

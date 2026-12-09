@@ -1961,12 +1961,13 @@ class CharacterSheet(QWidget):
             view.setColumnHidden(casts, True)
 
         entries = pls.known_spell_entries(saga, c)
-        #: What the table says when the search and filters hide every spell.
-        empty = text(pls.NOTHING_MATCHES, p["dim"], serif(HINT, italic=True))
-        empty.hide()
+        #: What the table says when the search and filters hide every spell
+        #: (shown or hidden, and worded, by the bar as it starts).
+        empty = text("", p["dim"], serif(HINT, italic=True))
 
-        def show_only(shown: list[Choice]) -> None:
+        def show_only(shown: list[Choice], said: str) -> None:
             proxy.show_only({entry.value for entry in shown})
+            empty.setText(said)
             empty.setVisible(bool(entries) and not shown)
 
         bar = page_list_bar(pls.CHARACTER_SPELLS, lambda: entries, p, show_only)
@@ -2261,7 +2262,7 @@ class CharacterSheet(QWidget):
             entries.choose(row)
             self.inspect("Diary", "", labs.diary_info_text(diary, shown[row]))
 
-        def show(passing: list[Choice]) -> None:
+        def show(passing: list[Choice], said: str) -> None:
             listed_now = [entry.value for entry in passing]
             if entries.index is not None and shown[entries.index] not in listed_now:
                 # The entry inspected is filtered out: let go of it.
@@ -2276,7 +2277,7 @@ class CharacterSheet(QWidget):
                     show_entry,
                 )
                 if shown
-                else text(pls.NOTHING_MATCHES, p["dim"], serif(VALUE, italic=True))
+                else text(said, p["dim"], serif(VALUE, italic=True))
                 if diary
                 else empty_line(
                     self._table()[section_verbs.DIARY_SECTION],

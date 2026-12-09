@@ -23,8 +23,9 @@ opens.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass, replace
+from itertools import count
 from typing import Any
 
 from . import catalog, neighbours, settings, stores, story_kinds
@@ -36,7 +37,6 @@ from .catalog_filters import (
     FORM,
     KIND,
     LEVEL,
-    NOTHING_MATCHES_ALL_SHOWN,
     SPELL_FILTERS,
     TECHNIQUE,
     Facet,
@@ -44,6 +44,7 @@ from .catalog_filters import (
     LevelRange,
     Tick,
 )
+from .catalog_filters import nothing_matches as nothing_left
 from .commands import Choice, blank, filter_values, has_words, passes, restored
 from .models import (
     LAB_TEXT_KINDS,
@@ -60,10 +61,6 @@ from .rules import library
 
 #: The settings file's key for every page list's chosen filters.
 SETTING = "page_filters"
-
-#: What a page list with no Show everything says when its search and
-#: filters leave nothing: a picker's words.
-NOTHING_MATCHES = NOTHING_MATCHES_ALL_SHOWN
 
 
 @dataclass(frozen=True)
@@ -325,9 +322,12 @@ def diary_entries(diary: Sequence[DiaryEntry]) -> list[Choice]:
 
 def told_apart(named: Iterable[tuple[str, str, str]]) -> dict[str, str]:
     """The words a filter shows for each record, by its id, from (id,
-    name, hint) in list order: its name, unless another record has the
-    same one; then its hint, where each sharing the name has its own (the
-    covenant it is at), else its place among them: "Fengheld (2)"."""
+    name, hint) in the saga's order: its name, unless another record has
+    the same one; then its hint, where each sharing the name has its own
+    (the covenant it is at) and none gives another record's own name,
+    else its place among them: "Fengheld (2)", a number skipped where it
+    would give another record's own name. Callers pass an order that holds
+    still as the list's rows move (the saga's), so a number stays put."""
     first: dict[str, tuple[str, str]] = {}
     for value, words, hint in named:
         first.setdefault(value, (words, hint))
@@ -339,11 +339,32 @@ def told_apart(named: Iterable[tuple[str, str, str]]) -> dict[str, str]:
         hints = [first[value][1] for value in values]
         if len(values) == 1:
             told[values[0]] = words
-        elif all(hints) and len(set(hints)) == len(hints):
+        elif (
+            all(hints)
+            and len(set(hints)) == len(hints)
+            and not {f"{words} ({h})" for h in hints} & sharing.keys()
+        ):
             told |= {v: f"{words} ({h})" for v, h in zip(values, hints, strict=True)}
         else:
-            told |= {v: f"{words} ({n})" for n, v in enumerate(values, 1)}
+            told |= dict(zip(values, _numbered(words, set(sharing)), strict=False))
     return told
+
+
+def _numbered(words: str, taken: Collection[str]) -> Iterator[str]:
+    """ "Fengheld (1)", "Fengheld (2)" and on, leaving out any that is
+    one of the `taken` names."""
+    for number in count(1):
+        if (said := f"{words} ({number})") not in taken:
+            yield said
+
+
+def _saga_order(saga: Saga, holders: Iterable[stores.Holder]) -> list[stores.Holder]:
+    """`holders` in the order the saga holds them: covenants, laboratories,
+    then characters, each as entered (not the order of the items they
+    hold, which moves as items do); one the saga doesn't hold goes last."""
+    every: list[stores.Holder] = [*saga.covenants, *saga.laboratories, *saga.characters]
+    place = {stores.holder_value(h): n for n, h in enumerate(every)}
+    return sorted(holders, key=lambda h: place.get(stores.holder_value(h), len(every)))
 
 
 def _at(saga: Saga, holder: stores.Holder) -> str:
@@ -365,8 +386,7 @@ def store_entries(saga: Saga, store: stores.Store) -> list[Choice]:
     holders = [store.holder(saga, item) for item in items]
     told = told_apart(
         (stores.holder_value(h), stores.holder_label(h), _at(saga, h))
-        for h in holders
-        if h is not None
+        for h in _saga_order(saga, (h for h in holders if h is not None))
     )
     entries = []
     for index, (item, holder) in enumerate(zip(items, holders, strict=True)):
@@ -453,11 +473,33 @@ def offered(
     return still
 
 
+def filtered(page: PageList, wanted: dict[str, Any]) -> bool:
+    """Whether a filter of `page` is set in `wanted` (not at any)."""
+    return any(wanted.get(each.name, each.blank) != each.blank for each in page.filters)
+
+
+def nothing_matches(page: PageList, wanted: dict[str, Any]) -> str:
+    """What `page` says when its search and filters leave nothing, the
+    filters `wanted`: a picker's words, naming the filters only where one
+    is chosen (a page list has no Show everything to tick)."""
+    return nothing_left(can_show_more=False, filtered=filtered(page, wanted))
+
+
+def nothing_matches_in(
+    page: PageList, saga_id: str, entries: Callable[[], Sequence[Choice]]
+) -> str:
+    """nothing_matches for a list the core narrows (the Region's, the
+    Handouts), over what is chosen there: a value no entry has now is no
+    filter chosen. The entries are built only once a filter is chosen."""
+    wanted = chosen(page, saga_id, entries)[0]
+    if not filtered(page, wanted):
+        return nothing_matches(page, wanted)
+    return nothing_matches(page, offered(page, entries(), wanted))
+
+
 def narrows(page: PageList, wanted: dict[str, Any], typed: str) -> bool:
     """Whether a filter of `page` is set in `wanted` or words are typed."""
-    return bool(typed.strip()) or any(
-        wanted.get(each.name, each.blank) != each.blank for each in page.filters
-    )
+    return bool(typed.strip()) or filtered(page, wanted)
 
 
 def let_through(
@@ -489,8 +531,29 @@ def kept(page: PageList, entries: Sequence[Choice]) -> dict[str, Any]:
     over its `entries`: each filter's blank where nothing was saved, or
     what was saved is no longer offered (a facet's value no entry has) or
     has the wrong shape. A record's name, as saved before facets kept ids,
-    still finds the one record of that name (Facet.restore)."""
-    return restored(page.filters, _saved().get(page.key), entries)
+    still finds the one record of that name (Facet.restore), and is saved
+    back as its id, once, so renaming the record later keeps the filter;
+    nothing else is written. Saved filters are shared by every saga, so
+    another saga then finds the id no more than it would one chosen
+    there, and opens with that filter at any."""
+    every = _saved()
+    saved = every.get(page.key)
+    chosen = restored(page.filters, saved, entries)
+    if not isinstance(saved, dict):
+        return chosen
+    found = {
+        each.name: chosen[each.name]
+        for each in page.filters
+        if isinstance(each, Facet)
+        and isinstance(saved.get(each.name), str)
+        and chosen[each.name] not in (None, saved[each.name])
+    }
+    if found:
+        try:
+            settings.update_settings(**{SETTING: every | {page.key: saved | found}})
+        except OSError:
+            pass
+    return chosen
 
 
 def keep(
@@ -498,7 +561,8 @@ def keep(
 ) -> None:
     """Save the filters chosen on `page` (those set: a blank is left out)
     in the settings file, keeping every other setting; nothing is written
-    when they are as saved, so opening a page writes nothing. A filter
+    when they are as saved, so opening a page writes nothing here (kept
+    may save an old name back as its id, once). A filter
     left off the bar's row (not in `shown`, by name: a facet with one
     value) keeps what was saved for it, as a picker's memory does. A file
     that can't be written (held by another program) leaves them unkept:

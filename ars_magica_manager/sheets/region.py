@@ -25,7 +25,6 @@ from .. import (
 from ..grids import Grid
 from ..markup import escape
 from ..models import Covenant, Creature, Neighbour, Saga, Tribunal
-from ..page_lists import NOTHING_MATCHES
 from ..references import Fact, Ref
 from ..rules import sites
 
@@ -125,7 +124,7 @@ def _empty(saga: Saga, group_key: str, words: str) -> str:
     """A list's words when it shows nothing: `words`, or that the
     search and the filters let none through."""
     if _filtered(saga, group_key):
-        return NOTHING_MATCHES
+        return neighbour_filter.nothing_matches(saga)
     return words
 
 

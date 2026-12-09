@@ -761,7 +761,7 @@ class LaboratoryPage(QWidget):
             book = shown[index]
             self.inspect(book.name, "Lab Text", lt.detail_text(saga, reader, book))
 
-        def show(passing: list[Choice]) -> None:
+        def show(passing: list[Choice], said: str) -> None:
             shown[:] = [every[entry.value] for entry in passing]
             chooser.choose(None)
             clear_layout(holder)
@@ -769,7 +769,7 @@ class LaboratoryPage(QWidget):
                 table_view(lt.text_table(saga, reader, shown), p, inspect)
                 if shown
                 else text(
-                    pls.NOTHING_MATCHES if every else "None recorded.",
+                    said if every else "None recorded.",
                     p["dim"],
                     serif(VALUE, italic=True),
                 )
@@ -871,7 +871,7 @@ class LaboratoryPage(QWidget):
             )
             return made
 
-        def show(passing: list[Choice]) -> None:
+        def show(passing: list[Choice], said: str) -> None:
             listed_now = [entry.value for entry in passing]
             if diary.index is not None and shown[diary.index] not in listed_now:
                 # The entry inspected is filtered out: let go of it.
@@ -885,7 +885,7 @@ class LaboratoryPage(QWidget):
             holder.addWidget(
                 card_grid(cards, 2)
                 if cards
-                else text(pls.NOTHING_MATCHES, p["dim"], serif(VALUE, italic=True))
+                else text(said, p["dim"], serif(VALUE, italic=True))
                 if lab.diary
                 else empty_line(ops, p, otherwise="Nothing written yet.")
             )
