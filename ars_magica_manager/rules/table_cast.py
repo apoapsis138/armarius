@@ -248,9 +248,12 @@ def spontaneous(
     arcane_connection: str | None = None,
     target: Target | None = None,
     aimed: bool = False,
+    focus: bool = False,
 ) -> Casting:
     """A Spontaneous spell of the Arts and level declared, cast in the aura
-    (of the kind `aura_kind`, as `formulaic`)."""
+    (of the kind `aura_kind`, as `formulaic`). `focus`: the player says it
+    is within the magus's Magical Focus, so its lowest Art counts again in
+    the Casting Score, divided with the rest (DE pp. 94, 214)."""
     score = casting.casting_score(
         magus,
         technique,
@@ -259,6 +262,7 @@ def spontaneous(
         aura_realm=aura_realm,
         aura_kind=aura_kind,
         spontaneous=True,
+        focus=focus,
     )
     return Casting(
         magus,

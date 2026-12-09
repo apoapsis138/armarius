@@ -12,6 +12,8 @@ from ars_magica_manager.casting_text import (
     known_spell_casting_lines,
     known_spell_score,
 )
+from ars_magica_manager.form_spec import DialogField
+from ars_magica_manager.forms import cast_spell
 from ars_magica_manager.forms import spell as spell_form
 from ars_magica_manager.models import (
     ArtScore,
@@ -176,8 +178,9 @@ def test_the_reminder_points_to_the_tick():
     magus = _focused("vf_mythic_blood")
     found = [r for r in casting_virtues.reminders(magus) if "Magical Focus" in r]
     assert found == [
-        "Magical Focus: tick a known spell within it on its Mastery form, and "
-        "its lowest Art counts again in its Casting Total (DE p. 94)."
+        "Magical Focus: tick a known spell within it on its Mastery form, or a "
+        "Spontaneous spell on Cast a Spell, and its lowest Art counts again in "
+        "its Casting Total (DE p. 94)."
     ]
 
 
@@ -195,6 +198,87 @@ def test_a_template_made_from_a_character_keeps_the_tick():
     plain = pack_templates._spell(KnownSpell("blast"), magus, saga)
     assert ticked["in_focus"] is True
     assert "in_focus" not in plain
+
+
+def _spontaneous(magus: Character, *, focus: bool) -> table_cast.Casting:
+    return table_cast.spontaneous(
+        magus,
+        "Muto",
+        "Animal",
+        10,
+        fatiguing=True,
+        aura=0,
+        aura_realm="Magic",
+        focus=focus,
+    )
+
+
+def test_a_spontaneous_cast_within_the_focus_counts_it_before_the_die():
+    magus = _focused("vf_major_magical_focus")
+    plain = _spontaneous(magus, focus=False).score
+    ticked = _spontaneous(magus, focus=True).score
+    assert (plain.total, ticked.total) == (32, 46)
+    assert casting.within_focus(ticked) and not casting.within_focus(plain)
+    assert casting.spontaneous_total(ticked, 4) == 25
+    assert casting.spontaneous_total(ticked) == 9
+
+
+def test_a_spontaneous_cast_with_a_deficient_art_halves_the_focus_too():
+    magus = _focused("vf_major_magical_focus")
+    magus.virtues_flaws.append(
+        VirtueFlawInstance(vf_id="vf_deficient_form", params={"form": "animal"})
+    )
+    ticked = _spontaneous(magus, focus=True).score
+    assert casting.spontaneous_total(ticked, 4) == 12
+
+
+def _cast_values(saga: Saga, magus: Character, **kw: object) -> dict[str, object]:
+    values: dict[str, object] = {f.key: f.value for f in cast_spell.fields(saga, magus)}
+    values.update(how=cast_spell.SPONTANEOUS, technique="Muto", form="Animal")
+    values.update(kw)
+    return values
+
+
+def _with_apprentice(saga: Saga) -> Character:
+    """A second caster, with Arts and no Focus."""
+    other = _focused()
+    other.id, other.name = "a", "Apprentice"
+    saga.characters.append(other)
+    return other
+
+
+def _tick(fields: list[DialogField]) -> DialogField:
+    [tick] = [f for f in fields if f.key == "in_focus"]
+    return tick
+
+
+def test_the_cast_form_offers_the_focus_tick_only_with_a_focus():
+    saga, magus = _fighting_saga()
+    other = _with_apprentice(saga)
+    tick = _tick(cast_spell.fields(saga, magus))
+    assert (tick.kind, tick.value, tick.label) == ("check", False, "Within my Focus")
+    assert tick.show_if is not None
+    assert tick.show_if(_cast_values(saga, magus))
+    assert not tick.show_if(_cast_values(saga, magus, how=cast_spell.FORMULAIC))
+    assert not tick.show_if(_cast_values(saga, magus, caster=other.id))
+    magus.virtues_flaws.clear()
+    assert all(f.key != "in_focus" for f in cast_spell.fields(saga, magus))
+
+
+def test_changing_the_caster_clears_the_tick():
+    saga, magus = _fighting_saga()
+    _with_apprentice(saga)
+    caster = next(f for f in cast_spell.fields(saga, magus) if f.key == "caster")
+    assert caster.fills is not None
+    filled = caster.fills(_cast_values(saga, magus, in_focus=True, caster="a"))
+    assert filled["in_focus"] is False
+
+
+def test_the_cast_form_s_tick_counts_the_focus():
+    saga, magus = _fighting_saga()
+    plain = cast_spell.casting(saga, _cast_values(saga, magus))
+    ticked = cast_spell.casting(saga, _cast_values(saga, magus, in_focus=True))
+    assert (plain.score.total, ticked.score.total) == (32, 46)
 
 
 def test_a_known_spell_keeps_its_tick():
