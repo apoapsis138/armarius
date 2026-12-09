@@ -496,7 +496,7 @@ def test_a_rebrew_is_limited_by_the_art_score():
     saga = _alchemist()
     magus = saga.characters[0]
     # A dose of 4 pawns of Vim, and his Vim is 4: allowed; Creo vis needs Creo.
-    assert lab.ritual_vis_problem(magus, "Vim", 4) == ""
+    assert lab.ritual_vis_problem(magus, "Vim", 4, saga=None) == ""
     magus.arts["vim"] = ArtScore(xp=art_xp(3))
     plan = _reinvent(saga, title="amber", book_level=3)
     found = problems(saga, magus, plan)

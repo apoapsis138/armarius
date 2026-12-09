@@ -1483,7 +1483,8 @@ Each is written in the apothecary's Diary.
   Perception + Profession + a stress die against 9, a month's search.
   - Area Lore where they search lowers the Ease Factor, and so does each
     assistant. They may have no more assistants than their Leadership,
-    Puissant included (DE p. 105), each with Profession: Apothecary 1 or Area Lore 2.
+    Puissant included unless [Puissant in Limits](help:saga-settings) says
+    Never (DE p. 105), each with Profession: Apothecary 1 or Area Lore 2.
   - Inhospitable ground is +1, barren +3 and winter +2.
   - A finding spell such as Hunt for the Wild Herb is -3.
 
@@ -2417,7 +2418,7 @@ Each kind of merchant has investments of its own, also open to the richer kinds:
 
 - A local carrier's **season smuggling**, (Intelligence + Intrigue) x the Wealth Multiplier (p. 117), or **sponsoring smugglers**, a season's worth each Winter beside their own work.
 - A factor's **change of government**, (Communication + Intrigue) x the Wealth Multiplier and a minor political figure's Favor (p. 122). Or **young talent**, (Communication + Leadership) x the Wealth Multiplier and a Favor for each 10, rounded up (p. 128). In each, a Puissant Ability adds its 2 before the multiplier (DE p. 105).
-- A capo's **lavish party**, a simple die (a party is no stressful moment, DE p. 7) + a Characteristic + the theme's Ability + a point a pound spent, at most their Intrigue, Puissant included (DE p. 105). It gives a Favor for each 5, rounded up (p. 129), and the pounds come from their silver.
+- A capo's **lavish party**, a simple die (a party is no stressful moment, DE p. 7) + a Characteristic + the theme's Ability + a point a pound spent, at most their Intrigue, Puissant included unless [Puissant in Limits](help:saga-settings) says Never (DE p. 105). It gives a Favor for each 5, rounded up (p. 129), and the pounds come from their silver.
 
 Investments that are time, not points, take a season, so plan it as a Merchant venture. Each is written in the Diary. An investment costing more than the character's Labor Points is refused.
 
@@ -2500,7 +2501,7 @@ A character's other identities (Houses of Hermes: Societates pp. 87-90). The sec
   - Questioned, its Disguise roll's Ease Factor falls by the Reputation. With those it sees regularly, The Gift's penalty falls by as much.
   - A role needing a Minor Social Status Virtue costs a Minor Story Flaw's obligations. A Major one costs a Major Story Flaw's and doesn't last. One needing other Virtues can't be built.
   - Unused, it keeps its Reputation as many years as its score, then loses a point a year.
-- **A persona** is a whole different person of the Persona Ability, one for each point of it, Puissant's 2 included (DE p. 105).
+- **A persona** is a whole different person of the Persona Ability, one for each point of it, Puissant's 2 included unless [Puissant in Limits](help:saga-settings) says Never (DE p. 105).
   - Changing into one is a round's concentration and Stamina + Persona against 9, Puissant adding its 2.
   - Each persona has a Reputation of 1 when it's made. Every xp put into Persona after that goes to every persona's Reputation too (p. 90).
 
@@ -3248,7 +3249,7 @@ score and XP. Clicking an Art shows it in the inspector. The section's
 **Edit** button edits every Art at once.
 You type the XP and the app works out the score (Ars Magica Definitive Edition, Chapter 3: Characters, Advancement Table). It's shown beside the XP as you type, with the total XP the next score needs (Next at). A fixed bonus from a Virtue, such as Puissant, shows the score used in brackets.
 
-**Puissant (Art)** adds 3 to every total the Art's score is part of, even at a score of 0. It doesn't count when the magus learns, teaches or writes about the Art, nor in the vis limit, which stays at the plain score (Definitive Edition p. 105).
+**Puissant (Art)** adds 3 to every total the Art's score is part of, even at a score of 0. It doesn't count when the magus learns, teaches or writes about the Art, nor in the vis limit, which stays at the plain score unless [Puissant in Limits](help:saga-settings) says Always (Definitive Edition p. 105; Errata pp. 16 and 22).
 
 ### Casting Scores
 <!-- help: section-casting -->
@@ -4676,7 +4677,8 @@ them, and the rolls to impress them and to set them a task.
 
 **The limit.** A character can keep 2 x (Presence + the higher of Intrigue
 or Leadership - the Gift's social penalty) agents, at least 1 (p. 22).
-A Puissant Intrigue or Leadership counts its 2 (DE p. 105).
+A Puissant Intrigue or Leadership counts its 2 unless
+[Puissant in Limits](help:saga-settings) says Never (DE p. 105).
 Only recruited agents count against it, their resistance worn to nothing.
 The people still being won show as a separate number beside it. The count
 turns red past the limit. Beside it is the **Agency experience** not yet

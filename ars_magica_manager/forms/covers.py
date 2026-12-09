@@ -21,7 +21,7 @@ from ..markup import escape, problem
 from ..models import COVER, PERSONA_KIND, Character, DeepCover, Saga
 from ..rules import dice
 from ..rules import house_magic as hm
-from ..rules.scores import ability_words, effective_ability, learned_level
+from ..rules.scores import learned_level, limit_ability, limit_ability_words
 from ..sections import COVERS_SECTION
 from ..tables import Table
 
@@ -96,16 +96,21 @@ def rows(character: Character) -> list[tuple[int | None, str]]:
     ]
 
 
-def personae_line(character: Character) -> str:
-    """How many personae the Persona Ability allows, Puissant included (DE
-    p. 105), and how many are kept."""
-    score = effective_ability(character, hm.PERSONA)
+def most_personae(character: Character, *, saga: Saga | None) -> int:
+    """How many personae the Persona Ability allows, one a point (HoH:S
+    p. 89), Puissant counted as the saga's setting says."""
+    return limit_ability(character, hm.PERSONA, saga=saga)
+
+
+def personae_line(character: Character, *, saga: Saga | None) -> str:
+    """How many personae the Persona Ability allows and how many are kept."""
+    score = most_personae(character, saga=saga)
     kept = sum(1 for c in character.covers if c.kind == PERSONA_KIND)
     if not score and not kept:
         return ""
+    words = limit_ability_words(character, hm.PERSONA, saga=saga)
     return (
-        f"Persona {ability_words(character, hm.PERSONA)}: one identity for each "
-        f"point (HoH:S p. 89); {kept} recorded."
+        f"Persona {words}: one identity for each point (HoH:S p. 89); {kept} recorded."
     )
 
 

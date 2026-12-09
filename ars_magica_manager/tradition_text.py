@@ -446,9 +446,9 @@ def _effect_cells(
         total = "; ".join(
             [
                 he.total_words(found, effect),
-                *faerie_rites.rite_notes(character, tradition, effect),
+                *faerie_rites.rite_notes(character, tradition, effect, saga=saga),
                 *holy_powers.effect_notes(character, tradition, effect),
-                *maleficia.effect_notes(character, tradition, effect),
+                *maleficia.effect_notes(character, tradition, effect, saga=saga),
             ]
         )
         rows.append(

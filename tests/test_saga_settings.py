@@ -20,10 +20,33 @@ def test_every_optional_rule_has_a_card_under_a_heading():
     groups = sss.rule_groups(_saga())
     assert [g.heading for g in groups] == list(rule_options.GROUPS)
     keys = [card.key for group in groups for card in group.cards]
-    every = [sss.WHO_ROLLS, *(o.key for o in rule_options.OPTIONS)]
+    every = [
+        sss.WHO_ROLLS,
+        sss.PUISSANT_LIMITS,
+        *(o.key for o in rule_options.OPTIONS),
+    ]
     assert sorted(keys) == sorted(every)
     dice = next(g for g in groups if g.heading == rule_options.DICE)
     assert dice.cards[0].key == sss.WHO_ROLLS
+    magi = next(g for g in groups if g.heading == rule_options.MAGI)
+    assert magi.cards[0].key == sss.PUISSANT_LIMITS
+
+
+def test_the_puissant_card_shows_the_setting_and_cites_the_book():
+    card = sss.puissant_limits_card(_saga(puissant_limits="always"))
+    assert card.choice == "Always"
+    assert sss.puissant_limits_card(_saga()).choice == "As ruled"
+    assert "p. 105" in card.detail
+
+
+def test_choosing_how_puissant_counts_sets_the_saga():
+    saga = _saga()
+    form = ssf.choice_form(saga, sss.PUISSANT_LIMITS)
+    field = form.fields()[0]
+    assert field.value == "as_ruled"
+    assert [value for _label, value in field.options] == ["as_ruled", "never", "always"]
+    form.apply({sss.PUISSANT_LIMITS: "never"})
+    assert saga.puissant_limits == "never"
 
 
 def test_who_rolls_the_dice_is_the_host_s_alone():

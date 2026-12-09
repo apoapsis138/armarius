@@ -86,7 +86,7 @@ def test_the_section_lists_covers_and_personae():
     assert covers.title(magus) == "Covers (0)"
     assert covers.rows(magus) == [(None, covers.EMPTY)]
     assert covers.info(magus, None) == covers.EMPTY
-    assert covers.personae_line(magus) == ""
+    assert covers.personae_line(magus, saga=None) == ""
     _save(_add(magus), {"name": "Reynard", "community": "Hollin", "reputation_xp": "5"})
     _save(_add(magus), {"kind": "persona", "name": "Ulrich"})
     assert covers.title(magus) == "Covers (2)"
@@ -97,7 +97,7 @@ def test_the_section_lists_covers_and_personae():
     rows = covers.rows(magus)
     assert rows[0] == (0, "Reynard [dim](cover, Hollin)[/]  ·  Reputation 1")
     assert rows[1] == (1, "Ulrich [dim](persona)[/]  ·  Reputation 1")
-    assert covers.personae_line(magus) == (
+    assert covers.personae_line(magus, saga=None) == (
         "Persona 0: one identity for each point (HoH:S p. 89); 1 recorded."
     )
     assert covers.info(magus, 5) == covers.EMPTY

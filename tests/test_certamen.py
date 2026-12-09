@@ -32,7 +32,7 @@ def test_certamen_totals():
     assert (totals.attack_form, totals.defence_technique) == (2 + 6 - 1, -1 + 9 - 1)
     assert totals.weakening_base == 6
     assert totals.resistance == 5  # Parma counts once, not x5
-    assert certamen.max_vis(magus, "Perdo") == 9
+    assert certamen.max_vis(magus, "Perdo", saga=None) == 9
 
 
 @pytest.mark.parametrize(

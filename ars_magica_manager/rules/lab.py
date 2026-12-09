@@ -46,7 +46,7 @@ from .lab_stats import (
 )
 from .realms import covenant_effective_aura
 from .rounding import round_down, round_up
-from .scores import ability_score, art_score
+from .scores import ability_score, art_score, limit_art
 
 HELP_SOURCE = "Ars Magica Definitive Edition, Help in the Laboratory, pp. 264-265"
 SOURCE = (
@@ -645,12 +645,14 @@ RITUAL_VIS_SOURCE = (
 )
 
 
-def ritual_vis_problem(magus: Character, art: str, pawns: int) -> str:
+def ritual_vis_problem(
+    magus: Character, art: str, pawns: int, *, saga: Saga | None
+) -> str:
     """Why `pawns` of `art` vis is more than the magus can use performing a
     Longevity Ritual from its Lab Text: as for casting a ritual spell, each
-    Art's vis at most his score in that Art (DE p. 261; TMRE p. 42). ""
-    when it isn't."""
-    score = art_score(magus, art)[0]
+    Art's vis at most his score in that Art (DE p. 261; TMRE p. 42), as
+    scores.limit_art reads it. "" when it isn't."""
+    score = limit_art(magus, art, saga=saga)
     if pawns <= score:
         return ""
     return (

@@ -5,10 +5,11 @@ it is used but are not part of the xp (the sheet's X+Y notation)."""
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Protocol
+from typing import Final, Protocol
 
 from .. import catalog
-from ..models import Ability, AbilityDef, Character, VirtueFlawInstance
+from ..models import Ability, AbilityDef, Character, Saga, VirtueFlawInstance
+from ..models.saga import PuissantLimits
 from . import conditions, effects
 from .breakdown import Line
 
@@ -17,7 +18,8 @@ SOURCE = (
     "(X+Y(Z): Y is a fixed bonus, usually Puissant, not part of the xp score); "
     "Chapter Four: Virtues and Flaws, Puissant (Ability) and Puissant (Art), "
     "p. 105 (bonus whenever it is used); Chapter Five: Abilities, Abilities "
-    "with no score and Specialties, p. 157"
+    "with no score and Specialties, p. 157; Errata (Ars Magica 5th Edition) "
+    "pp. 16 and 22 (vis limits keep the plain score)"
 )
 
 
@@ -216,6 +218,102 @@ def score_words(score: int, bonus: int) -> str:
     """A score with its fixed bonus as the sheet writes it: "3+2", "3",
     "3-1"."""
     return f"{score}{bonus:+d}" if bonus else str(score)
+
+
+#: The saga's settings for Puissant in the limits a score sets: the
+#: rulings' own split, never, or always.
+AS_RULED: Final[PuissantLimits] = "as_ruled"
+NEVER: Final[PuissantLimits] = "never"
+ALWAYS: Final[PuissantLimits] = "always"
+PUISSANT_LIMITS: dict[PuissantLimits, str] = {
+    AS_RULED: "As ruled",
+    NEVER: "Never",
+    ALWAYS: "Always",
+}
+#: The Virtues the setting is about; any other fixed bonus (Faerie
+#: Legacy, a Faerie Blood) is left as the rulings have it.
+PUISSANT_VIRTUES = frozenset({"vf_puissant_ability", "vf_puissant_art"})
+
+
+def _puissant_counts(saga: Saga | None, as_ruled: bool) -> bool:
+    setting = saga.puissant_limits if saga is not None else AS_RULED
+    if setting == NEVER:
+        return False
+    if setting == ALWAYS:
+        return True
+    return as_ruled
+
+
+def _puissant_part(
+    virtues_flaws: Sequence[VirtueFlawInstance], applies_to: str, target: str
+) -> int:
+    found = effects.collect(
+        [character_source(virtues_flaws)], applies_to, target=target
+    )
+    return int(
+        effects.amount_total(
+            [
+                e
+                for e in found
+                if e.target is not None and e.instance.vf_id in PUISSANT_VIRTUES
+            ]
+        )
+    )
+
+
+def _limit_parts(
+    level: int, bonus: int, puissant: int, saga: Saga | None, as_ruled: bool
+) -> tuple[int, int]:
+    """(score, the bonus the limit counts): the bonuses besides Puissant
+    where the rulings count a bonus at all, Puissant where the setting
+    says."""
+    other = bonus - puissant
+    counted = (other if as_ruled else 0) + (
+        puissant if _puissant_counts(saga, as_ruled) else 0
+    )
+    return level, counted
+
+
+def _ability_parts(
+    character: HasAbilities, name: str, saga: Saga | None, as_ruled: bool
+) -> tuple[int, int]:
+    level, bonus = ability_score(character, name)
+    puissant = (
+        _puissant_part(character.virtues_flaws, "ability_score_effective", name)
+        if bonus
+        else 0
+    )
+    return _limit_parts(level, bonus, puissant, saga, as_ruled)
+
+
+def limit_ability(
+    character: HasAbilities, name: str, *, saga: Saga | None, as_ruled: bool = True
+) -> int:
+    """The value a limit reads from the Ability `name`. `as_ruled` says
+    whether the rulings count its fixed bonus in this limit: they do in a
+    limit on how many people or pounds a score handles (the default), and
+    not in a vis limit, which keeps the plain score. The saga's setting
+    then counts Puissant Never or Always instead (DE p. 105 adds Puissant
+    to totals; Errata pp. 16 and 22 keep vis limits plain)."""
+    return sum(_ability_parts(character, name, saga, as_ruled))
+
+
+def limit_ability_words(
+    character: HasAbilities, name: str, *, saga: Saga | None, as_ruled: bool = True
+) -> str:
+    """The Ability a limit reads as a line writes it: "3+2" when Puissant
+    counts in it, else "3"."""
+    return score_words(*_ability_parts(character, name, saga, as_ruled))
+
+
+def limit_art(magus: Character, art: str, *, saga: Saga | None) -> int:
+    """The most pawns of vis of `art` a magus can use at once (one casting,
+    ritual or round of Certamen): the plain
+    score as ruled (Errata pp. 16 and 22), with Puissant only when the
+    saga's setting is Always."""
+    level, bonus = art_score(magus, art)
+    puissant = _puissant_part(magus.virtues_flaws, "art_score_effective", art)
+    return sum(_limit_parts(level, bonus, puissant, saga, False))
 
 
 def ability_words(character: HasAbilities, name: str) -> str:

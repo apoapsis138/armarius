@@ -53,29 +53,29 @@ def title(character: Character) -> str:
     return f"Agents ({len(character.agents)})"
 
 
-def _better(character: Character) -> str:
+def _better(character: Character, saga: Saga | None) -> str:
     """The higher of Intrigue and Leadership, which the limit uses, each
-    with Puissant (DE p. 105), as the header writes it: "Intrigue 3+2", or
-    both on a tie."""
+    with Puissant as the saga's setting counts it, as the header writes it:
+    "Intrigue 3+2", or both on a tie."""
     found = {
-        name: scores.effective_ability(character, name)
+        name: scores.limit_ability(character, name, saga=saga)
         for name in ("Intrigue", "Leadership")
     }
     best = max(found.values())
     return " or ".join(
-        f"{name} {scores.ability_words(character, name)}"
+        f"{name} {scores.limit_ability_words(character, name, saga=saga)}"
         for name, level in found.items()
         if level == best
     )
 
 
-def header(character: Character, *, two_lines: bool = False) -> str:
+def header(character: Character, *, saga: Saga | None, two_lines: bool = False) -> str:
     """The limit and how it is worked out, the recruited agents counted
     against it, those still being won, and the unspent Agency experience."""
     kept = ag.kept(character)
     pending = ag.pending(character)
-    limit = ag.character_max_agents(character)
-    better = _better(character)
+    limit = ag.character_max_agents(character, saga=saga)
+    better = _better(character, saga)
     presence = character.characteristics.presence
     gift = gift_penalty(character)
     shown = "[$text-error]" if kept > limit else "[b]"
