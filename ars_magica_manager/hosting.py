@@ -34,6 +34,8 @@ STOP_TIMEOUT = 3.0
 #: How long a stopped host's port has to come free before Stop Hosting
 #: returns anyway (another program may have taken it).
 PORT_TIMEOUT = 2.0
+#: How much of the end of a stopped host's log is read for its last lines.
+TAIL_BYTES = 8 * 1024
 
 
 def _listen_problem(address: str, port: int) -> str | None:
@@ -143,8 +145,14 @@ class Host:
         errors = self._errors
         if errors is None:
             return ""
-        errors.seek(0)
-        said = errors.read().decode("utf-8", "replace").strip()
+        # Only the end: a host that logged for hours has a long file.
+        size = errors.seek(0, os.SEEK_END)
+        start = max(0, size - TAIL_BYTES)
+        errors.seek(start)
+        lines = errors.read(TAIL_BYTES).decode("utf-8", "replace").splitlines()
+        if start:
+            lines = lines[1:]  # cut where the reading began
+        said = "\n".join(lines).strip()
         return "\n".join(said.splitlines()[-4:])
 
     def _forget(self) -> None:
