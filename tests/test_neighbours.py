@@ -22,7 +22,11 @@ from ars_magica_manager import (
     universities,
 )
 from ars_magica_manager import page_lists as pls
-from ars_magica_manager.catalog_filters import Facet
+from ars_magica_manager.catalog_filters import (
+    NOTHING_MATCHES_ALL_SHOWN,
+    NOTHING_MATCHES_UNFILTERED,
+    Facet,
+)
 from ars_magica_manager.commands import (
     Choose,
     Confirm,
@@ -203,8 +207,11 @@ def test_the_region_s_lists_narrow_to_a_region_a_kind_and_a_search():
         saga, blank(page.filters) | {"Region": "siebengebirge", "Kind": "Lord"}
     )
     assert region_sheet.group_grid(saga, "lords").rows == []
-    assert region_sheet.group_grid(saga, "lords").empty == pls.NOTHING_MATCHES
+    assert region_sheet.group_grid(saga, "lords").empty == NOTHING_MATCHES_ALL_SHOWN
     assert neighbour_filter.describe(saga) == "Lord, in The Siebengebirge"
+    # Hidden by the search alone, there is no filter to clear.
+    neighbour_filter.choose(saga, blank(page.filters), "no such name")
+    assert region_sheet.group_grid(saga, "lords").empty == NOTHING_MATCHES_UNFILTERED
     # The search narrows the lists too, and Edit counts the rows it leaves.
     neighbour_filter.choose(saga, blank(page.filters), "gott")
     assert region_sheet.group_title(saga, "lords") == "Lords and Towns (1 of 2)"
@@ -243,7 +250,7 @@ def test_a_filter_that_lets_none_through_says_so_on_every_region_list():
         lines = region_sheet.group_grid(saga, group.key).lines()
         assert len(lines) == 1, group.key
         _, label = lines[0]
-        assert pls.NOTHING_MATCHES in label, group.key
+        assert NOTHING_MATCHES_ALL_SHOWN in label, group.key
         assert not isinstance(label, EmptyNote), group.key
     # A list with nothing in it at all has nothing for the filter to hide:
     # it stands in for its rows, with the section's add-something sentence.
@@ -311,7 +318,7 @@ def test_the_desktop_filter_bar_narrows_the_region_s_cards(
     assert bar.count.text() == f"1 of {total}"
     # A search that lets none through says so.
     bar.search.setText("no such name")
-    assert pls.NOTHING_MATCHES in titles(page)
+    assert NOTHING_MATCHES_ALL_SHOWN in titles(page)
     bar.search.setText("")
     # Clear filters lists them all; the search narrows them as a filter does,
     # the bar staying where it is.

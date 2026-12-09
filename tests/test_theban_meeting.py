@@ -324,3 +324,119 @@ def test_the_minutes_say_what_the_council_did():
     words, margin = _step(thebes, "sortition").minutes(saga, thebes, thebes.meeting)
     assert words.startswith("By sortition the new archai were drawn")
     assert margin == "16 archai"
+
+
+def _live(saga: Saga, tribunal: Tribunal, key: str, **changes: object) -> str:
+    """The line under the step's form, filled in with `changes`."""
+    form = meeting.step_form(saga, tribunal, _step(tribunal, key))
+    assert isinstance(form, Form) and form.live is not None
+    return form.live(_values(form, **changes))
+
+
+def _details(saga: Saga, tribunal: Tribunal, key: str) -> str:
+    """The Meeting page's details panel for the step."""
+    assert tribunal.meeting is not None
+    found = meeting.steps(tribunal, tribunal.meeting)
+    return meeting.step_text(saga, tribunal, found.index(_step(tribunal, key)))
+
+
+def test_the_ostrakismos_says_who_leaves_as_the_sherds_are_counted():
+    saga = everything_saga()
+    thebes = _polity(saga)
+    assert thebes.meeting is not None
+    assert _live(saga, thebes, "ostrakismos") == ""
+    until = thebes.meeting.get("year", 0) + theban_meeting.OSTRACISM_YEARS
+    assert _live(saga, thebes, "ostrakismos", sherds_mag1=14, no_one=6) == (
+        f"Leandro leaves the Tribunal until {until}."
+    )
+    theban.magi(thebes).append({"character_id": "cov_ionian_0", "shards": 1})
+    assert _live(
+        saga, thebes, "ostrakismos", sherds_mag1=9, sherds_cov_ionian_0=9, no_one=2
+    ) == ("A draw: the ballot is held again between those tied.")
+    _hold(saga, thebes, "ostrakismos", sherds_mag1=14, no_one=6)
+    assert "[$label]Ostracised:[/] Leandro" in _details(saga, thebes, "ostrakismos")
+
+
+def test_the_assembly_and_the_election_show_what_they_decided():
+    saga = everything_saga()
+    thebes = _polity(saga)
+    _hold(saga, thebes, "assembly", principal="Kretan")
+    assert "[$label]Principal phyle:[/] Kretan" in _details(saga, thebes, "assembly")
+    _hold(saga, thebes, "sortition")
+    seated = [
+        o["holder_id"] for o in theban.archai(thebes) if theban_meeting.is_arche(o)
+    ]
+    _hold(saga, thebes, "archon_polemarch", archon=seated[3], polemarch="mag1")
+    archon = saga.character(seated[3])
+    assert archon is not None
+    assert f"[$label]Archon:[/] {archon.name}" in _details(
+        saga, thebes, "archon_polemarch"
+    )
+
+
+def test_setting_an_arche_aside_says_who_takes_the_seat():
+    saga = everything_saga()
+    thebes = _polity(saga)
+    assert _live(saga, thebes, "sortition") == ""
+    _hold(saga, thebes, "sortition")
+    kretan = [
+        o["holder_id"]
+        for o in theban.archai(thebes)
+        if theban_meeting.is_arche(o) and "Kretan" in o["office"]
+    ]
+    said = _live(saga, thebes, "sortition", set_aside=kretan[0])
+    assert said.endswith(" takes the seat.") and said.startswith("Kretan ")
+    assert kretan[0] not in said.removeprefix("Kretan ")
+
+
+def test_with_one_magus_a_phyle_has_no_one_left_to_take_a_set_aside_seat():
+    saga = everything_saga()
+    thebes = _polity(saga, per_phyle=1)
+    assert _live(saga, thebes, "sortition", set_aside="cov_aegean_0") == (
+        "No one is left in the phyle to take the seat."
+    )
+
+
+def test_a_presented_child_goes_to_the_highest_bidder_as_the_form_is_filled():
+    saga = everything_saga()
+    thebes = _polity(saga)
+    for ident in ("cov_ionian_0", "cov_kretan_0"):
+        entry = theban_meeting.entry_of(thebes, ident, create=True)
+        assert entry is not None
+        entry["tokens"] = 3
+    bids = {
+        "child_0": "Ione",
+        "bidder_0_0": "cov_ionian_0",
+        "tokens_0_0": 2,
+        "bidder_0_1": "cov_kretan_0",
+        "tokens_0_1": 1,
+        "child_1": "Dion",
+    }
+    said = _live(saga, thebes, "apprentice_presentation", **bids)
+    assert said == "Ione: to Ionian 0\nDion: unclaimed"
+    _hold(saga, thebes, "apprentice_presentation", **bids)
+    shown = _details(saga, thebes, "apprentice_presentation")
+    assert "Ione to Ionian 0" in shown and "Dion, unclaimed" in shown
+    # Once given, the children aren't given again from the form.
+    assert _live(saga, thebes, "apprentice_presentation", **bids) == ""
+
+
+def test_the_common_vis_and_the_offerings_add_up_their_pawns():
+    saga = everything_saga()
+    thebes = _polity(saga)
+    assert _live(saga, thebes, "common_vis") == ""
+    gathered = _live(
+        saga,
+        thebes,
+        "common_vis",
+        source_0="The bleeding olive",
+        pawns_0=3,
+        source_1="The salt spring",
+        pawns_1=2,
+        source_2="",
+        pawns_2=9,
+    )
+    assert gathered == "5 pawns into the Tribunal's coffers."
+    assert _live(saga, thebes, "propitiation") == ""
+    offered = _live(saga, thebes, "propitiation", pawns_cov1=2, pawns_cov_ionian=1)
+    assert offered == "3 pawns offered at the lake."

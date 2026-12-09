@@ -41,7 +41,7 @@ def handouts_section(saga: Saga, p: Palette, run: Run, inspect: Inspect) -> QWid
                 pls.HANDOUTS,
                 lambda: handouts.entries(saga),
                 p,
-                lambda _shown: _fill(saga, p, run, inspect, holder),
+                lambda _shown, _said: _fill(saga, p, run, inspect, holder),
                 saga_id=saga.id,
             )
         )
@@ -76,7 +76,7 @@ def _fill(
     choose_rows(rows, chooser)
     ops = section_verbs.ops_of(saga, saga)[HANDOUTS_SECTION]
     empty = (
-        text(pls.NOTHING_MATCHES, p["dim"], serif(VALUE, italic=True))
+        text(handouts.nothing_matches(saga), p["dim"], serif(VALUE, italic=True))
         if saga.handouts
         else empty_line(ops, p, part=HANDOUTS_SECTION)
     )

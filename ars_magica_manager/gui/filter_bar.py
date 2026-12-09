@@ -393,7 +393,7 @@ def page_list_bar(
     page: PageList,
     listed: Callable[[], Sequence[Choice]],
     p: Palette,
-    show: Callable[[list[Choice]], None],
+    show: Callable[[list[Choice], str], None],
     beside: Sequence[QWidget] = (),
     saga_id: str | None = None,
     everything: Callable[[], Sequence[Choice]] | None = None,
@@ -401,11 +401,13 @@ def page_list_bar(
 ) -> FilterBar:
     """The filter bar over a page list (page_lists), built from its
     declaration as a picker's is: whenever the search or a filter changes,
-    `show` gets the entries of those `listed` that match, the count says
-    how many, and the filters (not the search) are kept for the next time
-    the page opens. It starts on the filters last kept, and writes only
-    when they change from there: opening it, or typing a search, writes
-    nothing. `beside` goes on the search row (Saga Content's Show
+    `show` gets the entries of those `listed` that match and what to say
+    should none (page_lists.nothing_matches), the count says how many, and
+    the filters (not the search) are kept for the next time the page
+    opens. It starts on the filters last kept, and writes only when they
+    change from there: opening it, or typing a search, writes nothing
+    (but for an old name saved back once as its id, page_lists.kept).
+    `beside` goes on the search row (Saga Content's Show
     everything, whose entries, with those listed, are `everything`: the
     filters kept are read back over them, and a value only they offer
     waits for it); when it changes what is listed, call the bar's
@@ -434,8 +436,8 @@ def page_list_bar(
         if saga_id is not None:
             pls.choose(page, saga_id, now, bar.search.text())
         entries = listed()
-        shown = pls.matching(page, entries, bar.search.text(), bar.wanted())
-        show(shown)
+        shown = pls.matching(page, entries, bar.search.text(), now)
+        show(shown, pls.nothing_matches(page, now))
         bar.show_count(len(shown), len(entries))
 
     def let_go() -> None:

@@ -328,9 +328,22 @@ def test_known_spells_say_nothing_matches_when_the_filters_hide_every_spell() ->
     sheet.spell_bar.search.setText("no spell is called this")
     assert sheet.spell_view.model().rowCount() == 0
     assert sheet.spell_empty.isVisibleTo(sheet.spell_view.parentWidget())
-    assert sheet.spell_empty.text() == pls.NOTHING_MATCHES
+    # Only the search hides them: no filter to clear.
+    assert sheet.spell_empty.text() == "Nothing matches."
+    _pick(sheet.spell_bar, cf.FORM, "Vim")
+    assert sheet.spell_empty.text() == "Nothing matches: clear the filters."
     sheet.spell_bar.search.setText("")
+    sheet.spell_bar.clear.click()
     assert not sheet.spell_empty.isVisibleTo(sheet.spell_view.parentWidget())
+
+
+@pytest.mark.usefixtures("app")
+def test_a_store_hidden_by_its_search_alone_says_nothing_matches() -> None:
+    saga = everything_saga()
+    page = _store_page(saga, stores.STORES[stores.ARMARIUM], SCRIPTORUM)
+    page.bar.search.setText("no book is called this")
+    assert isinstance(page.table, QLabel)
+    assert page.table.text() == "Nothing matches."
 
 
 @pytest.mark.usefixtures("app")
@@ -620,7 +633,7 @@ def test_a_region_of_only_stories_has_no_neighbours_to_filter() -> None:
         saga, SCRIPTORUM, lambda _id: None, None, lambda _id: None, None
     )
     words = [label.text() for label in page.findChildren(QLabel)]
-    assert pls.NOTHING_MATCHES not in words
+    assert not [w for w in words if w.startswith("Nothing matches")]
     assert "None yet." in words
     # No Neighbours' bar over nothing, and the story is the Stories
     # chapter's, with its own bar there.
