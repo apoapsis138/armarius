@@ -66,6 +66,7 @@ from ..models import Character, Saga, Spell, VirtueFlawInstance
 from . import (
     aura_kinds,
     casting_virtues,
+    conditions,
     effects,
     enchantment,
     options,
@@ -248,12 +249,17 @@ def casting_score(
     base = sum(line.amount or 0 for line in lines)
     # Method Caster's bonus needs the method: firm words, bold gestures.
     method = ritual or ceremonial or (words, gestures) == ("Firm", "Bold")
-    found = _modifiers(magus, technique, form, requisites, spontaneous, ritual, method)
+    # A Ritual or ceremonial casting speaks at some point; otherwise the
+    # words say whether it is spoken.
+    spoken = ritual or ceremonial or words != "None"
+    found = _modifiers(
+        magus, technique, form, requisites, spontaneous, ritual, method, spoken
+    )
     combined = effects.combine(base, [e for e in found if e.amount is not None])
     # A multiplier (Deficient Art) acts on the Casting Total, die included,
     # so it's listed but left out of the score: see casting_total().
     multipliers = [
-        Line(e.name, multiplier=e.modifier.multiplier, source="character")
+        Line(e.name, multiplier=e.modifier.multiplier, source=e.kind)
         for e in found
         if e.modifier.multiplier is not None
     ]
@@ -266,12 +272,16 @@ def _art_lines(
     magus: Character, technique: str, form: str, requisites: Sequence[str]
 ) -> list[Line]:
     """The Technique and the Form, each as its weakest same-kind requisite
-    when that is lower."""
+    when that is lower, and each Condition on the Art used on its own line
+    after it."""
     lines: list[Line] = []
     for art in (technique, form):
         name, score = _lowest(magus, art, requisites)
         label = art if name == art else f"{art} (requisite {name})"
-        lines.append(Line(label, amount=score, source=SOURCE))
+        held = scores.condition_parts(magus, "art_score_effective", name)
+        own = score - sum(amount for _, amount in held)
+        lines.append(Line(label, amount=own, source=SOURCE))
+        lines += [Line(n, amount=a, source=conditions.KIND) for n, a in held]
     return lines
 
 
@@ -423,16 +433,19 @@ def _modifiers(
     spontaneous: bool,
     ritual: bool,
     method: bool,
+    spoken: bool,
 ) -> list[effects.Effect]:
-    """The Virtues and Flaws that change this casting's score."""
+    """The Virtues, Flaws and Conditions that change this casting's score;
+    one for spoken casting only counts when the casting has words."""
     kind = "spontaneous_total" if spontaneous else "casting_total"
     activity = None if spontaneous else ("ritual" if ritual else "formulaic")
+    counted = (None, activity, *(("spoken",) if spoken else ()))
     own = (technique.casefold(), form.casefold())
     used = (*own, *(r.casefold() for r in requisites))
     return [
         e
         for e in effects.collect(scores.sources(magus), kind)
-        if e.modifier.activity in (None, activity)
+        if e.modifier.activity in counted
         and (method or e.entry.id != METHOD_CASTER)
         and (
             e.target is None
@@ -484,7 +497,7 @@ def _voice(
     never past 0; and the Flaw it comes from, if any."""
     found = [
         e
-        for e in effects.collect([scores.character_source(magus.virtues_flaws)], kind)
+        for e in effects.collect(scores.sources(magus), kind)
         if e.target is None or e.target.casefold() == form.casefold()
     ]
     flaws = [e for e in found if (e.amount or 0) < 0]
@@ -995,7 +1008,7 @@ def botch_dice(**terms: Unpack[BotchTerms]) -> int:
     if aura_realm == realms.HERMETIC:
         dice += max(0, terms.get("boundary_dice", 0))
     change, _ = scores.botch_dice_change(
-        terms.get("virtues_flaws", ()),
+        magus if magus is not None else terms.get("virtues_flaws", ()),
         ("casting", "casting_words", "casting_gestures"),
     )
     dice = scores.with_botch_change(dice, change)

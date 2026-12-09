@@ -52,6 +52,8 @@ CONDITION_TOTALS: tuple[str, ...] = (
     "size",
     "casting_total",
     "spontaneous_total",
+    "certamen_total",
+    "botch_dice",
 )
 #: The fields each kind shows (the rest are hidden and not kept).
 _KIND_FIELDS: dict[str, tuple[str, ...]] = {

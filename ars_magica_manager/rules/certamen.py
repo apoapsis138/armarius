@@ -29,7 +29,7 @@ from dataclasses import dataclass, replace
 
 from ..models import Character, Saga
 from . import certamen_styles as styles
-from . import effects, scores
+from . import conditions, effects, scores
 from .derived import (
     character_fatigue_penalty,
     character_wound_penalty,
@@ -82,6 +82,19 @@ def _halving(magus: Character, art: str) -> float:
     return factor
 
 
+def _condition_terms(magus: Character, art: str) -> list[tuple[str, int]]:
+    """What each Condition on the magus adds to a certamen total with
+    `art`: one for every total, or one for that Art's alone (Hornet Fire's
+    penalty to all rolls, DE p. 345)."""
+    return [
+        (e.name, int(e.amount))
+        for e in effects.collect(
+            [conditions.source(magus.conditions)], "certamen_total", target=art
+        )
+        if e.amount
+    ]
+
+
 def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTotals:
     c = magus.characteristics
 
@@ -120,20 +133,23 @@ def total_terms(
     `art`, one of the duel's `technique` and `form`, as the roll card names
     them: the Tremere Focus doubles the lower Art (DE p. 233), Wounds and
     Fatigue take from it (DE pp. 403-404), and a Deficiency halves it (DE
-    p. 125), shown as what the halving takes."""
+    p. 125), shown as what the halving takes. Each Condition on the Art,
+    and each on certamen, is a term of its own."""
     c = magus.characteristics
     tech, frm = effective_art(magus, technique), effective_art(magus, form)
     doubled = ""
     if certamen_focus(magus):
         doubled = technique if tech <= frm else form
     score = tech if art == technique else frm
-    label = art
+    label, times = art, 1
     if art == doubled:
-        score *= 2
-        label = f"{art} (doubled by the certamen Focus)"
+        label, times = f"{art} (doubled by the certamen Focus)", 2
+    held = scores.condition_parts(magus, "art_score_effective", art)
+    own = score - sum(amount for _, amount in held)
     terms = [
         ("Presence", c.presence) if attacking else ("Perception", c.perception),
-        (label, score),
+        (label, own * times),
+        *((name, amount * times) for name, amount in held),
     ]
     for name, amount in (
         ("Wounds", character_wound_penalty(magus)),
@@ -141,6 +157,7 @@ def total_terms(
     ):
         if amount:
             terms.append((name, amount))
+    terms += _condition_terms(magus, art)
     whole = sum(amount for _label, amount in terms)
     halved = round_down(whole * _halving(magus, art))
     if halved != whole:

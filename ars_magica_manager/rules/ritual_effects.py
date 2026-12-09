@@ -154,7 +154,7 @@ def penetration(
         if known is None
         else int(penetration_bonus(caster, mastery=penetration_mastery(known)).total)
     )
-    return max(0, penetration_total(total, bonus, level, caster.virtues_flaws))
+    return max(0, penetration_total(total, bonus, level, caster))
 
 
 def apply(cast: Cast) -> Done:
