@@ -5,8 +5,16 @@ creature's facts, combat, powers and vis."""
 from __future__ import annotations
 
 import re
+from collections.abc import Collection, Sequence
 
-from .. import connections, creatures, places, references
+from .. import (
+    bestiary_book,
+    bestiary_filter,
+    connections,
+    creatures,
+    places,
+    references,
+)
 from .. import possessions as pos
 from ..grids import Grid
 from ..markup import escape, plural
@@ -63,6 +71,25 @@ def bestiary_facts(saga: Saga) -> list[Fact]:
         Fact("By realm", ", ".join(by_realm)),
         Fact("Found at a place", str(placed)),
     ]
+
+
+def bestiary_groups(
+    listed: Sequence[Creature], shown: Collection[str], narrowed: bool
+) -> list[tuple[str, str, list[Creature]]]:
+    """The Bestiary's realm headings in the book's order over the
+    creatures `listed` (A-Z), each as (its heading, its title, the
+    creatures `shown`, by id, under it): "Magic (36)", or "Magic (5 of
+    36)" while the filters or the search narrow the list (`narrowed`). A
+    heading with none shown is left out."""
+    groups = []
+    for group in bestiary_book.GROUPS:
+        every = [c for c in listed if bestiary_filter.heading(c) == group]
+        under = [c for c in every if c.id in shown]
+        if not under:
+            continue
+        count = f"{len(under)} of {len(every)}" if narrowed else str(len(every))
+        groups.append((group, f"{group} ({count})", under))
+    return groups
 
 
 # -- a creature --

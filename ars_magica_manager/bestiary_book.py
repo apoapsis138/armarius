@@ -43,8 +43,11 @@ SOURCE = (
     "Ars Magica Definitive Edition, Chapter 13: Bestiary, pp. 428-492; "
     "Lords of Men pp. 45, 50, 55-56, 59 (Errata p. 74)"
 )
+#: The book's heading for creatures of no realm.
+MUNDANE_BEASTS = "Mundane Beasts"
+
 #: The groups the Bestiary's picker lists the book's creatures under.
-GROUPS = ("Mundane Beasts", "Magic", "Faerie", "Infernal", "Divine")
+GROUPS = (MUNDANE_BEASTS, "Magic", "Faerie", "Infernal", "Divine")
 
 
 @dataclass(frozen=True)

@@ -47,6 +47,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -354,6 +355,73 @@ def clear_layout(holder: QLayout) -> None:
         old = item.widget() if item is not None else None
         if old is not None:
             discard(old)
+
+
+#: A group of a CardDeck: its key, its heading (None: none) and its cards' ids.
+DeckGroup = tuple[str, str | None, Sequence[str]]
+
+
+class CardDeck(QWidget):
+    """Cards in grids under headings, drawn again as a filter changes. Each
+    card is made once, by `make` from its id, and kept: making cards is
+    what costs, and one keystroke in a search may bring back hundreds. A
+    group's grid is kept too, so a card that stays in its group is only
+    placed again, never moved to another parent (which costs nearly as
+    much as making it). Pattern: an object pool of the cards."""
+
+    def __init__(self, make: Callable[[str], QWidget], p: Palette) -> None:
+        super().__init__()
+        self._make, self._p = make, p
+        self._column = QVBoxLayout(self)
+        self._column.setContentsMargins(0, 0, 0, 0)
+        self._column.setSpacing(M)
+        self._cards: dict[str, QWidget] = {}
+        self._grids: dict[str, QWidget] = {}
+
+    def draw(self, groups: Sequence[DeckGroup], empty: str = "") -> None:
+        """Each group's heading and its cards in order, or `empty` alone
+        when there are none. Only the cards and grids left out this time
+        are hidden: hiding one that is shown again costs a repaint."""
+        placed = {i for _key, _heading, ids in groups for i in ids}
+        kept = {key for key, _heading, _ids in groups}
+        while self._column.count():
+            item = self._column.takeAt(0)
+            old = item.widget() if item is not None else None
+            if old is not None and old not in self._grids.values():
+                discard(old)
+        for i, card in self._cards.items():
+            if i not in placed:
+                card.hide()
+        for key, box in self._grids.items():
+            if key not in kept:
+                box.hide()
+            grid = box.layout()
+            while grid is not None and grid.count():
+                grid.takeAt(0)
+        if not groups and empty:
+            self._column.addWidget(
+                text(empty, self._p["dim"], serif(VALUE, italic=True))
+            )
+        for key, heading, ids in groups:
+            if heading is not None:
+                self._column.addWidget(chapter_title(heading, self._p))
+            if key not in self._grids:
+                self._grids[key] = card_grid([])
+            box = self._grids[key]
+            grid = box.layout()
+            assert isinstance(grid, QGridLayout)
+            for n, i in enumerate(ids):
+                if i not in self._cards:
+                    self._cards[i] = self._make(i)
+                card = self._cards[i]
+                grid.addWidget(card, n // CARDS_ACROSS, n % CARDS_ACROSS)
+                # A new card, or one left out last time; show() on one
+                # already shown would still cost.
+                if card.isHidden():
+                    card.show()
+            self._column.addWidget(box)
+            if box.isHidden():
+                box.show()
 
 
 class FlowLayout(QLayout):

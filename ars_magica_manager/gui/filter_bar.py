@@ -97,6 +97,8 @@ class FilterBar(QWidget):
         self._chips: dict[Facet, list[tuple[str, str]]] = {}
         #: The facets hidden, offering one value or none (Facet.shows).
         self._hidden: set[str] = set()
+        #: The filters a page's own rule keeps off the bar (withhold).
+        self._withheld: set[str] = set()
         #: The filters, in the declaration's order: each control at its
         #: whole width, the row going on to a second line where they don't
         #: fit (a large font, a narrow picker) rather than cut one to "A…"
@@ -182,7 +184,7 @@ class FilterBar(QWidget):
         """Show `each` only while it offers a choice (Facet.shows); hidden,
         it wants any."""
         shown = each.shows([value for _words, value in values])
-        self.controls[each.name].setVisible(shown)
+        self.controls[each.name].setVisible(shown and each.name not in self._withheld)
         if shown:
             self._hidden.discard(each.name)
         else:
@@ -191,7 +193,33 @@ class FilterBar(QWidget):
 
     def _show_clear(self) -> None:
         """Clear filters only while some filter is on show."""
-        self.clear.setVisible(any(f.name not in self._hidden for f in self.filters))
+        self.clear.setVisible(
+            any(f.name not in self._hidden | self._withheld for f in self.filters)
+        )
+
+    def withhold(self, name: str, held: bool) -> None:
+        """Keep the facet `name` off the bar while `held` (a page's own
+        rule: the Bestiary's Form while Realm is Mundane), wanting any; or
+        put it back, at any, once it isn't. Lists nothing again: the rule
+        runs as the list is drawn."""
+        if held == (name in self._withheld):
+            return
+        control = self.controls[name]
+        if held:
+            self._withheld.add(name)
+            self._chosen[name] = None
+            if isinstance(control, QComboBox):
+                control.blockSignals(True)
+                control.setCurrentIndex(0)
+                control.setToolTip(control.currentText())
+                control.blockSignals(False)
+            else:
+                each = next(f for f in self._chips if f.name == name)
+                self._light_chips(each)
+        else:
+            self._withheld.discard(name)
+        control.setVisible(not held and name not in self._hidden)
+        self._show_clear()
 
     def _draw_chips(self, each: Facet, values: list[tuple[str, str]]) -> None:
         holder: QWidget = self.controls[each.name]
@@ -293,8 +321,12 @@ class FilterBar(QWidget):
     def choose(self, chosen: dict[str, Any]) -> None:
         """Set each filter to what `chosen` wants (a page list's kept
         filters, or a picker's remembered ones, read back), the list
-        redrawn once; a hidden facet stays at any."""
+        redrawn once; a hidden facet stays at any. A withheld one is put
+        back first, as `chosen` may free it (a Realm other than Mundane
+        with a Form): the page's rule withholds it again if not."""
         changed, self._changed = self._changed, lambda: None
+        for name in list(self._withheld):
+            self.withhold(name, False)
         for each in self.filters:
             if each.name in self._hidden:
                 continue
@@ -365,6 +397,7 @@ def page_list_bar(
     beside: Sequence[QWidget] = (),
     saga_id: str | None = None,
     everything: Callable[[], Sequence[Choice]] | None = None,
+    rule: Callable[[FilterBar], None] | None = None,
 ) -> FilterBar:
     """The filter bar over a page list (page_lists), built from its
     declaration as a picker's is: whenever the search or a filter changes,
@@ -380,7 +413,10 @@ def page_list_bar(
     (the Region's, whose Edit and Delete act on the rows shown): the bar
     starts from the filters and words chosen there (page_lists.chosen), so
     the page drawn again after a save keeps them, and tells the core of
-    each change first (page_lists.choose)."""
+    each change first (page_lists.choose). `rule`, a page's own rule
+    between its filters (the Bestiary's: bestiary_filter.rule), runs on
+    the bar first whenever a filter changes, before anything is kept or
+    listed."""
     start, typed = pls.starting(page, saga_id, everything or listed)
     # What the bar wanted last; None until `choose(start)` sets it, which
     # writes nothing even where the bar can't take what was kept (a
@@ -388,6 +424,8 @@ def page_list_bar(
     had: list[dict[str, Any] | None] = [None]
 
     def changed() -> None:
+        if rule is not None:
+            rule(bar)
         now = bar.wanted()
         kept = bar.waits.kept(now, bar.shown())
         if had[0] is not None and now != had[0]:
