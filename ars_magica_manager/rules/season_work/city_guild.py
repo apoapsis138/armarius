@@ -436,7 +436,7 @@ def _wondrous_problems(saga: Saga, character: Character, plan: SeasonPlan) -> li
         ]
     if (
         TOUCHED_BY_REALM not in held
-        and (plan.characteristic or "dexterity") not in FARRIER_CHARACTERISTICS
+        and (plan.characteristic or "dexterity").lower() not in FARRIER_CHARACTERISTICS
     ):
         return [
             "A Mythic Farrier's Craft Total is Intelligence or Dexterity + "

@@ -30,7 +30,9 @@ import random
 from dataclasses import dataclass, field
 
 from ..models import Aging, Character, Saga
+from ..models.character import MAX_DECREPITUDE
 from . import animal_aging, dice, effects, sites
+from . import xp as xp_rules
 from .scores import sources
 
 SOURCE = (
@@ -38,8 +40,11 @@ SOURCE = (
 )
 
 START_AGE = 35
-#: Decrepitude scores and the points each needs.
-DECREPITUDE_POINTS: tuple[int, ...] = (0, 5, 15, 30, 50, 75)
+#: Decrepitude scores and the points each needs: an Ability's (DE p. 392,
+#: totals DE p. 375), up to the highest the app keeps.
+DECREPITUDE_POINTS: tuple[int, ...] = tuple(
+    xp_rules.ability_xp(score) for score in range(MAX_DECREPITUDE + 1)
+)
 CHARACTERISTICS = (
     "intelligence",
     "perception",
@@ -75,15 +80,13 @@ TERMINAL = "Terminal illness (only CrCo 40 saves)"
 
 
 def decrepitude_score(points: int) -> int:
-    return max(i for i, need in enumerate(DECREPITUDE_POINTS) if points >= need)
+    return max(
+        (i for i, need in enumerate(DECREPITUDE_POINTS) if points >= need), default=0
+    )
 
 
 def points_for_score(score: int) -> int:
-    return DECREPITUDE_POINTS[max(0, min(score, 5))]
-
-
-#: The highest Decrepitude: bedridden and dying (DE p. 392).
-MAX_DECREPITUDE = len(DECREPITUDE_POINTS) - 1
+    return DECREPITUDE_POINTS[max(0, min(score, MAX_DECREPITUDE))]
 
 
 def decrepitude_problem(score: int) -> str | None:
