@@ -34,12 +34,12 @@ def score_from_xp(xp: int, factor: int) -> int:
     cost is no more than `xp`), worked out at once for any total.
 
     Score s costs factor * s(s+1)/2, so s is the highest with
-    s(s+1) <= m, m being 2 * xp // factor; that holds exactly when
-    2s+1 <= isqrt(4m+1)."""
+    s(s+1) <= m, m being 2 * xp // factor (a whole number even when xp
+    isn't); that holds exactly when 2s+1 <= isqrt(4m+1)."""
     if xp <= 0:
         return 0
-    most = 2 * xp // factor
-    return (math.isqrt(4 * most + 1) - 1) // 2
+    m = int(2 * xp // factor)
+    return (math.isqrt(4 * m + 1) - 1) // 2
 
 
 def art_xp(score: int) -> int:

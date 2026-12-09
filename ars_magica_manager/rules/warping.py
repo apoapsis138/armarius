@@ -99,10 +99,11 @@ TWILIGHT_TIME: tuple[tuple[str, int], ...] = (
 
 
 def points_for(score: int) -> int:
-    return xp_rules.ability_xp(score)
+    return 5 * score * (score + 1) // 2
 
 
 def score_for(points: int) -> int:
+    """The Warping Score `points` buy: Warping rises as an Ability does."""
     return xp_rules.score_from_xp(points, xp_rules.ABILITY_FACTOR)
 
 
