@@ -126,5 +126,5 @@ class Alchemy:
                 d[key] = _whole(d[key], f"The alchemy's {key}")
         if d.get("immortal_age") is not None:
             d["immortal_age"] = _whole(d["immortal_age"], "The alchemy's immortal_age")
-        d["elixir_active"] = bool(d.get("elixir_active"))
+        d["elixir_active"] = d.get("elixir_active") or False
         return cls(**d)

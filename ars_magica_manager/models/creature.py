@@ -13,6 +13,7 @@ from .common import (
     Realm,
     Season,
     Secret,
+    is_whole,
     known_fields,
     move_secrets,
 )
@@ -207,6 +208,12 @@ class Creature:
         d["vis"] = [BodyVis(**known_fields(BodyVis, v)) for v in d.get("vis", [])]
         d["links"] = [Link(**known_fields(Link, x)) for x in d.get("links", [])]
         read_standing(d)
-        # An old save's Confidence Points below none load as none (DE p. 29).
-        d["confidence_points"] = max(0, d.get("confidence_points") or 0)
+        # An old save's Confidence Points (DE p. 29) and Warping Score below
+        # none, or Confidence Points saved as nothing, load as none; another
+        # kind is left for the shape check.
+        if "confidence_points" in d and d["confidence_points"] is None:
+            d["confidence_points"] = 0
+        for key in ("confidence_points", "warping_score"):
+            if is_whole(d.get(key)):
+                d[key] = max(0, d[key])
         return cls(**d)

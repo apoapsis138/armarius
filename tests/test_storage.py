@@ -148,7 +148,12 @@ def _sample_saga() -> Saga:
                     player="Alex", birth_name="Leandro of Bonisagus", year_born=1180
                 ),
                 description=Description(height=1.8, handedness="left"),
-                aging=Aging(decrepitude=1, warping_score=2, warping_points=5),
+                aging=Aging(
+                    decrepitude=1,
+                    decrepitude_points=5,
+                    warping_score=2,
+                    warping_points=5,
+                ),
                 wounds=Wounds(light=1, medium=0, heavy=0),
                 fatigue_level="winded",
                 personality_traits=[ScoredTrait(name="Curious", score=3)],

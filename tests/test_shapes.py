@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import asdict, dataclass, field
-from typing import NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 import pytest
 from support import everything_saga
@@ -229,4 +229,35 @@ def test_a_key_left_out_that_must_be_there_is_named():
     del body["total"]
 
     assert shapes.why_not_fits(body, _Body) == "total: missing"
+
+
+# -- a value of the wrong kind, when building fails --
+
+
+@dataclass
+class _Stop:
+    year: int
+    kind: Literal["inn", "ford"] = "inn"
+
+
+@dataclass
+class _Road:
+    name: str
+    stops: list[_Stop] = field(default_factory=list)
+    note: str | None = None
+
+
+def test_a_wrong_kind_names_the_field_building_choked_on():
+    found = shapes.wrong_kind({"name": "Via", "stops": [{"year": "1220"}]}, _Road)
+
+    assert str(found) == "stops[0].year: expected int, not str"
+
+
+def test_a_wrong_kind_leaves_alone_what_building_or_the_shape_check_settles():
+    # Nothing saved, a word outside its set and a sound record: no wrong kind.
+    sound = {"name": "Via", "note": None, "stops": [{"year": 1220, "kind": "bridge"}]}
+    assert shapes.wrong_kind(sound, _Road) is None
+    assert str(shapes.wrong_kind({"stops": [{"kind": 3}]}, _Road)) == (
+        "stops[0].kind: expected str, not int"
+    )
     assert shapes.why_not_fits([], _Body) == "expected a record"

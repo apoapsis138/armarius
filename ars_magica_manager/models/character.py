@@ -21,6 +21,7 @@ from .common import (
     Season,
     Secret,
     experimental_effects,
+    is_whole,
     known_fields,
     move_secrets,
 )
@@ -132,8 +133,9 @@ class Background:
                 d["player_ids"] = [one]
         background = cls(**known_fields(cls, d))
         # An old save's negative Confidence Points: there are none to spend
-        # (DE p. 29).
-        background.confidence_points = max(0, background.confidence_points)
+        # (DE p. 29). Another kind is left for the shape check.
+        if is_whole(background.confidence_points):
+            background.confidence_points = max(0, background.confidence_points)
         return background
 
 
@@ -212,42 +214,50 @@ class Aging:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Aging:
+        # Each step below acts only on whole numbers: another kind is left
+        # for the shape check to refuse by its field.
         aging = cls(**known_fields(cls, data))
         aging.longevity_effects = experimental_effects(aging.longevity_effects)
-        aging.warping_realms = _realm_counts(aging.warping_realms)
-        if aging.longevity_modifier < 0:
+        if is_whole(aging.longevity_modifier) and aging.longevity_modifier < 0:
             # The Levant pack once stored the ritual's bonus negated: it is
             # always a bonus, taken off the aging roll.
             aging.longevity_modifier = -aging.longevity_modifier
-        if aging.decrepitude and "decrepitude_points" not in data:
-            # A typed Decrepitude score: the points that give it.
-            thresholds = (0, 5, 15, 30, 50, 75)
-            aging.decrepitude_points = thresholds[max(0, min(aging.decrepitude, 5))]
+        _clamp_decrepitude(aging)
+        aging.aging_points = {
+            name: max(0, points) if is_whole(points) else points
+            for name, points in aging.aging_points.items()
+        }
         # An old save out of range, typed before the forms refused it:
-        # Decrepitude 0 to 5 (DE p. 392), and Warping re-stored from its
-        # total, every point kept, as an Ability's xp (DE p. 389).
-        aging.decrepitude = max(0, min(aging.decrepitude, 5))
-        total = max(0, xp_rules.ability_xp(aging.warping_score) + aging.warping_points)
-        aging.warping_score = xp_rules.score_from_xp(total, xp_rules.ABILITY_FACTOR)
-        aging.warping_points = total - xp_rules.ability_xp(aging.warping_score)
+        # Warping re-stored from its total, every point kept, as an
+        # Ability's xp (DE p. 389).
+        if is_whole(aging.warping_score) and is_whole(aging.warping_points):
+            total = max(
+                0, xp_rules.ability_xp(aging.warping_score) + aging.warping_points
+            )
+            aging.warping_score = xp_rules.score_from_xp(total, xp_rules.ABILITY_FACTOR)
+            aging.warping_points = total - xp_rules.ability_xp(aging.warping_score)
         return aging
 
 
-def _realm_counts(data: object) -> dict[str, int]:
-    """A saved Warping-by-realm count, checked: each realm's name and a
-    whole number of points."""
-    if not isinstance(data, dict):
-        raise ValueError(f"Warping by realm must be a mapping, not {data!r}")
-    found: dict[str, int] = {}
-    for realm, points in data.items():
-        if not isinstance(realm, str) or isinstance(points, bool):
-            raise ValueError(f"Bad Warping by realm entry {realm!r}: {points!r}")
-        if not isinstance(points, int):
-            raise ValueError(
-                f"Warping Points from {realm} must be a number: {points!r}"
-            )
-        found[realm] = points
-    return found
+#: The highest Decrepitude score the app keeps: 5, a dying character's
+#: (DE p. 392). rules.aging's points table follows it.
+MAX_DECREPITUDE: Final = 5
+
+
+def _clamp_decrepitude(aging: Aging) -> None:
+    """An old save's Decrepitude, inside the rules: it rises from its points
+    as an Ability does (DE p. 392, totals DE p. 375), up to
+    MAX_DECREPITUDE. Neither is below none, the points are at least the
+    Score's (a Score typed before points were kept, or out of step), and
+    the Score is the one its points give."""
+    if not (is_whole(aging.decrepitude) and is_whole(aging.decrepitude_points)):
+        return
+    score = min(max(0, aging.decrepitude), MAX_DECREPITUDE)
+    points = max(xp_rules.ability_xp(score), aging.decrepitude_points)
+    aging.decrepitude_points = points
+    aging.decrepitude = min(
+        xp_rules.score_from_xp(points, xp_rules.ABILITY_FACTOR), MAX_DECREPITUDE
+    )
 
 
 #: A wound's severities, least first; "incapacitating" is the
@@ -365,9 +375,13 @@ class Wounds:
         d = dict(data)
         d["states"] = [WoundState.from_dict(s) for s in d.get("states") or []]
         for key in ("bruises", "spent_bruises"):
-            d[key] = {k: int(v) for k, v in (d.get(key) or {}).items() if int(v) > 0}
+            # A severity with none left is dropped; a count of the wrong
+            # kind is kept, for the shape check to refuse.
+            d[key] = {
+                k: v for k, v in (d.get(key) or {}).items() if not is_whole(v) or v > 0
+            }
         d["diseases"] = [Disease.from_dict(x) for x in d.get("diseases") or []]
-        d["conditions"] = [str(x) for x in d.get("conditions") or []]
+        d["conditions"] = list(d.get("conditions") or [])
         return cls(**known_fields(cls, d))
 
     def with_counts(self, **counts: Any) -> Wounds:
@@ -1113,17 +1127,6 @@ class LabTextAccess:
     via: str = ""
 
 
-def _interests_off(data: dict[str, Any]) -> list[str]:
-    """A saved character's turned-off interests, checked as they load."""
-    off = data.get("interests_off") or []
-    if not isinstance(off, list) or not all(isinstance(x, str) for x in off):
-        raise ValueError(
-            f"{data.get('name') or 'A character'}: interests_off must be a list "
-            "of interest names."
-        )
-    return list(off)
-
-
 @dataclass
 class Character:
     id: str
@@ -1391,7 +1394,7 @@ class Character:
         read_standing(d)
         d.update(
             links=[Link(**known_fields(Link, x)) for x in d.get("links", [])],
-            interests_off=_interests_off(d),
+            interests_off=list(d.get("interests_off") or []),
             goals=[
                 PlayerGoal(**known_fields(PlayerGoal, g)) for g in d.get("goals") or []
             ],
@@ -1404,12 +1407,6 @@ class Character:
         if d.get("alchemy") is not None:
             d["alchemy"] = Alchemy.from_dict(d["alchemy"])
         d["stay"] = GuestStay.from_dict(d["stay"]) if d.get("stay") else None
-        might = d.get("magic_might", 0)
-        if isinstance(might, bool) or not isinstance(might, int):
-            raise ValueError(
-                f"{data.get('name', 'A character')}'s Magic Might {might!r} isn't "
-                "a whole number."
-            )
         d["ordeals"] = [Ordeal.from_dict(o) for o in d.get("ordeals", [])]
         d["stirpes"] = [Stirps.from_dict(s) for s in d.get("stirpes") or []]
         d["refused_vendettas"] = [
@@ -1432,8 +1429,8 @@ class Character:
         d["lab_text_access"] = {
             # In older saves an author's entry was just the level.
             author: (
-                LabTextAccess(level=int(entry))
-                if isinstance(entry, int)
+                LabTextAccess(level=entry)
+                if is_whole(entry)
                 else LabTextAccess(**known_fields(LabTextAccess, entry))
             )
             for author, entry in (d.get("lab_text_access") or {}).items()
@@ -1445,12 +1442,18 @@ class Character:
 
 def _clamped(character: Character) -> Character:
     """An old save's values outside their rules, brought inside them."""
+    # Each acts only on a whole number: another kind is left for the shape
+    # check to refuse by its field.
     # Long-term Fatigue is among the levels lost (DE pp. 403-404).
-    if character.fatigue_level in FATIGUE_LEVELS:
+    if character.fatigue_level in FATIGUE_LEVELS and is_whole(
+        character.long_term_fatigue
+    ):
         lost = FATIGUE_LEVELS.index(character.fatigue_level)
         character.long_term_fatigue = max(0, min(character.long_term_fatigue, lost))
     # Vis below none loads as none: no stock holds less.
-    character.raw_vis = {art: max(0, n) for art, n in character.raw_vis.items()}
+    character.raw_vis = {
+        art: max(0, n) if is_whole(n) else n for art, n in character.raw_vis.items()
+    }
     return character
 
 

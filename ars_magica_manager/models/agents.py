@@ -51,7 +51,7 @@ class Agent:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Agent:
         d = dict(data)
-        d["modifiers"] = [str(m) for m in d.get("modifiers") or []]
+        d["modifiers"] = list(d.get("modifiers") or [])
         for key in ("bond", "bond_xp"):
             value = d.get(key, 0)
             if not isinstance(value, int):

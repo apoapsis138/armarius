@@ -12,7 +12,7 @@ fields, chosen from the core's searchable list.
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import Any, get_args
 
 from .. import book_holds, book_kinds, catalog, seasons, seat, sourcebooks, teaching
 from .. import books as bk
@@ -35,6 +35,7 @@ from ..models import (
     XpAllocation,
     is_season,
 )
+from ..models.definitions import CharacteristicKey
 from ..rules import activities as season_rules
 from ..rules import (
     apprentice_seasons,
@@ -355,16 +356,7 @@ _LP_ACTIVITIES = (
 )
 
 
-_CHARACTERISTICS = (
-    "intelligence",
-    "perception",
-    "strength",
-    "stamina",
-    "presence",
-    "communication",
-    "dexterity",
-    "quickness",
-)
+_CHARACTERISTICS: tuple[str, ...] = get_args(CharacteristicKey)
 
 
 _THEMES = (

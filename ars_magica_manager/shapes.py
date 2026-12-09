@@ -501,6 +501,81 @@ def _raw(value: object, plan: _Plan, strict: bool, plain_ids: bool) -> None:
         raise _Refused("expected a single value")
 
 
+def wrong_kind(data: object, cls: type) -> ValueError | None:
+    """The first value in `data`, saved record `cls`, of the wrong kind for
+    its field (text where a number goes, a number where text goes), as a
+    ValueError naming the field; None if there is none. Asked when building
+    the record failed, so the refusal names the field and not the building:
+    a wrong kind found here is the likeliest cause. A value of an older
+    kind still read (LEGACY), a missing value and a word outside its set
+    are left to the building and the shape check."""
+    try:
+        _kinds_record(data, cls)
+    except _Refused as refused:
+        return _named(refused)
+    return None
+
+
+def _kinds_record(data: object, cls: type) -> None:
+    if not isinstance(data, dict):
+        return
+    for name, plan in _record(cls):
+        value = data.get(name)
+        if value is None or isinstance(value, _legacy(cls, name)):
+            continue
+        try:
+            _kinds(value, plan)
+        except _Refused as refused:
+            refused.parts.append(name)
+            raise
+
+
+def _kinds(value: object, plan: _Plan) -> None:
+    kind = plan.kind
+    if value is None or kind == ANY:
+        return
+    if kind == RECORD:
+        _kinds_record(value, plan.cls)
+    elif kind == SEQUENCE and isinstance(value, list):
+        sized = plan.cls[1]
+        for index, entry in enumerate(value):
+            if sized and index >= len(plan.inner):
+                break
+            try:
+                _kinds(entry, plan.inner[index] if sized else plan.inner[0])
+            except _Refused as refused:
+                refused.parts.append(_item(entry, index))
+                raise
+    elif kind in (MAPPING, TYPED) and isinstance(value, dict):
+        plans = _typed(plan) if kind == TYPED else None
+        for key, entry in value.items():
+            inner = plans.get(key) if plans is not None else plan.inner[1]
+            if inner is None:
+                continue
+            try:
+                _kinds(entry, inner)
+            except _Refused as refused:
+                refused.parts.append(f"[{key}]")
+                raise
+    elif kind == UNION:
+        refusals: list[_Refused] = []
+        for arm in plan.inner:
+            try:
+                _kinds(value, arm)
+            except _Refused as refused:
+                refusals.append(refused)
+            else:
+                return
+        raise refusals[0]
+    elif kind == LITERAL:
+        if not any(type(value) is type(word) for word in plan.values):
+            raise _Refused(
+                f"expected {type(plan.values[0]).__name__}, not {type(value).__name__}"
+            )
+    elif kind in (BOOL, INT, FLOAT) or (kind == OTHER and plan.cls is str):
+        _built(value, plan)
+
+
 # -- a number typed or saved ---------------------------------------------------
 
 

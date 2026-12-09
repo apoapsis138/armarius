@@ -1,0 +1,1 @@
+**A damaged saga file or a seat's change is refused by the field at fault.** Words where a number belongs, or a number where words belong, are named instead of stopping the open. A season's Characteristic that isn't one of the eight is cleared on opening. Old saves with negative Decrepitude, Aging Points or Warping open at zero.
