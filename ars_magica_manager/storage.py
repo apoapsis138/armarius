@@ -196,6 +196,8 @@ def reload_into(saga: Saga) -> list[tuple[str, str]] | None:
     seen = _last_seen.get(str(path))
     try:
         text = _read_text(path)
+    except OSError:
+        return None  # A refresh can try again on the next tick.
     except ValueError as problem:
         raise ValueError(f"the saga file can't be read ({problem})") from problem
     if text is None or (seen is not None and seen[0] == text):
@@ -255,10 +257,10 @@ def _is_records(value: object) -> bool:
 
 def _read_text(path: Path) -> str | None:
     """The saga file's text, read within limits (incoming.py: ValueError if
-    it is too big, or isn't text), or None when it can't be read."""
+    it is too big, or isn't text), or None when the file is missing."""
     try:
         return incoming.read_text(path)
-    except OSError:
+    except FileNotFoundError:
         return None
 
 
@@ -482,9 +484,8 @@ def as_opened(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def not_saved_note(problem: Exception) -> str:
-    """What to tell the storyguide when save_saga refused a saga that
-    couldn't be opened again (ValueError naming the field)."""
-    return f"Not saved: {problem}. The file is unchanged."
+    """What to tell the storyguide when save_saga left the file unchanged."""
+    return f"Not saved: {str(problem).removesuffix('.')}. The file is unchanged."
 
 
 def unreadable_note(saga_id: str, problem: Exception) -> str:

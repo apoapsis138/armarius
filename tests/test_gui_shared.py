@@ -14,7 +14,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication, QDialog
 
-from ars_magica_manager import players, storage
+from ars_magica_manager import files, players, storage
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Character, Saga
@@ -59,6 +59,32 @@ def test_another_copys_save_is_picked_up_with_a_note() -> None:
     assert saga.characters[0].name == "Leandro the Bold"
     assert main.note.isVisible()
     assert main.note.text() == "Anna changed Leandro the Bold; reloaded."
+
+
+@pytest.mark.usefixtures("app")
+def test_a_busy_save_leaves_the_page_and_keeps_the_edit_for_retry(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    main, saga = _window()
+    page = main.page()
+    saga.characters[0].covenant_id = "cov1"
+    path = storage.saga_path(saga.id)
+    monkeypatch.setattr(files, "LOCK_WAIT", 0)
+    with files.held_lock(path.with_name(f".{saga.id}.lock")):
+        main.save_saga()
+        _saved_elsewhere(saga.id, "Leandro the Bold")
+
+    main.shared_tick()
+    assert main.page() is page
+    assert main.note.isVisible()
+    assert main.note.text() == (
+        "Not saved: the saga is busy in another copy of the app. "
+        "Try again in a moment. The file is unchanged."
+    )
+    assert saga.characters[0].covenant_id == "cov1"
+    main.save_saga()
+    saved = storage.load_saga(saga.id).characters[0]
+    assert (saved.name, saved.covenant_id) == ("Leandro the Bold", "cov1")
 
 
 @pytest.mark.usefixtures("app")

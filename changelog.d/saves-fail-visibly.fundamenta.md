@@ -1,0 +1,1 @@
+**Fixed saves in a shared saga.** Saving could overwrite another copy's changes if the saga file was briefly unreadable or the other copy took too long to save. Armarius now tells you when the save failed so you can try again.
