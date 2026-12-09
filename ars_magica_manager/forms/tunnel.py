@@ -24,7 +24,7 @@ from ..rules import casting, dice, penetration
 from ..rules import hermetic_projects as hp
 from ..rules.breakdown import Breakdown
 from ..rules.realms import home_aura_kind, present_aura
-from ..rules.scores import ability_score, score_words
+from ..rules.scores import ability_words
 
 OPEN_TUNNEL = "Open a Tunnel"
 HELP_ID = "open-tunnel"
@@ -171,7 +171,7 @@ def _bonus(saga: Saga, magus: Character, values: dict[str, Any]) -> tuple[int, s
     found = penetration.penetration_bonus(
         magus, arcane_connection=lasts, sympathies=sympathies, target=target
     )
-    score = score_words(*ability_score(magus, "Penetration"))
+    score = ability_words(magus, "Penetration")
     multiplier = 1 + sum(int(line.multiplier or 0) for line in found.lines)
     words = (
         f"Penetration {score} x {multiplier}"

@@ -61,7 +61,7 @@ from .references import Fact
 from .rules import activities, confidence, dice, lab_seasons, realms, sites
 from .rules import hermetic_projects as hp
 from .rules import menagerie as mg
-from .rules.scores import ability_score, effective_ability, score_words
+from .rules.scores import ability_score, ability_words, effective_ability, score_words
 from .rules.season_work.definitive import (
     gift_penalty,
     kept_points,
@@ -157,11 +157,6 @@ def _staff_member(character: Character) -> str:
     if not sum(handling):
         return character.name
     return f"{character.name} (Animal Handling {score_words(*handling)})"
-
-
-def _score(character: Character, ability: str) -> str:
-    """The Ability as used, with any Puissant bonus: "3+2" (DE p. 105)."""
-    return score_words(*ability_score(character, ability))
 
 
 def reputation_text(saga: Saga, project: HermeticProject) -> str:
@@ -793,8 +788,8 @@ def _beast_label(beast: Beast, year: int) -> str:
 def _handler_label(character: Character) -> str:
     return escape(
         f"{character.name} (Animal Handling "
-        f"{_score(character, mg.ANIMAL_HANDLING)}, Magic Lore "
-        f"{_score(character, mg.MAGIC_LORE)})"
+        f"{ability_words(character, mg.ANIMAL_HANDLING)}, Magic Lore "
+        f"{ability_words(character, mg.MAGIC_LORE)})"
     )
 
 

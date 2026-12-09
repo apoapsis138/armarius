@@ -21,7 +21,7 @@ from ars_magica_manager.rules import creation_characteristics as cch
 from ars_magica_manager.rules import folk_witches as fw
 from ars_magica_manager.rules import hedge_casting as hc
 from ars_magica_manager.rules import tradition_seasons as ts
-from ars_magica_manager.rules.scores import ability_level
+from ars_magica_manager.rules.scores import learned_level
 from ars_magica_manager.rules.xp import ability_xp
 
 FOLK = "trad_folk_witches"
@@ -61,7 +61,7 @@ def test_taking_animal_healer_gives_animal_healing_at_1():
     _take(saga, witch, ANIMAL_HEALER)
     healing = next(a for a in witch.abilities if a.name == "Animal Healing")
     assert healing.category == "Supernatural"
-    assert ability_level(witch, "Animal Healing") == 1
+    assert learned_level(witch, "Animal Healing") == 1
 
 
 def test_removing_animal_healer_takes_animal_healing_back():
