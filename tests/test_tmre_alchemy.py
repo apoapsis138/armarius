@@ -281,10 +281,11 @@ def test_a_minor_digestion_adds_the_specialty_to_each_of_its_four_seasons():
         digestion = magus.alchemy.digestion if magus.alchemy else None
         assert digestion is not None
         seasons.set_plan(saga, _plan(saga, days_away=away))
-        _advance(saga)
+        done = _advance(saga)
         totals.append(digestion.totals[-1])
-    # 20 + 1 specialty; the 12 days cost 14.
+    # 20 + 1 specialty; the 12 days cost 14, and the lowest gives the yield.
     assert totals == [21, 7, 21, 21]
+    assert any(line.result.startswith("Lab Total 7:") for line in done.record.lines)
 
 
 @pytest.mark.parametrize(
@@ -292,6 +293,9 @@ def test_a_minor_digestion_adds_the_specialty_to_each_of_its_four_seasons():
     [
         ("Creo", True, 21),
         ("vim", True, 21),
+        # Named in more words, as a creation spell's specialty is read.
+        ("Creo spells", True, 21),
+        ("inventing spells", True, 20),
         ("Creo", False, 20),
         # A specialty in the extracted Form doesn't count, nor any other.
         ("Ignem", True, 20),
@@ -307,6 +311,23 @@ def test_a_digestion_counts_only_a_creo_or_vim_specialty(
         saga, magus, digestion, saga.current_season, saga.current_year, 0
     )
     assert work is not None and work.lab_total.total == total
+
+
+@pytest.mark.parametrize(("art", "bonus"), [("Vim", 1), ("Ignem", 0)])
+def test_a_form_below_vim_still_counts_only_creo_or_vim(art: str, bonus: int):
+    saga = _saga(alchemy.PHILOSOPHIC_MAJOR)
+    magus = _specialty(saga, art)
+    magus.arts["vim"] = ArtScore(xp=art_xp(15))
+    magus.arts["ignem"] = ArtScore(xp=art_xp(4))
+    totals = []
+    for ticked in (False, True):
+        digestion = Digestion(lab_id="lab", form="Ignem", theory_specialty=ticked)
+        _found, work = lab_seasons.digestion_season(
+            saga, magus, digestion, saga.current_season, saga.current_year, 0
+        )
+        assert work is not None
+        totals.append(work.lab_total.total)
+    assert totals[1] - totals[0] == bonus
 
 
 def test_a_digestion_saved_before_the_tick_reads_it_as_unticked():

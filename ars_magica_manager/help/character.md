@@ -1538,9 +1538,9 @@ Planning chapter, settles one starting this season.
   open, and opening the rest costs its normal capacity (p. 41 offers
   both).
 - **Magic Theory (Creo)** or **(Vim)**: offered when their Magic Theory
-  Specialty is one of those Arts. Ticked, it adds 1 to each season's Lab
-  Total (DE pp. 158, 168). A specialty in the Form of a Form's vis doesn't
-  count.
+  Specialty names one of those Arts. Ticked, it adds 1 to the Lab Total of
+  each season in which the specialty still does (DE pp. 158, 168). A
+  specialty in the Form of a Form's vis doesn't count.
 
 Each season it runs, its Lab Total is their alchemical Creo Vim total in
 their laboratory's Magic aura, less their days away from the laboratory. A
