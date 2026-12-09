@@ -1,10 +1,90 @@
 import os
 import time
+from contextlib import ExitStack
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from ars_magica_manager import files
+
+
+def test_an_expired_holder_cannot_remove_its_successors_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lock = tmp_path / ".saga.lock"
+    with ExitStack() as successor:
+        with files.held_lock(lock):
+            expired = lock.stat().st_mtime + 31
+            monkeypatch.setattr(
+                files,
+                "time",
+                SimpleNamespace(
+                    time=lambda: expired, monotonic=lambda: 0, sleep=lambda _: None
+                ),
+            )
+            successor.enter_context(files.held_lock(lock))
+        assert lock.exists()
+    assert not lock.exists()
+
+
+def test_a_waiter_rechecks_a_stale_lock_after_another_waiter_replaces_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lock = tmp_path / ".saga.lock"
+    lock.write_bytes(b"")
+    started = time.time()
+    expired = started - 31
+    os.utime(lock, (expired, expired))
+    real_stat = Path.stat
+    elapsed = 0.0
+
+    def sleep(seconds: float) -> None:
+        nonlocal elapsed
+        elapsed += seconds
+
+    monkeypatch.setattr(
+        files,
+        "time",
+        SimpleNamespace(
+            time=lambda: started + elapsed, monotonic=lambda: elapsed, sleep=sleep
+        ),
+    )
+    with ExitStack() as successor:
+
+        def stat_then_take_over(self: Path, **kwargs: bool) -> os.stat_result:
+            observed = real_stat(self, **kwargs)
+            if self == lock:
+                monkeypatch.setattr(Path, "stat", real_stat)
+                successor.enter_context(files.held_lock(lock))
+            return observed
+
+        monkeypatch.setattr(Path, "stat", stat_then_take_over)
+        with (
+            pytest.raises(TimeoutError, match="the saga is busy"),
+            files.held_lock(lock),
+        ):
+            pytest.fail("A second waiter acquired a live lock")
+        assert lock.exists()
+    assert not lock.exists()
+
+
+def test_a_failed_lock_token_write_allows_an_immediate_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    lock = tmp_path / ".saga.lock"
+
+    def refuse(fd: int, mode: str) -> None:
+        os.close(fd)
+        raise OSError("disk full")
+
+    with monkeypatch.context() as full:
+        full.setattr(os, "fdopen", refuse)
+        with pytest.raises(OSError, match="disk full"), files.held_lock(lock):
+            pytest.fail("A lock with no token was granted")
+    monkeypatch.setattr(files, "LOCK_WAIT", 0)
+    with files.held_lock(lock):
+        assert lock.exists()
 
 
 def test_write_atomic_replaces_the_file_and_leaves_no_temp_file(

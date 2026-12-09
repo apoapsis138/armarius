@@ -144,11 +144,10 @@ class LocalStore:
     remote = False
 
     def save(self, saga: Saga) -> Saved:
-        """Write the saga; one the shape check refuses isn't written, and
-        the result says so (`not_saved`)."""
+        """Write the saga or say why the file was left unchanged (`not_saved`)."""
         try:
             found = storage.save_saga(saga)
-        except ValueError as problem:
+        except (ValueError, OSError) as problem:
             return Saved([], [], storage.not_saved_note(problem))
         return Saved(found.conflicts, [])
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import sys
@@ -10,6 +11,12 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from uuid import uuid4
+
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
 
 #: How long held_lock waits for another program's turn to end, and after
 #: how long a lock is taken to be left over from a program that died
@@ -27,36 +34,90 @@ LOCK_REFUSED_WAIT = 1.0
 _WINDOWS = sys.platform == "win32"
 #: How long held_lock sleeps between tries.
 _LOCK_POLL = 0.02
+_log = logging.getLogger(__name__)
 
 
-def _made_or_taken_over(lock: Path, deadline: float) -> bool:
-    """Make `lock`, True once made. A lock that is left over (stale), or
-    still held when `deadline` has passed, is removed first, so the next try
-    makes it. PermissionError when the folder refuses either."""
+@contextmanager
+def _lock_changes(lock: Path, deadline: float) -> Iterator[None]:
+    """Serialize changes to lock files. Keep one guard file per folder so
+    all writers lock the same file. Closing the handle releases the OS lock."""
+    with lock.with_name(".lock-guard").open("ab") as guard:
+        while True:
+            try:
+                if sys.platform == "win32":
+                    guard.seek(0)
+                    msvcrt.locking(guard.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    fcntl.flock(guard.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError, PermissionError:
+                _wait_for_lock(deadline)
+        yield
+
+
+def _live(lock: Path) -> bool:
     try:
-        os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-        return True
-    except FileExistsError:
-        try:
-            stale = time.time() - lock.stat().st_mtime > LOCK_STALE
-        except OSError:
-            return False  # let go as we looked: the next try may make it
-        if stale or time.monotonic() > deadline:
-            lock.unlink(missing_ok=True)
+        return time.time() - lock.stat().st_mtime < LOCK_STALE
+    except FileNotFoundError:
         return False
+
+
+def _made_or_taken_over(lock: Path, token: bytes, deadline: float) -> bool:
+    """Make `lock` if absent, or take over an expired lock."""
+    if _live(lock):
+        return False
+    with _lock_changes(lock, deadline):
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            if _live(lock):
+                return False
+            lock.unlink(missing_ok=True)
+            # A copy using an older lock protocol may already have made one.
+            try:
+                fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            except FileExistsError:
+                return False
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(token)
+        except OSError:
+            lock.unlink(missing_ok=True)
+            raise
+    return True
+
+
+def _wait_for_lock(deadline: float) -> None:
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError(
+            "the saga is busy in another copy of the app. Try again in a moment."
+        )
+    time.sleep(min(_LOCK_POLL, remaining))
+
+
+def _release_lock(lock: Path, token: bytes) -> None:
+    with _lock_changes(lock, time.monotonic() + LOCK_WAIT):
+        try:
+            with lock.open("rb") as handle:
+                owner = handle.read(len(token) + 1)
+        except FileNotFoundError:
+            return
+        if owner == token:
+            lock.unlink(missing_ok=True)
 
 
 @contextmanager
 def held_lock(lock: Path) -> Iterator[None]:
-    """Hold the lock file `lock` (made, then removed): two copies of the app,
-    or the app and a process it started, never read-change-write the same
-    file at once."""
+    """Hold `lock` while changing a file. Give up on a live lock after
+    LOCK_WAIT, and allow takeover of a lock that reaches LOCK_STALE."""
     lock.parent.mkdir(parents=True, exist_ok=True)
+    token = uuid4().hex.encode("ascii")
     deadline = time.monotonic() + LOCK_WAIT
     refused_since: float | None = None
     while True:
         try:
-            if _made_or_taken_over(lock, deadline):
+            if _made_or_taken_over(lock, token, deadline):
                 break
             refused_since = None
         except PermissionError:
@@ -64,11 +125,15 @@ def held_lock(lock: Path) -> Iterator[None]:
             refused_since = now if refused_since is None else refused_since
             if not _WINDOWS or now - refused_since > LOCK_REFUSED_WAIT:
                 raise
-        time.sleep(_LOCK_POLL)
+        _wait_for_lock(deadline)
     try:
         yield
     finally:
-        lock.unlink(missing_ok=True)
+        try:
+            _release_lock(lock, token)
+        except OSError:
+            # The work may already be saved. The lock expires on its own.
+            _log.warning("Could not release lock %s", lock, exc_info=True)
 
 
 #: How often to retry the final rename when Windows refuses it because

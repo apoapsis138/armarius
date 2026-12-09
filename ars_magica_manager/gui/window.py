@@ -483,6 +483,8 @@ class MainWindow(QMainWindow):
     _switched_to: str | None = None
     #: A Scene changed and the Session's page is still to be drawn again.
     _scene_due = False
+    #: Local edits are kept in hand after a save refusal.
+    _local_save_failed = False
 
     @cached_property
     def _drafts(self) -> Drafts:
@@ -952,6 +954,7 @@ class MainWindow(QMainWindow):
         left in it on this computer; read as `player` (a Joined game's
         Player), or as its storyguide."""
         self.saga = saga
+        self._local_save_failed = False
         self.chronicle.opened(saga)
         self.player = player
         if viewing.troupe_style(saga) and seat.runs_the_saga(player):
@@ -1014,8 +1017,8 @@ class MainWindow(QMainWindow):
                 )
             return
         saved = self.store.save(saga)
+        self._local_save_failed = bool(saved.not_saved)
         if saved.not_saved:
-            # The shape check refused it (storage.save_saga): kept in hand.
             self.note.say(saved.not_saved, self.palette_)
 
     def refused(self, refused: list[str]) -> None:
@@ -1061,7 +1064,8 @@ class MainWindow(QMainWindow):
     def pick_up(self) -> None:
         """Bring in what another copy (or the host) saved, and say so."""
         saga = self.saga
-        if saga is None:
+        # Keep the pending edits in hand so the next save can merge them.
+        if saga is None or self._local_save_failed:
             return
         # Read before the refresh, which may change this saga in place.
         season_was = (saga.current_year, saga.current_season)
@@ -1908,6 +1912,8 @@ class MainWindow(QMainWindow):
             self.tell(outcome.title, outcome.why)
             return
         self.save_saga()
+        if self._local_save_failed:
+            return
         if isinstance(outcome, Then):
             # Kept and saved; the page is drawn again before the next step.
             self.redraw()

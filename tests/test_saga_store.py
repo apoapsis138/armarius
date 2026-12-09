@@ -3,10 +3,12 @@ read pictures from: a refused save is a result, what picking up another
 copy's save means is worded once, and a Joined game's pictures come from
 its host."""
 
+from types import SimpleNamespace
+
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import picture_files, storage
+from ars_magica_manager import files, picture_files, storage
 from ars_magica_manager.picture_files import HeldPictures
 from ars_magica_manager.saga_store import (
     LocalStore,
@@ -32,6 +34,40 @@ def test_a_save_the_shape_check_refuses_is_a_result_and_writes_nothing():
 
 def test_a_save_that_is_written_says_nothing_is_wrong():
     saga = everything_saga()
+    assert LocalStore().save(saga).not_saved == ""
+
+
+def test_a_busy_saga_is_left_unchanged_and_the_store_says_why(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    saga = everything_saga()
+    path = storage.save_saga(saga).path
+    before = path.read_bytes()
+    saga.description = "Another change"
+    lock = path.with_name(f".{saga.id}.lock")
+    with files.held_lock(lock):
+        started = lock.stat().st_mtime
+        elapsed = 0.0
+
+        def sleep(seconds: float) -> None:
+            nonlocal elapsed
+            elapsed += seconds
+
+        monkeypatch.setattr(
+            files,
+            "time",
+            SimpleNamespace(
+                time=lambda: started + elapsed, monotonic=lambda: elapsed, sleep=sleep
+            ),
+        )
+        saved = LocalStore().save(saga)
+        assert saved.not_saved == (
+            "Not saved: the saga is busy in another copy of the app. "
+            "Try again in a moment. The file is unchanged."
+        )
+        assert elapsed == 10
+        assert path.read_bytes() == before
+        assert lock.exists()
     assert LocalStore().save(saga).not_saved == ""
 
 

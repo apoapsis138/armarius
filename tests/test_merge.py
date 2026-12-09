@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import json
+import os
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
 
-from ars_magica_manager import files, storage
+from ars_magica_manager import storage
 from ars_magica_manager.merge import merge
 from ars_magica_manager.models import Book, Character, Saga
 
@@ -164,12 +167,43 @@ def test_one_copy_saving_alone_writes_exactly_its_saga():
     assert on_disk["books"] == []
 
 
+def test_a_read_refusal_leaves_the_other_copys_save_intact(
+    two_copies, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (gm, gm_saga), (ana, ana_saga) = two_copies
+    ana_saga.character("com1").name = "Banna the Bold"
+    with _copy(ana):
+        storage.save_saga(ana_saga)
+    path = storage.saga_path(ana_saga.id)
+    before = path.read_bytes()
+    gm_saga.character("mag1").name = "Corvinus of Bonisagus"
+    real_open = Path.open
+
+    def refuse_saga_read(self: Path, *args, **kwargs):
+        if self == path:
+            raise PermissionError("in use")
+        return real_open(self, *args, **kwargs)
+
+    with monkeypatch.context() as denied, _copy(gm):
+        denied.setattr(Path, "open", refuse_saga_read)
+        with pytest.raises(PermissionError, match="in use"):
+            storage.save_saga(gm_saga)
+    assert path.read_bytes() == before
+
+    with _copy(gm):
+        storage.save_saga(gm_saga)
+    on_disk = storage.load_saga(gm_saga.id)
+    assert on_disk.character("com1").name == "Banna the Bold"
+    assert on_disk.character("mag1").name == "Corvinus of Bonisagus"
+
+
 def test_a_lock_left_by_a_copy_that_died_is_taken_over(monkeypatch):
     lock = storage.sagas_dir() / ".dammerstein.lock"
     lock.parent.mkdir(parents=True, exist_ok=True)
     lock.write_text("")
-    monkeypatch.setattr(files, "LOCK_WAIT", 0.1)
-    storage.save_saga(_saga())  # waits briefly, then takes it over
+    expired = time.time() - 31
+    os.utime(lock, (expired, expired))
+    storage.save_saga(_saga())
     assert storage.load_saga("dammerstein").name == "Dammerstein"
     assert not lock.exists()
 
