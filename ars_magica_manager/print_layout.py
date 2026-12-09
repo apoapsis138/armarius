@@ -28,7 +28,13 @@ from typing import Any
 
 from . import cast_sheet, catalog, recap, scene_aura, viewing
 from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES, Art
-from .casting_text import halved_mark, halved_notes, known_spell_score
+from .casting_text import (
+    FOCUS_NOTE,
+    focus_mark,
+    halved_mark,
+    halved_notes,
+    known_spell_score,
+)
 from .markup import plural
 from .models import Character, Saga, ScoredTrait
 from .rules import combat, derived
@@ -1070,18 +1076,33 @@ def _spell_order(row: cs.SpellRow) -> tuple[int, int, str]:
     return (form, -(row.level or 0), row.name)
 
 
-def _casting_total(saga: Saga, character: Character, row: cs.SpellRow) -> str:
-    """A spell's own Casting Total before the die, as its details panel
-    gives it, with the mark when it is halved ("" for a spell the saga
-    can't find or one off the Hermetic Arts)."""
+def _spell_score(
+    saga: Saga, character: Character, row: cs.SpellRow
+) -> Breakdown | None:
+    """A spell's own Casting Score, as its details panel gives it (None
+    for a spell the saga can't find or one off the Hermetic Arts)."""
     if row.technique not in TECHNIQUES or row.form not in FORMS:
-        return ""
+        return None
     known = character.spells_known[row.index]
     spell = catalog.find_spell(saga, known.spell_id)
     if spell is None:
+        return None
+    return known_spell_score(saga, character, known, spell)
+
+
+def _casting_total(score: Breakdown | None) -> str:
+    """A spell's Casting Total before the die, with the mark when it is
+    halved and the one when it includes the Magical Focus ("" for none)."""
+    if score is None:
         return ""
-    score = known_spell_score(saga, character, known, spell)
-    return f"{int(score.total)}{halved_mark(score)}"
+    return f"{int(score.total)}{halved_mark(score)}{focus_mark(score)}"
+
+
+def _focus_notes(scores: Sequence[Breakdown | None]) -> list[Block]:
+    """The Magical Focus's footnote, when a total carries its mark."""
+    if not any(score is not None and focus_mark(score) for score in scores):
+        return []
+    return [Paragraph(FOCUS_NOTE, "italic", "small")]
 
 
 def _arts_level(row: cs.SpellRow) -> str:
@@ -1095,6 +1116,7 @@ def _spell_lines(saga: Saga, character: Character) -> list[Block]:
     rows = sorted(cs.spell_table(saga, character), key=_spell_order)
     if not rows:
         return []
+    scores = [_spell_score(saga, character, row) for row in rows]
     return [
         Heading("Spells", 2),
         Table(
@@ -1109,11 +1131,12 @@ def _spell_lines(saga: Saga, character: Character) -> list[Block]:
                     Cell(row.name, "bold"),
                     Cell(_arts_level(row)),
                     Cell(f"{row.range} / {row.duration} / {row.target}"),
-                    Cell(_casting_total(saga, character, row)),
+                    Cell(_casting_total(score)),
                 )
-                for row in rows
+                for row, score in zip(rows, scores, strict=True)
             ),
         ),
+        *_focus_notes(scores),
     ]
 
 
@@ -1126,12 +1149,15 @@ def _grimoire(saga: Saga, character: Character) -> list[Block]:
         return []
     blocks: list[Block] = [NewPage(), GrimoireTitle(character.name)]
     last = None
+    scores: list[Breakdown | None] = []
     for row in sorted(rows, key=_spell_order):
         if row.form != last:
             symbol = Symbol("art", row.form) if row.form in FORMS else None
             blocks.append(Heading(row.form or "Unknown", 2, symbol))
             last = row.form
-        total = _casting_total(saga, character, row)
+        score = _spell_score(saga, character, row)
+        scores.append(score)
+        total = _casting_total(score)
         casting = " · ".join(
             part
             for part in (
@@ -1151,7 +1177,7 @@ def _grimoire(saga: Saga, character: Character) -> list[Block]:
                 description,
             )
         )
-    return blocks
+    return blocks + _focus_notes(scores)
 
 
 def paragraphs(text: str, style: str = "") -> list[Block]:
