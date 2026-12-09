@@ -193,7 +193,8 @@ def fields(
             return {}
         aura, realm = scene_aura.aura_now(saga, magus)
         aim = _aim(saga, values, magus.id, [c.id for c in who])
-        return {"aura": aura, "aura_realm": realm, **aim}
+        # Whether a spell is within the Focus is each caster's own answer.
+        return {"aura": aura, "aura_realm": realm, "in_focus": False, **aim}
 
     def how_fills(values: dict[str, Any]) -> dict[str, Any]:
         return _aim(saga, values, values.get("caster") or "")
