@@ -172,7 +172,7 @@ class Petition:
                 raise ValueError(f"{name}: {key} must be a table of numbers.")
             _check_int(name, found, *found)
             d[key] = {str(k): v for k, v in found.items()}
-        d["argument_botches"] = [str(x) for x in d.get("argument_botches") or []]
+        d["argument_botches"] = list(d.get("argument_botches") or [])
         return cls(**known_fields(cls, d))
 
 

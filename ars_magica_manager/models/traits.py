@@ -16,6 +16,7 @@ from .common import (
     Modifier,
     Season,
     experimental_effects,
+    is_whole,
     known_fields,
     wound_sources_fit,
 )
@@ -448,7 +449,8 @@ class ScoredTrait:
         gain experience by the rules (DE p. 241; RoP: Faerie p. 103),
         whether or not their save says so."""
         trait = cls(**known_fields(cls, data))
-        if gains_xp_by_rule(trait):
+        # A name of another kind is left for the shape check to refuse.
+        if isinstance(trait.name, str) and gains_xp_by_rule(trait):
             trait.gains_xp = True
         return trait
 
@@ -495,6 +497,12 @@ def reputation_from_dict(data: dict[str, Any]) -> ScoredTrait:
     (before Good and Bad Academic Reputations were kept apart) becomes a
     bad one with that positive score."""
     found = ScoredTrait(**known_fields(ScoredTrait, data))
-    if found.score < 0 and is_academic_reputation(found):
+    # A score or name of another kind is left for the shape check to refuse.
+    if (
+        is_whole(found.score)
+        and found.score < 0
+        and isinstance(found.name, str)
+        and is_academic_reputation(found)
+    ):
         found.score, found.bad = -found.score, True
     return found

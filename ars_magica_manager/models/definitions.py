@@ -405,6 +405,20 @@ RollCharacteristic = Literal[
     "Quickness",
 ]
 ROLL_CHARACTERISTICS: tuple[RollCharacteristic, ...] = get_args(RollCharacteristic)
+#: The same eight as the sheet keeps them: Characteristics' own fields.
+CharacteristicKey = Literal[
+    "intelligence",
+    "perception",
+    "strength",
+    "stamina",
+    "presence",
+    "communication",
+    "dexterity",
+    "quickness",
+]
+#: A Characteristic a saved record names, by its name or its key, or ""
+#: for none: never another word, which the rules couldn't look up.
+NamedCharacteristic = RollCharacteristic | CharacteristicKey | Literal[""]
 
 
 @dataclass(frozen=True)

@@ -115,5 +115,5 @@ class Ship:
         aboard = d.get("aboard") or []
         if not isinstance(aboard, list):
             raise ValueError(f"Ship {name}: aboard must be a list of characters")
-        d["aboard"] = [str(who) for who in aboard]
+        d["aboard"] = list(aboard)
         return cls(**d)

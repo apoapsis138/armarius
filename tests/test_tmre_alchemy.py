@@ -9,7 +9,7 @@ from dataclasses import asdict
 import pytest
 from chronicle_support import Faces
 
-from ars_magica_manager import deeds, seasons
+from ars_magica_manager import deeds, seasons, storage
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Form
 from ars_magica_manager.enchanted_devices import capacity_text, device_info_text
@@ -565,8 +565,11 @@ def test_a_being_of_magic_round_trips_and_bad_might_is_refused():
     assert (
         Character.from_dict({"id": "m", "name": "N", "type": "magus"}).magic_might == 0
     )
-    with pytest.raises(ValueError, match="Magic Might"):
-        Character.from_dict({**asdict(magus), "magic_might": "lots"})
+    data = asdict(Saga(id="s", name="S", characters=[magus]))
+    data["characters"][0]["magic_might"] = "lots"
+    with pytest.raises(ValueError) as refused:
+        storage.saga_from_data(data)
+    assert str(refused.value) == "characters[m].magic_might: expected int, not str"
     with pytest.raises(ValueError, match="immortal_age"):
         Alchemy.from_dict({"immortal_age": "old"})
     device = EnchantedDevice("d", "Coral", extra_spaces=2)

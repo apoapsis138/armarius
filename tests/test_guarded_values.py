@@ -5,11 +5,14 @@ their rules functions: Warping (DE p. 389), Decrepitude and Aging Points
 
 from __future__ import annotations
 
+import json
 import random
+from dataclasses import asdict
 
+import pytest
 from test_character_edit_forms import run
 
-from ars_magica_manager import health_edits
+from ars_magica_manager import health_edits, storage
 from ars_magica_manager.forms import character as cf
 from ars_magica_manager.forms import creature as creature_forms
 from ars_magica_manager.models import Character, Covenant, Creature, Laboratory, Saga
@@ -188,10 +191,65 @@ def test_an_old_save_out_of_range_loads_with_each_value_clamped():
     aging = loaded.aging
     # 5 + 40 = 45 Warping Points in all: Score 3 (30), 15 toward 4 (DE p. 389).
     assert (aging.warping_score, aging.warping_points) == (3, 15)
+    # The app's Decrepitude stops at 5 (the score of a dying character).
     assert (aging.decrepitude, aging.decrepitude_points) == (5, 90)
     assert aging.aging_points == {"strength": 9}
     assert loaded.background.confidence_points == 0
     assert loaded.long_term_fatigue == 1
+
+
+def _loaded(aging: dict[str, object] | None = None, **creature: object) -> Saga:
+    """A saga with one magus aged `aging` and one creature with `creature`'s
+    fields, saved and opened again."""
+    saga = Saga(
+        id="s",
+        name="S",
+        characters=[Character(id="m", name="Terrena", type="magus")],
+        creatures=[Creature(id="w", name="Wolf")],
+    )
+    data = json.loads(json.dumps(asdict(saga)))
+    data["characters"][0]["aging"].update(aging or {})
+    data["creatures"][0].update(creature)
+    return storage.saga_from_data(data)
+
+
+@pytest.mark.parametrize(
+    ("score", "points", "loaded"),
+    [
+        (3, 0, (3, 30)),  # points below the Score's: raised to it
+        (-2, -5, (0, 0)),  # neither below none
+        (2, 40, (3, 40)),  # the Score worked out from the points
+        (0, 105, (5, 105)),  # no higher than the rules' highest score
+        (7, 0, (5, 75)),
+        (5, 75, (5, 75)),
+    ],
+)
+def test_an_old_saves_decrepitude_loads_on_the_ability_scale(
+    score: int, points: int, loaded: tuple[int, int]
+):
+    """Decrepitude rises from its points as an Ability does (DE p. 392,
+    totals DE p. 375), up to the highest score the rules keep, the same
+    one the sheet and the Aging form use."""
+    aging = (
+        _loaded({"decrepitude": score, "decrepitude_points": points})
+        .characters[0]
+        .aging
+    )
+    assert (aging.decrepitude, aging.decrepitude_points) == loaded
+
+
+def test_an_old_saves_aging_points_and_creature_warping_load_never_below_none():
+    saga = _loaded({"aging_points": {"strength": -3, "stamina": 2}}, warping_score=-3)
+    assert saga.characters[0].aging.aging_points == {"strength": 0, "stamina": 2}
+    assert saga.creatures[0].warping_score == 0
+
+
+def test_an_old_saves_creature_with_no_confidence_points_loads_with_none():
+    assert _loaded(confidence_points=None).creatures[0].confidence_points == 0
+
+
+def test_no_points_below_none_give_a_decrepitude_of_none():
+    assert aging_rules.decrepitude_score(-1) == 0
 
 
 def test_an_old_save_with_vis_below_none_loads_with_none():

@@ -16,6 +16,7 @@ from .common import (
     experimental_effects,
     known_fields,
 )
+from .definitions import NamedCharacteristic
 from .mystery_scripts import ScriptPart
 
 
@@ -250,8 +251,9 @@ class SeasonPlan:
     #: Moving a laboratory: by spell (one season, a roll) rather
     #: than mundane means, and where to.
     by_spell: bool = False
-    #: Supplement seasons: the Characteristic a total uses.
-    characteristic: str = ""
+    #: Supplement seasons: the Characteristic a total uses ("" for the
+    #: activity's usual one).
+    characteristic: NamedCharacteristic = ""
     #: Experimentation: whether the season experiments, its
     #: risk modifier, and the research goal it seeks a Discovery for (the
     #: simple die added to the Lab Total is rolled when the season is

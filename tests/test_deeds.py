@@ -7,7 +7,7 @@ from dataclasses import asdict, replace
 
 import pytest
 
-from ars_magica_manager import deeds
+from ars_magica_manager import deeds, storage
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import FormCard
 from ars_magica_manager.forms import interests, more
@@ -104,10 +104,13 @@ def test_old_saves_load_with_every_interest_ticked_and_bad_ones_are_refused():
         Character.from_dict({"id": "k", "name": "K", "type": "grog"}).interests_off
         == []
     )
-    with pytest.raises(ValueError, match="interests_off"):
-        Character.from_dict(
-            {"id": "k", "name": "K", "type": "grog", "interests_off": "Knightly"}
-        )
+    for wrong, why in (("Knightly", "expected a list"), ([7], "expected str, not int")):
+        data = asdict(Saga(id="s", name="S", characters=[Character("k", "K", "grog")]))
+        data["characters"][0]["interests_off"] = wrong
+        with pytest.raises(ValueError) as refused:
+            storage.saga_from_data(data)
+        assert str(refused.value).startswith("characters[k].interests_off")
+        assert str(refused.value).endswith(why)
 
 
 def test_the_worksheet_reviews_interests_before_the_finishing_touches():
