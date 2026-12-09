@@ -100,6 +100,8 @@ def body_of(call: ActCall) -> dict[str, Any]:
         body["spell_damage"] = blow.damage
     if blow.to_bruise:  # only when ticked: an older host refuses unknown keys
         body["to_bruise"] = True
+    if blow.in_focus:  # likewise only when ticked
+        body["in_focus"] = True
     return body
 
 

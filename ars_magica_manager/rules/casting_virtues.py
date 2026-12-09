@@ -205,8 +205,8 @@ def _casting_reminders(magus: Character) -> list[str]:
         found.append(
             _named("Magical Focus", [f for f in foci if f])
             + ": tick a known spell within it on its Mastery form, or a "
-            "Spontaneous spell on Cast a Spell, and its lowest Art counts again "
-            "in its Casting Total (DE p. 94)."
+            "Spontaneous spell on Cast a Spell, in a fight, in a lacuna or in a "
+            "dream, and its lowest Art counts again in its Casting Total (DE p. 94)."
         )
     if has(magus, DELETERIOUS):
         found.append(

@@ -1617,7 +1617,10 @@ five things and writes it in their Diary.
   spirit loses no Fatigue (p. 106). Their Magic Resistance there is
   Imaginem + 5 x Parma Magica + the aura, or 3 less with Parma stretched
   over body and spirit as two (p. 103). A botch gains real Warping Points,
-  and Twilight is real, timed in the waking world (p. 106). While they
+  and Twilight is real, timed in the waking world (p. 106). With a Magical
+  Focus, a Spontaneous spell has **Within my Focus**: tick it when the
+  spell is inside the Focus, and the lower of its Technique and Imaginem
+  counts again (DE p. 94). While they
   dream, **Enter or Leave a State** beside Health's buttons keeps their Fatigue
   penalty off their totals (see [Virtues in a state](help:virtue-states)).
 - **The dreamer notices travelers**: Perception + Awareness + a stress die
@@ -3760,6 +3763,10 @@ Dominion. If its target is itself within the Dominion, the Dominion's
 penalty stands. Most cities have a Dominion of 3, which is -9 to a
 Hermetic Casting Score (p. 58). Subtle gestures and quiet words (-7), or
 neither (-15), keep witnesses from seeing a magus at work.
+
+A magus with a Magical Focus also has **Within my Focus** for a
+Spontaneous spell: tick it when the spell is inside the Focus, and its
+lowest Art counts again in the Casting Score (DE p. 94).
 
 Cast ceremonially, a spell adds Artes Liberales + Philosophiae and its
 props' +1 to +5, in place of words and gestures. That needs a Spontaneous

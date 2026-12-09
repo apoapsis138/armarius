@@ -34,6 +34,7 @@ from ars_magica_manager.models import (
     Scene,
     SceneUse,
     Session,
+    VirtueFlawInstance,
 )
 from ars_magica_manager.rules import fight as rules
 
@@ -426,6 +427,25 @@ def test_a_turn_names_the_personal_spells_its_caster_aims_at_themself() -> None:
     turn = _everything(saga, session)[-1]
     assert turn.body["personal"] == [fortitude.id]
     assert chronicle.TurnBody.__annotations__["personal"]
+
+
+def test_a_turn_says_its_caster_has_a_magical_focus_only_when_so() -> None:
+    saga, session, _book = begun()
+    session.coming = ["ana"]
+    fight = _fight(saga)
+    fight.sides[1].combatants[0].init = 40
+    _round(saga, fight)
+    assert "focus" not in _everything(saga, session)[-1].body
+
+    saga, session, _book = begun()
+    session.coming = ["ana"]
+    fight = _fight(saga)
+    fight.sides[1].combatants[0].init = 40
+    aelfric = saga.character(fight.sides[0].combatants[0].ref_id)
+    assert aelfric is not None
+    aelfric.virtues_flaws.append(VirtueFlawInstance(vf_id="vf_minor_magical_focus"))
+    _round(saga, fight)
+    assert _everything(saga, session)[-1].body["focus"] is True
 
 
 def test_a_turn_offers_to_bruise_only_with_the_bruises_option() -> None:

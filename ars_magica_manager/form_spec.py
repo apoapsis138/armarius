@@ -285,6 +285,28 @@ def year_born_field(value: int | None) -> DialogField:
     return DialogField("year_born", "Year Born", "optint", value, placeholder="Unknown")
 
 
+FOCUS_TICK_LABEL = "Within my Focus"
+FOCUS_TICK_HINT = (
+    "The spell is within the caster's Magical Focus: its lowest Art counts "
+    "again in the Casting Score (DE p. 94)."
+)
+
+
+def focus_tick(show_if: Callable[[dict[str, Any]], bool]) -> DialogField:
+    """The "Within my Focus" tick every Spontaneous cast offers a caster
+    with a Magical Focus (DE p. 94): Cast a Spell, a fight's turn, Cast in a
+    Lacuna and Dream Working build it here, so its words are one. It shows
+    while `show_if` says a Spontaneous spell is cast."""
+    return DialogField(
+        "in_focus",
+        FOCUS_TICK_LABEL,
+        "check",
+        False,
+        hint=FOCUS_TICK_HINT,
+        show_if=show_if,
+    )
+
+
 def pairs(values: Iterable[str]) -> list[tuple[str, str]]:
     """Select options whose label is the value itself."""
     return [(value, value) for value in values]

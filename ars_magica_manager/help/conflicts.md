@@ -315,6 +315,10 @@ it (Houses of Hermes: Societates pp. 32-33; Errata p. 58; DE p. 223).
     The spell fails if that falls short of the level asked for, unless
     Life-Linked Spontaneous Magic pays a Fatigue level more for each 5
     short.
+  - A magus with a Magical Focus also has **Within my Focus** for a
+    spontaneous spell, on Next Blow and on a player's action card: tick it
+    when the spell is inside the Focus, and its lowest Art counts again in
+    the Casting Score (DE p. 94). It's hidden for a magus without a Focus.
   - A Deficient Art halves the Casting Total after the die, Formulaic or
     Spontaneous (DE p. 125; Through the Aegis p. 78). The roll's line shows
     the × 1/2, as in "Casting Total (15 + stress die 6) × 1/2 = 10", and
