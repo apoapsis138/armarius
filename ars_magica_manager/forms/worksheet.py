@@ -229,6 +229,19 @@ def specialty_field(
     )
 
 
+def typed_specialty(values: dict[str, Any]) -> str:
+    """What specialty_field's box holds ("" when empty or hidden)."""
+    return (values.get("specialty") or "").strip()
+
+
+def move_specialty(character: Character, old: str, new: str, specialty: str) -> None:
+    """Give `new` the Specialty the form shows, once xp moved there from
+    `old`; `old`, if no xp is left in it, goes (its Specialty with it)."""
+    creation.set_specialty(character, new, specialty)
+    if new != old:
+        creation.drop_if_unlearned(character, old)
+
+
 def creation_xp_target(values: dict[str, Any]) -> str:
     """The Ability or Art the form names, a family's detail filled in."""
     chosen = values["target"] or ""
@@ -261,9 +274,7 @@ def creation_xp_form(
         title,
         lambda: creation_xp_fields(targets, current, character=character),
         lambda values: apply(
-            creation_xp_target(values),
-            values["xp"],
-            (values.get("specialty") or "").strip(),
+            creation_xp_target(values), values["xp"], typed_specialty(values)
         ),
         validate=creation_xp_problem,
         live=lambda values: spend_live(
@@ -300,8 +311,9 @@ def change_xp(
     exactly)."""
 
     def apply(target: str, xp: int, specialty: str) -> None:
+        old = entry.target
         creation.change_creation_xp(character, entry, target, xp)
-        creation.set_specialty(character, target, specialty)
+        move_specialty(character, old, target, specialty)
 
     return creation_xp_form(
         saga, character, "Change xp", targets, apply, existing=entry
@@ -343,9 +355,7 @@ def native_language(character: Character) -> Form:
             )
         else:
             creation.change_creation_xp(character, native, language, cx.NATIVE_XP)
-        creation.set_specialty(
-            character, language, (values.get("specialty") or "").strip()
-        )
+        move_specialty(character, current, language, typed_specialty(values))
 
     return Form(
         "Native Language",
@@ -387,8 +397,11 @@ def use_childhood(character: Character, childhood: cx.Childhood) -> Command:
 
     def apply(filled: list[tuple[str, int]]) -> None:
         for entry in cx.entries(character, "childhood"):
-            if entry.note != cx.NATIVE or cx.feral(character):
+            if entry.note != cx.NATIVE:
                 creation.refund_creation_xp(character, entry)
+            elif cx.feral(character):
+                creation.refund_creation_xp(character, entry)
+                creation.drop_if_unlearned(character, entry.target)
         for target, xp in filled:
             creation.spend_creation_xp(character, CreationXp("childhood", target, xp))
 

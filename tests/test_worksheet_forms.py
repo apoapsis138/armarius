@@ -259,6 +259,44 @@ def test_a_renamed_native_language_takes_its_specialty_along():
     _save(wf.native_language(character), {"language": "French"})
     french = _ability(character, "Living Language: French")
     assert french is not None and french.specialty == "Swabian"
+    assert _ability(character, "Living Language: German") is None
+
+
+def test_an_older_saves_native_specialty_is_shown_and_kept():
+    character = _companion()
+    _save(wf.native_language(character), {"language": "German"})
+    german = _ability(character, "Living Language: German")
+    assert german is not None
+    german.specialty = "Swabian"
+    form = wf.native_language(character)
+    assert {f.key: f.value for f in form.fields()}["specialty"] == "Swabian"
+    _save(form, {})
+    assert german.specialty == "Swabian"
+
+
+def test_changing_an_xp_row_to_another_ability_takes_its_specialty_along():
+    character = _companion()
+    saga = _saga(character)
+    entry = CreationXp("later_life", "Brawl", 15)
+    creation.spend_creation_xp(character, entry)
+    creation.set_specialty(character, "Brawl", "Fists")
+    targets = ["Brawl", "Athletics"]
+    _save(wf.change_xp(saga, character, entry, targets), {"target": "Athletics"})
+    athletics = _ability(character, "Athletics")
+    assert athletics is not None and athletics.specialty == "Fists"
+    assert _ability(character, "Brawl") is None
+
+
+def test_a_feral_childhood_drops_the_native_language_and_its_specialty():
+    character = _companion()
+    _save(wf.native_language(character), {"language": "German", "specialty": "Swabian"})
+    character.virtues_flaws.append(VirtueFlawInstance(cx.FERAL_UPBRINGING))
+    wild = cx.Childhood("Wild", (("Athletics", 60), ("Survival", 60)))
+    act = wf.use_childhood(character, wild)
+    assert isinstance(act, commands.Act)
+    act.apply()
+    assert wf.native_entry(character) is None
+    assert _ability(character, "Living Language: German") is None
 
 
 def test_a_sample_childhood_keeps_the_native_languages_specialty():
