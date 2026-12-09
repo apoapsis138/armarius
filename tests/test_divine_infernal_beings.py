@@ -373,7 +373,7 @@ def test_a_maleficiums_row_notes():
         guideline="Diablerie: Magic Resistance (Incantation)",
         uses=["Incantation", "Diablerie"],
     )
-    notes = mal.effect_notes(witch, gnostics, effect)
+    notes = mal.effect_notes(witch, gnostics, effect, saga=None)
     assert any("up to 8" in n for n in notes)
     assert any("each 10 levels short" in n for n in notes)
 

@@ -33,7 +33,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from .. import book_kinds, catalog
-from ..models import Book, Character
+from ..models import Book, Character, Saga
 from . import animal_grogs, effects, lab_virtues, scores, xp
 from . import creation_access as access
 from . import hybrid_magic as hybrid
@@ -273,9 +273,10 @@ def teaching_quality(teacher: Character, students: int = 1) -> int:
     )
 
 
-def max_students(teacher: Character) -> int:
-    """Teaching x 5 students at once (1 without Teaching)."""
-    return max(1, 5 * effective_ability(teacher, "Teaching"))
+def max_students(teacher: Character, *, saga: Saga | None) -> int:
+    """Teaching x 5 students at once (DE p. 378; 1 without Teaching),
+    Puissant counted as the saga's setting says."""
+    return max(1, 5 * scores.limit_ability(teacher, "Teaching", saga=saga))
 
 
 def vis_pawns(art_score: int) -> int:

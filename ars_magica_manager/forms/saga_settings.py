@@ -11,6 +11,7 @@ from ..commands import Act, Form, notes
 from ..form_spec import DialogField
 from ..models import Saga
 from ..rules import options as rule_options
+from ..rules import scores
 from ..seasons import defaults
 from ..sheets import saga_settings as sss
 
@@ -79,6 +80,25 @@ def choice_form(saga: Saga, key: str) -> Form:
                 )
             ],
             lambda values: _who_rolls(saga, values),
+        )
+    if key == sss.PUISSANT_LIMITS:
+        return Form(
+            "Puissant in Limits",
+            lambda: [
+                DialogField(
+                    key,
+                    "Puissant counts",
+                    "select",
+                    saga.puissant_limits,
+                    options=[
+                        (label, value)
+                        for value, label in scores.PUISSANT_LIMITS.items()
+                    ],
+                    hint="In the limits a score sets, such as the pawns of vis "
+                    "one casting may use.",
+                )
+            ],
+            _setter(saga, key),
         )
     if key == sss.RULING_TEMPLATES:
         return Form(

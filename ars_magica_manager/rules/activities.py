@@ -1317,9 +1317,9 @@ def _teacher_problems(
             "The Arts are taught one student at a time, and "
             f"{teacher.name} has {students} this season."
         )
-    elif students > study.max_students(teacher):
+    elif students > (most := study.max_students(teacher, saga=saga)):
         found.append(
-            f"{teacher.name} can teach {study.max_students(teacher)} "
+            f"{teacher.name} can teach {most} "
             f"student(s) at once; {students} are planned."
         )
     return found

@@ -37,7 +37,7 @@ from dataclasses import dataclass
 
 from ..models import Character, Saga
 from . import medicine
-from .scores import effective_ability, learned_level
+from .scores import effective_ability, learned_level, limit_ability
 
 SOURCE = (
     "Art & Academe, The Practice of the Apothecary, pp. 63-66; DE, Puissant "
@@ -175,10 +175,10 @@ def search_base(character: Character) -> int:
     return character.characteristics.perception + profession(character)
 
 
-def most_assistants(character: Character) -> int:
-    """An apothecary leads one searching assistant per point of Leadership,
-    Puissant included (DE p. 105)."""
-    return effective_ability(character, "Leadership")
+def most_assistants(character: Character, *, saga: Saga | None) -> int:
+    """An apothecary leads one searching assistant per point of Leadership
+    (A&A p. 66), Puissant counted as the saga's setting says."""
+    return limit_ability(character, "Leadership", saga=saga)
 
 
 def found_points(total: int, ease: int) -> int:

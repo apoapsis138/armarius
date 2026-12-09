@@ -83,7 +83,7 @@ from ..models.hermetic_projects import (
     ProjectWork,
     WorkQuality,
 )
-from .scores import ability_score, effective_ability, score_words
+from .scores import ability_score, effective_ability, limit_ability, score_words
 
 SOURCE = "Hermetic Projects, The Great Tower, pp. 36-41"
 TUNNEL_SOURCE = "Hermetic Projects, Wizard's War, pp. 78-81; DE pp. 219, 372"
@@ -347,6 +347,12 @@ def innovation(saga: Saga, project: HermeticProject, covenant_id: str) -> int:
     return min(WORKSHOP_CAP, total)
 
 
+def mason_device_cap(who: Character, *, saga: Saga | None) -> int:
+    """The Craft: Mason score the craft devices' bonus is capped by (p. 39),
+    Puissant counted as the saga's setting says."""
+    return limit_ability(who, MASON_CRAFT, saga=saga)
+
+
 def mason_of(saga: Saga, project: HermeticProject, covenant_id: str) -> Mason | None:
     who = mason(saga, project)
     if who is None:
@@ -355,7 +361,7 @@ def mason_of(saga: Saga, project: HermeticProject, covenant_id: str) -> Mason | 
         name=who.name,
         intelligence=who.characteristics.intelligence,
         craft=effective_ability(who, MASON_CRAFT),
-        devices=craft_devices(project),
+        devices=min(craft_devices(project), mason_device_cap(who, saga=saga)),
         innovation=innovation(saga, project, covenant_id),
         raw_materials=min(WORKSHOP_CAP, project.raw_materials),
         craft_words=score_words(*ability_score(who, MASON_CRAFT)),

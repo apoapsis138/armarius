@@ -42,7 +42,14 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from ..models import CastingRule, Character, DispelRule, GroupCasting, TraditionDef
+from ..models import (
+    CastingRule,
+    Character,
+    DispelRule,
+    GroupCasting,
+    Saga,
+    TraditionDef,
+)
 from . import hybrid_magic as hybrid
 from . import penetration, realms
 from .breakdown import Breakdown, Line
@@ -50,6 +57,7 @@ from .casting import magnitude
 from .creation_access import ability_def, traditions_of
 from .lab import ability_score
 from .rounding import round_down, round_up
+from .scores import limit_ability
 
 SOURCE = (
     "Hedge Magic, Revised Edition, Chapter One: Introduction, Magic Defenses, p. 10"
@@ -434,16 +442,22 @@ def vis_cap(
     tradition: TraditionDef,
     rule: CastingRule,
     uses: Sequence[str],
+    *,
+    saga: Saga | None,
 ) -> int:
     """The most pawns of vis one casting may use: each Art's score added
     up (the Hermetic rule), the score used, or the sum of the tradition's
-    Forms. 0 when it can't use vis (an unGifted member, where the rule
-    says so)."""
+    Forms, Puissant counted as the saga's setting says. 0 when it can't use
+    vis (an unGifted member, where the rule says so)."""
     if rule.vis_cap == "none" or (not rule.ungifted_vis and not gifted(character)):
         return 0
+
+    def cap(name: str) -> int:
+        return limit_ability(character, name, saga=saga)
+
     if rule.vis_cap == "forms":
-        return sum(score(character, f) for f in forms(tradition, rule))
-    values = [score(character, name) for name in uses]
+        return sum(cap(f) for f in forms(tradition, rule))
+    values = [cap(name) for name in uses]
     if rule.vis_cap == "score":
         return min(values) if rule.kind == "rune" else max(values)
     return sum(values)

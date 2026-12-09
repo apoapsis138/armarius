@@ -55,7 +55,7 @@ from .. import confidence, dice, realms, work_virtues
 from .. import xp as xp_rules
 from ..reputations import LOCAL
 from ..rounding import round_down, round_up
-from ..scores import effective_ability, learned_level
+from ..scores import effective_ability, learned_level, limit_ability
 from .base import (
     CH,
     COMPANIONS,
@@ -349,6 +349,12 @@ def excellent_bonus(total: int, level: int, craft: int) -> int | None:
     return min((total - level) // 3, round_up(craft / 3))
 
 
+def excellent_craft(character: Character, craft: str, *, saga: Saga | None) -> int:
+    """The Craft score an excellent item's bonus is capped by (City & Guild
+    p. 69), Puissant counted as the saga's setting says."""
+    return limit_ability(character, craft, saga=saga)
+
+
 def touched_realm(character: Character) -> str:
     """The realm a wondrous craftsman's power comes from, as his Touched by
     (Realm) or Mythic Farrier names it: one of the four realms (City &
@@ -609,7 +615,7 @@ def _make_excellent_item(
     level = plan.book_level if plan.book_level is not None else EXCELLENT_LEVEL
     total = workshop_total(character, plan, craft)
     total += _exert(saga, character, plan, rng, result, craft)
-    bonus = excellent_bonus(total, level, effective_ability(character, craft))
+    bonus = excellent_bonus(total, level, excellent_craft(character, craft, saga=saga))
     # The standard goods' Craft Level the Reputation counts from: this
     # item's level moved down as excellent's 15 is from standard's 6.
     standard = level - (EXCELLENT_LEVEL - 6)

@@ -39,7 +39,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..models import Agent, Character
+from ..models import Agent, Character, Saga
 from ..models.agents import AgentStatus
 from . import scores
 from .supplement_work import gift_penalty
@@ -127,11 +127,13 @@ def max_agents(presence: int, intrigue: int, leadership: int, gift: int) -> int:
     return max(1, 2 * (presence + max(intrigue, leadership) - gift))
 
 
-def character_max_agents(character: Character) -> int:
+def character_max_agents(character: Character, *, saga: Saga | None) -> int:
+    """The character's agent limit, Puissant in Intrigue or Leadership
+    counted as the saga's setting says (scores.limit_ability)."""
     return max_agents(
         character.characteristics.presence,
-        scores.effective_ability(character, "Intrigue"),
-        scores.effective_ability(character, "Leadership"),
+        scores.limit_ability(character, "Intrigue", saga=saga),
+        scores.limit_ability(character, "Leadership", saga=saga),
         gift_penalty(character),
     )
 

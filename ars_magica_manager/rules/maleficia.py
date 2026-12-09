@@ -35,10 +35,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from ..models import Character, TraditionDef, TraditionEffect
+from ..models import Character, Saga, TraditionDef, TraditionEffect
 from . import infernalists
 from .rounding import round_up
-from .scores import learned_level
+from .scores import limit_ability
 
 SOURCE = "Realms of Power: The Infernal, Chapter Ten: The Maleficia, pp. 102-112; Errata p. 56"
 
@@ -84,9 +84,18 @@ def failure(total: int, level: int, hierarchy: int = 0) -> Failure:
 
 def vis_cap(incantation: int, power: int) -> int:
     """The most pawns of vis Incantation may use: Incantation + the Power
-    (p. 104), their plain scores, as a vis limit is a limit and not a
-    total Puissant raises (DE p. 105)."""
+    (p. 104)."""
     return max(0, incantation) + max(0, power)
+
+
+def incantation_vis_cap(character: Character, power: str, *, saga: Saga | None) -> int:
+    """The caster's Incantation vis cap, the plain scores as ruled
+    (scores.limit_ability)."""
+    incantation, power_score = (
+        limit_ability(character, name, saga=saga, as_ruled=False)
+        for name in (INCANTATION, power)
+    )
+    return vis_cap(incantation, power_score)
 
 
 _LABELLED = re.compile(r"\((Debauchery|Incantation)\)\s*$")
@@ -102,7 +111,11 @@ def is_maleficium(tradition: TraditionDef, effect: TraditionEffect) -> bool:
 
 
 def effect_notes(
-    character: Character, tradition: TraditionDef, effect: TraditionEffect
+    character: Character,
+    tradition: TraditionDef,
+    effect: TraditionEffect,
+    *,
+    saga: Saga | None,
 ) -> list[str]:
     """What a maleficium asks beyond its level: its Method's cost, its
     guideline's own Method, and what a shortfall brings (advice)."""
@@ -121,9 +134,7 @@ def effect_notes(
             "die (pp. 103-104)"
         )
     elif method == INCANTATION:
-        cap = vis_cap(
-            learned_level(character, INCANTATION), learned_level(character, power)
-        )
+        cap = incantation_vis_cap(character, power, saga=saga)
         found.append(
             f"a Confidence Point, or a Warping Point for a fitting sin; vis +{VIS_BONUS} "
             f"a pawn, up to {cap}, Infernal vis only (p. 104)"

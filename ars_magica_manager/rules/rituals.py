@@ -56,7 +56,6 @@ from . import (
     warping,
 )
 from .casting_virtues import ritual_vis
-from .lab import art_score
 
 SOURCE = (
     "Ars Magica Definitive Edition pp. 213, 216, 263 (Casting Tablets), 370 "
@@ -109,11 +108,10 @@ def ritual_tablets(saga: Saga, magus: Character) -> list[tuple[Book, Spell]]:
 # -- vis --
 
 
-def art_cap(magus: Character, art: str) -> int:
+def art_cap(magus: Character, art: str, *, saga: Saga | None) -> int:
     """The most pawns of `art` vis the magus can use in a casting: their
-    score in it (DE p. 213)."""
-    score, bonus = art_score(magus, art)
-    return score + bonus
+    score in it (DE p. 216), as casting.vis_limit."""
+    return casting.vis_limit(magus, art, saga=saga)
 
 
 def ritual_pawns(magus: Character, level: int, *, halved: bool = True) -> int | None:
@@ -129,6 +127,7 @@ def draw_vis(
     level: int,
     pool: Mapping[str, int],
     *,
+    saga: Saga | None,
     halved: bool = True,
 ) -> dict[str, int] | None:
     """The vis a Ritual of `level` takes from `pool` (Art, lower case ->
@@ -140,7 +139,7 @@ def draw_vis(
         return None
     taken: dict[str, int] = {}
     for art in (form, technique):
-        part = min(pawns, pool.get(art.lower(), 0), art_cap(magus, art))
+        part = min(pawns, pool.get(art.lower(), 0), art_cap(magus, art, saga=saga))
         if part > 0:
             taken[art] = part
             pawns -= part

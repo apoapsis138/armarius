@@ -20,6 +20,7 @@ from ..markup import escape
 from ..models import Saga
 from ..references import Fact
 from ..rules import options as rule_options
+from ..rules import scores
 from ..seasons import defaults
 
 #: The saga's own on/off settings: the fields of Saga, by key.
@@ -34,6 +35,7 @@ MEDALLIONS = "medallions"
 STORY_FLAW_YEARS = "story_flaw_years"
 RULING_TEMPLATES = "ruling_templates"
 WHO_ROLLS = "who_rolls"
+PUISSANT_LIMITS = "puissant_limits"
 THE_SAGA = "Saga Details"
 
 
@@ -219,14 +221,37 @@ def who_rolls_card(saga: Saga) -> SettingCard:
     )
 
 
+def puissant_limits_card(saga: Saga) -> SettingCard:
+    """Whether a Puissant Ability or Art counts in the limits its score
+    sets, such as the pawns of vis one casting may use."""
+    return SettingCard(
+        PUISSANT_LIMITS,
+        "Puissant in Limits",
+        "Puissant Ability and Puissant Art",
+        "Whether Puissant counts in the limits a score sets.",
+        "A score sets limits as well as rolls: the pawns of vis one casting, "
+        "ritual or round of Certamen may use, how many students a teacher "
+        "takes, how many agents or assistants someone keeps.\n\nAs ruled: "
+        "Puissant counts in every such limit except a vis limit, which uses "
+        "the score alone (Errata pp. 16 and 22).\n\n"
+        "Never: every limit uses the score without Puissant.\n\nAlways: "
+        "every limit counts Puissant.\n\nAny other fixed bonus, such as a "
+        "Faerie Blood's, stays as it is.\n\nSource: Ars Magica Definitive "
+        "Edition, Puissant (Ability) and Puissant (Art), p. 105.",
+        choice=scores.PUISSANT_LIMITS[saga.puissant_limits],
+    )
+
+
 def rule_groups(saga: Saga) -> list[SettingGroup]:
     """Every optional rule under its heading, in or out of play; who rolls
-    the dice heads the dice's."""
+    the dice heads the dice's, and how Puissant counts in limits the
+    magi's."""
     return [
         SettingGroup(
             heading,
             [
                 *([who_rolls_card(saga)] if heading == rule_options.DICE else []),
+                *([puissant_limits_card(saga)] if heading == rule_options.MAGI else []),
                 *(
                     _rule_card(saga, option)
                     for option in rule_options.OPTIONS
