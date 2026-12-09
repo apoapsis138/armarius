@@ -236,6 +236,8 @@ def _turn(
         body["battle"] = True
     if rules.offers_to_bruise(saga, who):
         body["bruise"] = True
+    if rules.offers_focus(who):
+        body["focus"] = True
     audience = chronicle.storyguide_only() if theirs else chronicle.chosen(controller)
     return audience, body
 

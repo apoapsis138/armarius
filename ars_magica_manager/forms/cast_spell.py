@@ -37,7 +37,7 @@ from .. import (
 from .. import entered_dice as entering
 from .. import spells as spl
 from ..commands import Command, Form, Then, notes
-from ..form_spec import DialogField
+from ..form_spec import DialogField, focus_tick
 from ..markup import escape
 from ..models import Character, KnownSpell, Saga, Spell
 from ..rules import (
@@ -163,16 +163,8 @@ def _focus_fields(who: list[Character]) -> list[DialogField]:
     if not focused:
         return []
     return [
-        DialogField(
-            "in_focus",
-            "Within my Focus",
-            "check",
-            False,
-            hint="The spell is within the caster's Magical Focus: its lowest "
-            "Art counts again in the Casting Score (DE p. 94).",
-            show_if=lambda values: (
-                _spontaneous(values) and values.get("caster") in focused
-            ),
+        focus_tick(
+            lambda values: _spontaneous(values) and values.get("caster") in focused
         )
     ]
 

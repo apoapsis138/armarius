@@ -1,0 +1,1 @@
+**Within my Focus for more Spontaneous spells.** A magus with a Magical Focus now has the Within my Focus tick for a Spontaneous spell in a fight, on Next Blow and a player's action card, and in Cast in a Lacuna and Dream Working. Ticked, the lowest Art counts again in the Casting Score (DE p. 94).
