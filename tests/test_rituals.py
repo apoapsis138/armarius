@@ -39,17 +39,19 @@ def _magus(creo: int = 10, terram: int = 5) -> Character:
 
 def test_vis_is_drawn_form_first_then_technique_capped_by_each_art() -> None:
     # A level 40 Ritual: 8 pawns; Terram 5 caps the Form's share.
-    taken = rituals.draw_vis(_magus(), "Creo", "Terram", 40, {"terram": 20, "creo": 20})
+    taken = rituals.draw_vis(
+        _magus(), "Creo", "Terram", 40, {"terram": 20, "creo": 20}, saga=None
+    )
     assert taken == {"Terram": 5, "Creo": 3}
 
 
 def test_too_little_vis_or_art_draws_nothing() -> None:
-    assert rituals.draw_vis(_magus(), "Creo", "Terram", 40, {"terram": 2}) is None
+    pool = {"terram": 2}
+    assert rituals.draw_vis(_magus(), "Creo", "Terram", 40, pool, saga=None) is None
     # Creo 2 and Terram 2 can hold only 4 of the 8 pawns.
     weak = _magus(creo=2, terram=2)
-    assert (
-        rituals.draw_vis(weak, "Creo", "Terram", 40, {"terram": 9, "creo": 9}) is None
-    )
+    plenty = {"terram": 9, "creo": 9}
+    assert rituals.draw_vis(weak, "Creo", "Terram", 40, plenty, saga=None) is None
 
 
 # -- the casting (DE p. 213) ----------------------------------------------------

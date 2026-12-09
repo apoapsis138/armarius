@@ -19,7 +19,7 @@ from .rules import confidence, dice
 from .rules import merchants as mr
 from .rules import supplement_work as sw
 from .rules.aging import CHARACTERISTICS
-from .rules.scores import ability_words, effective_ability
+from .rules.scores import effective_ability, limit_ability, limit_ability_words
 
 STORY_TITLE = "Labor Points from a Story"
 INVEST_TITLE = "Invest Time or Money"
@@ -700,6 +700,12 @@ def _talent(ask: _Ask) -> Outcome:
     )
 
 
+def party_pounds_cap(character: Character, *, saga: Saga | None) -> int:
+    """The most pounds of silver a capo's party counts: at most Intrigue
+    (C&G p. 129), Puissant counted as the saga's setting says."""
+    return max(0, limit_ability(character, "Intrigue", saga=saga))
+
+
 def _party(ask: _Ask) -> Outcome:
     c, values = ask.character, ask.values
     pounds = max(0, int(values.get("pounds") or 0))
@@ -707,11 +713,12 @@ def _party(ask: _Ask) -> Outcome:
         return Outcome(problem=f"{c.name} has {c.silver} pounds of silver.")
     trait = str(values.get("party_trait") or "presence")
     theme = str(values.get("theme") or "")
-    intrigue = effective_ability(c, "Intrigue")
-    counted = min(pounds, max(0, intrigue))
+    cap = party_pounds_cap(c, saga=ask.saga)
+    counted = min(pounds, cap)
+    words = limit_ability_words(c, "Intrigue", saga=ask.saga)
     added = (
         f"{trait.title()} + {theme or 'the theme'} + {counted} pound(s) counted "
-        f"(at most Intrigue {ability_words(c, 'Intrigue')})"
+        f"(at most Intrigue {words})"
     )
     if ask.die is None:
         return Outcome(
@@ -728,7 +735,7 @@ def _party(ask: _Ask) -> Outcome:
         getattr(c.characteristics, trait, 0),
         effective_ability(c, theme) if theme else 0,
         pounds,
-        intrigue,
+        cap,
     )
     owed = mr.favors(total, mr.PARTY_PER_FAVOR)
     return Outcome(

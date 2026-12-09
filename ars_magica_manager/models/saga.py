@@ -142,6 +142,9 @@ AheadShow = Literal[
     "Income",
     "Calendar",
 ]
+#: Whether Puissant counts in the limits a score sets: rules.scores'
+#: PUISSANT_LIMITS, in its order.
+PuissantLimits = Literal["as_ruled", "never", "always"]
 #: A set of season medallions: medallions.KEYS, in its order.
 MedallionSet = Literal[
     "stained_glass",
@@ -481,6 +484,8 @@ class Saga:
     #: Who rolls the dice (entered_dice: "app", "allowed" or "every"):
     #: the app, either as each roll is chosen, or the person every time.
     who_rolls: str = "app"
+    #: Whether Puissant counts in the limits a score sets (rules.scores).
+    puissant_limits: PuissantLimits = "as_ruled"
     #: The non-Hermetic traditions the troupe has turned off
     #: (tradition_catalog.json ids): every other one is offered while its
     #: book is in play, so a book put in play brings its traditions on.

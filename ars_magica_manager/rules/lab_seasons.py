@@ -1135,7 +1135,7 @@ def ritual_again(
         0, text.ritual_extra_vis
     )
     # Performed from its Lab Text: each Art's vis at most that Art's score.
-    over = lab.ritual_vis_problem(magus, vis_art, pawns)
+    over = lab.ritual_vis_problem(magus, vis_art, pawns, saga=saga)
     if over:
         return [over], None
     plan = SeasonPlan(

@@ -418,7 +418,7 @@ def test_a_rites_notes():
     pool = _rite(
         "Evocation", "Dream", "One sense at a distance", "Symbol", "Aura", "Medium"
     )
-    notes = " ".join(faerie_rites.rite_notes(caster, trad, pool))
+    notes = " ".join(faerie_rites.rite_notes(caster, trad, pool, saga=None))
     assert (
         "needs 6 points of the Sympathy Traits that apply to its target, "
         "negatives by their size; more than all of theirs (2)"
@@ -435,16 +435,18 @@ def test_a_rites_notes():
         "Group",
     )
     assert "first a performance against 12" in " ".join(
-        faerie_rites.rite_notes(caster, trad, song)
+        faerie_rites.rite_notes(caster, trad, song, saga=None)
     )
     glamour = _rite(
         "Evocation", "Conjure", "Conjure a glamour", "Touch", "Sun", "Group"
     )
-    conjured = " ".join(faerie_rites.rite_notes(caster, _trad("trad_volkhvy"), glamour))
+    conjured = " ".join(
+        faerie_rites.rite_notes(caster, _trad("trad_volkhvy"), glamour, saga=None)
+    )
     assert "the Traits of both states for a change" in conjured
     assert "(RoP: Faerie p. 121, 125)" in conjured
     other = TraditionEffect("Charm", tradition="trad_wise_folk", rule="Curse")
-    assert faerie_rites.rite_notes(caster, trad, other) == []
+    assert faerie_rites.rite_notes(caster, trad, other, saga=None) == []
 
 
 def test_the_sheet_shows_a_rites_notes():

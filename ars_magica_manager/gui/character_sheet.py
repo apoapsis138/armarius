@@ -1328,7 +1328,7 @@ class CharacterSheet(QWidget):
                 else None
             )
         )
-        line = cover_forms.personae_line(c)
+        line = cover_forms.personae_line(c, saga=self.saga)
         widget = section(
             cover_forms.title(c),
             p,
@@ -2110,7 +2110,7 @@ class CharacterSheet(QWidget):
             section(
                 agent_forms.title(c),
                 p,
-                TextBlock(agent_forms.header(c), p),
+                TextBlock(agent_forms.header(c, saga=saga), p),
                 table_view(agent_forms.table(c), p, show)
                 if c.agents
                 else empty_line(self._table()[AGENTS_SECTION], p),

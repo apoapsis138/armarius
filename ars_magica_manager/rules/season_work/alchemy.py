@@ -122,7 +122,7 @@ def _problems(saga: Saga, character: Character, plan: SeasonPlan) -> list[str]:
     if pawns is None:
         return [f"Give {character.name} a year of birth: the dose's vis is age / 5."]
     # The dose is a rebrew from the Lab Text: its Art's vis at most his score.
-    over = lab.ritual_vis_problem(character, _art(plan), pawns)
+    over = lab.ritual_vis_problem(character, _art(plan), pawns, saga=saga)
     if over:
         return [over]
     held = vis.season_pool(saga, character, plan).get(_art(plan).lower(), 0)

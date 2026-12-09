@@ -92,7 +92,7 @@ def test_a_rune_script_uses_its_lowest_rune():
     score = hc.casting_score(c, vitkir, rule, ("Gebo", "Ansuz"))
     assert score.total == 3 + 1
     assert score.lines[0].label == "Ansuz (lowest rune)"
-    assert hc.vis_cap(c, vitkir, rule, ("Gebo", "Ansuz")) == 3
+    assert hc.vis_cap(c, vitkir, rule, ("Gebo", "Ansuz"), saga=None) == 3
 
 
 def test_a_folk_witch_casts_each_ability_with_its_characteristic():
@@ -106,10 +106,10 @@ def test_a_folk_witch_casts_each_ability_with_its_characteristic():
     assert hc.equivalent_level(rule, 4) == 20
     # An Ability's effect must reach its Ease Factor: no margin.
     assert hc.outcome(rule, 8, 9) == hc.Outcome(False, False)
-    assert hc.vis_cap(c, witches, rule, ("Cursing",)) == 4
+    assert hc.vis_cap(c, witches, rule, ("Cursing",), saga=None) == 4
     ungifted = Character(id="u", name="U", type="companion")
     ungifted.abilities = [Ability(name="Cursing", xp=50)]
-    assert hc.vis_cap(ungifted, witches, rule, ("Cursing",)) == 0
+    assert hc.vis_cap(ungifted, witches, rule, ("Cursing",), saga=None) == 0
 
 
 def test_an_elementalists_vis_is_capped_by_all_four_forms():
@@ -119,7 +119,8 @@ def test_an_elementalists_vis_is_capped_by_all_four_forms():
         _set(c, f"Elementalist {form}", value)
     _set(c, "Elementalist Summoning", 5)
     rule = elementalists.casting[0]
-    assert hc.vis_cap(c, elementalists, rule, ("Elementalist Summoning",)) == 10
+    summoning = ("Elementalist Summoning",)
+    assert hc.vis_cap(c, elementalists, rule, summoning, saga=None) == 10
     labels = [x.label for x in hc.castings(c, elementalists, rule)]
     assert labels == [
         "Summoning Air",

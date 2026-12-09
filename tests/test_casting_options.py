@@ -128,8 +128,8 @@ def test_spontaneous_levels_come_from_their_own_score():
 
 def test_vis_is_limited_by_the_art():
     magus = _magus()
-    assert casting.vis_limit_problem(magus, "Ignem", 8) == ""
-    assert casting.vis_limit_problem(magus, "Ignem", 9) == (
+    assert casting.vis_limit_problem(magus, "Ignem", 8, saga=None) == ""
+    assert casting.vis_limit_problem(magus, "Ignem", 9, saga=None) == (
         "9 pawns of Ignem vis: Magus can use at most 8 (the Ignem score)."
     )
     extra = casting.casting_score(magus, "Creo", "Ignem", ritual=True, vis_pawns=2)

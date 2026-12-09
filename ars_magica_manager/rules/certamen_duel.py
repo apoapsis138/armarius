@@ -105,7 +105,9 @@ class Duel:
     rolls: list[roll_record.Roll] = field(default_factory=list)
 
 
-def _arts(side: Side, rival: Side, technique: str, form: str) -> tuple[str, str]:
+def _arts(
+    saga: Saga | None, side: Side, rival: Side, technique: str, form: str
+) -> tuple[str, str]:
     """(the Art he attacks with, the one he defends with). "Better" is the
     Art whose attack, with the vis he would spend on it, beats by more the
     rival's defence with the other Art and the vis the rival would spend
@@ -118,8 +120,8 @@ def _arts(side: Side, rival: Side, technique: str, form: str) -> tuple[str, str]
     theirs = certamen.certamen_totals(rival.magus, technique, form)
 
     def edge(art: str, attack: int, other: str, defence: int) -> int:
-        attack += VIS_BONUS * _pawns(side, art, side.plan.attack_vis)
-        defence += VIS_BONUS * _pawns(rival, other, rival.plan.defence_vis)
+        attack += VIS_BONUS * _pawns(saga, side, art, side.plan.attack_vis)
+        defence += VIS_BONUS * _pawns(saga, rival, other, rival.plan.defence_vis)
         return attack - defence
 
     if edge(technique, mine.attack_technique, form, theirs.defence_form) >= edge(
@@ -129,15 +131,16 @@ def _arts(side: Side, rival: Side, technique: str, form: str) -> tuple[str, str]
     return form, technique
 
 
-def _pawns(side: Side, art: str, wanted: int) -> int:
+def _pawns(saga: Saga | None, side: Side, art: str, wanted: int) -> int:
     """The pawns of `art` he would spend: what he wants, held and allowed."""
     held = side.vis_left.get(art.lower(), 0)
-    return max(0, min(wanted, held, certamen.max_vis(side.plan.magus, art)))
+    allowed = certamen.max_vis(side.plan.magus, art, saga=saga)
+    return max(0, min(wanted, held, allowed))
 
 
-def _vis(side: Side, art: str, wanted: int) -> int:
+def _vis(saga: Saga | None, side: Side, art: str, wanted: int) -> int:
     """The pawns he spends this round, taken from what he holds."""
-    pawns = _pawns(side, art, wanted)
+    pawns = _pawns(saga, side, art, wanted)
     if pawns:
         side.vis_left[art.lower()] -= pawns
         side.vis_spent[art] = side.vis_spent.get(art, 0) + pawns
@@ -162,12 +165,12 @@ def _attack(
     rolls: list[roll_record.Roll],
     number: int,
 ) -> str:
-    art, _ = _arts(attacker, defender, technique, form)
-    _, guard = _arts(defender, attacker, technique, form)
+    art, _ = _arts(saga, attacker, defender, technique, form)
+    _, guard = _arts(saga, defender, attacker, technique, form)
     mine = certamen.certamen_totals(attacker.magus, technique, form)
     theirs = certamen.certamen_totals(defender.magus, technique, form)
-    a_vis = _vis(attacker, art, attacker.plan.attack_vis)
-    d_vis = _vis(defender, guard, defender.plan.defence_vis)
+    a_vis = _vis(saga, attacker, art, attacker.plan.attack_vis)
+    d_vis = _vis(saga, defender, guard, defender.plan.defence_vis)
     a_die = dice.stress_die(rng, 1, saga=saga)
     d_die = dice.stress_die(rng, 1, saga=saga)
     name, other = attacker.plan.magus.name, defender.plan.magus.name

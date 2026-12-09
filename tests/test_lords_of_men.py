@@ -144,7 +144,7 @@ def test_how_many_agents_he_can_hold():
         characteristics=Characteristics(presence=2),
         abilities=[Ability("Intrigue", "General", xp=30)],
     )
-    assert agents.character_max_agents(lord) == 10
+    assert agents.character_max_agents(lord, saga=None) == 10
 
 
 def test_resistance_from_the_recruitment_table():

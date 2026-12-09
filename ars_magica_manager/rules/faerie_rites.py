@@ -50,12 +50,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from ..markup import plural
-from ..models import Character, ScoredTrait, TraditionDef, TraditionEffect
+from ..models import Character, Saga, ScoredTrait, TraditionDef, TraditionEffect
 from . import faerie_sympathy
 from . import hedge_effects as he
 from .casting import magnitude
 from .rounding import round_up
-from .scores import learned_level
+from .scores import limit_ability
 
 SOURCE = (
     "Realms of Power: Faerie, Chapter Six: Faerie Wizardry, pp. 121-131; "
@@ -162,9 +162,18 @@ def enchantment_ease_factor(level: int) -> int:
 
 def evocation_vis_cap(evocation: int, power: int) -> int:
     """The most pawns Evocation lets a rite use: Evocation + the Power
-    (p. 123), their plain scores, as a vis limit is a limit and not a
-    total Puissant raises (DE p. 105)."""
+    (p. 123)."""
     return max(0, evocation) + max(0, power)
+
+
+def rite_vis_cap(character: Character, power: str, *, saga: Saga | None) -> int:
+    """The caster's Evocation vis cap, the plain scores as ruled
+    (scores.limit_ability)."""
+    evocation, power_score = (
+        limit_ability(character, name, saga=saga, as_ruled=False)
+        for name in (EVOCATION, power)
+    )
+    return evocation_vis_cap(evocation, power_score)
 
 
 def max_summoned_might(points: int) -> int:
@@ -178,7 +187,11 @@ def is_rite(effect: TraditionEffect) -> bool:
 
 
 def rite_notes(
-    character: Character, tradition: TraditionDef, effect: TraditionEffect
+    character: Character,
+    tradition: TraditionDef,
+    effect: TraditionEffect,
+    *,
+    saga: Saga | None,
 ) -> list[str]:
     """What a faerie rite asks of the caster beyond its level: the
     Sympathy points it needs against those he has, Symbol's points, a
@@ -208,12 +221,16 @@ def rite_notes(
         notes.append(
             f"{' and '.join(ritual)}: a ritual, fifteen minutes a magnitude, no vis"
         )
-    notes += _method_notes(character, effect, level, have)
+    notes += _method_notes(saga, character, effect, level, have)
     return notes
 
 
 def _method_notes(
-    character: Character, effect: TraditionEffect, level: int, have: int
+    saga: Saga | None,
+    character: Character,
+    effect: TraditionEffect,
+    level: int,
+    have: int,
 ) -> list[str]:
     """What the rite's Method asks (pp. 122-124)."""
     method = next(
@@ -225,9 +242,7 @@ def _method_notes(
             f"first a performance against {enchantment_ease_factor(level)} (p. 123)"
         ]
     if method == EVOCATION:
-        cap = evocation_vis_cap(
-            learned_level(character, EVOCATION), learned_level(character, power)
-        )
+        cap = rite_vis_cap(character, power, saga=saga)
         return [
             f"a Warping or Confidence Point; vis +{EVOCATION_VIS} a pawn, up to "
             f"{cap} (p. 123)"

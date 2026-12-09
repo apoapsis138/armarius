@@ -238,7 +238,7 @@ def _bind_problems(saga: Saga, character: Character, plan: SeasonPlan) -> list[s
     pawns = tn.bind_vis(character, level)
     if pawns is None:
         return [f"{character.name} can't cast Rituals (Rigid Magic)."]
-    too_many = casting.vis_limit_problem(character, "Vim", pawns)
+    too_many = casting.vis_limit_problem(character, "Vim", pawns, saga=saga)
     if too_many:
         return [too_many]
     held = vis.season_pool(saga, character, plan).get("vim", 0)

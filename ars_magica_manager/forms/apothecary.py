@@ -237,7 +237,7 @@ def store_fields(saga: Saga, character: Character) -> list[DialogField]:
             0,
             show_if=searching,
             hint=f"-1 each; at most their Leadership "
-            f"({ap.most_assistants(character)}), each with Profession: "
+            f"({ap.most_assistants(character, saga=saga)}), each with Profession: "
             f"Apothecary {ap.ASSISTANT_PROFESSION} or Area Lore "
             f"{ap.ASSISTANT_AREA_LORE}.",
         ),
@@ -285,7 +285,7 @@ def _search(values: dict[str, Any]) -> ap.Search:
     )
 
 
-def _store_validate(character: Character) -> Any:
+def _store_validate(saga: Saga, character: Character) -> Any:
     def validate(values: dict[str, Any]) -> str | None:
         if not str(values.get("ingredient") or "").strip():
             return "Name the ingredient."
@@ -294,10 +294,10 @@ def _store_validate(character: Character) -> Any:
         assistants = int(values.get("assistants") or 0)
         if assistants < 0 or int(values.get("area_lore") or 0) < 0:
             return "Area Lore and assistants can't be below 0."
-        if assistants > ap.most_assistants(character):
+        most = ap.most_assistants(character, saga=saga)
+        if assistants > most:
             return (
-                f"{character.name} leads at most {ap.most_assistants(character)} "
-                "assistants (their Leadership)."
+                f"{character.name} leads at most {most} assistants (their Leadership)."
             )
         return None
 
@@ -395,7 +395,7 @@ def store_form(
             f"{STORE_TITLE}: {escape(keeper.name)}",
             lambda: store_fields(on, keeper),
             lambda values: apply_store(on, keeper, values, source),
-            validate=_store_validate(keeper),
+            validate=_store_validate(on, keeper),
             live=store_live(keeper),
             save_label="Roll",
             help_id=STORE_HELP,

@@ -18,7 +18,7 @@ The schools of certamen (HoH: True Lineages pp. 135-139) are rows in
 `certamen_styles`; styled_totals() and traded() add what a row changes to
 these totals.
 
-No screen uses attack_advantage(), fatigue_lost(), max_vis() or the style
+No screen uses attack_advantage(), fatigue_lost() or the style
 functions yet: they are the rules for screens still to come, and only the
 tests call them.
 """
@@ -27,16 +27,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from ..models import Character
+from ..models import Character, Saga
 from . import certamen_styles as styles
 from . import effects, scores
 from .derived import (
     character_fatigue_penalty,
     character_wound_penalty,
 )
-from .lab import art_score
 from .rounding import round_down, round_up
-from .scores import effective_ability, effective_art
+from .scores import effective_ability, effective_art, limit_art
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Certamen, pp. 231-233"
@@ -171,9 +170,10 @@ def fatigue_lost(
     return levels if most is None else min(levels, most)
 
 
-def max_vis(magus: Character, art: str) -> int:
-    """Pawns of an Art's vis usable in one round: the score in that Art."""
-    return art_score(magus, art)[0]
+def max_vis(magus: Character, art: str, *, saga: Saga | None) -> int:
+    """Pawns of an Art's vis usable in one round: the score in that Art
+    (DE p. 233), as scores.limit_art reads it."""
+    return limit_art(magus, art, saga=saga)
 
 
 # -- Styles of certamen (HoH: True Lineages pp. 135-139) ---------------------

@@ -71,7 +71,9 @@ def _shape_land(
     caster = copy.deepcopy(character) if rng is not None else character
     cast = 0
     for work in left:
-        taken = rituals.draw_vis(character, work.technique, work.form, work.level, pool)
+        taken = rituals.draw_vis(
+            character, work.technique, work.form, work.level, pool, saga=saga
+        )
         if taken is None:
             result.notes.append(
                 f"{work.name} ({work.arts} {work.level}) needs {work.pawns} pawn(s) "

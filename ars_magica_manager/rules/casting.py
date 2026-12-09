@@ -81,9 +81,8 @@ from .derived import (
     character_wound_penalty,
     encumbrance,
 )
-from .lab import art_score
 from .rounding import round_down
-from .scores import effective_ability, effective_art
+from .scores import effective_ability, effective_art, limit_art
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Casting Spells, "
@@ -757,17 +756,29 @@ def can_ceremonial(magus: Character) -> bool:
     )
 
 
+def vis_limit(magus: Character, art: str, *, saga: Saga | None) -> int:
+    """The most pawns of `art` vis the magus can use in one casting: their
+    score in it (DE p. 216), as scores.limit_art reads it."""
+    return limit_art(magus, art, saga=saga)
+
+
 def vis_limit_problem(
-    magus: Character, art: str, pawns: int, *, other_art: str = "", other: int = 0
+    magus: Character,
+    art: str,
+    pawns: int,
+    *,
+    saga: Saga | None,
+    other_art: str = "",
+    other: int = 0,
 ) -> str:
     """Why `pawns` of `art` vis (and `other` of `other_art`) is more than
-    the magus can use in one casting: each Art's pawns at most its score
-    (DE p. 216). "" when it isn't."""
+    the magus can use in one casting: each Art's pawns at most vis_limit.
+    "" when it isn't."""
     for name, count in ((art, pawns), (other_art, other)):
-        if name and count > art_score(magus, name)[0]:
+        if name and count > (most := vis_limit(magus, name, saga=saga)):
             return (
                 f"{count} pawns of {name} vis: {magus.name} can use at most "
-                f"{art_score(magus, name)[0]} (the {name} score)."
+                f"{most} (the {name} score)."
             )
     return ""
 

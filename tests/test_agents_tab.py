@@ -48,10 +48,10 @@ def _lord() -> Character:
 def test_the_limit_counts_recruited_agents_and_the_others_are_pending():
     lord = _lord()
     # 2 x (Presence 2 + the higher of Intrigue 2 and Leadership 3 - Gift 0).
-    assert ag.character_max_agents(lord) == 10
+    assert ag.character_max_agents(lord, saga=None) == 10
     assert ag.kept(lord) == 2
     assert ag.pending(lord) == 2
-    header = agent_forms.header(lord)
+    header = agent_forms.header(lord, saga=None)
     assert "Agents: [b]2 of 10[/]" in header
     assert "Leadership 3" in header
     assert "2 being recruited" in header
@@ -61,10 +61,10 @@ def test_the_limit_counts_recruited_agents_and_the_others_are_pending():
 def test_the_limit_is_at_least_one_and_turns_red_when_passed():
     lord = Character(id="x", name="Shy", type="companion")
     lord.characteristics.presence = -3
-    assert ag.character_max_agents(lord) == 1
+    assert ag.character_max_agents(lord, saga=None) == 1
     lord.agents = [Agent("A", resistance=0), Agent("B", resistance=0)]
-    assert "[$text-error]2 of 1[/]" in agent_forms.header(lord)
-    assert "being recruited" not in agent_forms.header(lord)
+    assert "[$text-error]2 of 1[/]" in agent_forms.header(lord, saga=None)
+    assert "being recruited" not in agent_forms.header(lord, saga=None)
 
 
 def test_the_list_shows_status_bond_resistance_and_resources():

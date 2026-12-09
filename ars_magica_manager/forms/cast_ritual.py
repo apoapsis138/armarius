@@ -230,7 +230,12 @@ def _pawns(magus: Character, spell: Spell, *, halved: bool = True) -> int | None
 
 
 def _split(
-    magus: Character, spell: Spell, pool: dict[str, int], *, halved: bool = True
+    saga: Saga,
+    magus: Character,
+    spell: Spell,
+    pool: dict[str, int],
+    *,
+    halved: bool = True,
 ) -> tuple[int, int]:
     """The pawns of Form and of Technique vis a Ritual draws: from `pool`
     when it holds enough, else as the caster's Arts alone would allow."""
@@ -238,13 +243,19 @@ def _split(
         return 0, 0
     level = spell.level
     taken = rituals.draw_vis(
-        magus, spell.technique, spell.form, level, pool, halved=halved
+        magus, spell.technique, spell.form, level, pool, saga=saga, halved=halved
     )
     if taken is None:
         plenty = {spell.form.lower(): 999, spell.technique.lower(): 999}
         taken = (
             rituals.draw_vis(
-                magus, spell.technique, spell.form, level, plenty, halved=halved
+                magus,
+                spell.technique,
+                spell.form,
+                level,
+                plenty,
+                saga=saga,
+                halved=halved,
             )
             or {}
         )
@@ -258,7 +269,9 @@ def _suggested(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
     if magus is None or spell is None:
         return {}
     pool = dict(vis.pool_of(saga, magus, values.get("vis_from") or vis.CHARACTER))
-    form_vis, technique_vis = _split(magus, spell, pool, halved=_halved(saga, values))
+    form_vis, technique_vis = _split(
+        saga, magus, spell, pool, halved=_halved(saga, values)
+    )
     return {"form_vis": form_vis, "technique_vis": technique_vis}
 
 
@@ -637,7 +650,7 @@ def fields(
 
     spell = _start_known(rituals.rituals_known(saga, caster), spell_id, aegis)
     form_vis, technique_vis = (
-        _split(caster, spell, dict(vis.pool_of(saga, caster, vis_from)))
+        _split(saga, caster, spell, dict(vis.pool_of(saga, caster, vis_from)))
         if spell is not None
         else (0, 0)
     )
@@ -770,7 +783,7 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
         )
     pool = _pool(saga, magus, values)
     for art, n in _spent(saga, choice, values)[0].items():
-        cap = rituals.art_cap(magus, art)
+        cap = rituals.art_cap(magus, art, saga=saga)
         if n > cap:
             limit = (
                 f"At most {cap} pawns of {art} vis: {escape(magus.name)}'s score in it"
@@ -829,7 +842,7 @@ def _paid(saga: Saga, choice: _Choice, values: dict[str, Any]) -> dict[str, int]
     if choice.tablet is not None and choice.magus is not None:
         pool = dict(_pool(saga, choice.magus, values))
         form_vis, technique_vis = _split(
-            choice.magus, spell, pool, halved=_halved(saga, values)
+            saga, choice.magus, spell, pool, halved=_halved(saga, values)
         )
     else:
         form_vis = values.get("form_vis") or 0

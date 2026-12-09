@@ -50,9 +50,9 @@ Total = Callable[[Character], float]
 #: (the Ability, the total, how many times Puissant's 2 counts in it).
 TOTALS: list[tuple[str, Total, int]] = [
     ("Leadership", sin.influence_total, 1),
-    ("Leadership", apothecary.most_assistants, 1),
+    ("Leadership", lambda c: apothecary.most_assistants(c, saga=None), 1),
     ("Leadership", lambda c: sum(n for _, n in devotion.threat_parts(c, ())), 1),
-    ("Leadership", agents.character_max_agents, 2),
+    ("Leadership", lambda c: agents.character_max_agents(c, saga=None), 2),
     ("Leadership", lambda c: acclaim.folio_bonus(c, {}), 1),
     ("Leadership", merchants.talent_points, 0),
     ("Intrigue", merchants.smuggling_season, 0),
@@ -126,13 +126,13 @@ def test_a_persuasion_picks_the_best_ability_with_puissant():
 
 def test_the_agent_limit_takes_the_better_of_intrigue_and_leadership_with_puissant():
     clara = _character(("Intrigue", 3), ("Leadership", 4), puissant="Intrigue")
-    assert agents.character_max_agents(clara) == 2 * 5
-    assert "Intrigue 3+2 - Gift" in agent_forms.header(clara)
+    assert agents.character_max_agents(clara, saga=None) == 2 * 5
+    assert "Intrigue 3+2 - Gift" in agent_forms.header(clara, saga=None)
 
 
 def test_the_agent_limit_shows_both_abilities_on_a_tie():
     clara = _character(("Intrigue", 3), ("Leadership", 5), puissant="Intrigue")
-    assert "Intrigue 3+2 or Leadership 5 - Gift" in agent_forms.header(clara)
+    assert "Intrigue 3+2 or Leadership 5 - Gift" in agent_forms.header(clara, saga=None)
 
 
 def test_the_folio_argument_counts_puissant_only_in_its_own_style():
@@ -223,4 +223,4 @@ def test_a_party_caps_pounds_at_intrigue_with_puissant():
 
 def test_the_personae_line_counts_puissant():
     clara = _character(("Persona", 2), puissant="Persona")
-    assert covers.personae_line(clara).startswith("Persona 2+2:")
+    assert covers.personae_line(clara, saga=None).startswith("Persona 2+2:")
