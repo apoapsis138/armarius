@@ -297,6 +297,11 @@ def focus_line(
     return Line(f"Magical Focus ({art} again)", amount=score, source=FOCUS_SOURCE)
 
 
+def within_focus(score: Breakdown) -> bool:
+    """Whether a Casting Score counts the Magical Focus (DE p. 94)."""
+    return any(line.source == FOCUS_SOURCE for line in score.lines)
+
+
 def _body_lines(magus: Character) -> list[Line]:
     """Stamina, less what the magus carries, his Wounds and his Fatigue (DE
     pp. 403-404)."""

@@ -3436,8 +3436,9 @@ A magus with a Magical Focus, Major or Minor, or Mythic Blood's, also has
 its lowest applicable Art counts again in its Casting Total, and a
 requisite can be that Art (DE p. 94). The spell's casting lines show it as
 "Magical Focus (Ignem again)" with its score, and a Deficient Art still
-halves the total after the die. The tick is hidden for a magus without a
-Focus.
+halves the total after the die. A printed sheet and the Markdown export
+mark such a total with a † and a footnote naming the rule. The tick is
+hidden for a magus without a Focus.
 Clicking a spell shows it in the inspector, with what the magus casts it
 at. The table sorts by any column you click. A spell the magus invented
 has a **Shared** tick in its Edit form, which makes it available to the

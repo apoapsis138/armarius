@@ -34,6 +34,7 @@ from typing import Final
 from ..models import SEASONS, Character, ConstantEffect, Saga
 from ..models.character import AuraTime
 from . import dice, effects
+from . import xp as xp_rules
 from .derived import form_bonus
 from .scores import character_source, effective_ability
 
@@ -102,10 +103,8 @@ def points_for(score: int) -> int:
 
 
 def score_for(points: int) -> int:
-    score = 0
-    while points_for(score + 1) <= points:
-        score += 1
-    return score
+    """The Warping Score `points` buy: Warping rises as an Ability does."""
+    return xp_rules.score_from_xp(points, xp_rules.ABILITY_FACTOR)
 
 
 def total_points(character: Character) -> int:

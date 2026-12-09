@@ -78,7 +78,16 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from .. import cast_posts, chronicle, models, references, shapes, storage, table_rolls
+from .. import (
+    cast_posts,
+    chronicle,
+    incoming,
+    models,
+    references,
+    shapes,
+    storage,
+    table_rolls,
+)
 from ..models import Saga
 from ..recorded_dice import DrawnDice, RecordingDice
 from .protocol import (
@@ -195,13 +204,15 @@ def entry_of(body: Body) -> tuple[str, chronicle.Entry]:
 def poller(saga_id: str) -> Callable[[str, Cursor], tuple[list[Reply], Cursor]]:
     """For the host's events loop: a Player's frames after `cursor`, and
     where to go on from. The saga is read afresh each time, so a Session
-    begun or ended in the window is seen; a file that can't be read just
-    now sends nothing this time."""
+    begun or ended in the window is seen. Polling leaves the host's save
+    baseline alone. A file that can't be read just now sends nothing this time."""
 
     def poll(player_id: str, cursor: Cursor) -> tuple[list[Reply], Cursor]:
         session_id, since = cursor
         try:
-            saga = storage.load_saga(saga_id)
+            saga = storage.saga_from_data(
+                incoming.read_json(storage.saga_path(saga_id))
+            )
             if not session_id:
                 found_session = chronicle.under_way(saga)
                 session_id = found_session.id if found_session is not None else ""

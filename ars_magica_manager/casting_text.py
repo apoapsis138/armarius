@@ -210,6 +210,21 @@ def halved_mark(score: Breakdown) -> str:
     return "" if times == 1 else _mark(times)
 
 
+#: The mark beside a Casting Total that includes the Magical Focus, and
+#: the footnote that explains it (DE p. 94).
+FOCUS_MARK = "†"
+FOCUS_NOTE = (
+    f"{FOCUS_MARK} Within the Magical Focus: its lowest applicable Art, a "
+    "requisite included, counts again (DE p. 94)."
+)
+
+
+def focus_mark(score: Breakdown) -> str:
+    """A Casting Score's mark when its total includes the Magical Focus:
+    "†"; "" otherwise."""
+    return FOCUS_MARK if casting.within_focus(score) else ""
+
+
 def halved_notes(grid: Mapping[tuple[str, str], Breakdown]) -> list[str]:
     """The note under a Casting Scores grid: one line for each Art whose
     every pair is multiplied by the same line (a Deficient Technique's

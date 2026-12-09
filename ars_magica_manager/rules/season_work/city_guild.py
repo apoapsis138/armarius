@@ -52,6 +52,7 @@ from ...models import (
 )
 from .. import activity_groups as groups
 from .. import confidence, dice, realms, work_virtues
+from .. import xp as xp_rules
 from ..reputations import LOCAL
 from ..rounding import round_down, round_up
 from ..scores import effective_ability, learned_level, limit_ability
@@ -187,9 +188,7 @@ def reputation_xp(reputation: ScoredTrait) -> int:
 
 
 def _set_xp(reputation: ScoredTrait, xp: int) -> None:
-    level = 0
-    while _level_xp(level + 1) <= xp:
-        level += 1
+    level = xp_rules.score_from_xp(xp, confidence.XP_PER_LEVEL)
     reputation.score, reputation.deeds = level, xp - _level_xp(level)
 
 

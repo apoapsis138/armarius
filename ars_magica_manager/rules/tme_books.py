@@ -83,6 +83,7 @@ from ..models import (
     InstilledEffect,
 )
 from . import craft_magic
+from . import xp as xp_rules
 from .breakdown import Breakdown, Line
 from .journeys import SEASON_DAYS
 from .powers import magnitude
@@ -322,10 +323,7 @@ def magic_copy(
 
 def art_score(xp: int) -> int:
     """The score an Art's experience buys (1, 3, 6, 10...)."""
-    score = 0
-    while (score + 1) * (score + 2) // 2 <= xp:
-        score += 1
-    return score
+    return xp_rules.score_from_xp(xp, xp_rules.ART_FACTOR)
 
 
 def art_xp(score: int) -> int:
