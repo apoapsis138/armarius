@@ -34,7 +34,6 @@ laboratories[*].specialties[*].source
 marriages[*].bride_ref
 marriages[*].groom_ref
 season_plans[*].conversions
-season_plans[*].die
 season_plans[*].horoscope_die
 sieges[*].besieger_walls
 sieges[*].days
