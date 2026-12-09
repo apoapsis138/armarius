@@ -67,7 +67,7 @@ from . import lab_virtues
 from .breakdown import Breakdown, Line
 from .lab import ability_score
 from .rounding import round_up
-from .scores import learned_level
+from .scores import best_learned
 
 MC = "Houses of Hermes: Mystery Cults"
 SOURCE = "Ars Magica Definitive Edition, Bjornaer: The Heartbeast, pp. 233-234"
@@ -371,7 +371,7 @@ def learned_lore(magus: Character) -> int:
     """The magus's House Bjornaer Lore's plain score, by the best of its
     names: what the Inner Heartbeast needs (p. 28), which Puissant doesn't
     make up (DE p. 105)."""
-    return max(learned_level(magus, name) for name in LORE_NAMES)
+    return best_learned(magus, LORE_NAMES)
 
 
 def epitome_characteristic(species: int, human: int) -> tuple[int, int]:

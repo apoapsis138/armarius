@@ -4,7 +4,7 @@ it is used but are not part of the xp (the sheet's X+Y notation)."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from typing import Final, Protocol
 
 from .. import catalog
@@ -338,3 +338,10 @@ def learned_level(character: HasAbilities, name: str) -> int:
     counts the books exclude. Every other use is effective_ability."""
     found = _held(character, name)
     return found.level if found is not None else 0
+
+
+def best_learned(character: HasAbilities, names: Iterable[str]) -> int:
+    """The best plain score among an Ability's `names`, such as a House
+    Lore under the book's names (Errata p. 54): what a prerequisite needs,
+    which Puissant doesn't make up (DE p. 105)."""
+    return max((learned_level(character, name) for name in names), default=0)

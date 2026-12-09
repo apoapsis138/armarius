@@ -409,13 +409,15 @@ def learned_lore(magus: Character) -> int:
     """The magus's Verditius Cult Lore's plain score, by the best of its
     names: what opening Arts and the Inner Mysteries need (p. 118), which
     Puissant doesn't make up (DE p. 105)."""
-    return max(scores.learned_level(magus, name) for name in LORE_NAMES)
+    return scores.best_learned(magus, LORE_NAMES)
 
 
 def outer_mystery_problem(mystagogue: Character, opens_arts: bool = True) -> str:
     """What stops a master giving the Outer Mystery ("" if nothing): he
     needs Presence + Verditius Cult Lore 3, and the Lore at 2 to open the
     apprentice's Arts in the same season (pp. 117-118)."""
+    # Presence + Lore is a total, so Puissant counts in it; the Lore to open
+    # the Arts is a prerequisite, the plain score (DE p. 105).
     if (
         mystagogue.characteristics.presence + cult_lore(mystagogue)
         < OUTER_MYSTAGOGUE_LEAST
@@ -482,9 +484,10 @@ def inner_mystery_advice(initiate: Character, vf_id: str) -> list[str]:
     lore = learned_lore(initiate)
     if INNER_MYSTERIES.get(vf_id) != "Major" or lore >= LORE_ADVISED_FOR_MAJOR:
         return []
+    has = f"{lore}, Puissant not counted" if cult_lore(initiate) > lore else lore
     return [
         f"{initiate.name} should have Verditius Cult Lore {LORE_ADVISED_FOR_MAJOR} "
-        f"before a Major Inner Mystery (they have {lore}): the House's advice "
+        f"before a Major Inner Mystery (they have {has}): the House's advice "
         f"({INITIATION_SOURCE})."
     ]
 

@@ -44,7 +44,7 @@ from .spell_levels import RITUAL_MINIMUM
 MC = "Houses of Hermes: Mystery Cults"
 SOURCE = f"{MC}, House Merinita, Merinita Mysteries, pp. 85-106"
 ERRATA = "Errata p. 55"
-INITIATION_SOURCE = f"{MC}, Merinita Mysteries p. 85, House Merinita Lore p. 88"
+INITIATION_SOURCE = f"{MC}, Merinita Mysteries p. 85, House Merinita Lore pp. 79, 88"
 
 #: The cult's Lore, as the Ability catalog names it; the book's own name
 #: and a shorter one count too.
@@ -115,9 +115,9 @@ def cult_lore(magus: Character) -> int:
 
 def learned_lore(magus: Character) -> int:
     """The magus's House Merinita Lore's plain score, by the best of its
-    names: what an Inner Mystery needs (p. 79), which Puissant doesn't make
-    up (DE p. 105)."""
-    return max(scores.learned_level(magus, name) for name in LORE_NAMES)
+    names: what an Inner Mystery needs (pp. 79, 88), which Puissant doesn't
+    make up (DE p. 105)."""
+    return scores.best_learned(magus, LORE_NAMES)
 
 
 def faerie_magic(magus: Character) -> int:
