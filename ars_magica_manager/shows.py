@@ -36,6 +36,7 @@ from typing import Any
 
 from . import (
     chronicle,
+    handouts,
     picture_files,
     record_links,
     references,
@@ -140,10 +141,29 @@ def _picture_path(folder: str, name: str) -> Path | None:
     return path if path.is_file() else None
 
 
-def pictures(saga: Saga) -> list[tuple[str, str]]:
-    """The pictures already in the saga that may be shown: those its
-    records name that are on this computer, as (folder, file name)."""
-    return [p for p in record_links.pictures(saga) if _picture_path(*p) is not None]
+def pictures(
+    saga: Saga, *, on_disk: bool = True
+) -> list[tuple[chronicle.ShowPicture, str]]:
+    """The saga pictures that may be shown, once per map or portrait holder,
+    or once per file for other pictures. Seats leave the disk check to the host."""
+    by_file: dict[tuple[str, str], list[tuple[chronicle.ShowPicture, str]]] = {}
+    for picture, name in handouts.picture_holders(saga):
+        file = (picture.folder, picture.name)
+        by_file.setdefault(file, []).append(((*file, picture.holder_id), name))
+    return [
+        option
+        for file in record_links.pictures(saga)
+        if not on_disk or _picture_path(*file) is not None
+        for option in by_file.get(file, [(file, file[1])])
+    ]
+
+
+def has_picture(saga: Saga, picture: chronicle.ShowPicture) -> bool:
+    """Whether this saga names the picture, with the chosen holder if supplied."""
+    if len(picture) == 2:
+        return picture in record_links.pictures(saga)
+    chosen = HandoutPicture(*picture)
+    return any(held == chosen for held, _ in handouts.picture_holders(saga))
 
 
 def _handout(saga: Saga, handout_id: str) -> Handout | None:
@@ -166,16 +186,6 @@ def missing_pictures(saga: Saga, handout_id: str) -> list[int]:
         if (found := _picture_path(picture.folder, picture.name)) is None
         or found.stat().st_size > PICTURE_CAP
     ]
-
-
-def picture_label(saga: Saga, picture: tuple[str, str]) -> str:
-    """How a picture is named: its map's name, else its file's."""
-    folder, name = picture
-    if folder == picture_files.MAPS:
-        found = next((m.name for m in saga.maps if m.picture == name), "")
-        if found:
-            return found
-    return name
 
 
 def unrevealed(record: Any) -> list[int]:
@@ -236,7 +246,7 @@ def why_not_show(
         problem is None
         and call.record is None
         and not call.handout
-        and call.picture not in pictures(saga)
+        and (call.picture is None or _picture_path(*call.picture[:2]) is None)
     ):
         return CHOOSE
     return problem
@@ -269,7 +279,7 @@ def why_not_ask(
     elif call.record is not None:
         if not isinstance(record, SHOWABLE):
             return CHOOSE
-    elif call.picture is None or call.picture not in record_links.pictures(saga):
+    elif call.picture is None or not has_picture(saga, call.picture):
         return CHOOSE
     if call.secrets:
         problem = _why_not_secrets(saga, record, call.secrets, who)
@@ -319,9 +329,21 @@ def record_of(saga: Saga, handout: Handout) -> Any:
     return references.target(saga, references.Ref(kind, record_id, ""))
 
 
-def _made_from(saga: Saga, source: str) -> Handout | None:
+def _made_from(saga: Saga, source: str, holder_id: str | None = None) -> Handout | None:
     """The storyguide's Handout a Show made of `source`, if one was."""
-    return next((h for h in saga.handouts if not h.owner and h.source == source), None)
+    return next(
+        (
+            h
+            for h in saga.handouts
+            if not h.owner
+            and h.source == source
+            and (
+                holder_id is None
+                or (h.pictures[0].holder_id if h.pictures else "") == holder_id
+            )
+        ),
+        None,
+    )
 
 
 def _handout_for(saga: Saga, call: chronicle.ShowCall) -> Handout:
@@ -333,15 +355,30 @@ def _handout_for(saga: Saga, call: chronicle.ShowCall) -> Handout:
         assert found is not None  # why_not_ask
         return found
     source = source_of(call)
-    found = _made_from(saga, source)
+    picture = (
+        HandoutPicture(*call.picture)
+        if call.picture is not None and call.record is None
+        else None
+    )
+    found = _made_from(saga, source, picture.holder_id if picture else None)
+    if found is None and picture is not None and picture.holder_id:
+        holders = [
+            p
+            for p, _ in handouts.picture_holders(saga)
+            if (p.folder, p.name) == (picture.folder, picture.name)
+        ]
+        if holders == [picture]:
+            found = _made_from(saga, source, "")
+            if found is not None:
+                found.pictures = [picture]
     if found is not None:
         return found
     made = Handout(
         id=f"handout-{secrets.token_hex(4)}", title=call.title.strip(), source=source
     )
-    if call.picture is not None and call.record is None:
+    if picture is not None:
         made.text = "[picture 1]"
-        made.pictures = [HandoutPicture(*call.picture)]
+        made.pictures = [picture]
     else:
         made.stationery = PAGE
     saga.handouts.append(made)

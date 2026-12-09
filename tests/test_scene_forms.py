@@ -124,7 +124,7 @@ def test_now_playing_offers_the_storyguide_a_show_for_each_thing_to_show() -> No
     found = scene_forms.now_playing(saga, session, HOST, book)
     assert found is not None and found.runs
     assert found.to_show == (
-        ("The Rhine", ("maps", "rhine.png")),
+        ("The Rhine", ("maps", "rhine.png", "m")),
         ("Aelfric", references.Ref("characters", "aelfric", "Aelfric")),
     )  # a Place has no page to copy yet
 

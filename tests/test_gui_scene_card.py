@@ -123,7 +123,7 @@ def test_now_playing_gives_the_storyguide_a_show_for_each_thing_and_end_scene() 
     _click(pane, "now-show")
     [form] = ran
     assert isinstance(form, commands.Form) and form.title == "Show"
-    assert form.fields()[0].value == "picture:maps:rhine.png"
+    assert form.fields()[0].value == "picture:maps:rhine.png:m"
 
 
 @pytest.mark.usefixtures("app")

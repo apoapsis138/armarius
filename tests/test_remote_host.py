@@ -60,7 +60,7 @@ async def test_a_player_says_hello_and_is_welcomed(start: Start) -> None:
         reply = await client.request("hello", HELLO)
     assert (reply.type, reply.body) == (
         "welcome",
-        {"protocol": PROTOCOL_VERSION, "app": __version__},
+        {"protocol": PROTOCOL_VERSION, "app": __version__, "show_picture_holder": True},
     )
 
 

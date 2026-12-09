@@ -12,6 +12,8 @@ from ars_magica_manager import (
     at_table,
     chronicle,
     commands,
+    handouts,
+    host_table,
     paths,
     shows,
     viewing,
@@ -20,7 +22,14 @@ from ars_magica_manager import (
 from ars_magica_manager.form_spec import DialogField
 from ars_magica_manager.forms import show as show_forms
 from ars_magica_manager.forms.more import registry
-from ars_magica_manager.models import Character, Player, Saga, Session
+from ars_magica_manager.models import (
+    AtlasMap,
+    Character,
+    Player,
+    Saga,
+    Session,
+    Tribunal,
+)
 
 HOST = viewing.HOST
 
@@ -35,7 +44,7 @@ def test_the_form_offers_showable_records_and_saga_pictures() -> None:
     saga, _session, _book = _begun()
     offered = [value for _label, value in show_forms.what_options(saga)]
     assert "record:characters:hilda" in offered
-    assert "picture:maps:rhine.png" in offered
+    assert "picture:maps:rhine.png:m" in offered
     assert [v for _l, v in show_forms.story_options(saga)] == ["", "tower"]
 
 
@@ -49,9 +58,46 @@ def test_the_host_offers_only_pictures_it_has_a_seat_every_one_named() -> None:
     assert pictures() == []
     at_table.use_seat(FakeTable())
     try:
-        assert pictures() == ["picture:maps:rhine.png"]
+        assert pictures() == ["picture:maps:rhine.png:m"]
     finally:
         at_table.use_seat(None)
+
+
+def test_showing_shared_pictures_keeps_the_chosen_map_or_portrait() -> None:
+    saga, session, _book = _begun()
+    saga.tribunals = [
+        Tribunal(
+            "rhine",
+            "Rhine",
+            maps=[AtlasMap(id="crossing", name="The Crossing", picture="rhine.png")],
+        )
+    ]
+    saga.characters[0].portrait = saga.characters[1].portrait = "face.png"
+    portraits = paths.data_dir() / paths.PORTRAITS
+    portraits.mkdir(parents=True, exist_ok=True)
+    (portraits / "face.png").write_bytes(b"portrait")
+    form = show_forms.show_form(
+        saga, session, HOST, host_table.here(saga, session, HOST)
+    )
+    what = form.fields()[0]
+    assert what.options is not None and what.fills is not None
+    for name, holder in (
+        ("The Rhine", "m"),
+        ("The Crossing", "crossing"),
+        ("Aelfric", "aelfric"),
+        ("Brigit", "brigit"),
+        ("The Crossing", "crossing"),
+    ):
+        key = dict(what.options)[f"Picture: {name}"]
+        values = _values(form, what=key, **what.fills({"what": key}))
+        assert values["title"] == name
+        assert form.validate is not None and form.validate(values) is None
+        assert form.apply(values) == []
+        handout = next(h for h in saga.handouts if h.title == name)
+        [picture] = handout.pictures
+        assert picture.holder_id == holder
+        assert handouts.picture_name(saga, picture) == name
+    assert len(saga.handouts) == 4
 
 
 def test_the_form_hands_its_show_to_the_table_named_after_what_is_shown() -> None:
@@ -221,7 +267,11 @@ def test_another_list_can_start_the_form_on_a_picture() -> None:
         saga, session, HOST, FakeTable(), ("maps", "rhine.png"), to=("ben", "cara")
     )
     values = _values(form)
-    assert (values["what"], values["title"]) == ("picture:maps:rhine.png", "The Rhine")
+    assert (values["what"], values["title"]) == (
+        "picture:maps:rhine.png:m",
+        "The Rhine",
+    )
+    assert ("Picture: The Rhine", values["what"]) in form.fields()[0].options
     assert values["to"] == ["ben"]  # Cara is Away
 
 

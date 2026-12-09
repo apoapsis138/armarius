@@ -1897,11 +1897,14 @@ def message_fact(entry: Entry, saga: Saga, viewer: viewing.Viewer) -> references
 
 SHOW: Final = "show"
 
+#: A picture's folder and file name, optionally followed by its holder id.
+ShowPicture = tuple[str, str] | tuple[str, str, str]
+
 
 @dataclass(frozen=True)
 class ShowCall:
     """A Show, as data (the glossary's): its title, what is shown (a
-    record, a picture already in the saga as its folder and file name, or
+    record, a picture already in the saga with its chosen holder, or
     a written Handout by its id), the Players shown (none: the Table), the
     open story it belongs to, by id, if any, the record's Secrets not yet
     revealed that go with it, each by its place among them and a mark of
@@ -1911,7 +1914,7 @@ class ShowCall:
 
     title: str
     record: references.Ref | None = None
-    picture: tuple[str, str] | None = None
+    picture: ShowPicture | None = None
     to: tuple[str, ...] = ()
     story_id: str = ""
     secrets: tuple[tuple[int, str], ...] = ()

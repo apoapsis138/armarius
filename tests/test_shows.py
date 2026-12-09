@@ -92,6 +92,26 @@ def _hilda_ref() -> references.Ref:
     return references.Ref("characters", "hilda", "Old Hilda")
 
 
+def test_showing_an_unambiguous_picture_reuses_its_older_handout() -> None:
+    saga, session, book = _begun()
+    old = _show(
+        book,
+        saga,
+        session,
+        chronicle.ShowCall("The old title", picture=(paths.MAPS, "rhine.png")),
+    )
+    again = _show(
+        book,
+        saga,
+        session,
+        chronicle.ShowCall("The new title", picture=(paths.MAPS, "rhine.png", "m")),
+    )
+    [handout] = saga.handouts
+    assert old.body["handout"] == again.body["handout"] == handout.id
+    assert handout.title == "The old title"
+    assert handout.pictures == [HandoutPicture(paths.MAPS, "rhine.png", "m")]
+
+
 def _show(
     book: chronicle.Chronicle,
     saga: Saga,

@@ -1,8 +1,9 @@
 """Shows from Remote seats (protocol 4; shows.py).
 
 A storyguide's seat Shows with `show`: what to show (a record by kind and
-id, a picture already in the saga by folder and name, or a written
-Handout by its id), its title, the Players shown (none: the Table), an
+id, a picture already in the saga by folder and name with an optional
+holder id, or a written Handout by its id), its title, the Players shown
+(none: the Table), an
 open story and the record's Secrets ticked to go with it, by their place.
 The host gives Reads on the Handout shown, or one it makes of the record
 or picture, saves the saga and writes the entry as that seat's Player;
@@ -26,7 +27,6 @@ from .. import (
     handout_access,
     models,
     players,
-    record_links,
     references,
     shows,
     storage,
@@ -35,7 +35,8 @@ from .. import (
     viewing,
 )
 from ..models import Saga
-from ..seat_view import seat_view
+from ..paths import PORTRAITS
+from ..seat_view import knows_character, seat_view
 from .events import table_verb
 from .protocol import Body, Field, Limit, MessageSpec
 from .records import PICTURE_NAME_MAX
@@ -44,6 +45,8 @@ from .records import PICTURE_NAME_MAX
 SHOWS_PER_MINUTE = 30
 #: The longest record, story or Handout id a seat may send.
 SHOW_ID_MAX = 64
+#: The holder may have any plain record id accepted by saves (shapes.PLAIN_ID).
+PICTURE_HOLDER_MAX = 200
 
 
 #: A ticked Secret as a seat sends it: its place, a colon, its mark.
@@ -67,12 +70,18 @@ def call_of(body: Body) -> chronicle.ShowCall:
     ValueError for ticked Secrets it can't read."""
     kind, record_id = str(body.get("kind", "")), str(body.get("id", ""))
     folder, name = str(body.get("folder", "")), str(body.get("name", ""))
-    if (name and not folder) or (record_id and not kind):
+    holder_id = str(body.get("holder_id", ""))
+    if (
+        (name and not folder)
+        or (record_id and not kind)
+        or (holder_id and (not folder or not name or kind or body.get("handout")))
+    ):
         raise ValueError(shows.CHOOSE)  # half a name: never dropped unread
+    picture = (folder, name, holder_id) if holder_id else (folder, name)
     return chronicle.ShowCall(
         str(body["title"]),
         record=references.Ref(kind, record_id, "") if kind else None,
-        picture=(folder, name) if folder else None,
+        picture=picture if folder else None,
         to=tuple(t for t in str(body.get("to", "")).split("\n") if t),
         story_id=str(body.get("story_id", "")),
         secrets=_ticks(str(body.get("secrets", ""))),
@@ -113,8 +122,15 @@ def why_not_held(saga: Saga, by: str, call: chronicle.ShowCall) -> str | None:
         for h in saga.handouts
     ):
         return shows.CHOOSE
-    if call.picture is not None and call.picture not in record_links.pictures(
-        seat_view(saga, viewer)
+    if call.picture is not None and not shows.has_picture(
+        seat_view(saga, viewer), call.picture
+    ):
+        return shows.CHOOSE
+    if (
+        call.picture is not None
+        and len(call.picture) == 3
+        and call.picture[0] == PORTRAITS
+        and not knows_character(saga, viewer, call.picture[2])
     ):
         return shows.CHOOSE
     if call.story_id:
@@ -187,6 +203,7 @@ def show_specs(
                 "id": Field(str, max_length=SHOW_ID_MAX, required=False),
                 "folder": Field(str, max_length=16, required=False),
                 "name": Field(str, max_length=PICTURE_NAME_MAX, required=False),
+                "holder_id": Field(str, max_length=PICTURE_HOLDER_MAX, required=False),
                 "to": Field(str, max_length=2_000, required=False),
                 "story_id": Field(str, max_length=SHOW_ID_MAX, required=False),
                 # The Secrets ticked, one a line: "place:mark".

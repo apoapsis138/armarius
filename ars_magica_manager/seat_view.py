@@ -32,6 +32,7 @@ from . import (
     chronicle,
     evening,
     handout_access,
+    handout_list,
     memberships,
     references,
     stories,
@@ -40,6 +41,7 @@ from . import (
     world,
 )
 from .models import Meeting, Pin, Player, Saga
+from .paths import PORTRAITS
 from .place_events import diary as place_diary
 from .place_events import tables as place_tables
 from .references import Ref
@@ -122,6 +124,12 @@ def _hide_handouts(view: Saga, viewer: viewing.Viewer) -> None:
             handout.story_id = ""
         if not _knows(view, viewer, view.character(handout.about)):
             handout.about = ""
+        if handout_list.kind_of(handout) == handout_list.PICTURE:
+            for picture in handout.pictures:
+                if picture.folder == PORTRAITS and not knows_character(
+                    view, viewer, picture.holder_id
+                ):
+                    picture.holder_id = ""
 
 
 def _knows(view: Saga, viewer: viewing.Viewer, record: object) -> bool:

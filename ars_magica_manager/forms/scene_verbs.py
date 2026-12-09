@@ -190,7 +190,9 @@ def _showable(saga: Saga, ref: str) -> tuple[str, show_forms.Showable] | None:
     copy, or a map's picture."""
     record = scenes.record_of(saga, ref)
     if isinstance(record, AtlasMap):
-        return (record.name, (paths.MAPS, record.picture)) if record.picture else None
+        if record.picture:
+            return record.name, (paths.MAPS, record.picture, record.id)
+        return None
     if isinstance(record, shows.SHOWABLE):
         name = str(getattr(record, "name", ""))
         kind, _, record_id = ref.partition(":")
