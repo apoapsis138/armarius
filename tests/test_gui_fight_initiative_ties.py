@@ -1,4 +1,4 @@
-"""Tied Initiatives on the desktop (STORY-3155): Next Blow clicked as the
+"""Tied Initiatives on the desktop: Next Blow clicked as the
 user does with I'll roll it, the tie's re-roll asked for in the fight's
 own entered-dice window like the first roll (DE p. 394), each face typed
 in its box (answered without showing the dialogs, gui_steps.answering)."""

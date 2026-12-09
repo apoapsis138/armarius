@@ -171,7 +171,7 @@ def _tied() -> tuple[Saga, Fight]:
 
 
 def test_a_tied_initiatives_re_roll_is_asked_for_like_any_die() -> None:
-    """STORY-3155: the tied re-roll a fresh Initiative Total (DE p. 394)."""
+    """The tied re-roll a fresh Initiative Total (DE p. 394)."""
     saga, fight = _tied()
     table = _Table(5, 5, 2, 7, 6, 3)
     drive(fights.next_blow(saga, fight), table)

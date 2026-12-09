@@ -1,26 +1,15 @@
-"""Tied Initiatives (STORY-3155): the tied units re-roll a fresh
+"""Tied Initiatives: the tied units re-roll a fresh
 Initiative Total, which orders only them among themselves; a re-roll that
 ties again is re-rolled again, and its stress die can botch (DE p. 394,
 "Initiative Ties"; p. 393, the Initiative Total; p. 7, a botch counts 0).
 The dice are scripted: each test says what each d10 shows, side by side
 in the order the units roll."""
 
-import random
+from test_fights import Scripted
 
-from ars_magica_manager.models import Combatant, Fight, FightSide, Saga
+from ars_magica_manager.models import Combatant, Fight, FightGroup, FightSide, Saga
 from ars_magica_manager.recorded_dice import RecordingDice
 from ars_magica_manager.rules import fight as rules
-
-
-class Scripted(random.Random):
-    """A d10 that throws the faces given, in order (then 5s)."""
-
-    def __init__(self, *faces: int) -> None:
-        super().__init__(0)
-        self.faces = list(faces)
-
-    def randrange(self, *args, **kwargs):  # type: ignore[override]
-        return self.faces.pop(0) if self.faces else 5
 
 
 def _fight(*inits: int) -> tuple[Saga, Fight]:
@@ -67,17 +56,36 @@ def test_a_re_roll_is_a_fresh_initiative_total_not_the_die_alone():
 def test_a_re_roll_that_ties_again_is_re_rolled_again_among_those_still_tied():
     saga, fight = _fight(0, 0, 0)
     # All three tie at 4; the re-roll: A 6, B 6, C 2; A and B again: 3, 8.
-    rules.roll_initiative(saga, fight, Scripted(4, 4, 4, 6, 6, 2, 3, 8))
+    lines = rules.roll_initiative(saga, fight, Scripted(4, 4, 4, 6, 6, 2, 3, 8))
     assert fight.order == ["b", "a", "c"]
     assert fight.initiative == {"a": 4, "b": 4, "c": 4}
+    assert "Tied at 4: A, B, C re-roll." in lines
+    assert "Tied again at 6: A, B re-roll." in lines
 
 
 def test_a_re_roll_can_botch_and_counts_zero():
-    saga, fight = _fight(3, 3)
-    # Both 3 + 4; the re-roll: A's first 0 and its botch die 0 (a botch,
-    # 3 + 0 counts 0: DE p. 7), B 3 + 2.
-    rules.roll_initiative(saga, fight, Scripted(4, 4, 0, 0, 2))
+    saga, fight = _fight(5, 0)
+    # A 5 + 4 and B 0 + 9 tie at 9; the re-roll: A's first 0 and its botch
+    # die 0, a botch, so its total is 0, not 5 (DE p. 7; p. 393), B 0 + 3.
+    lines = rules.roll_initiative(saga, fight, Scripted(4, 9, 0, 0, 3))
     assert fight.order == ["b", "a"]
+    assert "A: re-roll 0 (a botch)" in lines
+
+
+def test_a_botched_initiative_counts_zero():
+    saga, fight = _fight(5, 0)
+    # A's first 0 and botch die 0: 0, not 5; B 0 + 2.
+    lines = rules.roll_initiative(saga, fight, Scripted(0, 0, 2))
+    assert fight.initiative == {"a": 0, "b": 2}
+    assert lines[0] == "A: Init 0 (a botch)"
+
+
+def test_a_group_re_rolls_with_its_vanguards_initiative():
+    saga, fight = _fight(5, 0, 0)
+    fight.sides[0].groups = [FightGroup("Pair", ["a", "b"], id="pair")]
+    # The pair (A's 5) + 1 and C 0 + 6 tie at 6; the re-roll: 5 + 2 and 0 + 6.
+    rules.roll_initiative(saga, fight, Scripted(1, 6, 2, 6))
+    assert fight.order == ["pair", "c"]
 
 
 def test_the_chronicle_shows_each_re_roll_and_no_hidden_number():

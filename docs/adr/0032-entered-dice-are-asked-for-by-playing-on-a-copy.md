@@ -27,3 +27,7 @@ Every rolling form outside a fight goes through one wrapper, `table_rolls.rolled
 
 - During a Session the wrapper still offers the choice on the host's computer; the trial writes nothing to the Chronicle, and the real play posts the faces typed, its line ending with who entered them. A Blind roll's dice are the storyguide's to enter. A Remote seat isn't offered the choice: its dice are drawn from the host.
 - A form is now a Decorator chain: the form, wrapped by `table_rolls.form` (the Chronicle), wrapped by `rolled` (the choice), its rules drawing from a recording source over the entering one.
+
+## Amendment: tied Initiatives are re-rolled
+
+A fight's tied Initiatives are no longer broken by chance: the tied units re-roll a stress die each (DE p. 394), so the example above of a draw that is no die no longer applies to a fight. Each re-roll is asked for die by die like the first.
