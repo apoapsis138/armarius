@@ -61,12 +61,20 @@ def _book_witch(*vf_ids: str) -> Character:
 
 def test_the_books_healing_brew():
     witch = _book_witch()
-    found = fw.brew(witch, _t(fw.TRADITION_ID), "Healing", aura=3, effect_vis=3)
+    found = fw.brew(
+        witch, _t(fw.TRADITION_ID), "Healing", aura=3, effect_vis=3, saga=None
+    )
     assert (found.potency, found.doses, found.vis, found.vis_limit) == (13, 4, 7, 8)
     assert found.affordable == 4
     # With a Lab Text of level 4: eight doses cost 11, too much; five can be made.
     texted = fw.brew(
-        witch, _t(fw.TRADITION_ID), "Healing", aura=3, effect_vis=3, lab_text_level=4
+        witch,
+        _t(fw.TRADITION_ID),
+        "Healing",
+        aura=3,
+        effect_vis=3,
+        lab_text_level=4,
+        saga=None,
     )
     assert (texted.doses, texted.vis, texted.affordable) == (8, 11, 5)
     assert fw.potion_lab_text_level(witch) == 4
@@ -74,12 +82,20 @@ def test_the_books_healing_brew():
 
 def test_brewing_virtues_and_the_sabbat():
     tradition = _t(fw.TRADITION_ID)
-    expert = fw.brew(_book_witch(fw.EXPERT_BREWER), tradition, "Healing", aura=3)
+    expert = fw.brew(
+        _book_witch(fw.EXPERT_BREWER), tradition, "Healing", aura=3, saga=None
+    )
     assert expert.potency == 18  # the power counts twice
-    assert fw.vis_limit(_book_witch(fw.CONCENTRATED_POTIONS)) == 16
+    assert fw.vis_limit(_book_witch(fw.CONCENTRATED_POTIONS), saga=None) == 16
     # Three sisters help, but the Magic aura at the sabbat is 2.
     helped = fw.brew(
-        _book_witch(), tradition, "Healing", aura=3, sabbat_helpers=3, sabbat_aura=2
+        _book_witch(),
+        tradition,
+        "Healing",
+        aura=3,
+        sabbat_helpers=3,
+        sabbat_aura=2,
+        saga=None,
     )
     assert helped.potency == 15
     # The power isn't counted twice outside a brew.
@@ -277,7 +293,7 @@ def test_a_saxon_rune_script_has_its_guidelines_level():
     vitki = _member("trad_vitkir")
     vitki.characteristics = Characteristics(stamina=2)
     _set(vitki, "Yr", 6)
-    found = he.effect_total(vitki, vitkir, script)
+    found = he.effect_total(vitki, vitkir, script, saga=None)
     assert found is not None and found.score == 8 and found.die == 12
 
 
@@ -351,7 +367,7 @@ def test_a_known_cles_shows_the_die_it_needs():
         guideline="Cless Cletenach (Javelin Feat)",
     )  # fmt: skip
     redcap.tradition_effects = [cles]
-    found = he.effect_total(redcap, tradition, cles)
+    found = he.effect_total(redcap, tradition, cles, saga=None)
     assert found is not None
     assert (found.score, found.level, found.die, found.botch_dice) == (6, 9, 3, 1)
     text = tradition_text.casting_text(Saga(id="x", name="X"), redcap, tradition)

@@ -70,10 +70,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..models import ArtworkPlan, Character, ScoredTrait
+from ..models import ArtworkPlan, Character, Saga, ScoredTrait
 from . import confidence, derived, realms
 from .rounding import round_down, round_up
-from .scores import ability_score, effective_ability, effective_art
+from .scores import ability_score, effective_ability, effective_art, limit_ability
 
 SOURCE = "Art & Academe, Chapter Eight: Artists, pp. 123-135"
 MAGIC_SOURCE = "Art & Academe, Chapter Eight: Artists, Art and Magic, p. 132"
@@ -367,14 +367,13 @@ class CreationTime:
     notes: tuple[str, ...]
 
 
-def most_assistants(character: Character) -> int:
-    """His Leadership (with Puissant): as many assistants as he may use."""
-    level, bonus = ability_score(character, "Leadership")
-    return max(0, level + bonus)
+def most_assistants(character: Character, *, saga: Saga | None) -> int:
+    """His Leadership: as many assistants as he may use (A&A p. 125)."""
+    return max(0, limit_ability(character, "Leadership", saga=saga))
 
 
 def creation_time(
-    character: Character, plan: ArtworkPlan, quality: int
+    character: Character, plan: ArtworkPlan, quality: int, *, saga: Saga | None
 ) -> CreationTime:
     """The time to make a piece of Aesthetic Quality `quality` (its full
     quality, before halving the time)."""
@@ -396,7 +395,7 @@ def creation_time(
     helpers = (
         0
         if PROLIFIC in _ids(character)
-        else min(max(0, plan.assistants), most_assistants(character))
+        else min(max(0, plan.assistants), most_assistants(character, saga=saga))
     )
     if helpers:
         cut = helpers * ASSISTANT_DAYS.get(plan.base, 3.5)

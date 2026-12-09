@@ -466,19 +466,19 @@ def apply_supplement(
                 young=work.aging_young,
             )
     # The Lesser Elixir reinvented, an ordination examination.
-    _apply_gains(character, plan, work)
+    _apply_gains(saga, character, plan, work)
     # Hermetic Projects: a master mason's season on a Great Tower.
     hermetic_projects.add_works(saga, work.project_works)
 
 
 def _apply_gains(
-    character: Character, plan: SeasonPlan, work: sw.SupplementWork
+    saga: Saga, character: Character, plan: SeasonPlan, work: sw.SupplementWork
 ) -> None:
     """The Lesser Elixir reinvented (TMRE pp. 42-43); an ordination
     examination's record, and the grade, Faith Point, Social Status and
     Reputation it brings, written in the Diary (The Church pp. 33-34)."""
     if work.elixir_ingredient is not None:
-        tmre_alchemy.add_ingredient(character, work.elixir_ingredient)
+        tmre_alchemy.add_ingredient(character, work.elixir_ingredient, saga=saga)
     if work.ordination is None:
         return
     said = clergy.ordain(character, work.ordination, swap=plan.swap_status)

@@ -46,7 +46,7 @@ from .lab_stats import (
 )
 from .realms import covenant_effective_aura
 from .rounding import round_down, round_up
-from .scores import ability_score, art_score, limit_art
+from .scores import ability_score, art_score, limit_ability, limit_art
 
 HELP_SOURCE = "Ars Magica Definitive Edition, Help in the Laboratory, pp. 264-265"
 SOURCE = (
@@ -82,11 +82,10 @@ ACTIVITY_SOURCE = (
 )
 
 
-def max_assistants(magus: Character) -> int:
+def max_assistants(magus: Character, *, saga: Saga | None) -> int:
     """How many helpers the lead may use: his Leadership, at least 1 (a
     bound familiar may always help besides)."""
-    score, bonus = ability_score(magus, "Leadership")
-    return max(1, score + bonus)
+    return max(1, limit_ability(magus, "Leadership", saga=saga))
 
 
 def distraction_penalty(days_missed: int) -> int | None:
@@ -209,9 +208,10 @@ def lab_total(
         *_aligned_lines(saga, lab, covenant, boons, technique, form),
         *_quality_lines(saga, lab, lab_catalog, applies),
         *_helper_lines(
-            magus, terms.get("assistants", ()), terms.get("familiar"), notes
+            saga, magus, terms.get("assistants", ()), terms.get("familiar"), notes
         ),
         *_activity_lines(
+            saga,
             magus,
             activity,
             terms.get("similar_spell_level"),
@@ -373,6 +373,7 @@ def _quality_lines(
 
 
 def _helper_lines(
+    saga: Saga,
     magus: Character,
     assistants: Sequence[Character],
     familiar: Familiar | None,
@@ -382,10 +383,9 @@ def _helper_lines(
     note in `notes` when there are more assistants than Leadership allows."""
     lines: list[Line] = []
     helpers = [*assistants]
-    if len(helpers) > max_assistants(magus):
+    if len(helpers) > (most := max_assistants(magus, saga=saga)):
         notes.append(
-            f"{len(helpers)} assistants, but {magus.name}'s Leadership allows "
-            f"{max_assistants(magus)}."
+            f"{len(helpers)} assistants, but {magus.name}'s Leadership allows {most}."
         )
     for helper in helpers:
         score, bonus = ability_score(helper, "Magic Theory")
@@ -409,6 +409,7 @@ def _helper_lines(
 
 
 def _activity_lines(
+    saga: Saga,
     magus: Character,
     activity: str | None,
     similar_spell_level: int | None,
@@ -430,7 +431,7 @@ def _activity_lines(
             )
         )
     if shape_material and activity == "enchant_items":
-        capped = min(shape_material, shape_material_cap(magus))
+        capped = min(shape_material, shape_material_cap(magus, saga=saga))
         label = "Shape and material" + (
             f" ({shape_material}, capped by Magic Theory)"
             if capped < shape_material
@@ -631,10 +632,11 @@ def vis_extracted(lab_total: int) -> int:
     return max(0, round_up(lab_total / 10))
 
 
-def vis_limit(magus: Character) -> int:
+def vis_limit(magus: Character, *, saga: Saga | None) -> int:
     """The most raw vis a magus can use in one season's project: twice
-    Magic Theory (Holy Magic for a holy magus)."""
-    return 2 * hybrid.theory(magus)[1]
+    Magic Theory (Holy Magic for a holy magus), a vis limit, so the plain
+    score unless the saga says otherwise (DE p. 250)."""
+    return 2 * hybrid.theory_limit(magus, saga=saga, as_ruled=False)
 
 
 #: Where a Longevity Ritual's vis is limited when it is performed from its
@@ -662,10 +664,10 @@ def ritual_vis_problem(
     )
 
 
-def shape_material_cap(magus: Character) -> int:
+def shape_material_cap(magus: Character, *, saga: Saga | None) -> int:
     """Shape and material bonuses to one enchanted effect are capped at the
-    magus's Magic Theory (Holy Magic for a holy magus)."""
-    return hybrid.theory(magus)[1]
+    magus's Magic Theory (Holy Magic for a holy magus) (DE p. 258)."""
+    return hybrid.theory_limit(magus, saga=saga)
 
 
 def lowest_total(totals: Sequence[int]) -> int:

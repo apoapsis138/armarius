@@ -1529,7 +1529,8 @@ Planning chapter, settles one starting this season.
   with that Form's Extractor Virtue. The device is an invested one on the
   magus's or their laboratory's Inventory, not yet opened.
 - **Vessel's Shape and Material bonus**: what the object the vis settles
-  in gives, up to their Magic Theory (Hermetic Alchemy, pp. 39-40).
+  in gives, up to their Magic Theory (Hermetic Alchemy, pp. 39-40), Puissant
+  included unless [Puissant in Limits](help:saga-settings) says.
 - **The pawns go to**: their own raw vis, or their laboratory's or
   covenant's stores.
 - **The spaces count as**, for open spaces: **pawns already opened**, so
@@ -1580,7 +1581,8 @@ invested in this potion. It gives Magic Might of half (level - 20), so a
 level 80 effect gives 30.
 
 The roll is a simple die + Stamina + their Lesser Elixir Level + 1 for each
-earlier attempt, at most their Magic Theory. The Ease Factor is their age
+earlier attempt, at most their Magic Theory (Puissant included unless
+[Puissant in Limits](help:saga-settings) says). The Ease Factor is their age
 / 10, rounded up. The inspector shows the bonus, the Ease Factor and the
 Might as you type.
 
@@ -2313,7 +2315,8 @@ repeats the figures. Nothing is kept, so apply what it gives by hand.
 - **Invent a theurgic spell** (p. 79): Technique + Form + Intelligence +
   Magic Theory + aura + Realm Lore + Names of Power.
 - **Names of Power** (pp. 76-78): each is a Muto Vim spell of level 5 x its
-  bonus. Together they never add more than Magic Theory (Errata p. 50).
+  bonus. Together they never add more than Magic Theory (Errata p. 50),
+  Puissant included unless [Puissant in Limits](help:saga-settings) says.
 - **Research Hermetic Synthemata** (pp. 86-87): Muto + Vim + Intelligence
   + Realm Lore + aura + an Arcane Connection's multiplier. Each season adds
   the Lab Total less the level and the name hiding, about Might / 2. The
@@ -5375,7 +5378,8 @@ The seasons of The Mysteries Revised Edition's Hermetic Mysteries:
   Rotes' Technique and Form, and type the Rotes as "Name: level". Add
   "(text)" after one invented from a Lab Text.
   - The Rote Lab Total is the laboratory's Lab Total plus Artes Liberales
-    (at most Magic Theory) and the book bonus.
+    (at most Magic Theory, Puissant included unless [Puissant in
+    Limits](help:saga-settings) says) and the book bonus.
   - No Rote may be above a fifth of it, rounded up. Each costs twice its
     level, or its level from a Lab Text, all within the total.
   - The Rotes invented are kept as finished Rote records and shown with

@@ -43,6 +43,7 @@ from ..models import (
     Character,
     EffectParameter,
     Guideline,
+    Saga,
     TraditionDef,
     TraditionEffect,
 )
@@ -264,6 +265,8 @@ def effect_total(
     effect: TraditionEffect,
     aura: int = 0,
     aura_realm: str = realms.HERMETIC,
+    *,
+    saga: Saga | None,
 ) -> EffectTotal | None:
     """None when the effect names no rule of the tradition, or uses
     nothing."""
@@ -272,7 +275,13 @@ def effect_total(
         return None
     score = int(
         hc.casting_score(
-            character, tradition, rule, effect.uses, aura=aura, aura_realm=aura_realm
+            character,
+            tradition,
+            rule,
+            effect.uses,
+            aura=aura,
+            aura_realm=aura_realm,
+            saga=saga,
         ).total
     )
     level = effect_level(tradition, effect)

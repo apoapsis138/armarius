@@ -64,7 +64,7 @@ def tradition():
 def conjuring_score(c: Character, aura: int = 2, realm: str = "Magic") -> int:
     rule = galdor.tradition_rule(tradition(), galdor.CONJURE_RULE)
     score = hc.casting_score(
-        c, tradition(), rule, ("Ol-galdor",), aura=aura, aura_realm=realm
+        c, tradition(), rule, ("Ol-galdor",), aura=aura, aura_realm=realm, saga=None
     )
     return int(score.total)
 
@@ -626,7 +626,7 @@ def test_einar_sings_from_a_working_sheet(pack):
     assert not hc.holds(einar, "Summoning")
     # Com +5 + Sing 11 + Galdor Wisdom 12 + Biarg-galdor 10.
     rule = galdor.tradition_rule(tradition(), galdor.CONJURE_RULE)
-    score = hc.casting_score(einar, tradition(), rule, ("Biarg-galdor",))
+    score = hc.casting_score(einar, tradition(), rule, ("Biarg-galdor",), saga=None)
     assert int(score.total) == 38
 
 

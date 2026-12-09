@@ -335,7 +335,7 @@ def test_a_horoscope_still_to_roll_lets_the_season_be_planned_within_the_limit()
     (TMRE p. 49); the die decides when the season is played."""
     magus = _augur("vf_celestial_magic")
     saga = _saga(magus)
-    limit = verditius.enchanting_vis_limit(magus)
+    limit = verditius.enchanting_vis_limit(magus, saga=None)
     saga.enchanted_devices.append(
         EnchantedDevice(
             "d",

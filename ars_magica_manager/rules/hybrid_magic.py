@@ -271,10 +271,13 @@ def chthonic_theory(magus: Character) -> int:
     return max(0, ability(magus, "Chthonic Magic") - ability(magus, "Magic Theory"))
 
 
-def infernal_vis_limit(magus: Character) -> int:
+def infernal_vis_limit(magus: Character, *, saga: Saga | None) -> int:
     """What a chthonic magus adds, as Chthonic Magic, to the pawns of
-    Infernal vis he may use at once (RoP: The Infernal p. 123)."""
-    return ability(magus, "Chthonic Magic") if CHTHONIC in styles(magus) else 0
+    Infernal vis he may use at once (RoP: The Infernal p. 123): a vis
+    limit, so the plain score unless the saga says otherwise."""
+    if CHTHONIC not in styles(magus):
+        return 0
+    return scores.limit_ability(magus, "Chthonic Magic", saga=saga, as_ruled=False)
 
 
 def ignores_infernal_vis(magus: Character | None) -> bool:
@@ -283,12 +286,26 @@ def ignores_infernal_vis(magus: Character | None) -> bool:
     return magus is not None and CHTHONIC in styles(magus)
 
 
+def _theory_ability(magus: Character) -> str:
+    """The Ability his lab work uses for Magic Theory (Holy Magic for a
+    holy magus)."""
+    return next((s.theory for s in styles(magus) if s.theory), "Magic Theory")
+
+
 def theory(magus: Character) -> tuple[str, int]:
     """The Ability his lab work uses for Magic Theory, and its score."""
-    for style in styles(magus):
-        if style.theory:
-            return f"{style.theory} (for Magic Theory)", ability(magus, style.theory)
-    return "Magic Theory", ability(magus, "Magic Theory")
+    name = _theory_ability(magus)
+    label = name if name == "Magic Theory" else f"{name} (for Magic Theory)"
+    return label, ability(magus, name)
+
+
+def theory_limit(magus: Character, *, saga: Saga | None, as_ruled: bool = True) -> int:
+    """Magic Theory as a limit it sets reads it (scores.limit_ability):
+    Puissant in a cap on a bonus as ruled, and not in a vis limit
+    (`as_ruled` False)."""
+    return scores.limit_ability(
+        magus, _theory_ability(magus), saga=saga, as_ruled=as_ruled
+    )
 
 
 def aura_modifier(

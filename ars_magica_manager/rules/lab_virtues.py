@@ -42,13 +42,13 @@ Halving rounds down (the default); vis extracted rounds up.
 from __future__ import annotations
 
 from ..arts import FORMS
-from ..models import Book, Character, SeasonPlan
+from ..models import Book, Character, Saga, SeasonPlan
 from ..models.traits import is_hubris
 from . import hybrid_magic as hybrid
 from . import work_virtues
 from .breakdown import Line
 from .rounding import round_down, round_up
-from .scores import effective_ability
+from .scores import effective_ability, limit_ability
 
 SOURCE = "Ars Magica Definitive Edition, Chapter Four: Virtues and Flaws, pp. 59-154"
 MYSTERIES_SOURCE = "The Mysteries Revised Edition, Chapter 6: Hermetic Astrology"
@@ -232,19 +232,20 @@ def faerie_lines(magus: Character) -> tuple[list[Line], list[str]]:
     return lines, notes
 
 
-def faerie_vis_limit(magus: Character) -> int:
+def faerie_vis_limit(magus: Character, *, saga: Saga | None) -> int:
     """The most faerie vis the magus can use in a season with Faerie Magic:
     (Magic Theory + Faerie Magic) x 2, when all of it is faerie vis (0
-    without the Mystery)."""
-    score = faerie_magic(magus)
-    if not score:
+    without the Mystery). A vis limit, so both are plain unless the saga
+    says otherwise."""
+    if not faerie_magic(magus):
         return 0
-    return 2 * (hybrid.theory(magus)[1] + score)
+    score = limit_ability(magus, "Faerie Magic", saga=saga, as_ruled=False)
+    return 2 * (hybrid.theory_limit(magus, saga=saga, as_ruled=False) + score)
 
 
-def faerie_vis_note(magus: Character) -> str:
+def faerie_vis_note(magus: Character, *, saga: Saga | None) -> str:
     """The vis limit's note for a magus with Faerie Magic ("" without)."""
-    limit = faerie_vis_limit(magus)
+    limit = faerie_vis_limit(magus, saga=saga)
     if not limit:
         return ""
     return f" With Faerie Magic, {limit} if all of it is faerie vis (DE p. 238)."

@@ -54,7 +54,7 @@ def test_a_gruagach_formulaic_score_adds_both_arts_and_stamina():
     _set(c, "Gruagach Curse", 9)
     rule = _rule(gruagach, "Formulaic spell")
     score = hc.casting_score(
-        c, gruagach, rule, ("Gruagach Give", "Gruagach Curse"), aura=3
+        c, gruagach, rule, ("Gruagach Give", "Gruagach Curse"), aura=3, saga=None
     )
     assert score.total == 6 + 9 + 2 + 3
     assert [line.label for line in score.lines][:3] == [
@@ -89,7 +89,7 @@ def test_a_rune_script_uses_its_lowest_rune():
     _set(c, "Gebo", 8)
     _set(c, "Ansuz", 3)
     rule = _rule(vitkir, "Rune script")
-    score = hc.casting_score(c, vitkir, rule, ("Gebo", "Ansuz"))
+    score = hc.casting_score(c, vitkir, rule, ("Gebo", "Ansuz"), saga=None)
     assert score.total == 3 + 1
     assert score.lines[0].label == "Ansuz (lowest rune)"
     assert hc.vis_cap(c, vitkir, rule, ("Gebo", "Ansuz"), saga=None) == 3
@@ -101,7 +101,7 @@ def test_a_folk_witch_casts_each_ability_with_its_characteristic():
     c.characteristics.dexterity = 2
     _set(c, "Cursing", 4)
     rule = witches.casting[0]
-    score = hc.casting_score(c, witches, rule, ("Cursing",))
+    score = hc.casting_score(c, witches, rule, ("Cursing",), saga=None)
     assert score.total == 4 + 2
     assert hc.equivalent_level(rule, 4) == 20
     # An Ability's effect must reach its Ease Factor: no margin.
@@ -141,6 +141,7 @@ def test_the_aura_counts_for_the_traditions_realm():
         ("Gruagach Give", "Gruagach Curse"),
         aura=3,
         aura_realm="Divine",
+        saga=None,
     )
     assert divine.total == -9
 

@@ -189,7 +189,7 @@ def _vitalize_problems(saga: Saga, character: Character, plan: SeasonPlan) -> li
                 "(Multiple Laboratory Activities, DE p. 264)."
             ]
     pawns = _vitalization_vis(character, plan)
-    limit = lab.vis_limit(character)
+    limit = lab.vis_limit(character, saga=saga)
     if pawns > limit:
         return [
             f"Vitalizing takes {pawns} pawns of Vim vis; {character.name} can "

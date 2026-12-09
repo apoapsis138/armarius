@@ -58,6 +58,7 @@ from .rules.enchantment import (
     vis_cost,
 )
 from .rules.rounding import round_up
+from .rules.scores import limit_ability
 from .tables import Table
 
 #: How each type is named in a list row.
@@ -345,7 +346,7 @@ def warnings(saga: Saga, device: EnchantedDevice) -> list[str]:
     total = capacity(saga, device)
     made_by = maker(saga, device)
     if device.type in (INVESTED, LESSER) and made_by is not None:
-        limit = magic_theory(made_by) or 0
+        limit = limit_ability(made_by, "Magic Theory", saga=saga)
         if len(device.components) > limit:
             lines.append(
                 f"{plural(len(device.components), 'component')}: at most the "
@@ -613,7 +614,7 @@ def _talisman_mystery_lines(saga: Saga, device: EnchantedDevice) -> list[str]:
     owner = saga.character(talisman_magus_id(device))
     if owner is None:
         return []
-    lines = [escape(note) for note in tmre_alchemy.talisman_notes(owner)]
+    lines = [escape(note) for note in tmre_alchemy.talisman_notes(owner, saga=saga)]
     if lab_virtues.has(owner, tmre_alchemy.CONSUMMATE_TALISMAN):
         on_him = tmre_alchemy.consummate_effects(device.effects)
         if on_him:

@@ -239,7 +239,7 @@ def test_chthonic_magic_stands_in_for_magic_theory_and_ignores_infernal_vis():
     # RoP: The Infernal p. 123.
     magus = _magus(("Chthonic Magic", 8), vf_ids=("vf_chthonic_magic",))
     assert hybrid.chthonic_theory(magus) == 3
-    assert hybrid.infernal_vis_limit(magus) == 8
+    assert hybrid.infernal_vis_limit(magus, saga=None) == 8
     saga = Saga(id="s", name="S")
     assert (
         casting.botch_dice(vis_pawns=2, infernal_vis_pawns=2, saga=saga, magus=magus)

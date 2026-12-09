@@ -47,7 +47,7 @@ Binding the familiar is a season of lab work, planned in the magus's laboratory.
 8. **Schedule it.** Choose **Schedule**. If something is wrong, the screen says what.
 9. **Play the season.** Click **Advance Season**, under the chapters on the left, to [advance the season](help:advance-season) when the troupe is ready.
 
-**What the binding needs.** The Lab Total must be at least 25 + Might + 5 x Size, and it also pays for the cords: 0, 5, 15, 30, 50 and 75 points for scores 0 to 5. The vis is a fifth of the Lab Total, rounded up, and the magus can handle no more than twice their Magic Theory in a season.
+**What the binding needs.** The Lab Total must be at least 25 + Might + 5 x Size, and it also pays for the cords: 0, 5, 15, 30, 50 and 75 points for scores 0 to 5. The vis is a fifth of the Lab Total, rounded up, and the magus can handle no more than twice their Magic Theory in a season, without Puissant unless [Puissant in Limits](help:saga-settings) says.
 
 **Which Arts suit it.** The Arts must suit the animal or its powers (DE p. 266). Once both are chosen, the line under the form gives the book's Suggested Familiars for each, and says whether either names the familiar's kind from its Species line. That's advice, since a bird suits Auram and any magical animal Vim. The app binds with any pair.
 
@@ -1256,7 +1256,7 @@ Iceland's two magus-equivalents are hedge wizards here, and both come with *Land
 1. **Make a Gifted companion.** On the worksheet, give the character The Gift.
 2. **Join the tradition.** Choose the tradition Traditional Galdramen, whose chapter is Galdor. Then use the Concept step's **Add the tradition's Virtues**. Its Virtues come free: Free Expression, Second Sight, Premonitions, Galdor Conjuring and Galdor Enchantment.
 3. **Take the ground's Flaw.** Take Deleterious Circumstances (touching the ground) as well. The totals are halved on the ground either way.
-4. **Spend their xp.** Spend it on Galdor Wisdom, Music, Bargain and two Song Talents. A Song can't pass Galdor Wisdom, and it goes up by practice and experience, never by teaching.
+4. **Spend their xp.** Spend it on Galdor Wisdom, Music, Bargain and two Song Talents. A Song can't pass Galdor Wisdom (see [Puissant in Limits](help:saga-settings)), and it goes up by practice and experience, never by teaching.
 
 In play, a galdraman works in three ways:
 

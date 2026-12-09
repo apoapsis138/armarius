@@ -34,6 +34,7 @@ from . import folk_witches, galdor, hyperborean
 from . import hedge_casting as hc
 from .casting import magnitude
 from .rounding import round_down, round_up
+from .scores import limit_ability
 
 SOURCE = "Hedge Magic, Revised Edition, Elementalists, Refining, pp. 26-27"
 AUGUSTAN_SOURCE = "Rival Magic, The Augustan Brotherhood, Animo, pp. 61-64"
@@ -98,6 +99,17 @@ def might_change(total: int, might: int, *, same_form: bool, opposed: bool) -> i
     return excess if same_form or opposed else round_down(excess / 2)
 
 
+def refining_vis_cap(character: Character, *, saga: Saga | None) -> int:
+    """The most vis a Refining longevity potion takes: the held Elementalist
+    Forms' sum (HMRE p. 26), each a vis limit, so the plain score unless the
+    saga counts Puissant."""
+    return sum(
+        limit_ability(character, f, saga=saga, as_ruled=False)
+        for f in ELEMENTALIST_FORMS
+        if hc.holds(character, f)
+    )
+
+
 def refining_yields(saga: Saga, character: Character, total: int) -> list[str]:
     """What a season's Refining Total makes, by the character's types."""
     forms = [
@@ -113,7 +125,8 @@ def refining_yields(saga: Saga, character: Character, total: int) -> list[str]:
     )
     lines = [
         f"Longevity potion: +{longevity_bonus(total)} to Aging rolls until a "
-        f"crisis, for {pawns} (at most {sum(forms)}, the Forms' sum).",
+        f"crisis, for {pawns} (at most {refining_vis_cap(character, saga=saga)}, "
+        "the Forms' sum).",
     ]
     kinds = refining_types(character)
     if "medicinal" in kinds:

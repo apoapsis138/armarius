@@ -554,12 +554,12 @@ def test_choosing_an_effect_offers_the_device_s_matching_bonuses():
     ]
     magus, lab = saga.character("m"), saga.laboratories[0]
     staff.effects[0].name = "Gout"
-    assert es.suggested_shape_bonus(magus, staff, staff.effects[0]) == 0
+    assert es.suggested_shape_bonus(magus, staff, staff.effects[0], saga=None) == 0
     staff.effects[0].description = "A gout of fire from the staff's end."
-    assert es.suggested_shape_bonus(magus, staff, staff.effects[0]) == 4
+    assert es.suggested_shape_bonus(magus, staff, staff.effects[0], saga=None) == 4
     staff.bonuses.append(ShapeMaterialBonus(5, "flames and fire", "iron"))
     # At most Magic Theory 5 (DE p. 258).
-    assert es.suggested_shape_bonus(magus, staff, staff.effects[0]) == 5
+    assert es.suggested_shape_bonus(magus, staff, staff.effects[0], saga=None) == 5
     form = LabPlanForm(saga, magus, lab, "Spring", 1220, None)
     effect = next(f for f in form.fields() if f.key == "effect")
     assert effect.fills is not None

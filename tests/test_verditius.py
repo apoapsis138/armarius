@@ -304,7 +304,7 @@ def test_opening_inscribes_the_runes():
 
 def test_the_rune_doubles_its_art_and_the_vis_limit_grows():
     saga, magus, wand = _enchanter(verditius.ELDER_RUNES)
-    assert verditius.enchanting_vis_limit(magus) == 20  # 5 x 4, not 10
+    assert verditius.enchanting_vis_limit(magus, saga=None) == 20  # 5 x 4, not 10
     wand.pawns_opened, wand.maker_id = 10, "m"
     plan = _plan(es.INSTIL, device_id="wand", effect_id="split", vis_art="Terram")
     found, work = lab_seasons.work(saga, magus, plan)
@@ -322,7 +322,7 @@ def test_elder_runes_replace_the_vis_limit_even_when_lower():
     _, magus, _ = _enchanter(verditius.ELDER_RUNES)
     magus.abilities = [a for a in magus.abilities if a.name != "Philosophiae"]
     magus.abilities.append(Ability("Philosophiae", xp=ability_xp(1)))
-    assert verditius.enchanting_vis_limit(magus) == 5  # 5 x 1, not 10
+    assert verditius.enchanting_vis_limit(magus, saga=None) == 5  # 5 x 1, not 10
     assert "Philosophiae" in verditius.vis_limit_text(magus)
 
 

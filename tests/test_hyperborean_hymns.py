@@ -78,7 +78,7 @@ def test_the_recitation_adds_the_dead_language():
     _set(character, "Dead Language: Hyperborean", 3)
     rule = next(r for r in tradition.casting if r.name == hy.INFUSE)
     total = hc.casting_score(
-        character, tradition, rule, ["Hymn Psyrinpheu"], aura=2
+        character, tradition, rule, ["Hymn Psyrinpheu"], aura=2, saga=None
     ).total
     assert total == 1 + 1 + 3 + 2
 
@@ -315,7 +315,9 @@ def test_a_season_of_recitation_reports_its_total():
     saga = Saga(id="s", name="S", characters=[character])
     found = ts.activity("hymnist_infuse_power")
     assert found is not None
-    total = ts.lab_total(character, found[0], hy.INFUSE, "Hymn Psyrinpheu", 0, "Magic")
+    total = ts.lab_total(
+        character, found[0], hy.INFUSE, "Hymn Psyrinpheu", 0, "Magic", saga=None
+    )
     assert total == ("Hymn Psyrinpheu", 2)
     assert "up to 6 levels" in tt.season_notes(saga, character, found[1].key, 2)[0]
 

@@ -319,7 +319,13 @@ def conjure(
     name = galdor.GROUND_RULE if values.get("ground") else galdor.CONJURE_RULE
     rule = galdor.tradition_rule(tradition, name)
     score = hc.casting_score(
-        character, tradition, rule, (song,), aura=aura, aura_realm=aura_realm
+        character,
+        tradition,
+        rule,
+        (song,),
+        aura=aura,
+        aura_realm=aura_realm,
+        saga=saga,
     )
     rolled, die_text = _roll(saga, character, rule, song, level, aura, aura_realm, rng)
     zeroes = rolled.botches

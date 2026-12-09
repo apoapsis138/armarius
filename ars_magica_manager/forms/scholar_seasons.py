@@ -31,12 +31,12 @@ def _sized(values: dict[str, Any]) -> bool:
 
 
 def _artwork_fields(
-    character: Character, plan: SeasonPlan | None, activity_is: ActivityIs
+    saga: Saga, character: Character, plan: SeasonPlan | None, activity_is: ActivityIs
 ) -> list[DialogField]:
     art = (plan.artwork if plan else None) or ArtworkPlan()
     on = activity_is(CREATE_ART)
     ids = {vf.vf_id for vf in character.virtues_flaws}
-    found = _piece_fields(character, art, on)
+    found = _piece_fields(saga, character, art, on)
     if artistry.LIFE_LINKED in ids:
         found.append(
             DialogField(
@@ -68,10 +68,11 @@ def _artwork_fields(
 
 
 def _piece_fields(
-    character: Character, art: ArtworkPlan, on: ShowIf
+    saga: Saga, character: Character, art: ArtworkPlan, on: ShowIf
 ) -> list[DialogField]:
     """The piece itself: its kind and Size, the assistants, the time and
     overtime, a liberal art, an experiment and a muse."""
+    most = artistry.most_assistants(character, saga=saga)
     return [
         DialogField(
             "art_base",
@@ -96,7 +97,7 @@ def _piece_fields(
             "int",
             art.assistants,
             show_if=on,
-            hint=f"At most their Leadership ({artistry.most_assistants(character)}); "
+            hint=f"At most their Leadership ({most}); "
             "they cut the time to no less than half (A&A p. 125).",
         ),
         DialogField(
@@ -220,7 +221,7 @@ def fields(
 ) -> list[DialogField]:
     """The season form's fields for works of art and scholars' seasons."""
     return [
-        *_artwork_fields(character, plan, activity_is),
+        *_artwork_fields(saga, character, plan, activity_is),
         *_scholar_fields(saga, character, plan, activity_is),
     ]
 

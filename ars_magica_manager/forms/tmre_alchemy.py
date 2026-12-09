@@ -113,7 +113,7 @@ def digestion_fields(saga: Saga, character: Character) -> list[DialogField]:
             "int",
             0,
             hint="The bonuses of the object the vis settles in (Hermetic "
-            f"Alchemy), up to Magic Theory ({lab.shape_material_cap(character)}).",
+            f"Alchemy), up to Magic Theory ({lab.shape_material_cap(character, saga=saga)}).",
         ),
         DialogField(
             "vis_from",
@@ -325,10 +325,12 @@ def _great_validate(values: dict[str, Any]) -> str | None:
     return None
 
 
-def _great_live(character: Character, age: int) -> Callable[[dict[str, Any]], str]:
+def _great_live(
+    saga: Saga, character: Character, age: int
+) -> Callable[[dict[str, Any]], str]:
     def live(values: dict[str, Any]) -> str:
         level = max(0, int(values.get("grant_level") or 0))
-        test = alchemy.great_test(character, age, 0, level)
+        test = alchemy.great_test(character, age, 0, level, saga=saga)
         bonus = sum(line.amount or 0 for line in test.lines)
         parts = " + ".join(f"{escape(line.label)} {line.amount}" for line in test.lines)
         lines = [
@@ -338,7 +340,7 @@ def _great_live(character: Character, age: int) -> Callable[[dict[str, Any]], st
             f"Grant Might level {level}: Magic Might {test.might}.",
             "Success: they become a being of Magic, no longer aging or gaining "
             "Warping; failure wastes the potion, and the next adds 1 more (at "
-            f"most Magic Theory {alchemy.magic_theory(character)}).",
+            f"most Magic Theory {alchemy.theory_limit(character, saga=saga)}).",
         ]
         if alchemy.transformed(character):
             lines.insert(
@@ -361,7 +363,7 @@ def record_great(
     """Roll the die, apply the test, and write it in the Diary."""
     die = dice.simple_die(rng)
     level = max(0, int(values.get("grant_level") or 0))
-    test = alchemy.great_test(character, age, die, level)
+    test = alchemy.great_test(character, age, die, level, saga=saga)
     outcome = alchemy.drink_great_elixir(character, age, test)
     said = dice_text.die_text(dice_text.simple(die))
     text = (
@@ -401,7 +403,7 @@ def great_elixir_form(
             lambda: great_fields(magus),
             lambda values: record_great(on, magus, age, values, source),
             validate=_great_validate,
-            live=_great_live(magus, age),
+            live=_great_live(saga, magus, age),
             save_label="Roll",
             help_id=GREAT_HELP,
             inspector="The Great Elixir",

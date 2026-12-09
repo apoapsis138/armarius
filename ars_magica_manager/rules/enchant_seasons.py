@@ -201,13 +201,17 @@ def attune(device: EnchantedDevice, plan: SeasonPlan) -> str | None:
 
 
 def suggested_shape_bonus(
-    magus: Character, device: EnchantedDevice, effect: InstilledEffect
+    magus: Character,
+    device: EnchantedDevice,
+    effect: InstilledEffect,
+    *,
+    saga: Saga | None,
 ) -> int:
     """The Shape & Material bonus to offer for instilling `effect`: the
     device's matching bonuses, at most the magus's Magic Theory (DE p.
     258). Only a suggestion: the troupe decides which bonuses apply."""
     total = sum(b.bonus for b in _matching(device, effect))
-    return max(0, min(total, lab.shape_material_cap(magus)))
+    return max(0, min(total, lab.shape_material_cap(magus, saga=saga)))
 
 
 def text_device_type(device: EnchantedDevice) -> TextDeviceType:
@@ -349,7 +353,7 @@ def _open_device(
     """Opening a device for enchantment: its Vim vis, and a pawn of each
     elder rune's Art when they are inscribed (its first season)."""
 
-    limit = verditius.enchanting_vis_limit(magus)
+    limit = verditius.enchanting_vis_limit(magus, saga=saga)
     empty = lab.LabTotal(total=0, lines=[])
     room = enchantment.capacity(saga, device)
     if room is None:
@@ -593,7 +597,7 @@ class _Effect:
             arts,
             split,
             pawns,
-            verditius.enchanting_vis_limit(self.magus),
+            verditius.enchanting_vis_limit(self.magus, saga=self.saga),
         )
 
 

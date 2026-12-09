@@ -443,7 +443,7 @@ def work(
             f"({tmre_alchemy.PHILOSOPHIC_SOURCE})."
         )
     if made is not None and made.vis_cost:
-        why = _waste(saga, magus, plan, made) or _over_limit(magus, made)
+        why = _waste(saga, magus, plan, made) or _over_limit(saga, magus, made)
         if why:
             return [why], None
     if made is not None and seeking(plan):
@@ -515,7 +515,7 @@ def _work(
             return [f"{magus.name} is Averse to Risk: no experimenting."], None
         # Seeking a Discovery limits the risk by Magic Theory; otherwise 0-3.
         most = (
-            experiment.max_risk(laboratory_seasons.magic_theory(magus))
+            experiment.max_risk(experiment.risk_theory(magus, saga=saga))
             if seeking(plan)
             else experiment.MAX_RISK
         )
@@ -768,21 +768,20 @@ def vis_spent(work_: LabWork) -> dict[str, int]:
     return spent
 
 
-def _over_limit(magus: Character, made: LabWork) -> str:
+def _over_limit(saga: Saga, magus: Character, made: LabWork) -> str:
     """Why the season's vis is more than the magus can use in a season
     (twice Magic Theory, DE p. 250), whatever the work; "" when it isn't."""
     used = sum(vis_spent(made).values())
     # Verditius Elder Runes set the limit for enchanting a device.
     enchanting = made.device is not None
-    limit = (
-        verditius.enchanting_vis_limit(magus) if enchanting else lab.vis_limit(magus)
-    )
+    limit_of = verditius.enchanting_vis_limit if enchanting else lab.vis_limit
+    limit = limit_of(magus, saga=saga)
     if used <= limit:
         return ""
     why = verditius.vis_limit_text(magus) if enchanting else "twice Magic Theory"
     return (
         f"The season uses {used} pawns of vis; {magus.name} can handle {limit} "
-        f"in a season ({why})." + lab_virtues.faerie_vis_note(magus)
+        f"in a season ({why})." + lab_virtues.faerie_vis_note(magus, saga=saga)
     )
 
 
@@ -794,7 +793,7 @@ def _waste(saga: Saga, magus: Character, plan: SeasonPlan, made: LabWork) -> str
     if not made.vis_wasted:
         return ""
     spent = vis_spent(made)
-    limit = lab.vis_limit(magus)
+    limit = lab.vis_limit(magus, saga=saga)
     if sum(spent.values()) > limit:
         return (
             f"Waster of Vis: the work takes {sum(spent.values())} pawns with "
@@ -899,7 +898,7 @@ def _extraction(
         experimenting=plan.experimenting,
     )
     if lab_virtues.has(magus, lab_virtues.ALCHEMY) and plan.shape_bonus > 0:
-        capped = min(plan.shape_bonus, lab.shape_material_cap(magus))
+        capped = min(plan.shape_bonus, lab.shape_material_cap(magus, saga=saga))
         total = lab.with_lines(
             total,
             [
@@ -1063,7 +1062,7 @@ def _longevity(
             f"{LONGEVITY_FOR_OTHERS}."
         ], None
     pawns = longevity_vis(aging.effective_age(subject, age)) + plan.extra_vis
-    limit = lab.vis_limit(magus)
+    limit = lab.vis_limit(magus, saga=saga)
     if pawns > limit:
         return [
             f"The ritual takes {pawns} pawns of vis; {magus.name} can handle "
@@ -1583,7 +1582,7 @@ def _helper_lines(
     activity = _TOTAL_ACTIVITY.get(plan.activity) or _HELPER_ACTIVITY.get(plan.activity)
     experimenting = plan.experimenting and plan.activity in EXPERIMENTAL
     helpers = laboratory_seasons.assistants(saga, magus, plan)
-    for helper in helpers[: lab.max_assistants(magus)]:
+    for helper in helpers[: lab.max_assistants(magus, saga=saga)]:
         aid = lab.helper_lines(
             helper, technique, form, activity, experimenting=experimenting
         )

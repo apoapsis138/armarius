@@ -641,15 +641,17 @@ def elder_rune_lines(
     return lines
 
 
-def enchanting_vis_limit(magus: Character) -> int:
+def enchanting_vis_limit(magus: Character, *, saga: Saga | None) -> int:
     """The most vis the magus may use in a season enchanting a device:
     twice Magic Theory, or with Elder Runes Magic Theory x Philosophiae in
     its place, even when that is less (HoH:MC pp. 126, 128: the limit
-    "becomes" it)."""
-    usual = lab.vis_limit(magus)
+    "becomes" it). A vis limit, so both scores are plain unless the saga
+    says otherwise."""
+    usual = lab.vis_limit(magus, saga=saga)
     if not lab_virtues.has(magus, ELDER_RUNES):
         return usual
-    return (usual // 2) * _score(magus, PHILOSOPHIAE)
+    philosophiae = scores.limit_ability(magus, PHILOSOPHIAE, saga=saga, as_ruled=False)
+    return (usual // 2) * philosophiae
 
 
 def vis_limit_text(magus: Character) -> str:

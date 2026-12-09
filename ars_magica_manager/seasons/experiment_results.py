@@ -141,7 +141,7 @@ def _extra_vis(
     work = outcome.lab_work
     assert work is not None
     handled = sum(work.vis_cost.values()) + sum(chart.extra_vis.values())
-    limit = lab_rules.vis_limit(magus)
+    limit = lab_rules.vis_limit(magus, saga=saga)
     art = next((a for a, left in to_hand.items() if left >= need), None)
     if art is not None and handled + need <= limit:
         chart.extra_vis[art] = chart.extra_vis.get(art, 0) + need

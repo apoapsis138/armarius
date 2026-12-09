@@ -260,6 +260,7 @@ def _bind(
         pool,
         whose_vis(magus, plan),
         what="The bond takes",
+        saga=saga,
     )
     if short:
         return [short], None
@@ -340,6 +341,7 @@ def _empower(
             pool,
             whose_vis(magus, plan),
             what="It takes",
+            saga=saga,
         )
         if short:
             return [short], None
@@ -367,6 +369,7 @@ def _payment(
     whose: str,
     *,
     what: str,
+    saga: Saga | None,
 ) -> tuple[str, dict[str, int]]:
     """What's wrong with paying `pawns` of vis for the work (or ""), and
     the pawns of each Art paid: of the plan's chosen Art, with its pawns of
@@ -374,7 +377,7 @@ def _payment(
     art = plan.vis_art if plan.vis_art in arts else ""
     if pawns and not art:
         return f"Choose the vis to pay with: {arts[0]} or {arts[1]}.", {}
-    limit = lab.vis_limit(magus)
+    limit = lab.vis_limit(magus, saga=saga)
     if pawns > limit:
         return (
             f"{what} {pawns} pawns of vis; {magus.name} can handle {limit} in a "

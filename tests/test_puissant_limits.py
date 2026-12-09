@@ -10,27 +10,39 @@ from collections.abc import Callable
 
 import pytest
 
-from ars_magica_manager import catalog, labor, storage
+from ars_magica_manager import catalog, enchanted_devices, labor, storage
 from ars_magica_manager.forms import covers
 from ars_magica_manager.models import (
     Ability,
     ArtScore,
     Character,
+    DeviceComponent,
+    EnchantedDevice,
     Saga,
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import (
     agents,
     apothecary,
+    artistry,
     casting,
     certamen,
+    experiment,
     faerie_rites,
+    folk_witches,
     hermetic_projects,
+    hybrid_magic,
     lab,
+    lab_virtues,
     maleficia,
     rituals,
     scores,
     study,
+    tmre_alchemy,
+    tmre_numerology,
+    tmre_spirits,
+    tradition_totals,
+    verditius,
 )
 from ars_magica_manager.rules import hedge_casting as hc
 from ars_magica_manager.rules.season_work import city_guild
@@ -67,6 +79,82 @@ def _witch(level: int, *, puissant: bool) -> Character:
 def _hedge_vis(saga: Saga, witch: Character) -> int:
     witches = catalog.load_tradition_catalog_by_id()["trad_folk_witches"]
     return hc.vis_cap(witch, witches, witches.casting[0], ("Cursing",), saga=saga)
+
+
+def _with(character: Character, name: str, level: int, *vf_ids: str) -> Character:
+    character.abilities.append(Ability(name, xp=ability_xp(level)))
+    character.virtues_flaws += [VirtueFlawInstance(v) for v in vf_ids]
+    return character
+
+
+def _theorist(name: str, level: int, *, puissant: bool) -> Character:
+    """A magus holding `name` at `level`."""
+    magus = _ability_holder(name, level, puissant=puissant)
+    magus.type = "magus"
+    return magus
+
+
+def _rune_wright(name: str, level: int, *, puissant: bool) -> Character:
+    return _with(
+        _theorist(name, level, puissant=puissant),
+        "Philosophiae",
+        2,
+        verditius.ELDER_RUNES,
+    )
+
+
+def _faerie_magus(name: str, level: int, *, puissant: bool) -> Character:
+    return _with(
+        _theorist(name, level, puissant=puissant),
+        "Magic Theory",
+        2,
+        "vf_faerie_magic",
+    )
+
+
+def _chthonic(name: str, level: int, *, puissant: bool) -> Character:
+    magus = _theorist(name, level, puissant=puissant)
+    magus.virtues_flaws.append(VirtueFlawInstance("vf_chthonic_magic"))
+    return magus
+
+
+def _singer(name: str, level: int, *, puissant: bool) -> Character:
+    """Galdor Wisdom under a Song Talent far above it."""
+    singer = _ability_holder(name, level, puissant=puissant)
+    singer.traditions = ["trad_galdramen"]
+    return _with(singer, "Biarg-galdor", 10)
+
+
+def _song_in_the_total(saga: Saga, singer: Character) -> int:
+    galdramen = catalog.load_tradition_catalog_by_id()["trad_galdramen"]
+    score = hc.casting_score(
+        singer, galdramen, galdramen.casting[0], ("Biarg-galdor",), saga=saga
+    )
+    return int(score.lines[0].amount or 0)
+
+
+def _arithmetic(saga: Saga, magus: Character) -> int:
+    return int(tmre_numerology.arithmetic_line(magus, saga=saga).amount or 0)
+
+
+def _numerologist(name: str, level: int, *, puissant: bool) -> Character:
+    return _with(_theorist(name, level, puissant=puissant), "Artes Liberales", 10)
+
+
+def _components_allowed(saga: Saga, maker: Character) -> int:
+    """The most components an item of `maker`'s takes without a warning."""
+    saga.characters = [maker]
+    for count in range(1, 12):
+        item = EnchantedDevice(
+            id="d",
+            name="Ring",
+            type=enchanted_devices.LESSER,
+            maker_id=maker.id,
+            components=[DeviceComponent("x", "gold", "tiny") for _ in range(count)],
+        )
+        if any("components" in w for w in enchanted_devices.warnings(saga, item)):
+            return count - 1
+    return 11
 
 
 def _accepts(problem: str) -> int:
@@ -177,6 +265,93 @@ LIMITS: list[tuple[str, Limit, Holder, str, bool]] = [
         maleficia.INCANTATION,
         False,
     ),
+    (
+        "season's lab vis",
+        lambda s, c: lab.vis_limit(c, saga=s),
+        _theorist,
+        "Magic Theory",
+        False,
+    ),
+    (
+        "Elder Runes enchanting vis",
+        lambda s, c: verditius.enchanting_vis_limit(c, saga=s),
+        _rune_wright,
+        "Magic Theory",
+        False,
+    ),
+    (
+        "folk witch's season vis",
+        lambda s, c: folk_witches.vis_limit(c, saga=s),
+        _ability_holder,
+        folk_witches.THEORY,
+        False,
+    ),
+    (
+        "faerie vis",
+        lambda s, c: lab_virtues.faerie_vis_limit(c, saga=s),
+        _faerie_magus,
+        "Faerie Magic",
+        False,
+    ),
+    (
+        "chthonic infernal vis",
+        lambda s, c: hybrid_magic.infernal_vis_limit(c, saga=s),
+        _chthonic,
+        "Chthonic Magic",
+        False,
+    ),
+    (
+        "elementalist longevity vis",
+        lambda s, c: tradition_totals.refining_vis_cap(c, saga=s),
+        _ability_holder,
+        "Elementalist Fire",
+        False,
+    ),
+    (
+        "lab assistants",
+        lambda s, c: lab.max_assistants(c, saga=s),
+        _ability_holder,
+        "Leadership",
+        True,
+    ),
+    (
+        "artwork assistants",
+        lambda s, c: artistry.most_assistants(c, saga=s),
+        _ability_holder,
+        "Leadership",
+        True,
+    ),
+    (
+        "shape and material",
+        lambda s, c: lab.shape_material_cap(c, saga=s),
+        _theorist,
+        "Magic Theory",
+        True,
+    ),
+    (
+        "Names of Power",
+        lambda s, c: tmre_spirits.names_cap(c, saga=s),
+        _theorist,
+        "Magic Theory",
+        True,
+    ),
+    (
+        "alchemy's Magic Theory limits",
+        lambda s, c: tmre_alchemy.theory_limit(c, saga=s),
+        _theorist,
+        "Magic Theory",
+        True,
+    ),
+    ("numerology's Arithmetic", _arithmetic, _numerologist, "Magic Theory", True),
+    (
+        "a research risk",
+        lambda s, c: experiment.max_risk(experiment.risk_theory(c, saga=s)),
+        lambda n, _lv, **kw: _theorist(n, 5, **kw),
+        "Magic Theory",
+        True,
+    ),
+    ("an item's components", _components_allowed, _theorist, "Magic Theory", True),
+    ("a song's Galdor Wisdom cap", _song_in_the_total, _singer, "Galdor Wisdom", True),
 ]
 
 SETTINGS = [

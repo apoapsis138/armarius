@@ -75,6 +75,7 @@ from ..models import (
     ElixirIngredient,
     EnchantedDevice,
     InstilledEffect,
+    Saga,
     Season,
     next_season,
 )
@@ -138,9 +139,9 @@ def _has(magus: Character, vf_id: str) -> bool:
     return lab_virtues.has(magus, vf_id)
 
 
-def magic_theory(magus: Character) -> int:
-    """Magic Theory with its bonuses, which every limit here is."""
-    return scores.effective_ability(magus, "Magic Theory")
+def theory_limit(magus: Character, *, saga: Saga | None) -> int:
+    """Magic Theory as a limit, which every use of it here is."""
+    return scores.limit_ability(magus, "Magic Theory", saga=saga)
 
 
 # -- Philosophic Alchemy -------------------------------------------------------
@@ -348,7 +349,9 @@ def lesser_elixir_problem(magus: Character) -> str:
     return ""
 
 
-def add_ingredient(magus: Character, ingredient: ElixirIngredient) -> tuple[int, int]:
+def add_ingredient(
+    magus: Character, ingredient: ElixirIngredient, *, saga: Saga | None
+) -> tuple[int, int]:
     """Reinvent the Lesser Elixir with one more ingredient: the formula's
     points and Level, devised now at the magus's Magic Theory. The Level
     is kept for his aging rolls, active from the dose it is made with.
@@ -356,7 +359,7 @@ def add_ingredient(magus: Character, ingredient: ElixirIngredient) -> tuple[int,
     if magus.alchemy is None:
         magus.alchemy = Alchemy()
     magus.alchemy.ingredients.append(ingredient)
-    theory = magic_theory(magus)
+    theory = theory_limit(magus, saga=saga)
     points = elixir_points(magus.alchemy.ingredients, theory)
     magus.alchemy.elixir_level = elixir_level(points, theory)
     magus.alchemy.elixir_active = True
@@ -473,7 +476,7 @@ def great_ease_for(magus: Character, age: int) -> int:
     return great_ease(great_ease_basis(magus, age))
 
 
-def magus_test_lines(magus: Character) -> list[Line]:
+def magus_test_lines(magus: Character, *, saga: Saga | None) -> list[Line]:
     """The test's bonuses for the magus: his Stamina, his Lesser Elixir
     Level and his attempts since the last success."""
     alchemy_ = magus.alchemy
@@ -481,7 +484,7 @@ def magus_test_lines(magus: Character) -> list[Line]:
         magus.characteristics.stamina,
         alchemy_.elixir_level if alchemy_ is not None else 0,
         alchemy_.great_attempts if alchemy_ is not None else 0,
-        magic_theory(magus),
+        theory_limit(magus, saga=saga),
     )
 
 
@@ -504,11 +507,13 @@ class GreatTest:
         return self.total >= self.ease
 
 
-def great_test(magus: Character, age: int, die: int, grant_level: int) -> GreatTest:
+def great_test(
+    magus: Character, age: int, die: int, grant_level: int, *, saga: Saga | None
+) -> GreatTest:
     """The test of a Great Elixir whose Grant Might is `grant_level`."""
     return GreatTest(
         die,
-        tuple(magus_test_lines(magus)),
+        tuple(magus_test_lines(magus, saga=saga)),
         great_ease_for(magus, age),
         granted_might(grant_level),
     )
@@ -556,21 +561,21 @@ def drink_great_elixir(magus: Character, age: int, test: GreatTest) -> str:
 # -- Great and Consummate Talismans --------------------------------------------
 
 
-def component_limit(magus: Character) -> int:
+def component_limit(magus: Character, *, saga: Saga | None) -> int:
     """The most components a compound device of the magus's may have:
     his Magic Theory (DE p. 255; a great talisman's too, TMRE p. 90). The
     device panel warns of more (enchanted_devices.warnings)."""
-    return magic_theory(magus)
+    return theory_limit(magus, saga=saga)
 
 
 def great_talisman(magus: Character) -> bool:
     return _has(magus, GREAT_TALISMAN)
 
 
-def talisman_notes(magus: Character) -> list[str]:
+def talisman_notes(magus: Character, *, saga: Saga | None) -> list[str]:
     """What the magus's Talisman Virtues let him do with his talisman."""
     found: list[str] = []
-    theory = component_limit(magus)
+    theory = component_limit(magus, saga=saga)
     if great_talisman(magus):
         found.append(
             "Great Talisman: an attunement each season merely by using it, "

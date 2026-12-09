@@ -136,7 +136,7 @@ def test_names_of_power_never_add_more_than_magic_theory():
 def test_the_theurgic_lab_total_adds_realm_lore_and_names():
     magus = _magus(ts.HERMETIC_THEURGY, creo=10, ignem=8)
     total = ts.theurgic_lab_total(
-        magus, "Creo", "Ignem", lore="Magic Lore", aura_modifier=3, names=9
+        magus, "Creo", "Ignem", lore="Magic Lore", aura_modifier=3, names=9, saga=None
     )
     # 10 + 8 + Int 3 + MT 5 + aura 3 + Lore 3 + Names (capped at MT) 5.
     assert total == 37
@@ -254,7 +254,9 @@ def test_every_working_says_something():
     assert isinstance(form, Form)
     defaults = {f.key: f.value for f in form.fields()}
     for _label, key in forms.workings(magus):
-        said = forms.lines(magus, {**defaults, "working": key, "bonuses": "3, 2"})
+        said = forms.lines(
+            magus, {**defaults, "working": key, "bonuses": "3, 2"}, saga=None
+        )
         assert said and all(said), key
         assert form.apply({**defaults, "working": key, "bonuses": "3, 2"})
     assert magus.diary == []
@@ -304,7 +306,7 @@ def test_the_spell_spirit_line_names_its_penetration():
         "aura": 3,
         "aura_realm": "Divine",
     }
-    said = forms.lines(magus, values)
+    said = forms.lines(magus, values, saga=None)
     assert "level 35" in said[0]
     assert "casts at 11" in said[1] and "Penetration +21" in said[1]
 

@@ -213,7 +213,8 @@ app works out from them:
 - the pawns of vis extracted in a season, a pawn for every 10 points,
   rounded up. Vis is extracted only in a Magic aura (DE p. 250).
 - the most raw vis a season, and the largest shape and material bonus, the
-  owner's Magic Theory allows
+  owner's Magic Theory allows (see [Puissant in
+  Limits](help:saga-settings))
 
 ## Virtues & Flaws
 <!-- help: tab-lab-vf -->
@@ -604,6 +605,8 @@ its magus's Talisman Mysteries allow (The Mysteries Revised Edition pp.
   magus's Formulaic spells, listed as "On their Formulaic spells". Its Names
   of Power work on any spell they cast, spoken aloud, their bonus at most
   Magic Theory.
+- These Magic Theory limits count Puissant unless [Puissant in
+  Limits](help:saga-settings) says otherwise.
 - Inscription on the Soul alone attunes no bonus without work on the
   talisman (the errata to TMRE p. 70).
 
@@ -1013,7 +1016,8 @@ Short-Ranged Magic. So a halving halves everything, once, rounded down.
 
 **Enchanting** adds its own terms:
 
-- **Shape & material**, capped by Magic Theory (DE p. 258). Choosing the
+- **Shape & material**, capped by Magic Theory (DE p. 258), Puissant
+  included unless [Puissant in Limits](help:saga-settings) says. Choosing the
   effect to instil fills it with the device's Shape & Material bonuses
   whose "applies to" shares a word with the effect's name, description,
   Technique or Form. Change it when the troupe reads them otherwise.
@@ -1057,8 +1061,9 @@ the higher. The Lab Total shows the difference.
 - It rolls that many more botch dice. Two of their botches make one, each
   0 is a Warping Point, and they never call for a Twilight check.
 - With faerie vis only, a season may use (Magic Theory + Faerie Magic) x 2
-  pawns. The app can't tell faerie vis from other vis, so the vis-limit
-  message gives that figure for you to judge.
+  pawns, Magic Theory counted as under Vis below. The app can't tell faerie
+  vis from other vis, so the vis-limit message gives that figure for you to
+  judge.
 
 Some laboratory [Flaws](help:section-lab-vf-flaws) stop work or halve it,
 with a message saying which Flaw does it.
@@ -1088,7 +1093,8 @@ has them:
   - Hermetic Alchemy gives a pawn for every 20 points, the Form's Extractor
     a pawn for every 10.
   - With Hermetic Alchemy, **Shape & material** adds the vessel's bonuses,
-    up to Magic Theory.
+    up to Magic Theory, Puissant included unless [Puissant in
+    Limits](help:saga-settings) says.
 - **Dark or sinister (Chthonic Magic)**. Tick it for such work.
   The magus's Chthonic Magic then stands in for Magic Theory (Realms of
   Power: The Infernal p. 123).
@@ -1112,7 +1118,8 @@ Others apply by themselves:
   Lore to the Lab Total when experimenting while enchanting. Use it for
   charged or lesser devices only. The plan notes how to test the
   components: up to Magic Theory of them, each a simple die + Perception +
-  Magic Lore against 3 + 3 x the bonus proposed.
+  Magic Lore against 3 + 3 x the bonus proposed. Puissant Magic Theory
+  counts here unless [Puissant in Limits](help:saga-settings) says.
 
 ### Experimenting
 <!-- help: invent-spell-experiment -->
@@ -1152,7 +1159,8 @@ for each season the work is planned.
   the Lab Texts written that season. They gain Exposure in Magic Theory.
 
 - The Lab Total then includes their Intelligence and Magic Theory, for as
-  many helpers as the magus's Leadership allows, at least one.
+  many helpers as the magus's Leadership allows, at least one. Puissant
+  Leadership counts unless [Puissant in Limits](help:saga-settings) says.
 - Each helper's own Virtues and Flaws count too, as the magus's do. An
   assistant's Inventive Genius adds its +3 (DE p. 264).
 - A familiar bound to the magus with Magic Theory helps the same way,
@@ -1184,7 +1192,9 @@ Exposure in Magic Theory.
   number.
 - **Vis**: everything a season uses must be within twice the magus's Magic
   Theory (DE p. 250). That includes an experiment's or a stabilization's
-  vis and Waster of Vis's waste.
+  vis and Waster of Vis's waste. These vis limits use the Magic Theory score
+    alone, without Puissant, unless [Puissant in Limits](help:saga-settings)
+    says.
   - With Verditius Elder Runes, enchanting a device uses Magic Theory x
     Philosophiae in its place, even when that's less, as smelting does
     (Houses of Hermes: Mystery Cults pp. 126, 128).

@@ -110,6 +110,7 @@ def _grid(
     rule: CastingRule,
     aura: int,
     realm: str,
+    saga: Saga,
 ) -> list[str]:
     """An art_pair rule's Casting Scores, Techniques down, Forms across."""
     rows = [t for t in hc.techniques(tradition, rule) if hc.holds(character, t)]
@@ -129,6 +130,7 @@ def _grid(
                 (technique, form),
                 aura=aura,
                 aura_realm=realm,
+                saga=saga,
             )
             cells.append(f"{int(score.total):>{width}}")
         lines.append(f"{escape(hc.short_name(technique)):<{label}}" + "".join(cells))
@@ -141,6 +143,7 @@ def _listed(
     rule: CastingRule,
     aura: int,
     realm: str,
+    saga: Saga,
 ) -> list[str]:
     """An ability or rune rule's Casting Scores, one per score."""
     found = hc.castings(character, tradition, rule)
@@ -150,7 +153,13 @@ def _listed(
     cells: list[tuple[str, str]] = []
     for casting in found:
         score = hc.casting_score(
-            character, tradition, rule, casting.uses, aura=aura, aura_realm=realm
+            character,
+            tradition,
+            rule,
+            casting.uses,
+            aura=aura,
+            aura_realm=realm,
+            saga=saga,
         )
         characteristic = hc.characteristic_for(rule, casting.uses)
         tag = f" ({_ABBREVIATIONS.get(characteristic, characteristic)})"
@@ -218,7 +227,7 @@ def rule_part(
 ) -> CastingPart:
     aura, realm = present_aura(saga, character)
     draw = _grid if rule.kind == "art_pair" else _listed
-    table = draw(character, tradition, rule, aura, realm)
+    table = draw(character, tradition, rule, aura, realm, saga)
     lines = [
         "Each adds: " + _shared_terms(character, tradition, rule, aura, realm) + ".",
         "Total: " + total_words(rule),
@@ -412,7 +421,7 @@ def _activity_lines(
         line = f"  {escape(activity.label)}: {escape(activity.summary)}"
         if activity.lab_rule:
             best = ts.activity_total(
-                character, tradition, activity.key, "", aura, realm
+                character, tradition, activity.key, "", aura, realm, saga=saga
             )
             if best is not None:
                 line += (
@@ -441,7 +450,7 @@ def _effect_cells(
     aura, realm = present_aura(saga, character)
     rows = []
     for _, effect in he.of_tradition(character, tradition.id):
-        found = he.effect_total(character, tradition, effect, aura, realm)
+        found = he.effect_total(character, tradition, effect, aura, realm, saga=saga)
         level = he.effect_level(tradition, effect)
         total = "; ".join(
             [

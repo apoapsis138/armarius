@@ -71,7 +71,7 @@ from ..rules import experiment as ex
 from ..rules import familiar_seasons as fs
 from ..rules import hybrid_magic as hybrid
 from ..rules import laboratory_seasons as ls
-from ..rules.lab import ability_score, botch_conditions, shape_material_cap
+from ..rules.lab import botch_conditions, shape_material_cap
 from ..seasons import pairs as paired_plans
 from ..seasons.projection import as_then
 from . import activity as activity_forms
@@ -811,7 +811,7 @@ class LabPlanForm:
                 show_if=enchanting,
                 hint="Choosing an effect fills in the device's bonuses that "
                 "suit it, up to Magic Theory "
-                f"({shape_material_cap(self.magus)}); change it if "
+                f"({shape_material_cap(self.magus, saga=self.saga)}); change it if "
                 "the troupe reads them otherwise (DE p. 258).",
             ),
             DialogField(
@@ -1220,7 +1220,9 @@ class LabPlanForm:
             if effect is not None:
                 return {
                     "device": device.id,
-                    "shape": es.suggested_shape_bonus(self.magus, device, effect),
+                    "shape": es.suggested_shape_bonus(
+                        self.magus, device, effect, saga=self.saga
+                    ),
                 }
         return {}
 
@@ -1370,7 +1372,8 @@ class LabPlanForm:
         effect = next((e for e in device.effects if e.id == values.get("effect")), None)
         if effect is None:
             return {}
-        return {"shape": es.suggested_shape_bonus(self.magus, device, effect)}
+        shape = es.suggested_shape_bonus(self.magus, device, effect, saga=self.saga)
+        return {"shape": shape}
 
     def _effect_texts(self) -> list[tuple[str, str]]:
         """The enchantment Lab Texts the magus could instil an effect of
@@ -1650,10 +1653,8 @@ class LabPlanForm:
     def risk_hint(self) -> str:
         """The chance of a Discovery at each risk the magus may take."""
         aura, safety = botch_conditions(self.saga, self.magus)
-        score, bonus = ability_score(self.magus, "Magic Theory")
-        odds = research.risk_table(
-            score + bonus, aura, character=self.magus, safety=safety
-        )
+        theory = ex.risk_theory(self.magus, saga=self.saga)
+        odds = research.risk_table(theory, aura, character=self.magus, safety=safety)
         if not odds:
             return "Magic Theory allows no risk."
         chances = ", ".join(f"+{o.risk} {o.success * 100:.0f}%" for o in odds)

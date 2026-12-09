@@ -75,7 +75,7 @@ def test_holy_magic_stands_in_for_magic_theory_and_likes_divine_auras():
     assert terms["Holy Magic (for Magic Theory)"] == 2
     assert "Magic Theory" not in terms
     assert terms["Aura (Divine 3), Holy Magic"] == 3  # not -9
-    assert lab.vis_limit(magus) == 4
+    assert lab.vis_limit(magus, saga=None) == 4
     # Infernal auras take nothing from it; Faerie ones give half.
     assert hybrid.aura_modifier(magus, "Infernal", 4) == (0, "Holy Magic")
     assert hybrid.aura_modifier(magus, "Faerie", 4) == (2, "")
@@ -124,12 +124,16 @@ def test_a_magus_may_use_rego_and_vim_for_a_goetic_art():
     tradition = catalog.load_tradition_catalog_by_id()["trad_witches_of_thessaly"]
     rule = tradition.casting[0]
     magus = _magus(("Summoning", 2), ("Infernal Lore", 1))
-    terms = _terms(hedge_casting.casting_score(magus, tradition, rule, ("Summoning",)))
+    terms = _terms(
+        hedge_casting.casting_score(magus, tradition, rule, ("Summoning",), saga=None)
+    )
     assert terms["Rego (for Summoning)"] == 9
     assert terms["Vim (for Infernal Lore)"] == 7
     # Anyone else casts with the Art itself.
     witch = _magus(("Summoning", 2), ("Infernal Lore", 1), kind="companion")
-    terms = _terms(hedge_casting.casting_score(witch, tradition, rule, ("Summoning",)))
+    terms = _terms(
+        hedge_casting.casting_score(witch, tradition, rule, ("Summoning",), saga=None)
+    )
     assert terms["Summoning"] == 2 and terms["Infernal Lore"] == 1
 
 
