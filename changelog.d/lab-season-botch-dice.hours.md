@@ -1,0 +1,1 @@
+**Lab seasons roll their botch dice.** A lab or enchanting season could botch on a 0 without rolling botch dice. Every die a lab, enchanting or experimenting season needs is now rolled, or entered, when the season is played: a 0 rolls its botch dice and counts as 0 when none shows a 0. Simple dice only never botches.

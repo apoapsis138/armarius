@@ -291,7 +291,7 @@ def test_a_vis_study_botch_asks_too():
     saga.season_plans.clear()
     magus = saga.characters[0]
     magus.raw_vis = {"creo": 3}
-    # Creo 10: two pawns, so two botch dice; the die is a 0.
+    # Creo 10: two pawns, so two botch dice; the die and both botch dice 0.
     seasons.set_plan(
         saga,
         SeasonPlan(
@@ -300,11 +300,10 @@ def test_a_vis_study_botch_asks_too():
             "Spring",
             activities.VIS_STUDY,
             [XpAllocation("art:Creo")],
-            die=0,
             vis_from="character",
         ),
     )
-    seen, _ = _advance(saga, (0, 0), {"answer_0": warping_response.ENTER})
+    seen, _ = _advance(saga, (0, 0, 0), {"answer_0": warping_response.ENTER})
     [form] = _asked(seen)
     assert "from a botch (" in " ".join(str(f.value) for f in form.fields())
     assert "The magus chooses to enter Twilight." in _twilight_notes(magus)

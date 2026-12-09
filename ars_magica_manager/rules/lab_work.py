@@ -84,6 +84,10 @@ class LabWork:
     research_warping: int = 0
     #: Experimenting: the season's Extraordinary Results.
     experiment: experiment.Extraordinary | None = None
+    #: Experimenting: the simple die rolled for the Lab Total, and whether
+    #: No Benefit has worked the total out again without it and the risk.
+    experiment_die: int | None = None
+    die_lost: bool = False
     #: Experimenting with a Lab Total too low for the work: why. The
     #: season makes no progress, but the chart is still rolled and any vis
     #: paid is lost.

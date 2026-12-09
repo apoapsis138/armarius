@@ -137,10 +137,6 @@ class SeasonPlan:
     taught_spell_ids: list[str] = field(default_factory=list)
     #: Vis study: whose raw vis is used ("character" or "laboratory").
     vis_from: str = ""
-    #: A rolling season's die, fixed by the caller (None, as every saved
-    #: plan has it: rolled or entered when the season is applied; never
-    #: loaded from a saved plan).
-    die: int | None = None
     #: Lab work: the laboratory it is done in. A plan with a
     #: laboratory is made on the lab's Planning tab.
     lab_id: str | None = None
@@ -257,11 +253,11 @@ class SeasonPlan:
     #: Supplement seasons: the Characteristic a total uses.
     characteristic: str = ""
     #: Experimentation: whether the season experiments, its
-    #: risk modifier, the simple die added to the Lab Total (None: rolled
-    #: when played), and the research goal it seeks a Discovery for.
+    #: risk modifier, and the research goal it seeks a Discovery for (the
+    #: simple die added to the Lab Total is rolled when the season is
+    #: played, and goes with its work, not the plan).
     experimenting: bool = False
     risk: int = 0
-    experiment_die: int | None = None
     research: str = ""
     research_kind: BreakthroughKind = "Minor"
     #: Undergoing an Initiation: what the Virtue initiated (effect_id) and
@@ -365,10 +361,10 @@ class SeasonPlan:
         if old and not d.get("conversions"):
             d["conversions"] = [str(old)]
         d["conversions"] = [str(v) for v in d.get("conversions") or [] if v]
-        # Every die is rolled or entered at Advance Season: one typed into
-        # an older plan is dropped.
-        d.pop("die", None)
-        d.pop("horoscope_die", None)
+        # Every die is rolled or entered at Advance Season, through the dice
+        # seam: one an older plan (or a seat's) carries is dropped.
+        for die in ("die", "experiment_die", "horoscope_die"):
+            d.pop(die, None)
         return cls(**known_fields(cls, d))
 
 

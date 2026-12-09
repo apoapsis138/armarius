@@ -5,6 +5,8 @@ Oppositional Elements and aim (The Church pp. 15-19)."""
 import random
 from dataclasses import replace
 
+from chronicle_support import Faces
+
 from ars_magica_manager import catalog, deeds, seasons
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Form, Refuse
@@ -52,14 +54,9 @@ def _saga(*characters: Character) -> Saga:
     return Saga(id="s", name="S", characters=list(characters))
 
 
-def _search(die: int | None, subject: str = PARIS) -> SeasonPlan:
+def _search(subject: str = PARIS) -> SeasonPlan:
     return SeasonPlan(
-        "m",
-        1220,
-        "Spring",
-        "search_lacuna",
-        [XpAllocation(f"ability:{subject}")],
-        die=die,
+        "m", 1220, "Spring", "search_lacuna", [XpAllocation(f"ability:{subject}")]
     )
 
 
@@ -69,14 +66,14 @@ def _search(die: int | None, subject: str = PARIS) -> SeasonPlan:
 def test_a_search_rolls_intelligence_and_the_chosen_area_lore_against_9():
     magus = _magus()
     saga = _saga(magus)
-    found = sw.work(saga, magus, _search(3), None)
+    found = sw.work(saga, magus, _search(), Faces(3))
     # Int 2 + Area Lore: Paris 4 + 3 = 9.
     assert found.notes == [
         "Int + Area Lore + die = 9 against 9: the obvious lacunae are found. They "
         "know 12 small lacunae there (3 per level of Area Lore: Paris)."
     ]
     assert found.progress == [("lacunae", "Lacunae of Paris", 9, 9)]
-    short = sw.work(saga, magus, _search(2, "Area Lore: Rome"), None)
+    short = sw.work(saga, magus, _search("Area Lore: Rome"), Faces(2))
     assert short.notes == ["Int + Area Lore + die = 5 against 9: none found."]
     assert short.progress == []
 
@@ -84,12 +81,12 @@ def test_a_search_rolls_intelligence_and_the_chosen_area_lore_against_9():
 def test_a_found_city_is_kept_and_later_seasons_are_practice():
     magus = _magus()
     saga = _saga(magus)
-    seasons.set_plan(saga, _search(5))
-    seasons.apply(saga, seasons.resolve(saga, random.Random(1)))
+    seasons.set_plan(saga, _search())
+    seasons.apply(saga, seasons.resolve(saga, Faces(5)))
     assert lacunae.found_record(magus, "Paris") is not None
     assert lacunae.found_areas(magus) == ["Lacunae of Paris"]
     assert any(e.name == "Finished: Lacunae of Paris" for e in magus.diary)
-    again = sw.work(saga, magus, _search(0), None)
+    again = sw.work(saga, magus, _search(), None)
     assert again.progress == []
     assert "Area Lore practice" in again.notes[0]
     assert "specialty may become lacunae" in again.notes[0]
@@ -98,7 +95,7 @@ def test_a_found_city_is_kept_and_later_seasons_are_practice():
 def test_with_no_area_lore_the_search_finds_no_city_to_record():
     magus = _magus()
     magus.abilities = []
-    found = sw.work(_saga(magus), magus, _search(9, "Latin"), None)
+    found = sw.work(_saga(magus), magus, _search("Latin"), Faces(9))
     assert found.notes[0].endswith("the obvious lacunae are found.")
     assert found.progress == []
 

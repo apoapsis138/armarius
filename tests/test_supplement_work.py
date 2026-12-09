@@ -4,6 +4,7 @@ progress records, Initiation, universities, wounds."""
 import random
 
 import pytest
+from chronicle_support import Faces
 
 from ars_magica_manager import seasons
 from ars_magica_manager.models import (
@@ -672,7 +673,7 @@ def test_searching_for_lacunae():
     assert _work(saga, _plan("search_lacuna")).notes == [
         "The search is rolled when the season is played."
     ]
-    assert _work(saga, _plan("search_lacuna", die=6)).notes == [
+    assert _work(saga, _plan("search_lacuna"), Faces(6)).notes == [
         "Int + Area Lore + die = 6 against 9: none found."
     ]
 

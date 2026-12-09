@@ -3,6 +3,10 @@ a planned season has besides its experience, checked through the whole
 resolve-and-apply path so that however a season applies its work, these
 stay true."""
 
+import random
+
+from chronicle_support import Faces
+
 from ars_magica_manager import book_kinds, seasons
 from ars_magica_manager.models import (
     Ability,
@@ -76,10 +80,10 @@ def _plan(activity: str, *subjects: str, **kw) -> SeasonPlan:
     )
 
 
-def _advance(saga: Saga, *plans: SeasonPlan) -> None:
+def _advance(saga: Saga, *plans: SeasonPlan, rng: random.Random | None = None) -> None:
     for plan in plans:
         seasons.set_plan(saga, plan)
-    seasons.apply(saga, seasons.resolve(saga))
+    seasons.apply(saga, seasons.resolve(saga, rng))
 
 
 def test_reading_a_summa_records_it_as_studied():
@@ -125,7 +129,8 @@ def test_one_season_applies_each_of_its_effects_in_the_same_pass():
     saga = _saga()
     magus = saga.character("tib")
     magus.raw_vis = {"creo": 3}
-    _advance(saga, _plan(rules.VIS_STUDY, "art:Creo", die=7, vis_from="character"))
+    plan = _plan(rules.VIS_STUDY, "art:Creo", vis_from="character")
+    _advance(saga, plan, rng=Faces(7))
     assert magus.raw_vis == {"creo": 1}  # Creo 10 takes 2 pawns
     assert magus.arts["creo"].xp == art_xp(10) + 7
     assert magus.diary[-1].name
