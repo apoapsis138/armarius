@@ -953,7 +953,11 @@ are cast with [Cast a Ritual](help:cast-ritual)), and
 and **Level**. A row's **Cast** on Known Spells opens it with the caster
 and the spell already chosen, cast Formulaic, so Enter casts it at once
 when nothing else is needed. Untick **Fatiguing** for a spontaneous spell cast without
-spending Fatigue. The **Aura** and its realm are those of the Scene playing,
+spending Fatigue. A caster with a Magical Focus also has **Within my
+Focus** for a spontaneous spell: tick it when the spell is inside the
+Focus, and its lowest Art counts again in the Casting Score, halved or
+divided by 5 with the rest (DE pp. 94, 214). It's hidden for a caster
+without a Focus, and isn't kept for the next cast. The **Aura** and its realm are those of the Scene playing,
 where the caster is in one, or else their covenant's, and can be changed.
 At a Session the caster is the character the form was opened on, since the
 roll is theirs in the Chronicle.

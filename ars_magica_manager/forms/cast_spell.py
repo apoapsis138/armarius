@@ -156,6 +156,27 @@ def _spell_fields(
     return found
 
 
+def _focus_fields(who: list[Character]) -> list[DialogField]:
+    """The "Within my Focus" tick, when one of the casters has a Magical
+    Focus, shown for a Spontaneous spell of one who has (DE p. 94)."""
+    focused = {c.id for c in who if casting_virtues.has_focus(c)}
+    if not focused:
+        return []
+    return [
+        DialogField(
+            "in_focus",
+            "Within my Focus",
+            "check",
+            False,
+            hint="The spell is within the caster's Magical Focus: its lowest "
+            "Art counts again in the Casting Score (DE p. 94).",
+            show_if=lambda values: (
+                _spontaneous(values) and values.get("caster") in focused
+            ),
+        )
+    ]
+
+
 def fields(
     saga: Saga, caster: Character, *, spell_id: str | None = None
 ) -> list[DialogField]:
@@ -221,6 +242,7 @@ def fields(
             "Fatigue level; otherwise score / 5, with no die (DE p. 214).",
             show_if=_spontaneous,
         ),
+        *_focus_fields(who),
         *spell_target.fields(saga, start=spell_target.start(caster, first)),
         DialogField(
             "aimed",
@@ -319,6 +341,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
             arcane_connection=arcane,
             target=_target(saga, values, form),
             aimed=aimed,
+            focus=bool(values.get("in_focus")),
         )
     chosen = _chosen(saga, values)
     assert chosen is not None

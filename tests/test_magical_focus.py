@@ -197,6 +197,69 @@ def test_a_template_made_from_a_character_keeps_the_tick():
     assert "in_focus" not in plain
 
 
+def _spontaneous(magus: Character, *, focus: bool) -> table_cast.Casting:
+    return table_cast.spontaneous(
+        magus,
+        "Muto",
+        "Animal",
+        10,
+        fatiguing=True,
+        aura=0,
+        aura_realm="Magic",
+        focus=focus,
+    )
+
+
+def test_a_spontaneous_cast_within_the_focus_counts_it_before_the_die():
+    magus = _focused("vf_major_magical_focus")
+    plain = _spontaneous(magus, focus=False).score
+    ticked = _spontaneous(magus, focus=True).score
+    assert (plain.total, ticked.total) == (32, 46)
+    assert casting.within_focus(ticked) and not casting.within_focus(plain)
+    assert casting.spontaneous_total(ticked, 4) == 25
+    assert casting.spontaneous_total(ticked) == 9
+
+
+def test_a_spontaneous_cast_with_a_deficient_art_halves_the_focus_too():
+    magus = _focused("vf_major_magical_focus")
+    magus.virtues_flaws.append(
+        VirtueFlawInstance(vf_id="vf_deficient_form", params={"form": "animal"})
+    )
+    ticked = _spontaneous(magus, focus=True).score
+    assert casting.spontaneous_total(ticked, 4) == 12
+
+
+def _cast_values(saga: Saga, magus: Character, **kw: object) -> dict[str, object]:
+    from ars_magica_manager.forms import cast_spell
+
+    values: dict[str, object] = {f.key: f.value for f in cast_spell.fields(saga, magus)}
+    values.update(how=cast_spell.SPONTANEOUS, technique="Muto", form="Animal")
+    values.update(kw)
+    return values
+
+
+def test_the_cast_form_offers_the_focus_tick_only_with_a_focus():
+    from ars_magica_manager.forms import cast_spell
+
+    saga, magus = _fighting_saga()
+    [tick] = [f for f in cast_spell.fields(saga, magus) if f.key == "in_focus"]
+    assert (tick.kind, tick.value, tick.label) == ("check", False, "Within my Focus")
+    assert tick.show_if is not None
+    assert tick.show_if(_cast_values(saga, magus))
+    assert not tick.show_if(_cast_values(saga, magus, how=cast_spell.FORMULAIC))
+    magus.virtues_flaws.clear()
+    assert all(f.key != "in_focus" for f in cast_spell.fields(saga, magus))
+
+
+def test_the_cast_form_s_tick_counts_the_focus():
+    from ars_magica_manager.forms import cast_spell
+
+    saga, magus = _fighting_saga()
+    plain = cast_spell.casting(saga, _cast_values(saga, magus))
+    ticked = cast_spell.casting(saga, _cast_values(saga, magus, in_focus=True))
+    assert (plain.score.total, ticked.score.total) == (32, 46)
+
+
 def test_a_known_spell_keeps_its_tick():
     known = KnownSpell("spell_x", in_focus=True)
     assert KnownSpell.from_dict({"spell_id": "spell_x"}).in_focus is False

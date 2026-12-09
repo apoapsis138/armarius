@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 
 import pytest
@@ -15,6 +16,7 @@ from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import storage
 from ars_magica_manager.casting_text import known_spell_score
+from ars_magica_manager.forms import cast_spell
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.character_sheet import CharacterSheet
 from ars_magica_manager.gui.forms import FieldsDialog
@@ -79,6 +81,35 @@ def test_ticking_a_spell_within_the_focus_changes_its_breakdown(app: object):
     assert known.in_focus
     after = known_spell_info_text(saved, saved.characters[0], 0)
     assert "Magical Focus (" in after
+
+
+def test_ticking_a_spontaneous_cast_within_the_focus_raises_its_score(app: object):
+    window, _saga_id = _window(_knows_bolt("vf_minor_magical_focus"))
+    page = _page(window)
+    lines: list[str] = []
+
+    def tick(dialog: FieldsDialog, key: str) -> None:
+        box = dialog.inputs[key]
+        assert isinstance(box, QCheckBox) and box.isVisibleTo(dialog)
+        lines.append(plain(dialog.live_line.text()))
+        box.click()
+        lines.append(plain(dialog.live_line.text()))
+
+    # Not fatiguing, so it can't botch and ask anything more.
+    asked = answering(
+        window,
+        {
+            "how": cast_spell.SPONTANEOUS,
+            "technique": "Creo",
+            "form": "Ignem",
+            "fatiguing": False,
+            "in_focus": tick,
+        },
+    )
+    section_buttons(page, "Known Spells")["Cast a Spell"].click()
+    assert isinstance(asked[0], FieldsDialog)
+    before, after = (int(re.findall(r"Casting Score (\d+)", w)[0]) for w in lines)
+    assert after > before, lines
 
 
 def _row_cast(page: CharacterSheet) -> QPushButton:
