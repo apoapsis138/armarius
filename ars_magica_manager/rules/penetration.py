@@ -31,14 +31,22 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from ..models import Character, Saga, VirtueFlawInstance, character_age
-from . import divine_state, effects, gauntlet, options, realms, senses
+from ..models import Character, Saga, character_age
+from . import (
+    conditions,
+    divine_state,
+    effects,
+    gauntlet,
+    options,
+    realms,
+    scores,
+    senses,
+)
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
 from .derived import OFFICE_RESISTANCE
 from .lab import ability_score, art_score
 from .rounding import round_down
-from .scores import character_source
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Penetration, "
@@ -92,7 +100,11 @@ def penetration_bonus(
     The sympathetic connections count for nothing against a `target` with
     Secret Name."""
     score, bonus = ability_score(magus, "Penetration")
-    lines = [Line("Penetration", amount=score + bonus, source=SOURCE)]
+    held = scores.condition_parts(magus, "ability_score_effective", "Penetration")
+    lines = [
+        Line("Penetration", amount=score + bonus, source=SOURCE),
+        *(Line(n, amount=a, source=conditions.KIND) for n, a in held),
+    ]
     if specialty:
         lines.append(Line("Specialty", amount=1, source=SOURCE))
     if mastery:
@@ -130,24 +142,24 @@ def penetration_total(
     casting_total: int,
     bonus: int,
     level: int,
-    virtues_flaws: Sequence[VirtueFlawInstance] = (),
+    caster: scores.Holder = (),
 ) -> int:
-    """Casting Total + Penetration bonus - level, then any Virtue's or
-    Flaw's multiplier (Weak Magic halves it), rounded down."""
+    """Casting Total + Penetration bonus - level, then any multiplier the
+    caster's Virtues, Flaws or Conditions put on it (Weak Magic halves
+    it), rounded down."""
     total = casting_total + bonus - level
-    for effect in effects.collect(
-        [character_source(virtues_flaws)], "penetration_total"
-    ):
+    for effect in effects.collect(scores.sources(caster), "penetration_total"):
         if effect.modifier.multiplier is not None and total > 0:
             total = round_down(total * effect.modifier.multiplier)
     return total
 
 
-def penetration_halved_by(virtues_flaws: Sequence[VirtueFlawInstance]) -> list[str]:
-    """The Virtues and Flaws that multiply the Penetration Total."""
+def penetration_halved_by(caster: scores.Holder) -> list[str]:
+    """The Virtues, Flaws and Conditions that multiply the Penetration
+    Total."""
     return [
         e.name
-        for e in effects.collect([character_source(virtues_flaws)], "penetration_total")
+        for e in effects.collect(scores.sources(caster), "penetration_total")
         if e.modifier.multiplier is not None
     ]
 
@@ -157,9 +169,7 @@ def _resistance_multiplier(
 ) -> tuple[float, list[str]]:
     found = [
         e
-        for e in effects.collect(
-            [character_source(magus.virtues_flaws)], applies_to, target=form
-        )
+        for e in effects.collect(scores.sources(magus), applies_to, target=form)
         if e.target is not None and e.modifier.multiplier is not None
     ]
     multiplier = 1.0

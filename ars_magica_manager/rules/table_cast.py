@@ -479,7 +479,7 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
             return Cast(False, total, fatigue, [], missed, lines, roll=roll)
     else:
         pierce = penetration.penetration_total(
-            total, int(c.penetration.total), c.level, magus.virtues_flaws
+            total, int(c.penetration.total), c.level, magus
         )
         why = resisted(magus, c.spell, c.name, target, pierce, lines)
         if why:

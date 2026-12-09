@@ -5849,11 +5849,13 @@
           "modifiers": [
             {
               "applies_to": "casting_total",
-              "amount": -3
+              "amount": -3,
+              "activity": "spoken"
             },
             {
               "applies_to": "spontaneous_total",
-              "amount": -3
+              "amount": -3,
+              "activity": "spoken"
             }
           ]
         }
@@ -7150,11 +7152,18 @@
           "modifiers": [
             {
               "applies_to": "casting_total",
-              "amount": -6
+              "amount": -6,
+              "activity": "spoken"
             },
             {
               "applies_to": "spontaneous_total",
-              "amount": -6
+              "amount": -6,
+              "activity": "spoken"
+            },
+            {
+              "applies_to": "botch_dice",
+              "amount": 1,
+              "activity": "casting_words"
             }
           ]
         }
@@ -7198,11 +7207,18 @@
           "modifiers": [
             {
               "applies_to": "casting_total",
-              "amount": -6
+              "amount": -6,
+              "activity": "spoken"
             },
             {
               "applies_to": "spontaneous_total",
-              "amount": -6
+              "amount": -6,
+              "activity": "spoken"
+            },
+            {
+              "applies_to": "botch_dice",
+              "amount": 1,
+              "activity": "casting_words"
             }
           ]
         }
@@ -7326,6 +7342,10 @@
             },
             {
               "applies_to": "spontaneous_total",
+              "amount": -1
+            },
+            {
+              "applies_to": "certamen_total",
               "amount": -1
             }
           ]
@@ -10966,6 +10986,14 @@
             {
               "applies_to": "spontaneous_total",
               "amount": -3
+            },
+            {
+              "applies_to": "certamen_total",
+              "amount": -3
+            },
+            {
+              "applies_to": "botch_dice",
+              "amount": 2
             }
           ]
         }

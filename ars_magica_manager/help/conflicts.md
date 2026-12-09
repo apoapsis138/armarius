@@ -467,15 +467,17 @@ the spells that:
   disease only), Purification of the Festering Wounds (+9, Moon) or the
   Soothing Balm of Telesphorus (+15, Sun, for wounds as well as disease:
   Dies Irae p. 95 and its errata);
-- leave a lasting change to Soak, Size, Initiative, Attack, Defense or a
-  Casting Total, such as Gift of the Bear's Fortitude (Soak +3), Curse of
-  the Unruly Tongue (−6 to cast) or Hornet Fire (−3 to Initiative, Attack,
-  Defense and casting). A Condition is named after its spell, the longest
+- leave a lasting change to Soak, Size, Initiative, Attack, Defense, a
+  Casting Total, Certamen or botch dice, such as Gift of the Bear's
+  Fortitude (Soak +3), Curse of the Unruly Tongue (−6 to cast) or Hornet
+  Fire (−3 to Initiative, Attack, Defense, casting and Certamen, and two
+  more botch dice). A Condition is named after its spell, the longest
   names shortened.
 
-Curse of the Unruly Tongue, Befuddled Speaker and Shape of the Siren only
-hinder a spoken spell, but their Condition counts on every Casting Total:
-untick it in **Edit Combatant** while the target casts silently.
+Curse of the Unruly Tongue, Befuddled Speaker and Face of Molded Clay only
+hinder a spoken spell, so their Condition counts on a Casting Total with
+words and not on one cast with none. The first two also add a botch die to
+a spoken casting. Shape of the Siren hinders every Casting Total.
 
 Others are left for the storyguide to judge: damage that varies, comes each
 round or only after a roll of the target's own (Tower of Whirling Water,

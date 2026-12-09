@@ -82,6 +82,25 @@ def _halving(magus: Character, art: str) -> float:
     return factor
 
 
+def _certamen_terms(magus: Character, art: str | None) -> list[tuple[str, int]]:
+    """What the magus's Virtues, Flaws and Conditions add to certamen
+    rolls, each by name: with `art`, those for every roll and those for
+    that Art's; without, those for every roll alone (Hornet Fire's penalty
+    to all rolls, DE p. 345)."""
+    return [
+        (e.name, int(e.amount or 0))
+        for e in effects.collect(scores.sources(magus), "certamen_total", target=art)
+        if e.amount and (art is not None or e.target is None)
+    ]
+
+
+def _with_conditions(magus: Character, ability: str) -> int:
+    """An Ability as a certamen roll counts it: effective_ability plus what
+    each Condition on the magus does to it."""
+    held = scores.condition_parts(magus, "ability_score_effective", ability)
+    return effective_ability(magus, ability) + sum(amount for _, amount in held)
+
+
 def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTotals:
     c = magus.characteristics
 
@@ -93,14 +112,15 @@ def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTota
             )
         )
 
+    every = sum(amount for _label, amount in _certamen_terms(magus, None))
     return CertamenTotals(
         initiative=sum(amount for _label, amount in initiative_terms(magus)),
         attack_technique=total(True, technique),
         defence_form=total(False, form),
         attack_form=total(True, form),
         defence_technique=total(False, technique),
-        weakening_base=c.intelligence + effective_ability(magus, "Penetration"),
-        resistance=c.stamina + effective_ability(magus, "Parma Magica"),
+        weakening_base=c.intelligence + _with_conditions(magus, "Penetration") + every,
+        resistance=c.stamina + _with_conditions(magus, "Parma Magica") + every,
     )
 
 
@@ -109,7 +129,8 @@ def initiative_terms(magus: Character) -> list[tuple[str, int]]:
     p. 231)."""
     return [
         ("Quickness", magus.characteristics.quickness),
-        ("Finesse", effective_ability(magus, "Finesse")),
+        ("Finesse", _with_conditions(magus, "Finesse")),
+        *_certamen_terms(magus, None),
     ]
 
 
@@ -120,20 +141,25 @@ def total_terms(
     `art`, one of the duel's `technique` and `form`, as the roll card names
     them: the Tremere Focus doubles the lower Art (DE p. 233), Wounds and
     Fatigue take from it (DE pp. 403-404), and a Deficiency halves it (DE
-    p. 125), shown as what the halving takes."""
+    p. 125), shown as what the halving takes. Each Condition on the Art,
+    and each on certamen, is a term of its own."""
     c = magus.characteristics
-    tech, frm = effective_art(magus, technique), effective_art(magus, form)
+    held = {
+        name: scores.condition_parts(magus, "art_score_effective", name)
+        for name in (technique, form)
+    }
+    tech, frm = (
+        effective_art(magus, name) + sum(amount for _, amount in held[name])
+        for name in (technique, form)
+    )
     doubled = ""
     if certamen_focus(magus):
         doubled = technique if tech <= frm else form
-    score = tech if art == technique else frm
-    label = art
-    if art == doubled:
-        score *= 2
-        label = f"{art} (doubled by the certamen Focus)"
+    times, note = (2, " (doubled by the certamen Focus)") if art == doubled else (1, "")
     terms = [
         ("Presence", c.presence) if attacking else ("Perception", c.perception),
-        (label, score),
+        (f"{art}{note}", effective_art(magus, art) * times),
+        *((f"{name}{note}", amount * times) for name, amount in held[art]),
     ]
     for name, amount in (
         ("Wounds", character_wound_penalty(magus)),
@@ -141,6 +167,7 @@ def total_terms(
     ):
         if amount:
             terms.append((name, amount))
+    terms += _certamen_terms(magus, art)
     whole = sum(amount for _label, amount in terms)
     halved = round_down(whole * _halving(magus, art))
     if halved != whole:
