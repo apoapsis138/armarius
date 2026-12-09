@@ -94,7 +94,8 @@ def test_a_formulaic_spell_cast_in_a_fight_is_halved_after_the_die():
     magus = _deficient_perdo()
     saga = _saga(magus)
     blow = rules.Blow(rules.CAST, "brigand", spell="wound")
-    played = rules.play(saga, saga.fights[0], blow, Scripted(*[6] * 10))
+    # Marcus's Initiative die 7 against the Brigand's 6: no tie to re-roll.
+    played = rules.play(saga, saga.fights[0], blow, Scripted(7, *[6] * 9))
     line = next(x for x in played.lines if x.startswith("Casting Total"))
     # (15 + 6) / 2, rounded down.
     assert line == "Casting Total (15 + stress die 6) × 1/2 = 10"
@@ -115,7 +116,7 @@ def test_a_spontaneous_spell_cast_in_a_fight_shows_its_halving():
     magus = _deficient_perdo()
     saga = _saga(magus)
     played = rules.play(
-        saga, saga.fights[0], _spontaneous(fatiguing=True), Scripted(*[6] * 10)
+        saga, saga.fights[0], _spontaneous(fatiguing=True), Scripted(7, *[6] * 9)
     )
     line = next(x for x in played.lines if x.startswith("Casting Total"))
     # (15 + 6) / 2 × 1/2 = 5.25, rounded down.
@@ -124,7 +125,7 @@ def test_a_spontaneous_spell_cast_in_a_fight_shows_its_halving():
     )
     saga = _saga(_deficient_perdo())
     played = rules.play(
-        saga, saga.fights[0], _spontaneous(fatiguing=False), Scripted(*[6] * 10)
+        saga, saga.fights[0], _spontaneous(fatiguing=False), Scripted(7, *[6] * 9)
     )
     line = next(x for x in played.lines if x.startswith("Casting Total"))
     assert line == "Casting Total 15 / 5 × 1/2 = 1"

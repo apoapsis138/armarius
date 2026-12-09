@@ -9,8 +9,8 @@ out doublings and botches from the faces as they always do (rules.dice;
 DE pp. 7-8).
 
 A rule's dice are d10s; other dice (`/roll 3d6`) are asked for face by
-face (`other_dice_prompt`). A draw that is no die anyone throws (a tie
-broken by chance) is settled at once, the same way every time.
+face (`other_dice_prompt`). A draw that is no die anyone throws is
+settled at once, the same way every time.
 
 Pattern: Strategy. A rule takes any source of chance; this one asks a
 person where the usual one rolls. `RecordingDice` (a Decorator) wraps it

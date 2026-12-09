@@ -330,10 +330,13 @@ def test_entered_dice_try_the_blow_in_the_scenes_aura(
 
     monkeypatch.setattr(rules, "play", watched)
 
+    # Aelfric's Initiative die 9, then 5s: no tie to re-roll.
+    faces = [9]
+
     def table(question: Question) -> Any:
         assert isinstance(question, Form)
         if [f.key for f in question.fields()] == ["face"]:
-            return {"face": "5"}
+            return {"face": str(faces.pop(0) if faces else 5)}
         return {"dice": ENTER}
 
     drive(fights.next_blow(saga, fight), table)

@@ -501,23 +501,52 @@ def side_name(fight: Fight, index: int) -> str:
 # -- initiative --
 
 
+def _initiative_total(saga: Saga, unit: Unit, rng: random.Random, roll: str) -> int:
+    """A unit's Initiative Total: its vanguard's Init + a stress die, a
+    botch 0 (DE p. 393; p. 7). `roll` names it for entered dice."""
+    dice.rolling(rng, whose(unit.name, roll))
+    die = dice.stress_die(rng, saga=saga)
+    return unit.vanguard.figures().init + (0 if die.botched else die.value)
+
+
+def _in_order(
+    saga: Saga,
+    rolled: dict[str, int],
+    every: dict[str, Unit],
+    rng: random.Random,
+    lines: list[str],
+) -> list[str]:
+    """The units of `rolled`, highest total first, each tie re-rolled among
+    the tied only, a fresh Initiative Total that orders only them, again
+    while they still tie (DE p. 394, "Initiative Ties")."""
+    order: list[str] = []
+    for total in sorted(set(rolled.values()), reverse=True):
+        tied = [u for u in rolled if rolled[u] == total]
+        if len(tied) == 1:
+            order += tied
+            continue
+        names = [every[u].name for u in tied]
+        lines.append(f"Tied at {total}: {', '.join(names)} re-roll.")
+        again: dict[str, int] = {}
+        for u in tied:
+            again[u] = _initiative_total(saga, every[u], rng, "Initiative re-roll")
+            lines.append(f"{every[u].name}: re-roll {again[u]}")
+        order += _in_order(saga, again, every, rng, lines)
+    return order
+
+
 def roll_initiative(saga: Saga, fight: Fight, rng: random.Random) -> list[str]:
     """Roll every unit's Initiative (Init + stress die, a botch 0) and set
     the order, highest first, ties re-rolled among themselves. Returns
     the chronicle's lines."""
-    rolled: dict[str, int] = {}
-    tie: dict[str, float] = {}
-    lines: list[str] = []
-    for unit in units(saga, fight).values():
-        dice.rolling(rng, whose(unit.name, "Initiative"))
-        die = dice.stress_die(rng, saga=saga)
-        total = unit.vanguard.figures().init + (0 if die.botched else die.value)
-        rolled[unit.id] = total
-        tie[unit.id] = rng.random()
-        lines.append(f"{unit.name}: Init {total}")
-    fight.initiative = rolled
-    fight.order = sorted(rolled, key=lambda u: (-rolled[u], -tie[u]))
     every = units(saga, fight)
+    rolled: dict[str, int] = {}
+    lines: list[str] = []
+    for unit in every.values():
+        rolled[unit.id] = _initiative_total(saga, unit, rng, "Initiative")
+        lines.append(f"{unit.name}: Init {rolled[unit.id]}")
+    fight.initiative = rolled
+    fight.order = _in_order(saga, rolled, every, rng, lines)
     # An invisible fighter nobody has located goes first in the first
     # round (HoH:S p. 32); from the second the rolled order stands.
     surprising = [u for u in fight.order if every[u].vanguard.hidden()]

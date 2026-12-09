@@ -1,0 +1,1 @@
+**Tied Initiatives are re-rolled.** Fighters who tie on Initiative now re-roll among themselves until the tie breaks, as the book says, instead of being ordered by a hidden roll. Each re-roll shows in the fight's chronicle, and when you enter your own dice the app asks for each one.

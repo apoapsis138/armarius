@@ -109,7 +109,11 @@ leaves.
     which a group's shouldn't when it forms.
 - **Next Blow** plays the turn of whoever acts now. The first Next Blow
   rolls everyone's Initiative (Init + stress die, once for the whole
-  fight). Then each acts in order, highest first. Choose the action and
+  fight). Then each acts in order, highest first. Fighters who tie
+  re-roll their Initiative, and the re-roll orders only them among
+  themselves, again while they still tie (DE p. 394). Each re-roll shows
+  in the chronicle, and with I'll roll it the app asks for its die like
+  any other. Choose the action and
   who it strikes. Only the actions the fighter can take are offered. The
   panel at the foot of the form, **The Blow to Come**, says what the
   action does and the totals it rolls, or why it can't be done. Riding,
