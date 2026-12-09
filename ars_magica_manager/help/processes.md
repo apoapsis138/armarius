@@ -1137,7 +1137,7 @@ The **full record** has everything, in this order:
 4. From a new page, the description and biography, the familiar in short (its own sheet prints from its own page), books, diary, the player's notes and goals, and the Secrets the copy may hold, each marked revealed or not.
 5. Last, from a new page, the Grimoire: the spells by Form, each with its full description. A spell is never split between pages: one that won't fit starts the next page, and only a spell longer than a whole page runs on, its name marked continued.
 
-Each spell's Casting Total, on the play sheet's spell lines and in the Grimoire, is the one its details panel gives. A Ritual adds Artes Liberales and Philosophiae (DE p. 213). A requisite lower than the spell's own Art is the one used (DE p. 312). Mastery counts, and a halved total carries its ½ mark. The Markdown export gives the same totals.
+Each spell's Casting Total, on the play sheet's spell lines and in the Grimoire, is the one its details panel gives. A Ritual adds Artes Liberales and Philosophiae (DE p. 213). A requisite lower than the spell's own Art is the one used (DE p. 312). Mastery counts, and a halved total carries its ½ mark. A spell ticked as within the Magical Focus counts its lowest Art again and carries a †, with a footnote under the spells naming the rule (DE p. 94). The Markdown export gives the same totals.
 
 Nothing else is cut by the page edge:
 

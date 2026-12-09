@@ -1,0 +1,1 @@
+**Printed Focus spells carry a † mark.** On the play sheet, in the Grimoire and in the Markdown export, a spell ticked as within the Magical Focus shows a † beside its Casting Total, with a footnote naming the rule (DE p. 94). A halved Focus spell shows both marks, ½†.
