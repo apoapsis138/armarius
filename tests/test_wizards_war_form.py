@@ -77,7 +77,7 @@ def test_wars_end_asks_the_flambeaus_acclaim_and_records_the_win():
     assert saga.characters[1].diary[-1].details.splitlines()[-2] == "Fire at dawn"
 
 
-def _problem(saga, rhine, outcome):
+def _problem(saga: Saga, rhine: Tribunal, outcome: str) -> str | None:
     form = wizards_war.end_form(saga, rhine, 0)
     assert isinstance(form, commands.Form)
     return _answer(form, {"outcome": outcome})[1]
