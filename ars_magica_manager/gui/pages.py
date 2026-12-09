@@ -50,7 +50,6 @@ from .. import (
     world,
 )
 from .. import bestiary_filter as bf
-from .. import catalog_filters as cf
 from .. import page_lists as pls
 from .. import saga_overview as ov
 from ..actions import NodeKind
@@ -911,9 +910,11 @@ def bestiary_part(
     # and the bar stay, so the chip clicked keeps the focus and typing in
     # the search keeps its place.
     deck = CardDeck(lambda i: creature_card(saga, by_id[i], p, open_creature), p)
-    #: What the bar lets through last, the bar once it is built, and how
-    #: the cards are grouped (read once, then set by the chips).
+    #: What the bar lets through last and what it says for none, the bar
+    #: once it is built, and how the cards are grouped (read once, then
+    #: set by the chips).
     passing: list[list[Choice]] = [[]]
+    none_words = [""]
     built: list[FilterBar] = []
     grouping = [bf.group_by()]
 
@@ -921,7 +922,7 @@ def bestiary_part(
         shown = [str(e.value) for e in passing[0]]
         filters = built[0]
         if not shown:
-            deck.draw([], cf.nothing_matches(False, filters.narrowed()))
+            deck.draw([], none_words[0])
         elif grouping[0] == bf.BY_NONE:
             deck.draw([("", None, shown)])
         else:
@@ -935,8 +936,8 @@ def bestiary_part(
                 ]
             )
 
-    def show(shown: list[Choice]) -> None:
-        passing[0] = shown
+    def show(shown: list[Choice], nothing: str) -> None:
+        passing[0], none_words[0] = shown, nothing
         if built:
             fill()
 

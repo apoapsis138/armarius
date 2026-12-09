@@ -62,7 +62,11 @@ _ENTRIES = [
 def test_mundane_hides_and_clears_the_form_and_any_shows_it_at_any() -> None:
     shown: list[list[Choice]] = []
     bar = page_list_bar(
-        pls.BESTIARY, lambda: _ENTRIES, SCRIPTORUM, shown.append, rule=bf.rule
+        pls.BESTIARY,
+        lambda: _ENTRIES,
+        SCRIPTORUM,
+        lambda found, _said: shown.append(found),
+        rule=bf.rule,
     )
     realm, form = _combo(bar, bf.REALM), _combo(bar, bf.FORM)
     _choose(form, "Mentem")
@@ -82,7 +86,7 @@ def test_mundane_hides_and_clears_the_form_and_any_shows_it_at_any() -> None:
 @pytest.mark.usefixtures("app")
 def test_clear_filters_under_mundane_brings_the_form_back() -> None:
     bar = page_list_bar(
-        pls.BESTIARY, lambda: _ENTRIES, SCRIPTORUM, lambda _s: None, rule=bf.rule
+        pls.BESTIARY, lambda: _ENTRIES, SCRIPTORUM, lambda _s, _n: None, rule=bf.rule
     )
     _choose(_combo(bar, bf.REALM), "Mundane")
     bar.clear.click()
@@ -93,7 +97,7 @@ def test_clear_filters_under_mundane_brings_the_form_back() -> None:
 @pytest.mark.usefixtures("app")
 def test_choosing_a_realm_and_a_form_at_once_frees_the_form_from_mundane() -> None:
     bar = page_list_bar(
-        pls.BESTIARY, lambda: _ENTRIES, SCRIPTORUM, lambda _s: None, rule=bf.rule
+        pls.BESTIARY, lambda: _ENTRIES, SCRIPTORUM, lambda _s, _n: None, rule=bf.rule
     )
     _choose(_combo(bar, bf.REALM), "Mundane")
     bar.choose({bf.REALM: "Magic", bf.FORM: "Animal"})
@@ -313,7 +317,7 @@ def test_nothing_matches_keeps_the_new_card() -> None:
     assert "Nothing matches." in page.words()
     assert new.isVisibleTo(page)
     _choose(_combo(page.bar(), bf.REALM), "Magic")
-    assert pls.NOTHING_MATCHES in page.words()
+    assert pls.nothing_matches(pls.BESTIARY, {bf.REALM: "Magic"}) in page.words()
 
 
 @pytest.mark.usefixtures("app")
