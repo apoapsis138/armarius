@@ -34,7 +34,7 @@ from dataclasses import dataclass, field
 
 from .. import book_kinds, catalog
 from ..models import Book, Character, Saga
-from . import animal_grogs, effects, lab_virtues, scores, xp
+from . import animal_grogs, conditions, effects, lab_virtues, scores, xp
 from . import creation_access as access
 from . import hybrid_magic as hybrid
 from .breakdown import Line
@@ -226,28 +226,25 @@ def supernatural_penalty(student: Character, name: str) -> int:
 
 
 def season_bonus(student: Character, activity: str) -> int:
-    """What the student's Virtues add to a season's Source Quality for
-    `activity` (Independent Study: +3 to an Adventure)."""
+    """What the student's Virtues, and Conditions lasting the season, add
+    to a season's Source Quality for `activity` (Independent Study: +3 to
+    an Adventure)."""
     return int(
         effects.amount_total(
             effects.collect(
-                [scores.character_source(student.virtues_flaws)],
-                "study_total",
-                activity=activity,
+                scores.season_sources(student), "study_total", activity=activity
             )
         )
     )
 
 
 def teacher_bonus(teacher: Character) -> int:
-    """What the teacher's or master's Virtues add to the Source Quality of
-    anyone who studies with him: Good Teacher +5 (DE p. 83)."""
+    """What the teacher's or master's Virtues, and Conditions lasting the
+    season, add to the Source Quality of anyone who studies with them:
+    Good Teacher +5 (DE p. 83)."""
     return int(
         effects.amount_total(
-            effects.collect(
-                [scores.character_source(teacher.virtues_flaws)],
-                "teaching_source_quality",
-            )
+            effects.collect(scores.season_sources(teacher), "teaching_source_quality")
         )
     )
 
@@ -365,9 +362,15 @@ def _opening_lines(
     else:
         first = Line("Source Quality", amount=source_quality, source=SOURCE)
     quality, after = [first, *bonuses], []
-    source = scores.character_source(student.virtues_flaws)
-    for effect in effects.collect([source], "study_total", activity=activity):
-        line = Line(effect.name, amount=effect.amount or 0, source="character")
+    found = effects.collect(
+        scores.season_sources(student), "study_total", activity=activity
+    )
+    for effect in found:
+        line = Line(
+            effect.name,
+            amount=effect.amount or 0,
+            source=conditions.line_source(effect, "character"),
+        )
         (after if effect.entry.id in ON_ADVANCEMENT_TOTAL else quality).append(line)
     return quality, after
 
@@ -413,7 +416,7 @@ def season_of_study(
     total = max(0, int(sum(line.amount or 0 for line in lines)))
     if activity in ("teaching", "reading"):
         total = max(total, 1)  # Poor Student can't take it below 1
-    source = scores.character_source(student.virtues_flaws)
+    held = scores.season_sources(student)
     slowed = nephilim_penalty(student, age)
     if slowed and total > NEPHILIM_FLOOR:
         lowered = max(NEPHILIM_FLOOR, total - slowed)
@@ -452,18 +455,18 @@ def season_of_study(
         )
         total = halved
     total = _multiplied(
-        source, total, lines, f"Mastery: {subject}" if mastery else subject
+        held, total, lines, f"Mastery: {subject}" if mastery else subject
     )
     gained: float = total
     kind = "art_xp_gain" if is_art else "ability_xp_gain"
-    for effect in effects.collect([source], kind, target=subject):
+    for effect in effects.collect(held, kind, target=subject):
         if effect.target is not None and effect.modifier.multiplier:
             gained *= effect.modifier.multiplier
             lines.append(
                 Line(
                     effect.name,
                     multiplier=effect.modifier.multiplier,
-                    source=AFFINITY_SOURCE,
+                    source=conditions.line_source(effect, AFFINITY_SOURCE),
                 )
             )
     gained_xp = round_up(gained)
@@ -487,13 +490,13 @@ def season_of_study(
 
 
 def _multiplied(
-    source: effects.EffectSource, total: int, lines: list[Line], target: str
+    held: list[effects.EffectSource], total: int, lines: list[Line], target: str
 ) -> int:
     """The Advancement Total with its advancement_total multipliers: all of
     them multiply together, then a total raised rounds up (Linguist: "a
     quarter, rounded up") and one lowered rounds down (the default)."""
     factor = 1.0
-    for effect in effects.collect([source], "advancement_total", target=target):
+    for effect in effects.collect(held, "advancement_total", target=target):
         if effect.modifier.multiplier is None:
             continue
         factor *= effect.modifier.multiplier
@@ -501,7 +504,7 @@ def _multiplied(
             Line(
                 effect.name,
                 multiplier=effect.modifier.multiplier,
-                source="character",
+                source=conditions.line_source(effect, "character"),
             )
         )
     if factor == 1:

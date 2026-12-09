@@ -1,0 +1,1 @@
+**Lab, study, recovery, aging and Warping totals now count Conditions.** A Condition on an Art or Magic Theory counts on the Lab Total on its own named line. Blessing of Mercury now adds +3 to Lab Totals, and a Condition's Recovery Modifier counts on each roll whose interval it lasts through.

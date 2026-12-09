@@ -45,7 +45,7 @@ import random
 from dataclasses import dataclass
 
 from ..models import Character, Saga
-from . import artistry, dice
+from . import artistry, conditions, dice
 from .rounding import round_up
 from .scores import (
     ability_words,
@@ -200,9 +200,11 @@ SPRAYS_PER_DOSE = 10
 def greek_fire_botch_dice(character: Character, doses: int, safety: int) -> int:
     """One botch die per dose, less the laboratory's Safety (never below
     none), with the Virtues and Flaws that change a laboratory's botch
-    dice."""
+    dice and the Conditions the character is in."""
     count = max(0, doses - safety)
-    change, _ = botch_dice_change(character.virtues_flaws, ("laboratory",))
+    change, _ = botch_dice_change(
+        character, ("laboratory",), conditions.lasting_season(character)
+    )
     return with_botch_change(count, change)
 
 

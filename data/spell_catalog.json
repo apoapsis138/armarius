@@ -19725,6 +19725,10 @@
             {
               "applies_to": "spontaneous_total",
               "amount": 3
+            },
+            {
+              "applies_to": "lab_total",
+              "amount": 3
             }
           ]
         }

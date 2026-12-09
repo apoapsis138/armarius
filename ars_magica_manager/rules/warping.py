@@ -36,7 +36,7 @@ from ..models.character import AuraTime
 from . import dice, effects
 from . import xp as xp_rules
 from .derived import form_bonus
-from .scores import character_source, effective_ability
+from .scores import effective_ability, sources
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Warping, pp. 389-391"
@@ -147,9 +147,10 @@ def opened_to_arts(character: Character) -> bool:
 def immune(character: Character) -> bool:
     """Whether nothing warps the character: a Might score (Demonic Blood
     gives one, the Great Elixir a Magic Might) makes them part of a realm
-    already (DE pp. 75, 389; TMRE p. 44)."""
+    already (DE pp. 75, 389; TMRE p. 44). A Condition that says so counts
+    too."""
     return character.being_of_magic or bool(
-        effects.collect([character_source(character.virtues_flaws)], "warping_immune")
+        effects.collect(sources(character), "warping_immune")
     )
 
 

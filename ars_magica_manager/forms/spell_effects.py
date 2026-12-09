@@ -53,6 +53,10 @@ CONDITION_TOTALS: tuple[str, ...] = (
     "casting_total",
     "spontaneous_total",
     "certamen_total",
+    "lab_total",
+    "study_total",
+    "recovery",
+    "aging_roll",
     "botch_dice",
 )
 #: The fields each kind shows (the rest are hidden and not kept).
