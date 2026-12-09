@@ -216,9 +216,8 @@ def total(
         lines.append(Line(f"{ability} ({name})", amount=score, source=SOURCE))
     if state.bonus:
         lines.append(Line("Stable rolls", amount=state.bonus, source=SOURCE))
-    lines += conditions.aid_lines(
-        character, interval_days(state.severity) if days is None else days
-    )
+    days = interval_days(state.severity) if days is None else days
+    lines += conditions.aid_lines(character, days)
     if saga is not None:
         lab = saga.laboratory(character.assigned_lab_id)
         if lab is not None:
@@ -233,10 +232,16 @@ def total(
             lines.append(
                 Line("Bronze Cord", amount=familiar.bronze_cord, source=CORD_SOURCE)
             )
-    found = effects.collect([character_source(character.virtues_flaws)], "recovery")
-    for effect in found:
+    held = [
+        character_source(character.virtues_flaws),
+        conditions.source(conditions.holding(character, days)),
+    ]
+    for effect in effects.collect(held, "recovery"):
         if effect.modifier.amount:
-            lines.append(Line(effect.name, amount=effect.modifier.amount))
+            source = conditions.KIND if effect.kind == conditions.KIND else ""
+            lines.append(
+                Line(effect.name, amount=effect.modifier.amount, source=source)
+            )
     if saga is not None:
         aura, realm = realms.home_aura(saga, character)
         healing = aura_kinds.healing_line(

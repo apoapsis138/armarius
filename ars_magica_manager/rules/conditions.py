@@ -81,16 +81,24 @@ def name(condition: Condition) -> str:
     return condition.name or "(unnamed)"
 
 
+def holding(character: Character, days: float) -> list[Condition]:
+    """The character's Conditions that hold an interval ending `days` from
+    its start: kept up, or a Duration reaching that far; at 0 days, a roll
+    made now, every one."""
+    return [
+        condition
+        for condition in character.conditions
+        if condition.kept_up or days <= 0 or REACH.get(condition.duration, -1) >= days
+    ]
+
+
 def magical_aid(character: Character, days: float) -> int:
     """The magical aid to a Recovery roll whose interval ends `days` from
     its start: the better of the aid entered by hand and each Condition's
-    that holds the whole interval (kept up, or a Duration reaching that
-    far; at 0 days, a roll made now, every one holding), never their sum
-    (DE p. 406)."""
+    that holds the whole interval, never their sum (DE p. 406)."""
     held = [
         modifier.amount
-        for condition in character.conditions
-        if condition.kept_up or days <= 0 or REACH.get(condition.duration, -1) >= days
+        for condition in holding(character, days)
         for modifier in condition.modifiers
         if modifier.applies_to == MAGICAL_AID and modifier.amount
     ]

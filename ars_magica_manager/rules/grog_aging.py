@@ -33,7 +33,7 @@ from ..markup import plural
 from ..models import Character, Saga
 from . import aging, dice, effects, sites
 from .rounding import round_up
-from .scores import character_source
+from .scores import sources
 
 SOURCE = (
     "Grogs, Chapter 5: Creating & Maintaining Grogs, Aging, the Easy Way, pp. 65-66"
@@ -105,8 +105,8 @@ def aging_score(
     """The Aging Total without its stress die at `age`, for base Living
     Conditions `living`: age / 10 (rounded up) - Living Conditions (with
     the character's Virtues) - the Longevity Ritual, plus the Virtues and
-    places that change aging rolls."""
-    found = effects.collect([character_source(character.virtues_flaws)], "aging_roll")
+    places that change aging rolls, and the Conditions the character is in."""
+    found = effects.collect(sources(character), "aging_roll")
     if saga is not None:
         found += sites.character_effects(saga, character, "aging_roll")
     return (

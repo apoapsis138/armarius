@@ -468,8 +468,9 @@ the spells that:
   Soothing Balm of Telesphorus (+15, Sun, for wounds as well as disease:
   Dies Irae p. 95 and its errata);
 - leave a lasting change to Soak, Size, Initiative, Attack, Defense, a
-  Casting Total, Certamen or botch dice, such as Gift of the Bear's
-  Fortitude (Soak +3), Curse of the Unruly Tongue (−6 to cast) or Hornet
+  Casting Total, a Lab Total, Certamen or botch dice, such as Gift of the
+  Bear's Fortitude (Soak +3), Blessing of Mercury (+3 to Casting and Lab
+  Totals), Curse of the Unruly Tongue (−6 to cast) or Hornet
   Fire (−3 to Initiative, Attack, Defense, casting and Certamen, and two
   more botch dice). A Condition is named after its spell, the longest
   names shortened.

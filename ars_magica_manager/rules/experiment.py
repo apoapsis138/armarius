@@ -213,7 +213,7 @@ def botch_dice(
     then less the lab's Safety (a negative Safety adds dice)."""
     count = 1 + risk + max(0, aura)
     if character is not None:
-        change, _ = scores.botch_dice_change(character.virtues_flaws, ("laboratory",))
+        change, _ = scores.botch_dice_change(character, ("laboratory",))
         count = scores.with_botch_change(count, change)
     return max(0, count - safety)
 
@@ -533,7 +533,7 @@ def accident_dice(character: Character | None, safety: int) -> int:
     botch dice, and always at least one."""
     count = max(0, -safety)
     if character is not None:
-        change, _ = scores.botch_dice_change(character.virtues_flaws, ("laboratory",))
+        change, _ = scores.botch_dice_change(character, ("laboratory",))
         count = scores.with_botch_change(count, change)
     return max(1, count)
 

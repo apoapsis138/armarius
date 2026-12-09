@@ -73,7 +73,7 @@ def sources(holder: Holder) -> list[effects.EffectSource]:
     return found
 
 
-def _named(found: Iterable[effects.Effect]) -> list[str]:
+def effect_names(found: Iterable[effects.Effect]) -> list[str]:
     """What each effect comes from: a Virtue or Flaw as the sheet writes
     it, a Condition by its own name."""
     by_id = catalog.load_virtue_flaw_catalog_by_id()
@@ -93,7 +93,7 @@ def _targeted(holder: Holder, applies_to: str, target: str) -> list[effects.Effe
 
 def _bonus(holder: Holder, applies_to: str, target: str) -> tuple[int, list[str]]:
     found = _targeted(holder, applies_to, target)
-    return int(effects.amount_total(found)), _named(found)
+    return int(effects.amount_total(found)), effect_names(found)
 
 
 def condition_parts(
@@ -121,7 +121,7 @@ def botch_dice_change(
         for e in effects.collect(sources(holder), "botch_dice")
         if e.modifier.activity in (None, *activities)
     ]
-    return int(effects.amount_total(found)), _named(found)
+    return int(effects.amount_total(found)), effect_names(found)
 
 
 def with_botch_change(count: int, change: int) -> int:

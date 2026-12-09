@@ -34,7 +34,16 @@ from ..models import (
     Saga,
     SeasonPlan,
 )
-from . import aura_kinds, effects, house_mastery, lab_virtues, realms, scores, sites
+from . import (
+    aura_kinds,
+    conditions,
+    effects,
+    house_mastery,
+    lab_virtues,
+    realms,
+    scores,
+    sites,
+)
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
 from .lab_stats import (
@@ -148,10 +157,24 @@ def with_lines(
     )
 
 
-def _art_line(magus: Character, art: str) -> Line:
+def _art_lines(magus: Character, art: str) -> list[Line]:
+    """The Art's line, then a line for each Condition on the magus that
+    changes it."""
     score, bonus = art_score(magus, art)
     label = art if not bonus else f"{art} ({score}{bonus:+d})"
-    return Line(label, amount=score + bonus, source=SOURCE)
+    return [
+        Line(label, amount=score + bonus, source=SOURCE),
+        *_condition_lines(magus, "art_score_effective", art),
+    ]
+
+
+def _condition_lines(holder: scores.Holder, applies_to: str, target: str) -> list[Line]:
+    """A line for each Condition on `holder` that changes the Art or
+    Ability `target`, named for the Condition."""
+    return [
+        Line(name, amount=amount, source=conditions.KIND)
+        for name, amount in scores.condition_parts(holder, applies_to, target)
+    ]
 
 
 class LabTotalTerms(TypedDict, total=False):
@@ -263,7 +286,8 @@ def lab_total(
 
 
 def _magus_lines(magus: Character, technique: str, form: str) -> list[Line]:
-    """The Arts, Intelligence and Magic Theory."""
+    """The Arts, Intelligence and Magic Theory, each Condition that changes
+    one on a line of its own after it."""
     label, theory = hybrid.theory(magus)
     # Its fixed bonus (Puissant) shown apart, as an Art's is, so the line
     # agrees with the score the Diary gives.
@@ -272,10 +296,11 @@ def _magus_lines(magus: Character, technique: str, form: str) -> list[Line]:
     if bonus and score + bonus == theory:
         label = f"{label} ({score}{bonus:+d})"
     return [
-        _art_line(magus, technique),
-        _art_line(magus, form),
+        *_art_lines(magus, technique),
+        *_art_lines(magus, form),
         Line("Intelligence", amount=magus.characteristics.intelligence, source=SOURCE),
         Line(label, amount=theory, source=SOURCE),
+        *_condition_lines(magus, "ability_score_effective", name),
     ]
 
 
@@ -388,24 +413,29 @@ def _helper_lines(
             f"{max_assistants(magus)}."
         )
     for helper in helpers:
-        score, bonus = ability_score(helper, "Magic Theory")
-        lines.append(
-            Line(
-                f"{helper.name} (assistant)",
-                amount=helper.characteristics.intelligence + score + bonus,
-                source=SOURCE,
-            )
-        )
+        lines += _theory_lines(helper, "assistant", SOURCE)
     if familiar is not None:
-        score, bonus = ability_score(familiar, "Magic Theory")
-        lines.append(
-            Line(
-                f"{familiar.name} (familiar)",
-                amount=familiar.characteristics.intelligence + score + bonus,
-                source=SOURCE,
-            )
-        )
+        lines += _theory_lines(familiar, "familiar", SOURCE)
     return lines
+
+
+def _theory_lines(helper: Character | Familiar, label: str, source: str) -> list[Line]:
+    """A helper's Intelligence + Magic Theory, then each Condition on them
+    that changes their Magic Theory, under their name."""
+    score, bonus = ability_score(helper, "Magic Theory")
+    return [
+        Line(
+            f"{helper.name} ({label})",
+            amount=helper.characteristics.intelligence + score + bonus,
+            source=source,
+        ),
+        *(
+            replace(line, label=f"{helper.name}: {line.label}")
+            for line in _condition_lines(
+                helper, "ability_score_effective", "Magic Theory"
+            )
+        ),
+    ]
 
 
 def _activity_lines(
@@ -469,13 +499,11 @@ def _virtue_effects(
     from_lab_text: bool,
     others_text: bool,
 ) -> list[effects.Effect]:
-    """The magus's, lab's, covenant's and place's Virtues and Flaws that
-    change this Lab Total."""
+    """The magus's Virtues, Flaws and Conditions, and the lab's,
+    covenant's and place's Virtues and Flaws, that change this Lab
+    Total."""
 
-    sources = [
-        scores.character_source(magus.virtues_flaws),
-        laboratory_source(lab, lab_catalog),
-    ]
+    sources = [*scores.sources(magus), laboratory_source(lab, lab_catalog)]
     if covenant is not None:
         sources.append(effects.EffectSource("covenant", covenant.boons_hooks, boons))
     sources.append(sites.lab_source(saga, lab))
@@ -542,16 +570,9 @@ def helper_lines(
     Virtues and Flaws that change this Lab Total, as the primary magus's
     would (DE p. 264: Inventive Genius is the book's example). Only the
     amounts count, not a helper's halvings."""
-    score, bonus = ability_score(helper, "Magic Theory")
-    lines = [
-        Line(
-            f"{helper.name} ({label})",
-            amount=helper.characteristics.intelligence + score + bonus,
-            source=HELP_SOURCE,
-        )
-    ]
+    lines = _theory_lines(helper, label, HELP_SOURCE)
     found = _pair_effects(
-        [scores.character_source(helper.virtues_flaws)],
+        scores.sources(helper),
         technique,
         form,
         activity,

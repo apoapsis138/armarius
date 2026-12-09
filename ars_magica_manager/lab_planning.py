@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import re
 
-from . import catalog
 from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
 from .markup import escape
 from .models import Character, Laboratory, Saga
@@ -15,8 +14,9 @@ from .rules import effects, scores
 from .rules import lab as lab_rules
 from .rules.lab_stats import specialization_scores
 
-#: The terms every total shares, drawn from the breakdown's first lines.
-_SHARED_FROM = 2  # after the Technique and Form lines
+#: The first term every total shares: the lines before it are the
+#: Technique's and Form's, with any Condition that changes either.
+_SHARED_FIRST = "Intelligence"
 #: The grid's columns.
 _ROW_LABEL_WIDTH = 12
 _CELL_WIDTH = 5
@@ -108,10 +108,13 @@ def base_lab_total_text(saga: Saga, lab: Laboratory, magus: Character | None) ->
         return "[dim](no Lab Totals)[/]"
     assert magus is not None
     sample = lab_rules.lab_total(saga, magus, TECHNIQUES[0], FORMS[0], lab)
+    shared = next(
+        i for i, line in enumerate(sample.lines) if line.label == _SHARED_FIRST
+    )
     lines = _columns(
         [
             (_base_label(line.label), signed(line.amount))
-            for line in sample.lines[_SHARED_FROM:]
+            for line in sample.lines[shared:]
             if line.amount is not None and "Specialization" not in line.label
         ]
     )
@@ -129,21 +132,17 @@ def base_lab_total_text(saga: Saga, lab: Laboratory, magus: Character | None) ->
         lines += _columns([(s.name, signed(s.points)) for s in activity_specs])
     multiplied = [
         e
-        for e in effects.collect(
-            [scores.character_source(magus.virtues_flaws)], "lab_total"
-        )
+        for e in effects.collect(scores.sources(magus), "lab_total")
         if e.modifier.multiplier is not None and e.modifier.activity is None
     ]
     if multiplied:
-        names = catalog.load_virtue_flaw_catalog_by_id()
         lines += ["", "[b]Multiplied[/] [dim](already in the grid)[/]"]
         lines += _columns(
             [
-                (
-                    catalog.describe_virtue_flaw(e.instance, names),
-                    f"x{e.modifier.multiplier:g}",
+                (name, f"x{e.modifier.multiplier:g}")
+                for name, e in zip(
+                    scores.effect_names(multiplied), multiplied, strict=True
                 )
-                for e in multiplied
             ]
         )
     return "\n".join(lines)

@@ -52,7 +52,7 @@ from ..models import (
 )
 from . import effects, general_spells, lab_stats, library, options, scholarship
 from .rounding import round_down, round_up
-from .scores import character_source, effective_ability, learned_level
+from .scores import effective_ability, learned_level, sources
 from .study import after_distraction, supernatural_ability
 
 SOURCE = (
@@ -160,12 +160,10 @@ def magical_subject(subject: str) -> bool:
 
 
 def quality_bonus(character: Character) -> int:
-    """What the author's Virtues add to the Quality of his books (Good
-    Teacher +3, DE p. 83)."""
+    """What the author's Virtues and Conditions add to the Quality of their
+    books (Good Teacher +3, DE p. 83)."""
     return int(
-        effects.amount_total(
-            effects.collect([character_source(character.virtues_flaws)], "book_quality")
-        )
+        effects.amount_total(effects.collect(sources(character), "book_quality"))
     )
 
 
