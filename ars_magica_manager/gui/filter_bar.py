@@ -369,11 +369,12 @@ def page_list_bar(
     """The filter bar over a page list (page_lists), built from its
     declaration as a picker's is: whenever the search or a filter changes,
     `show` gets the entries of those `listed` that match and what to say
-    should none (page_lists.nothing_matches), the count says
-    how many, and the filters (not the search) are kept for the next time
-    the page opens. It starts on the filters last kept, and writes only
-    when they change from there: opening it, or typing a search, writes
-    nothing. `beside` goes on the search row (Saga Content's Show
+    should none (page_lists.nothing_matches), the count says how many, and
+    the filters (not the search) are kept for the next time the page
+    opens. It starts on the filters last kept, and writes only when they
+    change from there: opening it, or typing a search, writes nothing
+    (but for an old name saved back once as its id, page_lists.kept).
+    `beside` goes on the search row (Saga Content's Show
     everything, whose entries, with those listed, are `everything`: the
     filters kept are read back over them, and a value only they offer
     waits for it); when it changes what is listed, call the bar's

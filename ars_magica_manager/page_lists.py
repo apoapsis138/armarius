@@ -324,8 +324,10 @@ def told_apart(named: Iterable[tuple[str, str, str]]) -> dict[str, str]:
     """The words a filter shows for each record, by its id, from (id,
     name, hint) in the saga's order: its name, unless another record has
     the same one; then its hint, where each sharing the name has its own
-    (the covenant it is at), else its place among them: "Fengheld (2)",
-    a number skipped where it would give another record's own name."""
+    (the covenant it is at) and none gives another record's own name,
+    else its place among them: "Fengheld (2)", a number skipped where it
+    would give another record's own name. Callers pass an order that holds
+    still as the list's rows move (the saga's), so a number stays put."""
     first: dict[str, tuple[str, str]] = {}
     for value, words, hint in named:
         first.setdefault(value, (words, hint))
@@ -337,7 +339,11 @@ def told_apart(named: Iterable[tuple[str, str, str]]) -> dict[str, str]:
         hints = [first[value][1] for value in values]
         if len(values) == 1:
             told[values[0]] = words
-        elif all(hints) and len(set(hints)) == len(hints):
+        elif (
+            all(hints)
+            and len(set(hints)) == len(hints)
+            and not {f"{words} ({h})" for h in hints} & sharing.keys()
+        ):
             told |= {v: f"{words} ({h})" for v, h in zip(values, hints, strict=True)}
         else:
             told |= dict(zip(values, _numbered(words, set(sharing)), strict=False))
@@ -357,7 +363,7 @@ def _saga_order(saga: Saga, holders: Iterable[stores.Holder]) -> list[stores.Hol
     then characters, each as entered (not the order of the items they
     hold, which moves as items do); one the saga doesn't hold goes last."""
     every: list[stores.Holder] = [*saga.covenants, *saga.laboratories, *saga.characters]
-    place = {stores.holder_value(h): n for n, h in reversed(list(enumerate(every)))}
+    place = {stores.holder_value(h): n for n, h in enumerate(every)}
     return sorted(holders, key=lambda h: place.get(stores.holder_value(h), len(every)))
 
 
@@ -484,10 +490,11 @@ def nothing_matches_in(
 ) -> str:
     """nothing_matches for a list the core narrows (the Region's, the
     Handouts), over what is chosen there: a value no entry has now is no
-    filter chosen."""
-    return nothing_matches(
-        page, offered(page, entries(), chosen(page, saga_id, entries)[0])
-    )
+    filter chosen. The entries are built only once a filter is chosen."""
+    wanted = chosen(page, saga_id, entries)[0]
+    if not filtered(page, wanted):
+        return nothing_matches(page, wanted)
+    return nothing_matches(page, offered(page, entries(), wanted))
 
 
 def narrows(page: PageList, wanted: dict[str, Any], typed: str) -> bool:
@@ -526,7 +533,9 @@ def kept(page: PageList, entries: Sequence[Choice]) -> dict[str, Any]:
     has the wrong shape. A record's name, as saved before facets kept ids,
     still finds the one record of that name (Facet.restore), and is saved
     back as its id, once, so renaming the record later keeps the filter;
-    nothing else is written."""
+    nothing else is written. Saved filters are shared by every saga, so
+    another saga then finds the id no more than it would one chosen
+    there, and opens with that filter at any."""
     every = _saved()
     saved = every.get(page.key)
     chosen = restored(page.filters, saved, entries)
@@ -552,7 +561,8 @@ def keep(
 ) -> None:
     """Save the filters chosen on `page` (those set: a blank is left out)
     in the settings file, keeping every other setting; nothing is written
-    when they are as saved, so opening a page writes nothing. A filter
+    when they are as saved, so opening a page writes nothing here (kept
+    may save an old name back as its id, once). A filter
     left off the bar's row (not in `shown`, by name: a facet with one
     value) keeps what was saved for it, as a picker's memory does. A file
     that can't be written (held by another program) leaves them unkept:

@@ -358,6 +358,28 @@ def test_three_records_of_one_name_are_numbered_one_to_three() -> None:
     ) == {"c": "Rabenstein (1)", "a": "Rabenstein (2)", "b": "Rabenstein (3)"}
 
 
+def test_an_unfiltered_core_list_says_nothing_matches_without_building_entries() -> (
+    None
+):
+    page = pls.STORE_LISTS[stores.ARMARIUM]
+    pls.choose(page, "unbuilt-saga", {}, "nothing here")
+
+    def entries() -> list[Choice]:
+        raise AssertionError("built the entries")
+
+    assert pls.nothing_matches_in(page, "unbuilt-saga", entries) == "Nothing matches."
+
+
+def test_a_name_told_by_its_covenant_never_takes_another_records_own_name() -> None:
+    assert pls.told_apart(
+        [
+            ("a", "Tower", "Fengheld"),
+            ("b", "Tower", "Crintera"),
+            ("c", "Tower (Fengheld)", ""),
+        ]
+    ) == {"a": "Tower (1)", "b": "Tower (2)", "c": "Tower (Fengheld)"}
+
+
 def test_a_page_list_hidden_by_its_search_alone_says_nothing_matches() -> None:
     page = pls.STORE_LISTS[stores.ARMARIUM]
     assert pls.nothing_matches(page, blank(page.filters)) == "Nothing matches."
