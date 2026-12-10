@@ -4,9 +4,11 @@ taken before the last advance, whole, one advance at a time."""
 from __future__ import annotations
 
 import json
+import random
 
 from ars_magica_manager import storage, undo_season
-from ars_magica_manager.commands import Confirm, Refuse
+from ars_magica_manager.commands import Confirm, Form, Refuse, Then
+from ars_magica_manager.forms import advance as advance_forms
 from ars_magica_manager.models import Character, Saga
 
 
@@ -91,6 +93,25 @@ def test_undoing_to_a_backup_with_an_unknown_word_says_what_was_reset() -> None:
     done = undo_season.undo(saga, found)
     assert saga.characters[0].type == "magus"
     assert 'Leandro: type "Archmage" was reset to "magus".' in done.message
+
+
+def test_advancing_through_several_seasons_undoes_the_last_only() -> None:
+    saga = _saga()
+    form = advance_forms.advance_season(
+        saga, storage.backup_saga, lambda: random.Random(1)
+    )
+    step = form.apply({"through": "2", "roster": None})
+    while not isinstance(step, advance_forms.Played):
+        if isinstance(step, Then):
+            storage.save_saga(saga)  # as the desktop keeps each season
+            step = step.step
+            continue
+        assert isinstance(step, Form)
+        step = step.apply({f.key: f.value for f in step.fields() if f.kind != "info"})
+    storage.save_saga(saga)
+    assert saga.current_season == "Autumn"
+    found = undo_season.offer(saga)
+    assert found is not None and found.back_to == "Summer 1220"
 
 
 def test_a_downtime_run_undoes_as_one() -> None:

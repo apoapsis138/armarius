@@ -26,6 +26,8 @@ from ars_magica_manager import (
     transfer,
 )
 from ars_magica_manager import books as book_rules
+from ars_magica_manager import seasons as season_rules
+from ars_magica_manager.forms import advance as advance_forms
 from ars_magica_manager.forms import agents as agent_form
 from ars_magica_manager.forms import device as device_form
 from ars_magica_manager.models import (
@@ -206,6 +208,7 @@ def test_each_sets_tuple_holds_its_aliass_words(alias: object, tuple_: tuple):
         (holdings.GearType, holdings.GEAR_POINTS),
         (philosophy.FormulaKind, philosophy_rules.KIND_ABILITY),
         (tribunal.LawCaseKind, [k.key for k in hermetic_law.KINDS]),
+        (season_rules.AdvanceState, advance_forms.MARKS),
     ],
 )
 def test_each_written_out_alias_matches_the_table_it_keys(

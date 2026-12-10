@@ -12,8 +12,15 @@ markup text, never widgets.
 One module per part; everything other code uses is re-exported here.
 """
 
+from .advance import ASKED as ASKED
+from .advance import BROKEN as BROKEN
+from .advance import GIVEN as GIVEN
+from .advance import PLANNED as PLANNED
+from .advance import AdvanceList as AdvanceList
+from .advance import AdvanceState as AdvanceState
 from .advance import Playing as Playing
-from .advance import advance_summary as advance_summary
+from .advance import Upcoming as Upcoming
+from .advance import advance_list as advance_list
 from .advance import apply as apply
 from .advance import finish_season as finish_season
 from .advance import make_record as make_record

@@ -93,9 +93,11 @@ def test_the_default_goes_into_the_profession_then_magic_theory_then_the_highest
 def test_only_player_characters_are_named_by_default():
     saga = _saga()
     assert [c.name for c in defaults.notified(saga)] == ["Bertram"]
-    summary = seasons.advance_summary(saga)
-    assert "Bertram (companion: Work / Exposure in Profession: Scribe)" in summary
-    assert "Tiberius" not in summary
+    (asked,) = seasons.advance_list(saga).first
+    assert (asked.name, asked.words) == (
+        "Bertram",
+        "Work / Exposure in Profession: Scribe",
+    )
     saga.notify_npc_unplanned = True
     assert [c.name for c in defaults.notified(saga)] == ["Tiberius", "Bertram"]
 

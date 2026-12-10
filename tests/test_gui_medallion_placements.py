@@ -222,7 +222,7 @@ def test_the_headpiece_carries_the_present_season(app):
     assert isinstance(window.headpiece, SeasonHeadpiece)
     assert window.headpiece.height() == SeasonHeadpiece.HEIGHT == 46
     assert window.headpiece.saga is saga
-    answering(window, True)
+    answering(window, {}, True)
     window.season_panel.click()
     QApplication.processEvents()
     advanced = window.saga
