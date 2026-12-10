@@ -241,7 +241,8 @@ LAB_DIARY = PageList("lab_diary", "Diary entries", own=_DIARY_FILTERS)
 #: a filter at any is left out. A page list holds the keys of its own
 #: filters only. Read back, each value is checked by its filter's
 #: `restore`, so a damaged file still opens. The keys are the filters'
-#: names, which a test holds to every page list's.
+#: names, which a test holds to every page list's: a name keeps one kind
+#: of filter on every page list, as its one type here.
 SavedFilters = TypedDict(
     "SavedFilters",
     {
@@ -680,9 +681,8 @@ def keep(
 def _write(every: PageFilters, page: PageList, entry: Mapping[str, object]) -> None:
     """Save `page`'s whole entry (its SavedFilters, built by filter name)
     into `every` page list's saved filters (as just read), keeping every
-    other setting. A file that can't be
-    written (held by another program) leaves it unkept: the filters and
-    views are conveniences."""
+    other setting. A file that can't be written (held by another program)
+    leaves it unkept: the filters and views are conveniences."""
     try:
         settings.update_settings(**{SETTING: every | {page.key: entry}})
     except OSError:
