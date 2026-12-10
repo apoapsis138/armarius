@@ -578,6 +578,28 @@ def test_a_place_chosen_on_edit_replaces_her_typed_port():
     assert ships.home_port(saga, seehund) == "Ulm"
 
 
+def test_edit_offers_her_typed_port_to_keep_or_clear():
+    """A port typed with no Place to it opens Home port as "Barfleur
+    (typed)": kept as it is, cleared by (none), replaced by a Place."""
+    saga, covenant = _saga()
+    _with_port(saga)
+    seehund = covenant.possessions[1]
+    assert seehund.ship is not None
+    seehund.ship.home_port = "Barfleur"
+    edit = _form(sf.ship_form(saga, covenant, seehund))
+    port = next(f for f in edit.fields() if f.key == "where")
+    assert port.options[0][0] == "Barfleur (typed)"
+    assert port.value == port.options[0][1]
+    edit.apply(_values(edit))
+    assert ships.home_port(saga, seehund) == "Barfleur"
+    edit = _form(sf.ship_form(saga, covenant, seehund))
+    edit.apply(_values(edit, where=None))
+    assert ships.home_port(saga, seehund) == ""
+    edit = _form(sf.ship_form(saga, covenant, seehund))
+    port = next(f for f in edit.fields() if f.key == "where")
+    assert all("(typed)" not in label for label, _ in port.options)
+
+
 def test_a_deleted_port_place_leaves_its_name_as_her_port():
     """A Place deleted later doesn't take her home port with it: its name
     stays in her details, as typed words."""

@@ -94,8 +94,17 @@ def captain_and_port_fields(
     saga: Saga, covenant: Covenant, record: Possession | None
 ) -> list[DialogField]:
     """Her captain and home port, side by side on Add / Edit and on Build
-    a Ship: the port is a Place of the saga's."""
+    a Ship: the port is a Place of the saga's. A port typed with no Place
+    to it (an older save's) is the first choice, to keep or clear."""
     ship = record.ship if record is not None else None
+    port = replace(places.where_field(saga, record, "Home port"), placeholder="(none)")
+    typed = ship.home_port.strip() if ship is not None else ""
+    if typed and record is not None and places.place(saga, record.place_id) is None:
+        port = replace(
+            port,
+            value=TYPED_PORT,
+            options=[(escape(f"{typed} (typed)"), TYPED_PORT), *port.options],
+        )
     return [
         DialogField(
             "captain_id",
@@ -107,8 +116,12 @@ def captain_and_port_fields(
             placeholder="(none)",
             hint="Her stress checks add the captain's Profession (C&G p. 77).",
         ),
-        replace(places.where_field(saga, record, "Home port"), placeholder="(none)"),
+        port,
     ]
+
+
+#: Home port's choice that keeps the port an older save typed.
+TYPED_PORT = "(typed)"
 
 
 # -- Add / Edit Ship --
@@ -310,7 +323,8 @@ def save_ship(
     """Write the form's values: her name and description on the entry, the
     rest on her Ship, her home port Place on the entry. A chosen port's
     name (looked up in `saga`) is kept as her typed port too, so deleting
-    the Place leaves it.
+    the Place leaves it; TYPED_PORT keeps the typed one, and no port
+    clears it.
     Fewer damage levels lost than before marks her repaired (-1 to stress
     checks, C&G p. 77)."""
     before = record.ship if record is not None else None
@@ -328,10 +342,13 @@ def save_ship(
     record.name = values.get("name") or ""
     record.description = values.get("description") or ""
     record.lab_id = values.get("lab_id") or None
-    places.put(record, values.get("where"))
+    where = values.get("where")
+    places.put(record, None if where == TYPED_PORT else where)
     port = places.place(saga, record.place_id) if saga is not None else None
     if port is not None:
         ship.home_port = port.name
+    elif "where" in values and where != TYPED_PORT:
+        ship.home_port = ""
     record.ship = ship
     return record
 

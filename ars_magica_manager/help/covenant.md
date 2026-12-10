@@ -978,8 +978,9 @@ crew again. A galley can ram and shear oars.
 **Captain** is a character of the saga's, whose Profession her stress
 checks add. **Home port** is one of the saga's Places; make it first with
 New Place. A port typed in an older save becomes the Place it names,
-when exactly one Place has that name. Otherwise it stays in her details
-as typed, until you choose a Place.
+when exactly one Place has that name. Otherwise Home port shows it as
+typed, such as "Barfleur (typed)": keep it, choose a Place, or choose
+(none) to clear it.
 
 Her **damage levels** are her quality's figure times her size's (HP p.
 54, City & Guild p. 77):
