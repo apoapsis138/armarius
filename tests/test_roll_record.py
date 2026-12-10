@@ -422,7 +422,9 @@ def test_a_botched_cast_counts_as_zero(monkeypatch: Any):
     [roll] = _cast(saga, magus).body["rolls"]
     assert roll["die"] == {"stress": True, "faces": [0], "botch_faces": [0]}
     assert roll["total"] == 0
-    assert roll["verdict"] == "Botch: 1 zero on 1 botch die"
+    # Its 0 is read against the level as any total: short, for Fatigue (DE
+    # pp. 213, 227).
+    assert roll["verdict"] == "Botch: 1 zero on 1 botch die, costs 1 Fatigue level"
 
 
 def test_a_calm_cast_keeps_a_simple_die(monkeypatch: Any):

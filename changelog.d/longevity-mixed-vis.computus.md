@@ -1,0 +1,1 @@
+**A Longevity Ritual takes mixed vis.** Creo, Corpus and Vim can pay for one ritual together, planned or performed again: **Vis** pays the rest and **Also paid in** lists the other Arts (DE p. 261). A new saga setting, **Substitute vis for Longevity Rituals**, lets any Art pay, and the season's record names the substitutes.

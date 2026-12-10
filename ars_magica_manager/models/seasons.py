@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
-from ..arts import Art, Form, SpellForm, Technique
+from ..arts import Art, Form, SpellForm, Technique, is_art
 from .ancient_magic import BreakthroughKind
 from .artwork import ArtworkPlan
 from .common import (
@@ -193,6 +193,9 @@ class SeasonPlan:
     subject_id: str | None = None
     vis_art: Art | Literal[""] = ""
     extra_vis: int = 0
+    #: Longevity Ritual: pawns paid in other Arts (Art -> pawns, "Also
+    #: paid in"); `vis_art` pays the rest.
+    vis_mix: dict[Art, int] = field(default_factory=dict)
     #: Hermetic Viresculture: the Stirpes worked on in the same season
     #: besides the one named in `title` (name -> Magic Might, or a Lesser
     #: Enchantment Vis's level; -1 when none was typed).
@@ -359,6 +362,7 @@ class SeasonPlan:
         if d.get("artwork") is not None:
             d["artwork"] = ArtworkPlan.from_dict(d["artwork"])
         d["more_stirpes"] = _stirpes(d.get("more_stirpes"))
+        d["vis_mix"] = _vis_mix(d.get("vis_mix"))
         old = d.pop("convert_to", "")
         if old and not d.get("conversions"):
             d["conversions"] = [str(old)]
@@ -384,6 +388,22 @@ def _stirpes(raw: object) -> dict[str, int]:
                 f"whole number: {might!r}"
             )
         found[str(name)] = might
+    return found
+
+
+def _vis_mix(raw: object) -> dict[Art, int]:
+    """A saved ritual's other vis, checked: Arts to whole numbers of pawns."""
+    if not raw:
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"A season plan's other vis isn't a mapping: {raw!r}")
+    found: dict[Art, int] = {}
+    for art, pawns in raw.items():
+        if not is_art(art) or not isinstance(pawns, int) or isinstance(pawns, bool):
+            raise ValueError(
+                f"A season plan's other vis isn't an Art and pawns: {art!r}: {pawns!r}"
+            )
+        found[art] = pawns
     return found
 
 
