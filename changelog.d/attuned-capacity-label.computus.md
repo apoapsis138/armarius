@@ -1,0 +1,1 @@
+**Attuned items show where their capacity comes from.** A Verditius attuned item's Capacity line now names its maker's highest Technique + Form + Philosophiae and Craft, not its material and size, which don't limit it. With no maker in the saga, it asks you to choose one or type a capacity.

@@ -84,6 +84,11 @@ def is_talisman(device: EnchantedDevice) -> bool:
     return device.type == INVESTED and device.talisman
 
 
+def is_attuned(device: EnchantedDevice) -> bool:
+    """A Verditius attuned item (HoH:MC p. 135)."""
+    return device.type == INVESTED and device.verditius_item == ATTUNED
+
+
 def talisman_magus_id(device: EnchantedDevice) -> str | None:
     """Whose talisman `device` is: its maker, else the character holding it."""
     if device.maker_id:
@@ -165,7 +170,7 @@ def computed_capacity(saga: Saga, device: EnchantedDevice) -> int | None:
         return None
     if is_talisman(device):
         return talisman_capacity(saga, device)
-    if device.type == INVESTED and device.verditius_item == ATTUNED:
+    if is_attuned(device):
         return attuned_capacity(saga, device)
     return material_capacity(device)
 
