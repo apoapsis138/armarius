@@ -44,8 +44,8 @@ def test_advance_season_asks_after_a_lab_botch_and_enters_twilight(app, monkeypa
     )
     window = MainWindow(saga_ids=[saga.id])
     assert window.season_panel is not None
-    # Advance Time, yes; Interruptions left as they are; then Twilight.
-    asked = answering(window, True, {}, {"answer_0": warping_response.ENTER})
+    # Advance Time, as it opens; Interruptions left as they are; then Twilight.
+    asked = answering(window, {}, {}, {"answer_0": warping_response.ENTER})
     window.season_panel.click()
     forms = [d for d in asked if isinstance(d, FieldsDialog)]
     assert forms[-1].windowTitle() == warping_response.ROLL

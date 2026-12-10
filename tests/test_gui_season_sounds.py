@@ -90,7 +90,7 @@ def _window() -> MainWindow:
 
 
 def _advance(window: MainWindow) -> None:
-    answering(window, True)
+    answering(window, {})
     assert window.season_panel is not None
     window.season_panel.click()
 

@@ -337,7 +337,7 @@ The season is played when it's advanced, as anyone's is, and the grog's This Sea
 # Advance Season
 <!-- help: advance-season -->
 
-**Advance Season** moves the saga on by one season and applies every plan made for the season that's ending. It's the card with the present season's medallion at the foot of the chapters on the left: click anywhere on it. It's on every page of a saga that has chapters, so the last thing you do in a season can be the last thing before it ends. A Creation Worksheet, a Fight and a Siege have none, as a record is finished or left first.
+**Advance Season** moves the saga on by a season, or several with [Through](help:advance-season-confirm), and applies every plan made for each season that ends. It's the card with the present season's medallion at the foot of the chapters on the left: click anywhere on it. It's on every page of a saga that has chapters, so the last thing you do in a season can be the last thing before it ends. A Creation Worksheet, a Fight and a Siege have none, as a record is finished or left first.
 
 Once you say Advance, a dial of the four seasons appears in the middle of the window, with the weather of the season just ended: dandelion seeds and coloured petals in spring, a heat shimmer rising from the foot of the dial in summer, falling leaves in autumn, snow in winter. After a moment it turns to bring the new season to the top, and as it turns the old weather gives way to the new season's. It then shows the new season's medallion with its name and year, its weather still about it, and fades. All the while the new season's own sound plays, with **Sounds** on: birdsong for spring, wind chimes for summer, crows over a breeze in the trees for autumn, a howling wind for winter. Undo Season turns it back, from the undone season and its weather to the season the saga is back in, with that season's sound. Click or press a key to skip it; the sound plays on until it ends or the next sound plays. With **Season weather** off in the [Settings window](help:settings-window), the dial turns and shows the medallion with no weather, and the season's sound still plays. With **Reduce motion** on, there is no dial: the new season simply follows, with its sound.
 
@@ -348,13 +348,21 @@ Once you say Advance, a dial of the four seasons appears in the middle of the wi
 ### The confirmation
 <!-- help: advance-season-confirm -->
 
-The Advance Time dialog asks whether to advance from this season to the next, and sums up the plans:
+The Advance Time dialog says what the season will do, by name, worked out by the same code that then plays it:
 
-- how many planned seasons will be applied
-- who has nothing planned, since they gain nothing this season
-- any plan that can't be carried out, and why.
+- **To look at first:** anyone whose plan can't be carried out, and why (✘), and each player character with nothing planned, with what they'd be given (☞). You're asked about the player characters among them next.
+- **Planned:** each person with a plan, and what it gives. A caution about a plan shows beside it.
+- **Storyguide characters, nothing planned:** each takes the saga's default. **Show**, beside one, opens their page instead of advancing, so you can plan their season first.
 
-When the year is about to end, it also says that each covenant's surplus will be added to its Wealth, and that Emergency Savings start again at 0.
+Characters still In Creation aren't listed: their seasons wait.
+
+**Through** picks how far to go, the next season unless you choose a later one, up to two years ahead. Advance then plays every season up to it, one after another. Each season still asks its own questions as it comes, and is kept before the next, so [Undo Last Season](help:guide-seasons-undo) undoes only the last one.
+
+When a Winter is among the seasons played, it also says that each covenant's surplus will be added to its Wealth, and that Emergency Savings start again at 0.
+
+Cancel is the default button, so Enter leaves the date alone.
+
+Afterwards the page you were on stays. A notice says what the seasons did, and **See the season** opens the last season's results on the Seasons page; **OK** closes it.
 
 If you advance by mistake, **Set Date** in the saga page's Seasons chapter puts the date back, but it doesn't undo what the season did. **Undo Last Season**, beside it, does (see [Undoing a mistake](help:guide-seasons-undo)).
 
@@ -374,7 +382,7 @@ After you choose Advance, the app may ask:
 - For a magus setting up a new laboratory, whether they'd like to finish it next season (see [A new laboratory](help:advance-new-lab)).
 - For each player covenant on the move, and each of its ships apart from the fleet: move on to the route's next leg, stay, or go somewhere else (see [Whereabouts](help:section-cov-whereabouts)). The answer is logged as a stop in the new season, and a move costs the covenant its Aegis.
 
-Cancelling any of these leaves the date and the saga as they were.
+Cancelling any of these leaves the date and the saga as they were. Advancing through several seasons, the ones already played are kept, and a notice says the date advancing stopped at.
 
 One more question comes once the season's plans are played: when its Warping takes a magus to the edge of Wizard's Twilight, whether to resist it or enter it willingly (see [Wizard's Twilight after the season](help:advance-twilight)). Closing it doesn't undo the season: it resists, and the season goes on. If the app closes at the question instead, nothing of the season is kept.
 
@@ -539,7 +547,7 @@ Nothing is asked for points below the trigger, for a member of a tradition whose
 ### Afterwards
 <!-- help: advance-season-after -->
 
-The date moves on. When anything happened, the [Seasons](help:seasons) page opens on **Just played**, the [Season Summary](help:season-summary), which names the new date and whose seasons were applied. Otherwise a message says so. With Keep season records on, the season stays on the Seasons page, opened from **The Seasons Played** in the saga page's Seasons chapter.
+The date moves on, and the page you were on stays. A notice names the new date and whose seasons were applied. When anything happened, its **See the season** opens the [Seasons](help:seasons) page on **Just played**, the [Season Summary](help:season-summary). With Keep season records on, the season stays on the Seasons page, opened from **The Seasons Played** in the saga page's Seasons chapter.
 
 **See also:** [Plan Season](help:plan-season), [Season Summary](help:season-summary), [Seasons](help:seasons), [The saga](help:saga), [How to plan and run a season](help:guide-seasons)
 

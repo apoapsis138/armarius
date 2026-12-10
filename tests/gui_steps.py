@@ -7,7 +7,8 @@ opens, in turn, and records them:
   select's value, or a bool for a check, or a picker's value), then Save;
   a callable instead (`pick`, `list_add`, `list_edit(row)`,
   `list_delete(row)`) acts on the field as clicking it does, its own
-  steps answered by the answers that follow;
+  steps answered by the answers that follow; or, for the whole answer, a
+  callable given the form that answers it (`press_enter`);
 - a ChooseDialog: the label of the entry to choose (`everything(label)`
   ticks Show everything first);
 - a MenuDrop (a menu): the label of the entry to pick;
@@ -63,6 +64,8 @@ def answering(window: Any, *answers: Any) -> list[QDialog]:
         answer = queue.pop(0)
         if answer is None:
             return QDialog.DialogCode.Rejected
+        if isinstance(dialog, FieldsDialog) and callable(answer):
+            return answer(dialog)
         if isinstance(dialog, FieldsDialog):
             for key, value in answer.items():
                 if callable(value):

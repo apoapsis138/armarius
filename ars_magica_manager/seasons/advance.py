@@ -7,6 +7,7 @@ import random
 from collections.abc import Callable, Collection, Sequence
 from contextlib import nullcontext
 from dataclasses import dataclass, field
+from typing import Literal
 
 from .. import catalog, deeds, dice_text, manors, viewing
 from .. import economics as eco
@@ -73,6 +74,8 @@ from .plans import (
     effect_lines,
     grog_year_gains,
     plan_subject,
+    plan_summary,
+    result_text,
     spell_names,
     unplanned,
 )
@@ -573,40 +576,83 @@ def temporary_virtues_end(saga: Saga) -> list[SeasonRecordLine]:
     return lines
 
 
-def advance_summary(saga: Saga) -> str:
-    """What advancing will do with the season's plans, for the Advance
-    Season dialog: who has nothing planned, and any plan that can't be
-    carried out (markup)."""
-    lines: list[str] = []
-    worked = resolve(saga)
-    ready = [o for o in worked if o.ok]
-    if ready:
-        lines.append(f"{len(ready)} planned season(s) will be applied.")
-    missing = notified(saga)
-    if missing:
-        who = ", ".join(
-            f"{escape(c.name)} ({c.type}: {escape(default_text(saga, c))})"
-            for c in missing
+#: How the season treats a person in Advance Season's list (advance_list):
+#: a plan that can't be carried out; nothing planned, and asked about it;
+#: a plan that goes through; nothing planned, given the saga's default
+#: without asking.
+AdvanceState = Literal["broken", "asked", "planned", "given"]
+BROKEN: AdvanceState = "broken"
+ASKED: AdvanceState = "asked"
+PLANNED: AdvanceState = "planned"
+GIVEN: AdvanceState = "given"
+
+
+@dataclass(frozen=True)
+class Upcoming:
+    """One person in Advance Season's list: what the season does for them
+    (`words`, plain: the plan and its result, the reason a plan can't be
+    carried out, or what the unplanned are given)."""
+
+    character_id: str
+    name: str
+    type: str
+    state: AdvanceState
+    words: str
+    #: What a plan that goes through should be cautioned about (plain).
+    cautions: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class AdvanceList:
+    """Who the season about to be played moves, as Advance Season lists
+    them: `first`, the ones to look at first (a plan that can't be carried
+    out, then those asked about having nothing planned); `planned`, whose
+    plan goes through; `given`, the rest with nothing planned, who take
+    the saga's default without being asked. No one In Creation."""
+
+    first: tuple[Upcoming, ...]
+    planned: tuple[Upcoming, ...]
+    given: tuple[Upcoming, ...]
+
+
+def advance_list(saga: Saga) -> AdvanceList:
+    """Who advancing from the saga's date moves, and how, worked out by the
+    code that applies the season (resolve, notified, unplanned)."""
+
+    def row(
+        character: Character,
+        state: AdvanceState,
+        words: str,
+        cautions: Sequence[str] = (),
+    ) -> Upcoming:
+        return Upcoming(
+            character.id, character.name, character.type, state, words, tuple(cautions)
         )
-        lines.append(todo(f"Nothing planned for: {who}. Each is asked about next."))
-    waiting = [
-        c for c in saga.characters if takes_part_in_play(c) and not lives_seasons(c)
-    ]
-    if waiting:
-        who = ", ".join(escape(c.name) for c in waiting)
-        lines.append(todo(f"Still In Creation, so their seasons wait: {who}."))
-    lines += [todo(escape(c)) for outcome in ready for c in outcome.cautions]
-    for outcome in worked:
+
+    broken: list[Upcoming] = []
+    planned: list[Upcoming] = []
+    for outcome in resolve(saga):
+        character = saga.character(outcome.character_id)
+        if character is None:
+            continue
+        what = plan_summary(saga, character, outcome.plan)
         if not outcome.ok:
-            character = saga.character(outcome.character_id)
-            name = character.name if character else outcome.character_id
-            lines.append(
-                problem(
-                    f"{escape(name)}'s plan can't be carried out: "
-                    f"{escape(outcome.problems[0])}"
-                )
-            )
-    return "\n".join(lines)
+            broken.append(row(character, BROKEN, f"{what} · {outcome.problems[0]}"))
+            continue
+        result = result_text(saga, character, outcome)
+        said = " · ".join(part for part in (what, result) if part)
+        planned.append(row(character, PLANNED, said, outcome.cautions))
+    asked = notified(saga)
+    named = {c.id for c in asked}
+    return AdvanceList(
+        (*broken, *(row(c, ASKED, default_text(saga, c)) for c in asked)),
+        tuple(planned),
+        tuple(
+            row(c, GIVEN, default_text(saga, c))
+            for c in unplanned(saga)
+            if c.id not in named
+        ),
+    )
 
 
 @dataclass

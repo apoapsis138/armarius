@@ -41,7 +41,10 @@ class DialogField:
     `allow_blank`), "tiles" (one of `options`, as a "select", each drawn
     with its picture from `pictures`: the Roll form's dice), "toggle" (a
     boolean drawn above the rows rather than as one: the Advanced toggle
-    with_advanced adds) or "info" (read-only text, not returned).
+    with_advanced adds), "roster" (a list of people under headings, `value`
+    a tuple of RosterSection, each row with a Show link: the value read back
+    is the id of the one shown, and Show saves the form; else None) or "info"
+    (read-only text, not returned).
     """
 
     key: str
@@ -146,6 +149,27 @@ class ListEditor:
     #: in its place when there is one (who takes part in an Aegis starts on
     #: the covenant chosen): `entry_given_values(item, values)`.
     entry_given_values: Callable[[Any, dict[str, Any]], Any] | None = None
+
+
+@dataclass(frozen=True)
+class RosterRow:
+    """One person in a "roster" field: a mark (PROBLEM_GLYPH, TODO_GLYPH or
+    ""), their name and type ("" for none shown), what is said of them
+    (markup) and the id its Show link gives the form ("" for no link)."""
+
+    mark: str
+    name: str
+    type: str
+    words: str
+    show: str
+
+
+@dataclass(frozen=True)
+class RosterSection:
+    """A "roster" field's heading (counted) and the people under it."""
+
+    heading: str
+    rows: tuple[RosterRow, ...]
 
 
 def list_entry(editor: ListEditor, item: Any, values: dict[str, Any]) -> Any:

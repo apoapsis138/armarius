@@ -1,0 +1,1 @@
+**Advance Time says what it will do.** Before a season is played, Advance Time lists everyone it moves by name: who to look at first, who is planned, and the storyguide's characters given the default, each with Show. Through plays several seasons with one go. Afterwards the page you were on stays, and a notice offers See the season.

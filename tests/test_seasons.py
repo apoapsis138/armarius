@@ -311,8 +311,9 @@ def test_a_plan_that_cant_be_carried_out_is_skipped_and_dropped():
     magus = _magus()
     saga = _saga(magus)
     seasons.set_plan(saga, _plan(magus, rules.PRACTICE, "art:Creo"))
-    summary = strip_markup(seasons.advance_summary(saga))
-    assert "Tiberius's plan can't be carried out: Arts can't be practised" in summary
+    (broken,) = seasons.advance_list(saga).first
+    assert (broken.name, broken.state) == ("Tiberius", seasons.BROKEN)
+    assert "Arts can't be practised" in broken.words
     assert seasons.apply(saga, seasons.resolve(saga)).characters == []
     assert magus.diary == [] and saga.season_plans == []
 
@@ -356,12 +357,15 @@ def test_unplanned_lists_magi_and_companions_not_grogs_or_the_departed():
     assert seasons.unplanned(saga) == [magus, companion]
     seasons.set_plan(saga, _plan(magus, rules.OTHER, details="Rest"))
     assert seasons.unplanned(saga) == [companion]
-    summary = strip_markup(seasons.advance_summary(saga))
-    assert "1 planned season(s) will be applied." in summary
-    assert "Alys" not in summary  # a non-player character
+    found = seasons.advance_list(saga)
+    assert [r.name for r in found.planned] == ["Tiberius"]
+    # A non-player character is given the default without being asked...
+    assert [r.name for r in found.given] == ["Alys"] and not found.first
     saga.notify_npc_unplanned = True
-    summary = strip_markup(seasons.advance_summary(saga))
-    assert "Nothing planned for: Alys (companion: " in summary
+    # ...unless the saga asks about them too.
+    assert [(r.name, r.state) for r in seasons.advance_list(saga).first] == [
+        ("Alys", seasons.ASKED)
+    ]
 
 
 def test_a_companion_is_reminded_of_their_two_working_seasons():

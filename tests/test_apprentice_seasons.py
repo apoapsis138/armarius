@@ -4,6 +4,7 @@ Virtues."""
 from chronicle_support import Faces
 
 from ars_magica_manager import seasons
+from ars_magica_manager.forms import advance as advance_forms
 from ars_magica_manager.markup import escape, todo
 from ars_magica_manager.models import (
     Ability,
@@ -137,7 +138,8 @@ def test_the_caution_shows_in_warning_colour_where_the_plan_is_seen():
     assert warned in seasons.live_text(saga, magus, plan)
     seasons.set_plan(saga, plan)
     assert warned in seasons.plan_text(saga, magus, "Click Plan.")
-    assert warned in seasons.advance_summary(saga)
+    (planned,) = advance_forms.roster(saga)[0].rows
+    assert warned in planned.words
 
 
 def test_the_diary_names_the_deficiencies_given():

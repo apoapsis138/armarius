@@ -1794,30 +1794,55 @@ class MainWindow(QMainWindow):
         return self.ask(question) == QDialog.DialogCode.Accepted
 
     def advance_season(self) -> None:
-        """Advance the saga by one season (advance_forms), then show the
-        season's results on the Seasons page when it did anything."""
+        """Advance the saga by a season, or several with Through
+        (advance_forms), then say what it did. Cancelled part way through,
+        the seasons already played are kept, and a notice says so."""
         saga = self.saga
         if saga is None:
             return
         # A Joined game's host backs its own saga up when the advance
         # reaches it (saga_delta.py): nothing is written here.
         backup = None if self.store.remote else storage.backup_saga
-        self.run(
-            advance_forms.advance_season(saga, backup),
-            ended=self._season_played,
+        was = (saga.current_year, saga.current_season)
+        finished: list[object] = []
+
+        def ended(end: object) -> None:
+            finished.append(end)
+            self._season_played(end)
+
+        self.run(advance_forms.advance_season(saga, backup), ended=ended)
+        now = self.saga
+        if finished or now is None or (now.current_year, now.current_season) == was:
+            return
+        said = (
+            f"It is now {now.current_season} {now.current_year}. Advancing"
+            " stopped there: the seasons before it are kept."
         )
+        self._turn_the_dial(lambda: self.tell("Advance Season", said))
 
     def _season_played(self, end: object) -> None:
+        """The page on show stays; once the dial has turned, a notice says
+        what the season did, with See the season when it has results."""
+        self.redraw()
         if not isinstance(end, advance_forms.Played):
-            self.redraw()
             return
         if end.results:
-            self._played = end
-            self.open_seasons()
-            self._turn_the_dial(lambda: None)
+            self._turn_the_dial(lambda: self._see_the_season(end))
             return
-        self.redraw()
         self._turn_the_dial(lambda: self.tell("Advance Season", end.message))
+
+    def _see_the_season(self, played: advance_forms.Played) -> None:
+        notice = ConfirmDialog(
+            played.message,
+            self.palette_,
+            self,
+            yes_label="See the season",
+            title="Advance Season",
+        )
+        notice.cancel.setText("OK")
+        if self.ask(notice) == QDialog.DialogCode.Accepted:
+            self._played = played
+            self.open_seasons()
 
     def _turn_the_dial(self, then: Callable[[], None], *, back: bool = False) -> None:
         """The season's dial in the middle of the window, turning to the

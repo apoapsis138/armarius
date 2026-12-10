@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QGraphicsOpacityEffect,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -83,7 +84,7 @@ from ..filter_state import PickerMemory, passes, remembered, restored
 from ..form_spec import DialogField, FieldError, ListEditor
 from ..forms import printing
 from ..handout_layout import FOLLOW, Preview
-from ..markup import escape
+from ..markup import PROBLEM_GLYPH, escape
 from ..shows import GONE_NOTE
 from . import shields, sounds
 from .choices import PickerButton
@@ -97,6 +98,7 @@ from .style.frame import CLOSE, keep_on_screen
 from .style.ornaments import InspectorFrame
 from .style.paper import lift
 from .style.pieces import FILTER, light_chip, own_sheet, pill
+from .style.pieces import heading as heading_font
 from .style.tokens import (
     HINT,
     LABEL,
@@ -420,11 +422,22 @@ class FieldsDialog(FormWindow):
 
     def _add_row(self, spec: DialogField) -> None:
         widget = self._input(spec)
+        if spec.kind == "roster":
+            # The width of the form, under the rows before it.
+            self.form.addRow(widget)
+            self.rows[spec.key] = (QLabel(), widget)
+            self.inputs[spec.key] = widget
+            return
         label = QLabel(plain(spec.label))
         label.setFont(serif(LABEL))
         label.setStyleSheet(
             own_sheet(f"color:{self.p['label']}; background:transparent")
         )
+        if plain(spec.label) != spec.label.replace("\\[", "["):
+            # A label with its own emphasis (Advance Time's date) keeps it,
+            # and so has no shortcut letter (_tie_labels).
+            label.setTextFormat(Qt.TextFormat.RichText)
+            label.setText(to_html(spec.label, self.p))
         if spec.hint:
             cell = QWidget()
             stack = QVBoxLayout(cell)
@@ -457,7 +470,8 @@ class FieldsDialog(FormWindow):
                 and (target := _takes_focus(self.inputs[key])) is not None
             ):
                 label.setBuddy(target)
-                self._tied.append((label, label.text()))
+                if label.textFormat() != Qt.TextFormat.RichText:
+                    self._tied.append((label, label.text()))
         self._mark_letters()
 
     def _mark_letters(self) -> None:
@@ -526,6 +540,8 @@ class FieldsDialog(FormWindow):
                 return _PickerField(spec, self)
             shown = spec.display(spec.value) if spec.display else spec.value
             return _Held(spec.value, plain(_shown_text(shown)), self.p)
+        if spec.kind == "roster":
+            return _Roster(spec, self.p, self.try_save)
         if spec.kind == "info":
             return text(
                 plain(_shown_text(spec.value)),
@@ -548,7 +564,9 @@ class FieldsDialog(FormWindow):
             return widget.currentData()
         if isinstance(widget, QCheckBox):
             return widget.isChecked()
-        if isinstance(widget, _Held | _PickerField | _ListField | Tiles | _Toggle):
+        if isinstance(
+            widget, _Held | _PickerField | _ListField | Tiles | _Toggle | _Roster
+        ):
             return widget.value
         return None
 
@@ -630,7 +648,8 @@ class FieldsDialog(FormWindow):
                 continue  # a toggle, above the rows
             label, widget = self.rows[spec.key]
             visible = form_spec.shown(spec, current)
-            label.setVisible(visible)
+            if label.parentWidget() is not None:
+                label.setVisible(visible)  # a roster has none
             widget.setVisible(visible)
         self._mark_letters()
         self._retitle(current)
@@ -648,6 +667,13 @@ class FieldsDialog(FormWindow):
         if hasattr(self, "area"):
             # Fields shown as others are chosen (Lab Work's) need more room.
             self._size_window(grow=True)
+
+    def cancel_first(self) -> None:
+        """Make Cancel the default button, so Enter changes nothing
+        (commands.Form's cancel_by_default)."""
+        self.save.setDefault(False)
+        self.save.setAutoDefault(False)
+        self.cancel.setDefault(True)
 
     def follow_title(self, live_title: Callable[[dict[str, Any]], str] | None) -> None:
         """Retitle the form by what the values give (commands.Form's
@@ -703,6 +729,83 @@ class _Held(QLabel):
             own_sheet(f"color:{p['foreground']}; background:transparent")
         )
         self.setToolTip("This can't be changed here.")
+
+
+def _words(words: str, colour: str, font: QFont) -> QLabel:
+    """A label of `words` as they are, never read as rich text."""
+    label = text(words, colour, font)
+    label.setTextFormat(Qt.TextFormat.PlainText)
+    return label
+
+
+class _Roster(QWidget):
+    """A "roster" field: each section's heading, and under it a row per
+    person (mark, name, type, what is said of them), with Show at the
+    right of those that have it; Show holds their id as the value and
+    runs `shown` (which saves the form)."""
+
+    def __init__(self, spec: DialogField, p: Palette, shown: Callable[[], None]):
+        super().__init__()
+        self.value: str | None = None
+        self._shown = shown
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(XS)
+        given = spec.value if isinstance(spec.value, tuple) else ()
+        sections = [s for s in given if isinstance(s, form_spec.RosterSection)]
+        for at, section in enumerate(sections):
+            if at:
+                column.addSpacing(S)
+            column.addWidget(
+                _words(section.heading, p["label"], heading_font(LABEL, p, caps=True))
+            )
+            column.addWidget(self._rows(section.rows, p))
+
+    def _rows(self, rows: tuple[form_spec.RosterRow, ...], p: Palette) -> QWidget:
+        holder = QWidget()
+        grid = QGridLayout(holder)
+        grid.setContentsMargins(S, 0, 0, 0)
+        grid.setHorizontalSpacing(M)
+        grid.setVerticalSpacing(XS)
+        for at, row in enumerate(rows):
+            ink = "text-error" if row.mark == PROBLEM_GLYPH else "text-warning"
+            grid.addWidget(_words(row.mark, p[ink], serif(VALUE, symbols=True)), at, 0)
+            grid.addWidget(_words(row.name, p["foreground"], serif(VALUE)), at, 1)
+            said = QLabel(to_html(row.words, p))
+            said.setTextFormat(Qt.TextFormat.RichText)
+            said.setWordWrap(True)
+            said.setFont(serif(VALUE))
+            said.setStyleSheet(
+                own_sheet(f"color:{p['foreground']}; background:transparent")
+            )
+            if row.type:
+                kind = _words(row.type, p["label"], serif(VALUE, italic=True))
+                grid.addWidget(kind, at, 2)
+                grid.addWidget(said, at, 3)
+            else:
+                grid.addWidget(said, at, 2, 1, 2)
+            if row.show:
+                grid.addWidget(self._show(row, p), at, 4)
+        grid.setColumnStretch(3, 1)
+        return holder
+
+    def _show(self, row: form_spec.RosterRow, p: Palette) -> QPushButton:
+        link = QPushButton("Show")
+        link.setObjectName("roster-show")
+        link.setAccessibleName(f"Show {row.name}")
+        link.setAutoDefault(False)
+        link.setCursor(Qt.CursorShape.PointingHandCursor)
+        link.setFont(serif(VALUE))
+        link.setStyleSheet(
+            f"QPushButton#roster-show {{ color:{p['foreground']}; border:none;"
+            " background:transparent; padding:0; text-decoration:underline; }"
+        )
+        link.clicked.connect(lambda _checked=False, key=row.show: self._open(key))
+        return link
+
+    def _open(self, key: str) -> None:
+        self.value = key
+        self._shown()
 
 
 class _Toggle(QWidget):
@@ -1852,6 +1955,8 @@ def step_dialog(
             cancel_label=step.cancel_label,
             preview=step.preview,
         )
+        if step.cancel_by_default:
+            dialog.cancel_first()
         dialog.memory = memory
         dialog.follow_title(step.live_title)
         if step.printed is not None:

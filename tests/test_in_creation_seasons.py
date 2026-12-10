@@ -72,7 +72,7 @@ def test_no_one_in_creation_ages_at_the_years_end():
 def test_no_one_in_creation_is_asked_after_an_unplanned_season():
     saga = _saga("Spring")
     assert seasons.unplanned(saga) == []
-    assert "Nothing planned" not in advance.advance_summary(saga)
+    assert seasons.advance_list(saga).first == ()
 
 
 def test_a_character_moved_to_in_play_before_winter_gets_the_update():
@@ -88,9 +88,10 @@ def test_a_saved_and_reopened_saga_keeps_its_people_in_creation_waiting():
     assert _who(done, "Yearly update") == {"odo"}
 
 
-def test_advance_season_names_who_waits_in_creation():
-    said = advance.advance_summary(_saga("Spring"))
-    assert "Still In Creation, so their seasons wait: Hans, Bertram, Tiberius" in said
+def test_advance_season_leaves_out_who_waits_in_creation():
+    found = seasons.advance_list(_saga("Spring"))
+    listed = {r.name for r in (*found.first, *found.planned, *found.given)}
+    assert not listed & {"Hans", "Bertram", "Tiberius"}
 
 
 def test_an_in_creation_grogs_awards_are_cleared_with_the_year():

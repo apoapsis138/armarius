@@ -27,6 +27,7 @@ from .. import (
     aging_due,
     entered_dice,
     mobile_covenants,
+    references,
     seasons,
     storage,
     tribunal_terms,
@@ -34,9 +35,9 @@ from .. import (
     world_turns,
 )
 from .. import economics as eco
-from ..commands import Command, Confirm, Form
-from ..form_spec import DialogField
-from ..markup import escape
+from ..commands import Command, Confirm, Form, Go, Then, carried_on, is_step
+from ..form_spec import DialogField, RosterRow, RosterSection
+from ..markup import PROBLEM_GLYPH, TODO_GLYPH, escape, todo
 from ..models import SEASONS, Character, Saga, Season, SeasonPlan, next_season
 from ..rules import laboratory_seasons as ls
 from ..rules import study
@@ -98,53 +99,169 @@ class Played:
     twilight: tuple[str, ...] = ()
 
 
-@dataclass(frozen=True)
-class AdvanceText:
-    """The Advance Season question's parts (markup; "" for none)."""
+#: How many seasons ahead Advance Time's Through offers.
+FURTHEST = 8
 
-    question: str
-    plans: str
-    year_note: str
-    note: str
+YEAR_NOTE = (
+    "A new year: each covenant's surplus is added to its Wealth (a "
+    "deficit Emergency Savings didn't cover is taken from it), inflation "
+    "grows a pound per hundred spent, and Emergency Savings start again "
+    "at 0."
+)
 
-    def whole(self) -> str:
-        return "\n\n".join(
-            part
-            for part in (self.question, self.plans, self.year_note, self.note)
-            if part
-        )
+#: The mark beside a person in the list, by how the season treats them.
+MARKS: dict[seasons.AdvanceState, str] = {
+    seasons.BROKEN: PROBLEM_GLYPH,
+    seasons.ASKED: TODO_GLYPH,
+    seasons.PLANNED: "",
+    seasons.GIVEN: "",
+}
 
 
-def advance_text(saga: Saga) -> AdvanceText:
-    """What advancing from the saga's date will do, to ask first."""
-    season, year = saga.current_season, saga.current_year
-    new_season, new_year = next_season(season, year)
-    plans = seasons.advance_summary(saga)
-    new = new_year != year
-    return AdvanceText(
-        f"Advance the saga from {season} {year} to {new_season} {new_year}?",
-        plans,
-        "A new year: each covenant's surplus is added to its Wealth (a "
-        "deficit Emergency Savings didn't cover is taken from it), inflation "
-        "grows a pound per hundred spent, and Emergency Savings start again "
-        "at 0."
-        if new
-        else "",
-        "[dim]Advanced by mistake? Undo Last Season (beside Set Date) puts the "
-        "whole saga back as it was: the saga is backed up first (sagas/backups "
-        "in your data folder).[/]",
+def _said(row: seasons.Upcoming) -> str:
+    """What the list says of one person (markup)."""
+    words = escape(row.words)
+    # The saga's default for the unplanned may be to do nothing at all.
+    idle = row.words == defaults.NOTHING
+    given = "nothing this season" if idle else f"given {words}"
+    if row.state == seasons.BROKEN:
+        return f"[b]can't be carried out[/b]: {words}"
+    if row.state == seasons.ASKED and idle:
+        return "[b]nothing planned[/b], and asked about next"
+    if row.state == seasons.ASKED:
+        return f"[b]nothing planned[/b]; {given}, and asked about next"
+    if row.state == seasons.GIVEN:
+        return f"[i]{given}[/i]"
+    return " · ".join((words, *(todo(escape(c)) for c in row.cautions)))
+
+
+def roster(saga: Saga) -> tuple[RosterSection, ...]:
+    """Who the season about to be played moves, under their headings (an
+    empty one left out)."""
+    found = seasons.advance_list(saga)
+    sections = (
+        ("To look at first", found.first),
+        ("Planned", found.planned),
+        ("Storyguide characters, nothing planned", found.given),
     )
+    return tuple(
+        RosterSection(f"{heading} ({len(rows)})", tuple(map(_roster_row, rows)))
+        for heading, rows in sections
+        if rows
+    )
+
+
+def _roster_row(row: seasons.Upcoming) -> RosterRow:
+    """A person in the list: the storyguide's, given the default, each
+    with a Show link and no type; the rest with their type and no link."""
+    given = row.state == seasons.GIVEN
+    return RosterRow(
+        MARKS[row.state],
+        row.name,
+        "" if given else row.type,
+        _said(row),
+        row.character_id if given else "",
+    )
+
+
+def _through_options(saga: Saga) -> list[tuple[str, str]]:
+    """Each season Through can reach, labelled by its date."""
+    season, year = saga.current_season, saga.current_year
+    options: list[tuple[str, str]] = []
+    for ahead in range(1, FURTHEST + 1):
+        season, year = next_season(season, year)
+        options.append((f"{season} {year}", str(ahead)))
+    return options
 
 
 def advance_season(
     saga: Saga, backup: Backup = None, rng: Callable[[], random.Random] = random.Random
-) -> Confirm:
-    """Advance the saga by one season: asked first, then played out."""
-    return Confirm(
-        advance_text(saga).whole(),
-        lambda: play_season(saga, backup, rng),
-        yes_label="Advance",
-        title="Advance Time",
+) -> Form:
+    """Advance the saga: asked first (how far, and who each season moves),
+    then played out; Show opens one of those listed instead."""
+
+    def fields() -> list[DialogField]:
+        return [
+            DialogField(
+                "through",
+                f"Advance from [b]{saga.current_season} {saga.current_year}[/b], "
+                "through",
+                "select",
+                "1",
+                options=_through_options(saga),
+            ),
+            DialogField("roster", "", "roster", roster(saga)),
+        ]
+
+    def year_note(values: dict[str, Any]) -> str:
+        """The new year's note, when a Winter is among the seasons played."""
+        played = _played_count(values)
+        ends = SEASONS.index(saga.current_season) + played > len(SEASONS) - 1
+        return YEAR_NOTE if ends else ""
+
+    def apply(values: dict[str, Any]) -> Any:
+        # The id of the one whose Show was clicked; else the list as drawn,
+        # or None.
+        shown = values.get("roster")
+        if isinstance(shown, str) and shown:
+            return Go(references.ref(saga.character(shown)))
+        return _through(saga, backup, rng, _played_count(values))
+
+    return Form(
+        "Advance Time",
+        fields,
+        apply,
+        live=year_note,
+        save_label="Advance",
+        cancel_by_default=True,
+        help_id="advance-season-confirm",
+    )
+
+
+def _played_count(values: dict[str, Any]) -> int:
+    """How many seasons Through plays."""
+    return int(values.get("through") or 1)
+
+
+def _through(
+    saga: Saga, backup: Backup, rng: Callable[[], random.Random], count: int
+) -> Any:
+    """Play `count` seasons, one after another, each asking what it asks
+    and kept before the next (so Undo Last Season undoes the last); what
+    they did, merged, at the end."""
+    done: list[Played] = []
+
+    def season(left: int) -> Any:
+        return carried_on(play_season(saga, backup, rng), lambda end: ended(end, left))
+
+    def ended(end: Any, left: int) -> Any:
+        if not isinstance(end, Played):
+            return end
+        done.append(end)
+        if left <= 1:
+            return _merged(done)
+        following = season(left - 1)
+        return Then(following) if is_step(following) else following
+
+    return season(count)
+
+
+def _merged(done: list[Played]) -> Played:
+    """What a run of seasons did, as one: the last season's record, and
+    every season's lines."""
+    if len(done) == 1:
+        return done[0]
+    changed: dict[str, list[str]] = {}
+    for played in done:
+        for name, lines in played.changed:
+            changed.setdefault(name, []).extend(lines)
+    return Played(
+        done[-1].advanced,
+        "\n".join(p.message for p in done),
+        any(p.results for p in done),
+        tuple((name, tuple(lines)) for name, lines in changed.items()),
+        tuple(line for p in done for line in p.aegis),
+        tuple(line for p in done for line in p.twilight),
     )
 
 

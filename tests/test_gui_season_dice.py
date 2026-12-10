@@ -38,12 +38,12 @@ def test_advance_season_asks_for_the_dice_and_plays_the_row_entered(app):
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])
     assert window.season_panel is not None
-    asked = answering(window, True, True, {"dice_0": ENTER, "face_0": 6})
+    asked = answering(window, {}, True, {"dice_0": ENTER, "face_0": 6})
     window.season_panel.click()
     questions = [d.question for d in asked if isinstance(d, ConfirmDialog)]
     assert QUESTION in questions
     tables = [d for d in asked if isinstance(d, FieldsDialog)]
-    assert tables and tables[0].windowTitle() == "The Season's Dice"
+    assert [t.windowTitle() for t in tables] == ["Advance Time", "The Season's Dice"]
     saved = storage.load_saga(saga.id)
     assert saved.current_season == "Summer"
     assert saved.characters[0].arts["creo"].xp == art_xp(10) + 6
@@ -57,12 +57,12 @@ def test_under_every_die_entered_the_check_hands_the_rest_to_the_app(app):
     storage.save_saga(saga)
     window = MainWindow(saga_ids=[saga.id])
     assert window.season_panel is not None
-    asked = answering(window, True, {APP_REST: True})
+    asked = answering(window, {}, {APP_REST: True})
     window.season_panel.click()
     questions = [d.question for d in asked if isinstance(d, ConfirmDialog)]
     assert QUESTION not in questions
     tables = [d for d in asked if isinstance(d, FieldsDialog)]
-    assert tables and tables[0].windowTitle() == "The Season's Dice"
+    assert [t.windowTitle() for t in tables] == ["Advance Time", "The Season's Dice"]
     saved = storage.load_saga(saga.id)
     assert saved.current_season == "Summer"
     assert APP_MARK in _magus_diary(saved)

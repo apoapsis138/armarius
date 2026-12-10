@@ -30,7 +30,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from .. import storage, what_changed, world, world_turns
-from ..commands import Confirm, Form, Then, followed, notes
+from ..commands import Confirm, Form, Then, carried_on, is_step, notes
 from ..form_spec import DialogField, pairs
 from ..markup import escape
 from ..models import SEASONS, Character, Saga, Season, season_order
@@ -232,13 +232,9 @@ def _season(run: Run) -> Any:
 def _go_on(result: Any, run: Run) -> Any:
     """After a plan is made mid-run: on with the season (a plan form that
     asks more goes on asking first)."""
-    if _is_step(result):
+    if is_step(result):
         return _wrap(result, run, after=lambda: _season(run))
     return _season(run)
-
-
-def _is_step(value: object) -> bool:
-    return hasattr(value, "apply") and not isinstance(value, advance.Played)
 
 
 def _wrap(step: Any, run: Run, after: Callable[[], Any] | None = None) -> Any:
@@ -247,20 +243,13 @@ def _wrap(step: Any, run: Run, after: Callable[[], Any] | None = None) -> Any:
     follows a step that ends with nothing (a plan saved). A step that goes
     on when closed (Wizard's Twilight, resisted) goes on through the run
     too."""
-    if isinstance(step, advance.Played):
-        return _played(step, run)
-    if isinstance(step, Then):
-        return replace(step, step=_wrap(step.step, run, after))
-    if not _is_step(step):
-        return after() if after is not None else step
-    if isinstance(step, Form):
-        return followed(step, lambda done: _wrap(done, run, after))
-    original = step.apply
 
-    def apply(*given: Any) -> Any:
-        return _wrap(original(*given), run, after)
+    def end(value: Any) -> Any:
+        if isinstance(value, advance.Played):
+            return _played(value, run)
+        return after() if after is not None else value
 
-    return replace(step, apply=apply)
+    return carried_on(step, end)
 
 
 def _played(played: advance.Played, run: Run) -> Any:
@@ -275,7 +264,7 @@ def _played(played: advance.Played, run: Run) -> Any:
     )
     # Keep each season played before the next is asked.
     following = _season(run)
-    return Then(following) if _is_step(following) else following
+    return Then(following) if is_step(following) else following
 
 
 def _finish(run: Run) -> Any:

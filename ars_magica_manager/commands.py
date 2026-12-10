@@ -84,6 +84,9 @@ class Form:
     save_label: str = "Save"
     #: The button that leaves without saving (Close for a calculator).
     cancel_label: str = "Cancel"
+    #: Whether Enter leaves without saving, as a question's No does, for
+    #: a form whose save can't be taken back as easily (Advance Time).
+    cancel_by_default: bool = False
     #: A picture drawn beside the live line from the values, which the
     #: desktop paints: an arms.Arms (or None for none).
     picture: Callable[[dict[str, Any]], Any] | None = None
@@ -789,6 +792,42 @@ def followed(form: Form, then: Callable[[Any], Any], **changes: Any) -> Form:
         closed=None if closed is None else (lambda: then(closed())),
         **changes,
     )
+
+
+def is_step(value: object) -> bool:
+    """Whether `value` is a step still to answer, rather than what a run of
+    steps ended with."""
+    return callable(getattr(value, "apply", None))
+
+
+def carried_on(step: Any, end: Callable[[Any], Any]) -> Any:
+    """`step` run as it would be, with whatever it and every step it leads
+    to end with handed to `end`, whose result is the run's next step: a
+    run that goes on past one command (seasons played one after another).
+    A kept step (Then) stays kept; each of a Confirm's other answers, and
+    a Form's closing when it means something, go on too."""
+    if isinstance(step, Then):
+        return replace(step, step=carried_on(step.step, end))
+    if isinstance(step, Form):
+        return followed(step, lambda done: carried_on(done, end))
+    if isinstance(step, Confirm):
+        given = step.apply
+        return replace(
+            step,
+            apply=lambda: carried_on(given(), end),
+            others=tuple(
+                replace(other, apply=lambda other=other: carried_on(other.apply(), end))
+                for other in step.others
+            ),
+        )
+    if not is_step(step):
+        return end(step)
+    inner = step.apply
+
+    def apply(*given: Any) -> Any:
+        return carried_on(inner(*given), end)
+
+    return replace(step, apply=apply)
 
 
 def after_ending(step: object, after: Callable[[list[str]], Any]) -> Any:
