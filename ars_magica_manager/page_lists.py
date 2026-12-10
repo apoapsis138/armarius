@@ -453,7 +453,7 @@ def _saga_order(saga: Saga, holders: Iterable[stores.Holder]) -> list[stores.Hol
     return sorted(holders, key=lambda h: place.get(stores.holder_value(h), len(every)))
 
 
-def _at(saga: Saga, holder: stores.Holder) -> str:
+def _covenant_of(saga: Saga, holder: stores.Holder) -> str:
     """The covenant a laboratory or character is at, by name ("" for a
     covenant, or none): what tells two same-named holders apart."""
     if isinstance(holder, Covenant):
@@ -471,7 +471,7 @@ def store_entries(saga: Saga, store: stores.Store) -> list[Choice]:
     items = store.items(saga)
     holders = [store.holder(saga, item) for item in items]
     told = told_apart(
-        (stores.holder_value(h), stores.holder_label(h), _at(saga, h))
+        (stores.holder_value(h), stores.holder_label(h), _covenant_of(saga, h))
         for h in _saga_order(saga, (h for h in holders if h is not None))
     )
     entries = []

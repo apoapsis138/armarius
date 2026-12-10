@@ -16,7 +16,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from .catalog_filters import Facet, Filter
+from .catalog_filters import Facet, Filter, Option
 
 if TYPE_CHECKING:
     from .commands import Choice
@@ -50,13 +50,12 @@ def facet_words(choices: Sequence[Choice], name: str) -> dict[str, str]:
     }
 
 
-def facet_options(each: Facet, choices: Sequence[Choice]) -> list[tuple[str, str]]:
-    """What the facet `each` offers over `choices`, as (words, value) in
-    its order: what a filter bar draws, the words shown and the
-    value chosen."""
+def facet_options(each: Facet, choices: Sequence[Choice]) -> list[Option]:
+    """What the facet `each` offers over `choices`, in its order: what a
+    filter bar draws, the words shown and the value chosen."""
     words = facet_words(choices, each.name)
     return [
-        (words.get(value, value), value)
+        Option(words.get(value, value), value)
         for value in each.values(filter_values(choices, each.name), words)
     ]
 

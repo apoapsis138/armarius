@@ -335,7 +335,7 @@ def _holder_words(saga: Saga) -> dict[str, str]:
     entries = pls.store_entries(saga, stores.STORES[stores.ARMARIUM])
     holders = pls.STORE_LISTS[stores.ARMARIUM].filters[0]
     assert isinstance(holders, cf.Facet)
-    return {value: words for words, value in facet_options(holders, entries)}
+    return {o.value: o.words for o in facet_options(holders, entries)}
 
 
 def test_same_named_holders_are_numbered_in_saga_order_whatever_the_items() -> None:
@@ -517,8 +517,8 @@ def test_a_saga_spell_is_found_by_choosing_its_saga_source_as_book() -> None:
     book = next(f for f in page.filters if f.name == cf.BOOK)
     assert isinstance(book, cf.Facet)
     assert facet_options(book, entries) == [
-        ("Rhine House Rules", "Rhine House Rules"),
-        ("Saga", "Saga"),
+        cf.Option(words="Rhine House Rules", value="Rhine House Rules"),
+        cf.Option(words="Saga", value="Saga"),
     ]
     chosen = blank(page.filters) | {cf.BOOK: "Rhine House Rules"}
     assert [e.label for e in pls.matching(page, entries, "", chosen)] == [

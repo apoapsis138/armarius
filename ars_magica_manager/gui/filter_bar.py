@@ -31,7 +31,7 @@ from PySide6.QtWidgets import (
 
 from .. import catalog_filters as cf
 from .. import page_lists as pls
-from ..catalog_filters import Facet, Filter, LevelRange, Tick
+from ..catalog_filters import Facet, Filter, LevelRange, Option, Tick
 from ..commands import Choice, search_prompt
 from ..filter_state import Waiting, blank, facet_options
 from ..page_lists import PageList
@@ -94,8 +94,8 @@ class FilterBar(QWidget):
         column.addLayout(top)
         #: Each filter's control, by its name.
         self.controls: dict[str, Any] = {}
-        #: The facets drawn as chips, with what they offer: (words, value).
-        self._chips: dict[Facet, list[tuple[str, str]]] = {}
+        #: The facets drawn as chips, with what they offer.
+        self._chips: dict[Facet, list[Option]] = {}
         #: The facets hidden, offering one value or none (Facet.shows).
         self._hidden: set[str] = set()
         #: The filters a page's own rule keeps off the bar (withhold).
@@ -151,10 +151,10 @@ class FilterBar(QWidget):
             self.controls[each.name] = tick
             self.row.addWidget(tick)
 
-    def _facet_control(self, each: Facet, values: list[tuple[str, str]]) -> QWidget:
-        """`each`'s control for `values` as (words, value), chips or a
-        drop-down as their number says, kept in `controls` by its name."""
-        if each.draws_as_chips([value for _words, value in values]):
+    def _facet_control(self, each: Facet, values: list[Option]) -> QWidget:
+        """`each`'s control for `values`, chips or a drop-down as their
+        number says, kept in `controls` by its name."""
+        if each.draws_as_chips([option.value for option in values]):
             holder = QWidget()
             QHBoxLayout(holder).setContentsMargins(0, 0, 0, 0)
             self.controls[each.name] = holder
@@ -181,10 +181,10 @@ class FilterBar(QWidget):
         self.controls[each.name] = combo
         return combo
 
-    def _show_facet(self, each: Facet, values: list[tuple[str, str]]) -> None:
+    def _show_facet(self, each: Facet, values: list[Option]) -> None:
         """Show `each` only while it offers a choice (Facet.shows); hidden,
         it wants any."""
-        shown = each.shows([value for _words, value in values])
+        shown = each.shows([option.value for option in values])
         self.controls[each.name].setVisible(shown and each.name not in self._withheld)
         if shown:
             self._hidden.discard(each.name)
@@ -222,7 +222,7 @@ class FilterBar(QWidget):
         control.setVisible(not held and name not in self._hidden)
         self._show_clear()
 
-    def _draw_chips(self, each: Facet, values: list[tuple[str, str]]) -> None:
+    def _draw_chips(self, each: Facet, values: list[Option]) -> None:
         holder: QWidget = self.controls[each.name]
         layout = holder.layout()
         assert layout is not None
@@ -231,19 +231,21 @@ class FilterBar(QWidget):
             chip_row(
                 f"{each.name}:",
                 [
-                    (words, lit, lambda v=v: self._pick_chip(each, v))
-                    for (words, v), lit in zip(
-                        values, self._lit(each, values), strict=True
+                    (
+                        option.words,
+                        lit,
+                        lambda v=option.value: self._pick_chip(each, v),
                     )
+                    for option, lit in zip(values, self._lit(each, values), strict=True)
                 ],
                 self.p,
             )
         )
 
-    def _lit(self, each: Facet, values: list[tuple[str, str]]) -> list[bool]:
+    def _lit(self, each: Facet, values: list[Option]) -> list[bool]:
         """Whether each of `values` is `each`'s choice now, in order."""
         chosen = self._chosen[each.name]
-        return [v == chosen for _words, v in values]
+        return [option.value == chosen for option in values]
 
     def _light_chips(self, each: Facet) -> None:
         """Light `each`'s chips as its choice now stands, in place: the row
@@ -289,7 +291,7 @@ class FilterBar(QWidget):
             if not isinstance(each, Facet):
                 continue
             values = facet_options(each, choices)
-            if each.draws_as_chips([value for _words, value in values]) != (
+            if each.draws_as_chips([option.value for option in values]) != (
                 each in self._chips
             ):
                 # Chips or a drop-down as the values now number, as if
@@ -299,7 +301,7 @@ class FilterBar(QWidget):
             control = self.controls[each.name]
             self._show_facet(each, values)
             if each in self._chips:
-                if self._chosen[each.name] not in (v for _words, v in values):
+                if self._chosen[each.name] not in (o.value for o in values):
                     self._chosen[each.name] = None
                 if values == self._chips[each]:
                     self._light_chips(each)
@@ -311,8 +313,8 @@ class FilterBar(QWidget):
             control.blockSignals(True)
             while control.count() > 1:
                 control.removeItem(1)
-            for words, value in values:
-                control.addItem(words, value)
+            for option in values:
+                control.addItem(option.words, option.value)
             control.setCurrentIndex(max(0, control.findData(self._chosen[each.name])))
             control.setToolTip(control.currentText())
             control.blockSignals(False)

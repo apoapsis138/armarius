@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, ClassVar
+from typing import Any, ClassVar, NamedTuple
 
 from .arts import FORMS, TECHNIQUES
 
@@ -90,6 +90,15 @@ HIDDEN_HERE = "hidden in this saga"
 SOURCE_OUT_OF_PLAY = "source not in play"
 
 
+class Option(NamedTuple):
+    """One value a facet offers: the `words` a filter bar shows for it and
+    the `value` chosen, the same but for a record's id ("Covenant:
+    Fengheld" for "covenant:north")."""
+
+    words: str
+    value: str
+
+
 @dataclass(frozen=True)
 class Facet:
     """A filter with one value per entry, chosen from the values the
@@ -147,18 +156,17 @@ class Facet:
         number (as_chips)."""
         return self.chips and as_chips(values)
 
-    def restore(self, saved: object, offered: Sequence[tuple[str, str]]) -> str | None:
+    def restore(self, saved: object, offered: Sequence[Option]) -> str | None:
         """What was wanted, read back (from the settings file or a
-        picker's memory) over what is `offered` now, as (words, value): a
-        value no longer offered (a book out of play) is any. A record's
-        words, as a facet saved before it kept ids, find the one record
-        they name, and none when two share them (each now told apart by
-        its words)."""
+        picker's memory) over what is `offered` now: a value no longer
+        offered (a book out of play) is any. A record's words, as a facet
+        saved before it kept ids, find the one record they name, and none
+        when two share them (each now told apart by its words)."""
         if not isinstance(saved, str):
             return None
-        if any(value == saved for _words, value in offered):
+        if any(option.value == saved for option in offered):
             return saved
-        named = [value for words, value in offered if words == saved]
+        named = [option.value for option in offered if option.words == saved]
         return named[0] if len(named) == 1 else None
 
 
@@ -230,7 +238,7 @@ class LevelRange:
         )
 
     def restore(
-        self, saved: object, offered: Sequence[tuple[str, str]]
+        self, saved: object, offered: Sequence[Option]
     ) -> tuple[int | None, int | None]:
         """What was wanted, read back (a [from, to] pair, from the
         settings file or a picker's memory), an end outside `lowest` to
@@ -262,7 +270,7 @@ class Tick:
         """What is wrong with what is wanted: nothing, for a tick."""
         return ""
 
-    def restore(self, saved: object, offered: Sequence[tuple[str, str]]) -> bool:
+    def restore(self, saved: object, offered: Sequence[Option]) -> bool:
         """What was wanted, read back (from the settings file or a
         picker's memory)."""
         return saved if isinstance(saved, bool) else False
