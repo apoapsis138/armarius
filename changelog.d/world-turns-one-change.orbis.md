@@ -1,0 +1,1 @@
+**The World Turns counts one change in good English.** With a single line ticked, the line under The World Turns (and The World This Season) read "1 change go into the saga's record … to undo them". It now reads "1 change goes … to undo it"; none or several still read "go … them".

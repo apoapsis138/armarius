@@ -184,6 +184,34 @@ def test_an_attitude_change_needs_its_reason():
     assert reason.show_if is not None and not reason.show_if({f"change_{index}": "0"})
 
 
+def test_the_foot_agrees_its_verb_and_pronoun_with_the_count():
+    saga = _winter()
+    found, _texts = _review(saga)
+    form = world_turns.review(saga, found, lambda: None)
+    assert form.live is not None
+    ticks = [
+        i
+        for i, p in enumerate(found)
+        if not p.answers and p.group != world_turns.ATTITUDES and p.changes
+    ]
+    assert len(ticks) >= 2, "the fixture needs two plain lines with changes"
+    one = form.live({f"tick_{ticks[0]}": True})
+    assert one.startswith("[b]1 change[/] goes into the saga's record")
+    assert one.endswith("Delete that entry (Seasons) to undo it.")
+    two = form.live({f"tick_{ticks[0]}": True, f"tick_{ticks[1]}": True})
+    assert two.startswith("[b]2 changes[/] go into the saga's record")
+    assert two.endswith("to undo them.")
+    assert form.live({}).startswith("[b]0 changes[/] go into")
+    # A downtime run's review, kept for a season since, says it the same way.
+    kept = world_turns.review(saga, found, lambda: None, when=(1219, "Summer"))
+    assert kept.live is not None
+    assert kept.live({f"tick_{ticks[0]}": True}) == (
+        "[b]1 change[/] goes into the saga's record as one entry, "
+        "[i]The world this season, Summer 1219[/]. "
+        "Delete that entry (Seasons) to undo it."
+    )
+
+
 def test_advance_season_asks_after_winter_only():
     saga = _winter()
     step = advance_forms.play_season(saga, rng=lambda: random.Random(2))

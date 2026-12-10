@@ -45,7 +45,7 @@ from . import (
 from .commands import Confirm, Form, SectionOps
 from .form_spec import DialogField
 from .grids import Grid
-from .markup import escape
+from .markup import escape, plural
 from .models import (
     SEASONS,
     AppendChange,
@@ -760,10 +760,11 @@ def review(
 
     def live(values: dict[str, Any]) -> str:
         count = sum(len(changes) > 0 for _t, changes in _chosen(saga, found, values))
+        verb, pronoun = ("goes", "it") if count == 1 else ("go", "them")
         return (
-            f"[b]{count} change{'' if count == 1 else 's'}[/] go into the saga's "
+            f"[b]{plural(count, 'change')}[/] {verb} into the saga's "
             f"record as one entry, [i]{entry}[/]. "
-            "Delete that entry (Seasons) to undo them."
+            f"Delete that entry (Seasons) to undo {pronoun}."
         )
 
     def apply(values: dict[str, Any]) -> Any:
