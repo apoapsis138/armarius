@@ -260,7 +260,13 @@ def test_a_botched_spell_warps_its_caster_a_point_a_zero():
     saga, magus, _grog = _saga()
     # A 0 on the stress die, then a 0 on the one botch die (DE p. 228).
     said = " ".join(cast_spell.cast(saga, _values(saga, magus), _Dice(0, 0)))
-    assert "Flambeau botches Pilum of Fire" in said
+    # Its 0 is twenty short of level 20: it fails, for a Fatigue level, and
+    # the storyguide decides what it does (DE pp. 213, 227).
+    assert (
+        "Flambeau fails to cast Pilum of Fire: 0 against level 20. "
+        "Botched: the storyguide decides what the spell does."
+    ) in said
+    assert "spends a Fatigue level" in said
     assert "Flambeau gains 1 Warping Point from the botch" in said
     assert magus.aging.warping_points == 1
     assert magus.diary[-1].name == "Warping +1"
@@ -315,7 +321,7 @@ def test_a_botch_that_risks_twilight_asks_resist_or_enter_resist_first(
         warping_response.ENTER,
     ]
     shown = "\n".join(str(f.value) for f in asked.fields() if f.kind == "info")
-    assert "Flambeau botches Pilum of Fire" in shown
+    assert "Botched: the storyguide decides what the spell does." in shown
     assert "Flambeau's Warping Score is now 0." in shown
     assert "DE p. 228" in shown
     # The points are already the magus's, the roll not yet made.

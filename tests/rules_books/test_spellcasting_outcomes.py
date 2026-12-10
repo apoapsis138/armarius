@@ -3,6 +3,7 @@ against the books."""
 
 from dataclasses import replace
 
+from ars_magica_manager import roll_record
 from ars_magica_manager.models import Character, KnownSpell, Spell
 from ars_magica_manager.rules import (
     casting,
@@ -253,6 +254,74 @@ def _spontaneous(
         aura_realm=realms.HERMETIC,
     )
     return table_cast.cast(None, replace(c, calm=calm), Dice())
+
+
+def _botched_formulaic(level: int) -> table_cast.Cast:
+    """A Formulaic spell of `level` whose stress die and botch die show 0."""
+    spell = Spell(id="s", name="Spell", technique="Creo", form="Ignem", level=level)
+    c = table_cast.formulaic(magus(), spell, None, aura=0, aura_realm=realms.HERMETIC)
+    return table_cast.cast(None, c, Dice([0, 0]))
+
+
+BOTCHED_FORMULAIC = [
+    # A botch totals 0 (DE p. 227), read against the level as any total
+    # (DE p. 213): (took effect, total, Fatigue levels, botch zeros).
+    Case("a botch 5 short still casts", "DE p. 213, p. 227", 5, (True, 0, 1, 1)),
+    Case("a botch 10 short still casts", "DE p. 213, p. 227", 10, (True, 0, 1, 1)),
+    Case("a botch 11 short fails", "DE p. 213, p. 227", 11, (False, 0, 1, 1)),
+]
+
+
+@table(BOTCHED_FORMULAIC)
+def test_a_botched_formulaic_spell_reads_0_against_its_level(case: Case) -> None:
+    done = _botched_formulaic(case.inputs)
+    found = (done.took_effect, done.total, done.fatigue, done.botch_zeros)
+    assert found == case.expected
+
+
+def test_a_botch_says_the_storyguide_decides_what_the_spell_does() -> None:
+    """DE p. 227: in general the spell still goes off, as the storyguide
+    decides, so no Penetration or effects of its own are rolled."""
+    spell = Spell(id="s", name="Spell", technique="Creo", form="Ignem", level=5)
+    c = table_cast.formulaic(
+        magus(),
+        spell,
+        None,
+        aura=0,
+        aura_realm=realms.HERMETIC,
+        target=table_cast.Target("Foe", resistance=0),
+    )
+    done = table_cast.cast(None, c, Dice([0, 0]))
+    assert done.said == (
+        "Magus casts Spell: 0 against level 5. "
+        "Botched: the storyguide decides what the spell does."
+    )
+    assert done.harms == []
+    assert not any("Penetration" in line for line in done.lines)
+    # The working says the target is left to the storyguide too.
+    assert done.lines[-1] == (
+        "Botched: what Spell does to Foe is the storyguide's (DE p. 227)."
+    )
+
+
+def test_a_botched_spell_cast_short_says_so_on_its_roll_card() -> None:
+    """DE p. 213, p. 227: the card says the botch and that its 0 still cast
+    the spell, 5 short."""
+    assert _botched_formulaic(5).roll.verdict == (  # type: ignore[union-attr]
+        "Botch: 1 zero on 1 botch die; Cast short by 5: costs 1 Fatigue level"
+    )
+
+
+def test_a_botched_fatiguing_spontaneous_spell_reads_0_against_its_level() -> None:
+    """DE p. 214, p. 227: a total of 0 is short of level 5, for its level
+    of Fatigue all the same."""
+    c = table_cast.spontaneous(
+        magus(), "Creo", "Ignem", 5, fatiguing=True, aura=0, aura_realm=realms.HERMETIC
+    )
+    done = table_cast.cast(None, c, Dice([0, 0]))
+    found = (done.took_effect, done.total, done.fatigue, done.botch_zeros)
+    assert found == (False, 0, 1, 1)
+    assert done.said.endswith(roll_record.BOTCHED)
 
 
 def test_a_fatiguing_spontaneous_spell_costs_a_level() -> None:

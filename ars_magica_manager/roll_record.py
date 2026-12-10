@@ -191,10 +191,13 @@ def verdict(
     """What came of a roll against `level`, in words: "Cast, 7 over",
     "Cast short by 9", "Failed by 12", "Failed on a tie" for one that must
     beat its level (`exceeds`), or a botch's zeros on its botch dice
-    (`botch`: zeros, dice). What it cost (`cost`, the Fatigue) follows."""
+    (`botch`: zeros, dice). What it cost (`cost`, the Fatigue) follows. A
+    botch's 0 that still `cast` says so after its zeros (DE pp. 213, 227)."""
     over = total - level
     if botch is not None:
         said = botch_words(*botch)
+        if cast:
+            return f"{said}; {verdict(total, level, cast=True, cost=cost)}"
         return f"{said}, costs {cost}" if cost else said
     if cast and over >= 0:
         said = "Cast" + (f", {over} over" if over else "")
@@ -620,6 +623,9 @@ SHORT_NOTE = "Short of the level: it costs Fatigue."
 FAILS_NOTE = "More than 10 short: it fails, and costs Fatigue all the same."
 #: A fatiguing Spontaneous spell's note after its Casting Total.
 COSTS_FATIGUE = "it costs Fatigue"
+#: A botched casting, after whether its total of 0 cast it: in general the
+#: spell still goes off, as the storyguide decides (DE p. 227).
+BOTCHED = "Botched: the storyguide decides what the spell does."
 
 
 def cast_sentence(roll: Roll) -> str:
