@@ -266,6 +266,75 @@ def test_a_minor_digestion_takes_a_year_and_its_lowest_season():
     assert magus.alchemy is not None and magus.alchemy.digestion is None
 
 
+def _specialty(saga: Saga, art: str) -> Character:
+    magus = saga.characters[0]
+    magus.abilities = [Ability("Magic Theory", xp=ability_xp(3), specialty=art)]
+    return magus
+
+
+def test_a_minor_digestion_adds_the_specialty_to_each_of_its_four_seasons():
+    saga = _saga(alchemy.PHILOSOPHIC_MINOR)
+    magus = _specialty(saga, "Creo")
+    _settle(saga, form="Ignem", theory_specialty=True)
+    totals = []
+    for away in [0, 12, 0, 0]:
+        digestion = magus.alchemy.digestion if magus.alchemy else None
+        assert digestion is not None
+        seasons.set_plan(saga, _plan(saga, days_away=away))
+        done = _advance(saga)
+        totals.append(digestion.totals[-1])
+    # 20 + 1 specialty; the 12 days cost 14, and the lowest gives the yield.
+    assert totals == [21, 7, 21, 21]
+    assert any(line.result.startswith("Lab Total 7:") for line in done.record.lines)
+
+
+@pytest.mark.parametrize(
+    ("art", "ticked", "total"),
+    [
+        ("Creo", True, 21),
+        ("vim", True, 21),
+        # Named in more words, as a creation spell's specialty is read.
+        ("Creo spells", True, 21),
+        ("inventing spells", True, 20),
+        ("Creo", False, 20),
+        # A specialty in the extracted Form doesn't count, nor any other.
+        ("Ignem", True, 20),
+    ],
+)
+def test_a_digestion_counts_only_a_creo_or_vim_specialty(
+    art: str, ticked: bool, total: int
+):
+    saga = _saga(alchemy.PHILOSOPHIC_MAJOR)
+    magus = _specialty(saga, art)
+    digestion = _settle(saga, form="Ignem", theory_specialty=ticked)
+    _found, work = lab_seasons.digestion_season(
+        saga, magus, digestion, saga.current_season, saga.current_year, 0
+    )
+    assert work is not None and work.lab_total.total == total
+
+
+@pytest.mark.parametrize(("art", "bonus"), [("Vim", 1), ("Ignem", 0)])
+def test_a_form_below_vim_still_counts_only_creo_or_vim(art: str, bonus: int):
+    saga = _saga(alchemy.PHILOSOPHIC_MAJOR)
+    magus = _specialty(saga, art)
+    magus.arts["vim"] = ArtScore(xp=art_xp(15))
+    magus.arts["ignem"] = ArtScore(xp=art_xp(4))
+    totals = []
+    for ticked in (False, True):
+        digestion = Digestion(lab_id="lab", form="Ignem", theory_specialty=ticked)
+        _found, work = lab_seasons.digestion_season(
+            saga, magus, digestion, saga.current_season, saga.current_year, 0
+        )
+        assert work is not None
+        totals.append(work.lab_total.total)
+    assert totals[1] - totals[0] == bonus
+
+
+def test_a_digestion_saved_before_the_tick_reads_it_as_unticked():
+    assert Digestion.from_dict({"lab_id": "lab"}).theory_specialty is False
+    assert Digestion.from_dict({"theory_specialty": True}).theory_specialty is True
+
+
 def test_a_season_out_of_the_laboratory_spoils_the_digestion():
     saga = _saga(alchemy.PHILOSOPHIC_MINOR)
     magus = saga.characters[0]

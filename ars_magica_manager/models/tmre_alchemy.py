@@ -36,8 +36,8 @@ class Digestion:
     the device that takes ready-opened spaces (and whether they are extra
     room on top of its capacity rather than pawns of it already opened),
     whose raw vis receives the pawns, its first season, how many seasons
-    it takes (4 with the Minor Virtue, 1 with the Major) and each season's
-    Lab Total so far."""
+    it takes (4 with the Minor Virtue, 1 with the Major), each season's Lab
+    Total so far and whether the magus's Magic Theory Specialty applies."""
 
     lab_id: str | None = None
     product: DigestProduct = DIGEST_VIS
@@ -50,6 +50,7 @@ class Digestion:
     year: int = 0
     seasons: int = 1
     totals: list[int] = field(default_factory=list)
+    theory_specialty: bool = False
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Digestion:
@@ -59,6 +60,7 @@ class Digestion:
             raise ValueError(f"A digestion's product {product!r} is not vis or spaces.")
         d["product"] = product
         d["extra_room"] = bool(d.get("extra_room"))
+        d["theory_specialty"] = bool(d.get("theory_specialty"))
         for key in ("shape_bonus", "year", "seasons"):
             if key in d:
                 d[key] = _whole(d[key], f"A digestion's {key}")

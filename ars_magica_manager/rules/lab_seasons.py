@@ -1725,6 +1725,16 @@ def _digestion_problems(saga: Saga, magus: Character, plan: SeasonPlan) -> list[
     return [why] if why else []
 
 
+def digestion_specialty(magus: Character) -> str:
+    """The magus's Magic Theory Specialty if it applies to a digestion: one
+    naming Creo or Vim, the Arts of its extraction (DE pp. 158, 168; TMRE
+    pp. 40-41). The Form of a Form's vis is a requisite and doesn't count,
+    even when it is the lower Art."""
+    specialty = theory_specialty(magus)
+    words = specialty.casefold()
+    return specialty if "creo" in words or "vim" in words else ""
+
+
 def digestion_season(
     saga: Saga,
     magus: Character,
@@ -1749,6 +1759,8 @@ def digestion_season(
         else digestion.form,
         shape_bonus=digestion.shape_bonus,
         vis_from=digestion.vis_from,
+        theory_specialty=digestion.theory_specialty
+        and bool(digestion_specialty(magus)),
     )
     lab_ = laboratory(saga, magus, plan)
     if lab_ is None:
