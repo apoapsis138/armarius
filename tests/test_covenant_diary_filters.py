@@ -35,25 +35,25 @@ def _wanted(**chosen: Any) -> dict[str, Any]:
     return blank(pls.COVENANT_DIARY.filters) | chosen
 
 
-def test_the_covenant_diary_is_filtered_by_category_and_years():
+def test_the_covenant_diary_is_filtered_by_category_and_years() -> None:
     entries = pls.covenant_diary_entries(_diary())
     wanted = _wanted(**{pls.CATEGORY: "Vis", pls.YEAR: (1221, None)})
     found = pls.matching(pls.COVENANT_DIARY, entries, "", wanted)
     assert _names(found) == ["Vis spent"]
 
 
-def test_a_line_with_no_category_is_no_category():
+def test_a_line_with_no_category_is_no_category() -> None:
     entries = pls.covenant_diary_entries(_diary())
     wanted = _wanted(**{pls.CATEGORY: pls.NO_CATEGORY})
     assert _names(pls.matching(pls.COVENANT_DIARY, entries, "", wanted)) == ["A feast"]
 
 
-def test_the_entries_are_newest_first_each_keeping_its_place_in_the_diary():
+def test_the_entries_are_newest_first_each_keeping_its_place_in_the_diary() -> None:
     entries = pls.covenant_diary_entries(_diary())
     assert [entry.value for entry in entries] == [3, 2, 1, 0]
 
 
-def test_a_line_kept_from_the_players_is_not_listed_for_them():
+def test_a_line_kept_from_the_players_is_not_listed_for_them() -> None:
     saga = everything_saga()
     secret = next(n for n in saga.neighbours if viewing.can_be_unknown(n))
     secret.known = False
@@ -70,7 +70,7 @@ def test_a_line_kept_from_the_players_is_not_listed_for_them():
     assert "Hidden" in _names(pls.covenant_diary_entries(diary))
 
 
-def test_the_covenant_diary_keeps_its_own_filters():
+def test_the_covenant_diary_keeps_its_own_filters() -> None:
     assert pls.PAGE_LISTS["covenant_diary"] is pls.COVENANT_DIARY
     assert [f.name for f in pls.COVENANT_DIARY.filters] == [
         pls.CATEGORY,

@@ -102,10 +102,21 @@ def test_the_covenant_diary_is_filtered_and_edit_acts_on_the_card_shown(
     assert saved[3].name == "Vis spent on the Aegis"
 
 
-def _page(window: MainWindow) -> CovenantPage:
-    page = window.page()
-    assert isinstance(page, CovenantPage)
-    return page
+def test_the_inspector_lets_go_of_an_entry_filtered_out(app: QApplication) -> None:
+    _window, page = _open(_saga())
+    bar = page.covenant_diary_bar
+    _cards(bar)[0].clicked()
+    assert "On the Aegis" in page.inspector.body.text()
+    _choose(bar, pls.CATEGORY, pls.NO_CATEGORY)
+    assert "On the Aegis" not in page.inspector.body.text()
+
+
+def test_the_inspector_keeps_an_entry_still_listed(app: QApplication) -> None:
+    _window, page = _open(_saga())
+    bar = page.covenant_diary_bar
+    _cards(bar)[0].clicked()
+    _choose(bar, pls.CATEGORY, "Vis")
+    assert "On the Aegis" in page.inspector.body.text()
 
 
 def test_the_filters_are_kept_when_the_diary_is_drawn_again(
@@ -141,12 +152,9 @@ def _fits(bar: FilterBar) -> list[str]:
 
 def test_the_bar_fits_a_1366_by_768_window(app: QApplication) -> None:
     saga = _saga()
-    window = MainWindow(saga_ids=[saga.id])
+    window, page = _open(saga)
     window.resize(1366, 768)
     window.show()
-    window.open_covenant(saga.covenants[0].id)
-    page = _page(window)
-    page.codex.open_chapter("Diary")
     QApplication.processEvents()
     assert _fits(page.covenant_diary_bar) == []
     window.close()

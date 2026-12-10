@@ -35,7 +35,7 @@ from dataclasses import dataclass, replace
 from itertools import count
 from typing import Any, TypedDict, cast
 
-from . import catalog, neighbours, settings, stores, story_kinds, viewing
+from . import catalog, neighbours, settings, stores, story_kinds
 from . import covenant_diary as cov_diary
 from . import lab_texts as lt
 from . import spells as spl
@@ -217,20 +217,25 @@ NO_ACTIVITY = "No activity"
 #: What a Diary's bar says while its first year is after its last.
 REVERSED_YEARS = "The first year is after the last."
 
-#: A Diary's filters: Activity A-Z, the years from and to (over the years
-#: its entries have), and the season in the year's order; a few values
-#: as chips, more as a drop-down, as every page list's.
+#: Every Diary's filters after its first: the years from and to (over the
+#: years its entries have), and the season in the year's order.
+_DIARY_YEARS = LevelRange(
+    YEAR,
+    lowest=1,
+    highest=9999,
+    step=1,
+    backwards=REVERSED_YEARS,
+    fitted=True,
+)
+_DIARY_SEASONS = Facet(SEASON, tuple(SEASONS))
+
+#: A character's or a laboratory's Diary's filters: Activity A-Z, then the
+#: years and season; a few values as chips, more as a drop-down, as every
+#: page list's.
 _DIARY_FILTERS: tuple[Filter, ...] = (
     Facet(ACTIVITY, alphabetical=True),
-    LevelRange(
-        YEAR,
-        lowest=1,
-        highest=9999,
-        step=1,
-        backwards=REVERSED_YEARS,
-        fitted=True,
-    ),
-    Facet(SEASON, tuple(SEASONS)),
+    _DIARY_YEARS,
+    _DIARY_SEASONS,
 )
 
 #: A character's Diary and a laboratory's, each keeping its own filters.
@@ -246,7 +251,7 @@ NO_CATEGORY = "No category"
 COVENANT_DIARY = PageList(
     "covenant_diary",
     "Diary entries",
-    own=(Facet(CATEGORY, alphabetical=True), *_DIARY_FILTERS[1:]),
+    own=(Facet(CATEGORY, alphabetical=True), _DIARY_YEARS, _DIARY_SEASONS),
 )
 
 #: What a page list keeps in the settings file, by filter name: a facet's
@@ -426,10 +431,11 @@ def diary_entries(diary: Sequence[DiaryEntry]) -> list[Choice]:
 
 def covenant_diary_entries(diary: Sequence[CovenantDiaryEntry]) -> list[Choice]:
     """The covenant's Diary as its page list's entries, newest first, as
-    its cards are drawn (sheets.covenant.diary_cards: a line kept from the
-    viewer is left out): each its name, its place in the Diary as its value
-    (what Edit, Delete and Take Up take), its details for the search, and
-    its Category (NO_CATEGORY for none), year and season as its facets."""
+    its cards are drawn (covenant_diary.shown_newest_first: a line kept
+    from the viewer is left out): each its name, its place in the Diary as
+    its value (what Edit, Delete and Take Up take), its details for the
+    search, and its Category (NO_CATEGORY for none), year and season as its
+    facets."""
     return [
         Choice(
             diary[index].name,
@@ -441,8 +447,7 @@ def covenant_diary_entries(diary: Sequence[CovenantDiaryEntry]) -> list[Choice]:
                 (SEASON, diary[index].season),
             ),
         )
-        for index in reversed(cov_diary.date_order(diary))
-        if viewing.shows_entry(diary[index])
+        for index in cov_diary.shown_newest_first(diary)
     ]
 
 

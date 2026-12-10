@@ -1579,6 +1579,9 @@ class CovenantPage(QWidget):
         drawn = {entry.index: entry for entry in cvs.diary_cards(covenant.diary)}
 
         def draw(rows: list[int]) -> QWidget:
+            if chooser.index is not None and chooser.index not in rows:
+                # The entry inspected is filtered out: let go of it.
+                self.inspect("Diary", "", cov_diary.info_text(covenant, None))
             cards = [self._diary_card(covenant, drawn[row]) for row in rows]
             chooser.choose(None)
             choose_cards(cards, chooser, rows=rows)

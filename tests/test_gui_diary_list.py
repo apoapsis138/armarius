@@ -13,6 +13,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 
 from ars_magica_manager import page_lists as pls
+from ars_magica_manager.commands import Choice
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.diary_list import diary_list
 from ars_magica_manager.gui.themes import THEMES
@@ -27,7 +28,7 @@ def app() -> QApplication:
     return application
 
 
-def _entries():
+def _entries() -> list[Choice]:
     return pls.diary_entries(
         [
             DiaryEntry(1220, "Spring", "Gathered vis", "", "Vis"),
