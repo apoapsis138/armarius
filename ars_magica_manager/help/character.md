@@ -1142,6 +1142,16 @@ more. At a Session the storyguide may Take Harm on any character, and a
 player on a character they play tonight, but not on one someone else
 plays.
 
+The form opens **Quick**: an injury asks only its **Kind**, **From the
+tables** and **Damage bonus**. **Advanced**, the pill at its top right,
+adds **What it comes from**, **How much it covers** and **Armour
+protects**; click it again to put them away. This computer remembers which
+you used last. While Advanced is off, those rows don't count: the harm
+comes from what the table names (or nothing a Form resists), covers a hand
+or foot, and armour protects. A bruise keeps **What it comes from** in
+Advanced too; a poison, a disease and deprivation ask the same rows either
+way.
+
 - **An injury**: a damage bonus + stress die against Soak + stress die,
   read on the Damage Table for the character's Size. The bonus comes from
   the Heat and Corrosion or Impact tables, or is typed. Falling is +1 per

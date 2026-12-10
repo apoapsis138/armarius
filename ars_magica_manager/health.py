@@ -100,6 +100,7 @@ def harm_fields(saga: Saga) -> list[DialogField]:
             hint="A magus's Form Bonus for it (Form / 5, rounded up) adds to "
             "Soak (DE pp. 206-209).",
             show_if=injury,
+            advanced=True,
         ),
         DialogField(
             "coverage",
@@ -108,6 +109,7 @@ def harm_fields(saga: Saga) -> list[DialogField]:
             "1",
             options=[(name, str(n)) for name, n in harm.COVERAGE],
             show_if=_kind_is(harm.INJURY),
+            advanced=True,
         ),
         DialogField(
             "armour",
@@ -116,6 +118,7 @@ def harm_fields(saga: Saga) -> list[DialogField]:
             True,
             hint="Untick for boiling water and the like.",
             show_if=_kind_is(harm.INJURY),
+            advanced=True,
         ),
         *([location_field()] if academe else []),
         DialogField(
