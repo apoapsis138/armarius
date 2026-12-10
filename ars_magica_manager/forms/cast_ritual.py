@@ -1386,10 +1386,12 @@ def _ritual_line(
     """The Ritual's roll and what it cost, in a sentence or two; `extra`
     says how many of the pawns spent were extra (_extra_words)."""
     if done.botched:
+        # Its total is 0 (DE p. 213), and a botched Ritual never casts
+        # (rules.rituals); what the spell does is the storyguide's (DE p. 227).
         return (
-            f"{cast_as} botched ({done.die.botches} zero(es)); {rolled}. Its "
-            f"{spent} vis is spent{extra}, {tired}, and the storyguide decides "
-            "what the Ritual did instead."
+            f"{cast_as} botched ({done.die.botches} zero(es)): {done.total} "
+            f"against {against}, not cast; {rolled}. Its {spent} vis is "
+            f"spent{extra}, {tired}. {roll_record.BOTCHED}"
         )
     if not done.outcome.cast:
         return (

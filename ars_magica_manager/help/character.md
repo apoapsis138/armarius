@@ -853,8 +853,9 @@ dice](help:entered-dice)).
 **Cast** rolls it and pays for it at once: the vis, the long-term Fatigue
 levels the Ritual table gives, and a wound for any level past
 unconsciousness (DE p. 213). A failure or a botch still
-spends its vis and Fatigue. What a botch does is the storyguide's to
-decide. The casting goes in the Diary.
+spends its vis and Fatigue. A botch counts as a total of 0 against the
+level, never casts, and says "Botched: the storyguide decides what the
+spell does" (DE pp. 213, 227). The casting goes in the Diary.
 
 **A Ritual with effects.** A Ritual whose effects the app knows, such as
 The Chirurgeon's Healing Touch, also asks for its **Target**: No one, a
@@ -958,8 +959,13 @@ cast without spending Fatigue. A caster with a Magical Focus also has
 inside the Focus, and its lowest Art counts again in the Casting Score,
 halved or divided by 5 with the rest (DE pp. 94, 214). It's hidden for a
 caster without a Focus, clears when the caster changes, and isn't kept for
-the next cast. The **Aura** and its realm are those of the Scene playing,
-where the caster is in one, or else their covenant's, and can be changed.
+the next cast. Tick **Cast calmly** for a Formulaic spell cast under no
+pressure: it rolls a simple die, which can't botch. A mastered spell still
+rolls a stress die, with no botch dice when calm, even in a foreign aura
+(DE pp. 213, 225). A fatiguing spontaneous spell always rolls a stress
+die (DE p. 214). The **Aura** and its realm are those of the Scene
+playing, where the caster is in one, or else their covenant's, and can be
+changed.
 At a Session the caster is the character the form was opened on, since the
 roll is theirs in the Chronicle.
 
@@ -989,9 +995,11 @@ against their Defence.
 
 **Cast** rolls it:
 
-- **Formulaic**: Stamina + Technique + Form + aura + a stress die, with its
-  Mastery. It works at the spell's level or above; up to 10 short it works
-  for a Fatigue level, and further short it fails and still costs the
+- **Formulaic**: Stamina + Technique + Form + aura + a die, simple when
+  calm and stress under pressure, with its Mastery; a mastered spell
+  always rolls a stress die, with no botch dice when calm (DE p. 225). It
+  works at the spell's level or above; up to 10 short it works for a
+  Fatigue level, and further short it fails and still costs the
   Fatigue level (DE p. 213). The caster's Virtues and Flaws change what it
   costs.
 - **Spontaneous**: fatiguing, the Casting Total plus a stress die, halved,
@@ -1002,7 +1010,11 @@ against their Defence.
   errata p. 26). An aimed spell rolls Perception + Finesse + a stress die against
   their Defence + a stress die instead (DE p. 223).
 
-A botched Casting Total gives the caster a Warping Point for each zero on
+A botched Casting Total counts as 0. It is read against the level like any
+total, which says whether the spell is cast and what Fatigue it costs (DE
+pp. 213, 227), and the result says "Botched: the storyguide decides what
+the spell does": in general it still goes off, so no Penetration or effects
+are rolled for it. It also gives the caster a Warping Point for each zero on
 the botch dice, taken at once, as the Fatigue they spend is (DE p. 228).
 Two or more points, or one for a Twilight Prone magus (DE p. 148), take
 them to the edge of Wizard's Twilight. The app then asks **Wizard's

@@ -1,7 +1,10 @@
 """Rituals, Formulaic and Spontaneous casting, Fatigue and fast casting,
 against the books."""
 
-from ars_magica_manager.models import Character, Spell
+from dataclasses import replace
+
+from ars_magica_manager import roll_record
+from ars_magica_manager.models import Character, KnownSpell, Spell
 from ars_magica_manager.rules import (
     casting,
     casting_virtues,
@@ -238,7 +241,9 @@ def test_a_non_fatiguing_spontaneous_total() -> None:
     assert casting.spontaneous_non_fatiguing(23) == 4
 
 
-def _spontaneous(caster: Character, level: int, *, fatiguing: bool) -> table_cast.Cast:
+def _spontaneous(
+    caster: Character, level: int, *, fatiguing: bool, calm: bool = False
+) -> table_cast.Cast:
     c = table_cast.spontaneous(
         caster,
         "Creo",
@@ -248,12 +253,165 @@ def _spontaneous(caster: Character, level: int, *, fatiguing: bool) -> table_cas
         aura=0,
         aura_realm=realms.HERMETIC,
     )
-    return table_cast.cast(None, c, Dice())
+    return table_cast.cast(None, replace(c, calm=calm), Dice())
+
+
+def _botched_formulaic(level: int) -> table_cast.Cast:
+    """A Formulaic spell of `level` whose stress die and botch die show 0."""
+    spell = Spell(id="s", name="Spell", technique="Creo", form="Ignem", level=level)
+    c = table_cast.formulaic(magus(), spell, None, aura=0, aura_realm=realms.HERMETIC)
+    return table_cast.cast(None, c, Dice([0, 0]))
+
+
+BOTCHED_FORMULAIC = [
+    # A botch totals 0 (DE p. 227), read against the level as any total
+    # (DE p. 213): (took effect, total, Fatigue levels, botch zeros).
+    Case("a botch 5 short still casts", "DE p. 213, p. 227", 5, (True, 0, 1, 1)),
+    Case("a botch 10 short still casts", "DE p. 213, p. 227", 10, (True, 0, 1, 1)),
+    Case("a botch 11 short fails", "DE p. 213, p. 227", 11, (False, 0, 1, 1)),
+]
+
+
+@table(BOTCHED_FORMULAIC)
+def test_a_botched_formulaic_spell_reads_0_against_its_level(case: Case) -> None:
+    done = _botched_formulaic(case.inputs)
+    found = (done.took_effect, done.total, done.fatigue, done.botch_zeros)
+    assert found == case.expected
+
+
+def test_a_botch_says_the_storyguide_decides_what_the_spell_does() -> None:
+    """DE p. 227: in general the spell still goes off, as the storyguide
+    decides, so no Penetration or effects of its own are rolled."""
+    spell = Spell(id="s", name="Spell", technique="Creo", form="Ignem", level=5)
+    c = table_cast.formulaic(
+        magus(),
+        spell,
+        None,
+        aura=0,
+        aura_realm=realms.HERMETIC,
+        target=table_cast.Target("Foe", resistance=0),
+    )
+    done = table_cast.cast(None, c, Dice([0, 0]))
+    assert done.said == (
+        "Magus casts Spell: 0 against level 5. "
+        "Botched: the storyguide decides what the spell does."
+    )
+    assert done.harms == []
+    assert not any("Penetration" in line for line in done.lines)
+    # The working says the target is left to the storyguide too.
+    assert done.lines[-1] == (
+        "Botched: what Spell does to Foe is the storyguide's (DE p. 227)."
+    )
+
+
+def test_a_botched_spell_cast_short_says_so_on_its_roll_card() -> None:
+    """DE p. 213, p. 227: the card says the botch and that its 0 still cast
+    the spell, 5 short."""
+    assert _botched_formulaic(5).roll.verdict == (  # type: ignore[union-attr]
+        "Botch: 1 zero on 1 botch die; Cast short by 5: costs 1 Fatigue level"
+    )
+
+
+def test_a_botched_fatiguing_spontaneous_spell_reads_0_against_its_level() -> None:
+    """DE p. 214, p. 227: a total of 0 is short of level 5, for its level
+    of Fatigue all the same."""
+    c = table_cast.spontaneous(
+        magus(), "Creo", "Ignem", 5, fatiguing=True, aura=0, aura_realm=realms.HERMETIC
+    )
+    done = table_cast.cast(None, c, Dice([0, 0]))
+    found = (done.took_effect, done.total, done.fatigue, done.botch_zeros)
+    assert found == (False, 0, 1, 1)
+    assert done.said.endswith(roll_record.BOTCHED)
 
 
 def test_a_fatiguing_spontaneous_spell_costs_a_level() -> None:
     """DE p. 214."""
     assert _spontaneous(magus(), 5, fatiguing=True).fatigue == 1
+
+
+def _formulaic(
+    *,
+    calm: bool,
+    mastery: int = 0,
+    faces: tuple[int, ...],
+    realm: str = realms.HERMETIC,
+) -> table_cast.Cast:
+    """A level 5 Creo Ignem spell cast at the table on `faces`, in an aura
+    of 3 of `realm`."""
+    spell = Spell(id="s", name="Spell", technique="Creo", form="Ignem", level=5)
+    c = table_cast.formulaic(
+        magus(),
+        spell,
+        KnownSpell("s", mastery_score=mastery),
+        aura=3,
+        aura_realm=realm,
+        calm=calm,
+    )
+    return table_cast.cast(None, c, Dice(faces))
+
+
+#: A 1 then a 3: a simple die reads 1, a stress die rolls again and doubles
+#: to 6. A 0 then a 0: a simple die reads 10, a stress die with a botch die
+#: botches, and one with none reads 0.
+DIE_BY_SITUATION = [
+    Case("calm: a simple die", "DE p. 213", ({"calm": True}, (1, 3)), (False, 1)),
+    Case("calm: a 0 is a 10", "DE p. 213", ({"calm": True}, (0, 0)), (False, 10)),
+    Case(
+        "under pressure: a stress die",
+        "DE p. 213",
+        ({"calm": False}, (1, 3)),
+        (True, 6),
+    ),
+    Case(
+        "under pressure: it may botch",
+        "DE p. 213",
+        ({"calm": False, "realm": realms.INFERNAL}, (0, 0)),
+        (True, None),
+    ),
+    Case(
+        "mastered and calm: still a stress die",
+        "DE pp. 213, 225",
+        ({"calm": True, "mastery": 1}, (1, 3)),
+        (True, 6),
+    ),
+    Case(
+        "mastered and calm: no botch dice, even in a non-Magic aura",
+        "DE pp. 213, 225",
+        ({"calm": True, "mastery": 1, "realm": realms.INFERNAL}, (0, 0)),
+        (True, 0),
+    ),
+    Case(
+        "mastered under pressure: its botch dice",
+        "DE p. 225",
+        ({"calm": False, "mastery": 1, "realm": realms.INFERNAL}, (0, 0)),
+        (True, None),
+    ),
+]
+
+
+@table(DIE_BY_SITUATION)
+def test_the_die_a_formulaic_spell_rolls(case: Case) -> None:
+    terms, faces = case.inputs
+    done = _formulaic(faces=faces, **terms)
+    assert done.roll is not None and done.roll.die is not None
+    stress, value = case.expected
+    assert done.roll.die.stress is stress
+    assert (None if done.roll.die.botched else done.roll.die.value) == value
+
+
+def test_a_mastered_spell_cast_calmly_has_no_botch_dice() -> None:
+    """DE p. 225: none, even in a non-Magic aura or when using vis."""
+    terms = {"mastery": 1, "aura": 3, "aura_realm": realms.INFERNAL, "vis_pawns": 2}
+    assert casting.botch_dice(calm=True, **terms) == 0
+    assert casting.botch_dice(calm=False, **terms) > 0
+
+
+def test_a_calm_spontaneous_spell_still_rolls_stress() -> None:
+    """DE p. 214: a fatiguing Spontaneous spell rolls a stress die, however
+    calm the magus."""
+    done = _spontaneous(magus(), 5, fatiguing=True, calm=True)
+    assert done.roll is not None and done.roll.die is not None
+    assert done.roll.die.stress
 
 
 def test_a_spontaneous_spell_short_of_its_level_fails() -> None:
