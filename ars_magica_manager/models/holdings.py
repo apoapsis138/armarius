@@ -318,7 +318,8 @@ class Possession:
     #: season's play (vis_harvest); None: not yet.
     harvested_year: int | None = None
     #: vis_source: the Place it is gathered at, by id, and which of its
-    #: levels (0 the surface); `location` stays a free-text note.
+    #: levels (0 the surface); `location` stays a free-text note. ship:
+    #: her home port, the same way; `Ship.home_port` is its typed name.
     place_id: str | None = None
     place_level: int = 0
     #: ship: her figures (models.ships.Ship); None for every other kind.

@@ -302,12 +302,17 @@ def ship_problem(
 
 
 def save_ship(
-    covenant: Covenant, record: Possession | None, values: dict[str, Any]
+    covenant: Covenant,
+    record: Possession | None,
+    values: dict[str, Any],
+    saga: Saga | None = None,
 ) -> Possession:
     """Write the form's values: her name and description on the entry, the
-    rest on her Ship, her home port Place on the entry (it replaces a port
-    an older save typed). Fewer damage levels lost than before marks her
-    repaired (-1 to stress checks, C&G p. 77)."""
+    rest on her Ship, her home port Place on the entry. A chosen port's
+    name (looked up in `saga`) is kept as her typed port too, so deleting
+    the Place leaves it.
+    Fewer damage levels lost than before marks her repaired (-1 to stress
+    checks, C&G p. 77)."""
     before = record.ship if record is not None else None
     ship = ship_from(values, before)
     if before is not None and ship.damage_lost < before.damage_lost:
@@ -324,8 +329,9 @@ def save_ship(
     record.description = values.get("description") or ""
     record.lab_id = values.get("lab_id") or None
     places.put(record, values.get("where"))
-    if record.place_id is not None:
-        ship.home_port = ""
+    port = places.place(saga, record.place_id) if saga is not None else None
+    if port is not None:
+        ship.home_port = port.name
     record.ship = ship
     return record
 
@@ -338,7 +344,7 @@ def ship_form(saga: Saga, covenant: Covenant, record: Possession | None) -> Form
     return Form(
         title,
         lambda: ship_fields(saga, covenant, record),
-        lambda values: save_ship(covenant, record, values),
+        lambda values: save_ship(covenant, record, values, saga),
         validate=lambda values: ship_problem(saga, record, values),
         live=lambda values: ship_live(saga, values),
         inspector="The Ship",

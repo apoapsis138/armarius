@@ -396,8 +396,8 @@ def _possessions_at_places(
 ) -> None:
     """Older saves named a vis source's place only in its Location text,
     and a ship's home port only as typed words: one that is exactly one
-    Place's name is at that Place (a ship's typed port then goes; one
-    naming no Place, or several, stays a note)."""
+    Place's name is at that Place. The words stay, as a note (one naming
+    no Place, or several, is only a note)."""
     by_name: dict[str, list[str]] = {}
     for found in neighbours:
         if found.kind == "place":
@@ -406,18 +406,16 @@ def _possessions_at_places(
         for record in covenant.possessions:
             if record.place_id is not None:
                 continue
+            typed: object = ""
             if record.kind == "vis_source":
-                named = by_name.get(record.location.strip(), [])
+                typed = record.location
+            elif record.ship is not None:
+                typed = record.ship.home_port
+            # A wrong kind of value is refused by the saga's checks on load.
+            if isinstance(typed, str):
+                named = by_name.get(typed.strip(), [])
                 if len(named) == 1:
                     record.place_id = named[0]
-            elif record.ship is not None:
-                # Not yet checked: a port that isn't words is refused later.
-                port: object = record.ship.home_port
-                if not isinstance(port, str) or not port.strip():
-                    continue
-                named = by_name.get(port.strip(), [])
-                if len(named) == 1:
-                    record.place_id, record.ship.home_port = named[0], ""
 
 
 def _rosters_from_older_saves(neighbours: list[Neighbour]) -> None:

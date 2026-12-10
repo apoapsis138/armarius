@@ -351,6 +351,7 @@ def build(
                 "captain_id": values.get("captain_id"),
                 "where": values.get("where"),
             },
+            saga,
         )
         lines.append(f"{record.name} joins the Ships list.")
         pounds = _cost(values, kind.cost)

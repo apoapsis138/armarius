@@ -8,7 +8,7 @@ import re
 
 import pytest
 
-from ars_magica_manager import actions, ships
+from ars_magica_manager import actions, places, ships
 from ars_magica_manager import possessions as pos
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import menu as menu_forms
@@ -574,7 +574,22 @@ def test_a_place_chosen_on_edit_replaces_her_typed_port():
     edit.apply(_values(edit))
     assert seehund.ship.home_port == "Terschelling"
     edit.apply(_values(edit, where="ulm"))
-    assert (seehund.place_id, seehund.ship.home_port) == ("ulm", "")
+    assert seehund.place_id == "ulm"
+    assert ships.home_port(saga, seehund) == "Ulm"
+
+
+def test_a_deleted_port_place_leaves_its_name_as_her_port():
+    """A Place deleted later doesn't take her home port with it: its name
+    stays in her details, as typed words."""
+    saga, covenant = _saga()
+    _with_port(saga)
+    seehund = covenant.possessions[1]
+    edit = _form(sf.ship_form(saga, covenant, seehund))
+    edit.apply(_values(edit, where="ulm"))
+    saga.neighbours = [n for n in saga.neighbours if n.id != "ulm"]
+    places.sync(saga)
+    assert seehund.place_id is None
+    assert ships.home_port(saga, seehund) == "Ulm"
 
 
 def test_an_older_saves_typed_port_becomes_the_place_it_names():
@@ -590,7 +605,7 @@ def test_an_older_saves_typed_port_becomes_the_place_it_names():
     data = dataclasses.asdict(saga)
     loaded = Saga.from_dict(data).covenants[0].possessions
     found = [(r.place_id, r.ship.home_port if r.ship else "") for r in loaded]
-    assert found == [("ulm", ""), (None, "Bruges")]
+    assert found == [("ulm", " Ulm "), (None, "Bruges")]
 
 
 def _plain(text: str) -> str:
