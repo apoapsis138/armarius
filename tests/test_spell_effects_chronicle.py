@@ -8,6 +8,7 @@ import random
 from typing import Any
 
 import pytest
+from blow_support import blow_form
 from chronicle_support import HOST, begun
 
 from ars_magica_manager import chronicle, fights
@@ -79,8 +80,7 @@ def _table(
 
 def _cast(saga: Saga, fight: Fight, **values: Any) -> Any:
     """Next Blow casting the Wound that Weeps: 26 against 15, penetrating."""
-    form = fights.next_blow(saga, fight, Scripted(5, 2, 6))
-    assert isinstance(form, Form)
+    form = blow_form(saga, fight, Scripted(5, 2, 6))
     return form.apply({**CAST, **values})
 
 
@@ -167,8 +167,7 @@ def test_a_struck_blows_effects_cant_then_be_confirmed():
 
 def test_a_blow_without_effects_cant_be_struck():
     saga, session, book, fight, _brigand = _table()
-    form = fights.next_blow(saga, fight, Scripted(5, 2, 5, 5))
-    assert isinstance(form, Form)
+    form = blow_form(saga, fight, Scripted(5, 2, 5, 5))
     form.apply({"action": rules.ATTACK, "target": "brigand"})
     blow = _entries(book, chronicle.BLOW)[-1]
     with pytest.raises(ValueError):

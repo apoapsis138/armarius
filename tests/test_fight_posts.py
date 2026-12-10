@@ -14,10 +14,11 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
+from blow_support import blow_form, run
 from chronicle_support import HOST, begun
 
 from ars_magica_manager import catalog, chronicle, entered_dice, fights, scene_play
-from ars_magica_manager.commands import Act, Form, Question, drive
+from ars_magica_manager.commands import Act, Form, Question
 from ars_magica_manager.entered_dice import ENTER
 from ars_magica_manager.models import (
     CHARACTER_FIGHTER,
@@ -75,9 +76,7 @@ def _fight(saga: Saga) -> Fight:
 
 
 def _blow(saga: Saga, fight: Fight, **values: Any) -> list[str]:
-    form = fights.next_blow(saga, fight, random.Random(7))
-    assert isinstance(form, Form)
-    return form.apply(values)
+    return blow_form(saga, fight, random.Random(7)).apply(values)
 
 
 def _everything(saga: Saga, session: Session) -> list[chronicle.Entry]:
@@ -220,9 +219,7 @@ def test_next_blow_asks_who_sees_it_only_while_it_would_post() -> None:
     fight = _fight(saga)
 
     def keys() -> list[str]:
-        form = fights.next_blow(saga, fight)
-        assert isinstance(form, Form)
-        return [f.key for f in form.fields()]
+        return [f.key for f in blow_form(saga, fight).fields()]
 
     assert "blow_visibility" in keys()
     session.under_way = False
@@ -340,7 +337,7 @@ def test_entered_dice_try_the_blow_in_the_scenes_aura(
             return {"face": str(faces.pop(0) if faces else 5)}
         return {"dice": ENTER}
 
-    drive(fights.next_blow(saga, fight), table)
+    run(fights.next_blow(saga, fight), table)
 
     assert auras and set(auras) == {5}
 

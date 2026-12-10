@@ -701,6 +701,21 @@ def default_target(saga: Saga, fight: Fight, actor: Unit) -> Unit | None:
     )
 
 
+def app_plays(unit: Unit) -> bool:
+    """Whether Next Blow plays `unit`'s turn as Next Round would, asking
+    nothing: none of its fighters is a character, only creatures and
+    fighters typed in. A character's turn, a foe's too, the storyguide
+    plays by hand."""
+    return all(f.combatant.kind != CHARACTER_FIGHTER for f in unit.fighters)
+
+
+def app_turn(saga: Saga, fight: Fight, unit: Unit) -> tuple[str, Unit | None]:
+    """What `play` does with a turn nobody chose for (Next Round's, or one
+    the app plays): its action, and whom at. One held breaks free."""
+    held = grip_on(fight, unit.id) is not None
+    return BREAK_FREE if held else ATTACK, default_target(saga, fight, unit)
+
+
 def actor(saga: Saga, fight: Fight) -> Unit | None:
     """The unit whose turn it is, skipping any that are down."""
     every = units(saga, fight)

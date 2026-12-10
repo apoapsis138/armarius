@@ -107,14 +107,23 @@ leaves.
     Attack or its Defence, at most three times the leader's Leadership.
   - A note says when the members' totals run more than five points apart,
     which a group's shouldn't when it forms.
-- **Next Blow** plays the turn of whoever acts now. The first Next Blow
-  rolls everyone's Initiative (Init + stress die, once for the whole
-  fight). Then each acts in order, highest first. Fighters who tie
+- **Next Blow** plays the turn of whoever acts now, and its title names
+  them: **Next Blow: Murion**. The first Next Blow rolls everyone's
+  Initiative (Init + stress die, once for the whole fight) before its
+  form opens, since nothing is declared before Initiative (DE pp.
+  393-395). Then each acts in order, highest first. Fighters who tie
   re-roll their Initiative, and the re-roll orders only them among
   themselves, again while they still tie (DE p. 394). Each re-roll shows
   in the chronicle, and with I'll roll it the app asks for its die like
-  any other. Choose the action and
-  who it strikes. Only the actions the fighter can take are offered. The
+  any other. Once Initiative's own dice are in, it stays rolled even if
+  you close the blow's form. Choose the action and
+  who it strikes. Only the actions the fighter can take are offered.
+- A turn the app plays, one whose fighters are all creatures or typed
+  stat blocks with no character among them, asks no Action or Against.
+  **Its blow** says what it does, such as "It strikes at Murion.", the
+  turn Next Round would play: it strikes whoever attacked it last, or the
+  first enemy it may strike, and tries to break free when held. A
+  character's turn, a foe's too, asks as usual. The
   panel at the foot of the form, **The Blow to Come**, says what the
   action does and the totals it rolls, or why it can't be done. Riding,
   range, the group bonus and the Form Bonus are all included. The actions
@@ -160,7 +169,9 @@ leaves.
 - **Rolling your own dice.** With the saga's **Who rolls the dice** at
   **Entered dice allowed** (Saga Settings, Dice and Combat), Next Blow and
   Next Round ask **Roll for me** or **I'll roll it**; at **Every die
-  entered** they ask for the dice with no choice. I'll roll it asks for
+  entered** they ask for the dice with no choice. A new fight's first
+  Next Blow asks once for Initiative, on a small form of its own, then
+  again for the blow. I'll roll it asks for
   each d10 of the blow, or of the whole round, in turn, both sides': type
   the face it shows, 0 to 9, into the box. See
   [Who rolls the dice](help:entered-dice).
