@@ -304,7 +304,7 @@ def test_opening_inscribes_the_runes():
 
 def test_the_rune_doubles_its_art_and_the_vis_limit_grows():
     saga, magus, wand = _enchanter(verditius.ELDER_RUNES)
-    assert verditius.enchanting_vis_limit(magus) == 20  # 5 x 4, not 10
+    assert verditius.enchanting_vis_limit(magus, saga=None) == 20  # 5 x 4, not 10
     wand.pawns_opened, wand.maker_id = 10, "m"
     plan = _plan(es.INSTIL, device_id="wand", effect_id="split", vis_art="Terram")
     found, work = lab_seasons.work(saga, magus, plan)
@@ -322,7 +322,7 @@ def test_elder_runes_replace_the_vis_limit_even_when_lower():
     _, magus, _ = _enchanter(verditius.ELDER_RUNES)
     magus.abilities = [a for a in magus.abilities if a.name != "Philosophiae"]
     magus.abilities.append(Ability("Philosophiae", xp=ability_xp(1)))
-    assert verditius.enchanting_vis_limit(magus) == 5  # 5 x 1, not 10
+    assert verditius.enchanting_vis_limit(magus, saga=None) == 5  # 5 x 1, not 10
     assert "Philosophiae" in verditius.vis_limit_text(magus)
 
 
@@ -419,11 +419,11 @@ def test_items_of_quality_and_reforging():
     # The wand of the example: 4 pawns of Vim, 4 more held, +20 levels.
     assert verditius.reforged(4) == (4, 4, 20)
     assert verditius.reforge_opened_target(6) == 30
-    assert verditius.smelting_limit(magus) == 10
-    assert verditius.smelted(magus, 12) == 10
-    assert verditius.smelted(magus, 5) == 4
+    assert verditius.smelting_limit(magus, saga=None) == 10
+    assert verditius.smelted(magus, 12, saga=None) == 10
+    assert verditius.smelted(magus, 5, saga=None) == 4
     magus.virtues_flaws.append(VirtueFlawInstance(verditius.ELDER_RUNES))
-    assert verditius.smelting_limit(magus) == 20
+    assert verditius.smelting_limit(magus, saga=None) == 20
 
 
 def test_binding_magical_creatures_and_curses():

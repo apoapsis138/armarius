@@ -224,11 +224,11 @@ def activity_totals_text(saga: Saga, lab: Laboratory, magus: Character | None) -
     results += [
         (
             "Raw vis a season",
-            f"up to {lab_rules.vis_limit(magus)} pawns [dim](Magic Theory)[/]",
+            f"up to {lab_rules.vis_limit(magus, saga=saga)} pawns [dim](Magic Theory)[/]",
         ),
         (
             "Shape and material",
-            f"bonuses up to +{lab_rules.shape_material_cap(magus)} "
+            f"bonuses up to +{lab_rules.shape_material_cap(magus, saga=saga)} "
             "[dim](Magic Theory)[/]",
         ),
     ]

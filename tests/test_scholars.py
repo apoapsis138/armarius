@@ -112,7 +112,7 @@ def test_grifos_mural_is_nineteen_in_his_church_and_takes_two_seasons():
     found = artistry.aesthetic_quality(grifo, PAINTING, plan)
     # Dex 3 + Painting 8 + Puissant 2 + Free Expression 3 + Imaginem 10 / 5.
     assert found.quality == 18
-    assert artistry.creation_time(grifo, plan, 18).seasons == 2
+    assert artistry.creation_time(grifo, plan, 18, saga=None).seasons == 2
     # In the Divine aura 3 of their church, a maestro of the Divine adds the
     # aura / 5, rounded up (p. 124): 19, where the book's example (p. 134)
     # leaves the +1 out and gives 18.
@@ -166,22 +166,33 @@ def test_the_bonuses_and_halving():
 def test_time_with_assistants_rushing_and_size():
     grifo = _grifo(Leadership=3)
     # A year's piece of Quality 12: two years; three assistants take 3 weeks.
-    year = artistry.creation_time(grifo, ArtworkPlan(base="year", assistants=3), 12)
+    year = artistry.creation_time(
+        grifo, ArtworkPlan(base="year", assistants=3), 12, saga=None
+    )
     assert year.days == 2 * 364 - 21 and year.seasons == 8
     # No fewer than half the time, however many assistants.
-    capped = artistry.creation_time(grifo, ArtworkPlan(assistants=200), 5)
+    capped = artistry.creation_time(grifo, ArtworkPlan(assistants=200), 5, saga=None)
     assert capped.days == 91 - 10.5  # Leadership 3: three of them
-    many = artistry.creation_time(_grifo(Leadership=30), ArtworkPlan(assistants=30), 5)
+    many = artistry.creation_time(
+        _grifo(Leadership=30), ArtworkPlan(assistants=30), 5, saga=None
+    )
     assert many.days == 91 / 2
-    assert artistry.creation_time(grifo, ArtworkPlan(assistants=3), 5).days == 80.5
-    rushed = artistry.creation_time(grifo, ArtworkPlan(rushed=True), 5)
+    assert (
+        artistry.creation_time(grifo, ArtworkPlan(assistants=3), 5, saga=None).days
+        == 80.5
+    )
+    rushed = artistry.creation_time(grifo, ArtworkPlan(rushed=True), 5, saga=None)
     assert rushed.days == 45.5 and rushed.seasons == 1
-    church = artistry.creation_time(grifo, ArtworkPlan(base="years", size=3), 9)
+    church = artistry.creation_time(
+        grifo, ArtworkPlan(base="years", size=3), 9, saga=None
+    )
     assert church.seasons == 12
-    cathedral = artistry.creation_time(grifo, ArtworkPlan(base="decades", size=2), 21)
+    cathedral = artistry.creation_time(
+        grifo, ArtworkPlan(base="decades", size=2), 21, saga=None
+    )
     assert cathedral.seasons == 2 * 40 * 3
     grifo.virtues_flaws.append(VirtueFlawInstance("vf_prolific_artist"))
-    prolific = artistry.creation_time(grifo, ArtworkPlan(assistants=3), 5)
+    prolific = artistry.creation_time(grifo, ArtworkPlan(assistants=3), 5, saga=None)
     assert prolific.days == 91 * 0.75
 
 

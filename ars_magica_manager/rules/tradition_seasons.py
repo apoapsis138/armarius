@@ -504,6 +504,8 @@ def activity_total(
     subject: str,
     aura: int,
     realm: str,
+    *,
+    saga: Saga | None,
 ) -> tuple[str, int] | None:
     """The best Lab Total the activity `key` works with: of its lab rule,
     from the castings it must use (tradition_totals.ACTIVITY_CASTINGS), with
@@ -521,6 +523,7 @@ def activity_total(
         realm,
         allowed_uses=tradition_totals.ACTIVITY_CASTINGS.get(key),
         bonus=lambda uses: tradition_totals.activity_bonus(character, key, uses),
+        saga=saga,
     )
 
 
@@ -534,6 +537,7 @@ def lab_total(
     *,
     allowed_uses: tuple[str, ...] | None = None,
     bonus: Callable[[Sequence[str]], int] | None = None,
+    saga: Saga | None,
 ) -> tuple[str, int] | None:
     """The best Lab Total of `rule_name` that uses `subject` (any, when
     none does), among the castings that use nothing outside `allowed_uses`
@@ -550,7 +554,7 @@ def lab_total(
 
     def total(uses: Sequence[str]) -> int:
         score = hc.casting_score(
-            character, tradition, rule, uses, aura=aura, aura_realm=realm
+            character, tradition, rule, uses, aura=aura, aura_realm=realm, saga=saga
         ).total
         return int(score) + (bonus(uses) if bonus is not None else 0)
 
@@ -579,7 +583,9 @@ def work(
     result = TraditionWork(tradition.id)
     if chosen.lab_rule:
         aura, realm = realms.home_aura(saga, character)
-        total = activity_total(character, tradition, chosen.key, subject, aura, realm)
+        total = activity_total(
+            character, tradition, chosen.key, subject, aura, realm, saga=saga
+        )
         if total is not None:
             label, value = total
             result.total = value

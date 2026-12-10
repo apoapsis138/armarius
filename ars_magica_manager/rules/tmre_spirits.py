@@ -84,10 +84,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..arts import FORMS, TECHNIQUES
-from ..models import Character
+from ..models import Character, Saga
 from . import lab, lab_virtues
 from .creation_characteristics import cost as characteristic_cost
 from .rounding import round_down, round_up
+from .scores import limit_ability
 
 SOURCE = (
     "The Mysteries Revised Edition, Chapter Eight: Hermetic Spirit Magic, pp. 64-74"
@@ -173,6 +174,11 @@ def _ability(character: Character, name: str) -> int:
 
 def magic_theory(character: Character) -> int:
     return _ability(character, "Magic Theory")
+
+
+def names_cap(character: Character, *, saga: Saga | None) -> int:
+    """The most the Names of Power add: Magic Theory (pp. 76-79)."""
+    return limit_ability(character, "Magic Theory", saga=saga)
 
 
 # ---------------------------------------------------------------------------
@@ -376,6 +382,7 @@ def theurgic_lab_total(
     lore: str,
     aura_modifier: int,
     names: int = 0,
+    saga: Saga | None,
 ) -> int:
     """Technique + Form + Int + Magic Theory + aura + (Realm) Lore + the
     Names' bonus (limited by Magic Theory) (p. 79)."""
@@ -386,7 +393,7 @@ def theurgic_lab_total(
         + magic_theory(character)
         + aura_modifier
         + _ability(character, lore)
-        + min(max(0, names), magic_theory(character))
+        + min(max(0, names), names_cap(character, saga=saga))
     )
 
 

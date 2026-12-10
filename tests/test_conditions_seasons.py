@@ -400,7 +400,7 @@ def test_a_condition_on_magic_theory_raises_the_shape_and_material_cap() -> None
             Modifier("ability_score_effective", amount=3, target="Magic Theory"),
         )
     )
-    assert lab.shape_material_cap(magus) == 5 + 3
+    assert lab.shape_material_cap(magus, saga=None) == 5 + 3
 
 
 def test_a_study_condition_line_is_marked_as_a_condition() -> None:

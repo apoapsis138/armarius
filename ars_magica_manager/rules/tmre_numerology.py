@@ -281,8 +281,9 @@ def rotes_known(magus: Character) -> list[Rote]:
     return found
 
 
-def _arithmetic_line(magus: Character) -> Line:
-    theory = hybrid.theory(magus)[1]
+def arithmetic_line(magus: Character, *, saga: Saga | None) -> Line:
+    """Arithmetic in a Rote Lab Total, at most Magic Theory."""
+    theory = hybrid.theory_limit(magus, saga=saga)
     score = artes_liberales(magus)
     capped = min(score, theory)
     label = "Arithmetic (Artes Liberales)" + (
@@ -313,7 +314,7 @@ def rote_lab_total(
         activity="invent_spells",
         days_missed=days_missed,
     )
-    extra = [_arithmetic_line(magus)]
+    extra = [arithmetic_line(magus, saga=saga)]
     line = book_line(saga, magus) if book else None
     if line is not None:
         extra.append(line)

@@ -240,5 +240,5 @@ def test_the_other_activity_rules():
     assert lab.vis_extracted(23) == 3
     assert lab.vis_extracted(3) == 1
     _, magus, _ = _setup()
-    assert lab.vis_limit(magus) == 10
+    assert lab.vis_limit(magus, saga=None) == 10
     assert lab.lowest_total([22, 19, 25]) == 19

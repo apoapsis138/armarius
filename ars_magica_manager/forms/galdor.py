@@ -96,11 +96,14 @@ def _duration_field() -> DialogField:
     )
 
 
-def _level_problem(character: Character, values: dict[str, Any]) -> str | None:
+def _level_problem(
+    saga: Saga, character: Character, values: dict[str, Any]
+) -> str | None:
     level = values.get("level") or 0
     if level <= 0:
         return "The effect's level must be above 0."
-    return galdor.song_problem(character, values.get("song") or "", level)
+    song = values.get("song") or ""
+    return galdor.song_problem(character, song, level, saga=saga)
 
 
 def _roll(
@@ -227,12 +230,14 @@ def conjure_fields(saga: Saga, character: Character) -> list[DialogField]:
     ]
 
 
-def conjure_problem(character: Character, values: dict[str, Any]) -> str | None:
+def conjure_problem(
+    saga: Saga, character: Character, values: dict[str, Any]
+) -> str | None:
     if not galdor.songs_of(character):
         return f"{escape(character.name)} knows no Song Talent."
     if (values.get("hours") or 0) < 0:
         return "The hours can't be fewer than 0."
-    return _level_problem(character, values)
+    return _level_problem(saga, character, values)
 
 
 def _tire(character: Character, levels: int) -> list[str]:
@@ -319,7 +324,13 @@ def conjure(
     name = galdor.GROUND_RULE if values.get("ground") else galdor.CONJURE_RULE
     rule = galdor.tradition_rule(tradition, name)
     score = hc.casting_score(
-        character, tradition, rule, (song,), aura=aura, aura_realm=aura_realm
+        character,
+        tradition,
+        rule,
+        (song,),
+        aura=aura,
+        aura_realm=aura_realm,
+        saga=saga,
     )
     rolled, die_text = _roll(saga, character, rule, song, level, aura, aura_realm, rng)
     zeroes = rolled.botches
@@ -381,7 +392,7 @@ def conjure_form(saga: Saga, character: Character) -> Form:
             f"{CONJURE_TITLE}: {escape(singer.name)}",
             lambda: conjure_fields(on, singer),
             lambda values: conjure(on, singer, values, source),
-            validate=lambda values: conjure_problem(singer, values),
+            validate=lambda values: conjure_problem(on, singer, values),
             save_label="Sing",
             help_id=CONJURE_HELP,
         )
@@ -678,7 +689,9 @@ def bind_fields(saga: Saga, character: Character) -> list[DialogField]:
     ]
 
 
-def bind_problem(character: Character, values: dict[str, Any]) -> str | None:
+def bind_problem(
+    saga: Saga, character: Character, values: dict[str, Any]
+) -> str | None:
     if not galdor.deals(character):
         return "Strike a bargain with a lord first."
     if not galdor.songs_of(character):
@@ -687,7 +700,7 @@ def bind_problem(character: Character, values: dict[str, Any]) -> str | None:
         return "They need a Craft to make the item."
     if (values.get("uses") or 0) < 0:
         return "The uses a day can't be fewer than 0."
-    return _level_problem(character, values)
+    return _level_problem(saga, character, values)
 
 
 def _needed(values: dict[str, Any]) -> tuple[int, int]:
@@ -727,7 +740,9 @@ def bind(
     )
     craft = values.get("craft") or ""
     bonuses = values.get("bonuses") or 0
-    score = galdor.bind_score(character, song, craft, bonuses=bonuses, aura=modifier)
+    score = galdor.bind_score(
+        character, song, craft, bonuses=bonuses, aura=modifier, saga=saga
+    )
     level, needs = _needed(values)
     rolled, die_text = _roll(saga, character, rule, song, level, aura, aura_realm, rng)
     zeroes = rolled.botches
@@ -737,7 +752,9 @@ def bind(
         roll_record.check_roll(
             character.name,
             f"Bind {name}",
-            galdor.bind_terms(character, song, craft, bonuses=bonuses, aura=modifier),
+            galdor.bind_terms(
+                character, song, craft, bonuses=bonuses, aura=modifier, saga=saga
+            ),
             rolled,
             0 if zeroes else total,
             against=needs,
@@ -785,7 +802,7 @@ def bind_form(saga: Saga, character: Character) -> Form:
             f"{BIND_TITLE}: {escape(singer.name)}",
             lambda: bind_fields(on, singer),
             lambda values: bind(on, singer, values, source),
-            validate=lambda values: bind_problem(singer, values),
+            validate=lambda values: bind_problem(on, singer, values),
             save_label="Bind",
             help_id=BIND_HELP,
         )

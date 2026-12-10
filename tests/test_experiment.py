@@ -658,7 +658,7 @@ def test_stabilizing_keeps_to_the_seasons_vis_limit():
     saga = _saga()
     magus = saga.character("m")
     magus.raw_vis = {"creo": 30}
-    limit = lab_rules.vis_limit(magus)
+    limit = lab_rules.vis_limit(magus, saga=None)
     magus.breakthroughs = [
         Breakthrough(
             "Ignem",

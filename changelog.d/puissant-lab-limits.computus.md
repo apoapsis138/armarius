@@ -1,0 +1,1 @@
+**Puissant in Limits covers the lab.** The saga setting now also governs the season's vis limits, which as ruled use the score without Puissant, and the Magic Theory and Leadership caps: Shape and Material, Names of Power, elixirs, talisman components, assistants and more.

@@ -17,7 +17,7 @@ from .models.character import ResearchKind
 from .models.common import SEASONS
 from .rules import experiment, research
 from .rules.experiment import Extraordinary
-from .rules.lab import ability_score, botch_conditions
+from .rules.lab import botch_conditions
 from .sheet_text import goal_text
 from .tables import Table
 
@@ -238,14 +238,9 @@ def odds_lines(saga: Saga, character: Character, goal: Breakthrough) -> list[str
         ]
     if goal.reached:
         return []
-    score, bonus = ability_score(character, "Magic Theory")
-    lines = [
-        f"[b]Odds of a Discovery[/] by risk (Magic Theory {score + bonus}, "
-        f"aura {aura}):"
-    ]
-    for odds in research.risk_table(
-        score + bonus, aura, character=character, safety=safety
-    ):
+    theory = experiment.risk_theory(character, saga=saga)
+    lines = [f"[b]Odds of a Discovery[/] by risk (Magic Theory {theory}, aura {aura}):"]
+    for odds in research.risk_table(theory, aura, character=character, safety=safety):
         lines.append(
             f"  +{odds.risk}: Discovery {_pct(odds.success)} · harmful "
             f"{_pct(odds.harmful)} · disaster {_pct(odds.disaster)}"

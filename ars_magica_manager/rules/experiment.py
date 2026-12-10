@@ -87,6 +87,11 @@ MODIFIED = (
 )
 
 
+def risk_theory(magus: Character, *, saga: Saga | None) -> int:
+    """The Magic Theory that sets how much risk a Discovery may take."""
+    return scores.limit_ability(magus, "Magic Theory", saga=saga)
+
+
 def max_risk(magic_theory: int) -> int:
     """At most +1 (Magic Theory 1-5), +2 (6-10), +3 (11+)."""
     return max(0, min(MAX_RISK, round_up(magic_theory / 5)))

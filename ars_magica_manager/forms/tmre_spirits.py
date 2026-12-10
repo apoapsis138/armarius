@@ -371,7 +371,9 @@ def _seasons(points: int, level: int) -> str:
     )
 
 
-def lines(character: Character, values: dict[str, Any]) -> list[str]:
+def lines(
+    character: Character, values: dict[str, Any], *, saga: Saga | None
+) -> list[str]:
     """What the working comes to, plain."""
     working = _working(values, character)
     might = max(0, _int(values, "might", 10))
@@ -382,9 +384,9 @@ def lines(character: Character, values: dict[str, Any]) -> list[str]:
     if working == DAIMON_PACT:
         return _daimon_pact(character, values, might)
     if working == THEURGIC_LAB:
-        return _theurgic_lab(character, values)
+        return _theurgic_lab(saga, character, values)
     if working == NAMES:
-        return _names(character, values)
+        return _names(saga, character, values)
     if working == SYNTHEMATA:
         return _synthemata(character, values, might)
     if working in (INTUIT, FASTING):
@@ -482,11 +484,12 @@ def _daimon_pact(character: Character, values: dict[str, Any], might: int) -> li
     return said
 
 
-def _theurgic_lab(character: Character, values: dict[str, Any]) -> list[str]:
+def _theurgic_lab(
+    saga: Saga | None, character: Character, values: dict[str, Any]
+) -> list[str]:
     technique = str(values.get("technique") or TECHNIQUES[0])
     form = str(values.get("form") or "Vim")
-    theory = ts.magic_theory(character)
-    names = ts.names_bonus(_list(values, "bonuses"), theory)
+    names = ts.names_bonus(_list(values, "bonuses"), ts.names_cap(character, saga=saga))
     total = ts.theurgic_lab_total(
         character,
         technique,
@@ -494,6 +497,7 @@ def _theurgic_lab(character: Character, values: dict[str, Any]) -> list[str]:
         lore=str(values.get("lore") or "Magic Lore"),
         aura_modifier=_magus_aura(values),
         names=names,
+        saga=saga,
     )
     level = max(1, _int(values, "spell_level", 10))
     return [
@@ -505,9 +509,11 @@ def _theurgic_lab(character: Character, values: dict[str, Any]) -> list[str]:
     ]
 
 
-def _names(character: Character, values: dict[str, Any]) -> list[str]:
+def _names(
+    saga: Saga | None, character: Character, values: dict[str, Any]
+) -> list[str]:
     bonuses = _list(values, "bonuses")
-    theory = ts.magic_theory(character)
+    theory = ts.names_cap(character, saga=saga)
     total = ts.names_bonus(bonuses, theory)
     levels = ", ".join(str(ts.name_level(b)) for b in bonuses) or "none listed"
     return [
@@ -667,10 +673,10 @@ def _ascension(character: Character, values: dict[str, Any]) -> list[str]:
     ]
 
 
-def _live(character: Character) -> Callable[[dict[str, Any]], str]:
+def _live(saga: Saga, character: Character) -> Callable[[dict[str, Any]], str]:
     def live(values: dict[str, Any]) -> str:
         return "\n".join(
-            f"{BULLET} {escape(line)}" for line in lines(character, values)
+            f"{BULLET} {escape(line)}" for line in lines(character, values, saga=saga)
         )
 
     return live
@@ -683,7 +689,7 @@ def roll(
     kept."""
     working = _working(values, character)
     if working not in ROLLED:
-        return lines(character, values)
+        return lines(character, values, saga=saga)
     if working == ASCENSION:
         rolled = dice.roll(
             rng,
@@ -734,7 +740,7 @@ def spirits_form(
             lambda: spirits_fields(on, magus),
             lambda values: roll(on, magus, values, source),
             validate=problem,
-            live=_live(magus),
+            live=_live(on, magus),
             save_label="Roll",
             cancel_label="Close",
             help_id=HELP_ID,

@@ -265,6 +265,7 @@ def cast(
         aura=aura,
         aura_realm=realm,
         vis_pawns=pawns,
+        saga=saga,
     )
     botch_dice = hc.botch_dice(
         tradition,

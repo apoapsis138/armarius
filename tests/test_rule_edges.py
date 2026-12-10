@@ -442,4 +442,4 @@ def test_pre_play_aging_rolls_with_the_living_conditions_given():
 def test_an_effect_naming_no_rule_of_its_tradition_has_no_total():
     tradition = next(iter(catalog.load_tradition_catalog_by_id().values()))
     effect = TraditionEffect(name="Nothing", rule="no such rule")
-    assert hedge_effects.effect_total(_magus(), tradition, effect) is None
+    assert hedge_effects.effect_total(_magus(), tradition, effect, saga=None) is None

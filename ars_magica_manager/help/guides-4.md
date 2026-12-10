@@ -47,7 +47,7 @@ Binding the familiar is a season of lab work, planned in the magus's laboratory.
 8. **Schedule it.** Choose **Schedule**. If something is wrong, the screen says what.
 9. **Play the season.** Click **Advance Season**, under the chapters on the left, to [advance the season](help:advance-season) when the troupe is ready.
 
-**What the binding needs.** The Lab Total must be at least 25 + Might + 5 x Size, and it also pays for the cords: 0, 5, 15, 30, 50 and 75 points for scores 0 to 5. The vis is a fifth of the Lab Total, rounded up, and the magus can handle no more than twice their Magic Theory in a season.
+**What the binding needs.** The Lab Total must be at least 25 + Might + 5 x Size, and it also pays for the cords: 0, 5, 15, 30, 50 and 75 points for scores 0 to 5. The vis is a fifth of the Lab Total, rounded up, and the magus can handle no more than twice their Magic Theory in a season, without Puissant unless [Puissant in Limits](help:saga-settings) says.
 
 **Which Arts suit it.** The Arts must suit the animal or its powers (DE p. 266). Once both are chosen, the line under the form gives the book's Suggested Familiars for each, and says whether either names the familiar's kind from its Species line. That's advice, since a bird suits Auram and any magical animal Vim. The app binds with any pair.
 

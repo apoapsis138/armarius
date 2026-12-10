@@ -209,7 +209,7 @@ def test_an_effects_casting_score_and_the_die_it_needs():
         uses=["Gruagach Give", "Gruagach Curse"],
         level=20,
     )
-    found = he.effect_total(gruagach, by_id["trad_gruagachan"], spell)
+    found = he.effect_total(gruagach, by_id["trad_gruagachan"], spell, saga=None)
     # 6 + 4 + 2 = 12: a die of 8 reaches 20; up to 10 short, for Fatigue.
     assert found == he.EffectTotal(12, False, 8, -2, level=20, botch_dice=1)
     assert he.total_words(found, spell) == (
@@ -230,7 +230,7 @@ def test_an_effects_casting_score_and_the_die_it_needs():
         level=5,
     )
     # A known charm halves the total: 5 x 2 - 0.
-    found = he.effect_total(learned, by_id["trad_learned_magicians"], known)
+    found = he.effect_total(learned, by_id["trad_learned_magicians"], known, saga=None)
     assert found is not None and found.die == 10
 
 
@@ -274,18 +274,18 @@ def test_a_familiar_adds_to_its_witchs_lab_totals():
     lab = next(r for r in tradition.casting if r.lab)
     casting = next(r for r in tradition.casting if not r.lab)
     uses = [tradition.abilities[0]]
-    before_lab = hc.casting_score(witch, tradition, lab, uses).total
-    before = hc.casting_score(witch, tradition, casting, uses).total
+    before_lab = hc.casting_score(witch, tradition, lab, uses, saga=None).total
+    before = hc.casting_score(witch, tradition, casting, uses, saga=None).total
     witch.bound_beings = [
         BoundBeing(
             "Grimalkin", "trad_folk_witches", "Familiar", bonus=2, applies_to="lab"
         ),
         BoundBeing("Other", "trad_gruagachan", bonus=5, applies_to="lab"),
     ]
-    found = hc.casting_score(witch, tradition, lab, uses)
+    found = hc.casting_score(witch, tradition, lab, uses, saga=None)
     assert found.total == before_lab + 2
     assert "Grimalkin (bound)" in [line.label for line in found.lines]
-    assert hc.casting_score(witch, tradition, casting, uses).total == before
+    assert hc.casting_score(witch, tradition, casting, uses, saga=None).total == before
     rows = tradition_text.bond_rows(witch, tradition)
     assert rows == [(0, "Grimalkin (Familiar): +2 to Lab Totals")]
     assert "Animal Ken Lab Total" in tradition_text.bonds_text(tradition)

@@ -168,7 +168,9 @@ def test_adding_an_ingredient_puts_the_elixir_in_force_until_a_crisis():
     saga = _saga(alchemy.LESSER_ELIXIR)
     magus = saga.characters[0]
     assert alchemy.lesser_elixir_problem(magus) == ""
-    assert alchemy.add_ingredient(magus, ElixirIngredient("bloodstone", 4)) == (3, 2)
+    assert alchemy.add_ingredient(
+        magus, ElixirIngredient("bloodstone", 4), saga=None
+    ) == (3, 2)
     # Magic Theory 3 caps the bloodstone at 3: Level 2.
     assert magus.alchemy is not None and magus.alchemy.elixir_bonus == 2
     lines = alchemy.aging_lines(15, magus)
@@ -199,8 +201,8 @@ def test_the_great_elixir_follows_the_book_s_examples():
 
 def test_great_and_consummate_talismans():
     magus = _saga(alchemy.GREAT_TALISMAN).characters[0]
-    assert alchemy.component_limit(magus) == 3
-    assert "Great Talisman" in alchemy.talisman_notes(magus)[0]
+    assert alchemy.component_limit(magus, saga=None) == 3
+    assert "Great Talisman" in alchemy.talisman_notes(magus, saga=None)[0]
     assert alchemy.consummate_problem(magus) == ""
     assert alchemy.consummate_ordeal(magus) == (
         alchemy.DELETERIOUS,
@@ -220,7 +222,9 @@ def test_great_and_consummate_talismans():
     assert [e.id for e in alchemy.consummate_effects(effects)] == ["a"]
     plain = _saga(alchemy.INSCRIPTION).characters[0]
     assert alchemy.consummate_problem(plain) == ""
-    assert "Inscription on the Soul alone" in alchemy.talisman_notes(plain)[0]
+    assert (
+        "Inscription on the Soul alone" in alchemy.talisman_notes(plain, saga=None)[0]
+    )
     assert "needs Great Talisman" in alchemy.consummate_problem(_saga().characters[0])
 
 
@@ -586,12 +590,12 @@ def test_the_great_elixir_s_test_makes_him_a_being_of_magic():
     # 20 years old: Ease Factor 2; die 1 + Stamina 2 + Level 0 = 3 passes,
     # but first a failure (Stamina -3): +1 to the next attempt.
     magus.characteristics.stamina = -3
-    failed = alchemy.great_test(magus, 20, 1, 80)
+    failed = alchemy.great_test(magus, 20, 1, 80, saga=None)
     assert (failed.ease, failed.total, failed.succeeds) == (2, -2, False)
     assert "didn't work" in alchemy.drink_great_elixir(magus, 20, failed)
     assert magus.alchemy is not None and magus.alchemy.great_attempts == 1
     magus.characteristics.stamina = 2
-    test = alchemy.great_test(magus, 20, 1, 80)
+    test = alchemy.great_test(magus, 20, 1, 80, saga=None)
     assert [line.label for line in test.lines][-1] == "Earlier attempts"
     assert "Magic Might 30" in alchemy.drink_great_elixir(magus, 20, test)
     assert (magus.magic_might, magus.alchemy.immortal_age) == (30, 20)
@@ -602,7 +606,7 @@ def test_the_great_elixir_s_test_makes_him_a_being_of_magic():
     # Later, his Ease Factor stays at the age he transformed; a better
     # potion raises their Might.
     assert alchemy.great_ease_for(magus, 200) == 2
-    better = alchemy.great_test(magus, 200, 5, 100)
+    better = alchemy.great_test(magus, 200, 5, 100, saga=None)
     alchemy.drink_great_elixir(magus, 200, better)
     assert (magus.magic_might, magus.alchemy.immortal_age) == (40, 20)
     # The sheet shows his Might where a Might would show.

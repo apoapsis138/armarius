@@ -52,8 +52,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..models import BoundBeing, Character, TraditionDef
+from ..models import BoundBeing, Character, Saga, TraditionDef
 from . import hedge_casting as hc
+from . import scores
 from .casting import magnitude
 from .creation_access import SONG_TALENTS
 from .hyperborean import relic_vis
@@ -159,15 +160,18 @@ def songs_of(character: Character) -> list[str]:
     return [song for song in SONGS if hc.holds(character, song)]
 
 
-def song_score(character: Character, song: str) -> int:
+def song_score(character: Character, song: str, *, saga: Saga | None) -> int:
     """A Song Talent's score, no higher than Galdor Wisdom (p. 46)."""
-    return min(hc.score(character, song), hc.score(character, WISDOM))
+    wisdom = scores.limit_ability(character, WISDOM, saga=saga)
+    return min(hc.score(character, song), wisdom)
 
 
-def song_problem(character: Character, song: str, level: int) -> str | None:
+def song_problem(
+    character: Character, song: str, level: int, *, saga: Saga | None
+) -> str | None:
     """A galdraman can't ask a service of more magnitudes than his Song
     Talent (pp. 47, 49)."""
-    most = song_score(character, song)
+    most = song_score(character, song, saga=saga)
     if magnitude(level) > most:
         return (
             f"Level {level} is magnitude {magnitude(level)}; {song} {most} asks "
@@ -327,11 +331,12 @@ def bind_score(
     *,
     bonuses: int = 0,
     aura: int = 0,
+    saga: Saga | None,
 ) -> int:
     """The enchantment total before its die: Com + Music, Galdor Wisdom and
     the Song each no higher than the Craft, the item's bonuses and the
     aura's modifier (p. 49)."""
-    terms = bind_terms(character, song, craft, bonuses=bonuses, aura=aura)
+    terms = bind_terms(character, song, craft, bonuses=bonuses, aura=aura, saga=saga)
     return sum(amount for _label, amount in terms)
 
 
@@ -342,10 +347,11 @@ def bind_terms(
     *,
     bonuses: int = 0,
     aura: int = 0,
+    saga: Saga | None,
 ) -> list[tuple[str, int]]:
     """The binding's terms, as the roll card names them: those the Craft
     caps say so; the bonuses and aura when they count."""
-    limit = hc.score(character, craft)
+    limit = scores.limit_ability(character, craft, saga=saga)
 
     def capped(name: str, score: int) -> tuple[str, int]:
         if score <= limit:
@@ -356,7 +362,7 @@ def bind_terms(
         ("Communication", character.characteristics.communication),
         (SING, hc.score(character, SING)),
         capped(WISDOM, hc.score(character, WISDOM)),
-        capped(song, song_score(character, song)),
+        capped(song, song_score(character, song, saga=saga)),
     ]
     more = [("Form and effect bonuses", bonuses), ("Aura", aura)]
     return terms + [(label, amount) for label, amount in more if amount]

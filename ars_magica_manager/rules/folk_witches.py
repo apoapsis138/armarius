@@ -54,6 +54,7 @@ from . import realms
 from .creation_access import ability_xp_table
 from .lab_virtues import has
 from .rounding import round_down, round_up
+from .scores import limit_ability
 from .xp import xp_for_score
 
 SOURCE = "Hedge Magic, Revised Edition, Folk Witches, pp. 33-54"
@@ -287,12 +288,13 @@ def brew_bonus(character: Character, uses: Sequence[str]) -> int:
     return sum(hc.score(character, power) for power in uses)
 
 
-def vis_limit(character: Character) -> int:
+def vis_limit(character: Character, *, saga: Saga | None) -> int:
     """Pawns of vis she may use on a season's lab work: twice her Folk
     Witch Magic Theory, four times for a brew with Concentrated Potions
-    (pp. 35, 39)."""
+    (pp. 35, 39). A vis limit, so the plain score unless the saga says
+    otherwise."""
     times = 4 if has(character, CONCENTRATED_POTIONS) else 2
-    return times * theory(character)
+    return times * limit_ability(character, THEORY, saga=saga, as_ruled=False)
 
 
 @dataclass(frozen=True)
@@ -317,6 +319,7 @@ def brew(
     tradition: TraditionDef,
     power: str,
     *,
+    saga: Saga | None,
     aura: int = 0,
     aura_realm: str = realms.HERMETIC,
     effect_vis: int = 0,
@@ -344,7 +347,8 @@ def brew(
                 )
                 break
     doses = theory(character) + max(lab_text_level, 0)
-    return Brew(potency, doses, doses + max(effect_vis, 0), vis_limit(character))
+    limit = vis_limit(character, saga=saga)
+    return Brew(potency, doses, doses + max(effect_vis, 0), limit)
 
 
 def potion_lab_text_level(character: Character) -> int:
@@ -544,7 +548,7 @@ def brew_yields(saga: Saga, character: Character, total: int) -> list[str]:
         "bonus.",
         f"{theory(character)} doses (+ a Lab Text's level), a pawn of the "
         f"power's Form each + the effect's own vis; at most "
-        f"{vis_limit(character)} pawns this season.",
+        f"{vis_limit(character, saga=saga)} pawns this season.",
         f"A potion that grants a power gives it at {potion_score(total)}, "
         f"for {potion_days(total)} days (one search for Dowsing, one flight "
         "for Flight).",

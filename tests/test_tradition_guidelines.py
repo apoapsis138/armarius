@@ -259,7 +259,7 @@ def test_a_folk_witch_power_shows_the_die_its_ease_factor_needs():
     curse = _effect(
         "trad_folk_witches", "Curse of Aging", ["Cursing"], rule="Folk witch powers"
     )
-    found = he.effect_total(witch, tradition, curse)
+    found = he.effect_total(witch, tradition, curse, saga=None)
     assert found is not None
     assert (found.die, found.against, found.level, found.equivalent) == (
         6,

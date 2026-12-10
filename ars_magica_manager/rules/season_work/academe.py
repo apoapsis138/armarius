@@ -357,7 +357,7 @@ def _create_art(
 
     found = quality_of(art)
     time = artistry.creation_time(
-        character, art, quality_of(replace(art, rushed=False)).quality
+        character, art, quality_of(replace(art, rushed=False)).quality, saga=saga
     )
     record = progress_of(character, "artwork", name)
     before = record.points if record is not None and not record.done else 0
@@ -438,9 +438,9 @@ def _create_art_problems(
     ids = {vf.vf_id for vf in character.virtues_flaws}
     if art.assistants and artistry.PROLIFIC in ids:
         found.append("A Prolific Artist works too fast for assistants (A&A p. 134).")
-    elif art.assistants > artistry.most_assistants(character):
+    elif art.assistants > (most := artistry.most_assistants(character, saga=saga)):
         found.append(
-            f"{character.name} can use at most {artistry.most_assistants(character)} "
+            f"{character.name} can use at most {most} "
             "assistants (their Leadership, A&A p. 125)."
         )
     if art.wound and artistry.LIFE_LINKED not in ids:

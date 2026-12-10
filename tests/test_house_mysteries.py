@@ -165,9 +165,11 @@ def test_faerie_magic_stands_in_for_magic_theory_and_raises_the_vis_limit():
         ("Faerie Magic in place of Magic Theory", 3)
     ]
     assert "5 more botch dice" in notes[0]
-    assert lab_virtues.faerie_vis_limit(magus) == 14  # (2 + 5) x 2
-    assert "14 if all of it is faerie vis" in lab_virtues.faerie_vis_note(magus)
-    assert lab_virtues.faerie_vis_limit(_magus()) == 0
+    assert lab_virtues.faerie_vis_limit(magus, saga=None) == 14  # (2 + 5) x 2
+    assert "14 if all of it is faerie vis" in lab_virtues.faerie_vis_note(
+        magus, saga=None
+    )
+    assert lab_virtues.faerie_vis_limit(_magus(), saga=None) == 0
 
 
 def test_faerie_work_is_experimenting_or_a_faerie_parameter():

@@ -333,9 +333,13 @@ def test_vulgar_alchemy_adds_magic_lore_when_experimenting_on_a_device():
     m = _magus()
     m.abilities.append(Ability("Magic Lore", xp=ability_xp(5)))
     m.virtues_flaws = [VirtueFlawInstance(common_magics.VULGAR_ALCHEMY)]
-    lines, notes = common_magics.lab_lines(m, enchanting=True, experimenting=True)
+    lines, notes = common_magics.lab_lines(
+        m, enchanting=True, experimenting=True, saga=None
+    )
     assert lines[0].amount == 5 and notes
-    assert common_magics.lab_lines(m, enchanting=True, experimenting=False) == ([], [])
+    assert common_magics.lab_lines(
+        m, enchanting=True, experimenting=False, saga=None
+    ) == ([], [])
 
 
 def test_house_discoveries_has_a_source():

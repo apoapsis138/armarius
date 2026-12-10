@@ -276,6 +276,8 @@ def test_a_witch_with_no_animal_ken_has_no_binding_total():
     _, witch = _witch(**{"Healing": 5, fw.THEORY: 4})
     tradition = catalog.load_tradition_catalog_by_id()[FOLK]
     assert (
-        ts.activity_total(witch, tradition, "folk_witch_familiar", "", 0, "Magic")
+        ts.activity_total(
+            witch, tradition, "folk_witch_familiar", "", 0, "Magic", saga=None
+        )
         is None
     )

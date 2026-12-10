@@ -272,9 +272,13 @@ def test_a_sahirs_sihr_reads_the_aura_by_its_own_realm():
     # from a Magic aura, and Faerie adds half of one.
     tradition, rule = _rule("Summoning")
     aura = {"aura": 4, "aura_realm": "Magic"}
-    plain = hc.casting_score(_sahir(), tradition, rule, ["Sihr"], **aura)
-    faerie = hc.casting_score(_sahir("Faerie"), tradition, rule, ["Sihr"], **aura)
-    divine = hc.casting_score(_sahir("Divine"), tradition, rule, ["Sihr"], **aura)
+    plain = hc.casting_score(_sahir(), tradition, rule, ["Sihr"], **aura, saga=None)
+    faerie = hc.casting_score(
+        _sahir("Faerie"), tradition, rule, ["Sihr"], **aura, saga=None
+    )
+    divine = hc.casting_score(
+        _sahir("Divine"), tradition, rule, ["Sihr"], **aura, saga=None
+    )
     assert plain.total - faerie.total == 4 - 2
     assert plain.total - divine.total == 4
     assert hc.power_realm(_sahir("Infernal"), tradition, rule) == "Infernal"

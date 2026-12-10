@@ -334,6 +334,7 @@ def casting_score(
     aura: int = 0,
     aura_realm: str = realms.HERMETIC,
     vis_pawns: int = 0,
+    saga: Saga | None,
 ) -> Breakdown:
     """The Casting Score (or a lab rule's Lab Total), with its terms. A
     rune script counts only the lowest of its runes; a bound being adds
@@ -345,7 +346,7 @@ def casting_score(
         lines.append(Line(label, amount=score(character, low), source=SOURCE))
     else:
         for name in uses:
-            lines.append(_capped(character, rule, _used(character, name)))
+            lines.append(_capped(character, rule, _used(character, name), saga=saga))
     characteristic = characteristic_for(rule, uses)
     if characteristic:
         value = getattr(character.characteristics, characteristic.lower(), 0)
@@ -386,11 +387,15 @@ def casting_score(
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
 
 
-def _capped(character: Character, rule: CastingRule, line: Line) -> Line:
+def _capped(
+    character: Character, rule: CastingRule, line: Line, *, saga: Saga | None
+) -> Line:
     """A score no higher than the Ability that caps the rule's scores."""
-    if not rule.capped_by or (line.amount or 0) <= score(character, rule.capped_by):
+    if not rule.capped_by:
         return line
-    cap = score(character, rule.capped_by)
+    cap = limit_ability(character, rule.capped_by, saga=saga)
+    if (line.amount or 0) <= cap:
+        return line
     return Line(f"{line.label} (capped by {rule.capped_by})", amount=cap, source=SOURCE)
 
 
