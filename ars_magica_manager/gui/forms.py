@@ -1120,7 +1120,8 @@ class ChooseDialog(FormWindow):
         self.read_button.setEnabled(False)
         details = QWidget()
         beside = QVBoxLayout(details)
-        beside.setContentsMargins(0, 0, 0, 0)
+        # A gutter between the list's scroll bar and the preview's text.
+        beside.setContentsMargins(M, 0, 0, 0)
         beside.addWidget(scroll, 1)
         buttons = QHBoxLayout()
         buttons.addWidget(self.read_button)
@@ -1134,9 +1135,11 @@ class ChooseDialog(FormWindow):
 
     def _make_list(self) -> QListWidget:
         """The list of choices: one line a row, a row too long for it
-        ending in "…" (its tooltip has the whole), never a sideways scroll
-        bar."""
+        ending in "…" (its tooltip has the whole), each a gutter (M) short
+        of the scroll bar, and never a sideways scroll bar."""
         listed = QListWidget()
+        # Only the right: the rest of a row's padding is the theme's.
+        listed.setStyleSheet(f"QListWidget::item {{ padding-right: {M}px; }}")
         listed.setFont(serif(VALUE))
         listed.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         listed.setTextElideMode(Qt.TextElideMode.ElideRight)
@@ -1165,13 +1168,20 @@ class ChooseDialog(FormWindow):
     def _tip_long_rows(self) -> None:
         """Give each row too long for the list its whole text as a tooltip
         (the list ends it in "…"); a row that fits has none."""
-        # Each side loses the row's padding (XS) and the style's text
-        # margin, and a chosen row its left border (within another XS).
+        # Each side loses the row's padding (the theme's XS on the left,
+        # the gutter M on the right) and the style's text margin, and a
+        # chosen row its left border (within another XS); a row with a tick
+        # box loses the box and its margin too.
         style = self.list.style()
         margin = style.pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin) + 1
         room = (
-            self.list.viewport().width() - 2 * (self.list.spacing() + XS + margin) - XS
+            self.list.viewport().width()
+            - 2 * (self.list.spacing() + margin)
+            - 2 * XS
+            - M
         )
+        if self.batch is not None:
+            room -= style.pixelMetric(QStyle.PixelMetric.PM_IndicatorWidth) + margin
         for row in range(self.list.count()):
             item = self.list.item(row)
             font = item.data(Qt.ItemDataRole.FontRole) or self.list.font()
