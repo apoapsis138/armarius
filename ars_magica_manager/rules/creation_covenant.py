@@ -432,8 +432,9 @@ def _c(
     source: str = SOURCE,
     *,
     advice: bool = False,
+    todo: bool = False,
 ):
-    return judged(step, label, ok, detail, source, advice=advice)
+    return judged(step, label, ok, detail, source, advice=advice, todo=todo)
 
 
 INCOME_SOURCE = (
@@ -567,6 +568,8 @@ def power_checks(saga: Saga, record: Record) -> list[Check]:
             "A Power Level is chosen",
             power is not None,
             covenant.power_level or "none",
+            # A Power Level the app doesn't know is broken, not unstarted.
+            todo=not covenant.power_level,
         )
     ]
     found.append(income_check(saga, covenant))
@@ -581,6 +584,7 @@ def power_checks(saga: Saga, record: Record) -> list[Check]:
                 f"{power.name}: founded at least {power.min_age} years ago",
                 years is not None and years >= power.min_age,
                 f"{years} years" if years is not None else "set Year Founded",
+                todo=years is None,
             )
         )
     return found
@@ -599,6 +603,8 @@ def build_point_checks(saga: Saga, record: Record) -> list[Check]:
                 "Build Points against a Power Level",
                 False,
                 f"{total} spent",
+                # Not done yet only while no Power Level is chosen.
+                todo=not covenant.power_level,
             )
         ]
     found = []
@@ -609,6 +615,7 @@ def build_point_checks(saga: Saga, record: Record) -> list[Check]:
             f"Build Points set within {power.name}'s {band(power)}",
             budget is not None and in_band(power, budget),
             f"{budget}" if budget is not None else "not set",
+            todo=budget is None,
         )
     )
     if budget is not None:

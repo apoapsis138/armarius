@@ -44,7 +44,7 @@ def test_a_power_level_is_chosen_and_the_covenant_is_old_enough():
     saga = _saga()
     covenant = saga.covenants[0]
     assert _found(saga, covenant, "power")["A Power Level is chosen"] == (
-        "warn",
+        "todo",
         "none",
     )
     covenant.power_level = "Medium"
@@ -88,7 +88,7 @@ def test_build_points_price_the_library_vis_items_and_labs():
     assert costs["Spare laboratories (1)"] == 50
     assert cov.spent(saga, covenant) == 135
     found = _found(saga, covenant, "build_points")
-    assert found["Build Points set within Low's 0-300"] == ("warn", "not set")
+    assert found["Build Points set within Low's 0-300"] == ("todo", "not set")
     covenant.build_points_budget = 120
     found = _found(saga, covenant, "build_points")
     assert found["Build Points set within Low's 0-300"] == ("pass", "120")

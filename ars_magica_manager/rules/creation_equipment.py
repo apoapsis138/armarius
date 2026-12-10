@@ -24,6 +24,19 @@ XP_STEPS = ("childhood", "later_life", "training", "apprenticeship", "gauntlet")
 NO_SPECIALTY = "Spell Mastery"
 
 
+#: The specialty advice's rule; its detail names the Abilities lacking one.
+SPECIALTY_LABEL = "Each Ability has a specialty"
+_NAMES_SEPARATOR = ", "
+
+
+def lacking_specialty(found: Check) -> list[str]:
+    """The Abilities a specialty check names as having none ([] for any
+    other check, or one that passes)."""
+    if found.label != SPECIALTY_LABEL or found.status == "pass":
+        return []
+    return found.detail.split(_NAMES_SEPARATOR)
+
+
 def unspecialized(character: Character, step: str) -> list[str]:
     """The Abilities bought on `step` whose score has no specialty yet; a
     hedge tradition's Arts (an Ability with a role) are left out, as the
@@ -54,9 +67,9 @@ def _specialty_check(saga: Saga, record: Record, step: str) -> list[Check]:
     return [
         Check(
             step,
-            "Each Ability has a specialty",
+            SPECIALTY_LABEL,
             "advice" if missing else "pass",
-            ", ".join(missing) if missing else "all have one",
+            _NAMES_SEPARATOR.join(missing) if missing else "all have one",
             SPECIALTY_SOURCE,
         )
     ]

@@ -583,8 +583,16 @@ def test_move_to_in_play_leaves_the_worksheet_for_the_record(app):
     window.open_worksheet(character.id)
     page = _worksheet(window)
     page.open_step("finish")
-    answering(window, True)
+    asked = answering(window, True)
     _press(page, "Move to In Play")
+    # The question is titled with the record's name, lists what isn't
+    # done yet apart from any rule broken, and the move is its emphasised
+    # answer.
+    question = asked[0]
+    assert isinstance(question, ConfirmDialog)
+    assert question.windowTitle() == f"Move {character.name} to In Play?"
+    assert "Not yet done (fine)" in question.question
+    assert question.save.isDefault() and not question.cancel.isDefault()
     saved = storage.load_saga(saga.id).character(character.id)
     assert saved is not None and not saved.in_creation
     assert isinstance(window.page(), CharacterSheet)

@@ -12,7 +12,14 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from .. import catalog
-from ..models import Character, Saga, TraditionDef, VirtueFlawDef
+from ..models import (
+    Character,
+    HouseDef,
+    Saga,
+    TraditionDef,
+    VirtueFlawDef,
+    VirtueFlawInstance,
+)
 from . import animal_grogs, realms, transylvania
 from . import creation_access as access
 from .creation_base import CHARACTER_CHECKS, Check, Record, check, judged
@@ -168,6 +175,61 @@ def held_option(character: Character, option: dict):
         ),
         None,
     )
+
+
+def house_virtue_house(character: Character) -> HouseDef | None:
+    """The magus's House when it gives a free Virtue, else None."""
+    house = catalog.load_house_catalog_by_id().get(character.hermetic.house or "")
+    if character.type != "magus" or house is None or not house.virtues:
+        return None
+    return house
+
+
+def held_house_virtue(
+    character: Character, house: HouseDef | None = None
+) -> VirtueFlawInstance | None:
+    """The magus's Virtue that is their House's free one (`house`: looked
+    up already), or None (none taken yet, or the House gives none)."""
+    house = house or house_virtue_house(character)
+    if house is None:
+        return None
+    return next(
+        (
+            held
+            for option in house.virtues
+            if (held := held_option(character, option)) is not None
+        ),
+        None,
+    )
+
+
+#: Membership in a House grants its benefit at creation.
+HOUSE_BENEFIT_SOURCE = (
+    "Ars Magica Definitive Edition, Chapter Three: Characters, Magi Only: "
+    "Hermetic House, pp. 45-46"
+)
+
+
+@check("concept", CHARACTER_CHECKS)
+def house_virtue_checks(saga: Saga, record: Record) -> list[Check]:
+    """Advice to take the House's free Virtue while a House that gives one
+    has it untaken."""
+    assert isinstance(record, Character)
+    house = house_virtue_house(record)
+    if house is None:
+        return []
+    held = held_house_virtue(record, house)
+    return [
+        Check(
+            "concept",
+            "Take the House's free Virtue",
+            "pass" if held is not None else "advice",
+            catalog.describe_virtue_flaw(held, catalog.load_virtue_flaw_catalog_by_id())
+            if held is not None
+            else house.benefit.rstrip(".") or "none taken yet",
+            HOUSE_BENEFIT_SOURCE,
+        )
+    ]
 
 
 #: The Minor Virtues HoH: Societates p. 55 names as suiting Jerbiton's free
@@ -473,9 +535,15 @@ def max_minor_flaws(character: Character) -> int:
 
 
 def _check(
-    label: str, ok: bool, detail: str, source: str = SOURCE, *, advice: bool = False
+    label: str,
+    ok: bool,
+    detail: str,
+    source: str = SOURCE,
+    *,
+    advice: bool = False,
+    todo: bool = False,
 ) -> Check:
-    return judged("virtues_flaws", label, ok, detail, source, advice=advice)
+    return judged("virtues_flaws", label, ok, detail, source, advice=advice, todo=todo)
 
 
 def _count(count: int, limit: int) -> str:
@@ -647,6 +715,9 @@ def _budget_checks(character: Character, t: VirtueFlawTally) -> list[Check]:
     ]
     for what in house.missing:
         compulsory = what.startswith("the compulsory")
+        if not compulsory and house_virtue_house(character) is not None:
+            # Concept advises it already ("Take the House's free Virtue").
+            continue
         found.append(
             _check(
                 "Ex Miscellanea's compulsory Flaw is taken"
@@ -656,6 +727,7 @@ def _budget_checks(character: Character, t: VirtueFlawTally) -> list[Check]:
                 what,
                 HOUSE_SOURCE if character.type == "magus" else TRADITION_SOURCE,
                 advice=not compulsory,
+                todo=compulsory,
             )
         )
     return found
@@ -694,7 +766,14 @@ def _flaw_limit_checks(character: Character, t: VirtueFlawTally) -> list[Check]:
 
 def _social_status_checks(character: Character, t: VirtueFlawTally) -> list[Check]:
     statuses = t.social_statuses
-    found = [_check("A Social Status", bool(statuses), ", ".join(statuses) or "none")]
+    found = [
+        _check(
+            "A Social Status",
+            bool(statuses),
+            ", ".join(statuses) or "none",
+            todo=True,
+        )
+    ]
     if len(statuses) > 1:
         # More are allowed only where their descriptions say they fit
         # together; a grog has exactly one.

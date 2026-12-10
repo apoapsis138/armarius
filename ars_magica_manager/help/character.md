@@ -437,7 +437,7 @@ character is In Creation, Finishing Touches advises (☞):
   with no trait for it. A Flaw named for a situation or a thing, such as
   a Vow, a Fear or Church Upbringing, isn't asked for one.
 
-A trait past ±6 is a warning, as any broken rule is. A trait that gains
+A trait past ±6 is marked a rule broken (✘). A trait that gains
 experience, such as Hubris, grows by its own rules and isn't sized.
 
 **Gains experience.** A few traits grow from experience like an Ability
@@ -3168,7 +3168,7 @@ where you can tick several entries. Fill in each entry's Choice when asked.
 The foot lists the ticks, the running points, and the same checks as the
 worksheet. ✘ marks a broken rule and ☞ marks advice. **Add** shows how many
 entries it will keep and saves them together even when the worksheet shows
-a warning. Cancel closes the chooser and discards all its ticks.
+a rule broken. Cancel closes the chooser and discards all its ticks.
 For an entry that allows repeats, select its ticked row and use **Tick
 another copy**. Unticking the row drops its queued copies.
 Each worksheet table shows name, tier, type, and points. Click a row to read

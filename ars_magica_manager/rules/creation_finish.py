@@ -112,9 +112,15 @@ def reputation_virtues(character: Character) -> list[str]:
 
 
 def _check(
-    label: str, ok: bool, detail: str, source: str = SOURCE, *, advice: bool = False
+    label: str,
+    ok: bool,
+    detail: str,
+    source: str = SOURCE,
+    *,
+    advice: bool = False,
+    todo: bool = False,
 ):
-    return judged("finish", label, ok, detail, source, advice=advice)
+    return judged("finish", label, ok, detail, source, advice=advice, todo=todo)
 
 
 def flaw_trait_checks(character: Character) -> list[Check]:
@@ -242,6 +248,8 @@ def finish_checks(saga: Saga, record: Record) -> list[Check]:
                 if warped
                 else "their parens gave them one (no faerie Virtue or Flaw)",
                 MERINITA_SOURCE,
+                # It fails only while no Warping is entered.
+                todo=True,
             )
         )
     score, points = expected_confidence(character)
@@ -257,6 +265,8 @@ def finish_checks(saga: Saga, record: Record) -> list[Check]:
             (b.confidence_score, b.confidence_points) == (score, points),
             f"{b.confidence_score}, {plural(b.confidence_points, 'point')}",
             CONFIDENCE_SOURCE,
+            # Nothing entered yet: not done, rather than wrong.
+            todo=(b.confidence_score, b.confidence_points) == (0, 0),
         )
     )
     return found
