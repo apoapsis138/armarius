@@ -14,7 +14,11 @@ level, and one further short fails but costs the level all the same (DE
 p. 213). A
 Spontaneous spell's is (score + stress die) / 2 for a Fatigue level, or
 score / 5 with no die and no Fatigue, and it takes effect only at or above
-the level declared (DE p. 214). The caster's Virtues and Flaws change
+the level declared (DE p. 214). A botched die makes the Casting Total 0,
+read against the level as any total for whether the spell is cast and its
+Fatigue (DE pp. 213, 227); in general it still goes off, as the
+storyguide decides, so no Penetration or effects are rolled for it. The
+caster's Virtues and Flaws change
 those levels (casting.fatigue_levels). The Penetration Total is the Casting Total
 + the Penetration bonus - the level, and must beat Magic Resistance (DE
 pp. 215, 221; the bonus as Errata p. 26, already in the Definitive
@@ -54,7 +58,8 @@ from .fight import Fighter, whose
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Formulaic and "
     "Spontaneous spells, pp. 213-214; Penetration, p. 215; Magic Resistance, p. 221; "
-    "Aiming, p. 223; Spell Mastery, p. 225; Spell Damage, p. 394; Errata p. 26"
+    "Aiming, p. 223; Spell Mastery, p. 225; Botches, pp. 227-228; "
+    "Spell Damage, p. 394; Errata p. 26"
 )
 
 
@@ -341,11 +346,11 @@ class Cast:
     """What came of a casting: whether it took effect, its total, the
     Fatigue levels it cost the caster, what its effects would do to the
     target, the sentence that says so, the working, line by line, and the
-    zeros on the botch dice of a botched Casting Total, each a Warping
-    Point for the form to take (DE p. 228)."""
+    zeros on the botch dice of a botched Casting Total (a total of 0, DE p.
+    227), each a Warping Point for the form to take (DE p. 228)."""
 
     took_effect: bool
-    total: int | None
+    total: int
     fatigue: int
     harms: list[spell_effects.Harm]
     said: str
@@ -399,34 +404,42 @@ def _record(
     )
 
 
+@dataclass(frozen=True)
+class _Total:
+    """A Casting Total, the Fatigue levels a Spontaneous spell's costs, its
+    roll, and the zeros on its botch dice (0 unless it botched)."""
+
+    total: int
+    levels: int
+    roll: roll_record.Roll
+    zeros: int = 0
+
+
 def _total(
     saga: Saga | None, c: Casting, rng: random.Random, lines: list[str]
-) -> tuple[int | None, int, roll_record.Roll]:
-    """The Casting Total, the Fatigue it costs and its roll; on a botch,
-    None and the zeros on the botch dice."""
+) -> _Total:
+    """The Casting Total and what goes with it. A botch makes it 0, read
+    against the level as any total (DE pp. 213, 227)."""
     if c.spontaneous and not c.fatiguing:
         total = casting.spontaneous_total(c.score)
         roll = _record(c, None, total, divisor=5)
         lines.append(roll_record.casting_line(roll))
-        return total, 0, roll
+        return _Total(total, 0, roll)
     die = _die(saga, c, rng)
+    levels = 1 if c.spontaneous else 0
     if die.botched:
         lines.append(roll_record.botch_note(die))
         roll = _record(c, die, 0, divisor=2 if c.spontaneous else 1)
-        return (
-            None,
-            die.botches,
-            roll_record.casting_verdict(roll, cast=False, fatigue=0),
-        )
+        return _Total(0, levels, roll, die.botches)
     if c.spontaneous:
         total = casting.spontaneous_total(c.score, die.value)
         roll = _record(c, die, total, divisor=2)
         lines.append(f"{roll_record.casting_line(roll)}; {roll_record.COSTS_FATIGUE}")
-        return total, 1, roll
+        return _Total(total, levels, roll)
     total = casting.casting_total(c.score, die.value)
     roll = _record(c, die, total)
     lines.append(roll_record.casting_line(roll))
-    return total, 0, roll
+    return _Total(total, levels, roll)
 
 
 def _roll(
@@ -457,62 +470,46 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
     if casting_virtues.painful(magus):
         fatigue += 1
         lines.append("Painful Magic: a level of pain (DE p. 140).")
-    total, cost_or_zeros, roll = _total(saga, c, rng, lines)
-    if total is None:
+    rolled = _total(saga, c, rng, lines)
+    total, zeros = rolled.total, rolled.zeros
+
+    def read(took: bool, sentence: str, roll: roll_record.Roll) -> Cast:
+        """The casting read against its level alone, before any target: a
+        botch's sentence then says the storyguide decides what the spell
+        does (DE p. 227)."""
+        if zeros:
+            sentence = f"{sentence} {roll_record.BOTCHED}"
         return Cast(
-            False,
-            None,
-            fatigue,
-            [],
-            f"{magus.name} botches {c.name}: the storyguide says what goes wrong.",
-            lines,
-            botch_zeros=cost_or_zeros,
-            roll=roll,
+            took, total, fatigue, [], sentence, lines, botch_zeros=zeros, roll=roll
         )
+
     if c.spontaneous:
-        cost = _cost(c, cost_or_zeros)
+        cost = _cost(c, rolled.levels)
         fatigue += cost
         took = total >= c.level
-        roll = roll_record.casting_verdict(roll, cast=took, fatigue=cost)
+        roll = roll_record.casting_verdict(rolled.roll, cast=took, fatigue=cost)
         if not took:
-            return Cast(
-                False,
-                total,
-                fatigue,
-                [],
-                roll_record.short_sentence(roll),
-                lines,
-                roll=roll,
-            )
+            return read(False, roll_record.short_sentence(roll), roll)
     else:
         outcome = casting.formulaic_outcome(total, c.level)
         cost = _cost(c, outcome.fatigue)
         fatigue += cost
-        roll = roll_record.casting_verdict(roll, cast=outcome.cast, fatigue=cost)
+        roll = roll_record.casting_verdict(rolled.roll, cast=outcome.cast, fatigue=cost)
         if not outcome.cast:
             lines.append(roll_record.FAILS_NOTE)
-            return Cast(
-                False,
-                total,
-                fatigue,
-                [],
-                roll_record.failed_sentence(roll),
-                lines,
-                roll=roll,
-            )
+            return read(False, roll_record.failed_sentence(roll), roll)
         if outcome.fatigue:
             lines.append(roll_record.SHORT_NOTE)
     target = c.target
-    if target is None:
-        return Cast(
-            True,
-            total,
-            fatigue,
-            [],
-            roll_record.cast_sentence(roll),
-            lines,
-            roll=roll,
+    if target is not None and zeros:
+        # A botched spell goes off as the storyguide decides: no
+        # Penetration or effects of its own are rolled at its target.
+        lines.append(
+            f"Botched: what {c.name} does to {target.name} is the storyguide's "
+            "(DE p. 227)."
         )
+    if target is None or zeros:
+        return read(True, roll_record.cast_sentence(roll), roll)
     if c.aimed:
         missed = _aim(saga, c, target, rng, lines)
         if missed:
