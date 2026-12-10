@@ -8,6 +8,7 @@ putting the wanted colour in its place before Qt reads it.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -25,7 +26,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtSvg import QSvgRenderer
 
-from .. import artwork, picture_files
+from .. import artwork, picture_files, portraits
 from ..models import Character
 from ..picture_files import PictureSource
 from ..style.fonts import DISPLAY, SERIF, TITLE, UI
@@ -111,21 +112,22 @@ def pixmap(path: Path, colour: str, size: int, ratio: float = 1.0) -> QPixmap:
     return picture
 
 
-#: Why a chosen portrait can't be drawn when its file isn't there.
-MISSING_FILE = "Its picture file is missing."
-
-
 def load_portrait(
-    character: Character, read: PictureSource
+    character: Character,
+    read: PictureSource,
+    lacks: Callable[[str, str], bool] | None = None,
 ) -> QImage | PictureProblem | None:
     """The character's portrait, read with `read` (the window's saga
     store); why it can't be drawn (load_picture); or None when they have
-    none."""
+    none, or at a seat (`lacks`: whether the host said it hasn't a
+    picture) while it hasn't come and the host hasn't said it's missing."""
     if not character.portrait:
         return None
     data = read(picture_files.PORTRAITS, character.portrait)
     if data is None:
-        return PictureProblem(MISSING_FILE)
+        if lacks is not None and not lacks(picture_files.PORTRAITS, character.portrait):
+            return None
+        return PictureProblem(portraits.MISSING_FILE)
     return load_picture(data)
 
 

@@ -64,7 +64,8 @@ facts, while nothing on the page is chosen; click the portrait to choose
 another. Someone who can't change the character sees only that the
 portrait can't be drawn. The compact header and the smaller pictures
 (The Troupe's cards, People lists) show the symbol with no ✘. A seat
-waiting for the host's copy shows the symbol with no ✘ until it comes.
+waiting for the host's copy shows the symbol with no ✘ until it comes,
+and marks it only once the host says it hasn't the picture.
 
 With no portrait, the frame shows the House symbol. A hedge wizard has
 their tradition's symbol instead, the first of their traditions if they

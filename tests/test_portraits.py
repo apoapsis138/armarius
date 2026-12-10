@@ -19,15 +19,16 @@ from PySide6.QtGui import QColor, QImage, QTextDocument
 from PySide6.QtWidgets import QApplication, QFileDialog
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import picture_files, portraits, seat, storage
+from ars_magica_manager import artwork, picture_files, portraits, seat, storage
 from ars_magica_manager.commands import OTHER, ChooseFile, Confirm, Refuse
-from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui import pictures, sheet_header
 from ars_magica_manager.gui.character_sheet import CharacterSheet, Portrait
 from ars_magica_manager.gui.forms import ConfirmDialog
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.markup import plain
 from ars_magica_manager.models import Character, Saga
+from ars_magica_manager.style import fonts
 
 
 @pytest.fixture(scope="module")
@@ -231,7 +232,7 @@ def test_a_missing_portrait_file_is_marked_and_said_in_the_inspector(app) -> Non
     sheet = window.page()
     assert isinstance(sheet, CharacterSheet)
     assert not sheet.portrait.has_picture() and sheet.portrait.marked()
-    said = portraits.cant_draw(pictures.MISSING_FILE, may_change=True)
+    said = portraits.cant_draw(portraits.MISSING_FILE, may_change=True)
     assert sheet.portrait.problem == said
     assert "✘ " + said in _idle_lines(sheet)
     # The compact header's portrait is too small for the mark.
@@ -242,10 +243,11 @@ def test_a_missing_portrait_file_is_marked_and_said_in_the_inspector(app) -> Non
 def test_a_damaged_portrait_says_so(app, tmp_path) -> None:
     saga = _sample_saga_with_covenant()
     saga.characters[0].portrait = "damaged.png"
-    shown = _portrait(saga, _damaged(tmp_path).read_bytes())
-    assert shown.marked() and shown.problem == portraits.cant_draw(
-        "The picture is damaged or unreadable.", may_change=True
-    )
+    data = _damaged(tmp_path).read_bytes()
+    shown = _portrait(saga, data)
+    why = pictures.why_not_drawn(data)
+    assert why and why.startswith("The picture is damaged or unreadable.")
+    assert shown.marked() and shown.problem == portraits.cant_draw(why, may_change=True)
 
 
 def test_no_portrait_or_one_on_its_way_has_no_mark(app) -> None:
@@ -257,10 +259,54 @@ def test_no_portrait_or_one_on_its_way_has_no_mark(app) -> None:
     assert isinstance(sheet, CharacterSheet)
     assert not sheet.portrait.marked() and sheet.portrait.problem == ""
     assert not any("portrait" in line for line in _idle_lines(sheet))
-    # A seat waiting for the host's copy shows the symbol until it comes.
+    # A seat shows the symbol until the host's copy comes: a picture not
+    # here yet is missing only once the host says it hasn't it.
     saga.characters[0].portrait = "coming.png"
-    shown = _portrait(saga, None, coming=lambda _folder, name: name == "coming.png")
+    shown = _portrait(saga, None, lacks=lambda _folder, _name: False)
     assert not shown.marked() and shown.problem == ""
+    shown = _portrait(saga, None, lacks=lambda _folder, name: name == "coming.png")
+    assert shown.marked()
+
+
+def test_a_portrait_that_cant_be_drawn_is_changed_not_chosen(app, tmp_path) -> None:
+    saga = _sample_saga_with_covenant()
+    saga.characters[0].portrait = "damaged.png"
+    shown = _portrait(saga, _damaged(tmp_path).read_bytes())
+    # Clicking it asks to choose another or remove it, as for any portrait.
+    assert shown.toolTip() == "Change the portrait"
+
+
+def test_the_inspector_says_how_small_a_copy_to_choose(
+    app, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saga = _sample_saga_with_covenant()
+    saga.characters[0].portrait = "huge.png"
+    monkeypatch.setattr(
+        pictures,
+        "load_picture",
+        lambda _data: pictures.PictureProblem("Too large.", "Use a smaller copy."),
+    )
+    shown = _portrait(saga, b"huge")
+    assert shown.problem == portraits.cant_draw(
+        "Too large. Use a smaller copy.", may_change=True
+    )
+
+
+def test_the_mark_falls_back_to_the_books_face_off_windows() -> None:
+    families = sheet_header.mark_font(12).families()
+    assert families[0] == fonts.SYMBOL and fonts.SERIF in families
+
+
+def test_the_smaller_pictures_show_the_symbol_for_one_that_cant_be_drawn(
+    app, tmp_path
+) -> None:
+    saga = _sample_saga_with_covenant()
+    character = saga.characters[0]
+    character.portrait = "damaged.png"
+    data = _damaged(tmp_path).read_bytes()
+    shown = pictures.person_picture(character, "#000000", 40, lambda _f, _n: data)
+    symbol = pictures.pixmap(artwork.person_mark(character), "#000000", 40, 2.0)
+    assert shown.toImage() == symbol.toImage()
 
 
 def test_a_seat_that_cant_change_the_portrait_isnt_told_what_to_do(

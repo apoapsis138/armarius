@@ -52,6 +52,8 @@ def file_name(saga: Saga, character: Character, suffix: str) -> str:
 NOT_CHANGED = "Portrait Not Changed"
 #: What a picture the desktop can't draw is told under.
 CHOOSE = "Choose a portrait"
+#: Why a chosen portrait can't be drawn when its file isn't there.
+MISSING_FILE = "Its picture file is missing."
 
 #: Why a picture's bytes can't be drawn (plain text), or None when they
 #: can: the desktop's picture loader (gui.pictures.why_not_drawn).

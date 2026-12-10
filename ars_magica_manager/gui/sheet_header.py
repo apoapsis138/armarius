@@ -74,6 +74,7 @@ from ..markup import PROBLEM_GLYPH
 from ..models import Character, Characteristics, Creature, Familiar, Saga
 from ..rules.characteristics import signed
 from ..sheets import creature as creature_sheet
+from ..style.fonts import SERIF as SERIF_FONT
 from ..style.fonts import SYMBOL as SYMBOL_FONT
 from . import pictures
 from .editing import Chooser, RunRedrawn, choose_cards
@@ -814,6 +815,15 @@ class HeaderGrid(QLayout):
 MARK = 18
 
 
+def mark_font(pixels: int) -> QFont:
+    """The frame's ✘ face: the symbol face, else the book's, so it stays a
+    mark in the pen's colour where the symbol face isn't installed."""
+    font = QFont(SYMBOL_FONT)
+    font.setFamilies([SYMBOL_FONT, SERIF_FONT])
+    font.setPixelSize(pixels)
+    return font
+
+
 class Frame(QWidget):
     """The portrait frame over a record header's rail: gilt, always 4:5
     (the largest that fits its track, fit), holding a picture cropped to
@@ -938,9 +948,7 @@ class Frame(QWidget):
         painter.setPen(QPen(error, 1))
         painter.setBrush(QColor(self.p["panel"]))
         painter.drawEllipse(disc)
-        font = QFont(SYMBOL_FONT)
-        font.setPixelSize(round(disc.height() * 0.7))
-        painter.setFont(font)
+        painter.setFont(mark_font(round(disc.height() * 0.7)))
         painter.drawText(disc, Qt.AlignmentFlag.AlignCenter, PROBLEM_GLYPH)
 
 

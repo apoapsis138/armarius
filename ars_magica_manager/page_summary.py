@@ -115,11 +115,12 @@ def covenant(saga: Saga, covenant_id: str | None) -> Summary:
     )
 
 
-def character(saga: Saga, character: Character, portrait: str = "") -> Summary:
+def character(saga: Saga, character: Character, portrait_problem: str = "") -> Summary:
     """A character's sheet: only what its header lacks (which gives their
     House and covenant just above): their age, and a magus's laboratory
-    or anyone else's profession; then why their `portrait` can't be drawn
-    (plain text, portraits.cant_draw), if it can't, led by ✘."""
+    or anyone else's profession; then why their portrait can't be drawn
+    (`portrait_problem`, plain text, portraits.cant_draw), if it can't,
+    led by ✘ (only the mark in the error colour, as agreed for the sheet)."""
     age = character_age(character.background.year_born, saga.current_year)
     # Always a line, a dash when unknown: a summary is never the hint alone.
     facts = [Fact("Age", "" if age is None else str(age))]
@@ -128,7 +129,11 @@ def character(saga: Saga, character: Character, portrait: str = "") -> Summary:
         facts.append(Fact("Laboratory", viewing.name_of(lab) if lab else ""))
     elif character.background.title_profession:
         facts.append(Fact("Profession", character.background.title_profession))
-    note = f"[$text-error]{PROBLEM_GLYPH}[/] {escape(portrait)}" if portrait else ""
+    note = (
+        f"[$text-error]{PROBLEM_GLYPH}[/] {escape(portrait_problem)}"
+        if portrait_problem
+        else ""
+    )
     return Summary(character.name or "(unnamed)", facts=tuple(facts), note=note)
 
 

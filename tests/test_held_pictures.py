@@ -52,6 +52,23 @@ def test_each_picture_comes_from_the_host_once() -> None:
     assert len(host.asked) == 2
 
 
+def test_only_a_picture_the_host_said_it_hasnt_is_lacking() -> None:
+    """A page tells a picture the host hasn't from one still coming, or
+    one the host couldn't be reached for: only the first is missing."""
+    host = _Host()
+    waiting = HeldPictures(host.fetch, start=lambda _work: None)
+    assert waiting(PORTRAITS, "nobody.png") is None
+    assert not waiting.lacks(PORTRAITS, "nobody.png")
+    held = HeldPictures(host.fetch, start=_now)
+    assert held(PORTRAITS, "nobody.png") is None
+    assert held.lacks(PORTRAITS, "nobody.png")
+    assert held(PORTRAITS, "alys.png") == b"host"
+    assert not held.lacks(PORTRAITS, "alys.png")
+    host.down = True
+    assert held(MAPS, "alys.png") is None
+    assert not held.lacks(MAPS, "alys.png")
+
+
 def test_a_picture_the_host_cant_be_reached_for_is_asked_again() -> None:
     host = _Host()
     held = HeldPictures(host.fetch, start=_now)

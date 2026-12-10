@@ -973,7 +973,7 @@ class CharacterSheet(QWidget):
             self.run,
             self.controls.picture if self.controls else picture_files.local_picture,
             self.controls.keep if self.controls else picture_files.keep_local,
-            self.controls.picture_coming if self.controls else None,
+            self.controls.picture_lacks if self.controls else None,
         )
         return self.portrait
 
@@ -2555,8 +2555,9 @@ class Portrait(Frame):
     """The character's portrait in the header's gilt frame: the House
     symbol (or a figure, for one with no House) while they have none, or
     while the one chosen can't be drawn, which is marked ✘ and said why
-    (`problem`, plain text, for the idle Inspector; none while a seat
-    waits for the host's copy, `coming`). Clicking it chooses one."""
+    (`problem`, plain text, for the idle Inspector; none at a seat until
+    the host says it hasn't the picture, `lacks`). Clicking it chooses
+    one, or asks to change the one chosen."""
 
     def __init__(
         self,
@@ -2566,9 +2567,9 @@ class Portrait(Frame):
         run: Callable[[Command], None],
         read: PictureSource,
         keep: picture_files.PictureKeeper = picture_files.keep_local,
-        coming: Callable[[str, str], bool] | None = None,
+        lacks: Callable[[str, str], bool] | None = None,
     ) -> None:
-        loaded = pictures.load_portrait(character, read)
+        loaded = pictures.load_portrait(character, read, lacks)
         super().__init__(
             p,
             pictures.pixmap(
@@ -2576,21 +2577,20 @@ class Portrait(Frame):
             ),
             QPixmap.fromImage(loaded) if isinstance(loaded, QImage) else None,
         )
-        on_its_way = coming is not None and coming(
-            picture_files.PORTRAITS, character.portrait
-        )
         self.problem = ""
-        if isinstance(loaded, pictures.PictureProblem) and not on_its_way:
+        if isinstance(loaded, pictures.PictureProblem):
             self.broken = True
             self.problem = portraits.cant_draw(
-                loaded.reason, seat.may_change(saga, character)
+                loaded.message(), seat.may_change(saga, character)
             )
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.clicked = lambda: run(
             portraits.portrait(saga, character, keep, pictures.why_not_drawn)
         )
         self.setToolTip(
-            "Change the portrait" if self.has_picture() else "Choose a portrait"
+            "Change the portrait"
+            if self.has_picture() or self.broken
+            else "Choose a portrait"
         )
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
