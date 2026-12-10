@@ -38,7 +38,7 @@ from .commands import (
     Then,
     notes,
 )
-from .form_spec import DialogField, focus_tick, pairs
+from .form_spec import ADVANCED, DialogField, focus_tick, pairs
 from .grids import Grid
 from .markup import add_title, cant_add_title, escape
 from .models import (
@@ -1249,6 +1249,7 @@ def _spell_fields(
             show_if=_is_casting,
             hint="For what it is used on this time: the lowest Technique and "
             "Form among the spell's Arts and these count (DE p. 312).",
+            advanced=True,
         ),
         DialogField(
             "requisite_form",
@@ -1259,6 +1260,7 @@ def _spell_fields(
             allow_blank=True,
             placeholder="(none)",
             show_if=_is_casting,
+            advanced=True,
         ),
     ]
 
@@ -1300,6 +1302,7 @@ def _cast_option_fields(battle_casting: bool, focus: bool) -> list[DialogField]:
             show_if=lambda v: _is_casting(v) and battle_casting,
             hint="Amid a battle: Concentration against 9 standing off, 12 "
             "engaged (Lords of Men p. 109).",
+            advanced=True,
         ),
         DialogField(
             "fatiguing",
@@ -1344,6 +1347,7 @@ def _aim_fields() -> list[DialogField]:
             hint="Moves or makes something mundane that strikes: Magic Resistance "
             "doesn't stop it; aimed like a missile (DE p. 223). HoH:S p. 30's "
             "spells are indirect too.",
+            advanced=True,
         ),
         DialogField(
             "aim_steps",
@@ -1355,6 +1359,7 @@ def _aim_fields() -> list[DialogField]:
                 and bool(v.get("indirect"))
             ),
             hint="+6 to the aim for each step past a basic Individual (DE p. 223).",
+            advanced=True,
         ),
     ]
 
@@ -1373,6 +1378,7 @@ def _connection_fields() -> list[DialogField]:
             placeholder="(none)",
             show_if=_is_casting,
             hint="Adds to the Penetration multiplier by how long it lasts (DE p. 219).",
+            advanced=True,
         ),
         DialogField(
             "named",
@@ -1382,6 +1388,7 @@ def _connection_fields() -> list[DialogField]:
             show_if=lambda v: _is_casting(v) and bool(v.get("arcane")),
             hint="A nickname or birth name: +1 to the multiplier (DE p. 220; "
             "HoH:S p. 27).",
+            advanced=True,
         ),
         DialogField(
             "symbol",
@@ -1390,6 +1397,7 @@ def _connection_fields() -> list[DialogField]:
             False,
             show_if=lambda v: _is_casting(v) and bool(v.get("arcane")),
             hint="An image or model the caster made: +2 to the multiplier.",
+            advanced=True,
         ),
     ]
 
@@ -1531,8 +1539,28 @@ def _locate_lines(who: rules.Unit, target: rules.Unit) -> list[str]:
     ]
 
 
+#: The turn's Advanced rows (turn_fields): with the form's Advanced toggle
+#: off they count as the form opens them.
+ADVANCED_KEYS = frozenset(
+    {
+        "requisite_technique",
+        "requisite_form",
+        "standing_off",
+        "indirect",
+        "aim_steps",
+        "arcane",
+        "named",
+        "symbol",
+    }
+)
+
+
 def blow_of(values: dict[str, Any]) -> rules.Blow:
-    """The blow Next Blow's values describe."""
+    """The blow Next Blow's values describe. With the form's Advanced
+    toggle off, its Advanced rows are left out, as the form opens them;
+    values with no toggle among them (a seat's turn) count as given."""
+    if values.get(ADVANCED) is False:
+        values = {k: v for k, v in values.items() if k not in ADVANCED_KEYS}
     damage = values.get("spell_damage")
     return rules.Blow(
         values.get("action") or rules.ATTACK,

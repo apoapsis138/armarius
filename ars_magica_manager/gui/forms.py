@@ -1836,9 +1836,11 @@ def step_dialog(
     if isinstance(step, Form):
         dialog = FieldsDialog(
             step.title,
-            # Led by its Advanced toggle, kept by its help topic, if it has
-            # Advanced rows.
-            form_spec.with_advanced(step.dialog_fields(), step.help_id or step.title),
+            # Led by its Advanced toggle, kept by its own id or help topic,
+            # if it has Advanced rows.
+            form_spec.with_advanced(
+                step.dialog_fields(), step.advanced_id or step.help_id or step.title
+            ),
             p,
             parent,
             validate=step.validate,

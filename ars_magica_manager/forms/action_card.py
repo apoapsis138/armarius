@@ -79,4 +79,6 @@ def action_form(entry: chronicle.Entry, act: Act, *, storyguide: bool = False) -
         apply,
         save_label="Act",
         help_id="fights",
+        # Kept apart from Next Blow's, which shares the help page.
+        advanced_id="action card",
     )

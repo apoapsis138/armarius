@@ -89,6 +89,10 @@ class Form:
     picture: Callable[[dict[str, Any]], Any] | None = None
     #: The form's own help page (help/*.md), if it has one.
     help_id: str = ""
+    #: What this computer keeps the form's Advanced choice under
+    #: (form_spec.with_advanced), when two forms share a help page: else
+    #: its help page, or its title.
+    advanced_id: str = ""
     #: When set, the live text is an inspector: a framed panel at the
     #: form's foot under this heading, saying what the choices so far will
     #: do, rather than a bare line.
