@@ -69,6 +69,12 @@ def test_a_player_character_whose_plans_ran_out_stops_the_run_with_a_plan_form()
     step = form.apply(filled)
     assert isinstance(step, commands.Form)
     assert "plans have run out" in step.title
+    # Its title follows the Season chosen and keeps why the run waits.
+    assert step.live_title is not None
+    assert step.live_title({"when": "Winter 1220"}) == (
+        "Plan Aelfric's Season (Winter 1220) (the run waits: Aelfric's plans "
+        "have run out)"
+    )
 
 
 def test_a_run_must_end_after_now():

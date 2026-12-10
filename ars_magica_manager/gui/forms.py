@@ -650,11 +650,9 @@ class FieldsDialog(FormWindow):
             self._size_window(grow=True)
 
     def follow_title(self, live_title: Callable[[dict[str, Any]], str] | None) -> None:
-        """Keep the heading and the window's title to what the values
-        give (commands.Form's live_title), from now on."""
+        """Retitle the form by what the values give (commands.Form's
+        live_title) as they change; it opens on the title it was given."""
         self.live_title = live_title
-        if self.rows:
-            self._retitle(form_spec.current_values(self._readable(), self.read))
 
     def _retitle(self, current: dict[str, Any]) -> None:
         if self.live_title is None:
