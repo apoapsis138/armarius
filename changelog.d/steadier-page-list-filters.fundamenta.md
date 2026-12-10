@@ -1,1 +1,0 @@
-**Steadier filters on page lists.** A list hidden only by your search now says "Nothing matches." instead of asking you to clear filters. In the Armarium and Custodia, holders of one name keep their numbers when items move, and a number never repeats another holder's name. A filter saved before records kept ids is updated, so renaming keeps it.

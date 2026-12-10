@@ -1,1 +1,0 @@
-**Casting, Penetration and Certamen totals now count Conditions.** A Condition on an Art, on Penetration or on Certamen counts on its own named line, and its botch dice count too. Curse of the Unruly Tongue, Befuddled Speaker and Face of Molded Clay now hinder only spells cast with words, and Hornet Fire and Despair of the Quivering Manacles reach Certamen.

@@ -1,1 +1,0 @@
-**A House's Lore needs count the plain score.** Puissant's +2 no longer meets the Lore that House Bjornaer's Inner Heartbeast or Merinita's and Verditius's Inner Mysteries need, nor Verditius's advised Lore 5 before a Major one. It still counts in the Initiation Total and a Clan Mystagogue's Presence + Lore (DE p. 105).

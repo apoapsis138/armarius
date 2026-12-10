@@ -1,1 +1,0 @@
-**Aging Points wait in Needs You.** A character with Aging Points still to place has a row on the Seasons page's Needs You, saying how many and why: aging rolls, disease Crises survived or surgical interventions. Its Open opens Place Aging Points for that character, and the row goes once they're placed.

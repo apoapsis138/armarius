@@ -1,1 +1,0 @@
-**The threat models match the app again.** The security write-ups for Remote seats and a headless host now cover the storyguide joining their own headless host as a seat, Scenes and Undo Last Season from a seat, the backup taken before an upgrade, and tidying pictures, and name one gap: undoing a season from a seat with several storyguides.

@@ -1,1 +1,0 @@
-**The walkthrough guides by candlelight.** Every guide and the master tome now come in a Scriptorum Dark edition too, for reading on a phone or tablet. On the website each guide's PDF and cover follow the site's light or dark look, with the other edition linked beside it.

@@ -1,1 +1,0 @@
-**A long pop-up title shows whole.** A pop-up whose title runs onto two lines, such as Hide the Secret Again on a screen scaled to 150%, now grows to hold both lines, where the second used to be cut off.

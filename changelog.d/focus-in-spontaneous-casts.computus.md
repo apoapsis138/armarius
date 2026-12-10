@@ -1,1 +1,0 @@
-**Spontaneous spells within the Magical Focus.** Cast a Spell has a Within my Focus tick for a Spontaneous spell when the caster has a Magical Focus. Ticked, the lowest Art counts again in the Casting Score, divided with the rest (DE p. 94).

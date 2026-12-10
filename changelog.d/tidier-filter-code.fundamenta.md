@@ -1,1 +1,0 @@
-**Tidier filter code.** The filters behind every picker and page list were reorganised with no change to what they do. Find on a character's Spells, the Armarium or Custodia now redraws the list once, not twice, when it clears a search to show the row you asked for.

@@ -1,1 +1,0 @@
-**A botched casting totals 0.** A spell botched at the table gave no total and cost no Fatigue. Its total is now 0, read against the level for whether it is cast and the Fatigue it costs, and it says "Botched: the storyguide decides what the spell does" (DE pp. 213, 227). A botched Ritual says the same.

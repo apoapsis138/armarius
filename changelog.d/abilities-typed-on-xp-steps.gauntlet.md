@@ -1,1 +1,0 @@
-**Abilities typed in one table on the worksheet's xp steps.** Early Childhood, Later Life, Apprenticeship and the years past Gauntlet list a character's Abilities with the xp each earlier step gave them and a box for this step's. Type the figures and Specialties, watch the scores, bars and points left change, then Save keeps them all at once.

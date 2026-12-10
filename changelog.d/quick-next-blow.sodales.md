@@ -1,1 +1,0 @@
-**A quicker Next Blow and action card.** Both open Quick, with the action, the foe, the spell or device and its Damage. The Advanced pill adds the casting requisites, Indirect and its Size steps, the Arcane Connection and Standing off, and each form remembers its own choice; while it is off those rows don't count.

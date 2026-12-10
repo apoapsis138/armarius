@@ -1,1 +1,0 @@
-**A row that names someone opens them.** A sketch covenant's Magi, a Tribunal's covenants and Magi of Note, a covenant's Covenfolk, Guests, Seasons and Invited, a region's members, citizens and masters, a Tribunal book's lists and every Links table now have Open, and a double-click opens the row too. A sketch covenant's Magi sit above In the Saga.

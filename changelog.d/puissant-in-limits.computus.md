@@ -1,1 +1,0 @@
-**Puissant in limits.** A new saga setting, Puissant in Limits, says whether a Puissant Ability or Art counts in the limits its score sets, such as students, agents and assistants. As ruled, the default, counts it everywhere except the vis a magus handles, which now uses the Art alone in rituals too.

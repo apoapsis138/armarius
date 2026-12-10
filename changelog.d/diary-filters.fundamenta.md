@@ -1,1 +1,0 @@
-**Filter the Diaries.** A character's Diary and a laboratory's Diary now have the filter bar: search the entries, pick an Activity or a Season, or narrow to a span of years. Edit and Delete act on the entry clicked, and the filters stay as you left them.
