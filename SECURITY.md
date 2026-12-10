@@ -22,14 +22,16 @@ Most of Armarius runs on your own computer and reads your own files. The
 parts that face other people are the ones that matter most:
 
 - **Remote seats**: players and storyguides joining a saga from their own
-  copy of Armarius over the internet. Its threat model is
+  copy of Armarius over the internet (on a headless host, the storyguide
+  too plays through one). Its threat model is
   [docs/threat-model-remote-seats.md](docs/threat-model-remote-seats.md).
 - **Files coming in**: saga files, exports, content packs, supplements
   and Mystery Cult files from someone else, which are shape-checked as
   they load, and a saga is checked again before it is saved. Every id in
   them must be a plain name (lowercase letters, digits, `_` and `-`), so
   none can name a file outside its folder. They are read within size and
-  depth limits (50 MB for a file, unpacked or not; 5 MB for a picture).
+  depth limits (50 MB for a file, unpacked or not; for a picture, 5 MB
+  for a portrait, 10 MB for a Handout's picture and 25 MB for a map).
 - **The App update check**: the desktop app asks GitHub's API,
   read-only, for the latest Release (at most once a day, or on Check now),
   sending only the app's version; the release notes it reads are shown as
