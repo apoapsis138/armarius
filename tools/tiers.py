@@ -27,4 +27,5 @@ def is_screen_test_file(path: Path) -> bool:
 
 
 def test_files() -> list[Path]:
-    return sorted(TESTS_DIR.glob("test_*.py"))
+    """Every test file under tests/, those in its folders included."""
+    return sorted(TESTS_DIR.rglob("test_*.py"))

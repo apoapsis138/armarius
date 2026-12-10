@@ -528,7 +528,9 @@ def _words(name: str) -> set[str]:
 def _area_words(path: str) -> set[str]:
     parts = Path(path).with_suffix("").parts
     words = _words(parts[-1])
-    if len(parts) > 1:
+    # A source folder names an area (gui/...); a folder under tests/ only
+    # groups test files, so its name picks nothing.
+    if len(parts) > 1 and parts[0] != "tests":
         words |= _words(parts[-2])
     return words
 
@@ -537,12 +539,13 @@ def screen_tests_for(changed: list[str]) -> list[Path]:
     screens = [p for p in test_files() if is_screen_test_file(p)]
     if EVERYTHING.intersection(changed):
         return screens
-    by_name = {p.name: p for p in screens}
+    # AREA_TESTS names test files at the top of tests/.
+    by_name = {p.name: p for p in screens if p.parent.name == "tests"}
+    by_path = {p.relative_to(ROOT).as_posix(): p for p in screens}
     chosen: set[Path] = set()
     for path in changed:
-        name = Path(path).name
-        if path.startswith("tests/") and name in by_name:
-            chosen.add(by_name[name])
+        if path in by_path:
+            chosen.add(by_path[path])
             continue
         for key, tests in AREA_TESTS.items():
             if path == key or (key.endswith("/") and path.startswith(key)):
@@ -582,7 +585,7 @@ def main(argv: list[str]) -> int:
     print(f"{len(changed)} changed files; fast tier: {len(fast)} test files")
     print(f"screen tests for this slice ({len(screens)}):")
     for p in screens:
-        print(f"  {p.name}")
+        print(f"  {p.relative_to(ROOT).as_posix()}")
     command = pytest_command(extra, [str(p.relative_to(ROOT)) for p in fast + screens])
     if dry_run:
         return 0
