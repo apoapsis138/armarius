@@ -4,10 +4,11 @@ More's Stress Check and Ship Combat."""
 
 import dataclasses
 import random
+import re
 
 import pytest
 
-from ars_magica_manager import actions, ships
+from ars_magica_manager import actions, places, ships
 from ars_magica_manager import possessions as pos
 from ars_magica_manager.commands import Form, Refuse
 from ars_magica_manager.forms import menu as menu_forms
@@ -20,6 +21,7 @@ from ars_magica_manager.models import (
     Character,
     Covenant,
     Laboratory,
+    Neighbour,
     Possession,
     Saga,
     Ship,
@@ -123,7 +125,8 @@ def test_a_saved_ship_loads_back_and_a_bad_one_is_named():
     # A stray quality is left for the saga's repair on open
     # (test_value_repair).
     data["possessions"][0]["ship"]["quality"] = "Gilded"
-    assert Covenant.from_dict(data).possessions[0].ship.quality == "Gilded"
+    stray = Covenant.from_dict(data).possessions[0].ship
+    assert stray is not None and stray.quality == "Gilded"
     data["possessions"][0]["ship"]["quality"] = "Standard"
     data["possessions"][0]["ship"]["crew"] = "many"
     with pytest.raises(ValueError, match="crew"):
@@ -136,7 +139,7 @@ def test_a_saved_ship_loads_back_and_a_bad_one_is_named():
 @pytest.mark.parametrize(
     ("size", "modifier"), [(-1, 1), (1, 1), (2, 2), (5, 2), (6, 3), (8, 3), (9, 4)]
 )
-def test_the_size_modifier_follows_hermetic_projects_table(size, modifier):
+def test_the_size_modifier_follows_hermetic_projects_table(size: int, modifier: int):
     assert rules.damage_modifier(size) == modifier
 
 
@@ -505,6 +508,130 @@ def test_build_a_ship_shows_each_methods_roll_and_her_opening():
     )
     bjorn.abilities.pop()
     assert f"Bjorn Ironside has no {sb.PROFESSION}." in form.live(values)
+
+
+def _with_port(saga: Saga) -> Neighbour:
+    port = Neighbour("ulm", "Ulm", kind="place")
+    saga.neighbours.append(port)
+    return port
+
+
+def test_build_a_ship_asks_for_her_captain_and_home_port_under_like():
+    saga, covenant = _saga()
+    _with_port(saga)
+    saga.characters[0].abilities.append(Ability(sb.PROFESSION, "General", 50))
+    form = _form(ship_build.build_form(saga, covenant))
+    keys = [f.key for f in form.fields()]
+    assert keys[1:4] == ["ship_type", "captain_id", "where"]
+    port = next(f for f in form.fields() if f.key == "where")
+    assert (port.label, port.placeholder) == ("Home port", "(none)")
+    assert ("Ulm", "ulm") in port.options
+    form.apply(_values(form, name="Möwe", captain_id="bjorn", where="ulm"))
+    built = covenant.possessions[-1]
+    assert built.name == "Möwe" and built.ship is not None
+    assert (built.ship.captain_id, built.place_id) == ("bjorn", "ulm")
+
+
+def test_add_and_edit_ask_for_captain_and_home_port_together():
+    saga, covenant = _saga()
+    _with_port(saga)
+    form = _form(
+        possession_forms.covenant_possession_form(saga, covenant, "ship", None)
+    )
+    keys = [f.key for f in form.fields()]
+    at = keys.index("magnitudes")
+    assert keys[at + 1 : at + 3] == ["captain_id", "where"]
+    assert "home_port" not in keys
+    form.apply(_values(form, name="Möwe", where="ulm"))
+    made = covenant.possessions[-1]
+    assert made.place_id == "ulm"
+    edit = _form(sf.ship_form(saga, covenant, made))
+    port = next(f for f in edit.fields() if f.key == "where")
+    assert port.value == "ulm"
+    edit.apply(_values(edit, where=None))
+    assert made.place_id is None
+
+
+def test_her_details_name_her_home_port_place_or_the_typed_note():
+    saga, covenant = _saga()
+    _with_port(saga)
+    flagship, seehund = covenant.possessions[:2]
+    flagship.place_id = "ulm"
+    assert seehund.ship is not None
+    seehund.ship.home_port = "Terschelling"
+    first, second = pos.entries_for_kind(saga, covenant, "ship")[:2]
+    assert "Home port: Ulm" in _plain(pos.detail_text(first))
+    assert "Home port: Terschelling" in _plain(pos.detail_text(second))
+
+
+def test_a_place_chosen_on_edit_replaces_her_typed_port():
+    saga, covenant = _saga()
+    _with_port(saga)
+    seehund = covenant.possessions[1]
+    assert seehund.ship is not None
+    seehund.ship.home_port = "Terschelling"
+    edit = _form(sf.ship_form(saga, covenant, seehund))
+    edit.apply(_values(edit))
+    assert seehund.ship.home_port == "Terschelling"
+    edit.apply(_values(edit, where="ulm"))
+    assert seehund.place_id == "ulm"
+    assert ships.home_port(saga, seehund) == "Ulm"
+
+
+def test_edit_offers_her_typed_port_to_keep_or_clear():
+    """A port typed with no Place to it opens Home port as "Barfleur
+    (typed)": kept as it is, cleared by (none), replaced by a Place."""
+    saga, covenant = _saga()
+    _with_port(saga)
+    seehund = covenant.possessions[1]
+    assert seehund.ship is not None
+    seehund.ship.home_port = "Barfleur"
+    edit = _form(sf.ship_form(saga, covenant, seehund))
+    port = next(f for f in edit.fields() if f.key == "where")
+    assert port.options[0][0] == "Barfleur (typed)"
+    assert port.value == port.options[0][1]
+    edit.apply(_values(edit))
+    assert ships.home_port(saga, seehund) == "Barfleur"
+    edit = _form(sf.ship_form(saga, covenant, seehund))
+    edit.apply(_values(edit, where=None))
+    assert ships.home_port(saga, seehund) == ""
+    edit = _form(sf.ship_form(saga, covenant, seehund))
+    port = next(f for f in edit.fields() if f.key == "where")
+    assert all("(typed)" not in label for label, _ in port.options)
+
+
+def test_a_deleted_port_place_leaves_its_name_as_her_port():
+    """A Place deleted later doesn't take her home port with it: its name
+    stays in her details, as typed words."""
+    saga, covenant = _saga()
+    _with_port(saga)
+    seehund = covenant.possessions[1]
+    edit = _form(sf.ship_form(saga, covenant, seehund))
+    edit.apply(_values(edit, where="ulm"))
+    saga.neighbours = [n for n in saga.neighbours if n.id != "ulm"]
+    places.sync(saga)
+    assert seehund.place_id is None
+    assert ships.home_port(saga, seehund) == "Ulm"
+
+
+def test_an_older_saves_typed_port_becomes_the_place_it_names():
+    """A typed port naming exactly one Place is that Place; any other stays
+    a note."""
+    saga, covenant = _saga()
+    _with_port(saga)
+    saga.neighbours.append(Neighbour("bruges", "Bruges", kind="place"))
+    saga.neighbours.append(Neighbour("bruges2", "Bruges", kind="place"))
+    for record, port in zip(covenant.possessions, (" Ulm ", "Bruges"), strict=True):
+        assert record.ship is not None
+        record.ship.home_port = port
+    data = dataclasses.asdict(saga)
+    loaded = Saga.from_dict(data).covenants[0].possessions
+    found = [(r.place_id, r.ship.home_port if r.ship else "") for r in loaded]
+    assert found == [("ulm", " Ulm "), (None, "Bruges")]
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"\[[^\]]*\]", "", text)
 
 
 def test_editing_a_ship_keeps_her_fate():

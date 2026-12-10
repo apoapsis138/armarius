@@ -975,6 +975,13 @@ and crew from Hermetic Projects' table of ships (p. 54). The table has:
 Change any figure afterwards. A lateen-rigged ship needs half as many
 crew again. A galley can ram and shear oars.
 
+**Captain** is a character of the saga's, whose Profession her stress
+checks add. **Home port** is one of the saga's Places; make it first with
+New Place. A port typed in an older save becomes the Place it names,
+when exactly one Place has that name. Otherwise Home port shows it as
+typed, such as "Barfleur (typed)": keep it, choose a Place, or choose
+(none) to clear it.
+
 Her **damage levels** are her quality's figure times her size's (HP p.
 54, City & Guild p. 77):
 
@@ -1083,6 +1090,9 @@ Sailor, Mariner, Captain, Ship, Navigator or Pilot. Sailing speed is City
     as a shipwright's (HP p. 63).
 - **A Creo ritual.** Intelligence + Finesse + a stress die against 9.
   She's a copy of the ritual's template, of the template's quality.
+
+Give her **Captain** and **Home port** here too, as on Add a Ship, or
+leave them for Edit.
 
 **Her cost** goes onto the covenant's [The Year's Purchases](help:section-eco-purchases)
 in the season her building starts, and so onto this year's Sundry. Leave **Her cost**

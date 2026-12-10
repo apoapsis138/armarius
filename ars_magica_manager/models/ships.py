@@ -76,6 +76,8 @@ class Ship:
     catapults: int = 0
     fighters_tons: float = 0.0
     close_to_home: bool = False
+    #: Her home port as words: the chosen Place's name, or as an older save
+    #: typed it. The Place itself is the Possession's `place_id`, which wins.
     home_port: str = ""
     #: What became of her when she was lost: "" (still hers), "Sunk" or
     #: "Taken"; who took her, and when ("Summer 1221").

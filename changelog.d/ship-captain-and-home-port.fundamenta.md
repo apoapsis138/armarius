@@ -1,0 +1,1 @@
+**Build a Ship asks for a captain and home port.** Build a Ship now asks for her captain and home port, as Add a Ship does. On both forms the home port is one of the saga's Places. A port typed in an older save becomes the Place it names, when only one Place has that name.
