@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from . import places
 from .markup import escape, fit
 from .models import Laboratory, Possession, Saga
 from .models.ships import Ship
@@ -156,14 +157,24 @@ def detail_lines(record: Possession, saga: Saga | None) -> list[str]:
             )
         )
     lines.append(_line("Speed", _speed(ship)))
-    if ship.home_port:
-        lines.append(_line("Home port", escape(ship.home_port)))
+    port = home_port(saga, record)
+    if port:
+        lines.append(_line("Home port", escape(port)))
     if lab is not None:
         lines.append(_line("Laboratory aboard", escape(lab.name)))
     apart = apart_words(saga, record)
     if apart:
         lines.append(_line(APART, escape(apart)))
     return lines
+
+
+def home_port(saga: Saga | None, record: Possession) -> str:
+    """Her home port: the Place she is entered at, else the port an older
+    save typed (plain words); "" for none."""
+    placed = (
+        places.where_text(saga, record.place_id, record.place_level) if saga else ""
+    )
+    return placed or rules.ship_of(record).home_port
 
 
 #: The label saying a ship has left the fleet.

@@ -66,6 +66,7 @@ def fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
             options=rules.type_options(),
             hint="Her size, cargo and crew, from the book's table (HP p. 54).",
         ),
+        *ship_forms.captain_and_port_fields(saga, covenant, None),
         DialogField(
             "cost",
             "Her cost (pounds)",
@@ -347,6 +348,8 @@ def build(
                 "crew": kind.crew,
                 "quality": quality,
                 "excellent_bonus": bonus or Ship.excellent_bonus,
+                "captain_id": values.get("captain_id"),
+                "where": values.get("where"),
             },
         )
         lines.append(f"{record.name} joins the Ships list.")

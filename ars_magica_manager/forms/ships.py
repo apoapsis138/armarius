@@ -22,7 +22,7 @@ from dataclasses import fields as dataclass_fields
 from dataclasses import replace
 from typing import Any
 
-from .. import diaries, roll_record, shapes, storage, table_rolls
+from .. import diaries, places, roll_record, shapes, storage, table_rolls
 from .. import entered_dice as entering
 from .. import ships as ship_text
 from ..commands import Command, Form, Refuse, notes
@@ -80,7 +80,6 @@ def ship_from(values: dict[str, Any], base: Ship | None = None) -> Ship:
         catapults=_int(values, "catapults"),
         fighters_tons=_float(values, "fighters_tons"),
         close_to_home=bool(values.get("close_to_home")),
-        home_port=values.get("home_port") or "",
     )
 
 
@@ -89,6 +88,27 @@ def captain_options(saga: Saga, covenant: Covenant) -> list[tuple[str, str]]:
     people = [c for c in saga.characters if c.animal is None]
     people.sort(key=lambda c: (c.covenant_id != covenant.id, c.name))
     return [(escape(c.name), c.id) for c in people]
+
+
+def captain_and_port_fields(
+    saga: Saga, covenant: Covenant, record: Possession | None
+) -> list[DialogField]:
+    """Her captain and home port, side by side on Add / Edit and on Build
+    a Ship: the port is a Place of the saga's."""
+    ship = record.ship if record is not None else None
+    return [
+        DialogField(
+            "captain_id",
+            "Captain",
+            "select",
+            attr(ship, "captain_id", None),
+            options=captain_options(saga, covenant),
+            allow_blank=True,
+            placeholder="(none)",
+            hint="Her stress checks add the captain's Profession (C&G p. 77).",
+        ),
+        replace(places.where_field(saga, record, "Home port"), placeholder="(none)"),
+    ]
 
 
 # -- Add / Edit Ship --
@@ -162,15 +182,7 @@ def ship_fields(
             "effects' levels added together), added to her stress checks "
             "(C&G p. 77; HP p. 53).",
         ),
-        DialogField(
-            "captain_id",
-            "Captain",
-            "select",
-            attr(ship, "captain_id", None),
-            options=captain_options(saga, covenant),
-            allow_blank=True,
-            placeholder="(none)",
-        ),
+        *captain_and_port_fields(saga, covenant, record),
         DialogField("ballistae", "Ballistae", "int", attr(ship, "ballistae", 0)),
         DialogField("catapults", "Light catapults", "int", attr(ship, "catapults", 0)),
         DialogField(
@@ -185,7 +197,6 @@ def ship_fields(
             "check",
             attr(ship, "close_to_home", False),
         ),
-        DialogField("home_port", "Home port", "text", attr(ship, "home_port", "")),
         DialogField(
             "lab_id",
             "Laboratory aboard",
@@ -294,7 +305,8 @@ def save_ship(
     covenant: Covenant, record: Possession | None, values: dict[str, Any]
 ) -> Possession:
     """Write the form's values: her name and description on the entry, the
-    rest on her Ship. Fewer damage levels lost than before marks her
+    rest on her Ship, her home port Place on the entry (it replaces a port
+    an older save typed). Fewer damage levels lost than before marks her
     repaired (-1 to stress checks, C&G p. 77)."""
     before = record.ship if record is not None else None
     ship = ship_from(values, before)
@@ -311,6 +323,9 @@ def save_ship(
     record.name = values.get("name") or ""
     record.description = values.get("description") or ""
     record.lab_id = values.get("lab_id") or None
+    places.put(record, values.get("where"))
+    if record.place_id is not None:
+        ship.home_port = ""
     record.ship = ship
     return record
 
