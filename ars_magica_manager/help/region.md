@@ -546,6 +546,11 @@ The panel shows:
   - Bovates: half a virgate.
   - Cottars: ten acres or less.
   - The usual spread is 20% virgaters, 30% bovaters and 50% cottars.
+- **✘ Not enough land**: the families' holdings, each at its smallest
+  (120 acres a hide, 24 a virgate, 12 a bovate), come to more than the
+  villein and rented land (pp. 72, 75). Cottars ask for none. It's a sum
+  on the book's sizes, not a rule: the book says nothing about a manor
+  short of land. It's checked once villein or rented land is entered.
 - **Demesne flock**: 600 sheep, over 1,000 on marshland and 300 in
   wooded land. That's two-thirds of the manor's sheep. The swineherd's
   pigs are a quarter of the flock.
