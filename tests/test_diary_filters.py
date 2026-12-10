@@ -10,7 +10,8 @@ from typing import Any
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.catalog_filters import HIGHEST_LEVEL, LOWEST_LEVEL, LevelRange
-from ars_magica_manager.commands import Choice, blank
+from ars_magica_manager.commands import Choice
+from ars_magica_manager.filter_state import blank
 from ars_magica_manager.models import DiaryEntry
 
 
@@ -74,7 +75,8 @@ def test_a_year_range_from_after_its_end_says_so_and_passes_nothing():
 
 def test_a_saved_year_is_read_back_whole():
     year = next(f for f in pls.CHARACTER_DIARY.filters if f.name == pls.YEAR)
-    assert year.restore([1220, 1223], []) == (1220, 1223)
+    assert isinstance(year, cf.LevelRange)
+    assert year.restore([1220, 1223]) == (1220, 1223)
 
 
 def test_the_two_diaries_keep_their_own_filters():
@@ -85,8 +87,14 @@ def test_the_two_diaries_keep_their_own_filters():
 
 def test_a_level_range_still_keeps_to_spell_levels():
     level = cf.LevelRange(cf.LEVEL)
-    assert level.restore([-20, 400], []) == (cf.LOWEST_LEVEL, cf.HIGHEST_LEVEL)
+    assert level.restore([-20, 400]) == (cf.LOWEST_LEVEL, cf.HIGHEST_LEVEL)
     assert level.problem((20, 10)) == cf.REVERSED_RANGE
+
+
+def test_a_saved_tick_is_read_back_and_anything_else_is_clear():
+    ritual = cf.Tick(cf.RITUAL)
+    assert ritual.restore(True) is True
+    assert ritual.restore("yes") is False
 
 
 def test_fitted_years_span_the_entries_own() -> None:

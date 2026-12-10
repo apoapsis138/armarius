@@ -68,7 +68,6 @@ from ..commands import (
     Other,
     Picked,
     PickerKind,
-    PickerMemory,
     Question,
     Refuse,
     bar,
@@ -78,11 +77,9 @@ from ..commands import (
     heading,
     in_headings,
     name_first,
-    passes,
-    remembered,
-    restored,
     search_prompt,
 )
+from ..filter_state import PickerMemory, passes, remembered, restored
 from ..form_spec import DialogField, FieldError, ListEditor
 from ..forms import printing
 from ..handout_layout import FOLLOW, Preview
@@ -118,6 +115,7 @@ from .style.window_frame import Window
 from .themes import Palette
 from .widgets import (
     ANCHOR,
+    LIST_ROOM,
     ClickableCard,
     Inspector,
     TitledRows,
@@ -501,7 +499,7 @@ class FieldsDialog(FormWindow):
                 QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
             )
             combo.setMinimumContentsLength(16)
-            combo.view().setMinimumWidth(combo.view().sizeHintForColumn(0) + 24)
+            combo.view().setMinimumWidth(combo.view().sizeHintForColumn(0) + LIST_ROOM)
             combo.currentIndexChanged.connect(changed)
             return combo
         if spec.kind == "tiles":
@@ -1061,7 +1059,7 @@ class ChooseDialog(FormWindow):
         them (Choose.starts_on), or none."""
         #: The window's memory of each picker's filters, which this one
         #: opens with and keeps its own in under its id
-        #: (commands.PickerMemory); none for a picker that declares no id.
+        #: (filter_state.PickerMemory); none for a picker that declares no id.
         self.memory = memory if step is not None and step.picker else None
         #: The filters as last remembered: the memory is written only when
         #: they change from these, so opening a picker that offers less of
@@ -1074,7 +1072,7 @@ class ChooseDialog(FormWindow):
                 kept = {**(kept if isinstance(kept, dict) else {}), **starts_on}
             had = restored(self.filters, kept, choices, self.not_offered)
             # A value only Show everything offers waits for it
-            # (commands.Waiting).
+            # (filter_state.Waiting).
             self._had = self.bar.waits.open(had, choices)
             # Choosing them lists the entries (refilter).
             self.bar.choose(self._had)

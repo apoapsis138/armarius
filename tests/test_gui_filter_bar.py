@@ -29,7 +29,8 @@ from sagas import _fray, _saga_with_people, _sample_saga_with_covenant
 
 from ars_magica_manager import arts, commands, fights, sourcebooks
 from ars_magica_manager import catalog_filters as cf
-from ars_magica_manager.commands import Choice, Choose, PickerKind, PickerMemory
+from ars_magica_manager.commands import Choice, Choose, PickerKind
+from ars_magica_manager.filter_state import PickerMemory
 from ars_magica_manager.forms import ability as ability_forms
 from ars_magica_manager.forms import activity as activity_forms
 from ars_magica_manager.forms import covenant as covenant_forms
@@ -41,6 +42,7 @@ from ars_magica_manager.forms import travel
 from ars_magica_manager.forms import virtue as virtue_forms
 from ars_magica_manager.forms import worksheet as worksheet_forms
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui.filter_bar import FilterBar
 from ars_magica_manager.gui.forms import ChooseDialog, FieldsDialog, step_dialog
 from ars_magica_manager.gui.style.tokens import PICKER_WIDTH
 from ars_magica_manager.gui.themes import SCRIPTORUM
@@ -354,6 +356,26 @@ def test_clear_filters_lets_go_of_a_value_waiting_for_show_everything() -> None:
     narrower.everything.setChecked(True)
     assert narrower.bar.wanted()[cf.BOOK] is None
     narrower.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_clearing_the_search_and_the_filters_lists_again_once() -> None:
+    """What Find does before it shows a row the search or a filter hides
+    (the character's Spells, the stores)."""
+    form = cf.Facet(cf.FORM)
+    choices = [
+        Choice("Ball of Abysmal Flame", 0, facets=((cf.FORM, "Ignem"),)),
+        Choice("Wizard's Sidestep", 1, facets=((cf.FORM, "Imaginem"),)),
+    ]
+    listed: list[int] = []
+    bar = FilterBar((form,), choices, SCRIPTORUM, lambda: listed.append(1))
+    bar.search.setText("ball")
+    bar.choose({cf.FORM: "Ignem"})
+    listed.clear()
+    bar.clear_search_and_filters()
+    assert len(listed) == 1
+    assert bar.search.text() == ""
+    assert bar.wanted()[cf.FORM] is None
 
 
 @pytest.mark.usefixtures("app")

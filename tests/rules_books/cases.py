@@ -4,7 +4,7 @@ magus to cast with, and dice that roll what a case says."""
 from __future__ import annotations
 
 import random
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -15,9 +15,14 @@ from ars_magica_manager.models import (
     ArtScore,
     Character,
     Characteristics,
+    Covenant,
+    Laboratory,
+    Saga,
     VirtueFlawInstance,
 )
+from ars_magica_manager.models.common import AuraRealm
 from ars_magica_manager.rules import casting
+from ars_magica_manager.rules.lab_work import LabWork
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 
@@ -56,17 +61,24 @@ def magus(
     arts: dict[str, int] | None = None,
     stamina: int = 2,
     quickness: int = 0,
+    intelligence: int = 0,
+    perception: int = 0,
     abilities: dict[str, int] | None = None,
     **kw: Any,
 ) -> Character:
     """A magus with these Arts (BASE_ARTS by default), Abilities (by
     score) and Virtues and Flaws (an id alone takes no parameters)."""
+    kw.setdefault("id", "m")
+    kw.setdefault("name", "Magus")
     return Character(
-        id="m",
-        name="Magus",
         type="magus",
         covenant_id="c",
-        characteristics=Characteristics(stamina=stamina, quickness=quickness),
+        characteristics=Characteristics(
+            stamina=stamina,
+            quickness=quickness,
+            intelligence=intelligence,
+            perception=perception,
+        ),
         arts={
             name: ArtScore(xp=art_xp(score))
             for name, score in (BASE_ARTS if arts is None else arts).items()
@@ -79,6 +91,77 @@ def magus(
             v if isinstance(v, VirtueFlawInstance) else vf(v) for v in virtues
         ],
         **kw,
+    )
+
+
+def in_a_lab(
+    worker: Character,
+    *others: Character,
+    aura: int = 0,
+    realm: AuraRealm = "Magic",
+    **lab: Any,
+) -> tuple[Saga, Laboratory]:
+    """A saga with `worker` (and `others`) at a covenant of this aura, and
+    `worker`'s laboratory there with these Laboratory fields."""
+    laboratory = Laboratory(
+        id="l", covenant_id="c", name="Lab", owner_id=worker.id, **lab
+    )
+    worker.assigned_lab_id = laboratory.id
+    saga = Saga(
+        id="s",
+        name="S",
+        covenants=[
+            Covenant(id="c", saga_id="s", name="C", aura=aura, aura_realm=realm)
+        ],
+        characters=[worker, *others],
+        laboratories=[laboratory],
+    )
+    return saga, laboratory
+
+
+MT = "Magic Theory"
+#: Raw vis enough for any season the lab tables run.
+LAB_VIS = {"creo": 30, "ignem": 30, "corpus": 30, "rego": 30, "vim": 30}
+
+
+def lab_magus(total: int = 30, *virtues: Any, mt: int = 5, **kw: Any) -> Character:
+    """A magus whose Creo Ignem Lab Total is `total` in an aura of 0 (Ignem
+    8, Magic Theory `mt`, Creo the rest), with raw vis (LAB_VIS) to spend."""
+    abilities = {MT: mt, **kw.pop("abilities", {})}
+    arts = {"creo": total - mt - 8, "ignem": 8, **kw.pop("arts", {})}
+    kw.setdefault("raw_vis", dict(LAB_VIS))
+    return magus(*virtues, arts=arts, abilities=abilities, **kw)
+
+
+Outcome = tuple[list[str], LabWork | None]
+
+
+def season_checks(
+    season: Callable[..., Outcome],
+) -> tuple[Callable[..., LabWork], Callable[..., str]]:
+    """For a table's `season` (its arguments -> a season's problems and
+    work): `made`, the work a case expects allowed, and `refused`, why a
+    season a case expects refused is refused."""
+
+    def made(*args: Any, **kw: Any) -> LabWork:
+        problems, work = season(*args, **kw)
+        assert work is not None, problems
+        return work
+
+    def refused(*args: Any, **kw: Any) -> str:
+        problems, work = season(*args, **kw)
+        assert work is None, "allowed"
+        return " ".join(problems)
+
+    return made, refused
+
+
+def amount(work: LabWork, starts: str) -> float:
+    """The sum of a season's Lab Total lines whose label starts so."""
+    return sum(
+        line.amount or 0
+        for line in work.lab_total.lines
+        if line.label.startswith(starts)
     )
 
 

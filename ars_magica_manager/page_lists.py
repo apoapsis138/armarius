@@ -5,7 +5,7 @@ stories), each declared as a picker is:
 what it lists and the filters it offers, a catalog's
 (catalog_filters.CATALOGS) or its own. The desktop builds the page's
 bar from the declaration (Builder), and narrow its entries (Choices with
-their facets) with commands.passes.
+their facets) with filter_state.passes.
 
 A facet of records (a holder, a Story, a Region, a Tribunal) has the
 record's id as its value and its name as its words, so two of one name
@@ -23,10 +23,17 @@ opens.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
+from collections.abc import (
+    Callable,
+    Collection,
+    Iterable,
+    Iterator,
+    Mapping,
+    Sequence,
+)
 from dataclasses import dataclass, replace
 from itertools import count
-from typing import Any
+from typing import Any, TypedDict, cast
 
 from . import catalog, neighbours, settings, stores, story_kinds
 from . import lab_texts as lt
@@ -45,8 +52,9 @@ from .catalog_filters import (
     Tick,
 )
 from .catalog_filters import nothing_matches as nothing_left
-from .commands import Choice, blank, filter_values, has_words, passes, restored
+from .commands import Choice, has_words
 from .creatures import MUNDANE
+from .filter_state import blank, filter_values, passes, restored
 from .models import (
     LAB_TEXT_KINDS,
     SEASONS,
@@ -227,6 +235,58 @@ _DIARY_FILTERS: tuple[Filter, ...] = (
 CHARACTER_DIARY = PageList("character_diary", "Diary entries", own=_DIARY_FILTERS)
 LAB_DIARY = PageList("lab_diary", "Diary entries", own=_DIARY_FILTERS)
 
+#: What a page list keeps in the settings file, by filter name: a facet's
+#: value, a level range's [from, to] (either end None for open), a tick's
+#: True, and the view choices kept beside them (the Bestiary's Group by);
+#: a filter at any is left out. A page list holds the keys of its own
+#: filters only. Read back, each value is checked by its filter's
+#: `restore`, so a damaged file still opens. The keys are the filters'
+#: names, which a test holds to every page list's: a name keeps one kind
+#: of filter on every page list, as its one type here.
+SavedFilters = TypedDict(
+    "SavedFilters",
+    {
+        "Technique": str,
+        "Form": str,
+        "Level": list[int | None],
+        "Type": str,
+        "Book": str,
+        "Kind": str,
+        "Readable only": bool,
+        "holder": str,
+        "type": str,
+        "Tribunal": str,
+        "Region": str,
+        "State": str,
+        "Involves": str,
+        "Story": str,
+        "Realm": str,
+        "group_by": str,
+        "Activity": str,
+        "Year": list[int | None],
+        "Season": str,
+    },
+    total=False,
+)
+
+
+class PageFilters(TypedDict, total=False):
+    """The settings file's "page_filters" (SETTING): each page list's
+    SavedFilters, by its key."""
+
+    saga_content_spells: SavedFilters
+    character_spells: SavedFilters
+    lab_texts: SavedFilters
+    armarium: SavedFilters
+    custodia: SavedFilters
+    region_neighbours: SavedFilters
+    region_stories: SavedFilters
+    bestiary: SavedFilters
+    handouts: SavedFilters
+    character_diary: SavedFilters
+    lab_diary: SavedFilters
+
+
 #: Every page list on the filter bar, by its key (Registry).
 PAGE_LISTS: dict[str, PageList] = {
     page.key: page
@@ -394,7 +454,7 @@ def _saga_order(saga: Saga, holders: Iterable[stores.Holder]) -> list[stores.Hol
     return sorted(holders, key=lambda h: place.get(stores.holder_value(h), len(every)))
 
 
-def _at(saga: Saga, holder: stores.Holder) -> str:
+def _covenant_of(saga: Saga, holder: stores.Holder) -> str:
     """The covenant a laboratory or character is at, by name ("" for a
     covenant, or none): what tells two same-named holders apart."""
     if isinstance(holder, Covenant):
@@ -412,7 +472,7 @@ def store_entries(saga: Saga, store: stores.Store) -> list[Choice]:
     items = store.items(saga)
     holders = [store.holder(saga, item) for item in items]
     told = told_apart(
-        (stores.holder_value(h), stores.holder_label(h), _at(saga, h))
+        (stores.holder_value(h), stores.holder_label(h), _covenant_of(saga, h))
         for h in _saga_order(saga, (h for h in holders if h is not None))
     )
     entries = []
@@ -546,11 +606,19 @@ def let_through(
     return matching(page, found, typed, wanted)
 
 
-def _saved() -> dict[str, Any]:
+def _saved() -> PageFilters:
     """Every page list's saved filters, by key ({} for none or a damaged
-    entry)."""
+    entry). Only the outer shape is checked here: each value is read back
+    by its filter (restored), a page list's entry by `_entry`."""
     every = settings.load_settings().get(SETTING)
-    return every if isinstance(every, dict) else {}
+    return cast(PageFilters, every) if isinstance(every, dict) else {}
+
+
+def _entry(every: PageFilters, page: PageList) -> SavedFilters:
+    """`page`'s saved filters in `every` ({} for none, or a damaged entry
+    that isn't a dict)."""
+    entry: object = every.get(page.key)
+    return cast(SavedFilters, entry) if isinstance(entry, dict) else {}
 
 
 def kept(page: PageList, entries: Sequence[Choice]) -> dict[str, Any]:
@@ -564,22 +632,17 @@ def kept(page: PageList, entries: Sequence[Choice]) -> dict[str, Any]:
     another saga then finds the id no more than it would one chosen
     there, and opens with that filter at any."""
     every = _saved()
-    saved = every.get(page.key)
+    saved = _entry(every, page)
     chosen = restored(page.filters, saved, entries)
-    if not isinstance(saved, dict):
-        return chosen
     found = {
         each.name: chosen[each.name]
         for each in page.filters
         if isinstance(each, Facet)
-        and isinstance(saved.get(each.name), str)
-        and chosen[each.name] not in (None, saved[each.name])
+        and isinstance(was := saved.get(each.name), str)
+        and chosen[each.name] not in (None, was)
     }
     if found:
-        try:
-            settings.update_settings(**{SETTING: every | {page.key: saved | found}})
-        except OSError:
-            pass
+        _write(every, page, {**saved, **found})
     return chosen
 
 
@@ -595,8 +658,7 @@ def keep(
     view choice kept beside them (keep_view) stays as it is; any other
     key saved there is dropped."""
     every = _saved()
-    before = every.get(page.key)
-    before = before if isinstance(before, dict) else {}
+    before = _entry(every, page)
     views = {name: value for name, value in before.items() if name in page.views}
     wanted = {
         each.name: list(value) if isinstance(value, tuple) else value
@@ -605,7 +667,7 @@ def keep(
     }
     if shown is not None:
         off_row = {
-            each.name: before[each.name]
+            each.name: before.get(each.name)
             for each in page.filters
             if each.name not in shown and each.name in before
         }
@@ -616,11 +678,11 @@ def keep(
     _write(every, page, wanted)
 
 
-def _write(every: dict[str, Any], page: PageList, entry: dict[str, Any]) -> None:
-    """Save `page`'s whole entry into `every` page list's saved filters
-    (as just read), keeping every other setting. A file that can't be
-    written (held by another program) leaves it unkept: the filters and
-    views are conveniences."""
+def _write(every: PageFilters, page: PageList, entry: Mapping[str, object]) -> None:
+    """Save `page`'s whole entry (its SavedFilters, built by filter name)
+    into `every` page list's saved filters (as just read), keeping every
+    other setting. A file that can't be written (held by another program)
+    leaves it unkept: the filters and views are conveniences."""
     try:
         settings.update_settings(**{SETTING: every | {page.key: entry}})
     except OSError:
@@ -631,8 +693,7 @@ def view(page: PageList, name: str, values: Sequence[str]) -> str:
     """The view choice `name` kept beside `page`'s filters (the Bestiary's
     Group by), one of `values`: the first where nothing was saved, or what
     was saved isn't one of them."""
-    entry = _saved().get(page.key)
-    saved = entry.get(name) if isinstance(entry, dict) else None
+    saved = _entry(_saved(), page).get(name)
     return saved if isinstance(saved, str) and saved in values else values[0]
 
 
@@ -640,7 +701,6 @@ def keep_view(page: PageList, name: str, value: str) -> None:
     """Save the view choice `name` beside `page`'s filters, which stay as
     saved; nothing is written when it is as saved."""
     every = _saved()
-    entry = every.get(page.key)
-    entry = entry if isinstance(entry, dict) else {}
+    entry = _entry(every, page)
     if entry.get(name) != value:
-        _write(every, page, entry | {name: value})
+        _write(every, page, {**entry, name: value})

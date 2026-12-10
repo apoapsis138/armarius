@@ -6,7 +6,14 @@ from __future__ import annotations
 
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import arts, catalog, commands, models, sourcebooks
+from ars_magica_manager import (
+    arts,
+    catalog,
+    commands,
+    filter_state,
+    models,
+    sourcebooks,
+)
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager.commands import Choice, Choose
 from ars_magica_manager.forms import ability as ability_forms
@@ -53,11 +60,11 @@ def _listed(saga: Saga, step: Choose, **wanted: object) -> list[Spell]:
     """The spells Add a spell lists with `wanted` chosen in its bar."""
     entries = step.choices()
     filters = commands.bar(step, entries)
-    chosen = {**commands.blank(filters), **wanted}
+    chosen = {**filter_state.blank(filters), **wanted}
     found = [
         catalog.find_spell(saga, c.value)
         for c in entries
-        if commands.passes(c, chosen, filters)
+        if filter_state.passes(c, chosen, filters)
     ]
     return [s for s in found if s is not None]
 
@@ -218,8 +225,8 @@ def test_the_worksheets_spell_picker_filters_like_add_a_spell():
     step = worksheet_forms.learn_spell(saga, magus, "apprenticeship_spells")
     entries = step.choices()
     filters = commands.bar(step, entries)
-    wanted = {**commands.blank(filters), "Form": "Ignem"}
-    ignem = [c for c in entries if commands.passes(c, wanted, filters)]
+    wanted = {**filter_state.blank(filters), "Form": "Ignem"}
+    ignem = [c for c in entries if filter_state.passes(c, wanted, filters)]
     assert ignem and all(commands.heading(step, c) == "Ignem" for c in ignem)
 
 
@@ -254,8 +261,8 @@ def test_add_a_virtues_filters_read_the_catalogs_own_fields():
     filters = commands.bar(step, entries)
 
     def passing(**wanted: object) -> list:
-        chosen = {**commands.blank(filters), **wanted}
-        return [c.value for c in entries if commands.passes(c, chosen, filters)]
+        chosen = {**filter_state.blank(filters), **wanted}
+        return [c.value for c in entries if filter_state.passes(c, chosen, filters)]
 
     minor_hermetic = passing(Tier="Minor", Category="Hermetic")
     assert minor_hermetic and all(
@@ -276,13 +283,13 @@ def test_a_virtue_printed_under_two_categories_or_books_is_found_under_each():
     filters = commands.bar(step, listed)
 
     def passing(**wanted: object) -> set[str]:
-        chosen = {**commands.blank(filters), **wanted}
-        return {c.value.id for c in listed if commands.passes(c, chosen, filters)}
+        chosen = {**filter_state.blank(filters), **wanted}
+        return {c.value.id for c in listed if filter_state.passes(c, chosen, filters)}
 
     two_categories = next(c.value for c in listed if c.value.extra_categories)
     second = two_categories.extra_categories[0]
     assert two_categories.id in passing(Category=second)
-    assert second in commands.filter_values(listed, "Category")
+    assert second in filter_state.filter_values(listed, "Category")
 
     two_books = next(c.value for c in listed if ";" in c.value.source)
     later = sourcebooks.first_book(two_books.source.split(";")[1].strip())
@@ -298,15 +305,14 @@ def test_show_everything_marks_a_virtue_the_grog_cant_take_with_why():
     gift = next(c for c in others if c.value.id in catalog.GIFT_IDS)
     assert "(not for grogs)" in gift.label
     # Out of play and not allowed both go under the same filters.
-    assert commands.facet(gift, "Type") == "Virtue"
+    assert filter_state.facet(gift, "Type") == "Virtue"
     # Listed, it can still be taken: the troupe decides.
     assert step.apply(gift.value) is None
     assert gift.value.id in {vf.vf_id for vf in grog.virtues_flaws}
 
 
 def test_every_virtue_picker_offers_the_catalogs_filters():
-    saga, _, _ = _add_a_virtue()
-    magus = next(c for c in saga.characters if c.type == "magus")
+    saga, magus, _ = _add_a_virtue("magus")
     pickers = [
         virtue_forms.choose_virtue_flaw(saga, magus, "Flaw"),
         worksheet_forms.mythic_status(saga, magus),
@@ -319,15 +325,16 @@ def test_every_virtue_picker_offers_the_catalogs_filters():
             "Category",
             "Book",
         ]
-        assert choices and all(commands.facet(c, "Tier") for c in choices), step.title
+        assert choices and all(filter_state.facet(c, "Tier") for c in choices), (
+            step.title
+        )
 
 
 def test_mythic_status_shows_everything_with_why_each_is_not_offered():
-    saga, _, _ = _add_a_virtue()
+    saga, magus, _ = _add_a_virtue("magus")
     saga.books_in_play = [sourcebooks.CORE]
     saga.hidden_entries = {"virtues_flaws": ["vf_nephilim"]}
     catalog.use_saga(saga)
-    magus = next(c for c in saga.characters if c.type == "magus")
     step = worksheet_forms.mythic_status(saga, magus)
     offered = {c.value for c in step.choices()}
     assert "vf_faerie_doctor" in offered
@@ -344,8 +351,7 @@ def test_mythic_status_shows_everything_with_why_each_is_not_offered():
 def test_mythic_status_reads_the_status_virtues_once(monkeypatch):
     # Not once per catalog entry: that walk of the catalog per entry is a
     # pause on every click.
-    saga, _, _ = _add_a_virtue()
-    magus = next(c for c in saga.characters if c.type == "magus")
+    saga, magus, _ = _add_a_virtue("magus")
     calls = []
     every = worksheet_forms.cc.mythic_status_ids
 
@@ -359,8 +365,7 @@ def test_mythic_status_reads_the_status_virtues_once(monkeypatch):
 
 
 def test_add_house_virtue_shows_everything_with_why_each_is_not_offered():
-    saga, _, _ = _add_a_virtue()
-    magus = next(c for c in saga.characters if c.type == "magus")
+    saga, magus, _ = _add_a_virtue("magus")
     magus.hermetic.house = "house_flambeau"
     saga.hidden_entries = {"virtues_flaws": ["vf_puissant_art"]}
     catalog.use_saga(saga)
@@ -376,15 +381,14 @@ def test_add_house_virtue_shows_everything_with_why_each_is_not_offered():
 def test_a_house_virtue_keeps_its_real_tier():
     # "a free Minor Virtue" (ArM5 DE p. 272): free is what it costs at
     # creation, not its tier, so the list gives its catalog Tier.
-    saga, _, _ = _add_a_virtue()
-    magus = next(c for c in saga.characters if c.type == "magus")
+    saga, magus, _ = _add_a_virtue("magus")
     magus.hermetic.house = "house_flambeau"
     step = worksheet_forms.add_house_virtue(saga, magus)
     assert isinstance(step, Choose)
     offered = step.choices()
-    assert [commands.facet(c, "Tier") for c in offered] == ["Minor", "Minor"]
+    assert [filter_state.facet(c, "Tier") for c in offered] == ["Minor", "Minor"]
     values = {
-        f.name: f.values(commands.filter_values(offered, f.name))
+        f.name: f.values(filter_state.filter_values(offered, f.name))
         for f in commands.bar(step, offered)
         if isinstance(f, cf.Facet)
     }
@@ -398,15 +402,14 @@ def test_a_house_virtue_keeps_its_real_tier():
 
 
 def test_a_facet_of_one_value_is_hidden_as_it_narrows_nothing():
-    saga, _, _ = _add_a_virtue()
-    magus = next(c for c in saga.characters if c.type == "magus")
+    saga, magus, _ = _add_a_virtue("magus")
     add = virtue_forms.virtue_flaw_ops(saga, magus, "Virtue").add
     assert add is not None
     step = add()
     assert isinstance(step, Choose)
     offered = step.choices()
     shown = {
-        f.name: f.shows(f.values(commands.filter_values(offered, f.name)))
+        f.name: f.shows(f.values(filter_state.filter_values(offered, f.name)))
         for f in commands.bar(step, offered)
         if isinstance(f, cf.Facet)
     }
@@ -419,8 +422,8 @@ def _passing(step: Choose, **wanted: object) -> list[Choice]:
     """The entries `step` lists with `wanted` chosen in its bar."""
     entries = step.choices()
     filters = commands.bar(step, entries)
-    chosen = {**commands.blank(filters), **wanted}
-    return [c for c in entries if commands.passes(c, chosen, filters)]
+    chosen = {**filter_state.blank(filters), **wanted}
+    return [c for c in entries if filter_state.passes(c, chosen, filters)]
 
 
 def _ability_pickers() -> list[Choose]:
@@ -478,7 +481,7 @@ def _categories(step: Choose) -> list[str]:
     offered = step.choices()
     (category,) = [f for f in commands.bar(step, offered) if f.name == "Category"]
     assert isinstance(category, cf.Facet)
-    return category.values(commands.filter_values(offered, "Category"))
+    return category.values(filter_state.filter_values(offered, "Category"))
 
 
 def test_ability_categories_come_in_the_books_order():
@@ -589,7 +592,9 @@ def test_shape_and_material_offers_books_in_play_and_shows_everything_with_why()
     assert "(hidden in this saga)" in why["Hearth"].label
     assert shapes.isdisjoint(why)
     # Out of play still goes under its book.
-    assert commands.facet(why["Platinum"], "Book") == "Houses of Hermes: Mystery Cults"
+    assert (
+        filter_state.facet(why["Platinum"], "Book") == "Houses of Hermes: Mystery Cults"
+    )
 
 
 def test_a_shape_or_materials_bonus_words_find_it():

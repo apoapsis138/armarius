@@ -6,7 +6,7 @@ from __future__ import annotations
 from ars_magica_manager import connections, neighbour_filter, places
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.catalog_filters import Facet
-from ars_magica_manager.commands import facet_options
+from ars_magica_manager.filter_state import facet_options
 from ars_magica_manager.models import (
     Character,
     Covenant,

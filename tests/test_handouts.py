@@ -22,7 +22,7 @@ from ars_magica_manager import (
 )
 from ars_magica_manager import handout_layout as layout
 from ars_magica_manager import page_lists as pls
-from ars_magica_manager.commands import facet_options
+from ars_magica_manager.filter_state import facet_options
 from ars_magica_manager.forms import handouts as handout_forms
 from ars_magica_manager.forms import more
 from ars_magica_manager.forms.handouts import preview_handout

@@ -507,7 +507,6 @@ def mythic_status(saga: Saga, character: Character) -> Choose:
     """Pick the character's one Mythic Companion status Virtue (from the
     books in play, not hidden), replacing any other; Show everything lists
     the rest, each with why."""
-    books = sourcebooks.saga_books(saga)
     ids = cc.mythic_status_ids()
     statuses = sorted(
         (entry for entry in catalog.load_virtue_flaw_catalog() if entry.id in ids),
@@ -522,16 +521,6 @@ def mythic_status(saga: Saga, character: Character) -> Choose:
             facets=virtue_forms.virtue_flaw_facets(e),
         )
 
-    def offered() -> list[Choice]:
-        return [choice(e) for e in statuses if not catalog.why_not_offered(e, books)]
-
-    def others() -> list[Choice]:
-        return [
-            not_offered(choice(e), why)
-            for e in statuses
-            if (why := catalog.why_not_offered(e, books))
-        ]
-
     def chosen(vf_id: str) -> None:
         statuses = cc.mythic_status_ids()
         character.virtues_flaws = [
@@ -539,13 +528,48 @@ def mythic_status(saga: Saga, character: Character) -> Choose:
         ]
         character.virtues_flaws.append(VirtueFlawInstance(vf_id))
 
-    return Choose(
+    return _virtue_catalog_picker(
+        saga,
         "Choose the Mythic Companion status Virtue",
+        "mythic_companion_virtue",
+        statuses,
+        lambda e: e,
+        choice,
+        chosen,
+    )
+
+
+def _virtue_catalog_picker[T](
+    saga: Saga,
+    title: str,
+    picker: str,
+    items: Sequence[T],
+    entry: Callable[[T], VirtueFlawDef | None],
+    choice: Callable[[T], Choice],
+    chosen: Callable[[Any], None],
+) -> Choose:
+    """A picker over `items` of the Virtue catalog (each its catalog
+    `entry`, shown as its `choice`) with its filters: those from books in
+    play and not hidden, and Show everything the rest, each with why."""
+    books = sourcebooks.saga_books(saga)
+
+    def why(item: T) -> str:
+        found = entry(item)
+        return catalog.why_not_offered(found, books) if found else ""
+
+    def offered() -> list[Choice]:
+        return [choice(each) for each in items if not why(each)]
+
+    def others() -> list[Choice]:
+        return [not_offered(choice(each), w) for each in items if (w := why(each))]
+
+    return Choose(
+        title,
         offered,
         chosen,
         others=others,
         kind=PickerKind.CATALOG,
-        picker="mythic_companion_virtue",
+        picker=picker,
         catalog="virtues_flaws",
     )
 
@@ -622,31 +646,23 @@ def add_house_virtue(saga: Saga, character: Character) -> Command:
     if len(house.virtues) == 1:
         return Act(lambda: add(house.virtues[0]))
     by_id = catalog.load_virtue_flaw_catalog_by_id()
-    books = sourcebooks.saga_books(saga)
+
+    def entry(option: dict) -> VirtueFlawDef | None:
+        return by_id.get(option["vf_id"])
 
     def choice(option: dict) -> Choice:
-        entry = by_id.get(option["vf_id"])
-        facets = virtue_forms.virtue_flaw_facets(entry) if entry else ()
+        found = entry(option)
+        facets = virtue_forms.virtue_flaw_facets(found) if found else ()
         return Choice(escape(house_virtue_name(option)), option, facets=facets)
 
-    def why(option: dict) -> str:
-        entry = by_id.get(option["vf_id"])
-        return catalog.why_not_offered(entry, books) if entry else ""
-
-    def offered() -> list[Choice]:
-        return [choice(o) for o in house.virtues if not why(o)]
-
-    def others() -> list[Choice]:
-        return [not_offered(choice(o), w) for o in house.virtues if (w := why(o))]
-
-    return Choose(
+    return _virtue_catalog_picker(
+        saga,
         f"House {escape(house.name)}'s free Virtue",
-        offered,
+        "house_virtue",
+        house.virtues,
+        entry,
+        choice,
         add,
-        others=others,
-        kind=PickerKind.CATALOG,
-        picker="house_virtue",
-        catalog="virtues_flaws",
     )
 
 
