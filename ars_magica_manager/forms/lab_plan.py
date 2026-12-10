@@ -61,6 +61,7 @@ from ..rules import (
     lab_seasons,
     lab_virtues,
     library,
+    longevity_payment,
     recreating,
     research,
     spell_levels,
@@ -76,6 +77,7 @@ from ..seasons import pairs as paired_plans
 from ..seasons.projection import as_then
 from . import activity as activity_forms
 from . import character as character_forms
+from . import longevity_fields
 from . import spell as spell_forms
 from . import spell_guideline as guideline_forms
 
@@ -774,15 +776,14 @@ class LabPlanForm:
                 options=self.subjects(),
                 show_if=_doing(lab_seasons.LONGEVITY),
             ),
-            DialogField(
+            longevity_fields.vis_field(
+                self.saga,
                 "longevity_vis",
-                "Vis",
-                "select",
-                plan.vis_art
-                if plan and plan.vis_art in lab_seasons.LONGEVITY_VIS_ARTS
-                else "Creo",
-                options=pairs(lab_seasons.LONGEVITY_VIS_ARTS),
-                show_if=_doing(lab_seasons.LONGEVITY),
+                plan.vis_art if plan and plan.activity == lab_seasons.LONGEVITY else "",
+                _doing(lab_seasons.LONGEVITY),
+            ),
+            longevity_fields.mix_field(
+                self.saga, plan.vis_mix if plan else {}, _doing(lab_seasons.LONGEVITY)
             ),
             DialogField(
                 "extra_vis",
@@ -1672,6 +1673,7 @@ class LabPlanForm:
                     subject if subject and subject != self.magus.id else None
                 ),
                 "vis_art": v.get("longevity_vis") or "",
+                "vis_mix": longevity_fields.mix_of(v.get("vis_mix")),
                 "extra_vis": v.get("extra_vis") or 0,
                 "fertile_text": bool(v.get("fertile_text")),
             }
@@ -1894,7 +1896,7 @@ class LabPlanForm:
             ]
         if plan.activity == lab_seasons.LONGEVITY:
             name = work.subject.name if work.subject is not None else "?"
-            paid = ", ".join(f"{n} pawn(s) of {a}" for a, n in work.vis_cost.items())
+            paid = longevity_payment.paid_text(work.vis_cost)
             return [
                 f"This season, {season} {year}: aging rolls -{work.longevity} "
                 f"for {escape(name)}.",

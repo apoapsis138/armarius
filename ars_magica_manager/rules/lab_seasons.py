@@ -22,11 +22,12 @@ One-season lab work:
 - A Longevity Ritual: the Creo Corpus Lab Total (+1 per extra pawn, halved
   for a subject with Difficult Longevity Ritual) / 5 is the aging-roll
   modifier (/ 10 for a mundane subject); 30+ to make one for someone else;
-  vis = the subject's age / 5 (Creo, Corpus or Vim), within the vis limit
+  vis = the subject's age / 5 (Creo, Corpus or Vim in any mix, or
+  troupe-approved substitutes: longevity_payment), within the vis limit
   (twice Magic Theory designing it, TMRE p. 42). The subject spends the
-  season with the magus. Performed again from its Lab Text, its vis is at
-  most the magus's score in its Art, as for a ritual spell (DE p. 261;
-  TMRE p. 42).
+  season with the magus. Performed again from its Lab Text, each Art's vis
+  is at most the magus's score in that Art, as for a ritual spell (DE p.
+  261; TMRE p. 42).
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from .. import catalog
-from ..arts import FORMS, TECHNIQUES
+from ..arts import FORMS, TECHNIQUES, Art
 from ..models import (
     SEASONS,
     SUPERNATURAL_CATEGORIES,
@@ -69,6 +70,7 @@ from . import (
     lab_virtues,
     laboratory_seasons,
     library,
+    longevity_payment,
     scores,
     spell_levels,
     spell_teaching,
@@ -155,8 +157,6 @@ _HELPER_ACTIVITY = {
 }
 #: Work on the familiar itself, where it doesn't help.
 _HELPER_ACTIVITY_SELF = ("bind_familiar", "empower_bond")
-#: The Arts a Longevity Ritual's vis may be.
-LONGEVITY_VIS_ARTS: tuple[str, ...] = ("Creo", "Corpus", "Vim")
 #: A Longevity Ritual for someone else needs at least this Lab Total.
 LONGEVITY_FOR_OTHERS = 30
 DIFFICULT_LONGEVITY = "vf_difficult_longevity_ritual"
@@ -872,6 +872,19 @@ def longevity_vis(age: int) -> int:
     return max(0, round_up(age / 5))
 
 
+def _short_of(pool: Mapping[str, int], cost: Mapping[Art, int], whose: str) -> str:
+    """The first Art of a ritual's vis the pool hasn't enough of ("" when
+    it has them all)."""
+    for art, pawns in cost.items():
+        held = pool.get(art.lower(), 0)
+        if held < pawns:
+            return (
+                f"The ritual takes {pawns} pawns of {art} vis; {whose} raw vis "
+                f"has {held}."
+            )
+    return ""
+
+
 def _extraction(
     saga: Saga, magus: Character, plan: SeasonPlan, lab_: Laboratory, days: int
 ) -> tuple[list[str], LabWork | None]:
@@ -1024,8 +1037,6 @@ def _longevity(
     age = age_of(saga, subject)
     if age is None:
         return [f"Set {subject.name}'s Year Born: the ritual's vis is by age."], None
-    if plan.vis_art not in LONGEVITY_VIS_ARTS:
-        return ["Choose the vis to pay with: Creo, Corpus or Vim."], None
     if plan.extra_vis < 0:
         return ["Extra vis can't be negative."], None
     total = lab.lab_total(
@@ -1068,18 +1079,18 @@ def _longevity(
             f"The ritual takes {pawns} pawns of vis; {magus.name} can handle "
             f"{limit} in a season designing it (twice Magic Theory; TMRE p. 42)."
         ], None
-    held = pool.get(plan.vis_art.lower(), 0)
-    if held < pawns:
-        return [
-            f"The ritual takes {pawns} pawns of {plan.vis_art} vis; "
-            f"{whose_vis(magus, plan)} raw vis has {held}."
-        ], None
+    wrong, cost = longevity_payment.payment(saga, pawns, plan.vis_art, plan.vis_mix)
+    if wrong:
+        return [wrong], None
+    short = _short_of(pool, cost, whose_vis(magus, plan))
+    if short:
+        return [short], None
     result = LabWork(
         None,
         total,
         0,
         finished=True,
-        vis_cost={plan.vis_art: pawns},
+        vis_cost={art: pawns for art, pawns in cost.items()},
         subject=subject,
         longevity=lab.longevity_modifier(
             max(0, lab_total), mundane=is_mundane(subject)
@@ -1096,11 +1107,13 @@ def _longevity(
 @dataclass(frozen=True)
 class RitualAgain:
     """A Longevity Ritual performed again from its Lab Text:
-    who it is for, the aging-roll modifier it restores, and the vis."""
+    who it is for, the aging-roll modifier it restores, and the vis: its
+    pawns, and the pawns of each Art paid."""
 
     subject: Character
     modifier: int
     pawns: int
+    paid: dict[Art, int]
 
 
 def ritual_subject(saga: Saga, text: Book) -> Character | None:
@@ -1115,10 +1128,12 @@ def ritual_again(
     text: Book,
     vis_art: str,
     vis_from: str,
+    vis_mix: Mapping[Art, int] | None = None,
 ) -> tuple[list[str], RitualAgain | None]:
     """Performing a Longevity Ritual again from its Lab Text: no season,
     only the vis (the subject's age / 5 pawns, and the extra vis it was
-    first made with, which must be spent every time), no more of its Art
+    first made with, which must be spent every time), in `vis_art` and the
+    other Arts of `vis_mix` (longevity_payment.payment), no more of each Art
     than the magus's score in it, as for a ritual spell (DE p. 261; TMRE
     p. 42). It is the same
     ritual, for the same subject, at the Lab Total it was made with (the
@@ -1144,15 +1159,17 @@ def ritual_again(
     age = age_of(saga, subject)
     if age is None:
         return [f"Set {subject.name}'s Year Born: the ritual's vis is by age."], None
-    if vis_art not in LONGEVITY_VIS_ARTS:
-        return ["Choose the vis to pay with: Creo, Corpus or Vim."], None
     pawns = longevity_vis(aging.effective_age(subject, age)) + max(
         0, text.ritual_extra_vis
     )
+    wrong, cost = longevity_payment.payment(saga, pawns, vis_art, vis_mix or {})
+    if wrong:
+        return [wrong], None
     # Performed from its Lab Text: each Art's vis at most that Art's score.
-    over = lab.ritual_vis_problem(magus, vis_art, pawns, saga=saga)
-    if over:
-        return [over], None
+    for art, paid in cost.items():
+        over = lab.ritual_vis_problem(magus, art, paid, saga=saga)
+        if over:
+            return [over], None
     plan = SeasonPlan(
         magus.id,
         saga.current_year,
@@ -1161,16 +1178,13 @@ def ritual_again(
         lab_id=lab_.id,
         vis_from=vis_from,
     )
-    held = vis_pool(saga, magus, plan).get(vis_art.lower(), 0)
-    if held < pawns:
-        return [
-            f"The ritual takes {pawns} pawns of {vis_art} vis; "
-            f"{whose_vis(magus, plan)} raw vis has {held}."
-        ], None
+    short = _short_of(vis_pool(saga, magus, plan), cost, whose_vis(magus, plan))
+    if short:
+        return [short], None
     modifier = lab.longevity_modifier(
         max(0, book_seasons.text_level(text, saga)), mundane=is_mundane(subject)
     )
-    return [], RitualAgain(subject, modifier, pawns)
+    return [], RitualAgain(subject, modifier, pawns, cost)
 
 
 def made_name(work_: LabWork) -> str:

@@ -17,7 +17,15 @@ from ..models import SEASONS, Book, Character, Saga, Season, SeasonPlan, next_se
 from ..rules import activities as rules
 from ..rules import apprentice_seasons as aps
 from ..rules import book_seasons as bs
-from ..rules import devotion, enchantment, lab_seasons, merchants, philosophy, study
+from ..rules import (
+    devotion,
+    enchantment,
+    lab_seasons,
+    longevity_payment,
+    merchants,
+    philosophy,
+    study,
+)
 from ..rules import enchant_seasons as es
 from ..rules import familiar_seasons as fs
 from ..rules import laboratory_seasons as ls
@@ -870,11 +878,12 @@ def _investigate_text(work: lab_seasons.LabWork, plan: SeasonPlan) -> str:
 
 def _longevity_work_text(work: lab_seasons.LabWork, plan: SeasonPlan) -> str:
     name = work.subject.name if work.subject is not None else "?"
-    paid = ", ".join(f"{n} pawn(s) of {art}" for art, n in work.vis_cost.items())
-    return (
+    text = (
         f"Lab Total {int(work.lab_total.total)}: aging rolls -{work.longevity} "
-        f"for {name}; {paid} vis"
+        f"for {name}; {longevity_payment.paid_text(work.vis_cost)} vis"
     )
+    substitutes = longevity_payment.substitute_note(work.vis_cost)
+    return f"{text}; {substitutes}" if substitutes else text
 
 
 #: How a season of each kind of lab work stands (Strategy, as a table). Lab

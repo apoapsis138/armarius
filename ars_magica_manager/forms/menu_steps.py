@@ -76,7 +76,7 @@ from ..models import (
 )
 from ..models.definitions import ROLL_CHARACTERISTICS
 from ..models.world import DetailLevel
-from ..rules import covenfolk, creation_tradition, lab_seasons
+from ..rules import covenfolk, creation_tradition, lab_seasons, longevity_payment
 from ..rules import creation as creation_rules
 from ..rules import creation_covenant as cov_creation
 from ..rules import hedge_casting as hc
@@ -85,6 +85,7 @@ from . import creation as creation_forms
 from . import importing as import_forms
 from . import interests as interests_forms
 from . import library as library_forms
+from . import longevity_fields
 from . import markdown as markdown_forms
 from . import sheet_roll as sheet_roll_forms
 from .page import (
@@ -769,19 +770,14 @@ def ritual_texts(saga: Saga, lab: Laboratory) -> list[Book]:
     ]
 
 
-def ritual_again_fields(magus: Character, text: Book) -> list[DialogField]:
+def ritual_again_fields(saga: Saga, magus: Character, text: Book) -> list[DialogField]:
     """The fields of the form that performs a Longevity Ritual again: the
-    text and who performs it, the Art of the vis and whose it is."""
+    text and who performs it, the Arts of the vis and whose it is."""
     return [
         DialogField("_text", "Lab Text", "info", text.name),
         DialogField("_by", "Performed by", "info", magus.name),
-        DialogField(
-            "vis_art",
-            "Vis",
-            "select",
-            "Creo",
-            options=[(art, art) for art in lab_seasons.LONGEVITY_VIS_ARTS],
-        ),
+        longevity_fields.vis_field(saga, "vis_art", "Creo"),
+        longevity_fields.mix_field(saga, {}),
         DialogField(
             "vis_from",
             "Vis from",
@@ -810,6 +806,7 @@ def ritual_again_checks(
             text,
             values.get("vis_art") or "",
             values.get("vis_from") or "laboratory",
+            longevity_fields.mix_of(values.get("vis_mix")),
         )
 
     def problem(values: dict[str, Any]) -> str | None:
@@ -821,7 +818,7 @@ def ritual_again_checks(
         if again is None:
             return todo(escape(found[0]))
         return (
-            f"{again.pawns} pawn(s) of {values['vis_art']} vis; "
+            f"{longevity_payment.paid_text(again.paid)} vis; "
             f"{escape(again.subject.name)}'s aging rolls -{again.modifier}. "
             "No season is taken."
         )
@@ -838,7 +835,13 @@ def ritual_again_form(
 
     def apply(values: dict[str, Any]) -> Command | list[str]:
         found = seasons.perform_ritual_again(
-            saga, magus, lab, text, values["vis_art"], values["vis_from"]
+            saga,
+            magus,
+            lab,
+            text,
+            values["vis_art"],
+            values["vis_from"],
+            longevity_fields.mix_of(values.get("vis_mix")),
         )
         if found:
             return Refuse("Perform the Longevity Ritual again", escape(found[0]))
@@ -846,7 +849,7 @@ def ritual_again_form(
 
     return Form(
         "Perform the Longevity Ritual again",
-        lambda: ritual_again_fields(magus, text),
+        lambda: ritual_again_fields(saga, magus, text),
         apply,
         validate=problem,
         live=live,
