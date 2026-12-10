@@ -671,7 +671,8 @@ def casting_line(roll: Roll) -> str:
     stress die 4 = Casting Total 27"."""
     made = f"Casting Score {roll.score}"
     if roll.die is not None:
-        made += f" + stress die {roll.die.value}"
+        kind = "stress" if roll.die.stress else "simple"
+        made += f" + {kind} die {roll.die.value}"
     return _with_steps(made, roll) + f" = Casting Total {roll.total}"
 
 

@@ -206,8 +206,6 @@ def botch_dice(
     casting.botch_dice counts; none for a mastered Ritual cast calmly. Cast
     through a Wizard's Vigil, one more for each of its `members`, even
     mastered and calm (DE p. 370)."""
-    if mastery and calm:
-        return members
     return members + casting.botch_dice(
         vis_pawns=vis_pawns,
         aura_realm=aura_realm,
@@ -217,6 +215,7 @@ def botch_dice(
         saga=saga,
         magus=magus,
         virtues_flaws=magus.virtues_flaws,
+        calm=calm,
     )
 
 

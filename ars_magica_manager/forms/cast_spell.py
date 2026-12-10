@@ -236,6 +236,16 @@ def fields(
             show_if=_spontaneous,
         ),
         *_focus_fields(who),
+        DialogField(
+            "calm",
+            "Cast calmly",
+            "check",
+            False,
+            hint="Tick when the magus is under no pressure: a simple die, no "
+            "botch. A mastered spell still rolls a stress die, with no botch "
+            "dice when calm (DE pp. 213, 225).",
+            show_if=lambda values: not _spontaneous(values),
+        ),
         *spell_target.fields(saga, start=spell_target.start(caster, first)),
         DialogField(
             "aimed",
@@ -350,6 +360,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
         target=_target(saga, values, spell.form),
         aimed=aimed,
         leaves=cast_posts.begun(saga),
+        calm=bool(values.get("calm")),
     )
 
 
@@ -368,7 +379,7 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
             else f"Casting Score {score} × ⅕"
         )
     else:
-        words = f"Casting Score {score} + stress die"
+        words = f"Casting Score {score} + {rules.die_named(saga, c)}"
     line = f"{words}, against level {c.level}"
     target = c.target
     if target is not None:

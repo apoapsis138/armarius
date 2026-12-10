@@ -1,0 +1,1 @@
+**Cast a Spell can be cast calmly.** A Formulaic spell cast at the table always rolled a stress die. Tick **Cast calmly** and it rolls a simple die, which can't botch; a mastered spell still rolls a stress die, with no botch dice when calm (DE pp. 213, 225). The roll's line names the die it took.
