@@ -958,7 +958,10 @@ cast without spending Fatigue. A caster with a Magical Focus also has
 inside the Focus, and its lowest Art counts again in the Casting Score,
 halved or divided by 5 with the rest (DE pp. 94, 214). It's hidden for a
 caster without a Focus, clears when the caster changes, and isn't kept for
-the next cast. The **Aura** and its realm are those of the Scene playing,
+the next cast. Tick **Cast calmly** for a Formulaic spell cast under no
+pressure: it rolls a simple die, which can't botch. A mastered spell still
+rolls a stress die, with no botch dice when calm, even in a foreign aura
+(DE pp. 213, 225). A spontaneous spell always rolls a stress die. The **Aura** and its realm are those of the Scene playing,
 where the caster is in one, or else their covenant's, and can be changed.
 At a Session the caster is the character the form was opened on, since the
 roll is theirs in the Chronicle.
@@ -989,8 +992,8 @@ against their Defence.
 
 **Cast** rolls it:
 
-- **Formulaic**: Stamina + Technique + Form + aura + a stress die, with its
-  Mastery. It works at the spell's level or above; up to 10 short it works
+- **Formulaic**: Stamina + Technique + Form + aura + a die, simple when
+  calm and stress under pressure, with its Mastery. It works at the spell's level or above; up to 10 short it works
   for a Fatigue level, and further short it fails and still costs the
   Fatigue level (DE p. 213). The caster's Virtues and Flaws change what it
   costs.

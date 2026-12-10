@@ -6,8 +6,10 @@ changes the saga: the caster's Fatigue, a botch's zeros (its Warping, DE
 p. 228) and the effects are returned, for the form to take or to leave for
 the storyguide.
 
-A Formulaic spell's Casting Total is its Casting Score + a stress die; one
-short of its level by 10 or less is still cast, for a Fatigue level, and
+A Formulaic spell's Casting Total is its Casting Score + a simple die
+when the magus is calm, a stress die under pressure; a mastered spell
+always rolls a stress die, with no botch dice when calm (DE pp. 213,
+225). One short of its level by 10 or less is still cast, for a Fatigue level, and
 one further short fails but costs the level all the same (DE p. 213). A
 Spontaneous spell's is (score + stress die) / 2 for a Fatigue level, or
 score / 5 with no die and no Fatigue, and it takes effect only at or above
@@ -189,6 +191,20 @@ class Casting:
     target: Target | None = None
     #: What a Condition the spell leaves starts from (its Session and date).
     leaves: Condition = field(default_factory=lambda: Condition(""))
+    #: Cast under no pressure: a Formulaic spell's simple die, or for a
+    #: mastered one a stress die with no botch dice (DE pp. 213, 225).
+    calm: bool = False
+
+    @property
+    def mastery(self) -> int:
+        """Its Spell Mastery score (0: none, or a Spontaneous spell)."""
+        return self.known.mastery_score if self.known is not None else 0
+
+    @property
+    def simple_die(self) -> bool:
+        """Whether its Casting Total takes a simple die: a Formulaic spell
+        cast calmly and not mastered (DE pp. 213, 225)."""
+        return self.calm and not self.spontaneous and not self.mastery
 
 
 def formulaic(
@@ -203,9 +219,11 @@ def formulaic(
     target: Target | None = None,
     aimed: bool = False,
     leaves: Condition | None = None,
+    calm: bool = False,
 ) -> Casting:
     """A Formulaic spell the magus knows, cast in the aura (of the kind
-    `aura_kind`: an aligned Magic aura counts again, RoP: Magic p. 16)."""
+    `aura_kind`: an aligned Magic aura counts again, RoP: Magic p. 16),
+    `calm` or under pressure."""
     mastery = known.mastery_score if known is not None else 0
     score = casting.spell_casting_score(
         magus,
@@ -232,6 +250,7 @@ def formulaic(
         aimed=aimed or magic_combat.is_indirect(spell),
         target=target,
         leaves=leaves_of(spell, leaves),
+        calm=calm,
     )
 
 
@@ -336,16 +355,29 @@ class Cast:
 
 def botch_dice(saga: Saga | None, casting_: Casting) -> int:
     """The casting roll's botch dice: one, more in a foreign aura, fewer for
-    Mastery and the caster's Virtues (DE pp. 82, 183, 225, 411)."""
+    Mastery and the caster's Virtues (DE pp. 82, 183, 225, 411); none for
+    a mastered spell cast calmly, even in a foreign aura (DE p. 225)."""
+    if casting_.calm and casting_.mastery:
+        return 0
     magus = casting_.magus
     return casting.botch_dice(
         saga=saga,
         magus=magus,
         aura=casting_.aura,
         aura_realm=casting_.aura_realm,
-        mastery=casting_.known.mastery_score if casting_.known is not None else 0,
+        mastery=casting_.mastery,
         virtues_flaws=magus.virtues_flaws,
     )
+
+
+def _die(saga: Saga | None, c: Casting, rng: random.Random) -> dice.DieResult:
+    """The Casting Total's die: a simple die for a Formulaic spell cast
+    calmly, else a stress die, which a mastered spell always rolls (DE pp.
+    213-214, 225)."""
+    dice.rolling(rng, whose(c.magus.name, "Casting Total"))
+    if c.simple_die:
+        return dice.simple_roll(rng)
+    return dice.stress_die(rng, botch_dice(saga, c), saga=saga)
 
 
 def _record(
@@ -368,8 +400,7 @@ def _total(
         roll = _record(c, None, total, divisor=5)
         lines.append(roll_record.casting_line(roll))
         return total, 0, roll
-    dice.rolling(rng, whose(c.magus.name, "Casting Total"))
-    die = dice.stress_die(rng, botch_dice(saga, c), saga=saga)
+    die = _die(saga, c, rng)
     if die.botched:
         lines.append(roll_record.botch_note(die))
         roll = _record(c, die, 0, divisor=2 if c.spontaneous else 1)

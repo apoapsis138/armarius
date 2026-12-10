@@ -425,6 +425,33 @@ def test_a_botched_cast_counts_as_zero(monkeypatch: Any):
     assert roll["verdict"] == "Botch: 1 zero on 1 botch die"
 
 
+def test_a_calm_cast_keeps_a_simple_die(monkeypatch: Any):
+    # Cast calmly, a Formulaic spell takes a simple die: a 0 reads 10 and
+    # never botches (DE p. 213).
+    saga, magus, _ = _saga()
+    _session(saga, monkeypatch, 0)
+    entry = _cast(saga, magus, calm=True)
+    [roll] = entry.body["rolls"]
+    assert roll["die"] == {"stress": False, "faces": [0], "botch_faces": []}
+    assert roll["total"] == roll["score"] + 10
+    assert any(" + simple die 10 = " in line for line in entry.body["lines"])
+
+
+def test_the_form_says_which_die_it_rolls():
+    saga, magus, _ = _saga()
+    values = {f.key: f.value for f in cast_spell.fields(saga, magus)}
+    values[cast_spell.spell_key(magus)] = "bolt"
+    assert "+ stress die," in cast_spell.live(saga, values)
+    assert "+ simple die," in cast_spell.live(saga, values | {"calm": True})
+
+
+def test_the_line_names_a_simple_die():
+    simple = DieResult(value=4, faces=(4,), stress=False)
+    assert roll_record.casting_line(_roll(die=simple)) == (
+        "Casting Score 18 + simple die 4 = Casting Total 22"
+    )
+
+
 # -- sheet rolls, Free rolls and Roll requests (DE pp. 7-8) --
 
 

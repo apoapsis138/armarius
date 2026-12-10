@@ -1,7 +1,7 @@
 """Rituals, Formulaic and Spontaneous casting, Fatigue and fast casting,
 against the books."""
 
-from ars_magica_manager.models import Character, Spell
+from ars_magica_manager.models import Character, KnownSpell, Spell
 from ars_magica_manager.rules import (
     casting,
     casting_virtues,
@@ -254,6 +254,84 @@ def _spontaneous(caster: Character, level: int, *, fatiguing: bool) -> table_cas
 def test_a_fatiguing_spontaneous_spell_costs_a_level() -> None:
     """DE p. 214."""
     assert _spontaneous(magus(), 5, fatiguing=True).fatigue == 1
+
+
+def _formulaic(
+    *,
+    calm: bool,
+    mastery: int = 0,
+    faces: tuple[int, ...],
+    realm: str = realms.HERMETIC,
+) -> table_cast.Cast:
+    """A level 5 Creo Ignem spell cast at the table on `faces`, in an aura
+    of 3 of `realm`."""
+    spell = Spell(id="s", name="Spell", technique="Creo", form="Ignem", level=5)
+    c = table_cast.formulaic(
+        magus(),
+        spell,
+        KnownSpell("s", mastery_score=mastery),
+        aura=3,
+        aura_realm=realm,
+        calm=calm,
+    )
+    return table_cast.cast(None, c, Dice(faces))
+
+
+#: A 1 then a 3: a simple die reads 1, a stress die rolls again and doubles
+#: to 6. A 0 then a 0: a simple die reads 10, a stress die with a botch die
+#: botches, and one with none reads 0.
+DIE_BY_SITUATION = [
+    Case("calm: a simple die", "DE p. 213", ({"calm": True}, (1, 3)), (False, 1)),
+    Case("calm: a 0 is a 10", "DE p. 213", ({"calm": True}, (0, 0)), (False, 10)),
+    Case(
+        "under pressure: a stress die",
+        "DE p. 213",
+        ({"calm": False}, (1, 3)),
+        (True, 6),
+    ),
+    Case(
+        "under pressure: it may botch",
+        "DE p. 213",
+        ({"calm": False, "realm": realms.INFERNAL}, (0, 0)),
+        (True, None),
+    ),
+    Case(
+        "mastered and calm: still a stress die",
+        "DE pp. 213, 225",
+        ({"calm": True, "mastery": 1}, (1, 3)),
+        (True, 6),
+    ),
+    Case(
+        "mastered and calm: no botch dice, even in a non-Magic aura",
+        "DE pp. 213, 225",
+        ({"calm": True, "mastery": 1, "realm": realms.INFERNAL}, (0, 0)),
+        (True, 0),
+    ),
+    Case(
+        "mastered under pressure: its botch dice",
+        "DE p. 225",
+        ({"calm": False, "mastery": 1, "realm": realms.INFERNAL}, (0, 0)),
+        (True, None),
+    ),
+]
+
+
+@table(DIE_BY_SITUATION)
+def test_the_die_a_formulaic_spell_rolls(case: Case) -> None:
+    terms, faces = case.inputs
+    done = _formulaic(faces=faces, **terms)
+    assert done.roll is not None and done.roll.die is not None
+    stress, value = case.expected
+    assert done.roll.die.stress is stress
+    assert (None if done.roll.die.botched else done.roll.die.value) == value
+
+
+def test_a_calm_spontaneous_spell_still_rolls_stress() -> None:
+    """DE p. 214: a fatiguing Spontaneous spell rolls a stress die, however
+    calm the magus."""
+    done = _spontaneous(magus(), 5, fatiguing=True)
+    assert done.roll is not None and done.roll.die is not None
+    assert done.roll.die.stress
 
 
 def test_a_spontaneous_spell_short_of_its_level_fails() -> None:
