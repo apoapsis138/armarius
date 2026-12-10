@@ -312,8 +312,7 @@ def test_show_everything_marks_a_virtue_the_grog_cant_take_with_why():
 
 
 def test_every_virtue_picker_offers_the_catalogs_filters():
-    saga, _, _ = _add_a_virtue()
-    magus = next(c for c in saga.characters if c.type == "magus")
+    saga, magus, _ = _add_a_virtue("magus")
     pickers = [
         virtue_forms.choose_virtue_flaw(saga, magus, "Flaw"),
         worksheet_forms.mythic_status(saga, magus),
@@ -332,11 +331,10 @@ def test_every_virtue_picker_offers_the_catalogs_filters():
 
 
 def test_mythic_status_shows_everything_with_why_each_is_not_offered():
-    saga, _, _ = _add_a_virtue()
+    saga, magus, _ = _add_a_virtue("magus")
     saga.books_in_play = [sourcebooks.CORE]
     saga.hidden_entries = {"virtues_flaws": ["vf_nephilim"]}
     catalog.use_saga(saga)
-    magus = next(c for c in saga.characters if c.type == "magus")
     step = worksheet_forms.mythic_status(saga, magus)
     offered = {c.value for c in step.choices()}
     assert "vf_faerie_doctor" in offered
@@ -353,8 +351,7 @@ def test_mythic_status_shows_everything_with_why_each_is_not_offered():
 def test_mythic_status_reads_the_status_virtues_once(monkeypatch):
     # Not once per catalog entry: that walk of the catalog per entry is a
     # pause on every click.
-    saga, _, _ = _add_a_virtue()
-    magus = next(c for c in saga.characters if c.type == "magus")
+    saga, magus, _ = _add_a_virtue("magus")
     calls = []
     every = worksheet_forms.cc.mythic_status_ids
 
@@ -368,8 +365,7 @@ def test_mythic_status_reads_the_status_virtues_once(monkeypatch):
 
 
 def test_add_house_virtue_shows_everything_with_why_each_is_not_offered():
-    saga, _, _ = _add_a_virtue()
-    magus = next(c for c in saga.characters if c.type == "magus")
+    saga, magus, _ = _add_a_virtue("magus")
     magus.hermetic.house = "house_flambeau"
     saga.hidden_entries = {"virtues_flaws": ["vf_puissant_art"]}
     catalog.use_saga(saga)
@@ -385,8 +381,7 @@ def test_add_house_virtue_shows_everything_with_why_each_is_not_offered():
 def test_a_house_virtue_keeps_its_real_tier():
     # "a free Minor Virtue" (ArM5 DE p. 272): free is what it costs at
     # creation, not its tier, so the list gives its catalog Tier.
-    saga, _, _ = _add_a_virtue()
-    magus = next(c for c in saga.characters if c.type == "magus")
+    saga, magus, _ = _add_a_virtue("magus")
     magus.hermetic.house = "house_flambeau"
     step = worksheet_forms.add_house_virtue(saga, magus)
     assert isinstance(step, Choose)
@@ -407,8 +402,7 @@ def test_a_house_virtue_keeps_its_real_tier():
 
 
 def test_a_facet_of_one_value_is_hidden_as_it_narrows_nothing():
-    saga, _, _ = _add_a_virtue()
-    magus = next(c for c in saga.characters if c.type == "magus")
+    saga, magus, _ = _add_a_virtue("magus")
     add = virtue_forms.virtue_flaw_ops(saga, magus, "Virtue").add
     assert add is not None
     step = add()
