@@ -149,6 +149,76 @@ def test_peasant_land_spread_and_worth():
     assert manors.spread({"name": "Empty"}) is None
 
 
+def _inspected(manor: manors.Manor) -> str:
+    saga = _saga()
+    lord = _lord(saga)
+    lord.details["manor_list"] = [manor]
+    return manors.manor_info(saga, lord, 0)
+
+
+def test_families_needing_more_than_the_villein_and_rented_land_are_a_problem():
+    # LoM p. 72: a virgate is 24 acres at least, a bovate half that.
+    info = _inspected(
+        {"name": "Neuenrod", "villeins": 220, "virgates": 8, "bovates": 12}
+    )
+    assert (
+        "✘ Its families need at least 336 acres (8 virgates of 24, 12 bovates "
+        "of 12), more than its 220 of villein and rented land (LoM pp. 72, 75)."
+    ) in info
+
+
+def test_hides_and_rented_land_count_and_cottars_ask_for_none():
+    info = _inspected(
+        {
+            "name": "Montbrun",
+            "villeins": 250,
+            "rented": 70,
+            "hides": 1,
+            "virgates": 10,
+            "bovates": 15,
+            "cottars": 99,
+        }
+    )
+    assert (
+        "at least 540 acres (1 hide of 120, 10 virgates of 24, 15 bovates of 12), "
+        "more than its 320 of villein and rented land"
+    ) in info
+
+
+@pytest.mark.parametrize(
+    "manor",
+    [
+        # Just enough.
+        {"name": "M", "villeins": 300, "rented": 36, "virgates": 8, "bovates": 12},
+        # Neither land entered: nothing to check against.
+        {"name": "M", "demesne": 200, "virgates": 8},
+        # No families, or cottars alone.
+        {"name": "M", "villeins": 0},
+        {"name": "M", "villeins": 0, "cottars": 40},
+    ],
+)
+def test_families_that_fit_raise_no_problem(manor: manors.Manor):
+    assert "families need" not in _inspected(manor)
+
+
+@pytest.mark.parametrize(
+    "change", [{"villeins": 336}, {"virgates": 3}], ids=["land", "families"]
+)
+def test_the_land_problem_clears_when_the_manor_is_edited(change: dict[str, int]):
+    saga = _saga()
+    lord = _lord(saga)
+    lord.details["manor_list"] = [
+        {"name": "M", "villeins": 220, "virgates": 8, "bovates": 12}
+    ]
+    assert "families need" in manors.manor_info(saga, lord, 0)
+    edit = manors.manor_ops(saga, lord).edit
+    assert edit is not None
+    form = _form(edit(0))
+    values = {f.key: f.value for f in form.fields()}
+    form.apply(values | change)
+    assert "families need" not in manors.manor_info(saga, lord, 0)
+
+
 def test_the_demesne_flock_by_its_land_is_two_thirds_of_the_sheep():
     assert manors.flock({"name": "M"}) == 600
     assert manors.flock({"name": "M", "terrain": "Marsh"}) == 1000

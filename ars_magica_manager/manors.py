@@ -67,7 +67,7 @@ from .armies import title
 from .commands import Command, Form, Refuse, SectionOps, notes
 from .form_spec import DialogField, pairs
 from .grids import Grid
-from .markup import BULLET, escape
+from .markup import BULLET, escape, problem
 from .models import (
     Character,
     Covenant,
@@ -102,6 +102,14 @@ ACRES_SPREAD = 1 / 3
 #: What a hide and a virgater family are worth to the lord a year (p. 72).
 HIDE_INCOME = 4
 VIRGATE_INCOME = 1
+
+#: The least land each family's holding is, in acres (p. 72). Cottars have
+#: "ten acres or less", so they ask for none.
+HOLDING_ACRES: tuple[tuple[str, str, int], ...] = (
+    ("hides", "hide", 120),
+    ("virgates", "virgate", 24),
+    ("bovates", "bovate", 12),
+)
 
 #: The usual spread of peasant families: virgaters, bovaters, cottars (p. 72).
 SPREAD = (20, 30, 50)
@@ -231,6 +239,32 @@ def peasant_worth(manor: Manor) -> int:
     """What its hides and virgaters are worth to the lord a year (p. 72)."""
     return _n(manor.get("hides")) * HIDE_INCOME + _n(manor.get("virgates")) * (
         VIRGATE_INCOME
+    )
+
+
+def land_shortfall(manor: Manor) -> str | None:
+    """What is wrong when the families' holdings, at their smallest (p. 72),
+    come to more than the villein and rented land (p. 75); None when they
+    fit, or when neither land is entered."""
+    held = [manor.get(k) for k in ("villeins", "rented")]
+    if not any(isinstance(v, int) for v in held):
+        return None
+    holdings = [
+        (count, word, acres)
+        for key, word, acres in HOLDING_ACRES
+        if (count := _n(manor.get(key)))
+    ]
+    needed = sum(count * acres for count, _w, acres in holdings)
+    given = sum(_n(v) for v in held)
+    if needed <= given:
+        return None
+    each = ", ".join(
+        f"{count:,} {word}{'' if count == 1 else 's'} of {acres}"
+        for count, word, acres in holdings
+    )
+    return (
+        f"Its families need at least {needed:,} acres ({each}), more than its "
+        f"{given:,} of villein and rented land ({LOM} pp. 72, 75)."
     )
 
 
@@ -385,6 +419,9 @@ def manor_info(_saga: Saga, holder: Neighbour, row: int) -> str:
                 "virgate)[/]"
             )
         lines.append(land)
+    short = land_shortfall(m)
+    if short:
+        lines.append(problem(short))
     terrain = m.get("terrain") or "Open"
     usual = (
         ""
