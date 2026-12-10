@@ -16,6 +16,7 @@ the Table to carry out (Remote Proxy), as the Message composer's does."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 from .. import (
@@ -407,9 +408,11 @@ def copy_form(shown: shows.Shown) -> Form:
         words = f"A picture: {escape(shown.title)}. Open it on the desktop to see it."
     elif shown.written:
         words = handouts.copy_markup(shown.stationery, shown.text, len(shown.pictures))
+        # A reader's copy: a picture that can't be drawn says only that.
         reading = handout_layout.reading(
             shown.title, shown.stationery, shown.text, shown.pictures
         )
+        reading = replace(reading, waiting=shown.coming)
     else:
         words = escape(shown.text)
     return Form(

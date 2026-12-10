@@ -447,8 +447,18 @@ def reading(saga: Saga, handout: Handout, title: str, help_id: str) -> Form:
         followed = values.get(FOLLOW)
         return Go(followed) if followed is not None else None
 
-    # At a Remote seat the pictures are the host's, as for a Show.
+    # At a Remote seat the pictures are the host's, as for a Show. Whoever
+    # may change it is told why a picture can't be drawn and what to do.
     read = handouts.preview_reading(saga, handout, show_forms.picture_reader())
+    coming = show_forms.picture_coming()
+    read = replace(
+        read,
+        author=handout_access.may_edit(viewing.current(), handout),
+        waiting=any(
+            data is None and coming(p.folder, p.name)
+            for p, data in zip(handout.pictures, read.pictures, strict=True)
+        ),
+    )
     copy = shows.Shown(
         handout.title,
         handout.text,
@@ -462,7 +472,7 @@ def reading(saga: Saga, handout: Handout, title: str, help_id: str) -> Form:
         save_label="Close",
         help_id=help_id,
         reading=read,
-        printed=lambda: print_handouts.document(copy),
+        printed=lambda: print_handouts.document(copy, author=read.author),
     )
 
 

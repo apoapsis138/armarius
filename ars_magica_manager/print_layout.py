@@ -427,12 +427,15 @@ class Document:
     """A record's printed sheet: its name (the running head), the line the
     foot of each page repeats, and its blocks in order. A written Handout
     names the Stationery its pages are drawn on (handout_layout.STATIONERY;
-    "" for the printed sheet's own frame)."""
+    "" for the printed sheet's own frame). A picture that can't be drawn
+    says why and what to do for its `author`, who may change what it was
+    printed from; only that it can't be shown for anyone else."""
 
     title: str
     subtitle: str
     blocks: list[Block] = field(default_factory=list)
     stationery: str = ""
+    author: bool = False
 
 
 # ---------------------------------------------------------------- pagination

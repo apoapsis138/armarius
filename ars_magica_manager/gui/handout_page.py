@@ -26,6 +26,7 @@ from PySide6.QtGui import (
     QColor,
     QFont,
     QFontMetricsF,
+    QImage,
     QLinearGradient,
     QPainter,
     QPainterPath,
@@ -45,11 +46,14 @@ from PySide6.QtWidgets import (
 from .. import handout_layout as layout
 from .. import handout_markup as hm
 from ..handout_layout import Laid, Placed, Preview, Stationery
+from ..markup import PROBLEM_GLYPH
 from ..models import PAGE, PROCLAMATION, SEALED_LETTER, VELLUM
+from ..print_layout import Picture
 from ..references import Ref
 from ..style import fonts
 from ..style.palettes import DRAWN, PIGMENTS
 from .markup_html import to_html
+from .pictures import PictureProblem, load_picture
 from .style.gilding import gilt_frame, gilt_word
 from .style.illumination import IlluminatedInitial
 from .style.ornaments import Headpiece, ShortRule, corner_flourishes
@@ -257,15 +261,64 @@ class Banner(QWidget):
         painter.end()
 
 
-class _Placeholder(QLabel):
-    """Where a picture this computer hasn't got would be: a ruled box
-    naming it."""
+def placeholder_lines(
+    block: Placed | Picture, problem: PictureProblem | None, author: bool
+) -> list[str]:
+    """What a placed picture's box says (plain text): the picture named,
+    then, when `problem` says why it can't be drawn, ✘ and why (cant_draw:
+    the repair too for its `author`). The window and the printed page say
+    the same."""
+    number = block.picture if isinstance(block, Placed) else block.number
+    named = f"Picture {number}: " if number else ""
+    lines = [f"{named}{block.caption}"]
+    if problem is not None:
+        why, *repair = layout.cant_draw(problem.brief, problem.repair, author)
+        lines += [f"{PROBLEM_GLYPH} {why}", *repair]
+    return lines
 
-    def __init__(self, block: Placed) -> None:
-        super().__init__(f"Picture {block.picture}: {block.caption}")
+
+#: The repair line's size beside the box's own, in points.
+REPAIR_SMALLER = 1.5
+
+
+def placeholder_html(lines: Sequence[str], p: Palette, size: float) -> str:
+    """A placeholder's lines (placeholder_lines) as rich text in `p`'s
+    label colour, its font `size` points: the name, the reason led by its
+    ✘ in the error colour, and the repair a little smaller."""
+    shown = [html.escape(lines[0])]
+    if len(lines) > 1:
+        mark, _, why = lines[1].partition(" ")
+        shown.append(
+            f'<span style="color:{p["text-error"]}; font-style:normal; '
+            f"font-family:'{fonts.SYMBOL}', '{fonts.SERIF}'\">{html.escape(mark)}</span> "
+            f"{html.escape(why)}"
+        )
+    small = size - REPAIR_SMALLER
+    shown += [
+        f'<span style="font-size:{small:g}pt">{html.escape(r)}</span>'
+        for r in lines[2:]
+    ]
+    return f'<div style="color:{p["label"]}">{"<br>".join(shown)}</div>'
+
+
+class _Placeholder(QLabel):
+    """Where a picture that isn't drawn would be: a ruled box naming it,
+    and why it can't be drawn when that is known (placeholder_lines), its
+    ✘ in the error colour. Its size is the same either way, so the page
+    doesn't move."""
+
+    SIZE = 11.5
+
+    def __init__(
+        self, block: Placed, problem: PictureProblem | None = None, author: bool = False
+    ) -> None:
+        #: What it says (plain text), line by line.
+        self.lines = placeholder_lines(block, problem, author)
+        super().__init__(placeholder_html(self.lines, INK, self.SIZE))
+        self.setTextFormat(Qt.TextFormat.RichText)
         self.setObjectName("handout-placeholder")
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.setFont(serif(11.5, italic=True))
+        self.setFont(serif(self.SIZE, italic=True))
         self.setMinimumHeight(90)
         self.setWordWrap(True)
         self.setStyleSheet(
@@ -276,24 +329,33 @@ class _Placeholder(QLabel):
         )
 
 
+#: A placed picture as the page is given it: drawn, why it can't be, or
+#: None for one not to hand yet (a plain box naming it).
+Shown = QPixmap | PictureProblem | None
+
+
 class HandoutPage(QWidget):
     """A laid-out Handout on its Stationery: the page painted, the title
     and blocks set on it as its Stationery says. `pictures` are its
-    pictures by number less one (None for one this computer hasn't got,
-    drawn as a placeholder naming it). Given `follow`, the records a block
-    names (Placed.links) are links it opens."""
+    pictures by number less one (Shown: a PictureProblem or None is drawn
+    as a placeholder naming it, the problem's reason in it worded for its
+    `author` or a reader). Given `follow`, the records a block names
+    (Placed.links) are links it opens."""
 
     def __init__(
         self,
         laid: Laid,
-        pictures: Sequence[QPixmap | None] = (),
+        pictures: Sequence[Shown] = (),
         follow: Callable[[Ref], None] | None = None,
+        *,
+        author: bool = False,
     ) -> None:
         super().__init__()
         self.setObjectName("handout-page")
         self.laid = laid
         self.pictures = list(pictures)
         self.follow = follow
+        self.author = author
         sheet = laid.stationery
         self.setFixedWidth(PAGE_WIDTH)
         side = round(PAGE_WIDTH * sheet.margin)
@@ -392,6 +454,8 @@ class HandoutPage(QWidget):
             if block.picture <= len(self.pictures)
             else None
         )
+        if isinstance(found, PictureProblem):
+            return _Placeholder(block, found, self.author)
         if found is None or found.isNull():
             return _Placeholder(block)
         if found.width() > self.measure or found.height() > PICTURE_TALLEST:
@@ -562,13 +626,23 @@ def _seal(painter: QPainter, centre: QPointF, hanging: bool) -> None:
     )
 
 
-def preview_pictures(preview: Preview) -> list[QPixmap | None]:
+def loaded(data: bytes | None) -> QPixmap | PictureProblem:
+    """A placed picture's bytes drawn, or why they can't be (load_picture:
+    None is a file that can't be found)."""
+    found = load_picture(data)
+    return QPixmap.fromImage(found) if isinstance(found, QImage) else found
+
+
+def preview_pictures(preview: Preview) -> list[Shown]:
     """A Preview's pictures, read from this computer's files by number
-    less one (None for one that isn't there, or isn't a picture)."""
-    found: list[QPixmap | None] = []
+    less one through the picture loader: each drawn, or why it can't be."""
+    found: list[Shown] = []
     for file in preview.files:
-        picture = QPixmap(str(file)) if file is not None else None
-        found.append(picture if picture is not None and not picture.isNull() else None)
+        try:
+            data = file.read_bytes() if file is not None else None
+        except OSError:
+            data = None
+        found.append(loaded(data))
     return found
 
 
@@ -587,10 +661,11 @@ class HandoutWindow(Window):
         self,
         laid: Laid,
         p: Palette,
-        pictures: Sequence[QPixmap | None] = (),
+        pictures: Sequence[Shown] = (),
         parent: QWidget | None = None,
         *,
         follows: bool = False,
+        author: bool = False,
     ) -> None:
         # Both parts are plain text already.
         title = f"{laid.title} ({laid.stationery.label})"
@@ -600,7 +675,9 @@ class HandoutWindow(Window):
         #: The record whose link was followed, or None.
         self.followed: Ref | None = None
         #: The HandoutPage (Window's `page` is the frame's paper round it).
-        self.handout = HandoutPage(laid, pictures, self._follow if follows else None)
+        self.handout = HandoutPage(
+            laid, pictures, self._follow if follows else None, author=author
+        )
         area = QScrollArea()
         area.setWidget(self.handout)
         area.setAlignment(Qt.AlignmentFlag.AlignHCenter)
@@ -626,6 +703,9 @@ class HandoutWindow(Window):
 def preview_window(
     preview: Preview, p: Palette, parent: QWidget | None = None
 ) -> HandoutWindow:
-    """The window a storyguide's Preview opens: the Handout as it stands,
-    its pictures from this computer's files."""
-    return HandoutWindow(preview.laid, p, preview_pictures(preview), parent)
+    """The window a Handout form's Preview opens: the Handout as it stands,
+    its pictures from this computer's files, told as to its author (the
+    form is open to change it)."""
+    return HandoutWindow(
+        preview.laid, p, preview_pictures(preview), parent, author=True
+    )

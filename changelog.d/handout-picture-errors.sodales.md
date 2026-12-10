@@ -1,0 +1,1 @@
+**A written Handout's picture says why it can't be drawn.** Its Preview and PDF tell the Handout's author why (missing, too large, damaged or unsupported) and what to do; a player's copy says only that the picture can't be shown, in a box the same size.

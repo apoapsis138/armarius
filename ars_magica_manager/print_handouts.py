@@ -236,6 +236,9 @@ LAYOUTS: dict[str, Callable[[Shown], Document]] = {
 }
 
 
-def document(shown: Shown) -> Document:
-    """The printed pages of the Handout whose copy is `shown`."""
-    return LAYOUTS[kind_of(shown)](shown)
+def document(shown: Shown, *, author: bool = False) -> Document:
+    """The printed pages of the Handout whose copy is `shown`, for its
+    `author` (who may change it) or a reader (Document.author)."""
+    found = LAYOUTS[kind_of(shown)](shown)
+    found.author = author
+    return found

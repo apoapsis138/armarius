@@ -227,6 +227,21 @@ class Preview:
         return self.files[number - 1] if 0 < number <= len(self.files) else None
 
 
+#: What a placed picture that can't be drawn tells a reader who can't
+#: change the Handout.
+CANT_SHOW = "This picture can't be shown."
+
+
+def cant_draw(brief: str, repair: str, author: bool) -> tuple[str, ...]:
+    """The lines (plain text) under a placed picture's caption when it
+    can't be drawn: why (`brief`, a clause) and `repair` for its `author`,
+    who may change the Handout; only that it can't be shown for a reader,
+    with nothing they could act on and no file named."""
+    if not author:
+        return (CANT_SHOW,)
+    return (f"It can't be drawn: {brief}.", repair)
+
+
 #: What a shown copy's placed picture is captioned: the copy names no
 #: file and no record, so nothing the players don't know reaches them.
 COPY_CAPTION = "shown with it"
@@ -243,6 +258,13 @@ class Reading:
     pictures: tuple[bytes | None, ...] = ()
     #: The help page its reading window opens on F1 ("": the Handouts').
     help_id: str = ""
+    #: Whether its reader may change the Handout: a picture that can't be
+    #: drawn tells them why and what to do (cant_draw).
+    author: bool = False
+    #: Whether a picture not to hand is still on its way from a Remote
+    #: seat's host: drawn as a plain box until it comes, not as one that
+    #: can't be drawn.
+    waiting: bool = False
 
 
 def reading(

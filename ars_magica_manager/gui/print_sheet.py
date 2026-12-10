@@ -52,7 +52,7 @@ from .. import artwork
 from .. import print_layout as pl
 from ..pdf_outline import add_outline
 from ..style.palettes import CARD_OPACITY, in_brightness
-from . import marks, pictures
+from . import handout_page, marks, pictures
 from .markup_html import to_html
 from .style import liveries
 from .style.illumination import IlluminatedInitial
@@ -192,7 +192,7 @@ class Sheet:
         self.page_count = 0
         #: Each picture's pixmap by its bytes, read once while this sheet
         #: is drawn (None for bytes that aren't a picture).
-        self._pictures: dict[bytes, QPixmap | None] = {}
+        self._pictures: dict[bytes, QPixmap | pictures.PictureProblem] = {}
         self.painter: QPainter | None = None
         self.ink = QColor(self.p["foreground"])
         self.red = QColor(self.p["heading"])
@@ -985,6 +985,8 @@ class Sheet:
     PICTURE_TALLEST, UNDER_TITLE = 260.0, 90.0
     #: A picture not to hand: a ruled box this tall naming it.
     PLACEHOLDER = 54.0
+    #: Its words' size, in points.
+    PLACEHOLDER_SIZE = 10.5
 
     def _passage_doc(self, block: pl.Passage, width: float) -> QTextDocument:
         """A written Handout's passage as one paragraph `width` wide: its
@@ -1056,16 +1058,38 @@ class Sheet:
         doc.drawContents(self.qp, QRectF(0, skip, w, tall))
         self.qp.restore()
 
-    def _loaded(self, data: bytes | None) -> QPixmap | None:
-        """A picture's bytes as a pixmap, once a sheet; None for none, or
-        bytes that aren't a picture."""
+    def _loaded(self, data: bytes | None) -> QPixmap | pictures.PictureProblem:
+        """A picture's bytes drawn, once a sheet, or why they can't be (the
+        picture loader: None is a file that can't be found)."""
         if data is None:
-            return None
+            return pictures.MISSING
         if data not in self._pictures:
-            found = QPixmap()
-            drawn = found.loadFromData(data) and not found.isNull()
-            self._pictures[data] = found if drawn else None
+            self._pictures[data] = handout_page.loaded(data)
         return self._pictures[data]
+
+    def _placeholder_words(self, box: QRectF, lines: list[str]) -> None:
+        """A picture's box's words (placeholder_lines), centred in it, its
+        ✘ in the error colour as on screen."""
+        doc = QTextDocument()
+        doc.documentLayout().setPaintDevice(self.writer)
+        doc.setDocumentMargin(0)
+        doc.setDefaultFont(_font(self.PLACEHOLDER_SIZE, italic=True))
+        doc.setDefaultTextOption(QTextOption(Align.AlignCenter))
+        doc.setHtml(handout_page.placeholder_html(lines, self.p, self.PLACEHOLDER_SIZE))
+        doc.setTextWidth(box.width())
+        top = box.top() + max(0.0, (box.height() - doc.size().height()) / 2)
+        self.qp.save()
+        self.qp.translate(box.left(), top)
+        doc.drawContents(self.qp)
+        self.qp.restore()
+
+    def placeholder_lines(self, block: pl.Picture) -> list[str]:
+        """What a picture's box says when it can't be drawn: as on screen
+        (handout_page.placeholder_lines), worded for the Document's
+        author or a reader."""
+        found = self._loaded(block.data)
+        problem = found if isinstance(found, pictures.PictureProblem) else None
+        return handout_page.placeholder_lines(block, problem, self.doc.author)
 
     def _flourish(self, block: pl.Flourish, x: float, y: float, w: float) -> None:
         del block
@@ -1079,7 +1103,7 @@ class Sheet:
         smaller to fit the column and its height; None when it can't be
         drawn."""
         found = self._loaded(block.data)
-        if found is None:
+        if not isinstance(found, QPixmap):
             return None
         tallest = self.height - self.UNDER_TITLE if block.page else self.PICTURE_TALLEST
         scale = min(1.0, width / found.width(), tallest / found.height())
@@ -1092,17 +1116,11 @@ class Sheet:
     def _placed_picture(self, block: pl.Picture, x: float, y: float, w: float) -> None:
         size = self._picture_size(block, w)
         found = self._loaded(block.data)
-        if size is None or found is None:
+        if size is None or not isinstance(found, QPixmap):
+            box = QRectF(x, y, w, self.PLACEHOLDER)
             self.qp.setPen(QPen(self.rule, 0.8, Qt.PenStyle.DashLine))
-            self.qp.drawRect(QRectF(x, y, w, self.PLACEHOLDER))
-            named = f"Picture {block.number}: " if block.number else ""
-            self.text(
-                QRectF(x, y, w, self.PLACEHOLDER),
-                f"{named}{block.caption}",
-                _font(10.5, italic=True),
-                self.label,
-                Align.AlignCenter,
-            )
+            self.qp.drawRect(box)
+            self._placeholder_words(box, self.placeholder_lines(block))
             return
         where = QRectF(x + (w - size.width()) / 2, y, size.width(), size.height())
         self.qp.drawPixmap(where, found, QRectF(found.rect()))
