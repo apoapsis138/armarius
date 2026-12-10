@@ -15,8 +15,12 @@ from ars_magica_manager.models import (
     ArtScore,
     Character,
     Characteristics,
+    Covenant,
+    Laboratory,
+    Saga,
     VirtueFlawInstance,
 )
+from ars_magica_manager.models.common import AuraRealm
 from ars_magica_manager.rules import casting
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
@@ -56,17 +60,24 @@ def magus(
     arts: dict[str, int] | None = None,
     stamina: int = 2,
     quickness: int = 0,
+    intelligence: int = 0,
+    perception: int = 0,
     abilities: dict[str, int] | None = None,
     **kw: Any,
 ) -> Character:
     """A magus with these Arts (BASE_ARTS by default), Abilities (by
     score) and Virtues and Flaws (an id alone takes no parameters)."""
+    kw.setdefault("id", "m")
+    kw.setdefault("name", "Magus")
     return Character(
-        id="m",
-        name="Magus",
         type="magus",
         covenant_id="c",
-        characteristics=Characteristics(stamina=stamina, quickness=quickness),
+        characteristics=Characteristics(
+            stamina=stamina,
+            quickness=quickness,
+            intelligence=intelligence,
+            perception=perception,
+        ),
         arts={
             name: ArtScore(xp=art_xp(score))
             for name, score in (BASE_ARTS if arts is None else arts).items()
@@ -80,6 +91,31 @@ def magus(
         ],
         **kw,
     )
+
+
+def in_a_lab(
+    worker: Character,
+    *others: Character,
+    aura: int = 0,
+    realm: AuraRealm = "Magic",
+    **lab: Any,
+) -> tuple[Saga, Laboratory]:
+    """A saga with `worker` (and `others`) at a covenant of this aura, and
+    `worker`'s laboratory there with these Laboratory fields."""
+    laboratory = Laboratory(
+        id="l", covenant_id="c", name="Lab", owner_id=worker.id, **lab
+    )
+    worker.assigned_lab_id = laboratory.id
+    saga = Saga(
+        id="s",
+        name="S",
+        covenants=[
+            Covenant(id="c", saga_id="s", name="C", aura=aura, aura_realm=realm)
+        ],
+        characters=[worker, *others],
+        laboratories=[laboratory],
+    )
+    return saga, laboratory
 
 
 def creo_ignem(caster: Character, **terms: Any) -> int:
