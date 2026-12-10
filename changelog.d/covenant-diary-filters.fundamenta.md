@@ -1,0 +1,1 @@
+**Filter the covenant's Diary.** The covenant's Diary now has the same filter bar as a character's and a laboratory's: search the entries, pick a Category, a Season or a span of years, newest first. Edit, Delete, Take Up the Tale and Open the Story act on the entry clicked, the filters stay as you left them, and every Diary now shares one filter bar, so they all work alike.

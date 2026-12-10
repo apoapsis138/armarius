@@ -150,6 +150,7 @@ from ..sheets import laboratory as labs_sheet
 from ..tables import Table
 from . import marks, motion, pictures
 from .church import ledger as church_ledger
+from .diary_list import diary_list
 from .direct_edits import fatigue_ladder, wound_track
 from .editing import (
     Chooser,
@@ -209,7 +210,6 @@ from .widgets import (
     changing_button,
     chapter_title,
     choose_key,
-    clear_layout,
     edit_button,
     offer_rows,
     pill,
@@ -2252,43 +2252,32 @@ class CharacterSheet(QWidget):
         entries = Chooser()
         # The entries the bar lets through, by their place in the Diary.
         shown: list[int] = []
-        holder = QVBoxLayout()
-        holder.setContentsMargins(0, 0, 0, 0)
-        box = QWidget()
-        box.setLayout(holder)
 
         def show_entry(row: int) -> None:
             entries.choose(row)
             self.inspect("Diary", "", labs.diary_info_text(diary, shown[row]))
 
-        def show(passing: list[Choice], said: str) -> None:
-            listed_now = [entry.value for entry in passing]
+        def draw(listed_now: list[int]) -> QWidget:
             if entries.index is not None and shown[entries.index] not in listed_now:
                 # The entry inspected is filtered out: let go of it.
                 self.inspect("Diary", "", labs.diary_info_text(diary, None))
             shown[:] = listed_now
             entries.choose(None)
-            clear_layout(holder)
-            holder.addWidget(
-                table_view(
-                    labs.diary_table([diary[index] for index in shown]),
-                    p,
-                    show_entry,
-                )
-                if shown
-                else text(said, p["dim"], serif(VALUE, italic=True))
-                if diary
-                else empty_line(
-                    self._table()[section_verbs.DIARY_SECTION],
-                    p,
-                    otherwise="None recorded.",
-                )
+            return table_view(
+                labs.diary_table([diary[index] for index in shown]), p, show_entry
             )
 
-        listed = pls.diary_entries(diary)
-        bar = page_list_bar(pls.CHARACTER_DIARY, lambda: listed, p, show)
-        # Over an empty Diary, the bar would filter nothing.
-        bar.setVisible(bool(diary))
+        bar, box = diary_list(
+            pls.CHARACTER_DIARY,
+            pls.diary_entries(diary),
+            p,
+            draw,
+            lambda: empty_line(
+                self._table()[section_verbs.DIARY_SECTION],
+                p,
+                otherwise="None recorded.",
+            ),
+        )
         self.diary_bar = bar
 
         # A player's Handouts, from any character they play (VTT preview).

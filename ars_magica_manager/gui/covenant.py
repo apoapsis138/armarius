@@ -57,6 +57,7 @@ from .. import covenant_diary as cov_diary
 from .. import covenfolk_ledger as ledger
 from .. import inhabitants as inh
 from .. import library_holding as lh
+from .. import page_lists as pls
 from .. import possessions as pos
 from .. import saga_overview as ov
 from ..actions import NodeKind
@@ -112,6 +113,7 @@ from .character_sheet import (
     trait_section,
 )
 from .charter import charter_section, clauses_section
+from .diary_list import diary_list
 from .editing import (
     Chooser,
     RowVerb,
@@ -1566,50 +1568,37 @@ class CovenantPage(QWidget):
         )
 
     def _diary(self, covenant: Covenant) -> QWidget:
+        """The covenant's Diary as cards, newest first, under the filter
+        bar (page_lists.COVENANT_DIARY: Category, years, Season), which
+        comes back as last chosen; Add, Edit, Delete, Take Up the Tale and
+        Open the Story for the card clicked among those shown."""
         p = self.p
         chooser = Chooser()
         ops = self._table(covenant)[section_verbs.COVENANT_DIARY_SECTION]
-        cards: list[ClickableCard] = []
-        entries = cvs.diary_cards(covenant.diary)
-        for entry in entries:
-            card = ClickableCard(p, pad=10)
-            top = QHBoxLayout()
-            top.addWidget(text(entry.when, p["label"], serif(HINT, italic=True)), 1)
-            if entry.status:
-                top.addWidget(
-                    badge(
-                        entry.status,
-                        p["text-warning"] if entry.status == "Open" else p["dim"],
-                        p,
-                    )
-                )
-            card.column.addLayout(top)
-            card.column.addWidget(
-                text(
-                    entry.name or "—",
-                    p["foreground"],
-                    serif(HEADING, bold=True),
-                    wrap=True,
-                )
-            )
-            details = "  ·  ".join(
-                part for part in (entry.category, entry.amounts) if part
-            )
-            if details:
-                card.column.addWidget(text(details, p["label"], wrap=True))
-            card.clicked = lambda index=entry.index, name=entry.name: self.inspect(
-                name, "Diary", cov_diary.info_text(covenant, index, self.saga)
-            )
-            cards.append(card)
-        choose_cards(cards, chooser, rows=[entry.index for entry in entries])
+        # The cards the viewer may read, by their place in the Diary.
+        drawn = {entry.index: entry for entry in cvs.diary_cards(covenant.diary)}
+
+        def draw(rows: list[int]) -> QWidget:
+            cards = [self._diary_card(covenant, drawn[row]) for row in rows]
+            chooser.choose(None)
+            choose_cards(cards, chooser, rows=rows)
+            return card_grid(cards, 2)
+
+        bar, box = diary_list(
+            pls.COVENANT_DIARY,
+            pls.covenant_diary_entries(covenant.diary),
+            p,
+            draw,
+            lambda: empty_line(ops, p, otherwise="Nothing written yet."),
+        )
+        self.covenant_diary_bar = bar
         return scrolling_page(
             p,
             section(
-                f"Diary ({len(cards)})",
+                f"Diary ({len(drawn)})",
                 p,
-                card_grid(cards, 2)
-                if cards
-                else empty_line(ops, p, otherwise="Nothing written yet."),
+                bar,
+                box,
                 buttons=verb_buttons(
                     ops,
                     chooser,
@@ -1640,6 +1629,38 @@ class CovenantPage(QWidget):
                 ),
             ),
         )
+
+    def _diary_card(self, covenant: Covenant, entry: cvs.DiaryCard) -> ClickableCard:
+        """A Diary line's card: when, a Story Event's status, its name, and
+        its Category and amounts; clicked, the Inspector shows it."""
+        p = self.p
+        card = ClickableCard(p, pad=10)
+        top = QHBoxLayout()
+        top.addWidget(text(entry.when, p["label"], serif(HINT, italic=True)), 1)
+        if entry.status:
+            top.addWidget(
+                badge(
+                    entry.status,
+                    p["text-warning"] if entry.status == "Open" else p["dim"],
+                    p,
+                )
+            )
+        card.column.addLayout(top)
+        card.column.addWidget(
+            text(
+                entry.name or "—",
+                p["foreground"],
+                serif(HEADING, bold=True),
+                wrap=True,
+            )
+        )
+        details = "  ·  ".join(part for part in (entry.category, entry.amounts) if part)
+        if details:
+            card.column.addWidget(text(details, p["label"], wrap=True))
+        card.clicked = lambda index=entry.index, name=entry.name: self.inspect(
+            name, "Diary", cov_diary.info_text(covenant, index, self.saga)
+        )
+        return card
 
     def _build(self, covenant: Covenant) -> QWidget:
         p, saga = self.p, self.saga

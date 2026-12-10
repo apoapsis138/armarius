@@ -67,6 +67,7 @@ from .character_sheet import (
     side_by_side,
     trait_section,
 )
+from .diary_list import diary_list
 from .editing import (
     Chooser,
     Run,
@@ -849,10 +850,6 @@ class LaboratoryPage(QWidget):
         diary = Chooser()
         # The entries the bar lets through, by their place in the Diary.
         shown: list[int] = []
-        holder = QVBoxLayout()
-        holder.setContentsMargins(0, 0, 0, 0)
-        box = QWidget()
-        box.setLayout(holder)
 
         def card(index: int) -> ClickableCard:
             entry = lab.diary[index]
@@ -871,8 +868,7 @@ class LaboratoryPage(QWidget):
             )
             return made
 
-        def show(passing: list[Choice], said: str) -> None:
-            listed_now = [entry.value for entry in passing]
+        def draw(listed_now: list[int]) -> QWidget:
             if diary.index is not None and shown[diary.index] not in listed_now:
                 # The entry inspected is filtered out: let go of it.
                 self.inspect("Diary", "", labs.diary_info_text(lab.diary, None))
@@ -881,19 +877,15 @@ class LaboratoryPage(QWidget):
             rows = list(reversed(range(len(shown))))
             cards = [card(shown[row]) for row in rows]
             choose_cards(cards, diary, rows=rows)
-            clear_layout(holder)
-            holder.addWidget(
-                card_grid(cards, 2)
-                if cards
-                else text(said, p["dim"], serif(VALUE, italic=True))
-                if lab.diary
-                else empty_line(ops, p, otherwise="Nothing written yet.")
-            )
+            return card_grid(cards, 2)
 
-        listed = pls.diary_entries(lab.diary)
-        bar = page_list_bar(pls.LAB_DIARY, lambda: listed, p, show)
-        # Over an empty Diary, the bar would filter nothing.
-        bar.setVisible(bool(lab.diary))
+        bar, box = diary_list(
+            pls.LAB_DIARY,
+            pls.diary_entries(lab.diary),
+            p,
+            draw,
+            lambda: empty_line(ops, p, otherwise="Nothing written yet."),
+        )
         self.lab_diary_bar = bar
         return section(
             f"Diary ({len(lab.diary)})",
