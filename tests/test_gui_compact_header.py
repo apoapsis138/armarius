@@ -337,9 +337,9 @@ def _tallest_rail(app, height: int) -> Codex:
 
 
 def test_the_tallest_rail_shows_every_chapter_above_the_season_card(app):
-    """From 940 high up, every chapter shows without scrolling, with The
-    Troupe's row under them."""
-    codex = _tallest_rail(app, 940)
+    """From 980 high up, every chapter shows without scrolling, with The
+    Troupe's row under them (Linux's fonts need more room than Windows')."""
+    codex = _tallest_rail(app, 980)
     assert _rail_rows_shown(codex.rail) == codex.chapters()
 
 
