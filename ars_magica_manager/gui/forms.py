@@ -1747,7 +1747,9 @@ def _fit_heading(heading: QLabel, room: int) -> None:
     pleasing line, which another system's fonts can set wider than the
     room); and a word (or an unwrapped line) wider than the room steps the
     heading's size down until the label's own least width fits, so nothing
-    is cut off. Measured by the label, not the font, since it rounds up."""
+    is cut off. Measured by the label, not the font, since it rounds up.
+    A wrapped heading is then kept as tall as its lines at the room's
+    width: its one-line hint would cut the second line off."""
     heading.setSizePolicy(
         QSizePolicy.Policy.Ignored, heading.sizePolicy().verticalPolicy()
     )
@@ -1755,6 +1757,8 @@ def _fit_heading(heading: QLabel, room: int) -> None:
     while heading.minimumSizeHint().width() > room and font.pointSizeF() > 1:
         font.setPointSizeF(font.pointSizeF() - 0.5)
         heading.setFont(font)
+    if heading.wordWrap():
+        heading.setMinimumHeight(heading.heightForWidth(room))
 
 
 class NoticeDialog(FormWindow):

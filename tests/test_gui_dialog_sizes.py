@@ -15,6 +15,7 @@ pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from gui_steps import answering, list_add
+from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication, QDialog
 
 from ars_magica_manager.commands import Choice, Choose, Picked, PickerKind
@@ -22,9 +23,11 @@ from ars_magica_manager.form_spec import DialogField, ListEditor
 from ars_magica_manager.forms.scenes import scene_fields
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog, NoticeDialog
-from ars_magica_manager.gui.style import tokens
+from ars_magica_manager.gui.style import tokens, window_frame
+from ars_magica_manager.gui.style.tokens import Role
 from ars_magica_manager.gui.themes import PALETTES
 from ars_magica_manager.models import Character, Saga
+from ars_magica_manager.style.palettes import Palette
 
 LONG = (
     "Delete the covenant Fengheld?\n\n"
@@ -167,6 +170,42 @@ def test_a_list_field_grows_in_a_form_that_scrolls() -> None:
     assert form.body.height() > form.area.viewport().height()
     for _listed in _adds(form, NAMES[:3]):
         pass
+
+
+@pytest.mark.usefixtures("app")
+@pytest.mark.parametrize(
+    ("title", "words"),
+    [
+        ("Hide the Secret Again", "Murion's raven is the storyguide's again."),
+        ("Cross the Threshold into the Regio", "You cross into the second level."),
+    ],
+)
+def test_a_wrapped_notice_title_gets_the_height_of_its_lines(
+    monkeypatch: pytest.MonkeyPatch, title: str, words: str
+) -> None:
+    """A notice title that wraps is as tall as its lines, and its window
+    holds them: at 150% Windows scaling (the title set half as large again,
+    the room the same) it wrapped but kept a one-line height, cutting a
+    line off."""
+    as_set = window_frame.title_font
+
+    def scaled(size: float | Role, p: Palette) -> QFont:
+        font = as_set(size, p)
+        font.setPointSizeF(font.pointSizeF() * 1.5)
+        return font
+
+    monkeypatch.setattr(window_frame, "title_font", scaled)
+    notice = NoticeDialog(title, words, PALETTES[0])
+    short = NoticeDialog("Give", words, PALETTES[0])
+    _fits(notice)
+    _fits(short)
+    heading = notice.heading
+    assert heading.wordWrap()
+    assert heading.height() >= heading.heightForWidth(heading.width())
+    # The window grows by the title's extra lines and nothing else: the
+    # gap under the words stays as a one-line title's notice has it.
+    grew = heading.height() - short.heading.height()
+    assert notice.height() - short.height() == grew
 
 
 @pytest.mark.usefixtures("app")
