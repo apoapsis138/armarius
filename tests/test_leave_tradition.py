@@ -11,7 +11,8 @@ from ars_magica_manager.commands import Choose, Form
 from ars_magica_manager.forms import leave_tradition as lt
 from ars_magica_manager.forms import menu_steps
 from ars_magica_manager.forms import worksheet as wf
-from ars_magica_manager.models import Character, Saga, VirtueFlawInstance
+from ars_magica_manager.models import Ability, Character, Saga, VirtueFlawInstance
+from ars_magica_manager.rules import creation_tradition as ct
 
 
 def _member(
@@ -86,6 +87,59 @@ def test_a_virtue_a_kept_tradition_requires_isnt_listed():
     assert _ticks(form) == {"Dutybound": True}
 
 
+def test_the_gift_is_never_listed():
+    homunculus = _member(
+        "vf_the_gift", "vf_homunculus_wizard", traditions=("trad_homunculus_wizards",)
+    )
+    assert ct.leave_list(homunculus, ["trad_homunculus_wizards"], []) == [
+        "vf_homunculus_wizard"
+    ]
+
+
+def test_a_magus_keeps_hermetic_magus_and_their_houses_virtue():
+    magus = _member(
+        "vf_hermetic_magus",
+        "vf_verditius_magic",
+        "vf_whistle_up_the_wind",
+        traditions=("trad_tempestaria", "trad_verditius_mysteries"),
+    )
+    magus.type = "magus"
+    magus.hermetic.house = "house_verditius"
+    left = ["trad_tempestaria", "trad_verditius_mysteries"]
+    assert ct.leave_list(magus, left, []) == ["vf_whistle_up_the_wind"]
+
+
+def test_the_openings_virtues_are_listed_only_for_a_gifted_member():
+    # The Opening's free Virtues come only to a Gifted member who isn't a
+    # magus (required_virtues), so only they are taken back.
+    soqotran = ("trad_soqotran_sorcerers",)
+    plain = _member("vf_puissant_ability", traditions=soqotran)
+    assert ct.leave_list(plain, [*soqotran], []) == []
+    gifted = _member("vf_the_gift", "vf_puissant_ability", traditions=soqotran)
+    assert ct.leave_list(gifted, [*soqotran], []) == ["vf_puissant_ability"]
+
+
+def test_leaving_two_traditions_asks_once_for_both():
+    both = _member(
+        "vf_wise_one",
+        "vf_dutybound",
+        traditions=("trad_faerie_doctors", "trad_cailleach_phiseogach"),
+    )
+    form = lt.leave_then(both, [], list)
+    assert isinstance(form, Form)
+    assert form.title == "Leave Faerie Doctors and Cailleach Phiseogach"
+    assert set(_ticks(form)) == {"Wise One", "Dutybound"}
+
+
+def test_leaving_keeps_the_traditions_arts_and_abilities():
+    doctor = _member("vf_wise_one")
+    doctor.abilities = [Ability(name="Faerie Lore", xp=15)]
+    form = lt.leave_then(doctor, [], list)
+    assert isinstance(form, Form)
+    form.apply({"leave-vf_wise_one": True})
+    assert [a.name for a in doctor.abilities] == ["Faerie Lore"]
+
+
 def test_leave_removes_the_ticked_once_each_then_changes_and_notes():
     doctor = _member("vf_wise_one", "vf_dutybound", "vf_wise_one", "vf_faerie_friend")
     changed: list[str] = []
@@ -155,11 +209,12 @@ def test_another_tradition_leaves_the_old_then_joins_the_new():
     assert [vf.vf_id for vf in doctor.virtues_flaws] == ["vf_vitki"]
 
 
-def test_the_same_tradition_again_asks_nothing():
+def test_the_same_tradition_again_asks_nothing_and_restores_what_it_needs():
     saga = offer_only(Saga(id="s", name="S"), "trad_faerie_doctors")
-    doctor = _member("vf_wise_one")
+    doctor = _member()
     assert not isinstance(_choose(saga, doctor).apply("trad_faerie_doctors"), Form)
     assert doctor.traditions == ["trad_faerie_doctors"]
+    assert "vf_wise_one" in {vf.vf_id for vf in doctor.virtues_flaws}
 
 
 def test_unticking_in_the_traditions_form_leaves_through_the_list():

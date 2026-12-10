@@ -174,30 +174,53 @@ def join(character: Character, tradition_id: str) -> list[str]:
     return added
 
 
-def _requires(t: TraditionDef) -> list[str]:
-    """What membership requires or gives free (catalog ids)."""
+def _membership_virtues(character: Character, t: TraditionDef) -> list[str]:
+    """What joining `t` gives `character` (catalog ids): the Virtues and
+    Social Status membership requires, and the Opening's free Virtues for a
+    Gifted member who isn't a magus, as required_virtues has it."""
+    opened = gifted(character) and character.type != "magus"
     return [
         *t.virtues,
         *([t.social_status] if t.social_status else []),
-        *t.training.opening_virtues,
+        *(t.training.opening_virtues if opened else []),
     ]
 
 
-def _gave(t: TraditionDef) -> list[str]:
-    """What a member may hold from the tradition: what membership
-    requires, and the Virtues its Initiation Scripts give (an older sheet
-    holding Criamon's Stations)."""
+def _gave(character: Character, t: TraditionDef) -> list[str]:
+    """What a member may hold from the tradition: what membership gives,
+    and the Virtues its Initiation Scripts give (an older sheet holding
+    Criamon's Stations)."""
     scripts = t.initiation.scripts if t.initiation is not None else []
-    return [*_requires(t), *(s.virtue for s in scripts if s.virtue)]
+    return [
+        *_membership_virtues(character, t),
+        *(s.virtue for s in scripts if s.virtue),
+    ]
+
+
+def _held_anyway(character: Character) -> set[str]:
+    """What leaving never takes: The Gift, which is inborn, and a magus's
+    Hermetic Magus Social Status and their House's free Virtue."""
+    if character.type != "magus":
+        return {THE_GIFT}
+    house = catalog.load_house_catalog_by_id().get(character.hermetic.house or "")
+    own = {v["vf_id"] for v in house.virtues} if house is not None else set()
+    return {THE_GIFT, "vf_hermetic_magus", *own}
 
 
 def leave_list(character: Character, left: list[str], kept: list[str]) -> list[str]:
     """The Virtues and Flaws (catalog ids, once each, in the sheet's
     order) the character holds from the traditions `left` that none of
-    the traditions `kept` requires: what leaving offers to take back."""
+    the traditions `kept` needs, and that they don't hold for another
+    reason (_held_anyway): what leaving offers to take back."""
     by_id = catalog.load_tradition_catalog_by_id()
-    gone = {v for i in left if (t := by_id.get(i)) for v in _gave(t)}
-    needed = {v for i in kept if (t := by_id.get(i)) for v in _requires(t)}
+    gone = {v for i in left if (t := by_id.get(i)) for v in _gave(character, t)}
+    needed = {
+        v
+        for i in kept
+        if (t := by_id.get(i))
+        for v in _membership_virtues(character, t)
+    }
+    needed |= _held_anyway(character)
     held = dict.fromkeys(vf.vf_id for vf in character.virtues_flaws)
     return [v for v in held if v in gone and v not in needed]
 

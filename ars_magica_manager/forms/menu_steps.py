@@ -608,40 +608,35 @@ def apply_character_traditions(
     the Virtues and Flaws it gave come off the sheet (leave_tradition),
     changing nothing until answered. A tradition joined brings what its
     membership requires and a Gifted member's Opening (creation_tradition.join)."""
-    listed = {
-        key.removeprefix(TRADITION_KEY)
-        for key in values
-        if key.startswith(TRADITION_KEY)
-    }
-    ticked = [
-        key.removeprefix(TRADITION_KEY)
-        for key, on in values.items()
-        if key.startswith(TRADITION_KEY) and on
-    ]
-    kept = [i for i in character.traditions if i not in listed]
-    after = kept + [i for i in ticked if i not in kept]
+    after = _traditions_after(character, values)
     return leave_tradition.leave_then(
-        character, after, lambda: _change_traditions(character, values)
+        character, after, lambda: _change_traditions(character, values, after)
     )
 
 
-def _change_traditions(character: Character, values: dict[str, Any]) -> list[str]:
-    chosen = [
-        key.removeprefix(TRADITION_KEY)
-        for key, ticked in values.items()
-        if key.startswith(TRADITION_KEY) and ticked
-    ]
+def _traditions_after(character: Character, values: dict[str, Any]) -> list[str]:
+    """The traditions the form leaves the character in: those it didn't
+    list, then those ticked."""
     listed = {
-        key.removeprefix(TRADITION_KEY)
-        for key in values
-        if key.startswith(TRADITION_KEY)
+        k.removeprefix(TRADITION_KEY) for k in values if k.startswith(TRADITION_KEY)
     }
+    ticked = [
+        k.removeprefix(TRADITION_KEY)
+        for k, on in values.items()
+        if k.startswith(TRADITION_KEY) and on
+    ]
+    kept = [i for i in character.traditions if i not in listed]
+    return kept + [i for i in ticked if i not in kept]
+
+
+def _change_traditions(
+    character: Character, values: dict[str, Any], after: list[str]
+) -> list[str]:
     if "sihr_realm" in values:
         realm = values["sihr_realm"]
         character.sihr_realm = "" if realm == "Magic" else realm
-    kept = [i for i in character.traditions if i not in listed]
-    joined = [i for i in chosen if i not in character.traditions]
-    character.traditions = kept + [i for i in chosen if i not in kept]
+    joined = [i for i in after if i not in character.traditions]
+    character.traditions = after
     told: list[str] = []
     for tradition_id in joined:
         added = creation_tradition.join(character, tradition_id)

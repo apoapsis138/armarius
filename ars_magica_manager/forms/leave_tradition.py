@@ -96,4 +96,5 @@ def leave_then(
         lambda: leave_fields(character, left, chosen),
         apply,
         save_label="Leave",
+        help_id="tradition-chapter",
     )

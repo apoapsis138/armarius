@@ -597,10 +597,10 @@ def choose_tradition(saga: Saga, character: Character) -> Choose | Refuse:
             "on under Traditions Offered on Saga Content's Books tab.",
         )
 
-    def chosen(tradition_id: str) -> object:
+    def chosen(tradition_id: str) -> Form | list[str]:
+        # The same tradition again leaves nothing, so it only puts back
+        # what membership requires.
         new = [tradition_id] if tradition_id else []
-        if new == character.traditions:
-            return None
 
         def change() -> list[str]:
             character.traditions = new
@@ -610,14 +610,7 @@ def choose_tradition(saga: Saga, character: Character) -> Choose | Refuse:
         return leave_tradition.leave_then(character, new, change)
 
     def choices() -> list[Choice]:
-        leave = [
-            Choice(
-                NO_TRADITION,
-                "",
-                "Leave the character's tradition; what it gave is listed to take back.",
-                action=True,
-            )
-        ]
+        leave = [Choice(NO_TRADITION, "", action=True)]
         return [
             *(leave if character.traditions else []),
             *(Choice(escape(t.name), t.id, escape(t.description)) for t in offered),
