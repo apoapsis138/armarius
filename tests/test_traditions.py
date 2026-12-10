@@ -218,6 +218,33 @@ def test_initiation_scripts_alone_dont_make_a_mystery_cult():
     assert folk.category == "Hedge Tradition"
 
 
+def test_criamons_station_scripts_name_the_virtue_they_give():
+    criamon = traditions.find("trad_criamon_mysteries")
+    assert criamon is not None and criamon.initiation is not None
+    given = {s.virtue for s in criamon.initiation.scripts}
+    # The five whose names the Virtue catalog words differently.
+    assert {
+        "vf_station_of_the_perfect_tool",
+        "vf_threshold_of_corporeal_repose",
+        "vf_station_from_which_to_ignore_the_real",
+        "vf_station_that_repels_and_attracts_elements",
+        "vf_station_that_charms_the_elements",
+        "vf_immortal_ascension_as_repose",
+    } <= given
+
+
+def test_every_initiation_scripts_virtue_is_in_the_catalog():
+    virtues = catalog.load_virtue_flaw_catalog_by_id()
+    unknown = [
+        (t.id, s.name, s.virtue)
+        for t in traditions.all_traditions()
+        if t.initiation is not None
+        for s in t.initiation.scripts
+        if s.virtue and s.virtue not in virtues
+    ]
+    assert unknown == []
+
+
 def test_membership_virtues_exclude_initiation_gains():
     def name(text: str) -> str:
         return (

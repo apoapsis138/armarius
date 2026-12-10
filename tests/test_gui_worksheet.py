@@ -42,7 +42,13 @@ from ars_magica_manager.gui.worksheet import (
     step_mark,
 )
 from ars_magica_manager.markup import aligned
-from ars_magica_manager.models import CreationXp, ScoredTrait, VirtueFlawInstance
+from ars_magica_manager.models import (
+    Character,
+    CreationXp,
+    Saga,
+    ScoredTrait,
+    VirtueFlawInstance,
+)
 from ars_magica_manager.style import fonts
 from ars_magica_manager.worksheet_feedback import Meter
 
@@ -642,6 +648,56 @@ def test_a_companions_tradition_pickers_leave_out_house_criamon(app):
     (picker,) = asked
     assert isinstance(picker, ChooseDialog)
     assert [choice.label for choice in picker.choices] == ["Vitkir"]
+
+
+def _faerie_doctor(saga: Saga) -> Character:
+    character = _new_companion(saga)
+    character.traditions = ["trad_faerie_doctors"]
+    character.virtues_flaws += [
+        VirtueFlawInstance("vf_wise_one"),
+        VirtueFlawInstance("vf_dutybound"),
+    ]
+    storage.save_saga(saga)
+    return character
+
+
+def test_a_companion_leaves_a_tradition_through_no_tradition(app):
+    saga = _sample_saga_with_covenant()
+    offer_only(saga, "trad_vitkir")
+    character = _faerie_doctor(saga)
+    window = _window(saga)
+    window.show_character(character.id)
+    _open_worksheet(window)
+    asked = answering(window, "(no tradition)", {"leave-vf_dutybound": False})
+    _press(_worksheet(window), "Choose tradition")
+    picker, leave = asked
+    assert isinstance(picker, ChooseDialog) and isinstance(leave, FieldsDialog)
+    assert leave.windowTitle() == "Leave Faerie Doctors"
+    saved = storage.load_saga(saga.id).character(character.id)
+    assert saved is not None
+    assert saved.traditions == []
+    held = {vf.vf_id for vf in saved.virtues_flaws}
+    assert "vf_dutybound" in held and "vf_wise_one" not in held
+
+
+def test_a_companion_unticks_a_tradition_and_answers_the_leave_list(app):
+    saga = _sample_saga_with_covenant()
+    offer_only(saga, "trad_faerie_doctors")
+    character = _faerie_doctor(saga)
+    window = _window(saga)
+    window.show_character(character.id)
+    sheet = window.page()
+    assert isinstance(sheet, CharacterSheet)
+    sheet.codex.open_chapter("Abilities")
+    asked = answering(window, {"tradition-trad_faerie_doctors": False}, {})
+    section_buttons(sheet, "Abilities")["Traditions"].click()
+    form, leave = asked
+    assert isinstance(form, FieldsDialog) and isinstance(leave, FieldsDialog)
+    saved = storage.load_saga(saga.id).character(character.id)
+    assert saved is not None
+    assert saved.traditions == []
+    held = {vf.vf_id for vf in saved.virtues_flaws}
+    assert not held & {"vf_wise_one", "vf_dutybound"}
 
 
 def test_a_companion_with_no_joinable_traditions_has_no_traditions_button(app):

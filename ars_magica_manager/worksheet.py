@@ -380,7 +380,8 @@ def _concept_actions(saga: Saga, record: Record) -> list[Action]:
         actions.append(
             Action("Animal form", lambda: animal_forms.animal_form(saga, character))
         )
-    if traditions.joinable(saga, character):
+    # A member can always leave, even a tradition the saga no longer offers.
+    if traditions.joinable(saga, character) or character.traditions:
         actions.append(
             Action("Choose tradition", lambda: wf.choose_tradition(saga, character))
         )
