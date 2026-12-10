@@ -1,0 +1,1 @@
+**Pickers keep their text off the scroll bar.** In every picker, such as Choose tradition, a row's text now ends a little short of the list's scroll bar, and the description beside the list starts a little past it.

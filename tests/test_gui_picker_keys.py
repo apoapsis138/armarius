@@ -13,7 +13,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QFontMetrics
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QListWidgetItem, QToolButton
@@ -25,6 +25,7 @@ from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.choices import PickerButton
 from ars_magica_manager.gui.forms import ChooseDialog, FieldsDialog, step_dialog
+from ars_magica_manager.gui.style.tokens import M
 from ars_magica_manager.gui.themes import SCRIPTORUM
 from ars_magica_manager.models import Character, Saga
 
@@ -180,6 +181,69 @@ def test_a_row_only_a_little_narrower_than_the_list_still_has_its_tooltip() -> N
     dialog = _opened(ChooseDialog("Choose a tale", [Choice(near, 1)], SCRIPTORUM))
 
     assert _row(dialog, near).toolTip() == near
+
+
+def _ink_right(dialog: ChooseDialog, item: QListWidgetItem) -> int:
+    """The x of the rightmost pixel the row's text draws, in the list's
+    viewport: the first column from the right unlike the row's background."""
+    picture = dialog.list.viewport().grab().toImage()
+    ratio = picture.devicePixelRatio()
+    rect = dialog.list.visualItemRect(item)
+    ys = [int(y * ratio) for y in range(rect.top() + 2, rect.bottom() - 1)]
+    # A long row's rect runs on past the viewport, which clips it.
+    right = int(min(rect.right(), dialog.list.viewport().width()) * ratio) - 1
+    ground = picture.pixelColor(right, ys[len(ys) // 2])
+
+    def unlike(x: int, y: int) -> bool:
+        c = picture.pixelColor(x, y)
+        return (
+            abs(c.red() - ground.red())
+            + abs(c.green() - ground.green())
+            + abs(c.blue() - ground.blue())
+            > 60
+        )
+
+    for x in range(right, 0, -1):
+        if any(unlike(x, y) for y in ys):
+            return int(x / ratio)
+    return 0
+
+
+@pytest.mark.usefixtures("app")
+def test_a_rows_text_ends_a_gutter_short_of_the_scroll_bar() -> None:
+    dialog = _opened(
+        ChooseDialog("Choose a tale", [Choice("Short", 2), Choice(LONG, 1)], SCRIPTORUM)
+    )
+    dialog.list.setCurrentRow(0)
+    QApplication.processEvents()
+
+    gap = dialog.list.viewport().width() - _ink_right(dialog, _row(dialog, LONG))
+
+    assert gap >= M
+
+
+@pytest.mark.usefixtures("app")
+def test_a_row_reaching_into_the_gutter_has_its_tooltip() -> None:
+    """The gutter takes room too: a label that would end inside it is
+    drawn ending in "…", so it gets its whole text as a tooltip."""
+    dialog = _opened(ChooseDialog("Choose a tale", [Choice("x", 1)], SCRIPTORUM))
+    metrics = QFontMetrics(dialog.list.font())
+    near = "Tale"
+    while metrics.horizontalAdvance(near) < dialog.list.viewport().width() - M - 10:
+        near += "i"
+    dialog = _opened(ChooseDialog("Choose a tale", [Choice(near, 1)], SCRIPTORUM))
+
+    assert _row(dialog, near).toolTip() == near
+
+
+@pytest.mark.usefixtures("app")
+def test_the_preview_text_starts_a_gutter_past_the_list() -> None:
+    dialog = _picker_without_details(commands.PickerKind.CATALOG)
+    list_right = dialog.list.mapTo(dialog, QPoint(dialog.list.width(), 0)).x()
+
+    text_left = dialog.details.mapTo(dialog, QPoint(0, 0)).x()
+
+    assert text_left - list_right >= M
 
 
 @pytest.mark.usefixtures("app")
