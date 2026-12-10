@@ -135,9 +135,9 @@ def device_of(saga: Saga, effect: InstilledEffect) -> EnchantedDevice | None:
 
 
 def capacity_text(saga: Saga, device: EnchantedDevice) -> str:
-    """ "8 pawns (wood x large = 2 x 4)", or how a talisman's or an
-    overridden capacity comes about, with any extra room a digestion
-    opened on top of it."""
+    """ "8 pawns (wood x large = 2 x 4)", or how a talisman's, an attuned
+    item's or an overridden capacity comes about, with any extra room a
+    digestion opened on top of it."""
     text = _capacity_text(saga, device)
     extra = max(0, device.extra_spaces)
     if extra and capacity(saga, device) is not None:
@@ -161,7 +161,7 @@ def _capacity_text(saga: Saga, device: EnchantedDevice) -> str:
         whose = f"{magus.name}'s" if magus is not None else "the magus's"
         return f"{plural(value, 'pawn')} ({escape(whose)} highest Technique + Form)"
     if is_attuned(device):
-        return f"{plural(value, 'pawn')} ({escape(_attuned_sum(saga, device))})"
+        return f"{plural(value, 'pawn')} ({_attuned_sum(saga, device)})"
     if len(device.components) == 1:
         c = device.components[0]
         return (
@@ -178,11 +178,12 @@ def _capacity_text(saga: Saga, device: EnchantedDevice) -> str:
 
 def _attuned_sum(saga: Saga, device: EnchantedDevice) -> str:
     """ "Leandro's highest Technique + Form + Philosophiae + Craft: Smith":
-    what an attuned item's capacity adds up (HoH:MC p. 135)."""
-    made_by = maker(saga, device)
-    whose = f"{made_by.name}'s" if made_by is not None else "the maker's"
-    craft = f" + {device.verditius_craft}" if device.verditius_craft else ""
-    return f"{whose} highest Technique + Form + Philosophiae{craft}"
+    what a worked-out attuned item's capacity adds up, its maker being in
+    the saga (HoH:MC p. 135)."""
+    whose = escape(maker_label(saga, device))
+    craft = device.verditius_craft.strip()
+    added = f" + {escape(craft)}" if craft else ""
+    return f"{whose}'s highest Technique + Form + Philosophiae{added}"
 
 
 def opening_text(saga: Saga, device: EnchantedDevice) -> str:

@@ -153,14 +153,17 @@ def test_attuned_item_capacity_names_the_sum_it_comes_from():
         verditius_craft="Craft: Woodworking",
         components=[DeviceComponent("oak rod", "wood", "large")],
     )
-    assert ed.capacity_text(_saga(device), device) == (
-        "18 pawns (Leandro's highest Technique + Form + Philosophiae"
+    saga = _saga(device)
+    saga.characters[0].abilities.append(Ability("Craft: Woodworking", xp=ability_xp(3)))
+    assert ed.capacity_text(saga, device) == (
+        "21 pawns (Leandro's highest Technique + Form + Philosophiae"
         " + Craft: Woodworking)"
     )
-    device.verditius_craft = ""
-    assert ed.capacity_text(_saga(device), device) == (
-        "18 pawns (Leandro's highest Technique + Form + Philosophiae)"
-    )
+    for shaped_by_magic in ("", "  "):
+        device.verditius_craft = shaped_by_magic
+        assert ed.capacity_text(saga, device) == (
+            "18 pawns (Leandro's highest Technique + Form + Philosophiae)"
+        )
 
 
 def test_attuned_item_with_no_maker_in_the_saga_asks_for_one():
