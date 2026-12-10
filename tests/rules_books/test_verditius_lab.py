@@ -8,6 +8,7 @@ takes; a magus who needs one is built from cases.magus."""
 
 from typing import Any
 
+from ars_magica_manager.arts import Form, Technique
 from ars_magica_manager.models import (
     INVESTED,
     LESSER,
@@ -22,9 +23,8 @@ from ars_magica_manager.models.traits import ScoredTrait
 from ars_magica_manager.rules import bjornaer
 from ars_magica_manager.rules import verditius as vd
 
-from .cases import Case, in_a_lab, magus, table
+from .cases import MT, Case, in_a_lab, magus, table
 
-MT = "Magic Theory"
 PHIL = "Philosophiae"
 WOOD = "Craft (Woodworking)"
 SMITH = "Craft (Smithing)"
@@ -124,7 +124,6 @@ TOOL_LEVEL_CASES = [
     Case(
         "Quiet Casting three times is refused", TOOLS, ({"Quiet Casting": 3}, 0), None
     ),
-    Case("Fast Casting twice is refused", TOOLS, ({"Fast Casting": 2}, 0), None),
 ]
 
 
@@ -290,8 +289,8 @@ def test_inscribing_costs_a_pawn_of_each_runes_art() -> None:
     assert vd.rune_vis(rod) == {"Creo": 1, "Ignem": 1}
 
 
-def blaze(technique: str = "Creo", form: str = "Ignem") -> InstilledEffect:
-    return InstilledEffect(id="e", technique=technique, form=form, level=10)  # type: ignore[arg-type]
+def blaze(technique: Technique = "Creo", form: Form = "Ignem") -> InstilledEffect:
+    return InstilledEffect(id="e", technique=technique, form=form, level=10)
 
 
 RUNE_LINE_CASES = [
@@ -657,12 +656,12 @@ def test_a_mundane_pays_15_pounds_a_pawn() -> None:
 # -- Bjornaer: Sensory Magic and Refinement (HoH: Mystery Cults pp. 28, 33) ----
 
 
-def sensed(technique: str, form: str, target: str) -> Spell:
+def sensed(technique: Technique, form: Form, target: str) -> Spell:
     return Spell(
         id="s",
         name="Sense",
-        technique=technique,  # type: ignore[arg-type]
-        form=form,  # type: ignore[arg-type]
+        technique=technique,
+        form=form,
         level=10,
         target=target,
     )

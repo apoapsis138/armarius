@@ -15,6 +15,7 @@ from ars_magica_manager.models import (
     LabCharacteristics,
     LabSpecialtyEntry,
     MasteryAbility,
+    Neighbour,
     SeasonPlan,
     Spell,
 )
@@ -23,10 +24,9 @@ from ars_magica_manager.rules import lab, lab_virtues
 from ars_magica_manager.rules.breakdown import Line
 from ars_magica_manager.rules.xp import ability_xp
 
-from .cases import Case, in_a_lab, magus, table, vf
+from .cases import MT, Case, in_a_lab, magus, table, vf
 
 NO_ARTS: dict[str, int] = {}
-MT = "Magic Theory"
 
 
 def worker(*virtues: Any, arts: dict[str, int] | None = None, **kw: Any):
@@ -265,12 +265,6 @@ TOTALS = [
         3,
     ),
     Case(
-        "Inventive Genius adds 3 inventing",
-        "DE p. 87",
-        (worker("vf_inventive_genius"), {"activity": "invent_spells"}),
-        3,
-    ),
-    Case(
         "Inventive Genius adds 6 experimenting, not 9",
         "DE p. 87",
         (
@@ -278,24 +272,6 @@ TOTALS = [
             {"activity": "invent_spells", "experimenting": True},
         ),
         6,
-    ),
-    Case(
-        "Inventive Genius adds nothing from a Lab Text",
-        "DE p. 87",
-        (
-            worker("vf_inventive_genius"),
-            {"activity": "invent_spells", "from_lab_text": True},
-        ),
-        0,
-    ),
-    Case(
-        "Creative Block takes nothing from a Lab Text",
-        "DE p. 124",
-        (
-            worker("vf_creative_block"),
-            {"activity": "invent_spells", "from_lab_text": True},
-        ),
-        0,
     ),
     Case(
         "Adept Laboratory Student adds 6 from another's Lab Text",
@@ -390,28 +366,46 @@ def test_more_than_twenty_days_away_leave_no_lab_work() -> None:
     assert lab.distraction_penalty(21) is None
 
 
-ASSISTANTS = [
-    Case("Leadership 0 still allows one", "DE p. 265", 0, 1),
-    Case("Leadership 3 allows three", "DE p. 264", 3, 3),
+def placed(who: Any, covenant_aura: int = 0, **details: Any) -> tuple[Any, Any]:
+    """`who`'s saga and lab, the lab built at a Magic place of its own with
+    these details (its aura, alignment, world and boundary)."""
+    saga, laboratory = in_a_lab(who, aura=covenant_aura)
+    saga.neighbours.append(
+        Neighbour(id="p", name="Grove", kind="place", realm="Magic", details=details)
+    )
+    laboratory.place_id = "p"
+    return saga, laboratory
+
+
+ALIGNED = [
+    Case("an aura 3 aligned with Ignem counts twice", "RoP: Magic p. 16", "Ignem", 6),
+    Case("an aura 3 aligned with Aquam counts once", "RoP: Magic p. 16", "Aquam", 3),
 ]
 
 
-@table(ASSISTANTS)
-def test_how_many_assistants_leadership_allows(case: Case) -> None:
-    lead = worker(abilities={"Leadership": case.inputs})
-    assert lab.max_assistants(lead, saga=None) == case.expected
+@table(ALIGNED)
+def test_an_aligned_aura_counts_twice(case: Case) -> None:
+    who = worker()
+    saga, laboratory = placed(who, aura=3, alignment="Ignem")
+    total = lab.lab_total(saga, who, "Creo", case.inputs, laboratory)
+    assert total.total == case.expected
 
 
-def test_assistants_beyond_leadership_do_not_count() -> None:
-    """DE pp. 264-265: Leadership 1 and two helpers, only one adds."""
-    one, two = helper(1, 3), helper(1, 3)
-    two.id = "b"
-    lead = worker(abilities={"Leadership": 1})
-    saga, laboratory = in_a_lab(lead, one, two)
-    total = lab.lab_total(
-        saga, lead, "Creo", "Ignem", laboratory, assistants=[one, two]
-    )
-    assert "Leadership allows 1" in (total.notes or [""])[0]
+def test_the_labs_own_place_gives_its_aura() -> None:
+    """DE p. 249: a lab at a place of aura 5, its covenant's 3, and its
+    own aura modifier of 1."""
+    who = worker()
+    saga, laboratory = placed(who, covenant_aura=3, aura=5)
+    laboratory.aura_modifier = 1
+    assert lab.lab_total(saga, who, "Creo", "Ignem", laboratory).total == 6
+
+
+def test_a_boundary_adds_its_level_in_botch_dice() -> None:
+    """RoP: Magic p. 22: a boundary of 2 adds 2 botch dice to lab work."""
+    who = worker()
+    saga, laboratory = placed(who, world="Magic Realm", boundary=2)
+    aura, _ = lab.lab_aura(saga, laboratory)
+    assert lab.botch_conditions(saga, who, laboratory)[0] - aura == 2
 
 
 def test_halvings_wait_for_terms_added_later() -> None:

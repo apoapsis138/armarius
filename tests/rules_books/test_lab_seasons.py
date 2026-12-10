@@ -25,19 +25,17 @@ from ars_magica_manager.rules import familiar_seasons, lab, lab_seasons, lab_vir
 from ars_magica_manager.rules.lab_work import LabWork
 from ars_magica_manager.rules.xp import ability_xp
 
-from .cases import Case, in_a_lab, magus, table, vf
-
-MT = "Magic Theory"
-VIS = {"creo": 30, "corpus": 30, "vim": 30, "ignem": 30}
-
-
-def worker(total: int = 30, *virtues: Any, mt: int = 5, **kw: Any) -> Character:
-    """A magus whose Creo Ignem Lab Total is `total` (Ignem 8, Magic
-    Theory `mt`, Creo the rest), with raw vis to spend."""
-    abilities = {MT: mt, **kw.pop("abilities", {})}
-    arts = {"creo": total - mt - 8, "ignem": 8, **kw.pop("arts", {})}
-    kw.setdefault("raw_vis", dict(VIS))
-    return magus(*virtues, arts=arts, abilities=abilities, **kw)
+from .cases import (
+    MT,
+    Case,
+    amount,
+    in_a_lab,
+    lab_magus,
+    magus,
+    season_checks,
+    table,
+    vf,
+)
 
 
 def spell(level: int | None = 20, ident: str = "s", **fields: Any) -> Spell:
@@ -87,27 +85,7 @@ def season(
     )
 
 
-def made(who: Character, activity: str, **kw: Any) -> LabWork:
-    """The season's work, which the case expects to be allowed."""
-    problems, work = season(who, activity, **kw)
-    assert work is not None, problems
-    return work
-
-
-def refused(who: Character, activity: str, **kw: Any) -> str:
-    """Why the season is refused, which the case expects it to be."""
-    problems, work = season(who, activity, **kw)
-    assert work is None, "allowed"
-    return " ".join(problems)
-
-
-def amount(work: LabWork, starts: str) -> float:
-    """The sum of the Lab Total's lines whose label starts so."""
-    return sum(
-        line.amount or 0
-        for line in work.lab_total.lines
-        if line.label.startswith(starts)
-    )
+made, refused = season_checks(season)
 
 
 def inventing(who: Character, level: int = 20, **kw: Any) -> LabWork | None:
@@ -138,7 +116,7 @@ INVENTING = [
 @table(INVENTING)
 def test_inventing(case: Case) -> None:
     total, level = case.inputs
-    work = inventing(worker(total), level)
+    work = inventing(lab_magus(total), level)
     assert (None if work is None else work.points_gained) == case.expected
 
 
@@ -156,7 +134,7 @@ def test_seasons_to_invent(case: Case) -> None:
 
 def test_inventing_ends_when_the_points_reach_the_level() -> None:
     """DE pp. 251-252: 26 against level 20 gains 6 a season."""
-    work = inventing(worker(26))
+    work = inventing(lab_magus(26))
     assert work is not None
     assert (work.finished, lab_seasons.seasons_left(work)) == (False, 3)
 
@@ -166,7 +144,7 @@ def lab_text_season(total: int, *more: Spell, **kw: Any) -> LabWork | None:
     Lab Texts of `more` besides."""
     books = (text(), *(text(s.id, f"t{s.id}") for s in more))
     return season(
-        worker(total),
+        lab_magus(total),
         lab_seasons.LAB_TEXT,
         spells=(spell(), *more),
         books=books,
@@ -211,7 +189,7 @@ def test_several_lab_texts_in_a_season(case: Case) -> None:
 
 def test_a_general_spells_text_teaches_the_level_it_records() -> None:
     """DE p. 313: a General spell's text at 15 teaches it at 15."""
-    who = worker()
+    who = lab_magus()
     saga, _ = in_a_lab(who)
     saga.spells = [spell(None)]
     saga.books = [text(level=15)]
@@ -227,12 +205,14 @@ DISTRACTION = [
 
 @table(DISTRACTION)
 def test_days_away(case: Case) -> None:
-    assert (inventing(worker(60), days_away=case.inputs) is not None) is case.expected
+    assert (
+        inventing(lab_magus(60), days_away=case.inputs) is not None
+    ) is case.expected
 
 
 def test_a_magus_works_only_in_their_own_lab() -> None:
     """DE p. 249: the laboratory is another magus's."""
-    who, owner = worker(), magus(id="o", name="Owner")
+    who, owner = lab_magus(), magus(id="o", name="Owner")
     saga, laboratory = in_a_lab(who, owner)
     laboratory.owner_id = "o"
     saga.spells = [spell()]
@@ -266,7 +246,7 @@ def taught(
     planned `plan` that season."""
     teaching.spells_known = [KnownSpell(s.id) for s in spells]
     return season(
-        worker(60, arts={"auram": 47}),
+        lab_magus(60, arts={"auram": 47}),
         lab_seasons.TAUGHT_SPELLS,
         others=(teaching,),
         spells=spells,
@@ -424,7 +404,7 @@ def test_a_lapsed_arcane_connection_cannot_be_fixed() -> None:
 def test_a_waster_of_vis_counts_its_wasted_pawns() -> None:
     """DE p. 152: a ritual of 8 pawns (age 40) wastes 3; 11 is over
     Magic Theory 5's 10."""
-    who = worker(40, lab_virtues.WASTER)
+    who = lab_magus(40, lab_virtues.WASTER)
     who.background.year_born = 1180
     why = refused(who, lab_seasons.LONGEVITY, vis_art="Creo")
     assert "takes 11 pawns" in why
@@ -432,7 +412,7 @@ def test_a_waster_of_vis_counts_its_wasted_pawns() -> None:
 
 def test_a_waster_of_vis_within_the_limit_still_works() -> None:
     """DE p. 152: 4 pawns (age 20) and 2 wasted, 6 within 10."""
-    who = worker(40, lab_virtues.WASTER)
+    who = lab_magus(40, lab_virtues.WASTER)
     who.background.year_born = 1200
     work = made(who, lab_seasons.LONGEVITY, vis_art="Creo")
     assert lab_seasons.vis_spent(work) == {"Creo": 6}
@@ -457,7 +437,7 @@ def test_a_ritual_performed_from_its_text_takes_up_to_the_art(case: Case) -> Non
 
 def ritual(total: int = 40, born: int = 1180, *virtues: Any, **kw: Any) -> Character:
     """A magus whose Creo Corpus Lab Total is `total` (Corpus 8), born so."""
-    who = worker(total, *virtues, arts={"corpus": 8, "ignem": 0}, **kw)
+    who = lab_magus(total, *virtues, arts={"corpus": 8, "ignem": 0}, **kw)
     who.background.year_born = born
     return who
 
@@ -572,7 +552,7 @@ def test_longevity_modifier(case: Case) -> None:
 
 def test_averse_to_risk_cannot_experiment() -> None:
     """HoH: Mystery Cults p. 121."""
-    work = inventing(worker(60, "vf_averse_to_risk"), experimenting=True)
+    work = inventing(lab_magus(60, "vf_averse_to_risk"), experimenting=True)
     assert work is None
 
 
@@ -584,7 +564,7 @@ PRONE = [
 
 @table(PRONE)
 def test_prone_to_chance(case: Case) -> None:
-    work = inventing(worker(60, "vf_prone_to_chance"), experimenting=case.inputs)
+    work = inventing(lab_magus(60, "vf_prone_to_chance"), experimenting=case.inputs)
     assert (None if work is None else 0) == case.expected
 
 
@@ -598,7 +578,7 @@ EXPERIMENT_LINE = [
 def test_experimenting_adds_a_die(case: Case) -> None:
     """A simple die of 6, risk 2 (Magic Theory 6 seeks with up to 2)."""
     work = inventing(
-        worker(60, mt=6),
+        lab_magus(60, mt=6),
         experimenting=True,
         risk=2,
         research=case.inputs,
@@ -618,7 +598,7 @@ EXPERIMENTAL = [
     Case("empowering its bond", "DE p. 274", familiar_seasons.EMPOWER, True),
     Case("taming", "DE p. 384", lab_seasons.TAMING, True),
     Case("extracting vis", "DE p. 274", lab_seasons.EXTRACT, False),
-    Case("working from a Lab Text", "DE p. 274", lab_seasons.LAB_TEXT, False),
+    Case("working from a Lab Text", "DE p. 262", lab_seasons.LAB_TEXT, False),
 ]
 
 
@@ -635,13 +615,13 @@ def test_extracting_vis_cannot_be_experimental() -> None:
 
 def test_an_experimental_invention_goes_ahead_below_the_level() -> None:
     """DE p. 274: it still rolls on the chart, the spell not invented."""
-    work = inventing(worker(20), experimenting=True)
+    work = inventing(lab_magus(20), experimenting=True)
     assert work is not None and work.points_gained == 0
 
 
 def test_recreating_a_flawed_experiment_adds_magic_theory_again() -> None:
     """DE p. 274: Magic Theory 4 adds 4."""
-    work = inventing(worker(60, mt=4), recreating_theory=4)
+    work = inventing(lab_magus(60, mt=4), recreating_theory=4)
     assert work is not None and amount(work, "Recreating") == 4
 
 
@@ -673,7 +653,7 @@ DECODING = [
 @table(DECODING)
 def test_decoding(case: Case) -> None:
     """A Creo Ignem Lab Total of 15 on a level 30 text."""
-    who = worker(15)
+    who = lab_magus(15)
     if case.inputs:
         who.lab_text_access["x"] = LabTextAccess(case.inputs, "decoded")
     work = made(who, "decode_lab_text", books=(raw_text(),), book_id="t")
@@ -682,7 +662,7 @@ def test_decoding(case: Case) -> None:
 
 def test_decoding_a_level_30_text_at_15_takes_two_seasons() -> None:
     """DE p. 263."""
-    work = made(worker(15), "decode_lab_text", books=(raw_text(),), book_id="t")
+    work = made(lab_magus(15), "decode_lab_text", books=(raw_text(),), book_id="t")
     assert 1 + lab_seasons.seasons_left(work) == 2
 
 
@@ -698,7 +678,7 @@ def test_a_magical_focus_adds_the_lowest_art_again() -> None:
 
 def test_a_fitting_magic_theory_specialty_adds_one() -> None:
     """DE p. 157."""
-    who = worker(30)
+    who = lab_magus(30)
     who.abilities[0].specialty = "Creo"
     work = inventing(who, theory_specialty=True)
     assert work is not None and amount(work, "Magic Theory Specialty") == 1
@@ -706,7 +686,7 @@ def test_a_fitting_magic_theory_specialty_adds_one() -> None:
 
 def test_chthonic_magic_adds_its_excess_over_magic_theory() -> None:
     """RoP: The Infernal p. 123: Chthonic Magic 6 for Magic Theory 4."""
-    who = worker(30, mt=4, abilities={"Chthonic Magic": 6})
+    who = lab_magus(30, mt=4, abilities={"Chthonic Magic": 6})
     work = inventing(who, chthonic=True)
     assert work is not None and amount(work, "Chthonic Magic") == 2
 
@@ -726,26 +706,34 @@ TENDING = [
 
 @table(TENDING)
 def test_tending_a_digestion_distracts(case: Case) -> None:
-    work = inventing(digesting(worker(60)), days_away=case.inputs)
+    work = inventing(digesting(lab_magus(60)), days_away=case.inputs)
     assert work is not None and amount(work, "Tending") == case.expected
 
 
 DIGESTION_FORBIDS = [
-    Case("another vis extraction", "TMRE p. 41", (lab_seasons.EXTRACT, "l", 0), True),
     Case(
-        "work in another laboratory", "TMRE p. 41", (lab_seasons.INVENT, "o", 0), True
+        "another vis extraction",
+        "TMRE p. 41",
+        (lab_seasons.EXTRACT, "l", 0),
+        "no other vis extraction",
+    ),
+    Case(
+        "work in another laboratory",
+        "TMRE p. 41",
+        (lab_seasons.INVENT, "o", 0),
+        "two laboratories",
     ),
     Case(
         "more than twenty days with the tending",
         "TMRE p. 41",
         (lab_seasons.INVENT, "l", 14),
-        True,
+        "no other lab work",
     ),
     Case(
         "inventing in its laboratory",
         "TMRE p. 41",
         (lab_seasons.INVENT, "l", 0),
-        False,
+        "",
     ),
 ]
 
@@ -753,11 +741,12 @@ DIGESTION_FORBIDS = [
 @table(DIGESTION_FORBIDS)
 def test_what_a_digestion_forbids(case: Case) -> None:
     activity, lab_id, days = case.inputs
-    who = digesting(worker(60), lab_id)
+    who = digesting(lab_magus(60), lab_id)
     problems, _ = season(
         who, activity, aura=1, spells=(spell(),), spell_id="s", days_away=days
     )
-    assert bool(problems) is case.expected
+    assert case.expected in " ".join(problems)
+    assert bool(problems) == bool(case.expected)
 
 
 def helping(ident: str, **plan: Any) -> SeasonPlan:
@@ -778,7 +767,7 @@ TURBULENCE = [
 @table(TURBULENCE)
 def test_an_apprentices_turbulence(case: Case) -> None:
     work = inventing(
-        worker(30),
+        lab_magus(30),
         others=(apprentice("a"),),
         plans=(helping("a", turbulence=case.inputs),),
     )
@@ -789,7 +778,7 @@ def test_an_apprentices_turbulence(case: Case) -> None:
 def test_assistants_beyond_leadership_do_not_count() -> None:
     """DE pp. 264-265: Leadership 1 and two helpers, one counts."""
     work = inventing(
-        worker(30, abilities={"Leadership": 1}),
+        lab_magus(30, abilities={"Leadership": 1}),
         others=(apprentice("a"), apprentice("b")),
         plans=(helping("a"), helping("b")),
     )

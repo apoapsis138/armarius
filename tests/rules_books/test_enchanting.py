@@ -6,6 +6,7 @@ nothing else."""
 
 from typing import Any
 
+from ars_magica_manager.arts import Form, Technique
 from ars_magica_manager.models import (
     CHARGED,
     CORD_SCORE_COSTS,
@@ -24,22 +25,21 @@ from ars_magica_manager.models import (
     SeasonPlan,
     ShapeMaterialBonus,
 )
+from ars_magica_manager.models.books import TextDeviceType
 from ars_magica_manager.rules import enchant_seasons as es
 from ars_magica_manager.rules import enchantment, familiar_seasons, lab_seasons
 from ars_magica_manager.rules.lab_work import LabWork
 
-from .cases import Case, in_a_lab, magus, table
-
-MT = "Magic Theory"
-VIS = {"creo": 30, "ignem": 30, "vim": 30, "rego": 30}
-
-
-def enchanter(total: int, *virtues: str, mt: int = 5, **kw: Any) -> Character:
-    """A magus whose Creo Ignem Lab Total is `total` (Ignem 8, Magic
-    Theory `mt`, Creo the rest), with raw vis of Creo, Ignem and Vim."""
-    abilities = {MT: mt, **kw.pop("abilities", {})}
-    arts = {"creo": total - mt - 8, "ignem": 8, **kw.pop("arts", {})}
-    return magus(*virtues, arts=arts, abilities=abilities, raw_vis=dict(VIS), **kw)
+from .cases import (
+    MT,
+    Case,
+    amount,
+    in_a_lab,
+    lab_magus,
+    magus,
+    season_checks,
+    table,
+)
 
 
 def flame(level: int = 20, **fields: Any) -> InstilledEffect:
@@ -52,13 +52,15 @@ def flame(level: int = 20, **fields: Any) -> InstilledEffect:
     )
 
 
-def done(effect_id: str, technique: str, form: str, level: int = 10) -> InstilledEffect:
+def instilled(
+    effect_id: str, technique: Technique, form: Form, level: int = 10
+) -> InstilledEffect:
     """An effect already instilled."""
     return InstilledEffect(
         id=effect_id,
         name=effect_id,
-        technique=technique,  # type: ignore[arg-type]
-        form=form,  # type: ignore[arg-type]
+        technique=technique,
+        form=form,
         level=level,
     )
 
@@ -111,31 +113,7 @@ def season(
     )
 
 
-def made(
-    worker: Character, activity: str, *devices: EnchantedDevice, **kw: Any
-) -> LabWork:
-    """The season's work, which the case expects to be allowed."""
-    problems, work = season(worker, activity, *devices, **kw)
-    assert work is not None, problems
-    return work
-
-
-def refused(
-    worker: Character, activity: str, *devices: EnchantedDevice, **kw: Any
-) -> str:
-    """Why the season is refused, which the case expects it to be."""
-    problems, work = season(worker, activity, *devices, **kw)
-    assert work is None, "allowed"
-    return " ".join(problems)
-
-
-def amount(work: LabWork, starts: str) -> float:
-    """The sum of the Lab Total's lines whose label starts so."""
-    return sum(
-        line.amount or 0
-        for line in work.lab_total.lines
-        if line.label.startswith(starts)
-    )
+made, refused = season_checks(season)
 
 
 # -- an effect's modified level --
@@ -333,7 +311,7 @@ def test_used_capacity_counts_effects_begun_and_runes() -> None:
     levels, a finished level 20 effect (3 pawns), one of level 30 begun
     (4), one planned but not begun (none) and the rune's own pawn (1)."""
     rod = item(
-        done("a", "Creo", "Ignem", 20),
+        instilled("a", "Creo", "Ignem", 20),
         flame(30, id="b", instilling_progress=5),
         flame(10, id="c"),
         elder_runes=["Creo"],
@@ -368,14 +346,14 @@ def charged(*effects: InstilledEffect) -> EnchantedDevice:
 
 def test_a_lesser_enchantment_needs_twice_the_level() -> None:
     """DE p. 258."""
-    assert "needs 40" in refused(enchanter(39), es.LESSER_WORK, lesser(flame()))
-    assert made(enchanter(40), es.LESSER_WORK, lesser(flame())).finished
+    assert "needs 40" in refused(lab_magus(39), es.LESSER_WORK, lesser(flame()))
+    assert made(lab_magus(40), es.LESSER_WORK, lesser(flame())).finished
 
 
 def test_a_lesser_enchantment_must_fit_its_capacity() -> None:
     """DE p. 253: level 45 takes 5 pawns; the item holds 4."""
     found = refused(
-        enchanter(90), es.LESSER_WORK, lesser(flame(45), capacity_override=4)
+        lab_magus(90), es.LESSER_WORK, lesser(flame(45), capacity_override=4)
     )
     assert "holds 4" in found
 
@@ -396,11 +374,11 @@ def test_charged_items(case: Case) -> None:
     plan: dict[str, Any] = {}
     if text is not None:
         plan = {"books": (lab_text(20, text),), "book_id": "t"}
-    _, work = season(enchanter(total), es.CHARGED_WORK, charged(flame()), **plan)
+    _, work = season(lab_magus(total), es.CHARGED_WORK, charged(flame()), **plan)
     assert (work.charges if work else None) == case.expected
 
 
-def lab_text(level: int, device_type: str, **fields: Any) -> Book:
+def lab_text(level: int, device_type: TextDeviceType, **fields: Any) -> Book:
     """A Creo Ignem enchantment's Lab Text the magus owns."""
     fields = {"author_id": "m", "technique": "Creo", "form": "Ignem", **fields}
     return Book(
@@ -411,7 +389,7 @@ def lab_text(level: int, device_type: str, **fields: Any) -> Book:
         owner_id="m",
         level=level,
         text_kind=TEXT_ENCHANTMENT,
-        device_type=device_type,  # type: ignore[arg-type]
+        device_type=device_type,
         **fields,
     )
 
@@ -429,7 +407,7 @@ INSTILLING = [
 def test_instilling(case: Case) -> None:
     total, progress = case.inputs
     _, work = season(
-        enchanter(total), es.INSTIL, item(flame(instilling_progress=progress))
+        lab_magus(total), es.INSTIL, item(flame(instilling_progress=progress))
     )
     assert (
         None if work is None else (work.points_gained, work.finished)
@@ -444,15 +422,15 @@ FIRST_SEASON_VIS = [
 
 @table(FIRST_SEASON_VIS)
 def test_instilling_vis(case: Case) -> None:
-    work = made(enchanter(30), es.INSTIL, item(flame(instilling_progress=case.inputs)))
+    work = made(lab_magus(30), es.INSTIL, item(flame(instilling_progress=case.inputs)))
     assert work.vis_cost == case.expected
 
 
 def test_an_effect_must_fit_what_was_opened() -> None:
     """DE p. 258: a finished effect takes 2 pawns, this one 2 more; 3 were
     opened."""
-    rod = item(done("a", "Rego", "Aquam", 20), flame(), pawns_opened=3)
-    assert "only 3 were opened" in refused(enchanter(30), es.INSTIL, rod)
+    rod = item(instilled("a", "Rego", "Aquam", 20), flame(), pawns_opened=3)
+    assert "only 3 were opened" in refused(lab_magus(30), es.INSTIL, rod)
 
 
 EXPIRY = [
@@ -468,7 +446,7 @@ EXPIRY = [
 
 @table(EXPIRY)
 def test_effect_expiry(case: Case) -> None:
-    work = made(enchanter(30), es.INSTIL, item(flame(expiry=case.inputs)))
+    work = made(lab_magus(30), es.INSTIL, item(flame(expiry=case.inputs)))
     assert work.points_gained == case.expected
 
 
@@ -478,9 +456,9 @@ def instil_total(worker: Character, *effects: InstilledEffect, **fields: Any) ->
 
 
 def test_own_talisman_adds_five() -> None:
-    """DE p. 259 (the talisman holds Creo 10 + Ignem 8 = 18)."""
-    worker = enchanter(30)
-    talisman = instil_total(worker, flame(), talisman=True, pawns_opened=18)
+    """DE p. 259 (the talisman holds Creo 17 + Ignem 8 = 25)."""
+    worker = lab_magus(30)
+    talisman = instil_total(worker, flame(), talisman=True, pawns_opened=25)
     assert talisman - instil_total(worker, flame()) == 5
 
 
@@ -502,11 +480,11 @@ SHARED = [
 
 @table(SHARED)
 def test_effects_sharing_arts(case: Case) -> None:
-    worker = enchanter(30, *case.inputs)
+    worker = lab_magus(30, *case.inputs)
     others = (
-        done("a", "Creo", "Corpus"),
-        done("b", "Perdo", "Ignem"),
-        done("c", "Rego", "Aquam"),
+        instilled("a", "Creo", "Corpus"),
+        instilled("b", "Perdo", "Ignem"),
+        instilled("c", "Rego", "Aquam"),
     )
     assert instil_total(worker, flame(), *others) - instil_total(worker, flame()) == (
         case.expected
@@ -516,7 +494,7 @@ def test_effects_sharing_arts(case: Case) -> None:
 def test_runes_add_only_to_a_shape_bonus_above_zero() -> None:
     """DE p. 240: Verditius Runes add Philosophiae 2 to a +3 bonus, and
     nothing to none."""
-    worker = enchanter(30, "vf_verditius_magic", abilities={"Philosophiae": 2})
+    worker = lab_magus(30, "vf_verditius_magic", abilities={"Philosophiae": 2})
     rod = item(flame(), verditius_runes=True)
     plain = made(worker, es.INSTIL, rod).lab_total.total
     shaped = made(worker, es.INSTIL, rod, shape_bonus=3).lab_total.total
@@ -527,7 +505,7 @@ def test_another_magus_cannot_instil_a_talisman() -> None:
     """DE p. 259."""
     rod = item(flame(), talisman=True, maker_id="o", pawns_opened=18)
     other = magus(id="o", name="Other")
-    assert "No one else" in refused(enchanter(30), es.INSTIL, rod, others=(other,))
+    assert "No one else" in refused(lab_magus(30), es.INSTIL, rod, others=(other,))
 
 
 # -- opening and attuning --
@@ -553,14 +531,14 @@ OPENING = [
 def test_opening(case: Case) -> None:
     mt, talisman = case.inputs
     rod = item(pawns_opened=0, talisman=talisman)
-    _, work = season(enchanter(30, mt=mt), es.OPEN, rod)
+    _, work = season(lab_magus(30, mt=mt), es.OPEN, rod)
     assert (
         None if work is None else (work.vis_cost, work.pawns_opened)
     ) == case.expected
 
 
 def others_effect() -> InstilledEffect:
-    effect = done("a", "Rego", "Aquam")
+    effect = instilled("a", "Rego", "Aquam")
     effect.instilled_by = "o"
     return effect
 
@@ -596,7 +574,7 @@ ATTUNING = [
 
 @table(ATTUNING)
 def test_attuning_a_talisman(case: Case) -> None:
-    worker = enchanter(30, "vf_item_attunement")
+    worker = lab_magus(30, "vf_item_attunement")
     other = magus(id="o", name="Other")
     problems, _ = season(worker, es.ATTUNE, *case.inputs, others=(other,))
     assert case.expected in " ".join(problems) if case.expected else not problems
@@ -659,11 +637,27 @@ TEXTS = [
 ]
 
 
+def test_a_lesser_enchantment_from_a_text_needs_only_the_level() -> None:
+    """DE p. 262."""
+    text = lab_text(20, LESSER)
+    work = made(
+        lab_magus(20), es.LESSER_WORK, lesser(flame()), books=(text,), book_id="t"
+    )
+    assert work.finished
+
+
+def test_instilling_from_a_text_gains_the_whole_level() -> None:
+    """DE p. 262: a Lab Total of 21 instils the level 20 effect at once."""
+    text = lab_text(20, INVESTED)
+    work = made(lab_magus(21), es.INSTIL, item(flame()), books=(text,), book_id="t")
+    assert (work.points_gained, work.finished) == (20, True)
+
+
 @table(TEXTS)
 def test_lab_texts(case: Case) -> None:
     text, plan = case.inputs
     found = refused(
-        enchanter(30), es.INSTIL, item(flame()), books=(text,), book_id="t", **plan
+        lab_magus(30), es.INSTIL, item(flame()), books=(text,), book_id="t", **plan
     )
     assert case.expected in found
 
@@ -698,26 +692,30 @@ BINDING = [
 
 @table(BINDING)
 def test_binding(case: Case) -> None:
-    _, work = bind(enchanter(case.inputs))
+    _, work = bind(lab_magus(case.inputs))
     assert (work is not None) == case.expected
 
 
 CORDS = [
-    Case("Cords costing the Lab Total are bought", "DE p. 267", (2, 2, 1), True),
+    Case("Cords costing the Lab Total are bought", "DE p. 267", (2, 2, 1), ""),
     Case(
-        "Cords costing more than the Lab Total are not", "DE p. 267", (3, 1, 1), False
+        "Cords costing more than the Lab Total are not",
+        "DE p. 267",
+        (3, 1, 1),
+        "cords cost",
     ),
-    Case("A cord is at most 5", "DE p. 267", (6, 0, 0), False),
+    Case("A cord is at most 5", "DE p. 267", (6, 0, 0), "0 to 5"),
 ]
 
 
 @table(CORDS)
 def test_cords(case: Case) -> None:
     golden, silver, bronze = case.inputs
-    _, work = bind(
-        enchanter(35), golden_cord=golden, silver_cord=silver, bronze_cord=bronze
+    problems, _ = bind(
+        lab_magus(35), golden_cord=golden, silver_cord=silver, bronze_cord=bronze
     )
-    assert (work is not None) == case.expected
+    assert case.expected in " ".join(problems)
+    assert bool(problems) == bool(case.expected)
 
 
 CORD_COSTS = [
@@ -740,7 +738,7 @@ BINDING_VIS = [
 @table(BINDING_VIS)
 def test_binding_vis(case: Case) -> None:
     bonded = familiar(vis_spent_binding=case.inputs)
-    _, work = bind(enchanter(42), bonded)
+    _, work = bind(lab_magus(42), bonded)
     assert work is not None and work.vis_cost == case.expected
 
 
@@ -753,21 +751,21 @@ STRENGTHENING = [
 @table(STRENGTHENING)
 def test_strengthening(case: Case) -> None:
     bonded = familiar(year_bound=1219, binding_technique="Creo", binding_form="Ignem")
-    worker = enchanter(30, arts={"corpus": 8})
+    worker = lab_magus(30, arts={"corpus": 8})
     _, work = bind(worker, bonded, form=case.inputs)
     assert (work is not None) == case.expected
 
 
 def test_a_heartbeast_cannot_bind_a_familiar() -> None:
     """DE p. 234."""
-    problems, _ = bind(enchanter(30, "vf_heartbeast"))
+    problems, _ = bind(lab_magus(30, "vf_heartbeast"))
     assert "cannot bind familiars" in " ".join(problems)
 
 
 def test_the_binding_vis_limit_is_twice_magic_theory() -> None:
     """DE p. 250: a Lab Total of 55 takes 11 pawns; Magic Theory 5
     handles 10."""
-    problems, _ = bind(enchanter(55))
+    problems, _ = bind(lab_magus(55))
     assert "can handle 10" in " ".join(problems)
 
 
@@ -798,7 +796,7 @@ SHARED_BOND = [
 def test_bond_power_shares_the_binding_arts(case: Case) -> None:
     technique, form = case.inputs
     _, work = empower(
-        enchanter(30), power(), binding_technique=technique, binding_form=form
+        lab_magus(30), power(), binding_technique=technique, binding_form=form
     )
     assert work is not None and amount(work, "Shares the binding") == case.expected
 
@@ -817,7 +815,7 @@ EMPOWERING = [
 @table(EMPOWERING)
 def test_empowering(case: Case) -> None:
     total, progress = case.inputs
-    _, work = empower(enchanter(total), power(progress=progress))
+    _, work = empower(lab_magus(total), power(progress=progress))
     assert (
         None if work is None else (work.points_gained, work.finished)
     ) == case.expected
@@ -831,7 +829,7 @@ POWER_VIS = [
 
 @table(POWER_VIS)
 def test_bond_power_vis(case: Case) -> None:
-    _, work = empower(enchanter(30), power(25, case.inputs))
+    _, work = empower(lab_magus(30), power(25, case.inputs))
     assert work is not None and work.vis_cost == case.expected
 
 

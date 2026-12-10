@@ -4,7 +4,7 @@ magus to cast with, and dice that roll what a case says."""
 from __future__ import annotations
 
 import random
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -22,6 +22,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.models.common import AuraRealm
 from ars_magica_manager.rules import casting
+from ars_magica_manager.rules.lab_work import LabWork
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 
@@ -116,6 +117,52 @@ def in_a_lab(
         laboratories=[laboratory],
     )
     return saga, laboratory
+
+
+MT = "Magic Theory"
+#: Raw vis enough for any season the lab tables run.
+LAB_VIS = {"creo": 30, "ignem": 30, "corpus": 30, "rego": 30, "vim": 30}
+
+
+def lab_magus(total: int = 30, *virtues: Any, mt: int = 5, **kw: Any) -> Character:
+    """A magus whose Creo Ignem Lab Total is `total` in an aura of 0 (Ignem
+    8, Magic Theory `mt`, Creo the rest), with raw vis (LAB_VIS) to spend."""
+    abilities = {MT: mt, **kw.pop("abilities", {})}
+    arts = {"creo": total - mt - 8, "ignem": 8, **kw.pop("arts", {})}
+    kw.setdefault("raw_vis", dict(LAB_VIS))
+    return magus(*virtues, arts=arts, abilities=abilities, **kw)
+
+
+Outcome = tuple[list[str], LabWork | None]
+
+
+def season_checks(
+    season: Callable[..., Outcome],
+) -> tuple[Callable[..., LabWork], Callable[..., str]]:
+    """For a table's `season` (its arguments -> a season's problems and
+    work): `made`, the work a case expects allowed, and `refused`, why a
+    season a case expects refused is refused."""
+
+    def made(*args: Any, **kw: Any) -> LabWork:
+        problems, work = season(*args, **kw)
+        assert work is not None, problems
+        return work
+
+    def refused(*args: Any, **kw: Any) -> str:
+        problems, work = season(*args, **kw)
+        assert work is None, "allowed"
+        return " ".join(problems)
+
+    return made, refused
+
+
+def amount(work: LabWork, starts: str) -> float:
+    """The sum of a season's Lab Total lines whose label starts so."""
+    return sum(
+        line.amount or 0
+        for line in work.lab_total.lines
+        if line.label.startswith(starts)
+    )
 
 
 def creo_ignem(caster: Character, **terms: Any) -> int:

@@ -27,9 +27,8 @@ from ars_magica_manager.rules import lab_items, lab_stats
 from ars_magica_manager.rules import laboratory_seasons as ls
 from ars_magica_manager.rules.xp import ability_xp
 
-from .cases import Case, Dice, in_a_lab, magus, table, vf
+from .cases import MT, Case, Dice, in_a_lab, magus, table, vf
 
-MT = "Magic Theory"
 MINOR = "labvf_familiar"
 MINOR_FLAW = "labvf_diminutive"
 MAJOR = "labvf_greater_feature"
@@ -402,7 +401,7 @@ def test_setting_up_a_lab_needs_magic_theory_3() -> None:
     """DE p. 250: "A character must have a Magic Theory score of at least 3
     to set up a laboratory"."""
     _, (problems, _) = _work(magus(abilities={MT: 2}), ls.BUILD)
-    assert problems
+    assert "Magic Theory" in " ".join(problems)
 
 
 SETTING_UP = [
@@ -469,7 +468,7 @@ ORGANIZING = [
     Case(
         "12 or more gains Highly Organized",
         "DE pp. 287-288",
-        [6],
+        [5],
         ([ls.HIGHLY_ORGANIZED], []),
     ),
     Case(

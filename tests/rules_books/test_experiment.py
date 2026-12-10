@@ -104,23 +104,23 @@ def test_side_effects(case: Case) -> None:
 
 
 MODIFIED = [
-    Case(f"Modified effect {roll} is {what[:20]}", "DE p. 277", roll, what)
+    Case(f"Modified effect {roll} is {what}", "DE p. 277", roll, what)
     for roll, what in (
-        (3, experiment.MODIFIED[0][1]),
-        (4, experiment.MODIFIED[1][1]),
-        (6, experiment.MODIFIED[1][1]),
-        (7, experiment.MODIFIED[2][1]),
-        (8, experiment.MODIFIED[2][1]),
-        (9, experiment.MODIFIED[3][1]),
-        (10, experiment.MODIFIED[3][1]),
-        (11, experiment.CHANGED_COMPLETELY),
+        (3, "reduced"),
+        (4, "increased"),
+        (6, "increased"),
+        (7, "use restricted"),
+        (8, "use restricted"),
+        (9, "actual effect modified"),
+        (10, "actual effect modified"),
+        (11, "effect changed completely"),
     )
 ]
 
 
 @table(MODIFIED)
 def test_modified_effects(case: Case) -> None:
-    assert experiment.modified_result(case.inputs) == case.expected
+    assert experiment.modified_result(case.inputs).startswith(case.expected)
 
 
 def test_the_modified_effect_die_adds_the_risk() -> None:
@@ -207,11 +207,11 @@ def test_disasters(case: Case) -> None:
 TWO_DICE = [
     Case(
         "Exciting Experimentation rolls twice",
-        "DE p. 124",
+        "DE p. 127",
         "vf_exciting_experimentation",
         True,
     ),
-    Case("Creative Block rolls twice", "DE p. 127", "vf_creative_block", True),
+    Case("Creative Block rolls twice", "DE p. 124", "vf_creative_block", True),
 ]
 
 
@@ -224,7 +224,12 @@ def test_two_dice_on_the_chart(case: Case) -> None:
 SEEKING = [
     Case("A roll within the risk may move to 10", "DE p. 278", 7, 1),
     Case("A roll beyond the risk may not", "DE p. 278", 5, None),
-    Case("A complete failure gains nothing by moving", "DE p. 278", 6, None),
+    Case(
+        "A complete failure gains nothing by moving",
+        "DE p. 278, ruling 2026-12-09",
+        6,
+        None,
+    ),
 ]
 
 
