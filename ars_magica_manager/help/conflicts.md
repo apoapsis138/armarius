@@ -119,6 +119,16 @@ leaves.
   action does and the totals it rolls, or why it can't be done. Riding,
   range, the group bonus and the Form Bonus are all included. The actions
   are listed below, under **The actions**.
+- Next Blow opens **Quick**, asking what a usual turn needs, such as the
+  **Action**, **Against**, the **Spell** (or a spontaneous spell's
+  **Arts**, **Level** and **Fatiguing**), the **Device and effect** and
+  the **Damage**: everything but the rows below. **Advanced**, the pill
+  at its top right, adds both **Casting requisite** rows, **Indirect (aimed)** and
+  its **Size steps**, the **Arcane Connection** with its name and image
+  ticks, and **Standing off, not engaged**; click it again to put them
+  away. This computer remembers which you used last, for Next Blow and
+  the action card each. While Advanced is off, those rows don't count:
+  no requisites, not indirect, no Arcane Connection, and engaged.
 - A group's hit lands once for each of its fighters, spread over the
   defending group with its vanguard taking the most. When a group's
   vanguard or leader falls, the group splits into individuals.
@@ -199,7 +209,8 @@ whoever acts for that turn alone; the storyguide sees every one. While
 the turn is still to be taken, its card has **Act**, which opens the
 action card: the actions the fighter may take, the foes they can see
 (by name only, never their figures), and their spells and devices, as
-Next Blow asks. **Act** on the card plays the turn on the host's
+Next Blow asks. It opens Quick too, its Advanced pill remembered apart
+from Next Blow's. **Act** on the card plays the turn on the host's
 computer, every die rolled there (the defence too), the same from a
 Remote seat or the host's own window. The blow posts, then the next
 turn. Only whoever acts for the turn, or the storyguide, may take it.
