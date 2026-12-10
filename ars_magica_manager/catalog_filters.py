@@ -237,9 +237,7 @@ class LevelRange:
             else ""
         )
 
-    def restore(
-        self, saved: object, offered: Sequence[Option]
-    ) -> tuple[int | None, int | None]:
+    def restore(self, saved: object) -> tuple[int | None, int | None]:
         """What was wanted, read back (a [from, to] pair, from the
         settings file or a picker's memory), an end outside `lowest` to
         `highest` taken as the nearer (clamp); anything else is any."""
@@ -270,7 +268,7 @@ class Tick:
         """What is wrong with what is wanted: nothing, for a tick."""
         return ""
 
-    def restore(self, saved: object, offered: Sequence[Option]) -> bool:
+    def restore(self, saved: object) -> bool:
         """What was wanted, read back (from the settings file or a
         picker's memory)."""
         return saved if isinstance(saved, bool) else False

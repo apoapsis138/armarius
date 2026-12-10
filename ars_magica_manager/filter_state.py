@@ -84,8 +84,12 @@ def restored(
     for each in filters:
         if each.name not in saved:
             continue
-        offered = facet_options(each, every) if isinstance(each, Facet) else []
-        chosen[each.name] = each.restore(saved[each.name], offered)
+        was = saved[each.name]
+        chosen[each.name] = (
+            each.restore(was, facet_options(each, every))
+            if isinstance(each, Facet)
+            else each.restore(was)
+        )
     return chosen
 
 
