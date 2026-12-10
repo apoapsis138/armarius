@@ -6,8 +6,10 @@ Confirm: no Choose offers just two fixed answers."""
 from __future__ import annotations
 
 import ast
+import functools
 import re
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -93,18 +95,28 @@ def test_an_empty_add_virtue_or_flaw_names_the_side_it_adds(
 NOT_ON_A_MENU = {"filters", "recent", "others"}
 
 
-def _chooses() -> list[tuple[str, ast.Call]]:
-    found = []
+def _package() -> Iterator[tuple[str, ast.Module]]:
+    """Every module of the package, parsed as it is reached and let go after,
+    by path under ROOT (the whole package's trees are far too big to keep)."""
     for path in sorted(ROOT.rglob("*.py")):
-        where = path.relative_to(ROOT).as_posix()
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        yield (
+            path.relative_to(ROOT).as_posix(),
+            ast.parse(path.read_text(encoding="utf-8")),
+        )
+
+
+@functools.cache
+def _chooses() -> tuple[tuple[str, ast.Call], ...]:
+    found = []
+    for where, tree in _package():
+        for node in ast.walk(tree):
             if (
                 isinstance(node, ast.Call)
                 and isinstance(node.func, ast.Name)
                 and node.func.id == "Choose"
             ):
                 found.append((f"{where}:{node.lineno}", node))
-    return found
+    return tuple(found)
 
 
 def _keywords(call: ast.Call) -> dict[str, ast.expr]:
@@ -222,13 +234,13 @@ def _written_sentences(value: ast.expr) -> list[str]:
     return []
 
 
-def _empty_sentences() -> list[tuple[str, str]]:
+@functools.cache
+def _empty_sentences() -> tuple[tuple[str, str], ...]:
     """Every empty-list sentence written for a picker: a Choose's `empty`,
     an `empty_message` passed on, or a terminal picker's EMPTY_MESSAGE."""
     found = []
-    for path in sorted(ROOT.rglob("*.py")):
-        where = path.relative_to(ROOT).as_posix()
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+    for where, tree in _package():
+        for node in ast.walk(tree):
             values: list[ast.expr] = []
             if isinstance(node, ast.Call) and _called(node) == "Choose":
                 values = [k.value for k in node.keywords if k.arg == "empty"]
@@ -246,7 +258,7 @@ def _empty_sentences() -> list[tuple[str, str]]:
                 for value in values
                 for said in _written_sentences(value)
             ]
-    return found
+    return tuple(found)
 
 
 #: "Any …" written out where it is not a filter's no-choice words: a
@@ -254,16 +266,15 @@ def _empty_sentences() -> list[tuple[str, str]]:
 NOT_A_FILTERS_ANY = {"rules/merchants.py"}
 
 
-def _written_prompts_and_anys() -> list[str]:
+@functools.cache
+def _written_prompts_and_anys() -> tuple[str, ...]:
     """Every search prompt written by hand (a "Search…" placeholder, not
     commands.search_prompt) and every short "Any …" written outside a
     Facet's any_words, where."""
     found = []
-    for path in sorted(ROOT.rglob("*.py")):
-        where = path.relative_to(ROOT).as_posix()
+    for where, tree in _package():
         if where.startswith(("book_packs/", "tribunal_packages/")):
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8"))
         any_words = {
             id(k.value)
             for node in ast.walk(tree)
@@ -292,14 +303,14 @@ def _written_prompts_and_anys() -> list[str]:
                 and re.fullmatch(r"Any [a-z]+", node.value)
                 and id(node) not in any_words
             ]
-    return found
+    return tuple(found)
 
 
 def test_every_search_prompt_and_any_label_comes_from_the_helpers():
     """A picker's search prompt is commands.search_prompt's and a filter's
     no-choice words catalog_filters.any_label's (or a Facet's own
     any_words), so the words agree in every picker."""
-    assert _written_prompts_and_anys() == []
+    assert _written_prompts_and_anys() == ()
 
 
 def test_every_pickers_own_empty_sentence_is_a_sentence_naming_what_is_missing():
@@ -455,27 +466,27 @@ def test_a_question_that_deletes_or_overwrites_never_defaults_to_it(main: str):
         )
 
 
-def _question_defaults(source: str) -> list[ast.Call]:
-    """Every question in `source` given a default=: a Confirm(...) by its
+def _question_defaults(tree: ast.AST) -> list[ast.Call]:
+    """Every question in `tree` given a default=: a Confirm(...) by its
     own name or a module's (c.Confirm), or one copied with replace(...)."""
     return [
         node
-        for node in ast.walk(ast.parse(source))
+        for node in ast.walk(tree)
         if isinstance(node, ast.Call)
         and _called(node) in {"Confirm", "replace"}
         and "default" in _keywords(node)
     ]
 
 
-def _confirm_defaults() -> list[tuple[str, ast.Call]]:
+@functools.cache
+def _confirm_defaults() -> tuple[tuple[str, ast.Call], ...]:
     """Every question written with a default= (_question_defaults), where
     it is written."""
     found = []
-    for path in sorted(ROOT.rglob("*.py")):
-        where = path.relative_to(ROOT).as_posix()
-        for node in _question_defaults(path.read_text(encoding="utf-8")):
+    for where, tree in _package():
+        for node in _question_defaults(tree):
             found.append((f"{where}:{node.lineno}", node))
-    return found
+    return tuple(found)
 
 
 def test_the_scan_finds_a_default_set_by_every_way_a_question_is_written():
@@ -486,7 +497,12 @@ dataclasses.replace(asked, default="Keep")
 Confirm("Delete?", go)
 words.replace("a", "b")
 """
-    assert [call.lineno for call in _question_defaults(source)] == [1, 2, 3, 4]
+    assert [call.lineno for call in _question_defaults(ast.parse(source))] == [
+        1,
+        2,
+        3,
+        4,
+    ]
 
 
 def test_every_question_with_a_default_marks_an_answer_safe_where_it_is_written():
@@ -601,22 +617,19 @@ def _called(call: ast.Call) -> str:
     return func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
 
 
-def _written_ids() -> list[tuple[str, str]]:
+@functools.cache
+def _written_ids() -> tuple[tuple[str, str], ...]:
     """Every picker id written in the package, where: given as `picker=`
     to a Choose or to a helper that hands it on to one, or that helper's
     default."""
-    trees = {
-        path.relative_to(ROOT).as_posix(): ast.parse(path.read_text(encoding="utf-8"))
-        for path in sorted(ROOT.rglob("*.py"))
-    }
     helpers = {
-        node.name: node
-        for tree in trees.values()
+        node.name
+        for _, tree in _package()
         for node in ast.walk(tree)
         if isinstance(node, ast.FunctionDef) and _passes_it_on(node)
     }
     found = []
-    for where, tree in trees.items():
+    for where, tree in _package():
         for node in ast.walk(tree):
             values: list[ast.expr | None] = []
             if isinstance(node, ast.Call) and _called(node) in {"Choose", *helpers}:
@@ -636,7 +649,7 @@ def _written_ids() -> list[tuple[str, str]]:
                     if arg.arg == PASSED_ON
                 ]
             found += [(f"{where}:{v.lineno}", _written_id(v)) for v in values if v]
-    return found
+    return tuple(found)
 
 
 def test_every_catalog_and_record_picker_declares_an_id_of_its_own():

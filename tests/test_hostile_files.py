@@ -3,6 +3,7 @@ FEAT-26): each is refused, names what is wrong and changes nothing."""
 
 from __future__ import annotations
 
+import copy
 import json
 import zipfile
 from dataclasses import asdict
@@ -19,6 +20,7 @@ from ars_magica_manager import (
     host_backup,
     incoming,
     packs,
+    paths,
     picture_files,
     portraits,
     shapes,
@@ -266,14 +268,42 @@ def test_a_record_id_with_capitals_is_still_refused():
 # -- a supplement overlay touches only what it may (STORY-2332) ----------------
 
 
-def _provence_with_overlay() -> tuple[Saga, dict, dict]:
+#: A saga, an overlay and one of the overlay's sections.
+ProvenceWithOverlay = tuple[Saga, dict, dict]
+
+
+@pytest.fixture(scope="module")
+def _loaded_provence_with_overlay(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> ProvenceWithOverlay:
+    """Loaded once for the module, in a data folder of its own like each
+    test's (the per-test isolation can't reach a module-scoped fixture);
+    tests take a copy (provence_with_overlay)."""
+    home = tmp_path_factory.mktemp("provence")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(paths, "_in_use", home)
+        patch.setattr(paths, "LOCATION_FILE", home / "config" / "location.json")
+        patch.setattr(paths, "OLD_LOCATION_FILE", home / "old_config" / "location.json")
+        patch.setattr(paths, "default_data_dir", lambda: home / "data")
+        patch.setattr(paths, "old_default_folders", list)
+        patch.setattr(paths, "_fallback", None)
+        patch.delenv(paths.ENV_VAR, raising=False)
+        patch.delenv(paths.OLD_ENV_VAR, raising=False)
+        saga = Saga(id="dst", name="Target")
+        packs.start_from(saga, packs.SHIPPED_DIR / "provence.amm.json")
+        overlay = transfer.read(packs.SHIPPED_DIR / "through_the_aegis.amm.json")
+        section = next(s for s in overlay["overlay"] if "Proven" in s["tribunal"])
+        return saga, overlay, section
+
+
+@pytest.fixture
+def provence_with_overlay(
+    _loaded_provence_with_overlay: ProvenceWithOverlay,
+) -> ProvenceWithOverlay:
     """A saga started from the Provence pack, the shipped Through the Aegis
-    overlay, and that overlay's Provence section (its changes to edit)."""
-    saga = Saga(id="dst", name="Target")
-    packs.start_from(saga, packs.SHIPPED_DIR / "provence.amm.json")
-    overlay = transfer.read(packs.SHIPPED_DIR / "through_the_aegis.amm.json")
-    section = next(s for s in overlay["overlay"] if "Proven" in s["tribunal"])
-    return saga, overlay, section
+    overlay, and that overlay's Provence section (its changes to edit), all
+    copied together so the section is still part of the overlay."""
+    return copy.deepcopy(_loaded_provence_with_overlay)
 
 
 @pytest.mark.parametrize(
@@ -286,9 +316,9 @@ def _provence_with_overlay() -> tuple[Saga, dict, dict]:
     ],
 )
 def test_an_overlay_change_it_may_not_make_is_refused_and_nothing_changes(
-    change: dict, refusal: str
+    provence_with_overlay: ProvenceWithOverlay, change: dict, refusal: str
 ):
-    saga, overlay, section = _provence_with_overlay()
+    saga, overlay, section = provence_with_overlay
     section["changes"][0].update(change)
     before = asdict(saga)
     with pytest.raises(ValueError, match=refusal):
@@ -296,8 +326,10 @@ def test_an_overlay_change_it_may_not_make_is_refused_and_nothing_changes(
     assert asdict(saga) == before
 
 
-def test_an_overlay_link_that_is_not_a_plain_id_is_refused():
-    saga, overlay, section = _provence_with_overlay()
+def test_an_overlay_link_that_is_not_a_plain_id_is_refused(
+    provence_with_overlay: ProvenceWithOverlay,
+):
+    saga, overlay, section = provence_with_overlay
     section["changes"].append(
         {
             "list": "covenants",
@@ -314,8 +346,10 @@ def test_an_overlay_link_that_is_not_a_plain_id_is_refused():
     assert asdict(saga) == before
 
 
-def test_an_overlay_pack_of_the_wrong_shape_is_refused_before_anything_is_added():
-    saga, overlay, section = _provence_with_overlay()
+def test_an_overlay_pack_of_the_wrong_shape_is_refused_before_anything_is_added(
+    provence_with_overlay: ProvenceWithOverlay,
+):
+    saga, overlay, section = provence_with_overlay
     section["pack"]["saga"]["covenants"] = {"not": "a list"}
     before = asdict(saga)
     with pytest.raises(ValueError, match="covenants: expected a list"):
@@ -323,8 +357,8 @@ def test_an_overlay_pack_of_the_wrong_shape_is_refused_before_anything_is_added(
     assert asdict(saga) == before
 
 
-def test_a_sound_overlay_still_applies():
-    saga, overlay, _ = _provence_with_overlay()
+def test_a_sound_overlay_still_applies(provence_with_overlay: ProvenceWithOverlay):
+    saga, overlay, _ = provence_with_overlay
     packs.apply_overlay(saga, overlay)
     assert "Jardin" in {c.name for c in saga.covenants}
 
@@ -413,8 +447,10 @@ def test_a_refused_save_is_said_with_its_field_and_the_file_unchanged():
 # -- from the review of PR 2 ---------------------------------------------------
 
 
-def test_an_overlay_section_pack_that_cannot_be_planned_changes_nothing():
-    saga, overlay, section = _provence_with_overlay()
+def test_an_overlay_section_pack_that_cannot_be_planned_changes_nothing(
+    provence_with_overlay: ProvenceWithOverlay,
+):
+    saga, overlay, section = provence_with_overlay
     del section["pack"]["kind"]
     before = asdict(saga)
     with pytest.raises(ValueError, match=r"overlay\[\d+\]\.pack"):

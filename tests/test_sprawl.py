@@ -10,6 +10,7 @@ flat list of fields is not caught for its length alone: length counts
 only in a function with at least `LONG_NEEDS` branches."""
 
 import ast
+import functools
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "ars_magica_manager"
@@ -83,18 +84,19 @@ def _problems(path: Path) -> dict[str, str]:
     return found
 
 
-def _all_problems() -> dict[str, str]:
+@functools.cache
+def _all_problems() -> tuple[tuple[str, str], ...]:
+    """Each function past a limit as (key, why), parsed once for both tests."""
     found: dict[str, str] = {}
     for path in sorted(ROOT.rglob("*.py")):
         if any(part in SKIPPED for part in path.relative_to(ROOT).parts):
             continue
         found.update(_problems(path))
-    return found
+    return tuple(found.items())
 
 
 def test_no_new_function_past_the_limits():
-    found = _all_problems()
-    new = [f"{key} ({why})" for key, why in found.items() if key not in KNOWN]
+    new = [f"{key} ({why})" for key, why in _all_problems() if key not in KNOWN]
     assert not new, (
         f"function past {MAX_LINES} lines (with {LONG_NEEDS}+ branches), "
         f"{MAX_BRANCHES} branches or {MAX_PARAMS} parameters (split it): "
@@ -103,6 +105,5 @@ def test_no_new_function_past_the_limits():
 
 
 def test_known_list_has_no_stale_entries():
-    found = _all_problems()
-    stale = sorted(KNOWN - set(found))
+    stale = sorted(KNOWN - {key for key, _ in _all_problems()})
     assert not stale, "remove from KNOWN, now within the limits: " + ", ".join(stale)
