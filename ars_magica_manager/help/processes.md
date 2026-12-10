@@ -7,7 +7,7 @@ Grogs aren't planned season by season. They have a [yearly update](help:grog-yea
 
 **You type:**
 
-- **Season**: the one it was opened for. Choose another of the year ahead to move the plan there.
+- **Season**: the one it was opened for. Choose another of the year ahead to move the plan there. The form's title names the season chosen.
 - **Activity**, from a list you can filter by Type and Book (see [Choosing the activity](help:plan-season-activity)).
 - The fields that activity needs, such as what the experience goes into, a book, a teacher, a Source Quality or a die roll.
 - Months lost to distractions, and Notes.

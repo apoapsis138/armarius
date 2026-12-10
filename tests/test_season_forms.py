@@ -84,6 +84,32 @@ def test_a_season_is_planned_changed_and_cleared():
     assert seasons.plan_for(saga, magus) is None
 
 
+def test_the_plan_forms_title_follows_the_season_chosen():
+    saga = _sample_saga_with_covenant()
+    form = sf.plan_season(saga, saga.characters[0])
+    practice = {"activity": "practice", "subject_1": "ability:Magic Theory"}
+    assert form.live_title is not None
+    assert form.live_title(_values(form, practice)) == form.title
+    assert (
+        form.live_title(_values(form, practice | {sf.WHEN: "Winter 1220"}))
+        == "Plan Leandro's Season (Winter 1220)"
+    )
+
+
+def test_an_edited_plans_title_names_its_season_and_follows_a_refused_one():
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    seasons.set_plan(saga, SeasonPlan(magus.id, 1220, "Summer", "other", details="A"))
+    seasons.set_plan(saga, SeasonPlan(magus.id, 1220, "Autumn", "other", details="B"))
+    edit = sf.plan_season(saga, magus, when=("Summer", 1220))
+    assert edit.live_title is not None
+    assert edit.live_title(_values(edit, {})) == "Plan Leandro's Season (Summer 1220)"
+    # Autumn is planned already: refused, and the title still names it.
+    moved = _values(edit, {sf.WHEN: "Autumn 1220"})
+    assert _problem(edit, {sf.WHEN: "Autumn 1220"}) is not None
+    assert edit.live_title(moved) == "Plan Leandro's Season (Autumn 1220)"
+
+
 def test_the_plan_form_refuses_an_unexplained_other_season():
     saga = _sample_saga_with_covenant()
     form = sf.plan_season(saga, saga.characters[0])

@@ -76,6 +76,19 @@ def test_a_settled_field_is_not_shown():
     assert [f.key for f in form.fields()] == ["insight"]
 
 
+def test_a_live_title_sees_the_settled_values():
+    form = settled(
+        Form(
+            "Study",
+            lambda: [DialogField("art", "Art", "text", "Ignem")],
+            lambda _values: None,
+            live_title=lambda values: f"Study {values['art']}",
+        ),
+        {"art": "Creo"},
+    )
+    assert form.live_title is not None and form.live_title({}) == "Study Creo"
+
+
 def test_a_chooser_that_reads_the_values_sees_the_settled_ones():
     seen: list[dict[str, Any]] = []
     form = settled(_form(seen), {"art": "Creo"})

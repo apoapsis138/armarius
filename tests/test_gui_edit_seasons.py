@@ -16,9 +16,14 @@ from gui_steps import answering, buttons, open_chapter, section_buttons
 from PySide6.QtWidgets import QApplication
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import seasons, storage
-from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog, FieldsDialog
+from ars_magica_manager import commands, form_spec, seasons, storage
+from ars_magica_manager.gui import pictures, themes
+from ars_magica_manager.gui.forms import (
+    ChooseDialog,
+    ConfirmDialog,
+    FieldsDialog,
+    step_dialog,
+)
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.rules import lab_seasons
 
@@ -68,6 +73,34 @@ def test_planning_and_clearing_a_characters_season(app):
     assert isinstance(asked[0], ConfirmDialog)
     assert asked[0].question == "Clear Leandro's plan for Spring 1220 (Other: Hunting)?"
     assert _plans() == []
+
+
+def test_the_plan_forms_title_follows_the_season_chosen(app):
+    window = _window()
+    window.show_character("char1")
+    window.page().codex.open_chapter("Planning")  # type: ignore[attr-defined]
+    asked = answering(
+        window, {"when": "Winter 1220", "activity": "other", "details": "Hunting"}
+    )
+    section_buttons(window.page(), "This Season")["Plan"].click()
+    dialog = asked[0]
+    assert isinstance(dialog, FieldsDialog)
+    assert dialog.windowTitle() == "Plan Leandro's Season (Winter 1220)"
+    assert dialog.heading.text() == "Plan Leandro's Season (Winter 1220)"
+
+
+def test_a_live_title_opens_on_the_forms_title_and_follows_a_change(app):
+    form = commands.Form(
+        "Opening",
+        lambda: [form_spec.DialogField("art", "Art", "text", "Ignem")],
+        lambda _values: None,
+        live_title=lambda values: f"Study {values['art']}",
+    )
+    dialog = step_dialog(form, themes.THEMES[0].palette_for(False), None)
+    assert isinstance(dialog, FieldsDialog)
+    assert (dialog.heading.text(), dialog.windowTitle()) == ("Opening", "Opening")
+    dialog.set_value("art", "Creo")
+    assert (dialog.heading.text(), dialog.windowTitle()) == ("Study Creo",) * 2
 
 
 def test_planning_from_the_covenants_seasons(app):

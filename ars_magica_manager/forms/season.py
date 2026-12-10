@@ -2235,6 +2235,9 @@ def plan_season(
             saga, character, values, existing, when
         ),
         live=lambda values: season_plan_live(saga, character, values, existing, when),
+        live_title=lambda values: season_plan_title(
+            saga, character, when_of(saga, values, existing, when)
+        ),
         help_id="plan-season",
     )
 

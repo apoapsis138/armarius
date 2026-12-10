@@ -211,10 +211,12 @@ def _season(run: Run) -> Any:
     if waiting:
         character = waiting[0]
         form = season_forms.plan_season(saga, character)
+        why = f" (the run waits: {escape(character.name)}'s plans have run out)"
+        titled = form.live_title
         return replace(
             form,
-            title=f"{form.title} (the run waits: {escape(character.name)}'s "
-            "plans have run out)",
+            title=form.title + why,
+            live_title=None if titled is None else lambda values: titled(values) + why,
             apply=lambda values: _go_on(form.apply(values), run),
         )
     run.defaulted.extend(
