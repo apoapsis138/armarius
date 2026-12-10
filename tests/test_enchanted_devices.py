@@ -144,6 +144,41 @@ def test_attuned_item_capacity_counts_puissant_philosophiae_and_craft():
     assert enchantment.capacity(saga, device) == 8 + 10 + (3 + 2) + (4 + 2)
 
 
+def test_attuned_item_capacity_names_the_sum_it_comes_from():
+    # Its material and size don't limit it (HoH:MC p. 135), so the line
+    # names the maker's scores, as a talisman's does.
+    device = _device(
+        verditius_item=enchantment.ATTUNED,
+        maker_id="mag1",
+        verditius_craft="Craft: Woodworking",
+        components=[DeviceComponent("oak rod", "wood", "large")],
+    )
+    saga = _saga(device)
+    saga.characters[0].abilities.append(Ability("Craft: Woodworking", xp=ability_xp(3)))
+    assert ed.capacity_text(saga, device) == (
+        "21 pawns (Leandro's highest Technique + Form + Philosophiae"
+        " + Craft: Woodworking)"
+    )
+    for shaped_by_magic in ("", "  "):
+        device.verditius_craft = shaped_by_magic
+        assert ed.capacity_text(saga, device) == (
+            "18 pawns (Leandro's highest Technique + Form + Philosophiae)"
+        )
+
+
+def test_attuned_item_with_no_maker_in_the_saga_asks_for_one():
+    # A component would never give it a capacity: only its maker's scores
+    # or a typed one do.
+    device = _device(
+        verditius_item=enchantment.ATTUNED,
+        maker_name="Pamprepius",
+        components=[DeviceComponent("oak rod", "wood", "large")],
+    )
+    assert ed.capacity_text(_saga(device), device) == (
+        "(not worked out: choose its maker, or type a capacity)"
+    )
+
+
 def test_capacity_override_wins_and_charged_items_have_none():
     device = _device(components=_staff(), capacity_override=30)
     assert enchantment.capacity(_saga(device), device) == 30

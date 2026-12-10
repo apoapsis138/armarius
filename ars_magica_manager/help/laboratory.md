@@ -631,6 +631,9 @@ Mysteries.
     + highest Form + Philosophiae + the Craft they made it with, whatever
     its material and size. Puissant Art counts here as for a talisman, and
     Puissant Philosophiae or Craft adds its 2.
+  - Its **Capacity** line names that sum. It's worked out only when the
+    maker is a character in the saga; for one made elsewhere, type its
+    capacity.
   - Automata (pp. 129-130): type its Magic Might, 10 + Size + the
     material's base points, as its **Capacity**. It can't be a talisman,
     and its powers can't maintain concentration.

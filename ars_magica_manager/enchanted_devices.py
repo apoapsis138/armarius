@@ -45,6 +45,7 @@ from .rules.enchantment import (
     computed_modified_level,
     effect_name,
     held_by,
+    is_attuned,
     is_opened,
     is_talisman,
     level_breakdown,
@@ -134,9 +135,9 @@ def device_of(saga: Saga, effect: InstilledEffect) -> EnchantedDevice | None:
 
 
 def capacity_text(saga: Saga, device: EnchantedDevice) -> str:
-    """ "8 pawns (wood x large = 2 x 4)", or how a talisman's or an
-    overridden capacity comes about, with any extra room a digestion
-    opened on top of it."""
+    """ "8 pawns (wood x large = 2 x 4)", or how a talisman's, an attuned
+    item's or an overridden capacity comes about, with any extra room a
+    digestion opened on top of it."""
     text = _capacity_text(saga, device)
     extra = max(0, device.extra_spaces)
     if extra and capacity(saga, device) is not None:
@@ -149,7 +150,8 @@ def _capacity_text(saga: Saga, device: EnchantedDevice) -> str:
     if value is not None:
         value -= max(0, device.extra_spaces)
     if value is None:
-        return "(not worked out: add a component, or type a capacity)"
+        need = "choose its maker" if is_attuned(device) else "add a component"
+        return f"(not worked out: {need}, or type a capacity)"
     worked = computed_capacity(saga, device)
     if device.capacity_override is not None:
         note = f"worked out: {worked}" if worked is not None else "not worked out"
@@ -158,6 +160,8 @@ def _capacity_text(saga: Saga, device: EnchantedDevice) -> str:
         magus = saga.character(talisman_magus_id(device))
         whose = f"{magus.name}'s" if magus is not None else "the magus's"
         return f"{plural(value, 'pawn')} ({escape(whose)} highest Technique + Form)"
+    if is_attuned(device):
+        return f"{plural(value, 'pawn')} ({_attuned_sum(saga, device)})"
     if len(device.components) == 1:
         c = device.components[0]
         return (
@@ -170,6 +174,16 @@ def _capacity_text(saga: Saga, device: EnchantedDevice) -> str:
         else "the sum of its components"
     )
     return f"{plural(value, 'pawn')} ({how})"
+
+
+def _attuned_sum(saga: Saga, device: EnchantedDevice) -> str:
+    """ "Leandro's highest Technique + Form + Philosophiae + Craft: Smith":
+    what a worked-out attuned item's capacity adds up, its maker being in
+    the saga (HoH:MC p. 135)."""
+    whose = escape(maker_label(saga, device))
+    craft = device.verditius_craft.strip()
+    added = f" + {escape(craft)}" if craft else ""
+    return f"{whose}'s highest Technique + Form + Philosophiae{added}"
 
 
 def opening_text(saga: Saga, device: EnchantedDevice) -> str:
