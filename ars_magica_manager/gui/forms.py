@@ -115,6 +115,7 @@ from .style.window_frame import Window
 from .themes import Palette
 from .widgets import (
     ANCHOR,
+    LIST_ROOM,
     ClickableCard,
     Inspector,
     TitledRows,
@@ -498,7 +499,7 @@ class FieldsDialog(FormWindow):
                 QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
             )
             combo.setMinimumContentsLength(16)
-            combo.view().setMinimumWidth(combo.view().sizeHintForColumn(0) + 24)
+            combo.view().setMinimumWidth(combo.view().sizeHintForColumn(0) + LIST_ROOM)
             combo.currentIndexChanged.connect(changed)
             return combo
         if spec.kind == "tiles":
