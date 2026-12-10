@@ -5,6 +5,7 @@ file, keyed by page list, so they come back after a restart."""
 from __future__ import annotations
 
 import json
+from typing import get_type_hints
 
 import pytest
 from sagas import _sample_saga_with_covenant
@@ -49,6 +50,29 @@ def test_the_spell_lists_take_the_spells_catalogs_filters() -> None:
     assert {pls.SAGA_CONTENT_SPELLS.key, pls.CHARACTER_SPELLS.key} <= set(
         pls.PAGE_LISTS
     )
+
+
+def test_the_saved_filters_types_name_every_page_list_and_filter() -> None:
+    # The settings file's page_filters: one entry per page list, holding
+    # what each of its filters keeps (a facet's value, a level range's
+    # [from, to], a tick's True) and its view choices, by name.
+    entries = get_type_hints(pls.PageFilters)
+    assert set(entries) == set(pls.PAGE_LISTS)
+    assert set(entries.values()) == {pls.SavedFilters}
+    kept = get_type_hints(pls.SavedFilters)
+    by_kind = {cf.Facet: str, cf.LevelRange: list[int | None], cf.Tick: bool}
+    wrong = sorted(
+        f"{page.key}: {each.name}"
+        for page in pls.PAGE_LISTS.values()
+        for each in page.filters
+        if kept.get(each.name) != by_kind[type(each)]
+    ) + sorted(
+        f"{page.key}: {name}"
+        for page in pls.PAGE_LISTS.values()
+        for name in page.views
+        if kept.get(name) is not str
+    )
+    assert not wrong, wrong
 
 
 def test_lab_texts_declare_their_own_filters() -> None:
