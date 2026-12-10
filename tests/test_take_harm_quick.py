@@ -7,7 +7,9 @@ import random
 
 from ars_magica_manager import form_spec, health
 from ars_magica_manager.commands import Confirm, Form
-from ars_magica_manager.models import Character, Characteristics, Saga
+from ars_magica_manager.models import ArtScore, Character, Characteristics, Saga
+from ars_magica_manager.rules import disease
+from ars_magica_manager.rules.xp import art_xp
 
 ADVANCED_ROWS = {"harm_from", "coverage", "armour"}
 
@@ -31,8 +33,25 @@ def test_quick_shows_kind_the_tables_and_the_bonus_for_an_injury() -> None:
     assert shown == ["kind", "preset", "bonus"]
 
 
-def _rolled(values: dict) -> str:
+def test_quick_asks_where_an_injury_struck_with_art_and_academe() -> None:
     saga = _saga()
+    saga.books_in_play = ["A&A"]
+    saga.rule_options = {disease.OPTION: True}
+    fields = health.harm_fields(saga)
+    values = {f.key: f.value for f in fields}
+    shown = [f.key for f in fields if form_spec.shown(f, values)]
+    assert shown == ["kind", "preset", "bonus", "location"]
+
+
+def _magus_saga() -> Saga:
+    """A magus whose Ignem Form Bonus (+2) soaks fire."""
+    murion = Character(id="m", name="Murion", type="magus")
+    murion.arts["ignem"] = ArtScore(xp=art_xp(10))
+    return Saga(id="s", name="S", characters=[murion])
+
+
+def _rolled(values: dict) -> str:
+    saga = _magus_saga()
     form = health.take_harm_form(saga, saga.characters[0], random.Random(7))
     assert isinstance(form, Form)
     done = form.apply(values)
@@ -41,9 +60,12 @@ def _rolled(values: dict) -> str:
 
 
 def test_hidden_advanced_rows_take_the_harm_as_their_defaults() -> None:
-    fields = health.harm_fields(_saga())
-    defaults = {f.key: f.value for f in fields}
-    quick = form_spec.result(fields, lambda f: {**defaults, "bonus": 6}[f.key])
+    """Boiling oil in Quick: the table's fire is soaked by Ignem, it covers
+    a hand or foot, and armour counts, as the Advanced rows would say."""
+    fields = health.harm_fields(_magus_saga())
+    chosen = {f.key: f.value for f in fields} | {"preset": "Boiling oil"}
+    quick = form_spec.result(fields, lambda f: chosen[f.key])
     assert ADVANCED_ROWS.isdisjoint(quick)
-    everything = {**defaults, "bonus": 6}
-    assert _rolled(quick) == _rolled(everything)
+    assert "Ignem Form Bonus +2" in _rolled(quick)
+    assert _rolled(quick) == _rolled({**chosen, form_spec.ADVANCED: True})
+    assert _rolled(quick) != _rolled({**chosen, "coverage": "4"})

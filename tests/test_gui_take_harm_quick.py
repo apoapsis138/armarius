@@ -42,7 +42,7 @@ def _opened(app: QApplication) -> FieldsDialog:
     assert isinstance(step, Form)
     shown = FieldsDialog(
         step.title,
-        form_spec.with_advanced(step.fields(), step.help_id or step.title),
+        form_spec.with_advanced(step.dialog_fields(), step.help_id or step.title),
         PALETTES[0],
         validate=step.validate,
         live=step.live,

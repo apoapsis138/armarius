@@ -51,7 +51,10 @@ def _kind_is(*kinds: str):
 
 
 def harm_fields(saga: Saga) -> list[DialogField]:
-    """What Take Harm asks: the kind, then that kind's own fields."""
+    """What Take Harm asks: the kind, then that kind's own fields. What an
+    injury comes from, how much it covers and whether armour protects are
+    Advanced rows; hidden, the rule takes them as the table's source (or
+    none), a hand or foot, and armour on."""
     kinds = harm.kinds(saga)
     academe = disease.on(saga)
     injury, poison = _kind_is(harm.INJURY, harm.BRUISE), _kind_is(harm.POISON)
