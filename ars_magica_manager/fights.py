@@ -1059,8 +1059,8 @@ def blow_fields(saga: Saga, fight: Fight) -> list[DialogField]:
     enemies = [u for u in every.values() if u.side != side and not u.down()]
     default = rules.default_target(saga, fight, who) if who is not None else None
     if who is not None and rules.app_plays(who):
-        held = rules.grip_on(fight, who.id) is not None
-        return [DialogField("_its_blow", "Its blow", "info", _its_blow(default, held))]
+        action, target = rules.app_turn(saga, fight, who)
+        return [DialogField("_its_blow", "Its blow", "info", _its_blow(action, target))]
     character = who.vanguard.character if who is not None else None
     return turn_fields(
         rules.actions_for(saga, fight, who),
@@ -1077,10 +1077,10 @@ def blow_fields(saga: Saga, fight: Fight) -> list[DialogField]:
     )
 
 
-def _its_blow(target: rules.Unit | None, held: bool) -> str:
-    """What a turn the app plays does (rules.play with no choices), in
-    the fight's own words: one held in a grapple tries to break free."""
-    if held:
+def _its_blow(action: str, target: rules.Unit | None) -> str:
+    """What a turn the app plays does (rules.app_turn), in the fight's
+    own words: one held in a grapple tries to break free."""
+    if action == rules.BREAK_FREE:
         return "It tries to break free."
     if target is None:
         return "It finds nobody to strike."
@@ -1464,8 +1464,6 @@ BRUISING_SCUFFLE_WORDS = (
 def blow_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
     """The inspector under Next Blow: who acts, against whom, what the
     action does and the totals it rolls against."""
-    if fight.round == 0:
-        return "Initiative is rolled first; the highest acts first."
     who = rules.actor(saga, fight)
     if who is None:
         return "A new round begins."
@@ -1474,9 +1472,7 @@ def blow_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
     target = every.get(values.get("target") or "")
     grip = rules.grip_on(fight, who.id)
     if rules.app_plays(who):
-        # Asked nothing: the turn rules.play plays, held or not.
-        action = rules.BREAK_FREE if grip is not None else rules.ATTACK
-        target = rules.default_target(saga, fight, who)
+        action, target = rules.app_turn(saga, fight, who)
     if action == rules.BREAK_FREE and grip is not None:
         target = every.get(grip.by)
     lines = [f"[b]{escape(who.name)}[/]  [$label]{escape(unit_line(saga, who))}[/]"]
@@ -1839,22 +1835,16 @@ def next_blow(
         return Refuse("Next Blow", "Both sides need combatants first (Add Combatant).")
     dice = rng or random.Random()
     if not fight.round:
-        return _initiative_first(
-            saga, fight, dice, lambda opening: _blow_form(saga, fight, dice, opening)
-        )
+        return _initiative_first(saga, fight, dice)
     return _blow_form(saga, fight, dice)
 
 
-def _initiative_first(
-    saga: Saga,
-    fight: Fight,
-    dice: random.Random,
-    then: Callable[[list[str]], Form],
-) -> Command:
+def _initiative_first(saga: Saga, fight: Fight, dice: random.Random) -> Command:
     """Roll `fight`'s Initiative (it joins the Session Under way, if any,
-    and posts Fight begun), then open the step `then` gives from the
-    Initiative's lines. Dice entered are asked as for any roll: the Dice
-    choice on a form of its own when the saga leaves it to each roll."""
+    and posts Fight begun), then open the blow form, its notes starting
+    with the Initiative's lines. Dice entered are asked as for any roll:
+    the Dice choice on a form of its own when the saga leaves it to each
+    roll."""
 
     def roll(source: random.Random, entered: bool) -> Then:
         began = _begin(saga, fight)
@@ -1866,7 +1856,8 @@ def _initiative_first(
             entry.lines.append(said)
             lines.append(escape(said))
         refused = fight_posts.post(saga, fight, [], began=began, opening=rolled.dice)
-        return Then(then([*lines, *([escape(refused)] if refused else [])]))
+        opening = [*lines, *([escape(refused)] if refused else [])]
+        return Then(_blow_form(saga, fight, dice, opening))
 
     def by_hand() -> Any:
         return entering.entered(
@@ -1934,6 +1925,13 @@ def _blow_form(
         return told
 
     def apply(values: dict[str, Any]) -> Any:
+        now = rules.actor(saga, fight)
+        if who is not None and (now is None or now.id != who.id):
+            # Another blow was played while the form was open (a seat's).
+            return Refuse(
+                "Next Blow",
+                f"{escape(who.name)}'s turn has passed: open Next Blow again.",
+            )
         blow = blow_of(values)
         blind = values.get(fight_posts.VISIBILITY) == chronicle.BLIND
         if not entering.chosen(saga, values, seat_sends=False):

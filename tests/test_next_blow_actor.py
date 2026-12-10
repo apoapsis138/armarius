@@ -13,7 +13,7 @@ from typing import Any
 from blow_support import run as _run
 
 from ars_magica_manager import fights
-from ars_magica_manager.commands import CANCELLED, Act, Form, Question
+from ars_magica_manager.commands import CANCELLED, Act, Form, Question, Refuse
 from ars_magica_manager.entered_dice import APP_ROLLS
 from ars_magica_manager.models import (
     CHARACTER_FIGHTER,
@@ -148,6 +148,38 @@ def test_a_foe_who_is_a_character_is_played_by_hand() -> None:
     form = _first_form(saga, fight)
     assert form.title == "Next Blow: Hostile Magus"
     assert [f.key for f in form.fields()][:2] == ["action", "target"]
+
+
+def test_a_fight_with_no_player_side_asks_nothing_of_either() -> None:
+    saga, fight = _fight(foe_init=-60)
+    fight.sides[0].combatants = [Combatant("Grog", id="g", init=0)]
+    form = _first_form(saga, fight)
+    assert form.title == "Next Blow: Grog"
+    assert [f.key for f in form.fields()] == ["_its_blow"]
+
+
+def test_a_fight_already_under_way_opens_the_blow_without_initiative() -> None:
+    """A fight saved mid-round, by this version or an older one."""
+    saga, fight = _fight(foe_init=-60)
+    fight.round, fight.order, fight.turn = 2, ["wyrm", "m"], 1
+    step = fights.next_blow(saga, fight, random.Random(3))
+    assert isinstance(step, Form)
+    assert step.title == "Next Blow: Murion"
+    assert fight.log == []
+
+
+def test_strike_refuses_once_the_turn_has_passed() -> None:
+    """Another blow played while the form was open (a player's, from
+    their seat): Strike changes nothing rather than play the next turn
+    with this one's choices."""
+    saga, fight = _fight(foe_init=-60)
+    fight.round, fight.order = 1, ["m", "wyrm"]
+    form = fights.next_blow(saga, fight, random.Random(3))
+    assert isinstance(form, Form)
+    fight.turn = 1
+    outcome = _run(form, lambda _: {"action": rules.ATTACK, "target": "wyrm"})
+    assert isinstance(outcome, Refuse)
+    assert fight.log == []
 
 
 def test_a_held_foe_the_app_plays_tries_to_break_free() -> None:
