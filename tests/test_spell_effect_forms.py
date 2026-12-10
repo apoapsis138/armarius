@@ -275,8 +275,8 @@ def test_the_effects_list_adds_and_edits_through_its_own_forms():
 def test_a_condition_offers_the_totals_conditions_change():
     [total, _amount] = spell_effects.change_fields(None)
     offered = {value for _label, value in total.options}
-    # Recovery and the wound and Fatigue penalties read no flat Condition
-    # amount, so a change to them would do nothing.
+    # The wound and Fatigue penalties read no flat Condition amount, so a
+    # change to them would do nothing.
     assert offered == {
         "combat_initiative",
         "combat_attack",
@@ -287,6 +287,10 @@ def test_a_condition_offers_the_totals_conditions_change():
         "casting_total",
         "spontaneous_total",
         "certamen_total",
+        "lab_total",
+        "study_total",
+        "recovery",
+        "aging_roll",
         "botch_dice",
     }
 

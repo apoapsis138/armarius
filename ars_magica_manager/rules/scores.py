@@ -63,17 +63,27 @@ def virtues_of(holder: Holder) -> Sequence[VirtueFlawInstance]:
     return cast("HasAbilities", holder).virtues_flaws
 
 
-def sources(holder: Holder) -> list[effects.EffectSource]:
+def sources(
+    holder: Holder, held: Sequence[Condition] | None = None
+) -> list[effects.EffectSource]:
     """Everything that changes a holder's totals: its Virtues and Flaws and
-    the Conditions on it (ADR 0002). A bare list of Virtues holds none."""
+    the Conditions on it (ADR 0002), or only the `held` ones of them when a
+    total spans a time some don't last. A bare list of Virtues holds none."""
     found = [character_source(virtues_of(holder))]
-    held: Sequence[Condition] = getattr(holder, "conditions", ())
+    if held is None:
+        held = getattr(holder, "conditions", ())
     if held:
         found.append(conditions.source(held))
     return found
 
 
-def _named(found: Iterable[effects.Effect]) -> list[str]:
+def season_sources(holder: Holder) -> list[effects.EffectSource]:
+    """What changes a holder's totals for a season's work: its Virtues and
+    Flaws and the Conditions that last the season."""
+    return sources(holder, conditions.lasting_season(holder))
+
+
+def effect_names(found: Iterable[effects.Effect]) -> list[str]:
     """What each effect comes from: a Virtue or Flaw as the sheet writes
     it, a Condition by its own name."""
     by_id = catalog.load_virtue_flaw_catalog_by_id()
@@ -93,15 +103,20 @@ def _targeted(holder: Holder, applies_to: str, target: str) -> list[effects.Effe
 
 def _bonus(holder: Holder, applies_to: str, target: str) -> tuple[int, list[str]]:
     found = _targeted(holder, applies_to, target)
-    return int(effects.amount_total(found)), _named(found)
+    return int(effects.amount_total(found)), effect_names(found)
 
 
 def condition_parts(
-    holder: Holder, applies_to: str, target: str
+    holder: Holder,
+    applies_to: str,
+    target: str,
+    held: Sequence[Condition] | None = None,
 ) -> list[tuple[str, int]]:
-    """The part of a targeted bonus each Condition on the holder gives, by
-    name, for a breakdown that shows each Condition on its own line."""
-    held: Sequence[Condition] = getattr(holder, "conditions", ())
+    """The part of a targeted bonus each Condition on the holder (or each
+    `held` one) gives, by name, for a breakdown that shows each Condition
+    on its own line."""
+    if held is None:
+        held = getattr(holder, "conditions", ())
     if not held:
         return []
     found = effects.collect([conditions.source(held)], applies_to, target=target)
@@ -111,17 +126,19 @@ def condition_parts(
 
 
 def botch_dice_change(
-    holder: Holder, activities: Sequence[str]
+    holder: Holder,
+    activities: Sequence[str],
+    held: Sequence[Condition] | None = None,
 ) -> tuple[int, list[str]]:
-    """The botch dice the holder's Virtues, Flaws and Conditions add or
-    take away for a roll that is any of `activities`, and what they come
-    from."""
+    """The botch dice the holder's Virtues, Flaws and Conditions (or only
+    the `held` ones) add or take away for a roll that is any of
+    `activities`, and what they come from."""
     found = [
         e
-        for e in effects.collect(sources(holder), "botch_dice")
+        for e in effects.collect(sources(holder, held), "botch_dice")
         if e.modifier.activity in (None, *activities)
     ]
-    return int(effects.amount_total(found)), _named(found)
+    return int(effects.amount_total(found)), effect_names(found)
 
 
 def with_botch_change(count: int, change: int) -> int:

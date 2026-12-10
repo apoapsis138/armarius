@@ -8,6 +8,7 @@ rules.lacunae's (HoH:S pp. 57-60; DE pp. 99, 217-218) and rules.casting's.
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from typing import Any
 
 from .. import catalog, roll_record, table_rolls
@@ -15,10 +16,10 @@ from .. import entered_dice as entering
 from .. import spells as spl
 from ..arts import FORMS, TECHNIQUES
 from ..commands import Command, Form, Refuse, notes
-from ..form_spec import DialogField, pairs
+from ..form_spec import DialogField, focus_tick, pairs
 from ..markup import BULLET, a_or_an, escape
 from ..models import Character, KnownSpell, Saga, Spell
-from ..rules import casting, dice, lacunae
+from ..rules import casting, casting_virtues, dice, lacunae
 from ..rules.breakdown import Breakdown
 
 TITLE = "Cast in a Lacuna"
@@ -81,6 +82,16 @@ def _ceremonial(saga: Saga, magus: Character, values: dict[str, Any]) -> bool:
     return bool(values.get("ceremonial")) and _may_ceremony(saga, magus, values)
 
 
+def _focus_fields(
+    magus: Character, spontaneous: Callable[[dict[str, Any]], bool]
+) -> list[DialogField]:
+    """The "Within my Focus" tick for a Spontaneous spell, when the magus
+    has a Magical Focus (DE p. 94)."""
+    if not casting_virtues.has_focus(magus):
+        return []
+    return [focus_tick(spontaneous)]
+
+
 def lacuna_fields(saga: Saga, magus: Character) -> list[DialogField]:
     """What Cast in a Lacuna asks."""
     spells = [
@@ -133,6 +144,7 @@ def lacuna_fields(saga: Saga, magus: Character) -> list[DialogField]:
             show_if=spontaneous,
             hint="A fatiguing Spontaneous spell: (score + stress die) / 2.",
         ),
+        *_focus_fields(magus, spontaneous),
         DialogField(
             "city_aura",
             "The city's Dominion",
@@ -265,6 +277,7 @@ def _score(
             aura=aura,
             aura_realm=realm,
             spontaneous=True,
+            focus=bool(values.get("in_focus")),
             **how,
         )
     known, spell = chosen

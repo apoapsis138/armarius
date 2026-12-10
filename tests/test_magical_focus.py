@@ -179,8 +179,8 @@ def test_the_reminder_points_to_the_tick():
     found = [r for r in casting_virtues.reminders(magus) if "Magical Focus" in r]
     assert found == [
         "Magical Focus: tick a known spell within it on its Mastery form, or a "
-        "Spontaneous spell on Cast a Spell, and its lowest Art counts again in "
-        "its Casting Total (DE p. 94)."
+        "Spontaneous spell on Cast a Spell, in a fight, in a lacuna or in a "
+        "dream, and its lowest Art counts again in its Casting Total (DE p. 94)."
     ]
 
 

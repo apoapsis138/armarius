@@ -1619,7 +1619,10 @@ five things and writes it in their Diary.
   spirit loses no Fatigue (p. 106). Their Magic Resistance there is
   Imaginem + 5 x Parma Magica + the aura, or 3 less with Parma stretched
   over body and spirit as two (p. 103). A botch gains real Warping Points,
-  and Twilight is real, timed in the waking world (p. 106). While they
+  and Twilight is real, timed in the waking world (p. 106). With a Magical
+  Focus, a Spontaneous spell has **Within my Focus**: tick it when the
+  spell is inside the Focus, and the lower of its Technique and Imaginem
+  counts again (DE p. 94). While they
   dream, **Enter or Leave a State** beside Health's buttons keeps their Fatigue
   penalty off their totals (see [Virtues in a state](help:virtue-states)).
 - **The dreamer notices travelers**: Perception + Awareness + a stress die
@@ -2545,7 +2548,7 @@ Don't list these here:
 ## Conditions
 <!-- help: section-char-conditions -->
 
-The named states on the character, such as Slowed or Stone-skinned. Each lists the spell or Virtue it comes from, its Duration and what it changes. While it holds, those changes count on every total they touch: Initiative, Attack, Defense, Damage, Soak, Size, the Casting Total and its botch dice, Penetration, every Certamen roll, and the wound and Fatigue penalties. One that changes an Art or Ability counts on casting, Penetration and Certamen, but not yet on the sheet's score or lab and study totals. In a total's working each is a line of its own, named after the Condition. One that hinders only spoken spells doesn't count on a spell cast with no words, nor for a caster who can't speak them. The section shows only while the character has one.
+The named states on the character, such as Slowed or Stone-skinned. Each lists the spell or Virtue it comes from, its Duration and what it changes. While it holds, those changes count on every total they touch: Initiative, Attack, Defense, Damage, Soak, Size, the Casting Total and its botch dice, Penetration, every Certamen roll, the Lab Total and its botch dice, a season of study's Source Quality and experience, a teacher's Source Quality, an author's book Quality, Recovery rolls, the aging roll, whether Warping touches the character, a companion's working seasons, and the wound and Fatigue penalties. One that changes an Art or Ability counts on casting, Penetration, Certamen and the Lab Total, where it has a line of its own after the Art or Magic Theory, and on a lab assistant's or familiar's help; the sheet's score stays as it is. A season's lab, study and writing totals count only the Conditions that last the season: a Momentary, Concentration, Diameter, Sun or Moon one counts there only while kept up. A Recovery Modifier from a Condition counts only on a roll whose interval it lasts through, as Magical aid does below. In a total's working each is a line of its own, named after the Condition. One that hinders only spoken spells doesn't count on a spell cast with no words, nor for a caster who can't speak them. The section shows only while the character has one.
 
 A Condition comes from a spell's effects landing in a fight (see [Spell effects](help:spell-effects)), or from a Virtue's state. One with Diameter Duration ends by itself after 20 rounds of the fight it began in (DE p. 304), or sooner when that fight is won or restarted. The rest last until the storyguide ends them, or the player leaves a Virtue's state.
 
@@ -3763,6 +3766,10 @@ Dominion. If its target is itself within the Dominion, the Dominion's
 penalty stands. Most cities have a Dominion of 3, which is -9 to a
 Hermetic Casting Score (p. 58). Subtle gestures and quiet words (-7), or
 neither (-15), keep witnesses from seeing a magus at work.
+
+A magus with a Magical Focus also has **Within my Focus** for a
+Spontaneous spell: tick it when the spell is inside the Focus, and its
+lowest Art counts again in the Casting Score (DE p. 94).
 
 Cast ceremonially, a spell adds Artes Liberales + Philosophiae and its
 props' +1 to +5, in place of words and gestures. That needs a Spontaneous

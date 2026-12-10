@@ -2515,6 +2515,9 @@ class TurnBody(TypedDict):
     #: A weapon blow may be pulled to bruise: Lords of Men's Bruises
     #: option is on and its weapon isn't blunted (p. 132).
     bruise: NotRequired[bool]
+    #: Its caster has a Magical Focus, so a Spontaneous spell may be ticked
+    #: as within it (DE p. 94). Entries from before it have no such key.
+    focus: NotRequired[bool]
 
 
 # -- the kinds of entry --

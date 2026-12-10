@@ -8,6 +8,7 @@ Revised Edition pp. 102-117)."""
 from __future__ import annotations
 
 import random
+from collections.abc import Callable
 from typing import Any
 
 from .. import catalog, diaries, dice_text, table_rolls
@@ -15,10 +16,10 @@ from .. import entered_dice as entering
 from .. import vis as vis_stores
 from ..arts import ARTS, FORMS, TECHNIQUES
 from ..commands import Command, Form, Refuse, notes
-from ..form_spec import DialogField, pairs
+from ..form_spec import DialogField, focus_tick, pairs
 from ..markup import BULLET, escape
 from ..models import REALMS, Character, KnownSpell, Saga, Spell
-from ..rules import casting, dice
+from ..rules import casting, casting_virtues, dice
 from ..rules import tmre_dreams as dr
 from ..rules.breakdown import Breakdown
 
@@ -119,6 +120,16 @@ def _earlier(values: dict[str, Any]) -> dr.DreamWounds:
     )
 
 
+def _focus_fields(
+    character: Character, spontaneous: Callable[[dict[str, Any]], bool]
+) -> list[DialogField]:
+    """The "Within my Focus" tick for a Spontaneous spell, when the traveler
+    has a Magical Focus (DE p. 94)."""
+    if not casting_virtues.has_focus(character):
+        return []
+    return [focus_tick(spontaneous)]
+
+
 def dream_fields(saga: Saga, character: Character) -> list[DialogField]:
     """What Dream Working asks: the roll, and what that roll needs."""
     spells = [
@@ -169,6 +180,7 @@ def dream_fields(saga: Saga, character: Character) -> list[DialogField]:
             show_if=spontaneous,
             hint="Its guidelines are that Form's; the score used is Imaginem.",
         ),
+        *_focus_fields(character, spontaneous),
         DialogField(
             "aura_realm",
             "The dream setting's aura",
@@ -308,7 +320,12 @@ def _spell_score(
         technique = str(values.get("technique") or TECHNIQUES[0])
         form = str(values.get("form") or dr.DREAM_FORM)
         score = dr.spirit_casting_score(
-            character, technique, form, spontaneous=True, **common
+            character,
+            technique,
+            form,
+            spontaneous=True,
+            focus=bool(values.get("in_focus")),
+            **common,
         )
         return score, f"a Spontaneous {technique} {form} effect", None, True
     known, spell = chosen

@@ -619,6 +619,9 @@ class Blow:
     #: With the Bruises option, a weapon blow pulled to bruise, at -3 to
     #: Attack (Lords of Men p. 132).
     to_bruise: bool = False
+    #: A Spontaneous spell the player says is within the caster's Magical
+    #: Focus (DE p. 94). Not saved: a blow lives only while it is played.
+    in_focus: bool = False
 
 
 @dataclass
@@ -1335,6 +1338,13 @@ def offers_to_bruise(saga: Saga, who: Unit | None) -> bool:
     )
 
 
+def offers_focus(who: Unit | None) -> bool:
+    """Whether a turn offers "Within my Focus" on a Spontaneous spell: the
+    unit's magus has a Magical Focus (DE p. 94)."""
+    magus = who.vanguard.character if who is not None else None
+    return magus is not None and casting_virtues.has_focus(magus)
+
+
 def _strikes_in_melee(who: Unit) -> bool:
     """Whether `who` fights with a melee weapon, not a missile one."""
     return not who.vanguard.figures().missile
@@ -1922,6 +1932,7 @@ def spell_odds(
             aura_realm=aura_realm(fight),
             spontaneous=True,
             requisites=blow.casting_requisites,
+            focus=blow.in_focus,
         )
         name = f"A spontaneous {technique} {form} spell"
         requisites = blow.casting_requisites

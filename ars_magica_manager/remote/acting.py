@@ -78,6 +78,9 @@ def act_specs(
                 # Lords of Men's Bruises (p. 132); a seat a version behind
                 # doesn't send it.
                 "to_bruise": Field(bool, required=False),
+                # A Spontaneous spell within the caster's Magical Focus (DE
+                # p. 94); a seat a version behind doesn't send it.
+                "in_focus": Field(bool, required=False),
                 "blind": flag,
                 "requisite_technique": text,
                 "requisite_form": text,

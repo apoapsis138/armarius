@@ -33,7 +33,7 @@ from ..models import Aging, Character, Saga
 from ..models.character import MAX_DECREPITUDE
 from . import animal_aging, dice, effects, sites
 from . import xp as xp_rules
-from .scores import character_source
+from .scores import sources
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393"
@@ -114,7 +114,7 @@ def add_decrepitude(aging: Aging, points: int) -> None:
 
 
 def _effects(character: Character, applies_to: str) -> list[effects.Effect]:
-    return effects.collect([character_source(character.virtues_flaws)], applies_to)
+    return effects.collect(sources(character), applies_to)
 
 
 def _amount(character: Character, applies_to: str) -> int:

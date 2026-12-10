@@ -38,7 +38,7 @@ from .commands import (
     Then,
     notes,
 )
-from .form_spec import DialogField, pairs
+from .form_spec import DialogField, focus_tick, pairs
 from .grids import Grid
 from .markup import add_title, cant_add_title, escape
 from .models import (
@@ -1070,6 +1070,7 @@ def blow_fields(saga: Saga, fight: Fight) -> list[DialogField]:
         caster=(who.name, who.id) if who is not None else None,
         personal=rules.personal_spells(saga, character),
         bruise=rules.offers_to_bruise(saga, who),
+        focus=rules.offers_focus(who),
     )
 
 
@@ -1086,6 +1087,7 @@ def turn_fields(
     caster: tuple[str, str] | None = None,
     personal: Sequence[str] = (),
     bruise: bool = False,
+    focus: bool = False,
 ) -> list[DialogField]:
     """What a turn asks, from what the unit may do: the action, the foe
     (`foes`: name and id) it is against, and what a spell or a device
@@ -1094,7 +1096,9 @@ def turn_fields(
     `personal` spells (their ids) is offered as a target itself
     (`caster`: its name and id), which choosing one of them aims at (DE p.
     303). With `bruise` (rules.offers_to_bruise), a weapon blow may be
-    pulled to bruise (Lords of Men p. 132)."""
+    pulled to bruise (Lords of Men p. 132). With `focus` (the caster has a
+    Magical Focus), a Spontaneous spell may be ticked as within it (DE p.
+    94)."""
     against = [(escape(name), id_) for name, id_ in foes]
     if caster is not None and personal:
         against.append((f"{escape(caster[0])} (the caster)", caster[1]))
@@ -1128,7 +1132,7 @@ def turn_fields(
                 v.get("action") not in (rules.DISENGAGE, rules.WAIT, rules.BREAK_FREE)
             ),
         ),
-        *_magic_fields(list(spells), list(effects), battle, damage),
+        *_magic_fields(list(spells), list(effects), battle, damage, focus),
     ]
 
 
@@ -1167,6 +1171,7 @@ def _magic_fields(
     effects: list[tuple[str, str]],
     battle_casting: bool = False,
     damage: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+    focus: bool = False,
 ) -> list[DialogField]:
     """What Cast a Spell and Use a Device ask: the spell (or the Arts and
     level of a spontaneous one) or the device's effect, and the damage it
@@ -1174,7 +1179,7 @@ def _magic_fields(
     return [
         *_spell_fields(spells, damage),
         *_charge_fields(),
-        *_cast_option_fields(battle_casting),
+        *_cast_option_fields(battle_casting, focus),
         # Only a fighter holding a device is asked which: an empty list
         # can't be drawn.
         *_device_fields(effects),
@@ -1283,9 +1288,9 @@ def _charge_fields() -> list[DialogField]:
     ]
 
 
-def _cast_option_fields(battle_casting: bool) -> list[DialogField]:
-    """Standing off amid a battle, and whether a spontaneous spell is
-    fatiguing."""
+def _cast_option_fields(battle_casting: bool, focus: bool) -> list[DialogField]:
+    """Standing off amid a battle, whether a spontaneous spell is fatiguing,
+    and (for a caster with a Magical Focus) whether it is within the Focus."""
     return [
         DialogField(
             "standing_off",
@@ -1305,6 +1310,7 @@ def _cast_option_fields(battle_casting: bool) -> list[DialogField]:
             hint="Spend a Fatigue level for the stress die; otherwise the "
             "Casting Score alone, divided by five (DE p. 214).",
         ),
+        *([focus_tick(_is_spontaneous)] if focus else []),
     ]
 
 
@@ -1551,6 +1557,7 @@ def blow_of(values: dict[str, Any]) -> rules.Blow:
         named=bool(values.get("named")),
         symbol=bool(values.get("symbol")),
         to_bruise=bool(values.get("to_bruise")),
+        in_focus=bool(values.get("in_focus")),
     )
 
 
