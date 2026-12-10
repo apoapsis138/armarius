@@ -57,6 +57,10 @@ MORALE_DISCIPLINE = "morale_discipline"
 #: storyguide's tick before they land (spell_effects); on until turned off.
 CONFIRM_SPELL_EFFECTS = "confirm_spell_effects"
 
+#: A Longevity Ritual may be paid with vis of any Art the troupe approves
+#: (longevity_vis), not only Creo, Corpus and Vim.
+LONGEVITY_SUBSTITUTE_VIS = "longevity_substitute_vis"
+
 
 #: The headings of Saga Settings' optional rules, in order.
 DICE = "Dice and Combat"
@@ -185,6 +189,22 @@ OPTIONS: tuple[RuleOption, ...] = (
         source=(
             "Ars Magica Definitive Edition, Chapter Nine: Spells, Changing "
             "Ranges, Durations, and Targets, p. 302"
+        ),
+    ),
+    RuleOption(
+        key=LONGEVITY_SUBSTITUTE_VIS,
+        label="Substitute vis for Longevity Rituals",
+        brief="A Longevity Ritual can be paid with vis of any Art the troupe approves.",
+        group=MAGI,
+        effect=(
+            "A Longevity Ritual's vis may be of any Art, for vis the magus's "
+            "magic is strongly associated with, as the troupe approves; off, "
+            "only Creo, Corpus and Vim. The season's record names the "
+            "substitutes."
+        ),
+        source=(
+            "Ars Magica Definitive Edition, Chapter Eight: The Laboratory, "
+            "Longevity Rituals, p. 261"
         ),
     ),
     RuleOption(

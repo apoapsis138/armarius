@@ -4,7 +4,7 @@ supplement activities, book work, taming, experiments and Discoveries."""
 from __future__ import annotations
 
 import random
-from collections.abc import Callable, MutableMapping, Sequence
+from collections.abc import Callable, Mapping, MutableMapping, Sequence
 from dataclasses import replace
 
 from .. import (
@@ -20,7 +20,7 @@ from .. import (
 from .. import books as bk
 from .. import familiars as fam
 from .. import spells as spl
-from ..arts import art_or
+from ..arts import Art, art_or
 from ..markup import plural
 from ..models import (
     SEASONS,
@@ -59,6 +59,7 @@ from ..rules import (
     hermetic_projects,
     lab_items,
     lab_seasons,
+    longevity_payment,
     merchants,
     philosophy,
     research,
@@ -119,12 +120,20 @@ def _pay_vis(
     """The season's vis (and any a Waster of Vis wastes) taken from the
     pool it is paid from; the pool."""
     pool = lab_seasons.vis_pool(saga, magus, plan)
-    for art, pawns in lab_seasons.vis_spent(work).items():
-        key = art.lower()
-        pool[key] = max(0, pool.get(key, 0) - pawns)
-        if not pool[key]:
-            del pool[key]
+    _spend(pool, lab_seasons.vis_spent(work))
     return pool
+
+
+def _spend[A: str](pool: MutableMapping[str, int], cost: Mapping[A, int]) -> None:
+    """Take `cost` (Art -> pawns) from a raw vis pool, keyed by lower-case
+    Art; an Art spent down to nothing leaves it."""
+    for art, pawns in cost.items():
+        key = art.lower()
+        left = pool.get(key, 0) - pawns
+        if left > 0:
+            pool[key] = left
+        else:
+            pool.pop(key, None)
 
 
 def _plan_next_season(saga: Saga, magus: Character, plan: SeasonPlan) -> None:
@@ -226,13 +235,16 @@ def perform_ritual_again(
     text: Book,
     vis_art: str,
     vis_from: str,
+    vis_mix: Mapping[Art, int] | None = None,
 ) -> list[str]:
     """Perform a Longevity Ritual again from its Lab Text, now:
-    it takes no season, so nothing is planned -- the vis is paid, the
-    subject's Longevity modifier is set, and the laboratory's and the
-    subject's Diaries record it. Returns the problems (nothing is done
-    with any)."""
-    found, again = lab_seasons.ritual_again(saga, magus, lab, text, vis_art, vis_from)
+    it takes no season, so nothing is planned -- the vis is paid (in
+    `vis_art` and `vis_mix`'s other Arts), the subject's Longevity modifier
+    is set, and the laboratory's and the subject's Diaries record it.
+    Returns the problems (nothing is done with any)."""
+    found, again = lab_seasons.ritual_again(
+        saga, magus, lab, text, vis_art, vis_from, vis_mix
+    )
     if again is None:
         return found
     plan = SeasonPlan(
@@ -243,21 +255,18 @@ def perform_ritual_again(
         lab_id=lab.id,
         vis_from=vis_from,
     )
-    pool = lab_seasons.vis_pool(saga, magus, plan)
-    key = vis_art.lower()
-    left = pool.get(key, 0) - again.pawns
-    if left > 0:
-        pool[key] = left
-    else:
-        pool.pop(key, None)
+    _spend(lab_seasons.vis_pool(saga, magus, plan), again.paid)
     subject = again.subject
     subject.aging.longevity_modifier = again.modifier
     subject.aging.longevity_year = saga.current_year
     subject.aging.longevity_by = magus.name
-    done = (
-        f"{again.pawns} pawn(s) of {vis_art} vis; aging rolls -{again.modifier}. "
-        "From its Lab Text: no season taken."
-    )
+    paid = longevity_payment.paid_text(again.paid)
+    substitutes = longevity_payment.substitute_note(again.paid)
+    if substitutes:
+        paid = f"{paid} vis; {substitutes}"
+    else:
+        paid = f"{paid} vis"
+    done = f"{paid}; aging rolls -{again.modifier}. From its Lab Text: no season taken."
     # The Lesser Elixir is in a dose its alchemist made himself.
     elixir = tmre_alchemy.ritual_performed(subject, magus)
     if elixir:
@@ -1269,12 +1278,7 @@ def _stabilize(
     assert chart is not None
     lines: list[str] = []
     pool = lab_seasons.vis_pool(saga, magus, plan)
-    for art, pawns in lab_seasons.vis_spent(work).items():
-        left = pool.get(art.lower(), 0) - pawns
-        if left > 0:
-            pool[art.lower()] = left
-        else:
-            pool.pop(art.lower(), None)
+    _spend(pool, lab_seasons.vis_spent(work))
     if chart.wasted or chart.no_benefit:
         goal.stabilizing_seasons = 0
         goal.retry_season, goal.retry_year = next_season(plan.season, plan.year)

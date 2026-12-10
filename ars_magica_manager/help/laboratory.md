@@ -691,7 +691,8 @@ reads.
 
 **Perform Ritual**, a button on the [Planning](help:tab-lab-planning) list
 in the Seasons chapter, performs a Longevity Ritual again from its text at
-once. It takes vis but no season.
+once. It takes vis but no season, paid as in the planned ritual: **Vis**
+for the rest and **Also paid in** for other Arts.
 As for casting a ritual spell, the vis of each Art is at most the magus's
 score in that Art, which may make it impossible (DE p. 261; The Mysteries
 Revised Edition p. 42).
@@ -786,6 +787,12 @@ laboratory's raw vis, the magus's own, or the covenant's vis stores.
   **Vis of** names one, and **Pawns of the other Art** says how many are of
   the other. The rest are of the one named. Each Art's pawns must be in the
   store chosen.
+- **Vis** and **Also paid in** (a Longevity Ritual). Its pawns may be
+  Creo, Corpus or Vim, in any mix (DE p. 261). **Also paid in** lists the
+  pawns of other Arts, and **Vis** pays whatever they don't. They can't
+  add up to more than the ritual takes. With **Substitute vis for
+  Longevity Rituals** on in Saga Settings, any Art may pay, as the troupe
+  approves, and the season's record names the substitutes.
 - **Attune a Talisman** refuses an item another magus prepared, whether its
   Maker is typed as a name or is another character. It also refuses one
   with an effect another magus instilled. The app records who instilled
