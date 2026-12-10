@@ -379,8 +379,7 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
             else f"Casting Score {score} × ⅕"
         )
     else:
-        die = "simple die" if c.simple_die else "stress die"
-        words = f"Casting Score {score} + {die}"
+        words = f"Casting Score {score} + {rules.die_named(saga, c)}"
     line = f"{words}, against level {c.level}"
     target = c.target
     if target is not None:

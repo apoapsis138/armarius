@@ -1,6 +1,8 @@
 """Rituals, Formulaic and Spontaneous casting, Fatigue and fast casting,
 against the books."""
 
+from dataclasses import replace
+
 from ars_magica_manager.models import Character, KnownSpell, Spell
 from ars_magica_manager.rules import (
     casting,
@@ -238,7 +240,9 @@ def test_a_non_fatiguing_spontaneous_total() -> None:
     assert casting.spontaneous_non_fatiguing(23) == 4
 
 
-def _spontaneous(caster: Character, level: int, *, fatiguing: bool) -> table_cast.Cast:
+def _spontaneous(
+    caster: Character, level: int, *, fatiguing: bool, calm: bool = False
+) -> table_cast.Cast:
     c = table_cast.spontaneous(
         caster,
         "Creo",
@@ -248,7 +252,7 @@ def _spontaneous(caster: Character, level: int, *, fatiguing: bool) -> table_cas
         aura=0,
         aura_realm=realms.HERMETIC,
     )
-    return table_cast.cast(None, c, Dice())
+    return table_cast.cast(None, replace(c, calm=calm), Dice())
 
 
 def test_a_fatiguing_spontaneous_spell_costs_a_level() -> None:
@@ -326,10 +330,17 @@ def test_the_die_a_formulaic_spell_rolls(case: Case) -> None:
     assert (None if done.roll.die.botched else done.roll.die.value) == value
 
 
+def test_a_mastered_spell_cast_calmly_has_no_botch_dice() -> None:
+    """DE p. 225: none, even in a non-Magic aura or when using vis."""
+    terms = {"mastery": 1, "aura": 3, "aura_realm": realms.INFERNAL, "vis_pawns": 2}
+    assert casting.botch_dice(calm=True, **terms) == 0
+    assert casting.botch_dice(calm=False, **terms) > 0
+
+
 def test_a_calm_spontaneous_spell_still_rolls_stress() -> None:
     """DE p. 214: a fatiguing Spontaneous spell rolls a stress die, however
     calm the magus."""
-    done = _spontaneous(magus(), 5, fatiguing=True)
+    done = _spontaneous(magus(), 5, fatiguing=True, calm=True)
     assert done.roll is not None and done.roll.die is not None
     assert done.roll.die.stress
 

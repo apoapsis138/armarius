@@ -443,6 +443,9 @@ def test_the_form_says_which_die_it_rolls():
     values[cast_spell.spell_key(magus)] = "bolt"
     assert "+ stress die," in cast_spell.live(saga, values)
     assert "+ simple die," in cast_spell.live(saga, values | {"calm": True})
+    # A saga that rolls simple dice only rolls one under pressure too.
+    saga.rule_options["simple_dice_only"] = True
+    assert "+ simple die," in cast_spell.live(saga, values)
 
 
 def test_the_line_names_a_simple_die():

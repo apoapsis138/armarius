@@ -982,6 +982,7 @@ class BotchTerms(TypedDict, total=False):
     virtues_flaws: Sequence[VirtueFlawInstance]
     magus: Character | None
     spoken: bool
+    calm: bool
 
 
 def botch_dice(**terms: Unpack[BotchTerms]) -> int:
@@ -1002,8 +1003,11 @@ def botch_dice(**terms: Unpack[BotchTerms]) -> int:
     sites.boundary_botch_dice) while the aura is Magic, as casting is a
     roll the Magic aura helps (RoP: Magic p. 22). The magus's Conditions
     count with the Virtues; one for spells cast with words only when
-    `spoken` (the default).
+    `spoken` (the default). A mastered spell cast `calm` has none, even in
+    a non-Magic aura or when using vis (DE p. 225).
     """
+    if terms.get("calm") and terms.get("mastery"):
+        return 0
     saga = terms.get("saga")
     magus = terms.get("magus")
     aura_realm = terms.get("aura_realm", realms.HERMETIC)
