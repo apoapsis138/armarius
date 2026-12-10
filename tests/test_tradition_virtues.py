@@ -1,0 +1,135 @@
+"""What joining a tradition adds, and what the book only suggests."""
+
+import pytest
+from support import offer_only
+
+from ars_magica_manager.forms import worksheet as wf
+from ars_magica_manager.forms.leave_tradition import LEAVE_KEY, leave_fields
+from ars_magica_manager.markup import plain
+from ars_magica_manager.models import Character, Saga, VirtueFlawInstance
+from ars_magica_manager.rules import creation_tradition as ct
+
+
+def _join(tradition_id: str) -> list[str]:
+    character = Character(id="c", name="Hild", type="companion")
+    ct.join(character, tradition_id)
+    return [vf.vf_id for vf in character.virtues_flaws]
+
+
+@pytest.mark.parametrize(
+    ("tradition_id", "never"),
+    [
+        # Skinchanger (hyena) is among the favored Abilities, not the
+        # required Virtues: Between Sand and Sea pp. 118-119.
+        ("trad_bouda", "vf_skinchanger"),
+        # Elysian Ecstasy is gained by Initiation: The Sundered Eagle
+        # pp. 23, 125-127.
+        ("trad_children_of_olympos", "vf_elysian_ecstasy"),
+        # Slow Caster is only what a member "should take": Between Sand and
+        # Sea pp. 93-94.
+        ("trad_imhergi", "vf_slow_caster"),
+    ],
+)
+def test_joining_leaves_out_what_the_book_does_not_require(
+    tradition_id: str, never: str
+):
+    assert never not in _join(tradition_id)
+
+
+def _detail(saga: Saga, character: Character, tradition_id: str) -> str:
+    choices = wf.choose_tradition(saga, character).choices()
+    return plain(next(c.detail for c in choices if c.value == tradition_id))
+
+
+def test_the_details_list_what_joining_adds_and_what_is_suggested():
+    # Pharmacopoeians: the package, with one of Soft-Hearted, Noncombatant
+    # or Vow (Pacifism): Houses of Hermes: Societates pp. 123, 125.
+    saga = offer_only(Saga(id="s", name="S"), "trad_pharmacopoeians")
+    magus = Character(id="m", name="Galla", type="magus")
+    magus.hermetic.house = "house_ex_miscellanea"
+    # What the character already holds isn't added again.
+    magus.virtues_flaws = [VirtueFlawInstance("vf_hermetic_magus")]
+    detail = _detail(saga, magus, "trad_pharmacopoeians")
+    assert detail.endswith(
+        "\n\nJoining adds\n"
+        "• Mythic Herbalism\n• Root-Cutter\n• Deficient Technique\n"
+        "• Minor Magical Focus\n\n"
+        "Suggested, choose one\n"
+        "• Soft-Hearted\n• Noncombatant\n• Vow\n\n"
+        "Suggested Virtues are never added."
+    )
+
+
+def test_a_tradition_with_no_suggestions_shows_only_what_joining_adds():
+    saga = offer_only(Saga(id="s", name="S"), "trad_nightwalkers")
+    detail = _detail(
+        saga, Character(id="c", name="A", type="companion"), "trad_nightwalkers"
+    )
+    assert detail.endswith(
+        "\n\nJoining adds\n• Nightwalker\n• Nightwalker Tradition (Tradition)"
+    )
+    assert "Suggested" not in detail
+
+
+def test_a_tradition_that_adds_nothing_says_so():
+    saga = offer_only(Saga(id="s", name="S"), "trad_debterah")
+    detail = _detail(
+        saga, Character(id="c", name="A", type="companion"), "trad_debterah"
+    )
+    assert "\n\nJoining adds nothing\n\nSuggested\n• Clerk\n" in detail
+
+
+def test_a_gifted_members_opening_virtues_are_part_of_what_joining_adds():
+    saga = offer_only(Saga(id="s", name="S"), "trad_imhergi")
+    gifted = Character(id="c", name="A", type="companion")
+    gifted.virtues_flaws = [VirtueFlawInstance("vf_the_gift")]
+    assert "• Entreat the Powers" in _detail(saga, gifted, "trad_imhergi")
+    ungifted = Character(id="u", name="B", type="companion")
+    assert "• Entreat the Powers" not in _detail(saga, ungifted, "trad_imhergi")
+
+
+def test_leaving_also_offers_to_take_back_a_suggested_virtue_held():
+    bouda = Character(id="c", name="A", type="companion")
+    bouda.traditions = ["trad_bouda"]
+    bouda.virtues_flaws = [VirtueFlawInstance("vf_skinchanger")]
+    assert ct.leave_list(bouda, ["trad_bouda"], []) == ["vf_skinchanger"]
+
+
+def test_a_suggested_virtue_on_the_leave_list_starts_unticked():
+    # Joining never added it, so the player may have bought it themselves.
+    bouda = Character(id="c", name="A", type="companion")
+    bouda.traditions = ["trad_bouda"]
+    bouda.virtues_flaws = [
+        VirtueFlawInstance("vf_folk_witch"),
+        VirtueFlawInstance("vf_skinchanger"),
+    ]
+    ticks = {
+        f.key.removeprefix(LEAVE_KEY): f.value
+        for f in leave_fields(bouda, ["trad_bouda"], [])
+        if f.key.startswith(LEAVE_KEY)
+    }
+    assert ticks == {"vf_folk_witch": True, "vf_skinchanger": False}
+
+
+def test_leaving_keeps_what_a_kept_tradition_suggests():
+    # The faerie doctors require Wise One and the debterah suggest it.
+    both = Character(id="c", name="A", type="companion")
+    both.traditions = ["trad_faerie_doctors", "trad_debterah"]
+    both.virtues_flaws = [VirtueFlawInstance("vf_wise_one")]
+    assert "vf_wise_one" not in ct.leave_list(
+        both, ["trad_faerie_doctors"], ["trad_debterah"]
+    )
+
+
+def test_joining_the_pharmacopoeians_adds_none_of_its_suggestions():
+    # One of Soft-Hearted, Noncombatant or Vow is only suggested: Houses of
+    # Hermes: Societates p. 125.
+    joined = _join("trad_pharmacopoeians")
+    assert "vf_mythic_herbalism" in joined
+    assert not {"vf_soft_hearted", "vf_noncombatant", "vf_vow"} & set(joined)
+
+
+def test_joining_the_debterah_adds_nothing():
+    # With Realms of Power: The Divine the debterah have favored Abilities
+    # only: Lands of the Nile p. 114.
+    assert _join("trad_debterah") == []

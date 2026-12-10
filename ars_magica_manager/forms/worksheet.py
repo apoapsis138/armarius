@@ -36,7 +36,7 @@ from ..commands import (
     notes,
 )
 from ..form_spec import DialogField, pairs
-from ..markup import PROBLEM_GLYPH, TODO_GLYPH, escape, plural
+from ..markup import BULLET, PROBLEM_GLYPH, TODO_GLYPH, escape, plural
 from ..models import (
     BOOK_TYPE_PLURALS,
     CRAFT_FIELDS,
@@ -53,6 +53,7 @@ from ..models import (
     InhabitantKind,
     Laboratory,
     Saga,
+    TraditionDef,
     VirtueFlawDef,
     VirtueFlawInstance,
     new_instance_id,
@@ -613,7 +614,10 @@ def choose_tradition(saga: Saga, character: Character) -> Choose | Refuse:
         leave = [Choice(NO_TRADITION, "", action=True)]
         return [
             *(leave if character.traditions else []),
-            *(Choice(escape(t.name), t.id, escape(t.description)) for t in offered),
+            *(
+                Choice(escape(t.name), t.id, tradition_details(character, t))
+                for t in offered
+            ),
         ]
 
     return Choose(
@@ -624,6 +628,31 @@ def choose_tradition(saga: Saga, character: Character) -> Choose | Refuse:
         picker="tradition",
         catalog="traditions",
     )
+
+
+def tradition_details(character: Character, t: TraditionDef) -> str:
+    """The tradition picker's details (markup): the description, what
+    joining would add, and what the book only suggests (never added)."""
+    names = catalog.load_virtue_flaw_catalog_by_id()
+
+    def listed(vf_ids: Sequence[str]) -> str:
+        return "".join(
+            f"\n{BULLET} {escape(catalog.blank_name(names[v].name) if v in names else v)}"
+            for v in vf_ids
+        )
+
+    adds = ct.joining_adds(character, t)
+    parts = [
+        escape(t.description),
+        f"[b]Joining adds[/b]{listed(adds)}" if adds else "[b]Joining adds nothing[/b]",
+    ]
+    if t.suggested_virtues:
+        heading = "Suggested, choose one" if t.suggested_choose_one else "Suggested"
+        parts += [
+            f"[b]{heading}[/b]{listed(t.suggested_virtues)}",
+            "[dim]Suggested Virtues are never added.[/]",
+        ]
+    return "\n\n".join(p for p in parts if p)
 
 
 def add_tradition_virtues(character: Character) -> Act:

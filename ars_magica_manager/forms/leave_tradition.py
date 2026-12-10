@@ -1,5 +1,6 @@
 """Leaving a tradition: a tick for each Virtue and Flaw it gave that the
-character holds, all ticked, and the ticked ones come off the sheet.
+character holds, ticked unless the tradition only suggested it, and the
+ticked ones come off the sheet.
 Choose a tradition (worksheet) and the Traditions form (sheet) both
 leave through it, before the new traditions are joined.
 
@@ -32,10 +33,12 @@ def _names(tradition_ids: list[str]) -> str:
 def leave_fields(
     character: Character, left: list[str], kept: list[str]
 ) -> list[DialogField]:
-    """The leave list: a line naming what is left, then a tick, ticked,
-    for each Virtue and Flaw leaving offers to take back."""
+    """The leave list: a line naming what is left, then a tick for each
+    Virtue and Flaw leaving offers to take back, ticked unless the
+    tradition only suggested it."""
     by_id = catalog.load_virtue_flaw_catalog_by_id()
     held = {vf.vf_id: vf for vf in character.virtues_flaws}
+    suggested = ct.only_suggested(character, left)
     return [
         DialogField(
             "intro",
@@ -49,7 +52,7 @@ def leave_fields(
                 LEAVE_KEY + vf_id,
                 catalog.describe_virtue_flaw(held[vf_id], by_id),
                 "check",
-                True,
+                vf_id not in suggested,
             )
             for vf_id in ct.leave_list(character, left, kept)
         ),

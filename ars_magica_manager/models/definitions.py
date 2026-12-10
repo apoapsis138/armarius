@@ -1035,6 +1035,11 @@ class TraditionDef:
     favored: list[str] = field(default_factory=list)
     #: The Virtues (catalog ids) membership requires or gives free.
     virtues: list[str] = field(default_factory=list)
+    #: The Virtues and Flaws (catalog ids) the book only suggests for a
+    #: member: shown before joining, never added. `suggested_choose_one`
+    #: when the book asks for one of them.
+    suggested_virtues: list[str] = field(default_factory=list)
+    suggested_choose_one: bool = False
     #: Seasons a year its members spend on their own work, and the xp
     #: they get from that work; 0 when the book sets none.
     working_seasons: int = 0
