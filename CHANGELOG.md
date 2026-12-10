@@ -175,7 +175,7 @@ change in it.
 
 ### Gauntlet
 
-- **Abilities typed in one table on the worksheet's xp steps.** Early Childhood, Later Life, Apprenticeship and the years past Gauntlet list a character's Abilities with the xp each earlier step gave them and a box for this step's. Type the figures and Specialties, watch the scores, bars and points left change, then Save keeps them all at once.
+- **Abilities typed in one table on the Creation Worksheet's xp steps.** Early Childhood, Later Life, Apprenticeship and the years past Gauntlet list a character's Abilities with the xp each earlier step gave them and a box for this step's. Type the figures and Specialties, watch the scores, bars and points left change, then Save keeps them all at once.
 - **A changing Art Score is never cut short.** In a narrow window, where the whole change ("11 → 14") won't fit an Art's Score column, the grid shows the new Score alone, in bold, instead of "11 …".
 - **The Arts as a grid on a magus's xp steps.** Apprenticeship and the years past Gauntlet show the fifteen Arts in three groups, each with a box for this step's xp and the Score it gives; the years past Gauntlet add what each Art had Before. One Save keeps the Arts with the Abilities.
 - **The Native Language takes a Specialty on the worksheet.** On Early Childhood, Change its xp on the Native Language's row, and the step's Native Language button, now have a Specialty box beside the language, as every other xp row does. Its 75 xp stay fixed, and a renamed language keeps its Specialty.
