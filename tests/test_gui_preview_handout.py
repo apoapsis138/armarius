@@ -109,7 +109,9 @@ def test_preview_opens_the_chosen_handout_on_its_stationery() -> None:
     placeholder = window.handout.findChild(QLabel, "handout-placeholder")
     assert isinstance(placeholder, QLabel)
     gone = handouts.picture_name(saga, saga.handouts[0].pictures[1])
-    assert placeholder.text() == f"Picture 2: {gone}"
+    assert placeholder.lines[0] == f"Picture 2: {gone}"  # type: ignore[attr-defined]
+    # Its author is told why it can't be drawn.
+    assert placeholder.lines[1].endswith("its file can't be found.")  # type: ignore[attr-defined]
     window.close()
 
     book.refresh()

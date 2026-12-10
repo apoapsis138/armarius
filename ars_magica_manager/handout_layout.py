@@ -28,7 +28,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import handout_markup as hm
-from .markup import TAG, plain
+from .markup import PROBLEM_GLYPH, TAG, plain
 from .models import PAGE, PROCLAMATION, SEALED_LETTER, VELLUM
 from .references import Ref, where_named
 
@@ -221,10 +221,50 @@ class Preview:
 
     laid: Laid
     files: tuple[Path | None, ...] = ()
+    #: Whether its files are this computer's own. At a Remote seat a
+    #: picture is the host's, so one not here is a plain box naming it,
+    #: not one that can't be drawn.
+    local: bool = True
 
     def file(self, number: int) -> Path | None:
         """The file of picture `number` (1 for the first), or None."""
         return self.files[number - 1] if 0 < number <= len(self.files) else None
+
+
+#: What a placed picture that can't be drawn tells a reader who can't
+#: change the Handout.
+CANT_SHOW = "This picture can't be shown."
+
+
+def cant_draw(brief: str, repair: str, author: bool) -> tuple[str, ...]:
+    """The lines (plain text) under a placed picture's caption when it
+    can't be drawn: why (`brief`, a clause) and `repair` for its `author`,
+    who may change the Handout; only that it can't be shown for a reader,
+    with nothing they could act on and no file named."""
+    if not author:
+        return (CANT_SHOW,)
+    return (f"It can't be drawn: {brief}.", repair)
+
+
+def box_lines(
+    number: int, caption: str, why: tuple[str, str] | None, author: bool
+) -> list[str]:
+    """What the box of placed picture `number` says (plain text, line by
+    line), on screen and on paper: the picture named, then, when `why`
+    (a brief reason and its repair) says it can't be drawn, ✘ and
+    cant_draw's lines."""
+    named = f"Picture {number}: " if number else ""
+    lines = [f"{named}{caption}"]
+    if why is not None:
+        first, *rest = cant_draw(*why, author)
+        lines += [f"{PROBLEM_GLYPH} {first}", *rest]
+    return lines
+
+
+#: Why a picture's bytes aren't to hand, when they aren't: still on their
+#: way from a Remote seat's host (a plain box until they come), or larger
+#: than a copy carries. "" (or none given) for one that is missing.
+WAITING, OVERSIZED = "waiting", "oversized"
 
 
 #: What a shown copy's placed picture is captioned: the copy names no
@@ -243,6 +283,16 @@ class Reading:
     pictures: tuple[bytes | None, ...] = ()
     #: The help page its reading window opens on F1 ("": the Handouts').
     help_id: str = ""
+    #: Whether its reader may change the Handout: a picture that can't be
+    #: drawn tells them why and what to do (cant_draw).
+    author: bool = False
+    #: By picture number less one, why one not to hand isn't (WAITING,
+    #: OVERSIZED or "": missing).
+    missing: tuple[str, ...] = ()
+
+    def why_missing(self, number: int) -> str:
+        """Why picture `number` (1 for the first) isn't to hand, if not."""
+        return self.missing[number - 1] if 0 < number <= len(self.missing) else ""
 
 
 def reading(

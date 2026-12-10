@@ -257,7 +257,7 @@ def test_each_stationery_draws_each_tag_s_block(
     initial = page.findChild(IlluminatedInitial, "handout-initial")
     assert initial is not None and initial.letter == "K"
     assert page.drawn[6].pixmap().width() == 40
-    assert page.drawn[7].text() == "Picture 2: Lost seal"
+    assert page.drawn[7].lines == ["Picture 2: Lost seal"]  # type: ignore[attr-defined]
     assert page.height() >= PAGE_WIDTH * laid.stationery.aspect
     drawn = page.grab()
     assert not drawn.isNull() and drawn.width() == PAGE_WIDTH

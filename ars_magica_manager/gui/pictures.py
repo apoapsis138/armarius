@@ -44,17 +44,55 @@ __all__ = [
 
 @dataclass(frozen=True)
 class PictureProblem:
+    """Why a picture can't be drawn: `reason` and `detail` as one message
+    (a portrait's, a map's); `brief` (a clause) and `repair` as a placed
+    picture tells its author (handout_layout.cant_draw)."""
+
     reason: str
     detail: str = ""
+    brief: str = ""
+    repair: str = ""
 
     def message(self) -> str:
         return f"{self.reason} {self.detail}".strip()
+
+    def why(self) -> tuple[str, str]:
+        """Its brief and repair, as handout_layout.box_lines takes them."""
+        return self.brief, self.repair
+
+
+#: What a picture whose bytes aren't there tells a Handout's author.
+MISSING = PictureProblem(
+    "The picture is missing.",
+    brief="its file can't be found",
+    repair="Choose the picture again under Pictures.",
+)
+
+
+def damaged(detail: str = "") -> PictureProblem:
+    """A picture whose bytes don't decode, `detail` saying how."""
+    return PictureProblem(
+        "The picture is damaged or unreadable.",
+        detail,
+        brief="it is damaged or unreadable",
+        repair="Use another copy of the picture.",
+    )
+
+
+def oversized(cap: int) -> PictureProblem:
+    """A picture whose file is larger than the `cap` bytes a copy carries."""
+    most = f"{cap // picture_files.MB} MB"
+    return PictureProblem(
+        f"The picture's file is larger than {most}.",
+        brief=f"its file is larger than {most}",
+        repair=f"Use a smaller copy, at most {most}.",
+    )
 
 
 def load_picture(data: bytes | None) -> QImage | PictureProblem:
     """Decode a stored picture, or say why it can't be drawn."""
     if data is None:
-        return PictureProblem("The picture is missing.")
+        return MISSING
     source = QBuffer()
     source.setData(QByteArray(data))
     source.open(QIODevice.OpenModeFlag.ReadOnly)
@@ -71,6 +109,8 @@ def load_picture(data: bytes | None) -> QImage | PictureProblem:
                 f"The picture is too large to draw ({size.width()} × {size.height()} pixels).",
                 f"Use a smaller copy with at most {max_pixels:,} pixels "
                 f"({side} × {side} pixels for a square picture).",
+                brief=f"it is too large ({size.width()} × {size.height()} pixels)",
+                repair=f"Use a smaller copy, at most {side} × {side} pixels.",
             )
     image = reader.read()
     if not image.isNull():
@@ -79,8 +119,12 @@ def load_picture(data: bytes | None) -> QImage | PictureProblem:
         reader.error() == QImageReader.ImageReaderError.UnsupportedFormatError
         and picture_files.sniffed_suffix(data) is None
     ):
-        return PictureProblem("The file isn't a supported picture.")
-    return PictureProblem("The picture is damaged or unreadable.", reader.errorString())
+        return PictureProblem(
+            "The file isn't a supported picture.",
+            brief="it isn't a supported picture",
+            repair="Use a PNG, JPEG or WebP copy.",
+        )
+    return damaged(reader.errorString())
 
 
 def why_not_drawn(data: bytes) -> str | None:

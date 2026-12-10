@@ -529,15 +529,23 @@ def detail(saga: Saga, handout: Handout | None) -> str:
 
 
 def preview(
-    saga: Saga, title: str, stationery: str, text: str, refs: Sequence[str]
+    saga: Saga,
+    title: str,
+    stationery: str,
+    text: str,
+    refs: Sequence[str],
+    *,
+    local: bool = True,
 ) -> layout.Preview:
     """A Handout as its form holds it (its pictures as the form's
     references, a new file's among them) laid on its Stationery, with
-    where each picture's file is: what the form's Preview draws."""
+    where each picture's file is: what the form's Preview draws. `local`:
+    whether this computer holds the saga's pictures (Preview.local)."""
     refs = [ref for ref, _picture in kept_refs(refs)]
     return layout.Preview(
         layout.lay_out(title, stationery, text, [ref_name(saga, r) for r in refs]),
         tuple(ref_file(r) for r in refs),
+        local,
     )
 
 
@@ -563,14 +571,22 @@ def preview_reading(
     read: picture_files.PictureSource = picture_files.local_picture,
     *,
     viewer: viewing.Viewer | None = None,
+    author: bool = True,
 ) -> layout.Reading:
     """A saved Handout as a Reading, what a shown copy carries, so its
     Preview opens in the window a player's copy opens in. Its pictures are
     numbered as a Show numbers them, one for each of the Handout's, each
     captioned with its name and read through `read` (None for one not
-    there or larger than a Show copies: a placeholder naming it). Its
-    links are those `viewer` (by default whoever is looking) may open."""
+    there, or larger than a Show copies: layout.OVERSIZED). A reader who
+    isn't its `author` never sees a picture's file name: one known by
+    nothing else is captioned as a shown copy's is. Its links are those
+    `viewer` (by default whoever is looking) may open."""
     names = [picture_name(saga, p) for p in handout.pictures]
+    if not author:
+        names = [
+            layout.COPY_CAPTION if named == p.name else named
+            for p, named in zip(handout.pictures, names, strict=True)
+        ]
     laid = layout.lay_out(
         handout.title,
         handout.stationery,
@@ -578,10 +594,13 @@ def preview_reading(
         names,
         links=links_of(saga, handout, viewer),
     )
-    found = (read(p.folder, p.name) for p in handout.pictures)
+    found = [read(p.folder, p.name) for p in handout.pictures]
+    over = [b is not None and len(b) > PREVIEW_CAP for b in found]
     return layout.Reading(
         laid,
-        tuple(b if b is not None and len(b) <= PREVIEW_CAP else None for b in found),
+        tuple(None if big else b for b, big in zip(found, over, strict=True)),
+        author=author,
+        missing=tuple(layout.OVERSIZED if big else "" for big in over),
     )
 
 

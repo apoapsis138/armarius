@@ -16,6 +16,7 @@ the Table to carry out (Remote Proxy), as the Message composer's does."""
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 from .. import (
@@ -407,9 +408,13 @@ def copy_form(shown: shows.Shown) -> Form:
         words = f"A picture: {escape(shown.title)}. Open it on the desktop to see it."
     elif shown.written:
         words = handouts.copy_markup(shown.stationery, shown.text, len(shown.pictures))
+        # A reader's copy: a picture that can't be drawn says only that.
         reading = handout_layout.reading(
             shown.title, shown.stationery, shown.text, shown.pictures
         )
+        if shown.coming:
+            missing = tuple(handout_layout.WAITING for _ in shown.pictures)
+            reading = replace(reading, missing=missing)
     else:
         words = escape(shown.text)
     return Form(
@@ -507,7 +512,7 @@ def _never(_folder: str, _name: str) -> bool:
     return False
 
 
-def _read_now(
+def read_now(
     read_picture: ReadPicture, coming: PictureComing, folder: str, name: str
 ) -> tuple[bytes | None, bool]:
     """A picture's bytes as they are now, and whether it is still on its
@@ -536,7 +541,7 @@ def handout_shown(
     `coming` says which pictures not yet read are on their way."""
     picture = shows.picture_of(handout)
     if picture is not None:
-        found, on_its_way = _read_now(read_picture, coming, *picture)
+        found, on_its_way = read_now(read_picture, coming, *picture)
         return shows.Shown(
             handout.title, picture=found, picture_name=picture[1], coming=on_its_way
         )
@@ -555,7 +560,7 @@ def handout_shown(
             return shows.Shown(handout.title, RECORD_GONE)
         given = _secrets_shown(saga, handout, viewer)
         return shows.Shown(handout.title, f"{text}\n\n{given}" if given else text)
-    read = [_read_now(read_picture, coming, p.folder, p.name) for p in handout.pictures]
+    read = [read_now(read_picture, coming, p.folder, p.name) for p in handout.pictures]
     return shows.Shown(
         handout.title,
         handout.text,

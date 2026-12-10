@@ -60,12 +60,15 @@ def kind_of(shown: Shown) -> str:
 # ---------------------------------------------------------------- written
 
 
-def _placed(block: hl.Placed, pictures: tuple[bytes | None, ...]) -> Block:
+def _placed(block: hl.Placed, read: hl.Reading) -> Block:
     if block.kind == hm.FLOURISH:
         return Flourish()
     if block.kind == hm.PICTURE:
-        data = pictures[block.picture - 1] if block.picture <= len(pictures) else None
-        return Picture(data, block.caption, number=block.picture)
+        number, pictures = block.picture, read.pictures
+        data = pictures[number - 1] if number <= len(pictures) else None
+        return Picture(
+            data, block.caption, number=number, missing=read.why_missing(number)
+        )
     return Passage(
         block.text,
         _ALIGN.get(block.align, "l"),
@@ -74,15 +77,24 @@ def _placed(block: hl.Placed, pictures: tuple[bytes | None, ...]) -> Block:
     )
 
 
-def written_document(shown: Shown) -> Document:
-    """A written Handout's copy on its Stationery: its title, then its
-    blocks as the tag parser reads them, each placed picture with the
-    bytes shown with it."""
-    laid = hl.reading(shown.title, shown.stationery, shown.text, shown.pictures).laid
+def reading_document(read: hl.Reading) -> Document:
+    """A written Handout as `read` lays it out, on its Stationery: its
+    title, then its blocks, each placed picture with its bytes, worded for
+    the Reading's author or a reader (Document.author)."""
+    laid = read.laid
     label = laid.stationery.label
     blocks: list[Block] = [Title(laid.title, label)]
-    blocks += [_placed(block, shown.pictures) for block in laid.blocks]
-    return Document(laid.title, label, blocks, stationery=laid.stationery.name)
+    blocks += [_placed(block, read) for block in laid.blocks]
+    return Document(
+        laid.title, label, blocks, stationery=laid.stationery.name, author=read.author
+    )
+
+
+def written_document(shown: Shown) -> Document:
+    """A written Handout's copy, a reader's, as the tag parser reads it."""
+    return reading_document(
+        hl.reading(shown.title, shown.stationery, shown.text, shown.pictures)
+    )
 
 
 # ---------------------------------------------------------------- picture

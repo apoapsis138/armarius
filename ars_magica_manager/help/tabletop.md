@@ -164,7 +164,7 @@ Every [Show](help:chronicle-shows) gives each Player shown **Reads** on a **Hand
 **Yours and Shared with you.** A player's own list starts with **Write a Handout...**, which opens the same form as the storyguide's [Writing a Handout](help:handouts-written); the Handout is yours. (A Player who sits as a storyguide writes from Saga Content's Handouts instead.) A Player keeps at most 100, and at a Remote seat a picture comes from those the saga already has, not a new file. Then come the written Handouts you own, marked "yours", those [Shared](help:handouts-sharing) with you, and the records and pictures shown to you, marked "Shown to you". Choose one to **Open** it as it stands now; to **Edit** it if it is a written one that is yours or you were given Edits on; or, for your own, to **Share** or **Delete** it. Your storyguide reads every Handout, yours too.
 
 - **Shown again,** the same record, picture or written Handout is still one Handout.
-- **A written Handout** opens on its Stationery, in the same window as its [Preview](help:handouts-written): its initial illuminated, its flourishes drawn and each picture in its place. A picture that couldn't be fetched is a box in its place.
+- **A written Handout** opens on its Stationery, in the same window as its [Preview](help:handouts-written): its initial illuminated, its flourishes drawn and each picture in its place. A picture still on its way is a box in its place. One that can't be shown, because it's missing, damaged or too large, is a box marked ✘ saying so, standing where the picture would; its PDF says the same.
 - **A record** opens as you may read it now, with any Secrets shown to you beneath it.
 - **Withdrawn,** a Show's Handout leaves your list, unless another Show or a Share gave it to you too.
 - **Only theirs.** A player reads their own Handouts and those Shared or Shown to them, no one else's; the storyguide may read any Player's.
@@ -413,7 +413,7 @@ The filter bar over the list searches the Handouts' titles, Stationery and who f
 **Preview** reads the chosen Handout as it's saved, the way the players will get it, without opening Edit. It shows it to no one and changes nothing, so it works whether or not a Session is under way. **Save as PDF...** beside Close prints it on its Stationery, to hand out at the table in person.
 
 With the Virtual Tabletop (Preview) on and a Session under way, **Show** shows the chosen Handout to the Table or the Players you choose, through the [Show](help:chronicle-shows) form. Each Show gives its players Reads on the Handout, so they read it as it stands, whenever it changes.
-**Preview** and **Show** sit beside Edit and Delete. Preview opens the Handout on its Stationery, in the same window a player's Handout opens in; a record or picture Handout a Show made opens as its Show opens it, and isn't edited; a picture this computer hasn't got is drawn as a box naming it.
+**Preview** and **Show** sit beside Edit and Delete. Preview opens the Handout on its Stationery, in the same window a player's Handout opens in; a record or picture Handout a Show made opens as its Show opens it, and isn't edited; a picture that can't be drawn is a box naming it.
 
 **Share** sets who reads the chosen Handout: see [Sharing a Handout](help:handouts-sharing). It's offered on a Handout you own.
 
@@ -451,7 +451,7 @@ It opens in a window of its own, drawn on its Stationery:
 - **A proclamation**: heavy parchment in a gilt frame, its title in gilded red letters, a seal hanging from its foot
 - **A page**: plain paper with no frame or seal, its title at the head, for notes
 
-Each tag is drawn as it says: the initial illuminated in gold, a flourish as a leaf between two rules, each picture placed. A picture this computer hasn't got is drawn as a box naming it.
+Each tag is drawn as it says: the initial illuminated in gold, a flourish as a leaf between two rules, each picture placed. A picture that can't be drawn, because its file is missing, damaged, too large or not a PNG, JPEG or WebP, is a box naming it, marked ✘ with the reason and what to do: choose it again, or use a smaller or other copy. Whoever may change the Handout sees that in its Preview and PDF; a player reading it sees only that the picture can't be shown, never its file.
 
 The form's Preview draws linked names as plain words. Preview from the Handouts list draws each one you may open as a link: click it to close the Handout and open that record's page.
 

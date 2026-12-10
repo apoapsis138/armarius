@@ -191,7 +191,10 @@ def test_a_picture_not_to_hand_is_a_placeholder_naming_no_file() -> None:
 
     placeholder = window.handout.findChild(QLabel, "handout-placeholder")
     assert isinstance(placeholder, QLabel)
-    assert placeholder.text() == "Picture 1: shown with it"
+    assert placeholder.lines == [  # type: ignore[attr-defined]
+        "Picture 1: shown with it",
+        "✘ This picture can't be shown.",
+    ]
     window.close()
 
 

@@ -373,12 +373,14 @@ class Picture:
     for one not to hand, printed as a box naming it), the words it is named
     by, its number among a written Handout's own (0 for none), and whether
     it may fill the rest of the page (a picture Handout) rather than stand
-    at a placed picture's height."""
+    at a placed picture's height. `missing`: why bytes not to hand aren't
+    (handout_layout.Reading.missing)."""
 
     data: bytes | None
     caption: str
     number: int = 0
     page: bool = False
+    missing: str = ""
 
 
 @dataclass(frozen=True)
@@ -427,12 +429,15 @@ class Document:
     """A record's printed sheet: its name (the running head), the line the
     foot of each page repeats, and its blocks in order. A written Handout
     names the Stationery its pages are drawn on (handout_layout.STATIONERY;
-    "" for the printed sheet's own frame)."""
+    "" for the printed sheet's own frame). A picture that can't be drawn
+    says why and what to do for its `author`, who may change what it was
+    printed from; only that it can't be shown for anyone else."""
 
     title: str
     subtitle: str
     blocks: list[Block] = field(default_factory=list)
     stationery: str = ""
+    author: bool = False
 
 
 # ---------------------------------------------------------------- pagination
