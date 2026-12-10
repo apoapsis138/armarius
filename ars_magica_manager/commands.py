@@ -78,6 +78,9 @@ class Form:
     apply: Callable[[dict[str, Any]], Any]
     validate: Callable[[dict[str, Any]], str | None] | None = None
     live: Callable[[dict[str, Any]], str] | None = None
+    #: When set, the title (markup) the form's values give, kept up to
+    #: date as they change; `title` is the one it opens with.
+    live_title: Callable[[dict[str, Any]], str] | None = None
     save_label: str = "Save"
     #: The button that leaves without saving (Close for a calculator).
     cancel_label: str = "Cancel"

@@ -1,6 +1,6 @@
 """A form with some of its fields settled before it opens: they aren't
 shown, and every part of the form that reads the values (apply, validate,
-live, a field's show_if, fills, chooser and list entry, the picture and the
+live, the live title, a field's show_if, fills, chooser and list entry, the picture and the
 preview) sees them all the same. Cast from a Known Spells row settles the caster and the
 spell, so only what's left to decide shows."""
 
@@ -72,6 +72,7 @@ def settled(form: Form, fixed: Mapping[str, Any]) -> Form:
         apply=lambda values: form.apply(seen(values)),
         validate=seeing(form.validate),
         live=seeing(form.live),
+        live_title=seeing(form.live_title),
         picture=seeing(form.picture),
         preview=seeing(form.preview),
     )

@@ -289,6 +289,8 @@ class FieldsDialog(FormWindow):
     ) -> None:
         super().__init__(title, p, save_label, parent)
         self.cancel.setText(cancel_label)
+        #: commands.Form's live_title; follow_title sets it.
+        self.live_title: Callable[[dict[str, Any]], str] | None = None
         #: The main window's memory of pickers' filters (step_dialog sets
         #: it), handed on to the pickers this form's fields open.
         self.memory: PickerMemory | None = None
@@ -631,6 +633,7 @@ class FieldsDialog(FormWindow):
             label.setVisible(visible)
             widget.setVisible(visible)
         self._mark_letters()
+        self._retitle(current)
         if self.live is not None:
             words = self.live(current)
             self.live_line.setText(to_html(words, self.p))
@@ -645,6 +648,20 @@ class FieldsDialog(FormWindow):
         if hasattr(self, "area"):
             # Fields shown as others are chosen (Lab Work's) need more room.
             self._size_window(grow=True)
+
+    def follow_title(self, live_title: Callable[[dict[str, Any]], str] | None) -> None:
+        """Keep the heading and the window's title to what the values
+        give (commands.Form's live_title), from now on."""
+        self.live_title = live_title
+        if self.rows:
+            self._retitle(form_spec.current_values(self._readable(), self.read))
+
+    def _retitle(self, current: dict[str, Any]) -> None:
+        if self.live_title is None:
+            return
+        title = plain(self.live_title(current))
+        self.heading.setText(title)
+        self.setWindowTitle(title)
 
     def show_preview(self) -> None:
         """Open the form's Preview of the values as they stand, as a
@@ -1822,6 +1839,7 @@ def step_dialog(
             preview=step.preview,
         )
         dialog.memory = memory
+        dialog.follow_title(step.live_title)
         if step.printed is not None:
             offer_pdf(dialog, dialog.buttons_row, step.printed, p, ask)
         return dialog

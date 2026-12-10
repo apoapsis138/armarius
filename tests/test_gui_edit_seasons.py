@@ -70,6 +70,20 @@ def test_planning_and_clearing_a_characters_season(app):
     assert _plans() == []
 
 
+def test_the_plan_forms_title_follows_the_season_chosen(app):
+    window = _window()
+    window.show_character("char1")
+    window.page().codex.open_chapter("Planning")  # type: ignore[attr-defined]
+    asked = answering(
+        window, {"when": "Winter 1220", "activity": "other", "details": "Hunting"}
+    )
+    section_buttons(window.page(), "This Season")["Plan"].click()
+    dialog = asked[0]
+    assert isinstance(dialog, FieldsDialog)
+    assert dialog.windowTitle() == "Plan Leandro's Season (Winter 1220)"
+    assert dialog.heading.text() == "Plan Leandro's Season (Winter 1220)"
+
+
 def test_planning_from_the_covenants_seasons(app):
     window = _window()
     window.open_covenant("cov1")

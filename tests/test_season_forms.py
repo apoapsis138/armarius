@@ -84,6 +84,18 @@ def test_a_season_is_planned_changed_and_cleared():
     assert seasons.plan_for(saga, magus) is None
 
 
+def test_the_plan_forms_title_follows_the_season_chosen():
+    saga = _sample_saga_with_covenant()
+    form = sf.plan_season(saga, saga.characters[0])
+    practice = {"activity": "practice", "subject_1": "ability:Magic Theory"}
+    assert form.live_title is not None
+    assert form.live_title(_values(form, practice)) == form.title
+    assert (
+        form.live_title(_values(form, practice | {sf.WHEN: "Winter 1220"}))
+        == "Plan Leandro's Season (Winter 1220)"
+    )
+
+
 def test_the_plan_form_refuses_an_unexplained_other_season():
     saga = _sample_saga_with_covenant()
     form = sf.plan_season(saga, saga.characters[0])
