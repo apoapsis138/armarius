@@ -439,16 +439,19 @@ def virtue_flaw_rows(saga: Saga, character: Character, side: str) -> list[Row]:
             continue
         counted = ag.counted(character, definition)
         points = abs(int(counted.cost)) if counted is not None else 0
-        free = index in benefits.free_indices or not points
+        from_house = index in benefits.free_indices
+        free = from_house or not points
         name = escape(catalog.describe_virtue_flaw(instance, by_id))
         rows.append(
             Row(
                 name,
                 st.vf_info_text(character.virtues_flaws, index, None),
                 # The sheet's own Edit, offered only where the entry names
-                # something to change (Educated's school, Puissant's Art).
+                # something to change (Educated's school, Puissant's Art),
+                # and not on the House's free Virtue: changed, it could stop
+                # being the House's and start to cost a point unasked.
                 edit=(lambda index=index: vf.edit_virtue_flaw(saga, character, index))
-                if definition.parameters
+                if definition.parameters and not from_house
                 else None,
                 delete=None
                 if free

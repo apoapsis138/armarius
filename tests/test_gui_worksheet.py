@@ -432,6 +432,28 @@ def test_double_clicking_a_flaw_row_edits_it_and_not_the_virtues_row(app):
     assert saved.virtues_flaws[1].params == {"detail": "a seat on the council"}
 
 
+def test_choosing_a_virtue_takes_the_choice_from_the_flaws_table(app):
+    saga = _sample_saga_with_covenant()
+    character = _new_companion(saga)
+    character.virtues_flaws = [
+        VirtueFlawInstance("vf_tough"),
+        VirtueFlawInstance("vf_educated", {"school": "cathedral school"}),
+        VirtueFlawInstance("vf_ambitious", {"detail": "a bishopric"}),
+        VirtueFlawInstance("vf_ambitious", {"detail": "a crown"}),
+    ]
+    window = _window(saga)
+    window.open_worksheet(character.id)
+    page = _worksheet(window)
+    page.open_step("virtues_flaws")
+    edit_flaw = section_buttons(page, "Flaws")["Edit…"]
+    _vf_table(page, "Flaws").selectRow(1)
+    assert edit_flaw.isEnabled()
+    _vf_table(page, "Virtues").selectRow(0)
+    assert not edit_flaw.isEnabled()
+    _vf_table(page, "Flaws").selectRow(1)
+    assert edit_flaw.isEnabled()
+
+
 def test_batch_keeps_the_chooser_open_when_a_required_pick_is_unticked(app):
     saga = _sample_saga_with_covenant()
     character = _new_companion(saga)

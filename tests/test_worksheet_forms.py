@@ -138,6 +138,18 @@ def test_a_virtue_or_flaw_row_edits_what_it_names_and_only_then():
     assert character.virtues_flaws[2].params == {"detail": "a seat on the council"}
 
 
+def test_a_free_house_virtue_row_offers_no_edit():
+    """Changing what it names could stop it being the House's free Virtue,
+    and it would start to cost a point unasked."""
+    magus = _magus("house_flambeau")
+    magus.virtues_flaws = [
+        VirtueFlawInstance("vf_puissant_art", {"art": "ignem"}),
+        VirtueFlawInstance("vf_affinity_with_art", {"art": "creo"}),
+    ]
+    rows = worksheet.virtue_flaw_rows(_saga(magus), magus, "Virtue")
+    assert [row.edit is None for row in rows] == [True, False]
+
+
 # -- spending a step's xp --
 
 
