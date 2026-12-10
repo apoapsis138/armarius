@@ -174,6 +174,34 @@ def join(character: Character, tradition_id: str) -> list[str]:
     return added
 
 
+def _requires(t: TraditionDef) -> list[str]:
+    """What membership requires or gives free (catalog ids)."""
+    return [
+        *t.virtues,
+        *([t.social_status] if t.social_status else []),
+        *t.training.opening_virtues,
+    ]
+
+
+def _gave(t: TraditionDef) -> list[str]:
+    """What a member may hold from the tradition: what membership
+    requires, and the Virtues its Initiation Scripts give (an older sheet
+    holding Criamon's Stations)."""
+    scripts = t.initiation.scripts if t.initiation is not None else []
+    return [*_requires(t), *(s.virtue for s in scripts if s.virtue)]
+
+
+def leave_list(character: Character, left: list[str], kept: list[str]) -> list[str]:
+    """The Virtues and Flaws (catalog ids, once each, in the sheet's
+    order) the character holds from the traditions `left` that none of
+    the traditions `kept` requires: what leaving offers to take back."""
+    by_id = catalog.load_tradition_catalog_by_id()
+    gone = {v for i in left if (t := by_id.get(i)) for v in _gave(t)}
+    needed = {v for i in kept if (t := by_id.get(i)) for v in _requires(t)}
+    held = dict.fromkeys(vf.vf_id for vf in character.virtues_flaws)
+    return [v for v in held if v in gone and v not in needed]
+
+
 def opened_ability(name: str) -> Ability:
     """An Art or Ability an Opening gives, at 0, with its catalog
     category and xp table."""

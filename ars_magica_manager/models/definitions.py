@@ -796,6 +796,9 @@ class InitiationScript:
     #: What it gives, and the Ordeal, as the book names them.
     gains: str = ""
     ordeal: str = ""
+    #: The Virtue it gives (catalog id), when `gains` names one: leaving
+    #: the tradition offers to take it back (forms.leave_tradition).
+    virtue: str = ""
     #: "gifted", "ungifted" or "" (either).
     who: str = ""
     notes: str = ""

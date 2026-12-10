@@ -71,7 +71,7 @@ from ..rules import creation_tradition as ct
 from ..rules import creation_xp as cx
 from ..rules import xp as xp_rules
 from . import creation as creation_forms
-from . import season_dice
+from . import leave_tradition, season_dice
 from . import spell as spell_forms
 from . import virtue as virtue_forms
 from .familiar import ability_choices, parameter_fields
@@ -578,26 +578,54 @@ def _virtue_catalog_picker[T](
     )
 
 
-def choose_tradition(saga: Saga, character: Character) -> Command:
+#: Choose a tradition's first entry for a member: leave every tradition.
+NO_TRADITION = "(no tradition)"
+
+
+def choose_tradition(saga: Saga, character: Character) -> Choose | Refuse:
     """Make the character a member of one of the traditions the saga
-    offers (replacing any other), and add the Virtues it requires. A magus
-    chooses among the Hermetic societies and, in House Ex Miscellanea,
-    the House's traditions."""
+    offers (replacing any other), and add the Virtues it requires; a
+    member may choose "(no tradition)" instead. Leaving a tradition asks
+    what it gave to take back (leave_tradition). A magus chooses among the
+    Hermetic societies and, in House Ex Miscellanea, the House's
+    traditions."""
     offered = traditions.joinable(saga, character)
-    if not offered:
+    if not offered and not character.traditions:
         return Refuse(
             "Choose a tradition",
             "The saga offers no tradition this character can join: turn one "
             "on under Traditions Offered on Saga Content's Books tab.",
         )
 
-    def chosen(tradition_id: str) -> None:
-        character.traditions = [tradition_id]
-        add_tradition_virtues(character).apply()
+    def chosen(tradition_id: str) -> object:
+        new = [tradition_id] if tradition_id else []
+        if new == character.traditions:
+            return None
+
+        def change() -> list[str]:
+            character.traditions = new
+            add_tradition_virtues(character).apply()
+            return []
+
+        return leave_tradition.leave_then(character, new, change)
+
+    def choices() -> list[Choice]:
+        leave = [
+            Choice(
+                NO_TRADITION,
+                "",
+                "Leave the character's tradition; what it gave is listed to take back.",
+                action=True,
+            )
+        ]
+        return [
+            *(leave if character.traditions else []),
+            *(Choice(escape(t.name), t.id, escape(t.description)) for t in offered),
+        ]
 
     return Choose(
         "Choose the character's tradition",
-        lambda: [Choice(escape(t.name), t.id, escape(t.description)) for t in offered],
+        choices,
         chosen,
         kind=PickerKind.CATALOG,
         picker="tradition",

@@ -455,6 +455,16 @@ def test_the_season_s_dice_names_the_question_s_buttons_as_drawn():
     assert "**No**" not in text
 
 
+def test_leaving_a_tradition_says_what_it_takes_back():
+    """Leaving lists what the tradition gave, all ticked, and the ticked
+    come off; on Concept, (no tradition) is how a member leaves."""
+    chapter = BOOK.topics["tradition-chapter"].text
+    assert "takes nothing away" not in chapter
+    for words in ("all ticked", "**Leave**", "Removed:"):
+        assert words in chapter, words
+    assert "**(no tradition)**" in BOOK.topics["creation-worksheet-steps"].text
+
+
 def test_casting_at_the_table_links_its_reference_topics():
     """The casting guide links each reference topic whose rules it
     follows: casting, Rituals, effects, Conditions and table rolls."""

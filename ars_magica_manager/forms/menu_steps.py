@@ -82,8 +82,8 @@ from ..sections import AGENTS_SECTION, SESSIONS_SECTION
 from . import creation as creation_forms
 from . import importing as import_forms
 from . import interests as interests_forms
+from . import leave_tradition, longevity_fields
 from . import library as library_forms
-from . import longevity_fields
 from . import markdown as markdown_forms
 from . import sheet_roll as sheet_roll_forms
 from . import worksheet as worksheet_forms
@@ -602,10 +602,30 @@ def _sihr_realm_field(character: Character) -> list[DialogField]:
 
 def apply_character_traditions(
     character: Character, values: dict[str, Any]
-) -> list[str]:
+) -> Form | list[str]:
     """Join or leave each tradition listed; an Ability of a tradition left
-    stays, in the Abilities chapter. A tradition joined brings what its
+    stays, in the Abilities chapter. A tradition left asks first which of
+    the Virtues and Flaws it gave come off the sheet (leave_tradition),
+    changing nothing until answered. A tradition joined brings what its
     membership requires and a Gifted member's Opening (creation_tradition.join)."""
+    listed = {
+        key.removeprefix(TRADITION_KEY)
+        for key in values
+        if key.startswith(TRADITION_KEY)
+    }
+    ticked = [
+        key.removeprefix(TRADITION_KEY)
+        for key, on in values.items()
+        if key.startswith(TRADITION_KEY) and on
+    ]
+    kept = [i for i in character.traditions if i not in listed]
+    after = kept + [i for i in ticked if i not in kept]
+    return leave_tradition.leave_then(
+        character, after, lambda: _change_traditions(character, values)
+    )
+
+
+def _change_traditions(character: Character, values: dict[str, Any]) -> list[str]:
     chosen = [
         key.removeprefix(TRADITION_KEY)
         for key, ticked in values.items()

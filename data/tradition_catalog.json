@@ -135,6 +135,7 @@
             "ease_factor": 21,
             "bonus": 18,
             "gains": "Elemental Philosophiae (Major)",
+            "virtue": "vf_elemental_philosophiae",
             "ordeal": "Study Requirement (Major)",
             "notes": "Needs a summa of level 3 or more, written by the initiate.",
             "requires": {
@@ -173,6 +174,7 @@
             "ease_factor": 21,
             "bonus": 18,
             "gains": "Elemental Medicine",
+            "virtue": "vf_elemental_medicine",
             "ordeal": "Study Requirement (Major)",
             "notes": "Medicine and Chirurgy 5 or more.",
             "requires": {
@@ -419,6 +421,7 @@
             "ease_factor": 15,
             "bonus": 6,
             "gains": "Animal Ken (Minor)",
+            "virtue": "vf_animal_ken",
             "ordeal": "Incomprehensible (Minor)",
             "who": "ungifted"
           },
@@ -427,6 +430,7 @@
             "ease_factor": 21,
             "bonus": 10,
             "gains": "Cursing (Major)",
+            "virtue": "vf_cursing",
             "ordeal": "Magical Air (Major)",
             "who": "ungifted",
             "notes": "Winter only."
@@ -436,6 +440,7 @@
             "ease_factor": 15,
             "bonus": 6,
             "gains": "Dowsing (Minor)",
+            "virtue": "vf_dowsing",
             "ordeal": "Motion Sickness (Minor)",
             "who": "ungifted"
           },
@@ -444,6 +449,7 @@
             "ease_factor": 15,
             "bonus": 6,
             "gains": "Flight (Minor)",
+            "virtue": "vf_flight",
             "ordeal": "Arthritis (Minor)",
             "who": "ungifted"
           },
@@ -452,6 +458,7 @@
             "ease_factor": 21,
             "bonus": 10,
             "gains": "Healing (Major)",
+            "virtue": "vf_healing",
             "ordeal": "Enfeebled (Major)",
             "who": "ungifted",
             "notes": "Spring only."
@@ -461,6 +468,7 @@
             "ease_factor": 15,
             "bonus": 7,
             "gains": "Second Sight (Minor)",
+            "virtue": "vf_second_sight",
             "ordeal": "Missing Eye (Minor)",
             "who": "ungifted"
           },
@@ -469,6 +477,7 @@
             "ease_factor": 21,
             "bonus": 13,
             "gains": "Shapeshifter (Major)",
+            "virtue": "vf_shapeshifter",
             "ordeal": "Age Quickly (Major)",
             "who": "ungifted"
           }
@@ -840,6 +849,7 @@
             "ease_factor": 15,
             "bonus": 13,
             "gains": "Fetch",
+            "virtue": "vf_fetch",
             "ordeal": "Restriction: no magic on the fetch's kind of animal",
             "who": "gifted",
             "notes": "18 self-initiated. Three consecutive Stamina + Concentration rolls against 9.",
@@ -850,6 +860,7 @@
             "ease_factor": 21,
             "bonus": 22,
             "gains": "External Soul",
+            "virtue": "vf_external_soul",
             "ordeal": "Blatant Magic (or loses Gentle Gift)",
             "who": "gifted",
             "notes": "30 self-initiated. After Calling the Fetch.",
@@ -8792,6 +8803,7 @@
             "ease_factor": 21,
             "bonus": 5,
             "gains": "Mythic Alchemy",
+            "virtue": "vf_mythic_alchemy",
             "notes": "A season's ritual purity: light an atesh adaran (+3), a sacrifice of wealth (+1), time (+1)."
           },
           {
@@ -8799,6 +8811,7 @@
             "ease_factor": 21,
             "bonus": 13,
             "gains": "Mythic Herbalism",
+            "virtue": "vf_mythic_herbalism",
             "ordeal": "Enfeebled (Major), from the disease",
             "notes": "Destroy a disease-bearing Infernal spirit while suffering its disease (quest +3, ordeal +9, sympathetic +1)."
           },
@@ -8807,6 +8820,7 @@
             "ease_factor": 21,
             "bonus": 6,
             "gains": "Dream Interpretation",
+            "virtue": "vf_dream_interpretation",
             "ordeal": "Offensive to Animals (Minor)",
             "notes": "Married Mazdeans only: a season's meditation, then a night in the wilds after haoma, without magic. The parts printed add to +7 (time +1, sympathetic +3, ordeal +3); the book prints +6."
           }
@@ -13786,6 +13800,7 @@
             "ease_factor": 21,
             "bonus": 18,
             "gains": "Sihr (Major)",
+            "virtue": "vf_sihr",
             "ordeal": "Necessary Condition (brandishing a weapon) on all magic; Prohibition: betraying the sect",
             "who": "ungifted",
             "notes": "Ramadan +3, quest for a companion spirit +3, Necessary Condition +9, Prohibition +3. The Gifted rite is similar but gives no Flaws."
@@ -13795,6 +13810,7 @@
             "ease_factor": 21,
             "bonus": 15,
             "gains": "Solomonic Storytelling (Major)",
+            "virtue": "vf_solomonic_storytelling",
             "ordeal": "Disorientating Magic",
             "notes": "Renounce possessions, family and name +2; at Sirius's rising +3; a quest over three insulae for three emotion-objects +6; a season composing an encoded poem +1; Disorientating Magic +3."
           }
@@ -14980,6 +14996,7 @@
             "ease_factor": 15,
             "bonus": 7,
             "gains": "Dedun's Blessing (Minor)",
+            "virtue": "vf_deduns_blessing",
             "ordeal": "a Vow replacing the Prohibition",
             "notes": "A season of seclusion +3 (counts as Teaching), incense +1, the Vow +3."
           },
@@ -14988,6 +15005,7 @@
             "ease_factor": 21,
             "bonus": 15,
             "gains": "Unnatural Vitality (Major) and a Court; -3 Living Conditions",
+            "virtue": "vf_unnatural_vitality",
             "ordeal": "Enfeebled",
             "notes": "Quest for a never-exhumed corpse of Reputation 5+ +6, Enfeebled +9."
           },
@@ -14996,6 +15014,7 @@
             "ease_factor": 21,
             "bonus": 16,
             "gains": "Transformed Human (Major)",
+            "virtue": "vf_transformed_human",
             "ordeal": "losing The Gift",
             "who": "gifted",
             "notes": "EF -9 for the earlier Ordeal and +9 for self-initiation. Quest +1, a year of chanting +4, incense +1, vis each new moon +1, losing The Gift +9."
@@ -17602,6 +17621,7 @@
             "ease_factor": 0,
             "bonus": 0,
             "gains": "Immortality of the Forest",
+            "virtue": "vf_immortality_of_the_forest",
             "ordeal": "Difficult Longevity Ritual",
             "notes": "Quest: drink from the Fountain of Youth."
           },
@@ -17610,6 +17630,7 @@
             "ease_factor": 0,
             "bonus": 0,
             "gains": "Life Boost",
+            "virtue": "vf_life_boost",
             "ordeal": "Unpredictable Magic",
             "notes": "Quest: live a year in the forest as an animal, without clothes, cooked food, tools or magic."
           },
@@ -17634,6 +17655,7 @@
             "ease_factor": 0,
             "bonus": 0,
             "gains": "Twilight Mastery",
+            "virtue": "vf_twilight_mastery",
             "ordeal": "Twilight Prone",
             "notes": "Quest: trap a magus hostile to the forest in Twilight."
           },
@@ -17650,6 +17672,7 @@
             "ease_factor": 0,
             "bonus": 0,
             "gains": "Thief of Emotions",
+            "virtue": "vf_thief_of_emotions",
             "ordeal": "Weak Magic Resistance (when feeling emotion)",
             "notes": "Quest: enchant four jewels holding the emotions of heart, liver, spleen and brain."
           }
@@ -17823,6 +17846,7 @@
             "ease_factor": 18,
             "bonus": 12,
             "gains": "Elysian Ecstasy (Minor)",
+            "virtue": "vf_elysian_ecstasy",
             "ordeal": "Susceptibility to Faerie Power (Minor)",
             "notes": "A boon from each of 12 powerful beings resonant with the twelve Olympians (+6); a rite at an Olympian shrine as Sirius rises (+3); the Ordeal (+3)."
           }
@@ -21776,6 +21800,7 @@
             "ease_factor": 21,
             "bonus": 15,
             "gains": "Giant Blood (Major)",
+            "virtue": "vf_giant_blood",
             "ordeal": "Feud (Giant Tribe) (Major)",
             "who": "gifted",
             "notes": "Quest +3 (hunt a true giant and eat its heart), Major Ordeal +9, sympathetic bonus +3. Finding the giant and an Arcane Connection to it can take several seasons."
@@ -22233,6 +22258,7 @@
             "ease_factor": 21,
             "bonus": 15,
             "gains": "Meditation (Major), its Ability 1",
+            "virtue": "vf_meditation",
             "ordeal": "Driven (Major): apostolic poverty and simplicity",
             "notes": "A season alone in Francis' cave above Assisi, the Mystagogue guiding the first week: Major Ordeal +9, Quest +3, the founder's path (sympathy) +3. Needs Presence + Lore 6."
           },
@@ -22241,6 +22267,7 @@
             "ease_factor": 21,
             "bonus": 7,
             "gains": "Understanding (Major), its Ability 1",
+            "virtue": "vf_understanding",
             "ordeal": "Visions (Minor)",
             "notes": "A Quest for a Byzantine crucifix 200 years old, won without sin or owning it, then days of prayer before it in St Damian's chapel and an intense vision: Minor Ordeal +3, Quest +3, sympathy +1. Printed for a Target of 12 (after Meditation's Ordeal); needs Presence + Lore 5. One unworthy, unconfessed or with the Quest unfulfilled, gains Plagued by Supernatural Entity instead."
           },
@@ -22249,6 +22276,7 @@
             "ease_factor": 21,
             "bonus": 9,
             "gains": "Intervention (Major), its Ability 1",
+            "virtue": "vf_intervention",
             "notes": "From the autumn equinox to midwinter with the Mystagogue, then alone in rags through the winter snows to work as a scullion till the spring equinox, then to Rome for a papal blessing never asked for: time and place +1, the Initiate's time +1, the Mystagogue's time +3, Quest +3, sympathy +1. Printed for a Target of 15; needs Presence + Lore 6."
           },
           {
@@ -22256,6 +22284,7 @@
             "ease_factor": 21,
             "bonus": 9,
             "gains": "Purity (Major), its Ability 1",
+            "virtue": "vf_purity",
             "ordeal": "Fragile Constitution (Minor)",
             "notes": "A season in Francis' cave in rags on less food than the friars nearby: Quest +3, Minor Ordeal +3, sympathy +3. Printed for a Target of 18; needs Presence + Lore 9."
           }
@@ -22300,6 +22329,7 @@
             "ease_factor": 21,
             "bonus": 18,
             "gains": "Mercurian Magic (Major)",
+            "virtue": "vf_mercurian_magic",
             "ordeal": "Pagan (Major Story Flaw)",
             "who": "gifted",
             "notes": "A season on the old Roman roads with the Mystagogue (+3); the rite at an old Temple of Mercury such as Aedes Mercurii on 15 May, the Mercuralia (+3); water won from the spirit of the Mercurian well in a Magic regio at Porta Capena on the Appian Way (Quest +3); forswearing the old faith for Rome's gods, taking Pagan (+9). The Mystagogue knows the Virtue."
@@ -22342,6 +22372,7 @@
             "ease_factor": 15,
             "bonus": 5,
             "gains": "Strong-Willed (Minor); Self-Confident if already held",
+            "virtue": "vf_strong_willed",
             "notes": "A journey to deliver a message to a Legionnaire deep among the Order's enemies, never betraying the Legion (Quest +3), a season of exercises of the will with the Auxiliaries (service +1, and exposure in the Lore), sympathy +1. Usually after the Raven's oath (Dutybound, a Minor Ordeal), so its Target is 12."
           }
         ]
@@ -22385,6 +22416,7 @@
             "ease_factor": 15,
             "bonus": 7,
             "gains": "Free Expression (Minor)",
+            "virtue": "vf_free_expression",
             "ordeal": "Dutybound (Minor): chivalry and the Order's rules",
             "notes": "Find the Knights' castle with Parzival as a guide and present oneself there at Pentecost (Quest +3); the oaths are the Minor Ordeal (+3); the cost of a knight's outfit (+1). The Initiate must also have Music 1. The book says the Ordeal lowers this Initiation's Target to 12; the Definitive Edition lowers only later ones (DE p. 388), so the app leaves it at 15."
           }
@@ -22461,6 +22493,7 @@
             "ease_factor": 15,
             "bonus": 12,
             "gains": "Verditius Magic (Minor)",
+            "virtue": "vf_verditius_magic",
             "ordeal": "",
             "who": "gifted",
             "notes": "A season of slavish service as the apprentice's Arts are opened, then a journey to a Forge of Hephaestus (Verdi, Lemnos or Mount Olympus), where the master casts money and jewels into the forge: special place, the Initiate's and the Mystagogue's time, wealth, Arts opened at once (+12). The Mystagogue needs Presence + Lore 3 (p. 118)."
@@ -22471,6 +22504,7 @@
             "ease_factor": 15,
             "bonus": 9,
             "gains": "Enchant Casting Tools (Minor)",
+            "virtue": "vf_enchant_casting_tools",
             "ordeal": "Hubris if it is the first Inner Mystery, else Limited Magic Resistance (Vim) (Minor)",
             "who": "gifted",
             "notes": "The Mystagogue spends a season with the Initiate making casting tools (+3); on an anniversary of the Outer Mystery the Initiate buries all her casting tools in a Magic regio (+3); the Ordeal (+3). DE p. 243 (HoH:MC p. 124 gives Limited Magic Resistance either way; the DE wins).",
@@ -22484,6 +22518,7 @@
             "ease_factor": 15,
             "bonus": 9,
             "gains": "Items of Quality (Minor)",
+            "virtue": "vf_items_of_quality",
             "ordeal": "Increased Hubris (Minor Ordeal)",
             "who": "gifted",
             "notes": "A season enchanting a magic item and making a mundane twin, then both sacrificed at a Forge of Hephaestus (+3, +3); the Ordeal (+3) (p. 125).",
@@ -22497,6 +22532,7 @@
             "ease_factor": 15,
             "bonus": 7,
             "gains": "Reforging Enchanted Items (Minor)",
+            "virtue": "vf_reforging_enchanted_items",
             "ordeal": "Averse to Risk (Minor Ordeal)",
             "who": "gifted",
             "notes": "A season making as many identical items as the Craft allows (+1), burned by the Mystagogue, who sacrifices the season assisting (+3); the Ordeal (+3) (p. 127).",
@@ -22510,6 +22546,7 @@
             "ease_factor": 15,
             "bonus": 9,
             "gains": "Verditius Elder Runes (Minor)",
+            "virtue": "vf_verditius_elder_runes",
             "ordeal": "",
             "who": "gifted",
             "notes": "A season's journey to Durenmar (+3); on the winter solstice the Initiate burns a greater enchanted item in Verditius's forge (+6) and eats a crow roasted over it (p. 128).",
@@ -22523,6 +22560,7 @@
             "ease_factor": 21,
             "bonus": 13,
             "gains": "Automata (Major): Craft Automata 1",
+            "virtue": "vf_automata",
             "ordeal": "Necessary Condition: near an open flame to work magic (Major Ordeal)",
             "who": "gifted",
             "notes": "A season studying one of Hephaestus's automata (+1); a brand stolen from the lighthouse of Alexandria and kept lit to the Mystagogue (+3); the Ordeal (+9) (p. 131).",
@@ -22536,6 +22574,7 @@
             "ease_factor": 21,
             "bonus": 12,
             "gains": "Bind Curse (Major)",
+            "virtue": "vf_bind_curse",
             "ordeal": "Hatred for Seekers (Minor Ordeal)",
             "who": "gifted",
             "notes": "A unique item made by Hephaestus or another pagan god's smith found (+6) and investigated with the Mystagogue (+3); the Ordeal (+3) (pp. 133-134).",
@@ -22549,6 +22588,7 @@
             "ease_factor": 21,
             "bonus": 8,
             "gains": "Bind Magical Creatures (Major)",
+            "virtue": "vf_bind_magical_creatures",
             "ordeal": "",
             "who": "gifted",
             "notes": "A magical creature's body found, whose death the Initiate did not cause (+3); a season of Greek funeral rites (+1); an urn of its ashes with powers like its own, sacrificed (+3) with much wealth (+1) (p. 135).",
@@ -22562,6 +22602,7 @@
             "ease_factor": 21,
             "bonus": 10,
             "gains": "Item Attunement (Major)",
+            "virtue": "vf_item_attunement",
             "ordeal": "",
             "who": "gifted",
             "notes": "The Initiate makes a talisman, then initiates another Verditius into a Minor Inner Mystery he knows (+3), serves the Mystagogue a season with the talisman's powers (+1), and sacrifices it on a solstice (+6) (p. 135).",
@@ -22585,6 +22626,7 @@
             "ease_factor": 21,
             "bonus": 15,
             "gains": "Bind Magical Creatures (Major)",
+            "virtue": "vf_bind_magical_creatures",
             "ordeal": "",
             "who": "gifted",
             "notes": "Ten fish sacrificed on a floating fire on the Tiber at the Vulcanalia (+3), five each from a Magic and a Faerie aura (two Quests, +6); the talisman and a pint of blood sacrificed (+6). Members have Affinity with Ignem and Deficient Form (Aquam) (p. 122).",
@@ -22608,6 +22650,7 @@
             "ease_factor": 21,
             "bonus": 13,
             "gains": "Bind Curse (Major)",
+            "virtue": "vf_bind_curse",
             "ordeal": "Sever the Ties that Bind (Major Ordeal)",
             "who": "gifted",
             "notes": "A thief's left hand taken alone under a full moon (+3), pickled while the Initiate serves the Mystagogue a season (+1), then burned and its fumes breathed; the Ordeal (+9). Members have Minor Magical Focus (Wooden Wands) and Envious (pp. 122-123).",
@@ -23029,6 +23072,7 @@
             "ease_factor": 21,
             "bonus": 16,
             "gains": "Animae Magic (Major)",
+            "virtue": "vf_animae_magic",
             "ordeal": "Faerie Friend and a Prohibition (never break her word, or a faerie wasting sickness), two Minor Flaws",
             "who": "gifted",
             "notes": "A season studying a Faerie aura's inhabitants (+3); she befriends the faerie fitted to her highest Technique and Form (+1), taking Faerie Friend (+3), and seals it with a bargain giving up a human quality that can't be replaced (+6); a Prohibition never to break her word (+3) (p. 96). Quendalon's line may also Initiate Arcadian Travel, and its elders Initiate Becoming.",
@@ -23059,6 +23103,7 @@
             "ease_factor": 15,
             "bonus": 8,
             "gains": "Charm Magic (Minor)",
+            "virtue": "vf_charm_magic",
             "ordeal": "",
             "who": "gifted",
             "notes": "A year apprenticed to a master of a charm Ability (+1); a charm for a faerie noble of costly materials (+1) showing a symbolic quality of the patron (+3), tied to a unique object of legend she first finds (+3) (p. 100). The Heirs also Initiate Story Magic, and Symbolic Magic later in life.",
@@ -23089,6 +23134,7 @@
             "ease_factor": 15,
             "bonus": 12,
             "gains": "Spell Timing (Minor)",
+            "virtue": "vf_spell_timing",
             "ordeal": "Harmless Magic, Poor Memory (faces) and a Social Handicap, three Minor Flaws",
             "who": "gifted",
             "notes": "A day and a night without sleep, casting a non-fatiguing Imaginem spell every round to count the moments (+3), then three Minor Flaws (+3 each) (p. 102; DE p. 239). The Followers also Initiate Glamour, and Perpetuity as a dying master's last lesson.",
@@ -23123,6 +23169,7 @@
             "ease_factor": 21,
             "bonus": 15,
             "gains": "Glamour (Major)",
+            "virtue": "vf_glamour",
             "ordeal": "Vulnerable Magic (Major)",
             "who": "gifted",
             "notes": "She pursues an illusion-skilled faerie until mischance gives her a Warping Point (+3), then is as if drunk, -3 to Perception and Intelligence rolls, until it ends (+1); on the date her Gift manifested (+1) she and the Mystagogue fight a Creo or Muto Imaginem certamen to unconsciousness, or she plays the Great Play (+1); she gains Vulnerable Magic (+9) (p. 83). Glamour always brings that Flaw (p. 102).",
@@ -23161,6 +23208,7 @@
             "ease_factor": 15,
             "bonus": 10,
             "gains": "Nature Lore (Minor): Lares Lore 1",
+            "virtue": "vf_nature_lore",
             "ordeal": "Vow: chastity (Minor)",
             "who": "gifted",
             "notes": "A ritual cake: wheat from the days of Lemuralia (+1), salt cut from brine and spring water carried untouched to the ground (+1), baked on Vestalia and set on her hearth (+1); her home cleansed on the Ides of June (+1); before the Mystagogue she swears to honour the faeries and takes a Vow of chastity (+3), which the faeries witness (+3) (p. 85). Lares Lore is Nature Lore for household faeries."
@@ -23196,6 +23244,7 @@
             "ease_factor": 21,
             "bonus": 19,
             "gains": "Wilding (Major)",
+            "virtue": "vf_wilding",
             "ordeal": "Short-Ranged Magic (Major)",
             "who": "gifted",
             "notes": "A festival for Cybele (+1); on March 24th he is ritually castrated (+6) beneath a pine sacred to her (+1) and a bowl of his blood collected (+1); he gains Short-Ranged Magic (+9) and his Sigil turns toward violets (+1) (p. 106). Wilding needs Nature Lore."
@@ -23250,6 +23299,7 @@
             "ease_factor": 15,
             "bonus": 6,
             "gains": "Heartbeast (Minor), with the Heartbeast Ability 1",
+            "virtue": "vf_heartbeast",
             "ordeal": "The ability to bind a familiar, forever (a Minor Ordeal for later Initiations, after character creation)",
             "who": "gifted",
             "notes": "At an ancestor site, best at the Gathering of Twelve Years; +1 for each witness (the Mystagogue included) sharing the probationer's temperament, -1 for each opposed, as the plan's other modifier. Never repeated: one who fails never enters the House (pp. 25-26)."
@@ -23273,6 +23323,7 @@
             "ease_factor": 15,
             "bonus": 8,
             "gains": "Secret Name (Minor)",
+            "virtue": "vf_secret_name",
             "ordeal": "A minor version of Weak Magic Resistance (Minor Ordeal)",
             "who": "",
             "notes": "Fails with a talisman or a familiar; any with Magic Resistance may take it (DE p. 235; HoH:MC pp. 26-27)."
@@ -23292,6 +23343,7 @@
             "ease_factor": 15,
             "bonus": 6,
             "gains": "Theriomorphy (Minor)",
+            "virtue": "vf_theriomorphy",
             "ordeal": "Feral Scent or Disfigured (an animal feature) (Minor Ordeal)",
             "who": "gifted",
             "notes": "The year, then a ritual that taints the human form for ever (p. 27)."
@@ -23311,6 +23363,7 @@
             "ease_factor": 15,
             "bonus": 9,
             "gains": "Sensory Magic (Minor)",
+            "virtue": "vf_sensory_magic",
             "ordeal": "",
             "who": "gifted",
             "notes": "A major sacrifice of time and vis (p. 28)."
@@ -23646,6 +23699,7 @@
             "ease_factor": 21,
             "bonus": 15,
             "gains": "The Station of the Perfect Tool (Major): Minor Potency in an aspect of Corpus; Enigmatic Wisdom for Medicine and Chirurgy",
+            "virtue": "vf_station_of_the_perfect_tool",
             "ordeal": "Vow, Deleterious Circumstances, Disfigured",
             "who": "gifted",
             "notes": "The Avenue of Subduing the Meat: a year of mortifications or exertions, ended by a guide as midwife to a symbolic rebirth. The book prints Target 21, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 61).",
@@ -23668,6 +23722,7 @@
             "ease_factor": 21,
             "bonus": 6,
             "gains": "The Station of Spiritual Nourishment (Major): need not eat, drink or sleep in high auras; replaces a longevity ritual",
+            "virtue": "vf_station_of_spiritual_nourishment",
             "ordeal": "",
             "who": "gifted",
             "notes": "The Avenue of Drinking the Winds of Inspiration: fasting and labyrinth meditations in a Magic aura of 7 or more, from the first day of Virgo. The book prints Target 12, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 61).",
@@ -23690,6 +23745,7 @@
             "ease_factor": 21,
             "bonus": 9,
             "gains": "The Station of Perfect Economy of Movement (Major): once a day, a Dexterity roll of 21 or less succeeds",
+            "virtue": "vf_station_of_perfect_economy_of_movement",
             "ordeal": "Pious (Major) replaces Vow",
             "who": "gifted",
             "notes": "The Avenue of the Tiniest Seed: a season's training in focus and movement from his guide. The book prints Target 15, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 61).",
@@ -23716,6 +23772,7 @@
             "ease_factor": 21,
             "bonus": 9,
             "gains": "The Station of the Microcosm (Major): casts as if holding an Arcane Connection to places and things he recalls",
+            "virtue": "vf_station_of_the_microcosm",
             "ordeal": "",
             "who": "gifted",
             "notes": "The Avenue of the Spherical Mirror: a season sealed in quartz or glass, in darkness. The book prints Target 15, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 61).",
@@ -23738,6 +23795,7 @@
             "ease_factor": 21,
             "bonus": 12,
             "gains": "The Station of Corporeal Repose (Major): purified of mortal frailties",
+            "virtue": "vf_threshold_of_corporeal_repose",
             "ordeal": "",
             "who": "gifted",
             "notes": "The Avenue of Repose in the Body: the four humors, three of them found by Quests, consumed where body and universe meet. The book prints Target 17, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 61).",
@@ -23772,6 +23830,7 @@
             "ease_factor": 21,
             "bonus": 15,
             "gains": "The Station of Differentiation of Seeming (Major): Clear Thinker, Common Sense, Keen Vision",
+            "virtue": "vf_station_of_differentiation_of_seeming",
             "ordeal": "Disfigured",
             "who": "gifted",
             "notes": "The Avenue of Gruel, Water and Starlight: labyrinth meditations on gruel and water, then investitures in a series of caves that tune his senses. The book prints Target 21, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 64).",
@@ -23802,6 +23861,7 @@
             "ease_factor": 21,
             "bonus": 12,
             "gains": "The Station of True Sight (Major): Enigmatic Wisdom as Second Sight and Magic Sensitivity",
+            "virtue": "vf_station_of_true_sight",
             "ordeal": "Vow",
             "who": "gifted",
             "notes": "The Avenue that Assaults the Modesty of the Universe: a season wandering in madness, defended by his companions and at last his guide. The book prints Target 18, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 64).",
@@ -23828,6 +23888,7 @@
             "ease_factor": 21,
             "bonus": 12,
             "gains": "The Station of Vivid Memories from Objects (Major): reads the memories of objects",
+            "virtue": "vf_station_of_vivid_memories_from_objects",
             "ordeal": "Pious (Major) replaces Vow",
             "who": "gifted",
             "notes": "The Avenue of the Unexpected Pages: he falls into the memories of the objects around him and must play them through to where he acquired the object; failing, he tries again; the object becomes his talisman. The book prints Target 18, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 64).",
@@ -23858,6 +23919,7 @@
             "ease_factor": 21,
             "bonus": 12,
             "gains": "The Station of Passing through Seeming (Major): spirit travelling",
+            "virtue": "vf_station_of_passing_through_seeming",
             "ordeal": "",
             "who": "gifted",
             "notes": "The Avenue that is a Crossroad: his spirit drawn to the four Edges of the World, each to escape. The book prints Target 15, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 64).",
@@ -23880,6 +23942,7 @@
             "ease_factor": 21,
             "bonus": 12,
             "gains": "The Station of From Which to Ignore the Real (Major): may briefly ignore mundane objects",
+            "virtue": "vf_station_from_which_to_ignore_the_real",
             "ordeal": "Twilight Prone",
             "who": "gifted",
             "notes": "The Avenue that Leads to Transcendence: investiture at the Axis Magica on New Year's Eve. The book prints Target 17, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 64).",
@@ -23906,6 +23969,7 @@
             "ease_factor": 21,
             "bonus": 15,
             "gains": "The Station of the Eater of Sin (Major): Enigmatic Wisdom as Magic Sensitivity and as a weapon's Ability",
+            "virtue": "vf_station_of_the_eater_of_sin",
             "ordeal": "the Blatant Gift",
             "who": "gifted",
             "notes": "The Avenue of Faith in Strife: the Labyrinth of Strife, escaped only by violating the House's tenets, before the Keeper of the Path. The book prints Target 21, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 67).",
@@ -23928,6 +23992,7 @@
             "ease_factor": 21,
             "bonus": 6,
             "gains": "The Station of the Eater of Sin (Major), without the Blatant Gift",
+            "virtue": "vf_station_of_the_eater_of_sin",
             "ordeal": "",
             "who": "gifted",
             "notes": "The other Script of the first station: the magus who kills the Primus in the succession ritual, the genius of the House his Mystagogue (Presence + House Criamon Lore 15, typed as the plan's other modifier over his own guide's total). He can't go on until he studies House Criamon Lore; the second avenue adds the Blatant Gift, +9 (p. 67)."
@@ -23947,6 +24012,7 @@
             "ease_factor": 21,
             "bonus": 6,
             "gains": "The Station of Blood and Bronze (Major): destroys things by meditating round them; strikes at four times the Attack Total",
+            "virtue": "vf_station_of_blood_and_bronze",
             "ordeal": "Higher Purpose (to eat sin for the House)",
             "who": "gifted",
             "notes": "The Avenue that Splinters: investiture at a place saturated with strife, on the anniversary of its greatest slaughter. The book prints Target 12, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 67).",
@@ -23973,6 +24039,7 @@
             "ease_factor": 21,
             "bonus": 9,
             "gains": "The Station of That Repels and Attracts Elements (Major): attracts or repels one element at a time",
+            "virtue": "vf_station_that_repels_and_attracts_elements",
             "ordeal": "",
             "who": "gifted",
             "notes": "The Avenue of Charm and Scorn: a mystical marriage to a lover who is his perfect complement. The book prints Target 15, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 67).",
@@ -24003,6 +24070,7 @@
             "ease_factor": 21,
             "bonus": 15,
             "gains": "The Station of That Charms the Elements (Major): speaks to elementally pure objects",
+            "virtue": "vf_station_that_charms_the_elements",
             "ordeal": "Pious (Major) replaces Higher Purpose; the equivalent of a Supernatural Nuisance; Disfigured",
             "who": "gifted",
             "notes": "The Avenue of Befriending the Silent: the symbolic language of elemental spirits, taught by the guide. The book prints Target 18, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 67).",
@@ -24021,6 +24089,7 @@
             "ease_factor": 21,
             "bonus": 12,
             "gains": "The Station of Golden Cider (Major): makes some mystical things mundane",
+            "virtue": "vf_station_of_golden_cider",
             "ordeal": "four pairs of Incompatible Arts",
             "who": "gifted",
             "notes": "The Avenue of Death: a private ritual under the path's most senior magus: Creo is lost but with Corpus and Vim. The book prints Target 15, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 67).",
@@ -24047,6 +24116,7 @@
             "ease_factor": 21,
             "bonus": 15,
             "gains": "The Station of Service to Harmony (Major): the Gentle Gift, or the Blatant Gift's Flaw lifted",
+            "virtue": "vf_station_of_service_to_harmony",
             "ordeal": "Pious",
             "who": "gifted",
             "notes": "The Avenue of Surrender: his destructive past forsworn, a pilgrimage and rites of purification, then a season's training. The book prints Target 21, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 71).",
@@ -24069,6 +24139,7 @@
             "ease_factor": 21,
             "bonus": 6,
             "gains": "The Station of Rice and Honey (Major): dances damaged things to wholeness",
+            "virtue": "vf_station_of_rice_and_honey",
             "ordeal": "Noncombatant; the equivalent of a Vow to help the injured",
             "who": "gifted",
             "notes": "The Avenue of Healing: he becomes a healer who cannot choose to harm. The book prints Target 12, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 71).",
@@ -24095,6 +24166,7 @@
             "ease_factor": 21,
             "bonus": 9,
             "gains": "The Station of Expression (Major): Free Expression, Inspirational, Enigmatic Wisdom for an art",
+            "virtue": "vf_station_of_expression",
             "ordeal": "",
             "who": "gifted",
             "notes": "The Avenue of Adulation: a place of unimaginable profoundness, then the guide coaxes him into expressing it. The book prints Target 15, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 71).",
@@ -24113,6 +24185,7 @@
             "ease_factor": 21,
             "bonus": 12,
             "gains": "The Station of Exaltation (Major): draws a single positive property out of an object",
+            "virtue": "vf_station_of_exaltation",
             "ordeal": "four pairs of Incompatible Arts",
             "who": "gifted",
             "notes": "The Avenue of a Thousand Beautiful Faces: he gives up Perdo but with Vim and Imaginem. The book prints Target 18, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 71).",
@@ -24139,6 +24212,7 @@
             "ease_factor": 21,
             "bonus": 9,
             "gains": "The Station of Immortal Ascension (Major): chooses his age and sex; the threshold of repose",
+            "virtue": "vf_immortal_ascension_as_repose",
             "ordeal": "",
             "who": "gifted",
             "notes": "The Avenue of Silencing Discordant Whispers: spiritual obstacles: temptations of power, comfort, the senses and eternal life. The book prints Target 15, the Major Virtue's 21 less the reduction of the Ordeals earlier on the path; the guide's Presence + Lore is assumed to be 6 (pp. 60, 71).",
@@ -24366,6 +24440,7 @@
             "ease_factor": 0,
             "bonus": 0,
             "gains": "Hamfarir",
+            "virtue": "vf_hamfarir",
             "ordeal": "None",
             "requires": {
               "Galdor Wisdom": 6
@@ -24377,6 +24452,7 @@
             "ease_factor": 0,
             "bonus": 0,
             "gains": "Potency",
+            "virtue": "vf_potency",
             "ordeal": "None",
             "requires": {
               "Galdor Wisdom": 6
@@ -24399,6 +24475,7 @@
             "ease_factor": 0,
             "bonus": 0,
             "gains": "Ars Notoria",
+            "virtue": "vf_ars_notoria",
             "ordeal": "None",
             "requires": {
               "Galdor Wisdom": 9
@@ -24410,6 +24487,7 @@
             "ease_factor": 0,
             "bonus": 0,
             "gains": "Curse",
+            "virtue": "vf_curse",
             "ordeal": "None",
             "requires": {
               "Galdor Wisdom": 12
@@ -24432,6 +24510,7 @@
             "ease_factor": 0,
             "bonus": 0,
             "gains": "Sjonhverfing",
+            "virtue": "vf_sjonhverfing",
             "ordeal": "None",
             "requires": {
               "Galdor Wisdom": 12
@@ -24717,6 +24796,7 @@
             "ease_factor": 15,
             "bonus": 13,
             "gains": "Fetch",
+            "virtue": "vf_fetch",
             "ordeal": "Restriction: no magic on the fetch's kind of animal",
             "who": "gifted",
             "notes": "18 self-initiated. Three consecutive Stamina + Concentration rolls against 9.",
@@ -24727,6 +24807,7 @@
             "ease_factor": 21,
             "bonus": 22,
             "gains": "External Soul",
+            "virtue": "vf_external_soul",
             "ordeal": "Blatant Magic (or loses Gentle Gift)",
             "who": "gifted",
             "notes": "30 self-initiated. After Calling the Fetch.",
