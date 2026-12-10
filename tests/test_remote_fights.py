@@ -9,10 +9,10 @@ import random
 from collections.abc import AsyncIterator
 
 import pytest_asyncio
+from blow_support import blow_form
 from test_remote_events import Table, _fenced
 
-from ars_magica_manager import chronicle, fights, storage
-from ars_magica_manager.commands import Form
+from ars_magica_manager import chronicle, storage
 from ars_magica_manager.models import (
     CHARACTER_FIGHTER,
     CREATURE_FIGHTER,
@@ -73,8 +73,7 @@ async def table() -> AsyncIterator[Table]:
 
 
 def _blow(table: Table, visibility: str) -> None:
-    form = fights.next_blow(table.saga, table.saga.fights[0], random.Random(7))
-    assert isinstance(form, Form)
+    form = blow_form(table.saga, table.saga.fights[0], random.Random(7))
     form.apply({"blow_visibility": visibility})
 
 

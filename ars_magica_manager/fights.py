@@ -1058,6 +1058,9 @@ def blow_fields(saga: Saga, fight: Fight) -> list[DialogField]:
     # Every foe standing, the unseen too: the storyguide may Locate any.
     enemies = [u for u in every.values() if u.side != side and not u.down()]
     default = rules.default_target(saga, fight, who) if who is not None else None
+    if who is not None and rules.app_plays(who):
+        held = rules.grip_on(fight, who.id) is not None
+        return [DialogField("_its_blow", "Its blow", "info", _its_blow(default, held))]
     character = who.vanguard.character if who is not None else None
     return turn_fields(
         rules.actions_for(saga, fight, who),
@@ -1072,6 +1075,16 @@ def blow_fields(saga: Saga, fight: Fight) -> list[DialogField]:
         bruise=rules.offers_to_bruise(saga, who),
         focus=rules.offers_focus(who),
     )
+
+
+def _its_blow(target: rules.Unit | None, held: bool) -> str:
+    """What a turn the app plays does (rules.play with no choices), in
+    the fight's own words: one held in a grapple tries to break free."""
+    if held:
+        return "It tries to break free."
+    if target is None:
+        return "It finds nobody to strike."
+    return f"It strikes at {escape(target.name)}."
 
 
 def turn_fields(
@@ -1460,6 +1473,10 @@ def blow_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
     every = rules.units(saga, fight)
     target = every.get(values.get("target") or "")
     grip = rules.grip_on(fight, who.id)
+    if rules.app_plays(who):
+        # Asked nothing: the turn rules.play plays, held or not.
+        action = rules.BREAK_FREE if grip is not None else rules.ATTACK
+        target = rules.default_target(saga, fight, who)
     if action == rules.BREAK_FREE and grip is not None:
         target = every.get(grip.by)
     lines = [f"[b]{escape(who.name)}[/]  [$label]{escape(unit_line(saga, who))}[/]"]
@@ -1806,8 +1823,10 @@ def combatant_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
 def next_blow(
     saga: Saga, fight: Fight | None, rng: random.Random | None = None
 ) -> Command:
-    """More's Next Blow: the unit acting now attacks (or acts) as chosen;
-    Initiative is rolled first in a new fight."""
+    """More's Next Blow: the unit acting now attacks (or acts) as chosen,
+    the form named for it. In a new fight Initiative is rolled first, as
+    its own step (DE pp. 393-395: rolled once, nothing declared before
+    it), so the form knows whose blow it is."""
     if fight is None:
         return Refuse("Next Blow", "Choose a fight first.")
     if fight.over:
@@ -1819,6 +1838,68 @@ def next_blow(
     ):
         return Refuse("Next Blow", "Both sides need combatants first (Add Combatant).")
     dice = rng or random.Random()
+    if not fight.round:
+        return _initiative_first(
+            saga, fight, dice, lambda opening: _blow_form(saga, fight, dice, opening)
+        )
+    return _blow_form(saga, fight, dice)
+
+
+def _initiative_first(
+    saga: Saga,
+    fight: Fight,
+    dice: random.Random,
+    then: Callable[[list[str]], Form],
+) -> Command:
+    """Roll `fight`'s Initiative (it joins the Session Under way, if any,
+    and posts Fight begun), then open the step `then` gives from the
+    Initiative's lines. Dice entered are asked as for any roll: the Dice
+    choice on a form of its own when the saga leaves it to each roll."""
+
+    def roll(source: random.Random, entered: bool) -> Then:
+        began = _begin(saga, fight)
+        rolled = RecordingDice(source)
+        entry = rules.begin(saga, fight, rolled)
+        lines = [escape(line) for line in entry.lines] if entry is not None else []
+        said = entering.marked(rolled.said, entered)
+        if entry is not None and said:
+            entry.lines.append(said)
+            lines.append(escape(said))
+        refused = fight_posts.post(saga, fight, [], began=began, opening=rolled.dice)
+        return Then(then([*lines, *([escape(refused)] if refused else [])]))
+
+    def by_hand() -> Any:
+        return entering.entered(
+            saga,
+            fight.name,
+            lambda s, r: rules.begin(s, _trial_fight(s, saga, fight), r),
+            lambda source: roll(source, True),
+        )
+
+    if entering.every(saga, seat_sends=False):
+        return Act(by_hand)
+    choice = entering.dice_fields(saga, _BOTH, seat_sends=False)
+    if not choice:
+        return Act(lambda: roll(dice, False))
+    return Form(
+        f"Initiative: {escape(fight.name)}",
+        lambda: list(choice),
+        lambda v: (
+            by_hand()
+            if entering.chosen(saga, v, seat_sends=False)
+            else roll(dice, False)
+        ),
+        save_label="Roll Initiative",
+        help_id="fights",
+    )
+
+
+def _blow_form(
+    saga: Saga, fight: Fight, dice: random.Random, opening: Sequence[str] = ()
+) -> Form:
+    """Next Blow's form for the unit acting now in begun `fight`, titled
+    with its name; the blow's notes start with `opening` (the Initiative
+    just rolled)."""
 
     def strike(
         blow: rules.Blow, source: random.Random, entered: bool, blind: bool
@@ -1834,6 +1915,7 @@ def next_blow(
         struck = fight_posts.Struck(played, recorded.dice, seen)
         refused = fight_posts.post(saga, fight, [struck], began=began, blind=blind)
         told = notes(
+            *opening,
             played.text,
             *lines,
             *record_ending(saga, fight),
@@ -1863,8 +1945,9 @@ def next_blow(
             lambda source: strike(blow, source, True, blind),
         )
 
+    who = rules.actor(saga, fight)
     return Form(
-        f"Next Blow: {escape(fight.name)}",
+        f"Next Blow: {escape(who.name if who is not None else fight.name)}",
         lambda: [
             *blow_fields(saga, fight),
             *_visibility_fields(saga, fight),

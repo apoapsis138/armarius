@@ -474,10 +474,11 @@ def test_the_blow_inspector_shows_aiming_and_locating():
         },
     )
     assert "Indirect" in text and "Penetration:" not in text
-    ghostly = fight_of([typed("Guard")], [typed("Ghost", invisible="clear")])
-    ghostly.order, ghostly.round = ["guard", "ghost"], 1
+    # A character's turn, played by hand: a creature's the app plays.
+    haunted, ghostly = caster_fight(typed("Ghost", invisible="clear"), magus)
+    ghostly.order, ghostly.round = ["marcus", "ghost"], 1
     text = fights.blow_live(
-        saga_with(ghostly), ghostly, {"action": rules.LOCATE, "target": "ghost"}
+        haunted, ghostly, {"action": rules.LOCATE, "target": "ghost"}
     )
     assert "Perception + Awareness" in text
     blow = fights.blow_of(

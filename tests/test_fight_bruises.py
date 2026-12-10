@@ -284,8 +284,17 @@ def knight_and_squire(*, bruises: bool = True) -> tuple[Saga, Fight]:
     return saga_with(fight, bruises=bruises), fight
 
 
+def aimery_and_squire(*, bruises: bool = True) -> tuple[Saga, Fight]:
+    """Sir Aimery's turn against a squire: a character's, played by hand."""
+    saga, fight = aimery_against(typed("Squire"), blunted=False)
+    saga.rule_options = dict(BRUISES) if bruises else {}
+    fight.round = 1
+    fight.order = ["aimery", "squire"]
+    return saga, fight
+
+
 def test_next_blow_asks_to_bruise_for_a_weapon_blow_with_the_option_on():
-    saga, fight = knight_and_squire()
+    saga, fight = aimery_and_squire()
     fields = {f.key: f for f in fights.blow_fields(saga, fight)}
     tick = fields["to_bruise"]
     assert (tick.label, tick.kind, tick.value) == ("To bruise", "check", False)
@@ -296,7 +305,7 @@ def test_next_blow_asks_to_bruise_for_a_weapon_blow_with_the_option_on():
     assert not tick.show_if({"action": rules.SCUFFLE})
     blow = fights.blow_of({"action": rules.ATTACK, "to_bruise": True})
     assert blow.to_bruise
-    off_saga, off_fight = knight_and_squire(bruises=False)
+    off_saga, off_fight = aimery_and_squire(bruises=False)
     assert "to_bruise" not in [f.key for f in fights.blow_fields(off_saga, off_fight)]
 
 
@@ -323,10 +332,10 @@ def test_the_inspector_says_a_blunted_weapon_deals_bruises_with_no_3():
 
 
 def test_with_the_option_on_a_scuffle_is_said_to_bruise():
-    saga, fight = knight_and_squire()
+    saga, fight = aimery_and_squire()
     scuffle = {"action": rules.SCUFFLE, "target": "squire"}
     assert "Bruise" in fights.blow_live(saga, fight, scuffle)
-    off_saga, off_fight = knight_and_squire(bruises=False)
+    off_saga, off_fight = aimery_and_squire(bruises=False)
     assert "Fatigue" in fights.blow_live(off_saga, off_fight, scuffle)
 
 

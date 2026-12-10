@@ -1,7 +1,8 @@
-"""Tied Initiatives on the desktop: Next Blow clicked as the
-user does with I'll roll it, the tie's re-roll asked for in the fight's
-own entered-dice window like the first roll (DE p. 394), each face typed
-in its box (answered without showing the dialogs, gui_steps.answering)."""
+"""Initiative on the desktop: Next Blow clicked as the user does with
+I'll roll it, Initiative asked first in a new fight, a tie's re-roll asked
+for in the fight's own entered-dice window like the first roll (DE p.
+394), each face typed in its box (answered without showing the dialogs,
+gui_steps.answering), then the blow's window named for whose blow it is."""
 
 from __future__ import annotations
 
@@ -53,14 +54,33 @@ def _page() -> tuple[MainWindow, Saga, FightPage]:
 
 def test_a_ties_re_roll_is_entered_in_the_fights_dice_window(app: object) -> None:
     window, saga, page = _page()
-    faces = (5, 5, 2, 7, 6, 3)
-    asked = answering(window, {"dice": ENTER}, *({"face": str(f)} for f in faces))
-    next(
-        b for b in page.findChildren(QPushButton) if b.text().strip() == "Next Blow"
-    ).click()
-    titles = [dialog.windowTitle() for dialog in asked[1:]]
-    assert titles[2:4] == [
+    initiative = ({"face": str(f)} for f in (5, 5, 2, 7))
+    blow = ({"face": str(f)} for f in (6, 3))
+    asked = answering(window, {"dice": ENTER}, *initiative, {"dice": ENTER}, *blow)
+    _click_next_blow(page)
+    titles = [dialog.windowTitle() for dialog in asked]
+    assert titles[3:5] == [
         "Quick's Initiative re-roll: stress die",
         "Slow's Initiative re-roll: stress die",
     ]
     assert saga.fights[0].order == ["slow", "quick"]
+
+
+def _click_next_blow(page: FightPage) -> None:
+    next(
+        b for b in page.findChildren(QPushButton) if b.text().strip() == "Next Blow"
+    ).click()
+
+
+def test_next_blow_rolls_initiative_then_names_whose_blow_it_is(app: object) -> None:
+    """Initiative is asked first, then the blow's window is
+    titled for the unit acting (DE p. 394: rolled before anything is
+    declared)."""
+    window, saga, page = _page()
+    saga.fights[0].sides[1].combatants[0].init = -60
+    asked = answering(window, {"dice": ENTER}, {"face": "5"}, {"face": "2"}, None)
+    _click_next_blow(page)
+    titles = [dialog.windowTitle() for dialog in asked]
+    assert titles[0] == "Initiative: Test fray"
+    assert titles[-1] == "Next Blow: Quick"
+    assert saga.fights[0].round == 1

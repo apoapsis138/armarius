@@ -8,6 +8,7 @@ from __future__ import annotations
 import random
 from typing import Any
 
+from blow_support import blow_form
 from chronicle_support import HOST, begun
 
 from ars_magica_manager import chronicle, fight_turns, fights
@@ -274,8 +275,7 @@ def test_a_condition_waits_lands_with_its_beginning_and_is_struck() -> None:
 
 def test_next_blows_effects_left_unconfirmed_wait_on_the_blow() -> None:
     saga, _session, book, fight, brigand = _table()
-    form = fights.next_blow(saga, fight, Scripted(6))
-    assert isinstance(form, Form)
+    form = blow_form(saga, fight, Scripted(6))
     # The storyguide closes the Spell Effects form without confirming.
     form.apply({"action": rules.CAST, "target": "brigand", "spell": "weeps"})
     book.refresh()
