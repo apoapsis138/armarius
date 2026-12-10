@@ -29,6 +29,14 @@ from ars_magica_manager.sheets import saga_content as scs
 from ars_magica_manager.sheets import tribunal as tribunal_sheet
 
 
+def test_a_portrait_that_cant_be_drawn_is_a_problem_line_under_the_facts() -> None:
+    saga = everything_saga()
+    magus = saga.characters[0]
+    lines = ps.character(saga, magus, "Can't [draw].").markup().split("\n")
+    assert lines[-3] == "[$text-error]✘[/] Can't \\[draw]."
+    assert ps.character(saga, magus).note == ""
+
+
 def test_the_markup_is_a_line_per_fact_then_the_note_then_the_hint() -> None:
     summary = ps.Summary(
         "Rabenstein",

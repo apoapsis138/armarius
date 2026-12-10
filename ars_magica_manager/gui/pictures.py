@@ -8,6 +8,7 @@ putting the wanted colour in its place before Qt reads it.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -25,7 +26,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtSvg import QSvgRenderer
 
-from .. import artwork, picture_files
+from .. import artwork, picture_files, portraits
 from ..models import Character
 from ..picture_files import PictureSource
 from ..style.fonts import DISPLAY, SERIF, TITLE, UI
@@ -82,6 +83,13 @@ def load_picture(data: bytes | None) -> QImage | PictureProblem:
     return PictureProblem("The picture is damaged or unreadable.", reader.errorString())
 
 
+def why_not_drawn(data: bytes) -> str | None:
+    """Why a picture's bytes can't be drawn here (load_picture), or None
+    when they can: a portrait's DrawCheck."""
+    loaded = load_picture(data)
+    return loaded.message() if isinstance(loaded, PictureProblem) else None
+
+
 @cache
 def _svg(path: Path, colour: str) -> QByteArray:
     text = path.read_text(encoding="utf-8").replace("currentColor", colour)
@@ -104,14 +112,30 @@ def pixmap(path: Path, colour: str, size: int, ratio: float = 1.0) -> QPixmap:
     return picture
 
 
+def load_portrait(
+    character: Character,
+    read: PictureSource,
+    lacks: Callable[[str, str], bool] | None = None,
+) -> QImage | PictureProblem | None:
+    """The character's portrait, read with `read` (the window's saga
+    store); why it can't be drawn (load_picture); or None when they have
+    none, or at a seat (`lacks`: whether the host said it hasn't a
+    picture) while it hasn't come and the host hasn't said it's missing."""
+    if not character.portrait:
+        return None
+    data = read(picture_files.PORTRAITS, character.portrait)
+    if data is None:
+        if lacks is not None and not lacks(picture_files.PORTRAITS, character.portrait):
+            return None
+        return PictureProblem(portraits.MISSING_FILE)
+    return load_picture(data)
+
+
 def portrait(character: Character, read: PictureSource) -> QPixmap:
     """The character's portrait, read with `read` (the window's saga
-    store), or a null pixmap when they have none (or its file is gone)."""
-    found = QPixmap()
-    data = read(picture_files.PORTRAITS, character.portrait)
-    if data is not None:
-        found.loadFromData(data)
-    return found
+    store), or a null pixmap when they have none or it can't be drawn."""
+    loaded = load_portrait(character, read)
+    return QPixmap.fromImage(loaded) if isinstance(loaded, QImage) else QPixmap()
 
 
 def person_picture(

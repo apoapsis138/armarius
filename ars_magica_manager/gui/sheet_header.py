@@ -43,6 +43,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import (
     QColor,
+    QFont,
     QFontMetrics,
     QKeyEvent,
     QMouseEvent,
@@ -69,9 +70,12 @@ from PySide6.QtWidgets import (
 from .. import artwork, seat, settings
 from ..commands import Command
 from ..forms.characteristic import set_characteristic
+from ..markup import PROBLEM_GLYPH
 from ..models import Character, Characteristics, Creature, Familiar, Saga
 from ..rules.characteristics import signed
 from ..sheets import creature as creature_sheet
+from ..style.fonts import SERIF as SERIF_FONT
+from ..style.fonts import SYMBOL as SYMBOL_FONT
 from . import pictures
 from .editing import Chooser, RunRedrawn, choose_cards
 from .figures import compact_figures
@@ -807,6 +811,19 @@ class HeaderGrid(QLayout):
             item.setGeometry(placed[where])
 
 
+#: The side of the ✘ a portrait that can't be drawn shows in its frame.
+MARK = 18
+
+
+def mark_font(pixels: int) -> QFont:
+    """The frame's ✘ face: the symbol face, else the book's, so it stays a
+    mark in the pen's colour where the symbol face isn't installed."""
+    font = QFont(SYMBOL_FONT)
+    font.setFamilies([SYMBOL_FONT, SERIF_FONT])
+    font.setPixelSize(pixels)
+    return font
+
+
 class Frame(QWidget):
     """The portrait frame over a record header's rail: gilt, always 4:5
     (the largest that fits its track, fit), holding a picture cropped to
@@ -850,6 +867,10 @@ class Frame(QWidget):
         self.setMinimumSize(self.LEAST)
         self.symbol = symbol
         self.picture = picture if picture is not None else QPixmap()
+        #: A chosen picture that can't be drawn: ✘ in the frame's bottom
+        #: right, but in the compact header, too small for it.
+        self.broken = False
+        self.compact = False
 
     @classmethod
     def of_symbol(cls, p: Palette, concept: str) -> Frame:
@@ -864,8 +885,10 @@ class Frame(QWidget):
         4:5 either way."""
         small = self.fit(QRect(0, 0, COMPACT_PICTURE, COMPACT_PICTURE * 2)).size()
         least = small if compact else self.LEAST
+        self.compact = compact
         self.setMinimumSize(least)
         self.updateGeometry()
+        self.update()
 
     def sizeHint(self) -> QSize:
         return self.minimumSize()
@@ -875,6 +898,15 @@ class Frame(QWidget):
 
     def has_picture(self) -> bool:
         return not self.picture.isNull()
+
+    def marked(self) -> bool:
+        """Whether the frame shows ✘ for a picture that can't be drawn."""
+        return self.broken and not self.compact
+
+    def mark_place(self, inner: QRectF) -> QRectF:
+        """The ✘'s disc, in the bottom right of the frame's inside."""
+        side = float(MARK)
+        return QRectF(inner.right() - side - 3, inner.bottom() - side - 3, side, side)
 
     def inner(self) -> QRectF:
         """The frame's inside, where the picture or symbol goes."""
@@ -905,7 +937,19 @@ class Frame(QWidget):
         painter.setPen(QPen(QColor(self.p["heading"]), 1))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawRect(inner)
+        if self.marked():
+            self._paint_mark(painter, self.mark_place(inner))
         painter.end()
+
+    def _paint_mark(self, painter: QPainter, disc: QRectF) -> None:
+        """The app's ✘ in the error colour, on a disc of the panel ringed
+        in it, so it reads over any picture or symbol."""
+        error = QColor(self.p["text-error"])
+        painter.setPen(QPen(error, 1))
+        painter.setBrush(QColor(self.p["panel"]))
+        painter.drawEllipse(disc)
+        painter.setFont(mark_font(round(disc.height() * 0.7)))
+        painter.drawText(disc, Qt.AlignmentFlag.AlignCenter, PROBLEM_GLYPH)
 
 
 def characteristics_side(edit: QWidget | None, bookmark: QWidget | None) -> QWidget:

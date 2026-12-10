@@ -52,6 +52,21 @@ it was and you're told why, for example that it is too large, or that
 it isn't yours to send now because the saga changed since you last saw
 it. Then the app reads the host's saga again.
 
+A picture the app can't draw is turned away before anything changes or
+goes to the host: one too large to draw, damaged, or not really a
+picture. The message says which, and the character keeps the portrait
+they had.
+
+If a chosen portrait can't be drawn later, for example because its file
+was deleted or damaged, the frame shows the symbol with a ✘ in its
+bottom right corner. The Inspector says why, under the character's
+facts, while nothing on the page is chosen; click the portrait to choose
+another. Someone who can't change the character sees only that the
+portrait can't be drawn. The compact header and the smaller pictures
+(The Troupe's cards, People lists) show the symbol with no ✘. A seat
+waiting for the host's copy shows the symbol with no ✘ until it comes,
+and marks it only once the host says it hasn't the picture.
+
 With no portrait, the frame shows the House symbol. A hedge wizard has
 their tradition's symbol instead, the first of their traditions if they
 belong to several, and anyone else a figure of a person. The same picture,

@@ -120,6 +120,9 @@ class RecordControls:
     #: Where a new picture is kept (the window's saga store: in a Joined
     #: game, sent up to the host).
     keep: picture_files.PictureKeeper = picture_files.keep_local
+    #: Whether the host said it hasn't a picture, at a seat, where one not
+    #: read yet may still be coming (None: not a seat).
+    picture_lacks: Callable[[str, str], bool] | None = None
 
     def chapter(self, p: Palette, display: Sequence[QWidget] = ()) -> QWidget:
         return manage_chapter(self, p, display)

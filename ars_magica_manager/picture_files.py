@@ -367,6 +367,13 @@ class HeldPictures:
         with self._lock:
             return key in self._wanted or key in self._paused
 
+    def lacks(self, folder: str, name: str) -> bool:
+        """Whether the host said it hasn't the picture: not one still
+        coming, nor one the host couldn't be reached for."""
+        key = (folder, name)
+        with self._lock:
+            return key in self._held and self._held[key] is None
+
     def settled(self) -> bool:
         """Whether a picture has come, or stopped coming, since this last
         said so, or the host's pause has ended with pictures wanted: the
