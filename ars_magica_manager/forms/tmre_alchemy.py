@@ -403,7 +403,7 @@ def great_elixir_form(
             lambda: great_fields(magus),
             lambda values: record_great(on, magus, age, values, source),
             validate=_great_validate,
-            live=_great_live(saga, magus, age),
+            live=_great_live(on, magus, age),
             save_label="Roll",
             help_id=GREAT_HELP,
             inspector="The Great Elixir",

@@ -2954,7 +2954,7 @@ The brewing season's notes say what it makes.
 An elementalist's **Refining** season shows what its Refining Total makes (HMRE pp. 26-27):
 
 - a longevity potion of Total / 5, for age / 5 pawns, no more than the sum of the elementalist's Form scores (without Puissant unless [Puissant in Limits](help:saga-settings) says)
-- by the elementalist's Refining types, a Characteristic potion (Total / 5, to at most half the Form), vis from an aura (Total / 10), vis moved (Total / 5 pawns), or a being's Might restored or drained by the Total less its Might.
+- by the elementalist's Refining types, a Characteristic potion (Total / 5, to at most half the Form, with Puissant unless [Puissant in Limits](help:saga-settings) says never), vis from an aura (Total / 10), vis moved (Total / 5 pawns), or a being's Might restored or drained by the Total less its Might.
 
 The divisions round down, as the book's do when it says nothing (DE p. 6). Only the potion's vis, age / 5, rounds up.
 

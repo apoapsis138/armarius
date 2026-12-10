@@ -327,6 +327,13 @@ LIMITS: list[tuple[str, Limit, Holder, str, bool]] = [
         False,
     ),
     (
+        "elementalist potion's Characteristic",
+        lambda s, c: tradition_totals.medicinal_cap(c, saga=s),
+        _ability_holder,
+        "Elementalist Fire",
+        True,
+    ),
+    (
         "lab assistants",
         lambda s, c: lab.max_assistants(c, saga=s),
         _ability_holder,
@@ -482,3 +489,12 @@ def test_puissant_counts_at_score_zero():
     assert apothecary.most_assistants(clara, saga=None) == 2
     never = Saga(id="s", name="S", puissant_limits=scores.NEVER)
     assert apothecary.most_assistants(clara, saga=never) == 0
+
+
+def test_faerie_magic_at_nothing_adds_no_vis_note_unless_puissant_counts():
+    """Puissant alone is no score in a vis limit, so there is no second
+    limit to tell of (DE p. 238)."""
+    magus = _faerie_magus("Faerie Magic", 0, puissant=True)
+    assert lab_virtues.faerie_vis_note(magus, saga=None) == ""
+    always = Saga(id="s", name="S", puissant_limits=scores.ALWAYS)
+    assert lab_virtues.faerie_vis_limit(magus, saga=always) == 2 * (2 + 2)

@@ -110,6 +110,20 @@ def refining_vis_cap(character: Character, *, saga: Saga | None) -> int:
     )
 
 
+def medicinal_cap(character: Character, *, saga: Saga | None) -> int:
+    """The highest any medicinal potion of theirs reaches: half the best held
+    Elementalist Form (HMRE p. 26), with Puissant unless the saga says not."""
+    best = max(
+        (
+            limit_ability(character, f, saga=saga)
+            for f in ELEMENTALIST_FORMS
+            if hc.holds(character, f)
+        ),
+        default=0,
+    )
+    return round_down(best / 2)
+
+
 def refining_yields(saga: Saga, character: Character, total: int) -> list[str]:
     """What a season's Refining Total makes, by the character's types."""
     forms = [
@@ -132,7 +146,7 @@ def refining_yields(saga: Saga, character: Character, total: int) -> list[str]:
     if "medicinal" in kinds:
         lines.append(
             f"Characteristic potion for a year: +{round_down(total / 5)}, to at most "
-            f"+{round_down(max(forms, default=0) / 2)} (half the Form used)."
+            f"+{medicinal_cap(character, saga=saga)} (half the Form used)."
         )
     if "philosophical" in kinds:
         lines.append(

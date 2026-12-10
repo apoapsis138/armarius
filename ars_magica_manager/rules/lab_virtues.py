@@ -237,9 +237,9 @@ def faerie_vis_limit(magus: Character, *, saga: Saga | None) -> int:
     (Magic Theory + Faerie Magic) x 2, when all of it is faerie vis (0
     without the Mystery). A vis limit, so both are plain unless the saga
     says otherwise."""
-    if not faerie_magic(magus):
-        return 0
     score = limit_ability(magus, "Faerie Magic", saga=saga, as_ruled=False)
+    if not faerie_magic(magus) or not score:
+        return 0
     return 2 * (hybrid.theory_limit(magus, saga=saga, as_ruled=False) + score)
 
 

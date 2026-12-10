@@ -392,7 +392,7 @@ def conjure_form(saga: Saga, character: Character) -> Form:
             f"{CONJURE_TITLE}: {escape(singer.name)}",
             lambda: conjure_fields(on, singer),
             lambda values: conjure(on, singer, values, source),
-            validate=lambda values: conjure_problem(saga, singer, values),
+            validate=lambda values: conjure_problem(on, singer, values),
             save_label="Sing",
             help_id=CONJURE_HELP,
         )
@@ -802,7 +802,7 @@ def bind_form(saga: Saga, character: Character) -> Form:
             f"{BIND_TITLE}: {escape(singer.name)}",
             lambda: bind_fields(on, singer),
             lambda values: bind(on, singer, values, source),
-            validate=lambda values: bind_problem(saga, singer, values),
+            validate=lambda values: bind_problem(on, singer, values),
             save_label="Bind",
             help_id=BIND_HELP,
         )

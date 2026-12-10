@@ -740,7 +740,7 @@ def spirits_form(
             lambda: spirits_fields(on, magus),
             lambda values: roll(on, magus, values, source),
             validate=problem,
-            live=_live(saga, magus),
+            live=_live(on, magus),
             save_label="Roll",
             cancel_label="Close",
             help_id=HELP_ID,
