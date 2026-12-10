@@ -626,6 +626,26 @@ def test_a_companion_joins_a_tradition_and_gains_its_training_step(app):
     assert "Fehu" in {a.name for a in saved.abilities}
 
 
+def test_the_tradition_picker_shows_what_joining_adds_and_suggests(app):
+    saga = _sample_saga_with_covenant()
+    offer_only(saga, "trad_bouda")
+    character = _new_companion(saga)
+    window = _window(saga)
+    window.show_character(character.id)
+    _open_worksheet(window)
+    shown: list[str] = []
+
+    def look(picker: ChooseDialog) -> None:
+        picker.choose("Bouda (folk witches)")
+        shown.append(picker.details.text())
+
+    answering(window, look)
+    _press(_worksheet(window), "Choose tradition")
+    (details,) = shown
+    assert "Joining adds" in details and "Folk Witch" in details
+    assert "Suggested" in details and "Skinchanger" in details
+
+
 def test_a_companions_tradition_pickers_leave_out_house_criamon(app):
     saga = _sample_saga_with_covenant()
     offer_only(saga, "trad_vitkir", "trad_criamon_mysteries")

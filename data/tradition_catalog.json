@@ -11650,6 +11650,12 @@
         "vf_deficient_technique",
         "vf_minor_magical_focus"
       ],
+      "suggested_virtues": [
+        "vf_soft_hearted",
+        "vf_noncombatant",
+        "vf_vow"
+      ],
+      "suggested_choose_one": true,
       "social_status": "vf_hermetic_magus",
       "hermetic": "house",
       "notes": "Package: Mythic Herbalism, Root-Cutter, Deficient Technique (Perdo), and a Minor Magical Focus (Healing), with one of Soft-Hearted, Noncombatant or Vow (Pacifism). All have some Medicine, Chirurgy or Profession: Apothecary. Common choices: Puissant or Affinity with Creo, Corpus or Mythic Herbalism; Cyclic Magic (seasons); Purifying Touch. Brewing needs no lab, takes Ease Factor / 3 days, +1 Ease Factor per extra dose (+3 for a contact poison); products spoil after a season. The Ease Factor table (3 to 24) sets what a healing draught, poison or physical tonic does.",
@@ -15484,11 +15490,13 @@
         "Salutem"
       ],
       "virtues": [
-        "vf_slow_caster",
         "vf_mythic_herbalism",
         "vf_entreat_the_realm_powers"
       ],
-      "notes": "Built as Cunning Folk (Hedge Magic RE learned magicians: Mythic Herbalism and Entreat the Faerie Powers), with Slow Caster since they draw rather than speak. A permanent tattoo or inscription (ahadjam) replaces chartae and amulets: it works when uncovered, until its charges or Duration end, then fades. Lab Totals use Craft: Tattoo for Artes Liberales, and may add Design & Inscription bonuses up to Craft: Tattoo. Rare Gifted inenden craftsmen work the same way with leather and metal amulets (Laboratory Magician, No Text Casting).",
+      "suggested_virtues": [
+        "vf_slow_caster"
+      ],
+      "notes": "Built as Cunning Folk (Hedge Magic RE learned magicians: Mythic Herbalism and Entreat the Faerie Powers); a member should take Slow Caster, since they draw rather than speak. A permanent tattoo or inscription (ahadjam) replaces chartae and amulets: it works when uncovered, until its charges or Duration end, then fades. Lab Totals use Craft: Tattoo for Artes Liberales, and may add Design & Inscription bonuses up to Craft: Tattoo. Rare Gifted inenden craftsmen work the same way with leather and metal amulets (Laboratory Magician, No Text Casting).",
       "training": {
         "gift": "optional",
         "opening": [
@@ -16579,15 +16587,17 @@
         "vf_gender_shift",
         "vf_theriomorph",
         "vf_touched_by_realm",
-        "vf_skinchanger",
         "vf_judged_unfairly",
         "vf_short_ranged_curses",
         "vf_primitive_tradition"
       ],
+      "suggested_virtues": [
+        "vf_skinchanger"
+      ],
       "working_seasons": 2,
       "working_xp": 15,
       "social_status": "vf_folk_witch",
-      "notes": "Built as Hedge Magic RE folk witches. Required: Folk Witch, Sex Shift (Gender Shift), Theriomorph, Touched by Faerie Realm; Judged Unfairly, Short-Ranged Curses, Primitive Tradition. The book lists Skinchanger (hyena) among the favored Abilities (p. 119); it is a Virtue, not an Ability, so it stands with the Virtues here. Also blacksmithing or woodcarving magic (usually Muto Terram or Muto Herbam), sometimes Animal Healing or Summon Animals. Most are Gifted; unGifted descendants of bouda or the Faerie-touched join by initiation, with Ordeals such as Feral Scent, Disfigured, Hunchback, Tainted by Evil or Repellent. Bouda Blood is the Faerie Blood of their line.",
+      "notes": "Built as Hedge Magic RE folk witches. Required: Folk Witch, Sex Shift (Gender Shift), Theriomorph, Touched by Faerie Realm; Judged Unfairly, Short-Ranged Curses, Primitive Tradition. The book lists Skinchanger (hyena) among the favored Abilities (p. 119); it is a Virtue, not an Ability, so it is suggested here rather than required. Also blacksmithing or woodcarving magic (usually Muto Terram or Muto Herbam), sometimes Animal Healing or Summon Animals. Most are Gifted; unGifted descendants of bouda or the Faerie-touched join by initiation, with Ordeals such as Feral Scent, Disfigured, Hunchback, Tainted by Evil or Repellent. Bouda Blood is the Faerie Blood of their line.",
       "training": {
         "starts": 10,
         "years": 10,
@@ -17814,10 +17824,7 @@
       "abilities": [
         "Faerie Lore"
       ],
-      "virtues": [
-        "vf_elysian_ecstasy"
-      ],
-      "notes": "A Mystery with no prerequisite: no Cult Lore or Outer Mystery is needed, and Lucian's script works for anyone while he is mystagogue. Only Lucian has the Olympian Pact (Major Supernatural; Ordeal a Major Personality Flaw suiting the god); its script isn't printed. Sympathy Trait points buy Traits as if Arts (6 points: one at +3 or two at +2); a Sympathy Trait replaces the specialty of a fitting Ability but makes the roll a stress roll (RoP: Faerie).",
+      "notes": "A Mystery with no prerequisite: no Cult Lore or Outer Mystery is needed, and Lucian's script works for anyone while he is mystagogue. Elysian Ecstasy is gained by that Initiation, not by joining (The Sundered Eagle pp. 23, 125-127). Only Lucian has the Olympian Pact (Major Supernatural; Ordeal a Major Personality Flaw suiting the god); its script isn't printed. Sympathy Trait points buy Traits as if Arts (6 points: one at +3 or two at +2); a Sympathy Trait replaces the specialty of a fitting Ability but makes the roll a stress roll (RoP: Faerie).",
       "training": {
         "gift": "optional",
         "notes": "Joined by Initiation, not apprenticeship."
@@ -22932,7 +22939,7 @@
         "Craft Amulets",
         "Invocation"
       ],
-      "virtues": [
+      "suggested_virtues": [
         "vf_clerk",
         "vf_educated",
         "vf_enchanting_ability",

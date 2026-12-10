@@ -186,13 +186,23 @@ def _membership_virtues(character: Character, t: TraditionDef) -> list[str]:
     ]
 
 
+def joining_adds(character: Character, t: TraditionDef) -> list[str]:
+    """What joining `t` would add to `character` (catalog ids, once each):
+    what membership gives that they don't hold yet."""
+    held = {vf.vf_id for vf in character.virtues_flaws}
+    return [
+        v for v in dict.fromkeys(_membership_virtues(character, t)) if v not in held
+    ]
+
+
 def _gave(character: Character, t: TraditionDef) -> list[str]:
     """What a member may hold from the tradition: what membership gives,
-    and the Virtues its Initiation Scripts give (an older sheet holding
-    Criamon's Stations)."""
+    what the book suggests, and the Virtues its Initiation Scripts give (an
+    older sheet holding Criamon's Stations)."""
     scripts = t.initiation.scripts if t.initiation is not None else []
     return [
         *_membership_virtues(character, t),
+        *t.suggested_virtues,
         *(s.virtue for s in scripts if s.virtue),
     ]
 
@@ -210,19 +220,34 @@ def _held_anyway(character: Character) -> set[str]:
 def leave_list(character: Character, left: list[str], kept: list[str]) -> list[str]:
     """The Virtues and Flaws (catalog ids, once each, in the sheet's
     order) the character holds from the traditions `left` that none of
-    the traditions `kept` needs, and that they don't hold for another
-    reason (_held_anyway): what leaving offers to take back."""
+    the traditions `kept` needs or suggests, and that they don't hold for
+    another reason (_held_anyway): what leaving offers to take back."""
     by_id = catalog.load_tradition_catalog_by_id()
     gone = {v for i in left if (t := by_id.get(i)) for v in _gave(character, t)}
     needed = {
         v
         for i in kept
         if (t := by_id.get(i))
-        for v in _membership_virtues(character, t)
+        for v in (*_membership_virtues(character, t), *t.suggested_virtues)
     }
     needed |= _held_anyway(character)
     held = dict.fromkeys(vf.vf_id for vf in character.virtues_flaws)
     return [v for v in held if v in gone and v not in needed]
+
+
+def only_suggested(character: Character, left: list[str]) -> set[str]:
+    """What the traditions `left` only suggest (catalog ids) and none of
+    them gave: joining never added it, so leaving offers it unticked."""
+    by_id = catalog.load_tradition_catalog_by_id()
+    left_defs = [t for i in left if (t := by_id.get(i))]
+    suggested = {v for t in left_defs for v in t.suggested_virtues}
+    given = {
+        v
+        for t in left_defs
+        for v in _gave(character, t)
+        if v not in t.suggested_virtues
+    }
+    return suggested - given
 
 
 def opened_ability(name: str) -> Ability:
