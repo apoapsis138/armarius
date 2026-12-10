@@ -186,6 +186,12 @@ def date_order(diary: Sequence[CovenantDiaryEntry]) -> list[int]:
     )
 
 
+def shown_newest_first(diary: Sequence[CovenantDiaryEntry]) -> list[int]:
+    """Indexes into `diary` of the lines the viewer may read, newest first:
+    the Diary page's cards, and its filter bar's entries."""
+    return [i for i in reversed(date_order(diary)) if viewing.shows_entry(diary[i])]
+
+
 def _number(value: float) -> str:
     return f"{value:+g}"
 

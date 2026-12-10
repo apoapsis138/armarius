@@ -1,0 +1,1 @@
+**Filter the covenant's Diary.** The covenant's Diary now has the filter bar a character's and a laboratory's have: search the entries, or pick a Category, a Season or a span of years. Its buttons act on the entry clicked, and the filters stay as you left them. Every Diary now shares one filter bar.

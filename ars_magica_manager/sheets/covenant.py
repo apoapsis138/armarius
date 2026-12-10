@@ -783,6 +783,5 @@ def diary_cards(diary: list[CovenantDiaryEntry]) -> list[DiaryCard]:
             diary[i].status,
             cov_diary.amounts(diary[i]),
         )
-        for i in reversed(cov_diary.date_order(diary))
-        if viewing.shows_entry(diary[i])
+        for i in cov_diary.shown_newest_first(diary)
     ]

@@ -2271,7 +2271,7 @@ boundaries between the bands, are this app's reading.
 ## Diary
 <!-- help: tab-cov-diary -->
 
-A dated record of what happens to the covenant, in date order. Each entry
+A dated record of what happens to the covenant, newest first. Each entry
 has a Year, Season, Category and Name, and can carry pounds, vis and
 Loyalty points. Only the Loyalty points change the sheet. They're added
 into Actions and events under Loyalty. Pounds and vis are a record.
@@ -2323,9 +2323,22 @@ found illusory** instead. They're the points of that Hook's 250 the story
 showed don't really exist. They count the same way. Take what vanished
 off where it's kept.
 
+The entries are cards, newest first. A search box and a row of filters
+sit over them. The search looks in each entry's name and details. The
+filters narrow them by **Category** (**No category** for an entry with
+none; a Story Event and a Chapter are categories too), a **Year** from
+and to, and **Season**; a filter that would narrow nothing (every entry
+in one year, say) is left off. **Clear filters** puts them all back, and
+the count says how many entries are listed of those the Diary has (or
+"The first year is after the last." while Year's from is after its to,
+which lists none). The filters, not the search, are kept on this
+computer and come back the next time the app opens, for every covenant,
+never in the saga. A player sees only the entries they may read.
+
 **You type:** each entry, with
-**Add**, **Edit** and **Delete** beside the Diary's title. Edit and
-Delete act on the entry last clicked.
+**Add**, **Edit** and **Delete** beside the Diary's title. Edit, Delete,
+Take Up the Tale and Open the Story act on the entry clicked among those
+listed.
 
 **The app works out:** the order of the entries, the stories told
 against each [Hook](help:section-cov-hooks), and the points of Hidden or
