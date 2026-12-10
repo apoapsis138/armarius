@@ -190,6 +190,13 @@ def test_quick_casts_in_the_caster_s_aura_when_the_form_leaves_it_out():
     assert "Casting Score 23 + stress die 4 = Casting Total 27" in said
 
 
+def test_values_with_no_advanced_toggle_cast_in_the_caster_s_aura():
+    saga, magus, _grog = _saga()
+    # As form_spec.result gives them for a form drawn without the toggle.
+    finished = {k: v for k, v in _values(saga, magus).items() if k not in ADVANCED_ONLY}
+    assert "Casting Score 23 + stress die" in cast_spell.live(saga, finished)
+
+
 def test_advanced_rows_count_once_shown():
     saga, magus, _grog = _saga()
     line = cast_spell.live(saga, _values(saga, magus, advanced=True, aura=5))

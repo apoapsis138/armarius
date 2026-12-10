@@ -318,20 +318,28 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
 
 
 def _quick(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
-    """The form's values as they are cast: with its Advanced rows hidden
-    they count as the form opens them, not aimed, with no Arcane Connection,
-    in the caster's aura now (scene_aura). Values with no Advanced toggle
-    among them (not from the form's window) are cast as given."""
-    if values.get(form_spec.ADVANCED, True):
+    """The form's values as they are cast: an Advanced row hidden (the
+    form's Advanced toggle off) or left out of the values counts as the
+    form opens it: not aimed, with no Arcane Connection, in the caster's
+    aura now (scene_aura). Rows given with Advanced on, or with no toggle
+    among the values, are cast as given. Safe to apply twice."""
+    hidden = values.get(form_spec.ADVANCED) is False
+    taken = [
+        k
+        for k in ("aimed", "arcane", "aura", "aura_realm")
+        if hidden or k not in values
+    ]
+    if not taken:
         return values
     magus = saga.character(values.get("caster"))
     aura, realm = scene_aura.aura_now(saga, magus) if magus else (0, realms.HERMETIC)
-    return values | {
+    quick = {
         "aimed": False,
         "arcane": NO_CONNECTION,
         "aura": aura,
         "aura_realm": realm,
     }
+    return values | {k: quick[k] for k in taken}
 
 
 def _aura(values: dict[str, Any]) -> tuple[int, str]:
