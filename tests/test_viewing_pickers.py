@@ -14,7 +14,7 @@ from ars_magica_manager import (
     viewing,
 )
 from ars_magica_manager.catalog_filters import KIND
-from ars_magica_manager.commands import filter_values
+from ars_magica_manager.filter_state import filter_values
 from ars_magica_manager.form_spec import covenant_options
 from ars_magica_manager.forms import certamen_duel, polemic
 from ars_magica_manager.forms import device as device_forms

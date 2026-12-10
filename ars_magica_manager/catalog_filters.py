@@ -118,7 +118,7 @@ class Facet:
         self, found: Iterable[str], words: Mapping[str, str] | None = None
     ) -> list[str]:
         """The values offered, from those the entries have (`found`), A-Z
-        by their `words` where a value is an id (commands.facet_words)."""
+        by their `words` where a value is an id (filter_state.facet_words)."""
         named = words or {}
         present = list(dict.fromkeys(v for v in found if v))
         ranked = [v for v in self.order if v in present]

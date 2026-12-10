@@ -5,7 +5,8 @@ from ars_magica_manager import page_lists as pls
 from ars_magica_manager import sheet_text as st
 from ars_magica_manager import spells as sp
 from ars_magica_manager.arts import FORMS, TECHNIQUES
-from ars_magica_manager.commands import Choose, blank
+from ars_magica_manager.commands import Choose
+from ars_magica_manager.filter_state import blank
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.models import (
     Character,

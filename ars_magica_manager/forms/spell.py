@@ -19,10 +19,10 @@ from ..commands import (
     PickerKind,
     SectionOps,
     delete,
-    facet,
     not_offered,
     picked,
 )
+from ..filter_state import facet
 from ..form_spec import DialogField, ListEditor, attr
 from ..markup import escape
 from ..models import Character, KnownSpell, MasteryAbility, Saga, Spell

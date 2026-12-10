@@ -37,13 +37,15 @@ from ars_magica_manager.commands import (
     Confirm,
     Finished,
     PickerKind,
-    Waiting,
     bar,
     counted,
     drive,
-    facet,
     heading,
     in_headings,
+)
+from ars_magica_manager.filter_state import (
+    Waiting,
+    facet,
     passes,
     remembered,
     restored,

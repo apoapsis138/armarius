@@ -16,13 +16,8 @@ from ars_magica_manager import page_lists as pls
 from ars_magica_manager import saga_content as sc
 from ars_magica_manager import settings, stores
 from ars_magica_manager import spells as spl
-from ars_magica_manager.commands import (
-    Choice,
-    blank,
-    facet_options,
-    filter_values,
-    search_prompt,
-)
+from ars_magica_manager.commands import Choice, search_prompt
+from ars_magica_manager.filter_state import blank, facet_options, filter_values
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.models import (
     Book,

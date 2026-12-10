@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import commands
+from ars_magica_manager import commands, filter_state
 from ars_magica_manager.commands import Choice, Picked
 from ars_magica_manager.forms import activity as activity_forms
 from ars_magica_manager.models import DiaryEntry, SeasonPlan
@@ -27,14 +27,14 @@ def test_every_activity_belongs_to_a_group_of_its_kind():
 def test_a_filter_lets_through_only_the_entries_with_its_value():
     study = Choice("Practice", "practice", facets=(("Type", "Study"),))
     work = Choice("Work", "exposure", facets=(("Type", "Work & trade"),))
-    assert commands.filter_values([work, study, work], "Type") == [
+    assert filter_state.filter_values([work, study, work], "Type") == [
         "Work & trade",
         "Study",
     ]
-    assert commands.passes(study, {"Type": "Study"})
-    assert not commands.passes(work, {"Type": "Study"})
-    assert commands.passes(work, {"Type": None})
-    assert commands.facet(work, "Book") == ""
+    assert filter_state.passes(study, {"Type": "Study"})
+    assert not filter_state.passes(work, {"Type": "Study"})
+    assert filter_state.passes(work, {"Type": None})
+    assert filter_state.facet(work, "Book") == ""
 
 
 def _magus():
@@ -60,7 +60,7 @@ def test_the_activity_picker_lists_activities_by_group_then_name():
     assert commands.heading(step, lab_work[0]) == groups.ORDER
     practice = next(c for c in choices if c.value == rules.PRACTICE)
     # The core book by its title, as every catalog's Book filter names it.
-    assert commands.facet(practice, "Book") == "Ars Magica Definitive Edition"
+    assert filter_state.facet(practice, "Book") == "Ars Magica Definitive Edition"
     assert step.apply("practice") == Picked("practice")
 
 

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import catalog, commands, sourcebooks
+from ars_magica_manager import catalog, filter_state, sourcebooks
 from ars_magica_manager.arts import FORMS, TECHNIQUES
 from ars_magica_manager.commands import Picked
 from ars_magica_manager.forms import spell_guideline as guideline_forms
@@ -207,7 +207,7 @@ def test_the_picker_lists_by_form_and_marks_out_of_play_books():
     saga.books_in_play = []
     step = guideline_forms.choose_guideline(saga)
     choices = step.choices()
-    forms = [commands.facet(c, guideline_forms.FORM) for c in choices]
+    forms = [filter_state.facet(c, guideline_forms.FORM) for c in choices]
     assert forms == sorted(forms, key=FORMS.index)
     assert ANAMORPH not in {c.value for c in choices}
     assert step.others is not None

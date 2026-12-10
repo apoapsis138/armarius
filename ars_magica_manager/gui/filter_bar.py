@@ -32,7 +32,8 @@ from PySide6.QtWidgets import (
 from .. import catalog_filters as cf
 from .. import page_lists as pls
 from ..catalog_filters import Facet, Filter, LevelRange, Tick
-from ..commands import Choice, Waiting, blank, facet_options, search_prompt
+from ..commands import Choice, search_prompt
+from ..filter_state import Waiting, blank, facet_options
 from ..page_lists import PageList
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
@@ -68,7 +69,7 @@ class FilterBar(QWidget):
         self.filters = tuple(filters)
         self._changed = changed
         self._chosen: dict[str, Any] = blank(self.filters)
-        #: The values kept for Show everything (commands.Waiting).
+        #: The values kept for Show everything (filter_state.Waiting).
         self.waits = Waiting(self.filters)
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
@@ -357,7 +358,7 @@ class FilterBar(QWidget):
         """Show everything ticked (`on`) or cleared, `listed` the entries
         it lists now: offer them, then choose the values that waited for
         it, or, cleared, keep waiting each value only its entries offered
-        (commands.Waiting), and list again."""
+        (filter_state.Waiting), and list again."""
         wanted = self.waits.show_everything(on, self.wanted(), listed)
         self.offer(listed)
         if wanted:

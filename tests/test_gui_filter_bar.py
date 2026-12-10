@@ -29,7 +29,8 @@ from sagas import _fray, _saga_with_people, _sample_saga_with_covenant
 
 from ars_magica_manager import arts, commands, fights, sourcebooks
 from ars_magica_manager import catalog_filters as cf
-from ars_magica_manager.commands import Choice, Choose, PickerKind, PickerMemory
+from ars_magica_manager.commands import Choice, Choose, PickerKind
+from ars_magica_manager.filter_state import PickerMemory
 from ars_magica_manager.forms import ability as ability_forms
 from ars_magica_manager.forms import activity as activity_forms
 from ars_magica_manager.forms import covenant as covenant_forms

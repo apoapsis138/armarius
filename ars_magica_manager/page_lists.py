@@ -5,7 +5,7 @@ stories), each declared as a picker is:
 what it lists and the filters it offers, a catalog's
 (catalog_filters.CATALOGS) or its own. The desktop builds the page's
 bar from the declaration (Builder), and narrow its entries (Choices with
-their facets) with commands.passes.
+their facets) with filter_state.passes.
 
 A facet of records (a holder, a Story, a Region, a Tribunal) has the
 record's id as its value and its name as its words, so two of one name
@@ -45,8 +45,9 @@ from .catalog_filters import (
     Tick,
 )
 from .catalog_filters import nothing_matches as nothing_left
-from .commands import Choice, blank, filter_values, has_words, passes, restored
+from .commands import Choice, has_words
 from .creatures import MUNDANE
+from .filter_state import blank, filter_values, passes, restored
 from .models import (
     LAB_TEXT_KINDS,
     SEASONS,

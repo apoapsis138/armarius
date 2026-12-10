@@ -5,14 +5,8 @@ import pytest
 
 from ars_magica_manager import form_spec as fs
 from ars_magica_manager.catalog_filters import KIND
-from ars_magica_manager.commands import (
-    Choose,
-    Form,
-    Picked,
-    PickerKind,
-    bar,
-    filter_values,
-)
+from ars_magica_manager.commands import Choose, Form, Picked, PickerKind, bar
+from ars_magica_manager.filter_state import filter_values
 from ars_magica_manager.form_spec import DialogField
 from ars_magica_manager.forms import cast_spell, laboratory, travel
 from ars_magica_manager.models import Character, Covenant, Laboratory, Neighbour, Saga

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager import settings, stories, story_filter, viewing
-from ars_magica_manager.commands import facet_values, facet_words
+from ars_magica_manager.filter_state import facet_values, facet_words
 from ars_magica_manager.models import (
     Character,
     Covenant,

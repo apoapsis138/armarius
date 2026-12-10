@@ -10,7 +10,8 @@ from typing import Any
 from ars_magica_manager import catalog_filters as cf
 from ars_magica_manager import page_lists as pls
 from ars_magica_manager.catalog_filters import HIGHEST_LEVEL, LOWEST_LEVEL, LevelRange
-from ars_magica_manager.commands import Choice, blank
+from ars_magica_manager.commands import Choice
+from ars_magica_manager.filter_state import blank
 from ars_magica_manager.models import DiaryEntry
 
 

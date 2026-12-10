@@ -5,7 +5,8 @@ story."""
 from __future__ import annotations
 
 from ars_magica_manager import neighbour_filter, places, viewing
-from ars_magica_manager.commands import Choice, facet_values, facet_words
+from ars_magica_manager.commands import Choice
+from ars_magica_manager.filter_state import facet_values, facet_words
 from ars_magica_manager.models import Neighbour, Saga, Tribunal
 from ars_magica_manager.page_lists import REGION, TRIBUNAL
 
