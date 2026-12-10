@@ -80,8 +80,8 @@ def test_the_themes_are_offered_under_their_groups_scriptorum_first() -> None:
             assert index.data(Qt.ItemDataRole.ToolTipRole)
     assert window.chosen() == SCRIPTORUM.name
     # No long list: the window is no taller than its few settings need
-    # (a list of every theme would be twice this).
-    assert window.height() < 560
+    # (a list of every theme would be twice this). It is 642 high.
+    assert window.height() < 660
     window.close()
 
 

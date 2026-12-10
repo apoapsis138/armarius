@@ -13,12 +13,16 @@ import ast
 import re
 from pathlib import Path
 
+from ars_magica_manager.gui import themes
+from ars_magica_manager.gui.widgets import rail_sheet
+
 GUI = Path(__file__).resolve().parent.parent / "ars_magica_manager" / "gui"
 
 
 #: The calls that build a scoped sheet: the helper, the theme's whole sheet
-#: (application-wide), and a change to a widget's sheet already set.
-SHEET_BUILDERS = {"own_sheet", "style_sheet", "replace"}
+#: (application-wide), a change to a widget's sheet already set, and a
+#: rail's (its own selectors, checked below).
+SHEET_BUILDERS = {"own_sheet", "style_sheet", "replace", "rail_sheet"}
 
 #: A universal rule (`* {`), which reaches a tooltip as bare declarations
 #: do; own_sheet's `*:!window {` doesn't.
@@ -109,3 +113,10 @@ def test_every_widget_sheet_is_scoped() -> None:
         "tooltips and draw them black; build them with "
         "gui.style.pieces.own_sheet: " + ", ".join(offenders)
     )
+
+
+def test_a_rails_sheet_has_its_own_selectors() -> None:
+    """rail_sheet is counted as a builder above, so its text must pass the
+    same check a literal sheet does."""
+    sheet = rail_sheet(themes.THEMES[0].palette_for(dark=False), 4)
+    assert not _is_bare(ast.Constant(sheet))

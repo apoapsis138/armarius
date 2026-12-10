@@ -62,7 +62,7 @@ The saga is saved in your [save folder](help:saga-picker) as soon as it's made, 
 ### Choose the books and optional rules
 <!-- help: guide-getting-started-rules -->
 
-1. **Find the chapters.** [The saga's page](help:saga) lists its chapters in the rail on the left, such as The Troupe, The Covenants, Seasons and Saga Settings.
+1. **Find the chapters.** [The saga's page](help:saga) lists its chapters in the rail on the left, such as The Covenants, Seasons and Saga Settings, with The Troupe at its foot.
 2. **Choose the books.** In **Saga Settings**, click the **Saga Content** card under Content in Play. On its **Books** chapter, click **Edit** on Books in Play and tick the books your troupe uses, or click one card's **In play** chip to switch just that book. Pickers then hide entries from books not in play (see [Saga Content](help:saga-content)).
 3. **Go back to the settings.** Click the saga's name in the trail to return to its page's **Saga Settings** chapter. A card's switch changes it at once, and clicking the card explains it in the Inspector.
 4. **Turn on the optional rules you want.** Each is off until you turn it on, such as Simple dice only, Enforce creation rules strictly and Extended book Quality. The one exception is The storyguide confirms spell effects, which is on until you turn it off. A supplement's rules show only while its book is in play, and the line under each says what it does.
@@ -111,7 +111,7 @@ A laboratory has only one owner at a time. Giving a laboratory to a magus who al
 5. **The top bar.** **Find** opens any record of the saga by its name, and **Help**, beside it, opens help on the page on show. Past a thin rule, the **gear** opens the Settings window, to choose the theme, turn the sounds on or off, and reduce motion (see [How to choose a theme](help:guide-themes)).
 6. **Advance Season.** The card at the foot of the chapters, with the present season's medallion, is the **Advance Season** button. Click it, or press Space or Enter on it (see [Advance Season](help:advance-season)).
 7. **The Inspector.** The right of a page shows whatever you last clicked in full, with the rules text of a Virtue, Flaw or spell. See [The Inspector and the theme](help:workspace-status).
-8. **Your troupe, close at hand.** Fill in each player character's **Player** in their Biographical Detail, in their Description chapter. They then gather on the saga's first chapter, **The Troupe**, a click from their sheets. See [The Troupe](help:saga-troupe).
+8. **Your troupe, close at hand.** Fill in each player character's **Player** in their Biographical Detail, in their Description chapter. They then gather on **The Troupe**, the row at the foot of every page's rail, a click from their sheets. See [The Troupe](help:saga-troupe).
 9. **Bookmarks.** For any other page you keep going back to, such as a rival magus, a Tribunal or a neighbour, open it and click the ribbon at the right of its header. It joins The Troupe too.
 
 ### Help
