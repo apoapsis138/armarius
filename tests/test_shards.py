@@ -1,5 +1,8 @@
 """tools/shards.py and pytest --shard=k/n: CI's four runners each take a
-quarter of the suite, by time, and together run every test exactly once."""
+quarter of the suite, by time, and together run every test exactly once.
+The four-way split is checked by the `shards.assign` tests; the end-to-end
+test at the foot checks a two-way split, which proves the same wiring in
+fewer collections."""
 
 from __future__ import annotations
 
@@ -11,10 +14,10 @@ import shards
 
 from ars_magica_manager import ROOT
 
-#: A few quick files, each measured at more than 0.0 s, so each of four
-#: shards collects one (files measured at nothing all go to one shard).
+#: A few quick files, each measured at more than 0.0 s, so each of two
+#: shards collects some (files measured at nothing all go to one shard).
 #: Their tests are all written out in their source, none drawn from files
-#: in the working tree, so a file added while the five collections run
+#: in the working tree, so a file added while the three collections run
 #: can't change one of them.
 SAMPLE = (
     "tests/test_arms.py",
@@ -86,6 +89,7 @@ def _collected(*args: str) -> set[str]:
 
 def test_the_shards_are_disjoint_and_together_the_whole_collection():
     whole = _collected(*SAMPLE)
-    parts = [_collected(*SAMPLE, f"--shard={k}/4") for k in (1, 2, 3, 4)]
+    parts = [_collected(*SAMPLE, f"--shard={k}/2") for k in (1, 2)]
+    assert all(parts)
     assert sum(len(p) for p in parts) == len(whole)
     assert set().union(*parts) == whole
