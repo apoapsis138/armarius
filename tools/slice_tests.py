@@ -279,6 +279,12 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
         "test_gui_filter_bar.py",
         "test_activity_picker.py",
     ),
+    "ars_magica_manager/filter_state.py": (
+        "test_catalog_filters.py",
+        "test_page_lists.py",
+        "test_gui_filter_bar.py",
+        "test_activity_picker.py",
+    ),
     "ars_magica_manager/gui/filter_bar.py": (
         "test_gui_filter_bar.py",
         "test_gui_bestiary_filters.py",

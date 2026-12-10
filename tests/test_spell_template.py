@@ -9,7 +9,7 @@ import os
 import pytest
 from sagas import _sample_saga_with_covenant
 
-from ars_magica_manager import commands
+from ars_magica_manager import commands, filter_state
 from ars_magica_manager.commands import Choose, Form, Picked
 from ars_magica_manager.forms import lab_plan as lab_plan_forms
 from ars_magica_manager.forms.lab_plan import LabPlanForm
@@ -70,8 +70,14 @@ def test_the_template_list_filters_like_add_a_spell_after_from():
         "Type",
         "Book",
     ]
-    wanted = {**commands.blank(filters), "Form": "Ignem", "From": "Known to Leandro"}
-    assert [c.value for c in choices if commands.passes(c, wanted, filters)] == [KNOWN]
+    wanted = {
+        **filter_state.blank(filters),
+        "Form": "Ignem",
+        "From": "Known to Leandro",
+    }
+    assert [c.value for c in choices if filter_state.passes(c, wanted, filters)] == [
+        KNOWN
+    ]
 
 
 def test_new_spell_offers_the_known_spells_too():

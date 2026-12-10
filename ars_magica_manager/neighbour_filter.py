@@ -16,7 +16,8 @@ from typing import Any
 
 from . import neighbours, places, viewing
 from . import page_lists as pls
-from .commands import Choice, facet_words
+from .commands import Choice
+from .filter_state import facet_words
 from .models import Neighbour, Saga
 
 #: The Region's page list.

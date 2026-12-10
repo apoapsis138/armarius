@@ -7,8 +7,9 @@ from __future__ import annotations
 from ars_magica_manager import bestiary_book, creatures, settings, viewing
 from ars_magica_manager import bestiary_filter as bf
 from ars_magica_manager import page_lists as pls
-from ars_magica_manager.commands import Facet, facet_values, facet_words
+from ars_magica_manager.commands import Facet
 from ars_magica_manager.creatures import MUNDANE
+from ars_magica_manager.filter_state import facet_values, facet_words
 from ars_magica_manager.models import Creature, Neighbour, Saga
 from ars_magica_manager.models.common import REALMS
 from ars_magica_manager.sheets import creature as crs

@@ -39,15 +39,8 @@ from PySide6.QtWidgets import (
 )
 
 from .. import hosting
-from ..commands import (
-    Command,
-    Empty,
-    Finished,
-    Picked,
-    PickerMemory,
-    Refuse,
-    drive,
-)
+from ..commands import Command, Empty, Finished, Picked, Refuse, drive
+from ..filter_state import PickerMemory
 from ..forms import hosting as hosting_forms
 from ..forms.remote_seats import NEW_PASSCODE, IssuedInvite, SeatsDesk
 from ..remote.identity import NoKeychainError

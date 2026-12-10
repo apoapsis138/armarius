@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from ars_magica_manager import commands, creation, form_spec, worksheet
+from ars_magica_manager import commands, creation, form_spec, sourcebooks, worksheet
 from ars_magica_manager import covenant_templates as templates
 from ars_magica_manager import covenants as cov_rules
 from ars_magica_manager.arts import ART_DESCRIPTIONS
@@ -432,6 +432,67 @@ def test_a_house_with_a_choice_adds_the_one_chosen():
     step.apply(ignem.value)
     [added] = magus.virtues_flaws
     assert (added.vf_id, added.params) == ("vf_puissant_art", {"art": "ignem"})
+
+
+def _virtue_picker(which: str, *books: str) -> commands.Choose:
+    """Mythic status for a companion, or Add a House Virtue for a magus of
+    Flambeau (a choice of two), in a saga with `books` in play (or all)."""
+    character = _companion() if which == "mythic_status" else _magus("house_flambeau")
+    saga = _saga(character)
+    if books:
+        saga.books_in_play = list(books)
+    step = getattr(wf, which)(saga, character)
+    assert isinstance(step, commands.Choose)
+    return step
+
+
+@pytest.mark.parametrize(
+    ("which", "title", "picker"),
+    [
+        (
+            "mythic_status",
+            "Choose the Mythic Companion status Virtue",
+            "mythic_companion_virtue",
+        ),
+        ("add_house_virtue", "House Flambeau's free Virtue", "house_virtue"),
+    ],
+)
+def test_a_virtue_picker_is_the_virtue_catalogs(
+    which: str, title: str, picker: str
+) -> None:
+    step = _virtue_picker(which)
+    assert (step.title, step.picker, step.catalog, step.kind) == (
+        title,
+        picker,
+        "virtues_flaws",
+        commands.PickerKind.CATALOG,
+    )
+    choices = step.choices()
+    assert choices
+    assert [f.name for f in commands.bar(step, choices)] == [
+        "Type",
+        "Tier",
+        "Category",
+        "Book",
+    ]
+
+
+def test_mythic_status_lists_a_status_out_of_play_under_show_everything() -> None:
+    step = _virtue_picker("mythic_status", sourcebooks.CORE)
+    assert "vf_faerie_doctor" in {c.value for c in step.choices()}
+    assert step.others is not None
+    others = {c.value: c for c in step.others()}
+    # Blood of Heroes is The Lineages' (HoH:TL).
+    assert "(book not in play)" in others["vf_blood_of_heroes"].label
+    assert "vf_faerie_doctor" not in others
+
+
+def test_a_house_virtue_in_play_is_offered_and_none_waits() -> None:
+    step = _virtue_picker("add_house_virtue", sourcebooks.CORE)
+    arts = [c.value["params"]["art"] for c in step.choices()]
+    assert sorted(arts) == ["ignem", "perdo"]
+    assert step.others is not None
+    assert step.others() == []
 
 
 def test_a_characteristic_array_is_placed_each_value_once():

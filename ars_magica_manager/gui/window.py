@@ -97,12 +97,12 @@ from ..commands import (
     Finished,
     Go,
     Picked,
-    PickerMemory,
     Question,
     Refuse,
     Then,
     drive,
 )
+from ..filter_state import PickerMemory
 from ..forms import advance as advance_forms
 from ..forms import creation as creation_forms
 from ..forms import menu_steps
@@ -519,7 +519,7 @@ class MainWindow(QMainWindow):
         #: (for this sitting only).
         self._chapters: dict[Place, str] = {}
         #: The filters each picker had last, to open it with them again
-        #: (for this sitting only; commands.PickerMemory), handed down to
+        #: (for this sitting only; filter_state.PickerMemory), handed down to
         #: each step the window runs (forms.run_steps, ask_question).
         self.picker_filters: PickerMemory = {}
         #: The row Find asked for on the page opening next: its chapter

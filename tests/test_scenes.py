@@ -9,6 +9,7 @@ from dataclasses import asdict
 from ars_magica_manager import (
     commands,
     deletion,
+    filter_state,
     record_links,
     references,
     scenes,
@@ -206,26 +207,30 @@ def test_choose_an_actor_filters_by_kind_and_a_characters_type_and_covenant():
         "Type",
         "Covenant",
     ]
-    assert commands.filter_values(choices, "Kind") == [
+    assert filter_state.filter_values(choices, "Kind") == [
         "Characters",
         "Creatures",
         "Neighbours",
     ]
-    assert commands.filter_values(choices, "Type") == ["Magi", "Grogs", "Companions"]
+    assert filter_state.filter_values(choices, "Type") == [
+        "Magi",
+        "Grogs",
+        "Companions",
+    ]
     # A covenant is chosen by id and shown by name, A-Z.
     (covenant,) = [f for f in commands.bar(choose, choices) if f.name == "Covenant"]
     assert isinstance(covenant, Facet)
     assert covenant.values(
-        commands.filter_values(choices, "Covenant"),
-        commands.facet_words(choices, "Covenant"),
+        filter_state.filter_values(choices, "Covenant"),
+        filter_state.facet_words(choices, "Covenant"),
     ) == ["d", "c"]
-    assert commands.facet_words(choices, "Covenant") == {
+    assert filter_state.facet_words(choices, "Covenant") == {
         "c": "Fengheld",
         "d": "Durenmar",
     }
     wanted = {"Kind": None, "Type": "Grogs", "Covenant": None}
     bar = commands.bar(choose, choices)
-    assert [c.label for c in choices if commands.passes(c, wanted, bar)] == ["Gus"]
+    assert [c.label for c in choices if filter_state.passes(c, wanted, bar)] == ["Gus"]
 
 
 def test_choose_an_actor_lists_everyone_by_name():
@@ -252,7 +257,7 @@ def test_choose_a_place_filters_by_covenant_place_or_regio_level():
     saga = _saga()
     choose = _choose_where(saga)
     choices = choose.choices()
-    assert commands.filter_values(choices, "Kind") == [
+    assert filter_state.filter_values(choices, "Kind") == [
         "Covenants",
         "Places",
         "Regio levels",

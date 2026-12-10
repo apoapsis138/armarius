@@ -15,7 +15,8 @@ chips again, in place.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from typing import Any
 
 from PySide6.QtWidgets import (
@@ -31,8 +32,9 @@ from PySide6.QtWidgets import (
 
 from .. import catalog_filters as cf
 from .. import page_lists as pls
-from ..catalog_filters import Facet, Filter, LevelRange, Tick
-from ..commands import Choice, Waiting, blank, facet_options, search_prompt
+from ..catalog_filters import Facet, Filter, LevelRange, Option, Tick
+from ..commands import Choice, search_prompt
+from ..filter_state import Waiting, blank, facet_options
 from ..page_lists import PageList
 from .style.tokens import HINT, LABEL, XS, S
 from .themes import Palette
@@ -68,7 +70,7 @@ class FilterBar(QWidget):
         self.filters = tuple(filters)
         self._changed = changed
         self._chosen: dict[str, Any] = blank(self.filters)
-        #: The values kept for Show everything (commands.Waiting).
+        #: The values kept for Show everything (filter_state.Waiting).
         self.waits = Waiting(self.filters)
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
@@ -77,7 +79,7 @@ class FilterBar(QWidget):
         top.setSpacing(S)
         self.search = QLineEdit()
         self.search.setPlaceholderText(search_prompt())
-        self.search.textChanged.connect(lambda _words: changed())
+        self.search.textChanged.connect(lambda _words: self._changed())
         top.addWidget(self.search, 1)
         #: "312 of 1,319": the entries listed of those there are.
         self.count = text("", p["dim"], serif(HINT, italic=True))
@@ -93,8 +95,8 @@ class FilterBar(QWidget):
         column.addLayout(top)
         #: Each filter's control, by its name.
         self.controls: dict[str, Any] = {}
-        #: The facets drawn as chips, with what they offer: (words, value).
-        self._chips: dict[Facet, list[tuple[str, str]]] = {}
+        #: The facets drawn as chips, with what they offer.
+        self._chips: dict[Facet, list[Option]] = {}
         #: The facets hidden, offering one value or none (Facet.shows).
         self._hidden: set[str] = set()
         #: The filters a page's own rule keeps off the bar (withhold).
@@ -150,10 +152,10 @@ class FilterBar(QWidget):
             self.controls[each.name] = tick
             self.row.addWidget(tick)
 
-    def _facet_control(self, each: Facet, values: list[tuple[str, str]]) -> QWidget:
-        """`each`'s control for `values` as (words, value), chips or a
-        drop-down as their number says, kept in `controls` by its name."""
-        if each.draws_as_chips([value for _words, value in values]):
+    def _facet_control(self, each: Facet, values: list[Option]) -> QWidget:
+        """`each`'s control for `values`, chips or a drop-down as their
+        number says, kept in `controls` by its name."""
+        if each.draws_as_chips(_values(values)):
             holder = QWidget()
             QHBoxLayout(holder).setContentsMargins(0, 0, 0, 0)
             self.controls[each.name] = holder
@@ -180,10 +182,10 @@ class FilterBar(QWidget):
         self.controls[each.name] = combo
         return combo
 
-    def _show_facet(self, each: Facet, values: list[tuple[str, str]]) -> None:
+    def _show_facet(self, each: Facet, values: list[Option]) -> None:
         """Show `each` only while it offers a choice (Facet.shows); hidden,
         it wants any."""
-        shown = each.shows([value for _words, value in values])
+        shown = each.shows(_values(values))
         self.controls[each.name].setVisible(shown and each.name not in self._withheld)
         if shown:
             self._hidden.discard(each.name)
@@ -221,7 +223,7 @@ class FilterBar(QWidget):
         control.setVisible(not held and name not in self._hidden)
         self._show_clear()
 
-    def _draw_chips(self, each: Facet, values: list[tuple[str, str]]) -> None:
+    def _draw_chips(self, each: Facet, values: list[Option]) -> None:
         holder: QWidget = self.controls[each.name]
         layout = holder.layout()
         assert layout is not None
@@ -230,19 +232,21 @@ class FilterBar(QWidget):
             chip_row(
                 f"{each.name}:",
                 [
-                    (words, lit, lambda v=v: self._pick_chip(each, v))
-                    for (words, v), lit in zip(
-                        values, self._lit(each, values), strict=True
+                    (
+                        option.words,
+                        lit,
+                        lambda v=option.value: self._pick_chip(each, v),
                     )
+                    for option, lit in zip(values, self._lit(each, values), strict=True)
                 ],
                 self.p,
             )
         )
 
-    def _lit(self, each: Facet, values: list[tuple[str, str]]) -> list[bool]:
+    def _lit(self, each: Facet, values: list[Option]) -> list[bool]:
         """Whether each of `values` is `each`'s choice now, in order."""
         chosen = self._chosen[each.name]
-        return [v == chosen for _words, v in values]
+        return [option.value == chosen for option in values]
 
     def _light_chips(self, each: Facet) -> None:
         """Light `each`'s chips as its choice now stands, in place: the row
@@ -288,9 +292,7 @@ class FilterBar(QWidget):
             if not isinstance(each, Facet):
                 continue
             values = facet_options(each, choices)
-            if each.draws_as_chips([value for _words, value in values]) != (
-                each in self._chips
-            ):
+            if each.draws_as_chips(_values(values)) != (each in self._chips):
                 # Chips or a drop-down as the values now number, as if
                 # the bar were built with them.
                 old = self.controls[each.name]
@@ -298,7 +300,7 @@ class FilterBar(QWidget):
             control = self.controls[each.name]
             self._show_facet(each, values)
             if each in self._chips:
-                if self._chosen[each.name] not in (v for _words, v in values):
+                if self._chosen[each.name] not in _values(values):
                     self._chosen[each.name] = None
                 if values == self._chips[each]:
                     self._light_chips(each)
@@ -310,8 +312,8 @@ class FilterBar(QWidget):
             control.blockSignals(True)
             while control.count() > 1:
                 control.removeItem(1)
-            for words, value in values:
-                control.addItem(words, value)
+            for option in values:
+                control.addItem(option.words, option.value)
             control.setCurrentIndex(max(0, control.findData(self._chosen[each.name])))
             control.setToolTip(control.currentText())
             control.blockSignals(False)
@@ -324,29 +326,28 @@ class FilterBar(QWidget):
         redrawn once; a hidden facet stays at any. A withheld one is put
         back first, as `chosen` may free it (a Realm other than Mundane
         with a Form): the page's rule withholds it again if not."""
-        changed, self._changed = self._changed, lambda: None
-        for name in list(self._withheld):
-            self.withhold(name, False)
-        for each in self.filters:
-            if each.name in self._hidden:
-                continue
-            wanted = chosen.get(each.name, each.blank)
-            control = self.controls[each.name]
-            if each in self._chips:
-                self._chosen[each.name] = wanted
-                self._light_chips(each)
-            elif isinstance(control, QComboBox):
-                control.setCurrentIndex(max(0, control.findData(wanted)))
-            elif isinstance(control, QCheckBox):
-                control.setChecked(bool(wanted))
-            elif isinstance(control, tuple):
-                for spin, end in zip(control, wanted, strict=True):
-                    _reach(spin, end)
-                # Set here, not by the boxes' signal, which a box widened
-                # to reach its old any doesn't send (its value unchanged).
-                self._chosen[each.name] = tuple(_level(s) for s in control)
-        self._changed = changed
-        changed()
+        with self._listing_once():
+            for name in list(self._withheld):
+                self.withhold(name, False)
+            for each in self.filters:
+                if each.name in self._hidden:
+                    continue
+                wanted = chosen.get(each.name, each.blank)
+                control = self.controls[each.name]
+                if each in self._chips:
+                    self._chosen[each.name] = wanted
+                    self._light_chips(each)
+                elif isinstance(control, QComboBox):
+                    control.setCurrentIndex(max(0, control.findData(wanted)))
+                elif isinstance(control, QCheckBox):
+                    control.setChecked(bool(wanted))
+                elif isinstance(control, tuple):
+                    for spin, end in zip(control, wanted, strict=True):
+                        _reach(spin, end)
+                    # Set here, not by the boxes' signal, which a box
+                    # widened to reach its old any doesn't send (its value
+                    # unchanged).
+                    self._chosen[each.name] = tuple(_level(s) for s in control)
 
     def refresh(self) -> None:
         """List again, as when the search or a filter changes (the
@@ -357,7 +358,7 @@ class FilterBar(QWidget):
         """Show everything ticked (`on`) or cleared, `listed` the entries
         it lists now: offer them, then choose the values that waited for
         it, or, cleared, keep waiting each value only its entries offered
-        (commands.Waiting), and list again."""
+        (filter_state.Waiting), and list again."""
         wanted = self.waits.show_everything(on, self.wanted(), listed)
         self.offer(listed)
         if wanted:
@@ -373,19 +374,35 @@ class FilterBar(QWidget):
 
     def clear_filters(self) -> None:
         """Every filter back to any, the list redrawn once."""
+        with self._listing_once():
+            for control in self.controls.values():
+                if isinstance(control, QComboBox):
+                    control.setCurrentIndex(0)
+                elif isinstance(control, QCheckBox):
+                    control.setChecked(False)
+                elif isinstance(control, tuple):
+                    for spin in control:
+                        spin.setValue(spin.minimum())
+            self._chosen = blank(self.filters)
+            for each in self._chips:
+                self._light_chips(each)
+
+    def clear_search_and_filters(self) -> None:
+        """The search emptied and every filter back to any, the list
+        redrawn once: what Find does before it shows a row they hide."""
+        with self._listing_once():
+            self.search.clear()
+            self.clear_filters()
+
+    @contextmanager
+    def _listing_once(self) -> Iterator[None]:
+        """Hold back listing again while the search and the controls
+        change inside, then list once."""
         changed, self._changed = self._changed, lambda: None
-        for control in self.controls.values():
-            if isinstance(control, QComboBox):
-                control.setCurrentIndex(0)
-            elif isinstance(control, QCheckBox):
-                control.setChecked(False)
-            elif isinstance(control, tuple):
-                for spin in control:
-                    spin.setValue(spin.minimum())
-        self._chosen = blank(self.filters)
-        for each in self._chips:
-            self._light_chips(each)
-        self._changed = changed
+        try:
+            yield
+        finally:
+            self._changed = changed
         changed()
 
 
@@ -457,6 +474,11 @@ def page_list_bar(
     # After the filters, which tell the core of no words while it is empty.
     bar.search.setText(typed)
     return bar
+
+
+def _values(options: Sequence[Option]) -> list[str]:
+    """The values a facet's `options` choose, in order."""
+    return [option.value for option in options]
 
 
 def _level(spin: QSpinBox) -> int | None:

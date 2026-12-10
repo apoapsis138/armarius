@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from test_scene_play import _begun, _set
 
-from ars_magica_manager import commands, hermetic_works
+from ars_magica_manager import commands, filter_state, hermetic_works
 from ars_magica_manager.catalog_filters import KIND, Tick
 from ars_magica_manager.commands import Choose, Picked
 from ars_magica_manager.form_spec import list_entry
@@ -54,12 +54,12 @@ def test_everyone_is_offered_each_under_their_covenant() -> None:
     step = _step(saga, {"covenant": "c"})
     choices = step.choices()
     assert [c.value for c in choices] == ["aelfric", "gerd", "ulla"]
-    assert {c.value: commands.facet(c, COVENANT) for c in choices} == {
+    assert {c.value: filter_state.facet(c, COVENANT) for c in choices} == {
         "aelfric": "c",
         "gerd": "c",
         "ulla": "d",
     }
-    assert commands.facet_words(choices, COVENANT) == {
+    assert filter_state.facet_words(choices, COVENANT) == {
         "c": "Fengheld",
         "d": "Durenmar",
     }
@@ -95,7 +95,9 @@ def test_while_a_scene_plays_in_this_scene_is_offered_and_on() -> None:
     assert step.starts_on == {COVENANT: "c", IN_SCENE: True}
     tick = Tick(IN_SCENE)
     here = [
-        c.value for c in step.choices() if commands.passes(c, {IN_SCENE: True}, (tick,))
+        c.value
+        for c in step.choices()
+        if filter_state.passes(c, {IN_SCENE: True}, (tick,))
     ]
     assert here == ["gerd", "ulla"]
 

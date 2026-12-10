@@ -1853,6 +1853,11 @@ def table_view(
     return view
 
 
+#: The room an open drop-down list keeps beside its longest value, for its
+#: scroll bar and margins, so that value is read whole.
+LIST_ROOM = 24
+
+
 class WholeListCombo(QComboBox):
     """A drop-down whose open list is as wide as its longest value, however
     narrow the box: a value told apart from another of its name only at
@@ -1861,7 +1866,7 @@ class WholeListCombo(QComboBox):
 
     def showPopup(self) -> None:
         view = self.view()
-        view.setMinimumWidth(view.sizeHintForColumn(0) + 24)
+        view.setMinimumWidth(view.sizeHintForColumn(0) + LIST_ROOM)
         super().showPopup()
 
 

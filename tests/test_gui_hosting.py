@@ -34,13 +34,8 @@ from ars_magica_manager import (
     viewing,
     virtual_tabletop,
 )
-from ars_magica_manager.commands import (
-    Choice,
-    Choose,
-    Picked,
-    PickerKind,
-    PickerMemory,
-)
+from ars_magica_manager.commands import Choice, Choose, Picked, PickerKind
+from ars_magica_manager.filter_state import PickerMemory
 from ars_magica_manager.forms.remote_seats import SeatsDesk
 from ars_magica_manager.gui import pictures, sounds
 from ars_magica_manager.gui.forms import (

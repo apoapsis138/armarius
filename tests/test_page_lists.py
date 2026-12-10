@@ -5,6 +5,7 @@ file, keyed by page list, so they come back after a restart."""
 from __future__ import annotations
 
 import json
+from typing import get_type_hints
 
 import pytest
 from sagas import _sample_saga_with_covenant
@@ -16,13 +17,8 @@ from ars_magica_manager import page_lists as pls
 from ars_magica_manager import saga_content as sc
 from ars_magica_manager import settings, stores
 from ars_magica_manager import spells as spl
-from ars_magica_manager.commands import (
-    Choice,
-    blank,
-    facet_options,
-    filter_values,
-    search_prompt,
-)
+from ars_magica_manager.commands import Choice, search_prompt
+from ars_magica_manager.filter_state import blank, facet_options, filter_values
 from ars_magica_manager.forms import spell as spell_forms
 from ars_magica_manager.models import (
     Book,
@@ -54,6 +50,29 @@ def test_the_spell_lists_take_the_spells_catalogs_filters() -> None:
     assert {pls.SAGA_CONTENT_SPELLS.key, pls.CHARACTER_SPELLS.key} <= set(
         pls.PAGE_LISTS
     )
+
+
+def test_the_saved_filters_types_name_every_page_list_and_filter() -> None:
+    # The settings file's page_filters: one entry per page list, holding
+    # what each of its filters keeps (a facet's value, a level range's
+    # [from, to], a tick's True) and its view choices, by name.
+    entries = get_type_hints(pls.PageFilters)
+    assert set(entries) == set(pls.PAGE_LISTS)
+    assert set(entries.values()) == {pls.SavedFilters}
+    kept = get_type_hints(pls.SavedFilters)
+    by_kind = {cf.Facet: str, cf.LevelRange: list[int | None], cf.Tick: bool}
+    wrong = sorted(
+        f"{page.key}: {each.name}"
+        for page in pls.PAGE_LISTS.values()
+        for each in page.filters
+        if kept.get(each.name) != by_kind[type(each)]
+    ) + sorted(
+        f"{page.key}: {name}"
+        for page in pls.PAGE_LISTS.values()
+        for name in page.views
+        if kept.get(name) is not str
+    )
+    assert not wrong, wrong
 
 
 def test_lab_texts_declare_their_own_filters() -> None:
@@ -316,7 +335,7 @@ def _holder_words(saga: Saga) -> dict[str, str]:
     entries = pls.store_entries(saga, stores.STORES[stores.ARMARIUM])
     holders = pls.STORE_LISTS[stores.ARMARIUM].filters[0]
     assert isinstance(holders, cf.Facet)
-    return {value: words for words, value in facet_options(holders, entries)}
+    return {o.value: o.words for o in facet_options(holders, entries)}
 
 
 def test_same_named_holders_are_numbered_in_saga_order_whatever_the_items() -> None:
@@ -498,8 +517,8 @@ def test_a_saga_spell_is_found_by_choosing_its_saga_source_as_book() -> None:
     book = next(f for f in page.filters if f.name == cf.BOOK)
     assert isinstance(book, cf.Facet)
     assert facet_options(book, entries) == [
-        ("Rhine House Rules", "Rhine House Rules"),
-        ("Saga", "Saga"),
+        cf.Option(words="Rhine House Rules", value="Rhine House Rules"),
+        cf.Option(words="Saga", value="Saga"),
     ]
     chosen = blank(page.filters) | {cf.BOOK: "Rhine House Rules"}
     assert [e.label for e in pls.matching(page, entries, "", chosen)] == [

@@ -622,8 +622,7 @@ def _offer_spell_rows(
             return None
         row = row_of(index)
         if row is None:
-            bar.search.clear()
-            bar.clear_filters()
+            bar.clear_search_and_filters()
             row = row_of(index)
         if row is None:
             return None

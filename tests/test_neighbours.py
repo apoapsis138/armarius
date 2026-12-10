@@ -27,15 +27,8 @@ from ars_magica_manager.catalog_filters import (
     NOTHING_MATCHES_UNFILTERED,
     Facet,
 )
-from ars_magica_manager.commands import (
-    Choose,
-    Confirm,
-    Form,
-    Refuse,
-    blank,
-    facet_options,
-    filter_values,
-)
+from ars_magica_manager.commands import Choose, Confirm, Form, Refuse
+from ars_magica_manager.filter_state import blank, facet_options, filter_values
 from ars_magica_manager.forms import neighbour as neighbour_forms
 from ars_magica_manager.markup import EmptyNote
 from ars_magica_manager.models import Attitude, Neighbour, Reason, Saga
