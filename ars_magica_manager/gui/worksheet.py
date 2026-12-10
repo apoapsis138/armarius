@@ -19,9 +19,16 @@ import html
 from collections.abc import Callable
 from functools import partial
 
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QModelIndex, QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPaintEvent, QPixmap
-from PySide6.QtWidgets import QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QTableView,
+    QVBoxLayout,
+    QWidget,
+)
 
 from .. import page_summary, seat
 from .. import step_abilities as sa
@@ -162,8 +169,13 @@ class WorksheetPage(QWidget):
             else section(step.title, p, *shown, buttons=own)
         ]
         if step.key == "virtues_flaws" and isinstance(record, Character):
+            # One row chosen across both tables: choosing a Virtue takes the
+            # choice from the Flaws, so Edit never acts on a row the
+            # inspector isn't showing.
+            chosen: list[tuple[Chooser, QTableView]] = []
             parts.extend(
-                self._virtue_flaw_table(record, side) for side in ("Virtue", "Flaw")
+                self._virtue_flaw_table(record, side, chosen)
+                for side in ("Virtue", "Flaw")
             )
         if feedback.shows_ledger(record, step.key) and not (
             # The Arts grid shows the Arts the ledger would.
@@ -188,8 +200,16 @@ class WorksheetPage(QWidget):
         parts.append(section("Creation Checks", p, book_text(ws.check_lines(found), p)))
         return scrolling_page(p, *parts)
 
-    def _virtue_flaw_table(self, character: Character, side: str) -> QWidget:
-        """One side of the worksheet, with its own chooser and row removals."""
+    def _virtue_flaw_table(
+        self,
+        character: Character,
+        side: str,
+        tables: list[tuple[Chooser, QTableView]],
+    ) -> QWidget:
+        """One side of the worksheet, with its own chooser, Edit for the row
+        chosen (or double-clicked) where it names something to change, and
+        row removals. Choosing a row clears the choice in the other
+        `tables` (each side adds itself)."""
         saga, p = self.saga, self.p
         rows = ws.virtue_flaw_rows(saga, character, side)
         title = f"{side}s"
@@ -197,10 +217,28 @@ class WorksheetPage(QWidget):
         columns = ["Name", "Tier", "Type", "Points"]
         if editable:
             columns.append("")
+        chooser = Chooser()
 
         def inspect(index: int) -> None:
+            for other, view in tables:
+                if other is not chooser:
+                    view.setCurrentIndex(QModelIndex())
+                    other.choose(None)
+            chooser.choose(index)
             row = rows[index]
             self.codex.inspect(plain(row.label), title, row.details)
+
+        def can_edit(index: int) -> bool:
+            return rows[index].edit is not None
+
+        def edit(index: int) -> Command:
+            start = rows[index].edit
+            assert start is not None
+            return start()
+
+        def open_row(index: int) -> None:
+            if editable and can_edit(index):
+                self.run(edit(index))
 
         table = table_view(
             Table(
@@ -210,8 +248,10 @@ class WorksheetPage(QWidget):
             ),
             p,
             inspect,
+            open_row,
         )
         table.setAccessibleName(title)
+        tables.append((chooser, table))
         for column, width in enumerate((64, 128, 66), 1):
             table.setColumnWidth(column, width)
         buttons: list[QPushButton] = []
@@ -222,6 +262,15 @@ class WorksheetPage(QWidget):
                     p,
                     lambda: self.run(ws.batch_virtues_flaws(saga, character, side)),
                     "add",
+                )
+            )
+            buttons.extend(
+                verb_buttons(
+                    SectionOps(rows=lambda: [plain(row.label) for row in rows]),
+                    chooser,
+                    self.run,
+                    p,
+                    more=[("Edit…", "edit", edit, can_edit)],
                 )
             )
             for index, row in enumerate(rows):

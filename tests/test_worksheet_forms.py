@@ -120,6 +120,36 @@ def test_batch_virtues_preview_matches_worksheet_after_one_add():
         assert plain(worksheet.check_lines([warning])) in preview
 
 
+def test_a_virtue_or_flaw_row_edits_what_it_names_and_only_then():
+    character = _companion("vf_tough", "vf_educated", "vf_ambitious")
+    character.virtues_flaws[1].params = {"school": "cathedral school"}
+    character.virtues_flaws[2].params = {"detail": "a bishopric"}
+    saga = _saga(character)
+    virtues = worksheet.virtue_flaw_rows(saga, character, "Virtue")
+    assert virtues[0].edit is None
+    edit = virtues[1].edit
+    assert edit is not None
+    _save(edit(), {"school": "Monastic School"})
+    assert character.virtues_flaws[1].params == {"school": "monastic school"}
+    flaws = worksheet.virtue_flaw_rows(saga, character, "Flaw")
+    edit = flaws[0].edit
+    assert edit is not None
+    _save(edit(), {"detail": "a seat on the council"})
+    assert character.virtues_flaws[2].params == {"detail": "a seat on the council"}
+
+
+def test_a_free_house_virtue_row_offers_no_edit():
+    """Changing what it names could stop it being the House's free Virtue,
+    and it would start to cost a point unasked."""
+    magus = _magus("house_flambeau")
+    magus.virtues_flaws = [
+        VirtueFlawInstance("vf_puissant_art", {"art": "ignem"}),
+        VirtueFlawInstance("vf_affinity_with_art", {"art": "creo"}),
+    ]
+    rows = worksheet.virtue_flaw_rows(_saga(magus), magus, "Virtue")
+    assert [row.edit is None for row in rows] == [True, False]
+
+
 # -- spending a step's xp --
 
 
