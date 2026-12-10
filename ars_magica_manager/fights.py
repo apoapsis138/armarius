@@ -1539,9 +1539,10 @@ def _locate_lines(who: rules.Unit, target: rules.Unit) -> list[str]:
     ]
 
 
-#: The turn's Advanced rows (turn_fields): with the form's Advanced toggle
-#: off they count as the form opens them.
-ADVANCED_KEYS = frozenset(
+#: The keys of turn_fields' Advanced rows (a test holds them to the
+#: flags): with the form's Advanced toggle off they count as the form
+#: opens them.
+TURN_ADVANCED_KEYS = frozenset(
     {
         "requisite_technique",
         "requisite_form",
@@ -1560,7 +1561,7 @@ def blow_of(values: dict[str, Any]) -> rules.Blow:
     toggle off, its Advanced rows are left out, as the form opens them;
     values with no toggle among them (a seat's turn) count as given."""
     if values.get(ADVANCED) is False:
-        values = {k: v for k, v in values.items() if k not in ADVANCED_KEYS}
+        values = {k: v for k, v in values.items() if k not in TURN_ADVANCED_KEYS}
     damage = values.get("spell_damage")
     return rules.Blow(
         values.get("action") or rules.ATTACK,
@@ -1873,6 +1874,8 @@ def next_blow(
         live=lambda v: blow_live(saga, fight, v),
         save_label="Strike",
         help_id="fights",
+        # Kept apart from the action card's and the other fight forms'.
+        advanced_id="next blow",
         inspector="The Blow to Come",
     )
 

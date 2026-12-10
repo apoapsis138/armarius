@@ -64,6 +64,10 @@ def test_quick_holds_a_usual_turn_and_advanced_the_rest() -> None:
     assert [f.key for f in _turn_fields() if f.advanced] == ADVANCED_ONLY
 
 
+def test_the_blow_leaves_out_exactly_the_advanced_rows() -> None:
+    assert fights.TURN_ADVANCED_KEYS == {f.key for f in _turn_fields() if f.advanced}
+
+
 def test_the_action_card_has_the_same_advanced_rows() -> None:
     form = action_card.action_form(_card_turn(), lambda _call: None)
     assert [f.key for f in form.fields() if f.advanced] == ADVANCED_ONLY
