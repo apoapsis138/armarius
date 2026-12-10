@@ -773,6 +773,12 @@ Anything the desktop opens over the main window (a form, list, question,
 notice or viewer), wearing the app's title bar.
 _Avoid_: Pop-up, dialog
 
+**Quick and Advanced**:
+How a long form used at the table is shown. Quick holds only the rows a
+usual use needs; Advanced, a pill at the form's top right, adds the rest,
+which count only while shown. This computer keeps each form's last choice.
+_Avoid_: mode, simple, expanded
+
 **Settings window**:
 The window the settings gear opens, holding the theme and the app's other
 settings.

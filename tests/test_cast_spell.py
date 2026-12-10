@@ -147,6 +147,62 @@ def test_the_aura_starts_on_the_playing_scene_s(monkeypatch: Any):
     assert fields["aura_realm"].value == "Faerie"
 
 
+#: Cast a Spell's Advanced rows: the rest is Quick.
+ADVANCED_ONLY = ["aimed", "arcane", "aura", "aura_realm"]
+
+
+def test_quick_holds_who_casts_what_at_whom_and_advanced_the_rest():
+    saga, magus, _grog = _saga()
+    fields = cast_spell.fields(saga, magus)
+    assert [f.key for f in fields if f.advanced] == ADVANCED_ONLY
+
+
+def test_cast_calmly_comes_last_with_a_short_help_line():
+    saga, magus, _grog = _saga()
+    fields = cast_spell.fields(saga, magus)
+    assert fields[-1].key == "calm"
+    assert fields[-1].hint == "No pressure: a simple die and no botch (DE p. 213)."
+
+
+def test_hidden_advanced_rows_don_t_change_the_cast():
+    saga, magus, _grog = _saga()
+    quick = _values(saga, magus, target="g", advanced=False)
+    changed = quick | {
+        "aimed": True,
+        "arcane": next(iter(cast_spell.penetration.ARCANE_CONNECTIONS)),
+        "aura": 9,
+        "aura_realm": "Infernal",
+    }
+    assert cast_spell.live(saga, changed) == cast_spell.live(saga, quick)
+    said = " ".join(cast_spell.cast(saga, changed | {"target": ""}, _Dice(4)))
+    assert "Casting Score 23 + stress die 4 = Casting Total 27" in said
+
+
+def test_quick_casts_in_the_caster_s_aura_when_the_form_leaves_it_out():
+    saga, magus, _grog = _saga()
+    finished = {
+        k: v
+        for k, v in _values(saga, magus, advanced=False).items()
+        if k not in ADVANCED_ONLY
+    }
+    said = " ".join(cast_spell.cast(saga, finished, _Dice(4)))
+    # Creo 10 + Ignem 8 + Stamina 2 + the covenant's aura 3.
+    assert "Casting Score 23 + stress die 4 = Casting Total 27" in said
+
+
+def test_values_with_no_advanced_toggle_cast_in_the_caster_s_aura():
+    saga, magus, _grog = _saga()
+    # As form_spec.result gives them for a form drawn without the toggle.
+    finished = {k: v for k, v in _values(saga, magus).items() if k not in ADVANCED_ONLY}
+    assert "Casting Score 23 + stress die" in cast_spell.live(saga, finished)
+
+
+def test_advanced_rows_count_once_shown():
+    saga, magus, _grog = _saga()
+    line = cast_spell.live(saga, _values(saga, magus, advanced=True, aura=5))
+    assert "Casting Score 25 + stress die" in line
+
+
 def test_only_characters_with_arts_cast():
     saga, magus, _grog = _saga()
     assert cast_spell.casters(saga, magus) == [magus]

@@ -947,6 +947,14 @@ pane](help:chronicle-pane)). See [Table rolls](help:table-rolls).
 spell now, at the table or between Sessions, outside a fight. A spell cast in
 a fight is cast from [Next Blow](help:fights) or its action card instead.
 
+The form opens **Quick**, asking only who casts what at whom: every row
+below but four. **Advanced**, the pill at its top right, adds those four,
+**Aimed**, **Arcane Connection**, **Aura** and **Aura realm**; click it
+again to put them away.
+This computer remembers which you used last. While Advanced is off, those
+rows don't count: the spell isn't aimed, has no Arcane Connection, and is
+cast in the aura it would start on, the playing Scene's or the caster's.
+
 Choose the **Caster** and how to **Cast**: **Formulaic** casts one of their Known
 Spells, starting on the one chosen there if it isn't a Ritual (Rituals
 are cast with [Cast a Ritual](help:cast-ritual)), and
@@ -965,7 +973,7 @@ rolls a stress die, with no botch dice when calm, even in a foreign aura
 (DE pp. 213, 225). A fatiguing spontaneous spell always rolls a stress
 die (DE p. 214). The **Aura** and its realm are those of the Scene
 playing, where the caster is in one, or else their covenant's, and can be
-changed.
+changed in Advanced.
 At a Session the caster is the character the form was opened on, since the
 roll is theirs in the Chronicle.
 

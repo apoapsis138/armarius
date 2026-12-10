@@ -29,6 +29,7 @@ from .. import (
     arts,
     cast_posts,
     chronicle,
+    form_spec,
     scene_aura,
     seasons,
     seat,
@@ -236,16 +237,6 @@ def fields(
             show_if=_spontaneous,
         ),
         *_focus_fields(who),
-        DialogField(
-            "calm",
-            "Cast calmly",
-            "check",
-            False,
-            hint="Tick when the magus is under no pressure: a simple die, no "
-            "botch. A mastered spell still rolls a stress die, with no botch "
-            "dice when calm (DE pp. 213, 225).",
-            show_if=lambda values: not _spontaneous(values),
-        ),
         *spell_target.fields(saga, start=spell_target.start(caster, first)),
         DialogField(
             "aimed",
@@ -255,6 +246,7 @@ def fields(
             hint="An indirect spell, aimed with Perception + Finesse against "
             "Defence and not stopped by Magic Resistance (DE p. 223). A spell "
             "Houses of Hermes: Societates calls indirect is aimed without it.",
+            advanced=True,
         ),
         DialogField(
             "arcane",
@@ -267,6 +259,7 @@ def fields(
             ],
             hint="An Arcane Connection to the target and how long it lasts: "
             "it multiplies the Penetration bonus (DE p. 219).",
+            advanced=True,
         ),
         DialogField(
             "aura",
@@ -274,6 +267,7 @@ def fields(
             "int",
             aura,
             hint="The playing Scene's, or where the caster is, to start.",
+            advanced=True,
         ),
         DialogField(
             "aura_realm",
@@ -281,12 +275,22 @@ def fields(
             "select",
             realm,
             options=[(r, r) for r in realms.aura_realms(saga, realm)],
+            advanced=True,
+        ),
+        DialogField(
+            "calm",
+            "Cast calmly",
+            "check",
+            False,
+            hint="No pressure: a simple die and no botch (DE p. 213).",
+            show_if=lambda values: not _spontaneous(values),
         ),
     ]
 
 
 def problem(saga: Saga, values: dict[str, Any]) -> str | None:
     """Why the form's values can't be cast, or None."""
+    values = _quick(saga, values)
     magus = saga.character(values.get("caster"))
     if magus is None:
         return "Choose who casts the spell."
@@ -313,6 +317,31 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
     )
 
 
+def _quick(saga: Saga, values: dict[str, Any]) -> dict[str, Any]:
+    """The form's values as they are cast: an Advanced row hidden (the
+    form's Advanced toggle off) or left out of the values counts as the
+    form opens it: not aimed, with no Arcane Connection, in the caster's
+    aura now (scene_aura). Rows given with Advanced on, or with no toggle
+    among the values, are cast as given. Safe to apply twice."""
+    hidden = values.get(form_spec.ADVANCED) is False
+    taken = [
+        k
+        for k in ("aimed", "arcane", "aura", "aura_realm")
+        if hidden or k not in values
+    ]
+    if not taken:
+        return values
+    magus = saga.character(values.get("caster"))
+    aura, realm = scene_aura.aura_now(saga, magus) if magus else (0, realms.HERMETIC)
+    quick = {
+        "aimed": False,
+        "arcane": NO_CONNECTION,
+        "aura": aura,
+        "aura_realm": realm,
+    }
+    return values | {k: quick[k] for k in taken}
+
+
 def _aura(values: dict[str, Any]) -> tuple[int, str]:
     """The aura the form's values cast in: its score and realm."""
     return values.get("aura") or 0, values.get("aura_realm") or realms.HERMETIC
@@ -324,6 +353,7 @@ def _target(saga: Saga, values: dict[str, Any], form: str) -> rules.Target | Non
 
 def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
     """The casting the form's values describe (problem() is None)."""
+    values = _quick(saga, values)
     magus = saga.character(values.get("caster"))
     assert magus is not None
     aura, realm = _aura(values)
@@ -407,6 +437,7 @@ def cast(
     target's are only said. A botch's Warping is added; Twilight it risks
     is asked next (a Then, the casting's notes kept with it), and any
     other answer to it rolls from the same dice."""
+    values = _quick(saga, values)
     magus = entering.found(saga.character(values.get("caster")))
     rng = rng or table_rolls.dice()
     done = _roll(saga, values, rng)
