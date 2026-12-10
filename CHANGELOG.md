@@ -141,6 +141,110 @@ change in it.
 
 <!-- towncrier release notes start -->
 
+## 5.2.0 — 2026-12-10
+
+### Pagina
+
+- **A row that names someone opens them.** A sketch covenant's Magi, a Tribunal's covenants and Magi of Note, a covenant's Covenfolk, Guests, Seasons and Invited, a region's members, citizens and masters, a Tribunal book's lists and every Links table now have Open, and a double-click opens the row too. A sketch covenant's Magi sit above In the Saga.
+- **The Troupe from every page.** Every page's chapters end in a row for The Troupe, above the Advance Season card. It opens The Troupe as a jump, and Esc comes back, so another person is two clicks away. Pin The Troupe, under Pages in Settings, turns the row off.
+
+### Computus
+
+- **Attuned items show where their capacity comes from.** A Verditius attuned item's Capacity line now names its maker's highest Technique + Form + Philosophiae and Craft, not its material and size, which don't limit it. With no maker in the saga, it asks you to choose one or type a capacity.
+- **A botched casting totals 0.** A spell botched at the table gave no total and cost no Fatigue. Its total is now 0, read against the level for whether it is cast and the Fatigue it costs, and it says "Botched: the storyguide decides what the spell does" (DE pp. 213, 227). A botched Ritual says the same.
+- **Cast a Spell can be cast calmly.** A Formulaic spell cast at the table always rolled a stress die. Tick **Cast calmly** and it rolls a simple die, which can't botch; a mastered spell still rolls a stress die, with no botch dice when calm (DE pp. 213, 225). The roll's line names the die it took.
+- **Casting, Penetration and Certamen totals now count Conditions.** A Condition on an Art, on Penetration or on Certamen counts on its own named line, and its botch dice count too. Curse of the Unruly Tongue, Befuddled Speaker and Face of Molded Clay now hinder only spells cast with words, and Hornet Fire and Despair of the Quivering Manacles reach Certamen.
+- **Lab, study, recovery, aging and Warping totals now count Conditions.** A Condition on an Art or Magic Theory counts on the Lab Total on its own named line. Blessing of Mercury now adds +3 to Lab Totals, and a Condition's Recovery Modifier counts on each roll whose interval it lasts through.
+- **Digestion counts the specialty.** A Philosophic Alchemy digestion now offers the Magic Theory tick when the specialty is Creo or Vim, and adds 1 to each season's Lab Total.
+- **Spontaneous spells within the Magical Focus.** When the caster has a Magical Focus, a Spontaneous spell has a Within my Focus tick in Cast a Spell, on Next Blow and a player's action card, and in Cast in a Lacuna and Dream Working. Ticked, the lowest Art counts again in the Casting Score, divided with the rest (DE p. 94).
+- **Printed Focus spells carry a † mark.** On the play sheet, in the Grimoire and in the Markdown export, a spell ticked as within the Magical Focus shows a † beside its Casting Total, with a footnote naming the rule (DE p. 94). A halved Focus spell shows both marks, ½†.
+- **A House's Lore needs count the plain score.** Puissant's +2 no longer meets the Lore that House Bjornaer's Inner Heartbeast or Merinita's and Verditius's Inner Mysteries need, nor Verditius's advised Lore 5 before a Major one. It still counts in the Initiation Total and a Clan Mystagogue's Presence + Lore (DE p. 105).
+- **Tied Initiatives are re-rolled.** Fighters who tie on Initiative now re-roll among themselves until the tie breaks, as the book says, instead of being ordered by a hidden roll. Each re-roll shows in the fight's chronicle, and when you enter your own dice the app asks for each one. A botched Initiative now counts 0, not the fighter's Init.
+- **A Longevity Ritual takes mixed vis.** Creo, Corpus and Vim can pay for one ritual together, planned or performed again: **Vis** pays the rest and **Also paid in** lists the other Arts (DE p. 261). A new saga setting, **Substitute vis for Longevity Rituals**, lets any Art pay, and the season's record names the substitutes.
+- **A manor short of land says so.** The manor's panel now warns when its peasant families' holdings come to more than its villein and rented land.
+- **Puissant in Limits.** A new saga setting says whether a Puissant Ability or Art counts in the limits its score sets, from students and agents to the lab's Magic Theory and Leadership caps: Shape and Material, Names of Power, elixirs, talisman components and assistants. As ruled, the default, it counts everywhere except the vis a magus handles, in rituals and lab seasons alike.
+
+### Book of Hours
+
+- **Advance Time says what it will do.** Before a season is played, Advance Time lists everyone it moves by name: who to look at first, who is planned, and the storyguide's characters given the default, each with Show. Through plays several seasons with one go. Afterwards the page you were on stays, and a notice offers See the season.
+- **Aging Points wait in Needs You.** A character with Aging Points still to place has a row on the Seasons page's Needs You, saying how many and why: aging rolls, disease Crises survived or surgical interventions. Its Open opens Place Aging Points for that character, and the row goes once they're placed.
+- **Lab seasons roll their botch dice.** A lab or enchanting season could botch on a 0 without rolling botch dice. Every die a lab, enchanting or experimenting season needs is now rolled, or entered, when the season is played: a 0 rolls its botch dice and counts as 0 when none shows a 0. Simple dice only never botches.
+- **Plan Season's title follows its Season.** Choosing another season in the Plan Season form's **Season** field now changes the form's title to name it, as the plan is for that season.
+
+### Gauntlet
+
+- **Abilities typed in one table on the Creation Worksheet's xp steps.** Early Childhood, Later Life, Apprenticeship and the years past Gauntlet list a character's Abilities with the xp each earlier step gave them and a box for this step's. Type the figures and Specialties, watch the scores, bars and points left change, then Save keeps them all at once.
+- **Fixes to the Creation Worksheet.** A changing Art Score too wide for its column shows the new Score alone, in bold, instead of "11 …". The Native Language takes a Specialty on Early Childhood, as every other xp row does, and keeps it when renamed. The Abilities table's stage columns are headed short, with the whole name on hover, so the Specialty box shows whole at 1366 x 768.
+- **The Arts as a grid on the Creation Worksheet's xp steps.** Apprenticeship and the years past Gauntlet show the fifteen Arts in three groups, each with a box for this step's xp and the Score it gives; the years past Gauntlet add what each Art had Before. One Save keeps the Arts with the Abilities.
+- **A template priest is ordained.** A new character made from The Priest template, or any template with the Priest Social Status, now holds the grade of Priest in the Holy Orders, instead of showing as a layman. Older characters keep the grade they have.
+- **Spells on the worksheet.** Add and remove spells alongside Arts and Abilities on Apprenticeship and Years past Gauntlet. The picker opens on spells within the magus’s creation Lab Total. Points update before Save, including the shared (Gild) Trained pool when chosen.
+- **The Creation Worksheet tells broken from not done yet.** A rule with nothing entered reads "not done yet" (○), not broken (✘); Next step goes to broken rules first. Concept advises the House's free Virtue and names the one chosen. Move to In Play lists Against the rules apart from Not yet done (fine), naming Abilities without a specialty.
+- **Worksheet Virtues and Flaws can be edited in place.** The Virtues and Flaws tables on the Creation Worksheet now have **Edit…** beside **Add Virtues…** and **Add Flaws…**, and double-clicking a row does the same. It changes what an entry names, such as Educated's school, without leaving for the character's sheet. The House's free Virtue keeps what it names.
+- **Add several Virtues and Flaws together.** The Creation Worksheet gives Virtues and Flaws their own tables. Tick several in either chooser to see the running points and creation checks, then add them all at once.
+
+### Glossa
+
+- **The walkthrough guides by candlelight.** Every guide and the master tome now come in a Scriptorum Dark edition too, for reading on a phone or tablet. On the website each guide's PDF and cover follow the site's light or dark look, with the other edition linked beside it.
+- **The Hidden Arts counts Leandro's specialty.** Guide 7 now ticks Magic Theory (Creo) on Philosophic Alchemy, so the digestion reads Lab Total 27, as in *A Year at Rabenstein*, and its screenshot shows the tick.
+
+### Fundamenta
+
+- **Filter and group the Bestiary.** The Compendium's Bestiary now has the filter bar: search a creature's name, kind or source, or pick a Realm, Form or Region. Its cards sit under the book's realm headings, each with its count, or in one grid with Group by None. The filters and Group by stay as you left them.
+- **Build a Ship charges her cost.** A new ship now goes onto the Treasury's The Year's Purchases in the season she is built, at the book's price for her type or the pounds you type. Enter 0 for a ship salvaged or given.
+- **A damaged saga file or a seat's change is refused by the field at fault.** Words where a number belongs, or a number where words belong, are named instead of stopping the open. A season's Characteristic that isn't one of the eight is cleared on opening. Old saves with negative Decrepitude, Aging Points or Warping open at zero.
+- **Filter the Diaries.** A character's, a laboratory's and the covenant's Diary now share one filter bar: search the entries, pick an Activity or Category, a Season, or narrow to a span of years. Their buttons act on the entry clicked, and the filters stay as you left them.
+- **Fixed a freeze on huge experience totals.** A saga file, pack or seat change holding an enormous Art, Ability or Warping total no longer freezes the app or the host. Scores are now worked out at once, the same as before for every normal total.
+- **Fixed saves in a shared saga.** Saving could overwrite another copy's changes if the saga file was briefly unreadable or the other copy took too long to save. Armarius now tells you when the save failed so you can try again.
+- **Search long lists in forms.** Fields with more than 15 choices open a searchable picker. Find a spell's target by name or look up a laboratory Feature without scrolling through the whole list.
+- **Build a Ship asks for a captain and home port.** Build a Ship now asks for her captain and home port, as Add a Ship does. On both forms the home port is one of the saga's Places. A port typed in an older save becomes the Place it names, when only one Place has that name.
+- **Steadier filters on page lists.** A list hidden only by your search now says "Nothing matches." instead of asking you to clear filters. In the Armarium and Custodia, holders of one name keep their numbers when items move, and a number never repeats another holder's name. A filter saved before records kept ids is updated, so renaming keeps it.
+- **Tidier filter code.** The filters behind every picker and page list were reorganised with no change to what they do. Find on a character's Spells, the Armarium or Custodia now redraws the list once, not twice, when it clears a search to show the row you asked for.
+
+### Sodales
+
+- **A seat's change the host couldn't save is refused, not dropped.** When the saga was busy in another copy, the disk refused, or the change was too big, the seat's connection dropped unlogged. Now the seat is told it wasn't saved, stays connected, and the refusal is logged. The host also copes better with a flood of connections.
+- **A written Handout's picture says why it can't be drawn.** Its Preview and PDF tell the Handout's author why (missing, too large, damaged or unsupported) and what to do; a player's copy says only that the picture can't be shown, in a box where it would stand.
+- **Next Blow says whose blow it is.** Its title names the fighter acting, as in "Next Blow: Murion", and a new fight's Initiative is rolled before the form opens. A creature's or typed foe's turn asks no Action or Against: one line says whom it strikes, the turn Next Round would play.
+- **A portrait that won't load says why.** Choosing a picture the app can't draw is refused before it replaces the old portrait or goes to the host. A chosen portrait that later can't be drawn shows a ✘ on its frame, and the Inspector says so; whoever may change the portrait is also told why and how to choose another.
+- **A quicker Cast a Spell.** The form opens Quick, with the caster, the spell and its target, and Cast calmly below them with a one-line hint. The Advanced pill adds Aimed, Arcane Connection, Aura and Aura realm, and is remembered; while it is off the spell is cast unaimed, with no Arcane Connection, in the aura it starts on.
+- **A quicker Next Blow and action card.** Both open Quick, with the action, the foe, the spell or device and its Damage. The Advanced pill adds the casting requisites, Indirect and its Size steps, the Arcane Connection and Standing off, and each form remembers its own choice; while it is off those rows don't count.
+- **A quicker Take Harm.** An injury opens Quick, with its kind, the Heat and Corrosion and Impact tables and the damage bonus. The Advanced pill adds What it comes from, How much it covers and Armour protects, and is remembered; while it is off the harm comes from what the table names, covers a hand or foot, and armour protects.
+- **Fixed saves from Remote seats.** A player's save could undo the storyguide's edits made on the desktop at the same time. Both edits now survive when they change different parts of the saga.
+- **Show a shared picture by name.** Maps and portraits that share a picture each appear by name in the Show picker. The Handout keeps the map or character you chose.
+- **A shown picture says why it won't open.** The picture window explains when the picture is missing, too large, damaged or unsupported.
+
+### Illuminatio
+
+- **Picker fields look like dropdowns.** A dotted line and bookmark show where to choose a value in a form. Optional picker fields have a Clear button beside them.
+- **Pickers keep their text off the scroll bar.** In every picker, such as Choose tradition, a row's text now ends a little short of the list's scroll bar, and the description beside the list starts a little past it.
+- **A long pop-up title shows whole.** A pop-up whose title runs onto two lines, such as Hide the Secret Again on a screen scaled to 150%, now grows to hold both lines, where the second used to be cut off.
+
+### Orbis
+
+- **The World Turns counts one change in good English.** With a single line ticked, the line under The World Turns (and The World This Season) read "1 change go into the saga's record … to undo them". It now reads "1 change goes … to undo it"; none or several still read "go … them".
+
+### Concilium
+
+- **War's End waits for the war.** A Wizard's War can no longer be closed before it has been fought: peace waits for the declaration, a slaying for the war to begin, and the month of war running out for its last full moon. A choice made too early says when it can be saved.
+
+### Hedge Magic
+
+- **Leaving a tradition takes back what it gave.** Leaving one, by unticking it under Traditions or choosing (no tradition) or another tradition on the worksheet, first lists the Virtues and Flaws it gave, all ticked. Untick any to keep; Leave takes the rest off and says what went. Cancel changes nothing.
+- **Tradition eligibility fixed.** The worksheet and sheet show traditions the character can join. Existing memberships can still be unticked on the sheet. House Criamon membership adds The Enigma, and its Path Virtues are gained through Initiation.
+- **Choose tradition shows what joining adds, and joining adds only what the book requires.** The picker lists the Virtues joining will add and any the book only suggests, which are never added. The Bouda, Children of Olympos, Debterah, and Imhergi and Ngagef now add only what their books require.
+
+### Mappa Mundi
+
+- **The Atlas says why a map picture won't load.** A missing, damaged, unsupported or oversized picture leaves the pins on a placeholder with an explanation. New Map and Edit Map leave the map as it was if the chosen picture can't be drawn. For an oversized picture, they give its dimensions and a size limit for a smaller copy.
+
+### Castellum
+
+- **The threat models match the app again.** The security write-ups for Remote seats and a headless host now cover the storyguide joining their own headless host as a seat, Scenes and Undo Last Season from a seat, the backup taken before an upgrade, and tidying pictures, and name one gap: undoing a season from a seat with several storyguides.
+
+### Folia
+
+- **Panels on dark paper.** A sheet printed on a dark theme's paper washes its ruled panels like the app's own cards, instead of in a pale cream that greyed the page.
+
 ## 5.1.0 — 2026-12-06
 
 ### Pagina

@@ -1,1 +1,0 @@
-**Room for the Specialty on the worksheet's Abilities table.** The stage columns are headed short ("Child.", "Later", "Appr.", "Gauntlet"), with the stage's whole name on hover, so a magus's Years past Gauntlet fits a 1366 x 768 window and the Specialty box shows whole.

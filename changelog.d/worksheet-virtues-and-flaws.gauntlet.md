@@ -1,1 +1,0 @@
-**Add several Virtues and Flaws together.** The Creation Worksheet gives Virtues and Flaws their own tables. Tick several in either chooser to see the running points and creation checks, then add them all at once.

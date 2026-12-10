@@ -1,1 +1,0 @@
-**Leaving a tradition takes back what it gave.** Leaving one, by unticking it under Traditions or choosing (no tradition) or another tradition on the worksheet, first lists the Virtues and Flaws it gave, all ticked. Untick any to keep; Leave takes the rest off and says what went. Cancel changes nothing.

@@ -1,1 +1,0 @@
-**Build a Ship charges her cost.** A new ship now goes onto the Treasury's The Year's Purchases in the season she is built, at the book's price for her type or the pounds you type. Enter 0 for a ship salvaged or given.

@@ -1,1 +1,0 @@
-**Fixed a freeze on huge experience totals.** A saga file, pack or seat change holding an enormous Art, Ability or Warping total no longer freezes the app or the host. Scores are now worked out at once, the same as before for every normal total.

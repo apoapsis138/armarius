@@ -1,1 +1,0 @@
-**Filter and group the Bestiary.** The Compendium's Bestiary now has the filter bar: search a creature's name, kind or source, or pick a Realm, Form or Region. Its cards sit under the book's realm headings, each with its count, or in one grid with Group by None. The filters and Group by stay as you left them.

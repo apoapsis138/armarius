@@ -1,1 +1,0 @@
-**A quicker Cast a Spell.** The form opens Quick, with the caster, the spell and its target, and Cast calmly below them with a one-line hint. The Advanced pill adds Aimed, Arcane Connection, Aura and Aura realm, and is remembered; while it is off the spell is cast unaimed, with no Arcane Connection, in the aura it starts on.

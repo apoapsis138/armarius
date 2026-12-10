@@ -1,1 +1,0 @@
-**The Troupe from every page.** Every page's chapters end in a row for The Troupe, above the Advance Season card. It opens The Troupe as a jump, and Esc comes back, so another person is two clicks away. Pin The Troupe, under Pages in Settings, turns the row off.

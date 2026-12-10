@@ -1,1 +1,0 @@
-**Next Blow says whose blow it is.** Its title names the fighter acting, as in "Next Blow: Murion", and a new fight's Initiative is rolled before the form opens. A creature's or typed foe's turn asks no Action or Against: one line says whom it strikes, the turn Next Round would play.

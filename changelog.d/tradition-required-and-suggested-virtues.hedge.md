@@ -1,1 +1,0 @@
-**Choose tradition shows what joining adds, and joining adds only what the book requires.** The picker lists the Virtues joining will add and any the book only suggests, which are never added. The Bouda, Children of Olympos, Debterah, and Imhergi and Ngagef now add only what their books require.

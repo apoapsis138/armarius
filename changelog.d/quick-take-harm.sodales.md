@@ -1,1 +1,0 @@
-**A quicker Take Harm.** An injury opens Quick, with its kind, the Heat and Corrosion and Impact tables and the damage bonus. The Advanced pill adds What it comes from, How much it covers and Armour protects, and is remembered; while it is off the harm comes from what the table names, covers a hand or foot, and armour protects.

@@ -1,1 +1,0 @@
-**The Hidden Arts counts Leandro's specialty.** Guide 7 now ticks Magic Theory (Creo) on Philosophic Alchemy, so the digestion reads Lab Total 27, as in *A Year at Rabenstein*, and its screenshot shows the tick.

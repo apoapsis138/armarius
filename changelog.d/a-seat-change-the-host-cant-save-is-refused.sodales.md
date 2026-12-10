@@ -1,1 +1,0 @@
-**A seat's change the host couldn't save is refused, not dropped.** When the saga was busy in another copy, the disk refused, or the change was too big, the seat's connection dropped unlogged. Now the seat is told it wasn't saved, stays connected, and the refusal is logged. The host also copes better with a flood of connections.

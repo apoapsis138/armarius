@@ -1,1 +1,0 @@
-**Tradition eligibility fixed.** The worksheet and sheet show traditions the character can join. Existing memberships can still be unticked on the sheet. House Criamon membership adds The Enigma, and its Path Virtues are gained through Initiation.

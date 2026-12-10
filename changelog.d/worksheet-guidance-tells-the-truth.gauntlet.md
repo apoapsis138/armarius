@@ -1,1 +1,0 @@
-**The Creation Worksheet tells broken from not done yet.** A rule with nothing entered reads "not done yet" (○), not broken (✘); Next step goes to broken rules first. Concept advises the House's free Virtue and names the one chosen. Move to In Play lists Against the rules apart from Not yet done (fine), naming Abilities without a specialty.
