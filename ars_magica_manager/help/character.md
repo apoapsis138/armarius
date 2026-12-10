@@ -3139,7 +3139,9 @@ For an entry that allows repeats, select its ticked row and use **Tick
 another copy**. Unticking the row drops its queued copies.
 Each worksheet table shows name, tier, type, and points. Click a row to read
 its rules in the inspector. Use **×** to remove an entry. Free entries have
-no remove button. When a Virtue grants an Ability with xp, the confirmation
+no remove button. To change what an entry names, such as Educated's school,
+choose its row and use **Edit…** beside the table's title, or double-click
+the row. **Edit…** stays greyed out for an entry that names nothing. When a Virtue grants an Ability with xp, the confirmation
 names the xp that stays on the character.
 
 **You type:** what some of them name. You pick each Virtue or Flaw from the catalog, and choose what it names from a list, such as Puissant's Ability, Affinity's Art or a Great Characteristic's Characteristic. A Flaw such as Fear, Dependent or True Love asks what it is, which you may leave blank. That is typed, and the card shows it as you typed it, as in "Fear (spiders)"; Edit can change it or clear it. A pack's characters name only what each catalog entry asks for.

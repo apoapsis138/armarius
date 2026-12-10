@@ -1,0 +1,1 @@
+**Worksheet Virtues and Flaws can be edited in place.** The Virtues and Flaws tables on the Creation Worksheet now have **Edit…** beside **Add Virtues…** and **Add Flaws…**, and double-clicking a row does the same. It changes what an entry names, such as Educated's school, without leaving for the character's sheet. It stays greyed out for an entry that names nothing.

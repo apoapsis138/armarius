@@ -120,6 +120,24 @@ def test_batch_virtues_preview_matches_worksheet_after_one_add():
         assert plain(worksheet.check_lines([warning])) in preview
 
 
+def test_a_virtue_or_flaw_row_edits_what_it_names_and_only_then():
+    character = _companion("vf_tough", "vf_educated", "vf_ambitious")
+    character.virtues_flaws[1].params = {"school": "cathedral school"}
+    character.virtues_flaws[2].params = {"detail": "a bishopric"}
+    saga = _saga(character)
+    virtues = worksheet.virtue_flaw_rows(saga, character, "Virtue")
+    assert virtues[0].edit is None
+    edit = virtues[1].edit
+    assert edit is not None
+    _save(edit(), {"school": "Monastic School"})
+    assert character.virtues_flaws[1].params == {"school": "monastic school"}
+    flaws = worksheet.virtue_flaw_rows(saga, character, "Flaw")
+    edit = flaws[0].edit
+    assert edit is not None
+    _save(edit(), {"detail": "a seat on the council"})
+    assert character.virtues_flaws[2].params == {"detail": "a seat on the council"}
+
+
 # -- spending a step's xp --
 
 

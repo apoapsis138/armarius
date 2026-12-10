@@ -445,6 +445,11 @@ def virtue_flaw_rows(saga: Saga, character: Character, side: str) -> list[Row]:
             Row(
                 name,
                 st.vf_info_text(character.virtues_flaws, index, None),
+                # The sheet's own Edit, offered only where the entry names
+                # something to change (Educated's school, Puissant's Art).
+                edit=(lambda index=index: vf.edit_virtue_flaw(saga, character, index))
+                if definition.parameters
+                else None,
                 delete=None
                 if free
                 else lambda index=index: _remove_worksheet_virtue_flaw(

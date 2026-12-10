@@ -842,7 +842,7 @@ The page's header counts how many steps pass and sums up the checks ("2 warnings
 
 The rail gives each step's whole name, with its mark beside it. Click a step to show it. Its buttons sit beside its heading, and its checks are under **Creation Checks**. Clicking a row of the list shows its details in the inspector on the right.
 
-The Virtues and Flaws tables have **Add Virtues…** and **Add Flaws…**. Tick several entries in either chooser to see the running points and checks, then click **Add** to keep them together. Use **×** on a table row to remove it. [Virtues & Flaws](help:tab-vf) explains the chooser.
+The Virtues and Flaws tables have **Add Virtues…** and **Add Flaws…**. Tick several entries in either chooser to see the running points and checks, then click **Add** to keep them together. Use **×** on a table row to remove it. Choose a row and use **Edit…**, or double-click the row, to change what it names, such as Educated's school. [Virtues & Flaws](help:tab-vf) explains the chooser.
 
 **Spend xp** opens the form on Tradition Training and an animal's Pre-adult Life. For the row last clicked, **Change its xp** and **Take it back** act on it, asking first.
 

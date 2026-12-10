@@ -374,6 +374,64 @@ def test_worksheet_has_two_tables_and_warns_about_xp_on_removal(app):
     assert creation.target_xp(saved, "Second Sight") == 10
 
 
+def _vf_table(page: WorksheetPage, title: str) -> QTableView:
+    return next(
+        view for view in page.findChildren(QTableView) if view.accessibleName() == title
+    )
+
+
+def test_worksheet_edits_a_virtues_detail_from_its_title_line(app):
+    saga = _sample_saga_with_covenant()
+    character = _new_companion(saga)
+    character.virtues_flaws = [
+        VirtueFlawInstance("vf_tough"),
+        VirtueFlawInstance("vf_educated", {"school": "cathedral school"}),
+    ]
+    window = _window(saga)
+    window.open_worksheet(character.id)
+    page = _worksheet(window)
+    page.open_step("virtues_flaws")
+    edit = section_buttons(page, "Virtues")["Edit…"]
+    assert not edit.isEnabled()
+    _vf_table(page, "Virtues").selectRow(0)
+    assert not edit.isEnabled()
+    _vf_table(page, "Virtues").selectRow(1)
+    assert edit.isEnabled()
+    asked = answering(window, None)
+    click(edit)
+    assert isinstance(asked[0], FieldsDialog)
+    unchanged = storage.load_saga(saga.id).character(character.id)
+    assert unchanged is not None
+    assert unchanged.virtues_flaws[1].params == {"school": "cathedral school"}
+    answering(window, {"school": "monastic school"})
+    click(section_buttons(_worksheet(window), "Virtues")["Edit…"])
+    saved = storage.load_saga(saga.id).character(character.id)
+    assert saved is not None
+    assert saved.virtues_flaws[1].params == {"school": "monastic school"}
+
+
+def test_double_clicking_a_flaw_row_edits_it_and_not_the_virtues_row(app):
+    saga = _sample_saga_with_covenant()
+    character = _new_companion(saga)
+    character.virtues_flaws = [
+        VirtueFlawInstance("vf_educated", {"school": "cathedral school"}),
+        VirtueFlawInstance("vf_ambitious", {"detail": "a bishopric"}),
+    ]
+    window = _window(saga)
+    window.open_worksheet(character.id)
+    page = _worksheet(window)
+    page.open_step("virtues_flaws")
+    _vf_table(page, "Virtues").selectRow(0)
+    flaws = _vf_table(page, "Flaws")
+    asked = answering(window, {"detail": "a seat on the council"})
+    flaws.doubleClicked.emit(flaws.model().index(0, 0))
+    assert isinstance(asked[0], FieldsDialog)
+    saved = storage.load_saga(saga.id).character(character.id)
+    assert saved is not None
+    assert saved.virtues_flaws[0].params == {"school": "cathedral school"}
+    assert saved.virtues_flaws[1].params == {"detail": "a seat on the council"}
+
+
 def test_batch_keeps_the_chooser_open_when_a_required_pick_is_unticked(app):
     saga = _sample_saga_with_covenant()
     character = _new_companion(saga)

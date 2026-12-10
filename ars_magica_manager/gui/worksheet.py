@@ -189,7 +189,9 @@ class WorksheetPage(QWidget):
         return scrolling_page(p, *parts)
 
     def _virtue_flaw_table(self, character: Character, side: str) -> QWidget:
-        """One side of the worksheet, with its own chooser and row removals."""
+        """One side of the worksheet, with its own chooser, Edit for the row
+        chosen (or double-clicked) where it names something to change, and
+        row removals."""
         saga, p = self.saga, self.p
         rows = ws.virtue_flaw_rows(saga, character, side)
         title = f"{side}s"
@@ -197,10 +199,24 @@ class WorksheetPage(QWidget):
         columns = ["Name", "Tier", "Type", "Points"]
         if editable:
             columns.append("")
+        chooser = Chooser()
 
         def inspect(index: int) -> None:
+            chooser.choose(index)
             row = rows[index]
             self.codex.inspect(plain(row.label), title, row.details)
+
+        def can_edit(index: int) -> bool:
+            return rows[index].edit is not None
+
+        def edit(index: int) -> Command:
+            start = rows[index].edit
+            assert start is not None
+            return start()
+
+        def open_row(index: int) -> None:
+            if editable and can_edit(index):
+                self.run(edit(index))
 
         table = table_view(
             Table(
@@ -210,6 +226,7 @@ class WorksheetPage(QWidget):
             ),
             p,
             inspect,
+            open_row,
         )
         table.setAccessibleName(title)
         for column, width in enumerate((64, 128, 66), 1):
@@ -222,6 +239,15 @@ class WorksheetPage(QWidget):
                     p,
                     lambda: self.run(ws.batch_virtues_flaws(saga, character, side)),
                     "add",
+                )
+            )
+            buttons.extend(
+                verb_buttons(
+                    SectionOps(rows=lambda: [plain(row.label) for row in rows]),
+                    chooser,
+                    self.run,
+                    p,
+                    more=[("Edit…", "edit", edit, can_edit)],
                 )
             )
             for index, row in enumerate(rows):
