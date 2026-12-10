@@ -211,9 +211,15 @@ def spell_entries(character: Character, step: str = SPELLS_STEP):
 
 
 def _check(
-    label: str, ok: bool, detail: str, source: str = SOURCE, *, advice: bool = False
+    label: str,
+    ok: bool,
+    detail: str,
+    source: str = SOURCE,
+    *,
+    advice: bool = False,
+    todo: bool = False,
 ):
-    return judged("apprenticeship", label, ok, detail, source, advice=advice)
+    return judged("apprenticeship", label, ok, detail, source, advice=advice, todo=todo)
 
 
 def spell_assessment(
@@ -398,6 +404,8 @@ def _gauntlet_minimums(character: Character) -> list[Check]:
                 level >= least,
                 f"{level}",
                 MINIMUMS_SOURCE,
+                # None learned yet: not done, rather than wrong.
+                todo=level == 0,
             )
         )
     for name, least in ADVISED:
@@ -551,7 +559,7 @@ def aging_check(saga: Saga, character: Character, step: str) -> list[Check]:
         Check(
             step,
             "Pre-play aging rolled",
-            "pass" if not due else "warn",
+            "pass" if not due else "todo",
             "done" if not due else f"{due} roll(s) to make",
             AGING_SOURCE,
         )

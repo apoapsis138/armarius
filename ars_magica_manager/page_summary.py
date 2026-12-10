@@ -243,9 +243,9 @@ def saga_content(saga: Saga) -> Summary:
 
 def worksheet(saga: Saga, record: Character | Covenant | Laboratory) -> Summary:
     """A Creation Worksheet: only what its header lacks (which gives its
-    mode, how many steps pass and every check's tally): the step to work
-    on next, or once every check passes Move to In Play (none, for a
-    record already In Play)."""
+    mode, how many steps are done and every check's tally): the step to
+    work on next (ws.next_step), or once none is left Move to In Play
+    (none, for a record already In Play)."""
     step = ws.next_step(saga, record)
     if step is not None:
         next_step = step.title

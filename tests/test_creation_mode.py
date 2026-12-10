@@ -10,6 +10,7 @@ import pytest
 from ars_magica_manager import creation, storage
 from ars_magica_manager.models import Character, Covenant, Laboratory, Saga
 from ars_magica_manager.rules import creation as rules
+from ars_magica_manager.rules.creation_base import judged
 
 
 def _saga() -> Saga:
@@ -79,11 +80,42 @@ def test_steps_skip_what_a_record_does_not_go_through():
     assert [s.key for s in rules.steps_for(saga.covenants[0])][-1] == "finish"
 
 
-def test_summary_counts_warnings_and_advice():
-    def check(status):
-        return rules.Check("concept", "x", status, "", "")
+def _check(status: rules.Status) -> rules.Check:
+    return rules.Check("concept", "x", status, "", "")
 
-    assert rules.summary([check("pass")]) == "all checks pass"
+
+def test_summary_counts_with_the_marks_own_words():
+    assert rules.summary([_check("pass")]) == "all checks pass"
     assert rules.summary([]) == "no checks yet"
-    found = [check("warn"), check("warn"), check("advice"), check("pass")]
-    assert rules.summary(found) == "2 warnings, 1 advice"
+    found = [_check("warn"), _check("todo"), _check("advice"), _check("pass")]
+    assert rules.summary(found) == "1 rule broken, 1 not done yet, 1 advice"
+    found = [_check("warn"), _check("warn"), _check("todo"), _check("todo")]
+    assert rules.summary(found) == "2 rules broken, 2 not done yet"
+
+
+def test_a_must_with_nothing_entered_is_not_done_yet():
+    assert judged("concept", "x", False, "", "", todo=True).status == "todo"
+    assert judged("concept", "x", False, "", "").status == "warn"
+    assert judged("concept", "x", True, "", "", todo=True).status == "pass"
+
+
+def test_a_step_reads_broken_before_not_done_yet_before_advice():
+    assert rules.step_status([_check("advice"), _check("todo")]) == "todo"
+    assert rules.step_status([_check("todo"), _check("warn")]) == "warn"
+
+
+def test_strict_rules_stop_a_must_not_done_yet_moving_to_play(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def unstarted(saga: Saga, record: rules.Record) -> list[rules.Check]:
+        return [_check("todo")]
+
+    for step in rules.CHARACTER_CHECKS:
+        monkeypatch.setitem(rules.CHARACTER_CHECKS, step, [])
+    monkeypatch.setitem(rules.CHARACTER_CHECKS, "concept", [unstarted])
+    saga = _saga()
+    magus = saga.characters[0]
+    magus.in_creation = True
+    assert rules.can_move_to_play(saga, magus)
+    saga.rule_options["strict_creation"] = True
+    assert not rules.can_move_to_play(saga, magus)

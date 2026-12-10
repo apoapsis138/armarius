@@ -830,15 +830,19 @@ The rail on the left lists the steps:
 Each step is marked by how its checks stand:
 
 - **✔** every check passes.
-- **✘** a rule the book says must be followed is broken (a warning).
+- **✘** rule broken: something entered goes against a rule the book says must be followed, such as two Native Languages.
+- **○** not done yet: a rule the book says must be followed has nothing entered for it yet, such as no Year Born. Nothing is wrong there yet. A step with no checks shows ○ too.
 - **☞** advice: something the book says should be done isn't, such as too many or too few of something.
-- **○** the step has no checks.
+
+A step's checks read the same way, so a fresh character's Concept reads "○ Age is set: not done yet (set Year Born)". A magus whose House gives a free Virtue gets a ☞ on Concept until it's taken, and Concept's House benefit line then names the Virtue chosen. When the House offers a choice, its chooser shows each Virtue's rules beside the list.
+
+**Next step**, on the worksheet's page, names the first step with a rule broken, or else the first step not done yet. Advice is listed under each step but never holds up Next step. Once no step has either, the worksheet's page offers Move to In Play.
 
 A companion may take The Gift, which is free, and then Hermetic Virtues and Flaws. The Definitive Edition says this should be extremely unusual, mainly to play through a magus's apprenticeship, since without magical training The Gift is almost entirely a Flaw (Chapter 3, page 45). So Virtues and Flaws gives that as advice. A Mythic Companion has no Gift, and a grog never has it.
 
 Each step shows its budget and what's left, its list, its checks (each with what the record has), and buttons for its other edits, such as Edit Characteristics or Buy a specialist. A row's details give a Virtue's or Flaw's rules, or an Ability's or Art's score, any Affinity, its creation cap, every worksheet spend on it and what it covers.
 
-The page's header counts how many steps pass and sums up the checks ("2 warnings, 1 advice", or "all checks pass").
+The page's header counts how many steps are done and sums up the checks in the marks' own words ("1 rule broken, 3 not done yet, 11 advice", or "all checks pass").
 
 The rail gives each step's whole name, with its mark beside it. Click a step to show it. Its buttons sit beside its heading, and its checks are under **Creation Checks**. Clicking a row of the list shows its details in the inspector on the right.
 
@@ -1020,7 +1024,7 @@ The aging is then played once, with every face you gave. Cancelling any table le
 ### Moving to In Play
 <!-- help: creation-worksheet-play -->
 
-The last step has **Move to In Play**. It lists every check that doesn't pass and asks before moving the record.
+The last step has **Move to In Play**. Its question is titled with the record's name ("Move Murion to In Play?") and lists what doesn't pass in two parts: **Against the rules**, each rule broken (✘), and **Not yet done (fine)**, what isn't done yet (○) and then the advice (☞). Each list shows ten lines, then says how many more there are. The specialty advice names the Abilities that have none. In a saga that doesn't enforce creation rules strictly, it says the record can still move. Move to In Play is the answer Enter takes; moving the record back to In Creation undoes it.
 
 A covenant with Build Points left over is told how many. Moving it to In Play turns them into Mythic Pounds in its Wealth, 10 pounds for each Build Point, the rate money is bought at (Covenants p. 56). The books don't say what becomes of unspent Build Points. Without bought money a covenant starts with no significant cash. So turning them into money is the app's own rule, at the rate Covenants gives for buying a starting reserve. To keep the covenant poor, go back and spend them first.
 

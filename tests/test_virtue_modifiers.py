@@ -319,7 +319,8 @@ def test_a_merinita_untouched_by_the_fay_starts_with_a_warping_point():
             if "Warping Point" in c.label
         )
 
-    assert warping_check().status == "warn"
+    # Nothing entered yet: not done yet, not a rule broken.
+    assert warping_check().status == "todo"
     magus.aging.warping_points = 1
     assert warping_check().status == "pass"
     magus.aging.warping_points = 0

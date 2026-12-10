@@ -63,6 +63,7 @@ from ..rules import creation_access as access
 from ..rules import creation_character as cc
 from ..rules import creation_characteristics as cch
 from ..rules import creation_covenant as cov
+from ..rules import creation_equipment as equipment
 from ..rules import creation_later as later
 from ..rules import creation_magus as magus
 from ..rules import creation_packages as packages
@@ -83,6 +84,9 @@ MARK_GLYPHS: dict[rules.StepStatus, tuple[str, str]] = {
     "pass": ("✔", "text-success"),
     "warn": (PROBLEM_GLYPH, "text-error"),
     "advice": (TODO_GLYPH, "text-warning"),
+    # A must with nothing entered for it yet: as plain as a step with no
+    # checks, since nothing is wrong there yet.
+    "todo": ("○", "dim"),
     "none": ("○", "dim"),
 }
 
@@ -652,8 +656,15 @@ def add_house_virtue(saga: Saga, character: Character) -> Command:
 
     def choice(option: dict) -> Choice:
         found = entry(option)
-        facets = virtue_forms.virtue_flaw_facets(found) if found else ()
-        return Choice(escape(house_virtue_name(option)), option, facets=facets)
+        if found is None:
+            return Choice(escape(house_virtue_name(option)), option)
+        # The Virtue's rules beside the list, as Add Virtue shows them,
+        # under the House's own name for the option.
+        return dataclasses.replace(
+            virtue_forms.virtue_flaw_choice(found),
+            label=escape(house_virtue_name(option)),
+            value=option,
+        )
 
     return _virtue_catalog_picker(
         saga,
@@ -750,7 +761,7 @@ def learn_spell(
             if spell is None:
                 continue
             status, detail = magus.spell_assessment(saga, character, spell, spell.level)
-            mark = {"pass": "", "warn": PROBLEM_GLYPH, "advice": TODO_GLYPH}[status]
+            mark = {"warn": PROBLEM_GLYPH, "advice": TODO_GLYPH}.get(status, "")
             found.append(
                 dataclasses.replace(
                     choice,
@@ -1516,6 +1527,10 @@ def buy_specialist(saga: Saga, covenant: Covenant) -> Form:
 
 # -- Move to In Play --
 
+#: How many lines each of Move to In Play's lists shows before it cuts the
+#: rest short.
+MOVE_LINES = 10
+
 
 def move_to_play(saga: Saga, record: Record) -> Command:
     """Show the review of every check, then move the record to In Play
@@ -1526,26 +1541,60 @@ def move_to_play(saga: Saga, record: Record) -> Command:
     if not rules.can_move_to_play(saga, record):
         return Refuse(
             "Move to In Play",
-            f"{escape(record.name)} stays In Creation: it breaks "
-            f"{len(rules.broken_musts(found))} creation rule(s) it must follow, "
-            "and this saga enforces them strictly.",
+            f"{escape(record.name)} stays In Creation: "
+            f"{len(rules.unmet_musts(found))} creation rule(s) it must follow "
+            "are broken or not done yet, and this saga enforces them strictly.",
         )
-    open_checks = [c for c in found if c.status != "pass"]
-    review = "\n".join(f"{MARKS[c.status]} {escape(c.label)}" for c in open_checks[:12])
-    if len(open_checks) > 12:
-        review += f"\n...and {len(open_checks) - 12} more"
-    message = (
-        f"Move {escape(record.name)} to In Play? Creation checks: "
-        f"{rules.summary(found)}."
-    )
+    name = escape(record.name)
+    against = [c for c in found if c.status == "warn"]
+    todo = [c for c in found if c.status == "todo"]
+    advice = [c for c in found if c.status == "advice"]
+    parts = []
+    if against:
+        parts.append(_move_list("Against the rules", against))
+    if todo or advice:
+        parts.append(_move_list("Not yet done (fine)", todo + advice))
+    if not parts:
+        parts.append("Every creation check passes.")
     if isinstance(record, Covenant):
         note = cov.leftover_note(saga, record)
         if note:
-            message += f"\n\n{escape(note)}"
-    if review:
-        message += f"\n\n{review}"
+            parts.append(escape(note))
+    if rules.unmet_musts(found):
+        parts.append(
+            "This saga doesn't enforce creation rules strictly, so "
+            f"{name} can still move."
+        )
     return Confirm(
-        message,
+        "\n\n".join(parts),
         lambda: creation.set_in_creation(saga, record, False),
         yes_label="Move to In Play",
+        title=f"Move {name} to In Play?",
+        # Safe as Enter's answer: Move to In Creation turns it back.
+        default="Move to In Play",
+        yes_safe=True,
     )
+
+
+def _move_list(heading: str, found: list[rules.Check]) -> str:
+    """One of Move to In Play's headed lists, cut at MOVE_LINES ("...and 5
+    more advice" when only advice is cut)."""
+    shown, cut = found[:MOVE_LINES], found[MOVE_LINES:]
+    lines = [f"[b]{heading} ({len(found)})[/]", *(_move_line(c) for c in shown)]
+    if cut:
+        advice = " advice" if all(c.status == "advice" for c in cut) else ""
+        lines.append(f"...and {len(cut)} more{advice}")
+    return "\n".join(lines)
+
+
+def _move_line(c: rules.Check) -> str:
+    """A check as Move to In Play lists it: its mark and rule, and for the
+    specialty advice the Abilities that lack one."""
+    line = f"{MARKS[c.status]} {escape(c.label)}"
+    names = [f"[b]{escape(n)}[/]" for n in equipment.lacking_specialty(c)]
+    if names:
+        listed = (
+            names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+        )
+        line += f": {listed} {'has' if len(names) == 1 else 'have'} none"
+    return line

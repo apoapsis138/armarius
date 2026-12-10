@@ -299,9 +299,15 @@ def childhood_allows(target: str, character: Character | None = None) -> bool:
 
 
 def _check(
-    label: str, ok: bool, detail: str, *, advice: bool = False, source: str = SOURCE
+    label: str,
+    ok: bool,
+    detail: str,
+    *,
+    advice: bool = False,
+    todo: bool = False,
+    source: str = SOURCE,
 ) -> Check:
-    return judged("childhood", label, ok, detail, source, advice=advice)
+    return judged("childhood", label, ok, detail, source, advice=advice, todo=todo)
 
 
 @check("childhood", CHARACTER_CHECKS)
@@ -325,6 +331,7 @@ def childhood_checks(saga: Saga, record: Record) -> list[Check]:
                 f"{NATIVE_XP} xp in the Native Language",
                 len(natives) == 1 and natives[0].xp == NATIVE_XP,
                 natives[0].target if len(natives) == 1 else f"{len(natives)} set",
+                todo=not natives,
             )
         ]
     budget = childhood_xp(character)

@@ -77,8 +77,6 @@ from ..models import (
 from ..models.definitions import ROLL_CHARACTERISTICS
 from ..models.world import DetailLevel
 from ..rules import covenfolk, creation_tradition, lab_seasons, longevity_payment
-from ..rules import creation as creation_rules
-from ..rules import creation_covenant as cov_creation
 from ..rules import hedge_casting as hc
 from ..sections import AGENTS_SECTION, SESSIONS_SECTION
 from . import creation as creation_forms
@@ -88,6 +86,7 @@ from . import library as library_forms
 from . import longevity_fields
 from . import markdown as markdown_forms
 from . import sheet_roll as sheet_roll_forms
+from . import worksheet as worksheet_forms
 from .page import (
     Page,
     Record,
@@ -141,38 +140,18 @@ def _deletion_of(saga: Saga, record: Record) -> tuple[list[str], record_links.De
 
 
 def toggle_mode(saga: Saga, record: Character | Covenant | Laboratory) -> Command:
-    """In Creation / In Play: asks first either way. With strict creation
-    rules on, a record that breaks a rule it must follow stays In
-    Creation."""
-    name = escape(record.name)
+    """In Creation / In Play: asks first either way. Moving to In Play asks
+    the worksheet's own question (with strict creation rules on, a record
+    with a must not met stays In Creation)."""
     if record.in_creation:
-        if not creation_rules.can_move_to_play(saga, record):
-            broken = creation_rules.broken_musts(creation_rules.checks(saga, record))
-            return Refuse(
-                "In Creation / In Play",
-                f"{name} stays In Creation: it breaks {len(broken)} "
-                "creation rule(s) it must follow, and this saga enforces "
-                "them strictly.",
-            )
-        found = creation_rules.checks(saga, record)
-        message = (
-            f"Move {name} to In Play? Creation checks: "
-            f"{creation_rules.summary(found)}. They stop once it is In Play."
-        )
-        if isinstance(record, Covenant):
-            note = cov_creation.leftover_note(saga, record)
-            if note:
-                message += f"\n\n{escape(note)}"
-    else:
-        message = (
-            f"Move {name} back to In Creation? The creation checks come "
-            "back until it moves to In Play again."
-        )
-
-    def apply() -> None:
-        creation.set_in_creation(saga, record, not record.in_creation)
-
-    return Confirm(message, apply, yes_label="Yes")
+        return worksheet_forms.move_to_play(saga, record)
+    message = (
+        f"Move {escape(record.name)} back to In Creation? The creation checks "
+        "come back until it moves to In Play again."
+    )
+    return Confirm(
+        message, lambda: creation.set_in_creation(saga, record, True), yes_label="Yes"
+    )
 
 
 #: What moving to each detail level does, said before it is done.

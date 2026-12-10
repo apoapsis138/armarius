@@ -181,9 +181,16 @@ def check_lines(found: list[rules.Check]) -> str:
     has."""
     if not found:
         return "[dim]No creation checks at this step.[/]"
-    return "\n".join(
-        f"{MARKS[c.status]} {escape(c.label)}: {escape(c.detail)}" for c in found
-    )
+    return "\n".join(check_line(c) for c in found)
+
+
+def check_line(c: rules.Check) -> str:
+    """One check as a worksheet line; a must with nothing entered says
+    so in the mark's own words."""
+    detail = escape(c.detail)
+    if c.status == "todo":
+        detail = f"not done yet ({detail})"
+    return f"{MARKS[c.status]} {escape(c.label)}: {detail}"
 
 
 def step_statuses(
@@ -206,8 +213,9 @@ def step_label(saga: Saga, record: Record, step: rules.Step) -> str:
 
 @dataclass(frozen=True)
 class Progress:
-    """How far a record's worksheet is: `done` of the `checked` steps
-    pass, and `tally` is every check's count ("2 warnings")."""
+    """How far a record's worksheet is: `done` of the `checked` steps are
+    done (every must met: only advice, if anything, is left), and `tally`
+    is every check's count ("1 rule broken, 3 not done yet")."""
 
     done: int
     checked: int
@@ -219,25 +227,28 @@ def progress(saga: Saga, record: Record) -> Progress:
     # Steps with no checks (a review) don't count either way.
     checked = [status for status in statuses if status != "none"]
     return Progress(
-        sum(status == "pass" for status in checked),
+        sum(status in ("pass", "advice") for status in checked),
         len(checked),
         rules.summary(rules.checks(saga, record)),
     )
 
 
 def progress_text(saga: Saga, record: Record, found: Progress | None = None) -> str:
-    """How many steps pass, and every check's tally (`found`: worked out
+    """How many steps are done, and every check's tally (`found`: worked out
     already)."""
     found = found or progress(saga, record)
-    return f"{found.done} of {found.checked} steps pass\n{found.tally}"
+    return f"{found.done} of {found.checked} steps done\n{found.tally}"
 
 
 def next_step(saga: Saga, record: Record) -> rules.Step | None:
-    """The step to work on next: the first, in order, whose checks don't
-    all pass (a warning or advice); None once every check passes."""
-    for step, status in step_statuses(saga, record):
-        if status in ("warn", "advice"):
-            return step
+    """The step to work on next: the first with a rule broken, else the
+    first not done yet; None once neither is left (advice alone never
+    holds a record back)."""
+    statuses = step_statuses(saga, record)
+    for wanted in ("warn", "todo"):
+        for step, status in statuses:
+            if status == wanted:
+                return step
     return None
 
 
@@ -259,7 +270,7 @@ def pad(text: str, width: int) -> str:
 
 
 def review_lines(saga: Saga, record: Record) -> list[str]:
-    """Each step with its open checks: "Concept: 1 warning"."""
+    """Each step with its open checks: "Concept: 1 rule broken"."""
     lines = []
     for step in rules.steps_for(record):
         found = rules.checks(saga, record, step.key)
@@ -295,7 +306,12 @@ def _concept_budget(saga: Saga, record: Record) -> str:
         house = character.hermetic.house
         rows.append(("House", escape(cc.house_name(house)) if house else "(none)"))
         house_def = catalog.load_house_catalog_by_id().get(house or "")
-        if house_def is not None and house_def.benefit:
+        held = cv.held_house_virtue(character, house_def)
+        if held is not None:
+            by_id = catalog.load_virtue_flaw_catalog_by_id()
+            benefit = catalog.describe_virtue_flaw(held, by_id)
+            rows.append(("House benefit", escape(benefit)))
+        elif house_def is not None and house_def.benefit:
             rows.append(("House benefit", escape(house_def.benefit)))
     else:
         member = ct.tradition(character)
@@ -504,14 +520,14 @@ def batch_virtues_flaws(saga: Saga, character: Character, side: str) -> Command:
         names = ", ".join(catalog.describe_virtue_flaw(pick, by_id) for pick in picks)
         tally = cv.tally(after)
         points = f"{tally.virtue_points} in Virtues, {tally.flaw_points} in Flaws"
-        warnings = [
+        open_checks = [
             check
             for check in rules.checks(saga, after, "virtues_flaws")
-            if check.status in ("warn", "advice")
+            if check.status != "pass"
         ]
         lines = [escape(names) if names else "Tick the entries to add.", points]
-        if warnings:
-            lines.append(check_lines(warnings))
+        if open_checks:
+            lines.append(check_lines(open_checks))
         return "\n".join(lines)
 
     if side == "Virtue":
