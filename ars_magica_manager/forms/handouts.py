@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import (
+    at_table,
     chronicle,
     handout_access,
     handout_sharing,
@@ -24,7 +25,6 @@ from .. import (
     print_handouts,
     references,
     scenes,
-    shows,
     viewing,
 )
 from ..catalog_filters import KIND
@@ -43,7 +43,7 @@ from ..commands import (
     confirm_delete,
 )
 from ..form_spec import DialogField, ListEditor
-from ..handout_layout import FOLLOW, Preview
+from ..handout_layout import FOLLOW, WAITING, Preview
 from ..markup import add_title, escape, plain
 from ..models import STATIONERY, VELLUM, Handout, Saga
 from ..picture_files import SUFFIXES
@@ -387,13 +387,15 @@ def handout_form(saga: Saga, existing: Handout | None) -> Form:
 
 
 def _preview(saga: Saga, values: dict[str, Any]) -> Preview:
-    """The Handout as the form holds it, laid on its Stationery."""
+    """The Handout as the form holds it, laid on its Stationery; at a
+    Remote seat its pictures are the host's, not this computer's."""
     return handouts.preview(
         saga,
         values.get("title") or "",
         values.get("stationery") or VELLUM,
         values.get("text") or "",
         list(values.get("pictures") or []),
+        local=at_table.seat() is None,
     )
 
 
@@ -447,23 +449,27 @@ def reading(saga: Saga, handout: Handout, title: str, help_id: str) -> Form:
         followed = values.get(FOLLOW)
         return Go(followed) if followed is not None else None
 
-    # At a Remote seat the pictures are the host's, as for a Show. Whoever
-    # may change it is told why a picture can't be drawn and what to do.
-    read = handouts.preview_reading(saga, handout, show_forms.picture_reader())
-    coming = show_forms.picture_coming()
+    # At a Remote seat the pictures are the host's, as for a Show: one on
+    # its way is a plain box until it comes, and isn't printed till then.
+    reader, coming = show_forms.picture_reader(), show_forms.picture_coming()
+    waiting: set[tuple[str, str]] = set()
+
+    def read_now(folder: str, name: str) -> bytes | None:
+        found, on_its_way = show_forms.read_now(reader, coming, folder, name)
+        if on_its_way:
+            waiting.add((folder, name))
+        return found
+
+    # Whoever may change it is told why a picture can't be drawn and what
+    # to do; a reader only that it can't be shown.
+    author = handout_access.may_edit(viewing.current(), handout)
+    read = handouts.preview_reading(saga, handout, read_now, author=author)
     read = replace(
         read,
-        author=handout_access.may_edit(viewing.current(), handout),
-        waiting=any(
-            data is None and coming(p.folder, p.name)
-            for p, data in zip(handout.pictures, read.pictures, strict=True)
+        missing=tuple(
+            WAITING if (p.folder, p.name) in waiting else why
+            for p, why in zip(handout.pictures, read.missing, strict=True)
         ),
-    )
-    copy = shows.Shown(
-        handout.title,
-        handout.text,
-        stationery=read.laid.stationery.name,
-        pictures=read.pictures,
     )
     return Form(
         title,
@@ -472,7 +478,7 @@ def reading(saga: Saga, handout: Handout, title: str, help_id: str) -> Form:
         save_label="Close",
         help_id=help_id,
         reading=read,
-        printed=lambda: print_handouts.document(copy, author=read.author),
+        printed=None if waiting else lambda: print_handouts.reading_document(read),
     )
 
 

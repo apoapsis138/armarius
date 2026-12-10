@@ -373,12 +373,14 @@ class Picture:
     for one not to hand, printed as a box naming it), the words it is named
     by, its number among a written Handout's own (0 for none), and whether
     it may fill the rest of the page (a picture Handout) rather than stand
-    at a placed picture's height."""
+    at a placed picture's height. `missing`: why bytes not to hand aren't
+    (handout_layout.Reading.missing)."""
 
     data: bytes | None
     caption: str
     number: int = 0
     page: bool = False
+    missing: str = ""
 
 
 @dataclass(frozen=True)

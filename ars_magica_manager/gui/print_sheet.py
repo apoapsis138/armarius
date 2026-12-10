@@ -49,6 +49,7 @@ from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QWidget
 
 from .. import artwork
+from .. import handout_layout as hl
 from .. import print_layout as pl
 from ..pdf_outline import add_outline
 from ..style.palettes import CARD_OPACITY, in_brightness
@@ -191,8 +192,8 @@ class Sheet:
         #: How many pages the document took, once it is being drawn.
         self.page_count = 0
         #: Each picture's pixmap by its bytes, read once while this sheet
-        #: is drawn (None for bytes that aren't a picture).
-        self._pictures: dict[bytes, QPixmap | pictures.PictureProblem] = {}
+        #: is drawn, or why the bytes can't be drawn.
+        self._pictures: dict[bytes, handout_page.Drawn] = {}
         self.painter: QPainter | None = None
         self.ink = QColor(self.p["foreground"])
         self.red = QColor(self.p["heading"])
@@ -983,10 +984,11 @@ class Sheet:
     #: The tallest a placed picture is printed, in points, and the room a
     #: picture Handout leaves under its title.
     PICTURE_TALLEST, UNDER_TITLE = 260.0, 90.0
-    #: A picture not to hand: a ruled box this tall naming it.
+    #: A picture not to hand: a ruled box this tall naming it, or taller
+    #: when its words need more room.
     PLACEHOLDER = 54.0
-    #: Its words' size, in points.
-    PLACEHOLDER_SIZE = 10.5
+    #: Its words' size, and the room round them, in points.
+    PLACEHOLDER_SIZE, PLACEHOLDER_PAD = 10.5, 6.0
 
     def _passage_doc(self, block: pl.Passage, width: float) -> QTextDocument:
         """A written Handout's passage as one paragraph `width` wide: its
@@ -1058,38 +1060,42 @@ class Sheet:
         doc.drawContents(self.qp, QRectF(0, skip, w, tall))
         self.qp.restore()
 
-    def _loaded(self, data: bytes | None) -> QPixmap | pictures.PictureProblem:
-        """A picture's bytes drawn, once a sheet, or why they can't be (the
-        picture loader: None is a file that can't be found)."""
+    def _loaded(self, block: pl.Picture) -> handout_page.Drawn:
+        """A picture's bytes drawn, once a sheet, or why they can't be
+        (handout_page.loaded: bytes not to hand say why by `missing`)."""
+        data = block.data
         if data is None:
-            return pictures.MISSING
+            return handout_page.loaded(None, block.missing)
         if data not in self._pictures:
             self._pictures[data] = handout_page.loaded(data)
         return self._pictures[data]
 
-    def _placeholder_words(self, box: QRectF, lines: list[str]) -> None:
-        """A picture's box's words (placeholder_lines), centred in it, its
-        ✘ in the error colour as on screen."""
+    def _placeholder_doc(self, block: pl.Picture, width: float) -> QTextDocument:
+        """A picture's box's words (placeholder_lines) set `width` wide,
+        centred, its ✘ in the error colour as on screen."""
         doc = QTextDocument()
         doc.documentLayout().setPaintDevice(self.writer)
         doc.setDocumentMargin(0)
         doc.setDefaultFont(_font(self.PLACEHOLDER_SIZE, italic=True))
         doc.setDefaultTextOption(QTextOption(Align.AlignCenter))
+        lines = self.placeholder_lines(block)
         doc.setHtml(handout_page.placeholder_html(lines, self.p, self.PLACEHOLDER_SIZE))
-        doc.setTextWidth(box.width())
-        top = box.top() + max(0.0, (box.height() - doc.size().height()) / 2)
-        self.qp.save()
-        self.qp.translate(box.left(), top)
-        doc.drawContents(self.qp)
-        self.qp.restore()
+        doc.setTextWidth(width)
+        return doc
+
+    def _placeholder_h(self, block: pl.Picture, width: float) -> float:
+        """A picture's box's height: PLACEHOLDER, or taller when its words
+        need more room."""
+        words = self._placeholder_doc(block, width - 2 * self.PLACEHOLDER_PAD)
+        return max(self.PLACEHOLDER, words.size().height() + 2 * self.PLACEHOLDER_PAD)
 
     def placeholder_lines(self, block: pl.Picture) -> list[str]:
         """What a picture's box says when it can't be drawn: as on screen
-        (handout_page.placeholder_lines), worded for the Document's
-        author or a reader."""
-        found = self._loaded(block.data)
-        problem = found if isinstance(found, pictures.PictureProblem) else None
-        return handout_page.placeholder_lines(block, problem, self.doc.author)
+        (handout_layout.box_lines), worded for the Document's author or a
+        reader; a picture still on its way is only named."""
+        found = self._loaded(block)
+        why = found.why() if isinstance(found, pictures.PictureProblem) else None
+        return hl.box_lines(block.number, block.caption, why, self.doc.author)
 
     def _flourish(self, block: pl.Flourish, x: float, y: float, w: float) -> None:
         del block
@@ -1102,7 +1108,7 @@ class Sheet:
         """The size a picture is printed at: its own, a pixel a point, or
         smaller to fit the column and its height; None when it can't be
         drawn."""
-        found = self._loaded(block.data)
+        found = self._loaded(block)
         if not isinstance(found, QPixmap):
             return None
         tallest = self.height - self.UNDER_TITLE if block.page else self.PICTURE_TALLEST
@@ -1111,16 +1117,21 @@ class Sheet:
 
     def _picture_h(self, block: pl.Picture, width: float) -> float:
         size = self._picture_size(block, width)
-        return self.PLACEHOLDER if size is None else size.height()
+        return self._placeholder_h(block, width) if size is None else size.height()
 
     def _placed_picture(self, block: pl.Picture, x: float, y: float, w: float) -> None:
         size = self._picture_size(block, w)
-        found = self._loaded(block.data)
+        found = self._loaded(block)
         if size is None or not isinstance(found, QPixmap):
-            box = QRectF(x, y, w, self.PLACEHOLDER)
+            box = QRectF(x, y, w, self._placeholder_h(block, w))
             self.qp.setPen(QPen(self.rule, 0.8, Qt.PenStyle.DashLine))
             self.qp.drawRect(box)
-            self._placeholder_words(box, self.placeholder_lines(block))
+            pad = self.PLACEHOLDER_PAD
+            words = self._placeholder_doc(block, w - 2 * pad)
+            self.qp.save()
+            self.qp.translate(x + pad, y + (box.height() - words.size().height()) / 2)
+            words.drawContents(self.qp)
+            self.qp.restore()
             return
         where = QRectF(x + (w - size.width()) / 2, y, size.width(), size.height())
         self.qp.drawPixmap(where, found, QRectF(found.rect()))

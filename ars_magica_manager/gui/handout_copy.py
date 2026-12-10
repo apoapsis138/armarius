@@ -12,20 +12,21 @@ Pattern: the desktop's half of the Bridge handout_layout describes."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-
 from PySide6.QtWidgets import QWidget
 
 from ..handout_layout import Reading
-from .handout_page import HandoutWindow, Shown, loaded
+from .handout_page import Drawn, HandoutWindow, loaded
 from .themes import Palette
 
 
-def pixmaps(pictures: Sequence[bytes | None], waiting: bool = False) -> list[Shown]:
-    """Each picture's bytes drawn, or why they can't be (handout_page.loaded),
-    by number less one; while one not to hand is `waiting` (still on its
-    way), None, a plain box, for it."""
-    return [None if data is None and waiting else loaded(data) for data in pictures]
+def drawn(reading: Reading) -> list[Drawn]:
+    """Each of a Reading's pictures drawn, or why it can't be
+    (handout_page.loaded, given why one not to hand isn't), by number
+    less one."""
+    return [
+        loaded(data, reading.why_missing(number))
+        for number, data in enumerate(reading.pictures, 1)
+    ]
 
 
 def copy_window(
@@ -41,7 +42,7 @@ def copy_window(
     window = HandoutWindow(
         reading.laid,
         p,
-        pixmaps(reading.pictures, reading.waiting),
+        drawn(reading),
         parent,
         follows=follows,
         author=reading.author,

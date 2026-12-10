@@ -56,6 +56,10 @@ class PictureProblem:
     def message(self) -> str:
         return f"{self.reason} {self.detail}".strip()
 
+    def why(self) -> tuple[str, str]:
+        """Its brief and repair, as handout_layout.box_lines takes them."""
+        return self.brief, self.repair
+
 
 #: What a picture whose bytes aren't there tells a Handout's author.
 MISSING = PictureProblem(
@@ -63,6 +67,26 @@ MISSING = PictureProblem(
     brief="its file can't be found",
     repair="Choose the picture again under Pictures.",
 )
+
+
+def damaged(detail: str = "") -> PictureProblem:
+    """A picture whose bytes don't decode, `detail` saying how."""
+    return PictureProblem(
+        "The picture is damaged or unreadable.",
+        detail,
+        brief="it is damaged or unreadable",
+        repair="Use another copy of the picture.",
+    )
+
+
+def oversized(cap: int) -> PictureProblem:
+    """A picture whose file is larger than the `cap` bytes a copy carries."""
+    most = f"{cap // picture_files.MB} MB"
+    return PictureProblem(
+        f"The picture's file is larger than {most}.",
+        brief=f"its file is larger than {most}",
+        repair=f"Use a smaller copy, at most {most}.",
+    )
 
 
 def load_picture(data: bytes | None) -> QImage | PictureProblem:
@@ -100,12 +124,7 @@ def load_picture(data: bytes | None) -> QImage | PictureProblem:
             brief="it isn't a supported picture",
             repair="Use a PNG, JPEG or WebP copy.",
         )
-    return PictureProblem(
-        "The picture is damaged or unreadable.",
-        reader.errorString(),
-        brief="it is damaged or unreadable",
-        repair="Use another copy of the picture.",
-    )
+    return damaged(reader.errorString())
 
 
 def why_not_drawn(data: bytes) -> str | None:

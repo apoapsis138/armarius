@@ -1,11 +1,12 @@
 """A written Handout's picture that can't be drawn says why: its author
 (whoever may change the Handout) is told the reason and the repair, a
-reader only that it can't be shown, on screen and on paper. The box keeps
-its size, so the Handout's layout doesn't move."""
+reader only that it can't be shown, on screen and on paper. The box stands
+where the picture would."""
 
 from __future__ import annotations
 
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -19,12 +20,12 @@ from PySide6.QtWidgets import QApplication
 from test_shows import _begun
 
 from ars_magica_manager import handout_layout as layout
-from ars_magica_manager import paths, shows, viewing
+from ars_magica_manager import handouts, paths, shows, viewing
 from ars_magica_manager import print_handouts as ph
 from ars_magica_manager import print_layout as pl
 from ars_magica_manager.forms import handouts as handout_forms
 from ars_magica_manager.forms import show as show_forms
-from ars_magica_manager.gui import handout_copy, pictures
+from ars_magica_manager.gui import handout_copy, handout_page, pictures
 from ars_magica_manager.gui.handout_page import HandoutPage, preview_window
 from ars_magica_manager.gui.handout_print import StationerySheet
 from ars_magica_manager.gui.themes import SCRIPTORUM
@@ -44,7 +45,7 @@ def _png(width: int = 40, height: int = 30) -> bytes:
     image.fill(QColor("navy"))
     buffer = QBuffer()
     buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-    image.save(buffer, "PNG")  # pyright: ignore[reportArgumentType]
+    image.save(buffer, "PNG")  # pyright: ignore[reportCallIssue, reportArgumentType]
     return bytes(buffer.data().data())
 
 
@@ -162,16 +163,21 @@ def test_a_shown_copy_is_a_readers_and_waits_for_pictures_on_their_way(
     app: QApplication,
 ) -> None:
     shown = shows.Shown("A letter", "[picture 1]", stationery=VELLUM, pictures=(None,))
-    reading = show_forms.copy_form(shown).reading
-    assert reading is not None and not reading.author and not reading.waiting
+    form = show_forms.copy_form(shown)
+    reading = form.reading
+    assert reading is not None and not reading.author and not reading.missing
+    assert form.printed is not None
     (box,) = handout_copy.copy_window(reading, SCRIPTORUM).handout.drawn
     assert box.lines[1] == f"{PROBLEM_GLYPH} This picture can't be shown."  # type: ignore[attr-defined]
 
     coming = shows.Shown(
         "A letter", "[picture 1]", stationery=VELLUM, pictures=(None,), coming=True
     )
-    reading = show_forms.copy_form(coming).reading
-    assert reading is not None and reading.waiting
+    form = show_forms.copy_form(coming)
+    reading = form.reading
+    assert reading is not None and reading.why_missing(1) == layout.WAITING
+    # No PDF until its pictures come.
+    assert form.printed is None
     (box,) = handout_copy.copy_window(reading, SCRIPTORUM).handout.drawn
     assert box.lines == ["Picture 1: shown with it"]  # type: ignore[attr-defined]
 
@@ -204,8 +210,10 @@ def test_the_lists_preview_tells_whoever_may_edit_it_why(app: QApplication) -> N
     saga, letter = _letter_with_a_missing_picture()
     form = handout_forms.read_now(saga, letter, "x", "")  # type: ignore[arg-type]
     assert form.reading is not None and form.reading.author  # type: ignore[union-attr]
-    # Its PDF is the author's too.
-    assert form.printed().author  # type: ignore[union-attr,misc]
+    # Its PDF is the author's too, the picture named as on screen.
+    printed = form.printed()  # type: ignore[misc]
+    assert printed.author
+    assert printed.blocks[1].caption == "gone.png"
 
 
 def test_a_player_given_reads_is_a_reader(
@@ -217,8 +225,33 @@ def test_a_player_given_reads_is_a_reader(
     letter.grants = {"p1": "reads"}
     monkeypatch.setattr(viewing, "current", lambda: viewing.viewer_for(player))
     form = handout_forms.read_now(saga, letter, "x", "")  # type: ignore[arg-type]
-    assert form.reading is not None and not form.reading.author  # type: ignore[union-attr]
-    assert not form.printed().author  # type: ignore[union-attr,misc]
+    reading = form.reading  # type: ignore[union-attr]
+    assert reading is not None and not reading.author
+    assert not form.printed().author  # type: ignore[misc]
+    # A file's name is the author's to see, not a reader's.
+    (block,) = reading.laid.blocks
+    assert block.caption == layout.COPY_CAPTION
+
+
+def test_a_picture_too_large_to_copy_says_so(app: QApplication) -> None:
+    saga, letter = _letter_with_a_missing_picture()
+    big = b"x" * (handouts.PREVIEW_CAP + 1)
+    read = handouts.preview_reading(saga, letter, lambda _f, _n: big)  # type: ignore[arg-type]
+    assert read.pictures == (None,)
+    assert read.why_missing(1) == layout.OVERSIZED
+    found = handout_page.loaded(None, layout.OVERSIZED)
+    assert isinstance(found, pictures.PictureProblem)
+    assert "larger than" in found.brief
+
+
+def test_a_seats_form_preview_of_a_picture_not_here_is_a_plain_box(
+    app: QApplication,
+) -> None:
+    laid = layout.lay_out("Hexham", VELLUM, "[picture 1]", ["The Abbot's seal"])
+    seat = layout.Preview(laid, (None,), local=False)
+    assert handout_page.preview_pictures(seat) == [None]
+    here = handout_page.preview_pictures(layout.Preview(laid, (None,)))
+    assert isinstance(here[0], pictures.PictureProblem)
 
 
 def test_the_lists_preview_waits_for_a_picture_on_its_way(
@@ -232,7 +265,9 @@ def test_the_lists_preview_waits_for_a_picture_on_its_way(
         handout_forms.show_forms, "picture_coming", lambda: lambda _f, _n: True
     )
     form = handout_forms.read_now(saga, letter, "x", "")  # type: ignore[arg-type]
-    assert form.reading is not None and form.reading.waiting  # type: ignore[union-attr]
+    assert form.reading is not None  # type: ignore[union-attr]
+    assert form.reading.why_missing(1) == layout.WAITING  # type: ignore[union-attr]
+    assert form.printed is None  # type: ignore[union-attr]
 
 
 # -- on paper --
@@ -240,9 +275,18 @@ def test_the_lists_preview_waits_for_a_picture_on_its_way(
 
 def _sheet(tmp_path: Path, data: bytes | None, *, author: bool) -> StationerySheet:
     shown = shows.Shown("A", "[picture 1]", stationery=VELLUM, pictures=(data,))
-    return StationerySheet(
-        tmp_path / "a.pdf", ph.document(shown, author=author), pl.DEFAULT_OPTIONS
-    )
+    doc = replace(ph.document(shown), author=author)
+    return StationerySheet(tmp_path / "a.pdf", doc, pl.DEFAULT_OPTIONS)
+
+
+def test_a_pdf_box_grows_to_hold_its_words(app: QApplication, tmp_path: Path) -> None:
+    reader = _sheet(tmp_path, b"plain words", author=False)
+    block = reader.doc.blocks[1]
+    assert isinstance(block, pl.Picture)
+    # A reader's two lines fit the box as it is.
+    assert reader._picture_h(block, 400.0) == reader.PLACEHOLDER  # pyright: ignore[reportPrivateUsage]
+    author = _sheet(tmp_path, b"plain words", author=True)
+    assert author._picture_h(block, 90.0) > author.PLACEHOLDER  # pyright: ignore[reportPrivateUsage]
 
 
 def test_a_pdf_names_why_for_its_author(app: QApplication, tmp_path: Path) -> None:

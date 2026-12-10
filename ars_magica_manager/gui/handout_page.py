@@ -46,14 +46,13 @@ from PySide6.QtWidgets import (
 from .. import handout_layout as layout
 from .. import handout_markup as hm
 from ..handout_layout import Laid, Placed, Preview, Stationery
-from ..markup import PROBLEM_GLYPH
+from ..handouts import PREVIEW_CAP
 from ..models import PAGE, PROCLAMATION, SEALED_LETTER, VELLUM
-from ..print_layout import Picture
 from ..references import Ref
 from ..style import fonts
 from ..style.palettes import DRAWN, PIGMENTS
 from .markup_html import to_html
-from .pictures import PictureProblem, load_picture
+from .pictures import PictureProblem, damaged, load_picture, oversized
 from .style.gilding import gilt_frame, gilt_word
 from .style.illumination import IlluminatedInitial
 from .style.ornaments import Headpiece, ShortRule, corner_flourishes
@@ -261,28 +260,12 @@ class Banner(QWidget):
         painter.end()
 
 
-def placeholder_lines(
-    block: Placed | Picture, problem: PictureProblem | None, author: bool
-) -> list[str]:
-    """What a placed picture's box says (plain text): the picture named,
-    then, when `problem` says why it can't be drawn, ✘ and why (cant_draw:
-    the repair too for its `author`). The window and the printed page say
-    the same."""
-    number = block.picture if isinstance(block, Placed) else block.number
-    named = f"Picture {number}: " if number else ""
-    lines = [f"{named}{block.caption}"]
-    if problem is not None:
-        why, *repair = layout.cant_draw(problem.brief, problem.repair, author)
-        lines += [f"{PROBLEM_GLYPH} {why}", *repair]
-    return lines
-
-
 #: The repair line's size beside the box's own, in points.
 REPAIR_SMALLER = 1.5
 
 
 def placeholder_html(lines: Sequence[str], p: Palette, size: float) -> str:
-    """A placeholder's lines (placeholder_lines) as rich text in `p`'s
+    """A placeholder's lines (handout_layout.box_lines) as rich text in `p`'s
     label colour, its font `size` points: the name, the reason led by its
     ✘ in the error colour, and the repair a little smaller."""
     shown = [html.escape(lines[0])]
@@ -303,17 +286,18 @@ def placeholder_html(lines: Sequence[str], p: Palette, size: float) -> str:
 
 class _Placeholder(QLabel):
     """Where a picture that isn't drawn would be: a ruled box naming it,
-    and why it can't be drawn when that is known (placeholder_lines), its
-    ✘ in the error colour. Its size is the same either way, so the page
-    doesn't move."""
+    and why it can't be drawn when that is known (handout_layout.box_lines),
+    its ✘ in the error colour. It stands where the picture would, at least
+    as tall as an empty box, so the page keeps its shape."""
 
     SIZE = 11.5
 
     def __init__(
         self, block: Placed, problem: PictureProblem | None = None, author: bool = False
     ) -> None:
+        why = None if problem is None else problem.why()
         #: What it says (plain text), line by line.
-        self.lines = placeholder_lines(block, problem, author)
+        self.lines = layout.box_lines(block.picture, block.caption, why, author)
         super().__init__(placeholder_html(self.lines, INK, self.SIZE))
         self.setTextFormat(Qt.TextFormat.RichText)
         self.setObjectName("handout-placeholder")
@@ -331,13 +315,13 @@ class _Placeholder(QLabel):
 
 #: A placed picture as the page is given it: drawn, why it can't be, or
 #: None for one not to hand yet (a plain box naming it).
-Shown = QPixmap | PictureProblem | None
+Drawn = QPixmap | PictureProblem | None
 
 
 class HandoutPage(QWidget):
     """A laid-out Handout on its Stationery: the page painted, the title
     and blocks set on it as its Stationery says. `pictures` are its
-    pictures by number less one (Shown: a PictureProblem or None is drawn
+    pictures by number less one (Drawn: a PictureProblem or None is drawn
     as a placeholder naming it, the problem's reason in it worded for its
     `author` or a reader). Given `follow`, the records a block names
     (Placed.links) are links it opens."""
@@ -345,7 +329,7 @@ class HandoutPage(QWidget):
     def __init__(
         self,
         laid: Laid,
-        pictures: Sequence[Shown] = (),
+        pictures: Sequence[Drawn] = (),
         follow: Callable[[Ref], None] | None = None,
         *,
         author: bool = False,
@@ -626,23 +610,33 @@ def _seal(painter: QPainter, centre: QPointF, hanging: bool) -> None:
     )
 
 
-def loaded(data: bytes | None) -> QPixmap | PictureProblem:
-    """A placed picture's bytes drawn, or why they can't be (load_picture:
-    None is a file that can't be found)."""
+def loaded(data: bytes | None, missing: str = "") -> Drawn:
+    """A placed picture's bytes drawn, or why they can't be (load_picture);
+    for bytes not to hand, `missing` says why (handout_layout.Reading):
+    one still on its way is None, a plain box until it comes."""
+    if data is None:
+        if missing == layout.WAITING:
+            return None
+        if missing == layout.OVERSIZED:
+            return oversized(PREVIEW_CAP)
     found = load_picture(data)
-    return QPixmap.fromImage(found) if isinstance(found, QImage) else found
+    if not isinstance(found, QImage):
+        return found
+    drawn = QPixmap.fromImage(found)
+    return damaged() if drawn.isNull() else drawn
 
 
-def preview_pictures(preview: Preview) -> list[Shown]:
+def preview_pictures(preview: Preview) -> list[Drawn]:
     """A Preview's pictures, read from this computer's files by number
-    less one through the picture loader: each drawn, or why it can't be."""
-    found: list[Shown] = []
+    less one through the picture loader: each drawn, or why it can't be.
+    At a Remote seat (Preview.local) one not here is a plain box."""
+    found: list[Drawn] = []
     for file in preview.files:
         try:
             data = file.read_bytes() if file is not None else None
         except OSError:
             data = None
-        found.append(loaded(data))
+        found.append(None if data is None and not preview.local else loaded(data))
     return found
 
 
@@ -661,7 +655,7 @@ class HandoutWindow(Window):
         self,
         laid: Laid,
         p: Palette,
-        pictures: Sequence[Shown] = (),
+        pictures: Sequence[Drawn] = (),
         parent: QWidget | None = None,
         *,
         follows: bool = False,
