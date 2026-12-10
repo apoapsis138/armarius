@@ -201,6 +201,24 @@ def test_families_that_fit_raise_no_problem(manor: manors.Manor):
     assert "families need" not in _inspected(manor)
 
 
+@pytest.mark.parametrize(
+    "change", [{"villeins": 336}, {"virgates": 3}], ids=["land", "families"]
+)
+def test_the_land_problem_clears_when_the_manor_is_edited(change: dict[str, int]):
+    saga = _saga()
+    lord = _lord(saga)
+    lord.details["manor_list"] = [
+        {"name": "M", "villeins": 220, "virgates": 8, "bovates": 12}
+    ]
+    assert "families need" in manors.manor_info(saga, lord, 0)
+    edit = manors.manor_ops(saga, lord).edit
+    assert edit is not None
+    form = _form(edit(0))
+    values = {f.key: f.value for f in form.fields()}
+    form.apply(values | change)
+    assert "families need" not in manors.manor_info(saga, lord, 0)
+
+
 def test_the_demesne_flock_by_its_land_is_two_thirds_of_the_sheep():
     assert manors.flock({"name": "M"}) == 600
     assert manors.flock({"name": "M", "terrain": "Marsh"}) == 1000

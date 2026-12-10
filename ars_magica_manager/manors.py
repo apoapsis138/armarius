@@ -250,9 +250,9 @@ def land_shortfall(manor: Manor) -> str | None:
     if not any(isinstance(v, int) for v in held):
         return None
     holdings = [
-        (_n(manor.get(key)), word, acres)
+        (count, word, acres)
         for key, word, acres in HOLDING_ACRES
-        if _n(manor.get(key))
+        if (count := _n(manor.get(key)))
     ]
     needed = sum(count * acres for count, _w, acres in holdings)
     given = sum(_n(v) for v in held)
