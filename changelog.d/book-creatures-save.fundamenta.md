@@ -1,0 +1,1 @@
+**Five book creatures no longer stop the saga saving.** The Air and Fire Elementals, Zwergenstimme, Baal-Peor and the Great Lezi, picked from the Bestiary, let the saga save again. An attack's Defense can now be n/a, as the book prints it: left empty on the form, shown as n/a, and adding nothing to Defence in a fight.

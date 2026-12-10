@@ -143,6 +143,12 @@ def test_a_griffin_keeps_its_monstrous_damage_as_improved_damage():
     assert griffin.attacks[0].damage == 7 + 4 + 4 * 3
 
 
+def test_an_old_attack_with_no_defense_is_noted_as_na():
+    beast = _beast(3, 3, 2, 2, 0, [CreatureAttack("Claw", 6, 7, None, 8)], 3)
+    rebuild_combat(beast)
+    assert "Defense n/a" in beast.notes
+
+
 def test_soak_is_compressed_past_four_of_protection_and_eight_of_stamina():
     assert soak_of(3, 3) == 6
     assert soak_of(15, 9) == 8 + 0 + 4 + 6

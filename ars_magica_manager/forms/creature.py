@@ -601,7 +601,13 @@ def attack_fields(attack: CreatureAttack | None) -> list[DialogField]:
         DialogField(
             "attack", "Attack", "optint", attr(attack, "attack", 0), placeholder="n/a"
         ),
-        DialogField("defense", "Defense", "int", attr(attack, "defense", 0)),
+        DialogField(
+            "defense",
+            "Defense",
+            "optint",
+            attr(attack, "defense", 0),
+            placeholder="n/a",
+        ),
         DialogField(
             "damage", "Damage", "optint", attr(attack, "damage", 0), placeholder="n/a"
         ),

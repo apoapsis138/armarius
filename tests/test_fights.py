@@ -16,6 +16,8 @@ from ars_magica_manager.models import (
     Characteristics,
     Combatant,
     Covenant,
+    Creature,
+    CreatureAttack,
     Fight,
     FightGroup,
     FightSide,
@@ -58,6 +60,23 @@ def saga_with(*fighting: Fight, characters=(), covenants=()) -> Saga:
         fights=list(fighting),
         characters=list(characters),
         covenants=list(covenants),
+    )
+
+
+def test_a_creature_attack_with_no_defense_fights_with_none_to_add():
+    """An attack the book prints with "Defense n/a" (Air Elemental's
+    Jupiter's Touch, DE p. 455) adds nothing to its Defence Total."""
+    touch = CreatureAttack("Jupiter's Touch", 5, 5, None, 30, id="touch")
+    air = Creature(id="air", name="Air Elemental", attacks=[touch], soak=5)
+    saga = Saga(id="s", name="S", creatures=[air])
+    (fighter,) = fights.combatants_of(
+        saga, {"kind": CREATURE_FIGHTER, "creature": "air|touch"}
+    )
+    assert (fighter.init, fighter.attack, fighter.defence, fighter.damage) == (
+        5,
+        5,
+        0,
+        30,
     )
 
 
