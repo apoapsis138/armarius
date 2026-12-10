@@ -1,0 +1,1 @@
+**A portrait that won't load says why.** Choosing a picture the app can't draw is refused before it replaces the old portrait or goes to the host. A chosen portrait that later can't be drawn shows a ✘ on its frame, and the Inspector says why and how to choose another.

@@ -2266,6 +2266,7 @@ class MainWindow(QMainWindow):
             self.show_on_map,
             self.store.picture,
             self.keep_picture,
+            self.session.pictures.coming if self.session else None,
         )
 
     def keep_picture(self, folder: str, record: str, data: bytes) -> str:

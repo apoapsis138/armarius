@@ -82,6 +82,13 @@ def load_picture(data: bytes | None) -> QImage | PictureProblem:
     return PictureProblem("The picture is damaged or unreadable.", reader.errorString())
 
 
+def why_not_drawn(data: bytes) -> str | None:
+    """Why a picture's bytes can't be drawn here (load_picture), or None
+    when they can: a portrait's DrawCheck."""
+    loaded = load_picture(data)
+    return loaded.message() if isinstance(loaded, PictureProblem) else None
+
+
 @cache
 def _svg(path: Path, colour: str) -> QByteArray:
     text = path.read_text(encoding="utf-8").replace("currentColor", colour)
@@ -104,14 +111,29 @@ def pixmap(path: Path, colour: str, size: int, ratio: float = 1.0) -> QPixmap:
     return picture
 
 
+#: Why a chosen portrait can't be drawn when its file isn't there.
+MISSING_FILE = "Its picture file is missing."
+
+
+def load_portrait(
+    character: Character, read: PictureSource
+) -> QImage | PictureProblem | None:
+    """The character's portrait, read with `read` (the window's saga
+    store); why it can't be drawn (load_picture); or None when they have
+    none."""
+    if not character.portrait:
+        return None
+    data = read(picture_files.PORTRAITS, character.portrait)
+    if data is None:
+        return PictureProblem(MISSING_FILE)
+    return load_picture(data)
+
+
 def portrait(character: Character, read: PictureSource) -> QPixmap:
     """The character's portrait, read with `read` (the window's saga
-    store), or a null pixmap when they have none (or its file is gone)."""
-    found = QPixmap()
-    data = read(picture_files.PORTRAITS, character.portrait)
-    if data is not None:
-        found.loadFromData(data)
-    return found
+    store), or a null pixmap when they have none or it can't be drawn."""
+    loaded = load_portrait(character, read)
+    return QPixmap.fromImage(loaded) if isinstance(loaded, QImage) else QPixmap()
 
 
 def person_picture(
