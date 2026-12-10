@@ -78,7 +78,7 @@ class FilterBar(QWidget):
         top.setSpacing(S)
         self.search = QLineEdit()
         self.search.setPlaceholderText(search_prompt())
-        self.search.textChanged.connect(lambda _words: changed())
+        self.search.textChanged.connect(lambda _words: self._changed())
         top.addWidget(self.search, 1)
         #: "312 of 1,319": the entries listed of those there are.
         self.count = text("", p["dim"], serif(HINT, italic=True))
@@ -390,6 +390,14 @@ class FilterBar(QWidget):
             self._light_chips(each)
         self._changed = changed
         changed()
+
+    def clear_search_and_filters(self) -> None:
+        """The search emptied and every filter back to any, the list
+        redrawn once: what Find does before it shows a row they hide."""
+        changed, self._changed = self._changed, lambda: None
+        self.search.clear()
+        self._changed = changed
+        self.clear_filters()
 
 
 def page_list_bar(

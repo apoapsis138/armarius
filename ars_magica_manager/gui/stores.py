@@ -161,8 +161,7 @@ class StorePage(QWidget):
         if not any(item.id == item_id for item in self.store.items(self.saga)):
             return None
         if not any(item.id == item_id for item in self.shown):
-            self.bar.search.clear()
-            self.bar.clear_filters()
+            self.bar.clear_search_and_filters()
         row = next(n for n, item in enumerate(self.shown) if item.id == item_id)
         table = self.table
         if isinstance(table, QTableView):
