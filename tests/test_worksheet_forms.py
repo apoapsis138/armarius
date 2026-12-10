@@ -111,13 +111,23 @@ def test_batch_virtues_preview_matches_worksheet_after_one_add():
         "vf_improved_characteristics",
         "vf_tough",
     ]
-    warnings = [
+    open_checks = [
         check
         for check in rules.checks(saga, character, "virtues_flaws")
-        if check.status in ("warn", "advice")
+        if check.status != "pass"
     ]
-    for warning in warnings:
-        assert plain(worksheet.check_lines([warning])) in preview
+    for found in open_checks:
+        assert plain(worksheet.check_lines([found])) in preview
+
+
+def test_batch_virtues_preview_shows_what_is_not_done_yet():
+    saga = Saga(id="s", name="S")
+    character = creation.add_character(saga, "Agnes", "companion", None)
+    chooser = worksheet.batch_virtues_flaws(saga, character, "Virtue")
+    assert isinstance(chooser, commands.Choose) and chooser.batch is not None
+    preview = chooser.batch.preview([])
+    assert isinstance(preview, str)
+    assert "A Social Status: not done yet" in plain(preview)
 
 
 def test_a_virtue_or_flaw_row_edits_what_it_names_and_only_then():
@@ -838,7 +848,10 @@ def test_move_to_play_moves_a_record_after_asking():
     saga = _saga(character)
     confirm = wf.move_to_play(saga, character)
     assert isinstance(confirm, commands.Confirm)
-    assert confirm.question.startswith("Move Agnes to In Play? Creation checks:")
+    assert confirm.title == "Move Agnes to In Play?"
+    # The move is the emphasised button: turning back to In Creation
+    # undoes it.
+    assert confirm.default == "Move to In Play"
     confirm.apply()
     assert not character.in_creation
     refused = wf.move_to_play(saga, character)
@@ -877,12 +890,12 @@ def test_strict_creation_refuses_a_record_that_breaks_a_must(
     saga.rule_options["strict_creation"] = True
     refused = wf.move_to_play(saga, character)
     assert isinstance(refused, commands.Refuse)
-    assert "breaks 1 creation rule(s)" in refused.why
+    assert "1 creation rule(s) it must follow are broken or not done" in refused.why
     assert character.in_creation
 
 
-@pytest.mark.parametrize("count", [1, 13])
-def test_move_to_play_lists_the_open_checks(
+@pytest.mark.parametrize("count", [1, 11])
+def test_move_to_play_cuts_the_advice_short(
     monkeypatch: pytest.MonkeyPatch, count: int
 ):
     _only_checks(
@@ -896,5 +909,91 @@ def test_move_to_play_lists_the_open_checks(
     confirm = wf.move_to_play(_saga(character), character)
     assert isinstance(confirm, commands.Confirm)
     shown = [n for n in range(count) if f"Check {n}\n" in confirm.question + "\n"]
-    assert shown == list(range(min(count, 12)))
-    assert ("...and 1 more" in confirm.question) == (count == 13)
+    assert shown == list(range(min(count, 10)))
+    assert ("...and 1 more advice" in confirm.question) == (count == 11)
+
+
+@pytest.mark.parametrize("status", ["warn", "todo"])
+def test_move_to_play_keeps_a_long_list_short(
+    monkeypatch: pytest.MonkeyPatch, status: rules.Status
+):
+    _only_checks(
+        monkeypatch,
+        *(
+            rules.Check("concept", f"Check {n}", status, "none", "test")
+            for n in range(14)
+        ),
+    )
+    character = _companion()
+    confirm = wf.move_to_play(_saga(character), character)
+    assert isinstance(confirm, commands.Confirm)
+    shown = [n for n in range(14) if f"Check {n}\n" in confirm.question + "\n"]
+    assert shown == list(range(wf.MOVE_LINES))
+    assert "...and 4 more\n" in confirm.question + "\n"
+
+
+def _question(monkeypatch: pytest.MonkeyPatch, *found: rules.Check) -> str:
+    _only_checks(monkeypatch, *found)
+    character = _companion()
+    confirm = wf.move_to_play(_saga(character), character)
+    assert isinstance(confirm, commands.Confirm)
+    return confirm.question
+
+
+def test_move_to_play_lists_broken_rules_apart_from_what_is_not_done(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    question = _question(
+        monkeypatch,
+        rules.Check("concept", "Broken", "warn", "x", "test"),
+        rules.Check("concept", "Advised", "advice", "x", "test"),
+        rules.Check("concept", "Unstarted", "todo", "x", "test"),
+        rules.Check("concept", "Fine", "pass", "x", "test"),
+    )
+    against, _, rest = question.partition("Not yet done (fine) (2)")
+    assert "[b]Against the rules (1)[/]" in against
+    assert f"{wf.MARKS['warn']} Broken" in against
+    assert "Unstarted" not in against and "Advised" not in against
+    # What isn't done comes before advice.
+    assert rest.index("Unstarted") < rest.index("Advised")
+    assert "Fine" not in question
+    assert "Agnes can still move" in question
+
+
+def test_move_to_play_with_nothing_broken_has_one_list(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    question = _question(
+        monkeypatch, rules.Check("concept", "Advised", "advice", "x", "test")
+    )
+    assert "Against the rules" not in question
+    assert "[b]Not yet done (fine) (1)[/]" in question
+    assert "strictly" not in question
+
+
+def test_move_to_play_with_every_check_passing_says_so(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    question = _question(
+        monkeypatch, rules.Check("concept", "Fine", "pass", "x", "test")
+    )
+    assert question == "Every creation check passes."
+
+
+def test_move_to_play_names_the_abilities_lacking_a_specialty(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    question = _question(
+        monkeypatch,
+        rules.Check(
+            "childhood",
+            "Each Ability has a specialty",
+            "advice",
+            "Brawl, Organization Lore: Durenmar",
+            "test",
+        ),
+    )
+    assert (
+        "Each Ability has a specialty: [b]Brawl[/] and "
+        "[b]Organization Lore: Durenmar[/] have none"
+    ) in question

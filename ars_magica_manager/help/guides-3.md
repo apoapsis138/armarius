@@ -245,19 +245,19 @@ On a step with a list, its add button is named for what it adds, such as **Spend
 
 On these xp steps the Abilities are one table: each Ability with the xp earlier steps gave it, a box for this step's xp, the score as it is and as it would be, and its Specialty. Type in the boxes, watch the budget bars, then Save keeps every row at once; Undo changes drops what was typed, and Add an Ability… adds a row. A magus's Apprenticeship and years past Gauntlet put the Arts above it in a grid of three groups (the Techniques, the first five Forms, the last five), each Art with its box and Score, and on the years past Gauntlet what it had Before; the same Save keeps the Arts, Abilities and spells.
 
-### Marks, warnings and advice
+### Marks: rule broken, not done yet, advice
 <!-- help: guide-creation-marks -->
 
-Each step in the rail is marked ✔, ✘ (a warning), ☞ (advice) or ○ by how its checks stand, and the worksheet's header sums them up, for example "2 warnings, 1 advice". See [Steps and their marks](help:creation-worksheet-steps).
+Each step in the rail is marked ✔ (done), ✘ (rule broken), ○ (not done yet) or ☞ (advice) by how its checks stand, and the worksheet's header sums them up in the same words, for example "1 rule broken, 3 not done yet, 11 advice". A rule with nothing entered for it yet is not done yet, not broken. See [Steps and their marks](help:creation-worksheet-steps).
 
 Checks never stop an edit. They only matter when you move the record to In Play.
 
 ### Move to In Play
 <!-- help: guide-creation-play -->
 
-1. **Choose Move to In Play.** It's on the worksheet's last step. The confirmation lists every check that doesn't pass, and for a covenant the Build Points left, which become Mythic Pounds. Choose Move to In Play to go ahead.
-2. **Or use the mode button.** From the record's page, click the **In Creation** button in its header.
-3. **Fix any warnings, if the saga is strict.** If **Enforce creation rules strictly** is turned on in the saga's settings, a record with a warning stays In Creation, and a message says how many rules it breaks. Advice never stops it.
+1. **Choose Move to In Play.** It's on the worksheet's last step. The confirmation lists the rules broken under Against the rules, then what's not done yet and the advice under Not yet done (fine), and for a covenant the Build Points left, which become Mythic Pounds. Choose Move to In Play to go ahead.
+2. **Or use the mode button.** From the record's page, click the **In Creation** button in its header. It asks the same question.
+3. **Fix what's broken or not done, if the saga is strict.** If **Enforce creation rules strictly** is turned on in the saga's settings, a record with a rule broken or not done yet stays In Creation, and a message says how many rules are broken or not done yet. Advice never stops it.
 4. **See it in play.** The page is no longer drawn on drafting vellum, and its header says In Play. A covenant keeps what its Build Points were spent on, shown in the Initial column of its Build chapter.
 
 You can move a record back to In Creation the same way, and its checks return until it moves to In Play again. See [Moving to In Play](help:creation-worksheet-play).

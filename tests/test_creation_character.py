@@ -33,17 +33,17 @@ def test_a_magus_needs_the_gift_hermetic_magus_and_a_house():
     found = _by_label(rules.checks(saga, magus, "concept"))
     assert found["Age is set"] == ("pass", "25")
     assert found["A magus has The Gift"] == ("pass", "taken")
-    assert found["A magus has Hermetic Magus"] == ("warn", "missing")
-    assert found["A magus belongs to a House"] == ("warn", "none chosen")
+    assert found["A magus has Hermetic Magus"] == ("todo", "missing")
+    assert found["A magus belongs to a House"] == ("todo", "none chosen")
     assert cc.missing_type_virtues(magus) == ["vf_hermetic_magus"]
     magus.hermetic.house = "house_bonisagus"
     found = _by_label(rules.checks(saga, magus, "concept"))
     assert found["A magus belongs to a House"] == ("pass", "Bonisagus")
 
 
-def test_an_unknown_age_is_a_broken_must():
+def test_an_unknown_age_is_a_must_not_done_yet():
     found = _by_label(rules.checks(_saga(), _character("grog", None), "concept"))
-    assert found["Age is set"] == ("warn", "set Year Born")
+    assert found["Age is set"] == ("todo", "set Year Born")
 
 
 def test_a_mythic_companion_has_one_status_virtue_no_gift_and_its_package():
@@ -102,7 +102,8 @@ def test_a_magus_house_virtue_is_free():
     label = "Virtue points balance Flaw points"
     found = _vf(magus)
     assert found[label] == ("pass", "0 Virtue, 0 Flaw points")
-    assert found["The House's free Virtue is taken"][0] == "advice"
+    # Concept advises the free Virtue, so Virtues and Flaws doesn't again.
+    assert "The House's free Virtue is taken" not in found
     magus.virtues_flaws.append(
         VirtueFlawInstance("vf_puissant_ability", params={"ability": "magic theory"})
     )
@@ -135,7 +136,7 @@ def test_jerbiton_and_ex_miscellanea_house_benefits():
     ex_misc.hermetic.house = "house_ex_miscellanea"
     found = _vf(ex_misc)
     assert found["Ex Miscellanea's compulsory Flaw is taken"] == (
-        "warn",
+        "todo",
         "the compulsory Major Hermetic Flaw",
     )
     for vf_id in ("vf_hermetic_prestige", "vf_wealthy", "vf_chthonic_magic"):
@@ -234,7 +235,7 @@ def test_status_personality_story_and_hermetic_limits():
     assert found["Tainted Flaws at most 5 points"] == ("pass", "3")
     grog = _character("grog", 1200, "vf_peasant", "vf_faerie_friend")
     assert _vf(grog)["A grog should have no Story Flaws"] == ("advice", "1, 1 too many")
-    assert _vf(_character("grog", 1200))["A Social Status"] == ("warn", "none")
+    assert _vf(_character("grog", 1200))["A Social Status"] == ("todo", "none")
 
 
 def test_a_mythic_companion_gets_two_virtue_points_per_flaw_point():
@@ -344,7 +345,7 @@ def test_childhood_is_75_native_xp_and_45_from_the_list():
 
     grog = _character("grog", 1200)
     found = _vf(grog, "childhood")
-    assert found["75 xp in the Native Language"] == ("warn", "0 set")
+    assert found["75 xp in the Native Language"] == ("todo", "0 set")
     assert found["Childhood xp spent"] == ("advice", "45 unspent")
     for step_xp in (
         CreationXp("childhood", "Living Language: German", 75, "native"),
@@ -689,9 +690,9 @@ def test_apprenticeship_budget_spells_and_the_gauntlet_minimums():
     assert found["Apprenticeship xp: 240"] == ("pass", "100 spent")
     assert found["Spell levels: 120"] == ("pass", "20 learned")
     assert found["Pilum of Fire at most the Lab Total"][0] == "pass"  # Creo now 115
-    assert found["Parma Magica at least 1"] == ("warn", "0")
+    assert found["Parma Magica at least 1"] == ("todo", "0")
     assert found["Magic Theory at least 1"] == ("pass", "3")
-    assert found["Latin at least 1"] == ("warn", "0")
+    assert found["Latin at least 1"] == ("todo", "0")
     assert found["Latin should be 4 to read the Order's books"] == (
         "advice",
         "0, 4 too few",
@@ -751,7 +752,7 @@ def test_pre_play_aging_rolls_each_year_from_35_once():
     companion = _character("companion", 1180)  # 40: rolls at 35..39
     assert magus_rules.aging_due(saga, companion) == 5
     assert _vf(companion, "finish")["Pre-play aging rolled"] == (
-        "warn",
+        "todo",
         "5 roll(s) to make",
     )
     summaries = creation.pre_play_aging(saga, companion, random.Random(1))
@@ -787,7 +788,8 @@ def test_traits_confidence_and_reputations_at_the_end():
         "advice",
         "0, pick some (a third is suggested)",
     )
-    assert found["Confidence Score 2, 5 Confidence Points"][0] == "warn"
+    # Nothing entered yet: not done, rather than broken.
+    assert found["Confidence Score 2, 5 Confidence Points"][0] == "todo"
     assert found["Reputations come only from Virtues and Flaws"] == (
         "advice",
         "no Virtue or Flaw gives one",

@@ -195,7 +195,8 @@ def test_moving_a_record_to_play_asks_first():
     page = _page(saga, NodeKind.CHARACTER, character_id="char1")
     step = menu_forms.command(page, "toggle_mode")
     assert isinstance(step, commands.Confirm)
-    assert step.question.startswith("Move Leandro to In Play? Creation checks:")
+    # The header button asks the worksheet's Move to In Play question.
+    assert step.title == "Move Leandro to In Play?"
     step.apply()
     assert not character.in_creation
     step = menu_forms.command(page, "toggle_mode")

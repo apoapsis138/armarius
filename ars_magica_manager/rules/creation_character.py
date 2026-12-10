@@ -151,7 +151,7 @@ def concept_checks(saga: Saga, record: Record) -> list[Check]:
         Check(
             "concept",
             "Age is set",
-            "pass" if years is not None else "warn",
+            "pass" if years is not None else "todo",
             f"{years}" if years is not None else "set Year Born",
             DE_CH3,
         )
@@ -164,7 +164,7 @@ def concept_checks(saga: Saga, record: Record) -> list[Check]:
                 Check(
                     "concept",
                     f"A magus has {name}",
-                    "pass" if vf_id in ids else "warn",
+                    "pass" if vf_id in ids else "todo",
                     "taken" if vf_id in ids else "missing",
                     DE_CH3,
                 )
@@ -174,7 +174,7 @@ def concept_checks(saga: Saga, record: Record) -> list[Check]:
             Check(
                 "concept",
                 "A magus belongs to a House",
-                "pass" if house else "warn",
+                "pass" if house else "todo",
                 house_name(house) if house else "none chosen",
                 DE_CH3,
             )
@@ -185,7 +185,7 @@ def concept_checks(saga: Saga, record: Record) -> list[Check]:
             Check(
                 "concept",
                 "One Mythic Companion status Virtue",
-                "pass" if len(statuses) == 1 else "warn",
+                "pass" if len(statuses) == 1 else "todo" if not statuses else "warn",
                 f"{len(statuses)} taken",
                 MYTHIC_SOURCE,
             )

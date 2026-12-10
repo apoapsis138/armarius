@@ -1,7 +1,8 @@
 """Creation checks, the machinery: what the book asks of a covenant,
 laboratory or character being created, as lines marked pass, warn (a book
-"must") or advice (a book "should": what the record has too many or too
-few of), each citing its source.
+"must" broken by what is entered), todo (a must not met only because
+nothing is entered for it yet) or advice (a book "should": what the record
+has too many or too few of), each citing its source.
 
 Checks run only while a record is In Creation. They never block an edit;
 with the saga's "Enforce creation rules strictly" option on, a broken must
@@ -26,7 +27,7 @@ SOURCE = (
     "Creation Summary, p. 44"
 )
 
-Status = Literal["pass", "warn", "advice"]
+Status = Literal["pass", "warn", "todo", "advice"]
 Record = Character | Covenant | Laboratory
 
 
@@ -38,7 +39,8 @@ class Check:
     step: str
     #: The rule, e.g. "Virtues balance Flaws".
     label: str
-    #: pass; warn (a must is broken); advice (a should is not met).
+    #: pass; warn (a must is broken by what is entered); todo (a must
+    #: with nothing entered for it yet); advice (a should is not met).
     status: Status
     #: What the record has, e.g. "3 Virtue points, 2 Flaw points".
     detail: str
@@ -54,10 +56,14 @@ def judged(
     source: str,
     *,
     advice: bool = False,
+    todo: bool = False,
 ) -> Check:
     """A Check that passes when `ok`; otherwise it warns (a must is broken),
-    or, for a rule that is only a should (`advice`), advises."""
-    status: Status = "pass" if ok else ("advice" if advice else "warn")
+    is not done yet (a must with nothing entered for it: `todo`), or, for a
+    rule that is only a should (`advice`), advises."""
+    status: Status = (
+        "pass" if ok else "advice" if advice else "todo" if todo else "warn"
+    )
     return Check(step, label, status, detail, source)
 
 
@@ -175,8 +181,9 @@ def checks(saga: Saga, record: Record, step: str | None = None) -> list[Check]:
     return result
 
 
-def broken_musts(found: Sequence[Check]) -> list[Check]:
-    return [c for c in found if c.status == "warn"]
+def unmet_musts(found: Sequence[Check]) -> list[Check]:
+    """The musts not met: broken by what is entered, or not done yet."""
+    return [c for c in found if c.status in ("warn", "todo")]
 
 
 def strict(saga: Saga) -> bool:
@@ -186,36 +193,39 @@ def strict(saga: Saga) -> bool:
 
 def can_move_to_play(saga: Saga, record: Record) -> bool:
     """Whether `record` may move to In Play: always, unless the saga is
-    strict and a must is broken."""
-    return not (strict(saga) and broken_musts(checks(saga, record)))
+    strict and a must is not met."""
+    return not (strict(saga) and unmet_musts(checks(saga, record)))
 
 
 def summary(found: Sequence[Check]) -> str:
-    """ "2 warnings, 1 advice" -- or "all checks pass" ("no checks yet" for
-    none)."""
+    """ "1 rule broken, 3 not done yet, 2 advice", in the marks' own words
+    -- or "all checks pass" ("no checks yet" for none)."""
     if not found:
         return "no checks yet"
-    warns = sum(c.status == "warn" for c in found)
+    broken = sum(c.status == "warn" for c in found)
+    todo = sum(c.status == "todo" for c in found)
     advice = sum(c.status == "advice" for c in found)
     parts = []
-    if warns:
-        parts.append(f"{warns} warning{'s' if warns != 1 else ''}")
+    if broken:
+        parts.append(f"{broken} rule{'s' if broken != 1 else ''} broken")
+    if todo:
+        parts.append(f"{todo} not done yet")
     if advice:
         parts.append(f"{advice} advice")
     return ", ".join(parts) or "all checks pass"
 
 
-StepStatus = Literal["pass", "warn", "advice", "none"]
+StepStatus = Literal["pass", "warn", "todo", "advice", "none"]
 
 
 def step_status(found: Sequence[Check]) -> StepStatus:
     """A step's mark on the worksheet's progress list: warn if any must is
-    broken, else advice if any should is unmet, else pass; "none" for a
-    step with no checks."""
+    broken, else todo if any must has nothing entered yet, else advice if
+    any should is unmet, else pass; "none" for a step with no checks."""
     if not found:
         return "none"
-    if any(c.status == "warn" for c in found):
-        return "warn"
-    if any(c.status == "advice" for c in found):
-        return "advice"
+    worst_first: tuple[StepStatus, ...] = ("warn", "todo", "advice")
+    for status in worst_first:
+        if any(c.status == status for c in found):
+            return status
     return "pass"
