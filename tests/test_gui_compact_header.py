@@ -337,8 +337,9 @@ def _tallest_rail(app, height: int) -> Codex:
 
 
 def test_the_tallest_rail_shows_every_chapter_above_the_season_card(app):
-    """From 900 high up, every chapter shows without scrolling."""
-    codex = _tallest_rail(app, 900)
+    """From 940 high up, every chapter shows without scrolling, with The
+    Troupe's row under them."""
+    codex = _tallest_rail(app, 940)
     assert _rail_rows_shown(codex.rail) == codex.chapters()
 
 
@@ -355,14 +356,14 @@ def test_a_rail_scrolls_only_once_its_rows_are_short(app, height):
 def test_resizing_restyles_the_rail_only_when_its_rows_change(app, monkeypatch):
     """The rail is restyled when its rows go short or full, not on every
     resize of the window."""
-    codex = _tallest_rail(app, 1100)
+    codex = _tallest_rail(app, 1140)
     styled: list[bool] = []
     restyle = codex._style_rail
     monkeypatch.setattr(
         codex, "_style_rail", lambda: (styled.append(True), restyle())[1]
     )
     window = codex.window()
-    for height in (1080, 1060, 1040):
+    for height in (1120, 1100, 1080):
         window.resize(1366, height)
         _settle(app)
     assert styled == []

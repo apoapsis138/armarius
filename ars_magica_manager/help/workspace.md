@@ -96,10 +96,11 @@ Armarius shows one page at a time, the way a book is read: the Sagas, a saga, on
 The trail at the top left names the pages above the one on show, such as "Sagas › Matrix › Keep › Leandro". Click one to go back to it.
 
 - **A jump.** My sheet (your name on the Playing button, or `c`, while you are Playing) opens your character's sheet below the page on show, wherever that is, and the trail marks the jump with ↪ in place of ›: "… › Rhine Tribunal ↪ Aurelia of Bonisagus". The crumb before it, `Esc` or `c` again takes you back to that page, at the chapter you left it on. If the trail already passes through your sheet (from your familiar or your laboratory), My sheet steps back up to it instead. See [Jump to your sheet and back](help:guide-my-sheet).
+- **The Troupe row.** Every rail ends in **The Troupe**, under a thin rule and above the Advance Season card where the page has one. Click it to open the saga's [Troupe](help:saga-troupe) as a jump, the way My sheet does, so another person is two clicks from any page. The crumb before it or `Esc` takes you back. On the saga's own page it turns to The Troupe, and while The Troupe is on show it does nothing. **Pin The Troupe**, in the [Settings window](help:settings-window), turns the row off.
 - **The switcher.** When the page on show is a character, a laboratory or a covenant, a ▾ follows its crumb. Click it for the others at the same level: a character's covenant's people by Magi, Companions and Grogs (those of no covenant, for one who belongs to none), the covenant's laboratories, or the saga's covenants, the troupe's first. The one on show is marked "on show". Click another, or choose it with Up and Down and press Enter, to open it in place of the last crumb; the crumbs above it stay. A person opens at the chapter on show if they have it, else where you last left them. A long list has a box at its top: type to narrow it. `Esc`, or a click outside, closes it. It lists only what you may read (in Player view, or a player's seat, what the players know).
 
 - **Sagas** shows every saga as a card. Click one to open it.
-- A saga's page opens on [The Troupe](help:saga-troupe), with the player characters, the troupe's covenants and the pages you've bookmarked. Its other chapters are listed under [The saga](help:saga).
+- A saga's page opens on [The Troupe](help:saga-troupe), with the player characters, the troupe's covenants and the pages you've bookmarked, its row lit at the rail's foot. Its other chapters are listed under [The saga](help:saga).
 - A covenant's page lists its people, laboratories and possessions. Click a person or a laboratory to open their page. A magus's familiar opens from the magus's page.
 
 A covenant, laboratory or character still being made is In Creation. Its page is drawn on drafting vellum, and its header has the In Creation / In Play switch and the Creation Worksheet.
@@ -127,7 +128,7 @@ When the window is under about 800 pixels tall, such as on a 1366×768 laptop, e
 
 Make the window taller and the full header comes back, with the cards in one row or two as chosen in **Manage**. The season band across the top and the Advance Season card at the foot of the chapters don't change.
 
-The chapters on the left always end above the Advance Season card. Taller, while not every chapter would fit at full height, they still sit closer together. On a page with more chapters than fit even then, such as a magus's on a laptop, the chapters scroll above the card.
+The chapters on the left always end above The Troupe's row and the Advance Season card. Taller, while not every chapter would fit at full height, they still sit closer together. On a page with more chapters than fit even then, such as a magus's on a laptop, the chapters scroll above the row and the card.
 
 The rail of chapters is as wide as its longest label. A label too long even for the widest rail ends in "…", and pointing at it shows the whole name.
 
@@ -153,7 +154,7 @@ The rail of chapters is as wide as its longest label. A label too long even for 
 - Every other action is on the page itself. A New card ends the cards it adds to (**New Covenant**, **New Character**, **New Laboratory**). Other actions are buttons in the chapter or section they act on, such as **Give** beside a list's Add, Edit and Delete, **Set Up Research Library** on a covenant's Library or **Set Date** in the saga's Seasons chapter.
 - A record's **Manage** chapter holds what acts on the record as a whole: Export, Update from a File, Print to PDF, Show on Map and Delete. Show on Map is there for a covenant, laboratory, neighbour or creature on one of the saga's maps (see [The Atlas](help:saga-atlas)).
 - **Advance Season**, the gilt card at the foot of the chapters on the left, shows the present season's medallion beside its date, with "Advance Season" under them. Click anywhere on it to advance the saga by one season, after it asks first. It's on every page of a saga with chapters, but not on a Creation Worksheet, a Fight or a Siege. See [Advance Season](help:advance-season).
-- The **gear** at the right of the top bar, past a thin rule after Help, opens the [Settings window](help:settings-window), with the theme, the sounds, Reduce motion and Season weather.
+- The **gear** at the right of the top bar, past a thin rule after Help, opens the [Settings window](help:settings-window), with the theme, the sounds, Reduce motion, Season weather and Pin The Troupe.
 - The **bookmark**, a ribbon at the right of the header of a character, covenant, laboratory, familiar, Tribunal, neighbour, story or creature, keeps that page on [The Troupe](help:saga-troupe).
 - **Find**, just left of Help, or `Ctrl+F`, opens [Find](help:find), to open any record by its name.
 - **Help**, `?` or `F1` opens Help on the page and chapter on show. `Esc` goes back a page, or cancels a form that's open, and `q` quits. See [Keys](help:keys).
@@ -237,6 +238,7 @@ The gear at the right of the top bar opens the Settings window. It stays open be
 - **Sounds** turns the app's sounds on or off.
 - **Reduce motion** stills the pages' movements, the season dial and the seal.
 - **Season weather** shows the leaves, snow, petals and shimmer on the season dial. Untick it to keep the dial without them.
+- **Pin The Troupe**, under Pages, keeps The Troupe's row at the foot of every page's rail (see [The trail and the pages](help:workspace-tree)). It's on until you turn it off. Off, The Troupe is the saga page's first chapter again, and other pages have no row.
 - **Virtual Tabletop (Preview)**, under Preview, turns on the parts of the Virtual Tabletop built so far: Begin Session, End Session, a Session's [Chronicle](help:chronicle) and the saga page's [Chronicle chapter](help:chronicle-chapter). It's off by default until the Virtual Tabletop is finished in 5.0. Remote seats work without it.
 
 A House theme draws the window, its pages and its windows in its House family's form, with the House's own colours, paper and mark:
@@ -299,7 +301,7 @@ Each match shows its name, its kind and where it is: "Gottfried of Arnsberg · L
 # The saga
 <!-- help: saga -->
 
-The saga's page, opened from its card on the Sagas page. It has ten chapters (eleven with the Virtual Tabletop preview on), and opens on the first.
+The saga's page, opened from its card on the Sagas page. It has ten chapters (eleven with the Virtual Tabletop preview on), and opens on The Troupe, whose row sits at the rail's foot.
 
 - **The Troupe** gathers the player characters, the covenants the troupe plays and the pages you've bookmarked (see [The Troupe](help:saga-troupe)).
 - **The Covenants** shows its Covenants, Unassigned Characters and Unassigned Laboratories as cards. Each heading ends in a blank card that makes one more (New Covenant, New Character, New Laboratory). A covenant's card shows its aura with its Boons and Hooks counted, the same total its page shows. Each Aura Boon adds 1 (Definitive Edition p. 183).
@@ -373,7 +375,7 @@ The chapter is drawn the first time you open it, since a Tribunal pack can bring
 ### The Troupe
 <!-- help: saga-troupe -->
 
-The saga page's first chapter, so the characters you play are a click away rather than inside their covenant's People.
+The saga page's chapter of the people you play, so they're a click away rather than inside their covenant's People. Its row sits at the foot of every page's rail, under a thin rule and above any Advance Season card, and opens it from anywhere as a jump: `Esc` or the crumb before it takes you back. With **Pin The Troupe** off in the [Settings window](help:settings-window), it is the saga page's first chapter instead.
 
 - **Next Session**: the next evening of play, with its storyguide, who's coming and who's Away, and who plays whom. Then come the other planned [Sessions](help:tab-content-sessions) and the three played most recently. Click a Session's card to open [its page](help:session-page), at a Remote seat too. Saga Management's Sessions adds and changes them (the Chronicle chapter's, with the Virtual Tabletop preview on).
 - **Your Characters**, while you're Playing or sit as a player: the characters you play, those that name you first, then those everyone plays. The Playing button, or `c`, opens the first of them, or the one you last opened from it (see [Jump to your sheet and back](help:guide-my-sheet)).

@@ -52,7 +52,7 @@ from PySide6.QtWidgets import (
 )
 
 from .. import virtual_tabletop
-from . import motion, pictures, season_weather, sounds
+from . import motion, pictures, season_weather, sounds, troupe_row
 from .choices import OwnRows, paint_choice
 from .forms import FormWindow
 from .style.frame import CLOSE
@@ -382,6 +382,15 @@ class SettingsWindow(FormWindow):
         self.column.addSpacing(6)
         self.sounds, self.motion, self.season_weather = self._sound_and_motion(p)
         self.column.addSpacing(6)
+        self.column.addWidget(text("Pages", p["heading"], heading_font(HEADING, p)))
+        self.pin_troupe = QCheckBox("Pin The Troupe")
+        self.pin_troupe.setToolTip(
+            "Keep the Troupe row at the foot of every page's rail"
+        )
+        self.pin_troupe.setChecked(troupe_row.pinned())
+        self.pin_troupe.toggled.connect(self._pin_troupe)
+        self.column.addWidget(self.pin_troupe)
+        self.column.addSpacing(6)
         self.column.addWidget(text("Preview", p["heading"], heading_font(HEADING, p)))
         self.virtual_tabletop = QCheckBox("Virtual Tabletop (Preview)")
         self.virtual_tabletop.setToolTip(
@@ -465,6 +474,10 @@ class SettingsWindow(FormWindow):
 
     def _virtual_tabletop(self, on: bool) -> None:
         virtual_tabletop.set_on(on)
+        self.redraw()
+
+    def _pin_troupe(self, on: bool) -> None:
+        troupe_row.set_pinned(on)
         self.redraw()
 
     def _sounds(self, on: bool) -> None:

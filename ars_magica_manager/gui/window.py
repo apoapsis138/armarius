@@ -137,6 +137,7 @@ from . import (
     print_sheet,
     season_panel,
     sounds,
+    troupe_row,
 )
 from .bestiary import CreaturePage
 from .character_sheet import CharacterSheet
@@ -1581,6 +1582,23 @@ class MainWindow(QMainWindow):
         self._jumped_from = list(self.trail)
         self.go([*self.trail, place])
 
+    def open_troupe(self) -> None:
+        """The Troupe row at the foot of a rail (Codex.pin): the saga's
+        page at The Troupe, opened below the page on show as a jump, as My
+        sheet is, so its crumb is drawn ↪ and Esc leads back. On the saga's
+        own page the row is its chapter instead."""
+        if self.saga is None or self.title is not None or not self.trail:
+            return
+        if self.trail[-1].kind == SAGA:
+            return
+        place = Place(SAGA)
+        self._jumped_from = list(self.trail)
+        self._switched_to = troupe_row.TROUPE
+        try:
+            self.go([*self.trail, place])
+        finally:
+            self._switched_to = None
+
     def my_sheet_key(self) -> None:
         """c: on your own sheet reached by a jump, back to where you jumped
         from; anywhere else, to My sheet. Nothing in the storyguide's role,
@@ -2540,6 +2558,13 @@ class MainWindow(QMainWindow):
         self.headpiece.saga = saga if shown else None
         self.headpiece.update()
         codex = getattr(self.page(), "codex", None)
+        if (
+            saga is not None
+            and shown
+            and isinstance(codex, Codex)
+            and troupe_row.pinned()
+        ):
+            codex.pin(troupe_row.TROUPE, troupe_row.ICON, self.open_troupe)
         if (
             saga is not None
             and shown

@@ -1256,6 +1256,34 @@ def _row_padding(short: bool) -> int:
     return XS if short else S
 
 
+def rail_sheet(p: Palette, padding: int) -> str:
+    """The style sheet of a rail of chapters (QListWidget#rail), and of the
+    pinned row at its foot, which looks like one of its rows."""
+    return (
+        "QListWidget#rail { background:transparent; border:none; }"
+        f" QListWidget#rail::item {{ padding:{padding}px 6px; color:{p['label']};"
+        " border:none; }"
+        " QListWidget#rail::item:selected { background:transparent;"
+        f" color:{p['heading']}; border-left:3px solid {p['heading']}; }}"
+    )
+
+
+def _rail_list(p: Palette) -> QListWidget:
+    """A list drawn as a rail of chapters: the rail, or the pinned row at
+    its foot."""
+    rows = QListWidget()
+    rows.setObjectName("rail")
+    rows.setIconSize(QSize(20, 20))
+    rows.setFont(serif(VALUE))
+    rows.setTextElideMode(Qt.TextElideMode.ElideRight)
+    # A long chapter name beside the rail's scroll bar (when the season's
+    # panel leaves it too short for every chapter) is cut short, never
+    # scrolled sideways.
+    rows.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    rows.setItemDelegate(RailRows(rows, p))
+    return rows
+
+
 class Codex(QSplitter):
     """The Codex body every record's page shares: a rail of chapters on
     the left, the chosen chapter in the middle and the inspector, which
@@ -1292,15 +1320,14 @@ class Codex(QSplitter):
         self.inspector_pane.folded.connect(self._inspector_folded)
         #: The inspector's width while open, given back when it opens again.
         self._open_width = self.SIZES[1]
-        self.rail = QListWidget()
-        self.rail.setObjectName("rail")
-        self.rail.setIconSize(QSize(20, 20))
-        self.rail.setFont(serif(VALUE))
-        self.rail.setTextElideMode(Qt.TextElideMode.ElideRight)
-        # A long chapter name beside the rail's scroll bar (when the season's
-        # panel leaves it too short for every chapter) is cut short, never
-        # scrolled sideways.
-        self.rail.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.rail = _rail_list(p)
+        #: The row of its own at the rail's foot (pin).
+        self.pinned_row: QListWidget | None = None
+        #: The rail's row of the chapter the pinned row stands for, hidden
+        #: there; None where the row is a command (pin).
+        self._pinned_chapter: int | None = None
+        #: What a click on the pinned row runs, off its chapter (pin).
+        self._pinned_action: Callable[[], None] = lambda: None
         #: The rows are drawn short, for a short window (set_compact).
         self.compact = False
         #: The rows are drawn short, as the full rows would not all fit
@@ -1310,7 +1337,6 @@ class Codex(QSplitter):
         # The viewport's own resize: the rail's comes before its viewport
         # has its new height.
         self.rail.viewport().installEventFilter(self)
-        self.rail.setItemDelegate(RailRows(self.rail, p))
         self.pages = QStackedWidget()
         self.pages.setMinimumWidth(self.CHAPTER_LEAST)
         #: Chapters not drawn yet, by row: built when first turned to.
@@ -1434,10 +1460,15 @@ class Codex(QSplitter):
         """Draw the rows short while the full rows would not all fit in
         the rail, so every chapter shows above its foot when it can."""
         rail = self.rail
-        full = sum(rail.sizeHintForRow(row) for row in range(rail.count()))
+        rows = [row for row in range(rail.count()) if not rail.isRowHidden(row)]
+        full = sum(rail.sizeHintForRow(row) for row in rows)
         # Each row as tall as it would be with the full padding.
         grow = _row_padding(short=False) - _row_padding(self.short_rows())
-        full += 2 * grow * rail.count()
+        full += 2 * grow * len(rows)
+        if self.pinned_row is not None:
+            # The pinned row at full height too: it is drawn short with the
+            # rail's, so its room would come and go with theirs.
+            full += 2 * grow
         crowded = full > rail.viewport().height()
         if crowded != self._crowded:
             self._crowded = crowded
@@ -1446,18 +1477,26 @@ class Codex(QSplitter):
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.Resize and watched is self.rail.viewport():
             self._fit_rows()
+        if (
+            watched is self.pinned_row
+            and isinstance(event, QKeyEvent)
+            and event.type() == QEvent.Type.KeyPress
+            and event.key() in CARD_KEYS
+        ):
+            # Enter or Space on the pinned row does what a click does.
+            self._pinned_clicked()
+            return True
         return super().eventFilter(watched, event)
 
     def _style_rail(self) -> None:
         """The rail's look: its rows' padding, shorter when short_rows."""
-        p, tall = self.p, _row_padding(self.short_rows())
-        self.rail.setStyleSheet(
-            "QListWidget#rail { background:transparent; border:none; }"
-            f" QListWidget#rail::item {{ padding:{tall}px 6px; color:{p['label']};"
-            " border:none; }"
-            " QListWidget#rail::item:selected { background:transparent;"
-            f" color:{p['heading']}; border-left:3px solid {p['heading']}; }}"
-        )
+        padding = _row_padding(self.short_rows())
+        self.rail.setStyleSheet(rail_sheet(self.p, padding))
+        pinned = self.pinned_row
+        if pinned is not None:
+            # As tall as one of the rail's rows, short or full.
+            pinned.setStyleSheet(rail_sheet(self.p, padding))
+            pinned.setFixedHeight(pinned.sizeHintForRow(0) + 2 * pinned.frameWidth())
 
     def set_compact(self, compact: bool) -> None:
         """Draw the rail's rows short (a short window, so every chapter
@@ -1471,6 +1510,59 @@ class Codex(QSplitter):
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         self.resized.emit()
+
+    def pin(self, name: str, icon: str, action: Callable[[], None]) -> None:
+        """A row of its own at the rail's foot, under a thin rule and above
+        what set_foot puts there, drawn as the rail's rows are. Where the
+        page has a chapter called `name`, the row is that chapter, moved
+        from the rail to its foot: lit while it is on show, and turning to
+        it when clicked. Elsewhere a click, Enter or Space runs `action`,
+        and the row is never lit. Once a page."""
+        if self.pinned_row is not None:
+            return
+        row = self.pinned_row = _rail_list(self.p)
+        row.setAccessibleName(name)
+        row.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        QListWidgetItem(pictures.icon(icon, self.p["label"], 20), name, row)
+        chapters = self.chapters()
+        if name in chapters:
+            self._pinned_chapter = chapters.index(name)
+            self.rail.setRowHidden(self._pinned_chapter, True)
+            self.rail.currentRowChanged.connect(self._light_pinned)
+            self._light_pinned(self.rail.currentRow())
+        self._pinned_action = action
+        row.clicked.connect(lambda _index: self._pinned_clicked())
+        row.installEventFilter(self)
+        part = QWidget()
+        column = QVBoxLayout(part)
+        # Clear of the rule beside the rail, as the season's panel is.
+        column.setContentsMargins(0, 0, FOOT_GAP, 0)
+        column.setSpacing(XS)
+        column.addWidget(rule(self.p))
+        column.addWidget(row)
+        self._side.insertWidget(1, part)
+        self._style_rail()
+        self._fit_rows()
+
+    def _light_pinned(self, row: int) -> None:
+        """Light the pinned row while its chapter is on show."""
+        pinned = self.pinned_row
+        if pinned is None:
+            return
+        if row == self._pinned_chapter:
+            pinned.setCurrentRow(0)
+        else:
+            pinned.clearSelection()
+
+    def _pinned_clicked(self) -> None:
+        """The pinned row clicked: turn to its chapter (nothing, if on show
+        already), or run its command."""
+        if self._pinned_chapter is not None:
+            self.rail.setCurrentRow(self._pinned_chapter)
+            return
+        if self.pinned_row is not None:
+            self.pinned_row.clearSelection()
+        self._pinned_action()
 
     def set_foot(self, widget: QWidget) -> None:
         """Put `widget` at the foot of the rail, in place of any there."""
