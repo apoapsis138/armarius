@@ -19,7 +19,7 @@ from ..commands import Form, Refuse, SectionOps, delete, notes
 from ..form_spec import DialogField, pairs
 from ..markup import escape, problem
 from ..models import COVER, PERSONA_KIND, Character, DeepCover, Saga
-from ..rules import dice
+from ..rules import dice, roll_engine
 from ..rules import house_magic as hm
 from ..rules.scores import learned_level, limit_ability, limit_ability_words
 from ..sections import COVERS_SECTION
@@ -422,7 +422,7 @@ def disguise_form(
                     roll_record.opposed_roll(
                         who.name,
                         "Talking with someone",
-                        roll_record.terms_of(score),
+                        roll_engine.to_terms(score),
                         mine,
                         own,
                         theirs=theirs,
@@ -450,7 +450,7 @@ def disguise_form(
                 roll_record.check_roll(
                     who.name,
                     "Disguise",
-                    roll_record.terms_of(score),
+                    roll_engine.to_terms(score),
                     die,
                     own,
                     against=ease,

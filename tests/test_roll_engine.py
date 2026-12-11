@@ -1,0 +1,122 @@
+"""The roll engine (ADR 0044): a roll kind's declared sources, run over
+one roll context, give its Breakdown. The Casting Score is the first roll
+kind on it."""
+
+from __future__ import annotations
+
+import pytest
+
+from ars_magica_manager.rules import casting, effects, realms, roll_engine, scores
+from ars_magica_manager.rules.breakdown import Breakdown, Line
+from tests.casting_score_cases import CASES, magus, vf
+
+EXPECTED = {
+    "plain": (23, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 3)", 3, None))),
+    "puissant": (23, (("Creo", 13, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 0)", 0, None))),
+    "focus": (28, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 0)", 0, None), ("Magical Focus (Ignem again)", 8, None))),
+    "deficient": (22, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 2)", 2, None), ("Deficient Form", None, 0.5))),
+    "deficient requisite": (18, (("Creo", 10, None), ("Ignem (requisite Auram)", 6, None), ("Stamina", 2, None), ("Aura (Magic 0)", 0, None), ("Deficient Form", None, 0.5))),
+    "condition": (19, (("Creo", 10, None), ("Creo -2", -2, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 1)", 1, None))),
+    "puissant and condition": (26, (("Creo", 10, None), ("Ignem", 11, None), ("Ignem +3", 3, None), ("Stamina", 2, None), ("Aura (Magic 0)", 0, None))),
+    "aligned aura": (28, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 4)", 4, None), ("Aura aligned with Ignem", 4, None))),
+    "aligned with a requisite": (26, (("Creo", 10, None), ("Ignem (requisite Auram)", 6, None), ("Stamina", 2, None), ("Aura (Magic 4)", 4, None), ("Aura aligned with Auram", 4, None))),
+    "unaligned aura": (24, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 4)", 4, None))),
+    "divine aura": (11, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Divine 3)", -9, None))),
+    "infernal aura": (12, (("Rego", 4, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Infernal 2)", -2, None))),
+    "ritual": (21, (("Rego", 4, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 0)", 0, None), ("2 extra pawns of vis", 4, None), ("Artes Liberales", 2, None), ("Philosophiae", 1, None))),
+    "ceremonial": (28, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 0)", 0, None), ("Artes Liberales", 2, None), ("Philosophiae", 1, None), ("Ceremonial props", 5, None))),
+    "fast": (10, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 0)", 0, None), ("Fast casting", -10, None))),
+    "vis": (37, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 0)", 0, None), ("2 pawns of vis, dedicated", 8, None), ("2 pawns of vis", 4, None), ("1 pawns of vis, Infernal", 5, None))),
+    "words and gestures": (23, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Encumbrance", -3, None), ("Aura (Magic 0)", 0, None), ("Exaggerated gestures", 1, None), ("Spell Mastery", 2, None), ("Talisman attunement", 3, None))),
+    "afflicted tongue": (19, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 0)", 0, None), ("Loud words", 1, None), ("Afflicted Tongue", -2, None))),
+    "mute": (10, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 0)", 0, None), ("Mute", -10, None))),
+    "ritual unspoken": (17, (("Rego", 4, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 0)", 0, None), ("Artes Liberales", 2, None), ("Philosophiae", 1, None))),
+    "method caster": (18, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 0)", 0, None), ("Method Caster", 3, None), ("Poor Formulaic Magic", -5, None))),
+    "spontaneous": (23, (("Creo", 10, None), ("Ignem", 8, None), ("Stamina", 2, None), ("Aura (Magic 3)", 3, None))),
+}  # fmt: skip
+
+
+def _context() -> roll_engine.RollContext:
+    return roll_engine.RollContext(
+        roller=magus(vf("vf_method_caster"), vf("vf_deficient_form", form="ignem"))
+    )
+
+
+def _virtues(ctx: roll_engine.RollContext, _n: int) -> list[effects.Effect]:
+    found = effects.collect(scores.sources(ctx.roller), "casting_total")
+    return [e for e in found if e.modifier.activity in (None, "formulaic")]
+
+
+def test_a_roll_kind_adds_its_sources_lines_in_order_then_its_effects():
+    kind = roll_engine.RollKind[int](
+        "sample",
+        sources=(
+            lambda _ctx, n: [Line("First", amount=n)],
+            lambda _ctx, _n: [Line("Second", amount=2), Line("Third", amount=-1)],
+        ),
+        effects=_virtues,
+    )
+    found = roll_engine.run(kind, _context(), 5)
+    assert found.total == 5 + 2 - 1 + 3
+    assert [(line.label, line.amount, line.multiplier) for line in found.lines] == [
+        ("First", 5, None),
+        ("Second", 2, None),
+        ("Third", -1, None),
+        ("Method Caster", 3, None),
+        ("Deficient Form", None, 0.5),
+    ]
+
+
+def test_a_breakdown_becomes_a_records_terms_without_its_multipliers():
+    found = Breakdown(
+        total=4,
+        lines=[
+            Line("Creo", amount=3),
+            Line("Aura", amount=1),
+            Line("Half", multiplier=0.5),
+        ],
+    )
+    assert roll_engine.to_terms(found) == (("Creo", 3), ("Aura", 1))
+
+
+def test_botch_dice_add_up_their_own_sources():
+    kind = roll_engine.BotchKind[int]("sample", sources=(lambda _n: 1, lambda n: n))
+    assert roll_engine.count_dice(kind, 3) == 4
+
+
+def test_the_context_holds_the_rollers_conditions_and_an_aura_the_roller_may_change():
+    context = roll_engine.RollContext(
+        roller=CASES["condition"]()[0], aura=3, aura_realm="Magic", aura_kind="Ignem"
+    )
+    assert [c.name for c in context.conditions] == ["Creo -2"]
+    moved = context.with_aura(5, "Divine")
+    assert (moved.aura, moved.aura_realm, moved.aura_kind) == (5, "Divine", "")
+    assert moved.roller is context.roller
+
+
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_the_casting_score_from_a_roll_context_reads_as_before(name: str) -> None:
+    magus, technique, form, terms = CASES[name]()
+    context = roll_engine.RollContext(
+        roller=magus,
+        aura=terms.pop("aura", 0),
+        aura_realm=terms.pop("aura_realm", realms.HERMETIC),
+        aura_kind=terms.pop("aura_kind", ""),
+    )
+    score = casting.casting_score_in(context, technique, form, **terms)
+    lines = tuple((line.label, line.amount, line.multiplier) for line in score.lines)
+    assert (score.total, lines) == EXPECTED[name]
+
+
+def test_the_casting_scores_sources_are_declared_in_one_roll_kind():
+    assert isinstance(casting.CASTING_SCORE, roll_engine.RollKind)
+    assert casting.CASTING_SCORE.sources
+    assert isinstance(casting.CASTING_BOTCH_DICE, roll_engine.BotchKind)
+
+
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_the_casting_score_reads_as_before(name: str) -> None:
+    magus, technique, form, terms = CASES[name]()
+    score = casting.casting_score(magus, technique, form, **terms)
+    lines = tuple((line.label, line.amount, line.multiplier) for line in score.lines)
+    assert (score.total, lines) == EXPECTED[name]

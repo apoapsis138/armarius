@@ -35,16 +35,14 @@ from fractions import Fraction
 from typing import Any, Literal, NotRequired, TypedDict, cast, get_args
 
 from . import dice_text, shapes
-from .rules import casting
+from .rules import casting, roll_engine
 from .rules.breakdown import Breakdown
 from .rules.dice import DieResult
+from .rules.roll_engine import Term
 
 #: The most terms a roll the card reads may have: a record with more is
 #: out of shape, and the entry keeps its text card.
 MOST_TERMS = 40
-
-#: One term: its label and amount.
-Term = tuple[str, float]
 
 #: What a roll is, which says how the card names and reads it: a spell
 #: cast against its level (the card's title is the spell), a roll against
@@ -154,7 +152,7 @@ def casting_roll(
     return Roll(
         who=who,
         what=what,
-        terms=terms_of(score),
+        terms=roll_engine.to_terms(score),
         score=int(score.total),
         die=die,
         total=total,
@@ -162,14 +160,6 @@ def casting_roll(
         multiplier=multiplier_of(score),
         against=against,
         exceeds=exceeds,
-    )
-
-
-def terms_of(score: Breakdown) -> tuple[Term, ...]:
-    """A Casting Score's terms, in its Breakdown's order: each line with
-    an amount (a multiplier is a step of its own, `multiplier_of`)."""
-    return tuple(
-        (line.label, line.amount) for line in score.lines if line.amount is not None
     )
 
 
