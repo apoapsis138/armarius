@@ -95,9 +95,15 @@ leaves.
   The panel at the foot of the form, **The Fighter**, shows the fighter as the fight will see it.
 - **Edit Combatant** and **Remove Combatant** list the fight's combatants, each with its side under it. When they are of more than one kind, the list is A to Z and its **Kind** filter narrows it to the Magi, Companions, Grogs, Creatures or Other figures (those typed in).
 - **Edit Fight** also sets the **Range increments** between the sides (0
-  is hand to hand) and the **Magic aura** where they fight. At range only
-  missiles strike, at -3 for each increment past the first (DE p. 395).
-  The aura adds to every Casting Total.
+  is hand to hand) and the **Aura** where they fight, with its **Aura
+  realm**. At range only missiles strike, at -3 for each increment past
+  the first (DE p. 395). Each fighter's power takes the Realm Interaction
+  Table's modifier for the aura: a Hermetic spell adds a Magic aura, loses
+  three times a Divine one and the whole of an Infernal one. Magic
+  Resistance takes it too, and a spell cast in a foreign aura rolls a botch
+  die more for each point of it (DE pp. 410-411). **The Scene's, else
+  Magic**, which older fights keep, takes the realm of a Scene playing
+  when the fight begins.
 - **Form a Group** joins one to six fighters of a side, with a vanguard
   (DE pp. 395-396).
   - A trained group, one that spent a season improving combat skills
@@ -181,7 +187,7 @@ leaves.
 **A fight in a Session.** A fight whose first Next Blow (its Initiative)
 comes while a Session is under way, on the host's computer, belongs to
 that Session. If a Scene is playing, the fight is also that Scene's, and
-takes its realm, and its aura unless the fight has one of its own. Its turns then post to the Session's
+takes its realm unless Edit Fight chose one, and its aura unless the fight has one of its own. Its turns then post to the Session's
 [Chronicle](help:chronicle-pane): **Fight begun** with the order of blows,
 a line for each blow (who struck whom, hit or miss, any wound and the
 dice), and **Fight ended** with how it ended, which also goes in the
