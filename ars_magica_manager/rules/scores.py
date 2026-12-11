@@ -259,6 +259,13 @@ def condition_amount(
     )
 
 
+def usable(character: HasAbilities, name: str) -> bool:
+    """Whether the character can use the Ability `name` at all: one they
+    hold, or one that needs no experience (DE p. 157). A Condition on an
+    Ability they can't use changes nothing."""
+    return _held(character, name) is not None or not needs_experience(name)
+
+
 def effective_ability(
     character: HasAbilities,
     name: str,
@@ -281,10 +288,9 @@ def effective_ability(
         and held is not None
         and (held.specialty or "").strip().casefold() == wanted
     )
-    usable = held is not None or not needs_experience(name)
     changed = (
         condition_amount(character, "ability_score_effective", name, season=season)
-        if usable
+        if usable(character, name)
         else 0
     )
     return level + bonus + matches + changed
@@ -401,18 +407,34 @@ def limit_art(magus: Character, art: str, *, saga: Saga | None) -> int:
     return sum(_limit_parts(level, bonus, puissant, saga, False))
 
 
+def _condition_words(character: HasAbilities, name: str) -> tuple[str, int]:
+    """What the held Conditions add to the Ability `name` in a roll, as
+    words (" (+2 Condition)", "" for none) and as a number."""
+    if not usable(character, name):
+        return "", 0
+    held = condition_parts(character, "ability_score_effective", name)
+    if not held:
+        return "", 0
+    amount = sum(a for _, a in held)
+    noun = "Condition" if len(held) == 1 else "Conditions"
+    return f" ({amount:+d} {noun})", amount
+
+
 def ability_words(character: HasAbilities, name: str) -> str:
     """An Ability's value in use as a line writes it: "3+2" with Puissant,
-    else "3"."""
-    return score_words(*ability_score(character, name))
+    else "3", and what held Conditions add, "3 (+2 Condition)"."""
+    words, _ = _condition_words(character, name)
+    return score_words(*ability_score(character, name)) + words
 
 
 def ability_line(character: HasAbilities, name: str, source: str) -> Line:
     """A breakdown line for an Ability's value in use, named "Bargain 3+2"
-    when a fixed bonus counts, else just "Bargain"."""
+    when a fixed bonus counts, "Bargain 3 (+2 Condition)" when Conditions
+    change it, else just "Bargain"."""
     level, bonus = ability_score(character, name)
-    label = f"{name} {score_words(level, bonus)}" if bonus else name
-    return Line(label, amount=level + bonus, source=source)
+    words, changed = _condition_words(character, name)
+    label = f"{name} {score_words(level, bonus)}{words}" if bonus or words else name
+    return Line(label, amount=level + bonus + changed, source=source)
 
 
 def learned_level(character: HasAbilities, name: str) -> int:

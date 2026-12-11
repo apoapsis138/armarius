@@ -16,10 +16,12 @@ from ars_magica_manager.models import (
     ArtScore,
     Character,
     Characteristics,
+    Condition,
     Covenant,
     EnchantedDevice,
     InstilledEffect,
     Laboratory,
+    Modifier,
     Progress,
     Saga,
     SeasonPlan,
@@ -104,6 +106,22 @@ def test_book_needs_its_maker_the_virtue_and_its_pawns() -> None:
 
 def test_greater_book_needs_magic_theory_8() -> None:
     magus = _numera()
+    saga = _saga(magus, _book(tn.GREATER_BOOK, 16))
+    assert "Magic Theory 8" in (tn.book_problem(saga, saga.enchanted_devices[0]) or "")
+
+
+def test_a_condition_on_magic_theory_doesnt_meet_the_books_need() -> None:
+    # A requirement reads the score the magus has, not a passing change.
+    magus = _numera()
+    magus.conditions.append(
+        Condition(
+            "Theory +4",
+            modifiers=[
+                Modifier("ability_score_effective", amount=4, target="Magic Theory")
+            ],
+            duration="Year",
+        )
+    )
     saga = _saga(magus, _book(tn.GREATER_BOOK, 16))
     assert "Magic Theory 8" in (tn.book_problem(saga, saga.enchanted_devices[0]) or "")
 
@@ -438,7 +456,7 @@ def test_placing_tries_again_while_the_season_lasts():
 
 
 def test_season_form_reads_and_prefills() -> None:
-    reads = {choices[0]: read for choices, read in arith_forms.READS}
+    reads = {next(iter(choices)): read for choices, read in arith_forms.READS}
     rote = reads[aw.INVENT_ROTES](
         {"rote_technique": "Creo", "rote_form": "Ignem", "rotes": " A: 5 "}
     )

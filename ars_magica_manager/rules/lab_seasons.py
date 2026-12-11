@@ -323,8 +323,8 @@ def same_spell(a: Spell, b: Spell) -> bool:
 def requisite_arts(magus: Character, spell: Spell) -> tuple[str, str]:
     """The Technique and Form a spell's Lab Total uses: each the lowest of
     the Art and its requisites of the same kind."""
-    technique, _ = _lowest(magus, spell.technique, spell.requisites)
-    form, _ = _lowest(magus, spell.form, spell.requisites)
+    technique, _ = _lowest(magus, spell.technique, spell.requisites, season=True)
+    form, _ = _lowest(magus, spell.form, spell.requisites, season=True)
     return technique, form
 
 
@@ -1544,7 +1544,7 @@ def _chosen_lines(
         plan.focus_by_arts and in_focus(magus, technique, form, requisites)
     )
     if focused and casting_virtues.has_focus(magus):
-        extra.append(focus_line(magus, technique, form, requisites))
+        extra.append(focus_line(magus, technique, form, requisites, season=True))
     if plan.theory_specialty and theory_specialty(magus):
         extra.append(
             Line(

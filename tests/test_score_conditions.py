@@ -9,10 +9,11 @@ from __future__ import annotations
 import random
 import re
 
-from ars_magica_manager import town_court
+from ars_magica_manager import casting_text, lab_texts, town_court
 from ars_magica_manager.models import (
     Ability,
     ArtScore,
+    Book,
     Character,
     Characteristics,
     Condition,
@@ -20,14 +21,15 @@ from ars_magica_manager.models import (
     Possession,
     Saga,
     SeasonPlan,
+    VirtueFlawInstance,
     XpAllocation,
 )
 from ars_magica_manager.rules import (
     activities,
     casting,
     combat,
-    hedge_casting,
     penetration,
+    scholarship,
     scores,
     warping,
 )
@@ -95,10 +97,29 @@ def test_season_work_counts_only_conditions_that_last_the_season() -> None:
     assert scores.effective_art(magus, "Creo", season=True) == 8 + 2
 
 
-def test_the_sheets_score_words_stay_the_xp_and_puissant() -> None:
-    magus = _magus(Ability("Concentration", xp=ability_xp(3)))
-    magus.conditions.append(_on_ability("Concentration", 2))
-    assert scores.ability_words(magus, "Concentration") == "3"
+def test_a_rolls_words_show_how_a_condition_made_its_number() -> None:
+    magus = _magus(Ability("Charm", xp=ability_xp(3)))
+    assert scores.ability_words(magus, "Charm") == "3"
+    magus.conditions.append(_on_ability("Charm", 2))
+    assert scores.ability_words(magus, "Charm") == "3 (+2 Condition)"
+    magus.conditions.append(_on_ability("Charm", -3))
+    assert scores.ability_words(magus, "Charm") == "3 (-1 Conditions)"
+
+
+def test_a_rolls_line_names_the_condition_and_counts_it() -> None:
+    magus = _magus(Ability("Charm", xp=ability_xp(3)))
+    magus.virtues_flaws.append(
+        VirtueFlawInstance("vf_puissant_ability", {"ability": "Charm"})
+    )
+    magus.conditions.append(_on_ability("Charm", 2))
+    line = scores.ability_line(magus, "Charm", "DE p. 1")
+    assert (line.label, line.amount) == ("Charm 3+2 (+2 Condition)", 3 + 2 + 2)
+
+
+def test_a_condition_on_an_ability_without_experience_shows_nothing() -> None:
+    magus = _magus()
+    magus.conditions.append(_on_ability("Magic Theory", 3))
+    assert scores.ability_words(magus, "Magic Theory") == "0"
 
 
 # -- casting counts a Condition once --
@@ -114,6 +135,47 @@ def test_the_casting_score_counts_a_condition_once() -> None:
         ("Ignem", 6),
         ("Ignem +2", 2),
     ]
+
+
+def test_learning_teaching_and_writing_read_the_level_without_a_condition() -> None:
+    # They read the level the xp buys (DE p. 105), not the score in use.
+    magus = _magus(Ability("Latin", xp=ability_xp(4)))
+    magus.conditions.append(_on_ability("Latin", 2))
+    assert scores.effective_ability(magus, "Latin") == 4 + 2
+    assert scores.learned_level(magus, "Latin") == 4
+
+
+def test_the_casting_grid_counts_a_condition_once_and_not_as_shared() -> None:
+    magus = _magus()
+    magus.conditions.append(_on_art("Creo", 2))
+    text = casting_text.casting_scores_text(Saga(id="s", name="S"), magus)
+    creo = next(row for row in text.splitlines() if row.startswith("Creo"))
+    ignem = casting_text.FORMS.index("Ignem")
+    assert int(creo[12:].split()[ignem]) == 8 + 2 + 6 + 1
+    # The note on terms every cell shares leaves out the sample cell's Arts.
+    assert "Creo +2" not in text
+    assert "Animal +" not in text
+
+
+def test_puissant_and_a_condition_on_one_art_each_count_once() -> None:
+    # Puissant Art's +3 (DE p. 105) stays in the Art's line; the Condition
+    # keeps a line of its own.
+    magus = _magus()
+    magus.virtues_flaws.append(VirtueFlawInstance("vf_puissant_art", {"art": "Ignem"}))
+    magus.conditions.append(_on_art("Ignem", 2))
+    breakdown = casting.casting_score(magus, "Creo", "Ignem")
+    assert int(breakdown.total) == 8 + 6 + 3 + 2 + 1
+    assert [(line.label, line.amount) for line in breakdown.lines][1:3] == [
+        ("Ignem", 6 + 3),
+        ("Ignem +2", 2),
+    ]
+
+
+def test_a_season_focus_line_counts_only_season_lasting_conditions() -> None:
+    magus = _magus()
+    magus.conditions.append(_on_art("Ignem", -3, duration="Momentary"))
+    assert casting.focus_line(magus, "Creo", "Ignem", ()).amount == 6 - 3
+    assert casting.focus_line(magus, "Creo", "Ignem", (), season=True).amount == 6
 
 
 def test_a_condition_on_a_requisite_counts_once_in_the_lowest_art() -> None:
@@ -196,15 +258,34 @@ def test_magic_resistance_counts_a_condition_on_the_form_and_on_parma() -> None:
     assert penetration.magic_resistance(magus, "Ignem").total == 8 + 15
 
 
-def test_a_hedge_casting_score_counts_a_condition() -> None:
-    witch = Character(
-        id="w",
-        name="Wenna",
+def test_an_academic_posts_season_roll_counts_a_season_lasting_condition_only() -> None:
+    scholar = Character(
+        id="s",
+        name="Sigrid",
         type="companion",
-        abilities=[Ability("Healing", xp=ability_xp(3))],
+        abilities=[Ability("Artes Liberales", xp=ability_xp(3))],
     )
-    witch.conditions.append(_on_ability("Healing", 2))
-    assert hedge_casting.score(witch, "Healing") == 5
+    before = scholarship.post_total(scholar, "Artes Liberales", 0)
+    scholar.conditions.append(_on_ability("Artes Liberales", 2, duration="Sun"))
+    assert scholarship.post_total(scholar, "Artes Liberales", 0) == before
+    scholar.conditions.append(_on_ability("Artes Liberales", 1, duration="Year"))
+    assert scholarship.post_total(scholar, "Artes Liberales", 0) == before + 1
+
+
+def test_the_lab_texts_copy_column_counts_what_the_season_counts() -> None:
+    reader = Character(
+        id="r",
+        name="Rolf",
+        type="companion",
+        abilities=[Ability("Profession: Scribe", xp=ability_xp(3))],
+    )
+    book = Book(id="b", name="Notes", type="Lab Text", level=150)
+    saga = Saga(id="s", name="S", characters=[reader], books=[book])
+    before = lab_texts.copy_text(saga, reader, book)
+    reader.conditions.append(
+        _on_ability("Profession: Scribe", 2, duration="Concentration")
+    )
+    assert lab_texts.copy_text(saga, reader, book) == before
 
 
 def _research_note(saga: Saga, ana: Character) -> str:

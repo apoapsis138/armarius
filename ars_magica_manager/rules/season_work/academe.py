@@ -500,11 +500,10 @@ def _attend_university(
         reps = reputations.net_academic(character.reputations)
         subject = "Artes Liberales" if exam != "doctor" else craft or "Theology"
         die = dice.stress_die(rng, 1, saga=saga)
+        # The Ability counts Puissant (DE p. 105).
         total = (
             character.characteristics.communication
-            + effective_ability(
-                character, subject, season=True
-            )  # with Puissant, DE p. 105
+            + effective_ability(character, subject, season=True)
             + reps
             + die.value
         )

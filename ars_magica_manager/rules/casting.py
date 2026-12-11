@@ -152,24 +152,32 @@ class Outcome:
     long_term: bool = False
 
 
-def _lowest(magus: Character, art: str, requisites: Sequence[str]) -> tuple[str, int]:
+def _lowest(
+    magus: Character, art: str, requisites: Sequence[str], *, season: bool
+) -> tuple[str, int]:
     """The Art (among `art` and its same-kind requisites) with the lowest
-    score, counting fixed bonuses."""
+    score, counting fixed bonuses and Conditions (for `season` work only
+    those lasting the season)."""
     kind = TECHNIQUES if art in TECHNIQUES else FORMS
     candidates = [art, *(r for r in requisites if r in kind)]
-    scored = [(name, effective_art(magus, name)) for name in candidates]
+    scored = [(name, effective_art(magus, name, season=season)) for name in candidates]
     return min(scored, key=lambda pair: pair[1])
 
 
 def lowest_applicable_art(
-    magus: Character, technique: str, form: str, requisites: Sequence[str]
+    magus: Character,
+    technique: str,
+    form: str,
+    requisites: Sequence[str],
+    *,
+    season: bool = False,
 ) -> tuple[str, int]:
     """The lowest Art actually in a total: the Technique (or its weakest
     same-kind requisite) or the Form (likewise), whichever is lower. A
     Magical Focus counts it again (DE p. 94)."""
     return min(
-        _lowest(magus, technique, requisites),
-        _lowest(magus, form, requisites),
+        _lowest(magus, technique, requisites, season=season),
+        _lowest(magus, form, requisites, season=season),
         key=lambda pair: pair[1],
     )
 
@@ -276,7 +284,7 @@ def _art_lines(
     after it."""
     lines: list[Line] = []
     for art in (technique, form):
-        name, score = _lowest(magus, art, requisites)
+        name, score = _lowest(magus, art, requisites, season=False)
         label = art if name == art else f"{art} (requisite {name})"
         held = scores.condition_parts(magus, "art_score_effective", name)
         own = score - sum(amount for _, amount in held)
@@ -299,11 +307,19 @@ def _focus_lines(
 
 
 def focus_line(
-    magus: Character, technique: str, form: str, requisites: Sequence[str]
+    magus: Character,
+    technique: str,
+    form: str,
+    requisites: Sequence[str],
+    *,
+    season: bool = False,
 ) -> Line:
     """The Magical Focus's line in a Casting or Lab Total: the lowest
-    applicable Art again, named (DE p. 94)."""
-    art, score = lowest_applicable_art(magus, technique, form, requisites)
+    applicable Art again, named (DE p. 94); a season's Lab Total counts
+    only the Conditions lasting the season (`season`)."""
+    art, score = lowest_applicable_art(
+        magus, technique, form, requisites, season=season
+    )
     return Line(f"Magical Focus ({art} again)", amount=score, source=FOCUS_SOURCE)
 
 

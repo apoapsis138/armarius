@@ -127,6 +127,24 @@ def test_a_condition_on_magic_theory_counts_in_the_lab_on_its_own_line() -> None
     assert terms[3:5] == [("Magic Theory", 5), ("Clear Mind", 1)]
 
 
+def test_a_condition_doesnt_give_magic_theory_to_one_without_it() -> None:
+    # Magic Theory can't be used without experience (DE p. 157).
+    saga, magus, laboratory = _lab_saga()
+    magus.abilities = []
+    before = _lab(saga, magus, laboratory)
+    clear_mind = _held(
+        "Clear Mind",
+        Modifier("ability_score_effective", amount=2, target="Magic Theory"),
+    )
+    magus.conditions.append(clear_mind)
+    assert _lab(saga, magus, laboratory) == before
+    assert ("Magic Theory", 0) in _lab_terms(saga, magus, laboratory)
+    aide = Character(id="a", name="Aldo", type="magus")
+    aide.conditions.append(clear_mind)
+    total = lab.lab_total(saga, magus, "Creo", "Ignem", laboratory, assistants=[aide])
+    assert "Aldo: Clear Mind" not in [line.label for line in total.lines]
+
+
 def test_a_helpers_conditions_count_on_the_lab_total_under_their_name() -> None:
     helper = Character(
         id="a",

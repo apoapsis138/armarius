@@ -55,8 +55,9 @@ from . import penetration, realms
 from .breakdown import Breakdown, Line
 from .casting import magnitude
 from .creation_access import ability_def, traditions_of
+from .lab import ability_score
 from .rounding import round_down, round_up
-from .scores import effective_ability, limit_ability
+from .scores import limit_ability
 
 SOURCE = (
     "Hedge Magic, Revised Edition, Chapter One: Introduction, Magic Defenses, p. 10"
@@ -88,9 +89,9 @@ DEFENSE_EFFECTS: dict[str, str] = {
 
 
 def score(character: Character, name: str) -> int:
-    """An Art's or Ability's score in use: its fixed bonus (Puissant) and
-    any Condition held on it."""
-    return effective_ability(character, name)
+    """An Art's or Ability's score with its fixed bonus (Puissant)."""
+    base, bonus = ability_score(character, name)
+    return base + bonus
 
 
 def holds(character: Character, name: str) -> bool:
