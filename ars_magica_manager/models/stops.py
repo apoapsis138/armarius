@@ -34,9 +34,9 @@ class CovenantStop:
             raise ValueError(f"{what}: the year should be a number, not {year!r}.")
         if not d.get("place_id"):
             raise ValueError(f"{what} names no Place.")
-        d["place_id"] = str(d["place_id"])
         d["level"] = _whole(d.get("level", 0), f"{what}: its level")
-        d["note"] = str(d.get("note") or "")
+        if d.get("note") is None:
+            d["note"] = ""
         return cls(**d)
 
 
@@ -55,7 +55,6 @@ class RouteStop:
         what = f"A stop on the route of {owner}"
         if not d.get("place_id"):
             raise ValueError(f"{what} names no Place.")
-        d["place_id"] = str(d["place_id"])
         d["level"] = _whole(d.get("level", 0), f"{what}: its level")
         d["seasons"] = _whole(d.get("seasons", 1), f"{what}: its seasons")
         if d["seasons"] < 1:

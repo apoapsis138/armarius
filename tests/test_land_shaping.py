@@ -9,7 +9,7 @@ import random
 
 import pytest
 
-from ars_magica_manager import actions, form_spec, manors
+from ars_magica_manager import actions, form_spec, manors, shapes
 from ars_magica_manager.forms import land_seasons, more
 from ars_magica_manager.forms import land_shaping as land_forms
 from ars_magica_manager.forms import menu as menu_forms
@@ -270,8 +270,11 @@ def test_project_round_trip_and_checks() -> None:
     project = LandProject("x", "Isle", features=["sea_gate"], forest_trees=1000)
     data = {**project.__dict__, "retired": 1}
     assert LandProject.from_dict(data) == project
-    with pytest.raises(ValueError, match="shape"):
-        LandProject.from_dict({"id": "x", "name": "Isle", "shape": "Hexagon"})
+    # A stray shape is the shape check's (test_load_seam_covenants).
+    with pytest.raises(ValueError, match="shape: not one of"):
+        shapes.check_built(
+            LandProject.from_dict({"id": "x", "name": "Isle", "shape": "Hexagon"})
+        )
     with pytest.raises(ValueError, match="size"):
         LandProject.from_dict({"id": "x", "name": "Isle", "across_miles": 0})
     with pytest.raises(ValueError, match="wall"):

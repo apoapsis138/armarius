@@ -374,7 +374,7 @@ class Tribunal:
     maps: list[AtlasMap] = field(default_factory=list)
     #: The Hall it meets in (HALL_LAYOUTS), when its customs leave that to
     #: the record (the core rules'); a book's customs choose their own.
-    hall: HallLayout = HALL_LAYOUTS[0]
+    hall: HallLayout = "amphitheatre"
     #: Whether its votes are cast by secret ballot, a house rule, when its
     #: customs leave that to the record (the core rules'). Older saves
     #: load without.
@@ -403,8 +403,4 @@ class Tribunal:
         d["maps"] = [AtlasMap.from_dict(m) for m in d.get("maps") or []]
         d["blocs"] = [Bloc(**known_fields(Bloc, b)) for b in d.get("blocs") or []]
         d["meeting"] = _meeting(d.get("meeting"))
-        # A Hall this version doesn't draw (a newer save's) meets in the
-        # default rather than stopping the saga loading.
-        if d.get("hall", HALL_LAYOUTS[0]) not in HALL_LAYOUTS:
-            d["hall"] = HALL_LAYOUTS[0]
         return cls(**d)

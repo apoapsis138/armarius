@@ -974,9 +974,9 @@ def test_a_save_from_before_this_session_loads_and_drops_the_stale_fields():
     assert not hasattr(cov.population, "laborers")
 
 
-def test_unknown_inhabitant_kind_is_rejected():
-    with pytest.raises(ValueError, match="kind"):
-        Inhabitant(id="x", kind="dragon")
+def test_unknown_inhabitant_kind_is_refused_by_the_shape_check():
+    with pytest.raises(ValueError, match="kind: not one of"):
+        shapes.check_built(Inhabitant(id="x", kind="dragon"))  # type: ignore[arg-type]
     assert len(INHABITANT_KINDS) == 9
 
 

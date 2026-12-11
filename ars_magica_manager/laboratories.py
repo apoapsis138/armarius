@@ -85,6 +85,8 @@ def _absorb_stand_in(
     entry: LabSpecialtyEntry,
     catalog_by_id: Mapping[str, LabVirtueFlawDef],
 ) -> bool:
+    if not isinstance(entry.source, str):
+        return False  # left for the shape check to refuse
     source = entry.source.strip().casefold()
     for vf in lab.virtues_flaws:
         definition = catalog_by_id.get(vf.vf_id)

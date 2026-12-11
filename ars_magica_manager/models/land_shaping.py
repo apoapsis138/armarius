@@ -14,7 +14,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
-from .common import known_fields
+from ..shapes import limit
+from .common import COUNT_LIMIT, known_fields
+
+#: A forest's trees count higher than any other number here (TME p. 62).
+TREE_LIMIT: Final = 1000 * COUNT_LIMIT
 
 #: The Progress records a season of shaping the land keeps: one Ritual of
 #: the project cast is a point.
@@ -87,9 +91,9 @@ class LandProject:
     id: str
     name: str
     shape: LandShape = RING
-    across_miles: float = 3.0
-    wall_height: int = 30
-    wall_thickness: int = 2
+    across_miles: float = field(default=3.0, metadata=limit(COUNT_LIMIT))
+    wall_height: int = field(default=30, metadata=limit(COUNT_LIMIT))
+    wall_thickness: int = field(default=2, metadata=limit(COUNT_LIMIT))
     wall_material: WallMaterial = STONE
     #: FEATURE_KEYS chosen for the wall.
     features: list[str] = field(default_factory=list)
@@ -103,13 +107,13 @@ class LandProject:
     #: An ablative slope of earth at the wall's foot (p. 56).
     slope: bool = True
     grassland: bool = True
-    forest_trees: int = 0
+    forest_trees: int = field(default=0, metadata=limit(TREE_LIMIT))
     #: The Aegis of the Hearth's level before the island's size (0: none).
-    aegis: int = 0
+    aegis: int = field(default=0, metadata=limit(COUNT_LIMIT))
     #: The Boundary spells of pp. 71-77 cast over the island, by name.
     boundary_spells: list[str] = field(default_factory=list)
     fertile: bool = False
-    manors_settled: int = 0
+    manors_settled: int = field(default=0, metadata=limit(COUNT_LIMIT))
     notes: str = ""
 
     @classmethod
@@ -120,15 +124,6 @@ class LandProject:
         what = f"The land project {d.get('name')!r}"
         if not d.get("id") or not str(d.get("name") or "").strip():
             raise ValueError(f"{what} needs an id and a name.")
-        d["name"] = str(d["name"])
-        if "shape" in d:
-            d["shape"] = _one_of(d["shape"], SHAPES, f"{what}'s shape")
-        if "wall_material" in d:
-            d["wall_material"] = _one_of(
-                d["wall_material"], WALL_MATERIALS, f"{what}'s wall"
-            )
-        if "fill" in d:
-            d["fill"] = _one_of(d["fill"], FILLS, f"{what}'s fill")
         across = d.get("across_miles", 3.0)
         if isinstance(across, bool) or not isinstance(across, (int, float)):
             raise ValueError(f"{what}'s size should be a number of miles.")
@@ -147,9 +142,11 @@ class LandProject:
         features = d.get("features") or []
         if not isinstance(features, list):
             raise ValueError(f"{what}'s wall features should be a list.")
-        d["features"] = [_one_of(f, FEATURE_KEYS, f"{what}'s wall") for f in features]
+        d["features"] = [
+            _one_of(f, FEATURE_KEYS, f"{what}'s wall features") for f in features
+        ]
         spells = d.get("boundary_spells") or []
         if not isinstance(spells, list):
             raise ValueError(f"{what}'s Boundary spells should be a list.")
-        d["boundary_spells"] = [str(s) for s in spells]
+        d["boundary_spells"] = list(spells)
         return cls(**known_fields(cls, d))

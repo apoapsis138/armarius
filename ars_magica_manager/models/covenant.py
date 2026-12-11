@@ -6,7 +6,14 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Literal, TypedDict, cast, get_args
 
 from ..arts import ART_BY_NAME, Art
-from .common import AuraRealm, Season, Secret, known_fields, move_secrets
+from .common import (
+    AuraRealm,
+    Season,
+    Secret,
+    known_fields,
+    load_id,
+    move_secrets,
+)
 from .hermetic_projects import HermeticProject, projects_from
 from .holdings import (
     Arrival,
@@ -19,7 +26,7 @@ from .holdings import (
 )
 from .land_shaping import LandProject
 from .stops import CovenantStop, RouteStop, route_from, stops_from
-from .traits import ScoredTrait, VirtueFlawInstance
+from .traits import ScoredTrait, VirtueFlawInstance, give_load_ids
 from .world import FULL, Attitude, Favour, Link, read_standing
 
 #: A Covenant Diary entry's categories, in the spec's order.
@@ -252,8 +259,6 @@ class Censure:
         what = "A censure under a covenant's charter"
         if not d.get("character_id"):
             raise ValueError(f"{what} names no magus.")
-        if d.get("penalty", CENSURE_WITHHELD) not in CENSURES:
-            raise ValueError(f"{what}: {d.get('penalty')!r} is not a penalty.")
         withheld = d.get("withheld") or []
         if not isinstance(withheld, list) or any(w not in PRIVILEGES for w in withheld):
             raise ValueError(f"{what}: {withheld!r} are not privileges.")
@@ -287,11 +292,9 @@ class CharterClause:
     def from_dict(cls, data: dict[str, Any]) -> CharterClause:
         d = dict(data)
         what = f"Charter clause {d.get('number')!r}"
-        status = d.get("status") or CLAUSE_IN_FORCE
-        if status not in CLAUSE_STATUSES:
-            raise ValueError(f"{what}: {status!r} is not a clause's status.")
-        d["status"] = status
-        d["number"] = str(d.get("number") or "")
+        d["status"] = d.get("status") or CLAUSE_IN_FORCE
+        if d.get("number") is None:
+            d["number"] = ""
         d["year"] = _optional_year(d.get("year"), what)
         d["since_year"] = _optional_year(d.get("since_year"), what)
         d["season"] = _season(d.get("season"))
@@ -344,8 +347,6 @@ class CharterSeal:
         if not d.get("character_id"):
             raise ValueError(f"{what} names no magus.")
         d["standing"] = d.get("standing") or STANDING_FULL
-        if d["standing"] not in STANDINGS:
-            raise ValueError(f"{what}: {d['standing']!r} is not a standing.")
         d["year"] = _optional_year(d.get("year"), what)
         d["season"] = _season(d.get("season"))
         d["until_year"] = _optional_year(d.get("until_year"), what)
@@ -389,8 +390,6 @@ class CovenantCharter:
         what = f"The charter {d.get('name')!r}"
         d["year"] = _optional_year(d.get("year"), what)
         d["season"] = _season(d.get("season"))
-        d["ratified"] = bool(d.get("ratified"))
-        d["reviewed"] = bool(d.get("reviewed"))
         d["notarized_year"] = _optional_year(d.get("notarized_year"), what)
         d["notarized_season"] = _season(d.get("notarized_season"))
         probation = d.get("probation_seasons")
@@ -429,7 +428,6 @@ class CharterTemplate:
         d = dict(data)
         if not d.get("id") or not d.get("name"):
             raise ValueError(f"A charter template needs an id and a name: {data!r}.")
-        d["ratified_unaltered"] = bool(d.get("ratified_unaltered"))
         d["clauses"] = [CharterClause.from_dict(c) for c in d.get("clauses") or []]
         return cls(**known_fields(cls, d))
 
@@ -640,13 +638,11 @@ class Covenant:
             )
         d["aegis_invited"] = [AegisInvitation.from_dict(i) for i in invited]
         d["boons_hooks"] = [
-            VirtueFlawInstance(**known_fields(VirtueFlawInstance, bh))
-            for bh in d.get("boons_hooks", [])
+            VirtueFlawInstance.from_dict(bh) for bh in d.get("boons_hooks", [])
         ]
         # Diary Story Events link to a Boon/Hook by its instance id.
-        # The same ids every load, like a laboratory's Virtues.
-        for i, bh in enumerate(d["boons_hooks"]):
-            bh.id = bh.id or f"{d.get('id', '')}-bh{i}"
+        cov_id = str(d.get("id") or "")
+        give_load_ids(d["boons_hooks"], cov_id, "bh")
         d["diary"] = [diary_entry_from(e) for e in d.get("diary", [])]
         d["reputations"] = [
             ScoredTrait(**known_fields(ScoredTrait, r))
@@ -679,33 +675,13 @@ class Covenant:
         d["population"] = Population(
             **known_fields(Population, d.get("population") or {})
         )
-        d["possessions"] = [
-            Possession(**known_fields(Possession, p)) for p in d.get("possessions", [])
-        ]
-        # Older saves kept a bare Art -> pawns `vis_stock`; those are now Raw Vis
-        # stores on the Possessions tab (and the key is no longer saved).
-        stock = d.pop("vis_stock", None) or {}
-        if stock:
-            for art, pawns in stock.items():
-                art_name = ART_BY_NAME.get(str(art).lower(), str(art))
-                # The word kept as found: one that isn't an Art is reset
-                # and noted as the saga opens, like any other.
-                store = {
-                    "id": f"vis_store_{art_name.lower()}",
-                    "kind": "vis_store",
-                    "name": f"{art_name} Vis",
-                    "art": art_name,
-                    "pawns": int(pawns),
-                }
-                d["possessions"].append(Possession(**known_fields(Possession, store)))
-        # An old save's vis below none loads as none: no stock holds less.
-        for possession in d["possessions"]:
-            possession.pawns = max(0, possession.pawns)
+        d["possessions"] = _possessions_from(d, cov_id)
         # Hermetic Projects.
         d["hermetic_projects"] = projects_from(
             d.get("hermetic_projects"), str(d.get("name") or d.get("id") or "")
         )
-        d["project_shown"] = str(d.get("project_shown") or "")
+        if d.get("project_shown") is None:
+            d["project_shown"] = ""
         # Shaping the land.
         land = d.get("land_projects") or []
         if not isinstance(land, list):
@@ -744,3 +720,37 @@ BOON_HOOK_RESOURCE = "resource"
 #: came with (covenants.situation_instances), so choosing another
 #: Situation can replace it.
 BOON_HOOK_SITUATION = "situation"
+
+
+def _possessions_from(d: dict[str, Any], owner: str) -> list[Possession]:
+    """A covenant's Possessions as saved (`d`, its record), with an older
+    save's bare Art -> pawns `vis_stock` (taken out of `d`, no longer
+    saved) as Raw Vis stores, and vis below none as none."""
+    possessions = [
+        Possession(**known_fields(Possession, p)) for p in d.get("possessions", [])
+    ]
+    stock = d.pop("vis_stock", None) or {}
+    if not isinstance(stock, dict):
+        raise ValueError(f"A covenant's vis_stock should be a mapping, not {stock!r}.")
+    taken = {p.id for p in possessions}
+    for at, (art, pawns) in enumerate(cast(dict[object, object], stock).items()):
+        art_name = ART_BY_NAME.get(str(art).lower(), str(art))
+        store_id = load_id(f"vis_store_{art_name.lower()}", owner, at, art_name, taken)
+        taken.add(store_id)
+        # The word kept as found: one that isn't an Art is reset and noted
+        # as the saga opens, like any other.
+        store = {
+            "id": store_id,
+            "kind": "vis_store",
+            "name": f"{art_name} Vis",
+            "art": art_name,
+            # Kept whole, as older versions read it.
+            "pawns": int(pawns) if isinstance(pawns, (int, float)) else pawns,
+        }
+        possessions.append(Possession(**known_fields(Possession, store)))
+    # An old save's vis below none loads as none: no stock holds less. Vis
+    # that isn't a number is left for the shape check to refuse by name.
+    for possession in possessions:
+        if isinstance(possession.pawns, int):
+            possession.pawns = max(0, possession.pawns)
+    return possessions

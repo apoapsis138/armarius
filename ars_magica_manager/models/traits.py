@@ -18,6 +18,7 @@ from .common import (
     experimental_effects,
     is_whole,
     known_fields,
+    load_id,
     wound_sources_fit,
 )
 
@@ -95,6 +96,18 @@ RENAMED_PARAMS: dict[str, dict[str, str]] = {
     "vf_infiltrator": {"status": "detail"},
     "vf_faerie_beast": {"animal": "detail"},
 }
+
+
+def give_load_ids(instances: list[VirtueFlawInstance], owner: str, tag: str) -> None:
+    """Give each of a record's `instances` saved without an id one, the
+    same every load (not new_instance_id: a hosted saga's saves compare the
+    file as loaded): "<owner>-<tag><place>", as older versions gave, unless
+    that isn't a plain id or is already one of theirs."""
+    taken = {vf.id for vf in instances if vf.id}
+    for at, vf in enumerate(instances):
+        if not vf.id:
+            vf.id = load_id(f"{owner}-{tag}{at}", owner, at, vf.vf_id, taken)
+            taken.add(vf.id)
 
 
 def new_instance_id() -> str:

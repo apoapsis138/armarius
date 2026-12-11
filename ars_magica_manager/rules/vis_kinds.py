@@ -562,7 +562,9 @@ STORAGE_EFFECTS: dict[str, str] = {
 def storage_magnitude(pawns: int, least: int) -> int:
     """The magnitude of the spontaneous spells `pawns` of one Art kept
     together cause, with `least` the saga's smallest amount: 1 at that,
-    one more for each multiple (0 below it)."""
+    one more for each multiple (0 below it, or with no least set)."""
+    if least <= 0:
+        return 0
     return max(0, pawns) // least
 
 

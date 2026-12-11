@@ -9,6 +9,7 @@ from support import strip_markup as plain
 
 from ars_magica_manager import charter_templates as ct
 from ars_magica_manager import covenant_charter as cc
+from ars_magica_manager import shapes
 from ars_magica_manager.commands import Confirm, Form, Refuse, Then
 from ars_magica_manager.forms import charter as charter_forms
 from ars_magica_manager.models import (
@@ -214,8 +215,11 @@ def test_a_probationary_seal_ends_by_the_charters_term():
 
 def test_a_seal_loads_with_a_standing_it_knows():
     assert CharterSeal.from_dict({"character_id": "a"}).standing == STANDING_FULL
-    with pytest.raises(ValueError, match="not a standing"):
-        CharterSeal.from_dict({"character_id": "a", "standing": "Archmage"})
+    # A stray standing is the shape check's (test_load_seam_covenants).
+    with pytest.raises(ValueError, match="standing: not one of"):
+        shapes.check_built(
+            CharterSeal.from_dict({"character_id": "a", "standing": "Archmage"})
+        )
     with pytest.raises(ValueError, match="probation"):
         CovenantCharter.from_dict({"probation_seasons": 0})
 

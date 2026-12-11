@@ -7,7 +7,8 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Literal, cast, get_args
 
 from ..arts import Art
-from .common import Season, known_fields
+from ..shapes import limit
+from .common import COUNT_LIMIT, Season, known_fields
 from .ships import Ship
 
 #: The kinds of covenant inhabitant, in the order the Inhabitants tab lists them.
@@ -243,7 +244,8 @@ class Possession:
     """
 
     id: str
-    kind: PossessionKind
+    #: A word this copy doesn't know (a newer save's) loads as an item.
+    kind: PossessionKind = "item"
     name: str = ""
     lab_id: str | None = None
     description: str = ""
@@ -289,7 +291,7 @@ class Possession:
     assists: str = ""
     assistance: str = ""
     art: Art | Literal[""] = ""
-    pawns: int = 0
+    pawns: int = field(default=0, metadata=limit(COUNT_LIMIT))
     season: Season | Literal[""] = ""
     physical_form: str = ""
     #: vis_store / vis_source: Infernal vis, tainted by Hell (RoP: The
@@ -326,10 +328,6 @@ class Possession:
     ship: Ship | None = None
 
     def __post_init__(self) -> None:
-        if self.kind not in POSSESSION_KINDS:
-            raise ValueError(
-                f"Unknown possession kind {self.kind!r}; must be one of {POSSESSION_KINDS}"
-            )
         # A saved ship comes back as a dict; a new one starts with defaults.
         saved: object = self.ship
         if isinstance(saved, dict):
@@ -385,7 +383,8 @@ class Inhabitant:
     """
 
     id: str
-    kind: InhabitantKind
+    #: A word this copy doesn't know (a newer save's) loads as an inhabitant.
+    kind: InhabitantKind = "inhabitant"
     name: str = ""
     character_id: str | None = None
     year_born: int | None = None
@@ -431,12 +430,6 @@ class Inhabitant:
     #: sheet's.
     size: int | None = None
     carnivore: bool | None = None
-
-    def __post_init__(self) -> None:
-        if self.kind not in INHABITANT_KINDS:
-            raise ValueError(
-                f"Unknown inhabitant kind {self.kind!r}; must be one of {INHABITANT_KINDS}"
-            )
 
 
 @dataclass
@@ -617,8 +610,8 @@ class Economics:
     # magic (bushels), how it is kept and how much of the provisions is
     # bread.
     device_work: dict[str, DeviceWork] = field(default_factory=dict)
-    ritual_magnitudes: int = 0
-    magic_grain: int = 0
+    ritual_magnitudes: int = field(default=0, metadata=limit(COUNT_LIMIT))
+    magic_grain: int = field(default=0, metadata=limit(COUNT_LIMIT))
     grain_care: GrainCare = "Covered only"
     bread_share: BreadShare = "Half"
     #: The year's purchases, cleared when the year closes.

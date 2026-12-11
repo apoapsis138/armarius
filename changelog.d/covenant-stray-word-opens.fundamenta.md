@@ -1,0 +1,1 @@
+**A saga with an unknown word in a covenant or Tribunal opens again.** An unknown censure penalty, clause status, seal standing, possession or inhabitant kind, land shape, wall, fill or Tribunal Hall is reset to its default, and the saga says what was reset. A wrong kind of value there is refused by its field's name.
