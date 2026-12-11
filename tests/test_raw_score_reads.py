@@ -2,9 +2,9 @@
 effective_ability and friends), which counts the Virtues and Conditions
 that change it. A raw read (scores.art_score or ability_score, or an Art's
 or Ability's `.level`) skips the Conditions, so no module outside the
-score layer makes a new one. The reads already there are listed below
-(some rightly raw: a sheet's own figure, a prerequisite); that list only
-shrinks."""
+score layer makes a new one. The reads left are listed below, each with
+why it stays raw (a sheet's own figure, a learned score, a test of
+whether it is held) or the story that moves it; that list only shrinks."""
 
 from __future__ import annotations
 
@@ -148,93 +148,110 @@ def _package_reads() -> Counter[str]:
     return reads
 
 
-#: The raw reads the package held when this guard came in, each with
-#: how many times it is made. A read gone from the code goes from here too.
-KNOWN: dict[str, int] = {
-    "book_packs/alps/stats_magi.py:_art:art_score": 1,
-    "book_packs/alps/stats_magi.py:_crucifixo:ability_score": 1,
-    "book_packs/levant/stats_magi.py:_ability:ability_score": 1,
-    "book_packs/levant/stats_magi.py:_art:art_score": 1,
-    "combat_options_form.py:_charge:ability_score": 1,
-    "forms/character.py:score:art_score": 1,
-    "forms/sheet_roll.py:ability_options:ability_score": 1,
-    "manors.py:husbandry:ability_score": 1,
-    "menagerie.py:unplanned_points:ability_score": 3,
-    "places.py:roll_total:ability_score": 1,
-    "rules/activities.py:spoken:.level": 1,
-    "rules/animal_grogs.py:language_lines:.level": 3,
-    "rules/apprentice_seasons.py:master_score:.level": 1,
-    "rules/artistry.py:base_quality:ability_score": 1,
-    "rules/artistry.py:instill_total:ability_score": 1,
-    "rules/artistry.py:legendary:.level": 1,
-    "rules/artistry.py:magical_quality:ability_score": 1,
-    "rules/artistry.py:performance_total:ability_score": 1,
-    "rules/artistry.py:scout_total:ability_score": 1,
-    "rules/artistry.py:sponsor_total:ability_score": 1,
-    "rules/bjornaer.py:cult_lore:ability_score": 1,
-    "rules/bjornaer.py:heartbeast_score:ability_score": 1,
-    "rules/book_seasons.py:subject_score:.level": 1,
-    "rules/creation_animal.py:animal_later_life:.level": 1,
-    "rules/creation_covenant.py:lab_setup_checks:.level": 1,
-    "rules/creation_later.py:_cap_checks:.level": 1,
-    "rules/creation_rest.py:_score:.level": 1,
-    "rules/creation_rest.py:rest_checks:.level": 1,
-    "rules/creation_tradition.py:training_checks:.level": 2,
-    "rules/divine_build.py:illumination_penetration:.level": 1,
-    "rules/faerie_dealings.py:bargain_total:ability_score": 1,
-    "rules/faerie_dealings.py:deflect_total:ability_score": 1,
-    "rules/faerie_dealings.py:offer_total:ability_score": 1,
-    "rules/faerie_dealings.py:power_total:ability_score": 1,
-    "rules/faerie_dealings.py:wants_total:ability_score": 1,
-    "rules/fight.py:_battle_concentration:ability_score": 1,
-    "rules/great_library.py:durenmar_lore:ability_score": 1,
-    "rules/house_discoveries.py:fold_resistance:art_score": 1,
-    "rules/hunting.py:creature_quarry:.level": 1,
-    "rules/hybrid_magic.py:attuned:.level": 1,
-    "rules/hyperborean.py:hymn_levels:ability_score": 1,
-    "rules/hyperborean.py:levels_lines:ability_score": 1,
-    "rules/laboratory_seasons.py:_move_by_spell:.level": 1,
-    "rules/laboratory_seasons.py:magic_theory:ability_score": 1,
-    "rules/learned_magic.py:supernatural_modifier:.level": 1,
-    "rules/magic_build.py:_ability:.level": 1,
-    "rules/magic_combat.py:_level:.level": 1,
-    "rules/menagerie.py:breeding_modifiers:ability_score": 1,
-    "rules/merchants.py:area_lore:.level": 1,
-    "rules/merinita.py:_score:ability_score": 1,
-    "rules/merinita.py:mind_level:.level": 1,
-    "rules/merinita.py:spirit_level:.level": 1,
-    "rules/mysticism.py:holy_abilities:.level": 1,
-    "rules/mythic_locations.py:can_read:ability_score": 2,
-    "rules/philosophy.py:lab_total:ability_score": 1,
-    "rules/realm_warping.py:holy:.level": 1,
-    "rules/recovery.py:medic:ability_score": 1,
-    "rules/season_work/covenants.py:_inspeximus:.level": 1,
-    "rules/ships.py:profession:ability_score": 1,
-    "rules/study.py:has_parma:ability_score": 1,
-    "rules/study.py:supernatural_penalty:.level": 2,
-    "rules/theban_customs.py:lores:.level": 1,
-    "rules/tme_books.py:library_score:art_score": 5,
-    "rules/tmre_spirits.py:_ability:ability_score": 1,
-    "rules/tmre_spirits.py:art_total:art_score": 1,
-    "rules/tradition_seasons.py:supernatural_scores:.level": 1,
-    "rules/verditius.py:_score:ability_score": 1,
-    "rules/viresculture.py:score:ability_score": 1,
-    "rules/vis_kinds.py:enrichment_total:ability_score": 1,
-    "sheets/character.py:animal_facts:.level": 4,
-    "sheets/character.py:art_row:.level": 1,
-    "sheets/character.py:statblock:.level": 1,
-    "study_path.py:score:.level": 1,
-    "theban_customs.py:live:.level": 1,
-    "tombs.py:roll_score:ability_score": 1,
-    "town_guilds.py:_matching:.level": 1,
-    "town_guilds.py:guild_lore:.level": 1,
-    "what_changed.py:_abilities:.level": 2,
+#: Why a raw read is right where it stays.
+SHOWN = "shows the score as the sheet writes it; a roll's value is the score layer's"
+LEARNED = (
+    "learning, teaching, writing, creation or an Opening, which read the "
+    "learned score (DE p. 105)"
+)
+HELD = "whether a score is held, or which is highest: a test, not a total"
+PRINTED = "a creature's or a book's character as printed, holding no Conditions"
+NOT_A_SCORE = "the module's own art_score of an xp figure, not a character's score"
+TO_MOVE = "a roll still to move onto the roll engine"
+
+#: The raw reads the package makes, each with how many times and why it
+#: stays raw. A read gone from the code goes from here too.
+KNOWN: dict[str, tuple[int, str]] = {
+    "book_packs/alps/stats_magi.py:_art:art_score": (1, PRINTED),
+    "book_packs/alps/stats_magi.py:_crucifixo:ability_score": (1, PRINTED),
+    "book_packs/levant/stats_magi.py:_ability:ability_score": (1, PRINTED),
+    "book_packs/levant/stats_magi.py:_art:art_score": (1, PRINTED),
+    "combat_options_form.py:_charge:ability_score": (1, SHOWN),
+    "forms/character.py:score:art_score": (1, NOT_A_SCORE),
+    "forms/sheet_roll.py:ability_options:ability_score": (1, SHOWN),
+    "manors.py:husbandry:ability_score": (1, SHOWN),
+    "menagerie.py:unplanned_points:ability_score": (3, TO_MOVE),
+    "places.py:roll_total:ability_score": (1, TO_MOVE),
+    "rules/activities.py:spoken:.level": (1, HELD),
+    "rules/animal_grogs.py:language_lines:.level": (3, SHOWN),
+    "rules/apprentice_seasons.py:master_score:.level": (1, LEARNED),
+    "rules/artistry.py:base_quality:ability_score": (1, TO_MOVE),
+    "rules/artistry.py:instill_total:ability_score": (1, TO_MOVE),
+    "rules/artistry.py:legendary:.level": (1, HELD),
+    "rules/artistry.py:magical_quality:ability_score": (1, TO_MOVE),
+    "rules/artistry.py:performance_total:ability_score": (1, TO_MOVE),
+    "rules/artistry.py:scout_total:ability_score": (1, TO_MOVE),
+    "rules/artistry.py:sponsor_total:ability_score": (1, TO_MOVE),
+    "rules/bjornaer.py:cult_lore:ability_score": (1, TO_MOVE),
+    "rules/bjornaer.py:heartbeast_score:ability_score": (1, TO_MOVE),
+    "rules/book_seasons.py:subject_score:.level": (1, LEARNED),
+    "rules/creation_animal.py:animal_later_life:.level": (1, LEARNED),
+    "rules/creation_covenant.py:lab_setup_checks:.level": (1, LEARNED),
+    "rules/creation_later.py:_cap_checks:.level": (1, LEARNED),
+    "rules/creation_rest.py:_score:.level": (1, LEARNED),
+    "rules/creation_rest.py:rest_checks:.level": (1, LEARNED),
+    "rules/creation_tradition.py:training_checks:.level": (2, LEARNED),
+    "rules/divine_build.py:illumination_penetration:.level": (1, PRINTED),
+    "rules/faerie_dealings.py:bargain_total:ability_score": (1, TO_MOVE),
+    "rules/faerie_dealings.py:deflect_total:ability_score": (1, TO_MOVE),
+    "rules/faerie_dealings.py:offer_total:ability_score": (1, TO_MOVE),
+    "rules/faerie_dealings.py:power_total:ability_score": (1, TO_MOVE),
+    "rules/faerie_dealings.py:wants_total:ability_score": (1, TO_MOVE),
+    "rules/fight.py:_battle_concentration:ability_score": (1, TO_MOVE),
+    "rules/great_library.py:durenmar_lore:ability_score": (1, TO_MOVE),
+    "rules/house_discoveries.py:fold_resistance:art_score": (1, TO_MOVE),
+    "rules/hunting.py:creature_quarry:.level": (1, PRINTED),
+    "rules/hybrid_magic.py:attuned:.level": (1, HELD),
+    "rules/hyperborean.py:hymn_levels:ability_score": (
+        1,
+        "a Hymn's levels count its score alone (Ancient Magic p. 107)",
+    ),
+    "rules/hyperborean.py:levels_lines:ability_score": (1, SHOWN),
+    "rules/laboratory_seasons.py:_move_by_spell:.level": (1, TO_MOVE),
+    "rules/laboratory_seasons.py:magic_theory:ability_score": (1, TO_MOVE),
+    "rules/learned_magic.py:supernatural_modifier:.level": (1, TO_MOVE),
+    "rules/magic_build.py:_ability:.level": (1, PRINTED),
+    "rules/magic_combat.py:_level:.level": (1, PRINTED),
+    "rules/menagerie.py:breeding_modifiers:ability_score": (1, TO_MOVE),
+    "rules/merchants.py:area_lore:.level": (1, TO_MOVE),
+    "rules/merinita.py:_score:ability_score": (1, TO_MOVE),
+    "rules/merinita.py:mind_level:.level": (1, TO_MOVE),
+    "rules/merinita.py:spirit_level:.level": (1, TO_MOVE),
+    "rules/mysticism.py:holy_abilities:.level": (1, HELD),
+    "rules/mythic_locations.py:can_read:ability_score": (2, HELD),
+    "rules/philosophy.py:lab_total:ability_score": (1, TO_MOVE),
+    "rules/realm_warping.py:holy:.level": (1, HELD),
+    "rules/season_work/covenants.py:_inspeximus:.level": (1, LEARNED),
+    "rules/ships.py:profession:ability_score": (1, TO_MOVE),
+    "rules/study.py:has_parma:ability_score": (1, HELD),
+    "rules/study.py:supernatural_penalty:.level": (2, LEARNED),
+    "rules/theban_customs.py:lores:.level": (1, HELD),
+    "rules/tme_books.py:library_score:art_score": (5, NOT_A_SCORE),
+    "rules/tmre_spirits.py:_ability:ability_score": (1, TO_MOVE),
+    "rules/tmre_spirits.py:art_total:art_score": (1, TO_MOVE),
+    "rules/tradition_seasons.py:supernatural_scores:.level": (1, LEARNED),
+    "rules/verditius.py:_score:ability_score": (1, TO_MOVE),
+    "rules/viresculture.py:score:ability_score": (1, TO_MOVE),
+    "rules/vis_kinds.py:enrichment_total:ability_score": (1, TO_MOVE),
+    "sheets/character.py:animal_facts:.level": (4, SHOWN),
+    "sheets/character.py:art_row:.level": (1, SHOWN),
+    "sheets/character.py:statblock:.level": (1, SHOWN),
+    "study_path.py:score:.level": (1, LEARNED),
+    "theban_customs.py:live:.level": (1, SHOWN),
+    "tombs.py:roll_score:ability_score": (1, TO_MOVE),
+    "town_guilds.py:_matching:.level": (1, TO_MOVE),
+    "town_guilds.py:guild_lore:.level": (1, TO_MOVE),
+    "what_changed.py:_abilities:.level": (2, SHOWN),
 }
+
+
+def test_each_read_left_raw_has_its_reason():
+    assert all(reason for _, reason in KNOWN.values())
 
 
 def test_no_module_reads_a_score_raw_beyond_the_known_ones():
     reads = _package_reads()
-    new = {k: n for k, n in reads.items() if n > KNOWN.get(k, 0)}
+    new = {k: n for k, n in reads.items() if n > KNOWN.get(k, (0, ""))[0]}
     assert not new, (
         "Read these scores through the score layer (scores.effective_art, "
         f"effective_ability), which counts Conditions: {sorted(new)}"
@@ -243,7 +260,7 @@ def test_no_module_reads_a_score_raw_beyond_the_known_ones():
 
 def test_the_known_list_only_shrinks():
     reads = _package_reads()
-    stale = {k: n for k, n in KNOWN.items() if reads.get(k, 0) < n}
+    stale = {k: n for k, (n, _) in KNOWN.items() if reads.get(k, 0) < n}
     assert not stale, f"These raw reads are gone: lower or drop them in KNOWN: {stale}"
 
 

@@ -240,20 +240,30 @@ def art_score(magus: Character, art: str) -> tuple[int, int]:
     return (score.level if score else 0), bonus
 
 
-def held_conditions(holder: Holder, *, season: bool = False) -> list[Condition]:
-    """The Conditions a roll by `holder` counts: every one it holds, or
-    for `season` work only those that last the season."""
+def held_conditions(
+    holder: Holder, *, season: bool = False, days: float | None = None
+) -> list[Condition]:
+    """The Conditions a roll by `holder` counts: every one it holds, for
+    `season` work only those that last the season, or for a roll over an
+    interval of `days` those that hold it."""
     if season:
         return conditions.lasting_season(holder)
+    if days is not None:
+        return conditions.holding(holder, days)
     return list(getattr(holder, "conditions", ()))
 
 
 def condition_amount(
-    holder: Holder, applies_to: str, target: str, *, season: bool = False
+    holder: Holder,
+    applies_to: str,
+    target: str,
+    *,
+    season: bool = False,
+    days: float | None = None,
 ) -> int:
     """What the Conditions a roll counts (held_conditions) add to the Art
     or Ability `target` together."""
-    held = held_conditions(holder, season=season)
+    held = held_conditions(holder, season=season, days=days)
     return sum(
         amount for _, amount in condition_parts(holder, applies_to, target, held)
     )
@@ -266,17 +276,39 @@ def usable(character: HasAbilities, name: str) -> bool:
     return _held(character, name) is not None or not needs_experience(name)
 
 
+def ability_conditions(character: HasAbilities, name: str) -> list[tuple[str, int]]:
+    """Each held Condition's part of effective_ability for `name`, by name,
+    for a breakdown that shows each on its own line: none on an Ability
+    the character can't use, which no Condition changes."""
+    if not usable(character, name):
+        return []
+    return condition_parts(character, "ability_score_effective", name)
+
+
+def ability_lines(character: HasAbilities, name: str, source: str) -> list[Line]:
+    """The Ability's line, citing `source`, and each Condition on it on a
+    line of its own (ADR 0002): together they add up to effective_ability."""
+    held = ability_conditions(character, name)
+    own = effective_ability(character, name) - sum(a for _, a in held)
+    return [
+        Line(name, amount=own, source=source),
+        *(Line(n, amount=a, source=conditions.KIND) for n, a in held),
+    ]
+
+
 def effective_ability(
     character: HasAbilities,
     name: str,
     specialty: str | None = None,
     *,
     season: bool = False,
+    days: float | None = None,
 ) -> int:
     """An Ability's value whenever it is used: its score, its fixed bonuses
     (Puissant, DE p. 105), 1 when `specialty` is the character's own
     (DE p. 157), and each held Condition that changes it (ADR 0002), only
-    those lasting the season for `season` work; an Ability with no score
+    those lasting the season for `season` work, or holding an interval of
+    `days` for a roll over one; an Ability with no score
     as ability_score says, which no Condition makes usable. Every roll and
     total that uses an Ability reads it here; learning, teaching and
     writing about it read learned_level."""
@@ -289,7 +321,9 @@ def effective_ability(
         and (held.specialty or "").strip().casefold() == wanted
     )
     changed = (
-        condition_amount(character, "ability_score_effective", name, season=season)
+        condition_amount(
+            character, "ability_score_effective", name, season=season, days=days
+        )
         if usable(character, name)
         else 0
     )

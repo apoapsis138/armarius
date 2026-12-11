@@ -38,7 +38,7 @@ from . import xp as xp_rules
 from .breakdown import Breakdown, Line
 from .derived import body_lines, form_bonus
 from .roll_engine import RollContext
-from .scores import effective_ability, sources
+from .scores import ability_lines, effective_ability, sources
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Warping, pp. 389-391"
@@ -269,12 +269,11 @@ def _avoidance_lines(context: RollContext, _: object) -> list[Line]:
     """Stamina + Concentration + Vim Form Bonus (DE pp. 228-230)."""
     character = context.roller
     vim = form_bonus(character, "Vim")
-    concentration = effective_ability(character, "Concentration")
     return [
         Line(
             "Stamina", amount=character.characteristics.stamina, source=TWILIGHT_SOURCE
         ),
-        Line("Concentration", amount=concentration, source=TWILIGHT_SOURCE),
+        *ability_lines(character, "Concentration", TWILIGHT_SOURCE),
         *([Line("Vim Form Bonus", amount=vim, source=TWILIGHT_SOURCE)] if vim else []),
     ]
 
@@ -282,14 +281,13 @@ def _avoidance_lines(context: RollContext, _: object) -> list[Line]:
 def _comprehension_lines(context: RollContext, _: object) -> list[Line]:
     """Intelligence + Enigmatic Wisdom (DE pp. 228-230)."""
     character = context.roller
-    wisdom = effective_ability(character, "Enigmatic Wisdom")
     return [
         Line(
             "Intelligence",
             amount=character.characteristics.intelligence,
             source=TWILIGHT_SOURCE,
         ),
-        Line("Enigmatic Wisdom", amount=wisdom, source=TWILIGHT_SOURCE),
+        *ability_lines(character, "Enigmatic Wisdom", TWILIGHT_SOURCE),
     ]
 
 

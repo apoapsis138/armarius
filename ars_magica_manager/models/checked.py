@@ -10,7 +10,7 @@ a fallback, does not."""
 from __future__ import annotations
 
 from collections.abc import Collection
-from typing import Any
+from typing import Any, get_args
 
 
 def whole(value: Any, what: str, least: int | None = 0) -> int:
@@ -28,6 +28,25 @@ def one_of[T: str](value: Any, allowed: Collection[T], what: str) -> T:
     if found is None:
         raise ValueError(f"{what}: {value!r} is not one of {', '.join(allowed)}.")
     return found
+
+
+def _alias_words(alias: object) -> list[str]:
+    found: list[str] = []
+    for arg in get_args(alias):
+        words = _alias_words(arg) if get_args(arg) else [arg]
+        found += [w for w in words if isinstance(w, str) and w not in found]
+    return found
+
+
+def ordered[T: str](alias: object, words: tuple[T, ...]) -> tuple[T, ...]:
+    """`words`, a closed set's every word in an order of its own (a form's
+    or a page's), refused (ValueError) at import unless they are exactly
+    the words of `alias`, its `Literal` alias: so the set can't gain a word
+    this order lacks."""
+    allowed = _alias_words(alias)
+    if sorted(words) != sorted(allowed):
+        raise ValueError(f"{words!r} should be {', '.join(allowed)} in any order.")
+    return words
 
 
 def text(value: Any, what: str) -> str:

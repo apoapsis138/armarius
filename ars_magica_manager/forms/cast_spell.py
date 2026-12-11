@@ -215,7 +215,7 @@ def fields(
             "technique",
             "Technique",
             "select",
-            arts.TECHNIQUES[0],
+            "Creo",
             options=[(t, t) for t in arts.TECHNIQUES],
             show_if=_spontaneous,
         ),
@@ -223,7 +223,7 @@ def fields(
             "form",
             "Form",
             "select",
-            arts.FORMS[0],
+            "Animal",
             options=[(f, f) for f in arts.FORMS],
             show_if=_spontaneous,
         ),
@@ -371,10 +371,10 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
     aimed = bool(values.get("aimed"))
     site = _site(scene_aura.roll_context(saga, magus), aura, realm)
     if _spontaneous(values):
-        form = str(values.get("form") or arts.FORMS[0])
+        form = str(values.get("form") or "Animal")
         return rules.spontaneous(
             magus,
-            str(values.get("technique") or arts.TECHNIQUES[0]),
+            str(values.get("technique") or "Creo"),
             form,
             values.get("level") or 0,
             fatiguing=bool(values.get("fatiguing")),

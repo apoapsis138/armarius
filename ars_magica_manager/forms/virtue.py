@@ -18,7 +18,7 @@ import copy
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from functools import partial
-from typing import Any
+from typing import Any, get_args
 
 from .. import catalog, entry_reading, sourcebooks
 from .. import catalog_filters as cf
@@ -55,8 +55,11 @@ from ..models import (
     link_unlinked_features,
     new_instance_id,
 )
+from ..models.checked import ordered
+from ..models.common import Realm
+from ..models.definitions import RollCharacteristic
 from ..rules import creation_characteristics as cch
-from ..rules import faerie_sympathy, schools, vf_change
+from ..rules import faerie_sympathy, magical_focus, schools, vf_change
 from ..rules import hedge_casting as hc
 from ..rules.vf_eligibility import VirtueFlawChooser
 from ..sections import CHARACTER_VF_SIDES, FAMILIAR_VF_SIDES
@@ -64,19 +67,12 @@ from ..sections import CHARACTER_VF_SIDES, FAMILIAR_VF_SIDES
 Owner = Character | Familiar | Creature | Laboratory
 
 #: The eight Characteristics, as a Virtue or Flaw's {characteristic}.
-CHARACTERISTIC_NAMES: tuple[str, ...] = (
-    "Intelligence",
-    "Perception",
-    "Strength",
-    "Stamina",
-    "Presence",
-    "Communication",
-    "Dexterity",
-    "Quickness",
-)
+CHARACTERISTIC_NAMES: tuple[RollCharacteristic, ...] = get_args(RollCharacteristic)
 
 #: The four realms, as a Virtue or Flaw's {realm}.
-REALM_NAMES: tuple[str, ...] = ("Divine", "Faerie", "Infernal", "Magic")
+REALM_NAMES: tuple[Realm, ...] = ordered(
+    Realm, ("Divine", "Faerie", "Infernal", "Magic")
+)
 
 #: The kinds of Faerie Blood (the Definitive Edition's and Realms of
 #: Power: Faerie's), as a {blood}.
@@ -656,12 +652,22 @@ class _Adder:
 
     def refusal(self, entry: VirtueFlawDef, params: dict[str, str]) -> str:
         """Why the owner can't take `entry` with `params` ("" if they can):
-        a repeat the book doesn't allow, or their own scores."""
+        a repeat the book doesn't allow, an unknown word in a Magical
+        Focus's Arts, a rune count a Magical Deficiency can't have, or
+        their own scores."""
+        if wrong := magical_focus.params_arts_problem(entry.id, params):
+            return wrong
         return (
             catalog.virtue_flaw_repeat_refusal(entry, self.owner.virtues_flaws, params)
             or hc.deficiency_refusal(entry.id, params)
             or self.instance_refusal(VirtueFlawInstance(entry.id, params))
         )
+
+    def problem(self, entry: VirtueFlawDef, values: dict[str, Any]) -> str | None:
+        """The form's refusal for `entry` with what it names typed in
+        (`refusal`, escaped as the form shows it), or None."""
+        why = self.refusal(entry, params_from(entry.parameters, values))
+        return escape(why) if why else None
 
     def add(self, entry: VirtueFlawDef, params: dict[str, str]) -> None:
         instance = VirtueFlawInstance(vf_id=entry.id, params=params)
@@ -676,16 +682,13 @@ class _Adder:
             self.add(entry, {})
             return None
 
-        def problem(values: dict[str, Any]) -> str | None:
-            return self.refusal(entry, params_from(entry.parameters, values)) or None
-
         return Form(
             escape(catalog.blank_name(entry.name)),
             lambda: param_fields(
                 entry.parameters, self.choices(entry), entry_id=entry.id
             ),
             lambda values: self.add(entry, params_from(entry.parameters, values)),
-            validate=problem,
+            validate=lambda values: self.problem(entry, values),
             save_label="Confirm",
         )
 
@@ -697,9 +700,6 @@ class _Adder:
                 return Refuse(escape(entry.name), escape(why))
             return Picked(VirtueFlawInstance(entry.id, {}))
 
-        def problem(values: dict[str, Any]) -> str | None:
-            return self.refusal(entry, params_from(entry.parameters, values)) or None
-
         return Form(
             escape(catalog.blank_name(entry.name)),
             lambda: param_fields(
@@ -708,7 +708,7 @@ class _Adder:
             lambda values: Picked(
                 VirtueFlawInstance(entry.id, params_from(entry.parameters, values))
             ),
-            validate=problem,
+            validate=lambda values: self.problem(entry, values),
             save_label="Confirm",
         )
 
@@ -1067,7 +1067,8 @@ class _Editor:
         params = self.params(values)
         if params == self.instance.params:
             return None
-        return self.adder.refusal(self.entry, params) or None
+        why = self.adder.refusal(self.entry, params)
+        return escape(why) if why else None
 
     def moves(self, params: dict[str, str]) -> list[str]:
         """The Characteristics the change moves, as "Strength +4 to +3"."""

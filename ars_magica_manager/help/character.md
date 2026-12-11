@@ -624,7 +624,8 @@ Twilight left.
 When Winter is applied, the app makes the yearly aging roll. It adds the
 apparent age, Aging Points, Decrepitude points and any Longevity Ritual
 here. It also adds the year's Warping Points from a Longevity Ritual or a
-strong aura of another realm (DE, Chapter 10: Long-Term Events).
+strong aura of another realm (DE, Chapter 10: Long-Term Events). A
+Condition on the aging roll counts when it lasts the season.
 
 **Time in their home aura** sets how much of that they gain, by DE p.
 390's table:
@@ -777,7 +778,8 @@ Infernal p. 12):
 
 - Stamina
 - the medic's Chirurgy for an injury, or Medicine for the rest. It's the
-  best among the character's covenant-mates, named.
+  best among the character's covenant-mates, named, with any Condition on
+  it that lasts until the next roll, as the patient's own Conditions do.
 - the stable rolls' +3s, and magical aid
 - the laboratory's Health, for those who live in one
 - a familiar's Bronze Cord
@@ -937,9 +939,10 @@ from a tablet. The date and
 those who took part, its natives, are kept with it, and the covenant's
 Diary has the line too (DE pp. 370-371). A new casting replaces all of
 them, at a higher level or not (errata p. 32). A failure or a botch leaves
-the Aegis as it was. **Cast** on a covenant's
-[Aegis of the Hearth](help:section-cov-aegis) opens this form with the
-Aegis chosen. See [Recast the Aegis each Winter](help:guide-recast-aegis).
+the Aegis as it was. An Aegis spell or tablet below level 20 can't be
+cast, since a Ritual is at least level 20 (DE p. 311). **Cast** on a
+covenant's [Aegis of the Hearth](help:section-cov-aegis) opens this form
+with the Aegis chosen. See [Recast the Aegis each Winter](help:guide-recast-aegis).
 
 **At the table.** While a Session is under way, the host rolls the dice and
 the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the
@@ -3206,6 +3209,8 @@ and Flaws, records a Virtue or Flaw that comes or goes during the saga, with
 how, in the Diary ([help](help:vf-change)).
 The choices are the ones Add offers. So a second Puissant Magic Theory is still refused, and a Great Characteristic can only move to a Characteristic at +3. Changing a Great or Poor Characteristic moves both scores. Great Intelligence to Great Stamina takes Intelligence down a point and Stamina up one, and the form says so before you save. A new choice counts from now on, and xp already earned stays where it is. To take a different Virtue, delete this one and add the other. A Virtue that names nothing has nothing to change.
 
+A Magical Focus's **The Arts it spans** takes the Arts by full name or two-letter abbreviation, in any case, joined by spaces, commas, semicolons, slashes, "+", "&", "and" or "or", such as "Auram, An". Any other word is refused, and the form names the closest Art: "Animl isn't an Art: did you mean Animal?" A focus saved before this with such a word shows ✘ under its card, and its Arts count as none recorded until Edit fixes them.
+
 A Virtue or Flaw whose text runs past 750 characters, such as an Inner Mystery with its Initiation Script, shows its one-line summary beside the list instead of the whole text. [Read in full](help:read-in-full) opens all of it.
 Click **Read in full** under its summary in the inspector.
 
@@ -3708,7 +3713,8 @@ Each side has a plan for the whole duel:
 
 Initiative (Quickness + Finesse + a stress die, less the Wound and
 Fatigue penalties) is rolled once, as in combat: a botch counts as 0, and
-a tie is rolled again. Each round the
+a tie is rolled again. A Condition that changes Finesse shows as a term
+of its own beside it. Each round the
 winner attacks first, then the other. The attack is Presence + the
 attacking Art + a stress die, against Perception + the other Art + a
 stress die, and a tie goes to the defender. What the attack wins by is

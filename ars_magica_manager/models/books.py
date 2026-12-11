@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
-from ..arts import ART_BY_NAME, Art, SpellForm, Technique
+from ..arts import Art, SpellForm, Technique
 from .common import ExperimentalEffect, experimental_effects, known_fields
 from .devices import DeviceType
 from .holdings import HolderKind
@@ -199,9 +199,7 @@ class Book:
     loan_seasons: list[int] | None = None
 
     @classmethod
-    def from_dict(
-        cls, data: dict[str, Any], spell_names: dict[str, str] | None = None
-    ) -> Book:
+    def from_dict(cls, data: dict[str, Any]) -> Book:
         d = dict(data)
         craft = list(d.get("craft") or [])
         if "glossed" in craft:
@@ -214,26 +212,7 @@ class Book:
             d["text_kind"] = (
                 TEXT_SPELL if d.get("spell_id") or d.get("spell_name") else TEXT_OTHER
             )
-        if "subject" in d:
-            # The pre-Library-tab stub: Summa/Tractatus/Lab Text on one `subject`.
-            subject = str(d.pop("subject") or "")
-            art = ART_BY_NAME.get(subject.lower())
-            old_type = d.get("type")
-            if old_type == "Summa":
-                d["type"] = summa_type(art)
-            if old_type in ("Summa", "Tractatus"):
-                if art:
-                    d["art"] = art
-                else:
-                    d["ability"] = subject
-            if old_type == "Tractatus":
-                d["subject_kind"] = "Art" if art else "Ability"
-            if old_type == "Lab Text":
-                d["spell_name"] = (spell_names or {}).get(d.get("spell_id") or "", "")
-            d.setdefault("name", d.get("spell_name") or subject)
-            if d.get("notes"):
-                d.setdefault("description", d["notes"])
-        elif d.get("type") == "Summa":
+        if d.get("type") == "Summa":
             # Packs once wrote a summa's type without its subject's kind.
             d["type"] = summa_type(d.get("art"))
         elif d.get("type") in ("Art Tractatus", "Ability Tractatus"):

@@ -23,7 +23,7 @@ of them all (LAYOUTS) that picks a builder and the copy's reader.
 from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from . import cast_sheet, catalog, recap, scene_aura, viewing
@@ -895,11 +895,16 @@ def counted(name: str, times: int) -> str:
 
 
 def _virtues_flaws(character: Character) -> list[Block]:
+    """The character's Virtues and Flaws, what's wrong with one (✘) run on
+    after its summary."""
     return virtue_flaw_columns(
         [
             (
                 label,
-                cs.virtue_flaw_cards(character, side),
+                [
+                    replace(card, summary=f"{card.summary} {card.problem}".strip())
+                    for card in cs.virtue_flaw_cards(character, side)
+                ],
                 cs.virtue_flaw_points(character, side),
             )
             for side, label in (("Virtue", "Virtues"), ("Flaw", "Flaws"))

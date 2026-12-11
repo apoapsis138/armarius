@@ -198,7 +198,7 @@ def rows(saga: Saga, covenant: Covenant) -> list[Row]:
 
 def eras(covenant: Covenant) -> list[HistoryEra]:
     """The covenant's own eras, as kept (in the order entered)."""
-    return cast(list[HistoryEra], covenant.history.setdefault("eras", []))
+    return covenant.history.setdefault("eras", [])
 
 
 def told_eras(covenant: Covenant) -> list[HistoryEra]:
@@ -240,12 +240,12 @@ def era_span(told: list[HistoryEra], index: int) -> str:
 
 
 def left_out(covenant: Covenant) -> list[str]:
-    return cast(list[str], covenant.history.setdefault("left_out", []))
+    return covenant.history.setdefault("left_out", [])
 
 
 def hidden_records(covenant: Covenant) -> list[str]:
     """The records (Source.record) whose entries the history hides."""
-    return cast(list[str], covenant.history.setdefault("hidden_sources", []))
+    return covenant.history.setdefault("hidden_sources", [])
 
 
 def records(saga: Saga, covenant: Covenant) -> list[tuple[str, str]]:
@@ -522,7 +522,10 @@ def _history_holder(covenant: Covenant) -> Neighbour:
     """The covenant's History settings as a neighbour's details (an
     Adapter), so its Eras list is edited as any kind's list is."""
     return Neighbour(
-        id=covenant.id, name=covenant.name, kind="covenant", details=covenant.history
+        id=covenant.id,
+        name=covenant.name,
+        kind="covenant",
+        details=cast(dict[str, Any], covenant.history),
     )
 
 

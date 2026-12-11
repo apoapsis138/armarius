@@ -153,7 +153,7 @@ def wound_penalty(
         wounds.light * WOUND_PENALTIES["light"]
         + wounds.medium * WOUND_PENALTIES["medium"]
         + wounds.heavy * WOUND_PENALTIES["heavy"]
-        + sum(bruises.get(k, 0) * p for k, p in WOUND_PENALTIES.items())
+        + sum(n * WOUND_PENALTIES.get(k, 0) for k, n in bruises.items())
         + (disease_penalty(wounds) if diseases else 0),
         virtues_flaws,
         "wound_penalty",

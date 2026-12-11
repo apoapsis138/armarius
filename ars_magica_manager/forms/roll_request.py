@@ -81,7 +81,7 @@ def call_of(saga: Saga, session: Session, values: dict[str, Any]) -> chronicle.R
     handed = values.get("hand_to") or ""
     return chronicle.RollCall(
         characters=characters,
-        characteristic=values.get("characteristic") or ROLL_CHARACTERISTICS[0],
+        characteristic=values.get("characteristic") or "Intelligence",
         ability=values.get("ability") or "",
         ease_factor=values.get("ease_factor"),
         hide_ease=bool(values.get("hide_ease")),
@@ -116,7 +116,7 @@ def request_form(
                 "characteristic",
                 "Characteristic",
                 "select",
-                ROLL_CHARACTERISTICS[1],
+                "Perception",
                 options=[(n, n) for n in ROLL_CHARACTERISTICS],
             ),
             DialogField(

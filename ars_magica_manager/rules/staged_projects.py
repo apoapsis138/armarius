@@ -66,8 +66,10 @@ from __future__ import annotations
 import math
 import random
 from dataclasses import dataclass
+from typing import get_args
 
 from ..models import Saga
+from ..models.covenant import PowerLevelName
 from ..models.hermetic_projects import (
     BURNING_CITY,
     INTANGIBLE_ASSASSIN,
@@ -247,7 +249,7 @@ CHART: dict[int, str] = {
 }
 #: Option Two: how far above the storyguide's roll each ghost is (p. 108).
 CONTEST_STEPS: tuple[tuple[int, str], ...] = ((9, APPARITION), (6, SHADE), (3, SPECTER))
-POWERS: tuple[str, ...] = ("Low", "Medium", "High", "Legendary")
+POWERS: tuple[PowerLevelName, ...] = get_args(PowerLevelName)
 #: Starting Magic Might by the saga's power and the ghost (pp. 108-109).
 STARTING_MIGHT: dict[str, dict[str, int]] = {
     "Low": {SPECTER: 0, SHADE: 5, APPARITION: 10},

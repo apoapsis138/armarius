@@ -26,7 +26,15 @@ from .. import possessions as pos
 from .. import sheet_text as st
 from .. import spells as spl
 from ..arts import ART_ABBREVIATIONS, ART_DESCRIPTIONS, FORMS, TECHNIQUES, Art
-from ..markup import aligned, escape, inherited, markdown_text, plural, problem
+from ..markup import (
+    PROBLEM_GLYPH,
+    aligned,
+    escape,
+    inherited,
+    markdown_text,
+    plural,
+    problem,
+)
 from ..models import (
     ABILITY_CATEGORIES,
     FATIGUE_LEVELS,
@@ -53,6 +61,7 @@ from ..rules import (
     faerie_sympathy,
     general_spells,
     hermetic_law,
+    magical_focus,
     medicine,
     penetration,
     realm_warping,
@@ -626,13 +635,15 @@ def spell_table(saga: Saga, character: Character) -> list[SpellRow]:
 @dataclass(frozen=True)
 class VirtueFlawCard:
     """A Virtue or Flaw as a card: its name as taken, tier ("Free" for a
-    magus's House Virtue too), category and one-line summary."""
+    magus's House Virtue too), category and one-line summary, and what's
+    wrong with it, marked ✘ ("" if nothing: a Magical Focus's unknown Art)."""
 
     index: int
     name: str
     tier: str
     category: str
     summary: str
+    problem: str = ""
 
 
 def virtue_flaw_cards(character: Character, side: str) -> list[VirtueFlawCard]:
@@ -659,6 +670,7 @@ def vf_cards(
         name = catalog.describe_virtue_flaw(vf, vf_catalog)
         if temporary := vf_change_rules.temporary_text(vf):
             name = f"{name} ({temporary})"
+        wrong = magical_focus.saved_arts_problem(vf)
         cards.append(
             VirtueFlawCard(
                 index,
@@ -666,6 +678,7 @@ def vf_cards(
                 "Free" if index in free else definition.tier,
                 definition.category_label,
                 definition.summary,
+                f"{PROBLEM_GLYPH} {wrong}" if wrong else "",
             )
         )
     return cards

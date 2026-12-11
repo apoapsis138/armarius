@@ -20,13 +20,20 @@ dict of the states' rules).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Final, Literal
 
 from ..models import FightGroup
+from ..models.conflicts import GroupState
 from . import combat_options as co
 
 SOURCE = "Lords of Men, Morale and Discipline, pp. 134-135"
 
-STEADY, DISORDERED, BROKEN, ROUTED = "", "disordered", "disordered_untrained", "routed"
+STEADY: Final = ""
+DISORDERED: Final = "disordered"
+BROKEN: Final = "disordered_untrained"
+ROUTED: Final = "routed"
+#: A group's state, "" for steady.
+StateWord = GroupState | Literal[""]
 
 
 @dataclass(frozen=True)
@@ -40,7 +47,7 @@ class State:
     flees: bool
 
 
-STATES: dict[str, State] = {
+STATES: dict[StateWord, State] = {
     STEADY: State("steady", True, False, False),
     DISORDERED: State("disordered", False, False, False),
     BROKEN: State("disordered, as an untrained group", False, True, False),
@@ -63,7 +70,7 @@ def state_of(group: FightGroup) -> State:
     return STATES.get(group.state, STATES[STEADY])
 
 
-def after_failure(group: FightGroup, check: str) -> str:
+def after_failure(group: FightGroup, check: str) -> StateWord:
     """The state a failed check leaves the group in (p. 134-135)."""
     if group.state == STEADY:
         return DISORDERED
@@ -76,7 +83,7 @@ def after_failure(group: FightGroup, check: str) -> str:
     return group.state
 
 
-def after_rally(group: FightGroup) -> str:
+def after_rally(group: FightGroup) -> StateWord:
     """One step up: routed to disordered, disordered to steady (p. 135)."""
     return DISORDERED if group.state == ROUTED else STEADY
 

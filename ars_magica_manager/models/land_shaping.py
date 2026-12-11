@@ -57,21 +57,15 @@ FILLS: tuple[LandFill, ...] = get_args(LandFill)
 
 #: The wall's ornaments and defences, by key (TME pp. 56-57): what each
 #: adds is rules.land_shaping.WALL_FEATURES'.
-FEATURE_KEYS: tuple[str, ...] = (
+WallFeature = Literal[
     "crenellations",
     "fire_step",
     "machicolations",
     "hoardings",
     "sea_gate",
     "statuary",
-)
-
-
-def _one_of(value: Any, allowed: tuple[str, ...], what: str) -> str:
-    text = str(value)
-    if text not in allowed:
-        raise ValueError(f"{what}: {text!r} is not one of {', '.join(allowed)}.")
-    return text
+]
+FEATURE_KEYS: tuple[WallFeature, ...] = get_args(WallFeature)
 
 
 @dataclass
@@ -91,7 +85,7 @@ class LandProject:
     wall_thickness: int = field(default=2, metadata=limit(COUNT_LIMIT))
     wall_material: WallMaterial = STONE
     #: FEATURE_KEYS chosen for the wall.
-    features: list[str] = field(default_factory=list)
+    features: list[WallFeature] = field(default_factory=list)
     #: A Muto requisite gives the wall an unnatural property (TME p. 58).
     unnatural: bool = False
     #: The troupe's option capping complexity at three magnitudes (p. 56).
@@ -138,7 +132,7 @@ class LandProject:
         if not isinstance(features, list):
             raise ValueError(f"{what}'s wall features should be a list.")
         d["features"] = [
-            _one_of(f, FEATURE_KEYS, f"{what}'s wall features") for f in features
+            checked.one_of(f, FEATURE_KEYS, f"{what}'s wall features") for f in features
         ]
         spells = d.get("boundary_spells") or []
         if not isinstance(spells, list):

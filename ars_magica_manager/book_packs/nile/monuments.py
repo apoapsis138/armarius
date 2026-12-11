@@ -1028,7 +1028,7 @@ def _lost_tombs(b: Builder, monuments: Any) -> None:
         "and medicine, whose healers trained in the House of Life. Thought to have "
         "needed two thousand years to become an akh (LotN pp. 37, 39).",
     )
-    b.link(imhotep, "buried at", saqqara)
+    b.link(imhotep, "places", saqqara, "Buried here")
     antonius_tomb = b.place(
         "The Tomb of Marcus Antonius",
         known=REGION,
@@ -1064,7 +1064,7 @@ def _lost_tombs(b: Builder, monuments: Any) -> None:
         "the Order of Mercury, and may offer insight into its magic (LotN pp. "
         "39-40).",
     )
-    b.link(antonius, "buried at", antonius_tomb)
+    b.link(antonius, "places", antonius_tomb, "Buried here")
     b.magus(
         "Caesarion",
         covenant=None,
@@ -1237,7 +1237,7 @@ def _cleopatra(b: Builder, monuments: Any) -> None:
             ),
         ],
     )
-    b.link(queen, "buried at", tomb)
+    b.link(queen, "places", tomb, "Buried here")
     nahrou = b.magus(
         "Nahrou",
         covenant=None,
@@ -1254,7 +1254,7 @@ def _cleopatra(b: Builder, monuments: Any) -> None:
             ),
         ],
     )
-    b.link(nahrou, "knows of", tomb)
+    b.link(nahrou, "places", tomb, "Knows where it lies")
 
 
 def _cleopatra_tomb(b: Builder, tomb: Any) -> None:

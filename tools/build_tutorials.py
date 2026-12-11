@@ -43,7 +43,7 @@ def main() -> int:
         saga = storage.load_saga(saga_id)
         target = tutorials.TUTORIALS_DIR / f"{saga_id}.json"
         saga.app_version = __version__
-        saga.who_rolls = entered_dice.ALLOWED
+        saga.who_rolls = entered_dice.ALLOWED.value
         target.write_text(json.dumps(asdict(saga), indent=2), encoding="utf-8")
         print(f"{saga_id}: {saga.name}, {saga.current_season} {saga.current_year}")
     stale = sorted(

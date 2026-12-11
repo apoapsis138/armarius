@@ -31,7 +31,7 @@ def next_season(season: Season, year: int) -> tuple[Season, int]:
     Winter rolls over into Spring of the following year."""
     index = SEASONS.index(season)
     if index == len(SEASONS) - 1:
-        return SEASONS[0], year + 1
+        return "Spring", year + 1
     return SEASONS[index + 1], year
 
 

@@ -27,7 +27,7 @@ from __future__ import annotations
 import random
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Literal, get_args
 
 from ..markup import plural
 from ..models import Character, Saga
@@ -40,7 +40,7 @@ SOURCE = (
 )
 
 Kind = Literal["mild", "average", "harsh"]
-KINDS: tuple[Kind, ...] = ("mild", "average", "harsh")
+KINDS: tuple[Kind, ...] = get_args(Kind)
 YEARS_A_DECADE = 10
 
 #: The Aging Chart: Aging Score -> (Aging Points, crises) a decade, for

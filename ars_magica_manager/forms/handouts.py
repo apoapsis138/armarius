@@ -46,6 +46,7 @@ from ..form_spec import DialogField, ListEditor
 from ..handout_layout import FOLLOW, WAITING, Preview
 from ..markup import add_title, escape, plain
 from ..models import STATIONERY, VELLUM, Handout, Saga
+from ..models.saga import Grant
 from ..picture_files import SUFFIXES
 from ..references import Ref, where_named
 from ..sections import HANDOUTS_SECTION
@@ -163,7 +164,9 @@ def _shares(existing: Handout | None) -> bool:
     return handout_access.may_share(viewer, existing or _new(viewer))
 
 
-def _grant_fields(saga: Saga, owner: str, grants: dict[str, str]) -> list[DialogField]:
+def _grant_fields(
+    saga: Saga, owner: str, grants: dict[str, Grant]
+) -> list[DialogField]:
     """Reads, Edits or nothing for each Player of the saga but its owner:
     the Handout form's and Share's. Pattern: one FieldsDialog builder
     both forms share."""
@@ -185,7 +188,8 @@ def _grant_fields(saga: Saga, owner: str, grants: dict[str, str]) -> list[Dialog
 
 
 def _chosen_grants(saga: Saga, owner: str, values: dict[str, Any]) -> dict[str, str]:
-    """The grants a form holds, by Player id."""
+    """The grants a form holds, by Player id (one neither Reads nor Edits
+    is kept, for handout_sharing to refuse)."""
     return {
         p.id: str(values[f"{GRANT}{p.id}"])
         for p in saga.players

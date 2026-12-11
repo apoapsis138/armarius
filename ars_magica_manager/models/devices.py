@@ -17,7 +17,7 @@ INVESTED: Final = "Invested Device"
 LESSER: Final = "Lesser Enchantment"
 CHARGED: Final = "Charged Item"
 #: Who can hold an enchanted device (`EnchantedDevice.holder_kind`).
-DEVICE_HOLDER_KINDS: tuple[HolderKind, ...] = ("character", "laboratory", "covenant")
+DEVICE_HOLDER_KINDS: tuple[HolderKind, ...] = get_args(HolderKind)
 
 #: DE ch. 8, Material and Size Tables: each material's base points, and each
 #: size's multiplier; capacity (the pawns of Vim vis to open it) is their

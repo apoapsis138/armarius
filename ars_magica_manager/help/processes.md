@@ -261,6 +261,7 @@ The rules are those of Ars Magica Definitive Edition, Chapter 10: Long-Term Even
 **Experience in** chooses the Ability, Art or spell Mastery the season's experience goes into. For Teach, it's Teaching or the language used. Some activities split it:
 
 - **Work / Exposure** can give 1 xp in each of two subjects instead of 2 in one.
+- **Practice** can share its Source Quality among up to three subjects. Give each at least 1 point in **Source Quality to** and use the whole total. Independent Study adds 2 to the total, so ordinary Practice shares 6 points (DE pp. 86, 377).
 - **Adventure** splits the storyguide's Source Quality (5 to 10) among any number of subjects, at most 5 to each (DE p. 376). Its **Experience in** is a list: **Add** a subject with its experience, **Edit** or **Delete** one.
 
 **Source Quality** is asked for Practice, Adventure and some supplement activities. For Practice, leave it blank for 4, or 5 for a spell's Mastery. **Book** offers the covenant's library and the character's own books. **Teacher / master** lists the other characters. Saving Be taught or Be trained plans their season too (see [Paired plans](help:plan-season-pairs)).
@@ -953,7 +954,7 @@ A specialist's Ability comes from the Ability picker, and it says where they bel
 
 Uninspirational can't be taken while Presence or Communication is above 0. **Fill from an array** spends the 7 points in one go: choose an array, then place each of its scores on a Characteristic. The arrays come from Grogs p. 65, but are open to every character, whatever books are in play. The highest value starts on the Characteristic that's highest now, and Save refuses a value used twice or left out. With Improved or Weak Characteristics the budget isn't 7, so the arrays aren't offered and the step says why.
 
-**A character's Early Childhood.** With the Grogs book in play, Covenant Upbringing's Covenant-bred childhood may also buy Latin and Order of Hermes Lore. A Feral Upbringing's child has no Language, and 120 childhood xp instead of 75 + 45 (DE p. 130). They're spent only on (Area) Lore, Animal Handling, Athletics, Awareness, Brawl, Hunt, Stealth, Survival and Swim.
+**A character's Early Childhood.** In any saga, Covenant Upbringing lets a character buy Latin with Ability xp at any stage of creation. Choose a living language for the Native Language (DE p. 124). With the Grogs book in play, the Covenant-bred sample childhood includes both Latin and Order of Hermes Lore. A Feral Upbringing's child has no Language, and 120 childhood xp instead of 75 + 45 (DE p. 130). They're spent only on (Area) Lore, Animal Handling, Athletics, Awareness, Brawl, Hunt, Stealth, Survival and Swim.
 
 **A character's Later Life.** A training package takes its years out of Later Life, and the step's line says so. A grog of 31 with a 5-year package reads "26 years: 5 in training packages, 21 years at 15 xp = 315 xp". The Failed Apprentice package needs that Virtue, as the Academic, Arcane and Martial packages need a Virtue opening those Abilities. A Jurist needs no Virtue opening Academic Abilities for the Advocate package (Grogs p. 68).
 

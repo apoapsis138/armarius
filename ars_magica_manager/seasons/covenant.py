@@ -84,7 +84,7 @@ def lapsed_resources(saga: Saga) -> list[tuple[str, str]]:
                 found.append(
                     (source.id, f"{covenant.name}'s {source.name or 'vis source'}")
                 )
-        if saga.current_season == SEASONS[-1]:
+        if saga.current_season == "Winter":
             for income in covenant.economics.income_sources:
                 if contested_now(income, year):
                     found.append(
@@ -186,7 +186,7 @@ def covenant_season(
                     vis_art=source.art,
                 )
             )
-        if season == SEASONS[-1]:
+        if season == "Winter":
             for resource in resources:
                 if not available(resource, year):
                     covenant.diary.append(

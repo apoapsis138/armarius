@@ -28,6 +28,7 @@ from .models import (
     Saga,
     WeaponDef,
 )
+from .models.definitions import WeaponTable
 from .models.holdings import GearType
 from .rules import vis_kinds
 from .rules.lab_stats import lab_build_points, lab_characteristic_total
@@ -59,13 +60,13 @@ KIND_SINGULAR: dict[str, str] = {
 }
 
 #: Kinds whose entries carry a Quantity.
-QUANTITY_KINDS: tuple[str, ...] = ("weapon", "armor", "item")
+QUANTITY_KINDS: tuple[PossessionKind, ...] = ("weapon", "armor", "item")
 
 #: The book's weapon tables a weapon form offers: a familiar's Natural
 #: Weapons its own table; characters' and covenants' weapons the rest
 #: (melee, with the shields, and missile).
-GEAR_WEAPON_TABLES: tuple[str, ...] = ("melee", "missile")
-NATURAL_WEAPON_TABLES: tuple[str, ...] = ("natural",)
+GEAR_WEAPON_TABLES: tuple[WeaponTable, ...] = ("melee", "missile")
+NATURAL_WEAPON_TABLES: tuple[WeaponTable, ...] = ("natural",)
 
 #: The armor Type that means a full suit (the other is partial).
 FULL_ARMOR = GEAR_TYPES_BY_KIND["armor"][1]

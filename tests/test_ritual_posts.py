@@ -7,6 +7,7 @@ Strike puts the covenant's old Aegis back (DE pp. 370-371)."""
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from typing import Any
 
@@ -31,9 +32,11 @@ from ars_magica_manager.models import (
     Casting,
     Character,
     Covenant,
+    KnownSpell,
     Player,
     Saga,
     Session,
+    Spell,
 )
 from ars_magica_manager.rules import ritual_effects
 from tests.test_cast_aegis import _saga
@@ -279,6 +282,16 @@ def test_a_seat_s_aegis_out_of_shape_is_refused(text: str, why: str):
     saga, _magus = _saga()
     saga.players = [Player("ana", "Ana")]
     assert _from_seat(saga, text) == why
+
+
+def test_a_seat_s_aegis_below_level_20_is_refused_at_the_host():
+    saga, magus = _saga()
+    saga.players = [Player("ana", "Ana")]
+    low = Spell("aegis15", "Aegis of the Hearth (15)", "Rego", "Vim", 15, ritual=True)
+    saga.spells.append(low)
+    magus.spells_known.append(KnownSpell(low.id))
+    why = _from_seat(saga, _sent(spell_id=low.id))
+    assert why == ritual_effects.aegis_level_problem(15)
 
 
 def test_a_seat_s_aegis_may_have_the_penetration_of_an_exploding_die():
@@ -556,6 +569,25 @@ def test_confirm_checks_again_that_the_covenant_may_hold_an_aegis(
     said = " ".join(confirm.apply({f.key: f.value for f in confirm.fields()}))
     assert said == "At sea."
     assert saga.covenants[0].aegis_of_the_hearth == 0
+
+
+def test_confirm_refuses_a_waiting_aegis_below_level_20(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga, _magus = _saga()
+    book = _session(saga, monkeypatch, 5)
+    entry = _waiting_roll(saga, monkeypatch)
+    monkeypatch.setattr(ritual_posts, "_aegis", _at_level(ritual_posts._aegis, 15))
+    confirm = cast_posts.confirm_effects(saga, book, entry.number)
+    assert isinstance(confirm, Form)
+    said = " ".join(confirm.apply({f.key: f.value for f in confirm.fields()}))
+    assert said == ritual_effects.aegis_level_problem(15)
+    assert saga.covenants[0].aegis_of_the_hearth == 0
+
+
+def _at_level(aegis_of: Any, level: int) -> Any:
+    """`aegis_of`, as an older save might have kept it, at `level`."""
+    return lambda pending: dataclasses.replace(aegis_of(pending), level=level)
 
 
 def test_a_waiting_aegis_whose_caster_left_says_so(monkeypatch: pytest.MonkeyPatch):

@@ -639,7 +639,7 @@ def beast_fields(saga: Saga, beast: Beast | None) -> list[DialogField]:
             "diet",
             "Diet",
             "select",
-            beast.diet if beast else DIETS[0],
+            beast.diet if beast else "herbivore",
             options=pairs(DIETS),
         ),
         DialogField("tamed", "Tamed", "check", beast.tamed if beast else False),
@@ -703,7 +703,7 @@ def _write_beast(beast: Beast, values: dict[str, Any]) -> None:
     beast.cunning = bool(values.get("cunning"))
     beast.sex = values.get("sex") or FEMALE
     beast.count = values.get("count") or 1
-    beast.diet = values.get("diet") or DIETS[0]
+    beast.diet = values.get("diet") or "herbivore"
     beast.tamed = bool(values.get("tamed"))
     beast.born = values.get("born")
     beast.maturity = values.get("maturity") or MATURITY_YEARS

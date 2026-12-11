@@ -190,7 +190,7 @@ HolderKind = Literal["covenant", "laboratory", "character"]
 #: that year's income -- see economics.projected_income() / the covenant
 #: Economics tab's "Improve" action (a manual stand-in for the yearly/
 #: automated advancement the book describes; not run automatically here).
-INCOME_EFFECTS: tuple[str, ...] = (
+IncomeEffect = Literal[
     "Slump",
     "Contraction",
     "Stagnation",
@@ -198,7 +198,8 @@ INCOME_EFFECTS: tuple[str, ...] = (
     "Growth",
     "Expansion",
     "Boom",
-)
+]
+INCOME_EFFECTS: tuple[IncomeEffect, ...] = get_args(IncomeEffect)
 INCOME_EFFECT_MULTIPLIERS: dict[str, float] = {
     "Slump": 0.5,
     "Contraction": 0.8,
@@ -346,16 +347,13 @@ class Arrival:
     year: int
 
 
-#: An Inhabitant's text fields that its form offers as a choice which may
-#: be left blank: a blank choice comes back as None, and is kept as "".
-INHABITANT_CHOICE_TEXT: tuple[str, ...] = ("role", "gift", "linked_ability")
-
-
 def blank_choices_as_text(values: dict[str, Any]) -> dict[str, Any]:
     """`values` for an Inhabitant with each blank choice (None) in its text
-    fields made "": what a form gives back, or an older save holds."""
+    fields made "": what a form gives back, or an older save holds. Its
+    choices that may be left blank are its role, Gift and linked Ability."""
+    choices = {"role", "gift", "linked_ability"}
     return {
-        key: "" if value is None and key in INHABITANT_CHOICE_TEXT else value
+        key: "" if value is None and key in choices else value
         for key, value in values.items()
     }
 

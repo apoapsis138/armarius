@@ -6,15 +6,18 @@ from __future__ import annotations
 import re
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Final, Literal, get_args
 
 from ..arts import FORMS, Form, SpellForm, Technique
 from ..rules import xp as xp_rules
 from .common import (
     WOUND_SOURCES,
+    AbilityCategory,
     ExperimentalEffect,
     Modifier,
     Season,
+    WoundSource,
+    XpTable,
     experimental_effects,
     is_whole,
     known_fields,
@@ -137,12 +140,12 @@ class Ability:
     (rules.xp)."""
 
     name: str
-    category: str = "General"
+    category: AbilityCategory = "General"
     xp: int = 0
     specialty: str | None = None
-    #: The xp table it advances on (common.XP_TABLES), copied from its
-    #: catalog entry when it's taken: "art" for an Accelerated Ability.
-    xp_table: str = "ability"
+    #: The xp table it advances on, copied from its catalog entry when it's
+    #: taken: "art" for an Accelerated Ability.
+    xp_table: XpTable = "ability"
 
     @property
     def factor(self) -> int:
@@ -185,16 +188,18 @@ class Ability:
 #: + X against Soak), a named wound inflicted outright, Fatigue levels
 #: lost (DE pp. 318, 335, 394), healing (DE p. 331), or a Condition left
 #: on them for the spell's Duration.
-DAMAGE = "damage"
-WOUND = "wound"
-FATIGUE = "fatigue"
-HEALING = "healing"
-CONDITION = "condition"
-EFFECT_KINDS: tuple[str, ...] = (DAMAGE, WOUND, FATIGUE, HEALING, CONDITION)
+DAMAGE: Final = "damage"
+WOUND: Final = "wound"
+FATIGUE: Final = "fatigue"
+HEALING: Final = "healing"
+CONDITION: Final = "condition"
+SpellEffectKind = Literal["damage", "wound", "fatigue", "healing", "condition"]
+EFFECT_KINDS: tuple[SpellEffectKind, ...] = get_args(SpellEffectKind)
 #: The wounds a wound effect can name, least first ("dead" kills).
-WOUND_LEVELS: tuple[str, ...] = ("light", "medium", "heavy", "incapacitating", "dead")
+WoundLevel = Literal["light", "medium", "heavy", "incapacitating", "dead"]
+WOUND_LEVELS: tuple[WoundLevel, ...] = get_args(WoundLevel)
 #: The wounds a healing effect can name: any but death.
-HEALABLE: tuple[str, ...] = WOUND_LEVELS[:-1]
+HEALABLE: tuple[WoundLevel, ...] = tuple(w for w in WOUND_LEVELS if w != "dead")
 #: The penalties a Condition may ignore outright, with a x0 Modifier.
 IGNORABLE_PENALTIES: tuple[str, ...] = ("wound_penalty", "fatigue_penalty")
 
@@ -215,15 +220,15 @@ class SpellEffect:
     any; DE p. 332), or `amount` is a bonus to Recovery rolls.
     condition: leaves the Condition `condition`, holding `modifiers`."""
 
-    kind: str
+    kind: SpellEffectKind
     amount: int = 0
     form: Form | Literal[""] = ""
     no_soak: bool = False
     no_armour: bool = False
-    wound: str = ""
+    wound: WoundLevel | Literal[""] = ""
     condition: str = ""
     modifiers: list[Modifier] = field(default_factory=list)
-    sources: list[str] = field(default_factory=list)
+    sources: list[WoundSource] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self._check_common()

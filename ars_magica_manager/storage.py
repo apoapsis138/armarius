@@ -14,7 +14,6 @@ from typing import Any, cast
 
 from . import (
     __version__,
-    catalog,
     evening,
     ids,
     incoming,
@@ -547,7 +546,7 @@ def _from_data(
 def _migrated(data: dict[str, Any]) -> Saga:
     """The saga built from `data`, older shapes brought up to date."""
     threats = old_threat_ids(data.get("neighbours"))
-    saga = Saga.from_dict(data, lab_feature_names=catalog.lab_feature_names())
+    saga = Saga.from_dict(data)
     for lab in saga.laboratories:
         # Specialization grants typed in before the catalog carried them.
         laboratories.migrate_specialty_stand_ins(lab)

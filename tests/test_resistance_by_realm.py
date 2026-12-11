@@ -7,6 +7,7 @@ from ars_magica_manager.creatures import penetration as creature_penetration
 from ars_magica_manager.models import (
     ArtScore,
     Character,
+    Combatant,
     Creature,
     CreaturePower,
     EnchantedDevice,
@@ -14,7 +15,10 @@ from ars_magica_manager.models import (
     Saga,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import derived, enchantment, penetration
+from ars_magica_manager.models.common import Realm
+from ars_magica_manager.rules import derived, enchantment, penetration, roll_engine
+from ars_magica_manager.rules.fight import CREATURE_RESISTANCE, Bearer
+from ars_magica_manager.rules.roll_engine import RollContext
 
 
 def person(**background: object) -> Character:
@@ -59,9 +63,17 @@ def test_susceptibility_to_faerie_power_halves_resistance_against_faeries():
     assert halved == full // 2
 
 
+def _creature_resistance(realm: Realm, might: int, aura_realm: str, aura: int) -> float:
+    creature = Creature("c", "Creature", realm=realm, might=might)
+    context = RollContext[Bearer](
+        roller=Combatant("Creature"), aura=aura, aura_realm=aura_realm
+    )
+    return roll_engine.run(CREATURE_RESISTANCE, context, creature).total
+
+
 def test_a_creatures_resistance_and_penetration_take_the_aura():
-    assert penetration.creature_resistance(10, "Magic", "Magic", 3) == 13
-    assert penetration.creature_resistance(10, "Faerie", "Divine", 2) == 2
+    assert _creature_resistance("Magic", 10, "Magic", 3) == 13
+    assert _creature_resistance("Faerie", 10, "Divine", 2) == 2
     wolf = Creature("w", "Wolf", realm="Magic", might=15)
     bite = CreaturePower("Howl", might_cost=1)
     assert creature_penetration(wolf, bite, aura=4, aura_realm="Magic") == (

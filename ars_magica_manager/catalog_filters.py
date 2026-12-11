@@ -21,6 +21,9 @@ from dataclasses import dataclass
 from typing import Any, ClassVar, NamedTuple
 
 from .arts import FORMS, TECHNIQUES
+from .models.checked import ordered
+from .models.common import AbilityCategory
+from .models.definitions import COVENANT_BOON_HOOK_CATEGORIES
 
 #: A facet with at most this many values is drawn as chips; with more,
 #: as a drop-down.
@@ -332,23 +335,9 @@ CORE_CATEGORIES: tuple[str, ...] = (
 
 #: The Ability categories in the book's order (DE p. 158), then Hedge
 #: Magic's Hedge Arts.
-ABILITY_CATEGORIES: tuple[str, ...] = (
-    "General",
-    "Academic",
-    "Arcane",
-    "Martial",
-    "Supernatural",
-    "Hedge Art",
-)
-
-#: The Boon and Hook categories in the book's order (Covenants p. 6).
-BOON_HOOK_CATEGORIES: tuple[str, ...] = (
-    "Site",
-    "Fortifications",
-    "Resources",
-    "Residents",
-    "External Relations",
-    "Surroundings",
+ABILITY_CATEGORIES: tuple[AbilityCategory, ...] = ordered(
+    AbilityCategory,
+    ("General", "Academic", "Arcane", "Martial", "Supernatural", "Hedge Art"),
 )
 
 #: The laboratory Virtue and Flaw categories in the book's order:
@@ -387,7 +376,7 @@ CATALOGS: dict[str, CatalogFilters] = {
     "boons_hooks": CatalogFilters(
         (
             Facet(TIER, ("Minor", "Major", "Free")),
-            Facet(CATEGORY, BOON_HOOK_CATEGORIES, alphabetical=True),
+            Facet(CATEGORY, COVENANT_BOON_HOOK_CATEGORIES, alphabetical=True),
             BOOK_FACET,
         ),
     ),

@@ -141,6 +141,30 @@ def test_the_aegis_needs_a_covenant():
     assert "covenant" in (cast_ritual.problem(saga, values) or "")
 
 
+def test_an_aegis_spell_or_tablet_below_level_20_cant_be_cast():
+    saga, magus = _saga()
+    low = Spell("aegis15", "Aegis of the Hearth (15)", "Rego", "Vim", 15, ritual=True)
+    saga.spells.append(low)
+    magus.spells_known.append(KnownSpell(low.id))
+    why = cast_ritual.problem(saga, _values(saga, magus, spell=low.id)) or ""
+    assert "at least level 20 (DE p. 311)" in why
+    saga.books = [
+        Book(
+            "tab",
+            "Aegis tablet",
+            "Casting Tablet",
+            spell_id=AEGIS.id,
+            level=15,
+            owner_kind="covenant",
+            owner_id="c",
+        )
+    ]
+    values = {f.key: f.value for f in cast_ritual.fields(saga, magus)}
+    values |= {"cast_from": cast_ritual.TABLET, cast_ritual.tablet_key(magus): "tab"}
+    assert "at least level 20" in (cast_ritual.problem(saga, values) or "")
+    assert cast_ritual.problem(saga, _values(saga, magus)) is None
+
+
 def test_a_general_ritual_known_at_no_level_says_to_set_it():
     saga, magus = _saga()
     magus.spells_known.append(KnownSpell(AEGIS.id))
@@ -233,6 +257,15 @@ def test_a_known_version_of_a_general_spell_has_its_effect():
     assert ritual_effects.effect_of(AEGIS_20) is not None
     assert ritual_effects.effect_of(AEGIS) is not None
     assert ritual_effects.effect_of(WALL) is None
+
+
+def test_an_aegis_is_at_least_a_level_20_ritual():
+    for level in (20, 35):
+        assert ritual_effects.aegis_level_problem(level) == ""
+    for level in (0, 1, 15, 19):
+        assert "at least level 20 (DE p. 311)" in ritual_effects.aegis_level_problem(
+            level
+        )
 
 
 def test_the_covenant_page_shows_when_it_was_cast_and_its_natives():

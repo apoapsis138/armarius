@@ -28,7 +28,6 @@ from .commands import Command, Form, Refuse, notes
 from .form_spec import DialogField
 from .markup import escape
 from .models import (
-    SEASONS,
     Book,
     Character,
     Saga,
@@ -231,7 +230,7 @@ def find(
     path = Path(subject, goal)
     read: set[str] = set(student.tractatus_read)
     season, year = saga.current_season, saga.current_year
-    end = season_order(season=SEASONS[-1], year=by_year)
+    end = season_order(season="Winter", year=by_year)
     while season_order(season=season, year=year) <= end:
         if score(student, subject) >= goal:
             path.reached = True

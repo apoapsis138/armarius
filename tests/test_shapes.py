@@ -12,7 +12,7 @@ from typing import Literal, NotRequired, TypedDict
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import catalog, packs, shapes, storage, transfer
+from ars_magica_manager import packs, shapes, storage, transfer
 from ars_magica_manager.models import Character, Saga
 from ars_magica_manager.models.common import Secret
 
@@ -145,9 +145,7 @@ def test_every_shipped_pack_passes():
             data = transfer.read(path)
             if "overlay" in data:
                 continue  # laid over a saga's own, never built whole
-            built = Saga.from_dict(
-                data["saga"], lab_feature_names=catalog.lab_feature_names()
-            )
+            built = Saga.from_dict(data["saga"])
             shapes.check_built(built)
         except ValueError as problem:
             refused.append(f"{path.name}: {problem}")

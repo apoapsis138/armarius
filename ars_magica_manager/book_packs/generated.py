@@ -39,6 +39,8 @@ from ..arts import (
     is_form,
 )
 from ..models import FULL, Character, Spell
+from ..models.checked import ordered
+from ..models.definitions import CharacteristicKey
 from ..packs import INFERRED
 from ..rules import creation_access, creation_virtues, warping
 from ..rules.creation_character import CHILDHOOD_ENDS
@@ -61,15 +63,18 @@ from .builder import (
 )
 
 #: The Characteristics in the order a profile's leanings are filled from.
-CHARACTERISTICS: tuple[str, ...] = (
-    "intelligence",
-    "stamina",
-    "communication",
-    "perception",
-    "presence",
-    "strength",
-    "dexterity",
-    "quickness",
+CHARACTERISTICS: tuple[CharacteristicKey, ...] = ordered(
+    CharacteristicKey,
+    (
+        "intelligence",
+        "stamina",
+        "communication",
+        "perception",
+        "presence",
+        "strength",
+        "dexterity",
+        "quickness",
+    ),
 )
 _SHORT = {name[:3]: name for name in CHARACTERISTICS} | {"qik": "quickness"}
 #: What the strong Characteristics get, in order, and the weak ones:

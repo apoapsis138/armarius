@@ -41,6 +41,7 @@ from ..commands import (
 from ..form_spec import ChoiceReads, DialogField, ListEditor, pairs, read_for_choice
 from ..markup import escape, todo
 from ..models import (
+    EFFECT_PARAMETER_KINDS,
     Book,
     Character,
     Laboratory,
@@ -84,8 +85,7 @@ from . import spell_guideline as guideline_forms
 
 #: The Range/Duration/Target choice for one the app doesn't list.
 OTHER = "__other__"
-#: The design's Range, Duration and Target, and the steps each lists.
-KINDS: tuple[str, ...] = ("range", "duration", "target")
+#: The steps each of the design's Range, Duration and Target lists.
 _STANDARD = {
     "range": spell_levels.RANGE_STEPS,
     "duration": spell_levels.DURATION_STEPS,
@@ -260,9 +260,11 @@ class LabPlanForm:
         self.key = design.key if design and design.key else uuid.uuid4().hex[:12]
         # Only the parameters open to the magus, and Other... only when the
         # troupe allows any (or the design in hand already has one).
-        self.opened = {kind: sp.available(saga, magus, kind) for kind in KINDS}
+        self.opened = {
+            kind: sp.available(saga, magus, kind) for kind in EFFECT_PARAMETER_KINDS
+        }
         self.parameter_options = {}
-        for kind in KINDS:
+        for kind in EFFECT_PARAMETER_KINDS:
             listed = [(name, name) for name in _STANDARD[kind]] + [
                 (escape(o.parameter.label), o.parameter.name) for o in self.opened[kind]
             ]
@@ -442,7 +444,7 @@ class LabPlanForm:
         it is another."""
         design, inventing = self.design, _doing(lab_seasons.INVENT)
         found: list[DialogField] = []
-        for kind in KINDS:
+        for kind in EFFECT_PARAMETER_KINDS:
             current = getattr(design, kind) if design else FIRST_STEPS[kind]
             chosen, other_name = self.parameter_choice(kind, current)
             steps = design.custom_steps.get(kind) if design else None
@@ -572,7 +574,7 @@ class LabPlanForm:
         }
         if lab_virtues.has(self.magus, spell_levels.SPELL_TIMING):
             found["recurring"] = None
-        for kind in KINDS:
+        for kind in EFFECT_PARAMETER_KINDS:
             current = getattr(design, kind) if design else FIRST_STEPS[kind]
             found[kind], found[f"{kind}_name"] = self.parameter_choice(kind, current)
             found[f"{kind}_steps"] = None
@@ -1482,7 +1484,7 @@ class LabPlanForm:
     def design_of(self, values: dict[str, Any]) -> SpellDesign:
         custom: dict[str, int] = {}
         chosen: dict[str, str] = {}
-        for kind in KINDS:
+        for kind in EFFECT_PARAMETER_KINDS:
             value = values.get(kind) or ""
             if value == OTHER:
                 chosen[kind] = (values.get(f"{kind}_name") or "").strip() or "Other"

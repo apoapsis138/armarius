@@ -84,13 +84,14 @@ def name(condition: Condition) -> str:
     return condition.name or "(unnamed)"
 
 
-def holding(character: Character, days: float) -> list[Condition]:
-    """The character's Conditions that hold an interval ending `days` from
+def holding(holder: object, days: float) -> list[Condition]:
+    """The holder's Conditions that hold an interval ending `days` from
     its start: kept up, or a Duration reaching that far; at 0 days, a roll
     made now, every one."""
+    held: Sequence[Condition] = getattr(holder, "conditions", ())
     return [
         condition
-        for condition in character.conditions
+        for condition in held
         if condition.kept_up or days <= 0 or REACH.get(condition.duration, -1) >= days
     ]
 

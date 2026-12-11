@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from .. import book_kinds, catalog
 from ..book_kinds import Adjustment
 from ..models import Book, Character, Codex, Covenant, Saga, Spell
+from ..models.books import BookType
 from . import hospitality, options
 from .rounding import round_up
 
@@ -18,11 +19,11 @@ SOURCE = "Ars Magica Definitive Edition, Chapter Six: Covenants, Library, p. 179
 
 #: Book types whose subject is an Art / an Ability (a Tractatus depends on its
 #: `subject_kind`).
-SUMMA_TYPES: tuple[str, ...] = ("Art Summa", "Ability Summa")
+SUMMA_TYPES: tuple[BookType, ...] = ("Art Summa", "Ability Summa")
 
 
 #: Book types that record a spell (name + level) instead of an Art or Ability.
-SPELL_TYPES: tuple[str, ...] = ("Lab Text", "Casting Tablet")
+SPELL_TYPES: tuple[BookType, ...] = ("Lab Text", "Casting Tablet")
 
 
 def has_quality(book_type: str) -> bool:

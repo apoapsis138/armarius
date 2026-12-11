@@ -47,8 +47,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import sourcebooks
+from ..arts import Form
 from ..markup import a_or_an
 from ..models import BRUISE_SEVERITIES, Character, Saga, Wounds, WoundState
+from ..models.character import BruiseSeverity
+from ..models.checked import one_of
+from ..models.common import is_one_of
 from . import (
     complexion,
     derived,
@@ -213,7 +217,7 @@ DEPRIVATION_FORMS: dict[str, tuple[str, ...]] = {
     "drowning": ("Auram", "Aquam"),
 }
 #: Corpus resists disease, though not aging (DE p. 209).
-DISEASE_FORMS: tuple[str, ...] = ("Corpus",)
+DISEASE_FORMS: tuple[Form, ...] = ("Corpus",)
 SEVERITY_OF_BAND = {
     "Light": "light",
     "Medium": "medium",
@@ -456,13 +460,13 @@ def bruise(
 
 
 #: The bruises that leave their bearer unconscious (Lords of Men p. 131).
-UNCONSCIOUS_BRUISES = ("incapacitating", "fatal")
+UNCONSCIOUS_BRUISES: tuple[BruiseSeverity, ...] = ("incapacitating", "fatal")
 
 
-def add_bruise(wounds: Wounds, severity: str) -> str:
+def add_bruise(wounds: Wounds, severity: str) -> BruiseSeverity:
     """One bruise of the Damage Table's `severity` ("dead" is a Fatal
     Bruise) onto `wounds`; the bruise's severity."""
-    bruise = bruise_name(severity)
+    bruise = one_of(bruise_name(severity), BRUISE_SEVERITIES, "a bruise")
     wounds.bruises[bruise] = wounds.bruises.get(bruise, 0) + 1
     return bruise
 
@@ -475,7 +479,7 @@ def bruise_name(severity: str) -> str:
 def remove_bruise(wounds: Wounds, bruise: str) -> None:
     """Take back one bruise `add_bruise` left, if it is still there, never
     leaving more of its severity spent than held."""
-    if not wounds.bruises.get(bruise, 0):
+    if not (is_one_of(bruise, BRUISE_SEVERITIES) and wounds.bruises.get(bruise, 0)):
         return
     _count_off(wounds.bruises, bruise)
     if wounds.spent_bruises.get(bruise, 0) > wounds.bruises.get(bruise, 0):
@@ -667,9 +671,8 @@ def roll_bruises(
             dice.rolling(
                 rng, f"{character.name}'s Recovery roll, {severity.title()} Bruise"
             )
-            base = recovery.total(
-                saga, character, WoundState(severity), days=hours / 24
-            ).total
+            # An injury's Recovery Total, over the bruise's own interval.
+            base = recovery.total(saga, character, WoundState(), days=hours / 24).total
             die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
             result = int(base) + (0 if die.botched else die.value)
             if result < improve:
@@ -682,7 +685,7 @@ def roll_bruises(
 
 
 def _improve_bruise(
-    wounds: Wounds, severity: str, result: int, *, was_spent: bool
+    wounds: Wounds, severity: BruiseSeverity, result: int, *, was_spent: bool
 ) -> str:
     """One bruise of `severity` a category better, its residual wound left
     unless it already has; the roll in words."""
@@ -718,7 +721,7 @@ def bruise_counts(wounds: Wounds) -> list[tuple[str, int]]:
     return [(s, n) for s in BRUISE_SEVERITIES if (n := wounds.bruises.get(s, 0))]
 
 
-def _count_off(counts: dict[str, int], key: str) -> None:
+def _count_off(counts: dict[BruiseSeverity, int], key: BruiseSeverity) -> None:
     counts[key] -= 1
     if not counts[key]:
         del counts[key]

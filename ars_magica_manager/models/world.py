@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
 from ..story_kinds import moved_threat, place_involved
-from .common import AuraRealm, Season, Secret, known_fields, move_secrets
+from .common import ArmsData, AuraRealm, Season, Secret, known_fields, move_secrets
 from .traits import new_instance_id
 
 #: How much of a character or covenant is written down: a line, a sketch
@@ -81,7 +81,7 @@ def read_standing(d: dict[str, Any]) -> None:
 #: the order Add Link offers them. A place and any other neighbour are
 #: both kept in the saga's neighbours: "places" offers the places,
 #: "neighbours" the rest.
-LINK_KINDS: tuple[str, ...] = (
+LinkKind = Literal[
     "characters",
     "covenants",
     "laboratories",
@@ -91,14 +91,17 @@ LINK_KINDS: tuple[str, ...] = (
     "neighbours",
     "places",
     "creatures",
-)
+]
+LINK_KINDS: tuple[LinkKind, ...] = get_args(LinkKind)
 
 
 @dataclass
 class Link:
     """A link to another record (`kind`, one of LINK_KINDS, and its
     `target_id`) with a short note. The link back is worked out
-    (record_links.pointing_at), never stored twice."""
+    (record_links.pointing_at), never stored twice. `kind` stays text: a
+    link of no kind, or of one a newer app keeps, is kept as it is
+    (test_mend_links)."""
 
     kind: str
     target_id: str
@@ -130,7 +133,7 @@ class Neighbour:
     name: str
     kind: str = "faction"
     summary: str = ""
-    detail: str = SKETCH
+    detail: DetailLevel = SKETCH
     #: Its ruler or leader, as a name.
     ruler: str = ""
     #: The neighbour it answers to (its liege, its bishop), by id.
@@ -148,7 +151,7 @@ class Neighbour:
     links: list[Link] = field(default_factory=list)
     #: A lord's, town's or faction's arms (arms.Arms.to_dict); empty for
     #: none.
-    arms: dict[str, str | int] = field(default_factory=dict)
+    arms: ArmsData = field(default_factory=ArmsData)
     #: What only the storyguide should read: the record's Secrets
     #: chapter, hidden from players signed in to a hosted copy.
     secrets: list[Secret] = field(default_factory=list)

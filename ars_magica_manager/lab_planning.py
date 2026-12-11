@@ -125,7 +125,7 @@ def base_lab_total_text(saga: Saga, lab: Laboratory, magus: Character | None) ->
     if _no_totals(magus) is not None:
         return "[dim](no Lab Totals)[/]"
     assert magus is not None
-    sample = lab_rules.lab_total(saga, magus, TECHNIQUES[0], FORMS[0], lab)
+    sample = lab_rules.lab_total(saga, magus, "Creo", "Animal", lab)
     shared = next(
         i
         for i, line in enumerate(sample.lines)
@@ -210,9 +210,9 @@ def activity_totals_text(saga: Saga, lab: Laboratory, magus: Character | None) -
     nothing = "[dim]nothing extra[/]"
     rows: list[tuple[str, str]] = []
     results: list[tuple[str, str]] = []
-    generic = lab_rules.lab_total(saga, magus, TECHNIQUES[0], FORMS[0], lab)
+    generic = lab_rules.lab_total(saga, magus, "Creo", "Animal", lab)
     for activity, label, pair in _ACTIVITIES:
-        technique, form = pair or (TECHNIQUES[0], FORMS[0])
+        technique, form = pair or ("Creo", "Animal")
         base = lab_rules.lab_total(saga, magus, technique, form, lab)
         specific = lab_rules.lab_total(
             saga, magus, technique, form, lab, activity=activity
@@ -236,7 +236,7 @@ def activity_totals_text(saga: Saga, lab: Laboratory, magus: Character | None) -
                 )
             )
     experimenting = lab_rules.lab_total(
-        saga, magus, TECHNIQUES[0], FORMS[0], lab, experimenting=True
+        saga, magus, "Creo", "Animal", lab, experimenting=True
     )
     rows.append(
         (

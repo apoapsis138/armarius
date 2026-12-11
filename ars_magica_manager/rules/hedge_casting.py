@@ -738,7 +738,7 @@ def botch_dice(
     aura_realm: str = realms.HERMETIC,
     in_regio: bool = False,
     realm: str = "",
-    character: Character | None = None,
+    character: Character,
     uses: Sequence[str] = (),
 ) -> int:
     """How many botch dice a stressed casting with the rule rolls when its
@@ -760,8 +760,6 @@ def botch_dice(
         tradition, rule, level, vis_pawns, aura, aura_realm, in_regio, realm
     )
     dice = roll_engine.count_dice(HEDGE_BOTCH_DICE, terms)
-    if character is None:
-        return dice
     if rule.kind == "rune" and _mastered(character, uses):
         dice = scores.with_botch_change(dice, -MASTERED_RUNE_BOTCH_DICE)
     change, _ = scores.botch_dice_change(character, ("casting",))

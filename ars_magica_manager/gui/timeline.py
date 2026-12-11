@@ -178,9 +178,7 @@ class SeasonTimeline(QTableView):
         self.timeline, self.on_choose = timeline, on_choose
         model = QStandardItemModel(len(timeline.rows), len(timeline.columns))
         for column, (season, year) in enumerate(timeline.columns):
-            words = (
-                f"{SHORT[season]}\n{year}" if season == SEASONS[0] else SHORT[season]
-            )
+            words = f"{SHORT[season]}\n{year}" if season == "Spring" else SHORT[season]
             head = QStandardItem(words)
             head.setToolTip(f"{season} {year}")
             model.setHorizontalHeaderItem(column, head)
@@ -198,7 +196,7 @@ class SeasonTimeline(QTableView):
         starts = [
             i
             for i, (season, _year) in enumerate(timeline.columns)
-            if season == SEASONS[0]
+            if season == "Spring"
         ]
         self.setItemDelegate(SeasonDelegate(p, timeline.current, year_starts=starts))
         self.setShowGrid(False)
