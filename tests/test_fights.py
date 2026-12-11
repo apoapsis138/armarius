@@ -6,6 +6,9 @@ Restart. The dice are scripted: each test says what each d10 shows."""
 
 import random
 from dataclasses import asdict
+from types import SimpleNamespace
+
+import pytest
 
 from ars_magica_manager import fights, shapes
 from ars_magica_manager.commands import Choose, Form, Then
@@ -129,15 +132,83 @@ def test_a_blow_on_a_defense_n_a_rolls_no_defence_and_waits_for_the_storyguide()
     played = rules.play(saga, fight, rules.Blow(), Scripted(5, 2, 6))
     assert played.defence is None and played.hit is True
     assert not any(line.startswith("Defence:") for line in played.lines)
-    assert "Air makes no Defence roll (Defense n/a)." in played.lines
+    assert "Air makes no Defence roll: it cannot be harmed by mundane means." in (
+        played.lines
+    )
     assert "Attack Advantage 13" in played.lines
     assert played.victim == air.id
     assert [h.wound for h in played.pending] == ["heavy"]
     assert air.wounds.heavy == 0
     assert played.text == (
-        "Grog hits Air, whose Defense is n/a: no harm lands unless the "
-        "storyguide confirms it."
+        "Grog hits Air. Air cannot be harmed by mundane means: no harm lands "
+        "unless the storyguide confirms it."
     )
+    # The book's words, not the stat's: "n/a" only in the fighter line.
+    assert not any("n/a" in line for line in [played.text, *played.lines])
+
+
+@pytest.mark.parametrize(
+    ("action", "said"),
+    [
+        (rules.GRAPPLE, "Air cannot be grappled."),
+        ("Disarm", "Air cannot be disarmed."),
+        ("Trip", "Air cannot be tripped."),
+        ("Grab worn item", "Air cannot have a worn item grabbed."),
+        ("Take the weapon your opponent is using", "Air cannot have its weapon taken."),
+    ],
+)
+def test_what_cannot_be_done_to_a_defense_n_a_is_refused(action: str, said: str):
+    saga, fight, _ = _against_na()
+    every = rules.units(saga, fight)
+    chances = rules.odds(saga, fight, every["grog"], every["air"], action)
+    assert chances.blocked == said
+
+
+def test_a_split_on_a_defense_n_a_group_is_refused():
+    wisps = [Combatant(f"Wisp {n}", id=f"w{n}", attack=3, defence=None) for n in (1, 2)]
+    fight = fight_of([typed("Grog", attack=7)], wisps)
+    fight.sides[1].groups = [FightGroup(id="g", name="Wisps", members=["w1", "w2"])]
+    saga = saga_with(fight)
+    every = rules.units(saga, fight)
+    target = next(u for u in every.values() if u.group is not None)
+    chances = rules.odds(saga, fight, every["grog"], target, rules.SPLIT)
+    assert chances.blocked == f"{target.name} cannot be split."
+
+
+def test_next_round_outside_a_session_stops_before_a_blow_on_a_defense_n_a():
+    saga, fight, air = _against_na()
+    told = fights.next_round(saga, fight, Scripted(5, 2)).apply()
+    assert (
+        "Next Round stops at Grog: Air cannot be harmed by mundane means, so "
+        "play this blow with Next Blow." in told
+    )
+    assert air.wounds.light + air.wounds.medium + air.wounds.heavy == 0
+    who = rules.actor(saga, fight)
+    assert who is not None and who.id == "grog"
+
+
+def test_an_aimed_spell_at_a_defense_n_a_rolls_no_defence():
+    saga, fight, _ = _against_na()
+    every = rules.units(saga, fight)
+    aim = SimpleNamespace(name="Pilum", aim=SimpleNamespace(total=3), aim_botch_dice=1)
+    lines: list[str] = []
+    missed = rules._aim(
+        saga, fight, every["grog"], every["air"], aim, Scripted(1), lines
+    )  # type: ignore[arg-type]
+    assert missed is None
+    assert "Air makes no Defence roll." in lines
+    assert not any(line.startswith("Defence:") for line in lines)
+
+
+def test_next_blow_says_a_defense_n_a_waits_for_the_storyguide():
+    saga, fight, _ = _against_na()
+    rules.roll_initiative(saga, fight, Scripted(5, 2))
+    shown = fights.blow_live(saga, fight, {"action": rules.ATTACK, "target": "air"})
+    assert (
+        "Air cannot be harmed by mundane means: wait for the storyguide to confirm."
+        in shown
+    )
+    assert "against Defence" not in shown
 
 
 def test_a_blow_on_a_defense_n_a_lands_on_any_attack_that_does_not_botch():
@@ -175,7 +246,7 @@ def test_the_storyguide_confirms_or_refuses_a_blow_on_a_defense_n_a():
     then = form.apply({})
     assert isinstance(then, Then) and isinstance(then.step, Form)
     confirm = then.step
-    assert confirm.title == "Blow on a Defense n/a"
+    assert confirm.title == "Harm by Mundane Means"
     values = {f.key: f.value for f in confirm.fields()}
     # Unticked: confirming as it opens lands nothing.
     assert values["effect_0"] is False
@@ -183,6 +254,32 @@ def test_the_storyguide_confirms_or_refuses_a_blow_on_a_defense_n_a():
     assert air.wounds.heavy == 0
     confirm.apply(values | {"effect_0": True})
     assert air.wounds.heavy == 1
+
+
+def test_a_groups_hits_on_those_who_cannot_be_harmed_by_mundane_means_spread():
+    """As any blow's: over the standing members, the vanguard taking most,
+    each waiting for the storyguide."""
+    attackers = [typed(f"A{n}", attack=3, damage=0, defence=0) for n in (1, 2, 3)]
+    wisps = [Combatant(f"Wisp {n}", id=f"w{n}", defence=None) for n in (1, 2)]
+    fight = fight_of(attackers, wisps)
+    fight.sides[0].groups = [FightGroup("Pack", [c.id for c in attackers], id="pack")]
+    fight.sides[1].groups = [FightGroup("Wisps", ["w1", "w2"], id="wisps")]
+    saga = saga_with(fight)
+    rules.roll_initiative(saga, fight, Scripted(5, 2))
+    # Attack 3 + 2, the whole of it the Advantage: 5 through, a Light Wound.
+    form = fights.next_blow(saga, fight, Scripted(2))
+    assert isinstance(form, Form)
+    then = form.apply({})
+    assert isinstance(then, Then) and isinstance(then.step, Form)
+    confirm = then.step
+    labels = [f.label for f in confirm.fields() if f.key.startswith("effect_")]
+    assert labels == [
+        "Wisp 1 takes a Light Wound",
+        "Wisp 1 takes a Light Wound",
+        "Wisp 2 takes a Light Wound",
+    ]
+    confirm.apply({"effect_0": True, "effect_2": True})
+    assert [w.wounds.light for w in wisps] == [1, 1]
 
 
 def test_initiative_is_rolled_once_and_the_highest_acts_first():

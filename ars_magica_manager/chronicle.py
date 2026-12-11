@@ -2439,7 +2439,8 @@ class PendingHarm(TypedDict):
     """One of a spell's effects waiting to land (spell_effects.Harm): the
     wound ("" for none), the Fatigue levels and how it reads; when it has
     them, the wound it heals and the wound sources it reaches, its
-    Recovery bonus and the Condition it leaves."""
+    Recovery bonus and the Condition it leaves; a blow's bruise, and the
+    fighter it falls on when not the one struck (a group's member)."""
 
     wound: str
     fatigue: int
@@ -2448,6 +2449,8 @@ class PendingHarm(TypedDict):
     sources: NotRequired[list[str]]
     aid: NotRequired[int]
     condition: NotRequired[ConditionBody]
+    bruise: NotRequired[str]
+    holder: NotRequired[str]
 
 
 class Landed(TypedDict):
@@ -2460,6 +2463,7 @@ class Landed(TypedDict):
     combatant: str
     wound: str
     fatigue: int
+    bruise: NotRequired[str]
     healed: NotRequired[str]
     healed_state: NotRequired[WoundBody]
     crisis: NotRequired[int]

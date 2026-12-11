@@ -11,7 +11,7 @@ from typing import cast
 from test_fights import Scripted, typed
 
 from ars_magica_manager import chronicle, fight_turns, fights, storage
-from ars_magica_manager.commands import Choose, Form
+from ars_magica_manager.commands import Choose, Form, Then
 from ars_magica_manager.forms import action_card
 from ars_magica_manager.forms import character as character_forms
 from ars_magica_manager.models import (
@@ -25,7 +25,12 @@ from ars_magica_manager.models import (
     VirtueFlawInstance,
 )
 from ars_magica_manager.remote import acting
-from ars_magica_manager.rules import battle_transformation, options, virtue_states
+from ars_magica_manager.rules import (
+    battle_transformation,
+    options,
+    spell_effects,
+    virtue_states,
+)
 from ars_magica_manager.rules import fight as rules
 
 BRUISES = {"bruises": True}
@@ -87,6 +92,52 @@ def test_a_scuffle_bruises_instead_of_costing_fatigue():
     assert target.wounds.bruises == {"light": 1}
     assert target.wounds.light == 0
     assert "Drunk takes a Light Bruise" in played.text
+
+
+def _confirm_on_air(
+    values: dict[str, object], attack: int = 0
+) -> tuple[Form, Combatant]:
+    """A watchman's blow (Damage 0) on one who cannot be harmed by mundane
+    means, the Bruises option on: its confirm form and the target.
+    Initiative 5 and 2; Attack + 3 (`attack` net of any penalty 0), the
+    whole of it the Advantage: 3 through, a Light Wound or Bruise."""
+    air = Combatant("Air", id="air", defence=None)
+    fight = fight_of([typed("Watchman", attack=attack, damage=0)], [air])
+    saga = saga_with(fight)
+    rules.roll_initiative(saga, fight, Scripted(5, 2))
+    form = fights.next_blow(saga, fight, Scripted(3))
+    assert isinstance(form, Form)
+    then = form.apply(values)
+    assert isinstance(then, Then) and isinstance(then.step, Form)
+    return then.step, air
+
+
+def test_a_scuffle_on_one_who_cannot_be_harmed_by_mundane_means_offers_a_bruise():
+    confirm, air = _confirm_on_air({"action": rules.SCUFFLE})
+    labels = [f.label for f in confirm.fields() if f.key.startswith("effect_")]
+    assert labels == ["Air takes a Light Bruise"]
+    confirm.apply({"effect_0": True})
+    assert air.wounds.bruises == {"light": 1}
+    assert air.fatigue_level == "fresh" and air.wounds.light == 0
+
+
+def test_a_pulled_blow_on_one_who_cannot_be_harmed_by_mundane_means_offers_a_bruise():
+    # Pulled to bruise: -3 to Attack (Lords of Men p. 132).
+    confirm, air = _confirm_on_air({"to_bruise": True}, attack=3)
+    labels = [f.label for f in confirm.fields() if f.key.startswith("effect_")]
+    assert labels == ["Air takes a Light Bruise"]
+    confirm.apply({"effect_0": True})
+    assert air.wounds.bruises == {"light": 1}
+
+
+def test_a_confirmed_bruise_is_taken_back_whole():
+    air = Combatant("Air", id="air")
+    bruise = spell_effects.worded(spell_effects.Harm(bruise="dead"))
+    assert bruise.text == "takes a Fatal Bruise"
+    done = spell_effects.apply(bruise, air)
+    assert air.wounds.bruises == {"fatal": 1}
+    spell_effects.undo(done, air)
+    assert air.wounds.bruises == {}
 
 
 def test_with_the_option_off_a_pulled_blow_still_wounds():

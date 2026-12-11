@@ -461,6 +461,7 @@ def test_the_storyguide_confirms_a_blows_waiting_effects_from_its_card() -> None
 
     mark = pane.card_list()[-1].findChild(QToolButton, "confirm-effects")
     assert mark is not None
+    assert mark.toolTip() == "Say which of the spell's effects land"
     mark.click()
     # Confirming changes wounds: the saga is saved and redrawn.
     assert saved and not ran
@@ -468,6 +469,24 @@ def test_the_storyguide_confirms_a_blows_waiting_effects_from_its_card() -> None
     book.add(chronicle.SPELL_EFFECTS, HOST, chronicle.table(), landed)
     blow = pane.card_list()[-2]
     assert blow.findChild(QToolButton, "confirm-effects") is None
+
+
+@pytest.mark.usefixtures("app")
+def test_a_blow_on_one_who_cannot_be_harmed_by_mundane_means_says_so() -> None:
+    pane, saga, session, book, _ran = _pane()
+    air = Combatant("Air", id="air", defence=None)
+    side = FightSide("Theirs", combatants=[air])
+    saga.fights = [Fight("Fray", id="f", sides=[side], round=1, session_id=session.id)]
+    harm = {"wound": "light", "fatigue": 0, "text": "takes a Light Wound"}
+    waiting = {"victim": "air", "pending": [harm], "undefended": True}
+    _blow(book, "Aelfric hits Air.", **waiting)
+
+    mark = pane.card_list()[-1].findChild(QToolButton, "confirm-effects")
+    assert mark is not None
+    assert mark.toolTip() == (
+        "Say whether this blow harms one who cannot be harmed by mundane means"
+    )
+    assert "n/a" not in mark.toolTip()
 
 
 @pytest.mark.usefixtures("app")

@@ -46,6 +46,7 @@ from ..models.traits import (
     new_instance_id,
 )
 from . import conditions, derived, fatigue, recovery
+from . import harm as harm_rules
 
 __all__ = ["CONDITION", "DAMAGE", "FATIGUE", "HEALING", "WOUND"]
 
@@ -100,6 +101,12 @@ class Harm:
     condition: Condition | None = None
     #: The wound sources `heal` reaches (models.WOUND_SOURCES; (): any).
     sources: tuple[str, ...] = ()
+    #: A bruise of this Damage Table severity, a blow's with Lords of Men's
+    #: Bruises option ("dead": a Fatal Bruise; pp. 131-132).
+    bruise: str = ""
+    #: The fighter it falls on, when not the one the blow struck: a group's
+    #: hits spread over its members ("": that one).
+    holder: str = ""
 
 
 class WoundBody(TypedDict):
@@ -156,6 +163,7 @@ class Applied(TypedDict):
 
     wound: str
     fatigue: int
+    bruise: NotRequired[str]
     healed: NotRequired[str]
     healed_state: NotRequired[WoundBody]
     crisis: NotRequired[int]
@@ -244,6 +252,8 @@ def worded(harm: Harm) -> Harm:
             if harm.wound == "dead"
             else f"takes {_a(harm.wound.title())} Wound"
         )
+    elif harm.bruise:
+        text = f"takes {_a(harm_rules.bruise_name(harm.bruise).title())} Bruise"
     elif harm.fatigue:
         text = f"loses {harm.fatigue} Fatigue level{'s' if harm.fatigue > 1 else ''}"
     elif harm.heal:
@@ -349,6 +359,8 @@ def apply(harm: Harm, holder: Character | Combatant) -> Applied:
         wound = harm.wound if _wound_state(holder) != before else ""
     lost = fatigue.tire(holder, harm.fatigue)
     applied: Applied = {"wound": wound, "fatigue": lost}
+    if harm.bruise:
+        applied["bruise"] = harm_rules.add_bruise(holder.wounds, harm.bruise)
     crisis = holder.wounds.crisis
     healed = _heal(holder.wounds, harm.heal, harm.sources) if harm.heal else None
     if healed is not None:
@@ -405,6 +417,8 @@ def undo(
         recovery.heal_wound(holder.wounds, applied["wound"])
     if applied["fatigue"]:
         fatigue.tire(holder, -applied["fatigue"])
+    if bruise := applied.get("bruise"):
+        harm_rules.remove_bruise(holder.wounds, bruise)
     healed = applied.get("healed_state")
     if healed is not None:
         recovery.set_states(

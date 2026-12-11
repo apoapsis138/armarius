@@ -381,11 +381,13 @@ def note_card(
     p: Palette,
     strike: Callable[[], None] | None = None,
     confirm: Callable[[], None] | None = None,
+    undefended: bool = False,
 ) -> Card:
     """A card for an entry that isn't a roll: one line, in italic. A
     spell's blow may be struck (`strike`, the Session's storyguide only,
     a quiet word in the margin); its line then says why. Its effects still
-    waiting may be confirmed (`confirm`, theirs too)."""
+    waiting may be confirmed (`confirm`, theirs too), as may the harm of a
+    blow on one who cannot be harmed by mundane means (`undefended`)."""
     card = Card(line, p)
     words = text(line, p["label"], serif(HINT, italic=True), wrap=True)
     if strike is None and confirm is None:
@@ -398,7 +400,11 @@ def note_card(
         confirms = margin_mark(
             "confirm-effects",
             "Confirm",
-            "Say which of the spell's effects land",
+            (
+                "Say whether this blow harms one who cannot be harmed by mundane means"
+                if undefended
+                else "Say which of the spell's effects land"
+            ),
             p,
             p["foreground"],
         )
@@ -1869,7 +1875,13 @@ class ChroniclePane(FoldingPane):
         number = entry.number
         strikable = chronicle.may_strike(entry) and not_struck
         confirm = (lambda: self.confirm_effects(number)) if number in waiting else None
-        return note_card(line, self.p, strike if strikable else None, confirm)
+        return note_card(
+            line,
+            self.p,
+            strike if strikable else None,
+            confirm,
+            undefended=bool(entry.body.get("undefended")),
+        )
 
     # -- collapsing --
 

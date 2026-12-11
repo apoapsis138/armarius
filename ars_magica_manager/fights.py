@@ -1504,10 +1504,17 @@ def blow_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
     if chances.blocked:
         lines.append(f"[$text-error]{escape(chances.blocked)}[/]")
         return "\n".join(lines)
-    lines.append(
-        f"Attack {_terms(chances.attack)} + stress die against Defence "
-        f"{_terms(chances.defence)} + stress die."
-    )
+    if chances.undefended:
+        lines.append(
+            f"Attack {_terms(chances.attack)} + stress die. "
+            f"{escape(rules.unharmed(target.name))}: wait for the storyguide to "
+            "confirm."
+        )
+    else:
+        lines.append(
+            f"Attack {_terms(chances.attack)} + stress die against Defence "
+            f"{_terms(chances.defence)} + stress die."
+        )
     if action == rules.BREAK_FREE and grip is not None:
         lines.append(
             f"The grip is {grip.strength}: an Advantage of {grip.strength} or more "
@@ -1715,9 +1722,14 @@ def _magic_lines(
     if odds.indirect:
         guard = rules.aim_defence(fight, target)
         aim = int(odds.aim.total) if odds.aim is not None else 0
+        against = (
+            f"{escape(target.name)} makes no Defence roll"
+            if guard is None
+            else f"against Defence {_terms(guard)} + stress die"
+        )
         lines.append(
             f"Indirect: Magic Resistance doesn't stop it; aimed at {aim:+d} + "
-            f"stress die against Defence {_terms(guard)} + stress die (DE p. 223)."
+            f"stress die, {against} (DE p. 223)."
         )
     return lines + _blow_damage(odds, blow, target)
 
@@ -2061,11 +2073,15 @@ def _effects_form(
     rule CONFIRM_SPELL_EFFECTS): each ticked, the blow's notes above them;
     the ticked ones land, and post against blow `roll` (None: nowhere),
     unless it was struck meanwhile. Landing may end the fight. A weapon
-    blow on a Defense n/a (`undefended`) comes unticked: it lands only if
-    the storyguide says so (rules.fight.UNDEFENDED)."""
-    victim = rules.fighter_of(saga, fight, victim_id)
-    name = victim.name if victim is not None else ""
-    labels = [f"{name} {harm.text}".strip() for harm in pending]
+    blow on one who cannot be harmed by mundane means (`undefended`) comes
+    unticked: it lands only if the storyguide says so
+    (rules.fight.UNDEFENDED). Each lands on its own holder: a group's hits
+    are spread over its members."""
+    holders = [rules.fighter_of(saga, fight, h.holder or victim_id) for h in pending]
+    labels = [
+        f"{held.name if held is not None else ''} {harm.text}".strip()
+        for harm, held in zip(pending, holders, strict=True)
+    ]
 
     def apply(values: dict[str, Any]) -> list[str]:
         if roll is not None:
@@ -2080,33 +2096,36 @@ def _effects_form(
             if why is not None:
                 return notes(escape(why))
         chosen = [
-            (harm, label)
-            for i, (harm, label) in enumerate(zip(pending, labels, strict=True))
-            if values.get(f"effect_{i}")
+            (harm, held)
+            for i, (harm, held) in enumerate(zip(pending, holders, strict=True))
+            if values.get(f"effect_{i}") and held is not None
         ]
-        if not chosen or victim is None:
+        if not chosen:
             # Said in the Chronicle too, so they aren't offered again.
             turned_down = (
-                fight_posts.post_effects(
-                    saga, fight, roll, victim_id, [], NO_EFFECTS, blind=blind
-                )
+                fight_posts.post_effects(saga, fight, roll, [], NO_EFFECTS, blind=blind)
                 if roll is not None
                 else None
             )
             return notes(NO_EFFECTS, *([escape(turned_down)] if turned_down else []))
-        applied = [spell_effects.apply(harm, victim.bearer()) for harm, _ in chosen]
-        text = spell_effects.retold(
-            "; ".join(label for _, label in chosen) + ".",
-            name,
-            [harm for harm, _ in chosen],
-            applied,
+        applied = [spell_effects.apply(harm, held.bearer()) for harm, held in chosen]
+        text = (
+            "; ".join(
+                f"{held.name} {spell_effects.told(harm, done)}"
+                for (harm, held), done in zip(chosen, applied, strict=True)
+            )
+            + "."
         )
         was_over = bool(fight.over)
         lines = rules.landed(saga, fight, text)
         ends = bool(fight.over) and not was_over
+        landed: list[chronicle.Landed] = [
+            {"combatant": held.id, **done}
+            for (_, held), done in zip(chosen, applied, strict=True)
+        ]
         refused = (
             fight_posts.post_effects(
-                saga, fight, roll, victim_id, applied, text, blind=blind, ends=ends
+                saga, fight, roll, landed, text, blind=blind, ends=ends
             )
             if roll is not None
             else None
@@ -2241,7 +2260,9 @@ def _held_back(saga: Saga, fight: Fight) -> Callable[[rules.Unit], bool] | None:
     the player who acts for them; None outside one, where it plays all."""
     session = fight_posts.session_of(saga, fight)
     if session is None:
-        return None
+        # Outside a Session nothing keeps a blow's harm for a later Confirm,
+        # so a blow that waits for the storyguide is played with Next Blow.
+        return lambda unit: rules.unharmed_target(saga, fight, unit) is not None
     storyguide = table_rules.storyguide_of(session, saga)
     return lambda unit: (
         table_rules.acts_for(saga, session, fight, unit.id) != storyguide
@@ -2258,9 +2279,18 @@ def _stopped_at(saga: Saga, fight: Fight) -> list[str]:
     """Where Next Round stopped, in a fight at a Session: the unit acting
     next, when a player acts for it, and who."""
     session = fight_posts.session_of(saga, fight)
-    who = rules.actor(saga, fight) if session is not None and not fight.over else None
-    if session is None or who is None:
+    who = rules.actor(saga, fight) if not fight.over else None
+    if who is None:
         return []
+    if session is None:
+        target = rules.unharmed_target(saga, fight, who)
+        if target is None:
+            return []
+        return [
+            f"Next Round stops at {escape(who.name)}: "
+            f"{escape(rules.unharmed(target.name))}, so play this blow with "
+            "Next Blow."
+        ]
     player = table_rules.acts_for(saga, session, fight, who.id)
     if player == table_rules.storyguide_of(session, saga):
         return []
