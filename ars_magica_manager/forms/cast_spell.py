@@ -44,6 +44,7 @@ from ..models import Character, KnownSpell, Saga, Spell
 from ..rules import (
     casting_virtues,
     general_spells,
+    magical_focus,
     penetration,
     realms,
     rituals,
@@ -151,24 +152,43 @@ def _spell_fields(
                 show_if=lambda values, magus_id=magus.id: (
                     values.get("caster") == magus_id and not _spontaneous(values)
                 ),
-                # A Personal spell aims at its caster.
-                fills=lambda values, magus=magus: _aim(saga, values, magus.id),
+                # A Personal spell aims at its caster, and each spell's
+                # Focus answer is asked afresh.
+                fills=lambda values, magus=magus: {
+                    **_aim(saga, values, magus.id),
+                    "in_focus": False,
+                },
             )
         )
     return found
 
 
-def _focus_fields(who: list[Character]) -> list[DialogField]:
+def _focus_fields(saga: Saga, who: list[Character]) -> list[DialogField]:
     """The "Within my Focus" tick, when one of the casters has a Magical
-    Focus, shown for a Spontaneous spell of one who has (DE p. 94)."""
+    Focus, shown when one who has casts a Spontaneous spell or a spell whose
+    answer depends on the target (DE p. 94)."""
     focused = {c.id for c in who if casting_virtues.has_focus(c)}
     if not focused:
         return []
-    return [
-        focus_tick(
-            lambda values: _spontaneous(values) and values.get("caster") in focused
-        )
-    ]
+
+    def asked(values: dict[str, Any]) -> bool:
+        if values.get("caster") not in focused:
+            return False
+        if _spontaneous(values):
+            return True
+        chosen = _chosen(saga, values)
+        return chosen is not None and chosen[0].focus == "depends"
+
+    return [focus_tick(asked)]
+
+
+def _below_target(
+    target: list[DialogField], rows: list[DialogField]
+) -> list[DialogField]:
+    """`rows` just below the Target, since whether a spell is within the
+    Focus depends on whom it is cast at."""
+    at = next(i for i, f in enumerate(target) if f.key == "target") + 1
+    return [*target[:at], *rows, *target[at:]]
 
 
 def fields(
@@ -191,7 +211,7 @@ def fields(
         return {"aura": aura, "aura_realm": realm, "in_focus": False, **aim}
 
     def how_fills(values: dict[str, Any]) -> dict[str, Any]:
-        return _aim(saga, values, values.get("caster") or "")
+        return {**_aim(saga, values, values.get("caster") or ""), "in_focus": False}
 
     return [
         DialogField(
@@ -237,8 +257,10 @@ def fields(
             "Fatigue level; otherwise score / 5, with no die (DE p. 214).",
             show_if=_spontaneous,
         ),
-        *_focus_fields(who),
-        *spell_target.fields(saga, start=spell_target.start(caster, first)),
+        *_below_target(
+            spell_target.fields(saga, start=spell_target.start(caster, first)),
+            _focus_fields(saga, who),
+        ),
         DialogField(
             "aimed",
             "Aimed",
@@ -384,7 +406,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
             arcane_connection=arcane,
             target=_target(saga, values, form),
             aimed=aimed,
-            focus=bool(values.get("in_focus")),
+            focus=magical_focus.counts(None, bool(values.get("in_focus"))),
         )
     chosen = _chosen(saga, values)
     assert chosen is not None
@@ -401,6 +423,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
         aimed=aimed,
         leaves=cast_posts.begun(saga),
         calm=bool(values.get("calm")),
+        in_focus=bool(values.get("in_focus")),
     )
 
 

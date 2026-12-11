@@ -406,14 +406,17 @@ from .tmre_alchemy import Alchemy as Alchemy
 from .tmre_alchemy import Digestion as Digestion
 from .tmre_alchemy import ElixirIngredient as ElixirIngredient
 from .traits import ACADEMIC_REPUTATION as ACADEMIC_REPUTATION
+from .traits import FOCUS_ANSWERS as FOCUS_ANSWERS
 from .traits import Ability as Ability
 from .traits import Characteristics as Characteristics
+from .traits import FocusAnswer as FocusAnswer
 from .traits import KnownSpell as KnownSpell
 from .traits import MasteryAbility as MasteryAbility
 from .traits import ScoredTrait as ScoredTrait
 from .traits import Spell as Spell
 from .traits import SpellEffect as SpellEffect
 from .traits import VirtueFlawInstance as VirtueFlawInstance
+from .traits import focus_answer as focus_answer
 from .traits import is_academic_reputation as is_academic_reputation
 from .traits import new_instance_id as new_instance_id
 from .traits import reputation_from_dict as reputation_from_dict

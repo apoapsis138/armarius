@@ -39,6 +39,7 @@ from . import (
     general_spells,
     lab_virtues,
     magic_combat,
+    magical_focus,
     realms,
     rituals,
 )
@@ -142,7 +143,7 @@ def roll(
         ),
         spell,
         mastery=known.mastery_score,
-        focus=known.in_focus,
+        focus=magical_focus.counts(known),
     )
     dice.rolling(rng, whose(magus.name, VIGIL))
     die = casting.casting_die(

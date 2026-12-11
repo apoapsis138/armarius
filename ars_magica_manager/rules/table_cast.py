@@ -48,6 +48,7 @@ from . import (
     derived,
     dice,
     magic_combat,
+    magical_focus,
     options,
     penetration,
     spell_effects,
@@ -222,9 +223,11 @@ def formulaic(
     aimed: bool = False,
     leaves: Condition | None = None,
     calm: bool = False,
+    in_focus: bool = False,
 ) -> Casting:
     """A Formulaic spell the magus knows, cast in the aura at the `site`,
-    `calm` or under pressure."""
+    `calm` or under pressure; `in_focus`, the cast's "Within my Focus"
+    tick, counts for a spell whose answer depends on the target."""
     mastery = known.mastery_score if known is not None else 0
     score = casting.spell_casting_score(
         magus,
@@ -234,7 +237,7 @@ def formulaic(
         aura_kind=site.kind,
         mastery=mastery,
         mastery_abilities=magic_combat.mastery_abilities(known),
-        focus=known is not None and known.in_focus,
+        focus=known is not None and magical_focus.counts(known, in_focus),
     )
     return Casting(
         magus,

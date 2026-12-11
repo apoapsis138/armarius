@@ -983,11 +983,13 @@ and **Level**. A row's **Cast** on Known Spells opens it with the caster
 and the spell already chosen, cast Formulaic, so Enter casts it at once
 when nothing else is needed. Untick **Fatiguing** for a spontaneous spell
 cast without spending Fatigue. A caster with a Magical Focus also has
-**Within my Focus** for a spontaneous spell: tick it when the spell is
-inside the Focus, and its lowest Art counts again in the Casting Score,
-halved or divided by 5 with the rest (DE pp. 94, 214). It's hidden for a
-caster without a Focus, clears when the caster changes, and isn't kept for
-the next cast. Tick **Cast calmly** for a Formulaic spell cast under no
+**Within my Focus**, just below **Target**, for a spontaneous spell and for
+a known spell whose Focus answer is **Depends on the target**: tick it
+when this cast's target is inside the Focus, and its lowest applicable Art
+counts again in the Casting Score, a spontaneous spell's halved or divided
+by 5 with the rest (DE pp. 94, 214). It starts unticked, is hidden for a
+caster without a Focus and for an Always or Never spell, clears when the
+caster changes, and isn't kept for the next cast. Tick **Cast calmly** for a Formulaic spell cast under no
 pressure: it rolls a simple die, which can't botch. A mastered spell still
 rolls a stress die, with no botch dice when calm, even in a foreign aura
 (DE pp. 213, 225). A fatiguing spontaneous spell always rolls a stress
@@ -1619,7 +1621,9 @@ While it digests:
 - Reading or studying vis beside it is fine, and so is reinventing the
   Lesser Elixir, which is lab work (pp. 42-43). A month lost to distractions,
   a season out of the laboratory such as an adventure or travel, or
-  experimenting spoils it. It's then abandoned and gives nothing.
+  experimenting spoils it. It's then abandoned and gives nothing. A season
+  with nothing planned, or one the saga fills with Work / Exposure, is spent
+  at home and keeps it.
 
 With one running, the same command shows it and can abandon it. Each
 season of it is written in the magus's and the laboratory's Diaries, and
@@ -3509,13 +3513,25 @@ description included, so you can compare spells before choosing. **Edit**
 edits the spell's Mastery score and XP, its Mastery Abilities and
 **Favourite** (shown on the [cast at a glance](help:cast-glance)).
 A magus with a Magical Focus, Major or Minor, or Mythic Blood's, also has
-**Within the Magical Focus** there. Tick it for a spell inside the Focus:
-its lowest applicable Art counts again in its Casting Total, and a
-requisite can be that Art (DE p. 94). The spell's casting lines show it as
-"Magical Focus (Ignem again)" with its score, and a Deficient Art still
-halves the total after the die. A printed sheet and the Markdown export
-mark such a total with a † and a footnote naming the rule. The tick is
-hidden for a magus without a Focus.
+**Within the Magical Focus** there, since a Focus covers a field, such as
+birds, that a spell may be cast inside or not. Within the Focus, its lowest
+applicable Art counts again in its Casting Total, and a requisite can be
+that Art (DE p. 94).
+
+- **Always**: every cast counts it. The spell's casting lines show it as
+  "Magical Focus (Ignem again)" with its score, and a Deficient Art still
+  halves the total after the die. A printed sheet and the Markdown export
+  mark such a total with a † and a footnote naming the rule.
+- **Never**: no cast counts it.
+- **Depends on the target**: [Cast a Spell](help:cast-spell) asks each
+  time with **Within my Focus**, unticked to start. Other casts, and the
+  spell's score on the sheet, count it outside the Focus.
+
+A spell the magus learns starts at Depends on the target when its
+Technique, Form or a requisite is among the Arts the Focus's entry
+records, or when the entry records none, and at Never otherwise. A saga
+from an older version opens with its ticked spells at Always and the rest
+at Never. The row is hidden for a magus without a Focus.
 Clicking a spell shows it in the inspector, with what the magus casts it
 at. The table sorts by any column you click. A spell the magus invented
 has a **Shared** tick in its Edit form, which makes it available to the

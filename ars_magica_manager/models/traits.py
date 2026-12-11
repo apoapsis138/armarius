@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
@@ -19,6 +20,7 @@ from .common import (
     WoundSource,
     XpTable,
     experimental_effects,
+    is_one_of,
     is_whole,
     known_fields,
     load_id,
@@ -387,6 +389,24 @@ class MasteryAbility:
         return cls(**known_fields(cls, data))
 
 
+#: Whether a known spell is within the magus's Magical Focus: on every
+#: cast, never, or by the cast's target (a focus covers a field, such as
+#: birds, so a spell may be within it on one cast and not the next).
+FocusAnswer = Literal["always", "never", "depends"]
+FOCUS_ANSWERS: tuple[FocusAnswer, ...] = get_args(FocusAnswer)
+
+
+def focus_answer(entry: Mapping[str, Any]) -> FocusAnswer | None:
+    """A saved spell's answer, reading the yes or no saves, templates and
+    packs once held as always or never; None when it gives none."""
+    answer = entry.get("focus")
+    if is_one_of(answer, FOCUS_ANSWERS):
+        return answer
+    if "in_focus" in entry:
+        return "always" if entry["in_focus"] is True else "never"
+    return None
+
+
 @dataclass
 class KnownSpell:
     """One spell a character knows, plus their Spell Mastery in it (ArM5
@@ -401,13 +421,16 @@ class KnownSpell:
     #: Marked to show on the cast at a glance (cast_sheet.py), beside the
     #: mastered spells.
     favourite: bool = False
-    #: Within the magus's Magical Focus: its lowest applicable Art counts
-    #: again in its Casting Score (DE p. 94).
-    in_focus: bool = False
+    #: Whether it is within the magus's Magical Focus, whose lowest
+    #: applicable Art counts again in its Casting Score (DE p. 94); a cast
+    #: asks for "depends" (magical_focus.counts).
+    focus: FocusAnswer = "never"
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> KnownSpell:
         d = dict(data)
+        if "focus" not in d and "in_focus" in d:
+            d["focus"] = focus_answer(d) or "never"
         d["mastery_abilities"] = [
             MasteryAbility.from_dict(m) for m in d.get("mastery_abilities", [])
         ]

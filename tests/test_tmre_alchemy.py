@@ -4,7 +4,7 @@ other lab work, its ready-opened spaces, the Lesser and Great Elixirs, and
 the talisman rules. The book's examples are checked where they apply."""
 
 import random
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 import pytest
 from chronicle_support import Faces
@@ -49,6 +49,7 @@ from ars_magica_manager.rules import tmre_alchemy as alchemy
 from ars_magica_manager.rules.season_work import alchemy as season
 from ars_magica_manager.rules.season_work import problems
 from ars_magica_manager.rules.xp import ability_xp, art_xp
+from ars_magica_manager.seasons import defaults
 from ars_magica_manager.seasons import digestion as digestion_apply
 from ars_magica_manager.sheets.character import info_right_text
 
@@ -357,6 +358,47 @@ def test_reading_beside_the_digestion_keeps_it_and_a_month_away_spoils_it():
     assert digestion_apply.days_out(lost) == 30
     away = SeasonPlan("m", 1220, "Spring", "teach", in_lab=False)
     assert digestion_apply.days_out(away) is None
+
+
+def test_a_season_with_nothing_planned_keeps_the_digestion():
+    # TMRE p. 41: only more than 20 days out of the laboratory spoils it.
+    saga = _saga(alchemy.PHILOSOPHIC_MINOR)
+    saga.unplanned_magi = "exposure"
+    magus = saga.characters[0]
+    _settle(saga)
+    default = defaults.default_plan(saga, magus)
+    assert default is not None and default.by_default
+    assert digestion_apply.days_out(default) == 0
+    seasons.set_plan(saga, default)
+    done = _advance(saga)
+    assert not any("Spoiled" in line.result for line in done.record.lines)
+    assert magus.alchemy is not None and magus.alchemy.digestion is not None
+    assert len(magus.alchemy.digestion.totals) == 1
+
+
+def test_days_away_added_to_a_default_season_still_count_toward_spoiling():
+    saga = _saga(alchemy.PHILOSOPHIC_MINOR)
+    saga.unplanned_magi = "exposure"
+    default = defaults.default_plan(saga, saga.characters[0])
+    assert default is not None
+    away = replace(default, days_away=25)
+    assert digestion_apply.days_out(away) == 25
+    assert alchemy.spoils(digestion_apply.days_out(away) or 0)
+
+
+def test_a_season_set_past_a_digestion_abandons_it():
+    saga = _saga(alchemy.PHILOSOPHIC_MINOR)
+    magus = saga.characters[0]
+    _settle(saga)
+    saga.current_year += 1
+    done = digestion_apply.apply_digestions(saga, [])
+    assert magus.alchemy is not None and magus.alchemy.digestion is None
+    assert any("untended" in line.result for line in done)
+
+
+def test_a_season_planned_as_exposure_by_hand_still_leaves_the_laboratory():
+    plan = SeasonPlan("m", 1220, "Spring", "exposure")
+    assert digestion_apply.days_out(plan) is None
 
 
 def test_experimenting_spoils_the_digestion():

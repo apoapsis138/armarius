@@ -164,7 +164,7 @@ def test_add_refuses_a_general_spell_at_a_level_already_known():
 def test_edit_refuses_a_level_already_known():
     saga = _saga()
     magus = saga.characters[0]
-    spl.learn(magus, WIND)  # known from before, at no level
+    spl.learn(saga, magus, WIND)  # known from before, at no level
     spl.learn_at_level(saga, magus, WIND, 15)
     ops = spell_forms.known_spell_ops(saga, magus)
     assert run(ops.edit(0), {"level": "15"}) == ("refused", ALREADY)

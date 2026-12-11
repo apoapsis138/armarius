@@ -1,0 +1,1 @@
+**A Philosophic Alchemy digestion survives an unplanned season.** When a magus has nothing planned, or the saga fills the season with Work / Exposure, the season is spent at home in the laboratory, so the digestion keeps going. A season away (an adventure, a journey), experimenting, or more than 20 days out still spoils it.

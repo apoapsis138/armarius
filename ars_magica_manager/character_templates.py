@@ -34,8 +34,9 @@ from .models import (
     ScoredTrait,
     Spell,
     VirtueFlawInstance,
+    focus_answer,
 )
-from .rules import aging, clergy, general_spells, warping
+from .rules import aging, clergy, general_spells, magical_focus, warping
 from .rules import creation_access as access
 from .rules import creation_xp as cx
 from .rules.xp import ability_xp, art_xp
@@ -179,13 +180,18 @@ def _known_spell(saga: Saga, character: Character, entry: dict) -> KnownSpell:
     """A spell the template knows; a General one at the level it gives, as
     the character's own version (DE p. 313)."""
     mastery = entry.get("mastery", 0)
+    spell_id = _spell_id(saga, entry)
+    spell = catalog.find_spell(saga, spell_id)
+    # A template that gives no answer starts where learning would (DE p. 94).
+    focus = focus_answer(entry) or (
+        "never" if spell is None else magical_focus.starting_answer(character, spell)
+    )
     known = KnownSpell(
-        _spell_id(saga, entry),
+        spell_id,
         mastery_score=mastery,
         mastery_xp=ability_xp(mastery),
-        in_focus=entry.get("in_focus", False),
+        focus=focus,
     )
-    spell = catalog.find_spell(saga, known.spell_id)
     if "level" in entry and "spell_id" in entry and general_spells.at_no_level(spell):
         return spells.set_known_level(saga, character, known, entry["level"])
     return known

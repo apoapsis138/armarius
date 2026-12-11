@@ -1,0 +1,1 @@
+**Virtues and Flaws open what the book gives.** Custos, Templar Specialist and Wise One open one group of Abilities, which you name. Brother Sergeant, Emir, Prestigious Student, Templar Commander and Mentored by Demons open theirs. Pagan, Demonic Blood, Blood of the Nephilim and Sufi open their Abilities, Outsider none, and two Flaws hold a Lore to 1.

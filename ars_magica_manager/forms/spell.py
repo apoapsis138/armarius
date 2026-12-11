@@ -25,7 +25,16 @@ from ..commands import (
 from ..filter_state import facet
 from ..form_spec import DialogField, ListEditor, attr
 from ..markup import escape
-from ..models import Character, KnownSpell, MasteryAbility, Saga, Spell
+from ..models import (
+    FOCUS_ANSWERS,
+    Character,
+    FocusAnswer,
+    KnownSpell,
+    MasteryAbility,
+    Saga,
+    Spell,
+)
+from ..models.common import is_one_of
 from ..rules import casting_virtues, general_spells
 from . import experimental_effects, spell_effects
 
@@ -116,6 +125,7 @@ def mastery_fields(
 
 
 def known_spell_from(known: KnownSpell, values: dict[str, Any]) -> KnownSpell:
+    focus = values.get("focus")
     return KnownSpell(
         spell_id=known.spell_id,
         mastery_score=values["mastery_score"],
@@ -124,23 +134,32 @@ def known_spell_from(known: KnownSpell, values: dict[str, Any]) -> KnownSpell:
             values.get("mastery_abilities", known.mastery_abilities)
         ),
         favourite=bool(values.get("favourite", known.favourite)),
-        in_focus=bool(values.get("in_focus", known.in_focus)),
+        focus=focus if is_one_of(focus, FOCUS_ANSWERS) else known.focus,
     )
 
 
+FOCUS_LABELS: dict[FocusAnswer, str] = {
+    "always": "Always",
+    "never": "Never",
+    "depends": "Depends on the target",
+}
+
+
 def focus_fields(character: Character, known: KnownSpell) -> list[DialogField]:
-    """The tick for a spell within the magus's Magical Focus, which counts
-    its lowest applicable Art again (DE p. 94); none without a Focus."""
+    """Whether a spell is within the magus's Magical Focus, which counts its
+    lowest applicable Art again (DE p. 94); none without a Focus."""
     if not casting_virtues.has_focus(character):
         return []
     return [
         DialogField(
-            "in_focus",
+            "focus",
             "Within the Magical Focus",
-            "check",
-            known.in_focus,
-            hint="Its lowest Art, a requisite's if lower, counts again in its "
-            "Casting Total (DE p. 94).",
+            "select",
+            known.focus,
+            options=[(FOCUS_LABELS[answer], answer) for answer in FOCUS_ANSWERS],
+            hint='Depends: tick "Within my Focus" on each cast whose target is '
+            "in the Focus. Its lowest Art, a requisite's if lower, counts again "
+            "(DE p. 94).",
         )
     ]
 
@@ -313,7 +332,7 @@ def known_spell_ops(saga: Saga, character: Character) -> SectionOps:
                     spell,
                     lambda level: spl.learn_at_level(saga, character, spell_id, level),
                 )
-            spl.learn(character, spell_id)
+            spl.learn(saga, character, spell_id)
             return None
 
         # Show everything adds the spells from books out of play; one the
