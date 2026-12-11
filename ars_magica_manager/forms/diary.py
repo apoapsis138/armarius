@@ -63,7 +63,7 @@ def _date_fields(existing: Any, default_year: int, default_season: Season):
 def entry_fields(
     default_year: int,
     existing: DiaryEntry | None = None,
-    default_season: Season = SEASONS[0],
+    default_season: Season = "Spring",
     activities: Sequence[str] = LAB_ACTIVITIES,
 ) -> list[DialogField]:
     """A Diary entry: a laboratory's (`activities` the lab activities) or a
@@ -179,7 +179,7 @@ def covenant_entry_fields(
     covenant: Covenant,
     default_year: int,
     existing: CovenantDiaryEntry | None = None,
-    default_season: Season = SEASONS[0],
+    default_season: Season = "Spring",
     saga: Saga | None = None,
 ) -> list[DialogField]:
     """A covenant Diary entry. The amounts are optional; Status, the linked

@@ -1,0 +1,1 @@
+**A Magical Focus is named, not counted, beside the grids.** A line under the Lab Totals grid and among the Hermetic Magic tab's casting notes names the focus. The lab grid no longer adds it wherever its Arts reach, since a focus is narrower than its Arts; a ticked season plan or spell still counts it.

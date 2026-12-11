@@ -1,0 +1,1 @@
+**More unknown words are caught when a saga opens.** A neighbour's or character's detail, an Ability's category, a wound, an Ordeal, a fight's group or a marriage's ending outside the app's words is reset, with a note. An unknown Handout grant gives nothing, and an account line of unknown audience stays the storyguide's. Four Nile links now read as Places.

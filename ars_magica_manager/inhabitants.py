@@ -86,14 +86,19 @@ OTHER_COVENFOLK_ROLE_PLURALS: dict[str, str] = {
 }
 
 #: Kinds a grog (a `grog` character) can be assigned to.
-GROG_KINDS: tuple[str, ...] = ("specialist", "craftsperson", "turb", "inhabitant")
+GROG_KINDS: tuple[InhabitantKind, ...] = (
+    "specialist",
+    "craftsperson",
+    "turb",
+    "inhabitant",
+)
 #: Kinds an animal grog can be assigned to: a horse grog is one of the
 #: covenant's horses, a dog or a hawk one of its hounds.
-ANIMAL_KINDS: tuple[str, ...] = ("horse", "hound")
+ANIMAL_KINDS: tuple[InhabitantKind, ...] = ("horse", "hound")
 #: Kinds left out of Total Inhabitants, a headcount of people and horses
 #: (DE p. 190); their Points of Inhabitants still count, by Size
 #: (rules.covenfolk.ANIMAL_POINT_KINDS).
-UNCOUNTED_KINDS: tuple[str, ...] = ("hound", "livestock")
+UNCOUNTED_KINDS: tuple[InhabitantKind, ...] = ("hound", "livestock")
 
 #: Loyalty points from the Equipment/Money situational modifiers, keyed by
 #: the LOYALTY_EQUIPMENT/LOYALTY_MONEY option text (same order as those
@@ -265,7 +270,7 @@ FAMILIARITY_PER_YEAR = 2
 
 #: The covenfolk whose familiarity with the Gift counts: everyone but the
 #: magi, the companions (who choose their own loyalty) and the animals.
-FAMILIARITY_KINDS: tuple[str, ...] = (
+FAMILIARITY_KINDS: tuple[InhabitantKind, ...] = (
     "specialist",
     "craftsperson",
     "turb",

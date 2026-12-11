@@ -40,6 +40,7 @@ from .models import (
     Saga,
     VirtueFlawDef,
 )
+from .models.common import VirtueFlawTier
 
 CHARACTER, LABORATORY, COVENANT = "character", "laboratory", "covenant"
 #: The saga's own Abilities (own_abilities.py).
@@ -65,7 +66,7 @@ TYPES: dict[str, tuple[str, ...]] = {
 }
 #: The side that gives points (a negative cost).
 _GIVES_POINTS = ("Flaw", "Hook")
-TIERS: tuple[str, ...] = ("Minor", "Major", "Free")
+TIERS: tuple[VirtueFlawTier, ...] = ("Minor", "Major", "Free")
 #: The types each kind's book sorts its entries into.
 CATEGORIES: dict[str, tuple[str, ...]] = {
     CHARACTER: (

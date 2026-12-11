@@ -57,6 +57,7 @@ from ..models import (
     character_age,
     season_order,
 )
+from ..models.common import CharacterType
 from . import (
     acclaim,
     aging,
@@ -128,12 +129,12 @@ DISTRACTION_SOURCE = (
 SOURCE = ASSIGNING_SOURCE
 
 #: The character types planned season by season (grogs are updated yearly).
-PLANNED_TYPES: tuple[str, ...] = ("magus", "companion", "mythic companion")
+PLANNED_TYPES: tuple[CharacterType, ...] = ("magus", "companion", "mythic companion")
 #: A grog's seasons are the yearly update, but a covenant scribe's copying
 #: is planned season by season like anyone's (DE p. 380).
 GROG_COPYING: tuple[str, ...] = (*PLANNED_TYPES, "grog")
 #: The types that work two seasons a year (Assigning Seasons).
-WORKING_TYPES: tuple[str, ...] = ("companion", "mythic companion")
+WORKING_TYPES: tuple[CharacterType, ...] = ("companion", "mythic companion")
 #: Working seasons a companion owes each year, before Virtues and Flaws
 #: (working_seasons).
 WORKING_SEASONS_PER_YEAR = 2

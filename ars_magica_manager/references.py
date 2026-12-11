@@ -28,6 +28,7 @@ from .models import (
     Saga,
     Tribunal,
 )
+from .models.world import LinkKind
 
 
 @dataclass(frozen=True)
@@ -87,7 +88,7 @@ def page_kind(link_kind: str) -> str:
 
 
 #: What a neighbour's ruler can be.
-RULER_KINDS: tuple[str, ...] = ("characters", "neighbours", "creatures")
+RULER_KINDS: tuple[LinkKind, ...] = ("characters", "neighbours", "creatures")
 
 #: A record picker's Kind values: each kind of record as the glossary
 #: names it, plural; a character by its type (kind_word).

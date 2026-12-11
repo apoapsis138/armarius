@@ -19,6 +19,7 @@ from .models import (
     Saga,
     Tribunal,
 )
+from .models.books import BookType
 from .models.polemic import AGAINST, FOR, LOST, POLEMIC, WON
 from .rules import polemic as rules
 
@@ -30,7 +31,7 @@ KIND_NAMES: dict[str, str] = {
 }
 
 #: The books a text may be: a summa or tractatus on an Ability (TME p. 28).
-TEXT_BOOK_TYPES: tuple[str, ...] = ("Ability Summa", "Tractatus")
+TEXT_BOOK_TYPES: tuple[BookType, ...] = ("Ability Summa", "Tractatus")
 
 
 #: Another name a book may give an Ability the suggestions name.

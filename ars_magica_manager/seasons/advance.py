@@ -742,7 +742,7 @@ def _start(
     if backup is not None:
         # Every season, planned or not, so any advance can be undone.
         backup(saga)
-    new_year = saga.current_season == SEASONS[-1]
+    new_year = saga.current_season == "Winter"
     held_while = twilight_held.holding() if asking else nullcontext([])
     # A rule deep in the season that is handed no dice (a lab botch's
     # Twilight) takes the season's own (chance.source).

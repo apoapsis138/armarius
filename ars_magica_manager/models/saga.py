@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Final, Literal, get_args
+from typing import Any, Final, Literal, TypedDict, get_args
 
 from .atlas import AtlasMap, Pin
 from .books import Book, Codex
 from .character import Character, LabTextAccess
-from .common import AuraRealm, Season, known_fields
+from .common import AuraRealm, Season, is_one_of, known_fields
 from .conflicts import Battle, Fight, Siege, battle_from_lord
 from .covenant import (
     BOON_HOOK_DESCRIPTION,
@@ -37,6 +36,27 @@ from .seasons import CalendarEntry, LabProject, SeasonPlan, SeasonRecord, WorldT
 from .traits import Spell
 from .tribunal import Tribunal
 from .world import Neighbour
+
+#: Who rolls the saga's dice (entered_dice.WhoRolls names each).
+WhoRolls = Literal["app", "allowed", "every"]
+WHO_ROLLS: tuple[WhoRolls, ...] = get_args(WhoRolls)
+
+#: What a Handout's owner gives another Player (handout_access).
+Grant = Literal["reads", "edits"]
+GRANTS: tuple[Grant, ...] = get_args(Grant)
+
+#: A Teaching Request still waiting, or declined with a note to the
+#: student (teaching.py); an accepted one is gone.
+TeachStatus = Literal["asked", "declined"]
+TEACH_STATUSES: tuple[TeachStatus, ...] = get_args(TeachStatus)
+
+
+class RulingTemplate(TypedDict):
+    """An outcome a Tribunal's rulings are written from: its name, and its
+    text with {blanks} (ruling_templates.py)."""
+
+    name: str
+    text: str
 
 
 @dataclass
@@ -235,9 +255,8 @@ class Handout:
     links: list[str] = field(default_factory=list)
     #: Whose it is: "" for the storyguide's, else a Player's id.
     owner: str = ""
-    #: What its owner gives each other Player, by Player id: "reads" or
-    #: "edits" (handout_access).
-    grants: dict[str, str] = field(default_factory=dict)
+    #: What its owner gives each other Player, by Player id (handout_access).
+    grants: dict[str, Grant] = field(default_factory=dict)
     #: The character it is about, by id, if any.
     about: str = ""
     #: What a Show made it of (shows.py): a record as "kind:id", or a
@@ -252,6 +271,10 @@ class Handout:
         d = dict(data)
         d["pictures"] = [HandoutPicture.from_dict(p) for p in d.get("pictures") or []]
         d["shows"] = [HandoutShow.from_dict(s) for s in d.get("shows") or []]
+        grants = d.get("grants")
+        if isinstance(grants, dict):
+            # A word that is no grant gives nothing: never reset to Reads.
+            d["grants"] = {p: g for p, g in grants.items() if is_one_of(g, GRANTS)}
         return cls(**known_fields(cls, d))
 
 
@@ -280,29 +303,45 @@ class SceneUse:
         return cls(**known_fields(cls, data))
 
 
+#: Who may read a Chronicle entry or an account line: the Table, the
+#: Session's storyguide alone, or chosen Players (chronicle.Audience).
+AudienceKind = Literal["table", "storyguide", "chosen"]
+AUDIENCE_KINDS: tuple[AudienceKind, ...] = get_args(AudienceKind)
+
+#: A storyguide's star on an account line: "added" to Previously On's
+#: "Last time", or "dropped" from it though it goes there unasked
+#: (evening.star).
+Star = Literal["added", "dropped"]
+STARS: tuple[Star, ...] = get_args(Star)
+
+
 @dataclass
 class AccountLine:
     """One line of a played Session's account (evening.py): what happened,
     folded from its Chronicle at End Session. `kind` is the Chronicle
     entry's it came from; who may read it is that entry's Audience
-    (`audience`: "table", "storyguide" or "chosen", with its `players`);
-    `scene` is the title of the Scene it fell in ("" outside one), and
-    `play` how many Scenes had been set by then (0 before the first), so
-    a Scene played twice reads as two. `pick` is its storyguide's star:
-    "added" to Previously On's "Last time", "dropped" from it though it
-    goes there unasked, or "" left as it goes (evening.star)."""
+    (`audience`, with its `players`); `scene` is the title of the Scene it
+    fell in ("" outside one), and `play` how many Scenes had been set by
+    then (0 before the first), so a Scene played twice reads as two.
+    `pick` is its storyguide's star, or "" left as it goes."""
 
     kind: str
     text: str
-    audience: str = "table"
+    audience: AudienceKind = "table"
     players: list[str] = field(default_factory=list)
     scene: str = ""
     play: int = 0
-    pick: str = ""
+    pick: Star | Literal[""] = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> AccountLine:
-        return cls(**known_fields(cls, data))
+        d = dict(data)
+        if isinstance(d.get("audience"), str) and not is_one_of(
+            d["audience"], AUDIENCE_KINDS
+        ):
+            # An audience not known is the storyguide's alone, never the Table's.
+            d["audience"] = "storyguide"
+        return cls(**known_fields(cls, d))
 
 
 @dataclass
@@ -372,7 +411,7 @@ class TeachRequest:
     subject: str
     season: Season
     year: int
-    status: str = "asked"
+    status: TeachStatus = "asked"
     note: str = ""
 
     @classmethod
@@ -493,9 +532,9 @@ class Saga:
     #: The optional rules the troupe has turned on (rules.options keys);
     #: an option not listed is off, its default.
     rule_options: dict[str, bool] = field(default_factory=dict)
-    #: Who rolls the dice (entered_dice: "app", "allowed" or "every"):
-    #: the app, either as each roll is chosen, or the person every time.
-    who_rolls: str = "app"
+    #: Who rolls the dice (entered_dice): the app, either as each roll is
+    #: chosen, or the person every time.
+    who_rolls: WhoRolls = "app"
     #: Whether Puissant counts in the limits a score sets (rules.scores).
     puissant_limits: PuissantLimits = "counts"
     #: The non-Hermetic traditions the troupe has turned off
@@ -534,10 +573,10 @@ class Saga:
     medallions: MedallionSet = "stained_glass"
     #: Each yearly step's entry (world_turns.py), oldest first.
     world_turns: list[WorldTurn] = field(default_factory=list)
-    #: The outcomes a Tribunal's rulings are written from, each
-    #: {"name", "text"} with {blanks} (ruling_templates.py); None, what
-    #: older saves load as, means the app's own.
-    ruling_templates: list[dict[str, str]] | None = None
+    #: The outcomes a Tribunal's rulings are written from, each text with
+    #: {blanks} (ruling_templates.py); None, what older saves load as,
+    #: means the app's own.
+    ruling_templates: list[RulingTemplate] | None = None
     #: The charters the troupe saved to start covenants' own from
     #: (charter_templates.py), beside the book's.
     charter_templates: list[CharterTemplate] = field(default_factory=list)
@@ -623,11 +662,7 @@ class Saga:
         return next((f for f in self.familiars if f.character_id == character_id), None)
 
     @classmethod
-    def from_dict(
-        cls, data: dict[str, Any], *, lab_feature_names: Mapping[str, str] | None = None
-    ) -> Saga:
-        """`lab_feature_names` names an older save's free-text laboratory
-        Features (Laboratory.from_dict)."""
+    def from_dict(cls, data: dict[str, Any]) -> Saga:
         d = dict(data)
         d["tribunals"] = [Tribunal.from_dict(t) for t in d.get("tribunals", [])]
         d["neighbours"] = [Neighbour.from_dict(n) for n in d.get("neighbours", [])]
@@ -636,8 +671,7 @@ class Saga:
         d["covenants"] = [Covenant.from_dict(c) for c in raw_covenants]
         d["characters"] = [Character.from_dict(c) for c in d.get("characters", [])]
         d["laboratories"] = [
-            Laboratory.from_dict(lab, lab_feature_names)
-            for lab in d.get("laboratories", [])
+            Laboratory.from_dict(lab) for lab in d.get("laboratories", [])
         ]
         d["familiars"] = [Familiar.from_dict(f) for f in d.get("familiars", [])]
         d["creatures"] = [Creature.from_dict(c) for c in d.get("creatures", [])]
@@ -687,8 +721,7 @@ class Saga:
         d["players"] = [Player.from_dict(p) for p in d.get("players", [])]
         _table_records(d)
         d["sources"] = [SagaSource.from_dict(s) for s in d.get("sources", [])]
-        spell_names = {s.id: s.name for s in d["spells"]}
-        d["books"] = [Book.from_dict(b, spell_names) for b in d.get("books", [])]
+        d["books"] = [Book.from_dict(b) for b in d.get("books", [])]
         d["codices"] = [Codex.from_dict(c) for c in d.get("codices", [])]
         # Older saves kept a Library record per covenant listing its book ids;
         # ownership now lives on the book itself.

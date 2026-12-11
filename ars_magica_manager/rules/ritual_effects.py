@@ -26,8 +26,9 @@ from ..models import AegisInvitation, Character, Covenant, KnownSpell, Season, S
 from .general_spells import base_name
 from .magic_combat import penetration_mastery
 from .penetration import penetration_bonus, penetration_total
+from .spell_levels import RITUAL_MINIMUM
 
-SOURCE = "Ars Magica Definitive Edition pp. 370-371; Errata p. 32"
+SOURCE = "Ars Magica Definitive Edition pp. 311, 370-371; Errata p. 32"
 
 AEGIS = "Aegis of the Hearth"
 
@@ -117,6 +118,17 @@ def aegis_from(cast: Cast) -> Aegis | None:
         cast.year,
         cast.season,
         tuple(cast.participants),
+    )
+
+
+def aegis_level_problem(level: int) -> str:
+    """Why an Aegis of the Hearth can't be at `level`, below a Ritual's least,
+    level 20 (DE p. 311); "" at 20 or above."""
+    if level >= RITUAL_MINIMUM:
+        return ""
+    return (
+        f"An Aegis of the Hearth is a Ritual, so at least level {RITUAL_MINIMUM} "
+        "(DE p. 311)."
     )
 
 

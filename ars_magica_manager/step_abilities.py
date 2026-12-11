@@ -197,10 +197,11 @@ def art_grid(character: Character, step: str) -> ArtGrid | None:
         before = max(0, had.total - sum(creation.gained_xp(x) for x in own))
         return ArtRow(art, sum(x.xp for x in own), before, art in targets)
 
+    half = len(FORMS) // 2
     groups = [
         ArtGroup("Technique", [row(t) for t in TECHNIQUES]),
-        ArtGroup("Form", [row(f) for f in FORMS[:5]]),
-        ArtGroup("Form", [row(f) for f in FORMS[5:]]),
+        ArtGroup("Form", [row(f) for f in FORMS[:half]]),
+        ArtGroup("Form", [row(f) for f in FORMS[half:]]),
     ]
     return ArtGrid(step in BEFORE_STEPS, groups)
 

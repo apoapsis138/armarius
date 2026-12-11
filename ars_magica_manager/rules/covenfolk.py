@@ -18,6 +18,8 @@ from ..models import (
     Inhabitant,
     Saga,
 )
+from ..models.common import CharacterType
+from ..models.holdings import InhabitantKind
 from . import derived, effects, living, medicine, scores
 from .menagerie import covenant_upkeep, points_by_size
 from .rounding import round_away_from_zero, round_up
@@ -41,7 +43,7 @@ TEAMSTER_POINTS_PER_LABORER = 2
 
 
 #: Kinds whose characters are listed automatically from their sheets.
-AUTO_KINDS: tuple[str, ...] = ("magus", "companion")
+AUTO_KINDS: tuple[CharacterType, ...] = ("magus", "companion")
 
 
 #: Points of one person by kind: (Spring/Winter covenant, Summer/Autumn
@@ -61,7 +63,7 @@ INHABITANT_POINTS: dict[str, tuple[int, int]] = {
 #: rounding up (rules.menagerie.points_by_size). The book gives this for a
 #: menagerie's beasts; the DE's table (p. 190) counts a horse at 1 and is
 #: silent on other animals, so the app uses it for every animal.
-ANIMAL_POINT_KINDS: tuple[str, ...] = ("horse", "hound", "livestock")
+ANIMAL_POINT_KINDS: tuple[InhabitantKind, ...] = ("horse", "hound", "livestock")
 ANIMALS_SOURCE = "Hermetic Projects, p. 123; Errata (Ars Magica 5th Edition), p. 82"
 
 #: Each list's usual animal: (Size, carnivore). A hound is the Running Dog

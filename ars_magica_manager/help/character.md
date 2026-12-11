@@ -624,7 +624,8 @@ Twilight left.
 When Winter is applied, the app makes the yearly aging roll. It adds the
 apparent age, Aging Points, Decrepitude points and any Longevity Ritual
 here. It also adds the year's Warping Points from a Longevity Ritual or a
-strong aura of another realm (DE, Chapter 10: Long-Term Events).
+strong aura of another realm (DE, Chapter 10: Long-Term Events). A
+Condition on the aging roll counts when it lasts the season.
 
 **Time in their home aura** sets how much of that they gain, by DE p.
 390's table:
@@ -777,7 +778,8 @@ Infernal p. 12):
 
 - Stamina
 - the medic's Chirurgy for an injury, or Medicine for the rest. It's the
-  best among the character's covenant-mates, named.
+  best among the character's covenant-mates, named, with any Condition on
+  it that lasts until the next roll, as the patient's own Conditions do.
 - the stable rolls' +3s, and magical aid
 - the laboratory's Health, for those who live in one
 - a familiar's Bronze Cord
@@ -937,9 +939,10 @@ from a tablet. The date and
 those who took part, its natives, are kept with it, and the covenant's
 Diary has the line too (DE pp. 370-371). A new casting replaces all of
 them, at a higher level or not (errata p. 32). A failure or a botch leaves
-the Aegis as it was. **Cast** on a covenant's
-[Aegis of the Hearth](help:section-cov-aegis) opens this form with the
-Aegis chosen. See [Recast the Aegis each Winter](help:guide-recast-aegis).
+the Aegis as it was. An Aegis spell or tablet below level 20 can't be
+cast, since a Ritual is at least level 20 (DE p. 311). **Cast** on a
+covenant's [Aegis of the Hearth](help:section-cov-aegis) opens this form
+with the Aegis chosen. See [Recast the Aegis each Winter](help:guide-recast-aegis).
 
 **At the table.** While a Session is under way, the host rolls the dice and
 the roll goes to the [Chronicle](help:chronicle), seen as **Who sees the
@@ -3351,7 +3354,7 @@ It changes as the Arts, Characteristics or covenant change. The Virtues and Flaw
 - Life Boost (+5 a Fatigue level spent)
 - Spell Improvisation (a similar spell's magnitude).
 
-Diedne Magic's Spontaneous casting gets a line of its own. A Ritual's vis on the Known Spells lines counts Mercurian Magic (half, at least one pawn) and Waster of Vis (a third more). With Rigid Magic it says no Ritual can be cast (Ars Magica Definitive Edition, Chapter Four: Virtues and Flaws). Magical Focus, Deleterious Circumstances and Mystical Choreography are named there too. So are a Heartbeast's -15 in animal form, and Verditius Magic's reminder that Formulaic and Ritual spells need the magus's casting tools (DE p. 241).
+Diedne Magic's Spontaneous casting gets a line of its own. A Ritual's vis on the Known Spells lines counts Mercurian Magic (half, at least one pawn) and Waster of Vis (a third more). With Rigid Magic it says no Ritual can be cast (Ars Magica Definitive Edition, Chapter Four: Virtues and Flaws). A Magical Focus gets a line of its own, first, naming the Virtue and its focus, such as "Minor Magical Focus (Birds): when you cast a spell or generate a Lab Total within your focus, add the lowest applicable Art score twice..." (DE pp. 94, 99). The grid never counts it, since only the player knows which spells fall within it. Deleterious Circumstances and Mystical Choreography are named there too. So are a Heartbeast's -15 in animal form, and Verditius Magic's reminder that Formulaic and Ritual spells need the magus's casting tools (DE p. 241).
 
 Hermetic Numerology lists the Rotes the magus knows. A Rote is cast with no die and no Fatigue, quietly and still. Its Casting Total is half of Stamina + Technique + Form + Artes Liberales + aura, rounded up. The Numerologist's book bonus adds too when they take a round to consult it (TMRE p. 92). Hermetic Geometry adds +3 for a spell tracing a circle or line, and +3 more cast ceremonially in a regular figure (TMRE p. 94). Hermetic Architecture reminds how high Bind the Mystical Structure must be (TMRE p. 98).
 

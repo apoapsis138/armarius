@@ -24,7 +24,7 @@ from .traits import (
     VirtueFlawInstance,
     new_instance_id,
 )
-from .world import SKETCH, Attitude, Favour, Link, read_standing
+from .world import SKETCH, Attitude, DetailLevel, Favour, Link, read_standing
 
 #: The dramatis personae a faerie may play (RoP: Faerie pp. 140-142):
 #: rules.faerie_build.ROLES's keys.
@@ -164,7 +164,7 @@ class Creature:
     #: Where the stat block is printed: "Guardians of the Forests p. 34".
     source: str = ""
     #: How much of it is written down (world.DETAIL_LEVELS).
-    detail: str = SKETCH
+    detail: DetailLevel = SKETCH
     #: The place it is found (a place neighbour's id) and which of its
     #: levels (0 for the surface).
     place_id: str | None = None

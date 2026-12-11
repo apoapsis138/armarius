@@ -40,7 +40,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-from ..arts import ART_BY_NAME, ARTS, FORMS, TECHNIQUES
+from ..arts import ART_BY_NAME, ARTS, FORMS, TECHNIQUES, Form
 from ..models import SUPERNATURAL_CATEGORIES, Character, VirtueFlawInstance
 from . import creation_access as access
 from .breakdown import Line
@@ -71,7 +71,7 @@ FROM_OTHERS: tuple[str, ...] = ("teaching", "training")
 STUDY_BONUS_AMOUNT = 2
 #: Secondary Insight's bonus Arts: Forms for a Technique, Techniques for a Form.
 INSIGHT_COUNT = {"Technique": 4, "Form": 2}
-ELEMENTS: tuple[str, ...] = ("Aquam", "Auram", "Ignem", "Terram")
+ELEMENTS: tuple[Form, ...] = ("Aquam", "Auram", "Ignem", "Terram")
 GOETIC_ARTS: tuple[str, ...] = ("Ablating", "Binding", "Commanding", "Summoning")
 SUPERNATURAL_LORES: tuple[str, ...] = (
     "Dominion Lore",

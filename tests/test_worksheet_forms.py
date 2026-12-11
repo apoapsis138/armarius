@@ -188,6 +188,27 @@ def test_spend_xp_asks_which_one_of_a_family_and_refuses_without_it():
     assert creation.target_xp(character, "Area Lore: Rhine") == 5
 
 
+def test_covenant_upbringing_lets_a_companion_buy_latin_in_later_life():
+    character = _companion("vf_covenant_upbringing")
+    saga = _saga(character)
+    saga.books_in_play = []
+    latin = "Dead Language: Latin"
+    targets = later.later_life_targets(character)
+    assert latin in targets
+    assert "Dead Language: {language}" not in targets
+    assert "Organization Lore: Order of Hermes" not in targets
+    assert latin not in later.later_life_targets(_companion())
+
+    _save(
+        wf.spend_xp(saga, character, "later_life", targets), {"target": latin, "xp": 5}
+    )
+    assert creation.target_xp(character, latin) == 5
+    assert all(
+        check.label != "Only Abilities the character may learn"
+        for check in rules.checks(saga, character, "later_life")
+    )
+
+
 def test_spend_xp_refuses_less_than_one_xp():
     character = _companion()
     form = wf.spend_xp(_saga(character), character, "later_life", ["Brawl"])
@@ -276,6 +297,26 @@ def test_the_native_language_is_set_then_changed():
     assert creation.target_xp(character, "Living Language: German") == 0
     assert creation.target_xp(character, "Living Language: French") == cx.NATIVE_XP
     assert len(character.creation_xp) == 1
+
+
+@pytest.mark.parametrize("language", ["Latin", " lAtIn ", "Dead Language: Latin"])
+def test_covenant_upbringing_refuses_latin_as_the_native_language(language: str):
+    character = _companion("vf_covenant_upbringing")
+    form = wf.native_language(character)
+    _, problem = _answer(form, {"language": language})
+    assert problem == "Latin cannot be the Native Language."
+
+
+def test_childhood_checks_flag_latin_already_recorded_as_the_native_language():
+    character = _companion("vf_covenant_upbringing")
+    character.creation_xp.append(
+        CreationXp("childhood", "Living Language: Latin", cx.NATIVE_XP, cx.NATIVE)
+    )
+    checks = rules.checks(_saga(character), character, "childhood")
+    assert any(
+        check.label == "Latin cannot be the Native Language" and check.status == "warn"
+        for check in checks
+    )
 
 
 def _ability(character: Character, name: str) -> Ability | None:

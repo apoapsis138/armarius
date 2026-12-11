@@ -691,7 +691,8 @@ Kennels, mews and stables (LoM pp. 58-61).
 on the chosen establishment, once a year in winter, rolls a stress die
 + Intelligence + Animal Handling against 9. Profession: Marshal,
 Falconer or Master of Kennels may stand in for Animal Handling. The
-Ability counts Puissant's +2, shown as "Animal Handling 3+2" (DE p. 105).
+Ability counts Puissant's +2, shown as "Animal Handling 3+2" (DE p. 105),
+and any Condition on it that lasts the season, added after the score.
 
 - A failure drops it a class until a success in a later year brings it
   back one. Its maintenance stays as it was.

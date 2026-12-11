@@ -612,14 +612,6 @@ def load_lab_feature_catalog(
     return list(_lab_feature_catalog(path))
 
 
-def lab_feature_names() -> dict[str, str]:
-    """Each Laboratory Feature's name, to its id: what an older save's
-    free-text Features are matched by (Saga.from_dict)."""
-    return {
-        entry.name: entry.id for entry in _lab_feature_catalog(LAB_FEATURE_CATALOG_PATH)
-    }
-
-
 def load_lab_feature_catalog_by_id(
     path: Path = LAB_FEATURE_CATALOG_PATH,
 ) -> dict[str, LabFeatureDef]:

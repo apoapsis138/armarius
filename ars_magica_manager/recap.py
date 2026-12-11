@@ -24,7 +24,7 @@ from dataclasses import dataclass
 
 from . import chronicle, evening, sessions, stories, viewing, what_changed, world
 from .markup import escape
-from .models import CHAPTER, SEASONS, Saga, Season, Session, season_order
+from .models import CHAPTER, Saga, Season, Session, season_order
 from .seasons.defaults import is_player_character
 
 TITLE = "Previously On"
@@ -78,7 +78,7 @@ def span(saga: Saga, players: bool = False) -> Span:
     four seasons."""
     for session in sessions.played(saga):
         if session.played_year is not None:
-            start = _order(session.played_season or SEASONS[0], session.played_year)
+            start = _order(session.played_season or "Spring", session.played_year)
             return Span(start, session, players)
     now = _order(saga.current_season, saga.current_year)
     return Span(now - FALLBACK_SEASONS, None, players)
@@ -150,7 +150,7 @@ def _world(saga: Saga, within: Span) -> Part | None:
     lines = [
         f"{turn.season} {turn.year}: {line}"
         for turn in saga.world_turns
-        if _order(turn.season or SEASONS[-1], turn.year) >= within.start
+        if _order(turn.season or "Winter", turn.year) >= within.start
         for line in turn.lines
     ]
     return Part("What the world did", tuple(lines)) if lines else None

@@ -423,12 +423,6 @@ def angelic_might(character: Character, saga: Saga | None) -> int:
     return max(0, (age or 0) // ANGELIC_YEARS)
 
 
-def creature_resistance(might: int, realm: str, aura_realm: str, aura: int) -> int:
-    """A creature's Magic Resistance: its Might + the aura's modifier for
-    its realm (DE p. 412)."""
-    return max(0, might + realms.aura_modifier(realm, aura_realm, aura))
-
-
 def resistance_from(character: Character, saga: Saga | None = None) -> str:
     """Where faith_magic_resistance comes from, in words: "Archbishop 10 +
     relic 20", "Strong Angelic Heritage", "True Faith", or "the Dominion"."""

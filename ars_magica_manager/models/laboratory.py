@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-import re
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal, get_args
 
 from ..arts import ARTS, TECHNIQUES, Art
-from .common import Season, known_fields, load_id
-from .traits import ScoredTrait, VirtueFlawInstance, give_load_ids, new_instance_id
+from .common import Season, known_fields
+from .traits import ScoredTrait, VirtueFlawInstance, give_load_ids
 
 
 @dataclass
@@ -260,21 +258,6 @@ class LabItemBenefit:
         return cls(**known_fields(cls, d))
 
 
-def _feature_from_old_text(
-    text: str, feature_names: Mapping[str, str], *, id: str = ""
-) -> LabFeature:
-    """An older save's free-text Feature as a LabFeature named with the text,
-    of the catalog Feature named in it (by whole word, a plural too: "Big
-    windows" is a Window), else custom. `feature_names` maps catalog names
-    to ids."""
-    feature_id = None
-    for name in sorted(feature_names, key=len, reverse=True):
-        if re.search(rf"\b{re.escape(name)}s?\b", text, re.IGNORECASE):
-            feature_id = feature_names[name]
-            break
-    return LabFeature(id=id or new_instance_id(), name=text, feature_id=feature_id)
-
-
 def link_unlinked_features(lab: Laboratory) -> None:
     """Give each Feature without a Virtue the first Lesser/Greater Feature
     Virtue no other Feature has (old notes carry no link)."""
@@ -299,22 +282,6 @@ class LabSpecialtyEntry:
     specialization: str
     points: int = 1
     source: str = ""
-
-
-def _parse_old_specialty(text: str) -> LabSpecialtyEntry:
-    """An older save's free-text Specialty ("Terram +1") as an entry: the
-    Specialization it names, its number (1 when there isn't one), the source
-    "(from old notes)". Text that names no Specialization becomes a 0-point
-    entry keeping the text, for the user to fix."""
-    words = text.split()
-    points = 1
-    if words and re.fullmatch(r"[+-]?\d+", words[-1]):
-        points = int(words.pop())
-    name = " ".join(words).casefold()
-    for specialization in LAB_SPECIALIZATIONS:
-        if specialization.casefold() == name:
-            return LabSpecialtyEntry(specialization, points, "(from old notes)")
-    return LabSpecialtyEntry("", 0, text)
 
 
 @dataclass
@@ -386,12 +353,7 @@ class Laboratory:
     in_creation: bool = False
 
     @classmethod
-    def from_dict(
-        cls, data: dict[str, Any], feature_names: Mapping[str, str] | None = None
-    ) -> Laboratory:
-        """`feature_names` (the catalog Features' names to their ids) names
-        an older save's free-text Features; without it they load as
-        custom ones."""
+    def from_dict(cls, data: dict[str, Any]) -> Laboratory:
         d = dict(data)
         d.pop("aura", None)  # moved to Covenant.aura -- discard the old per-lab value
         legacy_size = d.pop("size", None)
@@ -420,29 +382,12 @@ class Laboratory:
         ]
         owner = str(d.get("id") or "")
         give_load_ids(d["virtues_flaws"], owner, "vf")
-        old_features = [f for f in d.get("features", []) if isinstance(f, str)]
-        saved_ids = {
-            str(f["id"])
-            for f in d.get("features", [])
-            if isinstance(f, dict) and f.get("id")
-        }
-        d["features"] = [
-            _feature_from_old_text(
-                f,
-                feature_names or {},
-                id=load_id(f"{owner}-feature{i}", owner, i, f, saved_ids),
-            )
-            if isinstance(f, str)  # older saves' free text
-            else LabFeature.from_dict(f)
-            for i, f in enumerate(d.get("features", []))
-        ]
+        d["features"] = [LabFeature.from_dict(f) for f in d.get("features", [])]
         d["item_benefits"] = [
             LabItemBenefit.from_dict(b) for b in d.get("item_benefits", [])
         ]
         d["specialties"] = [
-            _parse_old_specialty(s)
-            if isinstance(s, str)  # older saves' free text
-            else LabSpecialtyEntry(**known_fields(LabSpecialtyEntry, s))
+            LabSpecialtyEntry(**known_fields(LabSpecialtyEntry, s))
             for s in d.get("specialties", [])
         ]
         lab = cls(**known_fields(cls, d))
@@ -452,6 +397,4 @@ class Laboratory:
             art: max(0, n) if isinstance(n, int) else n
             for art, n in lab.raw_vis.items()
         }
-        if old_features:
-            link_unlinked_features(lab)
         return lab

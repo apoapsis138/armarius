@@ -16,6 +16,8 @@ from dataclasses import replace
 
 from . import chronicle
 from .models import AccountLine, Saga, Session
+from .models.common import is_one_of
+from .models.saga import AUDIENCE_KINDS
 
 
 def account_of(book: chronicle.HasEntries) -> list[AccountLine]:
@@ -35,11 +37,12 @@ def account_of(book: chronicle.HasEntries) -> list[AccountLine]:
             continue
         text = spec.account(entry, book)
         if text is not None:
+            to = entry.audience.to
             found.append(
                 AccountLine(
                     entry.kind,
                     text,
-                    entry.audience.to,
+                    to if is_one_of(to, AUDIENCE_KINDS) else chronicle.STORYGUIDE,
                     list(entry.audience.players),
                     scene,
                     play=play,

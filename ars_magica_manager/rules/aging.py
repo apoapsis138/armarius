@@ -31,9 +31,11 @@ from dataclasses import dataclass, field
 
 from ..models import Aging, Character, Saga
 from ..models.character import MAX_DECREPITUDE
-from . import animal_aging, dice, effects, sites
+from . import animal_aging, dice, effects, roll_engine, sites
 from . import xp as xp_rules
-from .scores import sources
+from .breakdown import Breakdown, Line
+from .roll_engine import RollContext
+from .scores import season_sources, sources
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Aging, pp. 391-393"
@@ -265,6 +267,66 @@ class AgingResult:
     notes: list[str] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class AgingInputs:
+    """An aging roll's own figures: the die, the age modifier, the Living
+    Conditions modifier and what a Longevity Ritual, a Lesser Elixir taken
+    with it and a familiar's bronze cord take off."""
+
+    die: int
+    age: int
+    living: int
+    longevity: int = 0
+    elixir: int = 0
+    bronze_cord: int = 0
+
+
+_LIVING = "Living Conditions"
+
+
+def _roll_terms(_context: RollContext, inputs: AgingInputs) -> list[Line]:
+    taken = (
+        (_LIVING, inputs.living),
+        ("Longevity Ritual", inputs.longevity),
+        ("Lesser Elixir", inputs.elixir),
+        ("bronze cord", inputs.bronze_cord),
+    )
+    return [Line("die", amount=inputs.die), Line("age", amount=inputs.age)] + [
+        Line(label, amount=-amount) for label, amount in taken if amount
+    ]
+
+
+def _roll_effects(context: RollContext, _inputs: AgingInputs) -> list[effects.Effect]:
+    """The Virtues and Flaws, the Conditions lasting the season (the roll
+    is made once a year, in Winter), and the site's, that change the
+    roll."""
+    found = effects.collect(season_sources(context.roller), "aging_roll")
+    if context.saga is not None:
+        found += sites.character_effects(context.saga, context.roller, "aging_roll")
+    return found
+
+
+#: Aging Total = die + age / 10 - Living Conditions - Longevity Ritual -
+#: bronze cord + Virtues and Flaws (DE pp. 391-392).
+AGING = roll_engine.RollKind[AgingInputs](
+    "Aging", sources=(_roll_terms,), effects=_roll_effects
+)
+
+
+def _working(found: Breakdown) -> str:
+    """The Aging Total's working as the diary writes it: "die 8 + age 5 -
+    Living Conditions +1 - Faerie Blood 1"."""
+    first, *rest = found.lines
+    parts = [f"{first.label} {int(first.amount or 0)}"]
+    for line in rest:
+        amount = int(line.amount or 0)
+        if line.label == _LIVING:
+            parts.append(f"- {_LIVING} {-amount:+d}")
+        else:
+            parts.append(f"{'+' if amount >= 0 else '-'} {line.label} {abs(amount)}")
+    return " ".join(parts)
+
+
 def roll(
     character: Character,
     age: int,
@@ -279,39 +341,23 @@ def roll(
     (workshop exertion under 35) takes a simple die for the stress die,
     and its 13 brings no Crisis (City & Guild p. 74)."""
     die = dice.simple_die(rng) if young else dice.stress_die(rng, 0, saga=saga).value
-    for_age = animal_aging.age_modifier(character, age)
     longevity = character.aging.longevity_modifier
     # The Lesser Elixir, in a dose of his own ritual (TMRE p. 42).
     elixir = character.alchemy.elixir_bonus if character.alchemy is not None else 0
-    living = living_conditions(character, living)
-    virtues = _effects(character, "aging_roll")
-    if saga is not None:
-        virtues += sites.character_effects(saga, character, "aging_roll")
-    total = (
-        die
-        + for_age
-        - living
-        - longevity
-        - (elixir if longevity else 0)
-        - bronze_cord
-        + int(effects.amount_total(virtues))
+    inputs = AgingInputs(
+        die=die,
+        age=animal_aging.age_modifier(character, age),
+        living=living_conditions(character, living),
+        longevity=longevity,
+        elixir=elixir if longevity else 0,
+        bronze_cord=bronze_cord,
     )
+    found = roll_engine.run(AGING, RollContext(roller=character, saga=saga), inputs)
+    total = int(found.total)
     if age < start_age(character) and longevity and total >= 10:
         total = 9
     result = AgingResult(character.id, total, die)
-    parts = [f"die {die}", f"+ age {for_age}"]
-    if living:
-        parts.append(f"- Living Conditions {living:+d}")
-    if longevity:
-        parts.append(f"- Longevity Ritual {longevity}")
-    if longevity and elixir:
-        parts.append(f"- Lesser Elixir {elixir}")
-    if bronze_cord:
-        parts.append(f"- bronze cord {bronze_cord}")
-    for effect in virtues:
-        amount = int(effect.amount or 0)
-        parts.append(f"{'+' if amount >= 0 else '-'} {effect.name} {abs(amount)}")
-    result.notes.append(f"Aging Total {total} ({' '.join(parts)}).")
+    result.notes.append(f"Aging Total {total} ({_working(found)}).")
     if total >= 3:
         result.apparent = True
     stats = character.characteristics

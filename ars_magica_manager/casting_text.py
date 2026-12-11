@@ -28,6 +28,7 @@ from .rules import (
     house_magic,
     house_mastery,
     lacunae,
+    magical_focus,
     penetration,
     scores,
     tmre_numerology,
@@ -58,8 +59,10 @@ def _levels(count: int) -> str:
 def casting_virtue_lines(magus: Character) -> list[str]:
     """Lines (markup) for the Virtues and Flaws that change a cast beyond
     the Casting Score: Diedne Magic's Spontaneous division, and those that
-    count only when their circumstance holds."""
-    lines: list[str] = []
+    count only when their circumstance holds; a Magical Focus first."""
+    lines: list[str] = (
+        [escape(focus)] if (focus := magical_focus.summary(magus)) else []
+    )
     if casting_virtues.diedne_spontaneous(magus):
         lines.append(
             "Diedne Magic: without Fatigue, (score + stress die) / 2 may be "
@@ -107,11 +110,11 @@ def casting_scores_text(
             for score in (grid[technique, form] for form in FORMS)
         ]
         rows.append((f"{technique:<12}" + "".join(cells)).rstrip())
-    sample = grid[TECHNIQUES[0], FORMS[0]]
+    sample = grid["Creo", "Animal"]
     # The sample cell's own Arts, each with its Conditions' lines, come first.
     own = 2 + sum(
         len(scores.condition_parts(magus, "art_score_effective", art))
-        for art in (TECHNIQUES[0], FORMS[0])
+        for art in ("Creo", "Animal")
     )
     shared = [
         f"{escape(line.label)} {line.amount:+g}"
@@ -265,7 +268,7 @@ def halved_notes(grid: Mapping[tuple[str, str], Breakdown]) -> list[str]:
 def certamen_lines(magus: Character) -> list[str]:
     """His certamen totals before the dice and the Arts (DE p. 231), and
     his school's, as markup."""
-    duel = certamen.certamen_totals(magus, TECHNIQUES[0], FORMS[0])
+    duel = certamen.certamen_totals(magus, "Creo", "Animal")
     c = magus.characteristics
     lines = [
         f"Certamen: Initiative {duel.initiative:+d}, Attack Presence {c.presence:+d} "

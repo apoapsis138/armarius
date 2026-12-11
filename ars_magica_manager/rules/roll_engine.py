@@ -28,7 +28,8 @@ steps stay named steps of their roll kind, not sources."""
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Protocol
 
 from ..models import Character, Condition, Saga
 from . import effects, realms, sites
@@ -38,13 +39,29 @@ from .breakdown import Breakdown, Line
 Term = tuple[str, float]
 
 
+class Roller(Protocol):
+    """Whoever rolls: a character, or a fighter drawn from a creature or
+    typed in, who holds Conditions."""
+
+    conditions: list[Condition]
+
+
+@dataclass
+class NoSheet:
+    """Someone who rolls without a sheet, such as a proxy or a specialist:
+    their figures are typed into the roll's inputs, and they hold no
+    Conditions."""
+
+    conditions: list[Condition] = field(default_factory=list)
+
+
 @dataclass(frozen=True)
-class RollContext:
+class RollContext[R: Roller = Character]:
     """Who rolls, in which aura (its score, realm and kind: an aligned
     Magic aura's Art, rules.aura_kinds; whether it is a regio level's, and
     a Magic Realm boundary's botch dice there), in which saga."""
 
-    roller: Character
+    roller: R
     saga: Saga | None = None
     aura: int = 0
     aura_realm: str = realms.HERMETIC
@@ -84,8 +101,8 @@ type DiceSource[I] = Callable[[I], int]
 class RollKind[I, C = RollContext]:
     """A roll kind: the sources of its terms and the effects that change
     its whole sum. Its context is a character's RollContext unless it
-    names another: a fight's blows run over the fight, as a typed fighter
-    or a creature has no character."""
+    names another: another Roller's (RollContext[Roller]), or the fight
+    itself for a fight's blows."""
 
     name: str
     sources: tuple[Source[I, C], ...]

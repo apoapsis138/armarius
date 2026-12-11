@@ -15,12 +15,14 @@ from .common import (
     VIRTUE_FLAW_AUDIENCES,
     VIRTUE_FLAW_SIDE,
     XP_TABLES,
+    AbilityCategory,
     BoonHookType,
     CharacterType,
     CharacterVirtueFlawType,
     Modifier,
     VirtueFlawTier,
     VirtueFlawType,
+    XpTable,
     _validate_vf_tier_cost,
     known_fields,
 )
@@ -435,7 +437,7 @@ class AbilityDef:
 
     id: str
     name: str
-    category: str
+    category: AbilityCategory
     parameters: list[str] = field(default_factory=list)
     description: str = ""
     #: The book(s) it's from (sourcebooks); every entry so far is the core
@@ -445,9 +447,9 @@ class AbilityDef:
     #: "Method", "Power", "Rune", "Practice", "Foe"); "" for any other
     #: Ability.
     role: str = ""
-    #: The xp table it advances on (XP_TABLES): "ability", or "art" for an
-    #: Accelerated Ability or a hedge Art that isn't Difficult.
-    xp_table: str = "ability"
+    #: The xp table it advances on: "ability", or "art" for an Accelerated
+    #: Ability or a hedge Art that isn't Difficult.
+    xp_table: XpTable = "ability"
     #: A saga's own Supernatural Ability: the realm it is affiliated with
     #: ("" for none given), and the Characteristic its rolls add (""
     #: when it varies), as Houses of Hermes: Societates p. 104 designs one.

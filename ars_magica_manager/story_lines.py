@@ -42,6 +42,8 @@ from .models import (
     Season,
     details_list,
 )
+from .models.common import is_one_of
+from .models.world import LINK_KINDS
 from .references import KINDS, Fact, find, refs
 from .story_kinds import STORY, TALE
 
@@ -175,7 +177,7 @@ def _involve_concerns(story: Neighbour) -> None:
     a Link added for each not linked yet."""
     for reference in concerns(story):
         kind, _, record_id = reference.partition(":")
-        if kind in _CONCERNED and record_id:
+        if kind in _CONCERNED and is_one_of(kind, LINK_KINDS) and record_id:
             stories.involve(story, kind, record_id)
 
 

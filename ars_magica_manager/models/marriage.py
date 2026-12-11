@@ -26,8 +26,11 @@ MarriageState = Literal["betrothed", "married", "ended"]
 MARRIAGE_STATES: tuple[MarriageState, ...] = get_args(MarriageState)
 #: How it ended: he died first, she died first, or they parted
 #: (separated, or the marriage was annulled).
-HUSBAND_DIED, WIFE_DIED, PARTED = "husband", "wife", "part"
-MARRIAGE_ENDINGS: tuple[str, ...] = (HUSBAND_DIED, WIFE_DIED, PARTED)
+HUSBAND_DIED: Final = "husband"
+WIFE_DIED: Final = "wife"
+PARTED: Final = "part"
+MarriageEnding = Literal["husband", "wife", "part"]
+MARRIAGE_ENDINGS: tuple[MarriageEnding, ...] = get_args(MarriageEnding)
 #: The bride's family, which sets how her dowry is worked out.
 NOBLE: Final = "noble"
 MERCHANT: Final = "merchant"
@@ -108,7 +111,7 @@ class Marriage:
     #: Close kin, or one of them already married: a canon crime.
     kin: bool = False
     note: str = ""
-    ended: str = ""
+    ended: MarriageEnding | Literal[""] = ""
     end_season: Season | Literal[""] = ""
     end_year: int | None = None
 

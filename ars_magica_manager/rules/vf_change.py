@@ -397,7 +397,7 @@ def _end_order(instance: VirtueFlawInstance) -> int | None:
     """The season it ends as a number (a year alone ends in its Winter)."""
     if not instance.temporary or instance.ends_year is None:
         return None
-    season = instance.ends_season if instance.ends_season in SEASONS else SEASONS[-1]
+    season = instance.ends_season if instance.ends_season in SEASONS else "Winter"
     return season_order(season=season, year=instance.ends_year)
 
 
@@ -419,7 +419,7 @@ def end_problem(
     year, or one already past."""
     if year is None:
         return "Give the year it ends with its season." if season else ""
-    order = season_order(season=season if season in SEASONS else SEASONS[-1], year=year)
+    order = season_order(season=season if season in SEASONS else "Winter", year=year)
     if order < season_order(season=now_season, year=now_year):
         return "It can't end in a season already past."
     return ""

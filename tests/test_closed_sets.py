@@ -64,7 +64,9 @@ from ars_magica_manager.models import (
     saga,
     ships,
     tmre_alchemy,
+    traits,
     tribunal,
+    world,
 )
 from ars_magica_manager.models import character as character_model
 from ars_magica_manager.models.atlas import PinKind
@@ -79,6 +81,7 @@ from ars_magica_manager.rules import (
     enchantment,
     experiment,
     faerie_build,
+    group_morale,
     hermetic_law,
     lunar,
     scores,
@@ -166,6 +169,29 @@ def _words(alias: object) -> set[str]:
         (tribunal.LawCaseKind, tribunal.LAW_CASE_KINDS),
         (tribunal.CaseKind, tribunal.CASE_KINDS),
         (index_locorum.PlaceKind, index_locorum.PLACE_KINDS),
+        (world.DetailLevel, world.DETAIL_LEVELS),
+        (world.LinkKind, world.LINK_KINDS),
+        (common.XpTable, common.XP_TABLES),
+        (common.FatigueLevel, common.FATIGUE_LEVELS),
+        (common.WoundSource, common.WOUND_SOURCES),
+        (common.AbilityCategory, common.ABILITY_CATEGORIES),
+        (devices.HolderKind, devices.DEVICE_HOLDER_KINDS),
+        (traits.SpellEffectKind, traits.EFFECT_KINDS),
+        (traits.WoundLevel, traits.WOUND_LEVELS),
+        (saga.WhoRolls, saga.WHO_ROLLS),
+        (saga.AudienceKind, saga.AUDIENCE_KINDS),
+        (saga.Star, saga.STARS),
+        (saga.Grant, saga.GRANTS),
+        (saga.TeachStatus, saga.TEACH_STATUSES),
+        (character_model.Parity, character_model.PARITIES),
+        (character_model.WoundSeverity, character_model.WOUND_SEVERITIES),
+        (character_model.OrdealSize, character_model.ORDEAL_SIZES),
+        (character_model.CoverStatus, character_model.COVER_STATUSES),
+        (conflicts.FighterKind, conflicts.FIGHTER_KINDS),
+        (conflicts.GroupBonus, conflicts.GROUP_BONUSES),
+        (conflicts.GroupState, conflicts.GROUP_STATES),
+        (conflicts.GroupState, [k for k in group_morale.STATES if k]),
+        (marriage.MarriageEnding, marriage.MARRIAGE_ENDINGS),
     ],
 )
 def test_each_sets_tuple_holds_its_aliass_words(alias: object, tuple_: tuple):
@@ -219,8 +245,96 @@ def test_each_written_out_alias_matches_the_table_it_keys(
     assert set(keys) == _words(alias)
 
 
+def _field_words(hint: object) -> set[str]:
+    """Every word a field's type allows, through its lists, its dict's
+    values and its unions; "" (unset) left out."""
+    found: set[str] = set()
+    for arg in typing.get_args(hint):
+        found |= {arg} if isinstance(arg, str) else _field_words(arg)
+    return found - {""}
+
+
+@pytest.mark.parametrize(
+    ("record", "name", "tuple_"),
+    [
+        (Character, "detail", world.DETAIL_LEVELS),
+        (covenant.Covenant, "detail", world.DETAIL_LEVELS),
+        (Creature, "detail", world.DETAIL_LEVELS),
+        (world.Neighbour, "detail", world.DETAIL_LEVELS),
+        (traits.Ability, "xp_table", common.XP_TABLES),
+        (definitions.AbilityDef, "xp_table", common.XP_TABLES),
+        (traits.Ability, "category", common.ABILITY_CATEGORIES),
+        (saga.Saga, "who_rolls", saga.WHO_ROLLS),
+        (saga.AccountLine, "audience", saga.AUDIENCE_KINDS),
+        (saga.AccountLine, "pick", saga.STARS),
+        (saga.Handout, "grants", saga.GRANTS),
+        (saga.TeachRequest, "status", saga.TEACH_STATUSES),
+        (character_model.Background, "fortune_wealthy_in", character_model.PARITIES),
+        (character_model.WoundState, "severity", character_model.WOUND_SEVERITIES),
+        (character_model.WoundState, "source", common.WOUND_SOURCES),
+        (character_model.Ordeal, "size", character_model.ORDEAL_SIZES),
+        (character_model.DeepCover, "status", character_model.COVER_STATUSES),
+        (conflicts.Combatant, "kind", conflicts.FIGHTER_KINDS),
+        (conflicts.FightGroup, "bonus_to", conflicts.GROUP_BONUSES),
+        (conflicts.FightGroup, "state", conflicts.GROUP_STATES),
+        (marriage.Marriage, "ended", marriage.MARRIAGE_ENDINGS),
+        (traits.SpellEffect, "kind", traits.EFFECT_KINDS),
+        (traits.SpellEffect, "wound", traits.WOUND_LEVELS),
+        (traits.SpellEffect, "sources", common.WOUND_SOURCES),
+    ],
+)
+def test_a_closed_set_field_is_typed_with_its_set(
+    record: type, name: str, tuple_: tuple[str, ...]
+):
+    assert _field_words(typing.get_type_hints(record)[name]) == set(tuple_)
+
+
+@pytest.mark.parametrize(
+    ("record", "name", "hint"),
+    [
+        (covenant.Covenant, "history", covenant.CovenantHistory),
+        (covenant.Covenant, "arms", common.ArmsData),
+        (world.Neighbour, "arms", common.ArmsData),
+        (saga.Saga, "ruling_templates", list[saga.RulingTemplate] | None),
+    ],
+)
+def test_a_saved_dict_with_fixed_keys_is_typed_by_them(
+    record: type, name: str, hint: object
+):
+    assert typing.get_type_hints(record)[name] == hint
+
+
 def _data() -> dict:
     return json.loads(json.dumps(asdict(everything_saga())))
+
+
+def test_a_stray_detail_level_is_reset_on_open():
+    data = _data()
+    data["characters"][0]["detail"] = "Huge"
+    opened, resets = storage.opened_from_data(data)
+    assert opened.characters[0].detail == "Full"
+    assert [(r.field, r.old) for r in resets] == [("detail", "Huge")]
+
+
+def test_who_rolls_is_one_set_of_words_in_the_saga_and_the_dice():
+    from ars_magica_manager import entered_dice
+
+    assert {str(w) for w in entered_dice.WhoRolls} == set(saga.WHO_ROLLS)
+
+
+def test_a_stray_handout_grant_gives_no_access_on_open():
+    data = _data()
+    data["handouts"] = [{"id": "h1", "grants": {"p2": "none", "p3": "reads"}}]
+    opened, _ = storage.opened_from_data(data)
+    assert opened.handouts[0].grants == {"p3": "reads"}
+
+
+def test_a_stray_account_audience_is_the_storyguides_alone_on_open():
+    data = _data()
+    line = {"kind": "note", "text": "The traitor is Brother Ivo", "audience": "sg"}
+    data["sessions"] = [{"id": "s1", "account": [line]}]
+    opened, _ = storage.opened_from_data(data)
+    assert opened.sessions[0].account[0].audience == "storyguide"
 
 
 def test_a_stray_power_level_is_cleared_on_open():

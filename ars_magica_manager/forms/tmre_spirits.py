@@ -188,7 +188,7 @@ def spirits_fields(saga: Saga, character: Character) -> list[DialogField]:
             "technique",
             "Technique",
             "select",
-            TECHNIQUES[0],
+            "Creo",
             options=pairs(TECHNIQUES),
             show_if=on(THEURGIC_LAB, FAMILIAR),
         ),
@@ -487,7 +487,7 @@ def _daimon_pact(character: Character, values: dict[str, Any], might: int) -> li
 def _theurgic_lab(
     saga: Saga | None, character: Character, values: dict[str, Any]
 ) -> list[str]:
-    technique = str(values.get("technique") or TECHNIQUES[0])
+    technique = str(values.get("technique") or "Creo")
     form = str(values.get("form") or "Vim")
     names = ts.names_bonus(_list(values, "bonuses"), ts.names_cap(character, saga=saga))
     total = ts.theurgic_lab_total(
@@ -582,7 +582,7 @@ def _empowerment(values: dict[str, Any], might: int) -> list[str]:
 
 
 def _familiar(character: Character, values: dict[str, Any], might: int) -> list[str]:
-    technique = str(values.get("technique") or TECHNIQUES[0])
+    technique = str(values.get("technique") or "Creo")
     form = str(values.get("form") or "Vim")
     aura = ts.bonding_aura(_magus_aura(values), _spirit_aura(values))
     total = ts.spirit_familiar_total(character, technique, form, aura)

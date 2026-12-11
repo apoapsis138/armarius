@@ -78,6 +78,7 @@ from . import (
     conditions,
     derived,
     dice,
+    effects,
     fatigue,
     general_spells,
     group_morale,
@@ -322,35 +323,30 @@ class Fighter:
                 armour=derived.armour_soak(c),
             )
         typed = self.combatant
-        wounds = c.wounds if c is not None else typed.wounds
-        level = c.fatigue_level if c is not None else typed.fatigue_level
-        vfs = c.virtues_flaws if c is not None else []
-        held = self.bearer().conditions
-        penalty = derived.wound_penalty(
-            wounds, vfs, conditions=held
-        ) + derived.fatigue_penalty(level, vfs, conditions=held)
+        context = RollContext[Bearer](roller=self.bearer(), saga=self.saga)
 
-        def more(applies_to: str) -> int:
-            return conditions.amount(held, applies_to)
+        def figure(label: str, written: int, applies_to: str, *, penalty: bool) -> int:
+            inputs = FigureInputs(label, written, penalty, applies_to)
+            return int(roll_engine.run(FIGHTER_FIGURE, context, inputs).total)
 
         defence = (
             None
             if typed.defence is None
-            else typed.defence + penalty + more("combat_defense")
+            else figure("Defence", typed.defence, "combat_defense", penalty=True)
         )
         return Figures(
-            init=typed.init + penalty + more("combat_initiative"),
+            init=figure("Initiative", typed.init, "combat_initiative", penalty=True),
             attack=(
                 None
                 if typed.attack is None
-                else typed.attack + penalty + more("combat_attack")
+                else figure("Attack", typed.attack, "combat_attack", penalty=True)
             ),
             defence=defence,
             damage=None
             if typed.damage is None
-            else typed.damage + more("combat_damage"),
-            soak=typed.soak + more("soak"),
-            size=typed.size + more("size"),
+            else figure("Damage", typed.damage, "combat_damage", penalty=False),
+            soak=figure("Soak", typed.soak, "soak", penalty=False),
+            size=figure("Size", typed.size, "size", penalty=False),
             missile_defence=defence,
             ability=typed.ability,
             leadership=typed.leadership,
@@ -2207,13 +2203,25 @@ def resistance_of(saga: Saga, fight: Fight, fighter: Fighter, form: str) -> int:
     if c is not None:
         found = penetration.resistance(saga, c, form, fight.aura, aura_realm(fight))
         return found or 0
-    if fighter.combatant.kind == CREATURE_FIGHTER:
-        creature = saga.creature(fighter.combatant.ref_id)
-        if creature is not None and creature.realm:
-            return penetration.creature_resistance(
-                creature.might, creature.realm, aura_realm(fight), fight.aura
-            )
+    found = creature_resistance(saga, fight, fighter)
+    if found is not None:
+        return int(found.total)
     return fighter.combatant.resistance
+
+
+def creature_resistance(saga: Saga, fight: Fight, fighter: Fighter) -> Breakdown | None:
+    """A creature fighter's Magic Resistance in the fight's aura, never
+    below 0; None for any other fighter, and for a creature with no realm,
+    which is mundane."""
+    if fighter.combatant.kind != CREATURE_FIGHTER:
+        return None
+    creature = saga.creature(fighter.combatant.ref_id)
+    if creature is None or not creature.realm:
+        return None
+    found = roll_engine.run(
+        CREATURE_RESISTANCE, fighter_context(saga, fight, fighter), creature
+    )
+    return Breakdown(max(0, found.total), found.lines)
 
 
 def roll_context(saga: Saga, fight: Fight, roller: Character) -> RollContext:
@@ -2230,6 +2238,85 @@ def roll_context(saga: Saga, fight: Fight, roller: Character) -> RollContext:
     return RollContext(
         roller=roller, saga=saga, aura=fight.aura, aura_realm=realm, aura_kind=kind
     )
+
+
+type Bearer = Character | Combatant
+
+
+def fighter_context(saga: Saga, fight: Fight, fighter: Fighter) -> RollContext[Bearer]:
+    """What a roll of a fighter's in `fight` starts from: whoever bears its
+    wounds (the sheet, else the combatant), in the fight's aura."""
+    return RollContext[Bearer](
+        roller=fighter.bearer(),
+        saga=saga,
+        aura=fight.aura,
+        aura_realm=aura_realm(fight),
+    )
+
+
+@dataclass(frozen=True)
+class FigureInputs:
+    """One figure written for a creature or typed fighter: its label and
+    amount, whether the Wound and Fatigue Penalties come off it (they do
+    off Initiative, Attack and Defence), and the total a Condition
+    changes."""
+
+    label: str
+    written: int
+    takes_penalty: bool
+    applies_to: str
+
+
+def _written(_context: RollContext[Bearer], inputs: FigureInputs) -> list[Line]:
+    return [Line(inputs.label, amount=inputs.written)]
+
+
+def _penalties(context: RollContext[Bearer], inputs: FigureInputs) -> list[Line]:
+    if not inputs.takes_penalty:
+        return []
+    roller = context.roller
+    vfs = roller.virtues_flaws if isinstance(roller, Character) else []
+    held = roller.conditions
+    found = (
+        ("Wound Penalty", derived.wound_penalty(roller.wounds, vfs, conditions=held)),
+        (
+            "Fatigue Penalty",
+            derived.fatigue_penalty(roller.fatigue_level, vfs, conditions=held),
+        ),
+    )
+    return [Line(label, amount=amount) for label, amount in found if amount]
+
+
+def _held_conditions(
+    context: RollContext[Bearer], inputs: FigureInputs
+) -> list[effects.Effect]:
+    return effects.collect([conditions.source(context.conditions)], inputs.applies_to)
+
+
+#: A creature's or typed fighter's figure: what was written, less its
+#: penalties, with the Conditions it holds and no Virtues.
+FIGHTER_FIGURE = roll_engine.RollKind[FigureInputs, RollContext[Bearer]](
+    "A fighter's figure",
+    sources=(_written, _penalties),
+    effects=_held_conditions,
+)
+
+
+def _might(_context: RollContext[Bearer], creature: Creature) -> list[Line]:
+    return [Line("Might", amount=creature.might)]
+
+
+def _might_in_aura(context: RollContext[Bearer], creature: Creature) -> list[Line]:
+    amount = realms.aura_modifier(creature.realm, context.aura_realm, context.aura)
+    return [Line(f"{context.aura_realm} aura", amount=amount)] if amount else []
+
+
+#: A creature's Magic Resistance: Might + the aura's modifier for its
+#: realm (DE p. 412). The sum can fall below 0; creature_resistance
+#: floors it, so read it there.
+CREATURE_RESISTANCE = roll_engine.RollKind[Creature, RollContext[Bearer]](
+    "Creature Magic Resistance", sources=(_might, _might_in_aura)
+)
 
 
 def spell_odds(

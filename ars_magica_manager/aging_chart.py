@@ -13,6 +13,7 @@ import re
 from . import seasons, sourcebooks
 from .markup import plural
 from .models import Character, DiaryEntry, Saga, character_age
+from .models.common import CharacterType
 from .rules import aging as aging_rules
 from .rules import creation_magus as magus
 from .rules import grog_aging as rules
@@ -30,7 +31,7 @@ def cite(source: str) -> str:
 #: (Grogs p. 65: it stands in for an old character's rolls at creation), a
 #: grog promoted from a Line or Sketch included. A magus's Longevity Ritual
 #: and Twilight make his rolls his own.
-CHART_TYPES: tuple[str, ...] = ("grog", "companion", "mythic companion")
+CHART_TYPES: tuple[CharacterType, ...] = ("grog", "companion", "mythic companion")
 
 
 def offered(saga: Saga, character: Character) -> bool:

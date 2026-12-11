@@ -21,6 +21,7 @@ from ..models import (
     TraditionDef,
     VirtueFlawInstance,
 )
+from ..models.common import AbilityCategory, XpTable
 from . import animal_grogs, grog_aging, schools, xp
 from .creation_character import THE_GIFT
 from .rounding import round_up
@@ -115,8 +116,10 @@ OPENS: dict[str, tuple[str, ...]] = {
 #: A Virtue giving a Supernatural Ability that may need to penetrate Magic
 #: Resistance lets the character take Penetration too (DE p. 158).
 PENETRATION = "Penetration"
-#: Virtues opening one named Arcane Ability only.
+#: Virtues and Flaws opening individual Abilities by name.
 OPENS_ABILITY: dict[str, tuple[str, ...]] = {
+    # Covenant Upbringing (Ars Magica Definitive Edition, p. 124).
+    "vf_covenant_upbringing": ("Dead Language: Latin",),
     "vf_diabolic_past": ("Infernal Lore",),
     "vf_familiarity_with_the_fae": ("Faerie Lore",),
     "vf_faerie_blood": ("Faerie Lore",),
@@ -325,13 +328,13 @@ VIRTUE_XP: dict[str, VirtueXp] = {
 }
 
 
-def ability_category(name: str) -> str:
+def ability_category(name: str) -> AbilityCategory:
     entry = ability_def(name)
     return entry.category if entry is not None else "General"
 
 
-def ability_xp_table(name: str) -> str:
-    """The xp table an Ability advances on (models.XP_TABLES): its catalog
+def ability_xp_table(name: str) -> XpTable:
+    """The xp table an Ability advances on: its catalog
     entry's, so an Accelerated Ability or a hedge Art on the Art table
     says "art"; the Ability table for one the catalog doesn't have."""
     entry = ability_def(name)
@@ -482,7 +485,7 @@ REALM_LORES = {
 
 
 def opened_by_virtues(character: Character) -> set[str]:
-    """The Arcane Abilities the character's Virtues and Flaws open by name;
+    """The Abilities the character's Virtues and Flaws open by name;
     Student of (Realm) opens only the Lore of the realm it names (DE p.
     110)."""
     named = {n for vf in _ids(character) for n in OPENS_ABILITY.get(vf, ())}
@@ -516,13 +519,13 @@ def learnable_abilities(
     and the character's own Abilities that it may buy at this step."""
     types = opened_types(character, apprenticed=apprenticed)
     granted = granted_supernatural(character) | tradition_opened(character)
-    named = opened_by_virtues(character)
-    names = set()
+    # An Ability opened by name can be a member of a catalog family, like Latin.
+    names = opened_by_virtues(character)
     for entry in catalog.load_ability_catalog():
         if entry.category in SUPERNATURAL_CATEGORIES:
             ok = entry.name in granted or gift_opens(character, entry.name)
         else:
-            ok = entry.name in named or entry.category in types
+            ok = entry.category in types
             ok = ok or (entry.name == PENETRATION and bool(granted))
         if ok:
             names.add(entry.name)

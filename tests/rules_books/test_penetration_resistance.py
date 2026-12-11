@@ -7,6 +7,8 @@ from typing import Any
 from ars_magica_manager.models import (
     Background,
     Character,
+    Combatant,
+    Creature,
     KnownSpell,
     MasteryAbility,
     Saga,
@@ -17,9 +19,12 @@ from ars_magica_manager.rules import (
     magic_combat,
     penetration,
     realms,
+    roll_engine,
     table_cast,
 )
+from ars_magica_manager.rules.fight import CREATURE_RESISTANCE, Bearer
 from ars_magica_manager.rules.penetration import SYMPATHIES
+from ars_magica_manager.rules.roll_engine import RollContext
 
 from .cases import Case, Dice, magus, table, vf
 
@@ -500,4 +505,6 @@ def test_a_blank_religion_counts_as_faithful() -> None:
 
 def test_a_creatures_resistance_is_its_might_with_the_aura() -> None:
     """DE p. 412: Faerie Might 20 in a Divine aura of 2."""
-    assert penetration.creature_resistance(20, "Faerie", "Divine", 2) == 12
+    fae = Creature("f", "Fae", realm="Faerie", might=20)
+    context = RollContext[Bearer](roller=Combatant("Fae"), aura=2, aura_realm="Divine")
+    assert roll_engine.run(CREATURE_RESISTANCE, context, fae).total == 12

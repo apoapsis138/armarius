@@ -77,7 +77,7 @@ def next_tribunal(saga: Saga) -> tuple[Season, int] | None:
     homes = {c.tribunal_id for c in world.player_covenants(saga) if c.tribunal_id}
     now = _now(saga)
     found = [
-        (season_order(season=t.next_season or SEASONS[0], year=t.next_year), t)
+        (season_order(season=t.next_season or "Spring", year=t.next_year), t)
         for t in saga.tribunals
         if t.next_year is not None and (not homes or t.id in homes)
     ]
@@ -86,7 +86,7 @@ def next_tribunal(saga: Saga) -> tuple[Season, int] | None:
         return None
     _order, tribunal = min(found, key=lambda pair: pair[0])
     assert tribunal.next_year is not None
-    return tribunal.next_season or SEASONS[0], tribunal.next_year
+    return tribunal.next_season or "Spring", tribunal.next_year
 
 
 def fields(saga: Saga) -> list[DialogField]:
@@ -127,7 +127,7 @@ def _end(saga: Saga, values: dict[str, Any]) -> int | None:
         meeting = next_tribunal(saga)
         return season_order(season=meeting[0], year=meeting[1]) if meeting else None
     return season_order(
-        season=values.get("season") or SEASONS[0], year=int(values.get("year") or 0)
+        season=values.get("season") or "Spring", year=int(values.get("year") or 0)
     )
 
 

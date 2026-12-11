@@ -5,10 +5,14 @@ and library research."""
 from __future__ import annotations
 
 import random
+from dataclasses import dataclass
 
 from ... import book_value
 from ...models import Character, Saga, SeasonPlan
 from .. import activity_groups as groups
+from .. import roll_engine
+from ..breakdown import Line
+from ..roll_engine import RollContext
 from ..rounding import round_down
 from ..scores import effective_ability, learned_level
 from .base import (
@@ -88,6 +92,35 @@ def _bind_catalog(
     )
 
 
+@dataclass(frozen=True)
+class ResearchInputs:
+    """The Ability researched, and the library's or an encyclopedia's
+    bonus to it, under the name the note cites it by."""
+
+    ability: str
+    bonus: int = 0
+    cited: str = ""
+
+
+def _researcher(context: RollContext, inputs: ResearchInputs) -> list[Line]:
+    """Intelligence + the Ability, with the Conditions that last the
+    season, as a season's work counts them."""
+    roller = context.roller
+    return [
+        Line("Intelligence", roller.characteristics.intelligence),
+        Line(inputs.ability, effective_ability(roller, inputs.ability, season=True)),
+    ]
+
+
+def _library(_context: RollContext, inputs: ResearchInputs) -> list[Line]:
+    return [Line(inputs.cited, inputs.bonus)] if inputs.bonus else []
+
+
+LIBRARY_RESEARCH = roll_engine.RollKind[ResearchInputs](
+    "Library research", sources=(_researcher, _library)
+)
+
+
 def _library_research(
     saga: Saga,
     character: Character,
@@ -117,11 +150,12 @@ def _library_research(
             if best == library
             else f"{found[0].name} +{found[0].bonus}"
         )
-    total = (
-        character.characteristics.intelligence
-        + effective_ability(character, name, season=True)
-        + best
+    found = roll_engine.run(
+        LIBRARY_RESEARCH,
+        RollContext(roller=character, saga=saga),
+        ResearchInputs(name, best, cited),
     )
+    total = int(found.total)
     text = f"Research roll: Intelligence + {name}"
     text += f" + {cited}" if cited else " (no library bonus)"
     result.notes.append(
