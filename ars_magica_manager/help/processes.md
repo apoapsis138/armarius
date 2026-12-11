@@ -261,7 +261,7 @@ The rules are those of Ars Magica Definitive Edition, Chapter 10: Long-Term Even
 **Experience in** chooses the Ability, Art or spell Mastery the season's experience goes into. For Teach, it's Teaching or the language used. Some activities split it:
 
 - **Work / Exposure** can give 1 xp in each of two subjects instead of 2 in one.
-- **Adventure** can split the storyguide's Source Quality (5 to 10) among up to three subjects, at most 5 to each. Give each one's share in **Source Quality to (n)**.
+- **Adventure** splits the storyguide's Source Quality (5 to 10) among any number of subjects, at most 5 to each (DE p. 376). Its **Experience in** is a list: **Add** a subject with its experience, **Edit** or **Delete** one.
 
 **Source Quality** is asked for Practice, Adventure and some supplement activities. For Practice, leave it blank for 4, or 5 for a spell's Mastery. **Book** offers the covenant's library and the character's own books. **Teacher / master** lists the other characters. Saving Be taught or Be trained plans their season too (see [Paired plans](help:plan-season-pairs)).
 
