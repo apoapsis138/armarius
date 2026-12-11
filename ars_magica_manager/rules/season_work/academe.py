@@ -48,8 +48,9 @@ SOURCE = (
     f"{REMEDIES_SOURCE}; Art & Academe, Chapter Six: "
     "Institutional Education, pp. 79-89; Chapter Seven: Universities, Passing "
     "Examinations, p. 100, Lecture Commentaries and Academic Reputations, pp. "
-    "102-103; Chapter Eight: Artists, Vernacular Literature, pp. 117-118, "
-    "Creating Art, pp. 123-135"
+    "102-103; Chapter Eight: Artists, pp. 114-135, Vernacular Literature, pp. "
+    "117-118, Creating Art, pp. 123-126; Ars Magica Definitive Edition, Doctor "
+    "in (Faculty), p. 76, Puissant (Ability), p. 105"
 )
 #: Theriacs and reagents cost level x doses / REMEDY_LEVELS_PER_POINT
 #: apothecary Labor Points, rounded up.

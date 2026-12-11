@@ -25,6 +25,8 @@ GLUE = {
     "activity_groups.py": "the app's names for the activity pickers' groups",
     "breakdown.py": "how a sheet shows the working of a total, citing each term's own source",
     "creation.py": "the public face of the creation step modules, each citing its own",
+    # Its stacking order (flat amounts, then multipliers) is the app's ruling:
+    # DE p. 376 says only that Affinity modifies the Advancement Total.
     "effects.py": "collects catalog entries' modifiers; each entry cites its own source",
     "lab_work.py": "the record of what a lab season produced, for the lab modules",
     "supplement_seasons.py": "re-exports the season_work registry for the rest of the app",
