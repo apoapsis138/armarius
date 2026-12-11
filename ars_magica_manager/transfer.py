@@ -1628,7 +1628,7 @@ def plan_import(
     pack's records are matched by name to the target's own. `pictures`
     is where the file's maps and portraits are read from."""
     # Runs the load-time migrations.
-    source = Saga.from_dict(data["saga"], lab_feature_names=catalog.lab_feature_names())
+    source = Saga.from_dict(data["saga"])
     resets = shapes.check_built(source, strict=False)
     job = _Import(
         source=source,

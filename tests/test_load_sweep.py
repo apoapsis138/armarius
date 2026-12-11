@@ -5,10 +5,7 @@ field: never a traceback, never taken in quietly.
 
 Every plain field of every record the full test saga holds is tried, at
 each place it is saved (a Reputation's score and a Personality Trait's are
-tried apart, as each loads its own way). A ratchet: the fields that still
-fail are listed in `load_sweep_ratchet.txt` (one a line, sorted, so stories
-mending different records merge cleanly). The list only shrinks: a mended
-field comes off it, and a field not on it that fails, fails here.
+tried apart, as each loads its own way).
 """
 
 from __future__ import annotations
@@ -21,7 +18,6 @@ import typing
 from collections.abc import Callable, Iterator
 from dataclasses import asdict
 from functools import cache
-from pathlib import Path
 from typing import Any, Literal, Union, get_args, get_origin
 
 import pytest
@@ -31,8 +27,6 @@ from ars_magica_manager import storage
 from ars_magica_manager.models import Saga
 from ars_magica_manager.models.definitions import AbilityDef
 from ars_magica_manager.models.mystery_cults import MysteryCult
-
-RATCHET_FILE = Path(__file__).with_name("load_sweep_ratchet.txt")
 
 _PLAIN = (str, int, float, bool)
 
@@ -263,15 +257,6 @@ def _failure(case: _Case, strict: bool) -> str | None:
     return "taken in"
 
 
-def _listed() -> list[str]:
-    return RATCHET_FILE.read_text(encoding="utf-8-sig").split()
-
-
-def test_the_ratchet_is_sorted_one_a_line():
-    listed = _listed()
-    assert listed == sorted(set(listed)), f"keep {RATCHET_FILE.name} sorted"
-
-
 @pytest.mark.parametrize("group", _groups())
 def test_a_wrong_kind_of_value_is_refused_by_its_field(group: str):
     failing: dict[str, str] = {}
@@ -280,20 +265,8 @@ def test_a_wrong_kind_of_value_is_refused_by_its_field(group: str):
             why = _failure(case, strict)
             if why is not None and case.name not in failing:
                 failing[case.name] = f"{case.wrong!r} (strict={strict}): {why}"
-    prefix = "" if group == "saga" else group
-    listed = {
-        name
-        for name in _listed()
-        if (name.split(".")[0].split("[")[0] == prefix)
-        or (not prefix and "." not in name and "[" not in name)
-    }
-    new = sorted(set(failing) - listed)
-    assert not new, "refused without naming the field, or not at all:\n" + "\n".join(
-        f"{name}: {failing[name]}" for name in new
-    )
-    done = sorted(listed - set(failing))
-    assert not done, f"refused by name now, take off {RATCHET_FILE.name}:\n" + (
-        "\n".join(done)
+    assert not failing, "refused without naming the field, or not at all:\n" + (
+        "\n".join(f"{name}: {why}" for name, why in sorted(failing.items()))
     )
 
 

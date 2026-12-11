@@ -10,7 +10,6 @@ from typing import Any
 
 from ars_magica_manager import (
     book_packs,
-    catalog,
     packs,
     sourcebooks,
     stories,
@@ -167,7 +166,7 @@ def test_the_pack_keeps_its_secrets_apart():
 def _content(data: dict[str, Any]) -> dict[str, Any]:
     """What a pack holds, read through the models so a field added since
     it was written reads as its default on both sides of a comparison."""
-    saga = Saga.from_dict(data["saga"], lab_feature_names=catalog.lab_feature_names())
+    saga = Saga.from_dict(data["saga"])
     sketches = {
         key: asdict(Character.from_dict(dict(sketch)))
         for key, sketch in (data.get(packs.GENERATED) or {}).items()

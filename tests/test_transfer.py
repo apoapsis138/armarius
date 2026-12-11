@@ -497,11 +497,8 @@ def test_an_export_file_is_written_and_read_back(tmp_path):
     # An older export (fields added since are missing) still imports.
     for book in data["saga"]["books"]:
         del book["text_kind"]
-    for character in data["saga"]["characters"]:
-        character["lab_text_access"] = {"Flavia": 20}
     plan = transfer.plan_import(_target(), data)
     assert plan.books[0].text_kind == "Spell"
-    assert plan.characters[0].lab_text_access == {"Flavia": LabTextAccess(20)}
 
 
 def test_exports_made_before_the_rename_are_read(tmp_path):

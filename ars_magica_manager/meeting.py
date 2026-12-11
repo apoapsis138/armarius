@@ -87,6 +87,7 @@ from .models import (
     Tribunal,
     TribunalDiaryEntry,
 )
+from .models.saga import RulingTemplate
 from .references import Fact
 from .rules import debate, hermetic_law, sigils
 from .rules.apprentice_seasons import gifted
@@ -3604,7 +3605,7 @@ def _years(blanks: dict[str, str]) -> int | None:
 
 
 def _blanks(
-    case: Case, template: dict[str, str], before: dict[str, Any], term: int | None
+    case: Case, template: RulingTemplate, before: dict[str, Any], term: int | None
 ) -> dict[str, str]:
     """A template's blanks as they stand: as last filled for this template,
     else suggested from the case."""

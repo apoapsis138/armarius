@@ -293,14 +293,14 @@ def test_a_taming_text_can_be_decoded_now_it_records_its_arts():
     ]
 
 
-def test_old_saves_get_kinds_and_access_keyed_by_author():
+def test_old_saves_get_kinds_and_access_keyed_by_the_authors_id():
     saga = _saga()
     data = asdict(saga)
     for book in data["books"]:
         book.pop("text_kind")
     reader = next(c for c in data["characters"] if c["id"] == "mag1")
-    # An older save: the author's name, and just the level.
-    reader["lab_text_access"] = {"Flavia": 15, "Old Jacobus": 30}
+    # An older save: the author's name.
+    reader["lab_text_access"] = {"Flavia": {"level": 15}, "Old Jacobus": {"level": 30}}
     data["lab_projects"] = [
         {"character_id": "mag1", "spell_id": "decode:mag1:Flavia", "points": 6},
         {"character_id": "mag1", "spell_id": "sp1", "points": 3},

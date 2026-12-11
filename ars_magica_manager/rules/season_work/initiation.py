@@ -16,6 +16,7 @@ top. A catalog Script's printed components are noted with it.
 from __future__ import annotations
 
 import random
+from typing import Literal
 
 from ... import catalog, vis
 from ...models import (
@@ -26,6 +27,8 @@ from ...models import (
     TraditionDef,
     VirtueFlawInstance,
 )
+from ...models.character import ORDEAL_SIZES, OrdealSize
+from ...models.common import is_one_of
 from ...models.mystery_cults import LATER_LORE, is_saga_cult
 from .. import activity_groups as groups
 from .. import bjornaer, criamon, dice, enchantment, merinita, mysteries, verditius
@@ -155,18 +158,20 @@ def _ordeal_lost(plan: SeasonPlan) -> VirtueFlawInstance | None:
     return VirtueFlawInstance(plan.ordeal_lost_id, dict(plan.ordeal_lost_params))
 
 
-def ordeal_size(plan: SeasonPlan) -> str:
+def ordeal_size(plan: SeasonPlan) -> OrdealSize | Literal[""]:
     """The Ordeal's size, from what it costs: a Minor Flaw gained or Minor
     Virtue lost is Minor, a Major one Major, a Flaw raised Medium ("" with
-    no Ordeal)."""
+    no Ordeal, or an older plan naming no size)."""
     kind = ordeal_kind(plan)
     if kind == RAISE_FLAW:
         return "Medium"
     if not plan.ordeal_kind and plan.device_id:
-        return plan.research_kind or "Minor"
+        named = plan.research_kind or "Minor"
+        return named if is_one_of(named, ORDEAL_SIZES) else ""
     costs = _ordeal_gained(plan) or _ordeal_lost(plan)
     entry = catalog.load_virtue_flaw_catalog_by_id().get(costs.vf_id) if costs else None
-    return entry.tier if entry is not None and entry.tier in ORDEAL_REDUCTION else ""
+    tier = entry.tier if entry is not None and entry.tier in ORDEAL_REDUCTION else ""
+    return tier if is_one_of(tier, ORDEAL_SIZES) else ""
 
 
 #: Each House's Lore by all its names: the Ability catalog's ("Mystery Cult

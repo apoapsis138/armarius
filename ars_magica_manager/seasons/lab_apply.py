@@ -49,7 +49,8 @@ from ..models import (
     new_instance_id,
     next_season,
 )
-from ..models.character import ResearchKind
+from ..models.character import ORDEAL_SIZES, ResearchKind
+from ..models.common import is_one_of
 from ..rules import activities as rules
 from ..rules import ancient_integrations as ancient
 from ..rules import (
@@ -515,7 +516,7 @@ def _apply_initiation(
         for ordeal in character.ordeals:
             ordeal.initiations_since += 1
         character.ordeals = [o for o in character.ordeals if o.initiations_since < 3]
-    if work.ordeal:
+    if is_one_of(work.ordeal, ORDEAL_SIZES):
         character.ordeals.append(Ordeal(work.ordeal))
     verditius.apply_hubris(
         character, work.hubris_start, work.hubris_xp, work.hubris_rises

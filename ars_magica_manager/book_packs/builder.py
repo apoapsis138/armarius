@@ -78,7 +78,7 @@ from ..models.character import BondApplies, TraditionEffectKind, TraditionItemKi
 from ..models.checked import one_of
 from ..models.common import SEASONS, SECRETS_HEADING, Realm
 from ..models.tribunal import CaseKind
-from ..models.world import FULL, SKETCH, DetailLevel
+from ..models.world import FULL, LINK_KINDS, SKETCH, DetailLevel
 from ..places import RUINED
 from ..references import KINDS
 from ..rules import aging, mobile, warping
@@ -1538,8 +1538,9 @@ class Builder:
 
     @staticmethod
     def link(record: Any, kind: str, target: Any, note: str = "") -> Link:
-        """A link from `record` to `target` (a saga record), with a note."""
-        link = Link(kind=kind, target_id=target.id, note=note)
+        """A link from `record` to `target` (a saga record), with a note;
+        `kind` is one of LINK_KINDS."""
+        link = Link(one_of(kind, LINK_KINDS, "A link's kind"), target.id, note)
         record.links.append(link)
         return link
 

@@ -75,6 +75,8 @@ from .models import (
     season_or,
     season_order,
 )
+from .models.common import is_one_of
+from .models.world import LINK_KINDS, LinkKind
 from .neighbour_lists import KindList, KindTab, list_ops
 from .record_links import LEADS
 from .references import Fact
@@ -220,7 +222,7 @@ def lead_fact(saga: Saga, neighbour: Neighbour) -> Fact:
     )
 
 
-def involve(story: Neighbour, link_kind: str, record_id: str) -> None:
+def involve(story: Neighbour, link_kind: LinkKind, record_id: str) -> None:
     """The story Involves the record (`link_kind`, a models.LINK_KINDS
     word, and its id): a Link added unless one to that record is there
     already (a place's as "places" or "neighbours")."""
@@ -238,11 +240,14 @@ def involve_record(story: Neighbour, record: Any) -> None:
     involve(story, _link_kind(record), record.id)
 
 
-def _link_kind(record: Any) -> str:
+def _link_kind(record: Any) -> LinkKind:
     """The kind a Link to `record` has: a place is "places"."""
     if isinstance(record, Neighbour) and sites.is_place(record):
         return "places"
-    return references.KINDS[type(record)]
+    kind = references.KINDS[type(record)]
+    if not is_one_of(kind, LINK_KINDS):
+        raise ValueError(f"A story can't involve {kind}.")
+    return kind
 
 
 def link_typed_lead(saga: Saga, story: Neighbour) -> None:

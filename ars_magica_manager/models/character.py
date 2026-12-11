@@ -20,6 +20,7 @@ from .common import (
     Modifier,
     Season,
     Secret,
+    WoundSource,
     experimental_effects,
     is_whole,
     known_fields,
@@ -42,11 +43,14 @@ from .traits import (
     new_instance_id,
     reputation_from_dict,
 )
-from .world import FULL, Attitude, Favour, Link, read_standing
+from .world import FULL, Attitude, DetailLevel, Favour, Link, read_standing
 
 #: How much of their time a character spends in the aura where they live:
 #: rules.warping.AURA_TIMES' keys, in its order.
 AuraTime = Literal["always", "half", "frequent", "away"]
+#: The years Fluctuating Fortune makes a character Wealthy in.
+Parity = Literal["even", "odd"]
+PARITIES: tuple[Parity, ...] = get_args(Parity)
 
 
 @dataclass
@@ -105,7 +109,7 @@ class Background:
     church_rank: str = ""
     #: Fluctuating Fortune: whether the character is Wealthy in "even" or
     #: "odd" years (Poor in the others); the book doesn't say (DE p. 130).
-    fortune_wealthy_in: str = "even"
+    fortune_wealthy_in: Parity = "even"
     #: The Faith score of the one relic the character relies on (0: none);
     #: its bearer gains ten times it as Magic Resistance (DE p. 419).
     relic_faith: int = 0
@@ -262,7 +266,8 @@ def _clamp_decrepitude(aging: Aging) -> None:
 
 #: A wound's severities, least first; "incapacitating" is the
 #: incapacitated flag's.
-WOUND_SEVERITIES: tuple[str, ...] = ("light", "medium", "heavy", "incapacitating")
+WoundSeverity = Literal["light", "medium", "heavy", "incapacitating"]
+WOUND_SEVERITIES: tuple[WoundSeverity, ...] = get_args(WoundSeverity)
 #: A bruise's severities (Lords of Men p. 132).
 BRUISE_SEVERITIES: tuple[str, ...] = (
     "light",
@@ -280,8 +285,8 @@ class WoundState:
     Chirurgy of whoever gave it first aid (Art & Academe's medicine; 0:
     none)."""
 
-    severity: str = "light"
-    source: str = "injury"
+    severity: WoundSeverity = "light"
+    source: WoundSource = "injury"
     bonus: int = 0
     first_aid: int = 0
 
@@ -498,13 +503,16 @@ class HermeticBackground:
         return hermetic
 
 
+OrdealSize = Literal["Minor", "Medium", "Major"]
+ORDEAL_SIZES: tuple[OrdealSize, ...] = get_args(OrdealSize)
+
+
 @dataclass
 class Ordeal:
-    """An Ordeal suffered in a Mystery Initiation: its size ("Minor",
-    "Medium" or "Major") and the Initiations undergone since, which it makes
-    easier until the third."""
+    """An Ordeal suffered in a Mystery Initiation: its size and the
+    Initiations undergone since, which it makes easier until the third."""
 
-    size: str
+    size: OrdealSize
     initiations_since: int = 0
 
     @classmethod
@@ -792,6 +800,9 @@ COVER_KINDS: tuple[CoverKind, ...] = get_args(CoverKind)
 #: How a cover is kept up, as rules.house_magic.COVER_XP names it.
 CoverContact = Literal["lives there", "visits regularly", "away"]
 COVER_CONTACTS: tuple[CoverContact, ...] = get_args(CoverContact)
+#: The Social Status tier a cover's role needs, when it needs one.
+CoverStatus = Literal["Minor", "Major"]
+COVER_STATUSES: tuple[CoverStatus, ...] = get_args(CoverStatus)
 
 
 @dataclass
@@ -807,7 +818,7 @@ class DeepCover:
     kind: CoverKind = COVER
     role: str = ""
     community: str = ""
-    status: str = ""
+    status: CoverStatus | Literal[""] = ""
     contact: CoverContact = "visits regularly"
     reputation_xp: int = 0
     last_used: int | None = None
@@ -1275,7 +1286,7 @@ class Character:
     #: How much of the character is written down (world.DETAIL_LEVELS):
     #: a Line or Sketch character is part of the world but not of play.
     #: Older saves load as Full.
-    detail: str = FULL
+    detail: DetailLevel = FULL
     #: A paragraph about the character in the saga.
     summary: str = ""
     #: What only the storyguide should read: the record's Secrets
@@ -1359,18 +1370,11 @@ class Character:
             Spell.from_dict(sp) for sp in d.get("invented_spells", [])
         ]
         d["inventory"] = [
-            # Older saves held plain description strings.
-            Possession(id=f"{data['id']}-inv-{i}", kind="item", name=item)
-            if isinstance(item, str)
-            else Possession(**known_fields(Possession, item))
-            for i, item in enumerate(d.get("inventory", []))
+            Possession(**known_fields(Possession, item))
+            for item in d.get("inventory", [])
         ]
         d["spells_known"] = [
-            # Older saves held bare spell ids.
-            KnownSpell(spell_id=entry)
-            if isinstance(entry, str)
-            else KnownSpell.from_dict(entry)
-            for entry in d.get("spells_known", [])
+            KnownSpell.from_dict(entry) for entry in d.get("spells_known", [])
         ]
         d["diary"] = [DiaryEntry.from_dict(e) for e in d.get("diary", [])]
         d["breakthroughs"] = [
@@ -1427,12 +1431,7 @@ class Character:
             CreationXp(**known_fields(CreationXp, x)) for x in d.get("creation_xp", [])
         ]
         d["lab_text_access"] = {
-            # In older saves an author's entry was just the level.
-            author: (
-                LabTextAccess(level=entry)
-                if is_whole(entry)
-                else LabTextAccess(**known_fields(LabTextAccess, entry))
-            )
+            author: LabTextAccess(**known_fields(LabTextAccess, entry))
             for author, entry in (d.get("lab_text_access") or {}).items()
         }
         d["church"] = ChurchCareer.from_dict(d.get("church") or {})

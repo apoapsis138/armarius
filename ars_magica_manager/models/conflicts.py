@@ -9,7 +9,7 @@ the siege has run and a chronicle of its events (rules.siege).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Any, Final, Literal, get_args
 
 from ..shapes import limit
 from . import checked
@@ -30,7 +30,18 @@ BattleSize = Literal["Lesser", "Even", "Outnumbered", "Overwhelmed", "I Stand Al
 
 #: A combatant drawn from a character's sheet, from a Bestiary creature,
 #: or typed in.
-CHARACTER_FIGHTER, CREATURE_FIGHTER, TYPED_FIGHTER = "character", "creature", "typed"
+CHARACTER_FIGHTER: Final = "character"
+CREATURE_FIGHTER: Final = "creature"
+TYPED_FIGHTER: Final = "typed"
+FighterKind = Literal["character", "creature", "typed"]
+FIGHTER_KINDS: tuple[FighterKind, ...] = get_args(FighterKind)
+#: Where a trained group's bonus goes.
+GroupBonus = Literal["attack", "defence"]
+GROUP_BONUSES: tuple[GroupBonus, ...] = get_args(GroupBonus)
+#: A group's spirit under the Morale and Discipline option (rules.
+#: group_morale); "" is steady.
+GroupState = Literal["disordered", "disordered_untrained", "routed"]
+GROUP_STATES: tuple[GroupState, ...] = get_args(GroupState)
 #: The four walls every besieged castle is taken to have (Lords of Men p.
 #: 111).
 WALLS: tuple[str, ...] = ("North", "East", "South", "West")
@@ -45,7 +56,7 @@ class Combatant:
     and Fatigue, so ten boglins from one stat block are ten fighters."""
 
     name: str = ""
-    kind: str = TYPED_FIGHTER
+    kind: FighterKind = TYPED_FIGHTER
     #: The character's or creature's id.
     ref_id: str = ""
     weapon_id: str = ""
@@ -109,11 +120,8 @@ class FightGroup:
     members: list[str] = field(default_factory=list)
     trained: bool = False
     leader: str = ""
-    bonus_to: str = "attack"
-    #: Its spirit under the Morale and Discipline option (rules.
-    #: group_morale): "" steady, "disordered", "disordered_untrained",
-    #: "routed".
-    state: str = ""
+    bonus_to: GroupBonus = "attack"
+    state: GroupState | Literal[""] = ""
     id: str = field(default_factory=new_instance_id)
 
     @classmethod

@@ -38,40 +38,6 @@ def test_character_age_is_none_without_year_born():
     assert character_age(year_born=None, current_year=1220) is None
 
 
-def test_character_from_dict_migrates_legacy_inventory_strings():
-    # Older saves held Inventory as plain description strings.
-    character = Character.from_dict(
-        {
-            "id": "char_1",
-            "name": "Leandro",
-            "type": "magus",
-            "inventory": ["Fine wool cloak", "A dagger"],
-        }
-    )
-    assert [item.name for item in character.inventory] == [
-        "Fine wool cloak",
-        "A dagger",
-    ]
-    assert all(item.kind == "item" for item in character.inventory)
-
-
-def test_character_from_dict_migrates_legacy_spells_known_ids():
-    # Older saves held spells_known as bare spell ids.
-    character = Character.from_dict(
-        {
-            "id": "char_1",
-            "name": "Leandro",
-            "type": "magus",
-            "spells_known": ["spell_pilum_of_fire"],
-        }
-    )
-    assert len(character.spells_known) == 1
-    known = character.spells_known[0]
-    assert known.spell_id == "spell_pilum_of_fire"
-    assert known.mastery_score == 0
-    assert known.mastery_abilities == []
-
-
 def test_character_from_dict_migrates_legacy_confidence():
     # Older saves held a single "confidence" instead of the
     # Score/Points pair.

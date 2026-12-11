@@ -12,28 +12,43 @@ Pattern: Command (one Share) behind handout_access's Protection Proxy.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
 
 from . import chronicle, handout_access, viewing
+from .handout_access import NOT_A_GRANT
 from .models import Handout, Saga
+from .models.common import is_one_of
+from .models.saga import GRANTS, Grant
 
 
 class ShareRefused(Exception):
     """The Share isn't one its sharer may make (handout_access)."""
 
 
+def _granted(grants: Mapping[str, str]) -> dict[str, Grant] | None:
+    """`grants` as Reads or Edits by Player id; None if one is neither."""
+    found: dict[str, Grant] = {}
+    for player_id, grant in grants.items():
+        if not is_one_of(grant, GRANTS):
+            return None
+        found[player_id] = grant
+    return found
+
+
 def share(
-    saga: Saga, handout: Handout, grants: dict[str, str], *, viewer: viewing.Viewer
+    saga: Saga, handout: Handout, grants: Mapping[str, str], *, viewer: viewing.Viewer
 ) -> None:
     """Share `saga`'s `handout` as `viewer` (who sits at this copy), as
     `grants` gives (Player id: Reads or Edits); in the host's copy, the
     Chronicle is told during a Session. Raises ShareRefused when `viewer`
     doesn't own it or the grants aren't ones it may have, changing nothing."""
     why = why_not_share(saga, handout, grants, viewer=viewer)
-    if why is not None:
-        raise ShareRefused(why)
+    granted = _granted(grants)
+    if why is not None or granted is None:
+        raise ShareRefused(why or NOT_A_GRANT)
     before = replace(handout, grants=dict(handout.grants))
-    handout.grants = dict(grants)
+    handout.grants = granted
     claimed = handout_access.shared_since(handout.grants, before.grants)
     for shown in handout.shows:
         shown.granted = [p for p in shown.granted if p not in claimed]
@@ -43,12 +58,15 @@ def share(
 
 
 def why_not_share(
-    saga: Saga, handout: Handout, grants: dict[str, str], *, viewer: viewing.Viewer
+    saga: Saga, handout: Handout, grants: Mapping[str, str], *, viewer: viewing.Viewer
 ) -> str | None:
     """Why `viewer` may not Share `handout` as `grants` gives, or None
     (handout_access: only its owner, and each grant Reads or Edits for
     another Player of the saga)."""
-    after = replace(handout, grants=dict(grants))
+    granted = _granted(grants)
+    if granted is None:
+        return NOT_A_GRANT
+    after = replace(handout, grants=granted)
     why = handout_access.why_not_change(viewer, handout, after)
     return why or handout_access.why_not_handout(
         saga, after, owner=handout.owner, kept=handout

@@ -21,6 +21,7 @@ from ..models import (
     TraditionDef,
     VirtueFlawInstance,
 )
+from ..models.common import AbilityCategory, XpTable
 from . import animal_grogs, grog_aging, schools, xp
 from .creation_character import THE_GIFT
 from .rounding import round_up
@@ -325,13 +326,13 @@ VIRTUE_XP: dict[str, VirtueXp] = {
 }
 
 
-def ability_category(name: str) -> str:
+def ability_category(name: str) -> AbilityCategory:
     entry = ability_def(name)
     return entry.category if entry is not None else "General"
 
 
-def ability_xp_table(name: str) -> str:
-    """The xp table an Ability advances on (models.XP_TABLES): its catalog
+def ability_xp_table(name: str) -> XpTable:
+    """The xp table an Ability advances on: its catalog
     entry's, so an Accelerated Ability or a hedge Art on the Art table
     says "art"; the Ability table for one the catalog doesn't have."""
     entry = ability_def(name)

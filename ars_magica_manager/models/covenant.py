@@ -8,6 +8,7 @@ from typing import Any, Final, Literal, TypedDict, cast, get_args
 from ..arts import ART_BY_NAME, Art
 from . import checked
 from .common import (
+    ArmsData,
     AuraRealm,
     Season,
     Secret,
@@ -28,7 +29,7 @@ from .holdings import (
 from .land_shaping import LandProject
 from .stops import CovenantStop, RouteStop, route_from, stops_from
 from .traits import ScoredTrait, VirtueFlawInstance, give_load_ids
-from .world import FULL, Attitude, Favour, Link, read_standing
+from .world import FULL, Attitude, DetailLevel, Favour, Link, read_standing
 
 #: A Covenant Diary entry's categories, in the spec's order.
 DiaryCategory = Literal[
@@ -138,11 +139,19 @@ class HistoryEra(TypedDict):
     year: int
 
 
-def history_from(data: object, covenant: str) -> dict[str, Any]:
-    """A covenant's saved History settings, checked: `eras` (HistoryEra
-    dicts), `left_out` (the keys of entries left out) and `show_left_out`
-    (whether they are listed) and `hidden_sources` (the records whose
-    entries it hides)."""
+class CovenantHistory(TypedDict, total=False):
+    """A covenant's History tab settings: its eras, the keys of the entries
+    left out, whether those are listed, and the records whose entries it
+    hides."""
+
+    eras: list[HistoryEra]
+    left_out: list[str]
+    show_left_out: bool
+    hidden_sources: list[str]
+
+
+def history_from(data: object, covenant: str) -> CovenantHistory:
+    """A covenant's saved History settings, checked."""
     if data is None:
         return {}
     if not isinstance(data, dict):
@@ -163,7 +172,7 @@ def history_from(data: object, covenant: str) -> dict[str, Any]:
         raise ValueError(
             f"{covenant!r}'s history should list what is left out, not {left_out!r}."
         )
-    found: dict[str, Any] = {}
+    found: CovenantHistory = {}
     if eras:
         found["eras"] = eras
     if left_out:
@@ -563,7 +572,7 @@ class Covenant:
     pictorial_works: list[str] = field(default_factory=list)
     #: How much of the covenant is written down (world.DETAIL_LEVELS).
     #: Older saves load as Full.
-    detail: str = FULL
+    detail: DetailLevel = FULL
     #: A paragraph about the covenant in the saga.
     summary: str = ""
     #: A player covenant: one the troupe plays, which other records'
@@ -581,7 +590,7 @@ class Covenant:
     #: library, Boons and Hooks), each optionally "Label: what".
     what_matters: str = ""
     #: Its arms (arms.Arms.to_dict); empty for none.
-    arms: dict[str, str | int] = field(default_factory=dict)
+    arms: ArmsData = field(default_factory=ArmsData)
     #: Its own town charter, for the Chartered Town Boon: its lords and
     #: terms, kept as a town neighbour keeps them (town_charter.py); empty
     #: for none.
@@ -616,7 +625,7 @@ class Covenant:
     #: Its History tab's own settings (covenant_history.py): the eras it
     #: is told in, and the entries left out of it. Older saves load with
     #: none.
-    history: dict[str, Any] = field(default_factory=dict)
+    history: CovenantHistory = field(default_factory=CovenantHistory)
     #: Where it has been, by date: the latest stop not after the saga's
     #: date is where it is now (rules.mobile). `place_id` stays its own
     #: Place, a fixed home or a Place that travels with it. Older saves

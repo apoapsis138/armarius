@@ -174,18 +174,17 @@ def test_an_old_vis_stock_keeps_its_older_id():
 
 
 @pytest.mark.parametrize("owner", [LONG, ""], ids=["long-id", "no-id"])
-def test_a_laboratorys_virtues_and_old_features_get_plain_ids(owner: str):
+def test_a_laboratorys_virtues_get_plain_ids(owner: str):
     data = {
         "id": owner,
         "name": "L",
         "covenant_id": "c",
         "virtues_flaws": [{"vf_id": "a"}, {"vf_id": "a"}],
-        "features": ["Greater Feature: a window", "Lesser Feature: a door"],
     }
 
     def ids() -> list[str]:
         lab = Laboratory.from_dict(data)
-        return [vf.id for vf in lab.virtues_flaws] + [f.id for f in lab.features]
+        return [vf.id for vf in lab.virtues_flaws]
 
     _ids_are_plain_unique_and_the_same_next_time(ids)
 
