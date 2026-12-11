@@ -20,6 +20,7 @@ from .commands import Form, picked
 from .form_spec import DialogField, ListEditor
 from .markup import escape
 from .models import Case, Saga
+from .models.saga import RulingTemplate
 
 #: The blank whose number sets a term in years.
 YEARS = "years"
@@ -27,7 +28,7 @@ YEARS = "years"
 #: The app's own templates, until the saga changes them. Acquittal's
 #: costs and the Quaesitor's penalty follow HoH: True Lineages
 #: (Tribunal Procedures).
-DEFAULTS: tuple[dict[str, str], ...] = (
+DEFAULTS: tuple[RulingTemplate, ...] = (
     {
         "name": "Fined",
         "text": "{party} pays {amount} to {whom} by {when}.",
@@ -103,16 +104,16 @@ DEFAULTS: tuple[dict[str, str], ...] = (
 )
 
 
-def templates(saga: Saga) -> list[dict[str, str]]:
+def templates(saga: Saga) -> list[RulingTemplate]:
     """The saga's templates: its own, or the app's until it has changed
     them."""
     if saga.ruling_templates is None:
-        return [dict(t) for t in DEFAULTS]
+        return [t.copy() for t in DEFAULTS]
     return saga.ruling_templates
 
 
-def named(saga: Saga, name: str) -> dict[str, str] | None:
-    return next((t for t in templates(saga) if t.get("name") == name), None)
+def named(saga: Saga, name: str) -> RulingTemplate | None:
+    return next((t for t in templates(saga) if t["name"] == name), None)
 
 
 def blanks(text: str) -> list[str]:
@@ -175,23 +176,23 @@ def suggested(case: Case, blank: str, term: int | None) -> str:
 # -- editing them (Edit Saga) --
 
 
-def row(template: dict[str, str]) -> str:
+def row(template: RulingTemplate) -> str:
     """A template as its list shows it."""
-    return f"{template.get('name') or '(unnamed)'}: {template.get('text', '')}"
+    return f"{template['name'] or '(unnamed)'}: {template['text']}"
 
 
-def entry_form(template: dict[str, str] | None) -> Form:
+def entry_form(template: RulingTemplate | None) -> Form:
     """Add or change one template: its name and its words with blanks."""
-    kept = template or {"name": "", "text": ""}
+    kept = template or RulingTemplate(name="", text="")
 
     def fields() -> list[DialogField]:
         return [
-            DialogField("name", "Name", "text", kept.get("name", ""), required=True),
+            DialogField("name", "Name", "text", kept["name"], required=True),
             DialogField(
                 "text",
                 "Says",
                 "area",
-                kept.get("text", ""),
+                kept["text"],
                 required=True,
                 hint="A blank is a word in braces, asked for when used: {party}, "
                 "{amount}, {vis source}. A {years} blank sets when the matter "

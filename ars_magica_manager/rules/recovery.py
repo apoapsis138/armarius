@@ -34,9 +34,12 @@ from __future__ import annotations
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import Final, Literal
 
 from .. import catalog
 from ..models import Character, Saga, Wounds, WoundState, without_one
+from ..models.character import WOUND_SEVERITIES, WoundSeverity
+from ..models.common import WOUND_SOURCES, is_one_of
 from . import (
     aura_kinds,
     chirurgy,
@@ -62,10 +65,12 @@ HEALTH_SOURCE = "Ars Magica Definitive Edition, Laboratory Health, p. 289"
 CORD_SOURCE = "Ars Magica Definitive Edition, Bronze Cord, p. 267"
 INFERNAL_SOURCE = "Realms of Power: The Infernal, Effects of an Infernal Aura, p. 12"
 
-INJURY = "injury"
+INJURY: Final = "injury"
 #: The severities wounds take, least first (the incapacitated flag is the
 #: last).
-SEVERITIES = ("light", "medium", "heavy", "incapacitating")
+SEVERITIES = WOUND_SEVERITIES
+#: What a Recovery roll that heals a Light wound leaves.
+HEALED: Final = "healed"
 #: severity -> (interval, Stable Ease Factor, Improvement Ease Factor).
 TABLE: dict[str, tuple[str, int, int]] = {
     "light": ("week", 4, 10),
@@ -123,6 +128,8 @@ def add_wound(wounds: Wounds, severity: str, source: str = INJURY) -> None:
     if severity == "dead":
         wounds.dead = True
         return
+    if not is_one_of(severity, SEVERITIES) or not is_one_of(source, WOUND_SOURCES):
+        raise ValueError(f"There is no {severity!r} wound from {source!r}.")
     found = states(wounds)
     if severity == "incapacitating" and wounds.incapacitated:
         return  # one Incapacitating wound is the state, not a count
@@ -341,13 +348,13 @@ class Roll:
     """One Recovery roll: the wound before and after, the total, and what
     happened in words."""
 
-    before: str
-    after: str
+    before: WoundSeverity
+    after: WoundSeverity | Literal["healed", "dead"]
     total: int
     text: str
 
 
-def _worse(severity: str) -> str:
+def _worse(severity: WoundSeverity) -> WoundSeverity:
     index = SEVERITIES.index(severity)
     return SEVERITIES[min(index + 1, len(SEVERITIES) - 1)]
 
@@ -362,9 +369,10 @@ def roll_wound(
     days: float | None = None,
 ) -> Roll:
     """One Recovery roll for a Light, Medium or Heavy wound, applied to
-    `state` (its severity and bonus). `can_improve` False is the roll for
-    doing more than the wounds allow: it can only stay or worsen. `days`
-    as for `total`."""
+    `state` (its severity and bonus; a Light wound that heals is left as it
+    was, its Roll HEALED, for the caller to take off). `can_improve` False
+    is the roll for doing more than the wounds allow: it can only stay or
+    worsen. `days` as for `total`."""
     base = int(total(saga, character, state, days=days).total)
     die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
     value = 0 if die.botched else die.value
@@ -374,10 +382,11 @@ def roll_wound(
     stalled = state.source != INJURY and _infernal_aura(saga, character) > 0
     if result >= improve and can_improve and not stalled:
         state.bonus = 0
-        state.severity = (
-            "healed" if before == "light" else SEVERITIES[SEVERITIES.index(before) - 1]
-        )
-        text = "improves" if state.severity != "healed" else "heals"
+        if before == "light":
+            line = f"{before.title()} wound heals ({result})"
+            return Roll(before, HEALED, result, line)
+        state.severity = SEVERITIES[SEVERITIES.index(before) - 1]
+        text = "improves"
     elif result >= stable:
         if can_improve:
             state.bonus += STABLE_BONUS
@@ -469,7 +478,8 @@ def season(saga: Saga | None, character: Character, rng: random.Random) -> Seaso
                     saga, character, state, rng, days=week * disease.DAYS_A_WEEK
                 )
                 played.rolls.append(f"Week {week}: {rolled.text}")
-        found = [s for s in found if s.severity != "healed"]
+                if rolled.after == HEALED:
+                    found = [s for s in found if s is not state]
     set_states(wounds, found)
     return played
 
@@ -491,6 +501,7 @@ def roll_now(
     found = states(wounds)
     chosen = found[-1:] if worst_only else list(found)
     lines: list[str] = []
+    healed: list[WoundState] = []
     for state in chosen:
         bonus, crisis = state.bonus, wounds.crisis
         dice.rolling(
@@ -515,7 +526,9 @@ def roll_now(
                     can_improve=not worst_only,
                 )
             )
-    kept = [s for s in found if s.severity != "healed"]
+        if rolled.after == HEALED:
+            healed.append(state)
+    kept = [s for s in found if not any(s is h for h in healed)]
     if wounds.dead:
         kept = [s for s in kept if s.severity != "incapacitating"]
     set_states(wounds, kept)

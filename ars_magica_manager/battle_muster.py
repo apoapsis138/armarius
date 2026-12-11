@@ -554,10 +554,7 @@ def _breach(saga: Saga, entry: Battle, victors: int) -> list[str]:
     siege = next((s for s in saga.sieges if s.id == entry.siege_id), None)
     if siege is None or victors != 0:
         return []
-    if (
-        siege.defenses != siege_rules.QUALITIES[0]
-        and siege_rules.walls(siege)[entry.siege_wall]
-    ):
+    if siege.defenses != "Shoddy" and siege_rules.walls(siege)[entry.siege_wall]:
         return ["The wall stands: the castle holds, its garrison the poorer."]
     siege.ended = "Breached"
     return [

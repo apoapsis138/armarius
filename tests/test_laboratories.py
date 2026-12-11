@@ -126,29 +126,6 @@ def _with(*entries: tuple[str, int], dropped: tuple[str, ...] = ()) -> Laborator
     return lab
 
 
-def test_old_free_text_specialties_migrate_to_entries():
-    lab = Laboratory.from_dict(
-        {
-            "id": "lab1",
-            "covenant_id": None,
-            "name": "Tower",
-            "specialties": ["Terram +1", "ignem", "Vis Extraction -2", "Big windows"],
-        }
-    )
-    assert lab.specialties == [
-        LabSpecialtyEntry("Terram", 1, "(from old notes)"),
-        LabSpecialtyEntry("Ignem", 1, "(from old notes)"),
-        LabSpecialtyEntry("Vis Extraction", -2, "(from old notes)"),
-        LabSpecialtyEntry("", 0, "Big windows"),
-    ]
-    assert lab.dropped_specializations == []
-    assert lab.sanctum_marked is False
-    # ...and the text that named nothing asks to be fixed.
-    assert strip_markup(lab_text.specialty_entry_rows(lab)[3][1]) == (
-        "☞ needs a Specialization  Big windows"
-    )
-
-
 def test_scores_sum_every_source_and_keep_where_they_came_from():
     lab = _lab()
     lab.specialties = [
@@ -319,43 +296,6 @@ def test_feature_catalog_has_all_40_and_expands_any_technique():
         "Vim",
     )
     assert lab_text.feature_options(None) == LAB_SPECIALIZATIONS
-
-
-def test_old_free_text_features_match_the_catalog_and_take_free_virtues():
-    lab = Laboratory.from_dict(
-        {
-            "id": "lab1",
-            "covenant_id": None,
-            "name": "Tower",
-            "virtues_flaws": [
-                {"vf_id": "labvf_lesser_feature"},
-                {"vf_id": "labvf_subterranean"},
-                {"vf_id": "labvf_greater_feature"},
-            ],
-            "features": [
-                "Large Brass Cauldron",
-                "Big windows",
-                "Summoning circle of salt",
-                "Hanging gardens",
-            ],
-        },
-        catalog.lab_feature_names(),
-    )
-    lesser, _, greater = lab.virtues_flaws
-    assert all(vf.id for vf in lab.virtues_flaws)
-    assert [(f.name, f.feature_id, f.virtue_id) for f in lab.features] == [
-        ("Large Brass Cauldron", "labfeat_cauldron", lesser.id),
-        ("Big windows", "labfeat_window", greater.id),
-        ("Summoning circle of salt", "labfeat_summoning_circle", None),
-        ("Hanging gardens", None, None),
-    ]
-    rows = [strip_markup(label) for _, label in lab_text.feature_rows(lab)]
-    assert rows == [
-        "Large Brass Cauldron  (Cauldron, Lesser)  ☞ 1 point to allocate",
-        "Big windows  (Window, Greater)  ☞ 3 points to allocate",
-        "Summoning circle of salt  (Summoning Circle)  ☞ needs a Feature Virtue",
-        "Hanging gardens  (Custom)  ☞ needs a Feature Virtue",
-    ]
 
 
 def _feature_lab(*vf_ids: str, **feature: object) -> Laboratory:

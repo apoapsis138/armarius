@@ -13830,9 +13830,9 @@
         "storyguide_id": "",
         "links": [
           {
-            "kind": "buried at",
+            "kind": "places",
             "target_id": "the_tomb_of_imhotep",
-            "note": "",
+            "note": "Buried here",
             "id": "cf97b2a3006e"
           }
         ],
@@ -14040,9 +14040,9 @@
         "storyguide_id": "",
         "links": [
           {
-            "kind": "buried at",
+            "kind": "places",
             "target_id": "the_tomb_of_marcus_antonius",
-            "note": "",
+            "note": "Buried here",
             "id": "339765f9dd92"
           }
         ],
@@ -14478,9 +14478,9 @@
         "storyguide_id": "",
         "links": [
           {
-            "kind": "buried at",
+            "kind": "places",
             "target_id": "the_tomb_of_queen_cleopatra",
-            "note": "",
+            "note": "Buried here",
             "id": "aa5df4d6b4fc"
           }
         ],
@@ -14697,9 +14697,9 @@
         "storyguide_id": "",
         "links": [
           {
-            "kind": "knows of",
+            "kind": "places",
             "target_id": "the_tomb_of_queen_cleopatra",
-            "note": "",
+            "note": "Knows where it lies",
             "id": "30ac030f1b6d"
           }
         ],

@@ -46,6 +46,7 @@ from ..models import (
     Saga,
     VirtueFlawInstance,
 )
+from ..models.common import AbilityCategory
 from ..rules import creation_access as access
 from ..rules import familiar_seasons, fatigue, scores
 from . import experimental_effects
@@ -423,7 +424,7 @@ def ability_ops(saga: Saga, familiar: Familiar | Creature) -> SectionOps:
     """Add, Edit and Delete for a familiar's or a creature's Abilities."""
     abilities = familiar.abilities
 
-    def details(name: str, category: str) -> Form:
+    def details(name: str, category: AbilityCategory) -> Form:
         return ability_form(
             name,
             None,

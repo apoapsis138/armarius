@@ -324,8 +324,6 @@ from .laboratory import Laboratory as Laboratory
 from .laboratory import LabSpecialtyEntry as LabSpecialtyEntry
 from .laboratory import LabSpecialtyGrant as LabSpecialtyGrant
 from .laboratory import NamedDescription as NamedDescription
-from .laboratory import _feature_from_old_text as _feature_from_old_text
-from .laboratory import _parse_old_specialty as _parse_old_specialty
 from .laboratory import link_unlinked_features as link_unlinked_features
 
 # Shaping the land (Transforming Mythic Europe).

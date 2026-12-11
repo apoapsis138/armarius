@@ -15,7 +15,7 @@ from .. import sourcebooks, table_rolls
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
 from ..markup import BULLET, escape, plural
-from ..models import FATIGUE_LEVELS, Character, DiaryEntry, Saga, ScoredTrait
+from ..models import Character, DiaryEntry, Saga, ScoredTrait
 from ..rules import dice, faerie_sympathy, harm, penetration, realms
 from ..rules import faerie_dealings as fd
 from ..rules.realms import home_aura
@@ -61,7 +61,7 @@ def _diary(saga: Saga, character: Character, title: str, lines: list[str]) -> No
 
 
 def _exhausted(character: Character) -> bool:
-    return character.fatigue_level == FATIGUE_LEVELS[-1]
+    return character.fatigue_level == "unconscious"
 
 
 def _traits(character: Character) -> list[ScoredTrait]:

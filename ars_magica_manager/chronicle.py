@@ -77,9 +77,9 @@ from .rules.spell_effects import ConditionBody, WoundBody
 
 # -- Audience --
 
-TABLE = "table"
-STORYGUIDE = "storyguide"
-CHOSEN = "chosen"
+TABLE: Final = "table"
+STORYGUIDE: Final = "storyguide"
+CHOSEN: Final = "chosen"
 
 
 @dataclass(frozen=True)

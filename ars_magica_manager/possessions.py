@@ -59,7 +59,7 @@ KIND_SINGULAR: dict[str, str] = {
 }
 
 #: Kinds whose entries carry a Quantity.
-QUANTITY_KINDS: tuple[str, ...] = ("weapon", "armor", "item")
+QUANTITY_KINDS: tuple[PossessionKind, ...] = ("weapon", "armor", "item")
 
 #: The book's weapon tables a weapon form offers: a familiar's Natural
 #: Weapons its own table; characters' and covenants' weapons the rest

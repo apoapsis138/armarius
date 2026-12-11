@@ -30,6 +30,7 @@ from ..form_spec import DialogField, attr
 from ..handout_layout import Reading
 from ..markup import escape
 from ..models import Ability, AbilityDef, Character, Familiar, VirtueFlawInstance
+from ..models.common import AbilityCategory
 from ..rules import creation_access as access
 from ..rules import scores
 from .virtue import param_fields, params_from
@@ -55,7 +56,9 @@ def ability_problem(values: dict[str, Any]) -> str | None:
     return None
 
 
-def ability_from(name: str, category: str, values: dict[str, Any]) -> Ability:
+def ability_from(
+    name: str, category: AbilityCategory, values: dict[str, Any]
+) -> Ability:
     return Ability(
         name=name,
         category=category,

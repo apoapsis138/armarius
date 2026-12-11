@@ -111,7 +111,7 @@ def next_date(saga: Saga, trigger: Trigger) -> tuple[int, str] | None:
     """The next season (this one included) a dated trigger comes, as
     (year, season); None for a sentence, or a one-off already past."""
     when = trigger.get("when") or ONCE
-    season = trigger.get("season") or SEASONS[0]
+    season = trigger.get("season") or "Spring"
     now_year, now = saga.current_year, _season_index(saga.current_season)
     passed = _season_index(season) < now
     if when == ONCE:
@@ -134,7 +134,7 @@ def next_date(saga: Saga, trigger: Trigger) -> tuple[int, str] | None:
 def comes_in(trigger: Trigger, year: int) -> Season | None:
     """The season a dated trigger comes in `year`, or None."""
     when = trigger.get("when") or ONCE
-    season = trigger.get("season") or SEASONS[0]
+    season = trigger.get("season") or "Spring"
     start = trigger.get("year")
     if when == ONCE:
         return season if start == year else None

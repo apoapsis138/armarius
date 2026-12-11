@@ -55,6 +55,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import APOLOGIA, DIATRIBE, POLEMIC, Character, ScoredTrait
+from ..models.common import AbilityCategory
 from . import xp
 from .confidence import add_deeds
 from .scores import effective_ability
@@ -109,7 +110,7 @@ SUGGESTED_ABILITIES: tuple[str, ...] = (
 
 #: The catalog's categories of knowledge Abilities, and the General
 #: Abilities that are knowledge too: its Lores.
-KNOWLEDGE_CATEGORIES: tuple[str, ...] = ("Academic", "Arcane")
+KNOWLEDGE_CATEGORIES: tuple[AbilityCategory, ...] = ("Academic", "Arcane")
 
 
 def is_knowledge(category: str, name: str) -> bool:

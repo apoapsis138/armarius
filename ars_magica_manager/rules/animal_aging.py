@@ -123,7 +123,7 @@ def rolls_in_season(character: Character, age: int, season: Season) -> int:
     if found is None or season not in SEASONS:
         return 0
     rolls = found.rolls_a_year
-    winter = season == SEASONS[-1]
+    winter = season == "Winter"
     if rolls < 1:
         every = int(1 / rolls)
         return int(winter and (age - found.aging_from) % every == 0)
@@ -158,7 +158,7 @@ def schedule_text(character: Character) -> str:
         how = f"a roll every {every} years in Winter"
     else:
         count = int(rolls)
-        winter = rolls_in_season(character, found.aging_from, SEASONS[-1])
+        winter = rolls_in_season(character, found.aging_from, "Winter")
         how = f"{count} roll{'s' if count != 1 else ''} a year"
         if count > 1:
             how += f" ({winter} in Winter)"

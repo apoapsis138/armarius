@@ -754,6 +754,11 @@ def test_losing_a_major_virtue_is_a_major_ordeal():
     assert sw.ordeal_size(plan) == "Major"
 
 
+def test_an_older_plan_naming_no_ordeal_size_has_no_ordeal():
+    plan = _ordeal_plan(ordeal_kind="", device_id="vf_deaf", research_kind="Hermetic")
+    assert sw.ordeal_size(plan) == ""
+
+
 def test_a_medium_ordeal_raises_a_minor_flaw_to_the_major_one():
     saga = _saga()
     _gifted(saga)

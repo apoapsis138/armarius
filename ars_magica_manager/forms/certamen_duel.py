@@ -83,14 +83,14 @@ def fields(saga: Saga, magus: Character) -> list[DialogField]:
             "technique",
             "Technique",
             "select",
-            TECHNIQUES[0],
+            "Creo",
             options=pairs(TECHNIQUES),
         ),
         DialogField(
             "form",
             "Form",
             "select",
-            FORMS[0],
+            "Animal",
             options=pairs(FORMS),
             hint="The challenger chooses the Technique, the challenged the Form; each "
             "may veto the other's first choice once (DE p. 231).",
@@ -128,8 +128,8 @@ def _plan(magus: Character, values: dict[str, Any], prefix: str) -> cd.Plan:
 def live(saga: Saga, magus: Character) -> Any:
     def inspect(values: dict[str, Any]) -> str:
         rival = saga.character(values.get("rival"))
-        technique = str(values.get("technique") or TECHNIQUES[0])
-        form = str(values.get("form") or FORMS[0])
+        technique = str(values.get("technique") or "Creo")
+        form = str(values.get("form") or "Animal")
         lines = []
         for who in (magus, rival):
             if who is None:
@@ -166,8 +166,8 @@ def duel(
     saga: Saga, magus: Character, values: dict[str, Any], rng: random.Random
 ) -> list[str]:
     rival = entering.found(saga.character(values.get("rival")))
-    technique = str(values.get("technique") or TECHNIQUES[0])
-    form = str(values.get("form") or FORMS[0])
+    technique = str(values.get("technique") or "Creo")
+    form = str(values.get("form") or "Animal")
     played = cd.play(
         saga,
         _plan(magus, values, ""),

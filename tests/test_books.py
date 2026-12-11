@@ -241,7 +241,7 @@ def test_row_label_columns_line_up_with_header():
     assert "    -       -  Unassigned" in blank
 
 
-def test_old_book_and_library_records_are_upgraded():
+def test_old_library_records_and_pack_book_types_are_upgraded():
     saga = Saga.from_dict(
         {
             "id": "s",
@@ -253,24 +253,27 @@ def test_old_book_and_library_records_are_upgraded():
             "books": [
                 {
                     "id": "b1",
+                    "name": "Creo",
                     "type": "Summa",
-                    "subject": "Creo",
+                    "art": "Creo",
                     "quality": 6,
                     "level": 8,
                 },
                 {
                     "id": "b2",
+                    "name": "Pilum of Fire",
                     "type": "Lab Text",
-                    "subject": "Ignem",
+                    "spell_name": "Pilum of Fire",
                     "quality": 9,
                     "spell_id": "sp1",
                 },
                 {
                     "id": "b3",
-                    "type": "Tractatus",
-                    "subject": "Magic Theory",
+                    "name": "Magic Theory",
+                    "type": "Ability Tractatus",
+                    "ability": "Magic Theory",
                     "quality": 7,
-                    "notes": "Old",
+                    "description": "Old",
                 },
             ],
             "spells": [

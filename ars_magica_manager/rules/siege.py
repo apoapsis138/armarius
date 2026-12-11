@@ -111,7 +111,7 @@ class Castle:
 
     def defense_bonus(self, *, against_mines: bool = False) -> int:
         quality = self.defenses
-        if against_mines and self.moat and quality != QUALITIES[-1]:
+        if against_mines and self.moat and quality != "Excellent":
             quality = QUALITIES[QUALITIES.index(quality) + 1]
         bonus = DEFENSES[quality][1]
         return bonus + (ENCHANTED_DEFENSES if self.enchanted else 0)
@@ -626,7 +626,7 @@ def escalade(siege: Siege, wall: int, besiegers_won: bool) -> Played:
     if not besiegers_won:
         return Played(f"The escalade at the {name} wall is thrown back.")
     siege.garrison = step_down(siege.garrison)
-    if siege.defenses == QUALITIES[0]:
+    if siege.defenses == "Shoddy":
         siege.ended = "Breached"
         return Played(
             f"The besiegers carry the {name} wall and breach the castle: fight the "

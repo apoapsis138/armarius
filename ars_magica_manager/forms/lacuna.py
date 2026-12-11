@@ -124,7 +124,7 @@ def lacuna_fields(saga: Saga, magus: Character) -> list[DialogField]:
             "technique",
             "Technique",
             "select",
-            TECHNIQUES[0],
+            "Creo",
             options=pairs(TECHNIQUES),
             show_if=spontaneous,
         ),
@@ -132,7 +132,7 @@ def lacuna_fields(saga: Saga, magus: Character) -> list[DialogField]:
             "form",
             "Form",
             "select",
-            FORMS[0],
+            "Animal",
             options=pairs(FORMS),
             show_if=spontaneous,
         ),
@@ -272,8 +272,8 @@ def _score(
     if chosen is None:
         return casting.casting_score(
             magus,
-            str(values.get("technique") or TECHNIQUES[0]),
-            str(values.get("form") or FORMS[0]),
+            str(values.get("technique") or "Creo"),
+            str(values.get("form") or "Animal"),
             aura=aura,
             aura_realm=realm,
             spontaneous=True,

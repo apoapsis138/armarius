@@ -13,15 +13,19 @@ and writer goes through."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import replace
-from typing import Any, cast
+from typing import Any, Final, cast
 
 from . import handouts, references, shapes, viewing
 from .models import STATIONERY, Handout, Saga
+from .models.saga import GRANTS
 
+#: Why a grant that is neither Reads nor Edits is refused.
+NOT_A_GRANT = "A Handout gives a Player Reads or Edits."
 #: What a Handout's owner gives a Player: to read it, or to read and change it.
-READS, EDITS = "reads", "edits"
-GRANTS: tuple[str, ...] = (READS, EDITS)
+READS: Final = "reads"
+EDITS: Final = "edits"
 #: The most Handouts one Player may own.
 MOST_OWNED = 100
 
@@ -108,7 +112,7 @@ def why_not_change(
     return None
 
 
-def shared_since(grants: dict[str, str], was: dict[str, str]) -> set[str]:
+def shared_since(grants: Mapping[str, str], was: Mapping[str, str]) -> set[str]:
     """The Players whose grant a Share changed from `was` to `grants`: given
     Reads or Edits anew, or the other one. Their grant is then the Share's,
     not a Show's (shows.take_back leaves it)."""
@@ -172,6 +176,11 @@ def why_not_sent(
     after = handout_from(sent) if sent is not None else None
     if sent is not None and after is None:
         return UNREADABLE
+    # A stray grant is refused here; the Handout as built has dropped it.
+    if after is not None:
+        sent_grants = cast(dict[str, Any], sent).get("grants")
+        if isinstance(sent_grants, dict) and len(sent_grants) != len(after.grants):
+            return NOT_A_GRANT
     why = why_not_change(viewer, before, after)
     if why is None and after is not None:
         owner = before.owner if before is not None else after.owner
@@ -212,7 +221,7 @@ def why_not_handout(
         if player_id == owner:
             return "A Handout's owner isn't given Reads or Edits: it is theirs."
         if grant not in GRANTS:
-            return "A Handout gives a Player Reads or Edits."
+            return NOT_A_GRANT
     if handout.stationery not in STATIONERY:
         return "That isn't a Stationery the app has."
     if len(handout.links) > handouts.MOST_LINKS:

@@ -382,7 +382,7 @@ def take_cost(character: Character, levels: int, said: list[str] | None = None) 
 def rest(character: Character) -> None:
     """Rested until the long-term Fatigue is gone (a night a level, DE p.
     404): Fresh again."""
-    fatigue.set_fatigue(character, FATIGUE_LEVELS[0])
+    fatigue.set_fatigue(character, "fresh")
 
 
 def take_season_cost(character: Character, levels: Sequence[int]) -> None:

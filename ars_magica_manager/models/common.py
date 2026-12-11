@@ -30,7 +30,7 @@ COUNT_LIMIT: Final = 1_000_000
 #: chosen (see COMPANION_TYPES).
 CharacterType = Literal["magus", "companion", "mythic companion", "grog"]
 #: The character types that count as a companion (Covenant Inhabitants).
-COMPANION_TYPES: tuple[str, ...] = ("companion", "mythic companion")
+COMPANION_TYPES: tuple[CharacterType, ...] = ("companion", "mythic companion")
 
 
 def as_character_type(value: str) -> CharacterType:
@@ -90,22 +90,27 @@ class ReasonChange(TypedDict):
 Change = SetChange | AppendChange | ReasonChange
 
 
-#: Display order for the Fatigue Levels track on the character sheet, from
-#: least to most fatigued -- Fresh -> Winded -> Weary -> Tired -> Dazed ->
-#: Unconscious. Not enforced anywhere (see FatigueLevel), just the order a
-#: picker or display should list them in.
-FATIGUE_LEVELS: tuple[FatigueLevel, ...] = (
-    "fresh",
-    "winded",
-    "weary",
-    "tired",
-    "dazed",
-    "unconscious",
-)
+class ArmsData(TypedDict, total=False):
+    """A covenant's or neighbour's arms as saved (arms.Arms.to_dict); empty
+    for none."""
+
+    field: str
+    division: str
+    second: str
+    charge: str
+    charge_tincture: str
+    motto: str
+    count: int
+
+
+#: The Fatigue Levels in the character sheet's order, from least to most
+#: fatigued.
+FATIGUE_LEVELS: tuple[FatigueLevel, ...] = get_args(FatigueLevel)
 
 #: Where a wound came from: an injury heals with Chirurgy, the rest with
 #: Medicine (DE p. 405).
-WOUND_SOURCES: tuple[str, ...] = ("injury", "disease", "poison", "deprivation")
+WoundSource = Literal["injury", "disease", "poison", "deprivation"]
+WOUND_SOURCES: tuple[WoundSource, ...] = get_args(WoundSource)
 
 
 def wound_sources_fit(sources: object) -> bool:
@@ -373,19 +378,15 @@ LAB_CHARACTERISTICS: tuple[str, ...] = (
 #: number its effect is read from ("intelligence"), and a grog standing in
 #: for it ("servant": the grog's id; the grog's Intelligence is used).
 LAB_VF_PARAMETERS: tuple[str, ...] = ("servant", "intelligence", "illusory", "cost")
-ABILITY_CATEGORIES: tuple[str, ...] = (
-    "General",
-    "Academic",
-    "Martial",
-    "Arcane",
-    "Supernatural",
-    # A hedge tradition's Arts (Hedge Magic): learned like Supernatural
-    # Abilities, advanced on the Ability xp table.
-    "Hedge Art",
-)
+#: "Hedge Art": a hedge tradition's Arts (Hedge Magic), learned like
+#: Supernatural Abilities, advanced on the Ability xp table.
+AbilityCategory = Literal[
+    "General", "Academic", "Martial", "Arcane", "Supernatural", "Hedge Art"
+]
+ABILITY_CATEGORIES: tuple[AbilityCategory, ...] = get_args(AbilityCategory)
 #: The Ability categories that are supernatural powers: a Virtue grants
 #: them, and they mark their holder as more than mundane.
-SUPERNATURAL_CATEGORIES: tuple[str, ...] = ("Supernatural", "Hedge Art")
+SUPERNATURAL_CATEGORIES: tuple[AbilityCategory, ...] = ("Supernatural", "Hedge Art")
 #: The xp tables an Ability can advance on: the Ability table (5 xp a
 #: step), or the Art table (1 xp a step) that Accelerated Abilities and
 #: most hedge Arts use (Hedge Magic RE, Ch. 1).

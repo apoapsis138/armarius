@@ -76,7 +76,7 @@ def saga_fields(saga: Saga | None) -> list[DialogField]:
         fields += [
             DialogField("year", "Start Year", "int", 1220),
             DialogField(
-                "season", "Start Season", "select", SEASONS[0], options=pairs(SEASONS)
+                "season", "Start Season", "select", "Spring", options=pairs(SEASONS)
             ),
         ]
     fields.append(

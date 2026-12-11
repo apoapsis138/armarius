@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +20,7 @@ from .artwork import CHARGE_DRAWINGS
 from .commands import Form
 from .form_spec import DialogField
 from .markup import escape
+from .models.common import ArmsData
 
 #: The tinctures, metals first, then the colours, then the fur. Each
 #: desktop theme gives the colour each is painted in.
@@ -96,7 +97,7 @@ class Arms:
     count: int = 1
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any] | None) -> Arms | None:
+    def from_dict(cls, data: Mapping[str, Any] | None) -> Arms | None:
         """The arms kept on a record; None for a record with none."""
         if not data or data.get("field") not in TINCTURES:
             return None
@@ -105,8 +106,16 @@ class Arms:
             known["count"] = 1
         return cls(**known)
 
-    def to_dict(self) -> dict[str, str | int]:
-        return asdict(self)
+    def to_dict(self) -> ArmsData:
+        return ArmsData(
+            field=self.field,
+            division=self.division,
+            second=self.second,
+            charge=self.charge,
+            charge_tincture=self.charge_tincture,
+            motto=self.motto,
+            count=self.count,
+        )
 
     @property
     def divided(self) -> bool:

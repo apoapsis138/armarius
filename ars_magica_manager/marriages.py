@@ -26,6 +26,7 @@ from .grids import Grid
 from .markup import escape
 from .models import SEASONS, Character, Neighbour, Saga, character_age, season_or
 from .models.checked import one_of
+from .models.common import is_one_of
 from .models.marriage import (
     BETROTHED,
     CHARACTER_REF,
@@ -44,6 +45,7 @@ from .models.marriage import (
     TWO_HIGHER,
     WIFE_DIED,
     Marriage,
+    MarriageEnding,
 )
 from .neighbour_lists import KindBlock, KindList, KindTab, LedgerEntry
 from .references import Fact, ruler_name
@@ -630,9 +632,15 @@ def _end_fields(saga: Saga) -> list[DialogField]:
     ]
 
 
+def _ending(values: dict[str, Any]) -> MarriageEnding:
+    """The ending the form holds: the husband's death unless another."""
+    how = values.get("how")
+    return how if is_one_of(how, MARRIAGE_ENDINGS) else HUSBAND_DIED
+
+
 def end_live(saga: Saga, marriage: Marriage, values: dict[str, Any]) -> str:
     """What follows the ending chosen (markup)."""
-    how = str(values.get("how") or HUSBAND_DIED)
+    how = _ending(values)
     bride = _short(spouse(saga, marriage, "bride"))
     groom = _short(spouse(saga, marriage, "groom"))
     text = rules.ending_text(marriage, how, bride, groom)
@@ -645,7 +653,7 @@ def end_live(saga: Saga, marriage: Marriage, values: dict[str, Any]) -> str:
 def end(saga: Saga, marriage: Marriage, values: dict[str, Any]) -> Any:
     """The marriage ends: noted on each house's and spouse's Diary; a lord
     who dies goes on to Settle an Inheritance."""
-    how = str(values.get("how") or HUSBAND_DIED)
+    how = _ending(values)
     _keep_lords_names(saga, marriage)
     marriage.ended = how
     marriage.state = ENDED

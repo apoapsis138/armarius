@@ -403,7 +403,7 @@ def _places(saga: Saga, year: int, rng: random.Random) -> list[Proposal]:
                         "neighbour",
                         place.id,
                         ["details", "diary"],
-                        _diary_line(year, SEASONS[-1], reckoned.diary),
+                        _diary_line(year, "Winter", reckoned.diary),
                     )
                 )
             found.append(
@@ -595,7 +595,7 @@ def season_proposals(saga: Saga, rng: random.Random) -> list[Proposal]:
     """What the season being played asks: the threat clocks whose
     triggers come in it, and in Winter everything the year brought."""
     found = _clocks(saga)
-    if saga.current_season == SEASONS[-1]:
+    if saga.current_season == "Winter":
         found += proposals(saga, rng)
     return found
 
@@ -711,7 +711,7 @@ def _chosen(
                                 "what": reason,
                                 "change": change,
                                 "year": year,
-                                "season": SEASONS[-1],
+                                "season": "Winter",
                                 "id": new_instance_id(),
                             },
                         }
@@ -734,14 +734,14 @@ def _problem(found: list[Proposal], values: dict[str, Any]) -> str | None:
     return None
 
 
-def title(year: int, season: Season = SEASONS[-1]) -> str:
-    if season != SEASONS[-1]:
+def title(year: int, season: Season = "Winter") -> str:
+    if season != "Winter":
         return f"The World This Season: {season} {year}"
     return f"The World Turns: Winter {year}"
 
 
 def entry_title(turn: WorldTurn) -> str:
-    if turn.season != SEASONS[-1]:
+    if turn.season != "Winter":
         return f"The world this season, {turn.season} {turn.year}"
     return f"The world turns, {turn.season} {turn.year}"
 

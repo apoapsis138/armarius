@@ -47,6 +47,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import sourcebooks
+from ..arts import Form
 from ..markup import a_or_an
 from ..models import BRUISE_SEVERITIES, Character, Saga, Wounds, WoundState
 from . import (
@@ -213,7 +214,7 @@ DEPRIVATION_FORMS: dict[str, tuple[str, ...]] = {
     "drowning": ("Auram", "Aquam"),
 }
 #: Corpus resists disease, though not aging (DE p. 209).
-DISEASE_FORMS: tuple[str, ...] = ("Corpus",)
+DISEASE_FORMS: tuple[Form, ...] = ("Corpus",)
 SEVERITY_OF_BAND = {
     "Light": "light",
     "Medium": "medium",
@@ -667,9 +668,8 @@ def roll_bruises(
             dice.rolling(
                 rng, f"{character.name}'s Recovery roll, {severity.title()} Bruise"
             )
-            base = recovery.total(
-                saga, character, WoundState(severity), days=hours / 24
-            ).total
+            # An injury's Recovery Total, over the bruise's own interval.
+            base = recovery.total(saga, character, WoundState(), days=hours / 24).total
             die = dice.stress_die(rng, disease.botch_dice(character), saga=saga)
             result = int(base) + (0 if die.botched else die.value)
             if result < improve:
