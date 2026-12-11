@@ -290,7 +290,7 @@ def mechanica_total(character: Character, aura: int = 0) -> int:
     the lower of Philosophiae and Artes Liberales + aura (pp. 77-78)."""
     return (
         character.characteristics.intelligence
-        + effective_ability(character, "Mechanica of Heron")
+        + effective_ability(character, "Mechanica of Heron", season=True)
         + _lower_learning(character)
         + aura
     )
@@ -298,8 +298,8 @@ def mechanica_total(character: Character, aura: int = 0) -> int:
 
 def _lower_learning(character: Character) -> int:
     return min(
-        effective_ability(character, "Philosophiae"),
-        effective_ability(character, "Artes Liberales"),
+        effective_ability(character, "Philosophiae", season=True),
+        effective_ability(character, "Artes Liberales", season=True),
     )
 
 
@@ -313,7 +313,7 @@ def anima_might(character: Character, size: int, material_points: int) -> int:
 def anima_points_a_season(character: Character) -> int:
     """Might points built into a simulacrum a season: Mechanica of Heron +
     Intelligence (p. 78)."""
-    return effective_ability(character, "Mechanica of Heron") + (
+    return effective_ability(character, "Mechanica of Heron", season=True) + (
         character.characteristics.intelligence
     )
 

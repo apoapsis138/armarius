@@ -167,9 +167,14 @@ def _art_lines(magus: Character, art: str) -> list[Line]:
     ]
 
 
-def _condition_lines(holder: scores.Holder, applies_to: str, target: str) -> list[Line]:
+def _condition_lines(
+    holder: Character | Familiar, applies_to: str, target: str
+) -> list[Line]:
     """A line for each Condition on `holder` lasting the season that
-    changes the Art or Ability `target`, named for the Condition."""
+    changes the Art or Ability `target`, named for the Condition; none on
+    an Ability the holder can't use (scores.usable)."""
+    if applies_to == "ability_score_effective" and not scores.usable(holder, target):
+        return []
     return [
         Line(name, amount=amount, source=conditions.KIND)
         for name, amount in scores.condition_parts(
@@ -290,18 +295,20 @@ def lab_total(
 def _magus_lines(magus: Character, technique: str, form: str) -> list[Line]:
     """The Arts, Intelligence and Magic Theory, each Condition that changes
     an Art or Magic Theory on a line of its own after it."""
-    label, theory = hybrid.theory(magus)
-    # Its fixed bonus (Puissant) shown apart, as an Art's is, so the line
-    # agrees with the score the Diary gives.
+    label, _ = hybrid.theory(magus, season=True)
     name = _theory_name(label)
+    # The score and its fixed bonus (Puissant), shown apart as an Art's is,
+    # so the line agrees with the score the Diary gives; its Conditions
+    # lasting the season are lines of their own.
     score, bonus = ability_score(magus, name)
-    if bonus and score + bonus == theory:
+    own = score + bonus
+    if bonus:
         label = f"{label} ({score}{bonus:+d})"
     return [
         *_art_lines(magus, technique),
         *_art_lines(magus, form),
         Line("Intelligence", amount=magus.characteristics.intelligence, source=SOURCE),
-        Line(label, amount=theory, source=SOURCE),
+        Line(label, amount=own, source=SOURCE),
         *_condition_lines(magus, "ability_score_effective", name),
     ]
 

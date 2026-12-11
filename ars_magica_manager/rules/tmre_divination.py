@@ -692,12 +692,12 @@ def best_craft(character: Character) -> tuple[str, int, int]:
     """The Craft he builds a sphere with: (Ability, score with the
     penalty, extra botch dice); Mechanisms or Clocks, else Blacksmith at
     -3 and three more botch dice ("" with none)."""
-    fine = [(name, effective_ability(character, name)) for name in CRAFTS]
+    fine = [(name, effective_ability(character, name, season=True)) for name in CRAFTS]
     fine = [(name, score) for name, score in fine if score]
     if fine:
         name, score = max(fine, key=lambda pair: pair[1])
         return name, score, 0
-    smith = effective_ability(character, BLACKSMITH)
+    smith = effective_ability(character, BLACKSMITH, season=True)
     if smith:
         return BLACKSMITH, smith + BLACKSMITH_PENALTY, BLACKSMITH_BOTCH_DICE
     return "", 0, 0

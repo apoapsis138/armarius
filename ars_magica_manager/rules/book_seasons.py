@@ -579,9 +579,9 @@ def _transcribe(
             f"Copying a book on {book.ability} needs it, or a Realm Lore, at 1."
         ], None
     # Copying uses Scribe, so Puissant counts (DE p. 105).
-    scribe = effective_ability(character, "Profession: Scribe") + texts_bonus(
-        saga, character, plan
-    )
+    scribe = effective_ability(
+        character, "Profession: Scribe", season=True
+    ) + texts_bonus(saga, character, plan)
     quick = plan.quick
     quality = (book.quality or 0) - (1 if quick else 0)
     copy = _copy_of(saga, character, book, quality, book.language)
@@ -783,9 +783,9 @@ def _lab_texts(
             ], None
         if general_spells.text_at_no_level(book, saga):
             return [general_spells.text_not_set_reason(book.name)], None
-        scribe = effective_ability(character, "Profession: Scribe") + texts_bonus(
-            saga, character, plan
-        )
+        scribe = effective_ability(
+            character, "Profession: Scribe", season=True
+        ) + texts_bonus(saga, character, plan)
         level = max(1, text_level(book, saga))
         copies = round_down(60 * scribe / level)
         if copies <= 0:

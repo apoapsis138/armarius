@@ -45,7 +45,7 @@ from . import (
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
 from .derived import OFFICE_RESISTANCE
-from .lab import ability_score, art_score
+from .lab import ability_score
 from .rounding import round_down
 
 SOURCE = (
@@ -223,20 +223,18 @@ def magic_resistance(
     Form, 5 x Parma Magica while raised (Parma less 3 while shared), and the
     aura's modifier; never below 0. Susceptibility to Faerie or Infernal
     Power halves it against `effect_realm`'s effects (DE p. 146)."""
-    score, bonus = art_score(magus, form)
     form_part, limited = _resistance_multiplier(magus, "form_resistance", form)
     lines = [
         Line(
             form + (f" ({', '.join(limited)})" if limited else ""),
-            amount=round_down((score + bonus) * form_part),
+            amount=round_down(scores.effective_art(magus, form) * form_part),
             source=SOURCE,
         )
     ]
     # An apprentice can't invoke his Parma Magica before its final key,
     # given after the Oath (DE p. 169; Apprentices p. 61).
     if parma_raised and not gauntlet.parma_withheld(magus):
-        parma, parma_bonus = ability_score(magus, "Parma Magica")
-        parma += parma_bonus
+        parma = scores.effective_ability(magus, "Parma Magica")
         if sharing:
             parma = parma - 3 if parma > 3 else 0
         if parma > 0:
@@ -260,12 +258,12 @@ def magic_resistance(
                 source=SUSCEPTIBILITY_SOURCE,
             )
         )
-    sensitivity, sensitivity_bonus = ability_score(magus, senses.MAGIC_SENSITIVITY)
-    if sensitivity + sensitivity_bonus > 0:
+    sensitivity = scores.effective_ability(magus, senses.MAGIC_SENSITIVITY)
+    if sensitivity > 0:
         lines.append(
             Line(
                 senses.MAGIC_SENSITIVITY,
-                amount=-(sensitivity + sensitivity_bonus),
+                amount=-sensitivity,
                 source=senses.SOURCE,
             )
         )

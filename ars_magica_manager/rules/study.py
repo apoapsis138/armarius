@@ -263,7 +263,7 @@ def teaching_quality(teacher: Character, students: int = 1) -> int:
     extra = teacher_bonus(teacher)
     return (
         teacher.characteristics.communication
-        + effective_ability(teacher, "Teaching")
+        + effective_ability(teacher, "Teaching", season=True)
         + 3
         + bonus
         + int(extra)

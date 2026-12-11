@@ -126,7 +126,9 @@ def horoscope_score(magus: Character) -> int:
     astronomy (Academic Concentration, rules.work_virtues)."""
 
     ability = horoscope_ability(magus)
-    score = magus.characteristics.intelligence + effective_ability(magus, ability)
+    score = magus.characteristics.intelligence + effective_ability(
+        magus, ability, season=True
+    )
     if ability == "Artes Liberales":
         score += sum(n for _, n in work_virtues.artes_liberales(magus, ("astronomy",)))
     return score
@@ -204,7 +206,7 @@ def faerie_magic(magus: Character) -> int:
         a.name == "Faerie Magic" for a in magus.abilities
     ):
         return 0
-    return hybrid.ability(magus, "Faerie Magic")
+    return hybrid.ability(magus, "Faerie Magic", season=True)
 
 
 def faerie_lines(magus: Character) -> tuple[list[Line], list[str]]:
@@ -215,7 +217,7 @@ def faerie_lines(magus: Character) -> tuple[list[Line], list[str]]:
     if not score:
         return [], []
     lines: list[Line] = []
-    theory = hybrid.theory(magus)[1]
+    theory = hybrid.theory(magus, season=True)[1]
     if score > theory:
         lines.append(
             Line(

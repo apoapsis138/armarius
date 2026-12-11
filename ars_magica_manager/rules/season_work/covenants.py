@@ -119,7 +119,7 @@ def _library_research(
         )
     total = (
         character.characteristics.intelligence
-        + effective_ability(character, name)
+        + effective_ability(character, name, season=True)
         + best
     )
     text = f"Research roll: Intelligence + {name}"
