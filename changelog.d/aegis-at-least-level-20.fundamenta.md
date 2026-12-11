@@ -1,0 +1,1 @@
+**An Aegis of the Hearth below level 20 is refused.** An Aegis is a Ritual, and every Ritual is at least level 20 (DE p. 311). Edit Aegis refuses a level from 1 to 19 (0 still means no Aegis), and Cast a Ritual refuses an Aegis spell or tablet below 20. An Aegis already held is kept.

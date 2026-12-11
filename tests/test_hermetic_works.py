@@ -195,6 +195,39 @@ def test_a_penetration_past_what_a_cast_may_reach_is_refused():
     assert "Penetration" in (form.validate(values) or "")
 
 
+def test_a_level_from_1_to_19_is_refused_as_every_ritual_is_at_least_20():
+    saga, _magus = _saga()
+    form = _edit(saga, saga.covenants[0])
+    assert form.validate is not None
+    for level in (1, 15, 19):
+        problem = form.validate(_edit_values(form, {"aegis_of_the_hearth": level}))
+        assert "at least level 20" in (problem or "")
+    assert form.validate(_edit_values(form, {"aegis_of_the_hearth": 20})) is None
+
+
+def test_an_aegis_the_covenant_already_holds_below_20_saves_unchanged():
+    saga, _magus = _saga()
+    keep = saga.covenants[0]
+    keep.aegis_of_the_hearth = 15
+    form = _edit(saga, keep)
+    assert form.validate is not None
+    assert form.validate(_edit_values(form, {})) is None
+    assert "at least level 20" in (
+        form.validate(_edit_values(form, {"aegis_of_the_hearth": 16})) or ""
+    )
+    assert form.validate(_edit_values(form, {"aegis_of_the_hearth": 0})) is None
+
+
+def test_an_aegis_held_below_20_cant_be_given_a_new_casting():
+    saga, _magus = _saga()
+    keep = saga.covenants[0]
+    keep.aegis_of_the_hearth = 15
+    form = _edit(saga, keep)
+    assert form.validate is not None
+    recast = {"aegis_cast_season": "Winter", "aegis_cast_year": 1220}
+    assert "at least level 20" in (form.validate(_edit_values(form, recast)) or "")
+
+
 def test_an_aegis_dated_by_hand_lapses_and_an_undated_one_does_not():
     saga, _magus = _saga()
     keep, far = saga.covenants[0], saga.covenants[1]
@@ -204,7 +237,7 @@ def test_an_aegis_dated_by_hand_lapses_and_an_undated_one_does_not():
             _edit_values(
                 form,
                 {
-                    "aegis_of_the_hearth": 15,
+                    "aegis_of_the_hearth": 25,
                     "aegis_cast_season": season,
                     "aegis_cast_year": year,
                 },
@@ -213,7 +246,7 @@ def test_an_aegis_dated_by_hand_lapses_and_an_undated_one_does_not():
     saga.current_season, saga.current_year = "Spring", 1220
     aegis.come_due(saga)
     assert keep.aegis_of_the_hearth == 0
-    assert far.aegis_of_the_hearth == 15
+    assert far.aegis_of_the_hearth == 25
 
 
 def test_level_0_forgets_its_date_and_participants():
@@ -236,7 +269,7 @@ def test_a_ship_covenant_that_cant_hold_a_higher_aegis_is_refused(
     )
     form = _edit(saga, saga.covenants[0])
     assert form.validate is not None
-    assert form.validate(_edit_values(form, {"aegis_of_the_hearth": 10})) == (
+    assert form.validate(_edit_values(form, {"aegis_of_the_hearth": 25})) == (
         "Not at sea."
     )
 
