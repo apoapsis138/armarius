@@ -574,14 +574,13 @@ def test_a_grogs_story_experience_is_given_at_once_and_counted():
     grog = Character(id="g", name="Hans", type="grog", covenant_id="c")
     grog.abilities = [Ability("Single Weapon", xp=15), Ability("Awareness", xp=5)]
     saga = Saga(id="s", name="S", characters=[grog])
-    too_much = {"ability_0": "Single Weapon", "xp_0": 6}
+    from ars_magica_manager.adventure_subjects import ADVENTURE_SUBJECTS
+
+    too_much = {ADVENTURE_SUBJECTS: [("ability:Single Weapon", 6)]}
     assert grog_story.problem(too_much)
     values = {
         "story": "Wolves",
-        "ability_0": "Awareness",
-        "xp_0": 5,
-        "ability_1": "Single Weapon",
-        "xp_1": 3,
+        ADVENTURE_SUBJECTS: [("ability:Awareness", 5), ("ability:Single Weapon", 3)],
     }
     assert grog_story.problem(values) is None
     grog_story.apply(saga, grog, values)
