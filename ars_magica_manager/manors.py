@@ -1018,7 +1018,7 @@ def estab_ops(saga: Saga, holder: Neighbour) -> SectionOps:
                 cast(dict[str, Any], entry).update(values)
                 target = entry
             quality = _quality(target)
-            if not values.get("unpaid") or was_unpaid or quality == QUALITIES[0]:
+            if not values.get("unpaid") or was_unpaid or quality == "Shoddy":
                 return None
             target["quality"] = one_class_down(quality)
             return notes(

@@ -167,7 +167,7 @@ def dream_fields(saga: Saga, character: Character) -> list[DialogField]:
             "technique",
             "Technique",
             "select",
-            TECHNIQUES[0],
+            "Creo",
             options=pairs(TECHNIQUES),
             show_if=spontaneous,
         ),
@@ -317,7 +317,7 @@ def _spell_score(
         "dream_wounds": _int(values, "dream_wounds"),
     }
     if chosen is None:
-        technique = str(values.get("technique") or TECHNIQUES[0])
+        technique = str(values.get("technique") or "Creo")
         form = str(values.get("form") or dr.DREAM_FORM)
         score = dr.spirit_casting_score(
             character,

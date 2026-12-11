@@ -205,7 +205,7 @@ def war_of(case: Case) -> War | None:
     arrived."""
     if case.kind != WAR or case.filed_year is None or case.month is None:
         return None
-    declared = moon(case.filed_year, case.filed_season or SEASONS[0], case.month)
+    declared = moon(case.filed_year, case.filed_season or "Spring", case.month)
     return War(declared, declared + 1, declared + 2)
 
 
@@ -295,7 +295,7 @@ def war_problem(saga: Saga, case_id: str, values: dict[str, object]) -> str | No
         return "Say which month of the season's full moon the declaration arrived on (1 to 3)."
     if not isinstance(year, int):
         return "Say the year the declaration arrived."
-    season = season_or(values.get("filed_season"), SEASONS[0])
+    season = season_or(values.get("filed_season"), "Spring")
     declared = moon(year, season, month)
     pair = frozenset((by.casefold(), against.casefold()))
     for _tribunal, other in wars(saga):

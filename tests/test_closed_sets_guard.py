@@ -3,7 +3,7 @@ them keeps its alias's type (CONTRIBUTING, "A closed set of words"):
 `tuple[str, ...]` hides a stray word from pyright and the shape check, and
 `WOUND_LEVELS[:-1]` changes meaning when the set gains a word. A place
 worked out from a word (`SEASONS.index(season) + 1`) is the set's order, and
-fine. The models are checked; the sets are gathered from the whole package."""
+fine."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 PACKAGE = REPO / "ars_magica_manager"
-MODELS = PACKAGE / "models"
 
 
 def _literal_words(tree: ast.Module) -> list[set[str]]:
@@ -58,6 +57,22 @@ def _closed_tuples(tree: ast.Module) -> set[str]:
     return names
 
 
+def _own_names(tree: ast.Module) -> set[str]:
+    """The names `tree` gives a value of its own at module level: a
+    `QUALITIES` here is not another module's closed set."""
+    names: set[str] = set()
+    for node in tree.body:
+        targets = (
+            node.targets
+            if isinstance(node, ast.Assign)
+            else [node.target]
+            if isinstance(node, ast.AnnAssign)
+            else []
+        )
+        names |= {t.id for t in targets if isinstance(t, ast.Name)}
+    return names
+
+
 def _named(node: ast.expr) -> str | None:
     if isinstance(node, ast.Name):
         return node.id
@@ -92,6 +107,29 @@ def _fixed_place(index: ast.expr) -> bool:
     return _whole_number(index)
 
 
+def _picked_from(value: ast.expr, closed: set[str]) -> bool:
+    """Does `value` keep only words of a closed tuple: a piece of it, or
+    `tuple(w for w in TUPLE if ...)`?"""
+    if isinstance(value, ast.Subscript):
+        return _named(value.value) in closed
+    if not (
+        isinstance(value, ast.Call)
+        and _named(value.func) == "tuple"
+        and len(value.args) == 1
+        and isinstance(value.args[0], ast.GeneratorExp)
+    ):
+        return False
+    picked = value.args[0]
+    loop = picked.generators[0]
+    return (
+        len(picked.generators) == 1
+        and _named(loop.iter) in closed
+        and isinstance(picked.elt, ast.Name)
+        and isinstance(loop.target, ast.Name)
+        and picked.elt.id == loop.target.id
+    )
+
+
 def misuses(
     source: str, closed: set[str], words: list[set[str]]
 ) -> list[tuple[int, str]]:
@@ -100,6 +138,7 @@ def misuses(
     `words`, or built from a closed tuple) as plain text."""
     found: list[tuple[int, str]] = []
     tree = ast.parse(source)
+    closed = (closed - _own_names(tree)) | _closed_tuples(tree)
     for node in ast.walk(tree):
         if (
             isinstance(node, ast.Subscript)
@@ -116,9 +155,7 @@ def misuses(
         ):
             continue
         value = node.value
-        from_closed = any(
-            isinstance(n, ast.expr) and _named(n) in closed for n in ast.walk(value)
-        )
+        from_closed = _picked_from(value, closed)
         literal = (
             {e.value for e in value.elts if isinstance(e, ast.Constant)}
             if isinstance(value, ast.Tuple)
@@ -164,14 +201,13 @@ def test_naming_words_and_keeping_the_alias_passes():
     assert misuses(fine, {"WOUND_LEVELS"}, words) == []
 
 
-def test_no_model_takes_a_closed_set_by_place_or_types_it_as_plain_text():
+def test_no_module_takes_a_closed_set_by_place_or_types_it_as_plain_text():
     trees = _package()
     closed = set().union(*(_closed_tuples(t) for t in trees.values()))
     words = [w for t in trees.values() for w in _literal_words(t)]
     found = [
         f"{path.relative_to(REPO)}:{line}: {why}"
         for path in trees
-        if path.is_relative_to(MODELS)
         for line, why in misuses(path.read_text(encoding="utf-8"), closed, words)
     ]
     assert not found, "\n".join(found)

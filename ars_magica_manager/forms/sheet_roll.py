@@ -74,7 +74,7 @@ def last_characteristic(
         rolled = names[1] if len(names) > 1 and names[1] not in _PENALTIES else ""
         if rolled.removesuffix(" (no score)") == ability:
             return rolled_with
-    return ROLL_CHARACTERISTICS[0]
+    return "Intelligence"
 
 
 _PENALTIES = frozenset({"Wounds", "Fatigue", "Modifier"})
@@ -174,7 +174,7 @@ def roll_form(
     chosen = characteristic or (
         last_characteristic(book, character.id, ability)
         if book is not None
-        else ROLL_CHARACTERISTICS[0]
+        else "Intelligence"
     )
     untrained = bool(ability) and all(a.name != ability for a in character.abilities)
     here = scene_aura.for_character(
@@ -270,7 +270,7 @@ def roll_form(
             character_id=character.id,
             visibility=advanced.get("visibility") or seen_by,
             sheet=chronicle.SheetRoll(
-                values.get("characteristic") or ROLL_CHARACTERISTICS[0],
+                values.get("characteristic") or "Intelligence",
                 _rolled_ability(values),
                 bool(values.get(_specialty_key(_rolled_ability(values)))),
                 aura=values.get("aura") or 0,

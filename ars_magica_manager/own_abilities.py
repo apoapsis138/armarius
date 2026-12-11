@@ -36,6 +36,7 @@ from .models import (
     VirtueFlawDef,
     VirtueFlawTier,
 )
+from .models.common import AbilityCategory
 from .models.definitions import ROLL_CHARACTERISTICS
 
 SOURCE = (
@@ -46,7 +47,9 @@ SOURCE = (
 
 #: What the saga's own Abilities may be (a hedge tradition's Arts come
 #: with their tradition, not from here).
-CATEGORIES: tuple[str, ...] = tuple(c for c in ABILITY_CATEGORIES if c != "Hedge Art")
+CATEGORIES: tuple[AbilityCategory, ...] = tuple(
+    c for c in ABILITY_CATEGORIES if c != "Hedge Art"
+)
 SUPERNATURAL = "Supernatural"
 CHARACTERISTICS = ROLL_CHARACTERISTICS
 #: The realm a magus Ex Miscellanea's Ability is assumed to have (p. 104).

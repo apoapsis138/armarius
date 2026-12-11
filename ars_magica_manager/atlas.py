@@ -60,6 +60,7 @@ from .models import (
 )
 from .models.atlas import PinKind
 from .models.checked import one_of
+from .models.world import LinkKind
 from .picture_files import (
     MAPS,
     SAGA_RECORD,
@@ -81,7 +82,12 @@ PIN_KINDS: tuple[PinKind, ...] = get_args(PinKind)
 
 #: Every kind the Atlas shows, as its filter lists them, each named as
 #: every record picker names it (references.KIND_WORDS).
-SHOWN_KINDS: tuple[str, ...] = ("covenants", "laboratories", "neighbours", "creatures")
+SHOWN_KINDS: tuple[LinkKind, ...] = (
+    "covenants",
+    "laboratories",
+    "neighbours",
+    "creatures",
+)
 KIND_LABELS: dict[str, str] = {kind: KIND_WORDS[kind] for kind in SHOWN_KINDS}
 
 #: How far a new picture's proportions may stray from the old one's

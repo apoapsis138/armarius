@@ -293,7 +293,7 @@ def _after_due(
     saga: Saga, backup: Backup, rng: Callable[[], random.Random]
 ) -> Command | Played:
     in_deficit = (
-        eco.covenants_in_deficit(saga) if saga.current_season == SEASONS[-1] else []
+        eco.covenants_in_deficit(saga) if saga.current_season == "Winter" else []
     )
     if in_deficit:
         return Confirm(
@@ -870,7 +870,7 @@ def _world_turns(
     )
     if not found:
         return played()
-    if isinstance(rng, Deferring) and saga.current_season == SEASONS[-1]:
+    if isinstance(rng, Deferring) and saga.current_season == "Winter":
         # A downtime run keeps the year's review, rolled now, for its end.
         rng.deferred.append(
             Deferred(saga.current_year, saga.current_season, tuple(found))

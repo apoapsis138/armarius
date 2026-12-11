@@ -29,6 +29,7 @@ import random
 
 from ... import catalog
 from ...models import Book, Character, EnchantedDevice, Saga, SeasonPlan
+from ...models.books import BookType
 from .. import activity_groups as groups
 from .. import book_seasons, enchantment, library, options
 from .. import tme_books as tb
@@ -40,14 +41,14 @@ STORY = "933-C"
 
 COPY_BY_MAGIC = "copy_books_by_magic"
 #: The kinds of book the spells copy.
-COPYABLE: tuple[str, ...] = (
+COPYABLE: tuple[BookType, ...] = (
     "Art Summa",
     "Ability Summa",
     "Tractatus",
     "Lab Text",
     "Casting Tablet",
 )
-LAB_TEXTS: tuple[str, ...] = ("Lab Text", "Casting Tablet")
+LAB_TEXTS: tuple[BookType, ...] = ("Lab Text", "Casting Tablet")
 
 
 def knows(saga: Saga, character: Character, name: str) -> bool:

@@ -26,6 +26,7 @@ from .form_spec import DialogField, pairs
 from .grids import Grid
 from .markup import escape
 from .models import INCOME_TYPE_DEFAULTS, SEASONS, Neighbour, Saga, Season, details_list
+from .models.holdings import IncomeType
 from .neighbour_lists import KindList, KindTab, list_ops
 from .references import Fact
 from .rules import dice
@@ -35,7 +36,7 @@ from .sections import FAIRS_SECTION
 CHARTERS: tuple[str, ...] = ("Noble lord", "Church", "Commune", "Faerie", "Infernal")
 
 #: A fair's size, as the source of income it is to a covenant.
-FAIR_BANDS: tuple[str, ...] = ("Lesser", "Typical", "Greater")
+FAIR_BANDS: tuple[IncomeType, ...] = ("Lesser", "Typical", "Greater")
 
 FAIR_KINDS: tuple[str, ...] = ("Fair", "Market")
 

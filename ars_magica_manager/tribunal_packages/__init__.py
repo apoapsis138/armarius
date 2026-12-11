@@ -188,7 +188,7 @@ class HallPlan:
     on the rim), and whether the Presiding Quaesitor stands on the floor
     beside the Praeco (Stonehenge's platform)."""
 
-    layout: HallLayout = HALL_LAYOUTS[0]
+    layout: HallLayout = "amphitheatre"
     details: tuple[str, ...] = ()
     quaesitor: bool = False
 

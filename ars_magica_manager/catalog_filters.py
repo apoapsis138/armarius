@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from typing import Any, ClassVar, NamedTuple
 
 from .arts import FORMS, TECHNIQUES
+from .models.common import AbilityCategory
 
 #: A facet with at most this many values is drawn as chips; with more,
 #: as a drop-down.
@@ -332,7 +333,7 @@ CORE_CATEGORIES: tuple[str, ...] = (
 
 #: The Ability categories in the book's order (DE p. 158), then Hedge
 #: Magic's Hedge Arts.
-ABILITY_CATEGORIES: tuple[str, ...] = (
+ABILITY_CATEGORIES: tuple[AbilityCategory, ...] = (
     "General",
     "Academic",
     "Arcane",

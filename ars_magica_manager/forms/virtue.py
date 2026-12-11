@@ -55,6 +55,8 @@ from ..models import (
     link_unlinked_features,
     new_instance_id,
 )
+from ..models.common import Realm
+from ..models.definitions import RollCharacteristic
 from ..rules import creation_characteristics as cch
 from ..rules import faerie_sympathy, schools, vf_change
 from ..rules.vf_eligibility import VirtueFlawChooser
@@ -63,7 +65,7 @@ from ..sections import CHARACTER_VF_SIDES, FAMILIAR_VF_SIDES
 Owner = Character | Familiar | Creature | Laboratory
 
 #: The eight Characteristics, as a Virtue or Flaw's {characteristic}.
-CHARACTERISTIC_NAMES: tuple[str, ...] = (
+CHARACTERISTIC_NAMES: tuple[RollCharacteristic, ...] = (
     "Intelligence",
     "Perception",
     "Strength",
@@ -75,7 +77,7 @@ CHARACTERISTIC_NAMES: tuple[str, ...] = (
 )
 
 #: The four realms, as a Virtue or Flaw's {realm}.
-REALM_NAMES: tuple[str, ...] = ("Divine", "Faerie", "Infernal", "Magic")
+REALM_NAMES: tuple[Realm, ...] = ("Divine", "Faerie", "Infernal", "Magic")
 
 #: The kinds of Faerie Blood (the Definitive Edition's and Realms of
 #: Power: Faerie's), as a {blood}.

@@ -47,6 +47,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .. import sourcebooks
+from ..arts import Form
 from ..markup import a_or_an
 from ..models import BRUISE_SEVERITIES, Character, Saga, Wounds, WoundState
 from . import (
@@ -213,7 +214,7 @@ DEPRIVATION_FORMS: dict[str, tuple[str, ...]] = {
     "drowning": ("Auram", "Aquam"),
 }
 #: Corpus resists disease, though not aging (DE p. 209).
-DISEASE_FORMS: tuple[str, ...] = ("Corpus",)
+DISEASE_FORMS: tuple[Form, ...] = ("Corpus",)
 SEVERITY_OF_BAND = {
     "Light": "light",
     "Medium": "medium",

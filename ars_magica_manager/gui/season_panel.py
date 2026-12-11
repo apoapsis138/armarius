@@ -209,7 +209,7 @@ def season_before(season: Season, year: int) -> tuple[Season, int]:
     """The season before (season, year): the one just ended."""
     index = SEASONS.index(season)
     if index == 0:
-        return SEASONS[-1], year - 1
+        return "Winter", year - 1
     return SEASONS[index - 1], year
 
 

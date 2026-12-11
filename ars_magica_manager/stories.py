@@ -574,7 +574,7 @@ def comes(neighbour: Neighbour, stage: Stage) -> int | None:
     when = stage_when(neighbour, stage)
     if when is None or delay(neighbour):
         return when
-    season = stage.get("season") or SEASONS[-1]
+    season = stage.get("season") or "Winter"
     return season_order(season=season, year=when // len(SEASONS))
 
 
