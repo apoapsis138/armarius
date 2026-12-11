@@ -31,6 +31,7 @@ from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.familiar import FamiliarPage
 from ars_magica_manager.gui.figures import FatigueLadder
 from ars_magica_manager.gui.forms import ChooseDialog, ConfirmDialog
+from ars_magica_manager.gui.sheet_header import Caption
 from ars_magica_manager.gui.widgets import ClickableCard
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import BondPower
@@ -81,6 +82,24 @@ def test_the_header_edits_the_familiar_and_its_characteristics(app):
     _page(window).characteristics_edit.click()
     saved = _saved(saga_id)
     assert (saved.characteristics.quickness, saved.base_soak) == (4, 3)
+
+
+def test_unticking_cunning_shows_intelligence_on_the_cards(app: QApplication) -> None:
+    saga = _sample_saga_with_covenant()
+    magus = next(c for c in saga.characters if c.type == "magus")
+    familiar = fam.bind_familiar(saga, magus, "Nox", bound=False)
+    storage.save_saga(saga)
+    window = MainWindow(saga_ids=[saga.id])
+    window.open_familiar(familiar.id)
+
+    def first_caption() -> str:
+        return _page(window).header.findChildren(Caption)[0].words
+
+    assert first_caption() == "Cunning"
+    answering(window, {"cunning": False})
+    _page(window).characteristics_edit.click()
+    assert not _saved(saga.id).cunning
+    assert first_caption() == "Intelligence"
 
 
 def test_the_bond_edits_binding_and_health_edits_wounds(app):

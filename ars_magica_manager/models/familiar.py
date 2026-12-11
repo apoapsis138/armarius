@@ -118,6 +118,10 @@ class Familiar:
     silver_cord: int = 0  # 0-5
     bronze_cord: int = 0  # 0-5
     characteristics: Characteristics = field(default_factory=Characteristics)
+    #: An animal mind: its Intelligence is a Cunning score until binding
+    #: gives it human intelligence (familiars.grant_bond). False for an
+    #: older save, whose familiar keeps its Intelligence.
+    cunning: bool = False
     #: Both typed in, no formula computed -- same "tracker, not rules engine"
     #: treatment as Wounds.soak (see DESIGN.md).
     base_soak: int = 0

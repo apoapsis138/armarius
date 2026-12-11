@@ -115,6 +115,17 @@ def test_binding_records_the_bond_and_spends_the_vis():
     assert work.vis_cost == {}
 
 
+def test_a_played_binding_season_gives_a_familiar_with_cunning_intelligence_minus_3():
+    # DE p. 267: without human intelligence, it gains it at -3.
+    saga = _saga()
+    raven = saga.familiars[0]
+    raven.cunning = True
+    raven.characteristics.intelligence = 1
+    seasons.plan_lab_work(saga, _bind())
+    _run(saga)
+    assert (raven.cunning, raven.characteristics.intelligence) == (False, -3)
+
+
 def test_a_bond_power_is_instilled_over_seasons():
     saga = _saga()
     saga.familiars[0].bond_powers[0].level = 15

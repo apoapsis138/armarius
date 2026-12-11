@@ -85,12 +85,13 @@ def _shown_sheet(
     return sheet
 
 
-def _shown_familiar() -> FamiliarPage:
-    """A magus's familiar's page in a shown window, 1600 by 1000."""
+def _shown_familiar(bound: bool = True) -> FamiliarPage:
+    """A magus's familiar's page (bound, or not yet with Cunning) in a
+    shown window, 1600 by 1000."""
     window = MainWindow(saga_ids=[])
     saga = _sample_saga_with_covenant()
     magus = next(c for c in saga.characters if c.type == "magus")
-    familiar = fam.bind_familiar(saga, magus, "Nox")
+    familiar = fam.bind_familiar(saga, magus, "Nox", bound=bound)
     familiar.characteristics = Characteristics(intelligence=-1, quickness=3)
     window.load(saga)
     window.open_familiar(familiar.id)
@@ -919,6 +920,16 @@ def test_clicking_a_creatures_cunning_shows_cunnings_own_description(
     assert title == "Cunning"
     assert "An animal's wits" in body and "(DE pp. 426, 436)" in body
     assert "Aging Points" not in body
+
+
+def test_a_familiar_not_yet_bound_shows_and_inspects_its_cunning(
+    app: QApplication,
+) -> None:
+    page = _shown_familiar(bound=False)
+    _card(page, "Cunning").clicked()
+    title, _subtitle, body = _inspected(page)
+    assert title == "Cunning"
+    assert "An animal's wits" in body
 
 
 def test_choosing_one_row_on_a_familiar_is_kept_for_a_character_too(app):

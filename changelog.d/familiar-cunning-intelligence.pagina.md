@@ -1,0 +1,1 @@
+**A bound familiar gains human intelligence.** A new familiar starts with an animal's Cunning, shown as Cun, and its Characteristics form has a "Cunning, not Intelligence" tick for one that thinks like a person. Binding, before play or in a played season, gives a familiar with only Cunning Intelligence -3 (DE p. 267). Older sagas' familiars keep theirs.

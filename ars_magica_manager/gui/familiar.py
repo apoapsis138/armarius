@@ -112,9 +112,12 @@ class FamiliarPage(QWidget):
                 p,
                 lambda name: self.inspect(
                     *characteristic_rules.inspected(
-                        name, getattr(self.familiar.characteristics, name)
+                        name,
+                        getattr(self.familiar.characteristics, name),
+                        cunning=self.familiar.cunning,
                     )
                 ),
+                characteristic_rules.captions(self.familiar.cunning),
                 edit=saved_on(saga, familiar, lambda: self.header, run),
             ),
             self.title,

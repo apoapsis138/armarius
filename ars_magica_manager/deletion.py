@@ -20,8 +20,8 @@ confirmation prompt; each `delete_*` does it. Nothing here saves."""
 
 from __future__ import annotations
 
-from . import catalog, record_links
 from . import familiars as fam
+from . import record_links
 from .models import (
     Character,
     Covenant,
@@ -181,20 +181,12 @@ LOYAL_PARTNER = "Loyal (Partner)"
 def _bond_virtues(magus: Character) -> list[VirtueFlawInstance]:
     """The magus's Virtues the familiar bond grants (True Friend), one of
     each: what binding added."""
-    granted = _bond_virtue_names()
+    granted = fam.bond_virtue_ids()
     found: dict[str, VirtueFlawInstance] = {}
     for vf in magus.virtues_flaws:
         if vf.vf_id in granted:
             found.setdefault(vf.vf_id, vf)
     return list(found.values())
-
-
-def _bond_virtue_names() -> dict[str, str]:
-    return {
-        entry.id: entry.name
-        for entry in catalog.load_virtue_flaw_catalog()
-        if "familiar_bond" in entry.granted_by
-    }
 
 
 def _familiar_plans(saga: Saga, magus: Character) -> list[SeasonPlan]:
@@ -210,7 +202,7 @@ def familiar_consequences(saga: Saga, familiar: Familiar) -> list[str]:
     magus = fam.magus_of(saga, familiar)
     if magus is None:
         return []
-    names = _bond_virtue_names()
+    names = fam.bond_virtue_ids()
     lost = [names[vf.vf_id] for vf in _bond_virtues(magus)]
     if any(t.name == LOYAL_PARTNER for t in magus.personality_traits):
         lost.append(f"the {LOYAL_PARTNER} Trait")

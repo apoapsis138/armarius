@@ -119,6 +119,13 @@ def test_personality_trait_and_reputation_rows_show_signed_scores():
     assert fam.reputation_rows(familiar) == [(0, "Fierce: -1")]
 
 
+def test_characteristics_text_names_a_familiars_cunning():
+    _, _magus, familiar = _saga()
+    familiar.cunning = True
+    familiar.characteristics = Characteristics(intelligence=1)
+    assert "Cun: +1" in fam.characteristics_text(familiar)
+
+
 def test_characteristics_text_shows_signed_scores_and_typed_in_defenses():
     _, _magus, familiar = _saga()
     familiar.characteristics = Characteristics(
@@ -201,6 +208,50 @@ def test_unbonded_magi_are_the_magi_without_a_familiar():
     saga.characters += [free, companion]
     assert fam.unbonded_magi(saga) == [free]
     assert magus not in fam.unbonded_magi(saga)
+
+
+def test_binding_a_familiar_with_cunning_gives_it_intelligence_minus_3():
+    # DE p. 267: "If it did not previously have human intelligence, it
+    # gains it, with a score of -3."
+    _, magus, familiar = _saga()
+    familiar.cunning = True
+    familiar.characteristics.intelligence = -1  # the falcon's Cun, DE p. 432
+    fam.grant_bond(familiar, magus)
+    assert familiar.characteristics.intelligence == -3
+    assert not familiar.cunning
+
+
+def test_binding_a_familiar_with_human_intelligence_keeps_its_score():
+    _, magus, familiar = _saga()
+    familiar.cunning = False
+    familiar.characteristics.intelligence = 1
+    fam.grant_bond(familiar, magus)
+    assert familiar.characteristics.intelligence == 1
+
+
+def test_a_new_familiar_has_cunning_until_its_binding_season():
+    saga, _magus, _familiar = _saga()
+    magus = Character(id="mag2", name="Aelia", type="magus")
+    saga.characters.append(magus)
+    unbound = fam.bind_familiar(saga, magus, "Scintilla", bound=False)
+    assert unbound.cunning
+
+
+def test_a_familiar_bound_already_has_intelligence_minus_3_at_once():
+    saga, _magus, _familiar = _saga()
+    magus = Character(id="mag2", name="Aelia", type="magus")
+    saga.characters.append(magus)
+    familiar = fam.bind_familiar(saga, magus, "Scintilla")
+    assert familiar.characteristics.intelligence == -3
+    assert not familiar.cunning
+
+
+def test_an_older_saves_familiar_keeps_its_intelligence():
+    familiar = Familiar.from_dict(
+        {"id": "f", "character_id": "m", "characteristics": {"intelligence": -1}}
+    )
+    assert not familiar.cunning
+    assert familiar.characteristics.intelligence == -1
 
 
 def test_bind_familiar_adds_it_and_grants_the_bond_to_both_partners():

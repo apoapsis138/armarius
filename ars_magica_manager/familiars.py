@@ -43,11 +43,13 @@ def bind_familiar(
 ) -> Familiar:
     """Add a new Familiar called `name` for `magus` to the saga. One
     `bound` already (before play) has the bond's gifts at once; otherwise
-    they come when the binding season is played (grant_bond)."""
+    they come when the binding season is played (grant_bond). It starts as
+    an animal mind, with Cunning: most familiars are beasts."""
     familiar = Familiar(
         id=storage.generate_unique_id(name, [f.id for f in saga.familiars]),
         character_id=magus.id,
         name=name,
+        cunning=True,
     )
     saga.familiars.append(familiar)
     if bound:
@@ -57,13 +59,13 @@ def bind_familiar(
 
 def grant_bond(familiar: Familiar, magus: Character) -> list[str]:
     """The binding gives both partners the True Friend Virtue and a Loyal
-    (Partner) +3 Personality Trait (DE p. 267); each once. Returns what
-    was given."""
-    granted = [
-        entry.id
-        for entry in catalog.load_virtue_flaw_catalog()
-        if "familiar_bond" in entry.granted_by
-    ]
+    (Partner) +3 Personality Trait, and a familiar with only Cunning human
+    intelligence at -3 (DE p. 267); each once. Returns which partners were
+    given the Virtue or the Trait."""
+    if familiar.cunning:
+        familiar.characteristics.intelligence = -3
+        familiar.cunning = False
+    granted = bond_virtue_ids()
     given: list[str] = []
     for partner in (familiar, magus):
         held = {vf.vf_id for vf in partner.virtues_flaws}
@@ -77,6 +79,25 @@ def grant_bond(familiar: Familiar, magus: Character) -> list[str]:
         elif new:
             given.append(partner.name)
     return given
+
+
+def bond_virtue_ids() -> dict[str, str]:
+    """The Virtues the binding grants both partners (True Friend), id to
+    name."""
+    return {
+        entry.id: entry.name
+        for entry in catalog.load_virtue_flaw_catalog()
+        if "familiar_bond" in entry.granted_by
+    }
+
+
+def is_bound(familiar: Familiar) -> bool:
+    """Whether the bond has been made: it has a year bound, or the familiar
+    holds the bond's Virtue."""
+    granted = bond_virtue_ids()
+    return familiar.year_bound is not None or any(
+        vf.vf_id in granted for vf in familiar.virtues_flaws
+    )
 
 
 def magus_of(saga: Saga, familiar: Familiar) -> Character | None:
@@ -162,7 +183,7 @@ def characteristics_text(familiar: Familiar) -> str:
     derived-defense figures. Base Soak and Magic Resistance are typed in, not
     computed (see Familiar.base_soak/magic_resistance)."""
     return (
-        f"{st.characteristics_text(familiar.characteristics)}\n\n"
+        f"{st.characteristics_text(familiar.characteristics, cunning=familiar.cunning)}\n\n"
         f"Base Soak: {familiar.base_soak}    "
         f"Magic Resistance: {familiar.magic_resistance}"
     )
