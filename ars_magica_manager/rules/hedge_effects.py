@@ -37,6 +37,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from math import ceil
 
 from ..models import (
     EFFECT_PARAMETER_KINDS,
@@ -51,6 +52,7 @@ from ..models import (
 from ..models.checked import one_of
 from . import hedge_casting as hc
 from . import realms
+from .casting import multiplier
 from .spell_levels import DURATION_STEPS, RANGE_STEPS, TARGET_STEPS, add_magnitudes
 
 SOURCE = "Hedge Magic, Revised Edition, Chapters Two to Seven, pp. 17-141"
@@ -262,6 +264,9 @@ class EffectTotal:
     level: int = 0
     equivalent: int | None = None
     botch_dice: int = 0
+    #: A script holding a rune a grave Magical Deficiency bars (Hedge
+    #: Magic RE pp. 122-123): it can't be cast.
+    barred: bool = False
 
 
 def effect_total(
@@ -278,17 +283,21 @@ def effect_total(
     rule = rule_of(tradition, effect)
     if rule is None or not effect.uses:
         return None
-    score = int(
-        hc.casting_score(
-            character,
-            tradition,
-            rule,
-            effect.uses,
-            aura=aura,
-            aura_realm=aura_realm,
-            saga=saga,
-        ).total
+    if rule.kind == "rune" and not rule.lab:
+        _, barred = hc.deficient_runes(character)
+        if any(name.casefold() in barred for name in effect.uses):
+            return EffectTotal(0, False, barred=True)
+    breakdown = hc.casting_score(
+        character,
+        tradition,
+        rule,
+        effect.uses,
+        aura=aura,
+        aura_realm=aura_realm,
+        saga=saga,
     )
+    score = int(breakdown.total)
+    times = multiplier(breakdown)
     level = effect_level(tradition, effect)
     ease = rule.against == "Ease Factor"
     equivalent = (
@@ -316,9 +325,9 @@ def effect_total(
         return EffectTotal(
             score, rule.lab, level=level, equivalent=equivalent, botch_dice=botch
         )
-    die = level * rule.divisor - score
+    die = ceil(level * rule.divisor / times) - score
     fatigue = (
-        (level - rule.failure_margin) * rule.divisor - score
+        ceil((level - rule.failure_margin) * rule.divisor / times) - score
         if rule.failure_margin
         else None
     )
@@ -338,6 +347,8 @@ def total_words(found: EffectTotal | None, effect: TraditionEffect) -> str:
     """The effect's total as the sheet says it, and an item's charges."""
     if found is None:
         words = "choose its casting rule and Arts"
+    elif found.barred:
+        words = "can't be cast: Magical Deficiency"
     elif found.lab:
         words = f"Lab Total {found.score}"
     else:

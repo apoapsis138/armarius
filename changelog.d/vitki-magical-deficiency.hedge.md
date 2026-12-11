@@ -1,0 +1,1 @@
+**A vitki's Magical Deficiency halves a script or bars its rune.** A script holding one of the Flaw's runes casts at half, shown as × 1/2, and the sheet's die to beat follows; one rune of a Minor, or three of a Major, can't be used at all (HMRE pp. 122-123).

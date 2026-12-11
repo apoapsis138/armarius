@@ -299,7 +299,9 @@ def cast(
         zeroes = rolled.botches
         # The one dice line's words: each doubling and the botch dice.
         die_text = dice_words(rolled)
-    total = hc.casting_total(rule, int(score.total), value)
+    total = hc.casting_total(
+        rule, int(score.total), value, times=hermetic_casting.multiplier(score)
+    )
     against = "Ease Factor" if rule.against != "level" else "level"
     result = hc.outcome(rule, total, level)
     table_rolls.record(
@@ -314,7 +316,8 @@ def cast(
     effect_vis = _spend_effect_vis(saga, character, values)
     line = (
         f"{casting.label} ({rule.name}): Casting Score {int(score.total)}, "
-        f"{die_text}: {total} against {against} {level}. {verdict}{effect_vis}"
+        f"{die_text}{hermetic_casting.times_text(score)}: {total} against "
+        f"{against} {level}. {verdict}{effect_vis}"
     )
     # Entered dice: the line, the Diary's too, ends with who entered them.
     line = table_rolls.marked(line)

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .casting_text import halved_mark
 from .markup import EmptyNote, escape, plural
 from .models import CastingRule, Character, InitiationRule, Saga, TraditionDef
 from .rules import faerie_rites, galdor, holy_powers, infernalists, maleficia
@@ -167,7 +168,12 @@ def _listed(
             tag = ""
         level = hc.equivalent_level(rule, hc.score(character, casting.uses[0]))
         extra = f"  as level {level}" if level is not None else ""
-        cells.append((f"{escape(casting.label)}{tag}", f"{int(score.total)}{extra}"))
+        cells.append(
+            (
+                f"{escape(casting.label)}{tag}",
+                f"{int(score.total)}{halved_mark(score)}{extra}",
+            )
+        )
     if rule.kind == "rune":
         # Twenty-four runes read better four to a line.
         lines = []
