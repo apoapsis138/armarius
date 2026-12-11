@@ -1,4 +1,4 @@
-"""Wizard's Vigil: magi casting a Ritual together (DE pp. 369-370).
+"""Wizard's Vigil: magi casting a Ritual together (DE pp. 225, 369-370).
 
 - **The members** (DE p. 370). One magus for every five levels of the
   Ritual, plus one, at most (`most_members`); the magus who rolls for the
@@ -6,6 +6,8 @@
 - **The Vigils** (DE p. 370). Members cast Wizard's Vigil first, a
   Formulaic spell (a General one, at the level they know it): Casting
   Score + a die against its level, cast up to 10 short for a Fatigue level.
+  A simple die when calm, else a stress die; a mastered Vigil always takes
+  a stress die, with no botch dice when calm (DE p. 225).
   Each Vigil cast counts at its level - 10, and Mercurian Magic adds its
   Mastery in the Vigil and in the Ritual (DE p. 98). The Ritual is rolled
   only if they reach twice its level.
@@ -135,10 +137,10 @@ def roll(
         focus=known.in_focus,
     )
     dice.rolling(rng, whose(magus.name, VIGIL))
-    if casting.takes_simple_die(calm=calm, mastery=known.mastery_score):
-        die = dice.simple_roll(rng)
-    else:
-        botches = casting.botch_dice(
+    die = casting.casting_die(
+        rng,
+        simple=casting.takes_simple_die(calm=calm, mastery=known.mastery_score),
+        botches=casting.botch_dice(
             saga=saga,
             magus=magus,
             aura=aura,
@@ -146,8 +148,9 @@ def roll(
             mastery=known.mastery_score,
             virtues_flaws=magus.virtues_flaws,
             calm=calm,
-        )
-        die = dice.stress_die(rng, botches, saga=saga)
+        ),
+        saga=saga,
+    )
     level = spell.level or 0
     if die.botched:
         return VigilRoll(magus, known, spell, int(breakdown.total), die, 0, 0)

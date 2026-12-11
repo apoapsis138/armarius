@@ -211,8 +211,8 @@ class Casting:
 
     @property
     def simple_die(self) -> bool:
-        """Whether its Casting Total takes a simple die: a Formulaic spell
-        cast calmly and not mastered (DE pp. 213, 225)."""
+        """Whether its Casting Total takes a simple die
+        (`casting.takes_simple_die`)."""
         return casting.takes_simple_die(
             calm=self.calm, mastery=self.mastery, spontaneous=self.spontaneous
         )
@@ -393,9 +393,9 @@ def _die(saga: Saga | None, c: Casting, rng: random.Random) -> dice.DieResult:
     calmly, else a stress die, which a mastered spell always rolls (DE pp.
     213-214, 225)."""
     dice.rolling(rng, whose(c.magus.name, "Casting Total"))
-    if c.simple_die:
-        return dice.simple_roll(rng)
-    return dice.stress_die(rng, botch_dice(saga, c), saga=saga)
+    return casting.casting_die(
+        rng, simple=c.simple_die, botches=botch_dice(saga, c), saga=saga
+    )
 
 
 def _record(

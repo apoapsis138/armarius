@@ -913,10 +913,10 @@ rounded up.
 **Cast** rolls each Vigil first, a Formulaic spell with its own Fatigue: a
 simple die when cast calmly, a stress die with botch dice when not. A
 mastered Vigil always takes a stress die, with no botch dice when calm
-(DE p. 225). Each
-Vigil cast counts at its level less 10, and Mercurian Magic adds its
-Mastery in the Vigil and in the Ritual (DE p. 98). Only if they reach
-twice the Ritual's level is the Ritual rolled; otherwise no vis is spent.
+(DE p. 225). Each Vigil cast counts at its level less 10, and Mercurian
+Magic adds its Mastery in the Vigil and in the Ritual (DE p. 98). Only if
+they reach twice the Ritual's level is the Ritual rolled; otherwise no vis
+is spent.
 The Ritual has a botch die more for each member, even mastered and cast
 calmly, and a botch gives every member a Warping Point for each zero (DE
 p. 390). The caster pays the vis, halved by Mercurian Magic only when

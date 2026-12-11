@@ -14,7 +14,7 @@ from ars_magica_manager.models import (
     Spell,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import rituals, vigil, warping
+from ars_magica_manager.rules import realms, rituals, vigil, warping
 from ars_magica_manager.rules.casting_virtues import MERCURIAN
 from ars_magica_manager.rules.xp import art_xp
 
@@ -117,13 +117,36 @@ def test_a_mastered_vigil_cast_calmly_rolls_a_stress_die_with_no_botch_dice():
     saga = _saga(ada)
     known, spell = vigil.vigil_known(saga, ada) or (None, None)
     assert known is not None and spell is not None
-    rolled = vigil.roll(saga, ada, known, spell, rng=_Dice(0), calm=True)
-    stress_zero = 0
-    assert (rolled.total, rolled.botched, rolled.die.botches) == (
-        rolled.score + stress_zero,
-        False,
-        0,
+    rolled = vigil.roll(
+        saga,
+        ada,
+        known,
+        spell,
+        rng=_Dice(0, 0, 0, 0),
+        calm=True,
+        aura=3,
+        aura_realm=realms.FAERIE,
     )
+    assert rolled.die.stress and rolled.die.botch_faces == ()
+    assert (rolled.total, rolled.botched) == (rolled.score, False)
+
+
+def test_a_mastered_vigil_under_stress_keeps_its_botch_dice():
+    ada = _magus("ada", mastery=1)
+    saga = _saga(ada)
+    known, spell = vigil.vigil_known(saga, ada) or (None, None)
+    assert known is not None and spell is not None
+    rolled = vigil.roll(
+        saga,
+        ada,
+        known,
+        spell,
+        rng=_Dice(0, 0, 0, 0),
+        calm=False,
+        aura=3,
+        aura_realm=realms.FAERIE,
+    )
+    assert rolled.botched and len(rolled.die.botch_faces) == 3
 
 
 def test_a_vigil_under_stress_can_botch_and_is_not_cast():
