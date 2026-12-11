@@ -106,6 +106,16 @@ section's verbs says `own_row=True`, and that section's page draws it
 with `Placer.split`; `tests/test_more_registry.py` and
 `tests/test_menu_items.py` hold the registry together.
 
+**The Index Locorum.** `index_locorum.py` lists every Place in the app (a
+page, tab, section or process dialog) by its Trail, with its plain name,
+Feature, help topic and actions. A new section, tab, page, process dialog
+or More action is listed there with its help topic in the same change;
+`tests/test_index_locorum.py` fails on one the list leaves out, one it
+lists that the app no longer has, and a help topic or Feature that doesn't
+exist. A tab whose title is worked out as its page is drawn goes in that
+test's `DYNAMIC_TABS`; an id written like a section's that no page draws,
+in its `NOT_SECTIONS`.
+
 ## Code rules
 
 **No import inside a function to get round a cycle.** Move the shared code

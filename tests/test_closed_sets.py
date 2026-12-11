@@ -18,6 +18,7 @@ from ars_magica_manager import (
     atlas,
     book_kinds,
     chronicle,
+    index_locorum,
     medallions,
     players,
     research_text,
@@ -164,6 +165,7 @@ def _words(alias: object) -> set[str]:
         (tribunal.DocketKind, tribunal.DOCKET_KINDS),
         (tribunal.LawCaseKind, tribunal.LAW_CASE_KINDS),
         (tribunal.CaseKind, tribunal.CASE_KINDS),
+        (index_locorum.PlaceKind, index_locorum.PLACE_KINDS),
     ],
 )
 def test_each_sets_tuple_holds_its_aliass_words(alias: object, tuple_: tuple):
