@@ -1,0 +1,1 @@
+**Exports say which shape they're in.** Every export and content pack now carries a format version, and one made by a newer Armarius is turned away with a message to update, instead of being half-read. Exports made before import as they always did. The shipped packs are rebuilt to the current save shape, with no change to what they hold.

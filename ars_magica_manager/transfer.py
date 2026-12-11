@@ -85,6 +85,11 @@ FORMAT = "armarius-export"
 #: The labels an import accepts: exports made before the app was Armarius
 #: carry the older one.
 FORMATS = (FORMAT, "ars-magica-manager-export")
+#: The shape of an export's envelope (the keys around its saga), written in
+#: every export as `format_version`. Raised only when an older copy of the
+#: app would misread the file (docs/export-format.md, ADR 0043); the saga
+#: inside migrates as a save does.
+FORMAT_VERSION = 1
 SUFFIX = ".amm.json"
 #: An export that carries pictures (maps, portraits): a zip of the same
 #: JSON file and the pictures, each in its folder (PICTURE_FOLDERS).
@@ -433,6 +438,7 @@ def bundle_data(
                 links[other_kind][other.id] = other.name
     return {
         "format": FORMAT,
+        "format_version": FORMAT_VERSION,
         "app_version": __version__,
         "kind": kind,
         "name": name,
@@ -566,6 +572,7 @@ def export_saga_data(saga: Saga) -> dict[str, Any]:
         saga = seat_view(saga, viewing.current())
     return {
         "format": FORMAT,
+        "format_version": FORMAT_VERSION,
         "app_version": __version__,
         "kind": SAGA,
         "name": saga.name,
@@ -612,6 +619,55 @@ def _text(path: Path) -> str:
         return utf8_text(read_bounded(archive, inside[0]))
 
 
+#: The steps that bring an older export's envelope up to date: the step at
+#: n takes it from format version n to n + 1. A step is never removed, as
+#: an old export may still need it (ADR 0043).
+#:
+#: Pattern: a migration pipeline, as the save's load-time migrations are:
+#: a plain dict of steps run in order, oldest first, each feeding the
+#: next, so read() holds no version checks of its own.
+UPGRADES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {}
+
+
+def _format_version(data: dict[str, Any]) -> int:
+    """The format version an export says it is in: 1 when it says none
+    (every export made before it was written). Raises ValueError for one
+    that isn't a whole number of 1 or more, or is newer than this app."""
+    version = data.get("format_version", 1)
+    # Strict, not shapes.whole, which would take "1" or 1.0 as a number;
+    # and bool is an int in Python, so `true` is checked for first.
+    if isinstance(version, bool) or not isinstance(version, int) or version < 1:
+        raise ValueError(
+            f"the export is incomplete: its format version ({version!r}) "
+            "isn't written as a whole number of 1 or more, such as 1"
+        )
+    if version > FORMAT_VERSION:
+        raise ValueError(
+            f"it was made by a newer version of Armarius (format {version}; "
+            f"this version reads up to {FORMAT_VERSION}): update Armarius "
+            "to import it"
+        )
+    return version
+
+
+def _upgraded(data: dict[str, Any], version: int) -> dict[str, Any]:
+    """`data` brought from `version` to FORMAT_VERSION, a step at a time.
+    The file's own number counts for the whole of it, so an overlay's
+    sections, each a pack envelope, go through the same steps."""
+    for step in range(version, FORMAT_VERSION):
+        data = UPGRADES[step](data)
+    data = {**data, "format_version": FORMAT_VERSION}
+    sections = data.get("overlay")
+    if isinstance(sections, list):
+        data["overlay"] = [
+            {**s, "pack": _upgraded(s["pack"], version)}
+            if isinstance(s, dict) and isinstance(s.get("pack"), dict)
+            else s
+            for s in cast(list[Any], sections)
+        ]
+    return data
+
+
 def read(path: Path) -> dict[str, Any]:
     """An export file's data, from a JSON file or a zip holding one.
     Raises ValueError for anything else."""
@@ -624,6 +680,7 @@ def read(path: Path) -> dict[str, Any]:
             "not an Armarius export (export a covenant, laboratory or "
             "character from its sheet, or a saga from Saga Management, first)"
         )
+    data = _upgraded(data, _format_version(data))
     if data.get("kind") not in KIND_LABELS or not isinstance(data.get("saga"), dict):
         raise ValueError("the export is incomplete")
     # Its records' shape, before any is built (shapes.py): older shapes

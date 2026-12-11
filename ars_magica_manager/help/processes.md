@@ -1066,6 +1066,8 @@ Brings records into the saga from files. Open it from **Import** in the saga pag
   - An owner or cost column is ignored, since the cost is always worked out.
 - **Spells**: a CSV file, through the [Import Spells](help:import-spells) helper.
 
+An export or content pack says which version of the export format it is written in. One made by a newer version of Armarius, in a format this one doesn't know, is refused with a message to update Armarius first. One made by an older version imports as it always did.
+
 A saga, export, content pack or Mystery Cult file larger than 50 MB, or nested too deeply to read, is refused before anything is added; a picture larger than 5 MB inside an export is left out, as a missing one is. A row that can't be read is skipped, and the preview says why. When a book or spell has the name of one already in the saga, a question names it and offers four answers: Skip, Skip All, Duplicate or Duplicate All. Nothing is added until every question is answered. Cancelling a question imports nothing, so Enter takes Skip rather than Cancel, and a click elsewhere doesn't answer it.
 
 ### Importing an exported record
@@ -1121,6 +1123,8 @@ When its name doesn't name the Tribunal, its name comes first, as in "Dammërste
 The book packs come first, then the saga starters: ready-made covenants and sagas shipped with the app, such as Dammërstein. A starter is a pack exported like any other and put in the app's `data/saga_starters` folder. Every pack there is listed. A starter may name the shipped book pack it's built on (its `base`, such as `rhine`). Start from a pack brings that in first, and a starter whose book pack the app doesn't have isn't offered. A pack's maps go in a zip, as [Exporting](help:import-data-export) says.
 
 A Tribunal's meeting under way stays behind, and its Diary comes without what its entries changed.
+
+A pack is a JSON file anyone can write or build with a script. [The export format](https://github.com/apoapsis138/armarius/blob/main/docs/export-format.md) lists every key it holds and its format version, which a pack built by hand should carry too. A pack from a newer Armarius, in a format this one doesn't know, is refused on import and left out of Start from a pack until you update.
 
 **Importing a pack** (Import, **A Content Pack**) is [Import a Content Pack](help:import-pack). A pack carries its Tribunals' maps and the pins of the records it holds. Importing it adds them as the pack's. A pin goes in only where the saga has none of that record on that map, so a pin you moved stays where you put it, and one you took off stays off. A map of a Tribunal the saga already has joins it, or is matched to its map of the same name.
 

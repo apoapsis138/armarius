@@ -1,6 +1,7 @@
 {
   "format": "armarius-export",
-  "app_version": "5.0.0",
+  "format_version": 1,
+  "app_version": "5.2.0",
   "kind": "pack",
   "name": "Magi of Hermes",
   "from_saga": "Magi of Hermes",
@@ -571,6 +572,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -1369,6 +1371,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -2129,6 +2132,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -2865,6 +2869,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -3709,6 +3714,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -4592,6 +4598,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -5442,6 +5449,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -6440,6 +6448,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -7304,6 +7313,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -8106,6 +8116,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -8962,6 +8973,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -9738,6 +9750,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -10654,6 +10667,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -11630,6 +11644,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -12393,6 +12408,7 @@
           "aid": 0,
           "crisis": 0,
           "bruises": {},
+          "spent_bruises": {},
           "diseases": [],
           "conditions": []
         },
@@ -12557,6 +12573,7 @@
     "hidden_entries": {},
     "rule_options": {},
     "who_rolls": "app",
+    "puissant_limits": "as_ruled",
     "traditions_off": [],
     "season_plans": [],
     "keep_season_records": true,
@@ -13032,6 +13049,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -13632,6 +13650,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -14320,6 +14339,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -15031,6 +15051,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -15840,6 +15861,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -16743,6 +16765,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -17425,6 +17448,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -18173,6 +18197,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -18995,6 +19020,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -19953,6 +19979,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -20986,6 +21013,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -21654,6 +21682,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -22382,6 +22411,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -23168,6 +23198,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -23989,6 +24020,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -24659,6 +24691,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -25313,6 +25346,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -25999,6 +26033,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -26709,6 +26744,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -27435,6 +27471,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -28161,6 +28198,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -28903,6 +28941,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -29645,6 +29684,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -30350,6 +30390,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -31132,6 +31173,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -32009,6 +32051,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -32907,6 +32950,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -33661,6 +33705,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -34451,6 +34496,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -35298,6 +35344,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -36206,6 +36253,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -36858,6 +36906,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -37589,6 +37638,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -38455,6 +38505,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -39406,6 +39457,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -40407,6 +40459,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -41409,6 +41462,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -42411,6 +42465,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -43455,6 +43510,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -44541,6 +44597,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -45197,6 +45254,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -45961,6 +46019,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -46795,6 +46854,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -47693,6 +47753,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -48358,6 +48419,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -49153,6 +49215,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -49992,6 +50055,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -50864,6 +50928,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -51564,6 +51629,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -52298,6 +52364,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -53173,6 +53240,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -54113,6 +54181,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -54807,6 +54876,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -55519,6 +55589,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -56285,6 +56356,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -57236,6 +57308,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -58280,6 +58353,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -59049,6 +59123,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -59880,6 +59955,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -60789,6 +60865,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -61747,6 +61824,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -62748,6 +62826,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -63789,6 +63868,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -64872,6 +64952,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -65591,6 +65672,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -66443,6 +66525,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -67425,6 +67508,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -68441,6 +68525,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -69157,6 +69242,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -69861,6 +69947,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -70581,6 +70668,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
@@ -71357,6 +71445,7 @@
             "aid": 0,
             "crisis": 0,
             "bruises": {},
+            "spent_bruises": {},
             "diseases": [],
             "conditions": []
           },
