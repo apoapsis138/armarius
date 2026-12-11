@@ -213,7 +213,9 @@ class Casting:
     def simple_die(self) -> bool:
         """Whether its Casting Total takes a simple die: a Formulaic spell
         cast calmly and not mastered (DE pp. 213, 225)."""
-        return self.calm and not self.spontaneous and not self.mastery
+        return casting.takes_simple_die(
+            calm=self.calm, mastery=self.mastery, spontaneous=self.spontaneous
+        )
 
 
 def formulaic(

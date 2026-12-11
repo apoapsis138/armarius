@@ -634,6 +634,13 @@ def spell_casting_score(
     )
 
 
+def takes_simple_die(*, calm: bool, mastery: int, spontaneous: bool = False) -> bool:
+    """Whether a Casting Total takes a simple die: a Formulaic spell cast
+    calmly and not mastered. A mastered spell always takes a stress die,
+    with no botch dice when calm (`botch_dice`; DE pp. 213, 225)."""
+    return calm and not spontaneous and not mastery
+
+
 def formulaic_outcome(total: int, level: int) -> Outcome:
     short = level - total
     if short <= 0:

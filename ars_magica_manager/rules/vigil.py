@@ -45,7 +45,7 @@ from .fight import whose
 
 SOURCE = (
     "Ars Magica Definitive Edition pp. 98 (Mercurian Magic), 263 (Casting "
-    "Tablets), 369-370 (Wizard's Communion, Wizard's Vigil), 390 (botches); "
+    "Tablets), 225 (Spell Mastery), 369-370 (Wizard's Communion, Wizard's Vigil), 390 (botches); "
     "Errata pp. 22, 36, 45"
 )
 
@@ -123,8 +123,9 @@ def roll(
     aura_realm: str = realms.HERMETIC,
 ) -> VigilRoll:
     """Cast the magus's Wizard's Vigil: a simple die when the Ritual is cast
-    calmly, a stress die with its botch dice when not. A botch costs no
-    Fatigue and casts nothing, as for any Formulaic spell."""
+    calmly, a stress die with its botch dice when not; a mastered Vigil
+    always takes a stress die, with no botch dice when calm (DE p. 225). A
+    botch costs no Fatigue and casts nothing, as for any Formulaic spell."""
     breakdown = casting.spell_casting_score(
         magus,
         spell,
@@ -134,7 +135,7 @@ def roll(
         focus=known.in_focus,
     )
     dice.rolling(rng, whose(magus.name, VIGIL))
-    if calm:
+    if casting.takes_simple_die(calm=calm, mastery=known.mastery_score):
         die = dice.simple_roll(rng)
     else:
         botches = casting.botch_dice(
@@ -144,6 +145,7 @@ def roll(
             aura_realm=aura_realm,
             mastery=known.mastery_score,
             virtues_flaws=magus.virtues_flaws,
+            calm=calm,
         )
         die = dice.stress_die(rng, botches, saga=saga)
     level = spell.level or 0

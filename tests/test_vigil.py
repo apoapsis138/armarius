@@ -112,6 +112,20 @@ def test_a_vigil_cast_calmly_rolls_a_simple_die_and_can_t_botch():
     )
 
 
+def test_a_mastered_vigil_cast_calmly_rolls_a_stress_die_with_no_botch_dice():
+    ada = _magus("ada", mastery=1)
+    saga = _saga(ada)
+    known, spell = vigil.vigil_known(saga, ada) or (None, None)
+    assert known is not None and spell is not None
+    rolled = vigil.roll(saga, ada, known, spell, rng=_Dice(0), calm=True)
+    stress_zero = 0
+    assert (rolled.total, rolled.botched, rolled.die.botches) == (
+        rolled.score + stress_zero,
+        False,
+        0,
+    )
+
+
 def test_a_vigil_under_stress_can_botch_and_is_not_cast():
     ada = _magus("ada")
     saga = _saga(ada)
