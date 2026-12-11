@@ -2257,7 +2257,7 @@ def _ended_by_praeco(saga: Saga, tribunal: Tribunal, case: Case) -> Any:
         case,
         f"The praeco ends the debate {_ended_line(played)}.",
     )
-    return Then(_going_on(saga, tribunal, case))
+    return _then_or_end(_going_on(saga, tribunal, case))
 
 
 def _going_on(saga: Saga, tribunal: Tribunal, case: Case) -> Any:
@@ -2285,8 +2285,9 @@ def _onward(saga: Saga, tribunal: Tribunal, step: Step) -> Then | None:
     meeting over, after the last step, or at a case)."""
     if tribunal.meeting is None:
         return None
-    form = _form_of(saga, tribunal, next_step(tribunal, tribunal.meeting, step))
-    return Then(form) if form is not None else None
+    return _then_or_end(
+        _form_of(saga, tribunal, next_step(tribunal, tribunal.meeting, step))
+    )
 
 
 def _hearing_step(tribunal: Tribunal, meeting: Meeting, case: Case) -> Step | None:
@@ -2756,7 +2757,7 @@ def _side_roll(
             if played is None:
                 return Then(_side_roll(saga, tribunal, case, 1, after))
             _keep_round(on, held_tribunal, held_meeting, held_case, held, played)
-            return Then(following(played.lines, not _debating(held)))
+            return _then_or_end(following(played.lines, not _debating(held)))
 
         return Form(shown, list, apply, save_label="Roll", help_id="hold-tribunal")
 
@@ -2951,7 +2952,7 @@ class Vote(Step):
         }
         _keep_note(meeting, self.key, values)
         offer = _betrayal_offers(saga, tribunal, self.case, betrayals(saga, casts))
-        return Then(offer) if offer is not None else None
+        return _then_or_end(offer)
 
     def text(self, saga: Saga, tribunal: Tribunal, meeting: Meeting):
         kept = meeting.get("votes", {}).get(self.case.id)
@@ -4174,6 +4175,12 @@ def _intro(
             for i, line in enumerate(lines)
         ),
     ]
+
+
+def _then_or_end(step: Any) -> Then | None:
+    """Kept, then on to `step`; or kept and ended, with no step to follow
+    (the desktop runs a kept Then's step next)."""
+    return Then(step) if step is not None else None
 
 
 def _then(step: Any, after: Callable[[], Any]) -> Any:

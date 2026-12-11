@@ -8,6 +8,7 @@ holds, instead of opening its form."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -121,6 +122,43 @@ def test_roll_the_debate_ends_on_the_panel_not_the_vote_s_form(
     assert isinstance(meeting.current(rhine, rhine.meeting), meeting.Vote)
 
 
+def test_roll_the_debate_hands_on_a_step_or_ends(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    # The desktop runs a kept step's next one (Window.run): the last dice
+    # end the run instead of keeping nothing to follow.
+    saga = everything_saga()
+    rhine, _case = _heard(saga, rounds=2)
+    _dice(monkeypatch, *TWO_ROUNDS)
+    _each_kept_step_has_one_to_follow(
+        meeting.roll_the_debate(saga, rhine), _nothing_asked
+    )
+
+
+def test_end_debate_hands_on_a_step_or_ends(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    saga = everything_saga()
+    rhine, _case = _heard(saga)
+    _dice(monkeypatch, (8, 5, 3), (2, 4, 6))
+
+    def end_after_one(question: Question) -> Any:
+        if isinstance(question, Confirm) and question.yes_label == "Next round":
+            return question.reply("End debate")
+        return _by_default(question)
+
+    _each_kept_step_has_one_to_follow(meeting.next_round(saga, rhine), end_after_one)
+
+
+def _each_kept_step_has_one_to_follow(
+    command: Any, answer: Callable[[Question], Any]
+) -> None:
+    outcome = drive(command, answer)
+    while isinstance(outcome, Then):
+        assert outcome.step is not None
+        outcome = drive(outcome.step, answer)
+
+
 def test_roll_the_debate_goes_on_from_a_debate_played_part_way(
     monkeypatch: pytest.MonkeyPatch,
 ):
@@ -135,7 +173,9 @@ def test_roll_the_debate_goes_on_from_a_debate_played_part_way(
 
     _play(meeting.next_round(saga, rhine), one_round)
     assert len(_record(rhine, case)["lines"]) == 2
-    _play(meeting.roll_the_debate(saga, rhine), _nothing_asked)
+    _each_kept_step_has_one_to_follow(
+        meeting.roll_the_debate(saga, rhine), _nothing_asked
+    )
     assert len(_record(rhine, case)["lines"]) == 4
     assert "progress" not in _record(rhine, case)
 

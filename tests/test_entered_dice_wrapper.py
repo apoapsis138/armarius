@@ -487,6 +487,22 @@ def test_a_real_play_leaving_faces_unused_says_so() -> None:
     assert outcome.end[-1] == table_rolls.FACES_LEFT_OVER
 
 
+def test_a_real_play_ending_with_nothing_to_tell_still_says_faces_went_unused() -> None:
+    saga = _saga()
+
+    def build(on: Saga, source: random.Random) -> Form:
+        def apply(_values: dict[str, Any]) -> None:
+            dice.simple_die(source)
+            if on is not saga:  # the trial draws one more than the real play
+                dice.simple_die(source)
+
+        return Form("Defend", list, apply, save_label="Roll")
+
+    outcome = drive(table_rolls.rolled(saga, build), _Table({"face": 5}, {"face": 6}))
+    assert isinstance(outcome, Finished)
+    assert outcome.end == [table_rolls.FACES_LEFT_OVER]
+
+
 class _Seat:
     """A Remote seat's Table, only as far as the choice looks."""
 

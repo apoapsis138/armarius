@@ -1,0 +1,1 @@
+**Roll the debate and End debate finish cleanly.** Their last step no longer prints an error, so the save's chime plays and the page redraws as usual. With entered dice, a debate that used fewer faces than were entered now says so.
