@@ -52,7 +52,7 @@ from dataclasses import dataclass, field
 
 from ..models import Character, Saga, VirtueFlawInstance
 from ..models.criamon import GHOST_GUIDE, HOUSE_GUIDE
-from .scores import ability_words, best_learned, effective_ability
+from .scores import ability_words, best_prerequisite, effective_ability
 
 MC = "Houses of Hermes: Mystery Cults"
 SOURCE = f"DE pp. 46, 78, 235, 388; {MC} pp. 58-73; Errata p. 55"
@@ -541,11 +541,12 @@ def lore_words(character: Character) -> str:
     return ability_words(character, _lore_name(character))
 
 
-def learned_lore(character: Character) -> int:
-    """Their House Criamon Lore's plain score, by the best of its names:
-    what a station or a guide needs (p. 60), which Puissant doesn't make
-    up."""
-    return best_learned(character, LORE_NAMES)
+def prerequisite_lore(character: Character) -> int:
+    """Their House Criamon Lore, by the best of its names, as a
+    prerequisite reads it: what a station or a guide needs (p. 60),
+    Puissant counted (DE p. 105) but no other fixed bonus, which cult_lore,
+    the Lore in a total, counts."""
+    return best_prerequisite(character, LORE_NAMES)
 
 
 def wisdom(character: Character) -> int:
@@ -698,7 +699,7 @@ def guides(saga: Saga, magus: Character) -> list[Character]:
     """The saga's characters who could guide him: any but himself who knows
     House Criamon Lore, the Lore the Initiation uses (DE p. 387; p. 59).
     One not of the House is unusual (outsider_warning), not refused."""
-    return [c for c in saga.characters if c is not magus and learned_lore(c) >= 1]
+    return [c for c in saga.characters if c is not magus and prerequisite_lore(c) >= 1]
 
 
 def outsider_warning(name: str) -> str:
@@ -768,9 +769,9 @@ def avenue(
     script = station.bonus + aptitude_bonus(character, path, place)
     problems: list[str] = []
     needs = lore_needed(place)
-    if learned_lore(character) < needs:
+    if prerequisite_lore(character) < needs:
         problems.append(
-            f"But their House Criamon Lore is {learned_lore(character)}: the "
+            f"But their House Criamon Lore is {prerequisite_lore(character)}: the "
             f"{ordinal(place)} station needs {needs}."
         )
     if guide is None:

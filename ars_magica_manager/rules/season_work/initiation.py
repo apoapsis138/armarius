@@ -34,7 +34,7 @@ from ..apprentice_seasons import gifted
 from ..breakdown import Line
 from ..creation_finish import touched_by_the_fay
 from ..rounding import round_up
-from ..scores import effective_ability, learned_level
+from ..scores import effective_ability, prerequisite_level
 from .base import (
     CH,
     SimpleActivity,
@@ -194,9 +194,9 @@ def _hermetic_lore(character: Character, lore: str) -> int:
 
 
 def _knows_hermetic_lore(character: Character, lore: str) -> bool:
-    """Whether the character has learned the Lore (a plain score of 1),
-    which Puissant doesn't make up."""
-    return max(learned_level(character, name) for name in _lore_names(lore)) >= 1
+    """Whether the character has the Lore at 1, Puissant counted (DE p.
+    105)."""
+    return max(prerequisite_level(character, name) for name in _lore_names(lore)) >= 1
 
 
 def _hedge_lore(character: Character, lore: str) -> int:
@@ -205,9 +205,11 @@ def _hedge_lore(character: Character, lore: str) -> int:
     return max(ts.lore_score(character, name) for name in _lore_names(lore))
 
 
-def _learned_hedge_lore(character: Character, lore: str) -> int:
-    """The plain score, for a prerequisite Puissant doesn't make up."""
-    return max(ts.learned_lore_score(character, name) for name in _lore_names(lore))
+def _prerequisite_hedge_lore(character: Character, lore: str) -> int:
+    """The score a prerequisite reads, Puissant counted (DE p. 105)."""
+    return max(
+        ts.prerequisite_lore_score(character, name) for name in _lore_names(lore)
+    )
 
 
 # -- checks --------------------------------------------------------------------
@@ -310,14 +312,14 @@ def _hedge_problem(
         )
     if mystagogue is initiate and not rule.self_initiation:
         return f"The {tradition.name} can't Initiate themselves: choose a Mystagogue."
-    if rule.lore and _learned_hedge_lore(mystagogue, rule.lore) < 1:
+    if rule.lore and _prerequisite_hedge_lore(mystagogue, rule.lore) < 1:
         return f"{mystagogue.name} doesn't know {rule.lore}."
     if script.who == "gifted" and not gifted(initiate):
         return f"{script.name} is for the Gifted, and {initiate.name} is unGifted."
     short = [
         f"{ability} {least}"
         for ability, least in script.requires
-        if _learned_hedge_lore(initiate, ability) < least
+        if _prerequisite_hedge_lore(initiate, ability) < least
     ]
     if short:
         return (
@@ -653,7 +655,7 @@ def _later_lore_warning(initiate: Character, plan: SeasonPlan) -> list[str]:
     assert rule is not None  # ts.hedge_script finds Scripts only in a rule
     virtues = set(tradition.virtues)
     taken = sum(1 for vf in initiate.virtues_flaws if vf.vf_id in virtues)
-    score = _learned_hedge_lore(initiate, rule.lore)
+    score = _prerequisite_hedge_lore(initiate, rule.lore)
     if not taken or score >= LATER_LORE:
         return []
     return [

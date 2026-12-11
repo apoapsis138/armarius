@@ -1214,9 +1214,8 @@ Exposure in Magic Theory.
   number.
 - **Vis**: everything a season uses must be within twice the magus's Magic
   Theory (DE p. 250). That includes an experiment's or a stabilization's
-  vis and Waster of Vis's waste. These vis limits use the Magic Theory score
-  alone, without Puissant, unless [Puissant in Limits](help:saga-settings)
-  says.
+  vis and Waster of Vis's waste. These vis limits count Puissant Magic
+  Theory unless [Puissant in Limits](help:saga-settings) says Never.
   - With Verditius Elder Runes, enchanting a device uses Magic Theory x
     Philosophiae in its place, even when that's less, as smelting does
     (Houses of Hermes: Mystery Cults pp. 126, 128).

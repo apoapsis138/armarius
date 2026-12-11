@@ -89,10 +89,10 @@ def vis_cap(incantation: int, power: int) -> int:
 
 
 def incantation_vis_cap(character: Character, power: str, *, saga: Saga | None) -> int:
-    """The caster's Incantation vis cap, the plain scores as ruled
-    (scores.limit_ability)."""
+    """The caster's Incantation vis cap, each score with Puissant but no
+    other fixed bonus (scores.limit_ability)."""
     incantation, power_score = (
-        limit_ability(character, name, saga=saga, as_ruled=False)
+        limit_ability(character, name, saga=saga, other_bonuses=False)
         for name in (INCANTATION, power)
     )
     return vis_cap(incantation, power_score)

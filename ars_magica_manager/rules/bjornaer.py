@@ -67,7 +67,7 @@ from . import lab_virtues
 from .breakdown import Breakdown, Line
 from .lab import ability_score
 from .rounding import round_up
-from .scores import best_learned
+from .scores import best_prerequisite
 
 MC = "Houses of Hermes: Mystery Cults"
 SOURCE = "Ars Magica Definitive Edition, Bjornaer: The Heartbeast, pp. 233-234"
@@ -367,11 +367,12 @@ def cult_lore(magus: Character) -> int:
     return best
 
 
-def learned_lore(magus: Character) -> int:
-    """The magus's House Bjornaer Lore's plain score, by the best of its
-    names: what the Inner Heartbeast needs (p. 28), which Puissant doesn't
-    make up (DE p. 105)."""
-    return best_learned(magus, LORE_NAMES)
+def prerequisite_lore(magus: Character) -> int:
+    """The magus's House Bjornaer Lore, by the best of its names, as a
+    prerequisite reads it: what the Inner Heartbeast needs (p. 28),
+    Puissant counted (DE p. 105) but no other fixed bonus, which cult_lore,
+    the Lore in a total, counts."""
+    return best_prerequisite(magus, LORE_NAMES)
 
 
 def epitome_characteristic(species: int, human: int) -> tuple[int, int]:
@@ -702,7 +703,7 @@ def mystery_problem(
                 f"{initiate.name} has an inner heartbeast already "
                 f"({INNER_MYSTERIES[held]}): a magus has one ({INNER_SOURCE})."
             )
-        if learned_lore(initiate) < INNER_LORE_LEAST:
+        if prerequisite_lore(initiate) < INNER_LORE_LEAST:
             return (
                 f"{initiate.name} needs {CULT_LORE} {INNER_LORE_LEAST} to seek "
                 f"the Inner Heartbeast ({INNER_SOURCE})."

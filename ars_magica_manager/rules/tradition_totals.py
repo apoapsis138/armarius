@@ -101,10 +101,10 @@ def might_change(total: int, might: int, *, same_form: bool, opposed: bool) -> i
 
 def refining_vis_cap(character: Character, *, saga: Saga | None) -> int:
     """The most vis a Refining longevity potion takes: the held Elementalist
-    Forms' sum (HMRE p. 26), each a vis limit, so the plain score unless the
-    saga counts Puissant."""
+    Forms' sum (HMRE p. 26), each a vis limit, so the score with Puissant
+    but no other fixed bonus."""
     return sum(
-        limit_ability(character, f, saga=saga, as_ruled=False)
+        limit_ability(character, f, saga=saga, other_bonuses=False)
         for f in ELEMENTALIST_FORMS
         if hc.holds(character, f)
     )

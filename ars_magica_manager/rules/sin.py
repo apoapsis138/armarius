@@ -54,7 +54,7 @@ from dataclasses import dataclass
 from .. import catalog
 from ..models import Character, ScoredTrait
 from .flaw_traits import flaw_trait_score
-from .scores import effective_ability, learned_level
+from .scores import effective_ability, prerequisite_level
 
 SOURCE = (
     "Realms of Power: The Infernal, Chapter Two: Sin and Temptation, pp. 20-24; "
@@ -387,7 +387,7 @@ def influence_trait(total: int) -> int:
 def may_influence_ceremonially(character: Character) -> str:
     """Why a ceremonial influence is out of reach, or "" when it isn't:
     Infernal Lore 1 and a Confidence Point to spend (p. 23)."""
-    if learned_level(character, "Infernal Lore") < CEREMONY_LORE:
+    if prerequisite_level(character, "Infernal Lore") < CEREMONY_LORE:
         return "A ceremony needs Infernal Lore 1."
     if character.background.confidence_points < 1:
         return "A ceremony costs a Confidence Point, and they have none."

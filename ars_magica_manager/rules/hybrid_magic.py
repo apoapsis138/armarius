@@ -276,10 +276,10 @@ def chthonic_theory(magus: Character) -> int:
 def infernal_vis_limit(magus: Character, *, saga: Saga | None) -> int:
     """What a chthonic magus adds, as Chthonic Magic, to the pawns of
     Infernal vis he may use at once (RoP: The Infernal p. 123): a vis
-    limit, so the plain score unless the saga says otherwise."""
+    limit, so the score with Puissant but no other fixed bonus."""
     if CHTHONIC not in styles(magus):
         return 0
-    return scores.limit_ability(magus, "Chthonic Magic", saga=saga, as_ruled=False)
+    return scores.limit_ability(magus, "Chthonic Magic", saga=saga, other_bonuses=False)
 
 
 def ignores_infernal_vis(magus: Character | None) -> bool:
@@ -302,12 +302,14 @@ def theory(magus: Character, *, season: bool = False) -> tuple[str, int]:
     return label, ability(magus, name, season=season)
 
 
-def theory_limit(magus: Character, *, saga: Saga | None, as_ruled: bool = True) -> int:
+def theory_limit(
+    magus: Character, *, saga: Saga | None, other_bonuses: bool = True
+) -> int:
     """Magic Theory as a limit it sets reads it (scores.limit_ability):
-    Puissant in a cap on a bonus as ruled, and not in a vis limit
-    (`as_ruled` False)."""
+    Puissant unless the saga says Never, and its other fixed bonuses only
+    in a cap on a bonus, not in a vis limit (`other_bonuses` False)."""
     return scores.limit_ability(
-        magus, _theory_ability(magus), saga=saga, as_ruled=as_ruled
+        magus, _theory_ability(magus), saga=saga, other_bonuses=other_bonuses
     )
 
 

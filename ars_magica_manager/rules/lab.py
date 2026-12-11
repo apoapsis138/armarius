@@ -692,9 +692,9 @@ def vis_extracted(lab_total: int) -> int:
 
 def vis_limit(magus: Character, *, saga: Saga | None) -> int:
     """The most raw vis a magus can use in one season's project: twice
-    Magic Theory (Holy Magic for a holy magus), a vis limit, so the plain
-    score unless the saga says otherwise (DE p. 250)."""
-    return 2 * hybrid.theory_limit(magus, saga=saga, as_ruled=False)
+    Magic Theory (Holy Magic for a holy magus) with Puissant (DE pp. 105,
+    250), but no other fixed bonus."""
+    return 2 * hybrid.theory_limit(magus, saga=saga, other_bonuses=False)
 
 
 #: Where a Longevity Ritual's vis is limited when it is performed from its

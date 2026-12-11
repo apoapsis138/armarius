@@ -33,18 +33,19 @@ def test_every_optional_rule_has_a_card_under_a_heading():
 
 
 def test_the_puissant_card_shows_the_setting_and_cites_the_book():
-    card = sss.puissant_limits_card(_saga(puissant_limits="always"))
-    assert card.choice == "Always"
-    assert sss.puissant_limits_card(_saga()).choice == "As ruled"
+    card = sss.puissant_limits_card(_saga(puissant_limits="never"))
+    assert card.choice == "Never"
+    assert sss.puissant_limits_card(_saga()).choice == "Counts"
     assert "p. 105" in card.detail
+    assert "Errata" not in card.detail
 
 
 def test_choosing_how_puissant_counts_sets_the_saga():
     saga = _saga()
     form = ssf.choice_form(saga, sss.PUISSANT_LIMITS)
     field = form.fields()[0]
-    assert field.value == "as_ruled"
-    assert [value for _label, value in field.options] == ["as_ruled", "never", "always"]
+    assert field.value == "counts"
+    assert [value for _label, value in field.options] == ["counts", "never"]
     form.apply({sss.PUISSANT_LIMITS: "never"})
     assert saga.puissant_limits == "never"
 

@@ -55,7 +55,12 @@ from .. import confidence, dice, realms, work_virtues
 from .. import xp as xp_rules
 from ..reputations import LOCAL
 from ..rounding import round_down, round_up
-from ..scores import effective_ability, learned_level, limit_ability
+from ..scores import (
+    effective_ability,
+    learned_level,
+    limit_ability,
+    prerequisite_level,
+)
 from .base import (
     CH,
     COMPANIONS,
@@ -577,7 +582,7 @@ def _workshop_production(
         character, plan, craft, total, level, quality == "Shoddy", result
     )
     if plan.quick:
-        if learned_level(character, "Artes Liberales") < 1:
+        if prerequisite_level(character, "Artes Liberales") < 1:
             result.notes.append("No craft manual: it needs Artes Liberales 1.")
         else:
             # Writing about the Craft: the plain score (DE p. 105).

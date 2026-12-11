@@ -51,7 +51,7 @@ from .scores import (
     ability_words,
     botch_dice_change,
     effective_ability,
-    learned_level,
+    prerequisite_level,
     with_botch_change,
 )
 
@@ -272,7 +272,7 @@ def icon_problem(character: Character) -> str | None:
             "Only someone in Holy Orders (an ordained priest or senior "
             "cleric) can paint an eikon."
         )
-    if learned_level(character, THEOLOGY) < THEOLOGY_NEEDED:
+    if prerequisite_level(character, THEOLOGY) < THEOLOGY_NEEDED:
         return f"An eikon's painter needs {THEOLOGY} {THEOLOGY_NEEDED} or more."
     return None
 

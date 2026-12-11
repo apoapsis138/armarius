@@ -2999,7 +2999,7 @@ At a folk witches' sabbat, helping Gifted witches add +1 each to the Opening Tot
 
 - A brew's Brew Potency is its power's Lab Total, or the power twice with Expert Potion Brewer. Add 1 for each sister helping at a sabbat, up to the Magic aura there.
 - It makes Folk Witch Magic Theory doses, + a Lab Text's level, at a pawn each + the effect's own vis.
-- A season may use twice the witch's Folk Witch Magic Theory in vis, or four times with Concentrated Potions. The score counts alone, without Puissant, unless [Puissant in Limits](help:saga-settings) says.
+- A season may use twice the witch's Folk Witch Magic Theory in vis, or four times with Concentrated Potions. Puissant counts in the score unless [Puissant in Limits](help:saga-settings) says Never.
 - Extracting vis gives a tenth of the witch's Lab Total with no power in it, rounded up, in Vim.
 - Fixing an Arcane Connection makes it last that Lab Total in its next unit up, along hours, days, weeks, months, years and decades. One lasting decades can't step further, and indefinite connections are the laboratory's.
 
@@ -3007,7 +3007,7 @@ The brewing season's notes say what it makes.
 
 An elementalist's **Refining** season shows what its Refining Total makes (HMRE pp. 26-27):
 
-- a longevity potion of Total / 5, for age / 5 pawns, no more than the sum of the elementalist's Form scores (without Puissant unless [Puissant in Limits](help:saga-settings) says)
+- a longevity potion of Total / 5, for age / 5 pawns, no more than the sum of the elementalist's Form scores (with Puissant unless [Puissant in Limits](help:saga-settings) says Never)
 - by the elementalist's Refining types, a Characteristic potion (Total / 5, to at most half the Form, with Puissant unless [Puissant in Limits](help:saga-settings) says never), vis from an aura (Total / 10), vis moved (Total / 5 pawns), or a being's Might restored or drained by the Total less its Might.
 
 The divisions round down, as the book's do when it says nothing (DE p. 6). Only the potion's vis, age / 5, rounds up.
@@ -3318,7 +3318,7 @@ score and XP. Clicking an Art shows it in the inspector. The section's
 **Edit** button edits every Art at once.
 You type the XP and the app works out the score (Ars Magica Definitive Edition, Chapter 3: Characters, Advancement Table). It's shown beside the XP as you type, with the total XP the next score needs (Next at). A fixed bonus from a Virtue, such as Puissant, shows the score used in brackets.
 
-**Puissant (Art)** adds 3 to every total the Art's score is part of, even at a score of 0. It doesn't count when the magus learns, teaches or writes about the Art, nor in the vis limit, which stays at the plain score unless [Puissant in Limits](help:saga-settings) says Always (Definitive Edition p. 105; Errata pp. 16 and 22).
+**Puissant (Art)** adds 3 to every total the Art's score is part of, even at a score of 0. It doesn't count when the magus learns, teaches or writes about the Art. It counts in the vis limit too, unless [Puissant in Limits](help:saga-settings) says Never (Definitive Edition p. 105).
 
 ### Casting Scores
 <!-- help: section-casting -->
@@ -3466,7 +3466,7 @@ The Bestiarius, for Bjornaer only, uses Heartbeast in place of Finesse in a Muto
 A lab plan counts two of these (see [Lab Total](help:invent-spell-total)):
 
 - Holy Magic halves the Lab Total from a Hermetic Lab Text, and halves reading from a Hermetic book on an Art or an Arcane Ability. A text by a holy magus, or one ticked Holy on its form, isn't halved.
-- Chthonic Magic stands in for Magic Theory on a dark or sinister effect. The infernal vis it limits counts the score alone unless [Puissant in Limits](help:saga-settings) says.
+- Chthonic Magic stands in for Magic Theory on a dark or sinister effect. The infernal vis it limits counts Puissant unless [Puissant in Limits](help:saga-settings) says Never.
 
 What can't be worked out, such as Chthonic Magic's sinful acts and the faerie rite parameters, is written in that closing line as the books word it.
 

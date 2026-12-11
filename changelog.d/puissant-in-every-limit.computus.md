@@ -1,0 +1,1 @@
+**Puissant counts in every limit.** A Puissant Ability or Art now counts in vis limits and in what a prerequisite asks for, such as a House's Lore for an Initiation, as in every total but learning, teaching or writing about it. Puissant in Limits offers Counts and Never; As ruled and Always read as Counts.
