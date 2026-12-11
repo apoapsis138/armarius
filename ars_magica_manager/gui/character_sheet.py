@@ -2635,8 +2635,8 @@ def read_in_full_button(
 def vf_card(
     card: cs.VirtueFlawCard, colour: str, p: Palette, on_click: Callable[[], None]
 ) -> ClickableCard:
-    """A Virtue or Flaw as a card edged in `colour`: its name, tier, summary
-    and category."""
+    """A Virtue or Flaw as a card edged in `colour`: its name, tier, summary,
+    what's wrong with it (✘) and category."""
     frame = ClickableCard(p, edge=colour, pad=10)
     top = QHBoxLayout()
     top.addWidget(text(card.name, p["foreground"], serif(HEADING, bold=True)))
@@ -2645,6 +2645,10 @@ def vf_card(
     frame.column.addLayout(top)
     if card.summary:
         frame.column.addWidget(text(card.summary, p["label"], wrap=True))
+    if card.problem:
+        problem = text(card.problem, p["text-error"], wrap=True)
+        problem.setTextFormat(Qt.TextFormat.PlainText)
+        frame.column.addWidget(problem)
     frame.column.addWidget(text(card.category, p["dim"], serif(LABEL, caps=True)))
     frame.clicked = on_click
     return frame

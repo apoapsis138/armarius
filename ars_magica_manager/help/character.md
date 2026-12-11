@@ -3209,6 +3209,8 @@ and Flaws, records a Virtue or Flaw that comes or goes during the saga, with
 how, in the Diary ([help](help:vf-change)).
 The choices are the ones Add offers. So a second Puissant Magic Theory is still refused, and a Great Characteristic can only move to a Characteristic at +3. Changing a Great or Poor Characteristic moves both scores. Great Intelligence to Great Stamina takes Intelligence down a point and Stamina up one, and the form says so before you save. A new choice counts from now on, and xp already earned stays where it is. To take a different Virtue, delete this one and add the other. A Virtue that names nothing has nothing to change.
 
+A Magical Focus's **The Arts it spans** takes the Arts by full name or two-letter abbreviation, in any case, joined by spaces, commas, semicolons, slashes, "+", "&", "and" or "or", such as "Auram, An". Any other word is refused, and the form names the closest Art: "Animl isn't an Art: did you mean Animal?" A focus saved before this with such a word shows ✘ under its card, and its Arts count as none recorded until Edit fixes them.
+
 A Virtue or Flaw whose text runs past 750 characters, such as an Inner Mystery with its Initiation Script, shows its one-line summary beside the list instead of the whole text. [Read in full](help:read-in-full) opens all of it.
 Click **Read in full** under its summary in the inspector.
 

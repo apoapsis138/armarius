@@ -5,11 +5,13 @@ read it here."""
 
 from __future__ import annotations
 
+import difflib
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 
-from ..arts import FORMS, TECHNIQUES
-from ..models import Character
+from ..arts import ART_LOOKUP, ARTS, FORMS, TECHNIQUES
+from ..models import Character, VirtueFlawInstance
 from .breakdown import Line
 from .scores import lowest_art
 
@@ -62,16 +64,83 @@ def summary(magus: Character) -> str:
     return ""
 
 
+@dataclass(frozen=True)
+class ArtsReading:
+    """A focus's Arts text read: the Arts it names, and each word that
+    isn't one with the closest Art."""
+
+    arts: frozenset[str]
+    unknown: tuple[tuple[str, str], ...]
+
+
+def read_arts(text: str) -> ArtsReading:
+    """The Arts `text` names, by full name or two-letter abbreviation in
+    any case, joined by spaces, commas, semicolons, slashes, "+", "&",
+    "and" or "or"; any other word is unknown, with the closest Art."""
+    arts: set[str] = set()
+    unknown: list[tuple[str, str]] = []
+    for word in re.split(r"[\s,;&/+]+", text):
+        word = word.strip(".")
+        if not word or word.lower() in ("and", "or"):
+            continue
+        art = ART_LOOKUP.get(word.lower())
+        if art:
+            arts.add(art)
+        else:
+            unknown.append((word, closest_art(word)))
+    return ArtsReading(frozenset(arts), tuple(unknown))
+
+
+def arts_problem(reading: ArtsReading) -> str:
+    """What's wrong with a focus's Arts text, each unknown word with the
+    closest Art ("Animl isn't an Art: did you mean Animal?"), or "". The
+    word is capitalised, as Arts are (a saved text is lowercase)."""
+    return " ".join(
+        f"{word[:1].upper()}{word[1:]} isn't an Art: did you mean {art}?"
+        for word, art in reading.unknown
+    )
+
+
+def closest_art(word: str) -> str:
+    """The Art whose name is nearest `word`'s spelling."""
+    names = {art.lower(): art for art in ARTS}
+    [match] = difflib.get_close_matches(word.lower(), list(names), n=1, cutoff=0)
+    return names[match]
+
+
 def focus_arts(magus: Character) -> frozenset[str]:
-    """The Arts the magus's Magical Focus records it spans, read from the
-    Technique and Form names in its text, by commas or spaces (none
-    recorded: whether it applies is ticked on each plan)."""
+    """The Arts the magus's Magical Focus records it spans (read_arts);
+    none when it records none, or a word in them isn't an Art, since a
+    half-read list would narrow the focus (whether it applies is then
+    ticked on each plan)."""
+    reading = focus_arts_reading(magus)
+    return reading.arts if not reading.unknown else frozenset()
+
+
+def params_arts_problem(vf_id: str, params: Mapping[str, object]) -> str:
+    """What's wrong with the Arts a Virtue's parameters name (arts_problem),
+    or "" for a Virtue that isn't a Magical Focus or Arts that read."""
+    if vf_id not in FOCI:
+        return ""
+    return arts_problem(read_arts(str(params.get(FOCUS_ARTS) or "")))
+
+
+def saved_arts_problem(instance: VirtueFlawInstance) -> str:
+    """What's wrong with a Magical Focus's saved Arts and what it means
+    ("Animl isn't an Art: did you mean Animal? Its Arts count as none
+    recorded until it's fixed."), or "" for any other Virtue, or Arts
+    that read."""
+    wrong = params_arts_problem(instance.vf_id, instance.params)
+    return f"{wrong} Its Arts count as none recorded until it's fixed." if wrong else ""
+
+
+def focus_arts_reading(magus: Character) -> ArtsReading:
+    """The magus's Magical Focus's Arts text, read (read_arts); empty with
+    no focus recording any."""
     for vf in magus.virtues_flaws:
-        if "magical_focus" in vf.vf_id:
-            raw = str(vf.params.get(FOCUS_ARTS) or "")
-            words = {w.title() for w in re.split(r"[\s,]+", raw) if w}
-            return frozenset(words & {*TECHNIQUES, *FORMS})
-    return frozenset()
+        if vf.vf_id in FOCI:
+            return read_arts(str(vf.params.get(FOCUS_ARTS) or ""))
+    return ArtsReading(frozenset(), ())
 
 
 def in_focus(

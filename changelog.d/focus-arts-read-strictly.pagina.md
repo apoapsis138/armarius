@@ -1,0 +1,1 @@
+**A Magical Focus's Arts are read strictly.** The Arts it spans take full names or two-letter abbreviations. Any other word is refused with the closest Art named ("Animl isn't an Art: did you mean Animal?"). A focus saved earlier with such a word shows ✘ on its card and counts as recording no Arts until it's fixed.

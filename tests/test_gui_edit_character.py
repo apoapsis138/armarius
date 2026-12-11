@@ -184,6 +184,43 @@ def test_editing_a_virtue_keeps_a_typed_name_as_typed(app: object):
     assert focus.params["focus"] == "Crafter of Herbam"
 
 
+def test_a_focus_s_misspelt_art_is_refused_then_the_fix_saves(app: object):
+    def prepare(saga: Saga) -> None:
+        saga.characters[0].virtues_flaws = [
+            VirtueFlawInstance("vf_major_magical_focus", {"focus": "weather"})
+        ]
+
+    window, saga_id = _window(prepare)
+    page = _page(window)
+    page.open_chapter("Virtues & Flaws")
+    virtues = section_buttons(page, "Virtues  ·  3 points")
+    asked = answering(window, {"arts": "Auram, Animl"})
+    virtues["Edit"].click()
+    assert plain(asked[0].error.text()) == "Animl isn't an Art: did you mean Animal?"
+    assert "arts" not in _saved(saga_id).virtues_flaws[0].params
+    answering(window, {"arts": "Auram, Animal"})
+    virtues["Edit"].click()
+    assert _saved(saga_id).virtues_flaws[0].params["arts"] == "auram, animal"
+
+
+def test_a_focus_saved_with_a_misspelt_art_shows_the_mark(app: object):
+    def prepare(saga: Saga) -> None:
+        saga.characters[0].virtues_flaws = [
+            VirtueFlawInstance(
+                "vf_major_magical_focus", {"focus": "weather", "arts": "auram, animl"}
+            )
+        ]
+
+    window, _ = _window(prepare)
+    page = _page(window)
+    page.open_chapter("Virtues & Flaws")
+    shown = [plain(label.text()) for label in page.findChildren(QLabel)]
+    assert (
+        "✘ Animl isn't an Art: did you mean Animal? Its Arts count as none"
+        " recorded until it's fixed." in shown
+    ), shown
+
+
 def test_editing_a_virtue_changes_what_it_names(app: object):
     def prepare(saga: Saga) -> None:
         saga.characters[0].virtues_flaws = [
