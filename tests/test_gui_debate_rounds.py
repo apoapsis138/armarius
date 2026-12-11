@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import random
+import sys
 from typing import Any
 
 import pytest
@@ -133,6 +134,23 @@ def test_roll_the_debate_plays_it_on_the_panel_and_puts_it_to_the_vote(
     # step bar's Hold holds it.
     assert _debate_rows(page) == len(lines)
     assert list(section_buttons(page, _panel(title))) == ["Edit", "Blocs", "Set counts"]
+
+
+def test_roll_the_debate_ends_without_an_error(
+    app: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saga, title = _saved_at_the_hearing()
+    monkeypatch.setattr(table_rolls, "plain_source", lambda: Fives(0))
+    raised: list[BaseException] = []
+    monkeypatch.setattr(
+        sys, "excepthook", lambda _kind, error, _tb: raised.append(error)
+    )
+    window, page = _meeting_page(saga)
+    answering(window)
+    section_buttons(page, _panel(title))["Roll the debate"].click()
+    rhine = _kept(saga)
+    assert isinstance(meeting.current(rhine, rhine.meeting), meeting.Vote)
+    assert raised == []
 
 
 def test_each_hit_pulses_its_speaker_as_its_row_shows(
