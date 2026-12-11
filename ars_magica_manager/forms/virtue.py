@@ -657,9 +657,11 @@ class _Adder:
     def refusal(self, entry: VirtueFlawDef, params: dict[str, str]) -> str:
         """Why the owner can't take `entry` with `params` ("" if they can):
         a repeat the book doesn't allow, or their own scores."""
-        return catalog.virtue_flaw_repeat_refusal(
-            entry, self.owner.virtues_flaws, params
-        ) or self.instance_refusal(VirtueFlawInstance(entry.id, params))
+        return (
+            catalog.virtue_flaw_repeat_refusal(entry, self.owner.virtues_flaws, params)
+            or hc.deficiency_refusal(entry.id, params)
+            or self.instance_refusal(VirtueFlawInstance(entry.id, params))
+        )
 
     def add(self, entry: VirtueFlawDef, params: dict[str, str]) -> None:
         instance = VirtueFlawInstance(vf_id=entry.id, params=params)

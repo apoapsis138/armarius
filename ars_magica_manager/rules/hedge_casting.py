@@ -43,6 +43,7 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
+from .. import catalog
 from ..models import (
     CastingRule,
     Character,
@@ -499,6 +500,45 @@ DEFICIENCY_SOURCE = "Hedge Magic, Revised Edition, Magical Deficiency, pp. 122-1
 _GRAVE_AT_MOST = {MINOR_DEFICIENCY: 1, MAJOR_DEFICIENCY: 3}
 
 
+#: What a Runes count the book doesn't give is refused with, and the
+#: counts each Flaw allows: its grave form's and its halving form's.
+_DEFICIENCY_COUNTS = {
+    MINOR_DEFICIENCY: (
+        (1, 3),
+        "A Minor names one rune or three (Hedge Magic RE p. 123).",
+    ),
+    MAJOR_DEFICIENCY: (
+        (3, 8),
+        "A Major names three runes or an aett's eight (Hedge Magic RE pp. 122-123).",
+    ),
+}
+
+
+def _named_runes(typed: str, runes: set[str]) -> set[str]:
+    """The runes among the words typed, casefolded."""
+    return {word.casefold() for word in re.findall(r"[^\W\d_]+", typed)} & runes
+
+
+def _vitkir_runes() -> set[str]:
+    vitkir = catalog.load_tradition_catalog_by_id()["trad_vitkir"]
+    return {
+        name.casefold()
+        for rule in vitkir.casting
+        if rule.kind == "rune"
+        for name in rule_scores(vitkir, rule)
+    }
+
+
+def deficiency_refusal(vf_id: str, params: dict[str, str]) -> str:
+    """Why a Magical Deficiency's Runes can't be kept ("" if they can): a
+    count of runes the book gives neither form for."""
+    if vf_id not in _DEFICIENCY_COUNTS:
+        return ""
+    counts, refusal = _DEFICIENCY_COUNTS[vf_id]
+    named = _named_runes(params.get("runes", ""), _vitkir_runes())
+    return "" if len(named) in counts else refusal
+
+
 def deficient_runes(character: Character) -> tuple[set[str], set[str]]:
     """The runes, casefolded, that halve a script and those the vitki
     can't use at all (Hedge Magic RE pp. 122-123)."""
@@ -515,8 +555,7 @@ def deficient_runes(character: Character) -> tuple[set[str], set[str]]:
         most = _GRAVE_AT_MOST.get(vf.vf_id)
         if most is None:
             continue
-        typed = re.findall(r"[^\W\d_]+", vf.params.get("runes", ""))
-        named = {word.casefold() for word in typed} & runes
+        named = _named_runes(vf.params.get("runes", ""), runes)
         (barred if len(named) <= most else halved).update(named)
     return halved, barred
 

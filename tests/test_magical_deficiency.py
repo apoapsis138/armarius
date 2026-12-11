@@ -6,7 +6,7 @@ halve or three that are grave."""
 
 from __future__ import annotations
 
-from ars_magica_manager import catalog
+from ars_magica_manager import catalog, tradition_text
 from ars_magica_manager.entered_dice import EnteringDice
 from ars_magica_manager.forms import hedge_cast
 from ars_magica_manager.forms import virtue as virtue_form
@@ -138,6 +138,45 @@ def test_only_rune_names_count_in_the_runes_typed() -> None:
     assert hc.deficient_runes(minor) == ({"fehu", "uruz", "thurisaz"}, set())
     _, grave = _vitki(MINOR, "Fehu.")
     assert hc.deficient_runes(grave) == (set(), {"fehu"})
+
+
+def test_a_known_script_holding_a_barred_rune_cant_be_cast() -> None:
+    saga, vitki = _vitki(MINOR, "Fehu")
+    vitki.tradition_effects = [
+        TraditionEffect(
+            "Wealth", "trad_vitkir", "rune script", "Rune script", ["Fehu", "Isa"], 10
+        )
+    ]
+    found = hedge_effects.effect_total(
+        vitki, _vitkir(), vitki.tradition_effects[0], saga=saga
+    )
+    words = hedge_effects.total_words(found, vitki.tradition_effects[0])
+    assert words == "can't be cast: Magical Deficiency"
+
+
+def test_the_rune_list_marks_a_halved_rune() -> None:
+    saga, vitki = _vitki(MINOR, "fehu, uruz, thurisaz")
+    tradition = _vitkir()
+    rune = next(r for r in tradition.casting if r.kind == "rune" and not r.lab)
+    table = next(
+        part.table
+        for part in tradition_text.casting_parts(saga, vitki, tradition)
+        if part.title == rune.name
+    )
+    assert "Fehu       8½" in table
+    assert "Isa         8 " in table
+
+
+def test_the_runes_field_refuses_a_count_the_book_doesnt_give() -> None:
+    assert hc.deficiency_refusal(MINOR, {"runes": "fehu, uruz"}) == (
+        "A Minor names one rune or three (Hedge Magic RE p. 123)."
+    )
+    assert hc.deficiency_refusal(MAJOR, {"runes": "fehu, uruz, thurisaz, ansuz"}) == (
+        "A Major names three runes or an aett's eight (Hedge Magic RE pp. 122-123)."
+    )
+    assert hc.deficiency_refusal(MINOR, {"runes": "Gebo"}) == ""
+    assert hc.deficiency_refusal(MINOR, {"runes": "fehu, uruz, thurisaz"}) == ""
+    assert hc.deficiency_refusal("vf_the_gift", {}) == ""
 
 
 def test_a_lab_total_is_not_halved() -> None:

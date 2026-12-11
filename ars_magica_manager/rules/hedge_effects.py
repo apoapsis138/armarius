@@ -259,6 +259,9 @@ class EffectTotal:
     level: int = 0
     equivalent: int | None = None
     botch_dice: int = 0
+    #: A script holding a rune a grave Magical Deficiency bars (Hedge
+    #: Magic RE pp. 122-123): it can't be cast.
+    barred: bool = False
 
 
 def effect_total(
@@ -275,6 +278,10 @@ def effect_total(
     rule = rule_of(tradition, effect)
     if rule is None or not effect.uses:
         return None
+    if rule.kind == "rune" and not rule.lab:
+        _, barred = hc.deficient_runes(character)
+        if any(name.casefold() in barred for name in effect.uses):
+            return EffectTotal(0, False, barred=True)
     breakdown = hc.casting_score(
         character,
         tradition,
@@ -332,6 +339,8 @@ def total_words(found: EffectTotal | None, effect: TraditionEffect) -> str:
     """The effect's total as the sheet says it, and an item's charges."""
     if found is None:
         words = "choose its casting rule and Arts"
+    elif found.barred:
+        words = "can't be cast: Magical Deficiency"
     elif found.lab:
         words = f"Lab Total {found.score}"
     else:
