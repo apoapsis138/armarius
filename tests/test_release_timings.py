@@ -1,0 +1,88 @@
+"""tools/release_timings.py: how long a player waits at the moments they
+feel, timed on a fixed sample saga at each release. It reports; nothing
+here asserts a timing (CONTRIBUTING, "Performance rules")."""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import subprocess
+import sys
+
+import pytest
+
+pytest.importorskip("PySide6")
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtWidgets import QApplication
+
+from ars_magica_manager import ROOT, storage
+from ars_magica_manager.gui import pictures
+
+_spec = importlib.util.spec_from_file_location(
+    "release_timings", ROOT / "tools" / "release_timings.py"
+)
+assert _spec and _spec.loader
+release_timings = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(release_timings)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def app() -> object:
+    application = QApplication.instance() or QApplication([])
+    assert pictures.register_fonts() == []
+    return application
+
+
+def test_summary_gives_each_moments_median_fastest_and_slowest() -> None:
+    runs = [
+        {"cold start": 3.0, "open a saga": 0.5},
+        {"cold start": 1.0, "open a saga": 0.75},
+        {"cold start": 2.0, "open a saga": 0.25},
+    ]
+    assert release_timings.summary(runs) == {
+        "cold start": (2.0, 1.0, 3.0),
+        "open a saga": (0.5, 0.25, 0.75),
+    }
+
+
+def test_the_table_is_a_markdown_row_per_moment_in_seconds() -> None:
+    table = release_timings.table(
+        {"cold start": (2.0, 1.0, 3.0), "open a saga": (0.5, 0.25, 0.75)}, runs=3
+    )
+    assert table.splitlines() == [
+        "| Moment (3 runs) | Median s | Fastest s | Slowest s |",
+        "| --- | ---: | ---: | ---: |",
+        "| cold start | 2.00 | 1.00 | 3.00 |",
+        "| open a saga | 0.50 | 0.25 | 0.75 |",
+    ]
+
+
+def test_the_moments_in_the_app_are_timed_on_the_sample_saga() -> None:
+    saga = release_timings.sample_saga()
+    storage.save_saga(saga)
+    assert saga.current_season == "Spring"
+
+    timed = release_timings.warm_moments(saga.id)
+
+    assert list(timed) == [
+        "open a saga",
+        "open a Character sheet",
+        "switch tabs",
+        "advance a season",
+    ]
+    assert all(seconds > 0 for seconds in timed.values())
+    # The advance really played: the saved saga is a season on.
+    assert storage.load_saga(saga.id).current_season == "Summer"
+
+
+def test_cold_start_times_a_fresh_process_to_its_end() -> None:
+    seconds = release_timings.cold_start(
+        [sys.executable, "-c", "import time; time.sleep(0.2)"]
+    )
+    assert 0.2 <= seconds < 30
+
+
+def test_cold_start_refuses_a_process_that_failed() -> None:
+    with pytest.raises(subprocess.CalledProcessError):
+        release_timings.cold_start([sys.executable, "-c", "raise SystemExit(3)"])

@@ -72,6 +72,9 @@ reportMissingParameterType = "error"
 include = ["ars_magica_manager", "tools", "main.py"]
 typeCheckingMode = "basic"
 pythonVersion = "3.14"
+# A tool may borrow the tests' helpers (release_timings.py times the tests'
+# sample saga); the app itself never sees tests/.
+executionEnvironments = [{ root = "tools", extraPaths = [".", "tools", "tests"] }]
 
 [tool.pytest.ini_options]
 pythonpath = [".", "tools"]
