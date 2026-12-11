@@ -79,6 +79,28 @@ def test_places_that_share_a_trail_get_pictures_of_their_own():
     assert picture_name(tab) != picture_name(dialog)
 
 
+def test_a_page_with_no_record_of_its_own_opens(app, tmp_path):
+    seasons = il.find(("Sagas", "Saga", "Seasons"), il.PAGE)
+    assert not QImage(str(open_place(seasons, _saga(), tmp_path))).isNull()
+
+
+def test_a_covenant_tab_opens_on_the_covenant(app, tmp_path):
+    treasury = il.find(("Sagas", "Saga", "Covenant", "Treasury"), il.TAB)
+    assert not QImage(str(open_place(treasury, _saga(), tmp_path))).isNull()
+
+
+def test_a_section_is_sought_on_every_tab_of_its_page(app, tmp_path):
+    vis = il.find(
+        ("Sagas", "Saga", "Covenant", "Possessions (Inventory)", "Raw Vis Stores")
+    )
+    assert not QImage(str(open_place(vis, _saga(), tmp_path))).isNull()
+
+
+def test_a_place_only_the_tabletop_preview_shows_opens(app, tmp_path):
+    chronicle = il.find(("Sagas", "Saga", "Chronicle"), il.TAB)
+    assert not QImage(str(open_place(chronicle, _saga(), tmp_path))).isNull()
+
+
 def test_a_trail_that_leads_nowhere_fails_naming_the_step(app, tmp_path):
     tab = il.find(ABILITIES[:-1], il.TAB)
     gone = replace(tab, trail=(*ABILITIES[:3], "Gone"), key="character/Gone")
