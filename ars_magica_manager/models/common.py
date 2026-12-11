@@ -30,7 +30,7 @@ COUNT_LIMIT: Final = 1_000_000
 #: chosen (see COMPANION_TYPES).
 CharacterType = Literal["magus", "companion", "mythic companion", "grog"]
 #: The character types that count as a companion (Covenant Inhabitants).
-COMPANION_TYPES: tuple[str, ...] = ("companion", "mythic companion")
+COMPANION_TYPES: tuple[CharacterType, ...] = ("companion", "mythic companion")
 
 
 def as_character_type(value: str) -> CharacterType:
