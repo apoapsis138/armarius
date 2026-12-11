@@ -156,7 +156,7 @@ def keep_picture(window: MainWindow, folder: str, record: str, data: bytes) -> s
         def looked() -> None:
             if future.done():
                 waiting.quit()
-            elif not window.note.isVisible():
+            elif window.note.isHidden():
                 window.note.say(SENDING_PICTURE, window.palette_)
 
         look.timeout.connect(looked)
