@@ -28,7 +28,8 @@ class Driver(Protocol):
         """Open a record's page of this kind (a window page constant)."""
 
     def open_tab(self, title: str) -> None:
-        """Turn the page on show to its tab called `title`."""
+        """Turn the page on show (or the hosting window, once open) to its
+        tab called `title`."""
 
     def show_section(self, title: str) -> None:
         """Bring the section titled `title` into view on the tab on show."""
@@ -225,6 +226,7 @@ Recipe = tuple[Step, ...]
 #: by the heading they show.
 SECTION_TITLES: dict[str, str] = {
     "section-aging": "Aging",
+    "section-cr-attacks": "Combat",
 }
 
 #: How each process dialog that no More action or section button of
@@ -308,13 +310,13 @@ OPENERS: dict[str, tuple[Step, ...]] = {
     "remote-seats-list": (
         OpenRecord("saga"),
         OpenHosting(),
+        OpenTab("Seats"),
         Press("Idle Expiry"),
     ),
     "sieges": (SeekSection("Sieges"), Press("Add", section="Sieges")),
-    "group-morale": (
-        SeekSection("Fights"),
-        Press("Discipline or Morale", section="Fights"),
-    ),
+    "combat-options": (Press("Combat Options"),),
+    "group-morale": (Press("Morale"),),
+    "siege-actions": (Press("Siege Actions"),),
     "entered-dice": (
         SeekSection("Sieges"),
         Press("Siege Actions", window="entered-dice", section="Sieges"),

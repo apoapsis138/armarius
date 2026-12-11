@@ -17,7 +17,7 @@ from pathlib import Path
 from place_driver import Desktop, open_place, picture_name
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
-from sagas import _sample_saga_with_covenant
+from sagas import _sample_saga_with_covenant, place_saga
 
 from ars_magica_manager import hosting, storage
 from ars_magica_manager import index_locorum as il
@@ -104,6 +104,44 @@ def test_a_place_only_the_tabletop_preview_shows_opens(app, tmp_path):
     assert not QImage(str(open_place(chronicle, _saga(), tmp_path))).isNull()
 
 
+ONE_OF_EACH = (
+    (il.TAB, "character/Rune Magic"),
+    (il.SECTION, "section-teff-trad_vitkir"),
+    (il.DIALOG, "recovery-roll"),
+    (il.TAB, "familiar/Bond Powers"),
+    (il.SECTION, "section-fam-health"),
+    (il.TAB, "creature/Powers & Vis"),
+    (il.SECTION, "section-cr-attacks"),
+    (il.TAB, "neighbour/Tomb"),
+    (il.TAB, "tribunal/Docket"),
+    (il.DIALOG, "hold-tribunal"),
+    (il.PAGE, "fight"),
+    (il.DIALOG, "combat-options"),
+    (il.DIALOG, "group-morale"),
+    (il.PAGE, "siege"),
+    (il.DIALOG, "siege-actions"),
+    (il.PAGE, "session"),
+    (il.DIALOG, "scenes"),
+    (il.DIALOG, "host-remote-seats"),
+    (il.DIALOG, "remote-seats-list"),
+)
+
+
+def _place(kind: str, key: str) -> il.Place:
+    found = [p for p in il.PLACES if p.kind == kind and p.key == key]
+    if not found:
+        pytest.fail(f"no {kind} Place {key!r} in the Index Locorum")
+    return found[0]
+
+
+@pytest.mark.parametrize(("kind", "key"), ONE_OF_EACH, ids=[k for _, k in ONE_OF_EACH])
+def test_one_place_of_each_kind_opens_on_the_fixture_saga(app, tmp_path, kind, key):
+    saga = place_saga()
+    storage.save_saga(saga)
+    png = open_place(_place(kind, key), saga.id, tmp_path)
+    assert not QImage(str(png)).isNull()
+
+
 def _desktop(tmp_path: Path) -> Desktop:
     window = w.MainWindow(saga_ids=[_saga()])
     window.show()
@@ -133,6 +171,16 @@ def test_advancing_to_a_window_that_never_comes_backs_nothing_up(
         desktop.open_record(w.SAGA)
         desktop.advance_season("nowhere")
     assert backups == []
+
+
+def test_hosting_tabs_switched_off_fail_saying_so(app, tmp_path):
+    desktop = _desktop(tmp_path)
+    with desktop, pytest.raises(pr.NotFound) as gone:
+        desktop.open_record(w.SAGA)
+        desktop.open_hosting()
+        desktop.surface.tabs.setEnabled(False)
+        desktop.open_tab("Seats")
+    assert "switched off" in str(gone.value)
 
 
 def test_a_label_two_buttons_share_needs_its_section(app, tmp_path):

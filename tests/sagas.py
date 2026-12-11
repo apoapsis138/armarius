@@ -32,6 +32,7 @@ from ars_magica_manager.models import (
     Familiar,
     Favour,
     Fight,
+    FightGroup,
     FightSide,
     HermeticBackground,
     HermeticProject,
@@ -52,7 +53,10 @@ from ars_magica_manager.models import (
     ResearchAttempt,
     Ruling,
     Saga,
+    Scene,
+    SceneUse,
     ScoredTrait,
+    Session,
     Siege,
     Spell,
     TreasuryEntry,
@@ -62,6 +66,7 @@ from ars_magica_manager.models import (
     as_secrets,
 )
 from ars_magica_manager.models.hermetic_projects import CraftDevice, ProjectWork
+from ars_magica_manager.rules import options
 from ars_magica_manager.rules.xp import ability_xp
 
 
@@ -706,6 +711,34 @@ def everything_saga() -> Saga:
             Spell(id="own1", name="Own Spell", technique="Creo", form="Ignem", level=5)
         ],
     )
+
+
+def place_saga() -> Saga:
+    """The everything saga with what some Places need to open: a wounded
+    magus, a Session under way with a Scene, and bandits grouped under the
+    Morale and Discipline rules."""
+    saga = everything_saga()
+    _wounded_magus(saga)
+    _session_under_way(saga)
+    _bandits_grouped_under_morale_rules(saga)
+    return saga
+
+
+def _wounded_magus(saga: Saga) -> None:
+    saga.characters[0].wounds.light = 1
+
+
+def _session_under_way(saga: Saga) -> None:
+    saga.scenes = [Scene(id="ford", title="The ford")]
+    saga.sessions = [
+        Session("evening", under_way=True, scenes=[SceneUse("u", scene_id="ford")])
+    ]
+
+
+def _bandits_grouped_under_morale_rules(saga: Saga) -> None:
+    brigands = saga.fights[0].sides[1]
+    brigands.groups = [FightGroup("Bandits", [c.id for c in brigands.combatants])]
+    saga.rule_options[options.MORALE_DISCIPLINE] = True
 
 
 def fray() -> Fight:

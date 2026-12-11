@@ -79,11 +79,24 @@ def test_an_action_up_to_a_later_window_reaches_the_driver_with_that_window():
 
 def test_a_window_of_the_hosting_window_is_reached_by_opening_it():
     calls = _calls("Sagas", "Saga", "Saga Management", "Seats")
-    assert calls[-3:] == [
+    assert calls[-4:] == [
         ("open_hosting",),
+        ("open_tab", "Seats"),
         ("press", "Idle Expiry", "", ""),
         ("screenshot",),
     ]
+
+
+@pytest.mark.parametrize(
+    "window", ["Combat Options", "Discipline, Morale and rallying"]
+)
+def test_a_fight_s_own_windows_open_from_the_fight_page(window: str):
+    assert _calls("Sagas", "Saga", "Fight", window)[0] == ("open_record", "fight")
+
+
+def test_the_morale_window_says_it_needs_the_morale_rules():
+    morale = il.find(("Sagas", "Saga", "Fight", "Discipline, Morale and rallying"))
+    assert "Morale and Discipline rules" in morale.condition
 
 
 def test_a_session_s_scenes_turn_the_tabletop_preview_on_first():
