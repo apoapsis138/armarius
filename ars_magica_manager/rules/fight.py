@@ -84,6 +84,7 @@ from . import (
     group_morale,
     harm,
     magic_combat,
+    magical_focus,
     options,
     penetration,
     realms,
@@ -2341,7 +2342,7 @@ def spell_odds(
             form,
             spontaneous=True,
             requisites=blow.casting_requisites,
-            focus=blow.in_focus,
+            focus=magical_focus.counts(None, blow.in_focus),
         )
         name = f"A spontaneous {technique} {form} spell"
         requisites = blow.casting_requisites
@@ -2357,7 +2358,7 @@ def spell_odds(
             casting_requisites=blow.casting_requisites,
             mastery=known.mastery_score if known else 0,
             mastery_abilities=magic_combat.mastery_abilities(known),
-            focus=known is not None and known.in_focus,
+            focus=known is not None and magical_focus.counts(known),
         )
         name = spell.name
         requisites = (*spell.requisites, *blow.casting_requisites)

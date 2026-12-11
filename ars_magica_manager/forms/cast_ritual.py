@@ -72,6 +72,7 @@ from ..rules import (
     general_spells,
     harm,
     house_magic,
+    magical_focus,
     realms,
     ritual_effects,
     rituals,
@@ -925,7 +926,7 @@ def _score(
         mastery=choice.known.mastery_score,
         requisites=list(spell.requisites),
         mastery_abilities=casting.mastery_counts(choice.known.mastery_abilities),
-        focus=choice.known.in_focus,
+        focus=magical_focus.counts(choice.known),
         vis_pawns=extra,
     )
 
@@ -1071,7 +1072,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
             members=members,
             requisites=spell.requisites,
             mastery_abilities=casting.mastery_counts(known.mastery_abilities),
-            focus=known.in_focus,
+            focus=magical_focus.counts(known),
             vis_pawns=extra,
         ),
     )

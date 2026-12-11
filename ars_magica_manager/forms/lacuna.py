@@ -19,7 +19,7 @@ from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, focus_tick, pairs
 from ..markup import BULLET, a_or_an, escape
 from ..models import Character, KnownSpell, Saga, Spell
-from ..rules import casting, casting_virtues, dice, lacunae
+from ..rules import casting, casting_virtues, dice, lacunae, magical_focus
 from ..rules.breakdown import Breakdown
 
 TITLE = "Cast in a Lacuna"
@@ -277,7 +277,7 @@ def _score(
             aura=aura,
             aura_realm=realm,
             spontaneous=True,
-            focus=bool(values.get("in_focus")),
+            focus=magical_focus.counts(None, bool(values.get("in_focus"))),
             **how,
         )
     known, spell = chosen
@@ -288,7 +288,7 @@ def _score(
         aura_realm=realm,
         mastery=known.mastery_score,
         mastery_abilities=casting.mastery_counts(known.mastery_abilities),
-        focus=known.in_focus,
+        focus=magical_focus.counts(known),
         **how,
     )
 

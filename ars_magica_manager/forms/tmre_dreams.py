@@ -19,7 +19,7 @@ from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, focus_tick, pairs
 from ..markup import BULLET, escape
 from ..models import REALMS, Character, KnownSpell, Saga, Spell
-from ..rules import casting, casting_virtues, dice
+from ..rules import casting, casting_virtues, dice, magical_focus
 from ..rules import tmre_dreams as dr
 from ..rules.breakdown import Breakdown
 
@@ -324,7 +324,7 @@ def _spell_score(
             technique,
             form,
             spontaneous=True,
-            focus=bool(values.get("in_focus")),
+            focus=magical_focus.counts(None, bool(values.get("in_focus"))),
             **common,
         )
         return score, f"a Spontaneous {technique} {form} effect", None, True
@@ -335,7 +335,7 @@ def _spell_score(
         spell.form,
         mastery=known.mastery_score,
         ritual=spell.ritual,
-        focus=known.in_focus,
+        focus=magical_focus.counts(known),
         **common,
     )
     return score, f"{spell.name} ({spell.level})", spell.level, False

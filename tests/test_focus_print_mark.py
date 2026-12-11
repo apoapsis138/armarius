@@ -39,7 +39,10 @@ def _magus(*flaws: VirtueFlawInstance, focus: bool = True) -> tuple[Saga, Charac
         VirtueFlawInstance("vf_major_magical_focus"),
         *flaws,
     ]
-    magus.spells_known = [KnownSpell("blast", in_focus=focus), KnownSpell("ward")]
+    magus.spells_known = [
+        KnownSpell("blast", focus="always" if focus else "never"),
+        KnownSpell("ward"),
+    ]
     return saga, magus
 
 

@@ -1,8 +1,6 @@
 """A known spell within the Magical Focus (DE p. 94): the lowest Art
 actually in its Casting Total, requisites included, counts twice."""
 
-from dataclasses import asdict
-
 import pytest
 
 from ars_magica_manager import casting_text, catalog, creation
@@ -23,6 +21,7 @@ from ars_magica_manager.models import (
     Covenant,
     Fight,
     FightSide,
+    FocusAnswer,
     KnownSpell,
     Saga,
     Spell,
@@ -127,7 +126,7 @@ def test_the_ex_miscellanea_template_gives_the_books_totals():
         spell = catalog.find_spell(saga, known.spell_id)
         assert spell is not None
         score = known_spell_score(saga, magus, known, spell)
-        found[known.spell_id] = (known.in_focus, int(score.total))
+        found[known.spell_id] = (known.focus == "always", int(score.total))
     assert found == EX_MISCELLANEA
 
 
@@ -136,7 +135,7 @@ BLAST = Spell("blast", "Blast", "Muto", "Animal", level=15, requisites=["Ignem"]
 
 def _fighting_saga() -> tuple[Saga, Character]:
     magus = _focused("vf_major_magical_focus")
-    magus.spells_known = [KnownSpell("blast", in_focus=True)]
+    magus.spells_known = [KnownSpell("blast", focus="always")]
     fight = Fight(
         "Test",
         sides=[
@@ -217,20 +216,30 @@ def test_the_hermetic_tab_shows_the_focus_line_not_a_reminder():
     assert lines[0] == f"Minor Magical Focus (Birds){RULE} (DE p. 99)."
 
 
-def test_the_tick_is_offered_only_with_a_focus():
-    known = KnownSpell("blast", in_focus=True)
+def test_the_answer_is_offered_only_with_a_focus():
+    known = KnownSpell("blast", focus="depends")
     assert spell_form.focus_fields(_focused(), known) == []
-    [tick] = spell_form.focus_fields(_focused("vf_mythic_blood"), known)
-    assert (tick.key, tick.kind, tick.value) == ("in_focus", "check", True)
+    [row] = spell_form.focus_fields(_focused("vf_mythic_blood"), known)
+    assert (row.key, row.kind, row.value) == ("focus", "select", "depends")
+    assert row.options == [
+        ("Always", "always"),
+        ("Never", "never"),
+        ("Depends on the target", "depends"),
+    ]
+    edited = spell_form.known_spell_from(
+        known, {"mastery_score": 0, "mastery_xp": 0, "focus": "always"}
+    )
+    assert edited.focus == "always"
 
 
-def test_a_template_made_from_a_character_keeps_the_tick():
+@pytest.mark.parametrize("focus", ["always", "depends"])
+def test_a_template_made_from_a_character_keeps_the_answer(focus: FocusAnswer):
     magus = _focused("vf_major_magical_focus")
     saga = Saga(id="s", name="S")
-    ticked = pack_templates._spell(KnownSpell("blast", in_focus=True), magus, saga)
+    kept = pack_templates._spell(KnownSpell("blast", focus=focus), magus, saga)
     plain = pack_templates._spell(KnownSpell("blast"), magus, saga)
-    assert ticked["in_focus"] is True
-    assert "in_focus" not in plain
+    assert kept["focus"] == focus
+    assert "focus" not in plain and "in_focus" not in kept
 
 
 def _spontaneous(magus: Character, *, focus: bool) -> table_cast.Casting:
@@ -312,9 +321,3 @@ def test_the_cast_form_s_tick_counts_the_focus():
     plain = cast_spell.casting(saga, _cast_values(saga, magus))
     ticked = cast_spell.casting(saga, _cast_values(saga, magus, in_focus=True))
     assert (plain.score.total, ticked.score.total) == (32, 46)
-
-
-def test_a_known_spell_keeps_its_tick():
-    known = KnownSpell("spell_x", in_focus=True)
-    assert KnownSpell.from_dict({"spell_id": "spell_x"}).in_focus is False
-    assert KnownSpell.from_dict(asdict(known)).in_focus is True

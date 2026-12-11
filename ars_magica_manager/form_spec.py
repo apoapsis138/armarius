@@ -317,10 +317,11 @@ FOCUS_TICK_HINT = (
 
 
 def focus_tick(show_if: Callable[[dict[str, Any]], bool]) -> DialogField:
-    """The "Within my Focus" tick every Spontaneous cast offers a caster
-    with a Magical Focus (DE p. 94): Cast a Spell, a fight's turn, Cast in a
-    Lacuna and Dream Working build it here, so its words are one. It shows
-    while `show_if` says a Spontaneous spell is cast."""
+    """The "Within my Focus" tick a cast offers a caster with a Magical
+    Focus (DE p. 94): Cast a Spell, a fight's turn, Cast in a Lacuna and
+    Dream Working build it here, so its words are one. It shows while
+    `show_if` says the cast asks: a Spontaneous spell, or a known spell
+    whose answer depends on the target."""
     return DialogField(
         "in_focus",
         FOCUS_TICK_LABEL,
