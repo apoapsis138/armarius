@@ -393,6 +393,18 @@ it:
   gives a throwaway copy of the real save, `desktop()` dresses Qt as the
   app does, and `window_png` saves a window or dialog as a PNG
   (`contact_sheet` puts many on one page).
+- **A picture of one Place, before and after:** `uv run python
+  tools/place_shot.py "Sagas › Saga › Character › Abilities"` opens that
+  Place of the Index Locorum on a throwaway copy of the save and writes its
+  PNG (`--out`, `--saga`, `--theme`; `--kind` where a tab and a dialog
+  share a Trail). Run it once on `main` and once on the branch for a
+  matched pair. `--under "<Trail>"` opens every Place below a Trail and
+  lists the ones that fail, each with the step that couldn't find its
+  target. A Place shown only for some records (a tradition's chapter,
+  say) opens on the first record that has it, so only on a save that has
+  one. A process window is pictured open, then cancelled. The steps
+  come from `ars_magica_manager/place_recipes.py`; the clicking is
+  `tools/place_driver.py`.
 - **A new formula against the real app:** before hand-computing a test's
   expected value, a one-off script that builds the exact fixture and prints
   the relevant `summarize`/`*_text` output catches rounding and

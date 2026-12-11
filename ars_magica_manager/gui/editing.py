@@ -392,8 +392,10 @@ class Section(QWidget):
     """A titled part of a chapter (section): its title row, then its
     body."""
 
-    def __init__(self) -> None:
+    def __init__(self, title: str = "") -> None:
         super().__init__()
+        #: The title its heading shows.
+        self.title = title
         self.column = QVBoxLayout(self)
         # Room above the title, so it sits apart from the section above.
         self.column.setContentsMargins(0, S, 0, 0)
@@ -448,7 +450,7 @@ def section(
     those, whatever room is left. `emblem` (a season's medallion) goes
     before the title, and the buttons then stay level with the title's
     words."""
-    box = Section()
+    box = Section(title)
     column = box.column
     if seat.read_only(part):
         edits, buttons, own_row = None, (), ()

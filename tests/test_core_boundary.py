@@ -283,6 +283,9 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
                 # Any Handout a player holds laid out for paper.
                 "print_handouts",
                 "print_records",
+                # Each Place's steps to open it, through the forms' More
+                # actions.
+                "place_recipes",
                 "rhine_meeting",
                 "ruins",
                 "saga_overview",
