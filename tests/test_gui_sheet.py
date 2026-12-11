@@ -882,6 +882,16 @@ def test_choosing_a_lab_total_or_characteristic_shows_it_in_the_inspector(app):
     assert page.inspector.title.text() == "Safety"
 
 
+def test_the_lab_totals_name_the_owners_magical_focus_under_the_grid(app):
+    saga = _sample_saga_with_covenant()
+    saga.characters[0].virtues_flaws.append(
+        VirtueFlawInstance("vf_minor_magical_focus", params={"focus": "Birds"})
+    )
+    page = _lab_page(MainWindow(saga_ids=[]), saga)
+    words = _texts(_chapter(page, "Lab Totals"))
+    assert "Minor Magical Focus (Birds): when you cast a spell" in words
+
+
 def test_a_laboratorys_calendar_shows_its_diary(app):
     saga = _sample_saga_with_covenant()
     saga.laboratories[0].diary.append(

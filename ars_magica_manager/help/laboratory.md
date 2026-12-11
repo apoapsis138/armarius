@@ -182,10 +182,13 @@ page says so instead.
 A grid of the owner's Lab Total for each Technique (rows) and Form
 (columns) in this laboratory. Each is the Technique plus the Form plus the
 Base Lab Total below, with any Art Specialization of the laboratory
-included where it applies. A Magical Focus counts in the squares its
-recorded Arts cover (its lowest applicable Art again, DE pp. 94, 99), and a
-Magic Theory specialty that names an Art adds 1 where that Art is used
-(DE pp. 157, 168), as they do in a season's work.
+included where it applies. A Magic Theory specialty that names an Art
+adds 1 where that Art is used (DE pp. 157, 168), as it does in a season's
+work. A Magical Focus is never counted here: it's narrower than its Arts
+(birds, within Animal), so a line under the grid names it, such as "Minor
+Magical Focus (Birds): when you cast a spell or generate a Lab Total
+within your focus, add the lowest applicable Art score twice..." (DE pp.
+94, 99). A season's plan counts it when ticked.
 Each square is shaded by its total. Clicking one shows that Lab Total line
 by line in the inspector.
 
