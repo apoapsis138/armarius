@@ -9,6 +9,8 @@ their laboratory's Seasons chapter.
 Binding gives both the magus and the familiar the True Friend Virtue and a
 Loyal (Partner) +3 Personality Trait. A familiar made **Bound already** gets
 them at once, any other when the binding season is played (DE p. 267).
+A familiar that had only an animal's Cunning gains human intelligence then,
+at Intelligence -3 (DE p. 267).
 
 To remove a familiar, use **Delete** in its page's **Manage** chapter.
 After you confirm, it's deleted and the bond is broken. The magus loses the
@@ -160,6 +162,12 @@ the end of the name's row by the bookmark, types in all ten figures in
 one form. Click a card to see it in the inspector: what the
 Characteristic is for, as the book describes it, and its score. The card
 stays outlined until something else on the page is chosen.
+
+Until it is bound, the form also has **Cunning, not Intelligence**, ticked
+for a new familiar: an animal's Intelligence is its Cunning (Cun), and
+its card says Cunning. Untick it for a familiar that already has human
+intelligence. Binding gives a ticked familiar Intelligence -3 and takes
+the tick away (DE p. 267); an unticked one keeps its score.
 
 To change one score, double-click its card, or press Enter or F2 on a
 card that has the focus, and type the new score on the card; the arrow

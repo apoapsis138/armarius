@@ -168,18 +168,40 @@ def apply_binding(familiar: Familiar, values: dict[str, Any]) -> None:
 
 
 def familiar_characteristics_fields(familiar: Familiar) -> list[DialogField]:
-    return characteristics_fields(familiar.characteristics) + [
-        DialogField("base_soak", "Base Soak", "int", familiar.base_soak),
-        DialogField(
-            "magic_resistance", "Magic Resistance", "int", familiar.magic_resistance
-        ),
-    ]
+    """Its Characteristics, Soak and Magic Resistance; until it is bound,
+    whether it has an animal's Cunning in place of Intelligence."""
+    cunning = (
+        []
+        if fam.is_bound(familiar)
+        else [
+            DialogField(
+                "cunning",
+                "Cunning, not Intelligence",
+                "check",
+                familiar.cunning,
+                hint="An animal mind: its Intelligence shows as Cun."
+                " Binding gives it Intelligence -3 (DE p. 267).",
+            )
+        ]
+    )
+    return (
+        characteristics_fields(familiar.characteristics)
+        + cunning
+        + [
+            DialogField("base_soak", "Base Soak", "int", familiar.base_soak),
+            DialogField(
+                "magic_resistance", "Magic Resistance", "int", familiar.magic_resistance
+            ),
+        ]
+    )
 
 
 def apply_characteristics(familiar: Familiar, values: dict[str, Any]) -> None:
     familiar.characteristics = characteristics_from(values)
     familiar.base_soak = values["base_soak"]
     familiar.magic_resistance = values["magic_resistance"]
+    if "cunning" in values:
+        familiar.cunning = bool(values["cunning"])
 
 
 def edits(familiar: Familiar) -> dict[str, Form]:

@@ -6,10 +6,12 @@ from __future__ import annotations
 from typing import Any
 
 from ars_magica_manager import commands, form_spec
+from ars_magica_manager import familiars as fam
 from ars_magica_manager.forms import familiar as familiar_forms
 from ars_magica_manager.models import (
     Ability,
     BondPower,
+    Character,
     Familiar,
     Possession,
     Saga,
@@ -66,6 +68,27 @@ def test_editing_characteristics_sets_soak_and_magic_resistance_too():
         4,
         20,
     )
+
+
+def test_an_unbound_familiars_characteristics_say_whether_it_has_cunning():
+    f = _familiar()
+    f.cunning = True
+    form = familiar_forms.edits(f)["Characteristics"]
+    _save(form, {"cunning": False, "intelligence": "1"})
+    assert (f.cunning, f.characteristics.intelligence) == (False, 1)
+    _save(form, {"cunning": True})
+    assert f.cunning
+
+
+def test_a_bound_familiar_has_no_cunning_tick():
+    saga = Saga(id="s", name="S")
+    magus = Character(id="m1", name="Aelia", type="magus")
+    saga.characters.append(magus)
+    f = fam.bind_familiar(saga, magus, "Nox")
+    form = familiar_forms.edits(f)["Characteristics"]
+    assert "cunning" not in [field.key for field in form.fields()]
+    _save(form, {"quickness": "3"})
+    assert (f.cunning, f.characteristics.intelligence) == (False, -3)
 
 
 def test_editing_wounds_keeps_its_soak_and_fatigue_sets_the_level():
