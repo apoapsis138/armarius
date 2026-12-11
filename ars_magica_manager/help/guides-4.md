@@ -209,6 +209,8 @@ A Verditius Initiate is also offered the House's own components (Houses of Herme
 - The Mystagogue's wealth, +1, once.
 - The Outer Mystery given as the Arts are opened, +6.
 
+A Script listing either item is refused unless the device chosen in **Sacrificed** makes it (p. 117). The magnitudes of its powers are added together, each counted from the level with its modifications; a power still being instilled doesn't count. A greater item is an invested device, or the talisman whatever its powers. A lesser one is a lesser enchantment or an invested device. A charged item is neither. **Sacrificed** names one item, and an item counts only once (The Mysteries Revised Edition p. 16), so a Script listing two item components is refused.
+
 A hedge or House Script from the catalog keeps its printed bonus, and the season's note lists its components as the book gives them. The Verditius Outer Mystery's components add to 14, though the book prints +12, which is used.
 
 **Sacrifices.** When the Script makes a sacrifice, choose in **Sacrificed** what's given up.

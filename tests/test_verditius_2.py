@@ -21,6 +21,7 @@ from ars_magica_manager.models import (
     Character,
     Characteristics,
     Covenant,
+    DeviceType,
     EnchantedDevice,
     InstilledEffect,
     Laboratory,
@@ -184,6 +185,168 @@ def test_a_verditius_first_inner_mystery_counts_its_hubris_ordeal():
     assert "verditius_greater_item" not in {
         c.key for c in initiation.components_for(_magus())
     }
+
+
+def _item_initiation(
+    device: EnchantedDevice | None, component: str = "verditius_greater_item"
+) -> list[str]:
+    """What stops a Verditius whose Script sacrifices an item, with
+    `device` chosen under Sacrificed (HoH:MC p. 117)."""
+    initiate = _magus("vf_verditius_magic", lore=3)
+    mystagogue = _magus("vf_verditius_magic", id_="v", name="Sebastiano", lore=7)
+    saga = _saga(initiate, mystagogue)
+    if device is not None:
+        saga.enchanted_devices = [device]
+    plan = _plan(
+        title=LORE,
+        effect_id="vf_items_of_quality",
+        script_components=[ScriptPart(component)],
+        sacrifice=f"device:{device.id}" if device else "",
+    )
+    return sw.problems(saga, initiate, plan)
+
+
+def _device(kind: DeviceType, *levels: int, talisman: bool = False) -> EnchantedDevice:
+    effects = [
+        InstilledEffect(id=f"e{i}", level=level, modified_level_override=level)
+        for i, level in enumerate(levels)
+    ]
+    return EnchantedDevice(
+        id="d",
+        name="Bronze Brazier",
+        type=kind,
+        talisman=talisman,
+        holder_kind="character",
+        holder_id="m",
+        effects=effects,
+    )
+
+
+def test_a_greater_item_with_no_powers_is_refused():
+    assert _item_initiation(_device(INVESTED)) == [
+        "The Script sacrifices a greater enchanted item, and Bronze Brazier has "
+        "no powers: it takes an invested device with powers of 7th magnitude or "
+        "more, or a talisman (Houses of Hermes: Mystery Cults p. 117)."
+    ]
+
+
+@pytest.mark.parametrize(
+    ("levels", "held"),
+    [((25,), "5th"), ((15, 15), "6th"), ((11, 6), "5th")],
+)
+def test_the_powers_magnitudes_are_added(levels: tuple[int, ...], held: str):
+    # Magnitude is a level over 5, rounded up (DE p. 301), power by power.
+    [found] = _item_initiation(_device(INVESTED, *levels))
+    assert f"has powers of {held} magnitude:" in found
+
+
+@pytest.mark.parametrize(
+    "device",
+    [
+        _device(INVESTED, 31),
+        _device(INVESTED, 20, 15),
+        _device(INVESTED, talisman=True),
+    ],
+)
+def test_what_a_greater_item_sacrifice_accepts(device: EnchantedDevice):
+    assert _item_initiation(device) == []
+
+
+LESSER_ITEM = "verditius_lesser_item"
+
+
+@pytest.mark.parametrize("kind", [CHARGED, LESSER])
+def test_only_an_invested_device_is_a_greater_item(kind: DeviceType):
+    [found] = _item_initiation(_device(kind, 40))
+    assert f"Bronze Brazier is a {kind.lower()}: it takes an invested" in found
+
+
+def test_a_power_still_being_instilled_doesn_t_count():
+    device = _device(INVESTED, 40)
+    device.effects[0].instilling_progress = 10
+    [found] = _item_initiation(device)
+    assert "has no powers" in found
+
+
+@pytest.mark.parametrize("kind", [LESSER, INVESTED])
+def test_a_lesser_item_takes_fourth_magnitude(kind: DeviceType):
+    assert _item_initiation(_device(kind, 16), LESSER_ITEM) == []
+    assert _item_initiation(_device(kind, 15), LESSER_ITEM) == [
+        "The Script sacrifices a lesser enchanted item, and Bronze Brazier has "
+        "powers of 3rd magnitude: it takes a lesser enchantment or invested "
+        "device with powers of 4th magnitude or more (Houses of Hermes: Mystery "
+        "Cults p. 117)."
+    ]
+
+
+def test_a_charged_item_is_no_lesser_item():
+    [found] = _item_initiation(_device(CHARGED, 40), LESSER_ITEM)
+    assert "Bronze Brazier is a charged item: it takes a lesser" in found
+
+
+@pytest.mark.parametrize(
+    ("component", "size"),
+    [("verditius_greater_item", "greater"), (LESSER_ITEM, "lesser")],
+)
+def test_an_item_sacrifice_names_the_item(component: str, size: str):
+    assert _item_initiation(None, component) == [
+        f"The Script sacrifices a {size} enchanted item: choose it under "
+        "Sacrificed (Houses of Hermes: Mystery Cults p. 117)."
+    ]
+
+
+@pytest.mark.parametrize(
+    ("sacrifice", "hedge", "asks"),
+    [
+        ("vis", "", True),
+        # A hedge tradition's Script takes none of the House's components.
+        ("", f"{TRADITION}/Items of Quality", False),
+    ],
+)
+def test_when_an_item_is_asked_for(sacrifice: str, hedge: str, asks: bool):
+    initiate = _magus("vf_verditius_magic", lore=3)
+    mystagogue = _magus("vf_verditius_magic", id_="v", name="Sebastiano", lore=7)
+    plan = _plan(
+        title=LORE,
+        effect_id="vf_items_of_quality",
+        script_components=[ScriptPart(LESSER_ITEM)],
+        sacrifice=sacrifice,
+        hedge_script=hedge,
+    )
+    found = sw.problems(_saga(initiate, mystagogue), initiate, plan)
+    assert any("enchanted item" in line for line in found) is asks
+
+
+@pytest.mark.parametrize(
+    "components",
+    [("verditius_greater_item", LESSER_ITEM), (LESSER_ITEM, LESSER_ITEM)],
+)
+def test_one_item_makes_only_one_item_sacrifice(components: tuple[str, str]):
+    # Each significant item counts as a sacrifice only once (TMRE p. 16).
+    initiate = _magus("vf_verditius_magic", lore=3)
+    mystagogue = _magus("vf_verditius_magic", id_="v", name="Sebastiano", lore=7)
+    saga = _saga(initiate, mystagogue)
+    saga.enchanted_devices = [_device(INVESTED, 40)]
+    plan = _plan(
+        title=LORE,
+        effect_id="vf_items_of_quality",
+        script_components=[ScriptPart(key) for key in components],
+        sacrifice="device:d",
+    )
+    assert sw.problems(saga, initiate, plan) == [
+        "The Script sacrifices two enchanted items, and Sacrificed names one: "
+        "list one item component (The Mysteries Revised Edition p. 16)."
+    ]
+
+
+def test_a_script_without_an_item_component_asks_for_none():
+    assert _item_initiation(None, "mystagogue_time") == []
+    assert _item_initiation(_device(CHARGED), "mystagogue_time") == []
+
+
+def test_the_greater_item_component_names_no_gender():
+    by_key = {c.key: c.name for c in verditius.VERDITIUS_COMPONENTS}
+    assert by_key["verditius_greater_item"].endswith("or their talisman")
 
 
 def test_the_house_s_scripts_add_up_to_their_bonus():

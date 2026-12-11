@@ -22,8 +22,16 @@ from pathlib import Path
 from typing import Any
 
 import shiboken6
-from PySide6.QtCore import QEvent, QObject, QSignalBlocker, QSize, Qt
-from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QKeyEvent, QResizeEvent
+from PySide6.QtCore import QEvent, QObject, QSignalBlocker, QSize, Qt, QTimer
+from PySide6.QtGui import (
+    QColor,
+    QCursor,
+    QFont,
+    QFontMetrics,
+    QKeyEvent,
+    QResizeEvent,
+    QShowEvent,
+)
 from PySide6.QtWidgets import (
     QAbstractButton,
     QAbstractItemView,
@@ -304,6 +312,10 @@ class FieldsDialog(FormWindow):
         self.values: dict[str, Any] = {}
         self.inputs: dict[str, QWidget] = {}
         self.rows: dict[str, tuple[QLabel, QWidget]] = {}
+        # refit's, made first: a field asks for it while it is built.
+        self._refit = QTimer(self)
+        self._refit.setSingleShot(True)
+        self._refit.timeout.connect(lambda: self._size_window(grow=True))
         toggles = [spec for spec in fields if spec.kind == "toggle"]
         rows = [spec for spec in fields if spec.kind != "toggle"]
         area = self._fields_area(rows)
@@ -377,6 +389,11 @@ class FieldsDialog(FormWindow):
             row.addWidget(button)
         row.addSpacing(self.area.verticalScrollBar().sizeHint().width() + S)
         return row
+
+    def refit(self) -> None:
+        """Grow the window for a field that grew, once what is being laid out
+        or shown now is done: measured before that, the sizes are old."""
+        self._refit.start(0)
 
     def _size_window(self, *, grow: bool = False) -> None:
         """Wide enough for the longest label and its field
@@ -887,6 +904,37 @@ class _PickerField(QWidget):
 LONG_LIST_WIDTH = 900
 
 
+class _StretchedList(QListWidget):
+    """A list as tall as all its rows, each wrapped to its width: it never
+    scrolls by itself, so only the form round it does. `grown` is told when
+    it is shown. A resize only refits the list: a window grown from here can
+    be shrunk by its screen, which resizes the list again, without end."""
+
+    def __init__(self, grown: Callable[[], None]) -> None:
+        super().__init__()
+        self.grown = grown
+        self.setResizeMode(QListWidget.ResizeMode.Adjust)
+        off = Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        self.setHorizontalScrollBarPolicy(off)
+        self.setVerticalScrollBarPolicy(off)
+
+    def fit(self) -> None:
+        self.doItemsLayout()
+        rows = sum(max(22, self.sizeHintForRow(r)) for r in range(self.count()))
+        height = rows + 2 * self.frameWidth() + 4
+        if height != self.height() or height != self.minimumHeight():
+            self.setFixedHeight(height)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self.fit()
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        self.fit()
+        self.grown()
+
+
 class _ListField(QWidget):
     """A picker field holding a small list: its entries, with Add, Edit
     and Delete for the one chosen (each entry's steps as windows)."""
@@ -900,7 +948,7 @@ class _ListField(QWidget):
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(XS)
-        self.list = QListWidget()
+        self.list = _StretchedList(self._grown)
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         if spec.rows > 6:
             self.list.setMinimumWidth(LONG_LIST_WIDTH)
@@ -938,14 +986,13 @@ class _ListField(QWidget):
             self.list.item(0).setFlags(Qt.ItemFlag.NoItemFlags)
         elif chosen is not None:
             self.list.setCurrentRow(min(chosen, len(self.value) - 1))
-        rows = max(1, len(self.value))
-        self.list.setFixedHeight(
-            min(self.spec.rows, rows) * max(22, self.list.sizeHintForRow(0))
-            + 2 * self.list.frameWidth()
-            + 4
-        )
-        _settle(self)
+        self.list.fit()
+        self._grown()
         self._enable()
+
+    def _grown(self) -> None:
+        _settle(self)
+        self.form.refit()
 
     def _chosen(self) -> int | None:
         row = self.list.currentRow()

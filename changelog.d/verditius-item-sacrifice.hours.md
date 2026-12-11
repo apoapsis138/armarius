@@ -1,0 +1,1 @@
+**A Verditius's sacrificed item is checked.** A Script giving up a lesser or greater enchanted item is refused unless the device chosen under Sacrificed has powers of the 4th or 7th magnitude, or is a talisman for the greater (Houses of Hermes: Mystery Cults p. 117).
