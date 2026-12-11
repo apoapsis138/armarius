@@ -223,7 +223,9 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "ars_magica_manager/actions.py": (
         "test_gui_edit_seasons.py",
         "test_gui_sheet.py",
+        "test_index_locorum.py",
     ),
+    "ars_magica_manager/forms/more/": ("test_index_locorum.py",),
     # The shared form pieces every desktop form is drawn from.
     "ars_magica_manager/form_spec.py": (
         "test_gui_edit_shared.py",
@@ -250,6 +252,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "ars_magica_manager/help/": (
         "test_help.py",
         "test_gui_help.py",
+        "test_index_locorum.py",
     ),
     "ars_magica_manager/help_text.py": (
         "test_help.py",
@@ -343,7 +346,8 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     ),
     # Every window in the desktop package wears that frame, whatever file
     # a new one is in.
-    "ars_magica_manager/gui/": ("test_gui_window_guard.py",),
+    # The Index Locorum reads every page's tabs and dialogs.
+    "ars_magica_manager/gui/": ("test_gui_window_guard.py", "test_index_locorum.py"),
     "ars_magica_manager/commands.py": ("test_activity_picker.py",),
     "ars_magica_manager/forms/lab_plan.py": ("test_spell_template.py",),
     "ars_magica_manager/spell_parameters.py": ("test_spell_template.py",),

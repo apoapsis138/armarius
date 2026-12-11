@@ -796,7 +796,8 @@ _Avoid_: online play (Remote seats are online play already), VTT (in the help), 
 
 **Trail**:
 The row of crumbs across the top of the desktop app, from Sagas down to the
-page on show; each crumb opens its page again.
+page on show; each crumb opens its page again. Each **Place** (in the
+Index Locorum) is addressed by its Trail.
 _Avoid_: breadcrumbs, path
 
 **My sheet**:
@@ -827,6 +828,19 @@ _Avoid_: incompatible, out of date
 One of the app's lasting areas of work, named in the changelog, that every
 story belongs to.
 _Avoid_: Epic, module
+
+**Index Locorum**:
+The list, kept in the source, of every **Place** (in the Index Locorum) in
+the app, each by its **Trail**, with a plain name, its Feature, its help
+topic and the actions it offers. A guard test fails when the app has a
+Place the list leaves out, or the list names one the app no longer has.
+_Avoid_: feature map, sitemap, route list
+
+**Place** (in the Index Locorum):
+One entry in the Index Locorum: a page, one of its tabs, a section, or a
+process dialog. A record's row (one spell, one book) is not a Place; the
+section holding it is. Not the saga's **Place**, a neighbour with no ruler.
+_Avoid_: screen, view, location
 
 **Story**:
 One piece of work on a feature, small enough to review and commit on its
