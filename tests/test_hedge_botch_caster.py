@@ -1,5 +1,5 @@
 """A hedge casting's botch dice are never counted without the caster
-(STORY-3449): Cautious Sorcerer, Careless Sorcerer, Weird Magic and a
+: Cautious Sorcerer, Careless Sorcerer, Weird Magic and a
 Mastered Rune all depend on them."""
 
 import ast
@@ -18,6 +18,7 @@ def test_the_caster_is_a_required_argument():
 
 def test_every_caller_in_the_package_passes_the_caster():
     missing: list[str] = []
+    seen = 0
     for path in PACKAGE.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not (
@@ -28,6 +29,8 @@ def test_every_caller_in_the_package_passes_the_caster():
                 and node.func.value.id in {"hc", "hedge_casting"}
             ):
                 continue
+            seen += 1
             if "character" not in {k.arg for k in node.keywords}:
                 missing.append(f"{path.relative_to(PACKAGE)}:{node.lineno}")
-    assert not missing
+    assert seen >= 3, "the scan found no hedge botch-dice calls"
+    assert not missing, f"botch_dice called without the caster: {missing}"
