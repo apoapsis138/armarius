@@ -12,15 +12,18 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from place_driver import open_place, picture_name
+from pathlib import Path
+
+from place_driver import Desktop, open_place, picture_name
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 from sagas import _sample_saga_with_covenant
 
+from ars_magica_manager import hosting, storage
 from ars_magica_manager import index_locorum as il
 from ars_magica_manager import place_recipes as pr
-from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.gui import window as w
 from ars_magica_manager.models import Character
 
 ABILITIES = ("Sagas", "Saga", "Character", "Abilities", "Abilities")
@@ -99,6 +102,46 @@ def test_a_section_is_sought_on_every_tab_of_its_page(app, tmp_path):
 def test_a_place_only_the_tabletop_preview_shows_opens(app, tmp_path):
     chronicle = il.find(("Sagas", "Saga", "Chronicle"), il.TAB)
     assert not QImage(str(open_place(chronicle, _saga(), tmp_path))).isNull()
+
+
+def _desktop(tmp_path: Path) -> Desktop:
+    window = w.MainWindow(saga_ids=[_saga()])
+    window.show()
+    return Desktop(window, tmp_path / "picture.png")
+
+
+def test_a_step_on_the_way_to_its_window_neither_hosts_nor_skips_checks(
+    app, tmp_path, monkeypatch
+):
+    started: list[object] = []
+    monkeypatch.setattr(hosting.HOST, "start", started.append)
+    desktop = _desktop(tmp_path)
+    with desktop, pytest.raises(pr.NotFound) as gone:
+        desktop.open_record(w.SAGA)
+        desktop.run_action("host_saga", window="nowhere")
+    assert started == []
+    assert "refused" in str(gone.value)
+
+
+def test_advancing_to_a_window_that_never_comes_backs_nothing_up(
+    app, tmp_path, monkeypatch
+):
+    backups: list[object] = []
+    monkeypatch.setattr(storage, "backup_saga", backups.append)
+    desktop = _desktop(tmp_path)
+    with desktop, pytest.raises(pr.NotFound):
+        desktop.open_record(w.SAGA)
+        desktop.advance_season("nowhere")
+    assert backups == []
+
+
+def test_a_label_two_buttons_share_needs_its_section(app, tmp_path):
+    desktop = _desktop(tmp_path)
+    with desktop, pytest.raises(pr.NotFound) as gone:
+        desktop.open_record(w.CHARACTER)
+        desktop.open_tab("Description")
+        desktop.press("Add")
+    assert "buttons 'Add'" in str(gone.value)
 
 
 def test_a_trail_that_leads_nowhere_fails_naming_the_step(app, tmp_path):

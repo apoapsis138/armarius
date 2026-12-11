@@ -18,7 +18,7 @@ class Recording:
     find."""
 
     def __init__(self, missing: str = "") -> None:
-        self.calls: list[tuple[str, str]] = []
+        self.calls: list[tuple[str, ...]] = []
         self.missing = missing
 
     def open_record(self, page: str) -> None:
@@ -36,19 +36,22 @@ class Recording:
         self.calls.append(("seek_section", title))
 
     def tabletop_on(self) -> None:
-        self.calls.append(("tabletop_on", ""))
+        self.calls.append(("tabletop_on",))
 
     def run_action(self, action: str, window: str = "") -> None:
-        self.calls.append(("run_action", action))
+        self.calls.append(("run_action", action, window))
 
     def press(self, label: str, window: str = "", section: str = "") -> None:
-        self.calls.append(("press", label))
+        self.calls.append(("press", label, window, section))
+
+    def open_hosting(self) -> None:
+        self.calls.append(("open_hosting",))
 
     def advance_season(self, window: str) -> None:
         self.calls.append(("advance_season", window))
 
     def screenshot(self) -> None:
-        self.calls.append(("screenshot", ""))
+        self.calls.append(("screenshot",))
 
 
 def test_a_window_a_section_s_button_opens_is_reached_by_pressing_it_there():
@@ -56,6 +59,37 @@ def test_a_window_a_section_s_button_opens_is_reached_by_pressing_it_there():
         "Press 'Add' in the section 'Canon Court'",
         "Take the screenshot",
     ]
+
+
+def _calls(*trail: str) -> list[tuple[str, ...]]:
+    driver = Recording()
+    pr.run(il.find(trail, il.DIALOG), driver)
+    return driver.calls
+
+
+def test_a_press_in_a_section_reaches_the_driver_with_its_section():
+    calls = _calls(*CHARACTER, "Religion", "Add a Canon Case")
+    assert ("press", "Add", "", "Canon Court") in calls
+
+
+def test_an_action_up_to_a_later_window_reaches_the_driver_with_that_window():
+    calls = _calls(*CHARACTER, "Abilities", "A tradition's chapter")
+    assert ("run_action", "edit_traditions", "tradition-chapter") in calls
+
+
+def test_a_window_of_the_hosting_window_is_reached_by_opening_it():
+    calls = _calls("Sagas", "Saga", "Saga Management", "Seats")
+    assert calls[-3:] == [
+        ("open_hosting",),
+        ("press", "Idle Expiry", "", ""),
+        ("screenshot",),
+    ]
+
+
+def test_a_session_s_scenes_turn_the_tabletop_preview_on_first():
+    assert _calls("Sagas", "Saga", "Session", "A Session's Scenes")[0] == (
+        "tabletop_on",
+    )
 
 
 def test_a_dialog_is_opened_by_the_more_action_of_the_name_it_shows():
@@ -82,7 +116,7 @@ def test_a_window_of_the_season_s_advance_is_reached_by_advancing():
         ("open_record", "saga"),
         ("open_tab", "Seasons"),
         ("advance_season", "advance-season-confirm"),
-        ("screenshot", ""),
+        ("screenshot",),
     ]
 
 
@@ -93,7 +127,7 @@ def test_a_section_s_recipe_opens_its_record_and_tab_then_screenshots_it():
         ("open_record", "character"),
         ("open_tab", "Abilities"),
         ("show_section", "Abilities"),
-        ("screenshot", ""),
+        ("screenshot",),
     ]
 
 
@@ -194,7 +228,7 @@ def test_a_place_only_the_tabletop_preview_shows_turns_it_on_first():
 def test_a_process_dialog_s_recipe_runs_its_action_then_screenshots():
     driver = Recording()
     pr.run(il.find((*CHARACTER, "Manage", "Interests")), driver)
-    assert driver.calls[2:] == [("run_action", "edit_interests"), ("screenshot", "")]
+    assert driver.calls[2:] == [("run_action", "edit_interests", ""), ("screenshot",)]
 
 
 def test_a_dialog_whose_label_two_actions_share_is_told_apart_by_its_key():

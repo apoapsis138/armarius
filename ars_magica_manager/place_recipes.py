@@ -50,6 +50,10 @@ class Driver(Protocol):
         the one in the section of that title); the window it opens stays
         on show for the screenshot, as for run_action."""
 
+    def open_hosting(self) -> None:
+        """Open the window the saga is hosted from, whose buttons a press
+        then looks among."""
+
     def advance_season(self, window: str) -> None:
         """Advance the saga a season, up to its window with the help id
         `window`, which stays on show for the screenshot."""
@@ -188,6 +192,17 @@ class AdvanceSeason:
         return f"Advance the season{_up_to(self.window)}"
 
 
+@dataclass(frozen=True)
+class OpenHosting:
+    """Open the window the saga is hosted from."""
+
+    def run(self, driver: Driver) -> None:
+        driver.open_hosting()
+
+    def __str__(self) -> str:
+        return "Open the hosting window"
+
+
 def _up_to(window: str) -> str:
     return f" up to the window {window!r}" if window else ""
 
@@ -201,6 +216,7 @@ Step = (
     | RunAction
     | Press
     | AdvanceSeason
+    | OpenHosting
     | Screenshot
 )
 Recipe = tuple[Step, ...]
@@ -211,10 +227,10 @@ SECTION_TITLES: dict[str, str] = {
     "section-aging": "Aging",
 }
 
-#: How each process dialog that no More action of its name opens is
-#: reached, by its key: the steps up to its window, after the tab (or
-#: page) its Trail runs through is opened, unless they open a page
-#: themselves.
+#: How each process dialog that no More action or section button of
+#: its name opens is reached, by its key: the steps up to its window,
+#: after the tab (or page) its Trail runs through is opened, unless they
+#: open a page themselves.
 OPENERS: dict[str, tuple[Step, ...]] = {
     "canon-case": (Press("Add", section="Canon Court"),),
     "petition-church": (Press("Add", section="Petitions"),),
@@ -237,7 +253,7 @@ OPENERS: dict[str, tuple[Step, ...]] = {
     "host-remote-seats": (RunAction("host_saga"),),
     "import-data": (RunAction("import_data"),),
     "travel": (OpenRecord("seasons"), OpenTab("Ahead"), Press("Travel")),
-    "scenes": (RunAction("set_scene"),),
+    "scenes": (TabletopOn(), OpenRecord("session"), RunAction("set_scene")),
     "assign-storyguide": (RunAction("assign_storyguide"),),
     "mark-unknown": (RunAction("mark_unknown"),),
     "atlas-map-form": (Press("New Map"),),
@@ -289,7 +305,11 @@ OPENERS: dict[str, tuple[Step, ...]] = {
     "import-spells": (RunAction("import_data", window="import-spells"),),
     "import-pack": (RunAction("import_data", window="import-pack"),),
     "print-record": (OpenRecord("character"), OpenTab("Manage"), Press("Print to PDF")),
-    "remote-seats-list": (RunAction("host_saga", window="remote-seats-list"),),
+    "remote-seats-list": (
+        OpenRecord("saga"),
+        OpenHosting(),
+        Press("Idle Expiry"),
+    ),
     "sieges": (SeekSection("Sieges"), Press("Add", section="Sieges")),
     "group-morale": (
         SeekSection("Fights"),
@@ -370,7 +390,7 @@ def _opening(place: il.Place) -> list[Step]:
 def _dialog_steps(place: il.Place) -> list[Step]:
     if place.key in OPENERS:
         steps = list(OPENERS[place.key])
-        if isinstance(steps[0], OpenRecord):
+        if any(isinstance(step, OpenRecord) for step in steps):
             return steps
         return [*_opening(place), *steps]
     actions = [
@@ -380,7 +400,7 @@ def _dialog_steps(place: il.Place) -> list[Step]:
     ]
     if len(actions) > 1:
         # Actions that share a label are told apart by the Place's key.
-        actions = [key for key in actions if key == place.key.replace("-", "_")]
+        actions = [key for key in actions if key == _action_key(place)]
     if len(actions) == 1:
         return [*_opening(place), RunAction(actions[0])]
     buttons = _section_buttons(place)
@@ -405,18 +425,24 @@ def _section_buttons(place: il.Place) -> list[tuple[il.Place, str]]:
         and registry.LABELS[key] in (place.trail[-1], place.name)
         and section in sections
     ]
-    # Buttons that share a label are told apart by the page they're on,
-    # then by the Place's key.
-    for fits in (
-        lambda s: s.trail[: len(place.trail) - 1] == place.trail[:-1],
-        lambda _: True,
-    ):
-        here = [f for f in found if fits(f[1])]
-        if len(here) > 1:
-            here = [f for f in here if f[0] == place.key.replace("-", "_")]
-        if here:
-            return [(section, label) for _, section, label in here]
-    return []
+    # Buttons that share a label are told apart by the page they're on
+    # (where one is on it), then by the Place's key.
+    on_page = [
+        f for f in found if f[1].trail[: len(place.trail) - 1] == place.trail[:-1]
+    ]
+    here = on_page or found
+    if len(here) > 1:
+        here = [f for f in here if f[0] == _action_key(place)]
+    return [(section, label) for _, section, label in here]
+
+
+def _action_key(place: il.Place) -> str:
+    """The More action key a Place's key reads as."""
+    return place.key.replace("-", "_")
+
+
+#: The words of a Place's condition that say it needs the preview on.
+TABLETOP = "Virtual Tabletop preview on"
 
 
 def _needs_tabletop(place: il.Place) -> bool:
@@ -427,10 +453,6 @@ def _needs_tabletop(place: il.Place) -> bool:
         for end in range(1, len(place.trail) + 1)
         for above in il.places_at(place.trail[:end]).values()
     )
-
-
-#: The words of a Place's condition that say it needs the preview on.
-TABLETOP = "Virtual Tabletop preview on"
 
 
 def recipe(place: il.Place) -> Recipe:
