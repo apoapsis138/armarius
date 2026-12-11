@@ -161,14 +161,15 @@ def character_target(
     figures = Fighter(
         saga, Combatant(kind=CHARACTER_FIGHTER, ref_id=character.id)
     ).figures()
+    # A character's Defence comes from its sheet: never n/a.
+    assert figures.missile_defence is not None
     lowered = lowered and may_lower(character)
     return Target(
         character.name,
         resistance_of(saga, character, form, aura, aura_realm, lowered=lowered),
         figures.soak,
         figures.size,
-        # A character's Defence is never n/a.
-        figures.missile_defence or 0,
+        figures.missile_defence,
         lambda each: derived.form_bonus(character, each),
         character,
         figures.armour,

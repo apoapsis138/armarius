@@ -996,10 +996,16 @@ def _attack_terms(
     return terms
 
 
+def _defence_against(mine: Figures, theirs: Figures) -> int | None:
+    """The target's Defence against this weapon (its missile Defence
+    against a missile), None for a Defense n/a."""
+    return theirs.missile_defence if mine.missile else theirs.defence
+
+
 def _defence_terms(target: Unit, mine: Figures, theirs: Figures) -> list[Term]:
     """What the target's Defence Total is made of: nothing when its
     Defense is n/a."""
-    base = theirs.missile_defence if mine.missile else theirs.defence
+    base = _defence_against(mine, theirs)
     if base is None:
         return []
     terms = [Term("Defence", base)]
@@ -1087,7 +1093,8 @@ def odds(
             )
         )
     _invisible_terms(saga, fight, who, target, chances, mine.missile)
-    if (theirs.missile_defence if mine.missile else theirs.defence) is None:
+    if _defence_against(mine, theirs) is None:
+        # No Defence roll, so nothing (invisibility included) adds to one.
         chances.undefended, chances.defence = True, []
     _harm_terms(chances, who, target, action, mine, theirs)
     _action_need(fight, chances, who, target, action)
@@ -1151,7 +1158,7 @@ def _strike(
     )
     played.attack = hit_total
     played.defence = None if chances.undefended else guard
-    played.hit = not botched and hit_total > guard
+    played.hit = not botched and (chances.undefended or hit_total > guard)
     return played
 
 
@@ -1182,7 +1189,8 @@ def _landed(
         )
     if action == SPLIT:
         return _split_by(saga, fight, who, target, hit_total - guard, lines)
-    if hit_total <= guard:
+    # A Defense n/a: any Attack that doesn't botch lands (our interpretation).
+    if hit_total <= guard and not chances.undefended:
         return Played(f"{who.name} strikes at {target.name} and misses.", lines)
     advantage = hit_total - guard
     lines.append(f"Attack Advantage {advantage}")
@@ -1259,10 +1267,10 @@ def _undefended(
         one = [spell_effects.Harm(fatigue=levels)]
         one += [spell_effects.Harm(wound=wound)] if wound else []
     harms = [spell_effects.worded(h) for h in one] * blows
-    said = spell_effects.said_of(victim.name, harms)
+    lines.append(spell_effects.said_of(victim.name, harms) + spell_effects.FOR_CONFIRM)
     return Played(
-        f"{who.name} hits {target.name}, whose Defense is n/a: {said}"
-        f"{spell_effects.FOR_CONFIRM}",
+        f"{who.name} hits {target.name}, whose Defense is n/a: no harm lands "
+        "unless the storyguide confirms it.",
         lines,
         victim=victim.id,
         pending=harms,

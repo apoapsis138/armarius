@@ -1776,11 +1776,11 @@ def combatant_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
             )
     else:
         name = values.get("name") or "The fighter"
-        attack = values.get("attack")
+        attack, defence = values.get("attack"), values.get("defence")
         lines.append(
             f"[b]{escape(str(name))}[/]  Init {int(values.get('init') or 0):+d}   "
             f"Atk {'n/a' if attack is None else f'{int(attack):+d}'}   "
-            f"Dfn {int(values.get('defence') or 0):+d}   "
+            f"Dfn {'n/a' if defence is None else f'{int(defence):+d}'}   "
             f"Soak {int(values.get('soak') or 0):+d}"
         )
         if int(values.get("resistance") or 0):
@@ -1984,8 +1984,9 @@ def confirm_effects(saga: Saga, book: chronicle.Chronicle, number: int) -> Comma
     why = _why_not_confirm(saga, book, number)
     entry = chronicle.entry_at(book, number)
     fight = _blow_fight(saga, entry)
+    undefended = entry is not None and entry.body.get("undefended") is True
     if why is not None or entry is None or fight is None:
-        return Refuse("Spell Effects", why or GONE)
+        return Refuse(rules.UNDEFENDED if undefended else "Spell Effects", why or GONE)
     body = cast(chronicle.BlowBody, entry.body)
     told = [escape(chronicle.line(entry, {}))]
     blind = body.get("blind") is True
@@ -1997,7 +1998,7 @@ def confirm_effects(saga: Saga, book: chronicle.Chronicle, number: int) -> Comma
         told,
         number,
         blind,
-        undefended=body.get("undefended") is True,
+        undefended=undefended,
     )
 
 

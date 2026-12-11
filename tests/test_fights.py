@@ -5,8 +5,9 @@ effects, disengaging, Next Round ending a fight, the Diaries it writes and
 Restart. The dice are scripted: each test says what each d10 shows."""
 
 import random
+from dataclasses import asdict
 
-from ars_magica_manager import fights
+from ars_magica_manager import fights, shapes
 from ars_magica_manager.commands import Choose, Form, Then
 from ars_magica_manager.models import (
     CREATURE_FIGHTER,
@@ -92,6 +93,13 @@ def _against_na() -> tuple[Saga, Fight, Combatant]:
     return saga_with(fight), fight, air
 
 
+def test_a_fight_with_a_defense_n_a_saves_and_loads_unchanged():
+    saga, _, _ = _against_na()
+    shapes.check_built(saga)
+    loaded = Saga.from_dict(asdict(saga))
+    assert loaded.fights[0].sides[1].combatants[0].defence is None
+
+
 def test_a_typed_fighter_with_a_blank_defence_is_defense_n_a():
     (fighter,) = fights.combatants_of(
         saga_with(), {"name": "Wisp", "attack": 4, "defence": None}
@@ -126,7 +134,30 @@ def test_a_blow_on_a_defense_n_a_rolls_no_defence_and_waits_for_the_storyguide()
     assert played.victim == air.id
     assert [h.wound for h in played.pending] == ["heavy"]
     assert air.wounds.heavy == 0
-    assert "for the storyguide to confirm" in played.text
+    assert played.text == (
+        "Grog hits Air, whose Defense is n/a: no harm lands unless the "
+        "storyguide confirms it."
+    )
+
+
+def test_a_blow_on_a_defense_n_a_lands_on_any_attack_that_does_not_botch():
+    """The Attack Advantage is the whole Attack Total, even below 0."""
+    air = Combatant("Air", id="air", attack=5, defence=None)
+    weak = typed("Weak", init=10, attack=-3, damage=30)
+    saga = saga_with(fight := fight_of([weak], [air]))
+    # Initiative 5 and 2; Attack -3 + 2 = -1, no botch.
+    played = rules.play(saga, fight, rules.Blow(), Scripted(5, 2, 2))
+    assert played.hit is True
+    assert "Attack Advantage -1" in played.lines
+    assert played.pending
+
+
+def test_the_add_combatant_panel_shows_a_blank_defence_as_n_a():
+    saga, fight, _ = _against_na()
+    shown = fights.combatant_live(
+        saga, fight, {"kind": "typed", "name": "Wisp", "attack": 3, "defence": None}
+    )
+    assert "Dfn n/a" in shown
 
 
 def test_a_botched_attack_on_a_defense_n_a_still_misses():

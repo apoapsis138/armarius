@@ -12,7 +12,7 @@ from blow_support import blow_form
 from chronicle_support import HOST, begun
 
 from ars_magica_manager import chronicle, fights
-from ars_magica_manager.commands import Form, Then
+from ars_magica_manager.commands import Form, Refuse, Then
 from ars_magica_manager.forms import free_roll
 from ars_magica_manager.models import (
     CHARACTER_FIGHTER,
@@ -137,6 +137,10 @@ def test_a_blow_on_a_defense_n_a_waits_unticked_from_the_chronicle_too():
     assert isinstance(later, Form) and later.title == rules.UNDEFENDED
     checks = [f for f in later.fields() if f.kind == "check"]
     assert checks and not any(f.value for f in checks)
+    # Too late once the fight restarts: the refusal keeps the blow's title.
+    rules.restart(saga, fight)
+    gone = fights.confirm_effects(saga, book, blow.number)
+    assert isinstance(gone, Refuse) and gone.title == rules.UNDEFENDED
 
 
 def test_with_the_house_rule_off_they_land_at_once_and_show_on_the_blow():

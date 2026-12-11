@@ -2429,8 +2429,9 @@ class BlowBody(TypedDict):
     #: whom (the combatant's id) and what each would do.
     victim: NotRequired[str]
     pending: NotRequired[list[PendingHarm]]
-    #: Those offered are a weapon blow's on a Defense n/a, offered
-    #: unticked (rules.fight.UNDEFENDED).
+    #: True when the pending harm is a weapon blow's wound on a Defense
+    #: n/a rather than a spell's effects: offered unticked, under
+    #: rules.fight.UNDEFENDED.
     undefended: NotRequired[bool]
 
 
