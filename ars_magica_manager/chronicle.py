@@ -2429,6 +2429,9 @@ class BlowBody(TypedDict):
     #: whom (the combatant's id) and what each would do.
     victim: NotRequired[str]
     pending: NotRequired[list[PendingHarm]]
+    #: Those offered are a weapon blow's on a Defense n/a, offered
+    #: unticked (rules.fight.UNDEFENDED).
+    undefended: NotRequired[bool]
 
 
 class PendingHarm(TypedDict):
@@ -2936,7 +2939,7 @@ KINDS: dict[EntryKind, Kind] = {
             strikable=True,
             strikes=lambda entry: bool(entry.body.get("effects")),
             for_whom=_no_one,
-            held_back=("applied", "victim", "pending"),
+            held_back=("applied", "victim", "pending", "undefended"),
             body=BlowBody,
             account=_no_account,
             untyped="Names and the fight's own words, numbers and dice.",

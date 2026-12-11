@@ -83,7 +83,7 @@ leaves.
 - **Add Combatant** adds one of these to a side:
   - A character with one of the weapons they carry. Their figures, wounds and Fatigue come from their sheet, and wounds they take are written onto it.
   - A creature of the Bestiary with one of its attacks. Its figures are copied. You can add several at once (Wolf 1, Wolf 2...), each with its own wounds.
-  - A fighter with figures entered by hand, such as Init, Attack, Defence, Damage, Soak, Size, Combat Ability and Leadership.
+  - A fighter with figures entered by hand, such as Init, Attack, Defence, Damage, Soak, Size, Combat Ability and Leadership. A blank Defence is the book's Defense n/a (see **A blow on a Defense n/a** below).
 
   A character with no weapon fights with the book's Fist. Any of them may also be:
   - **Mounted**. Ride, at most +3, adds to its Attack and Defence (DE p. 397). A character's Ride comes from the sheet, and a typed fighter's is typed. A Gifted rider without the Gentle Gift is warned that a horse throws them without magic (DE pp. 82, 205). A mounted character's lance fights as a Single Weapon. On foot it's a long spear, fought with Great Weapon (DE pp. 400-401; Lords of Men p. 126).
@@ -555,6 +555,18 @@ healing and Conditions its effects caused are then taken back, and effects not y
 be. The effects' own line then reads as struck too. A fight the blow
 ended stays over, with its Diary lines: **Restart** it to fight again. A
 blow without spell effects can't be struck.
+
+**A blow on a Defense n/a.** Some creatures fight with a line whose
+Defense the book prints as n/a, such as the Air Elemental's Jupiter's
+Touch or Baal-Peor's Noxious Vomit (DE pp. 455-456, 466, 479). Our
+interpretation of the text: weapons can't harm them that way (DE pp.
+454-455, 466), so the fighter makes no Defence roll. The Attack lands
+unless it botches, and its whole Attack Total beats the Defence. The
+wound it would deal waits for the storyguide as **Blow on a Defense
+n/a**, with the wound unticked, whether or not the storyguide confirms
+spell effects. Tick it and click **Confirm** if this blow can harm the
+creature, or leave it unticked and none lands. At a Session it waits on
+the blow's card in the Chronicle, like a spell's effects.
 
 **An Aegis of the Hearth from a seat.** A player's Aegis, cast with
 [Cast a Ritual](help:cast-ritual), waits on its roll the same way. Its

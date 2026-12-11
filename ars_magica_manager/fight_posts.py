@@ -289,6 +289,8 @@ def _blow(
         # For the storyguide to confirm from the Chronicle (fights.py).
         body["victim"] = played.victim
         body["pending"] = [kept_harm(h) for h in played.pending]
+        if played.undefended:
+            body["undefended"] = True
     if played.applied:
         body["applied"] = landed(played.victim, played.applied)
     return body

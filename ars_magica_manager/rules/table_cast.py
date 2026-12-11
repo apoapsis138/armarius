@@ -167,7 +167,8 @@ def character_target(
         resistance_of(saga, character, form, aura, aura_realm, lowered=lowered),
         figures.soak,
         figures.size,
-        figures.missile_defence,
+        # A character's Defence is never n/a.
+        figures.missile_defence or 0,
         lambda each: derived.form_bonus(character, each),
         character,
         figures.armour,

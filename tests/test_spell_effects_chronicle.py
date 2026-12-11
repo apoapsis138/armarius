@@ -123,6 +123,22 @@ def test_an_effect_unticked_doesnt_land():
     assert brigand.wounds.light == 0 and brigand.fatigue_level == "winded"
 
 
+def test_a_blow_on_a_defense_n_a_waits_unticked_from_the_chronicle_too():
+    # Even with the house rule off: the storyguide's say is the point.
+    saga, _session, book, fight, brigand = _table(confirm=False)
+    brigand.defence = None
+    step = blow_form(saga, fight, Scripted(5, 2, 6)).apply(
+        {"action": rules.ATTACK, "target": "brigand"}
+    )
+    assert isinstance(step, Then) and step.step.title == rules.UNDEFENDED
+    blow = _entries(book, chronicle.BLOW)[-1]
+    assert blow.number in chronicle.unconfirmed(book)
+    later = fights.confirm_effects(saga, book, blow.number)
+    assert isinstance(later, Form) and later.title == rules.UNDEFENDED
+    checks = [f for f in later.fields() if f.kind == "check"]
+    assert checks and not any(f.value for f in checks)
+
+
 def test_with_the_house_rule_off_they_land_at_once_and_show_on_the_blow():
     saga, _session, book, fight, brigand = _table(confirm=False)
     said = _cast(saga, fight)

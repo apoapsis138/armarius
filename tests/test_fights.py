@@ -7,7 +7,7 @@ Restart. The dice are scripted: each test says what each d10 shows."""
 import random
 
 from ars_magica_manager import fights
-from ars_magica_manager.commands import Form
+from ars_magica_manager.commands import Choose, Form, Then
 from ars_magica_manager.models import (
     CREATURE_FIGHTER,
     Ability,
@@ -63,9 +63,9 @@ def saga_with(*fighting: Fight, characters=(), covenants=()) -> Saga:
     )
 
 
-def test_a_creature_attack_with_no_defense_fights_with_none_to_add():
+def test_a_creature_attack_with_no_defense_fights_with_its_defense_n_a():
     """An attack the book prints with "Defense n/a" (Air Elemental's
-    Jupiter's Touch, DE p. 455) adds nothing to its Defence Total."""
+    Jupiter's Touch, DE p. 455) joins a fight with no Defence, shown n/a."""
     touch = CreatureAttack("Jupiter's Touch", 5, 5, None, 30, id="touch")
     air = Creature(id="air", name="Air Elemental", attacks=[touch], soak=5)
     saga = Saga(id="s", name="S", creatures=[air])
@@ -75,9 +75,83 @@ def test_a_creature_attack_with_no_defense_fights_with_none_to_add():
     assert (fighter.init, fighter.attack, fighter.defence, fighter.damage) == (
         5,
         5,
-        0,
+        None,
         30,
     )
+    fight = fight_of([typed("Grog")], [fighter])
+    saga.fights = [fight]
+    unit = rules.units(saga, fight)[fighter.id]
+    assert "Dfn n/a" in fights.unit_line(saga, unit)
+
+
+def _against_na() -> tuple[Saga, Fight, Combatant]:
+    """A grog (Init 10, Attack 7, Damage 0) against a fighter whose Defense
+    is n/a (Soak 0, Size 0)."""
+    air = Combatant("Air", id="air", attack=5, defence=None, damage=30)
+    fight = fight_of([typed("Grog", init=10, attack=7, damage=0)], [air])
+    return saga_with(fight), fight, air
+
+
+def test_a_typed_fighter_with_a_blank_defence_is_defense_n_a():
+    (fighter,) = fights.combatants_of(
+        saga_with(), {"name": "Wisp", "attack": 4, "defence": None}
+    )
+    assert fighter.defence is None
+
+
+def test_editing_a_fighter_keeps_its_defense_n_a():
+    saga, fight, air = _against_na()
+    step = fights.edit_combatant(saga, fight)
+    assert isinstance(step, Choose)
+    form = step.apply(air.id)
+    assert isinstance(form, Form)
+    values = {f.key: f.value for f in form.fields() if f.kind != "info"}
+    assert values["defence"] is None
+    form.apply(values)
+    assert air.defence is None
+
+
+def test_a_blow_on_a_defense_n_a_rolls_no_defence_and_waits_for_the_storyguide():
+    """Our interpretation of the text where the DE is silent on Defense
+    n/a (pp. 454-455, 466, 479): no Defence roll, the Attack beats a
+    Defence of 0, and the harm lands only if the storyguide confirms it."""
+    saga, fight, air = _against_na()
+    # Initiative 5 and 2; the grog's Attack 7 + 6 = 13, the whole of it the
+    # Advantage: Damage 0 + 13 = 13 against Soak 0, a Heavy Wound.
+    played = rules.play(saga, fight, rules.Blow(), Scripted(5, 2, 6))
+    assert played.defence is None and played.hit is True
+    assert not any(line.startswith("Defence:") for line in played.lines)
+    assert "Air makes no Defence roll (Defense n/a)." in played.lines
+    assert "Attack Advantage 13" in played.lines
+    assert played.victim == air.id
+    assert [h.wound for h in played.pending] == ["heavy"]
+    assert air.wounds.heavy == 0
+    assert "for the storyguide to confirm" in played.text
+
+
+def test_a_botched_attack_on_a_defense_n_a_still_misses():
+    saga, fight, air = _against_na()
+    played = rules.play(saga, fight, rules.Blow(), Scripted(5, 2, 0, 0))
+    assert played.hit is False and not played.pending
+    assert air.wounds.light + air.wounds.medium + air.wounds.heavy == 0
+
+
+def test_the_storyguide_confirms_or_refuses_a_blow_on_a_defense_n_a():
+    saga, fight, air = _against_na()
+    rules.roll_initiative(saga, fight, Scripted(5, 2))
+    form = fights.next_blow(saga, fight, Scripted(6))
+    assert isinstance(form, Form)
+    then = form.apply({})
+    assert isinstance(then, Then) and isinstance(then.step, Form)
+    confirm = then.step
+    assert confirm.title == "Blow on a Defense n/a"
+    values = {f.key: f.value for f in confirm.fields()}
+    # Unticked: confirming as it opens lands nothing.
+    assert values["effect_0"] is False
+    confirm.apply(values)
+    assert air.wounds.heavy == 0
+    confirm.apply(values | {"effect_0": True})
+    assert air.wounds.heavy == 1
 
 
 def test_initiative_is_rolled_once_and_the_highest_acts_first():

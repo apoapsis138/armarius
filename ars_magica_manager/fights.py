@@ -343,7 +343,7 @@ def _figure_fields(c: Combatant | None, shown: Any) -> list[DialogField]:
             show_if=shown,
             hint="Blank: no attack.",
         ),
-        DialogField("defence", "Defence", "int", v.defence, show_if=shown),
+        DialogField("defence", "Defence", "optint", v.defence, show_if=shown),
         DialogField("damage", "Damage", "optint", v.damage, show_if=shown),
         DialogField("soak", "Soak", "int", v.soak, show_if=shown),
         DialogField("size", "Size", "int", v.size, show_if=shown),
@@ -574,10 +574,8 @@ def combatants_of(saga: Saga, values: dict[str, Any]) -> list[Combatant]:
             attack_id,
             init=attack.init if attack else 0,
             attack=attack.attack if attack else None,
-            # A Defense n/a adds nothing to the Defence Total: the DE never
-            # says what it means there (pp. 393-395, 455), and the packs
-            # already enter it as 0.
-            defence=(attack.defense or 0) if attack else 0,
+            # A Defense n/a stays n/a: no Defence roll (rules.fight.odds).
+            defence=attack.defense if attack else 0,
             damage=attack.damage if attack else None,
             soak=creature.soak,
             size=creature.size,
@@ -588,7 +586,8 @@ def combatants_of(saga: Saga, values: dict[str, Any]) -> list[Combatant]:
             values.get("name") or "Fighter",
             init=int(values.get("init") or 0),
             attack=values.get("attack"),
-            defence=int(values.get("defence") or 0),
+            # Blank: Defense n/a, no Defence roll (rules.fight.odds).
+            defence=values.get("defence"),
             damage=values.get("damage"),
             soak=int(values.get("soak") or 0),
             size=int(values.get("size") or 0),
@@ -739,7 +738,9 @@ def edit_combatant(saga: Saga, fight: Fight | None) -> Command:
             )
 
         def apply(values: dict[str, Any]) -> None:
-            for key in ("name", "attack", "damage"):
+            # Blank attack, defence or damage stays None: a Defense n/a makes
+            # no Defence roll (rules.fight.odds).
+            for key in ("name", "attack", "defence", "damage"):
                 setattr(
                     combatant,
                     key,
@@ -747,7 +748,7 @@ def edit_combatant(saga: Saga, fight: Fight | None) -> Command:
                     if key != "name"
                     else values.get(key) or combatant.name,
                 )
-            for key in ("init", "defence", "soak", "size", "ability", "leadership"):
+            for key in ("init", "soak", "size", "ability", "leadership"):
                 setattr(combatant, key, int(values.get(key) or 0))
             combatant.out = values.get("out") or ""
             _write_stance(combatant, values)
@@ -1922,7 +1923,14 @@ def _blow_form(
             roll = None if refused else fight_posts.last_blow(saga, fight)
             return Then(
                 _effects_form(
-                    saga, fight, played.victim, played.pending, told, roll, blind
+                    saga,
+                    fight,
+                    played.victim,
+                    played.pending,
+                    told,
+                    roll,
+                    blind,
+                    undefended=played.undefended,
                 )
             )
         return told
@@ -1989,6 +1997,7 @@ def confirm_effects(saga: Saga, book: chronicle.Chronicle, number: int) -> Comma
         told,
         number,
         blind,
+        undefended=body.get("undefended") is True,
     )
 
 
@@ -2044,11 +2053,15 @@ def _effects_form(
     told: list[str],
     roll: int | None,
     blind: bool,
+    *,
+    undefended: bool = False,
 ) -> Form:
     """The storyguide's say on a spell's effects on `victim_id` (the house
     rule CONFIRM_SPELL_EFFECTS): each ticked, the blow's notes above them;
     the ticked ones land, and post against blow `roll` (None: nowhere),
-    unless it was struck meanwhile. Landing may end the fight."""
+    unless it was struck meanwhile. Landing may end the fight. A weapon
+    blow on a Defense n/a (`undefended`) comes unticked: it lands only if
+    the storyguide says so (rules.fight.UNDEFENDED)."""
     victim = rules.fighter_of(saga, fight, victim_id)
     name = victim.name if victim is not None else ""
     labels = [f"{name} {harm.text}".strip() for harm in pending]
@@ -2106,11 +2119,11 @@ def _effects_form(
         )
 
     return Form(
-        "Spell Effects",
+        rules.UNDEFENDED if undefended else "Spell Effects",
         lambda: [
             DialogField("_blow", "", "info", "\n".join(told)),
             *(
-                DialogField(f"effect_{i}", escape(label), "check", True)
+                DialogField(f"effect_{i}", escape(label), "check", not undefended)
                 for i, label in enumerate(labels)
             ),
         ],

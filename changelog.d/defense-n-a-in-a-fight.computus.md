@@ -1,0 +1,1 @@
+**A Defense of n/a makes no Defence roll in a fight.** The book never says what it means there. Our interpretation of the text: the blow lands unless its Attack botches, and its wound waits unticked for the storyguide's Confirm (DE pp. 454-456, 466, 479). A typed fighter with a blank Defence fights the same way.

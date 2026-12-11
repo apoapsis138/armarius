@@ -472,7 +472,9 @@ Each attack, such as Bite, Hooves or Claws, with its Initiative, Attack,
 Defense and Damage totals as the stat block gives them. Leave Attack,
 Defense or Damage empty where the book prints n/a, as for the Air
 Elemental's Jupiter's Touch. The book doesn't say what a Defense of n/a
-means in a fight, so the app counts it as 0 there.
+means in a fight. Our interpretation of the text: a creature fighting
+with that line makes no Defence roll, and a blow that lands on it waits
+for the storyguide's OK before it wounds (DE pp. 454-456, 466, 479). See [A fight](help:fights).
 
 ### Health
 <!-- help: section-cr-health -->

@@ -49,7 +49,9 @@ class Combatant:
     weapon_id: str = ""
     init: int = 0
     attack: int | None = 0
-    defence: int = 0
+    #: None: the book's Defense n/a (a creature's attack, DE pp. 455, 456,
+    #: 466, 479), which makes no Defence roll (rules.fight.odds).
+    defence: int | None = 0
     damage: int | None = 0
     soak: int = 0
     size: int = 0

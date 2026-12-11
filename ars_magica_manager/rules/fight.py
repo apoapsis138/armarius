@@ -159,12 +159,13 @@ class Figures:
 
     init: int
     attack: int | None
-    defence: int
+    #: None: Defense n/a, no Defence roll at all (odds).
+    defence: int | None
     damage: int | None
     soak: int
     size: int
     #: Defence against missiles (a shield's, not the weapon's).
-    missile_defence: int
+    missile_defence: int | None
     ability: int
     leadership: int
     #: Damage with no weapon in it, for a scuffle.
@@ -325,6 +326,11 @@ class Fighter:
         def more(applies_to: str) -> int:
             return conditions.amount(held, applies_to)
 
+        defence = (
+            None
+            if typed.defence is None
+            else typed.defence + penalty + more("combat_defense")
+        )
         return Figures(
             init=typed.init + penalty + more("combat_initiative"),
             attack=(
@@ -332,13 +338,13 @@ class Fighter:
                 if typed.attack is None
                 else typed.attack + penalty + more("combat_attack")
             ),
-            defence=typed.defence + penalty + more("combat_defense"),
+            defence=defence,
             damage=None
             if typed.damage is None
             else typed.damage + more("combat_damage"),
             soak=typed.soak + more("soak"),
             size=typed.size + more("size"),
-            missile_defence=typed.defence + penalty + more("combat_defense"),
+            missile_defence=defence,
             ability=typed.ability,
             leadership=typed.leadership,
             bare_damage=typed.damage or 0,
@@ -643,6 +649,12 @@ class Played:
     victim: str = ""
     pending: list[spell_effects.Harm] = field(default_factory=list)
     applied: list[spell_effects.Applied] = field(default_factory=list)
+    #: A weapon blow on a Defense n/a: its `pending` harm is the blow's.
+    undefended: bool = False
+
+
+#: The storyguide's Confirm of a blow on a Defense n/a (Played.undefended).
+UNDEFENDED = "Blow on a Defense n/a"
 
 
 def whose(name: str, roll: str) -> str:
@@ -752,6 +764,10 @@ class Odds:
     #: hit, a special effect's own, 0 to split a group.
     need: int = 1
     blocked: str = ""
+    #: The target's Defense is n/a: it makes no Defence roll, the Attack
+    #: beats a Defence of 0, and what a hit would do waits for the
+    #: storyguide (our interpretation of the text, DE pp. 454-455, 466, 479).
+    undefended: bool = False
 
     def total(self, part: str) -> int:
         terms: list[Term] = getattr(self, part)
@@ -981,10 +997,12 @@ def _attack_terms(
 
 
 def _defence_terms(target: Unit, mine: Figures, theirs: Figures) -> list[Term]:
-    """What the target's Defence Total is made of."""
-    terms = [
-        Term("Defence", theirs.missile_defence if mine.missile else theirs.defence)
-    ]
+    """What the target's Defence Total is made of: nothing when its
+    Defense is n/a."""
+    base = theirs.missile_defence if mine.missile else theirs.defence
+    if base is None:
+        return []
+    terms = [Term("Defence", base)]
     their_bonus = target.bonus()
     if target.group is not None and target.group.bonus_to == "defence" and their_bonus:
         terms.append(
@@ -1069,6 +1087,8 @@ def odds(
             )
         )
     _invisible_terms(saga, fight, who, target, chances, mine.missile)
+    if (theirs.missile_defence if mine.missile else theirs.defence) is None:
+        chances.undefended, chances.defence = True, []
     _harm_terms(chances, who, target, action, mine, theirs)
     _action_need(fight, chances, who, target, action)
     return chances
@@ -1106,15 +1126,19 @@ def _strike(
         group_dice(who, lines),
         who.name,
     )
-    guard, guard_botched = _roll(
-        rng,
-        saga,
-        "Defence",
-        chances.total("defence"),
-        lines,
-        group_dice(target, lines),
-        target.name,
-    )
+    if chances.undefended:
+        guard, guard_botched = 0, False
+        lines.append(f"{target.name} makes no Defence roll (Defense n/a).")
+    else:
+        guard, guard_botched = _roll(
+            rng,
+            saga,
+            "Defence",
+            chances.total("defence"),
+            lines,
+            group_dice(target, lines),
+            target.name,
+        )
     played = _landed(
         saga,
         fight,
@@ -1125,7 +1149,8 @@ def _strike(
         rng,
         blow,
     )
-    played.attack, played.defence = hit_total, guard
+    played.attack = hit_total
+    played.defence = None if chances.undefended else guard
     played.hit = not botched and hit_total > guard
     return played
 
@@ -1180,6 +1205,8 @@ def _landed(
     lines.append(f"Damage {damage} against Soak {soak}: {max(0, excess)} through")
     if excess <= 0:
         return Played(f"{who.name} hits {target.name}, but the blow is soaked.", lines)
+    if chances.undefended:
+        return _undefended(who, target, excess, lines, action == SCUFFLE)
     victims = target.standing()
     exposed = _exposed(saga, fight, target) if guard_botched else []
     if exposed:
@@ -1211,6 +1238,36 @@ def _landed(
         text += " " + ", ".join(fallen) + (" falls." if len(fallen) == 1 else " fall.")
     lines += morale_due(saga, target)
     return Played(text, lines)
+
+
+def _undefended(
+    who: Unit, target: Unit, excess: int, lines: list[str], scuffle: bool
+) -> Played:
+    """A hit on a target whose Defense is n/a: the wound (in a `scuffle`,
+    the Scuffle Effects) each of `who`'s blows would leave on its vanguard
+    waits for the storyguide's Confirm, and lands only if confirmed. Our
+    interpretation of the text: the DE never says what Defense n/a means
+    (pp. 454-455, 466, 479)."""
+    victim = target.vanguard
+    band = derived.wound_for(excess, victim.figures().size)
+    if band is None:
+        return Played(f"{who.name} hits {target.name}, but leaves no wound.", lines)
+    blows = group_morale.hits(who.group, len(who.standing()))
+    one = [spell_effects.Harm(wound=band.lower())]
+    if scuffle:
+        levels, wound = combat_groups.scuffle(band.lower())
+        one = [spell_effects.Harm(fatigue=levels)]
+        one += [spell_effects.Harm(wound=wound)] if wound else []
+    harms = [spell_effects.worded(h) for h in one] * blows
+    said = spell_effects.said_of(victim.name, harms)
+    return Played(
+        f"{who.name} hits {target.name}, whose Defense is n/a: {said}"
+        f"{spell_effects.FOR_CONFIRM}",
+        lines,
+        victim=victim.id,
+        pending=harms,
+        undefended=True,
+    )
 
 
 def shock_of_the_charge(
@@ -1391,7 +1448,8 @@ def _disengage(saga: Saga, fight: Fight, who: Unit, rng: random.Random) -> Playe
             rng,
             saga,
             "Defence",
-            who.vanguard.figures().defence + extra,
+            # A Defense n/a counts as 0, as when struck.
+            (who.vanguard.figures().defence or 0) + extra,
             lines,
             who=who.name,
         )
@@ -2442,7 +2500,8 @@ def aim_defence(fight: Fight, target: Unit) -> list[Term]:
     """What an aimed spell rolls against: the target's Defence against a
     missile (aimed spells are treated like missiles, HoH:S p. 32), with its
     group's bonus and its invisibility's (DE p. 223)."""
-    terms = [Term("Defence", target.vanguard.figures().missile_defence)]
+    # A Defense n/a counts as 0 against a spell's aim, as against a blow.
+    terms = [Term("Defence", target.vanguard.figures().missile_defence or 0)]
     bonus = target.bonus()
     if target.group is not None and target.group.bonus_to == "defence" and bonus:
         terms.append(Term("Group bonus", bonus, f"Group bonus +{bonus} to Defence"))
