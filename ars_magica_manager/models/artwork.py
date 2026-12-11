@@ -1,5 +1,5 @@
 """A work of art's choices, kept on the season plan that makes it (Art &
-Academe, Chapter Eight: Artists, pp. 123-135): what kind of piece it is,
+Academe, Chapter Eight: Artists, pp. 114-135): what kind of piece it is,
 the bonuses and risks the artist takes, and a maestro's magic instilled
 in it. The rules that read them are rules.artistry's."""
 

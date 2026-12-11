@@ -27,6 +27,10 @@ VITALIZATION = source("Legends of Hermes, Vitalizing Vis, pp. 72-73", "LoH")
 INVIGORATION = source(
     "Legends of Hermes, Invigorating a Stirps and Caring for Vis, pp. 73-75", "LoH"
 )
+SOURCE = (
+    f"{VITALIZATION}; {INVIGORATION}; Ars Magica Definitive Edition, Multiple "
+    "Laboratory Activities, p. 264"
+)
 
 
 def _level(plan: SeasonPlan) -> int:

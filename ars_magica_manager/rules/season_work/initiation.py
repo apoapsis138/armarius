@@ -53,6 +53,16 @@ MYSTERIES = source(
     "The Mysteries: Revised Edition " + CH.format("The_Mysteries:_Revised_Edition"),
     "TMRE",
 )
+SOURCE = (
+    "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Mystery "
+    "Initiation, pp. 387-389; Ars Magica Definitive Edition, Puissant "
+    "(Ability), p. 105, Faerie Magic, pp. 235-236, Verditius Magic and "
+    "Hubris, p. 241; The Mysteries Revised Edition, Initiation, pp. 11-13, "
+    "15-18; Houses of Hermes: Mystery Cults, pp. 17, 25-33, 58-71, 85-88, 102, "
+    "117-121; Errata (Ars Magica 5th Edition), House Bjornaer Lore, p. 54; "
+    "Hedge Magic, Revised Edition, pp. 30-31, 88-89; Legends of Hermes, "
+    "Multiple or Overlapping Scripts, pp. 50-51"
+)
 INITIATION_TARGET = mysteries.TARGET_LEVELS
 ORDEAL_REDUCTION = mysteries.ORDEAL_REDUCTIONS
 #: The kinds of Ordeal: the Initiate gains a Flaw, loses a Virtue, or has a
@@ -632,7 +642,7 @@ def _later_lore_warning(initiate: Character, plan: SeasonPlan) -> list[str]:
     return [
         f"{initiate.name} has taken {taken} of the cult's Initiations, and a "
         f"later one typically needs {rule.lore} {LATER_LORE} (they have {score}): "
-        "the troupe may allow it (TMRE p. 13)."
+        "the troupe may allow it (TMRE pp. 11, 13)."
     ]
 
 

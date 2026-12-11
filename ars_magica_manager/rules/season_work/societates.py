@@ -25,6 +25,10 @@ SOCIETATES = source(
     "Houses of Hermes: Societates " + CH.format("Houses_of_Hermes:_Societates"),
     "HoH:S",
 )
+SOURCE = (
+    f"{lacunae.SOURCE}; Ars Magica Definitive Edition, Chapter 10: Long-Term "
+    "Events, Exposure, p. 376"
+)
 
 
 def _search_lacuna(

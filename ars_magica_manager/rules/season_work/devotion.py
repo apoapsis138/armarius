@@ -23,6 +23,7 @@ from .base import (
 
 DEVOTION_SEASON = 5
 CHURCH = source("The Church " + CH.format("The_Church"), "TC")
+SOURCE = "The Church, Chapter 1: Faith, Devotion Points, p. 14"
 
 
 def _devotion(

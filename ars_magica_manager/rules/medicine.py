@@ -19,7 +19,7 @@ from __future__ import annotations
 from ..models import Character, Saga
 from .scores import effective_ability
 
-SOURCE = "Art & Academe, Chapter Three: Medicine, Prevention of Disease, p. 59"
+SOURCE = "Art & Academe, Chapter Three: Medicine, Prevention of Disease, pp. 58-59"
 
 #: Each regimen's bonus: (the Medicine it needs, its clients as a
 #: multiple of Medicine, or 0 for a single client).

@@ -18,6 +18,7 @@ from .. import mysticism as my
 from .base import ANYONE, CH, SimpleActivity, SupplementWork, register, source
 
 CHURCH = source("The Church " + CH.format("The_Church") + " (mysticism)", "TC")
+SOURCE = "The Church, Christian Mysticism, Spiritual Paths, Quest Components, p. 22"
 STORY = "FAITH-2"
 #: Personal devotion on a path: one Devotion Point (p. 22), not p. 14's 5.
 DEVOTION_POINT = 1

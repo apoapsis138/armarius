@@ -34,6 +34,7 @@ from .. import hermetic_projects as hp
 from .base import COMPANIONS, SimpleActivity, SupplementWork, register, source
 
 HERMETIC_PROJECTS = source("Hermetic Projects, The Great Tower, pp. 36-38", "HP")
+SOURCE = HERMETIC_PROJECTS
 BUILD_TOWER = "build_great_tower"
 #: The season's work, by the plan's title.
 TOWER_WORKS: dict[WorkKind, str] = {

@@ -32,6 +32,9 @@ from ..rounding import round_up
 from .base import MAGI, SimpleActivity, SupplementWork, register, source
 
 LESSER = source(alchemy.LESSER_SOURCE, "TMRE")
+SOURCE = (
+    f"{alchemy.LESSER_SOURCE}; Ars Magica Definitive Edition, Longevity Rituals, p. 261"
+)
 STORY = "TMRE-1"
 
 REINVENT_ELIXIR = "reinvent_lesser_elixir"

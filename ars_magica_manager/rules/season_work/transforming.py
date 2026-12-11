@@ -35,6 +35,7 @@ from .. import tme_books as tb
 from .base import MAGI, SimpleActivity, SupplementWork, register, source
 
 COPYING = source(tb.COPY_SOURCE, "TME")
+SOURCE = f"{tb.COPY_SOURCE}; Covenants, Binding the Codex, p. 97"
 STORY = "933-C"
 
 COPY_BY_MAGIC = "copy_books_by_magic"

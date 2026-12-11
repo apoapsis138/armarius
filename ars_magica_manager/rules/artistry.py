@@ -1,4 +1,4 @@
-"""Artists (Art & Academe, Chapter Eight: Artists, pp. 123-135), as plain
+"""Artists (Art & Academe, Chapter Eight: Artists, pp. 114-135), as plain
 rules: a work of art's Aesthetic Quality and the time it takes, an
 artist's experimentation, the Artist Reputation and what it brings,
 finding and keeping a sponsor, performing, art made by magic, a maestro's
@@ -75,7 +75,7 @@ from . import confidence, derived, realms
 from .rounding import round_down, round_up
 from .scores import ability_score, effective_ability, effective_art, limit_ability
 
-SOURCE = "Art & Academe, Chapter Eight: Artists, pp. 123-135"
+SOURCE = "Art & Academe, Chapter Eight: Artists, pp. 114-135"
 MAGIC_SOURCE = "Art & Academe, Chapter Eight: Artists, Art and Magic, p. 132"
 
 FREE_EXPRESSION = "vf_free_expression"

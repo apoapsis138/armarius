@@ -12,6 +12,7 @@ from .. import ancient_integrations as am
 from .base import MAGI, SimpleActivity, SupplementWork, register, source
 
 HESPERIDES = source("Ancient Magic, The Hesperides, p. 90", "AM")
+SOURCE = HESPERIDES
 
 
 def _measure_stars(
