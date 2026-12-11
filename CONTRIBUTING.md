@@ -406,7 +406,9 @@ it:
   say) opens on the first record that has it, so only on a save that has
   one. A process window is pictured open, then cancelled. The steps
   come from `ars_magica_manager/place_recipes.py`; the clicking is
-  `tools/place_driver.py`.
+  `tools/place_driver.py`. Every Place has a recipe, and a test fails on
+  one that doesn't: a new process window not opened by a More action or
+  section button of the same name gets its steps in that file's `OPENERS`.
 - **A new formula against the real app:** before hand-computing a test's
   expected value, a one-off script that builds the exact fixture and prints
   the relevant `summarize`/`*_text` output catches rounding and

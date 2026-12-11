@@ -481,10 +481,15 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
         """The casting read against its level alone, before any target: a
         botch's sentence then says the storyguide decides what the spell
         does (DE p. 227)."""
-        if zeros:
-            sentence = f"{sentence} {roll_record.BOTCHED}"
         return Cast(
-            took, total, fatigue, [], sentence, lines, botch_zeros=zeros, roll=roll
+            took,
+            total,
+            fatigue,
+            [],
+            roll_record.read_botch(sentence, bool(zeros)),
+            lines,
+            botch_zeros=zeros,
+            roll=roll,
         )
 
     if c.spontaneous:
@@ -506,12 +511,7 @@ def cast(saga: Saga | None, c: Casting, rng: random.Random) -> Cast:
             lines.append(roll_record.SHORT_NOTE)
     target = c.target
     if target is not None and zeros:
-        # A botched spell goes off as the storyguide decides: no
-        # Penetration or effects of its own are rolled at its target.
-        lines.append(
-            f"Botched: what {c.name} does to {target.name} is the storyguide's "
-            "(DE p. 227)."
-        )
+        lines.append(roll_record.botched_at(c.name, target.name))
     if target is None or zeros:
         return read(True, roll_record.cast_sentence(roll), roll)
     if c.aimed:

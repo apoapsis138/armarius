@@ -642,6 +642,18 @@ def botch_note(die: DieResult) -> str:
     return f"Casting: a botch ({die.botches} on the botch dice)"
 
 
+def read_botch(sentence: str, botched: bool) -> str:
+    """A casting's sentence, read against its level alone: a botch's then
+    says the storyguide decides what the spell does (DE p. 227)."""
+    return f"{sentence} {BOTCHED}" if botched else sentence
+
+
+def botched_at(spell: str, target: str) -> str:
+    """The working's line for a botched spell that goes off at `target`:
+    no Penetration, aim or effects of its own are rolled (DE p. 227)."""
+    return f"Botched: what {spell} does to {target} is the storyguide's (DE p. 227)."
+
+
 def said_by_card(roll: Roll) -> tuple[str, ...]:
     """The words a form writes for `roll` that its card says itself, so
     the card leaves them out of the form's lines: a cast's sentences, or

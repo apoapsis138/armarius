@@ -18,7 +18,7 @@ class Recording:
     find."""
 
     def __init__(self, missing: str = "") -> None:
-        self.calls: list[tuple[str, str]] = []
+        self.calls: list[tuple[str, ...]] = []
         self.missing = missing
 
     def open_record(self, page: str) -> None:
@@ -32,11 +32,92 @@ class Recording:
     def show_section(self, title: str) -> None:
         self.calls.append(("show_section", title))
 
-    def run_action(self, action: str) -> None:
-        self.calls.append(("run_action", action))
+    def seek_section(self, title: str) -> None:
+        self.calls.append(("seek_section", title))
+
+    def tabletop_on(self) -> None:
+        self.calls.append(("tabletop_on",))
+
+    def run_action(self, action: str, window: str = "") -> None:
+        self.calls.append(("run_action", action, window))
+
+    def press(self, label: str, window: str = "", section: str = "") -> None:
+        self.calls.append(("press", label, window, section))
+
+    def open_hosting(self) -> None:
+        self.calls.append(("open_hosting",))
+
+    def advance_season(self, window: str) -> None:
+        self.calls.append(("advance_season", window))
 
     def screenshot(self) -> None:
-        self.calls.append(("screenshot", ""))
+        self.calls.append(("screenshot",))
+
+
+def test_a_window_a_section_s_button_opens_is_reached_by_pressing_it_there():
+    assert _steps("Religion", "Add a Canon Case")[2:] == [
+        "Press 'Add' in the section 'Canon Court'",
+        "Take the screenshot",
+    ]
+
+
+def _calls(*trail: str) -> list[tuple[str, ...]]:
+    driver = Recording()
+    pr.run(il.find(trail, il.DIALOG), driver)
+    return driver.calls
+
+
+def test_a_press_in_a_section_reaches_the_driver_with_its_section():
+    calls = _calls(*CHARACTER, "Religion", "Add a Canon Case")
+    assert ("press", "Add", "", "Canon Court") in calls
+
+
+def test_an_action_up_to_a_later_window_reaches_the_driver_with_that_window():
+    calls = _calls(*CHARACTER, "Abilities", "A tradition's chapter")
+    assert ("run_action", "edit_traditions", "tradition-chapter") in calls
+
+
+def test_a_window_of_the_hosting_window_is_reached_by_opening_it():
+    calls = _calls("Sagas", "Saga", "Saga Management", "Seats")
+    assert calls[-3:] == [
+        ("open_hosting",),
+        ("press", "Idle Expiry", "", ""),
+        ("screenshot",),
+    ]
+
+
+def test_a_session_s_scenes_turn_the_tabletop_preview_on_first():
+    assert _calls("Sagas", "Saga", "Session", "A Session's Scenes")[0] == (
+        "tabletop_on",
+    )
+
+
+def test_a_dialog_is_opened_by_the_more_action_of_the_name_it_shows():
+    assert "Run the action 'virtue_state'" in _steps(
+        "Description", "Virtues in a state"
+    )
+
+
+def test_a_dialog_a_section_s_own_button_opens_is_reached_by_pressing_it_there():
+    steps = [
+        str(s)
+        for s in pr.recipe(il.find(("Sagas", "Saga", "Neighbour", "Battle Event")))
+    ]
+    assert steps[-2:] == [
+        "Press 'Battle Event' in the section 'Battles'",
+        "Take the screenshot",
+    ]
+
+
+def test_a_window_of_the_season_s_advance_is_reached_by_advancing():
+    driver = Recording()
+    pr.run(il.find(("Sagas", "Saga", "Seasons", "The confirmation")), driver)
+    assert driver.calls == [
+        ("open_record", "saga"),
+        ("open_tab", "Seasons"),
+        ("advance_season", "advance-season-confirm"),
+        ("screenshot",),
+    ]
 
 
 def test_a_section_s_recipe_opens_its_record_and_tab_then_screenshots_it():
@@ -46,7 +127,7 @@ def test_a_section_s_recipe_opens_its_record_and_tab_then_screenshots_it():
         ("open_record", "character"),
         ("open_tab", "Abilities"),
         ("show_section", "Abilities"),
-        ("screenshot", ""),
+        ("screenshot",),
     ]
 
 
@@ -83,28 +164,22 @@ def test_a_process_dialog_is_opened_by_the_more_action_of_its_name():
     ]
 
 
-def test_every_character_sheet_place_has_a_recipe_or_says_why_not():
-    missing, stale = [], []
+def test_every_place_has_a_recipe():
+    missing = []
     for place in il.PLACES:
-        if place.trail[:3] != CHARACTER:
-            continue
         try:
             pr.recipe(place)
-        except KeyError:
-            if place.trail not in pr.NO_RECIPE_YET:
-                missing.append(" › ".join(place.trail))
-        else:
-            if place.trail in pr.NO_RECIPE_YET:
-                stale.append(" › ".join(place.trail))
-    assert not missing, f"Character sheet Places with no recipe: {missing}"
-    assert not stale, f"NO_RECIPE_YET lists Places that have one: {stale}"
+        except KeyError as why:
+            missing.append(
+                f"{il.trail_text(place.trail)} ({place.kind}): {why.args[0]}"
+            )
+    assert not missing, f"Places with no recipe: {missing}"
 
 
 def test_every_action_a_recipe_runs_is_a_more_action():
     unknown = sorted(
-        f"{' › '.join(place.trail)}: {step.action}"
+        f"{il.trail_text(place.trail)}: {step.action}"
         for place in il.PLACES
-        if place.trail[:3] == CHARACTER and place.trail not in pr.NO_RECIPE_YET
         for step in pr.recipe(place)
         if isinstance(step, pr.RunAction) and step.action not in registry.STEPS
     )
@@ -122,21 +197,38 @@ def test_a_step_that_can_t_find_its_target_fails_naming_the_step_and_trail():
     assert "no tab 'Gone' among Abilities, Arts" in words
 
 
-def test_a_place_with_no_recipe_yet_fails_saying_why():
+def test_a_dialog_nothing_opens_fails_saying_why():
+    bargain = il.find((*CHARACTER, "Deeds", "A Faerie Bargain"))
+    nowhere = replace(
+        bargain, trail=(*bargain.trail[:-1], "Nowhere"), key="nowhere", name="Nowhere"
+    )
     driver = Recording()
     with pytest.raises(pr.RecipeFailed) as failed:
-        pr.run(il.find((*CHARACTER, "Planning", "Plan Season")), driver)
-    assert "no recipe yet for Sagas › Saga › Character › Planning › Plan Season" in str(
+        pr.run(nowhere, driver)
+    assert "0 More actions open Sagas › Saga › Character › Deeds › Nowhere" in str(
         failed.value
     )
-    assert "a button on Planning" in str(failed.value)
     assert driver.calls == []
+
+
+def test_a_section_whose_trail_runs_through_no_tab_is_sought_on_every_tab():
+    books = il.find(("Sagas", "Saga", "Laboratory", "Inventory", "Books"))
+    assert [str(step) for step in pr.recipe(books)] == [
+        "Open a laboratory page",
+        "Find the section 'Books' on any tab",
+        "Take the screenshot",
+    ]
+
+
+def test_a_place_only_the_tabletop_preview_shows_turns_it_on_first():
+    chronicle = il.find(("Sagas", "Saga", "Chronicle"), il.TAB)
+    assert str(pr.recipe(chronicle)[0]) == "Turn the Virtual Tabletop preview on"
 
 
 def test_a_process_dialog_s_recipe_runs_its_action_then_screenshots():
     driver = Recording()
     pr.run(il.find((*CHARACTER, "Manage", "Interests")), driver)
-    assert driver.calls[2:] == [("run_action", "edit_interests"), ("screenshot", "")]
+    assert driver.calls[2:] == [("run_action", "edit_interests", ""), ("screenshot",)]
 
 
 def test_a_dialog_whose_label_two_actions_share_is_told_apart_by_its_key():

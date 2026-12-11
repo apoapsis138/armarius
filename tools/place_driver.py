@@ -5,31 +5,47 @@ the Place in a MainWindow on a saga, offscreen, and saves a picture of it.
 
 The screen tests run it on a fixture saga; place_shot.py runs it on a
 throwaway copy of a real save (probe_kit). Sounds and motion are off
-under both. A process window (a More action) is pictured on its own while
-open, then closed unanswered, so nothing is saved.
+under both. A process window is pictured on its own while open, then
+closed unanswered, so nothing is saved; the windows a step asks before it
+are answered as they open, with what they show.
 """
 
 from __future__ import annotations
 
 import contextlib
 import re
+from collections.abc import Callable, Generator, Sequence
 from pathlib import Path
+from typing import Any, Self
 from unittest import mock
 
 from PySide6.QtCore import QPoint
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QApplication, QDialog, QScrollArea, QWidget
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QDialog,
+    QScrollArea,
+    QWidget,
+)
 
+from ars_magica_manager import hosting, storage, stores, virtual_tabletop
 from ars_magica_manager import index_locorum as il
 from ars_magica_manager import place_recipes as pr
 from ars_magica_manager.forms.more import registry
 from ars_magica_manager.gui import window as w
 from ars_magica_manager.gui.editing import Section
+from ars_magica_manager.gui.forms import ask_question
+from ars_magica_manager.gui.hosting import HostingWindow
 from ars_magica_manager.gui.widgets import Codex
+from ars_magica_manager.models import Saga
 
 #: The window's size for a picture: room for the rail, a chapter and the
 #: inspector.
 SIZE = (1400, 900)
+
+#: How many windows a step may answer on the way to the one pictured.
+ANSWERS = 40
 
 
 def _settle() -> None:
@@ -43,16 +59,80 @@ def section_title(section: Section) -> str:
     return re.split(r" \(|\s+·\s+", section.title, maxsplit=1)[0].strip()
 
 
+def button_label(button: QAbstractButton) -> str:
+    """A button's words, its shortcut mark and any trailing dots left off."""
+    return button.text().replace("&", "").strip().rstrip(".…").strip()
+
+
+def _records(saga: Saga, page: str) -> Sequence[Any]:
+    """The records a page of kind `page` can open on; one None for a page
+    that has none of its own."""
+    lists = {
+        w.CHARACTER: saga.characters,
+        w.FAMILIAR: saga.familiars,
+        w.COVENANT: saga.covenants,
+        w.LABORATORY: saga.laboratories,
+        w.TRIBUNAL: saga.tribunals,
+        w.NEIGHBOUR: saga.neighbours,
+        w.CREATURE: saga.creatures,
+        w.FIGHT: saga.fights,
+        w.SIEGE: saga.sieges,
+        w.SESSION: saga.sessions,
+        w.WORKSHEET: [*saga.characters, *saga.covenants, *saga.laboratories],
+    }
+    return lists.get(page, [None])
+
+
+def _openers(window: w.MainWindow) -> dict[str, Callable[[Any], None]]:
+    """How the window opens a page of each kind, on a record (or None)."""
+    up = [w.Place(w.SHELF), w.Place(w.SAGA)]
+
+    def help_page(_: Any) -> None:
+        window.go(up)
+        window.open_help()
+
+    return {
+        w.SHELF: lambda _: window.go([w.Place(w.SHELF)]),
+        w.SAGA: lambda _: window.go(up),
+        w.HELP: help_page,
+        w.CONTENT: lambda _: window.open_content(),
+        w.SEASONS: lambda _: window.open_seasons(),
+        w.ARMARIUM: lambda _: window.open_store(stores.ARMARIUM),
+        w.CUSTODIA: lambda _: window.open_store(stores.CUSTODIA),
+        w.CHARACTER: lambda r: window.show_character(r.id),
+        w.FAMILIAR: lambda r: window.open_familiar(r.id),
+        w.COVENANT: lambda r: window.open_covenant(r.id),
+        w.LABORATORY: lambda r: window.open_laboratory(r.id),
+        w.TRIBUNAL: lambda r: window.open_tribunal(r.id),
+        w.NEIGHBOUR: lambda r: window.open_neighbour(r.id),
+        w.CREATURE: lambda r: window.open_creature(r.id),
+        w.FIGHT: lambda r: window.open_fight(r.id),
+        w.SIEGE: lambda r: window.open_siege(r.id),
+        w.SESSION: lambda r: window.open_session(r.id),
+        w.WORKSHEET: lambda r: window.open_worksheet(r.id),
+    }
+
+
 class Desktop:
     """Runs a recipe's steps on a MainWindow, on its `record`th record of
-    the page's kind, saving its picture to `picture`."""
+    the page's kind, saving its picture to `picture`; used as a context
+    manager, so what a step turns on for the run is turned off after."""
 
     def __init__(self, window: w.MainWindow, picture: Path, record: int = 0) -> None:
         self.window = window
         self.picture = picture
         self.record = record
-        #: The process window a More action opened, as it looked while open.
+        #: The process window a step opened, as it looked while open.
         self.held: QPixmap | None = None
+        self.patches = contextlib.ExitStack()
+        #: The window a press looks among, where it isn't the page.
+        self.surface: QWidget | None = None
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.patches.close()
 
     def _codex(self) -> Codex:
         codex = getattr(self.window.page(), "codex", None)
@@ -64,17 +144,17 @@ class Desktop:
         saga = self.window.saga
         if saga is None:
             raise pr.NotFound("no saga is open")
-        records = {w.CHARACTER: saga.characters, w.FAMILIAR: saga.familiars}
-        if page not in records:
-            raise pr.NotFound(f"the driver can't open a {page} page yet")
-        if self.record >= len(records[page]):
+        opener = _openers(self.window).get(page)
+        if opener is None:
+            raise pr.NotFound(f"the driver can't open a {page} page")
+        records = _records(saga, page)
+        if self.record >= len(records):
             raise pr.NotFound(f"the saga has no {page} number {self.record + 1}")
-        record_id = records[page][self.record].id
-        if page == w.CHARACTER:
-            self.window.show_character(record_id)
-        else:
-            self.window.open_familiar(record_id)
+        opener(records[self.record])
         _settle()
+        shown = self.window.trail[-1].kind if self.window.trail else None
+        if shown != page:
+            raise pr.NotFound(f"a {page} page was asked for, a {shown} page opened")
 
     def open_tab(self, title: str) -> None:
         codex = self._codex()
@@ -84,32 +164,57 @@ class Desktop:
         codex.open_chapter(title)
         _settle()
 
-    def show_section(self, title: str) -> None:
+    def _chapter_sections(self) -> list[Section]:
         chapter = self._codex().pages.currentWidget()
-        sections = chapter.findChildren(Section) if chapter is not None else []
-        titles = [section_title(s) for s in sections]
-        if title not in titles:
-            raise pr.NotFound(f"no section {title!r} among {', '.join(titles)}")
-        found: QWidget = sections[titles.index(title)]
-        parent = found.parentWidget()
-        while parent is not None and not isinstance(parent, QScrollArea):
-            parent = parent.parentWidget()
-        inner = parent.widget() if isinstance(parent, QScrollArea) else None
-        if isinstance(parent, QScrollArea) and inner is not None:
-            # Its heading at the top of the view, as far as the page goes.
-            top = found.mapTo(inner, QPoint(0, 0)).y()
-            parent.verticalScrollBar().setValue(top)
+        return chapter.findChildren(Section) if chapter is not None else []
+
+    def show_section(self, title: str) -> None:
+        _scroll_to(_section(self._chapter_sections(), title))
         _settle()
 
-    def run_action(self, action: str) -> None:
-        page = self.window.menu_page()
-        if page is None:
-            raise pr.NotFound("no page with actions is on show")
+    def seek_section(self, title: str) -> None:
+        page = self.window.page()
+        codex = getattr(page, "codex", None)
+        if not isinstance(codex, Codex):
+            found = page.findChildren(Section) if page is not None else []
+            _scroll_to(_section(found, title))
+            _settle()
+            return
+        for chapter in codex.chapters():
+            codex.open_chapter(chapter)
+            _settle()
+            sections = self._chapter_sections()
+            if title in [section_title(s) for s in sections]:
+                _scroll_to(_section(sections, title))
+                _settle()
+                return
+        raise pr.NotFound(
+            f"no section {title!r} on any of {', '.join(codex.chapters())}"
+        )
+
+    def tabletop_on(self) -> None:
+        self.patches.enter_context(
+            mock.patch.object(virtual_tabletop, "on", lambda: True)
+        )
+
+    @contextlib.contextmanager
+    def _holding(self, wanted: str) -> Generator[list[str]]:
+        """While a step runs: the first window it opens (or, given
+        `wanted`, the one with that help id) is held as it looks, then
+        closed unanswered, so the step ends cancelled; windows before it
+        are answered with what they show, as their own OK would (a window
+        that refuses stops the step). Nothing is saved, backed up or
+        hosted, nor waits on a window offscreen. Yields what the app told
+        meanwhile."""
+        window = self.window
         told: list[str] = []
+        answered: list[str] = []
+        reached = not wanted
 
         def catch(dialog: QDialog) -> int:
-            # The first window the action opens is held as it looks, then
-            # closed unanswered: the action ends cancelled.
+            if not reached:
+                # A notice on the way to the window wanted.
+                return accept(dialog)
             if self.held is None:
                 dialog.show()
                 _settle()
@@ -117,9 +222,50 @@ class Desktop:
                 dialog.close()
             return int(QDialog.DialogCode.Rejected)
 
-        window = self.window
+        def accept(dialog: QDialog) -> int:
+            if len(answered) >= ANSWERS:
+                raise pr.NotFound(f"no window {wanted!r} after {', '.join(answered)}")
+            title = dialog.windowTitle() or "a window"
+            answered.append(title)
+            # Shown first, so its fields are drawn and give their values.
+            dialog.show()
+            _settle()
+            save = getattr(dialog, "try_save", None)
+            if save is None:
+                dialog.close()
+                return int(QDialog.DialogCode.Accepted)
+            save()
+            _settle()
+            done = dialog.result()
+            if done != QDialog.DialogCode.Accepted:
+                error = getattr(dialog, "error", None)
+                why = error.text() if error is not None else ""
+                told.append(f"{title} refused{': ' + why if why else ''}")
+            dialog.close()
+            return int(done)
+
+        given = window._answer
+
+        def answer(question: Any) -> object:
+            nonlocal reached
+            help_id = getattr(question, "help_id", "")
+            if not wanted or help_id == wanted or self.held is not None:
+                reached = True
+                return given(question)
+            return ask_question(
+                question, window.palette_, window, accept, memory=window.picker_filters
+            )
+
+        def no_hosting(_: object) -> str:
+            return "No hosting while a Place is pictured."
+
         with contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.object(hosting.HOST, "start", no_hosting))
+            stack.enter_context(
+                mock.patch.object(storage, "backup_saga", lambda saga: Path())
+            )
             stack.enter_context(mock.patch.object(window, "ask", catch))
+            stack.enter_context(mock.patch.object(window, "_answer", answer))
             stack.enter_context(
                 mock.patch.object(
                     window,
@@ -127,18 +273,83 @@ class Desktop:
                     lambda title, words: told.append(f"{title}: {words}"),
                 )
             )
-            # Nothing the action does is saved, nor waits on a window it
-            # opens past `ask` (offscreen, nobody could answer it).
             stack.enter_context(mock.patch.object(window, "save_saga", lambda: None))
             stack.enter_context(mock.patch.object(QDialog, "exec", catch))
-            window.run(registry.STEPS[action](page))
+            yield told
         if self.held is None:
-            raise pr.NotFound("; ".join(told) or "it opened no window")
+            seen = f" (answered {', '.join(answered)})" if answered else ""
+            raise pr.NotFound(("; ".join(told) or "it opened no window") + seen)
+
+    def run_action(self, action: str, window: str = "") -> None:
+        page = self.window.menu_page()
+        if page is None:
+            raise pr.NotFound("no page with actions is on show")
+        with self._holding(window):
+            self.window.run(registry.STEPS[action](page))
+
+    def press(self, label: str, window: str = "", section: str = "") -> None:
+        page = self.surface or self.window.page()
+        if page is None:
+            raise pr.NotFound("no page is on show")
+        holder: QWidget = page
+        if section:
+            shown = [s for s in page.findChildren(Section) if s.isVisibleTo(page)]
+            holder = _section(shown, section)
+        buttons = holder.findChildren(QAbstractButton)
+        shown = [b for b in buttons if b.isVisibleTo(page) and b.isEnabled()]
+        matching = [b for b in shown if button_label(b).casefold() == label.casefold()]
+        if not matching:
+            labels = sorted({button_label(b) for b in shown} - {""})
+            raise pr.NotFound(f"no button {label!r} among {', '.join(labels)}")
+        if len(matching) > 1:
+            raise pr.NotFound(
+                f"{len(matching)} buttons {label!r}: name the section it's in"
+            )
+        with self._holding(window):
+            matching[0].click()
+            _settle()
+
+    def open_hosting(self) -> None:
+        self.window.open_hosting()
+        _settle()
+        shown = [
+            w
+            for w in QApplication.topLevelWidgets()
+            if isinstance(w, HostingWindow) and w.isVisible()
+        ]
+        if not shown:
+            raise pr.NotFound("the hosting window didn't open")
+        self.surface = shown[0]
+
+    def advance_season(self, window: str) -> None:
+        with self._holding(window):
+            self.window.advance_season()
+            _settle()
 
     def screenshot(self) -> None:
         _settle()
         picture = self.held if self.held is not None else self.window.grab()
         picture.save(str(self.picture))
+
+
+def _section(sections: Sequence[Section], title: str) -> Section:
+    """The section titled `title` among `sections`."""
+    titles = [section_title(s) for s in sections]
+    if title not in titles:
+        raise pr.NotFound(f"no section {title!r} among {', '.join(titles)}")
+    return sections[titles.index(title)]
+
+
+def _scroll_to(found: QWidget) -> None:
+    """Scroll the page so `found`'s heading is at the top of the view, as
+    far as the page goes."""
+    parent = found.parentWidget()
+    while parent is not None and not isinstance(parent, QScrollArea):
+        parent = parent.parentWidget()
+    inner = parent.widget() if isinstance(parent, QScrollArea) else None
+    if isinstance(parent, QScrollArea) and inner is not None:
+        top = found.mapTo(inner, QPoint(0, 0)).y()
+        parent.verticalScrollBar().setValue(top)
 
 
 def picture_name(place: il.Place) -> str:
@@ -148,23 +359,33 @@ def picture_name(place: il.Place) -> str:
     return re.sub(r"[^a-z0-9]+", "-", words.lower()).strip("-") + ".png"
 
 
+def _first_page(steps: pr.Recipe) -> str:
+    return next((s.page for s in steps if isinstance(s, pr.OpenRecord)), "")
+
+
 def open_place(place: il.Place, saga_id: str, out: Path) -> Path:
     """Open `place` in a window on the saga `saga_id` and save its picture
-    in the folder `out`; the picture's path. Each record is tried in turn
-    (a Place some records lack opens on the first that has it); fails with
-    the first record's place_recipes.RecipeFailed if none has it."""
+    in the folder `out`; the picture's path. Each record of the page's
+    kind is tried in turn (a Place some records lack opens on the first
+    that has it); fails with the first record's place_recipes.RecipeFailed
+    if none has it."""
     window = w.MainWindow(saga_ids=[saga_id])
     window.resize(*SIZE)
     window.show()
     _settle()
     picture = out / picture_name(place)
     saga = window.saga
-    records = max(len(saga.characters), len(saga.familiars), 1) if saga else 1
+    try:
+        page = _first_page(pr.recipe(place))
+    except KeyError:
+        page = ""
+    records = len(_records(saga, page)) if saga is not None and page else 1
     failed: pr.RecipeFailed | None = None
     try:
-        for record in range(records):
+        for record in range(max(records, 1)):
             try:
-                pr.run(place, Desktop(window, picture, record))
+                with Desktop(window, picture, record) as desktop:
+                    pr.run(place, desktop)
             except pr.RecipeFailed as why:
                 failed = failed or why
             else:
