@@ -1619,7 +1619,9 @@ While it digests:
 - Reading or studying vis beside it is fine, and so is reinventing the
   Lesser Elixir, which is lab work (pp. 42-43). A month lost to distractions,
   a season out of the laboratory such as an adventure or travel, or
-  experimenting spoils it. It's then abandoned and gives nothing.
+  experimenting spoils it. It's then abandoned and gives nothing. A season
+  with nothing planned, or one the saga fills with Work / Exposure, is spent
+  at home and keeps it.
 
 With one running, the same command shows it and can abandon it. Each
 season of it is written in the magus's and the laboratory's Diaries, and

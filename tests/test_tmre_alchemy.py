@@ -49,6 +49,7 @@ from ars_magica_manager.rules import tmre_alchemy as alchemy
 from ars_magica_manager.rules.season_work import alchemy as season
 from ars_magica_manager.rules.season_work import problems
 from ars_magica_manager.rules.xp import ability_xp, art_xp
+from ars_magica_manager.seasons import defaults
 from ars_magica_manager.seasons import digestion as digestion_apply
 from ars_magica_manager.sheets.character import info_right_text
 
@@ -357,6 +358,26 @@ def test_reading_beside_the_digestion_keeps_it_and_a_month_away_spoils_it():
     assert digestion_apply.days_out(lost) == 30
     away = SeasonPlan("m", 1220, "Spring", "teach", in_lab=False)
     assert digestion_apply.days_out(away) is None
+
+
+def test_a_season_with_nothing_planned_keeps_the_digestion():
+    # TMRE p. 41: only more than 20 days out of the laboratory spoils it.
+    saga = _saga(alchemy.PHILOSOPHIC_MINOR)
+    saga.unplanned_magi = "exposure"
+    magus = saga.characters[0]
+    _settle(saga)
+    default = defaults.default_plan(saga, magus)
+    assert default is not None and default.by_default
+    assert digestion_apply.days_out(default) == 0
+    done = _advance(saga)
+    assert not any("Spoiled" in line.result for line in done.record.lines)
+    assert magus.alchemy is not None and magus.alchemy.digestion is not None
+    assert len(magus.alchemy.digestion.totals) == 1
+
+
+def test_a_season_planned_as_exposure_by_hand_still_leaves_the_laboratory():
+    plan = SeasonPlan("m", 1220, "Spring", "exposure")
+    assert digestion_apply.days_out(plan) is None
 
 
 def test_experimenting_spoils_the_digestion():
