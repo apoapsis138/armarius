@@ -275,18 +275,26 @@ def test_a_folk_witch_power_shows_the_die_its_ease_factor_needs():
 def test_hedge_castings_roll_botch_dice():
     vitkir = _t("trad_vitkir")
     script = next(r for r in vitkir.casting if r.name == "Rune script")
-    assert hc.botch_dice(vitkir, script) == 1
+    caster = _member("trad_vitkir")
+    assert hc.botch_dice(vitkir, script, character=caster) == 1
     # Vis and another realm's aura add, as for Hermetic magi.
-    assert hc.botch_dice(vitkir, script, vis_pawns=2, aura=3, aura_realm="Divine") == 6
-    assert hc.botch_dice(vitkir, script, aura=3, aura_realm="Magic") == 1
+    dice = hc.botch_dice(
+        vitkir, script, vis_pawns=2, aura=3, aura_realm="Divine", character=caster
+    )
+    assert dice == 6
+    assert (
+        hc.botch_dice(vitkir, script, aura=3, aura_realm="Magic", character=caster) == 1
+    )
     lab = next(r for r in vitkir.casting if r.lab)
-    assert hc.botch_dice(vitkir, lab) == 0
+    assert hc.botch_dice(vitkir, lab, character=caster) == 0
     learned = _t("trad_learned_magicians")
     known = next(r for r in learned.casting if r.name == "Known charm")
-    assert hc.botch_dice(learned, known) == 0  # a simple die
+    scholar = _member("trad_learned_magicians")
+    assert hc.botch_dice(learned, known, character=scholar) == 0  # a simple die
     amazons = _t("trad_amazon_sorceresses")
     rite = next(r for r in amazons.casting if r.name == "Rite")
-    assert hc.botch_dice(amazons, rite, level=20, aura=3) == 4 + 3
+    amazon = _member("trad_amazon_sorceresses")
+    assert hc.botch_dice(amazons, rite, level=20, aura=3, character=amazon) == 4 + 3
     muspelli = _t("trad_muspelli")
     ordinary = next(r for r in muspelli.casting if r.name == "Ordinary use")
     assert "Wildfire" in ordinary.botch_notes

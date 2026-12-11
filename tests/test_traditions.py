@@ -318,13 +318,20 @@ def test_a_sahirs_solomonic_arts_stay_magic():
 
 def test_an_aligned_sihr_changes_the_botch_dice_and_says_what_it_changes():
     tradition, rule = _rule("Summoning")
-    realm = hc.power_realm(_sahir("Faerie"), tradition, rule)
-    assert (
-        hc.botch_dice(tradition, rule, aura=3, aura_realm="Divine", realm=realm)
-        == 1 + 3
+    sahir = _sahir("Faerie")
+    realm = hc.power_realm(sahir, tradition, rule)
+    divine = hc.botch_dice(
+        tradition, rule, aura=3, aura_realm="Divine", realm=realm, character=sahir
     )
-    assert hc.botch_dice(tradition, rule, aura=3, aura_realm="Faerie", realm=realm) == 1
-    assert hc.botch_dice(tradition, rule, aura=3, aura_realm="Faerie") == 1 + 3
+    assert divine == 1 + 3
+    faerie = hc.botch_dice(
+        tradition, rule, aura=3, aura_realm="Faerie", realm=realm, character=sahir
+    )
+    assert faerie == 1
+    unaligned = hc.botch_dice(
+        tradition, rule, aura=3, aura_realm="Faerie", character=sahir
+    )
+    assert unaligned == 1 + 3
 
 
 def test_the_traditions_form_sets_the_realm_of_sihr_for_one_who_has_it():
@@ -396,7 +403,10 @@ def test_yatu_magics_choice_sets_the_botch_dice():
     tradition, rule = _rule("Naranj")
     yatu = _yatu()
     realm = hc.power_realm(yatu, tradition, rule, aura=3, aura_realm="Faerie")
-    assert hc.botch_dice(tradition, rule, aura=3, aura_realm="Faerie", realm=realm) == 1
+    botch = hc.botch_dice(
+        tradition, rule, aura=3, aura_realm="Faerie", realm=realm, character=yatu
+    )
+    assert botch == 1
 
 
 def test_yatu_magic_gives_no_warping_from_magic_or_faerie_auras():
