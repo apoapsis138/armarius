@@ -188,7 +188,9 @@ def _lore_names(lore: str) -> tuple[str, ...]:
 def _hermetic_lore(character: Character, lore: str) -> int:
     """The character's Hermetic Mystery Lore in use, a House's under the
     best of its names, Puissant counted (DE p. 105)."""
-    return max(effective_ability(character, name) for name in _lore_names(lore))
+    return max(
+        effective_ability(character, name, season=True) for name in _lore_names(lore)
+    )
 
 
 def _knows_hermetic_lore(character: Character, lore: str) -> bool:

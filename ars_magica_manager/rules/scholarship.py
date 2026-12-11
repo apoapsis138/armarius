@@ -311,10 +311,11 @@ def status_bonus(character: Character, categories: dict[str, tuple[str, str]]) -
 def post_total(character: Character, ability: str, bonus: int) -> int:
     """Presence + Ability + highest Good Academic Reputation - highest Bad
     Academic Reputation + the Virtue's bonus. The Ability counts its
-    Puissant bonus, as any use of it does (DE p. 105)."""
+    Puissant bonus, as any use of it does (DE p. 105), and the Conditions
+    that last the season."""
     return (
         character.characteristics.presence
-        + effective_ability(character, ability)
+        + effective_ability(character, ability, season=True)
         + highest_good_academic(character)
         - highest_bad_academic(character)
         + bonus
@@ -339,7 +340,7 @@ def student_dice(character: Character) -> int:
 def students_taught(character: Character) -> int:
     """The class Teaching allows: 5 a point, Puissant Teaching counted, as
     the Ability is in use (DE p. 105)."""
-    return STUDENTS_PER_TEACHING * effective_ability(character, "Teaching")
+    return STUDENTS_PER_TEACHING * effective_ability(character, "Teaching", season=True)
 
 
 # -- Academic Reputation xp ---------------------------------------------------

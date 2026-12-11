@@ -1,0 +1,1 @@
+**A Condition on an Art or Ability counts in more of the rolls that use that score.** Before, only casting, Penetration, Certamen and the Lab Total counted it. Now a fight, Twilight, Magic Resistance and the covenant's and town's rolls do too, naming it, as in "Charm 3 (+2 Condition)". A season's work counts only Conditions lasting the season.

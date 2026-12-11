@@ -90,7 +90,9 @@ def _total(saga: Saga, magus: Character, form: str) -> lab.LabTotal:
     own = saga.laboratory(magus.assigned_lab_id)
     if own is not None:
         total = lab.lab_total(saga, magus, "Creo", form, own)
-        label, theory = hybrid.theory(magus)
+        # The lab total's Magic Theory: its score and the Conditions on it
+        # that last the season.
+        label, theory = hybrid.theory(magus, season=True)
         return lab.with_lines(
             total,
             [Line(f"{label}: not used", amount=-theory, source=SOURCE), vires],
@@ -98,8 +100,14 @@ def _total(saga: Saga, magus: Character, form: str) -> lab.LabTotal:
     aura, realm = realms.home_aura(saga, magus)
     aura_label, aura_amount = hybrid.aura_label(magus, realm, aura)
     lines = [
-        Line("Creo", amount=scores.effective_art(magus, "Creo"), source=SOURCE),
-        Line(form, amount=scores.effective_art(magus, form), source=SOURCE),
+        Line(
+            "Creo",
+            amount=scores.effective_art(magus, "Creo", season=True),
+            source=SOURCE,
+        ),
+        Line(
+            form, amount=scores.effective_art(magus, form, season=True), source=SOURCE
+        ),
         Line("Intelligence", amount=magus.characteristics.intelligence, source=SOURCE),
         vires,
         Line(aura_label, amount=aura_amount, source=realms.SOURCE),
@@ -121,7 +129,8 @@ def requisite_form(magus: Character, form: str) -> str:
         return form
     return (
         "Vim"
-        if scores.effective_art(magus, "Vim") < scores.effective_art(magus, form)
+        if scores.effective_art(magus, "Vim", season=True)
+        < scores.effective_art(magus, form, season=True)
         else form
     )
 

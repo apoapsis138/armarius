@@ -358,6 +358,14 @@ until it has one.
    set `app_version` in `mkdocs.yml` to `X.Y.Z` and merge that into
    `main`. The site rebuilds its cards from it; nothing reaches across the
    two repositories on its own.
+5. Time what players wait for: on the tagged commit, run
+   `uv run python tools/release_timings.py`. It prints the median, fastest
+   and slowest seconds for a cold start (the window opening on a small
+   saga) and, on a fixed sample saga, opening it, opening a Character
+   sheet, switching its tabs (one switch, on average) and advancing a
+   season. The maintainer keeps the table with their own
+   release records, beside the last release's; it isn't published, and
+   nothing fails on a slow number.
 
 ### Release rhythm
 

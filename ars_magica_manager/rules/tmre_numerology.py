@@ -183,7 +183,8 @@ def book_problem(saga: Saga, device: EnchantedDevice) -> str | None:
         return f"A {name} works only for the magus who opened and attuned it."
     if not _has(maker, NUMEROLOGY):
         return f"{maker.name} needs Hermetic Numerology to attune a {name}."
-    theory = hybrid.theory(maker)[1]
+    # A need the maker meets reads the score held, not a Condition on it.
+    theory = hybrid.theory_limit(maker, saga=saga)
     if theory < BOOK_THEORY[kind]:
         return (
             f"A {name} needs Magic Theory {BOOK_THEORY[kind]} to open; "

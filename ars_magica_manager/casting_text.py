@@ -109,9 +109,14 @@ def casting_scores_text(saga: Saga, magus: Character) -> str:
         ]
         rows.append((f"{technique:<12}" + "".join(cells)).rstrip())
     sample = grid[TECHNIQUES[0], FORMS[0]]
+    # The sample cell's own Arts, each with its Conditions' lines, come first.
+    own = 2 + sum(
+        len(scores.condition_parts(magus, "art_score_effective", art))
+        for art in (TECHNIQUES[0], FORMS[0])
+    )
     shared = [
         f"{escape(line.label)} {line.amount:+g}"
-        for line in sample.lines[2:]
+        for line in sample.lines[own:]
         if line.amount is not None and line.source != aura_kinds.ALIGNED_SOURCE
     ]
     lines = [

@@ -323,8 +323,8 @@ def same_spell(a: Spell, b: Spell) -> bool:
 def requisite_arts(magus: Character, spell: Spell) -> tuple[str, str]:
     """The Technique and Form a spell's Lab Total uses: each the lowest of
     the Art and its requisites of the same kind."""
-    technique, _ = _lowest(magus, spell.technique, spell.requisites)
-    form, _ = _lowest(magus, spell.form, spell.requisites)
+    technique, _ = _lowest(magus, spell.technique, spell.requisites, season=True)
+    form, _ = _lowest(magus, spell.form, spell.requisites, season=True)
     return technique, form
 
 
@@ -898,7 +898,9 @@ def _extraction(
         ], None
     # Form vis: the Creo Vim total with the Form as a requisite.
     art = "Vim"
-    if form and scores.effective_art(magus, form) < scores.effective_art(magus, "Vim"):
+    if form and scores.effective_art(magus, form, season=True) < scores.effective_art(
+        magus, "Vim", season=True
+    ):
         art = form
     total = lab.lab_total(
         saga,
@@ -1294,7 +1296,7 @@ def _taming(
     extra = [
         Line(name, amount=score, source=TAMING_SOURCE)
         for name in ("Animal Handling", "Animal Ken")
-        if (score := scores.effective_ability(magus, name))
+        if (score := scores.effective_ability(magus, name, season=True))
     ]
     # +1 for every 5 levels of the best taming Lab Text of the same Form
     # the magus can consult (DE p. 384).
@@ -1341,7 +1343,7 @@ def _taming(
         finished=supplement_work.tames(before + gained, might),
     )
     more = supplement_work.more_tamed(
-        gained, might, scores.effective_ability(magus, "Animal Handling")
+        gained, might, scores.effective_ability(magus, "Animal Handling", season=True)
     )
     if more:
         result.notes.append(
@@ -1542,7 +1544,7 @@ def _chosen_lines(
         plan.focus_by_arts and in_focus(magus, technique, form, requisites)
     )
     if focused and casting_virtues.has_focus(magus):
-        extra.append(focus_line(magus, technique, form, requisites))
+        extra.append(focus_line(magus, technique, form, requisites, season=True))
     if plan.theory_specialty and theory_specialty(magus):
         extra.append(
             Line(
@@ -1611,7 +1613,7 @@ def _helper_lines(
     if (
         familiar is not None
         and plan.activity not in _HELPER_ACTIVITY_SELF
-        and scores.effective_ability(familiar, "Magic Theory")
+        and scores.effective_ability(familiar, "Magic Theory", season=True)
     ):
         extra += lab.helper_lines(
             familiar,

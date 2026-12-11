@@ -235,16 +235,16 @@ def test_a_grog_holding_a_condition_counts_it_on_an_ability_bonus() -> None:
     assert scores.ability_bonus(grog, "Brawl") == (1, ["Fury"])
 
 
-def test_an_art_condition_stays_out_of_the_score_other_totals_read() -> None:
-    # The lab, study and the sheet's figure move onto Conditions later; till
-    # then only the casting, Penetration and Certamen lines count one.
+def test_an_art_condition_counts_in_the_score_and_not_the_sheets_figure() -> None:
+    # Every roll reads effective_art, which counts it; the sheet's X+Y
+    # figure (art_score) stays the xp and Puissant.
     magus = _magus()
     magus.conditions.append(
         _held(
             "Fiery Blessing", Modifier("art_score_effective", amount=2, target="Ignem")
         )
     )
-    assert scores.effective_art(magus, "Ignem") == 6
+    assert scores.effective_art(magus, "Ignem") == 8
     assert scores.art_score(magus, "Ignem") == (6, 0)
 
 

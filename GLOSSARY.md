@@ -177,6 +177,10 @@ _Avoid_: live roll, session roll
 A Table roll's card in the Chronicle that shows its working: who rolled and for what, each term the total adds up, the die, any division or multiplier, the total, what it was against and the verdict in words: Cast, Cast short, Failed or Botch. Casts are drawn on it first, then the covenant's, manors' and towns' rolls; a roll against another roll reads Higher, Tied or Lower.
 _Avoid_: roll breakdown, roll widget
 
+**Roll kind**:
+One kind of roll the app works out, such as a Casting Score or a Lab Total, which names the sources its score gathers: the scores, the aura, wounds and Fatigue, Virtues, Conditions and the rest that count in it.
+_Avoid_: roll type, check type
+
 **Roll request**:
 A storyguide's call for chosen characters to roll a Characteristic, with or without an Ability, saying what it is for, who sees each roll, and any Ease Factor, which the storyguide may keep to themselves. Each answer is a roll of its own, gathered under the request.
 _Avoid_: check, prompt
@@ -1177,6 +1181,15 @@ Form, from which a spell's level is worked out. (DE p. 313)
 An object holding magical effects that can be used without casting: an
 invested device, a lesser enchanted device or a charged item. (DE p. 253)
 _Avoid_: Magic item, enchanted item
+
+**Casting Score**:
+The sum a magus casts a spell from, before any die: Technique + Form +
+Stamina − Encumbrance + Aura Modifier. (DE p. 213)
+
+**Casting Total**:
+The number that decides whether a spell is cast: the Casting Score worked
+out in a different way for each type of spell (Formulaic, Ritual,
+Spontaneous), most of them adding a die roll. (DE pp. 213-214)
 
 **Lab Total**:
 The sum a magus uses for laboratory work: Technique + Form + Intelligence +
