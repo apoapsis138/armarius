@@ -94,13 +94,6 @@ def _certamen_terms(magus: Character, art: str | None) -> list[tuple[str, int]]:
     ]
 
 
-def _with_conditions(magus: Character, ability: str) -> int:
-    """An Ability as a certamen roll counts it: effective_ability plus what
-    each Condition on the magus does to it."""
-    held = scores.condition_parts(magus, "ability_score_effective", ability)
-    return effective_ability(magus, ability) + sum(amount for _, amount in held)
-
-
 def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTotals:
     c = magus.characteristics
 
@@ -119,8 +112,8 @@ def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTota
         defence_form=total(False, form),
         attack_form=total(True, form),
         defence_technique=total(False, technique),
-        weakening_base=c.intelligence + _with_conditions(magus, "Penetration") + every,
-        resistance=c.stamina + _with_conditions(magus, "Parma Magica") + every,
+        weakening_base=c.intelligence + effective_ability(magus, "Penetration") + every,
+        resistance=c.stamina + effective_ability(magus, "Parma Magica") + every,
     )
 
 
@@ -129,7 +122,7 @@ def initiative_terms(magus: Character) -> list[tuple[str, int]]:
     p. 231)."""
     return [
         ("Quickness", magus.characteristics.quickness),
-        ("Finesse", _with_conditions(magus, "Finesse")),
+        ("Finesse", effective_ability(magus, "Finesse")),
         *_certamen_terms(magus, None),
     ]
 
@@ -148,17 +141,16 @@ def total_terms(
         name: scores.condition_parts(magus, "art_score_effective", name)
         for name in (technique, form)
     }
-    tech, frm = (
-        effective_art(magus, name) + sum(amount for _, amount in held[name])
-        for name in (technique, form)
-    )
+    tech, frm = (effective_art(magus, name) for name in (technique, form))
+    # The Art's own term leaves out its Conditions, each a term of its own.
+    own = (tech if art == technique else frm) - sum(a for _, a in held[art])
     doubled = ""
     if certamen_focus(magus):
         doubled = technique if tech <= frm else form
     times, note = (2, " (doubled by the certamen Focus)") if art == doubled else (1, "")
     terms = [
         ("Presence", c.presence) if attacking else ("Perception", c.perception),
-        (f"{art}{note}", effective_art(magus, art) * times),
+        (f"{art}{note}", own * times),
         *((f"{name}{note}", amount * times) for name, amount in held[art]),
     ]
     for name, amount in (

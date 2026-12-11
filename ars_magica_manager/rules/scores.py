@@ -231,22 +231,48 @@ def ability_score(character: HasAbilities, name: str) -> tuple[int, int]:
 
 
 def art_score(magus: Character, art: str) -> tuple[int, int]:
-    """An Art's score (0 if unstudied) and its fixed bonus (Puissant). A
-    Condition's change to the score isn't in it: the totals that count one
-    add it on a line of its own (condition_parts)."""
+    """An Art's score (0 if unstudied) and its fixed bonus (Puissant), as
+    the sheet writes it. A Condition's change to the score isn't in it:
+    effective_art adds it, and a breakdown shows it on a line of its own
+    (condition_parts)."""
     score = magus.arts.get(art.lower())
     bonus, _ = art_bonus(magus.virtues_flaws, art)
     return (score.level if score else 0), bonus
 
 
+def held_conditions(holder: Holder, *, season: bool = False) -> list[Condition]:
+    """The Conditions a roll by `holder` counts: every one it holds, or
+    for `season` work only those that last the season."""
+    if season:
+        return conditions.lasting_season(holder)
+    return list(getattr(holder, "conditions", ()))
+
+
+def condition_amount(
+    holder: Holder, applies_to: str, target: str, *, season: bool = False
+) -> int:
+    """What the Conditions a roll counts (held_conditions) add to the Art
+    or Ability `target` together."""
+    held = held_conditions(holder, season=season)
+    return sum(
+        amount for _, amount in condition_parts(holder, applies_to, target, held)
+    )
+
+
 def effective_ability(
-    character: HasAbilities, name: str, specialty: str | None = None
+    character: HasAbilities,
+    name: str,
+    specialty: str | None = None,
+    *,
+    season: bool = False,
 ) -> int:
     """An Ability's value whenever it is used: its score, its fixed bonuses
-    (Puissant, DE p. 105) and 1 when `specialty` is the character's own
-    (DE p. 157); an Ability with no score as ability_score says. Every
-    roll and total that uses an Ability reads it here; learning, teaching
-    and writing about it read learned_level."""
+    (Puissant, DE p. 105), 1 when `specialty` is the character's own
+    (DE p. 157), and each held Condition that changes it (ADR 0002), only
+    those lasting the season for `season` work; an Ability with no score
+    as ability_score says, which no Condition makes usable. Every roll and
+    total that uses an Ability reads it here; learning, teaching and
+    writing about it read learned_level."""
     level, bonus = ability_score(character, name)
     held = _held(character, name)
     wanted = (specialty or "").strip().casefold()
@@ -255,13 +281,22 @@ def effective_ability(
         and held is not None
         and (held.specialty or "").strip().casefold() == wanted
     )
-    return level + bonus + matches
+    usable = held is not None or not needs_experience(name)
+    changed = (
+        condition_amount(character, "ability_score_effective", name, season=season)
+        if usable
+        else 0
+    )
+    return level + bonus + matches + changed
 
 
-def effective_art(magus: Character, art: str) -> int:
+def effective_art(magus: Character, art: str, *, season: bool = False) -> int:
     """An Art's value in every total its score is part of: score plus
-    Puissant (DE p. 105), the Art at 0 still taking the bonus."""
-    return sum(art_score(magus, art))
+    Puissant (DE p. 105), the Art at 0 still taking the bonus, and each
+    held Condition that changes it (ADR 0002), only those lasting the
+    season for `season` work."""
+    changed = condition_amount(magus, "art_score_effective", art, season=season)
+    return sum(art_score(magus, art)) + changed
 
 
 def score_words(score: int, bonus: int) -> str:

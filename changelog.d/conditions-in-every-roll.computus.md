@@ -1,0 +1,1 @@
+**A Condition on an Art or Ability counts in the rolls that use that score.** Before, only casting, Penetration, Certamen and the Lab Total counted it; now a fight, Twilight, Magic Resistance, hedge casting and the covenant's and town's rolls do too. A season's work counts only the Conditions that last the season. The sheet's own score is unchanged.

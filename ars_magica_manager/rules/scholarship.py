@@ -339,7 +339,7 @@ def student_dice(character: Character) -> int:
 def students_taught(character: Character) -> int:
     """The class Teaching allows: 5 a point, Puissant Teaching counted, as
     the Ability is in use (DE p. 105)."""
-    return STUDENTS_PER_TEACHING * effective_ability(character, "Teaching")
+    return STUDENTS_PER_TEACHING * effective_ability(character, "Teaching", season=True)
 
 
 # -- Academic Reputation xp ---------------------------------------------------

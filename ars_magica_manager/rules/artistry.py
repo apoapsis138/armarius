@@ -334,7 +334,8 @@ def aesthetic_quality(
         add(
             "Artes Liberales / 3",
             round_up(
-                effective_ability(character, "Artes Liberales") / LIBERAL_ARTS_DIVISOR
+                effective_ability(character, "Artes Liberales", season=True)
+                / LIBERAL_ARTS_DIVISOR
             ),
         )
     add("a muse's Might", round_down(max(0, plan.muse_might) / MUSE_MIGHT_PER_POINT))
@@ -632,7 +633,7 @@ def instill_total(character: Character, craft: str, plan: ArtworkPlan) -> int:
     name = "communication" if performed(craft) else "dexterity"
     total = getattr(character.characteristics, name, 0) + level + bonus
     # The Art as used, Puissant Art and all (DE p. 105).
-    total += effective_art(character, form) if form else 0
+    total += effective_art(character, form, season=True) if form else 0
     if plan.realm and plan.aura_realm and plan.aura:
         total += realms.aura_modifier(plan.realm, plan.aura_realm, plan.aura)
     return total

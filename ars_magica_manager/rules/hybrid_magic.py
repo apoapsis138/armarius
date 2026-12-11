@@ -176,14 +176,16 @@ def _holds(character: Character, name: str) -> bool:
     return any(a.name == name for a in character.abilities)
 
 
-def ability(character: Character, name: str) -> int:
-    """An Ability's value in use (scores.effective_ability)."""
-    return scores.effective_ability(character, name)
+def ability(character: Character, name: str, *, season: bool = False) -> int:
+    """An Ability's value in use (scores.effective_ability); `season`
+    counts only the Conditions that last the season."""
+    return scores.effective_ability(character, name, season=season)
 
 
-def art(character: Character, name: str) -> int:
-    """A Hermetic Art's value in use (scores.effective_art)."""
-    return scores.effective_art(character, name)
+def art(character: Character, name: str, *, season: bool = False) -> int:
+    """A Hermetic Art's value in use (scores.effective_art); `season`
+    counts only the Conditions that last the season."""
+    return scores.effective_art(character, name, season=season)
 
 
 @cache
@@ -292,11 +294,12 @@ def _theory_ability(magus: Character) -> str:
     return next((s.theory for s in styles(magus) if s.theory), "Magic Theory")
 
 
-def theory(magus: Character) -> tuple[str, int]:
-    """The Ability his lab work uses for Magic Theory, and its score."""
+def theory(magus: Character, *, season: bool = False) -> tuple[str, int]:
+    """The Ability their lab work uses for Magic Theory, and its score
+    (`season`: only the Conditions that last the season)."""
     name = _theory_ability(magus)
     label = name if name == "Magic Theory" else f"{name} (for Magic Theory)"
-    return label, ability(magus, name)
+    return label, ability(magus, name, season=season)
 
 
 def theory_limit(magus: Character, *, saga: Saga | None, as_ruled: bool = True) -> int:

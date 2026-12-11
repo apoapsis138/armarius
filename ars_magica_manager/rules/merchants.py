@@ -148,7 +148,9 @@ def season_labor(character: Character, ability: str, characteristic: str) -> int
     Wealth Multiplier (p. 39)."""
     value = getattr(character.characteristics, characteristic.lower(), 0)
     return max(
-        0, (value + effective_ability(character, ability)) * sw.multiplier(character)
+        0,
+        (value + effective_ability(character, ability, season=True))
+        * sw.multiplier(character),
     )
 
 
@@ -656,7 +658,7 @@ def smuggling_season(character: Character) -> int:
         0,
         (
             character.characteristics.intelligence
-            + effective_ability(character, "Intrigue")
+            + effective_ability(character, "Intrigue", season=True)
         )
         * sw.multiplier(character),
     )
@@ -669,7 +671,7 @@ def government_points(character: Character) -> int:
         0,
         (
             character.characteristics.communication
-            + effective_ability(character, "Intrigue")
+            + effective_ability(character, "Intrigue", season=True)
         )
         * sw.multiplier(character),
     )
@@ -682,7 +684,7 @@ def talent_points(character: Character) -> int:
         0,
         (
             character.characteristics.communication
-            + effective_ability(character, "Leadership")
+            + effective_ability(character, "Leadership", season=True)
         )
         * sw.multiplier(character),
     )

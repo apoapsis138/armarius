@@ -259,8 +259,8 @@ def _medical_season(
     result: SupplementWork,
 ) -> None:
     result.notes.append(
-        f"Can care for {effective_ability(character, 'Chirurgy')} patients "
-        f"(palliative) and treat {effective_ability(character, 'Medicine')} "
+        f"Can care for {effective_ability(character, 'Chirurgy', season=True)} patients "
+        f"(palliative) and treat {effective_ability(character, 'Medicine', season=True)} "
         "(therapy) alongside, or "
         "five times as many as the season's whole work."
     )
@@ -502,7 +502,9 @@ def _attend_university(
         die = dice.stress_die(rng, 1, saga=saga)
         total = (
             character.characteristics.communication
-            + effective_ability(character, subject)  # with Puissant, DE p. 105
+            + effective_ability(
+                character, subject, season=True
+            )  # with Puissant, DE p. 105
             + reps
             + die.value
         )
@@ -524,7 +526,8 @@ def _record_lectures(
     teacher = saga.character(plan.teacher_id)
     assert teacher is not None
     quality = teacher.characteristics.communication + round_down(
-        effective_ability(character, "Profession: Scribe") / LECTURES_SCRIBE_DIVISOR
+        effective_ability(character, "Profession: Scribe", season=True)
+        / LECTURES_SCRIBE_DIVISOR
     )
     subject = next((a.subject for a in plan.allocations if a.subject), "")
     kind, _, what = subject.partition(":")
@@ -755,7 +758,7 @@ def post_ability(character: Character, post: str) -> str:
     """The Ability a post's roll uses: the best of those that suit it,
     counting Puissant (DE p. 105)."""
     _label, _ease, abilities, _needs = scholarship.POSTS[post]
-    return max(abilities, key=lambda a: effective_ability(character, a))
+    return max(abilities, key=lambda a: effective_ability(character, a, season=True))
 
 
 def post_bonus(character: Character) -> int:

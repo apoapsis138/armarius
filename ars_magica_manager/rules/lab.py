@@ -294,14 +294,16 @@ def _magus_lines(magus: Character, technique: str, form: str) -> list[Line]:
     # Its fixed bonus (Puissant) shown apart, as an Art's is, so the line
     # agrees with the score the Diary gives.
     name = _theory_name(label)
+    # Its Conditions are lines of their own, those lasting the season.
+    own = theory - scores.condition_amount(magus, "ability_score_effective", name)
     score, bonus = ability_score(magus, name)
-    if bonus and score + bonus == theory:
+    if bonus and score + bonus == own:
         label = f"{label} ({score}{bonus:+d})"
     return [
         *_art_lines(magus, technique),
         *_art_lines(magus, form),
         Line("Intelligence", amount=magus.characteristics.intelligence, source=SOURCE),
-        Line(label, amount=theory, source=SOURCE),
+        Line(label, amount=own, source=SOURCE),
         *_condition_lines(magus, "ability_score_effective", name),
     ]
 

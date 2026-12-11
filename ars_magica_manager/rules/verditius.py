@@ -625,7 +625,7 @@ def elder_rune_lines(
             lines.append(
                 Line(
                     f"Elder rune doubles {art}",
-                    amount=scores.effective_art(magus, art),
+                    amount=scores.effective_art(magus, art, season=True),
                     source=ELDER_RUNES_SOURCE,
                 )
             )

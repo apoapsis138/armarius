@@ -803,10 +803,14 @@ def awakening_total(
         Line(nature_lore, amount=_score(magus, nature_lore), source=NATURE_SOURCE),
         Line(
             technique,
-            amount=scores.effective_art(magus, technique),
+            amount=scores.effective_art(magus, technique, season=True),
             source=NATURE_SOURCE,
         ),
-        Line(form, amount=scores.effective_art(magus, form), source=NATURE_SOURCE),
+        Line(
+            form,
+            amount=scores.effective_art(magus, form, season=True),
+            source=NATURE_SOURCE,
+        ),
         Line("Aura", amount=aura, source=NATURE_SOURCE),
     ]
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)

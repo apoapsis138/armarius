@@ -96,7 +96,7 @@ def find_text_total(character: Character, die: int) -> int:
     stress die (p. 97)."""
     return (
         character.characteristics.intelligence
-        + effective_ability(character, "Divine Lore")
+        + effective_ability(character, "Divine Lore", season=True)
         + die
     )
 
@@ -487,8 +487,8 @@ def golem_total(
     (pp. 142-143)."""
     return (
         character.characteristics.intelligence
-        + effective_ability(character, "Kabbalah")
-        + effective_ability(character, "Wonders")
+        + effective_ability(character, "Kabbalah", season=True)
+        + effective_ability(character, "Wonders", season=True)
         + ceremony
         + aura
         + removed

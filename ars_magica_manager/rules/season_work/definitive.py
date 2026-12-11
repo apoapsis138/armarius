@@ -117,13 +117,16 @@ def _tame_animal(
     name = plan.title.strip()
     might = plan.book_level or 0
     gift = gift_penalty(character)
-    handling = effective_ability(character, "Animal Handling")
-    ken = effective_ability(character, "Animal Ken")
+    handling = effective_ability(character, "Animal Handling", season=True)
+    ken = effective_ability(character, "Animal Ken", season=True)
     master = master_of_creatures(character)
     if master is not None:
         # A Master of (Form) Creatures tames with his Magic Lore in place of
         # Might (DE p. 385).
-        base, label = effective_ability(character, "Magic Lore"), "Magic Lore"
+        base, label = (
+            effective_ability(character, "Magic Lore", season=True),
+            "Magic Lore",
+        )
         creature = next((c for c in saga.creatures if c.name == name), None)
         if creature is not None and creature.might_form not in ("", master):
             result.notes.append(

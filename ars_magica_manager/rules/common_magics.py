@@ -194,4 +194,4 @@ def lab_lines(
 
 def magic_lore(magus: Character) -> int:
     """What Vulgar Alchemy's Lab Total adds: Magic Lore."""
-    return max(0, effective_ability(magus, "Magic Lore"))
+    return max(0, effective_ability(magus, "Magic Lore", season=True))

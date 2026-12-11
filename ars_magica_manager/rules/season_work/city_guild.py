@@ -144,7 +144,7 @@ STATION_COST = {"poor": 120, "average": 360, "wealthy": 1080}
 def workshop_total(character: Character, plan: SeasonPlan, craft: str) -> int:
     return (
         characteristic(character, plan, "dexterity")
-        + effective_ability(character, craft)
+        + effective_ability(character, craft, season=True)
         + character.workshop_innovation
         + character.workshop_raw_materials
         + plan.other_modifier
@@ -479,7 +479,7 @@ def _working_season(
     used = (default if laborer else (plan.characteristic or default)).lower()
     lp = (
         getattr(character.characteristics, used, 0)
-        + effective_ability(character, craft)
+        + effective_ability(character, craft, season=True)
         + penalty
     ) * wm
     result.labor_points = lp
@@ -505,7 +505,7 @@ def labor_total(character: Character, plan: SeasonPlan, profession: str) -> int:
     else Strength) + Profession (City & Guild pp. 67, 76)."""
     name = plan.characteristic or LABORER_CHARACTERISTIC
     return getattr(character.characteristics, name.lower(), 0) + effective_ability(
-        character, profession
+        character, profession, season=True
     )
 
 
@@ -558,7 +558,7 @@ def _workshop_production(
     quality = quality_for(total, level)
     lp = (
         characteristic(character, plan, "dexterity")
-        + effective_ability(character, craft)
+        + effective_ability(character, craft, season=True)
         + penalty
     ) * wm
     result.labor_points = lp
@@ -691,7 +691,7 @@ def _make_wondrous_item(
         )
     helper = saga.character(plan.teacher_id) if plan.teacher_id else None
     if helper is not None:
-        helped = round_down(effective_ability(helper, craft) / 2)
+        helped = round_down(effective_ability(helper, craft, season=True) / 2)
         total += helped
         parts.append(f"{helper.name}'s help +{helped}")
     gained = max(0, total - level)

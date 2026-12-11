@@ -157,15 +157,8 @@ def _lowest(magus: Character, art: str, requisites: Sequence[str]) -> tuple[str,
     score, counting fixed bonuses."""
     kind = TECHNIQUES if art in TECHNIQUES else FORMS
     candidates = [art, *(r for r in requisites if r in kind)]
-    scored = [(name, _held_art(magus, name)) for name in candidates]
+    scored = [(name, effective_art(magus, name)) for name in candidates]
     return min(scored, key=lambda pair: pair[1])
-
-
-def _held_art(magus: Character, art: str) -> int:
-    """An Art as it counts in a casting: effective_art plus what each
-    Condition on the magus does to it."""
-    held = scores.condition_parts(magus, "art_score_effective", art)
-    return effective_art(magus, art) + sum(amount for _, amount in held)
 
 
 def lowest_applicable_art(
