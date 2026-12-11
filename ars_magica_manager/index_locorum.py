@@ -335,6 +335,7 @@ PLACES: tuple[Place, ...] = (
         name="Abilities",
         feature="Pagina",
         help="tab-abilities",
+        condition="unless the character is written only as a Line",
         actions=(
             "edit_traditions",
             "hedge_cast",
@@ -351,6 +352,7 @@ PLACES: tuple[Place, ...] = (
         name="Agents",
         feature="Orbis",
         help="tab-agents",
+        condition="for a character played in full (not a Line or Sketch), with the Agents interest on or agents already",
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Amazon Magic"),
@@ -548,6 +550,7 @@ PLACES: tuple[Place, ...] = (
         name="Deeds (what they do in play)",
         feature=NONE_FITS,
         help="tab-deeds",
+        condition="for a character played in full (not a Line or Sketch)",
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Defixio Magic"),
@@ -738,6 +741,7 @@ PLACES: tuple[Place, ...] = (
         name="Hermetic Magic",
         feature="Pagina",
         help="tab-hermetic",
+        condition="for a magus (not one written only as a Line)",
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Hesychasts"),
@@ -827,6 +831,7 @@ PLACES: tuple[Place, ...] = (
         name="Inventory",
         feature="Pagina",
         help="tab-inventory",
+        condition="for a character played in full (not a Line or Sketch)",
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Kabbalists"),
@@ -997,6 +1002,7 @@ PLACES: tuple[Place, ...] = (
         name="Planning the seasons",
         feature="Book of Hours",
         help="tab-planning",
+        condition="for a character played in full (not a Line or Sketch)",
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Priory of Saint Nerius"),
@@ -1014,6 +1020,7 @@ PLACES: tuple[Place, ...] = (
         name="Religion and faith",
         feature=NONE_FITS,
         help="tab-religion",
+        condition="for a person, a character played in full (not a Line or Sketch), while a book of the faiths' rites is in play and the Religion interest is on, or with a Church career",
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Research"),
@@ -1022,6 +1029,7 @@ PLACES: tuple[Place, ...] = (
         name="Research",
         feature="Book of Hours",
         help="tab-research",
+        condition="for a magus, a character played in full (not a Line or Sketch), with the Research interest on or research under way",
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Rune Magic"),
@@ -1038,7 +1046,7 @@ PLACES: tuple[Place, ...] = (
         key="character/Secrets",
         name="Secrets",
         feature="Orbis",
-        help="character",
+        help="tab-secrets",
         condition="when it has Secrets (a player who may not read them all sees it as Known)",
     ),
     Place(
@@ -1129,6 +1137,7 @@ PLACES: tuple[Place, ...] = (
         name="The statblock",
         feature="Pagina",
         help="tab-statblock",
+        condition="for a Line or Sketch character",
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Storm Wizard Magic"),
@@ -1182,6 +1191,7 @@ PLACES: tuple[Place, ...] = (
         name="The Enigma (a Criamon's path)",
         feature=NONE_FITS,
         help="tab-criamon",
+        condition="for a magus of House Criamon, a character played in full (not a Line or Sketch)",
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Trolldomur"),
@@ -1217,6 +1227,7 @@ PLACES: tuple[Place, ...] = (
         name="Virtues & Flaws",
         feature="Pagina",
         help="tab-vf",
+        condition="unless the character is written only as a Line",
         actions=("change_virtues_flaws",),
     ),
     Place(
@@ -3424,7 +3435,14 @@ PLACES: tuple[Place, ...] = (
         name="Personality Traits",
         feature="Pagina",
         help="section-personality-traits",
-        actions=("add", "remove", "edit", "command_beast", "trait_roll"),
+        actions=(
+            "add",
+            "remove",
+            "edit",
+            "command_beast",
+            "trait_roll",
+            "verditius_hubris",
+        ),
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Description", "Reputations"),
@@ -4001,7 +4019,7 @@ PLACES: tuple[Place, ...] = (
         name="Personality Traits",
         feature="Pagina",
         help="section-fam-personality-traits",
-        actions=("add", "remove", "edit", "familiar_trait_roll", "verditius_hubris"),
+        actions=("add", "remove", "edit", "familiar_trait_roll"),
     ),
     Place(
         trail=(
@@ -4523,7 +4541,7 @@ PLACES: tuple[Place, ...] = (
         trail=("Sagas", "Saga", "Character", "Hermetic Magic", "Raw Vis"),
         kind=SECTION,
         key="section-raw-vis-hermetic",
-        name="Raw vis and Magic Outside the Lab",
+        name="Raw vis",
         feature="Pagina",
         help="section-raw-vis-hermetic",
         actions=("add", "remove", "edit"),
@@ -9776,6 +9794,10 @@ PLACES: tuple[Place, ...] = (
         name="Byzantine Customs",
         feature="Concilium",
         help="theban-customs",
+        also=(
+            ("Sagas", "Saga", "Character", "Planning"),
+            ("Sagas", "Saga", "Character", "Religion"),
+        ),
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Abilities", "Cast a Power"),
@@ -9956,7 +9978,7 @@ PLACES: tuple[Place, ...] = (
         trail=("Sagas", "Saga", "Character", "Description", "Roll"),
         kind=DIALOG,
         key="trait-roll",
-        name="Roll a Personality Trait or Reputation",
+        name="Roll a Personality Trait",
         feature="Computus",
         help="trait-roll",
         also=(("Sagas", "Saga", "Character", "Familiar", "Identity & Cords"),),
@@ -10192,7 +10214,11 @@ PLACES: tuple[Place, ...] = (
         name="Read an entry in full",
         feature="Florilegium",
         help="read-in-full",
-        also=(("Sagas", "Saga", "Character", "Abilities"),),
+        also=(
+            ("Sagas", "Saga", "Character", "Abilities"),
+            ("Sagas", "Saga", "Character", "Familiar", "Virtues & Flaws"),
+            ("Sagas", "Saga", "Character", "Familiar", "Abilities"),
+        ),
     ),
     Place(
         trail=("Sagas", "Saga", "Character", "Description", "Recovery Roll"),

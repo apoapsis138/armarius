@@ -488,38 +488,53 @@ def test_places_are_listed_once_per_trail():
 
 # --- Trails ---------------------------------------------------------------
 
-#: The sheets whose Trails have been checked by hand. Each sheet joins once
-#: its own Places are polished; the rest still hold first-draft Trails.
+#: The sheets whose Trails this guard checks.
 CHECKED_SHEETS: tuple[tuple[str, ...], ...] = (("Sagas", "Saga", "Character"),)
 
 
-def _misdrawn(place: il.Place, listed: dict[tuple[str, ...], il.Place]) -> str:
-    """Why a Place's Trail can't be how it's reached, or "" if it can."""
+def _why_misdrawn(
+    place: il.Place,
+    listed: dict[tuple[str, ...], il.Place],
+    tabbed: set[tuple[str, ...]],
+) -> str | None:
+    """Why a Place's Trail can't be how it's reached, or None if it can."""
     parent = listed.get(place.trail[:-1])
     if parent is None:
         return "runs through nothing listed"
-    tabbed = any(
-        other.kind == il.TAB and other.trail[:-1] == parent.trail for other in il.PLACES
-    )
     if place.kind == il.SECTION and parent.kind == il.DIALOG:
         return "a section inside a dialog"
-    if place.kind == il.DIALOG and parent.kind == il.PAGE and tabbed:
+    if place.kind == il.DIALOG and parent.kind == il.PAGE and parent.trail in tabbed:
         return "a dialog on a page with tabs, not on the tab that opens it"
-    return ""
+    return None
 
 
 def test_each_checked_trail_runs_through_the_places_that_reach_it():
+    # A dialog may share its Trail with the tab or section of the same
+    # name; the tab or section is the one a Trail runs through.
     listed = {place.trail: place for place in il.PLACES if place.kind != il.DIALOG}
     listed |= {
         place.trail: place
         for place in il.PLACES
         if place.kind == il.DIALOG and place.trail not in listed
     }
+    tabbed = {place.trail[:-1] for place in il.PLACES if place.kind == il.TAB}
     wrong = sorted(
         f"{_trail(place)}: {why}"
         for place in il.PLACES
         if place.kind != il.PAGE
         and place.trail[:3] in CHECKED_SHEETS
-        and (why := _misdrawn(place, listed))
+        and (why := _why_misdrawn(place, listed, tabbed))
     )
     assert not wrong, f"Trails that aren't how the Place is reached: {wrong}"
+
+
+def test_each_checked_place_s_other_trails_lead_to_listed_places():
+    listed = {place.trail for place in il.PLACES}
+    wrong = sorted(
+        f"{_trail(place)}: {' › '.join(other)}"
+        for place in il.PLACES
+        if place.trail[:3] in CHECKED_SHEETS
+        for other in place.also
+        if other not in listed
+    )
+    assert not wrong, f"Other Trails that lead to no listed Place: {wrong}"
