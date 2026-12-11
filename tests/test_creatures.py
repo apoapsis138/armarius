@@ -7,12 +7,13 @@ from dataclasses import asdict
 
 from support import aeolus, everything_saga
 
-from ars_magica_manager import creatures, packs, places, sections, transfer
+from ars_magica_manager import creatures, packs, places, sections, shapes, transfer
 from ars_magica_manager.commands import Choose, Confirm, Form
 from ars_magica_manager.forms import creature as creature_forms
 from ars_magica_manager.models import (
     Ability,
     Creature,
+    CreatureAttack,
     Link,
     Saga,
     VirtueFlawInstance,
@@ -272,6 +273,21 @@ def test_the_bestiary_counts_its_creatures_by_realm():
         Fact("By realm", "1 Magic, 1 mundane"),
         Fact("Found at a place", "1"),
     ]
+
+
+def test_an_attack_with_no_defense_is_entered_shown_and_kept_as_na():
+    """The book's "Defense n/a" (Air Elemental's Jupiter's Touch, DE p.
+    455): left empty on the form, shown as n/a, and saved as None."""
+    saga, creature = _with_creature()
+    defense = next(f for f in creature_forms.attack_fields(None) if f.key == "defense")
+    assert (defense.kind, defense.placeholder) == ("optint", "n/a")
+    creature.attacks = [CreatureAttack("Jupiter's Touch", 5, 5, None, 30)]
+    assert creature_sheet.attacks_grid(creature).rows == [
+        ["Jupiter's Touch", "+5", "+5", "n/a", "+30"]
+    ]
+    loaded = Saga.from_dict(asdict(saga))
+    assert loaded.creature("aeolus") == creature
+    shapes.check_built(loaded)
 
 
 def test_a_creatures_sheet_draws_its_attacks_powers_and_tracks():

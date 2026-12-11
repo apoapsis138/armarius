@@ -469,7 +469,10 @@ Its natural weapons and its health.
 <!-- help: section-cr-attacks -->
 
 Each attack, such as Bite, Hooves or Claws, with its Initiative, Attack,
-Defense and Damage totals as the stat block gives them.
+Defense and Damage totals as the stat block gives them. Leave Attack,
+Defense or Damage empty where the book prints n/a, as for the Air
+Elemental's Jupiter's Touch. The book doesn't say what a Defense of n/a
+means in a fight, so the app counts it as 0 there.
 
 ### Health
 <!-- help: section-cr-health -->

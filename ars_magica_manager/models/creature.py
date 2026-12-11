@@ -36,13 +36,14 @@ FaerieRole = Literal[
 @dataclass
 class CreatureAttack:
     """One line of a creature's Combat: "Kick: Init +4, Attack +4, Defense
-    +8, Damage +5", typed as the book prints the totals. A None Attack or
-    Damage is the book's n/a."""
+    +8, Damage +5", typed as the book prints the totals. A None Attack,
+    Defense or Damage is the book's n/a (a fight counts a Defense n/a as
+    0: fights.combatants_of)."""
 
     name: str
     init: int = 0
     attack: int | None = 0
-    defense: int = 0
+    defense: int | None = 0
     damage: int | None = 0
     id: str = field(default_factory=new_instance_id, compare=False)
 

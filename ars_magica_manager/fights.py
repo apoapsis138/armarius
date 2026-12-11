@@ -574,7 +574,10 @@ def combatants_of(saga: Saga, values: dict[str, Any]) -> list[Combatant]:
             attack_id,
             init=attack.init if attack else 0,
             attack=attack.attack if attack else None,
-            defence=attack.defense if attack else 0,
+            # A Defense n/a adds nothing to the Defence Total: the DE never
+            # says what it means there (pp. 393-395, 455), and the packs
+            # already enter it as 0.
+            defence=(attack.defense or 0) if attack else 0,
             damage=attack.damage if attack else None,
             soak=creature.soak,
             size=creature.size,

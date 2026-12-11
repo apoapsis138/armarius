@@ -3146,7 +3146,8 @@ def _familiars(b: Builder, people: dict[str, Character]) -> None:
                     name=a.name,
                     weapon_init=a.init,
                     weapon_attack=a.attack,
-                    weapon_defense=a.defense,
+                    # A weapon's Defense is never n/a; none of these is.
+                    weapon_defense=a.defense or 0,
                     weapon_damage=a.damage,
                 )
                 for a in attacks

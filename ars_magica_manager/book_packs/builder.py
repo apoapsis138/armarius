@@ -1444,7 +1444,11 @@ class Builder:
 
     @staticmethod
     def attack(
-        name: str, init: int, attack: int | None, defense: int, damage: int | None
+        name: str,
+        init: int,
+        attack: int | None,
+        defense: int | None,
+        damage: int | None,
     ) -> CreatureAttack:
         """One line of a creature's Combat: its totals as printed (None
         for one the book gives as n/a)."""

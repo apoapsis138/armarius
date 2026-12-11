@@ -53,6 +53,7 @@ from typing import Any
 
 from ..arts import Form
 from ..models import Creature, CreatureAttack, Saga
+from ..possessions import signed
 from ..rules.xp import (
     ABILITY_FACTOR,
     ART_FACTOR,
@@ -1110,16 +1111,15 @@ def rebuild_combat(creature: Creature, *, printed: bool = True) -> None:
                 line,
                 init=qik + weapon.init,
                 attack=traits.dexterity + skill + weapon.attack,
-                defense=qik + skill + weapon.defense,
+                defense=None if line.defense is None else qik + skill + weapon.defense,
                 damage=None
                 if line.damage is None
                 else traits.strength + weapon.damage + improved * IMPROVED_DAMAGE,
             )
         )
         said.append(
-            f"{line.name} Init {line.init:+d}, Attack {line.attack:+d}, Defense "
-            f"{line.defense:+d}, Damage "
-            + ("n/a" if line.damage is None else f"{line.damage:+d}")
+            f"{line.name} Init {line.init:+d}, Attack {line.attack:+d}, "
+            f"Defense {signed(line.defense)}, Damage {signed(line.damage)}"
         )
     protection = creature.soak - traits.stamina - (size if printed else 0)
     if creature.can_be_wounded and (creature.soak or creature.attacks):

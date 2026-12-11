@@ -3,7 +3,7 @@
 
 import random
 
-from ars_magica_manager import bestiary_book
+from ars_magica_manager import bestiary_book, shapes
 from ars_magica_manager.forms import creature as creature_forms
 from ars_magica_manager.models import (
     Ability,
@@ -42,6 +42,13 @@ def test_every_creature_of_the_book_builds():
         creature = bestiary_book.build(entry)
         assert creature.name == entry.name
         assert creature.source == f"ArM5 DE p. {entry.page}"
+
+
+def test_every_creature_of_the_catalog_can_be_saved():
+    """Each entry builds a creature the save check accepts (ADR 0012), so a
+    bad entry fails here instead of refusing the saga's save."""
+    for entry in bestiary_book.catalog():
+        shapes.check_built(bestiary_book.build(entry))
 
 
 def test_the_bear_as_printed():
