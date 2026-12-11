@@ -98,7 +98,9 @@ from .scores import ability_score, effective_ability, score_words
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Combat, pp. 393-398;"
-    " Chapter Twelve: Realms, the Realm Interaction Table, pp. 410-411"
+    " Chapter Twelve: Realms, the Realm Interaction Table, pp. 410-411;"
+    " Chapter Seven: Hermetic Magic, casting and botches, pp. 213-215, 227;"
+    " Chapter Four: Virtues and Flaws, Withstand Casting, p. 116"
 )
 MISSILE_ABILITIES = ("Bows", "Thrown Weapon", "Crossbow")
 #: The actions a unit may take on its turn.
@@ -2474,37 +2476,28 @@ def _magic(
             lines.append("Painful Magic: a level of pain (DE p. 140).")
 
         def read(sentence: str) -> Played:
-            """The casting read against its level alone: a botch's sentence
-            then says the storyguide decides what the spell does (DE p.
-            227)."""
-            if botched:
-                sentence = f"{sentence} {roll_record.BOTCHED}"
-            return Played(sentence, lines)
+            return Played(roll_record.read_botch(sentence, botched), lines)
 
         if odds_.spontaneous:
-            short = _spontaneous_short(who, odds_, blow, total, lines)
+            short = _spontaneous_short(who, odds_, blow, total, lines, botched)
             if short is not None:
                 return read(short)
         else:
             outcome = casting.formulaic_outcome(total, odds_.level)
-            if outcome.fatigue:
-                who.vanguard.tire(outcome.fatigue)
-                lines.append("Short of the level: a Fatigue level spent.")
+            _tire_casting(who, outcome.fatigue, "formulaic")
             if not outcome.cast:
+                lines.append(roll_record.FAILS_NOTE)
                 return read(f"{who.name} fails to cast {odds_.name}.")
+            if outcome.fatigue:
+                lines.append(roll_record.SHORT_NOTE)
         if botched:
-            # A botched spell goes off as the storyguide decides: no
-            # Penetration, aim or effects of its own are rolled.
-            lines.append(
-                f"Botched: what {odds_.name} does to {target.name} is the "
-                "storyguide's (DE p. 227)."
-            )
+            _attacked(fight, who, target)
+            lines.append(roll_record.botched_at(odds_.name, target.name))
             return read(f"{who.name} casts {odds_.name}.")
         pierce = total - odds_.level + odds_.penetration
     else:
         pierce = odds_.penetration
-    if target.id != who.id:
-        fight.attacked_by.setdefault(target.id, []).append(who.id)
+    _attacked(fight, who, target)
     if odds_.own_note:
         lines.append(odds_.own_note)
     elif odds_.indirect:
@@ -2521,6 +2514,23 @@ def _magic(
     if not effects:
         return Played(f"{odds_.name} takes {target.name}.", lines)
     return _lands(saga, fight, odds_, target.vanguard, effects, rng, lines)
+
+
+def _attacked(fight: Fight, who: Unit, target: Unit) -> None:
+    """Count `who` among those who attacked `target` this round."""
+    if target.id != who.id:
+        fight.attacked_by.setdefault(target.id, []).append(who.id)
+
+
+def _tire_casting(who: Unit, levels: int, kind: str) -> None:
+    """Spend the Fatigue levels a casting costs, after the caster's Virtues
+    and Flaws (Enfeebled, Withstand and Vulnerable Casting, Mythic Blood),
+    as at the table."""
+    magus = who.vanguard.character
+    if magus is not None:
+        levels = casting.fatigue_levels(levels, magus.virtues_flaws, kind)
+    if levels:
+        who.vanguard.tire(levels)
 
 
 def _began(saga: Saga, fight: Fight, odds_: MagicOdds) -> Condition:
@@ -2696,18 +2706,26 @@ def _aim(
 
 
 def _spontaneous_short(
-    who: Unit, odds_: MagicOdds, blow: Blow, total: int, lines: list[str]
+    who: Unit,
+    odds_: MagicOdds,
+    blow: Blow,
+    total: int,
+    lines: list[str],
+    botched: bool = False,
 ) -> str | None:
     """A spontaneous spell reaches the level declared only if its total
     does (DE p. 214), else it fails; with Life-Linked Spontaneous Magic, a
     fatiguing one still takes effect for a Fatigue level more for each 5
     short, and past the last level a wound of the levels still owed (DE p.
-    91). Returns why it failed, or None when it takes effect."""
+    91). A botched one pays those levels on its total of 0 and fails all
+    the same (DE p. 116). Returns why it failed, or None when it takes
+    effect."""
     if total >= odds_.level:
         return None
+    falls_short = f"{who.name}'s spell falls short of level {odds_.level} ({total})."
     magus = who.vanguard.character
     if magus is None or not blow.fatiguing or not casting_virtues.life_linked(magus):
-        return f"{who.name}'s spell falls short of level {odds_.level} ({total})."
+        return falls_short
     owed = casting_virtues.life_linked_cost(odds_.level, total)
     fighter = who.vanguard
     left = len(FATIGUE_LEVELS) - 1 - FATIGUE_LEVELS.index(magus.fatigue_level)
@@ -2721,7 +2739,7 @@ def _spontaneous_short(
             lines.append(
                 f"Life-Linked: {owed - spent} levels still owed, {_a(band)} Wound"
             )
-    return None
+    return falls_short if botched else None
 
 
 #: Casting amid a battle: Concentration against 12 engaged, 9 standing
@@ -2787,9 +2805,9 @@ def _casting_total(
     dice.rolling(rng, whose(who.name, "Casting Total"))
     die = dice.stress_die(rng, botch_dice, saga=saga)
     if odds_.spontaneous:
-        who.vanguard.tire(1)
+        _tire_casting(who, 1, "spontaneous")
     if die.botched:
-        lines.append(f"Casting: a botch ({die.botches} on the botch dice)")
+        lines.append(roll_record.botch_note(die))
         lines.append(
             "Casting Total 0; a Fatigue level spent"
             if odds_.spontaneous

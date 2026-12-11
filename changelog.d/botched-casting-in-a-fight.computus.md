@@ -1,0 +1,1 @@
+**A botched spell in a fight is read as at the table.** Its Casting Total is 0, checked against the level for whether it goes off and its Fatigue, and the storyguide decides what it does (DE pp. 213, 227). A Formulaic spell more than 10 short now costs its Fatigue level, and Fatigue Virtues and Flaws count.

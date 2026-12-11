@@ -13,7 +13,9 @@ from ars_magica_manager.models import (
     Fight,
     FightSide,
     Saga,
+    VirtueFlawInstance,
 )
+from ars_magica_manager.rules import casting_virtues
 from ars_magica_manager.rules import fight as rules
 
 
@@ -100,6 +102,45 @@ def test_a_formulaic_spell_more_than_10_short_without_a_botch_still_costs_fatigu
 
     assert played.text == "Marcus fails to cast Pilum of Fire."
     assert magus.fatigue_level == "winded"
+
+
+def test_a_botched_spells_fatigue_takes_the_casters_virtues_and_flaws() -> None:
+    # Enfeebled doubles the Fatigue a spell costs (DE p. 127), as at the
+    # table: Pilum of Fire botched and failed costs two levels.
+    saga, fight, magus = _in_a_fight()
+    magus.virtues_flaws.append(VirtueFlawInstance(vf_id="vf_enfeebled"))
+    blow = rules.Blow(rules.CAST, "giant", spell=_spell("Pilum of Fire"))
+
+    rules.play(saga, fight, blow, Scripted(*BOTCHED))
+
+    assert magus.fatigue_level == "weary"
+
+
+def test_a_botched_spell_that_goes_off_still_counts_its_caster_as_an_attacker() -> None:
+    saga, fight, _magus = _in_a_fight()
+    blow = rules.Blow(rules.CAST, "giant", spell=_spell("Palm of Flame"))
+
+    rules.play(saga, fight, blow, Scripted(*BOTCHED))
+
+    assert fight.attacked_by["giant"] == ["marcus"]
+
+
+def test_a_life_linked_botch_pays_the_shortfall_and_the_spell_fails() -> None:
+    # DE p. 116: with Life-Linked Spontaneous Magic a botch's total of 0
+    # still costs a Fatigue level for each 5 short, and the spell fails.
+    # Level 20: 1 for casting and 4 for the shortfall, so unconscious.
+    saga, fight, magus = _in_a_fight()
+    magus.virtues_flaws.append(VirtueFlawInstance(vf_id=casting_virtues.LIFE_LINKED))
+    blow = rules.Blow(
+        rules.CAST, "giant", spell=rules.SPONTANEOUS, arts="Creo Ignem", level=20
+    )
+
+    played = rules.play(saga, fight, blow, Scripted(*BOTCHED))
+
+    assert played.text == (
+        f"Marcus's spell falls short of level 20 (0). {roll_record.BOTCHED}"
+    )
+    assert magus.fatigue_level == "unconscious"
 
 
 def test_a_botched_fatiguing_spontaneous_spell_spends_its_fatigue_level() -> None:
