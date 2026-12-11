@@ -143,6 +143,24 @@ def test_a_blow_on_a_defense_n_a_waits_unticked_from_the_chronicle_too():
     assert isinstance(gone, Refuse) and gone.title == rules.UNDEFENDED
 
 
+def test_harm_on_a_member_still_waits_when_the_one_struck_has_left():
+    saga, _session, book, fight, brigand = _table(confirm=False)
+    brigand.defence = None
+    blow_form(saga, fight, Scripted(5, 2, 6)).apply(
+        {"action": rules.ATTACK, "target": "brigand"}
+    )
+    blow = _entries(book, chronicle.BLOW)[-1]
+    wisp = Combatant("Wisp", id="wisp", defence=None)
+    fight.sides[1].combatants.append(wisp)
+    pending = blow.body["pending"][0]
+    blow.body["pending"].append({**pending, "holder": "wisp"})
+    fight.sides[1].combatants.remove(brigand)
+    later = fights.confirm_effects(saga, book, blow.number)
+    assert isinstance(later, Form)
+    labels = [f.label for f in later.fields() if f.kind == "check"]
+    assert labels == [f"Wisp {pending['text']}"]
+
+
 def test_with_the_house_rule_off_they_land_at_once_and_show_on_the_blow():
     saga, _session, book, fight, brigand = _table(confirm=False)
     said = _cast(saga, fight)

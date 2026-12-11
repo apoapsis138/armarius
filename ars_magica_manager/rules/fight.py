@@ -649,7 +649,8 @@ class Played:
     victim: str = ""
     pending: list[spell_effects.Harm] = field(default_factory=list)
     applied: list[spell_effects.Applied] = field(default_factory=list)
-    #: A weapon blow on a Defense n/a: its `pending` harm is the blow's.
+    #: A blow on one who cannot be harmed by mundane means (a Defense of
+    #: n/a): its `pending` harm is the blow's (a wound, bruise or Fatigue).
     undefended: bool = False
 
 
@@ -670,8 +671,8 @@ _CANNOT = {
 
 def unharmed(name: str) -> str:
     """The book's words for a Defense n/a, which the app says instead of
-    the stat: our interpretation of the text is that such a creature is
-    very hard to harm by normal means (DE pp. 454-456, 466, 479)."""
+    the stat: our interpretation of the text is that such a creature
+    cannot be harmed by mundane means (DE pp. 454-456, 466, 479)."""
     return f"{name} cannot be harmed by mundane means"
 
 
@@ -1268,7 +1269,16 @@ def _landed(
         else WOUND
     )
     if chances.undefended:
-        return _undefended((who, target), victims, (blows, excess, leaves), lines)
+        return _undefended(
+            saga,
+            who,
+            target,
+            victims,
+            blows=blows,
+            excess=excess,
+            leaves=leaves,
+            lines=lines,
+        )
     told = _land(victims, blows, excess, leaves)
     lines += told
     if action == CHARGE and who.vanguard.combatant.mounted:
@@ -1282,35 +1292,52 @@ def _landed(
 
 
 def _undefended(
-    struck: tuple[Unit, Unit],
+    saga: Saga,
+    who: Unit,
+    target: Unit,
     victims: list[Fighter],
-    hit: tuple[int, int, str],
+    *,
+    blows: int,
+    excess: int,
+    leaves: str,
     lines: list[str],
 ) -> Played:
     """A hit on one who cannot be harmed by mundane means (a Defense of
-    n/a): what `hit` (its blows, the damage through Soak and what it
-    `leaves`, as `_land` takes them) would do, spread over `victims` as
-    any blow's, waits for the storyguide's Confirm and lands only if
-    confirmed. Our interpretation of the text: the DE never says what
-    Defense n/a means (pp. 454-455, 466, 479)."""
-    who, target = struck
-    blows, excess, leaves = hit
+    n/a): `blows` of `excess` through Soak, each leaving what `_land` would
+    (`leaves`), spread over `victims` as any blow's. On each who cannot be
+    harmed by mundane means it waits for the storyguide's Confirm and lands
+    only if confirmed; a member whose own Defence is a number takes it at
+    once. Our interpretation of the text: the DE never says what Defense
+    n/a means (pp. 454-455, 466, 479)."""
     harms: list[spell_effects.Harm] = []
+    told: list[str] = []
     spread = combat_groups.blows(blows, len(victims))
     for fighter, count in zip(victims, spread, strict=True):
+        if fighter.figures().defence is not None:
+            told += _land([fighter], count, excess, leaves)
+            continue
         band = derived.wound_for(excess, fighter.figures().size)
         if band is not None:
             harms += _harms_of(band.lower(), leaves, fighter.id) * count
+    lines += told
+    if told:
+        lines += morale_due(saga, target)
     if not harms:
+        if told:
+            return Played(
+                f"{who.name} hits {target.name}: " + "; ".join(told) + ".", lines
+            )
         return Played(f"{who.name} hits {target.name}, but leaves no wound.", lines)
     names = {f.id: f.name for f in victims}
     lines.append(
         "; ".join(f"{names[h.holder]} {h.text}" for h in harms)
         + spell_effects.FOR_CONFIRM
     )
+    waiting = " and ".join(dict.fromkeys(names[h.holder] for h in harms))
+    landed_now = ": " + "; ".join(told) if told else ""
     return Played(
-        f"{who.name} hits {target.name}. {unharmed(target.name)}: no harm lands "
-        "unless the storyguide confirms it.",
+        f"{who.name} hits {target.name}{landed_now}. {unharmed(waiting)}: no harm "
+        "lands unless the storyguide confirms it.",
         lines,
         victim=target.vanguard.id,
         pending=harms,
@@ -1510,7 +1537,8 @@ def _disengage(saga: Saga, fight: Fight, who: Unit, rng: random.Random) -> Playe
             rng,
             saga,
             "Defence",
-            # A Defense n/a counts as 0, as when struck.
+            # Its own Disengage counts a Defense n/a as 0 (struck, it makes
+            # no Defence roll at all).
             (who.vanguard.figures().defence or 0) + extra,
             lines,
             who=who.name,

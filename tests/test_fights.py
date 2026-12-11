@@ -282,6 +282,75 @@ def test_a_groups_hits_on_those_who_cannot_be_harmed_by_mundane_means_spread():
     assert [w.wounds.light for w in wisps] == [1, 1]
 
 
+def _pack_on(defenders: list[Combatant], **saga_kw: object) -> tuple[Saga, Form]:
+    """A pack of three (Attack 3, Damage 0) striking `defenders`' group,
+    its confirm form: Attack 3 + 2, 5 through, a Light Wound each hit."""
+    attackers = [typed(f"A{n}", attack=3, damage=0, defence=0) for n in (1, 2, 3)]
+    fight = fight_of(attackers, defenders)
+    fight.sides[0].groups = [FightGroup("Pack", [c.id for c in attackers], id="pack")]
+    fight.sides[1].groups = [FightGroup("Them", [c.id for c in defenders], id="them")]
+    saga = saga_with(fight)
+    for key, value in saga_kw.items():
+        setattr(saga, key, value)
+    rules.roll_initiative(saga, fight, Scripted(5, 2))
+    form = fights.next_blow(saga, fight, Scripted(2))
+    assert isinstance(form, Form)
+    then = form.apply({})
+    assert isinstance(then, Then) and isinstance(then.step, Form)
+    return saga, then.step
+
+
+def test_in_a_mixed_group_only_those_who_cannot_be_harmed_wait():
+    """A member whose own Defence is a number takes its hits at once."""
+    air = Combatant("Air", id="air", defence=None)
+    grog = typed("Grog", defence=3)
+    _, confirm = _pack_on([air, grog])
+    assert grog.wounds.light == 1
+    labels = [f.label for f in confirm.fields() if f.key.startswith("effect_")]
+    assert labels == ["Air takes a Light Wound", "Air takes a Light Wound"]
+
+
+def test_a_member_left_the_fight_is_not_offered_for_confirm():
+    wisps = [Combatant(f"Wisp {n}", id=f"w{n}", defence=None) for n in (1, 2)]
+    saga, confirm = _pack_on(wisps)
+    fight = saga.fights[0]
+    fight.sides[1].combatants = [wisps[0]]
+    fight.sides[1].groups[0].members = ["w1"]
+    labels = [f.label for f in confirm.fields() if f.key.startswith("effect_")]
+    assert labels == ["Wisp 1 takes a Light Wound", "Wisp 1 takes a Light Wound"]
+
+
+def test_confirmed_harm_on_a_group_brings_its_morale_check():
+    from ars_magica_manager.rules import options
+
+    wisps = [Combatant(f"Wisp {n}", id=f"w{n}", defence=None) for n in (1, 2)]
+    on = options.normalized({options.MORALE_DISCIPLINE: True})
+    _, confirm = _pack_on(wisps, rule_options=on)
+    # The vanguard is already down when the storyguide confirms the hit.
+    wisps[0].wounds.incapacitated = True
+    told = confirm.apply({"effect_0": True})
+    assert any("must make a Morale check" in line for line in told)
+
+
+def test_breaking_free_of_one_who_cannot_be_harmed_waits_for_no_confirm():
+    wrestler = typed("Wrestler", init=9, attack=8, damage=2, soak=3)
+    wrestler.defence = None
+    victim = typed("Victim", attack=6, defence=2, damage=4, soak=3)
+    fight = fight_of([wrestler], [victim])
+    saga = saga_with(fight)
+    rules.play(saga, fight, rules.Blow(rules.GRAPPLE, "victim"), Scripted(5, 5, 7, 3))
+    shown = fights.blow_live(
+        saga, fight, {"action": rules.BREAK_FREE, "target": "wrestler"}
+    )
+    assert "Wrestler makes no Defence roll." in shown
+    assert "storyguide" not in shown
+
+
+def test_next_round_outside_a_session_holds_nothing_back_without_a_defense_n_a():
+    fight = fight_of([typed("Grog")], [typed("Bandit")])
+    assert fights._held_back(saga_with(fight), fight) is None
+
+
 def test_initiative_is_rolled_once_and_the_highest_acts_first():
     fight = fight_of([typed("Slow", init=0)], [typed("Quick", init=10)])
     saga = saga_with(fight)

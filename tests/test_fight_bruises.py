@@ -140,6 +140,14 @@ def test_a_confirmed_bruise_is_taken_back_whole():
     assert air.wounds.bruises == {}
 
 
+def test_a_bruise_taken_back_leaves_no_more_spent_than_held():
+    air = Combatant("Air", id="air")
+    done = spell_effects.apply(spell_effects.Harm(bruise="medium"), air)
+    air.wounds.spent_bruises = {"medium": 1}
+    spell_effects.undo(done, air)
+    assert air.wounds.bruises == {} and air.wounds.spent_bruises == {}
+
+
 def test_with_the_option_off_a_pulled_blow_still_wounds():
     target = typed("Squire", soak=0)
     fight = fight_of([typed("Knight", attack=5, damage=0)], [target])

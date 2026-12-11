@@ -373,14 +373,14 @@ def post_effects(
     saga: Saga,
     fight: Fight,
     roll: int,
-    applied: list[chronicle.Landed],
+    landings: list[chronicle.Landed],
     text: str,
     *,
     blind: bool = False,
     ends: bool = False,
 ) -> str | None:
     """Post the spell's effects the storyguide confirmed on blow `roll`,
-    each with the fighter it landed on (`landed`; none, when they turned
+    each with the fighter it landed on (`landings`; none, when they turned
     them all down), and the fight's end when they
     `ends` it: nothing outside a Session. Why it couldn't be written, or
     None."""
@@ -395,7 +395,7 @@ def post_effects(
         "fight_id": fight.id,
         "roll": roll,
         "text": text if blind else _said(text, hidden),
-        "applied": applied,
+        "applied": landings,
     }
     try:
         book.add(chronicle.SPELL_EFFECTS, by, audience, body)

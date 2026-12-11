@@ -1504,7 +1504,13 @@ def blow_live(saga: Saga, fight: Fight, values: dict[str, Any]) -> str:
     if chances.blocked:
         lines.append(f"[$text-error]{escape(chances.blocked)}[/]")
         return "\n".join(lines)
-    if chances.undefended:
+    if chances.undefended and action == rules.BREAK_FREE:
+        # Breaking free harms no one: nothing waits for a Confirm.
+        lines.append(
+            f"Attack {_terms(chances.attack)} + stress die. "
+            f"{escape(target.name)} makes no Defence roll."
+        )
+    elif chances.undefended:
         lines.append(
             f"Attack {_terms(chances.attack)} + stress die. "
             f"{escape(rules.unharmed(target.name))}: wait for the storyguide to "
@@ -2053,7 +2059,10 @@ def _why_not_confirm(saga: Saga, book: chronicle.Chronicle, number: int) -> str 
     session = fight_posts.session_of(saga, fight)
     if session is None or chronicle.path_of(saga, session) != book.path:
         return "That blow's Session isn't Under way."
-    if rules.fighter_of(saga, fight, entry.body.get("victim", "")) is None:
+    body = cast(chronicle.BlowBody, entry.body)
+    victim = body.get("victim", "")
+    holders = {h.holder or victim for h in fight_posts.pending(body)} or {victim}
+    if all(rules.fighter_of(saga, fight, held) is None for held in holders):
         return "That blow's target has left the fight."
     return None
 
@@ -2075,13 +2084,18 @@ def _effects_form(
     unless it was struck meanwhile. Landing may end the fight. A weapon
     blow on one who cannot be harmed by mundane means (`undefended`) comes
     unticked: it lands only if the storyguide says so
-    (rules.fight.UNDEFENDED). Each lands on its own holder: a group's hits
-    are spread over its members."""
-    holders = [rules.fighter_of(saga, fight, h.holder or victim_id) for h in pending]
-    labels = [
-        f"{held.name if held is not None else ''} {harm.text}".strip()
-        for harm, held in zip(pending, holders, strict=True)
-    ]
+    (rules.fight.UNDEFENDED). Each lands on its own holder, a group's hits
+    spread over its members; one who has left the fight isn't offered."""
+
+    def offered() -> list[tuple[int, spell_effects.Harm, rules.Fighter]]:
+        """Each harm still to offer, by its place among `pending`, with the
+        fighter it falls on."""
+        return [
+            (i, harm, held)
+            for i, harm in enumerate(pending)
+            if (held := rules.fighter_of(saga, fight, harm.holder or victim_id))
+            is not None
+        ]
 
     def apply(values: dict[str, Any]) -> list[str]:
         if roll is not None:
@@ -2096,9 +2110,7 @@ def _effects_form(
             if why is not None:
                 return notes(escape(why))
         chosen = [
-            (harm, held)
-            for i, (harm, held) in enumerate(zip(pending, holders, strict=True))
-            if values.get(f"effect_{i}") and held is not None
+            (harm, held) for i, harm, held in offered() if values.get(f"effect_{i}")
         ]
         if not chosen:
             # Said in the Chronicle too, so they aren't offered again.
@@ -2117,7 +2129,14 @@ def _effects_form(
             + "."
         )
         was_over = bool(fight.over)
-        lines = rules.landed(saga, fight, text)
+        held_by = {held.id for _, held in chosen}
+        lines = [
+            line
+            for unit in rules.units(saga, fight).values()
+            if any(f.id in held_by for f in unit.fighters)
+            for line in rules.morale_due(saga, unit)
+        ]
+        lines += rules.landed(saga, fight, text)
         ends = bool(fight.over) and not was_over
         landed: list[chronicle.Landed] = [
             {"combatant": held.id, **done}
@@ -2143,8 +2162,13 @@ def _effects_form(
         lambda: [
             DialogField("_blow", "", "info", "\n".join(told)),
             *(
-                DialogField(f"effect_{i}", escape(label), "check", not undefended)
-                for i, label in enumerate(labels)
+                DialogField(
+                    f"effect_{i}",
+                    escape(f"{held.name} {harm.text}"),
+                    "check",
+                    not undefended,
+                )
+                for i, harm, held in offered()
             ),
         ],
         apply,
@@ -2158,7 +2182,8 @@ def next_round(
 ) -> Command:
     """More's Next Round: every turn left in the round, each striking its
     default target; in a fight at a Session, only until the first turn a
-    player acts for (table_rules.acts_for)."""
+    player acts for (table_rules.acts_for), and outside one, until the
+    first blow on one who cannot be harmed by mundane means."""
     first = next_blow(saga, fight, rng)
     if isinstance(first, Refuse) or fight is None:
         return first
@@ -2256,12 +2281,20 @@ def _trial_fight(copied: Saga, saga: Saga, fight: Fight) -> Fight:
 
 
 def _held_back(saga: Saga, fight: Fight) -> Callable[[rules.Unit], bool] | None:
-    """In a fight at the Session Under way, the units Next Round leaves to
-    the player who acts for them; None outside one, where it plays all."""
+    """The units Next Round stops before: in a fight at the Session Under
+    way, those the player who acts for them plays; outside one, those
+    about to strike one who cannot be harmed by mundane means. None when
+    it plays all."""
     session = fight_posts.session_of(saga, fight)
     if session is None:
         # Outside a Session nothing keeps a blow's harm for a later Confirm,
         # so a blow that waits for the storyguide is played with Next Blow.
+        if not any(
+            f.figures().defence is None
+            for unit in rules.units(saga, fight).values()
+            for f in unit.fighters
+        ):
+            return None
         return lambda unit: rules.unharmed_target(saga, fight, unit) is not None
     storyguide = table_rules.storyguide_of(session, saga)
     return lambda unit: (
@@ -2276,8 +2309,9 @@ def _trial_round(saga: Saga, fight: Fight, rng: random.Random) -> list[rules.Pla
 
 
 def _stopped_at(saga: Saga, fight: Fight) -> list[str]:
-    """Where Next Round stopped, in a fight at a Session: the unit acting
-    next, when a player acts for it, and who."""
+    """Where Next Round stopped: in a fight at a Session, the unit acting
+    next, when a player acts for it, and who; outside one, the unit about
+    to strike one who cannot be harmed by mundane means."""
     session = fight_posts.session_of(saga, fight)
     who = rules.actor(saga, fight) if not fight.over else None
     if who is None:
