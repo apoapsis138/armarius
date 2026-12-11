@@ -10,6 +10,7 @@ import random
 import pytest
 
 from ars_magica_manager import casting_text as ct
+from ars_magica_manager import scene_aura
 from ars_magica_manager.arts import FORMS, TECHNIQUES
 from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import tunnel as tunnel_forms
@@ -135,7 +136,7 @@ def test_the_casting_text_and_the_grid_agree(
     text's grid and the sheet's give every pair the same total."""
     saga, magus = _in_a_creo_scene(monkeypatch) if scene else _at_an_ignem_spring()
     grid = sheet.casting_grid(saga, magus)
-    text = ct.casting_scores_text(saga, magus)
+    text = ct.casting_scores_text(saga, magus, scene_aura.roll_context(saga, magus))
     for technique in TECHNIQUES:
         assert _row(text, technique) == [
             int(grid[technique, form].total) for form in FORMS
@@ -228,7 +229,10 @@ def test_a_known_spell_and_a_tablet_agree_with_the_grid(
     ]
     creo_ignem = int(sheet.casting_grid(saga, magus)["Creo", "Ignem"].total)
     known = next(k for k in magus.spells_known if k.spell_id == BOLT.id)
-    assert ct.known_spell_score(saga, magus, known, BOLT).total == creo_ignem
-    assert ct.tablet_casting_line(saga, magus, BOLT).startswith(
+    context = scene_aura.roll_context(saga, magus)
+    assert ct.known_spell_score(saga, magus, known, BOLT, context).total == creo_ignem
+    assert ct.tablet_casting_line(saga, magus, BOLT, context).startswith(
         f"Flambeau: {creo_ignem} + stress die"
     )
+    details = sheet.known_spell_info_text(saga, magus, magus.spells_known.index(known))
+    assert f"[b]Casting Score:[/] {creo_ignem} (" in details

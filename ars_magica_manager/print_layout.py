@@ -1092,7 +1092,9 @@ def _spell_score(
     spell = catalog.find_spell(saga, known.spell_id)
     if spell is None:
         return None
-    return known_spell_score(saga, character, known, spell)
+    return known_spell_score(
+        saga, character, known, spell, scene_aura.roll_context(saga, character)
+    )
 
 
 def _casting_total(score: Breakdown | None) -> str:

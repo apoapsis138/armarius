@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from fractions import Fraction
 
-from . import catalog, scene_aura
+from . import catalog
 from . import spells as spl
 from . import vis as vis_stores
 from .arts import ART_ABBREVIATIONS, FORMS, TECHNIQUES
@@ -47,7 +47,7 @@ from .rules.realms import (
     host,
     present_aura,
 )
-from .rules.roll_engine import RollContext
+from .rules.roll_engine import RollContext, present_context
 
 
 def _levels(count: int) -> str:
@@ -89,8 +89,10 @@ def _aligned_lines(kind: str, realm: str, aura: int) -> list[str]:
     ]
 
 
-def casting_scores_text(saga: Saga, magus: Character) -> str:
-    context = scene_aura.roll_context(saga, magus)
+def casting_scores_text(
+    saga: Saga, magus: Character, context: RollContext | None = None
+) -> str:
+    context = _context(saga, magus, context)
     aura, realm = context.aura, context.aura_realm
     where_aura, where_realm = present_aura(saga, magus)
     header = " " * 12 + "".join(f"{ART_ABBREVIATIONS[f]:>4} " for f in FORMS)
@@ -370,7 +372,15 @@ def option_lines(saga: Saga, magus: Character) -> list[str]:
     return lines
 
 
-def tablet_casting_line(saga: Saga, magus: Character, spell: Spell) -> str:
+def _context(saga: Saga, magus: Character, context: RollContext | None) -> RollContext:
+    """The roll context given (the sheet's, Scene first), else where the
+    magus is."""
+    return context if context is not None else present_context(saga, magus)
+
+
+def tablet_casting_line(
+    saga: Saga, magus: Character, spell: Spell, context: RollContext | None = None
+) -> str:
     """One magus casting a Casting Tablet's spell (markup): the Casting
     Total before the stress die and what each die gives, by DE's table."""
 
@@ -380,7 +390,7 @@ def tablet_casting_line(saga: Saga, magus: Character, spell: Spell) -> str:
             f"{name}: can't read it (needs Artes Liberales "
             f"{TABLET_ARTES_LIBERALES} and Latin {TABLET_LATIN})"
         )
-    found = casting.tablet_casting_score_in(scene_aura.roll_context(saga, magus), spell)
+    found = casting.tablet_casting_score_in(_context(saga, magus, context), spell)
     score = int(found.total)
     level = spell.level or 0
     steps = []
@@ -401,14 +411,18 @@ def tablet_casting_line(saga: Saga, magus: Character, spell: Spell) -> str:
 
 
 def known_spell_score(
-    saga: Saga, magus: Character, known: KnownSpell, spell: Spell
+    saga: Saga,
+    magus: Character,
+    known: KnownSpell,
+    spell: Spell,
+    context: RollContext | None = None,
 ) -> Breakdown:
     """A known spell's own Casting Score where the magus is: a Ritual's
     Artes Liberales and Philosophiae (DE p. 213), its requisites (DE
     p. 312) and its Mastery. The details panel and the printed sheet both
     read it."""
     return casting.spell_casting_score_in(
-        scene_aura.roll_context(saga, magus),
+        _context(saga, magus, context),
         spell,
         mastery=known.mastery_score,
         mastery_abilities=casting.mastery_counts(known.mastery_abilities),
@@ -417,13 +431,17 @@ def known_spell_score(
 
 
 def known_spell_casting_lines(
-    saga: Saga, magus: Character, known: KnownSpell, spell: Spell
+    saga: Saga,
+    magus: Character,
+    known: KnownSpell,
+    spell: Spell,
+    context: RollContext | None = None,
 ) -> list[str]:
     """The details panel's casting lines for a known spell."""
-    context = scene_aura.roll_context(saga, magus)
+    context = _context(saga, magus, context)
     aura, realm = context.aura, context.aura_realm
     abilities = casting.mastery_counts(known.mastery_abilities)
-    score = known_spell_score(saga, magus, known, spell)
+    score = known_spell_score(saga, magus, known, spell, context)
     total = int(score.total)
     terms = ", ".join(
         f"{escape(line.label)} {line.amount:+g}"

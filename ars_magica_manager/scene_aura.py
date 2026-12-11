@@ -29,7 +29,7 @@ from . import chronicle, host_table, record_links, scene_play, scenes, table_rul
 from .models import Character, Saga, Scene, Session
 from .rules import penetration, realms, sites
 from .rules.breakdown import Breakdown
-from .rules.roll_engine import RollContext
+from .rules.roll_engine import RollContext, present_context
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Twelve: Realms, Realm Interaction, "
@@ -167,10 +167,7 @@ def roll_context(saga: Saga, roller: Character) -> RollContext:
     are."""
     found = _scene_aura_now(saga, roller)
     if found is None:
-        aura, realm = realms.present_aura(saga, roller)
-        return RollContext(
-            roller, saga, aura, realm, realms.present_aura_kind(saga, roller)
-        )
+        return present_context(saga, roller)
     return RollContext(roller, saga, found.aura, found.realm, found.kind)
 
 

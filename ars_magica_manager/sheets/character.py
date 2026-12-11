@@ -450,7 +450,9 @@ def known_spell_info_text(saga: Saga, character: Character, index: int) -> str:
         lines = [spl.detail_text(saga, spell), ""]
         if invented := spl.invention_line(saga, character, spell.id):
             lines += [invented, ""]
-        lines += ct.known_spell_casting_lines(saga, character, known, spell)
+        lines += ct.known_spell_casting_lines(
+            saga, character, known, spell, scene_aura.roll_context(saga, character)
+        )
     lines += [
         "",
         "[b]Mastery:[/]",

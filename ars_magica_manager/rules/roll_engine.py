@@ -59,6 +59,15 @@ class RollContext:
         return replace(self, aura=aura, aura_realm=realm, aura_kind=kind)
 
 
+def present_context(saga: Saga, roller: Character) -> RollContext:
+    """The context where `roller` is, a Scene aside: their Current
+    Location, a covenant they're a guest at, or home, with its kind."""
+    aura, realm = realms.present_aura(saga, roller)
+    return RollContext(
+        roller, saga, aura, realm, realms.present_aura_kind(saga, roller)
+    )
+
+
 type Source[I] = Callable[[RollContext, I], Sequence[Line]]
 type EffectsOf[I] = Callable[[RollContext, I], Sequence[effects.Effect]]
 type DiceSource[I] = Callable[[I], int]
