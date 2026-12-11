@@ -87,11 +87,12 @@ from . import (
     penetration,
     realms,
     recovery,
+    roll_engine,
     spell_effects,
     virtue_states,
 )
 from .apprentice_seasons import gifted
-from .breakdown import Breakdown
+from .breakdown import Breakdown, Line
 from .disputatio import GENTLE_GIFT
 from .roll_engine import RollContext
 from .scores import ability_score, effective_ability, score_words
@@ -531,7 +532,7 @@ def _initiative_total(
     above 0, so a negative Init stays negative (p. 7; p. 393)."""
     asked, said = roll
     dice.rolling(rng, whose(unit.name, asked))
-    die = dice.stress_die(rng, saga=saga)
+    die = dice.stress_die(rng, roll_engine.count_dice(BOTCH_DICE, None), saga=saga)
     init = unit.vanguard.figures().init
     total = min(0, init) if die.botched else init + die.value
     lines.append(f"{unit.name}: {said} {total}{' (a botch)' if die.botched else ''}")
@@ -697,9 +698,13 @@ def _roll(
     label: str,
     base: int,
     lines: list[str],
-    botch_dice: int = 1,
+    botch_dice: int | None = None,
     who: str = "",
 ) -> tuple[int, bool]:
+    """A stress roll on `base`, its chronicle line added to `lines`; its
+    botch dice a combat roll's (BOTCH_DICE) unless given."""
+    if botch_dice is None:
+        botch_dice = roll_engine.count_dice(BOTCH_DICE, None)
     dice.rolling(rng, whose(who, label) if who else label)
     die = dice.stress_die(rng, botch_dice, saga=saga)
     if die.botched:
@@ -912,62 +917,268 @@ def _invisible_block(
     return ""
 
 
-def _invisible_terms(
-    saga: Saga, fight: Fight, who: Unit, target: Unit, chances: Odds, missile: bool
-) -> None:
-    """Invisibility's terms (HoH:S pp. 32-33): the invisible attacker's
-    melee bonus, and +3 for a surprise attack on a foe who hasn't located
-    him; the invisible defender's bonus to Defence."""
-    signs = who.vanguard.signs()
-    if signs is not None:
-        if not missile:
-            chances.attack.append(
-                Term(
-                    "Invisible",
-                    signs.attack,
-                    f"Invisible ({signs.label}): +{signs.attack} to a melee Attack",
-                )
-            )
-        if unseen(fight, target, who):
-            chances.attack.append(
-                Term(
-                    "Surprise",
-                    magic_combat.SURPRISE_ATTACK,
-                    f"A surprise attack on a foe who hasn't located it: "
-                    f"+{magic_combat.SURPRISE_ATTACK}",
-                )
-            )
-    theirs = target.vanguard.signs()
-    if theirs is not None:
-        chances.defence.append(
-            Term(
-                "Invisible",
-                theirs.defence,
-                f"{target.name} invisible ({theirs.label}): +{theirs.defence} to "
-                "Defence",
-            )
+@dataclass(frozen=True)
+class Fray:
+    """Where a blow is struck: the fight, in its saga. A blow's roll kinds
+    run over it rather than a character's RollContext, as a typed fighter
+    or a creature has no character."""
+
+    saga: Saga
+    fight: Fight
+
+
+@dataclass(frozen=True)
+class Swing:
+    """One blow before the dice: who strikes whom with which action, both
+    vanguards' figures (the attacker's bare-handed to grapple), and
+    whether it is pulled to bruise."""
+
+    who: Unit
+    target: Unit
+    action: str
+    mine: Figures
+    theirs: Figures
+    to_bruise: bool = False
+
+    @classmethod
+    def of(
+        cls, who: Unit, target: Unit, action: str, *, to_bruise: bool = False
+    ) -> Swing:
+        mine = who.vanguard.figures(bare=action == GRAPPLE)
+        return cls(who, target, action, mine, target.vanguard.figures(), to_bruise)
+
+
+_BLOW = "DE pp. 393-394"
+_GROUPS = "DE pp. 395-397"
+_MOUNTED = "DE p. 397"
+_OPTIONS = "DE pp. 397-398"
+_INVISIBLE = "HoH:S pp. 32-33"
+_GREEK_FIRE = "The Sundered Eagle p. 47"
+_RANGE = "DE p. 395"
+_BRUISES = "Lords of Men p. 132"
+_FORM_BONUS = "DE pp. 208-209"
+
+
+def _group_bonus_to(unit: Unit, to: str) -> int:
+    """A trained group's bonus when its leader puts it to `to` ("attack"
+    or "defence"), else 0."""
+    if unit.group is None or unit.group.bonus_to != to:
+        return 0
+    return unit.bonus()
+
+
+def _invisible_defence(target: Unit, *, named: bool) -> list[Line]:
+    """An invisible target's bonus to Defence, its note `named` for it."""
+    signs = target.vanguard.signs()
+    if signs is None:
+        return []
+    who = f"{target.name} invisible" if named else "Invisible"
+    note = f"{who} ({signs.label}): +{signs.defence} to Defence"
+    return [Line("Invisible", amount=signs.defence, source=_INVISIBLE, note=note)]
+
+
+def _attack_base(_: Fray, swing: Swing) -> list[Line]:
+    return [Line("Attack", amount=swing.mine.attack or 0, source=_BLOW)]
+
+
+def _attack_group(_: Fray, swing: Swing) -> list[Line]:
+    """A trained group's bonus, when it goes to Attack."""
+    bonus = _group_bonus_to(swing.who, "attack")
+    if not bonus:
+        return []
+    note = f"Group bonus +{bonus} to Attack"
+    return [Line("Group bonus", amount=bonus, source=_GROUPS, note=note)]
+
+
+def _attack_mounted(_: Fray, swing: Swing) -> list[Line]:
+    ride = ride_bonus(swing.who.vanguard)
+    if not ride:
+        return []
+    note = f"Mounted: +{ride} to Attack"
+    return [Line("Mounted", amount=ride, source=_MOUNTED, note=note)]
+
+
+def _attack_range(fray: Fray, swing: Swing) -> list[Line]:
+    """A missile's range increments past the first (DE p. 395)."""
+    penalty = range_penalty(fray.fight)
+    if not swing.mine.missile or not penalty:
+        return []
+    note = f"{fray.fight.range} range increments: {penalty}"
+    return [Line("Range", amount=penalty, source=_RANGE, note=note)]
+
+
+def _attack_exerted(_: Fray, swing: Swing) -> list[Line]:
+    """Exertion and a charge add the Combat Ability for a Fatigue level,
+    a mounted charge the horse's."""
+    action, ability = swing.action, swing.mine.ability
+    if action not in (EXERTION, CHARGE):
+        return []
+    horse = action == CHARGE and ride_bonus(swing.who.vanguard)
+    note = (
+        f"{action}: +{ability} (a Fatigue level spent"
+        + (", the horse's" if horse else "")
+        + ")"
+    )
+    return [Line(action, amount=ability, source=_OPTIONS, note=note)]
+
+
+def _attack_scuffling(_: Fray, swing: Swing) -> list[Line]:
+    mine = swing.mine
+    if swing.action != SCUFFLE or mine.damage == mine.bare_damage:
+        return []
+    note = f"Scuffling with a weapon: {SCUFFLE_PENALTY}"
+    label = "Scuffling with a weapon"
+    return [Line(label, amount=SCUFFLE_PENALTY, source=_OPTIONS, note=note)]
+
+
+def _attack_pulled(fray: Fray, swing: Swing) -> list[Line]:
+    """A blow pulled to bruise, under the Bruises option."""
+    if not (
+        swing.to_bruise
+        and swing.action in BRUISABLE
+        and offers_to_bruise(fray.saga, swing.who)
+    ):
+        return []
+    note = f"To bruise: {BRUISE_PENALTY} ({_BRUISES})"
+    return [Line("To bruise", amount=BRUISE_PENALTY, source=_BRUISES, note=note)]
+
+
+def _attack_invisible(fray: Fray, swing: Swing) -> list[Line]:
+    """The invisible attacker's melee bonus, and +3 for a surprise attack
+    on a foe who hasn't located him."""
+    signs = swing.who.vanguard.signs()
+    if signs is None:
+        return []
+    lines: list[Line] = []
+    if not swing.mine.missile:
+        note = f"Invisible ({signs.label}): +{signs.attack} to a melee Attack"
+        lines.append(
+            Line("Invisible", amount=signs.attack, source=_INVISIBLE, note=note)
         )
+    if unseen(fray.fight, swing.target, swing.who):
+        surprise = magic_combat.SURPRISE_ATTACK
+        note = f"A surprise attack on a foe who hasn't located it: +{surprise}"
+        lines.append(Line("Surprise", amount=surprise, source=_INVISIBLE, note=note))
+    return lines
 
 
-def _splash(chances: Odds, mine: Figures, theirs: Figures) -> None:
-    """Greek Fire splashes round a shield: the shield's Defence comes off
-    the target's Defence and adds to his Soak (The Sundered Eagle p. 47).
-    A specialty naming the shield comes off with it, and adds nothing to
-    Soak."""
-    splash = theirs.shield_defence if mine.splashes and mine.missile else 0
+def _defence_base(_: Fray, swing: Swing) -> list[Line]:
+    base = _defence_against(swing.mine, swing.theirs)
+    return [] if base is None else [Line("Defence", amount=base, source=_BLOW)]
+
+
+def _defence_group(_: Fray, swing: Swing) -> list[Line]:
+    bonus = _group_bonus_to(swing.target, "defence")
+    if not bonus:
+        return []
+    note = f"{swing.target.name}'s group bonus +{bonus} to Defence"
+    return [Line("Group bonus", amount=bonus, source=_GROUPS, note=note)]
+
+
+def _defence_mounted(_: Fray, swing: Swing) -> list[Line]:
+    ride = ride_bonus(swing.target.vanguard)
+    if not ride:
+        return []
+    note = f"{swing.target.name} mounted: +{ride}"
+    return [Line("Mounted", amount=ride, source=_MOUNTED, note=note)]
+
+
+def _defence_invisible(_: Fray, swing: Swing) -> list[Line]:
+    return _invisible_defence(swing.target, named=True)
+
+
+def _splash(swing: Swing) -> int:
+    """Greek Fire splashes round a shield: the shield's Defence (0 for
+    none) comes off the target's Defence and adds to his Soak."""
+    mine = swing.mine
+    return swing.theirs.shield_defence if mine.splashes and mine.missile else 0
+
+
+def _defence_splashed(_: Fray, swing: Swing) -> list[Line]:
+    """A specialty naming the shield comes off with its Defence."""
+    splash = _splash(swing)
     if not splash:
-        return
-    lost = splash + theirs.shield_specialty
-    chances.defence.append(
-        Term("Shield", -lost, f"Greek Fire splashes round the shield: -{lost}")
-    )
-    chances.soak.append(
-        Term(
-            "Shield",
-            splash,
-            f"The shield's Defence to Soak against Greek Fire: +{splash}",
+        return []
+    lost = splash + swing.theirs.shield_specialty
+    note = f"Greek Fire splashes round the shield: -{lost}"
+    return [Line("Shield", amount=-lost, source=_GREEK_FIRE, note=note)]
+
+
+def _damage_base(_: Fray, swing: Swing) -> list[Line]:
+    """A scuffle and a grapple deal bare-handed damage."""
+    mine = swing.mine
+    bare = swing.action in (SCUFFLE, GRAPPLE)
+    damage = mine.bare_damage if bare else mine.damage or 0
+    return [Line("Damage", amount=damage, source=_BLOW)]
+
+
+def _soak_base(_: Fray, swing: Swing) -> list[Line]:
+    return [Line("Soak", amount=swing.theirs.soak, source=_BLOW)]
+
+
+def _soak_splashed(_: Fray, swing: Swing) -> list[Line]:
+    """The shield's Defence adds to Soak against Greek Fire; its
+    specialty doesn't."""
+    splash = _splash(swing)
+    if not splash:
+        return []
+    note = f"The shield's Defence to Soak against Greek Fire: +{splash}"
+    return [Line("Shield", amount=splash, source=_GREEK_FIRE, note=note)]
+
+
+def _soak_form(_: Fray, swing: Swing) -> list[Line]:
+    """A Form Bonus against the blow's Form (DE pp. 208-209)."""
+    form = harm_form(swing.who.vanguard)
+    shield = swing.target.vanguard.character
+    bonus = derived.form_bonus(shield, form) if shield and form else 0
+    if not bonus:
+        return []
+    note = f"{form} Form Bonus +{bonus}"
+    return [Line(f"{form} Form Bonus", amount=bonus, source=_FORM_BONUS, note=note)]
+
+
+ATTACK_ROLL = roll_engine.RollKind[Swing, Fray](
+    "Fight Attack",
+    sources=(
+        _attack_base,
+        _attack_group,
+        _attack_mounted,
+        _attack_range,
+        _attack_exerted,
+        _attack_scuffling,
+        _attack_pulled,
+        _attack_invisible,
+    ),
+)
+#: Run only when the target has a Defence (not n/a): nothing adds to a
+#: Defence roll it doesn't make.
+DEFENCE_ROLL = roll_engine.RollKind[Swing, Fray](
+    "Fight Defence",
+    sources=(
+        _defence_base,
+        _defence_group,
+        _defence_mounted,
+        _defence_invisible,
+        _defence_splashed,
+    ),
+)
+#: Before the Attack Advantage, which the blow adds once it lands.
+DAMAGE_ROLL = roll_engine.RollKind[Swing, Fray]("Fight Damage", sources=(_damage_base,))
+SOAK_ROLL = roll_engine.RollKind[Swing, Fray](
+    "Fight Soak", sources=(_soak_base, _soak_splashed, _soak_form)
+)
+
+
+def _terms[I, C](kind: roll_engine.RollKind[I, C], context: C, inputs: I) -> list[Term]:
+    """The roll kind's Breakdown as the inspector's and the chronicle's
+    terms, in its order: roll_engine.to_terms, with each line's note."""
+    found = roll_engine.run(kind, context, inputs)
+    return [
+        Term(label, int(amount), line.note)
+        for (label, amount), line in zip(
+            roll_engine.to_terms(found), roll_engine.term_lines(found), strict=True
         )
-    )
+    ]
 
 
 def _blocked(
@@ -984,89 +1195,10 @@ def _blocked(
     return _invisible_block(saga, fight, who, target, action)
 
 
-def _attack_terms(
-    fight: Fight, who: Unit, action: str, mine: Figures, attack: int
-) -> list[Term]:
-    """What the attacker's Attack Total is made of."""
-    terms = [Term("Attack", attack)]
-    bonus = who.bonus()
-    if who.group is not None and who.group.bonus_to == "attack" and bonus:
-        terms.append(Term("Group bonus", bonus, f"Group bonus +{bonus} to Attack"))
-    ride = ride_bonus(who.vanguard)
-    if ride:
-        terms.append(Term("Mounted", ride, f"Mounted: +{ride} to Attack"))
-    if mine.missile and range_penalty(fight):
-        penalty = range_penalty(fight)
-        terms.append(
-            Term("Range", penalty, f"{fight.range} range increments: {penalty}")
-        )
-    if action in (EXERTION, CHARGE):
-        terms.append(
-            Term(
-                action,
-                mine.ability,
-                f"{action}: +{mine.ability} (a Fatigue level spent"
-                + (", the horse's" if action == CHARGE and ride else "")
-                + ")",
-            )
-        )
-    if action == SCUFFLE and mine.damage != mine.bare_damage:
-        terms.append(
-            Term(
-                "Scuffling with a weapon",
-                SCUFFLE_PENALTY,
-                f"Scuffling with a weapon: {SCUFFLE_PENALTY}",
-            )
-        )
-    return terms
-
-
 def _defence_against(mine: Figures, theirs: Figures) -> int | None:
     """The target's Defence against this weapon (its missile Defence
     against a missile), None for a Defense n/a."""
     return theirs.missile_defence if mine.missile else theirs.defence
-
-
-def _defence_terms(target: Unit, mine: Figures, theirs: Figures) -> list[Term]:
-    """What the target's Defence Total is made of: nothing when its
-    Defense is n/a."""
-    base = _defence_against(mine, theirs)
-    if base is None:
-        return []
-    terms = [Term("Defence", base)]
-    their_bonus = target.bonus()
-    if target.group is not None and target.group.bonus_to == "defence" and their_bonus:
-        terms.append(
-            Term(
-                "Group bonus",
-                their_bonus,
-                f"{target.name}'s group bonus +{their_bonus} to Defence",
-            )
-        )
-    their_ride = ride_bonus(target.vanguard)
-    if their_ride:
-        terms.append(
-            Term("Mounted", their_ride, f"{target.name} mounted: +{their_ride}")
-        )
-    return terms
-
-
-def _harm_terms(
-    chances: Odds, who: Unit, target: Unit, action: str, mine: Figures, theirs: Figures
-) -> None:
-    """The damage and the Soak, with Greek Fire's splash and a Form Bonus
-    against the blow's Form."""
-    damage = mine.bare_damage if action in (SCUFFLE, GRAPPLE) else mine.damage or 0
-    chances.damage = [Term("Damage", damage)]
-    chances.soak = [Term("Soak", theirs.soak)]
-    _splash(chances, mine, theirs)
-    form = harm_form(who.vanguard)
-    shield = target.vanguard.character
-    form_bonus = derived.form_bonus(shield, form) if shield and form else 0
-    if form_bonus:
-        chances.soak.append(
-            Term(f"{form} Form Bonus", form_bonus, f"{form} Form Bonus +{form_bonus}")
-        )
 
 
 def _action_need(
@@ -1097,31 +1229,23 @@ def odds(
 ) -> Odds:
     """`who`'s blow at `target` with `action`, before the dice; pulled
     `to_bruise` with the Bruises option, -3 to Attack (Lords of Men p.
-    132)."""
-    mine = who.vanguard.figures(bare=action == GRAPPLE)
-    theirs = target.vanguard.figures()
-    if mine.attack is None:
+    132). Each part's terms are its roll kind's Breakdown."""
+    swing = Swing.of(who, target, action, to_bruise=to_bruise)
+    if swing.mine.attack is None:
         return Odds(blocked=f"{who.name} has no attack and waits.")
-    blocked = _blocked(saga, fight, who, target, action, mine)
+    blocked = _blocked(saga, fight, who, target, action, swing.mine)
     if blocked:
         return Odds(blocked=blocked)
+    fray = Fray(saga, fight)
+    undefended = _defence_against(swing.mine, swing.theirs) is None
     chances = Odds(
-        attack=_attack_terms(fight, who, action, mine, mine.attack),
-        defence=_defence_terms(target, mine, theirs),
-    )
-    if to_bruise and action in BRUISABLE and offers_to_bruise(saga, who):
-        chances.attack.append(
-            Term(
-                "To bruise",
-                BRUISE_PENALTY,
-                f"To bruise: {BRUISE_PENALTY} (Lords of Men p. 132)",
-            )
-        )
-    _invisible_terms(saga, fight, who, target, chances, mine.missile)
-    if _defence_against(mine, theirs) is None:
+        attack=_terms(ATTACK_ROLL, fray, swing),
         # No Defence roll, so nothing (invisibility included) adds to one.
-        chances.undefended, chances.defence = True, []
-    _harm_terms(chances, who, target, action, mine, theirs)
+        defence=[] if undefended else _terms(DEFENCE_ROLL, fray, swing),
+        damage=_terms(DAMAGE_ROLL, fray, swing),
+        soak=_terms(SOAK_ROLL, fray, swing),
+        undefended=undefended,
+    )
     _action_need(fight, chances, who, target, action)
     if chances.undefended and action in _CANNOT and not chances.blocked:
         chances.blocked = f"{target.name} cannot {_CANNOT[action]}."
@@ -1391,7 +1515,7 @@ def shock_of_the_charge(
         strength = struck.character.characteristics.strength if struck.character else 0
         base = strength + figures.size + figures.ability
     dice.rolling(rng, whose(struck.name, "Shock of the charge"))
-    die = dice.stress_die(rng, 1, saga=saga)
+    die = dice.stress_die(rng, roll_engine.count_dice(BOTCH_DICE, None), saga=saga)
     total = base + (0 if die.botched else die.value)
     against = damage + horse
     line = (
@@ -1430,20 +1554,38 @@ def morale_due(saga: Saga, target: Unit) -> list[str]:
     return []
 
 
-def group_dice(unit: Unit, lines: list[str] | None = None) -> int:
-    """A unit's botch dice on its combat rolls: one, and one more for each
-    invisible member of a group (HoH:S p. 33)."""
-    if unit.group is None:
-        return 1
-    extra = magic_combat.group_botch_dice(
+def _one_die(_: Unit | None) -> int:
+    """A combat roll's own botch die."""
+    return 1
+
+
+def _invisible_members(unit: Unit | None) -> int:
+    """One more for each invisible member of a group (HoH:S p. 33); none
+    for a lone fighter, or a roll no unit makes."""
+    if unit is None or unit.group is None:
+        return 0
+    return magic_combat.group_botch_dice(
         sum(1 for f in unit.standing() if f.signs() is not None)
     )
+
+
+#: A combat roll's botch dice, for the unit that rolls (None for one that
+#: counts no group: Initiative, a charge's shock, disengaging, locating).
+BOTCH_DICE = roll_engine.BotchKind[Unit | None](
+    "Combat", sources=(_one_die, _invisible_members)
+)
+
+
+def group_dice(unit: Unit, lines: list[str] | None = None) -> int:
+    """A unit's botch dice on its Attack and Defence (BOTCH_DICE), with a
+    chronicle line for its invisible members' when `lines` is given."""
+    extra = _invisible_members(unit)
     if extra and lines is not None:
         lines.append(
             f"{unit.name}: {extra} more botch dice for its invisible members "
             "(HoH:S p. 33)"
         )
-    return 1 + extra
+    return roll_engine.count_dice(BOTCH_DICE, unit)
 
 
 def _land(victims: list[Fighter], blows: int, excess: int, leaves: str) -> list[str]:
@@ -2633,23 +2775,41 @@ def aim_defence(fight: Fight, target: Unit) -> list[Term] | None:
     missile (aimed spells are treated like missiles, HoH:S p. 32), with its
     group's bonus and its invisibility's (DE p. 223). None for a Defense
     n/a, which makes no Defence roll, as against a blow."""
-    base = target.vanguard.figures().missile_defence
-    if base is None:
+    defence = target.vanguard.figures().missile_defence
+    if defence is None:
         return None
-    terms = [Term("Defence", base)]
-    bonus = target.bonus()
-    if target.group is not None and target.group.bonus_to == "defence" and bonus:
-        terms.append(Term("Group bonus", bonus, f"Group bonus +{bonus} to Defence"))
-    signs = target.vanguard.signs()
-    if signs is not None:
-        terms.append(
-            Term(
-                "Invisible",
-                signs.defence,
-                f"Invisible ({signs.label}): +{signs.defence} to Defence",
-            )
-        )
-    return terms
+    return _terms(AIM_DEFENCE_ROLL, fight, Aimed(target, defence))
+
+
+@dataclass(frozen=True)
+class Aimed:
+    """An aimed spell's target and its missile Defence."""
+
+    target: Unit
+    defence: int
+
+
+def _aimed_at_base(_: Fight, aimed: Aimed) -> list[Line]:
+    return [Line("Defence", amount=aimed.defence, source=_RANGE)]
+
+
+def _aimed_at_group(_: Fight, aimed: Aimed) -> list[Line]:
+    bonus = _group_bonus_to(aimed.target, "defence")
+    if not bonus:
+        return []
+    note = f"Group bonus +{bonus} to Defence"
+    return [Line("Group bonus", amount=bonus, source=_GROUPS, note=note)]
+
+
+def _aimed_at_invisible(_: Fight, aimed: Aimed) -> list[Line]:
+    return _invisible_defence(aimed.target, named=False)
+
+
+#: The Defence an aimed spell rolls against, run over the fight.
+AIM_DEFENCE_ROLL = roll_engine.RollKind[Aimed, Fight](
+    "Defence against an aimed spell",
+    sources=(_aimed_at_base, _aimed_at_group, _aimed_at_invisible),
+)
 
 
 def _aim(

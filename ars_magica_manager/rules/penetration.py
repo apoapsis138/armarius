@@ -33,7 +33,6 @@ from dataclasses import dataclass
 
 from ..models import Character, Saga, character_age
 from . import (
-    conditions,
     divine_state,
     effects,
     gauntlet,
@@ -121,14 +120,7 @@ def _ability_source(context: RollContext, bonus: _Bonus) -> list[Line]:
     """Penetration, each Condition on it on its own line, the specialty
     and Penetration Mastery."""
     magus = context.roller
-    held = scores.condition_parts(magus, "ability_score_effective", "Penetration")
-    if not scores.usable(magus, "Penetration"):
-        held = []
-    own = scores.effective_ability(magus, "Penetration") - sum(a for _, a in held)
-    lines = [
-        Line("Penetration", amount=own, source=SOURCE),
-        *(Line(n, amount=a, source=conditions.KIND) for n, a in held),
-    ]
+    lines = scores.ability_lines(magus, "Penetration", SOURCE)
     if bonus.specialty:
         lines.append(Line("Specialty", amount=1, source=SOURCE))
     if bonus.mastery:

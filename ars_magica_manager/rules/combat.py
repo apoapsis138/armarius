@@ -65,7 +65,7 @@ from .derived import (
     primitive_outfit,
 )
 from .roll_engine import RollContext
-from .scores import effective_ability, sources
+from .scores import ability_lines, effective_ability, sources
 
 SOURCE = "Ars Magica Definitive Edition, Chapter 11: Obstacles, Combat, pp. 393-395"
 CROSSBOW = "Crossbow"
@@ -471,12 +471,12 @@ def _skill_lines(
     weapon: Possession,
     shield: Possession | None,
 ) -> list[Line]:
-    """The Combat Ability's line, and its specialty's when it names the
-    weapon or the shield fought with it."""
+    """The Combat Ability's line, each Condition on it on a line of its own
+    (ADR 0002), and its specialty's when it names the weapon or the shield
+    fought with it."""
     if not ability:
         return []
-    skill = effective_ability(character, ability)
-    lines = [Line(ability, amount=skill, source=SOURCE)]
+    lines = ability_lines(character, ability, SOURCE)
     if specialty_applies(character, ability, weapon, shield):
         lines.append(Line(f"{ability} specialty", amount=1, source=SPECIALTY_SOURCE))
     return lines

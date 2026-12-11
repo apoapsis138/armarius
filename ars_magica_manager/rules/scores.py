@@ -266,6 +266,26 @@ def usable(character: HasAbilities, name: str) -> bool:
     return _held(character, name) is not None or not needs_experience(name)
 
 
+def ability_conditions(character: HasAbilities, name: str) -> list[tuple[str, int]]:
+    """Each held Condition's part of effective_ability for `name`, by name,
+    for a breakdown that shows each on its own line: none on an Ability
+    the character can't use, which no Condition changes."""
+    if not usable(character, name):
+        return []
+    return condition_parts(character, "ability_score_effective", name)
+
+
+def ability_lines(character: HasAbilities, name: str, source: str) -> list[Line]:
+    """The Ability's line, citing `source`, and each Condition on it on a
+    line of its own (ADR 0002): together they add up to effective_ability."""
+    held = ability_conditions(character, name)
+    own = effective_ability(character, name) - sum(a for _, a in held)
+    return [
+        Line(name, amount=own, source=source),
+        *(Line(n, amount=a, source=conditions.KIND) for n, a in held),
+    ]
+
+
 def effective_ability(
     character: HasAbilities,
     name: str,
