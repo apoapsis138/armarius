@@ -340,6 +340,9 @@ def nephilim_penalty(student: Character, age: int | None) -> int:
 #: Source Quality (Book Learner p. 72, Independent Study p. 86, Apt Student
 #: Errata p. 20) or the vis roll it is made of.
 ON_ADVANCEMENT_TOTAL: frozenset[str] = frozenset({"vf_poor_student"})
+POOR_STUDENT_SOURCE = (
+    "Ars Magica Definitive Edition, Chapter Four: Poor Student, p. 141"
+)
 
 
 @dataclass(frozen=True)
@@ -379,11 +382,12 @@ def _study_lines(student: Character, activity: str, *, on_total: bool) -> list[L
     """The Virtues and Flaws, and Conditions lasting the season, that add
     to the Source Quality, or (`on_total`) to the Advancement Total after
     it."""
+    source = POOR_STUDENT_SOURCE if on_total else "character"
     return [
         Line(
             effect.name,
             amount=effect.amount or 0,
-            source=conditions.line_source(effect, "character"),
+            source=conditions.line_source(effect, source),
         )
         for effect in effects.collect(
             scores.season_sources(student), "study_total", activity=activity
@@ -453,8 +457,9 @@ def season_of_study(
     quality = max(0, int(sum(line.amount or 0 for line in lines)))
     lines += after
     total = max(0, int(sum(line.amount or 0 for line in lines)))
-    if activity in ("teaching", "reading"):
-        total = max(total, 1)  # Poor Student can't take it below 1
+    if after and quality > 0:
+        # Poor Student is the only modifier applied here (DE p. 141).
+        total = max(total, 1)
     held = scores.season_sources(student)
     slowed = nephilim_penalty(student, age)
     if slowed and total > NEPHILIM_FLOOR:

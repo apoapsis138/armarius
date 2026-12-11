@@ -56,6 +56,26 @@ def test_book_learner_and_poor_student():
     )
 
 
+@pytest.mark.parametrize("activity", ["teaching", "reading"])
+@pytest.mark.parametrize(
+    ("quality", "poor_student", "expected"),
+    [(0, False, 0), (0, True, 0), (2, False, 2), (2, True, 1), (6, True, 3)],
+)
+def test_poor_student_floor(
+    activity: str, quality: int, poor_student: bool, expected: int
+):
+    # DE p. 141: a Poor Student still learns a bit if they could learn at all.
+    student = (
+        _student(VirtueFlawInstance(vf_id="vf_poor_student"))
+        if poor_student
+        else _student()
+    )
+    result = study.season_of_study(
+        student, "Latin", quality, activity=activity, is_art=False
+    )
+    assert (result.advancement_total, result.xp) == (expected, expected)
+
+
 def test_a_summa_stops_at_its_level():
     student = _student()  # Perdo 3 (6 xp)
     summa = Book(id="b", name="B", type="Art Summa", art="perdo", level=5, quality=15)
