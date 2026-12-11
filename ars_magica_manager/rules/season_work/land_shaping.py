@@ -37,6 +37,7 @@ SHAPING = source(
     "Magicians, pp. 54-77; Ars Magica Definitive Edition pp. 213, 216, 404",
     "TME",
 )
+SOURCE = SHAPING
 STORY = "933-B"
 
 SHAPE_LAND = "shape_land"

@@ -53,6 +53,12 @@ MYSTERIES = source(
     "The Mysteries: Revised Edition " + CH.format("The_Mysteries:_Revised_Edition"),
     "TMRE",
 )
+SOURCE = (
+    "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Mystery "
+    "Initiation, pp. 387-389; The Mysteries Revised Edition, Initiation, pp. "
+    "12, 15-18; Houses of Hermes: Mystery Cults pp. 17, 25-33, 58-71, 87, 102, "
+    "117; Legends of Hermes, Multiple or Overlapping Scripts, pp. 50-51"
+)
 INITIATION_TARGET = mysteries.TARGET_LEVELS
 ORDEAL_REDUCTION = mysteries.ORDEAL_REDUCTIONS
 #: The kinds of Ordeal: the Initiate gains a Flaw, loses a Virtue, or has a

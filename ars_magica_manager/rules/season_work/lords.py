@@ -16,6 +16,7 @@ from .base import (
 from .city_guild import _working_season
 
 LORDS = source("Lords of Men " + CH.format("Lords_of_Men"), "LoM")
+SOURCE = "Lords of Men, Agents, pp. 22-25; The Tournament, Tournaments as Income, p. 69"
 
 register(
     SimpleActivity(

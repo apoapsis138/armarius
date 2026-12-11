@@ -19,6 +19,7 @@ from .base import MAGI, SimpleActivity, SupplementWork, register, source
 SPHERE = source(
     "The Mysteries Revised Edition, Making an Armillary Sphere, p. 52", "TMRE"
 )
+SOURCE = "The Mysteries Revised Edition, Making an Armillary Sphere, pp. 51-53"
 
 
 def _make_sphere(

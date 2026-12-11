@@ -38,6 +38,7 @@ BINDING = source(
     "Binding the Enchantment, pp. 98-99",
     "TMRE",
 )
+SOURCE = f"{ROTES}; {BINDING}; Through the Aegis, Deficient Technique, p. 78"
 STORY = "TMRE-5"
 
 INVENT_ROTES = "invent_rotes"

@@ -22,6 +22,11 @@ from .base import (
 )
 
 CHURCH = source("The Church " + CH.format("The_Church"), "TC")
+SOURCE = (
+    "The Church, Chapter 1: Faith, Indulgences and Fasting, pp. 11-12, "
+    "Pilgrimages, pp. 15-19, Good Works, pp. 27-28, Care of Souls, p. 28; "
+    "Chapter 2: Ordination, pp. 33-35; Preaching, p. 130"
+)
 #: A pilgrimage season's progress toward its Target Level.
 PILGRIMAGE_SEASON = 3
 

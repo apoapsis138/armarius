@@ -22,6 +22,7 @@ from .base import (
 )
 
 COVENANTS = source("Covenants, Chapter Seven: Library, pp. 84-102", "Covenants")
+SOURCE = COVENANTS
 
 
 def _inspeximus_problems(
