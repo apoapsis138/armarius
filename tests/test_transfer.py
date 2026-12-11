@@ -4,6 +4,7 @@ another saga."""
 from __future__ import annotations
 
 import json
+import zipfile
 
 import pytest
 
@@ -522,11 +523,54 @@ def test_every_kind_of_export_carries_its_format_version(tmp_path):
     from ars_magica_manager import packs
 
     source = _source()
-    record = _roundtrip(source, source.character("leandro"))
-    whole = json.loads(json.dumps(transfer.export_saga_data(source)))
-    pack = packs.pack_data(source, "Keep's pack", [], source.covenants, [])
-    for data in (record, whole, pack):
-        assert data["format_version"] == transfer.FORMAT_VERSION == 1
+    record = transfer.export_to(
+        tmp_path / "leandro.amm.json", source, source.character("leandro")
+    )
+    whole = transfer.export_saga_to(tmp_path / "all.amm.json", source)
+    pack = transfer.write_export(
+        tmp_path / "keep.amm.json",
+        packs.pack_data(source, "Keep's pack", [], source.covenants, []),
+    )
+    for path in (record, whole, pack):
+        assert json.loads(path.read_text("utf-8"))["format_version"] == 1
+        assert transfer.read(path)["format_version"] == transfer.FORMAT_VERSION == 1
+
+
+def test_a_format_version_is_read_by_its_number_under_the_old_label(tmp_path):
+    data = _roundtrip(_source(), _source().character("leandro"))
+    data["format"] = "ars-magica-manager-export"
+    data["format_version"] = transfer.FORMAT_VERSION + 1
+    with pytest.raises(ValueError, match="update Armarius to import it"):
+        transfer.read(_written(tmp_path, data))
+
+
+def test_every_format_version_below_the_current_has_its_upgrade_step():
+    """A missing step would fail every older export it should bring up."""
+    assert set(transfer.UPGRADES) == set(range(1, transfer.FORMAT_VERSION))
+
+
+def test_an_overlay_s_sections_are_upgraded_with_it(tmp_path, monkeypatch):
+    """The outer number counts for the whole file: each section's pack
+    envelope goes through the same steps, whatever number it carries."""
+
+    def step(data: dict) -> dict:
+        return {**data, "stepped": True}
+
+    monkeypatch.setattr(transfer, "FORMAT_VERSION", 2)
+    monkeypatch.setattr(transfer, "UPGRADES", {1: step})
+    section = _roundtrip(_source(), _source().character("leandro"))
+    section["format_version"] = 7
+    overlay = {
+        **{k: v for k, v in section.items() if k not in ("saga", "links", "stubs")},
+        "kind": transfer.PACK,
+        "format_version": 1,
+        "saga": {},
+        "overlay": [{"tribunal": "Rhine", "pack": section, "changes": []}],
+    }
+    read = transfer.read(_written(tmp_path, overlay, "tta.amm.json"))
+    [upgraded] = read["overlay"]
+    assert read["stepped"] and upgraded["pack"]["stepped"]
+    assert upgraded["pack"]["format_version"] == read["format_version"] == 2
 
 
 def test_an_export_without_a_format_version_reads_as_version_1(tmp_path):
@@ -542,14 +586,14 @@ def test_a_format_version_that_isn_t_a_whole_number_is_refused(tmp_path, version
     data = _roundtrip(_source(), _source().character("leandro"))
     data["format_version"] = version
     with pytest.raises(
-        ValueError, match="the export is incomplete: its format version"
+        ValueError,
+        match=r"the export is incomplete: its format version \(.*\) isn't "
+        r"written as a whole number of 1 or more, such as 1",
     ):
         transfer.read(_written(tmp_path, data))
 
 
 def test_an_export_from_a_newer_armarius_is_refused(tmp_path):
-    import zipfile
-
     data = _roundtrip(_source(), _source().character("leandro"))
     data["format_version"] = transfer.FORMAT_VERSION + 1
     newer = (

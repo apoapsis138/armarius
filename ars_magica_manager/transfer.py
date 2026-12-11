@@ -623,8 +623,9 @@ def _text(path: Path) -> str:
 #: n takes it from format version n to n + 1. A step is never removed, as
 #: an old export may still need it (ADR 0043).
 #:
-#: Pattern: Chain of Responsibility, as a plain dict walked oldest first,
-#: so read() holds no version checks of its own.
+#: Pattern: a migration pipeline, as the save's load-time migrations are:
+#: a plain dict of steps run in order, oldest first, each feeding the
+#: next, so read() holds no version checks of its own.
 UPGRADES: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {}
 
 
@@ -633,11 +634,12 @@ def _format_version(data: dict[str, Any]) -> int:
     (every export made before it was written). Raises ValueError for one
     that isn't a whole number of 1 or more, or is newer than this app."""
     version = data.get("format_version", 1)
-    # bool is an int in Python: `true` is no version.
+    # Strict, not shapes.whole, which would take "1" or 1.0 as a number;
+    # and bool is an int in Python, so `true` is checked for first.
     if isinstance(version, bool) or not isinstance(version, int) or version < 1:
         raise ValueError(
             f"the export is incomplete: its format version ({version!r}) "
-            "isn't a whole number of 1 or more"
+            "isn't written as a whole number of 1 or more, such as 1"
         )
     if version > FORMAT_VERSION:
         raise ValueError(
@@ -649,10 +651,21 @@ def _format_version(data: dict[str, Any]) -> int:
 
 
 def _upgraded(data: dict[str, Any], version: int) -> dict[str, Any]:
-    """`data` brought from `version` to FORMAT_VERSION, a step at a time."""
+    """`data` brought from `version` to FORMAT_VERSION, a step at a time.
+    The file's own number counts for the whole of it, so an overlay's
+    sections, each a pack envelope, go through the same steps."""
     for step in range(version, FORMAT_VERSION):
         data = UPGRADES[step](data)
-    return {**data, "format_version": FORMAT_VERSION}
+    data = {**data, "format_version": FORMAT_VERSION}
+    sections = data.get("overlay")
+    if isinstance(sections, list):
+        data["overlay"] = [
+            {**s, "pack": _upgraded(s["pack"], version)}
+            if isinstance(s, dict) and isinstance(s.get("pack"), dict)
+            else s
+            for s in cast(list[Any], sections)
+        ]
+    return data
 
 
 def read(path: Path) -> dict[str, Any]:

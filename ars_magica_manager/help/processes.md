@@ -1124,7 +1124,7 @@ The book packs come first, then the saga starters: ready-made covenants and saga
 
 A Tribunal's meeting under way stays behind, and its Diary comes without what its entries changed.
 
-A pack is a JSON file anyone can write or build with a script. [The export format](https://github.com/apoapsis138/armarius/blob/main/docs/export-format.md) lists every key it holds and its format version, which a pack built by hand should carry too. A pack from a newer Armarius, in a format this one doesn't know, is refused until you update.
+A pack is a JSON file anyone can write or build with a script. [The export format](https://github.com/apoapsis138/armarius/blob/main/docs/export-format.md) lists every key it holds and its format version, which a pack built by hand should carry too. A pack from a newer Armarius, in a format this one doesn't know, is refused on import and left out of Start from a pack until you update.
 
 **Importing a pack** (Import, **A Content Pack**) is [Import a Content Pack](help:import-pack). A pack carries its Tribunals' maps and the pins of the records it holds. Importing it adds them as the pack's. A pin goes in only where the saga has none of that record on that map, so a pin you moved stays where you put it, and one you took off stays off. A map of a Tribunal the saga already has joins it, or is matched to its map of the same name.
 

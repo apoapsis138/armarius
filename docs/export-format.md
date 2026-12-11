@@ -14,11 +14,11 @@ The file is an **envelope** around a **body**:
 | `format` | text | `"armarius-export"`. Exports made before the app was named Armarius say `"ars-magica-manager-export"`, which is read the same. |
 | `format_version` | whole number | The envelope's shape: `1` today. See "The format version" below. |
 | `app_version` | text | The Armarius release that wrote the file, such as `"5.2.0"`. Information only: nothing is refused for it. |
-| `kind` | text | What the file is: `"character"`, `"laboratory"`, `"covenant"`, `"saga"` or `"pack"`. |
+| `kind` | text | What the file is: `"character"`, `"laboratory"`, `"covenant"`, `"saga"` or `"pack"`. An import also accepts `"neighbour"` and `"creature"`, which the app doesn't write. |
 | `name` | text | The name of the record exported, or of the saga or pack. |
 | `from_saga` | text | The name of the saga it was exported from. |
 | `links` | object | The records the exported ones point at but that aren't in the file, by kind (`character`, `laboratory`, `covenant`, `neighbour`, `creature`), each `{id: name}`. An import matches them by name in the saga it goes into, or drops the link. A whole saga's export has every kind, each empty. |
-| `stubs` | object | `{"covenant": {id: {"name", "aura", "aura_realm"}}}`: the covenant a character or laboratory belongs to when the covenant itself isn't in the file, so its aura can come along. May be missing in older exports. |
+| `stubs` | object | `{"covenant": {id: {"name", "aura", "aura_realm"}}}`: the covenant a character or laboratory belongs to when the covenant itself isn't in the file, so its aura can come along. Missing from whole-saga exports, and may be missing in older ones. |
 | `saga` | object | The body. |
 
 ## Content packs
@@ -48,7 +48,7 @@ An overlay is a pack that changes other packs (a supplement's additions to each 
 | --- | --- | --- |
 | `overlay` | list | One section for each Tribunal pack it touches: `{"tribunal": name, "pack": a pack envelope of the records it adds, "changes": [...]}`. Each change is `{"list", "name", "kind", "field", "was", "value"}`: a field of a record the Tribunal pack already has. |
 
-The pack inside each section is a full envelope and carries its own `format_version`. The outer file's number is the one that is read and counts for the whole file; a section's always matches it.
+The pack inside each section is a full envelope and carries its own `format_version`. The outer file's number is the one that is read and counts for the whole file: each section is upgraded with it, and a section's own number is not read.
 
 ## The format version
 
