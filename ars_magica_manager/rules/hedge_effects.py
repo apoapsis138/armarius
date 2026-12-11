@@ -297,6 +297,9 @@ def effect_total(
         level=level,
         aura=aura,
         aura_realm=aura_realm,
+        realm=hc.power_realm(
+            character, tradition, rule, effect.uses, aura=aura, aura_realm=aura_realm
+        ),
         character=character,
         uses=effect.uses,
     )

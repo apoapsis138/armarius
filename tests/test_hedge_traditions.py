@@ -297,6 +297,24 @@ def test_a_saxon_rune_script_has_its_guidelines_level():
     assert found is not None and found.score == 8 and found.die == 12
 
 
+def test_an_effects_botch_dice_read_the_aura_by_the_powers_own_realm():
+    # DE p. 411: a sahir's Faerie-aligned Sihr in a Faerie aura adds no
+    # extra botch dice, as the casting card reads it.
+    sahirs = _t("trad_sahirs")
+    sahir = Character(id="s", name="Rashid", type="companion")
+    sahir.traditions = ["trad_sahirs"]
+    sahir.sihr_realm = "Faerie"
+    _set(sahir, "Sihr", 4)
+    summon = TraditionEffect(
+        "Call", tradition="trad_sahirs", rule="Summoning", uses=["Sihr"], level=10
+    )
+    found = he.effect_total(sahir, sahirs, summon, 3, "Faerie", saga=None)
+    assert found is not None and found.botch_dice == 1
+    sahir.sihr_realm = ""
+    found = he.effect_total(sahir, sahirs, summon, 3, "Faerie", saga=None)
+    assert found is not None and found.botch_dice > 1
+
+
 # ---------------------------------------------------------------------------
 # The clesrada
 
