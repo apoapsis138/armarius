@@ -32,6 +32,11 @@ from .holdings import GEAR_QUALITIES
 from .laboratory import LAB_SPECIALIZATIONS
 from .traits import CONDITION, SpellEffect
 
+#: The Choices a Virtue or Flaw may leave blank (`forms.virtue.OPTIONAL_PARAMS`
+#: has their labels): a quick form need not ask for them.
+BlankChoice = Literal["detail", "ability_group", "lore"]
+BLANK_CHOICES: frozenset[str] = frozenset(get_args(BlankChoice))
+
 
 @dataclass(frozen=True)
 class VirtueFlawDef:
@@ -113,8 +118,9 @@ class VirtueFlawDef:
     @property
     def names_something(self) -> bool:
         """Whether taking it needs a Choice named: a typed `detail` ("Fear
-        (spiders)") may be left blank, so it alone asks for nothing."""
-        return any(param != "detail" for param in self.parameters)
+        (spiders)") or the group or Lore a Virtue opens may be left blank,
+        so those alone ask for nothing."""
+        return any(param not in BLANK_CHOICES for param in self.parameters)
 
     @property
     def category_label(self) -> str:

@@ -11,7 +11,7 @@ Rules: Ability types and who may learn them; Later life experience; Creation Abi
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .. import catalog
 from ..arts import ARTS
@@ -44,6 +44,15 @@ ACADEMIC, ARCANE, MARTIAL, SUPERNATURAL = (
 )
 RESTRICTED = (ACADEMIC, ARCANE, MARTIAL)
 
+#: The Virtues that open exactly one group of restricted Abilities, the one
+#: the character names (its "ability_group" parameter): Custos and Templar
+#: Specialist, "either Martial, Academic, or Arcane" (DE pp. 75, 113); Wise
+#: One "either Arcane or Academic Abilities, but not both" (DE p. 116).
+ONE_GROUP: dict[str, tuple[str, ...]] = {
+    "vf_custos": (ACADEMIC, ARCANE, MARTIAL),
+    "vf_templar_specialist": (ACADEMIC, ARCANE, MARTIAL),
+    "vf_wise_one": (ACADEMIC, ARCANE),
+}
 #: The Virtues (and a few Flaws) whose text lets a character buy a
 #: restricted type of Ability at creation (the catalog's DE entries).
 OPENS: dict[str, tuple[str, ...]] = {
@@ -105,14 +114,35 @@ OPENS: dict[str, tuple[str, ...]] = {
     },
     "vf_arcane_lore": (ARCANE,),
     "vf_master_bard": (ARCANE,),
+    # Brother Sergeant p. 73; Emir is the Knight Virtue (p. 78); Prestigious
+    # Student p. 104; Templar Commander includes Brother Knight (pp. 111-112).
     "vf_brother_knight": (ACADEMIC, MARTIAL),
-    "vf_wise_one": (ACADEMIC, ARCANE),
-    # "One restricted group" of the player's choosing: any of them.
-    "vf_custos": RESTRICTED,
-    "vf_templar_specialist": RESTRICTED,
+    "vf_templar_commander": (ACADEMIC, MARTIAL),
+    "vf_brother_sergeant": (MARTIAL,),
+    "vf_emir": (MARTIAL,),
+    "vf_prestigious_student": (ACADEMIC,),
+    # Until the character names its group, a one-group Virtue stays open to
+    # every group it may open.
+    **ONE_GROUP,
     "vf_failed_apprentice": RESTRICTED,
     "vf_redcap": RESTRICTED,
 }
+MAGIC_LORE, FAERIE_LORE = "Magic Lore", "Faerie Lore"
+LATIN = "Dead Language: Latin"
+#: Pagan ("Magic Lore or Faerie Lore, depending on the specifics of your
+#: faith") and Magical Fascination ("either Magic or Faerie Lore") open one
+#: of the two Lores, the one the character names (its "lore" parameter)
+#: (DE pp. 140, 136).
+ONE_LORE: dict[str, tuple[str, ...]] = {
+    "vf_pagan": (FAERIE_LORE, MAGIC_LORE),
+    "vf_pagan_major": (FAERIE_LORE, MAGIC_LORE),
+    "vf_magical_fascination": (FAERIE_LORE, MAGIC_LORE),
+}
+#: The Flaws that allow their Lore at a score of 1 and no more at creation
+#: (DE pp. 133, 136).
+LORE_LIMITED = frozenset(
+    {"vf_imagined_folk_tradition_vulnerability", "vf_magical_fascination"}
+)
 #: A Virtue giving a Supernatural Ability that may need to penetrate Magic
 #: Resistance lets the character take Penetration too (DE p. 158).
 PENETRATION = "Penetration"
@@ -127,15 +157,18 @@ OPENS_ABILITY: dict[str, tuple[str, ...]] = {
     # Warped by Magic's encounters open Magic Lore (DE p. 151).
     "vf_warped_by_magic": ("Magic Lore",),
     "vf_senior_bard": ("Dominion Lore", "Faerie Lore", "Infernal Lore", "Magic Lore"),
-    # DE pp. 93, 96, 128, 133, 136, 138, 140.
+    # DE pp. 93, 96, 128, 133, 138.
     "vf_faerie_upbringing": ("Faerie Lore",),
     "vf_faerie_friend": ("Faerie Lore",),
     "vf_imagined_folk_tradition_vulnerability": ("Faerie Lore",),
     "vf_magical_blood": ("Magic Lore",),
     "vf_monstrous_blood": ("Magic Lore",),
     "vf_master_of_form_creatures": ("Magic Lore",),
-    "vf_magical_fascination": ("Magic Lore", "Faerie Lore"),
-    "vf_outsider": ("Magic Lore", "Faerie Lore"),
+    # Demonic Blood (p. 76) and Blood of the Nephilim (p. 72) name their
+    # Lore; Sufi (p. 111) three Abilities.
+    "vf_demonic_blood": ("Infernal Lore",),
+    "vf_blood_of_the_nephilim": ("Dominion Lore",),
+    "vf_sufi": ("Theology: Islam", "Islamic Law", "Dominion Lore"),
     # Land of Fire & Ice p. 54.
     "vf_galdor_conjuring": ("Galdor Wisdom",),
     "vf_galdor_enchantment": ("Galdor Wisdom",),
@@ -378,12 +411,29 @@ def tradition_opened(character: Character) -> set[str]:
     return {name for t in traditions_of(character) for name in t.training.opening}
 
 
+def _named(vf: VirtueFlawInstance, param: str, allowed: tuple[str, ...]) -> str | None:
+    """What `vf` names for `param` if it is one of `allowed`, else None."""
+    value = str(vf.params.get(param) or "").strip().title()
+    return value if value in allowed else None
+
+
+def _opened_groups(vf: VirtueFlawInstance) -> tuple[str, ...]:
+    """The restricted types one Virtue or Flaw opens: the group a one-group
+    Virtue names, or all it may open until it names one."""
+    one_of = ONE_GROUP.get(vf.vf_id)
+    group = _named(vf, "ability_group", one_of) if one_of else None
+    return (group,) if group else OPENS.get(vf.vf_id, ())
+
+
 def opened_types(character: Character, *, apprenticed: bool = False) -> set[str]:
     """The restricted Ability types the character may buy: those its
     Virtues open, and every one for a magus from apprenticeship on."""
     types: set[str] = {"General"}
-    for vf_id in _ids(character):
-        types.update(OPENS.get(vf_id, ()))
+    for vf in character.virtues_flaws:
+        types.update(_opened_groups(vf))
+    # Mentored by Demons: Abilities usually restricted (DE p. 98).
+    if NO_CAP_VIRTUE in _ids(character):
+        types.update(RESTRICTED)
     if character.type == "magus" and apprenticed:
         types.update(RESTRICTED)
     return types
@@ -488,13 +538,37 @@ def opened_by_virtues(character: Character) -> set[str]:
     """The Abilities the character's Virtues and Flaws open by name;
     Student of (Realm) opens only the Lore of the realm it names (DE p.
     110)."""
-    named = {n for vf in _ids(character) for n in OPENS_ABILITY.get(vf, ())}
-    for vf in character.virtues_flaws:
-        if vf.vf_id == STUDENT_OF_REALM:
-            realm = str(vf.params.get("realm") or "").strip().title()
-            lore = REALM_LORES.get(realm)
-            named |= {lore} if lore else set(REALM_LORES.values())
+    return {n for vf in character.virtues_flaws for n in _opened_names(vf)}
+
+
+def _opened_names(vf: VirtueFlawInstance) -> set[str]:
+    """The Abilities one Virtue or Flaw opens by name: the Lore a Pagan or
+    one fascinated names (both until it does), the realm's for Student of
+    (Realm), and Latin for a Custos of Martial or Arcane Abilities, who may
+    speak it though not read or write it (DE p. 75)."""
+    named = set(OPENS_ABILITY.get(vf.vf_id, ()))
+    lores = ONE_LORE.get(vf.vf_id)
+    if lores:
+        lore = _named(vf, "lore", lores)
+        named |= {lore} if lore else set(lores)
+    if vf.vf_id == STUDENT_OF_REALM:
+        realm = _named(vf, "realm", tuple(REALM_LORES))
+        named |= {REALM_LORES[realm]} if realm else set(REALM_LORES.values())
+    if vf.vf_id == "vf_custos" and _named(vf, "ability_group", (MARTIAL, ARCANE)):
+        named.add(LATIN)
     return named
+
+
+def lore_limited(character: Character, ability: str) -> bool:
+    """Whether `ability` is open to the character only through a Flaw that
+    allows it at a score of 1 and no more (LORE_LIMITED)."""
+    held = character.virtues_flaws
+    limited = [vf for vf in held if vf.vf_id in LORE_LIMITED]
+    if not any(ability in _opened_names(vf) for vf in limited):
+        return False
+    rest = [vf for vf in held if vf.vf_id not in LORE_LIMITED]
+    other = replace(character, virtues_flaws=rest)
+    return not may_learn(other, ability, apprenticed=character.type == "magus")
 
 
 def gifted_non_magus(character: Character) -> bool:
@@ -676,6 +750,8 @@ def ability_cap_for(character: Character, age: int | None, ability: str) -> int 
     taught = schools.cap(character, ability)
     if taught is not None:
         cap = min(cap, taught)
+    if ability and lore_limited(character, ability):
+        cap = min(cap, 1)
     return cap
 
 

@@ -58,8 +58,14 @@ from ..models import (
 from ..models.checked import ordered
 from ..models.common import Realm
 from ..models.definitions import RollCharacteristic
+from ..rules import (
+    creation_access,
+    faerie_sympathy,
+    magical_focus,
+    schools,
+    vf_change,
+)
 from ..rules import creation_characteristics as cch
-from ..rules import faerie_sympathy, magical_focus, schools, vf_change
 from ..rules import hedge_casting as hc
 from ..rules.vf_eligibility import VirtueFlawChooser
 from ..sections import CHARACTER_VF_SIDES, FAMILIAR_VF_SIDES
@@ -97,6 +103,14 @@ BLOOD_NAMES: tuple[str, ...] = (
     *(f"Faerie God: {god}" for god in faerie_sympathy.OLYMPIANS),
 )
 
+#: The group of Abilities or the Lore a Virtue or Flaw opens, by the
+#: parameter that names it and the entry's id (creation_access.ONE_GROUP
+#: and ONE_LORE).
+ONE_OF: dict[str, dict[str, tuple[str, ...]]] = {
+    "ability_group": creation_access.ONE_GROUP,
+    "lore": creation_access.ONE_LORE,
+}
+
 #: Parameters that may be left blank: (label, placeholder).
 OPTIONAL_PARAMS: dict[str, tuple[str, str]] = {
     "arts": (
@@ -130,6 +144,14 @@ OPTIONAL_PARAMS: dict[str, tuple[str, str]] = {
     "status": (
         "Posing as of lower status",
         "lower, to halve the second household's cost",
+    ),
+    "ability_group": (
+        "The group of Abilities it opens",
+        "(blank: any of the groups it allows)",
+    ),
+    "lore": (
+        "The Lore it opens",
+        "(blank: either)",
     ),
     "detail": (
         "What it is",
@@ -195,6 +217,8 @@ def param_choices(
             choices: Sequence[str] = sorted(listed | set(own_abilities))
         elif param in named:
             choices = named[param]
+        elif param in ONE_OF and entry.id in ONE_OF[param]:
+            choices = ONE_OF[param][entry.id]
         else:
             continue
         single = len(entry.parameters) == 1 and isinstance(entry, VirtueFlawDef)
