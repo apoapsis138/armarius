@@ -217,11 +217,14 @@ def param_fields(
     parameters: Sequence[str],
     choices: dict[str, list[tuple[str, str]]] | None = None,
     current: dict[str, str] | None = None,
+    *,
+    entry_id: str = "",
 ) -> list[DialogField]:
     """Fill in a catalog entry's {placeholders} ("Affinity with {art}"): a
-    parameter with `choices` is picked from them; the rest are typed.
-    `current` holds what an instance names now, for changing it.
-    params_from reads the values."""
+    parameter with `choices` is picked from them; the rest are typed, with
+    the entry's own hint where it has one (TYPED_ENTRY_HINTS). `current`
+    holds what an instance names now, for changing it. params_from reads
+    the values."""
     choices = choices or {}
     current = current or {}
 
@@ -251,6 +254,7 @@ def param_fields(
             value if param in catalog.AS_TYPED_CHOICES else value.title(),
             required=True,
             placeholder=TYPED_HINTS.get(param, "e.g. Creo"),
+            hint=TYPED_ENTRY_HINTS.get((entry_id, param), ""),
         )
 
     return [field(param) for param in parameters]
@@ -260,6 +264,20 @@ def param_fields(
 TYPED_HINTS: dict[str, str] = {
     "power": "e.g. Drown",
     "focus": "e.g. Fire, or Crafter of Herbam",
+    "runes": "e.g. Fehu, Uruz, Thurisaz",
+}
+
+#: What a typed Choice of one entry does, under its field.
+TYPED_ENTRY_HINTS: dict[tuple[str, str], str] = {
+    ("vf_minor_magical_deficiency", "runes"): (
+        "Three runes: a script with one of them casts at half. One rune: it "
+        "can't be used at all (Hedge Magic RE p. 123)."
+    ),
+    ("vf_major_magical_deficiency", "runes"): (
+        "An aett, all eight of its runes: a script with one of them casts at "
+        "half. Three runes: they can't be used at all (Hedge Magic RE pp. "
+        "122-123)."
+    ),
 }
 
 
@@ -660,7 +678,9 @@ class _Adder:
 
         return Form(
             escape(catalog.blank_name(entry.name)),
-            lambda: param_fields(entry.parameters, self.choices(entry)),
+            lambda: param_fields(
+                entry.parameters, self.choices(entry), entry_id=entry.id
+            ),
             lambda values: self.add(entry, params_from(entry.parameters, values)),
             validate=problem,
             save_label="Confirm",
@@ -679,7 +699,9 @@ class _Adder:
 
         return Form(
             escape(catalog.blank_name(entry.name)),
-            lambda: param_fields(entry.parameters, self.choices(entry)),
+            lambda: param_fields(
+                entry.parameters, self.choices(entry), entry_id=entry.id
+            ),
             lambda values: Picked(
                 VirtueFlawInstance(entry.id, params_from(entry.parameters, values))
             ),
@@ -991,7 +1013,9 @@ def edit_virtue_flaw(saga: Saga, owner: Owner, index: int) -> Command:
     editor = _Editor(saga, owner, index, entry)
     return Form(
         f"Change {escape(name)}",
-        lambda: param_fields(entry.parameters, editor.choices(), instance.params),
+        lambda: param_fields(
+            entry.parameters, editor.choices(), instance.params, entry_id=entry.id
+        ),
         editor.apply,
         validate=editor.problem,
         live=editor.live,

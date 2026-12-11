@@ -39,6 +39,7 @@ only the tests call them.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
@@ -190,6 +191,19 @@ def _abilities(
     ]
 
 
+def _runes(
+    character: Character, tradition: TraditionDef, rule: CastingRule
+) -> list[Casting]:
+    """The runes held, less any a grave Magical Deficiency bars (Hedge
+    Magic RE pp. 122-123)."""
+    _, barred = deficient_runes(character)
+    return [
+        casting
+        for casting in _abilities(character, tradition, rule)
+        if casting.label.casefold() not in barred
+    ]
+
+
 #: Strategy registry: kind -> what the character can cast with it.
 KINDS: dict[str, Callable[[Character, TraditionDef, CastingRule], list[Casting]]] = {
     "art_pair": _art_pairs,
@@ -199,7 +213,7 @@ KINDS: dict[str, Callable[[Character, TraditionDef, CastingRule], list[Casting]]
     "song": _abilities,
     # A rune script uses the lowest of its runes; each held rune is the
     # most a script of it alone can use.
-    "rune": _abilities,
+    "rune": _runes,
 }
 
 
@@ -477,6 +491,46 @@ def _mastered(character: Character, uses: Sequence[str]) -> bool:
     )
 
 
+MINOR_DEFICIENCY = "vf_minor_magical_deficiency"
+MAJOR_DEFICIENCY = "vf_major_magical_deficiency"
+DEFICIENCY_SOURCE = "Hedge Magic, Revised Edition, Magical Deficiency, pp. 122-123"
+#: The most runes each Flaw names in its grave form, the rune unusable;
+#: more (three for the Minor, an aett for the Major) halve a script.
+_GRAVE_AT_MOST = {MINOR_DEFICIENCY: 1, MAJOR_DEFICIENCY: 3}
+
+
+def deficient_runes(character: Character) -> tuple[set[str], set[str]]:
+    """The runes, casefolded, that halve a script and those the vitki
+    can't use at all (Hedge Magic RE pp. 122-123)."""
+    halved: set[str] = set()
+    barred: set[str] = set()
+    for vf in character.virtues_flaws:
+        most = _GRAVE_AT_MOST.get(vf.vf_id)
+        if most is None:
+            continue
+        named = {
+            r.casefold() for r in re.split(r"[,\s]+", vf.params.get("runes", "")) if r
+        }
+        (barred if len(named) <= most else halved).update(named)
+    return halved, barred
+
+
+def _deficiency_lines(context: RollContext, cast: _HedgeCast) -> list[Line]:
+    """A script holding a deficient rune casts at half, once however many
+    it holds; a Lab Total isn't halved."""
+    if cast.rule.lab or cast.rule.kind != "rune":
+        return []
+    halved, _ = deficient_runes(context.roller)
+    held = [name for name in cast.uses if name.casefold() in halved]
+    if not held:
+        return []
+    return [
+        Line(
+            f"Magical Deficiency ({held[0]})", multiplier=0.5, source=DEFICIENCY_SOURCE
+        )
+    ]
+
+
 def _aura_lines(context: RollContext, cast: _HedgeCast) -> list[Line]:
     """The aura, read for the realm of what the casting rolls."""
     character, aura, aura_realm = context.roller, context.aura, context.aura_realm
@@ -529,6 +583,7 @@ HEDGE_CASTING = roll_engine.RollKind[_HedgeCast](
         _aura_lines,
         _bound_lines,
         _vis_lines,
+        _deficiency_lines,
     ),
 )
 
@@ -556,12 +611,15 @@ def _used(character: Character, name: str, *, season: bool = False) -> Line:
     return Line(label, amount=amount, source=hybrid.GOETIC_SOURCE)
 
 
-def casting_total(rule: CastingRule, casting_score: int, die: int = 0) -> int:
-    """(Casting Score + die) / divisor, rounded down unless the rule rounds
-    up; a lab rule adds no die."""
+def casting_total(
+    rule: CastingRule, casting_score: int, die: int = 0, *, times: float = 1.0
+) -> int:
+    """(Casting Score + die) / divisor, times any multiplier the score
+    carries, rounded down unless the rule rounds up; a lab rule adds no
+    die."""
     if rule.lab or rule.die == "none":
         die = 0
-    divided = (casting_score + die) / rule.divisor
+    divided = (casting_score + die) * times / rule.divisor
     return round_up(divided) if rule.rounds_up else round_down(divided)
 
 
