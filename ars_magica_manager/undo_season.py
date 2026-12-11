@@ -25,7 +25,7 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any, Protocol
 
-from . import storage
+from . import storage, viewing
 from .commands import Command, Confirm, Refuse
 from .markup import escape
 from .models import Saga
@@ -132,6 +132,27 @@ def _changed_since(after: dict[str, Any], now: dict[str, Any]) -> tuple[str, ...
     return tuple(names)
 
 
+def another_ran(saga: Saga, found: Undo, me: str) -> bool:
+    """Whether a storyguide other than `me` runs a record of `saga`, or ran
+    one in the backup or after-copy of `found`: the undo puts back the one
+    and names records from the other (ADR 0015). Unreadable counts as
+    theirs."""
+    if viewing.another_runs_any(me, saga):
+        return True
+    for path in (
+        storage.backup_path(saga.id, found.age),
+        storage.after_path(saga.id, found.age),
+    ):
+        data = _read(path)
+        try:
+            kept = storage.opened_from_data(data)[0] if data else None
+        except ValueError:
+            kept = None
+        if kept is None or viewing.another_runs_any(me, kept):
+            return True
+    return False
+
+
 def undo(saga: Saga, found: Undo) -> Undone:
     """Put `saga` back to the backup of `found`, in place (the caller saves
     it): the saga as it stood is kept first, and the pairs back to that one
@@ -211,6 +232,17 @@ def undo_command(saga: Saga) -> Command:
 
 
 UNREACHABLE = "The host can't be reached: try again once it answers."
+LEFT_TO_HOST = (
+    "Undo Last Season is left to the host's computer while another "
+    "storyguide runs some of the saga's stories."
+)
+
+
+class LeftToHost(Exception):
+    """The host leaves the undo to its own computer (another_ran): a seat
+    can't always tell, missing another's unknown records."""
+
+
 NOTHING = (
     "There's no advance to undo: none is kept since the saga's date was last "
     "set, or the backups were cleared."
@@ -222,6 +254,8 @@ def _from_host(host: HostUndo) -> Command:
         found = host.undo_offer()
     except ConnectionError, TimeoutError:
         return Refuse(TITLE, UNREACHABLE)
+    except LeftToHost:
+        return Refuse(TITLE, LEFT_TO_HOST)
     if found is None:
         return Refuse(TITLE, NOTHING)
 
@@ -230,6 +264,8 @@ def _from_host(host: HostUndo) -> Command:
             said = host.undo_season(found.now)
         except ConnectionError, TimeoutError:
             return Refuse(TITLE, UNREACHABLE)
+        except LeftToHost:
+            return Refuse(TITLE, LEFT_TO_HOST)
         if not said:
             return Refuse(TITLE, "The saga moved on meanwhile: nothing was undone.")
         return Undone(found.back_to, said, remote=True)

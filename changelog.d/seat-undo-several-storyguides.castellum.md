@@ -1,0 +1,1 @@
+**Security:** **Undo Last Season keeps to each storyguide's stories.** While another storyguide runs some of the saga's stories, a storyguide's own computer leaves Undo Last Season to the host, as it already does Advance Season, so one storyguide can no longer put back another's records or see the names of records hidden from them.

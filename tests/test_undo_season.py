@@ -31,6 +31,46 @@ def _advance(saga: Saga, season: str, year: int | None = None) -> None:
     storage.save_saga(saga)
 
 
+class _LeavingHost:
+    """A host that leaves the undo to its own computer."""
+
+    def undo_offer(self) -> undo_season.Undo | None:
+        raise undo_season.LeftToHost
+
+    def undo_season(self, now: str) -> str:
+        raise undo_season.LeftToHost
+
+
+def test_a_seat_is_told_when_the_host_leaves_the_undo_to_itself() -> None:
+    undo_season.use_host(_LeavingHost())
+    try:
+        refused = undo_season.undo_command(_saga())
+    finally:
+        undo_season.use_host(None)
+    assert refused == Refuse(undo_season.TITLE, undo_season.LEFT_TO_HOST)
+    assert undo_season.LEFT_TO_HOST == (
+        "Undo Last Season is left to the host's computer while another "
+        "storyguide runs some of the saga's stories."
+    )
+
+
+class _LeavingMeanwhile(_LeavingHost):
+    """A host that offered the undo, then left it to itself."""
+
+    def undo_offer(self) -> undo_season.Undo | None:
+        return undo_season.Undo(0, "Spring 1220", "Summer 1220", ())
+
+
+def test_a_seat_is_told_when_the_undo_was_left_to_the_host_meanwhile() -> None:
+    undo_season.use_host(_LeavingMeanwhile())
+    try:
+        asked = undo_season.undo_command(_saga())
+    finally:
+        undo_season.use_host(None)
+    assert isinstance(asked, Confirm)
+    assert asked.apply() == Refuse(undo_season.TITLE, undo_season.LEFT_TO_HOST)
+
+
 def test_nothing_to_undo_before_any_advance() -> None:
     saga = _saga()
     assert undo_season.offer(saga) is None

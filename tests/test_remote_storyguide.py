@@ -13,7 +13,7 @@ import pytest_asyncio
 from test_remote_records import Hosted
 from test_seat_view import LEAKS, hidden_saga
 
-from ars_magica_manager import players, storage
+from ars_magica_manager import players, storage, undo_season, viewing
 from ars_magica_manager.remote import audit
 from ars_magica_manager.remote.audit import AuditLog, audit_path
 from ars_magica_manager.remote.client import AlreadyAdvanced, ChangeNotSaved
@@ -103,6 +103,67 @@ async def test_a_storyguide_undoes_the_season_on_the_host(hosted: Hosted) -> Non
     assert storage.load_saga(hosted.saga.id).current_season == "Spring"
     events = [e.event for e in AuditLog(audit_path(hosted.saga.name)).entries()]
     assert audit.SEASON_UNDONE in events
+
+
+async def test_a_seat_cannot_undo_while_another_storyguide_runs_stories(
+    hosted: Hosted,
+) -> None:
+    # The host runs the hidden Grove, changed since the advance: an undo
+    # from Anna's seat would put it back, and its offer would name it.
+    client = await hosted.signed_in()
+    try:
+        _revision, saga = await client.read_saga()
+        assert saga is not None
+        base = asdict(saga)
+        now = copy.deepcopy(base)
+        now["current_season"] = "Summer"
+        await client.send_saga(*saga_delta(base, now))
+        host = storage.load_saga(hosted.saga.id)
+        grove = host.neighbour("grove")
+        assert grove is not None
+        grove.storyguide_id = viewing.HOST
+        grove.name = "The LEAK-UNKNOWN Grove, burnt"
+        storage.save_saga(host)
+        # Left to the host, not a strike: asked again and again, the seat
+        # keeps its connection.
+        for _ in range(4):
+            with pytest.raises(undo_season.LeftToHost):
+                await client.undo_offer()
+        with pytest.raises(undo_season.LeftToHost):
+            await client.undo_season(f"Summer {now['current_year']}")
+        assert await client.read_saga()
+    finally:
+        await client.close()
+    assert storage.load_saga(hosted.saga.id).current_season == "Summer"
+
+
+async def test_a_seat_cannot_undo_to_a_season_another_storyguide_ran(
+    hosted: Hosted,
+) -> None:
+    # The host ran the hidden Grove at the advance and has deleted it
+    # since: the saga now runs nothing of another's, but the undo would put
+    # the Grove back, and its offer would name it from the after-copy.
+    host = storage.load_saga(hosted.saga.id)
+    grove = host.neighbour("grove")
+    assert grove is not None
+    grove.storyguide_id = viewing.HOST
+    storage.save_saga(host)
+    storage.backup_saga(host)
+    host.current_season = "Summer"
+    storage.save_saga(host)
+    storage.remember_after(host)
+    host.neighbours = [n for n in host.neighbours if n.id != "grove"]
+    storage.save_saga(host)
+    client = await hosted.signed_in()
+    try:
+        offered = await client.request("undo_offer")
+        season = f"Summer {host.current_year}"
+        undone = await client.request("undo_season", {"now": season})
+    finally:
+        await client.close()
+    assert offered.type == "left_to_host" and offered.body == {}
+    assert undone.type == "left_to_host"
+    assert storage.load_saga(hosted.saga.id).neighbour("grove") is None
 
 
 async def test_the_players_stay_the_hosts(hosted: Hosted) -> None:

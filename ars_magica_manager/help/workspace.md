@@ -1279,7 +1279,7 @@ Deleting a storyguide, or making them a player again, leaves their records with 
 
 **What it isn't:** a lock. The host's saga file holds everything, and Armarius keeps the rule on screen and in what it sends. It keeps friends from spoiling each other's stories, but doesn't stop someone who opens the file.
 
-**From a Remote seat**, while another storyguide runs some of the saga's stories, Advance Season is left to the host's computer, which holds every record whole. A seat holds another's records only as the players have them, so the seasons recorded can't be changed from a seat missing some of their lines.
+**From a Remote seat**, while another storyguide runs some of the saga's stories, Advance Season and Undo Last Season are left to the host's computer, which holds every record whole. A seat holds another's records only as the players have them, so the seasons recorded can't be changed from a seat missing some of their lines, and an undo would put back their records too.
 
 **See also:** [Player view](help:player-view), [How to run a saga with several storyguides](help:guide-troupe-storyguides), [What a signed-in player can do](help:players-access)
 
