@@ -1,1 +1,1 @@
-**Every rule names its book and page.** The supplement season activities that only linked to a book's wiki page now cite the book and printed page they follow, and Making an Armillary Sphere's citation now covers all of pp. 51-53.
+**Every rule names its book and page.** The supplement season activities that only linked to a book's wiki page now cite the book and printed page they follow. Making an Armillary Sphere's citation covers all of pp. 51-53, and a later Initiation's Lore warning cites TMRE pp. 11 and 13.
