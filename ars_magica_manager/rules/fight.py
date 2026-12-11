@@ -48,7 +48,7 @@ import random
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 
-from .. import catalog
+from .. import catalog, roll_record
 from ..arts import FORMS, TECHNIQUES
 from ..models import (
     CHARACTER_FIGHTER,
@@ -98,7 +98,9 @@ from .scores import ability_score, effective_ability, score_words
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Combat, pp. 393-398;"
-    " Chapter Twelve: Realms, the Realm Interaction Table, pp. 410-411"
+    " Chapter Twelve: Realms, the Realm Interaction Table, pp. 410-411;"
+    " Chapter Seven: Hermetic Magic, casting and botches, pp. 213-215, 227;"
+    " Chapter Four: Virtues and Flaws, Withstand Casting, p. 116"
 )
 MISSILE_ABILITIES = ("Bows", "Thrown Weapon", "Crossbow")
 #: The actions a unit may take on its turn.
@@ -2468,32 +2470,34 @@ def _magic(
                 "Men p. 109).",
                 lines,
             )
-        total = _casting_total(saga, who, odds_, blow, rng, lines)
-        if total is None:
-            return Played(
-                f"{who.name} botches {odds_.name}: the storyguide says what goes "
-                "wrong.",
-                lines,
-            )
+        total, botched = _casting_total(saga, who, odds_, blow, rng, lines)
         if magus is not None and casting_virtues.painful(magus):
             who.vanguard.tire(1)
             lines.append("Painful Magic: a level of pain (DE p. 140).")
+
+        def read(sentence: str) -> Played:
+            return Played(roll_record.read_botch(sentence, botched), lines)
+
         if odds_.spontaneous:
-            short = _spontaneous_short(who, odds_, blow, total, lines)
+            short = _spontaneous_short(who, odds_, blow, total, lines, botched)
             if short is not None:
-                return Played(short, lines)
+                return read(short)
         else:
             outcome = casting.formulaic_outcome(total, odds_.level)
+            _tire_casting(who, outcome.fatigue, "formulaic")
             if not outcome.cast:
-                return Played(f"{who.name} fails to cast {odds_.name}.", lines)
+                lines.append(roll_record.FAILS_NOTE)
+                return read(f"{who.name} fails to cast {odds_.name}.")
             if outcome.fatigue:
-                who.vanguard.tire(outcome.fatigue)
-                lines.append("Short of the level: a Fatigue level spent.")
+                lines.append(roll_record.SHORT_NOTE)
+        if botched:
+            _attacked(fight, who, target)
+            lines.append(roll_record.botched_at(odds_.name, target.name))
+            return read(f"{who.name} casts {odds_.name}.")
         pierce = total - odds_.level + odds_.penetration
     else:
         pierce = odds_.penetration
-    if target.id != who.id:
-        fight.attacked_by.setdefault(target.id, []).append(who.id)
+    _attacked(fight, who, target)
     if odds_.own_note:
         lines.append(odds_.own_note)
     elif odds_.indirect:
@@ -2510,6 +2514,23 @@ def _magic(
     if not effects:
         return Played(f"{odds_.name} takes {target.name}.", lines)
     return _lands(saga, fight, odds_, target.vanguard, effects, rng, lines)
+
+
+def _attacked(fight: Fight, who: Unit, target: Unit) -> None:
+    """Count `who` among those who attacked `target` this round."""
+    if target.id != who.id:
+        fight.attacked_by.setdefault(target.id, []).append(who.id)
+
+
+def _tire_casting(who: Unit, levels: int, kind: str) -> None:
+    """Spend the Fatigue levels a casting costs, after the caster's Virtues
+    and Flaws (Enfeebled, Withstand and Vulnerable Casting, Mythic Blood),
+    as at the table."""
+    magus = who.vanguard.character
+    if magus is not None:
+        levels = casting.fatigue_levels(levels, magus.virtues_flaws, kind)
+    if levels:
+        who.vanguard.tire(levels)
 
 
 def _began(saga: Saga, fight: Fight, odds_: MagicOdds) -> Condition:
@@ -2685,18 +2706,26 @@ def _aim(
 
 
 def _spontaneous_short(
-    who: Unit, odds_: MagicOdds, blow: Blow, total: int, lines: list[str]
+    who: Unit,
+    odds_: MagicOdds,
+    blow: Blow,
+    total: int,
+    lines: list[str],
+    botched: bool = False,
 ) -> str | None:
     """A spontaneous spell reaches the level declared only if its total
     does (DE p. 214), else it fails; with Life-Linked Spontaneous Magic, a
     fatiguing one still takes effect for a Fatigue level more for each 5
     short, and past the last level a wound of the levels still owed (DE p.
-    91). Returns why it failed, or None when it takes effect."""
+    91). A botched one pays those levels on its total of 0 and fails all
+    the same (DE p. 116). Returns why it failed, or None when it takes
+    effect."""
     if total >= odds_.level:
         return None
+    falls_short = f"{who.name}'s spell falls short of level {odds_.level} ({total})."
     magus = who.vanguard.character
     if magus is None or not blow.fatiguing or not casting_virtues.life_linked(magus):
-        return f"{who.name}'s spell falls short of level {odds_.level} ({total})."
+        return falls_short
     owed = casting_virtues.life_linked_cost(odds_.level, total)
     fighter = who.vanguard
     left = len(FATIGUE_LEVELS) - 1 - FATIGUE_LEVELS.index(magus.fatigue_level)
@@ -2710,7 +2739,7 @@ def _spontaneous_short(
             lines.append(
                 f"Life-Linked: {owed - spent} levels still owed, {_a(band)} Wound"
             )
-    return None
+    return falls_short if botched else None
 
 
 #: Casting amid a battle: Concentration against 12 engaged, 9 standing
@@ -2753,12 +2782,13 @@ def _casting_total(
     blow: Blow,
     rng: random.Random,
     lines: list[str],
-) -> int | None:
-    """The Casting Total: Casting Score + stress die for a Formulaic
-    spell; (score + stress die) / 2 for a fatiguing spontaneous one, which
-    costs a Fatigue level, and score / 5 for a non-fatiguing one (DE pp.
-    214-215); a Deficient Art halves each after the die (DE p. 125, TtA
-    p. 78). None on a botch."""
+) -> tuple[int, bool]:
+    """The Casting Total, and whether it botched: Casting Score + stress
+    die for a Formulaic spell; (score + stress die) / 2 for a fatiguing
+    spontaneous one, which costs a Fatigue level, and score / 5 for a
+    non-fatiguing one (DE pp. 214-215); a Deficient Art halves each after
+    the die (DE p. 125, TtA p. 78). A botch makes it 0, still read against
+    the level (DE pp. 213, 227)."""
     score = odds_.score or 0
     breakdown = odds_.breakdown
     # A Deficient Art's ½, shown after the die it halves (TtA p. 78).
@@ -2771,14 +2801,20 @@ def _casting_total(
             else score // 5
         )
         lines.append(f"Casting Total {score} / 5{times} = {total}")
-        return total
+        return total, False
     dice.rolling(rng, whose(who.name, "Casting Total"))
     die = dice.stress_die(rng, botch_dice, saga=saga)
-    if die.botched:
-        lines.append(f"Casting: a botch ({die.botches} on the botch dice)")
-        return None
     if odds_.spontaneous:
-        who.vanguard.tire(1)
+        _tire_casting(who, 1, "spontaneous")
+    if die.botched:
+        lines.append(roll_record.botch_note(die))
+        lines.append(
+            "Casting Total 0; a Fatigue level spent"
+            if odds_.spontaneous
+            else "Casting Total 0"
+        )
+        return 0, True
+    if odds_.spontaneous:
         total = (
             casting.spontaneous_total(breakdown, die.value)
             if breakdown is not None
@@ -2788,7 +2824,7 @@ def _casting_total(
             f"Casting Total ({score} + stress die {die.value}) / 2{times} = "
             f"{total}; a Fatigue level spent"
         )
-        return total
+        return total, False
     total = (
         casting.casting_total(breakdown, die.value)
         if breakdown is not None
@@ -2800,4 +2836,4 @@ def _casting_total(
         if times
         else f"Casting Total {rolled} = {total}"
     )
-    return total
+    return total, False
