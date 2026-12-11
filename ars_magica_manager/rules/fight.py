@@ -2063,16 +2063,8 @@ def resistance_of(saga: Saga, fight: Fight, fighter: Fighter, form: str) -> int:
     419-420); else what was typed for it."""
     c = fighter.character
     if c is not None:
-        parma = (
-            int(
-                penetration.magic_resistance(
-                    c, form, aura=fight.aura, aura_realm=aura_realm(fight)
-                ).total
-            )
-            if c.arts
-            else 0
-        )
-        return max(parma, penetration.faith_magic_resistance(c, saga))
+        found = penetration.resistance(saga, c, form, fight.aura, aura_realm(fight))
+        return found or 0
     if fighter.combatant.kind == CREATURE_FIGHTER:
         creature = saga.creature(fighter.combatant.ref_id)
         if creature is not None and creature.realm:

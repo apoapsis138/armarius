@@ -1,0 +1,1 @@
+**The lab grid counts a Magical Focus and a Magic Theory specialty.** As a season's work already did, so both give the same Lab Total. Open a Tunnel now counts a target magus's True Faith, office or relic when higher than their Parma, as a fight and the Table do.

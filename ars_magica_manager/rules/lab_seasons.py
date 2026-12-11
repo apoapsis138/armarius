@@ -36,7 +36,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from .. import catalog
-from ..arts import FORMS, TECHNIQUES, Art
+from ..arts import Art
 from ..models import (
     SEASONS,
     SUPERNATURAL_CATEGORIES,
@@ -57,7 +57,6 @@ from . import (
     bjornaer,
     book_seasons,
     breakthroughs_moh,
-    casting_virtues,
     common_magics,
     enchant_seasons,
     enchantment,
@@ -82,8 +81,9 @@ from . import (
 )
 from . import hybrid_magic as hybrid
 from .breakdown import Line
-from .casting import focus_line
+from .lab import theory_specialty
 from .lab_work import LabWork, vis_pool, whose_vis
+from .magical_focus import in_focus
 from .rounding import round_up
 
 SOURCE = (
@@ -1415,44 +1415,6 @@ RECREATING_SOURCE = (
     "Ars Magica Definitive Edition, Arcane Experimentation, Extraordinary "
     "Results, p. 274"
 )
-#: A Magical Focus's parameter naming the Techniques and Forms it spans.
-FOCUS_ARTS = "arts"
-
-
-def focus_arts(magus: Character) -> frozenset[str]:
-    """The Arts the magus's Magical Focus records it spans (none recorded:
-    whether it applies is ticked on each plan)."""
-    for vf in magus.virtues_flaws:
-        if "magical_focus" in vf.vf_id:
-            raw = str(vf.params.get(FOCUS_ARTS) or "")
-            return frozenset(a.strip().title() for a in raw.split(",") if a.strip())
-    return frozenset()
-
-
-def in_focus(
-    magus: Character, technique: str, form: str, requisites: Sequence[str] = ()
-) -> bool:
-    """Whether work with `technique` and `form` (and `requisites`) falls in
-    the focus by its Arts: a Technique of the work's among those it names
-    (any, if none), and a Form of the work's among those it names (any, if
-    none). A requisite counts: the lowest applicable score may be a
-    requisite's (DE p. 94). A focus narrower than its Arts (birds, within
-    Animal) is the troupe's to untick."""
-    arts = focus_arts(magus)
-    if not arts:
-        return False
-    techniques = arts & set(TECHNIQUES)
-    forms = arts & set(FORMS)
-    work = {technique, form, *requisites}
-    return (not techniques or bool(work & techniques)) and (
-        not forms or bool(work & forms)
-    )
-
-
-def theory_specialty(magus: Character) -> str:
-    """The magus's Magic Theory Specialty ("" without one)."""
-    ability = next((a for a in magus.abilities if a.name == "Magic Theory"), None)
-    return (ability.specialty or "") if ability else ""
 
 
 def _options(saga: Saga, experiment_die: int | None = None) -> lab.LabOptions:
@@ -1550,20 +1512,17 @@ def _chosen_lines(
     """The terms the plan itself asks for: a Magical Focus, Magic Theory
     Specialty, Chthonic Magic, a recreated experiment, another modifier, the
     lab's Mastery and the Experimentation die (`experiment_die`)."""
-    extra: list[Line] = []
     focused = plan.focus or (
         plan.focus_by_arts and in_focus(magus, technique, form, requisites)
     )
-    if focused and casting_virtues.has_focus(magus):
-        extra.append(focus_line(magus, technique, form, requisites, season=True))
-    if plan.theory_specialty and theory_specialty(magus):
-        extra.append(
-            Line(
-                f"Magic Theory Specialty ({theory_specialty(magus)})",
-                amount=1,
-                source=lab.SOURCE,
-            )
-        )
+    extra = lab.chosen_lines(
+        magus,
+        technique,
+        form,
+        requisites,
+        focus=focused,
+        specialty=plan.theory_specialty,
+    )
     if plan.chthonic and (more := hybrid.chthonic_theory(magus)):
         extra.append(
             Line(

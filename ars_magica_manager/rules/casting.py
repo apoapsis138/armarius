@@ -84,6 +84,8 @@ from .derived import (
     character_wound_penalty,
     encumbrance,
 )
+from .magical_focus import SOURCE as FOCUS_SOURCE
+from .magical_focus import focus_line
 from .roll_engine import RollContext
 from .rounding import round_down
 from .scores import effective_ability, limit_art
@@ -102,10 +104,6 @@ BOTCH_SOURCE = (
 )
 TALISMAN_SOURCE = (
     "Ars Magica Definitive Edition, Chapter 8: Laboratory, Talisman, p. 260"
-)
-FOCUS_SOURCE = (
-    "Ars Magica Definitive Edition, Chapter 4: Virtues and Flaws, Major Magical Focus, "
-    "p. 94"
 )
 FAST_PENALTY = -10
 FAST_BOTCH_DICE = 2
@@ -154,24 +152,6 @@ class Outcome:
     fatigue: int
     #: Formulaic Fatigue is short-term; a Ritual's is long-term.
     long_term: bool = False
-
-
-def lowest_applicable_art(
-    magus: Character,
-    technique: str,
-    form: str,
-    requisites: Sequence[str],
-    *,
-    season: bool = False,
-) -> tuple[str, int]:
-    """The lowest Art actually in a total: the Technique (or its weakest
-    same-kind requisite) or the Form (likewise), whichever is lower. A
-    Magical Focus counts it again (DE p. 94)."""
-    return min(
-        _lowest(magus, technique, requisites, season=season),
-        _lowest(magus, form, requisites, season=season),
-        key=lambda pair: pair[1],
-    )
 
 
 class CastingInputs(TypedDict, total=False):
@@ -316,23 +296,6 @@ def _focus_lines(context: RollContext, cast: _Cast) -> list[Line]:
     if not (cast.focus and casting_virtues.has_focus(magus)):
         return []
     return [focus_line(magus, cast.technique, cast.form, cast.requisites)]
-
-
-def focus_line(
-    magus: Character,
-    technique: str,
-    form: str,
-    requisites: Sequence[str],
-    *,
-    season: bool = False,
-) -> Line:
-    """The Magical Focus's line in a Casting or Lab Total: the lowest
-    applicable Art again, named (DE p. 94); a season's Lab Total counts
-    only the Conditions lasting the season (`season`)."""
-    art, score = lowest_applicable_art(
-        magus, technique, form, requisites, season=season
-    )
-    return Line(f"Magical Focus ({art} again)", amount=score, source=FOCUS_SOURCE)
 
 
 def within_focus(score: Breakdown) -> bool:

@@ -38,7 +38,10 @@ from . import (
     house_magic,
     lab_virtues,
 )
+from .magical_focus import FOCI, MYTHIC_BLOOD, has_focus
 from .rounding import round_down
+
+__all__ = ["FOCI", "MYTHIC_BLOOD", "has_focus"]  # magical_focus's, named here too
 
 SOURCE = "Ars Magica Definitive Edition, Chapter 4: Virtues and Flaws, pp. 91-152"
 
@@ -52,14 +55,6 @@ CORRUPTED_SPELLS = "vf_corrupted_spells"
 BLOOD_HAZE = "vf_blood_haze"
 MERCURIAN = "vf_mercurian_magic"
 RIGID = "vf_rigid_magic"
-FOCI = (
-    "vf_major_magical_focus",
-    "vf_major_magical_focus_sign_planet",
-    "vf_minor_magical_focus",
-    "vf_minor_magical_focus_house",
-)
-#: Mythic Blood includes a Minor Magical Focus (DE p. 99).
-MYTHIC_BLOOD = "vf_mythic_blood"
 DELETERIOUS = "vf_deleterious_circumstances"
 CHOREOGRAPHY = "vf_mystical_choreography"
 DREAM_MAGIC = "vf_dream_magic"
@@ -74,13 +69,6 @@ def _params(magus: Character, vf_id: str, key: str) -> list[str]:
         for vf in magus.virtues_flaws
         if vf.vf_id == vf_id and vf.params.get(key)
     ]
-
-
-def has_focus(magus: Character) -> bool:
-    """Whether the magus has a Magical Focus of any kind: Major or Minor,
-    a House's or a sign's, or the one Mythic Blood includes (DE pp. 94,
-    99). A magus has only one, so a ticked spell needs no more."""
-    return any(vf.vf_id in (*FOCI, MYTHIC_BLOOD) for vf in magus.virtues_flaws)
 
 
 def _named(what: str, names: list[str]) -> str:

@@ -72,7 +72,8 @@ from ..rules import experiment as ex
 from ..rules import familiar_seasons as fs
 from ..rules import hybrid_magic as hybrid
 from ..rules import laboratory_seasons as ls
-from ..rules.lab import botch_conditions, shape_material_cap
+from ..rules.lab import botch_conditions, shape_material_cap, theory_specialty
+from ..rules.magical_focus import focus_arts
 from ..seasons import pairs as paired_plans
 from ..seasons.projection import as_then
 from . import activity as activity_forms
@@ -522,7 +523,7 @@ class LabPlanForm:
     def _focus_field(self, plan: SeasonPlan | None) -> DialogField:
         """Whether the Magical Focus applies: by the Arts the focus records
         (the default when it records some), or ticked by hand."""
-        arts = lab_seasons.focus_arts(self.magus)
+        arts = focus_arts(self.magus)
         if not arts:
             return DialogField(
                 "focus",
@@ -1082,7 +1083,7 @@ class LabPlanForm:
         found: list[DialogField] = []
         if casting_virtues.has_focus(self.magus):
             found.append(self._focus_field(plan))
-        specialty = lab_seasons.theory_specialty(self.magus)
+        specialty = theory_specialty(self.magus)
         if specialty:
             found.append(
                 DialogField(

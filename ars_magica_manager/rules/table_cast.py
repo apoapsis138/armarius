@@ -118,34 +118,6 @@ def lowered_note(name: str) -> str:
     )
 
 
-def resistance_of(
-    saga: Saga,
-    character: Character,
-    form: str,
-    aura: int,
-    aura_realm: str,
-    *,
-    lowered: bool = False,
-) -> int | None:
-    """A character's Magic Resistance against `form`, the highest it has (they
-    don't add): a magus's Form and Parma in the aura, else True Faith, an
-    office or relic, or Angelic Might (DE pp. 221, 419-420). None for a
-    character with none. A magus who has `lowered` their Parma (may_lower)
-    suppresses it and their Form resistance, which "leaves him with no
-    Magic Resistance against anything" (DE p. 221): None."""
-    if lowered:
-        return None
-    faith = penetration.faith_magic_resistance(character, saga)
-    if character.arts:
-        parma = int(
-            penetration.magic_resistance(
-                character, form, aura=aura, aura_realm=aura_realm
-            ).total
-        )
-        return max(parma, faith)
-    return faith or None
-
-
 def character_target(
     saga: Saga,
     character: Character,
@@ -166,7 +138,9 @@ def character_target(
     lowered = lowered and may_lower(character)
     return Target(
         character.name,
-        resistance_of(saga, character, form, aura, aura_realm, lowered=lowered),
+        penetration.resistance(
+            saga, character, form, aura, aura_realm, lowered=lowered
+        ),
         figures.soak,
         figures.size,
         figures.missile_defence,
