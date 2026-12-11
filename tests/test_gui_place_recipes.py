@@ -47,13 +47,14 @@ def test_a_recipe_opens_its_place_and_saves_a_picture(app, tmp_path):
 
 
 def test_a_process_window_is_pictured_open(app, tmp_path):
-    png = open_place(il.find((*ABILITIES[:3], "Interests")), _saga(), tmp_path)
+    interests = il.find((*ABILITIES[:3], "Manage", "Interests"))
+    png = open_place(interests, _saga(), tmp_path)
     image = QImage(str(png))
     assert not image.isNull() and image.width() > 200
 
 
 def test_an_action_the_record_cant_take_fails_with_what_it_said(app, tmp_path):
-    bargain = il.find((*ABILITIES[:3], "A Faerie Bargain"))
+    bargain = il.find((*ABILITIES[:3], "Deeds", "A Faerie Bargain"))
     with pytest.raises(pr.RecipeFailed) as failed:
         open_place(bargain, _saga(), tmp_path)
     assert "Run the action 'faerie_bargain' failed" in str(failed.value)
@@ -71,8 +72,10 @@ def test_a_place_only_a_later_record_has_opens_on_that_record(app, tmp_path):
 
 
 def test_places_that_share_a_trail_get_pictures_of_their_own():
-    fabulosa = (*ABILITIES[:3], "Ars Fabulosa")
-    tab, dialog = il.find(fabulosa, il.TAB), il.find(fabulosa, il.DIALOG)
+    tab = il.find((*ABILITIES[:3], "Ars Fabulosa"), il.TAB)
+    dialog = replace(
+        il.find((*ABILITIES[:3], "Deeds", "Ars Fabulosa")), trail=tab.trail
+    )
     assert picture_name(tab) != picture_name(dialog)
 
 

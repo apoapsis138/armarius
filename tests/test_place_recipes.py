@@ -61,8 +61,8 @@ def test_a_section_on_the_page_itself_is_screenshot_with_its_page():
     assert _steps("Characteristics") == ["Open a character page", "Take the screenshot"]
 
 
-def test_a_section_whose_trail_names_no_tab_is_found_on_the_tab_it_is_drawn_on():
-    assert _steps("Conditions", "Conditions") == [
+def test_a_section_is_found_on_the_tab_above_it():
+    assert _steps("Description", "Conditions") == [
         "Open a character page",
         "Open the tab 'Description'",
         "Find the section 'Conditions'",
@@ -75,8 +75,9 @@ def test_a_section_is_found_by_the_title_it_shows():
 
 
 def test_a_process_dialog_is_opened_by_the_more_action_of_its_name():
-    assert _steps("A Faerie Bargain") == [
+    assert _steps("Deeds", "A Faerie Bargain") == [
         "Open a character page",
+        "Open the tab 'Deeds'",
         "Run the action 'faerie_bargain'",
         "Take the screenshot",
     ]
@@ -124,8 +125,8 @@ def test_a_step_that_can_t_find_its_target_fails_naming_the_step_and_trail():
 def test_a_place_with_no_recipe_yet_fails_saying_why():
     driver = Recording()
     with pytest.raises(pr.RecipeFailed) as failed:
-        pr.run(il.find((*CHARACTER, "Plan Season")), driver)
-    assert "no recipe yet for Sagas › Saga › Character › Plan Season" in str(
+        pr.run(il.find((*CHARACTER, "Planning", "Plan Season")), driver)
+    assert "no recipe yet for Sagas › Saga › Character › Planning › Plan Season" in str(
         failed.value
     )
     assert "a button on Planning" in str(failed.value)
@@ -134,5 +135,9 @@ def test_a_place_with_no_recipe_yet_fails_saying_why():
 
 def test_a_process_dialog_s_recipe_runs_its_action_then_screenshots():
     driver = Recording()
-    pr.run(il.find((*CHARACTER, "Interests")), driver)
-    assert driver.calls[1:] == [("run_action", "edit_interests"), ("screenshot", "")]
+    pr.run(il.find((*CHARACTER, "Manage", "Interests")), driver)
+    assert driver.calls[2:] == [("run_action", "edit_interests"), ("screenshot", "")]
+
+
+def test_a_dialog_whose_label_two_actions_share_is_told_apart_by_its_key():
+    assert "Run the action 'trait_roll'" in _steps("Description", "Roll")

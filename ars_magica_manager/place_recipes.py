@@ -18,7 +18,6 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from . import index_locorum as il
-from . import sections
 from .forms.more import registry
 
 
@@ -118,14 +117,6 @@ class RunAction:
 Step = OpenRecord | OpenTab | ShowSection | RunAction | Screenshot
 Recipe = tuple[Step, ...]
 
-#: Sections the index lists under a Trail that names no tab, by the tab
-#: they are drawn on.
-SECTION_TABS: dict[str, str] = {
-    sections.CONDITIONS_SECTION: "Description",
-    sections.CONSTANT_EFFECTS_SECTION: "Description",
-    sections.COVERS_SECTION: "Description",
-}
-
 #: Sections whose heading on screen isn't the last crumb of their Trail,
 #: by the heading they show.
 SECTION_TITLES: dict[str, str] = {
@@ -133,33 +124,26 @@ SECTION_TITLES: dict[str, str] = {
 }
 
 _CHARACTER = ("Sagas", "Saga", "Character")
-_RELIGION = (*_CHARACTER, "Edit Religion")
-_FAMILIAR_ROLL = (*_CHARACTER, "Familiar", "Roll")
+_RELIGION = (*_CHARACTER, "Religion")
+_PLANNING = (*_CHARACTER, "Planning")
 
 #: Character sheet Places with no recipe yet, and why: each opens from a
 #: button or window that no step reaches yet.
 NO_RECIPE_YET: dict[tuple[str, ...], str] = {
-    (*_CHARACTER, "A tradition's chapter"): "opens on leaving a tradition",
-    (*_CHARACTER, "Add a Canon Case"): "a button in Edit Religion",
-    (*_CHARACTER, "Byzantine Customs"): "a step of another action",
-    (*_CHARACTER, "Change Path"): "a button on The Enigma",
-    (*_CHARACTER, "Choosing the activity"): "a step of Plan Season",
-    (*_CHARACTER, "Devotion and the Saints"): "a button on Religion",
-    (*_CHARACTER, "Edit Holy Orders"): "a button in Edit Religion",
-    _RELIGION: "a button on Religion",
-    (*_RELIGION, "Canon Court"): "inside Edit Religion",
-    (*_RELIGION, "Holy Orders"): "inside Edit Religion",
-    (*_RELIGION, "Ordinations"): "inside Edit Religion",
-    (*_RELIGION, "Petitions"): "inside Edit Religion",
-    (*_CHARACTER, "Grog's Yearly Update"): "a step of the season's advance",
-    (*_CHARACTER, "Invoking God's Aid"): "a step of another action",
-    (*_CHARACTER, "Mystic Paths"): "a step of another action",
-    (*_CHARACTER, "Petition the Church"): "a button on Religion",
-    (*_CHARACTER, "Plan Season"): "a button on Planning",
-    (*_CHARACTER, "Virtues in a state"): "a step of another action",
-    _FAMILIAR_ROLL: "a button on the familiar's Personality Traits",
-    (*_FAMILIAR_ROLL, "Personality Traits"): "inside the familiar's Roll",
-    (*_FAMILIAR_ROLL, "Reputations"): "inside the familiar's Roll",
+    (*_CHARACTER, "Abilities", "A tradition's chapter"): "opens on leaving a tradition",
+    (*_CHARACTER, "Deeds", "Byzantine Customs"): "a step of another action",
+    (*_CHARACTER, "Description", "Virtues in a state"): "a step of another action",
+    (*_CHARACTER, "The Enigma", "Change Path"): "a button on The Enigma",
+    (*_PLANNING, "Plan Season"): "a button on Planning",
+    (*_PLANNING, "Plan Season", "Choosing the activity"): "a step of Plan Season",
+    (*_PLANNING, "Grog's Yearly Update"): "a step of the season's advance",
+    (*_RELIGION, "Add a Canon Case"): "a button in Edit Religion",
+    (*_RELIGION, "Devotion and the Saints"): "a button on Religion",
+    (*_RELIGION, "Edit Holy Orders"): "a button in Edit Religion",
+    (*_RELIGION, "Edit Religion"): "a button on Religion",
+    (*_RELIGION, "Invoking God's Aid"): "a step of another action",
+    (*_RELIGION, "Mystic Paths"): "a step of another action",
+    (*_RELIGION, "Petition the Church"): "a button on Religion",
 }
 
 
@@ -180,13 +164,6 @@ def _page_of(trail: tuple[str, ...]) -> il.Place:
 def _section_steps(place: il.Place) -> list[Step]:
     title = SECTION_TITLES.get(place.key, place.trail[-1])
     above = il.places_at(place.trail[:-1])
-    if place.key in SECTION_TABS:
-        page = _page_of(place.trail)
-        return [
-            OpenRecord(page.key),
-            OpenTab(SECTION_TABS[place.key]),
-            ShowSection(title),
-        ]
     if il.TAB in above:
         return [*_tab_steps(above[il.TAB]), ShowSection(title)]
     if il.PAGE in above:
@@ -204,10 +181,16 @@ def _dialog_steps(place: il.Place) -> list[Step]:
         for key, label in registry.LABELS.items()
         if label == place.trail[-1] and key in registry.STEPS
     ]
+    if len(actions) > 1:
+        # Actions that share a label are told apart by the Place's key.
+        actions = [key for key in actions if key == place.key.replace("-", "_")]
     if len(actions) != 1:
         where = il.trail_text(place.trail)
         raise KeyError(f"{len(actions)} More actions open {where}")
-    return [OpenRecord(_page_of(place.trail).key), RunAction(actions[0])]
+    tab = il.places_at(place.trail[:-1]).get(il.TAB)
+    # Opened from the tab it sits under, where it has one.
+    opening = _tab_steps(tab) if tab else [OpenRecord(_page_of(place.trail).key)]
+    return [*opening, RunAction(actions[0])]
 
 
 def recipe(place: il.Place) -> Recipe:
