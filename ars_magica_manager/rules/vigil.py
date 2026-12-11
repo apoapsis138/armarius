@@ -133,7 +133,13 @@ def roll(
     (DE p. 225). A botch costs no Fatigue and casts nothing, as for any
     Formulaic spell."""
     breakdown = casting.spell_casting_score_in(
-        RollContext(magus, saga, aura, aura_realm, aura_kind),
+        RollContext(
+            roller=magus,
+            saga=saga,
+            aura=aura,
+            aura_realm=aura_realm,
+            aura_kind=aura_kind,
+        ),
         spell,
         mastery=known.mastery_score,
         focus=known.in_focus,

@@ -26,7 +26,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from . import chronicle, host_table, record_links, scene_play, scenes, table_rules
-from .models import Character, Saga, Scene, Session
+from .models import Character, Saga, Session
 from .rules import penetration, realms, sites
 from .rules.breakdown import Breakdown
 from .rules.roll_engine import RollContext, present_context
@@ -64,24 +64,14 @@ def aura_here(
             if not scene.realm:
                 return None
             regio = bool(scene.place_id and scene.place_level)
-            return AuraHere(scene.aura, scene.realm, regio, _kind_of(saga, scene))
+            return AuraHere(
+                scene.aura, scene.realm, regio, sites.scene_aura_kind(saga, scene)
+            )
     realm = banner.body.get("aura_realm")
     score = banner.body.get("aura_score")
     if not isinstance(realm, str) or not realm or not isinstance(score, int):
         return None
     return AuraHere(score, realm, banner.body.get("regio") is True)
-
-
-def _kind_of(saga: Saga, scene: Scene) -> str:
-    """The kind of a Scene's aura: its Place's at its level, while the
-    Scene's aura is that Place's; "" for an aura typed in its place."""
-    place = sites.place(saga, scene.place_id)
-    if place is None:
-        return ""
-    level = scene.place_level or 0
-    if sites.aura_at(place, level) != (scene.aura, scene.realm):
-        return ""
-    return sites.aura_kind_at(place, level)
 
 
 def book_of(
@@ -168,7 +158,13 @@ def roll_context(saga: Saga, roller: Character) -> RollContext:
     found = _scene_aura_now(saga, roller)
     if found is None:
         return present_context(saga, roller)
-    return RollContext(roller, saga, found.aura, found.realm, found.kind)
+    return RollContext(
+        roller=roller,
+        saga=saga,
+        aura=found.aura,
+        aura_realm=found.realm,
+        aura_kind=found.kind,
+    )
 
 
 def magic_resistance_now(saga: Saga, magus: Character, form: str) -> Breakdown:

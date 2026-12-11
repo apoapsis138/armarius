@@ -895,7 +895,7 @@ def _mastery(choice: _Choice) -> int:
 
 
 def _score(
-    magus: Character, choice: _Choice, terms: _Terms, extra: int = 0
+    saga: Saga, magus: Character, choice: _Choice, terms: _Terms, extra: int = 0
 ) -> Breakdown:
     """The Casting Total before the die: the Ritual's, with its `extra`
     pawns of vis, or the tablet's."""
@@ -903,7 +903,13 @@ def _score(
     assert spell is not None
     if choice.known is None:
         return casting.tablet_casting_score_in(
-            RollContext(magus, None, terms.aura, terms.aura_realm, terms.aura_kind),
+            RollContext(
+                roller=magus,
+                saga=saga,
+                aura=terms.aura,
+                aura_realm=terms.aura_realm,
+                aura_kind=terms.aura_kind,
+            ),
             spell,
         )
     return rituals.ritual_score(
@@ -974,7 +980,7 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
             f", once their Vigils reach {vigil_rules.needed(level)} (at most {reach})"
         )
     return (
-        f"{total_words(_score(magus, choice, terms, extra))}{source_words}, {against}; "
+        f"{total_words(_score(saga, magus, choice, terms, extra))}{source_words}, {against}; "
         f"{botch_words}; {pawns} pawns of vis "
         f"({spent.get(spell.form, 0)} {spell.form}, "
         f"{spent.get(spell.technique, 0)} {spell.technique})"
@@ -1156,7 +1162,7 @@ def cast(
             magus,
             spell,
             done,
-            _score(magus, choice, _terms(saga, values), extra),
+            _score(saga, magus, choice, _terms(saga, values), extra),
             chosen_vigil,
         )
     )

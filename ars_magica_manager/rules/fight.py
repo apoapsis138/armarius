@@ -2082,11 +2082,18 @@ def resistance_of(saga: Saga, fight: Fight, fighter: Fighter, form: str) -> int:
 
 def roll_context(saga: Saga, fight: Fight, roller: Character) -> RollContext:
     """What a roll of `roller`'s in `fight` starts from: the fight's aura
-    and realm, and that aura's kind when it is the one they are in
-    (realms.kind_of_aura), so an aligned aura counts (RoP: Magic p. 16)."""
+    and realm, and that aura's kind, so an aligned aura counts (RoP: Magic
+    p. 16): in a Scene, the kind it took from the Scene's Place; else the
+    kind of the aura they are in when it is that one."""
     realm = aura_realm(fight)
-    kind = realms.kind_of_aura(saga, roller, fight.aura, realm)
-    return RollContext(roller, saga, fight.aura, realm, kind)
+    kind = (
+        fight.aura_kind
+        if fight.scene_use_id
+        else realms.kind_of_aura(saga, roller, fight.aura, realm)
+    )
+    return RollContext(
+        roller=roller, saga=saga, aura=fight.aura, aura_realm=realm, aura_kind=kind
+    )
 
 
 def spell_odds(

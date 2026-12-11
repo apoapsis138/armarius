@@ -21,6 +21,7 @@ from ..models import (
     Neighbour,
     Possession,
     Saga,
+    Scene,
     VirtueFlawInstance,
     details_list,
 )
@@ -268,6 +269,18 @@ def aura_kind_at(place: Neighbour, level: int = 0) -> str:
         form = otherworlds.boundary_form(details.get(aura_kinds.KIND_KEYS["Magic"]))
         return form if boundary_at(place, level) and realm == "Magic" else ""
     return aura_kinds.kind_of(details, realm)
+
+
+def scene_aura_kind(saga: Saga, scene: Scene) -> str:
+    """The kind of a Scene's aura: its Place's at its level, while the
+    Scene's aura is that Place's; "" for an aura typed in its place."""
+    found = place(saga, scene.place_id)
+    if found is None:
+        return ""
+    level = scene.place_level or 0
+    if aura_at(found, level) != (scene.aura, scene.realm):
+        return ""
+    return aura_kind_at(found, level)
 
 
 def kind_where(saga: Saga, where: tuple[Neighbour, int] | None) -> str:

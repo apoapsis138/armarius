@@ -39,6 +39,7 @@ from .markup import plural
 from .models import Character, Saga, ScoredTrait
 from .rules import combat, derived
 from .rules.breakdown import Breakdown
+from .rules.roll_engine import RollContext
 from .sheets import character as cs
 from .viewing import Viewer
 
@@ -1082,7 +1083,7 @@ def _spell_order(row: cs.SpellRow) -> tuple[int, int, str]:
 
 
 def _spell_score(
-    saga: Saga, character: Character, row: cs.SpellRow
+    saga: Saga, character: Character, row: cs.SpellRow, context: RollContext
 ) -> Breakdown | None:
     """A spell's own Casting Score, as its details panel gives it (None
     for a spell the saga can't find or one off the Hermetic Arts)."""
@@ -1092,9 +1093,7 @@ def _spell_score(
     spell = catalog.find_spell(saga, known.spell_id)
     if spell is None:
         return None
-    return known_spell_score(
-        saga, character, known, spell, scene_aura.roll_context(saga, character)
-    )
+    return known_spell_score(saga, character, known, spell, context)
 
 
 def _casting_total(score: Breakdown | None) -> str:
@@ -1123,7 +1122,8 @@ def _spell_lines(saga: Saga, character: Character) -> list[Block]:
     rows = sorted(cs.spell_table(saga, character), key=_spell_order)
     if not rows:
         return []
-    scores = [_spell_score(saga, character, row) for row in rows]
+    context = scene_aura.roll_context(saga, character)
+    scores = [_spell_score(saga, character, row, context) for row in rows]
     return [
         Heading("Spells", 2),
         Table(
@@ -1157,12 +1157,13 @@ def _grimoire(saga: Saga, character: Character) -> list[Block]:
     blocks: list[Block] = [NewPage(), GrimoireTitle(character.name)]
     last = None
     scores: list[Breakdown | None] = []
+    context = scene_aura.roll_context(saga, character)
     for row in sorted(rows, key=_spell_order):
         if row.form != last:
             symbol = Symbol("art", row.form) if row.form in FORMS else None
             blocks.append(Heading(row.form or "Unknown", 2, symbol))
             last = row.form
-        score = _spell_score(saga, character, row)
+        score = _spell_score(saga, character, row, context)
         scores.append(score)
         total = _casting_total(score)
         casting = " · ".join(

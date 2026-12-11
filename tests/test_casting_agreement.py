@@ -10,7 +10,7 @@ import random
 import pytest
 
 from ars_magica_manager import casting_text as ct
-from ars_magica_manager import scene_aura
+from ars_magica_manager import fight_posts, scene_aura
 from ars_magica_manager.arts import FORMS, TECHNIQUES
 from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import tunnel as tunnel_forms
@@ -216,6 +216,37 @@ def test_a_fight_in_the_aura_where_the_magus_is_counts_its_alignment() -> None:
     odds = fight_rules.spell_odds(saga, fight, every["fl"], every["giant"], bolt)
     assert odds is not None
     assert odds.score == ct.known_spell_score(saga, magus, known, BOLT).total
+
+
+def test_a_fight_in_a_scene_counts_the_scenes_alignment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A fight joining the Scene at the Corpus hill takes its Magic 3 and
+    the hill's alignment, not the Ignem spring's where Flambeau stands
+    (also Magic 3): Creo Corpus gains the aura again, Creo Ignem doesn't."""
+    saga, magus = _in_a_creo_scene(monkeypatch)
+    fight = Fight(
+        "On the hill",
+        sides=[
+            FightSide(
+                "Ours", combatants=[Combatant("Flambeau", "character", "m", id="fl")]
+            ),
+            FightSide("Theirs", combatants=[Combatant("Giant", id="giant")]),
+        ],
+    )
+    saga.fights = [fight]
+    fight_posts.join(saga, fight)
+    every = fight_rules.units(saga, fight)
+    for form in ("Corpus", "Ignem"):
+        blow = fight_rules.Blow(
+            fight_rules.CAST,
+            "giant",
+            spell=fight_rules.SPONTANEOUS,
+            arts=f"Creo {form}",
+        )
+        odds = fight_rules.spell_odds(saga, fight, every["fl"], every["giant"], blow)
+        assert odds is not None
+        assert odds.score == sheet.spontaneous_score(saga, magus, "Creo", form).total
 
 
 @pytest.mark.parametrize("scene", [False, True])

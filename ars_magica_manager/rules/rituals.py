@@ -286,7 +286,14 @@ def cast_tablet(
     if level is None:
         level = spell.level or 0
     breakdown = casting.tablet_casting_score_in(
-        RollContext(magus, saga, aura, aura_realm, aura_kind), spell
+        RollContext(
+            roller=magus,
+            saga=saga,
+            aura=aura,
+            aura_realm=aura_realm,
+            aura_kind=aura_kind,
+        ),
+        spell,
     )
     botches = botch_dice(
         saga,

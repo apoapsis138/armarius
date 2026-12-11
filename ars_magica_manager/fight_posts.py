@@ -29,7 +29,7 @@ from . import at_table, chronicle, scene_play, table_rules, viewing
 from .models import Character, Condition, Creature, Fight, Saga, Session
 from .recorded_dice import Die
 from .rules import fight as rules
-from .rules import spell_effects
+from .rules import sites, spell_effects
 
 #: Next Blow's choice of who sees the blow, while it would post.
 VISIBILITY = "blow_visibility"
@@ -111,7 +111,7 @@ def join(saga: Saga, fight: Fight) -> None:
     the realm is the fight's default again."""
     session = chronicle.under_way(saga) if at_table.seat() is None else None
     fight.session_id = session.id if session is not None else ""
-    fight.scene_use_id, fight.aura_realm = "", ""
+    fight.scene_use_id, fight.aura_realm, fight.aura_kind = "", "", ""
     if session is None:
         return
     found = scene_play.playing_scene(saga, session)
@@ -121,6 +121,8 @@ def join(saga: Saga, fight: Fight) -> None:
     fight.scene_use_id, fight.aura_realm = use.id, scene.realm
     if not fight.own_aura_realm:
         fight.aura = fight.aura or scene.aura
+    if (fight.aura, rules.aura_realm(fight)) == (scene.aura, scene.realm):
+        fight.aura_kind = sites.scene_aura_kind(saga, scene)
 
 
 def post(

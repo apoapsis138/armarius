@@ -64,7 +64,11 @@ def present_context(saga: Saga, roller: Character) -> RollContext:
     Location, a covenant they're a guest at, or home, with its kind."""
     aura, realm = realms.present_aura(saga, roller)
     return RollContext(
-        roller, saga, aura, realm, realms.present_aura_kind(saga, roller)
+        roller=roller,
+        saga=saga,
+        aura=aura,
+        aura_realm=realm,
+        aura_kind=realms.present_aura_kind(saga, roller),
     )
 
 
