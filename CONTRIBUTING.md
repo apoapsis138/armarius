@@ -113,7 +113,8 @@ or More action is listed there with its help topic in the same change;
 `tests/test_index_locorum.py` fails on one the list leaves out, one it
 lists that the app no longer has, and a help topic or Feature that doesn't
 exist. A tab whose title is worked out as its page is drawn goes in that
-test's `DYNAMIC_TABS`.
+test's `DYNAMIC_TABS`; an id written like a section's that no page draws,
+in its `NOT_SECTIONS`.
 
 ## Code rules
 

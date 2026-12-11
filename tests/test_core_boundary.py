@@ -186,7 +186,8 @@ LAYERS: tuple[tuple[str, frozenset[str]], ...] = (
                 "handout_markup",
                 # Its blocks laid on a Stationery, for each front-end to draw.
                 "handout_layout",
-                # The Index Locorum: plain data, which imports nothing.
+                # The Index Locorum: plain data, which imports nothing
+                # from the app.
                 "index_locorum",
                 # A long catalog entry read in full, on a Handout's reading page.
                 "entry_reading",

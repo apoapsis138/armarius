@@ -505,7 +505,7 @@ _Avoid_: NPC, contact, location
 
 **Place**:
 Somewhere the saga's records can be (a forest, a ruin, a regio); a
-neighbour with no attitude and no ruler.
+neighbour with no attitude and no ruler. Not the Index Locorum's **Place**.
 _Avoid_: Location, site
 
 **Custom**:

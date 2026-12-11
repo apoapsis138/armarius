@@ -9,6 +9,7 @@ import importlib
 import pkgutil
 import re
 from pathlib import Path
+from typing import TypeGuard
 
 from ars_magica_manager import (
     actions,
@@ -31,6 +32,10 @@ GUI = PACKAGE / "gui"
 
 def _keys(kind: str) -> set[str]:
     return {place.key for place in il.PLACES if place.kind == kind}
+
+
+def _trail(place: il.Place) -> str:
+    return " › ".join(place.trail)
 
 
 def _offenders(app: set[str], listed: set[str], what: str) -> str:
@@ -154,7 +159,7 @@ DYNAMIC_TABS = {
 }
 
 
-def _is_codex_add(node: ast.AST) -> bool:
+def _is_codex_add(node: ast.AST) -> TypeGuard[ast.Call]:
     return (
         isinstance(node, ast.Call)
         and isinstance(node.func, ast.Attribute)
@@ -164,10 +169,21 @@ def _is_codex_add(node: ast.AST) -> bool:
     )
 
 
+#: The lists of chapters a page loops over to add them, each read by
+#: _chapter_tuples.
+_CHAPTER_LISTS = {"CHAPTERS", "chapters", "shown"}
+
+
 def _loop_names(tree: ast.AST) -> set[str]:
+    """The names a loop over a page's chapter list binds: their titles are
+    read from the list itself."""
     names: set[str] = set()
     for node in ast.walk(tree):
-        if isinstance(node, ast.For):
+        if (
+            isinstance(node, ast.For)
+            and isinstance(node.iter, ast.Name)
+            and node.iter.id in _CHAPTER_LISTS
+        ):
             for target in ast.walk(node.target):
                 if isinstance(target, ast.Name):
                     names.add(target.id)
@@ -246,9 +262,7 @@ def app_tabs() -> tuple[frozenset[str], tuple[str, ...]]:
         page = PAGE_MODULES[info.name]
         module = importlib.import_module(f"ars_magica_manager.gui.{info.name}")
         loops = _loop_names(tree)
-        titles = _chapter_tuples(tree) + [
-            add.args[0] for add in adds if isinstance(add, ast.Call)
-        ]
+        titles = _chapter_tuples(tree) + [add.args[0] for add in adds]
         for title in titles:
             if isinstance(title, ast.Name) and title.id in loops:
                 continue  # A loop over chapters listed above.
@@ -281,14 +295,52 @@ def test_every_tab_is_listed_and_every_listed_tab_exists():
 # --- Sections and their verbs ---------------------------------------------
 
 
+#: A section id as the app's code writes it whole.
+_SECTION_ID = re.compile(r"section-[a-z0-9]+(?:-[a-z0-9]+)*")
+
+#: Ids written like a section's that no page draws as one.
+NOT_SECTIONS = {
+    "section-creation": "a refresh id: what a new record redraws",
+}
+
+
+def _written_section_ids() -> set[str]:
+    """Every section id the app's code writes as a whole string, so a
+    section with no verbs (and so not in SECTION_VERBS) is still seen."""
+    found: set[str] = set()
+    for path in PACKAGE.rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        parts = {
+            id(value)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.JoinedStr)
+            for value in node.values
+        }
+        found |= {
+            node.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and id(node) not in parts
+            and _SECTION_ID.fullmatch(node.value)
+        }
+    return found
+
+
+def app_sections() -> set[str]:
+    """The sections the pages draw: those with verbs, and every other
+    section id the code names."""
+    return (set(actions.SECTION_VERBS) | _written_section_ids()) - set(NOT_SECTIONS)
+
+
 def test_every_section_is_listed_and_every_listed_section_exists():
-    app, listed = set(actions.SECTION_VERBS), _keys(il.SECTION)
+    app, listed = app_sections(), _keys(il.SECTION)
     assert app == listed, _offenders(app, listed, "Sections")
 
 
 def test_each_section_offers_its_own_verbs():
     wrong = sorted(
-        f"{' › '.join(place.trail)}: {sorted(verbs)}"
+        f"{_trail(place)}: {sorted(verbs)}"
         for place in il.PLACES
         if place.kind == il.SECTION
         and (verbs := {a for a in place.actions if a in actions.VERBS})
@@ -313,16 +365,83 @@ def test_every_more_action_is_listed_and_every_listed_action_exists():
 
 # --- Process dialogs ------------------------------------------------------
 
-#: How a dialog names its help topic (as tests/test_help.py reads it).
-_WRITTEN_HELP_ID = re.compile(r"help_id\s*(?::\s*\w+\s*)?=\s*\"([\w-]+)\"")
+
+def _help_id_values(tree: ast.Module) -> list[ast.expr]:
+    """What a module gives as a dialog's help_id: a `help_id=` argument, a
+    `help_id` attribute or variable, or a `help_id` parameter's default."""
+    values: list[ast.expr] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            values += [k.value for k in node.keywords if k.arg == "help_id"]
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)) and node.value is not None:
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(
+                getattr(target, "id", getattr(target, "attr", None)) == "help_id"
+                for target in targets
+            ):
+                values.append(node.value)
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            arguments = node.args
+            positional = arguments.posonlyargs + arguments.args
+            pairs = list(zip(positional[::-1], arguments.defaults[::-1]))
+            pairs += [
+                (arg, default)
+                for arg, default in zip(arguments.kwonlyargs, arguments.kw_defaults)
+                if default is not None
+            ]
+            values += [default for arg, default in pairs if arg.arg == "help_id"]
+    return values
+
+
+def _help_ids(module: object, node: ast.expr) -> set[str]:
+    """The help ids a help_id value can be: a string, a constant of the
+    module or of a module it imports, or any value of a constant dict it
+    looks one up in. A parameter passed through gives none: its caller
+    names the id."""
+    if isinstance(node, ast.IfExp):
+        return _help_ids(module, node.body) | _help_ids(module, node.orelse)
+    if isinstance(node, ast.Subscript):
+        table = _value(module, node.value)
+        if isinstance(table, dict):
+            return {value for value in table.values() if isinstance(value, str)}
+        return set()
+    value = _value(module, node)
+    return {value} if isinstance(value, str) else set()
+
+
+def _value(module: object, node: ast.expr) -> object:
+    if isinstance(node, ast.Constant):
+        return node.value
+    if isinstance(node, ast.Name):
+        return getattr(module, node.id, None)
+    if isinstance(node, ast.Attribute):
+        owner = _value(module, node.value)
+        return getattr(owner, node.attr, None) if owner is not None else None
+    return None
+
+
+def _module_name(path: Path) -> str:
+    parts = path.relative_to(ROOT).with_suffix("").parts
+    return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
 
 
 def app_dialogs() -> set[str]:
-    """The help ids the process dialogs are written with."""
+    """The help ids the process dialogs are written with. A form that
+    shows a section's own help is that section's, listed with it."""
+    found: set[str] = set()
+    for path in PACKAGE.rglob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        if "help_id" not in text:
+            continue
+        values = _help_id_values(ast.parse(text))
+        if values:
+            module = importlib.import_module(_module_name(path))
+            for value in values:
+                found |= _help_ids(module, value)
     return {
-        found.group(1)
-        for path in PACKAGE.rglob("*.py")
-        for found in _WRITTEN_HELP_ID.finditer(path.read_text(encoding="utf-8"))
+        help_id
+        for help_id in found
+        if help_id and not help_id.startswith(("section-", "tab-"))
     }
 
 
@@ -337,7 +456,7 @@ def test_every_dialog_is_listed_and_every_listed_dialog_exists():
 def test_every_place_s_help_topic_exists():
     book = help_text.book()
     missing = sorted(
-        f"{' › '.join(place.trail)}: {place.help}"
+        f"{_trail(place)}: {place.help}"
         for place in il.PLACES
         if book.topic(place.help) is None
     )
@@ -348,7 +467,7 @@ def test_every_place_s_feature_is_one_the_changelog_names():
     log = changelog.parse((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"))
     features = {feature.name for feature in log.features} | {il.NONE_FITS}
     wrong = sorted(
-        f"{' › '.join(place.trail)}: {place.feature}"
+        f"{_trail(place)}: {place.feature}"
         for place in il.PLACES
         if place.feature not in features
     )
@@ -356,8 +475,12 @@ def test_every_place_s_feature_is_one_the_changelog_names():
 
 
 def test_places_are_listed_once_per_trail():
-    seen: dict[tuple[str, ...], int] = {}
+    seen: dict[tuple[str, tuple[str, ...]], int] = {}
     for place in il.PLACES:
-        seen[place.trail] = seen.get(place.trail, 0) + 1
-    twice = sorted(" › ".join(trail) for trail, count in seen.items() if count > 1)
+        seen[place.kind, place.trail] = seen.get((place.kind, place.trail), 0) + 1
+    twice = sorted(
+        f"{kind}: {' › '.join(trail)}"
+        for (kind, trail), count in seen.items()
+        if count > 1
+    )
     assert not twice, f"Trails listed more than once: {twice}"
