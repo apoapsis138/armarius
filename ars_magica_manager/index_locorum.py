@@ -10977,15 +10977,25 @@ PLACES: tuple[Place, ...] = (
 )
 
 
+def trail_text(trail: tuple[str, ...]) -> str:
+    """A Trail as it is written: its crumbs with "›" between them."""
+    return " › ".join(trail)
+
+
+def places_at(trail: tuple[str, ...]) -> dict[PlaceKind, Place]:
+    """The Places at `trail`, by kind (a page and its tab may share one)."""
+    return {place.kind: place for place in PLACES if place.trail == trail}
+
+
 def find(trail: tuple[str, ...], kind: PlaceKind | None = None) -> Place:
-    """The Place at `trail` (of `kind`, where a page and its tab share one)."""
-    found = [
-        place
-        for place in PLACES
-        if place.trail == trail and (kind is None or place.kind == kind)
-    ]
+    """The Place at `trail` (of `kind`, where two Places share one)."""
+    here = places_at(trail)
+    if kind is None:
+        found = list(here.values())
+    else:
+        found = [here[kind]] if kind in here else []
     if len(found) != 1:
-        where = " › ".join(trail)
+        where = trail_text(trail)
         raise KeyError(
             f"{len(found)} Places at {where}" + (f" ({kind})" if kind else "")
         )

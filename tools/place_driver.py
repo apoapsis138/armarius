@@ -11,11 +11,14 @@ open, then closed unanswered, so nothing is saved.
 
 from __future__ import annotations
 
+import contextlib
 import re
 from pathlib import Path
+from unittest import mock
 
 from PySide6.QtCore import QPoint
-from PySide6.QtWidgets import QApplication, QDialog, QLabel, QScrollArea, QWidget
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import QApplication, QDialog, QScrollArea, QWidget
 
 from ars_magica_manager import index_locorum as il
 from ars_magica_manager import place_recipes as pr
@@ -35,22 +38,21 @@ def _settle() -> None:
 
 
 def section_title(section: Section) -> str:
-    """A section's title as its heading shows it, any count after it (in
-    brackets, or after a "·") left off."""
-    labels = section.findChildren(QLabel)
-    words = labels[0].text() if labels else ""
-    return re.split(r" \(|\s+·\s+", words, maxsplit=1)[0].strip()
+    """A section's title, any count after it (in brackets, or after a
+    "·") left off."""
+    return re.split(r" \(|\s+·\s+", section.title, maxsplit=1)[0].strip()
 
 
 class Desktop:
-    """Runs a recipe's steps on a MainWindow, saving its picture to
-    `picture`."""
+    """Runs a recipe's steps on a MainWindow, on its `record`th record of
+    the page's kind, saving its picture to `picture`."""
 
-    def __init__(self, window: w.MainWindow, picture: Path) -> None:
+    def __init__(self, window: w.MainWindow, picture: Path, record: int = 0) -> None:
         self.window = window
         self.picture = picture
-        #: Whether run_action has pictured a window already.
-        self.pictured = False
+        self.record = record
+        #: The process window a More action opened, as it looked while open.
+        self.held: QPixmap | None = None
 
     def _codex(self) -> Codex:
         codex = getattr(self.window.page(), "codex", None)
@@ -62,16 +64,16 @@ class Desktop:
         saga = self.window.saga
         if saga is None:
             raise pr.NotFound("no saga is open")
-        if page == w.CHARACTER:
-            if not saga.characters:
-                raise pr.NotFound("the saga has no characters")
-            self.window.show_character(saga.characters[0].id)
-        elif page == w.FAMILIAR:
-            if not saga.familiars:
-                raise pr.NotFound("the saga has no familiars")
-            self.window.open_familiar(saga.familiars[0].id)
-        else:
+        records = {w.CHARACTER: saga.characters, w.FAMILIAR: saga.familiars}
+        if page not in records:
             raise pr.NotFound(f"the driver can't open a {page} page yet")
+        if self.record >= len(records[page]):
+            raise pr.NotFound(f"the saga has no {page} number {self.record + 1}")
+        record_id = records[page][self.record].id
+        if page == w.CHARACTER:
+            self.window.show_character(record_id)
+        else:
+            self.window.open_familiar(record_id)
         _settle()
 
     def open_tab(self, title: str) -> None:
@@ -103,56 +105,71 @@ class Desktop:
         page = self.window.menu_page()
         if page is None:
             raise pr.NotFound("no page with actions is on show")
-        shown: list[QDialog] = []
         told: list[str] = []
 
         def catch(dialog: QDialog) -> int:
-            # The first window the action opens is pictured, then closed
-            # unanswered, so nothing is saved.
-            if not shown:
+            # The first window the action opens is held as it looks, then
+            # closed unanswered: the action ends cancelled.
+            if self.held is None:
                 dialog.show()
                 _settle()
-                shown.append(dialog)
-                dialog.grab().save(str(self.picture))
+                self.held = dialog.grab()
                 dialog.close()
             return int(QDialog.DialogCode.Rejected)
 
-        asked, tell = self.window.ask, self.window.tell
-        self.window.ask = catch
-        self.window.tell = lambda title, words: told.append(f"{title}: {words}")
-        try:
-            self.window.run(registry.STEPS[action](page))
-        finally:
-            self.window.ask, self.window.tell = asked, tell
-        if not shown:
-            said = "; ".join(told) or "it opened no window"
-            raise pr.NotFound(said)
-        self.pictured = True
+        window = self.window
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.object(window, "ask", catch))
+            stack.enter_context(
+                mock.patch.object(
+                    window,
+                    "tell",
+                    lambda title, words: told.append(f"{title}: {words}"),
+                )
+            )
+            # Nothing the action does is saved, nor waits on a window it
+            # opens past `ask` (offscreen, nobody could answer it).
+            stack.enter_context(mock.patch.object(window, "save_saga", lambda: None))
+            stack.enter_context(mock.patch.object(QDialog, "exec", catch))
+            window.run(registry.STEPS[action](page))
+        if self.held is None:
+            raise pr.NotFound("; ".join(told) or "it opened no window")
 
     def screenshot(self) -> None:
-        if self.pictured:
-            return  # A process window, pictured while it was open.
         _settle()
-        self.window.grab().save(str(self.picture))
+        picture = self.held if self.held is not None else self.window.grab()
+        picture.save(str(self.picture))
 
 
 def picture_name(place: il.Place) -> str:
-    """A file name for a Place's picture, from its Trail below the saga."""
-    words = "-".join(place.trail[2:]) or place.trail[-1]
+    """A file name for a Place's picture, from its Trail below the saga
+    and its kind (two Places may share a Trail)."""
+    words = "-".join((*place.trail[2:], place.kind))
     return re.sub(r"[^a-z0-9]+", "-", words.lower()).strip("-") + ".png"
 
 
 def open_place(place: il.Place, saga_id: str, out: Path) -> Path:
     """Open `place` in a window on the saga `saga_id` and save its picture
-    in the folder `out`; the picture's path. Fails with
-    place_recipes.RecipeFailed where a step can't find its target."""
+    in the folder `out`; the picture's path. Each record is tried in turn
+    (a Place some records lack opens on the first that has it); fails with
+    the first record's place_recipes.RecipeFailed if none has it."""
     window = w.MainWindow(saga_ids=[saga_id])
     window.resize(*SIZE)
     window.show()
     _settle()
     picture = out / picture_name(place)
+    saga = window.saga
+    records = max(len(saga.characters), len(saga.familiars), 1) if saga else 1
+    failed: pr.RecipeFailed | None = None
     try:
-        pr.run(place, Desktop(window, picture))
+        for record in range(records):
+            try:
+                pr.run(place, Desktop(window, picture, record))
+            except pr.RecipeFailed as why:
+                failed = failed or why
+            else:
+                return picture
     finally:
         window.close()
-    return picture
+    assert failed is not None
+    raise failed

@@ -8,6 +8,7 @@ import pytest
 
 from ars_magica_manager import index_locorum as il
 from ars_magica_manager import place_recipes as pr
+from ars_magica_manager.forms.more import registry
 
 ABILITIES = ("Sagas", "Saga", "Character", "Abilities", "Abilities")
 
@@ -30,6 +31,9 @@ class Recording:
 
     def show_section(self, title: str) -> None:
         self.calls.append(("show_section", title))
+
+    def run_action(self, action: str) -> None:
+        self.calls.append(("run_action", action))
 
     def screenshot(self) -> None:
         self.calls.append(("screenshot", ""))
@@ -96,8 +100,6 @@ def test_every_character_sheet_place_has_a_recipe_or_says_why_not():
 
 
 def test_every_action_a_recipe_runs_is_a_more_action():
-    from ars_magica_manager.forms.more import registry
-
     unknown = sorted(
         f"{' › '.join(place.trail)}: {step.action}"
         for place in il.PLACES
@@ -117,3 +119,20 @@ def test_a_step_that_can_t_find_its_target_fails_naming_the_step_and_trail():
     assert "Open the tab 'Gone'" in words
     assert "Sagas › Saga › Character › Gone" in words
     assert "no tab 'Gone' among Abilities, Arts" in words
+
+
+def test_a_place_with_no_recipe_yet_fails_saying_why():
+    driver = Recording()
+    with pytest.raises(pr.RecipeFailed) as failed:
+        pr.run(il.find((*CHARACTER, "Plan Season")), driver)
+    assert "no recipe yet for Sagas › Saga › Character › Plan Season" in str(
+        failed.value
+    )
+    assert "a button on Planning" in str(failed.value)
+    assert driver.calls == []
+
+
+def test_a_process_dialog_s_recipe_runs_its_action_then_screenshots():
+    driver = Recording()
+    pr.run(il.find((*CHARACTER, "Interests")), driver)
+    assert driver.calls[1:] == [("run_action", "edit_interests"), ("screenshot", "")]

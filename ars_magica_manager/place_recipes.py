@@ -171,15 +171,15 @@ def _tab_steps(tab: il.Place) -> list[Step]:
 def _page_of(trail: tuple[str, ...]) -> il.Place:
     """The page a Trail is on: the nearest page Place above it."""
     for end in range(len(trail), 0, -1):
-        found = [p for p in il.PLACES if p.trail == trail[:end] and p.kind == il.PAGE]
-        if found:
-            return found[0]
-    raise KeyError(f"no page above {' › '.join(trail)}")
+        page = il.places_at(trail[:end]).get(il.PAGE)
+        if page is not None:
+            return page
+    raise KeyError(f"no page above {il.trail_text(trail)}")
 
 
 def _section_steps(place: il.Place) -> list[Step]:
     title = SECTION_TITLES.get(place.key, place.trail[-1])
-    above = {p.kind: p for p in il.PLACES if p.trail == place.trail[:-1]}
+    above = il.places_at(place.trail[:-1])
     if place.key in SECTION_TABS:
         page = _page_of(place.trail)
         return [
@@ -195,7 +195,7 @@ def _section_steps(place: il.Place) -> list[Step]:
     if il.DIALOG in above:
         # Part of a process window: the window is the picture.
         return _dialog_steps(above[il.DIALOG])
-    raise KeyError(f"no tab or page holds {' › '.join(place.trail)}")
+    raise KeyError(f"no tab or page holds {il.trail_text(place.trail)}")
 
 
 def _dialog_steps(place: il.Place) -> list[Step]:
@@ -205,7 +205,8 @@ def _dialog_steps(place: il.Place) -> list[Step]:
         if label == place.trail[-1] and key in registry.STEPS
     ]
     if len(actions) != 1:
-        raise KeyError(f"{len(actions)} More actions open {' › '.join(place.trail)}")
+        where = il.trail_text(place.trail)
+        raise KeyError(f"{len(actions)} More actions open {where}")
     return [OpenRecord(_page_of(place.trail).key), RunAction(actions[0])]
 
 
@@ -213,7 +214,8 @@ def recipe(place: il.Place) -> Recipe:
     """The steps that open `place` and screenshot it; a KeyError if no
     recipe can be worked out for it."""
     if place.trail in NO_RECIPE_YET:
-        raise KeyError(f"no recipe yet for {' › '.join(place.trail)}")
+        why = NO_RECIPE_YET[place.trail]
+        raise KeyError(f"no recipe yet for {il.trail_text(place.trail)} ({why})")
     steps: list[Step]
     if place.kind == il.PAGE:
         steps = [OpenRecord(place.key)]
@@ -227,10 +229,15 @@ def recipe(place: il.Place) -> Recipe:
 
 
 def run(place: il.Place, driver: Driver) -> None:
-    """Run `place`'s recipe on `driver`, in order."""
-    for step in recipe(place):
+    """Run `place`'s recipe on `driver`, in order; a RecipeFailed if it
+    has none, or a step can't find its target."""
+    try:
+        steps = recipe(place)
+    except KeyError as none:
+        raise RecipeFailed(none.args[0]) from none
+    for step in steps:
         try:
             step.run(driver)
         except NotFound as gone:
-            where = " › ".join(place.trail)
+            where = il.trail_text(place.trail)
             raise RecipeFailed(f"{step} failed on {where}: {gone}") from gone

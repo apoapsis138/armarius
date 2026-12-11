@@ -12,7 +12,7 @@ import pytest
 pytest.importorskip("PySide6")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from place_driver import open_place
+from place_driver import open_place, picture_name
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 from sagas import _sample_saga_with_covenant
@@ -21,6 +21,7 @@ from ars_magica_manager import index_locorum as il
 from ars_magica_manager import place_recipes as pr
 from ars_magica_manager import storage
 from ars_magica_manager.gui import pictures
+from ars_magica_manager.models import Character
 
 ABILITIES = ("Sagas", "Saga", "Character", "Abilities", "Abilities")
 
@@ -58,6 +59,21 @@ def test_an_action_the_record_cant_take_fails_with_what_it_said(app, tmp_path):
     assert "Run the action 'faerie_bargain' failed" in str(failed.value)
     assert "Ars Fabulosa" in str(failed.value)  # What the app told.
     assert not list(tmp_path.glob("*.png"))
+
+
+def test_a_place_only_a_later_record_has_opens_on_that_record(app, tmp_path):
+    saga = _sample_saga_with_covenant()
+    grog = Character(id="grog1", name="Gunnar", type="grog", covenant_id="cov1")
+    saga.characters.insert(0, grog)
+    storage.save_saga(saga)
+    magic = il.find((*ABILITIES[:3], "Hermetic Magic"), il.TAB)
+    assert not QImage(str(open_place(magic, saga.id, tmp_path))).isNull()
+
+
+def test_places_that_share_a_trail_get_pictures_of_their_own():
+    fabulosa = (*ABILITIES[:3], "Ars Fabulosa")
+    tab, dialog = il.find(fabulosa, il.TAB), il.find(fabulosa, il.DIALOG)
+    assert picture_name(tab) != picture_name(dialog)
 
 
 def test_a_trail_that_leads_nowhere_fails_naming_the_step(app, tmp_path):
