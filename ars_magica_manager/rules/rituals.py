@@ -56,6 +56,7 @@ from . import (
     warping,
 )
 from .casting_virtues import ritual_vis
+from .roll_engine import RollContext
 
 SOURCE = (
     "Ars Magica Definitive Edition pp. 213, 216, 263 (Casting Tablets), 370 "
@@ -268,13 +269,15 @@ def cast_tablet(
     rng: random.Random,
     aura: int = 0,
     aura_realm: str = realms.HERMETIC,
+    aura_kind: str = "",
     level: int | None = None,
     members: int = 0,
     vigil_botch: dice.DieResult | None = None,
 ) -> Casting:
     """Roll a Ritual `spell` from a Casting Tablet, paid with `paid_pawns`
     of vis, and read the tablet's table (DE p. 263): Stamina + Technique +
-    Form + aura + stress die, no Mastery or Artes Liberales; Fatigue even
+    Form + aura (of the kind `aura_kind`: an aligned Magic aura counts
+    again, RoP: Magic p. 16) + stress die, no Mastery or Artes Liberales; Fatigue even
     when it works; Warping Points far short of the level. Through a
     Wizard's Vigil, `level` is its target (the Warping far short still the
     spell's magnitude) and `members` its members; a
@@ -282,8 +285,8 @@ def cast_tablet(
     and no die is rolled (DE p. 263)."""
     if level is None:
         level = spell.level or 0
-    breakdown = casting.tablet_casting_score(
-        magus, spell, aura=aura, aura_realm=aura_realm
+    breakdown = casting.tablet_casting_score_in(
+        RollContext(magus, saga, aura, aura_realm, aura_kind), spell
     )
     botches = botch_dice(
         saga,

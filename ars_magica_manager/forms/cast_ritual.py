@@ -83,6 +83,7 @@ from ..rules import vigil as vigil_rules
 from ..rules.book_seasons import tablet_reading_problem
 from ..rules.breakdown import Breakdown
 from ..rules.casting_virtues import incompatible
+from ..rules.roll_engine import RollContext
 from . import participants, spell_target, travel
 from .page import Page
 from .settled import settled
@@ -901,8 +902,9 @@ def _score(
     spell = choice.spell
     assert spell is not None
     if choice.known is None:
-        return casting.tablet_casting_score(
-            magus, spell, aura=terms.aura, aura_realm=terms.aura_realm
+        return casting.tablet_casting_score_in(
+            RollContext(magus, None, terms.aura, terms.aura_realm, terms.aura_kind),
+            spell,
         )
     return rituals.ritual_score(
         magus,
@@ -1014,6 +1016,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
                     calm=terms.calm and known is not None,
                     aura=terms.aura,
                     aura_realm=terms.aura_realm,
+                    aura_kind=terms.aura_kind,
                 )
             )
         if vigil_rules.effective_level(vigils, spell) < vigil_rules.needed(spell.level):
@@ -1035,6 +1038,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
                 rng=rng,
                 aura=terms.aura,
                 aura_realm=terms.aura_realm,
+                aura_kind=terms.aura_kind,
                 level=level,
                 members=members,
                 vigil_botch=vigil_botch,

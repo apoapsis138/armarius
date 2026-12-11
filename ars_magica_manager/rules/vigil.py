@@ -42,6 +42,7 @@ from . import (
 )
 from .casting_virtues import MERCURIAN
 from .fight import whose
+from .roll_engine import RollContext
 
 SOURCE = (
     "Ars Magica Definitive Edition pp. 98 (Mercurian Magic), 263 (Casting "
@@ -121,15 +122,15 @@ def roll(
     calm: bool,
     aura: int = 0,
     aura_realm: str = realms.HERMETIC,
+    aura_kind: str = "",
 ) -> VigilRoll:
-    """Cast the magus's Wizard's Vigil: a simple die when the Ritual is cast
-    calmly, a stress die with its botch dice when not. A botch costs no
-    Fatigue and casts nothing, as for any Formulaic spell."""
-    breakdown = casting.spell_casting_score(
-        magus,
+    """Cast the magus's Wizard's Vigil in the aura (of the kind `aura_kind`:
+    an aligned Magic aura counts again, RoP: Magic p. 16): a simple die when
+    the Ritual is cast calmly, a stress die with its botch dice when not. A
+    botch costs no Fatigue and casts nothing, as for any Formulaic spell."""
+    breakdown = casting.spell_casting_score_in(
+        RollContext(magus, saga, aura, aura_realm, aura_kind),
         spell,
-        aura=aura,
-        aura_realm=aura_realm,
         mastery=known.mastery_score,
         focus=known.in_focus,
     )
