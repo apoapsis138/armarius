@@ -31,7 +31,7 @@ in the app changes; the search's outcomes are the rules module's data."""
 from __future__ import annotations
 
 import random
-from typing import Any
+from typing import Any, TypedDict
 
 from .. import books as bk
 from .. import entered_dice as entering
@@ -66,6 +66,38 @@ LIBRARIAN = "Andrus of Bonisagus"
 BORROWED = "Read in the Great Library of Durenmar"
 
 
+class Gift(TypedDict):
+    """A contribution to the library, as a ledger keeps it."""
+
+    seasons: int
+
+
+class Ledger(TypedDict):
+    """A magus's credit at the library."""
+
+    magus_id: str
+    given: list[Gift]
+    granted: int
+    used: int
+    note: str
+
+
+class Search(TypedDict):
+    """A search of the library: the keys its screens count with (the rest
+    are as the module's docstring has them)."""
+
+    year: int | None
+    level: int | None
+
+
+class RhineData(TypedDict, total=False):
+    """The Great Library's part of the Rhine package's data; its gilds and
+    marks are kept unchecked beside it."""
+
+    library_credit: list[Ledger]
+    library_searches: list[Search]
+
+
 def ledgers(tribunal: Tribunal) -> list[dict[str, Any]]:
     """Each magus's credit at the library, in the order first recorded."""
     return entries(tribunal, KEY, "library_credit")
@@ -92,12 +124,12 @@ def _ledger(tribunal: Tribunal, magus_id: str) -> dict[str, Any]:
 def credit(ledger: dict[str, Any]) -> int:
     """The seasons of credit a ledger holds in all: its contributions'
     and any the librarian granted besides."""
-    given = sum(int(g.get("seasons") or 0) for g in ledger.get("given", []))
-    return given + int(ledger.get("granted") or 0)
+    given = sum(g["seasons"] for g in ledger["given"])
+    return given + ledger["granted"]
 
 
 def credit_left(ledger: dict[str, Any]) -> int:
-    return credit(ledger) - int(ledger.get("used") or 0)
+    return credit(ledger) - ledger["used"]
 
 
 def magi(saga: Saga) -> list[Character]:
@@ -385,7 +417,7 @@ def contribute_form(
                 if kind == gl.COPYING
                 else gl.CONTRIBUTION_NAMES[kind]
             )
-        _ledger(tribunal, values["magus"]).setdefault("given", []).append(
+        _ledger(tribunal, values["magus"])["given"].append(
             {
                 "kind": kind,
                 "what": what,
@@ -420,7 +452,7 @@ def ledger_fields(saga: Saga, ledger: dict[str, Any]) -> list[DialogField]:
             "granted",
             "Seasons granted besides",
             "int",
-            int(ledger.get("granted") or 0),
+            ledger["granted"],
             hint="The librarian's own grant beyond what was given (less than none for a"
             " contribution they refused).",
         ),
@@ -428,7 +460,7 @@ def ledger_fields(saga: Saga, ledger: dict[str, Any]) -> list[DialogField]:
             "used",
             "Seasons used",
             "int",
-            int(ledger.get("used") or 0),
+            ledger["used"],
             hint="Each book found and read there takes one; a search keeps this "
             "up to date.",
         ),
@@ -565,7 +597,7 @@ def seasons_paid(entry: dict[str, Any]) -> int:
 
 def loan_seasons(entry: dict[str, Any]) -> list[int]:
     """The seasons (models.seasons.season_order) the loan covers."""
-    start = season_order(season=entry.get("season"), year=int(entry.get("year") or 0))
+    start = season_order(season=entry.get("season"), year=entry["year"] or 0)
     return [start + n for n in range(seasons_paid(entry))]
 
 
@@ -893,7 +925,7 @@ def _search_on(
             entry["book_id"] = _borrowed_book(saga, magus, entry, result).id
         if result.found and _takes_credit(saga, magus, values):
             ledger = _ledger(tribunal, magus.id)
-            ledger["used"] = int(ledger.get("used") or 0) + 1
+            ledger["used"] += 1
             entry["credit_taken"] = True
         elif gl.is_exempt(saga, magus):
             _ledger(tribunal, magus.id)
@@ -939,7 +971,7 @@ def quality_hint(entry: dict[str, Any]) -> str:
     sought = entry.get("sought") or ""
     if sought not in gl.BOOKS:
         return ""
-    cap = gl.suggested_quality_cap(sought, int(entry.get("level") or 0))
+    cap = gl.suggested_quality_cap(sought, entry["level"] or 0)
     limit = gl.absolute_quality_limit(sought)
     return (
         f"At most {cap} is suggested; the storyguide may raise it to {limit}, "
@@ -1052,7 +1084,7 @@ def edit_search_form(
             paid = int(values.get("seasons_paid") or 0)
             if extra and tribunal is not None:
                 ledger = _ledger(tribunal, entry.get("magus_id", ""))
-                ledger["used"] = max(0, int(ledger.get("used") or 0) + extra)
+                ledger["used"] = max(0, ledger["used"] + extra)
             entry["seasons_paid"] = paid
             entry["credit_taken"] = paid > 0 and not exempt
         if book is not None:
@@ -1089,9 +1121,7 @@ def search_ops(saga: Saga, tribunal: Tribunal) -> SectionOps:
                 bk.delete(saga, book)
             ledger = ledger_of(tribunal, entry.get("magus_id", ""))
             if entry.get("credit_taken") and ledger is not None:
-                ledger["used"] = max(
-                    0, int(ledger.get("used") or 0) - seasons_paid(entry)
-                )
+                ledger["used"] = max(0, ledger["used"] - seasons_paid(entry))
 
         return Confirm(
             f"Delete the search for {escape(sought_text(entry))}{said}?", apply

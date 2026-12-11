@@ -59,14 +59,18 @@ when it is the first Inner Mystery, DE p. 243).
 from __future__ import annotations
 
 import random
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 from ..arts import FORMS, TECHNIQUES
+from ..markup import ordinal
 from ..models import (
     CHARGED,
     INVESTED,
+    LESSER,
     Character,
+    DeviceType,
     EnchantedDevice,
     InstilledEffect,
     Laboratory,
@@ -317,6 +321,10 @@ LORE_NAMES = (CULT_LORE, "Verditius Cult Lore", "House Verditius Lore")
 #: The tradition catalog entry holding the House's sample Scripts.
 CULT_TRADITION = "trad_verditius_mysteries"
 
+#: The components that give up an item (ITEM_SACRIFICES).
+LESSER_ITEM_COMPONENT = "verditius_lesser_item"
+GREATER_ITEM_COMPONENT = "verditius_greater_item"
+
 #: The House's Script components and their bonuses (p. 117).
 VERDITIUS_COMPONENTS: tuple[mysteries.Component, ...] = (
     mysteries.Component(
@@ -330,13 +338,13 @@ VERDITIUS_COMPONENTS: tuple[mysteries.Component, ...] = (
     mysteries.Component(
         "The Initiate sacrifices a lesser enchanted item (4th magnitude or more)",
         3,
-        key="verditius_lesser_item",
+        key=LESSER_ITEM_COMPONENT,
     ),
     mysteries.Component(
         "The Initiate sacrifices a greater enchanted item (7th magnitude or more) "
-        "or his talisman",
+        "or their talisman",
         6,
-        key="verditius_greater_item",
+        key=GREATER_ITEM_COMPONENT,
     ),
     mysteries.Component("The Mystagogue sacrifices time (teaching or training)", 3),
     mysteries.Component(
@@ -349,6 +357,76 @@ VERDITIUS_COMPONENTS: tuple[mysteries.Component, ...] = (
         "The Outer Mystery taught as the Arts are opened", 6, key="verditius_outer"
     ),
 )
+
+
+@dataclass(frozen=True)
+class ItemSacrifice:
+    """A Script component that gives up an enchanted item (p. 117)."""
+
+    size: Literal["greater", "lesser"]
+    #: The least magnitude of the item's powers combined.
+    least: int
+    #: The kinds of device that make it.
+    kinds: tuple[DeviceType, ...]
+    takes: str
+    #: A talisman makes it, whatever its powers.
+    talisman: bool = False
+
+
+#: By component key.
+ITEM_SACRIFICES = {
+    GREATER_ITEM_COMPONENT: ItemSacrifice(
+        "greater",
+        7,
+        (INVESTED,),
+        "an invested device with powers of 7th magnitude or more, or a talisman",
+        talisman=True,
+    ),
+    LESSER_ITEM_COMPONENT: ItemSacrifice(
+        "lesser",
+        4,
+        (LESSER, INVESTED),
+        "a lesser enchantment or invested device with powers of 4th magnitude or more",
+    ),
+}
+
+
+def item_sacrifice_problem(
+    keys: Collection[str], device: EnchantedDevice | None
+) -> str:
+    """What stops a Script whose component `keys` give up an enchanted
+    item, `device` being the one sacrificed ("" if nothing)."""
+    listed = [ITEM_SACRIFICES[key] for key in keys if key in ITEM_SACRIFICES]
+    if not listed:
+        return ""
+    if len(listed) > 1:
+        # Each item counts as a sacrifice only once (TMRE p. 16).
+        return (
+            "The Script sacrifices two enchanted items, and Sacrificed names one: "
+            "list one item component (The Mysteries Revised Edition p. 16)."
+        )
+    asked = listed[0]
+    gives = f"The Script sacrifices a {asked.size} enchanted item"
+    if device is None:
+        return f"{gives}: choose it under Sacrificed ({MC} p. 117)."
+    if asked.talisman and device.talisman:
+        return ""
+    if device.type not in asked.kinds:
+        found = f"is a {device.type.lower()}"
+    else:
+        # A power's magnitude, on its modified level; one still being
+        # instilled isn't in the item yet.
+        held = sum(
+            magnitude(enchantment.modified_level(device, effect))
+            for effect in device.effects
+            if effect.instilling_progress is None
+        )
+        if held >= asked.least:
+            return ""
+        found = f"has powers of {ordinal(held)} magnitude" if held else "has no powers"
+    return f"{gives}, and {device.name} {found}: it takes {asked.takes} ({MC} p. 117)."
+
+
 #: The House's own components a Verditius Initiate's plan may list besides
 #: the general ones (the others are the general ones under House names).
 HOUSE_COMPONENTS: tuple[mysteries.Component, ...] = tuple(

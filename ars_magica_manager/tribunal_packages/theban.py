@@ -16,7 +16,7 @@ before the book's terms were used say "liturgies" for services."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, TypedDict
 
 from .. import coinage, treasury
 from ..arts import ARTS
@@ -56,6 +56,75 @@ STATUSES: dict[str, str] = {
     "polites": "Polites",
     "metoikos": "Metoikos",
 }
+
+
+class MagusEntry(TypedDict):
+    """A magus's tokens and shards, the counts its screens add up (the
+    rest are as the module's docstring has them)."""
+
+    character_id: str
+    tokens: int
+    shards: int
+
+
+class ThebanData(TypedDict, total=False):
+    """The package's data, as far as its counts go; its archai and phylai
+    are kept unchecked beside them."""
+
+    magi: list[MagusEntry]
+
+
+class Reparation(TypedDict):
+    """What a magus paid at the Assembly to lose a shard (theban_meeting)."""
+
+    what: str
+    pawns: int
+    wanted: int
+
+
+class AssemblyKept(TypedDict, total=False):
+    """The Assembly step's record: the reparations paid, by magus id."""
+
+    reparations: dict[str, Reparation]
+
+
+class SherdRound(TypedDict):
+    """One round of the ostrakismos: how many sherds named each magus, by
+    id, and how many "no one"."""
+
+    sherds: dict[str, int]
+    no_one: int
+
+
+class Before(TypedDict):
+    """The shards the one ostracised held, kept so an undo gives them back."""
+
+    shards: int
+
+
+class OstrakismosKept(TypedDict, total=False):
+    """The ostrakismos step's record: each round's sherds, and the shards
+    the one ostracised held."""
+
+    rounds: list[SherdRound]
+    before: Before
+
+
+class Presented(TypedDict):
+    """A Gifted child presented at the Tribunal, and the tokens their
+    master gave for them (none for one unclaimed)."""
+
+    name: str
+    tokens: int
+
+
+class ThebanMeeting(TypedDict, total=False):
+    """The Theban steps' part of a meeting (theban_meeting), as far as its
+    counts go."""
+
+    assembly: AssemblyKept
+    ostrakismos: OstrakismosKept
+    presentation: list[Presented]
 
 
 def magi(tribunal: Tribunal) -> list[dict[str, Any]]:
@@ -299,7 +368,7 @@ def _entry(tribunal: Tribunal, character_id: str | None) -> dict[str, Any] | Non
 
 
 def _count(entry: dict[str, Any] | None, key: str) -> int:
-    return int((entry or {}).get(key) or 0)
+    return entry.get(key, 0) if entry is not None else 0
 
 
 def log(tribunal: Tribunal, name: str) -> list[dict[str, Any]]:
@@ -953,6 +1022,8 @@ THEBAN = TribunalPackage(
     # The marble pillars round the agora (p. 76), and the jar the sherds
     # go into at the ostrakismos.
     hall=HallPlan(details=("pillar", "jar")),
+    data_type=ThebanData,
+    meeting_type=ThebanMeeting,
     charter=CharterCustom(
         reviewed_by="the Conciliatory Board",
         note="A new Theban covenant declares its purpose, has a willing "

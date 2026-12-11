@@ -168,6 +168,15 @@ def test_the_ostrakismos_sends_out_the_one_most_named():
     assert entry.get("ostracised_until") is None
 
 
+def test_one_ostracised_before_their_shards_were_kept_is_listed_with_none():
+    saga = everything_saga()
+    thebes = _polity(saga)
+    _hold(saga, thebes, "ostrakismos", sherds_mag1=14, no_one=6)
+    del thebes.meeting["theban"]["ostrakismos"]["before"]
+    candidates = theban_meeting.ostracism_candidates(saga, thebes, thebes.meeting)
+    assert all(magus.id != "mag1" for magus, _ in candidates)
+
+
 def test_a_tied_ostrakismos_is_voted_again_between_those_tied():
     saga = everything_saga()
     thebes = _polity(saga)

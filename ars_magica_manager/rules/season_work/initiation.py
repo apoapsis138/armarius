@@ -455,11 +455,26 @@ def _sacrifice_short(saga: Saga, character: Character, plan: SeasonPlan) -> str:
     )
 
 
+def _item_short(saga: Saga, plan: SeasonPlan) -> str:
+    """A House Verditius item sacrifice the chosen device doesn't make; a
+    hedge Script takes no components."""
+    if plan.hedge_script:
+        return ""
+    kind, _, id_ = plan.sacrifice.partition(":")
+    device = None
+    if kind == "device":
+        device = next((d for d in saga.enchanted_devices if d.id == id_), None)
+    keys = [part.key for part in plan.script_components]
+    return verditius.item_sacrifice_problem(keys, device)
+
+
 def _initiation_problems(
     saga: Saga, character: Character, plan: SeasonPlan
 ) -> list[str]:
-    found = _initiation_problem(saga, character, plan) or _sacrifice_short(
-        saga, character, plan
+    found = (
+        _initiation_problem(saga, character, plan)
+        or _sacrifice_short(saga, character, plan)
+        or _item_short(saga, plan)
     )
     return [found] if found else []
 

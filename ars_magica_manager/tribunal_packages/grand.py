@@ -71,6 +71,12 @@ class Delegate(TypedDict, total=False):
     proxies: int
 
 
+class GrandData(TypedDict, total=False):
+    """The package's data."""
+
+    delegates: list[Delegate]
+
+
 def delegates(tribunal: Tribunal) -> list[Delegate]:
     found = cast(list[Delegate], entries(tribunal, KEY, "delegates"))
     for entry in found:
@@ -109,7 +115,7 @@ def envoys(saga: Saga, tribunal: Tribunal, _meeting: Meeting) -> list[Envoy]:
             d.get("name") or "(unnamed)",
             _sent_by(saga, d),
             _sent_by(saga, d) if d.get("sent_by") else PRIMI,
-            int(d.get("proxies") or 0),
+            d.get("proxies", 0),
         )
         for d in delegates(tribunal)
     ]
@@ -239,7 +245,7 @@ def delegate_fields(
             "proxies",
             "Sigils carried",
             "int",
-            int(e.get("proxies") or 0),
+            e.get("proxies", 0),
             hint="Other magi's sigils they carry by proxy, each a vote of its own.",
         ),
     ]
@@ -337,6 +343,7 @@ GRAND = TribunalPackage(
     "House vote, a vote each; the Primus of Bonisagus presides as Praeco and "
     "the Primus of Guernicus as Presiding Quaesitor (DE p. 22). It holds no "
     "covenants of its own.",
+    data_type=GrandData,
 )
 
 register(GRAND)

@@ -46,7 +46,7 @@ from . import (
     entries,
     register,
 )
-from .rhine_library import KEY, LIBRARY_TAB
+from .rhine_library import KEY, LIBRARY_TAB, RhineData
 
 
 def gilds(tribunal: Tribunal) -> list[dict[str, Any]]:
@@ -159,7 +159,7 @@ def _fewer_proxies(tribunal: Tribunal, covenant_id: str | None, count: int) -> N
     meeting = tribunal.meeting or {}
     entry = meeting.get("attendance", {}).get(covenant_id)
     if entry is not None and "proxies" in entry:
-        entry["proxies"] = max(0, int(entry.get("proxies") or 0) - count)
+        entry["proxies"] = max(0, entry["proxies"] - count)
 
 
 def migrate_held_sigils(saga: Saga) -> None:
@@ -892,6 +892,7 @@ RHINE = TribunalPackage(
     # The Forum of Hermes, a miniature amphitheatre, and the stone arches
     # of the Mercere Portal (Guardians of the Forests pp. 25-26).
     hall=HallPlan(details=("arch",)),
+    data_type=RhineData,
 )
 
 register(RHINE)

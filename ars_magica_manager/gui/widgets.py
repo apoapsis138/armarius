@@ -893,8 +893,9 @@ class TitledRows(QStyledItemDelegate):
     rows aren't all written so shows them whole. Wrap in RuledRows."""
 
     SEPARATOR = ": "
-    #: The gap between the two columns, and the height added to a row.
-    GAP, AIR = 14, 8
+    #: The gap between the two columns, the height added to a row, and the
+    #: space left at each side of one.
+    GAP, AIR, SIDE = 14, 8, 2
 
     def __init__(self, view: QAbstractItemView, p: Palette) -> None:
         super().__init__(view)
@@ -912,11 +913,45 @@ class TitledRows(QStyledItemDelegate):
                 for row in rows
             )
 
+    #: How a row's words are set: from the top, wrapping to the list's width.
+    FLAGS = int(
+        Qt.AlignmentFlag.AlignLeft
+        | Qt.AlignmentFlag.AlignTop
+        | Qt.TextFlag.TextWordWrap
+    )
+
+    def column_for(self, width: int) -> int:
+        """Where the second column starts in a list `width` wide: 0, each row
+        whole, where the titles would take more than half of it."""
+        return self.column if self.column <= width // 2 else 0
+
+    def _flags(self, words: str, room: int) -> int:
+        """FLAGS, breaking inside words too where one is wider than `room`."""
+        metrics = QFontMetrics(serif(VALUE))
+        if any(metrics.horizontalAdvance(word) > room for word in words.split()):
+            return self.FLAGS | int(Qt.TextFlag.TextWrapAnywhere)
+        return self.FLAGS
+
     def sizeHint(
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
     ) -> QSize:
         size = super().sizeHint(option, index)
-        return QSize(size.width(), QFontMetrics(serif(VALUE)).height() + self.AIR)
+        metrics = QFontMetrics(serif(VALUE))
+        view = self.parent()
+        # A list not yet on screen has no width to wrap to.
+        if not isinstance(view, QAbstractItemView) or not view.isVisible():
+            return QSize(size.width(), metrics.height() + self.AIR)
+        width = view.viewport().width()
+        words = str(index.data())
+        room = width - 2 * self.SIDE
+        if column := self.column_for(width):
+            words = words.partition(self.SEPARATOR)[2]
+            room -= column
+        room = max(1, room)
+        wrapped = metrics.boundingRect(
+            QRect(0, 0, room, 100_000), self._flags(words, room), words
+        )
+        return QSize(width, max(metrics.height(), wrapped.height()) + self.AIR)
 
     def paint(
         self,
@@ -925,22 +960,19 @@ class TitledRows(QStyledItemDelegate):
         index: QModelIndex | QPersistentModelIndex,
     ) -> None:
         words = str(index.data())
-        rect = option.rect.adjusted(2, 0, -2, 0)
-        flags = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        rect = option.rect.adjusted(self.SIDE, self.AIR // 2, -self.SIDE, 0)
+        column = self.column_for(option.rect.width())
         painter.save()
         painter.setFont(serif(VALUE))
         painter.setPen(QColor(self.p["foreground"]))
-        if self.column:
+        if column:
             title, _, rest = words.partition(self.SEPARATOR)
-            room = rect.adjusted(self.column, 0, 0, 0)
-            rest = QFontMetrics(painter.font()).elidedText(
-                rest, Qt.TextElideMode.ElideRight, room.width()
-            )
-            painter.drawText(room, flags, rest)
+            beside = rect.adjusted(column, 0, 0, 0)
+            painter.drawText(beside, self._flags(rest, beside.width()), rest)
             painter.setFont(serif(VALUE, bold=True))
             painter.setPen(QColor(self.p["heading"]))
             words = title
-        painter.drawText(rect, flags, words)
+        painter.drawText(rect, self._flags(words, rect.width()), words)
         painter.restore()
 
 

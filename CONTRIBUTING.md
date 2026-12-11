@@ -114,7 +114,9 @@ or More action is listed there with its help topic in the same change;
 lists that the app no longer has, and a help topic or Feature that doesn't
 exist. A tab whose title is worked out as its page is drawn goes in that
 test's `DYNAMIC_TABS`; an id written like a section's that no page draws,
-in its `NOT_SECTIONS`.
+in its `NOT_SECTIONS`. `uv run python tools/places_by_feature.py` prints
+the Places under each Feature, in the changelog's order, with any Feature
+that has none and the "none fits" Places last.
 
 ## Code rules
 
@@ -139,7 +141,11 @@ record file with `shapes.build`, and a loosely typed number with
 doesn't change. Values are converted and checked once, when a saga is
 loaded or a pack imported, with a message naming the record, not with
 `int(entry.get("k") or 0)` where a sheet reads them: a bad value there
-crashes a tab instead of being reported.
+crashes a tab instead of being reported. A Tribunal package names its
+records' types (`data_type`, `meeting_type`) and the load checks them.
+`tests/test_saved_reads_guard.py` counts the old reads in each file
+against `tests/saved_reads_ratchet.txt`; a count may only go down, and
+its failure says which line to lower or remove.
 
 **A field with a fixed set of values gets a `Literal` alias.** Write the
 alias out (`BookType = Literal["Art Summa", "Tractatus", ...]`) and build the
@@ -389,6 +395,18 @@ it:
   gives a throwaway copy of the real save, `desktop()` dresses Qt as the
   app does, and `window_png` saves a window or dialog as a PNG
   (`contact_sheet` puts many on one page).
+- **A picture of one Place, before and after:** `uv run python
+  tools/place_shot.py "Sagas › Saga › Character › Abilities"` opens that
+  Place of the Index Locorum on a throwaway copy of the save and writes its
+  PNG (`--out`, `--saga`, `--theme`; `--kind` where a tab and a dialog
+  share a Trail). Run it once on `main` and once on the branch for a
+  matched pair. `--under "<Trail>"` opens every Place below a Trail and
+  lists the ones that fail, each with the step that couldn't find its
+  target. A Place shown only for some records (a tradition's chapter,
+  say) opens on the first record that has it, so only on a save that has
+  one. A process window is pictured open, then cancelled. The steps
+  come from `ars_magica_manager/place_recipes.py`; the clicking is
+  `tools/place_driver.py`.
 - **A new formula against the real app:** before hand-computing a test's
   expected value, a one-off script that builds the exact fixture and prints
   the relevant `summarize`/`*_text` output catches rounding and
