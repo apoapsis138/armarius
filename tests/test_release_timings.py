@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import importlib.util
 import os
-import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -40,15 +40,21 @@ def test_summary_gives_each_moments_median_fastest_and_slowest() -> None:
         {"cold start": 1.0, "open a saga": 0.75},
         {"cold start": 2.0, "open a saga": 0.25},
     ]
-    assert release_timings.summary(runs) == {
+    summed = release_timings.summary(runs)
+    assert summed == {
         "cold start": (2.0, 1.0, 3.0),
         "open a saga": (0.5, 0.25, 0.75),
     }
+    assert summed["open a saga"].fastest == 0.25
 
 
 def test_the_table_is_a_markdown_row_per_moment_in_seconds() -> None:
     table = release_timings.table(
-        {"cold start": (2.0, 1.0, 3.0), "open a saga": (0.5, 0.25, 0.75)}, runs=3
+        {
+            "cold start": release_timings.Spread(2.0, 1.0, 3.0),
+            "open a saga": release_timings.Spread(0.5, 0.25, 0.75),
+        },
+        runs=3,
     )
     assert table.splitlines() == [
         "| Moment (3 runs) | Median s | Fastest s | Slowest s |",
@@ -76,13 +82,24 @@ def test_the_moments_in_the_app_are_timed_on_the_sample_saga() -> None:
     assert storage.load_saga(saga.id).current_season == "Summer"
 
 
-def test_cold_start_times_a_fresh_process_to_its_end() -> None:
+def test_cold_start_times_a_fresh_process_to_its_end(tmp_path: Path) -> None:
+    ran = tmp_path / "ran"
     seconds = release_timings.cold_start(
-        [sys.executable, "-c", "import time; time.sleep(0.2)"]
+        [sys.executable, "-c", f"open({str(ran)!r}, 'w').close()"]
     )
-    assert 0.2 <= seconds < 30
+    assert ran.exists()
+    assert seconds > 0
 
 
-def test_cold_start_refuses_a_process_that_failed() -> None:
-    with pytest.raises(subprocess.CalledProcessError):
-        release_timings.cold_start([sys.executable, "-c", "raise SystemExit(3)"])
+def test_cold_start_refuses_a_process_that_failed_saying_why() -> None:
+    failing = "import sys; sys.stderr.write('no fonts here'); raise SystemExit(3)"
+    with pytest.raises(RuntimeError, match="no fonts here"):
+        release_timings.cold_start([sys.executable, "-c", failing])
+
+
+def test_fewer_than_one_run_is_refused_before_anything_starts(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit):
+        release_timings.main(["--runs", "0"])
+    assert "--runs" in capsys.readouterr().err
