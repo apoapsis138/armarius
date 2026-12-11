@@ -77,6 +77,10 @@ def wounds_may_halve(student: Character) -> bool:
 #: it was split (DE pp. 86, 377).
 SPLIT_ADVENTURE = "adventure_share"
 
+#: One subject's share of Practice. The activity's Source Quality bonus
+#: (Independent Study's +2) is included in the split (DE pp. 86, 377).
+SPLIT_PRACTICE = "practice_share"
+
 
 SUPERNATURAL_SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Learning "
@@ -226,15 +230,21 @@ def supernatural_penalty(student: Character, name: str) -> int:
     return others
 
 
-def season_bonus(student: Character, activity: str) -> int:
+def season_bonus(
+    student: Character, activity: str, *, activity_only: bool = False
+) -> int:
     """What the student's Virtues, and Conditions lasting the season, add
-    to a season's Source Quality for `activity` (Independent Study: +3 to
-    an Adventure)."""
+    to a season's Source Quality (Independent Study: +3 to an Adventure,
+    +2 to Practice). With `activity_only`, general study modifiers still
+    apply to the individual shares."""
+    modifiers = effects.collect(
+        scores.season_sources(student), "study_total", activity=activity
+    )
     return int(
         effects.amount_total(
-            effects.collect(
-                scores.season_sources(student), "study_total", activity=activity
-            )
+            effect
+            for effect in modifiers
+            if not activity_only or effect.modifier.activity == activity
         )
     )
 

@@ -106,7 +106,8 @@ EXPOSURE_SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long Term Events, Exposure, p. 376"
 )
 PRACTICE_SOURCE = (
-    "Ars Magica Definitive Edition, Chapter 10: Long Term Events, Practice, p. 377"
+    "Ars Magica Definitive Edition, Chapter 10: Long Term Events, Practice, p. 377, "
+    "and Chapter 4: Virtues and Flaws, Independent Study, p. 86"
 )
 ADVENTURE_SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long Term Events, Adventure, p. 376"
@@ -2893,13 +2894,19 @@ def _practice_split_problems(
                 f"only below it, and {PRACTICE_QUALITY} after (DE p. 377)."
             )
     if len(chosen) > 1 and quality is not None:
+        whole = quality + study.season_bonus(character, "practice", activity_only=True)
         split = sum(a.points for a in chosen)
         if any(a.points < 1 for a in chosen):
             found.append("Give each subject at least 1 point of the Source Quality.")
-        elif split != quality:
+        elif split != whole:
             found.append(
-                f"Split all {quality} points of Source Quality (the lowest of the "
-                f"subjects'): {split} are split (DE p. 377)."
+                f"Split all {whole} points of Source Quality (the lowest of the subjects'"
+                + (
+                    f" {quality}, with a Practice bonus of {whole - quality:+d}"
+                    if whole != quality
+                    else ""
+                )
+                + f"): {split} are split (DE pp. 86, 377)."
             )
     return found
 
@@ -2913,10 +2920,13 @@ def _plain_outcome(
 ) -> None:
     months = _months(plan)
     kind = _STUDY_KIND[plan.activity]
+    shares = allocations(plan)
     if plan.activity == ADVENTURE:
         # Its Virtues add to the season's Source Quality, already split.
         kind = study.SPLIT_ADVENTURE
-    for allocation in allocations(plan):
+    elif plan.activity == PRACTICE and len(shares) > 1:
+        kind = study.SPLIT_PRACTICE
+    for allocation in shares:
         result.gains.append(
             _gain(
                 character,

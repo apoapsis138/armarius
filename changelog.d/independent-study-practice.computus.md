@@ -1,0 +1,1 @@
+**Independent Study in split Practice.** The Virtue adds 2 points to the season's Source Quality before you divide it between subjects. Ordinary Practice shares 6 points, with at least 1 point going to each subject.
