@@ -1,0 +1,1 @@
+**A hedge effect's botch dice read the aura by the power's own realm.** The effects table now counts a sahir's aligned Sihr, a summoning art, a tradition outside Magic and Yatu Magic in a foreign aura by the power's realm, as the casting does (DE p. 411).
