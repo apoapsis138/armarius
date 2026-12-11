@@ -110,6 +110,8 @@ def test_every_link_in_the_real_help_lands_on_a_page() -> None:
     for path, markdown in pages.items():
         assert "](help:" not in markdown and "](go:" not in markdown, path
         for target in re.findall(r"\]\(([^)\s#]+\.md)(?:#[\w-]+)?\)", markdown):
+            if "://" in target:  # a page elsewhere, such as the repository's docs
+                continue
             landed = posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
             if landed not in known:
                 unknown.append(f"{path} -> {target}")

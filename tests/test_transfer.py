@@ -512,6 +512,96 @@ def test_exports_made_before_the_rename_are_read(tmp_path):
     assert transfer.read(old)["name"] == "Leandro"
 
 
+def _written(tmp_path, data: dict, name: str = "leandro.amm.json"):
+    path = tmp_path / name
+    path.write_text(json.dumps(data), "utf-8")
+    return path
+
+
+def test_every_kind_of_export_carries_its_format_version(tmp_path):
+    from ars_magica_manager import packs
+
+    source = _source()
+    record = _roundtrip(source, source.character("leandro"))
+    whole = json.loads(json.dumps(transfer.export_saga_data(source)))
+    pack = packs.pack_data(source, "Keep's pack", [], source.covenants, [])
+    for data in (record, whole, pack):
+        assert data["format_version"] == transfer.FORMAT_VERSION == 1
+
+
+def test_an_export_without_a_format_version_reads_as_version_1(tmp_path):
+    data = _roundtrip(_source(), _source().character("leandro"))
+    del data["format_version"]
+    assert transfer.read(_written(tmp_path, data))["format_version"] == 1
+    data["format"] = "ars-magica-manager-export"
+    assert transfer.read(_written(tmp_path, data))["format_version"] == 1
+
+
+@pytest.mark.parametrize("version", ["1", 0, -1, 1.5, 1.0, True, None, [1]])
+def test_a_format_version_that_isn_t_a_whole_number_is_refused(tmp_path, version):
+    data = _roundtrip(_source(), _source().character("leandro"))
+    data["format_version"] = version
+    with pytest.raises(
+        ValueError, match="the export is incomplete: its format version"
+    ):
+        transfer.read(_written(tmp_path, data))
+
+
+def test_an_export_from_a_newer_armarius_is_refused(tmp_path):
+    import zipfile
+
+    data = _roundtrip(_source(), _source().character("leandro"))
+    data["format_version"] = transfer.FORMAT_VERSION + 1
+    newer = (
+        f"it was made by a newer version of Armarius \\(format "
+        f"{transfer.FORMAT_VERSION + 1}; this version reads up to "
+        f"{transfer.FORMAT_VERSION}\\): update Armarius to import it"
+    )
+    with pytest.raises(ValueError, match=newer):
+        transfer.read(_written(tmp_path, data))
+    zipped = tmp_path / "leandro.amm.zip"
+    with zipfile.ZipFile(zipped, "w") as archive:
+        archive.writestr("leandro.amm.json", json.dumps(data))
+    with pytest.raises(ValueError, match=newer):
+        transfer.read(zipped)
+
+
+def test_import_refuses_a_newer_export_and_says_to_update(tmp_path):
+    from ars_magica_manager.commands import Refuse
+    from ars_magica_manager.forms import importing as import_forms
+
+    saga = _source()
+    data = _roundtrip(saga, saga.character("leandro"))
+    data["format_version"] = transfer.FORMAT_VERSION + 1
+    path = _written(tmp_path, data)
+    refused = import_forms.import_file(saga, "characters", path)
+    assert isinstance(refused, Refuse)
+    assert "update Armarius to import it" in refused.why
+
+
+def test_a_newer_app_version_alone_still_imports(tmp_path):
+    data = _roundtrip(_source(), _source().character("leandro"))
+    data["app_version"] = "99.0.0"
+    assert transfer.read(_written(tmp_path, data))["name"] == "Leandro"
+
+
+def test_an_older_export_is_upgraded_step_by_step_oldest_first(tmp_path, monkeypatch):
+    def first(data: dict) -> dict:
+        return {**data, "steps": [*data.get("steps", []), 1]}
+
+    def second(data: dict) -> dict:
+        return {**data, "steps": [*data.get("steps", []), 2]}
+
+    monkeypatch.setattr(transfer, "FORMAT_VERSION", 3)
+    monkeypatch.setattr(transfer, "UPGRADES", {2: second, 1: first})
+    data = _roundtrip(_source(), _source().character("leandro"))
+    data["format_version"] = 1
+    read = transfer.read(_written(tmp_path, data))
+    assert read["steps"] == [1, 2] and read["format_version"] == 3
+    data["format_version"] = 2
+    assert transfer.read(_written(tmp_path, data))["steps"] == [2]
+
+
 def test_only_export_files_are_read(tmp_path):
     other = tmp_path / "saga.json"
     other.write_text(json.dumps({"id": "x", "name": "A saga"}), "utf-8")

@@ -268,6 +268,12 @@ A record, or a group of them, written out of one saga so another can import
 it; a content pack is one too.
 _Avoid_: Backup (which is the whole saga)
 
+**Format version**:
+The number an export carries for the shape of its envelope (the keys around
+its saga), raised only when an older copy of the app would misread the file.
+_Avoid_: Schema version, pack version (a pack's content changing is another
+matter)
+
 **Saga notes**:
 The saga written out as a folder of linked Markdown notes, one per record,
 to read in Obsidian or any Markdown reader; nothing reads them back into a

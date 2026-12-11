@@ -214,6 +214,18 @@ def test_every_shipped_pack_is_what_its_module_builds():
         assert _ids(shipped) == _ids(built), overlay.key
 
 
+def test_every_shipped_pack_carries_the_current_format_version():
+    """Read as written, not through transfer.read, which fills in a
+    missing version: a shipped pack says its own."""
+    old = [
+        path.name
+        for path in sorted(book_packs.PACKS_DIR.glob(f"*{transfer.SUFFIX}"))
+        if json.loads(path.read_text("utf-8")).get("format_version")
+        != transfer.FORMAT_VERSION
+    ]
+    assert not old, f"rebuild with tools/build_packs.py: {old}"
+
+
 def _shipped_sagas() -> list[tuple[str, dict[str, Any], dict[str, Any]]]:
     """The saga part of every shipped pack and of every supplement's
     section, with the key it ships under and the places its covenants can
