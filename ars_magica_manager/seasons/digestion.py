@@ -35,12 +35,15 @@ _MONTH = 30
 
 
 def days_out(plan: SeasonPlan | None) -> int | None:
-    """Days the magus spends away from his laboratory in the season (None:
-    the season takes him out of it altogether). A season with nothing
+    """Days the magus spends away from their laboratory in the season (None:
+    the season takes them out of it altogether). A season with nothing
     planned is spent there, whether the saga leaves it as Nothing or makes
-    it default Exposure (TMRE p. 41: only more than 20 days away spoils)."""
-    if plan is None or plan.by_default:
+    it default Exposure (TMRE p. 41: only more than 20 days away spoils);
+    days a story adds to a default season still count."""
+    if plan is None:
         return 0
+    if plan.by_default:
+        return max(0, plan.days_away)
     entry = SEASON_WORK.get(plan.activity)
     if plan.lab_id or (entry is not None and entry.activity.in_lab):
         return max(0, plan.days_away)
