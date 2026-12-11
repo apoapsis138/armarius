@@ -109,7 +109,7 @@ def entry_of(
 def _adjust(tribunal: Tribunal, character_id: str, key: str, by: int) -> None:
     entry = entry_of(tribunal, character_id, create=True)
     assert entry is not None
-    entry[key] = max(0, int(entry.get(key) or 0) + by)
+    entry[key] = max(0, entry.get(key, 0) + by)
 
 
 def _named(saga: Saga, ids: list[str]) -> list[Character]:
@@ -225,9 +225,7 @@ class Assembly(core.Step):
         contrite = set(held.get("contrition", []))
         for entry in magi(tribunal):
             magus = saga.character(entry.get("character_id"))
-            shards = int(entry.get("shards") or 0) + (
-                magus.id in contrite if magus else 0
-            )
+            shards = entry.get("shards", 0) + (magus.id in contrite if magus else 0)
             if magus is None or shards < 1 or is_metoikos(entry):
                 continue
             if _ostracised(entry, year):
@@ -327,7 +325,7 @@ class Assembly(core.Step):
             elif key.startswith("contrition_"):
                 ident = key.removeprefix("contrition_")
                 entry = entry_of(tribunal, ident)
-                if entry is not None and int(entry.get("shards") or 0) > 0:
+                if entry is not None and entry.get("shards", 0) > 0:
                     _adjust(tribunal, ident, "shards", -1)
                     held["contrition"].append(ident)
                     _take_reparation(saga, tribunal, meeting, ident, values, held)
@@ -416,7 +414,7 @@ def _reparation_fields(magus: Character, held: dict[str, Any]) -> list[DialogFie
             pawns_key,
             "  Its vis, in pawns",
             "optint",
-            paid.get("wanted", paid.get("pawns")),
+            paid.get("wanted") or paid.get("pawns") or None,
             hint="Taken from the magus's own vis into the Tribunal's treasury.",
             show_if=lambda values: bool(values.get(ticked)),
         ),
@@ -446,7 +444,7 @@ def _take_reparation(
     art = art_or(values.get(f"reparation_art_{ident}"), "Vim")
     if not what and not wanted:
         return
-    paid: dict[str, Any] = {"what": what}
+    paid: dict[str, Any] = {"what": what, "pawns": 0, "wanted": 0}
     magus = saga.character(ident)
     if wanted and magus is not None:
         key = art.lower()
@@ -472,7 +470,7 @@ def _return_reparations(saga: Saga, tribunal: Tribunal, held: dict[str, Any]) ->
     """Undo the reparations an earlier holding took: the pawns back to each
     magus, their treasury lines removed."""
     for ident, paid in (held.get("reparations") or {}).items():
-        pawns = int(paid.get("pawns") or 0)
+        pawns = paid["pawns"]
         magus = saga.character(ident)
         if pawns and magus is not None:
             key = str(paid.get("art") or "Vim").lower()
@@ -487,10 +485,10 @@ def reparation_text(paid: Mapping[str, Any]) -> str:
     """A reparation as the minutes give it: "a summa on Corpus and 7 pawns
     of Vim", and how many pawns offered he lacked."""
     parts = [str(paid["what"])] if paid.get("what") else []
-    pawns = int(paid.get("pawns") or 0)
+    pawns = paid["pawns"]
     if pawns:
         parts.append(f"{pawns} pawns of {paid.get('art', 'Vim')}")
-    short = int(paid.get("wanted") or 0) - pawns
+    short = paid["wanted"] - pawns
     words = " and ".join(parts) or "nothing recorded"
     if short > 0:
         words += f" ({short} of the pawns offered they hadn't)"
@@ -509,9 +507,9 @@ def ostracism_candidates(
         saga, [held["ostracised"]] if held.get("ostracised") else []
     ):
         entry = entry_of(tribunal, magus.id)
-        shards = int((entry or {}).get("shards") or 0)
+        shards = _shards(entry)
         if held.get("ostracised") == magus.id:
-            shards = int(held.get("before", {}).get("shards") or 0)
+            shards = held.get("before", {}).get("shards", 0)
         if shards and magus.id not in made and all(m.id != magus.id for m, _ in found):
             found.append((magus, shards))
     return found
@@ -539,7 +537,7 @@ class Ostrakismos(core.Step):
         if not held or held.get("tied"):
             return 0
         last = (held.get("rounds") or [{}])[-1]
-        return sum((last.get("sherds") or {}).values()) + int(last.get("no_one") or 0)
+        return sum(last.get("sherds", {}).values()) + last.get("no_one", 0)
 
     storyguide_decides = True
 
@@ -614,7 +612,7 @@ class Ostrakismos(core.Step):
                     f"sherds_{m.id}",
                     f"Sherds naming {escape(m.name)}",
                     "int",
-                    int((last.get("sherds") or {}).get(m.id) or 0),
+                    last.get("sherds", {}).get(m.id, 0),
                 )
                 for m in names
             ),
@@ -624,7 +622,7 @@ class Ostrakismos(core.Step):
                         "no_one",
                         'Sherds for "no one"',
                         "int",
-                        int(last.get("no_one") or 0),
+                        last.get("no_one", 0),
                         hint='The most names are ostracised; "no one" on the '
                         "most sends no one. A draw is voted again between "
                         "those tied (The Sundered Eagle p. 34).",
@@ -710,7 +708,7 @@ class Ostrakismos(core.Step):
             return f"At the ostrakismos{again} no one was ostracised.", ""
         last = rounds[-1]
         sherds = last.get("sherds") or {}
-        cast = sum(sherds.values()) + int(last.get("no_one") or 0)
+        cast = sum(sherds.values()) + last.get("no_one", 0)
         # A meeting held before the sherds were counted kept only the name.
         by = f" by {sherds.get(magus.id, 0)} of {cast} sherds" if cast else ""
         until = _year(saga, meeting) + OSTRACISM_YEARS
@@ -1498,11 +1496,11 @@ APPRENTICE = "Apprentice"
 
 
 def _tokens(entry: dict[str, Any] | None) -> int:
-    return int((entry or {}).get("tokens") or 0)
+    return entry.get("tokens", 0) if entry is not None else 0
 
 
 def _shards(entry: dict[str, Any] | None) -> int:
-    return int((entry or {}).get("shards") or 0)
+    return entry.get("shards", 0) if entry is not None else 0
 
 
 def may_bid(saga: Saga, tribunal: Tribunal, magus: Character, year: int) -> bool:
@@ -1817,7 +1815,11 @@ class ApprenticePresentation(core.Step):
             if not name:
                 continue
             bids = child_bids(values, i)
-            kept: dict[str, Any] = {"name": name, "bids": [list(b) for b in bids]}
+            kept: dict[str, Any] = {
+                "name": name,
+                "bids": [list(b) for b in bids],
+                "tokens": 0,
+            }
             finder = values.get(f"found_{i}")
             finder_entry = entry_of(tribunal, finder) if finder else None
             if finder and not (finder_entry is not None and is_metoikos(finder_entry)):
@@ -1867,7 +1869,7 @@ class ApprenticePresentation(core.Step):
             if master is None:
                 found.append(f"{kept['name']}, unclaimed")
                 continue
-            tokens = int(kept.get("tokens") or 0)
+            tokens = kept["tokens"]
             with_tokens = (
                 f", keeping {tokens} token{'' if tokens == 1 else 's'}"
                 if tokens

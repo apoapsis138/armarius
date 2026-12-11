@@ -16,9 +16,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
-from .. import sourcebooks, viewing
+from .. import shapes, sourcebooks, viewing
 from ..ballots import NameOneRule
 from ..commands import Command, SectionOps
 from ..form_spec import DialogField
@@ -306,6 +306,12 @@ class TribunalPackage:
     #: How its "name one" ballot, the ostracism, is counted (ballots.py);
     #: None: it holds none.
     name_one: NameOneRule | None = None
+    #: The TypedDicts its data (Tribunal.package_data under its key) and
+    #: its part of a meeting (Meeting under its key) are saved as, which
+    #: the saga's load fills and checks (check_saved); None leaves them
+    #: unchecked.
+    data_type: type | None = None
+    meeting_type: type | None = None
 
     @property
     def lists(self) -> tuple[PackageList, ...]:
@@ -328,6 +334,34 @@ PACKAGES: dict[str, TribunalPackage] = {CORE.key: CORE}
 def register(package: TribunalPackage) -> None:
     """Add `package` to the registry (each customs module calls this)."""
     PACKAGES[package.key] = package
+
+
+def check_saved(saga: Saga) -> None:
+    """Each package's data, and its part of a meeting, as its type says:
+    a key an older save lacks filled with its default, and ValueError,
+    naming the field, for a value of the wrong kind. Every package's data
+    is checked, not only the one each Tribunal follows now."""
+    for tribunal in saga.tribunals:
+        where = f"tribunals[{tribunal.id}]"
+        for key, kept in tribunal.package_data.items():
+            package = PACKAGES.get(key)
+            if package is not None and package.data_type is not None:
+                _check(kept, package.data_type, f"{where}.package_data.{key}")
+        meeting = cast(dict[str, Any], tribunal.meeting or {})
+        for package in PACKAGES.values():
+            if package.meeting_type is not None and package.key in meeting:
+                _check(
+                    meeting[package.key],
+                    package.meeting_type,
+                    f"{where}.meeting.{package.key}",
+                )
+
+
+def _check(kept: object, hint: Any, where: str) -> None:
+    shapes.fill(kept, hint)
+    why = shapes.why_not_fits(kept, hint)
+    if why is not None:
+        raise ValueError(f"{where}.{why}")
 
 
 def of(tribunal: Tribunal) -> TribunalPackage:

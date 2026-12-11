@@ -1,0 +1,16 @@
+ars_magica_manager/alps_meeting.py 4
+ars_magica_manager/bestiary_book.py 6
+ars_magica_manager/book_packs/pins.py 1
+ars_magica_manager/churches.py 2
+ars_magica_manager/devotion.py 1
+ars_magica_manager/hibernia_meeting.py 1
+ars_magica_manager/lords.py 6
+ars_magica_manager/meeting.py 1
+ars_magica_manager/models/conflicts.py 1
+ars_magica_manager/stories.py 2
+ars_magica_manager/tourney_season.py 1
+ars_magica_manager/transylvania_meeting.py 1
+ars_magica_manager/tribunal_packages/alps.py 1
+ars_magica_manager/tribunal_packages/normandy.py 1
+ars_magica_manager/tribunal_packages/transylvania.py 1
+ars_magica_manager/vis_sites.py 2
