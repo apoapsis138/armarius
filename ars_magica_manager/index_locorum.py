@@ -10975,3 +10975,18 @@ PLACES: tuple[Place, ...] = (
         help="wars-end",
     ),
 )
+
+
+def find(trail: tuple[str, ...], kind: PlaceKind | None = None) -> Place:
+    """The Place at `trail` (of `kind`, where a page and its tab share one)."""
+    found = [
+        place
+        for place in PLACES
+        if place.trail == trail and (kind is None or place.kind == kind)
+    ]
+    if len(found) != 1:
+        where = " › ".join(trail)
+        raise KeyError(
+            f"{len(found)} Places at {where}" + (f" ({kind})" if kind else "")
+        )
+    return found[0]
