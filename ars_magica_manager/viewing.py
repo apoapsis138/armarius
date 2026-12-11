@@ -205,11 +205,13 @@ def others_run_any(viewer: Viewer, saga: Saga) -> bool:
     key = (id(saga), viewer.storyguide_id)
     found = _others.get(key)
     if found is None:
-        found = _others[key] = _others_run_any(viewer.storyguide_id, saga)
+        found = _others[key] = another_runs_any(viewer.storyguide_id, saga)
     return found
 
 
-def _others_run_any(me: str, saga: Saga) -> bool:
+def another_runs_any(me: str, saga: Saga) -> bool:
+    """Whether a storyguide other than `me` runs some record of `saga`,
+    asked afresh (others_run_any keeps its answer while a page is drawn)."""
     live = storyguide_ids(saga)
     return any(
         r.storyguide_id and r.storyguide_id != me and r.storyguide_id in live
@@ -425,8 +427,9 @@ HOST_ONLY_ACTIONS: frozenset[str] = frozenset(
 #: What changes every record of the saga at once. A Remote seat holds
 #: another storyguide's records only as the players have them, so while
 #: there are any, its storyguide leaves these to the host's computer,
-#: which holds them whole (ADR 0015).
-SEASON_WIDE: frozenset[str] = frozenset({"advance_season"})
+#: which holds them whole (ADR 0015; the host refuses an undo from such a
+#: seat too: remote/season_undo.py).
+SEASON_WIDE: frozenset[str] = frozenset({"advance_season", "undo_season"})
 
 #: What only the storyguide may do, so Player view leaves it off the
 #: storyguide's own window too (a signed-in player is refused much more:

@@ -34,6 +34,7 @@ from .. import (
     storage,
     table_rolls,
     tribunal_proxies,
+    undo_season,
     updates,
 )
 from ..models import Saga
@@ -58,6 +59,7 @@ from .protocol import (
     major,
 )
 from .records import MAX_SNAPSHOT, PART_BYTES, REVISION_LENGTH
+from .season_undo import LEFT_TO_HOST
 from .secure import MAX_FRAME, ChannelClosed, ChannelError, SecureChannel
 from .vault import DeviceVault
 
@@ -628,10 +630,13 @@ class RemoteClient:
     async def undo_offer(self) -> tuple[str, str, list[str]] | None:
         """What the host can undo (a storyguide's seat): the season it goes
         back to, the season it is now, and the records changed since; None
-        when nothing can be."""
+        when nothing can be. LeftToHost while another storyguide runs
+        stories."""
         reply = await self.request("undo_offer")
         if reply.type == "no_undo":
             return None
+        if reply.type == LEFT_TO_HOST:
+            raise undo_season.LeftToHost
         back_to, now = reply.body.get("back_to"), reply.body.get("now")
         lost = reply.body.get("lost", "")
         if reply.type != "undo" or not isinstance(back_to, str):
@@ -641,10 +646,13 @@ class RemoteClient:
 
     async def undo_season(self, now: str) -> str:
         """Ask the host to undo the advance that reached `now`; its line
-        saying so, or "" when the saga moved on meanwhile."""
+        saying so, or "" when the saga moved on meanwhile. LeftToHost
+        while another storyguide runs stories."""
         reply = await self.request("undo_season", {"now": now})
         if reply.type == "no_undo":
             return ""
+        if reply.type == LEFT_TO_HOST:
+            raise undo_season.LeftToHost
         if reply.type != "undone":
             raise UnreadableReply
         return str(reply.body.get("message", ""))[:400]

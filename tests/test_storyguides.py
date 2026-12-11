@@ -172,6 +172,15 @@ def test_a_remote_seat_leaves_advancing_to_the_host_while_another_runs_stories()
     assert viewing.may_do(viewing.current(), "advance_season")
 
 
+def test_a_remote_seat_leaves_undoing_the_season_to_the_host_too():
+    saga, anna, _bruno = _troupe()
+    remote = viewing.viewer_for(anna, hosts=False)
+    viewing.use(remote, saga)
+    assert not viewing.may_do(remote, "undo_season")
+    viewing.use(viewing.viewer_for(anna), saga)  # on the host's computer
+    assert viewing.may_do(viewing.current(), "undo_season")
+
+
 # -- Its Storyguide --
 
 
