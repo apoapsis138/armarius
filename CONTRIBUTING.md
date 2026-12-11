@@ -156,7 +156,15 @@ and `tests/test_closed_sets.py` checks the two match. A word read from text
 or a form is narrowed with `models.common.is_one_of`. Where unset is
 allowed, `""` is in the field's type (`BookType | Literal[""]`). Free text
 and sets a pack can extend stay `str`. Name a value by its word, not its
-place in the tuple (`"Other"`, not `PURCHASE_KINDS[-1]`). A saga file with
+place in the tuple (`"Other"`, not `PURCHASE_KINDS[-1]`). Where a list
+needs its own order, `models.checked.ordered(Alias, (...))` keeps it and
+fails at import unless it holds exactly the alias's words.
+`tests/test_closed_sets_guard.py` fails on a word list in `models/` that
+isn't read from an alias, and on a list typed by an alias that writes out
+all its words by hand, anywhere;
+a list that must stay open goes in its `EXEMPT` table with its reason ("a
+pack or the user can add words", "display only" or "a subset of
+<SET>"). A saga file with
 a word outside the set opens with it reset and a note saying so; data from
 another computer is refused (ADR 0041).
 

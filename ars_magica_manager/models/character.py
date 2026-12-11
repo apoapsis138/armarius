@@ -269,13 +269,8 @@ def _clamp_decrepitude(aging: Aging) -> None:
 WoundSeverity = Literal["light", "medium", "heavy", "incapacitating"]
 WOUND_SEVERITIES: tuple[WoundSeverity, ...] = get_args(WoundSeverity)
 #: A bruise's severities (Lords of Men p. 132).
-BRUISE_SEVERITIES: tuple[str, ...] = (
-    "light",
-    "medium",
-    "heavy",
-    "incapacitating",
-    "fatal",
-)
+BruiseSeverity = Literal["light", "medium", "heavy", "incapacitating", "fatal"]
+BRUISE_SEVERITIES: tuple[BruiseSeverity, ...] = get_args(BruiseSeverity)
 
 
 @dataclass
@@ -365,10 +360,10 @@ class Wounds:
     crisis: int = 0
     #: Bruises by severity (Lords of Men's option): they heal within hours
     #: and leave a residual wound.
-    bruises: dict[str, int] = field(default_factory=dict)
+    bruises: dict[BruiseSeverity, int] = field(default_factory=dict)
     #: How many of each severity's bruises have already left their residual
     #: wound, at their first improvement: a bruise leaves only one.
-    spent_bruises: dict[str, int] = field(default_factory=dict)
+    spent_bruises: dict[BruiseSeverity, int] = field(default_factory=dict)
     #: Diseases as their own records (Art & Academe's medicine), and the
     #: conditions the patient heals in (rules.disease.CONDITIONS keys),
     #: each a Recovery Modifier with its extra botch die.

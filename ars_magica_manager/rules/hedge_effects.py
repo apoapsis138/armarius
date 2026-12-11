@@ -39,6 +39,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from ..models import (
+    EFFECT_PARAMETER_KINDS,
     CastingRule,
     Character,
     EffectParameter,
@@ -47,6 +48,7 @@ from ..models import (
     TraditionDef,
     TraditionEffect,
 )
+from ..models.checked import one_of
 from . import hedge_casting as hc
 from . import realms
 from .spell_levels import DURATION_STEPS, RANGE_STEPS, TARGET_STEPS, add_magnitudes
@@ -128,7 +130,10 @@ def parameters_for(
     if not tradition.effect_parameters:
         if tradition.level_steps == "none":
             return []
-        return [EffectParameter(kind, n, m) for n, m in _HERMETIC_STEPS[kind].items()]
+        hermetic = one_of(kind, EFFECT_PARAMETER_KINDS, "An effect's parameter")
+        return [
+            EffectParameter(hermetic, n, m) for n, m in _HERMETIC_STEPS[kind].items()
+        ]
     held = set(uses)
     found: list[EffectParameter] = []
     for p in tradition.effect_parameters:

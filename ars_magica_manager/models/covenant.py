@@ -239,7 +239,7 @@ CENSURES: tuple[CensurePenalty, ...] = get_args(CensurePenalty)
 
 #: What a covenant may withhold (Covenants pp. 34-36). The laboratory and
 #: food, drink and shelter are on shaky ground (PERSONAL_PRIVILEGES).
-PRIVILEGES: tuple[str, ...] = (
+CovenantPrivilege = Literal[
     "Library",
     "Magical items",
     "Vis share",
@@ -247,10 +247,14 @@ PRIVILEGES: tuple[str, ...] = (
     "Vote",
     "Laboratory",
     "Food, drink and shelter",
-)
+]
+PRIVILEGES: tuple[CovenantPrivilege, ...] = get_args(CovenantPrivilege)
 #: Privileges most Tribunals take for a magus's own: denying them may break
 #: the Oath of Hermes (Covenants p. 36).
-PERSONAL_PRIVILEGES: tuple[str, ...] = ("Laboratory", "Food, drink and shelter")
+PERSONAL_PRIVILEGES: tuple[CovenantPrivilege, ...] = (
+    "Laboratory",
+    "Food, drink and shelter",
+)
 
 
 @dataclass
@@ -261,7 +265,7 @@ class Censure:
 
     character_id: str
     penalty: CensurePenalty = CENSURE_WITHHELD
-    withheld: list[str] = field(default_factory=list)
+    withheld: list[CovenantPrivilege] = field(default_factory=list)
     year: int | None = None
     season: Season | Literal[""] = ""
     until_year: int | None = None

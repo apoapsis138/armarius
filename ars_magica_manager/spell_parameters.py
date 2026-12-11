@@ -20,11 +20,9 @@ import re
 from dataclasses import dataclass
 
 from . import catalog
-from .models import Character, Saga
+from .models import EFFECT_PARAMETER_KINDS, Character, Saga
 from .rules import options, spell_levels
 from .rules.spell_levels import ExtraParameter
-
-KINDS: tuple[str, ...] = ("range", "duration", "target")
 
 _STANDARD = {
     "range": spell_levels.RANGE_STEPS,
@@ -107,7 +105,7 @@ def opened(saga: Saga, magus: Character) -> list[Opened]:
             for e in parse_grant(goal.grant):
                 add(e, f"the breakthrough {goal.name}")
     for spell in _known_spells(saga, magus):
-        for kind in KINDS:
+        for kind in EFFECT_PARAMETER_KINDS:
             e = spell_levels.extra(kind, getattr(spell, kind))
             if e is not None and not e.granted_by:
                 add(e, f"the spell {spell.name}")

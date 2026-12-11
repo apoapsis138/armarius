@@ -143,13 +143,10 @@ VIRTUE_FLAW_SIDE: dict[str, VirtueFlawType] = {
 #: (VirtueFlawDef.audience); an entry with no audience is for anyone. All
 #: but the last are non-human; "mythic companion" marks the Free Virtues
 #: that make a character a Mythic Companion (Devil Child, Nephilim...).
-VIRTUE_FLAW_AUDIENCES: tuple[str, ...] = (
-    "faerie",
-    "magic being",
-    "corrupted beast",
-    "animal",
-    "mythic companion",
-)
+VirtueFlawAudience = Literal[
+    "faerie", "magic being", "corrupted beast", "animal", "mythic companion"
+]
+VIRTUE_FLAW_AUDIENCES: tuple[VirtueFlawAudience, ...] = get_args(VirtueFlawAudience)
 
 
 def known_fields(cls: type, data: dict[str, Any]) -> dict[str, Any]:
@@ -364,7 +361,7 @@ AURA_REALMS: tuple[AuraRealm, ...] = (*REALMS, "Lunar")
 #: Characteristics these start at 0 and are cheap to change. Each name here
 #: doubles as a LabCharacteristics field name and a `lab_characteristic`
 #: Modifier's target.
-LAB_CHARACTERISTICS: tuple[str, ...] = (
+LabCharacteristic = Literal[
     "size",
     "refinement",
     "general_quality",
@@ -373,11 +370,13 @@ LAB_CHARACTERISTICS: tuple[str, ...] = (
     "warping",
     "health",
     "aesthetics",
-)
+]
+LAB_CHARACTERISTICS: tuple[LabCharacteristic, ...] = get_args(LabCharacteristic)
 #: What a laboratory Virtue or Flaw may ask for as it is added: a whole
 #: number its effect is read from ("intelligence"), and a grog standing in
 #: for it ("servant": the grog's id; the grog's Intelligence is used).
-LAB_VF_PARAMETERS: tuple[str, ...] = ("servant", "intelligence", "illusory", "cost")
+LabVfParameter = Literal["servant", "intelligence", "illusory", "cost"]
+LAB_VF_PARAMETERS: tuple[LabVfParameter, ...] = get_args(LabVfParameter)
 #: "Hedge Art": a hedge tradition's Arts (Hedge Magic), learned like
 #: Supernatural Abilities, advanced on the Ability xp table.
 AbilityCategory = Literal[

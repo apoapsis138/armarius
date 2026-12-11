@@ -1017,12 +1017,16 @@ def _built_mapping(value: object, plan: _Plan) -> None:
         return
     for key, entry in entries.items():
         try:
+            # The value first, so a value of the wrong kind is refused even
+            # under a key outside its set.
+            _built(entry, value_plan)
             try:
                 _built(key, key_plan)
             except _Refused as refused:
-                refused.allowed = None  # a key outside its set is refused
+                if refused.mendable():
+                    # A key outside its set: its entry is dropped on open.
+                    refused.mend = (_item_remover(entries, key), "")
                 raise
-            _built(entry, value_plan)
         except _Refused as refused:
             refused.mend_item(entries, key)
             refused.parts.append(f"[{key}]")
@@ -1036,6 +1040,15 @@ def _item_setter(
         container[key] = value
 
     return put
+
+
+def _item_remover(
+    container: dict[object, object], key: object
+) -> Callable[[object], None]:
+    def drop(_value: object) -> None:
+        del container[key]
+
+    return drop
 
 
 def _name_the_holder(refused: _Refused, record: object) -> None:
