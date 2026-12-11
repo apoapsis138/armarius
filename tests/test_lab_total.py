@@ -203,7 +203,10 @@ def test_experimenting_gives_inventive_genius_six_not_nine(activity):
 
 def test_inventive_genius_adds_nothing_to_a_lab_text():
     saga, magus, laboratory = _setup("vf_inventive_genius")
-    assert _total(saga, magus, laboratory, activity="learn_from_lab_text") == BASE
+    assert (
+        _total(saga, magus, laboratory, activity="invent_spells", from_lab_text=True)
+        == BASE
+    )
 
 
 @pytest.mark.parametrize(
