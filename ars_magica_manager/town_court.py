@@ -36,7 +36,9 @@ from .grids import Grid
 from .markup import aligned, escape
 from .models import Character, Neighbour, Saga, details_list
 from .neighbour_lists import KindBlock, KindList, KindTab, list_ops
-from .rules import dice, scores
+from .rules import dice, roll_engine, scores
+from .rules.breakdown import Line
+from .rules.roll_engine import NoSheet, RollContext, Roller
 from .rules.supplement_work import gift_penalty
 from .sections import COURT_CASES_SECTION, SENTENCES_SECTION
 
@@ -167,6 +169,44 @@ def _number(value: Any) -> int:
     return int(value) if value is not None else 0
 
 
+@dataclass(frozen=True)
+class PleaInputs:
+    """The Court Roll's law and the social Virtues and Flaws typed in,
+    with a proxy's typed figures when no sheet pleads."""
+
+    law: str
+    social: int = 0
+    communication: int = 0
+    law_score: int = 0
+
+
+def _arguer_terms(context: RollContext[Roller], inputs: PleaInputs) -> list[Line]:
+    """Communication + the law, less The Gift's penalty (p. 29): a sheet's,
+    with every Condition it holds, or a proxy's typed figures."""
+    roller = context.roller
+    if not isinstance(roller, Character):
+        return [
+            Line("Communication", inputs.communication),
+            Line(inputs.law, inputs.law_score),
+        ]
+    lines = [
+        Line("Communication", roller.characteristics.communication),
+        Line(inputs.law, scores.effective_ability(roller, inputs.law)),
+    ]
+    if gift := gift_penalty(roller):
+        lines.append(Line("The Gift", -gift))
+    return lines
+
+
+def _social(_context: RollContext[Roller], inputs: PleaInputs) -> list[Line]:
+    return [Line("Social Virtues and Flaws", inputs.social)] if inputs.social else []
+
+
+COURT_ROLL = roll_engine.RollKind[PleaInputs, Roller](
+    "Court Roll", sources=(_arguer_terms, _social)
+)
+
+
 def plea(saga: Saga, values: dict[str, Any]) -> Plea:
     """What the Court Roll adds to its die and the Ease Factor it beats,
     from the form's values: the arguer's Communication + the law, less his
@@ -174,30 +214,31 @@ def plea(saga: Saga, values: dict[str, Any]) -> Plea:
     -3 innocent, +3 a bad name, +3 the witnesses (p. 29)."""
     _label, ability = LAWS.get(values.get("law") or "civil", LAWS["civil"])
     character: Character | None = saga.character(values.get("arguer") or "")
+    inputs = PleaInputs(
+        ability,
+        _number(values.get("social")),
+        _number(values.get("communication")),
+        _number(values.get("law_score")),
+    )
+    roller: Roller = character if character is not None else NoSheet()
+    found = roll_engine.run(COURT_ROLL, RollContext[Roller](roller=roller), inputs)
+    scored = roll_engine.to_terms(found)
+    amounts = dict(scored)
+    communication = int(amounts["Communication"])
     if character is not None:
         arguer = character.name
-        communication = character.characteristics.communication
-        level = scores.effective_ability(character, ability)
         shown = scores.ability_words(character, ability)
-        gift = gift_penalty(character)
         logic: str | None = scores.ability_words(character, "Artes Liberales")
     else:
         arguer = "A proxy"
-        communication = _number(values.get("communication"))
-        level = _number(values.get("law_score"))
-        shown = str(level)
-        gift = 0
+        shown = str(inputs.law_score)
         logic = None
-    social = _number(values.get("social"))
     terms = [f"Communication {communication:+d}", f"+ {ability} {shown}"]
-    scored = [("Communication", communication), (ability, level)]
-    if gift:
+    if gift := -int(amounts.get("The Gift", 0)):
         terms.append(f"- The Gift {gift}")
-        scored.append(("The Gift", -gift))
-    if social:
+    if social := inputs.social:
         sign = "+" if social > 0 else "-"
         terms.append(f"{sign} social Virtues and Flaws {abs(social)}")
-        scored.append(("Social Virtues and Flaws", social))
     ease = EASE
     ease_terms = [str(EASE)]
     for key, change, words in (
@@ -210,12 +251,12 @@ def plea(saga: Saga, values: dict[str, Any]) -> Plea:
             ease_terms.append(f"{change:+d} {words}")
     return Plea(
         arguer,
-        communication + level - gift + social,
+        int(found.total),
         ease,
         tuple(terms),
         tuple(ease_terms),
         logic if values.get("law") != "common" else None,
-        tuple(scored),
+        tuple((label, int(amount)) for label, amount in scored),
     )
 
 

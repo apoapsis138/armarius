@@ -79,8 +79,10 @@ from .models import (
 )
 from .neighbour_lists import KindBlock, KindList, KindTab, list_ops, tab_ops
 from .references import Fact
-from .rules import dice, scores
+from .rules import dice, roll_engine, scores
 from .rules import marriage as marriage_rules
+from .rules.breakdown import Line
+from .rules.roll_engine import NoSheet, RollContext, Roller
 from .rules.rounding import round_up
 from .sections import (
     ESTABLISHMENTS_SECTION,
@@ -1055,7 +1057,8 @@ class Husbandry:
     ability: str
     intelligence: int
     score: int
-    #: Puissant's fixed bonus to the Ability, which counts in the roll (DE p. 105).
+    #: What counts in the roll beyond the score: Puissant's fixed bonus (DE
+    #: p. 105) and the Conditions that last the season.
     bonus: int = 0
 
     @property
@@ -1068,6 +1071,40 @@ class Husbandry:
         return scores.score_words(self.score, self.bonus)
 
 
+@dataclass(frozen=True)
+class WinterInputs:
+    """The Winter Roll's Ability, and the figures typed for a specialist
+    with no sheet."""
+
+    ability: str
+    intelligence: int = 0
+    score: int = 0
+
+
+def _husbandry_terms(context: RollContext[Roller], inputs: WinterInputs) -> list[Line]:
+    """Intelligence + the Profession or Animal Handling (p. 60): a sheet's
+    Ability counts the Conditions that last the season, as a year's
+    husbandry does."""
+    roller = context.roller
+    if isinstance(roller, Character):
+        return [
+            Line("Intelligence", roller.characteristics.intelligence),
+            Line(
+                inputs.ability,
+                scores.effective_ability(roller, inputs.ability, season=True),
+            ),
+        ]
+    return [
+        Line("Intelligence", inputs.intelligence),
+        Line(inputs.ability, inputs.score),
+    ]
+
+
+WINTER = roll_engine.RollKind[WinterInputs, Roller](
+    WINTER_ROLL, sources=(_husbandry_terms,)
+)
+
+
 def husbandry(saga: Saga, entry: Establishment, values: dict[str, Any]) -> Husbandry:
     ability = (
         ANIMAL_HANDLING
@@ -1075,19 +1112,20 @@ def husbandry(saga: Saga, entry: Establishment, values: dict[str, Any]) -> Husba
         else PROFESSIONS[_kind(entry)]
     )
     character: Character | None = saga.character(values.get("who") or "")
-    if character is not None:
-        return Husbandry(
-            character.name,
-            ability,
-            character.characteristics.intelligence,
-            *scores.ability_score(character, ability),
-        )
-    return Husbandry(
-        entry.get("specialist") or "The specialist",
-        ability,
-        _n(values.get("intelligence")),
-        _n(values.get("score")),
+    typed = WinterInputs(
+        ability, _n(values.get("intelligence")), _n(values.get("score"))
     )
+    roller: Roller = NoSheet() if character is None else character
+    found = roll_engine.run(WINTER, RollContext[Roller](roller=roller), typed)
+    intelligence, value = (int(line.amount or 0) for line in found.lines)
+    if character is None:
+        return Husbandry(
+            entry.get("specialist") or "The specialist", ability, intelligence, value
+        )
+    # The score as the sheet writes it, with Puissant and the season's
+    # Conditions after it ("3+2").
+    level = scores.ability_score(character, ability)[0]
+    return Husbandry(character.name, ability, intelligence, level, value - level)
 
 
 def winter_fields(saga: Saga, entry: Establishment) -> list[DialogField]:

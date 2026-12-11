@@ -240,20 +240,30 @@ def art_score(magus: Character, art: str) -> tuple[int, int]:
     return (score.level if score else 0), bonus
 
 
-def held_conditions(holder: Holder, *, season: bool = False) -> list[Condition]:
-    """The Conditions a roll by `holder` counts: every one it holds, or
-    for `season` work only those that last the season."""
+def held_conditions(
+    holder: Holder, *, season: bool = False, days: float | None = None
+) -> list[Condition]:
+    """The Conditions a roll by `holder` counts: every one it holds, for
+    `season` work only those that last the season, or for a roll over an
+    interval of `days` those that hold it."""
     if season:
         return conditions.lasting_season(holder)
+    if days is not None:
+        return conditions.holding(holder, days)
     return list(getattr(holder, "conditions", ()))
 
 
 def condition_amount(
-    holder: Holder, applies_to: str, target: str, *, season: bool = False
+    holder: Holder,
+    applies_to: str,
+    target: str,
+    *,
+    season: bool = False,
+    days: float | None = None,
 ) -> int:
     """What the Conditions a roll counts (held_conditions) add to the Art
     or Ability `target` together."""
-    held = held_conditions(holder, season=season)
+    held = held_conditions(holder, season=season, days=days)
     return sum(
         amount for _, amount in condition_parts(holder, applies_to, target, held)
     )
@@ -272,11 +282,13 @@ def effective_ability(
     specialty: str | None = None,
     *,
     season: bool = False,
+    days: float | None = None,
 ) -> int:
     """An Ability's value whenever it is used: its score, its fixed bonuses
     (Puissant, DE p. 105), 1 when `specialty` is the character's own
     (DE p. 157), and each held Condition that changes it (ADR 0002), only
-    those lasting the season for `season` work; an Ability with no score
+    those lasting the season for `season` work, or holding an interval of
+    `days` for a roll over one; an Ability with no score
     as ability_score says, which no Condition makes usable. Every roll and
     total that uses an Ability reads it here; learning, teaching and
     writing about it read learned_level."""
@@ -289,7 +301,9 @@ def effective_ability(
         and (held.specialty or "").strip().casefold() == wanted
     )
     changed = (
-        condition_amount(character, "ability_score_effective", name, season=season)
+        condition_amount(
+            character, "ability_score_effective", name, season=season, days=days
+        )
         if usable(character, name)
         else 0
     )
