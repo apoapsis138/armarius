@@ -14,7 +14,16 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, get_args
 
-from .. import book_holds, book_kinds, catalog, seasons, seat, sourcebooks, teaching
+from .. import (
+    adventure_subjects,
+    book_holds,
+    book_kinds,
+    catalog,
+    seasons,
+    seat,
+    sourcebooks,
+    teaching,
+)
 from .. import books as bk
 from .. import lab_texts as lt
 from .. import spells as spl
@@ -61,7 +70,6 @@ from ..seasons import plans as season_plans_text
 from ..seasons.projection import as_then
 from . import activity as activity_forms
 from . import (
-    adventure_subjects,
     alchemy_seasons,
     arithmetic_seasons,
     land_seasons,

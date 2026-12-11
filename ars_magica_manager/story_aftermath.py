@@ -35,6 +35,7 @@ from dataclasses import replace
 from typing import Any
 
 from . import story_chapters
+from .adventure_subjects import ADVENTURE_SUBJECTS, entries_of, subjects_field
 from .commands import Command, Form, notes
 from .form_spec import DialogField
 from .markup import escape
@@ -62,8 +63,6 @@ SOURCE = (
 
 #: What a magus who plans seasons chooses.
 ADVENTURE, LAB = "adventure", "lab"
-#: How many subjects each character's form offers.
-MOST_SUBJECTS = 4
 
 
 def cast_of(saga: Saga, chapter: CovenantDiaryEntry) -> list[Character]:
@@ -230,44 +229,22 @@ def subject_options(character: Character) -> list[tuple[str, str]]:
 
 
 def subject_fields(character: Character, quality: int) -> list[DialogField]:
-    options = subject_options(character)
-    found: list[DialogField] = []
-    for i in range(MOST_SUBJECTS):
-        found += [
-            DialogField(
-                f"subject_{i}",
-                "Subject" if i == 0 else f"Subject {i + 1}",
-                "select",
-                None,
-                options=options,
-                allow_blank=True,
-                placeholder="(none)",
-                hint=f"Source Quality {quality}, split among the Arts and "
-                "Abilities the story used: at most 5 to one. An Art counts only "
-                "if it was used on stage (DE p. 377)."
-                if i == 0
-                else "",
-            ),
-            DialogField(
-                f"points_{i}",
-                "Points" if i == 0 else f"Points {i + 1}",
-                "int",
-                min(quality, rules.ADVENTURE_PER_SUBJECT) if i == 0 else 0,
-            ),
-        ]
-    return found
+    return [
+        subjects_field(
+            subject_options(character),
+            {},
+            [],
+            hint=f"Source Quality {quality}, split among the Arts and "
+            "Abilities the story used: at most 5 to one. An Art counts only "
+            "if it was used on stage (DE p. 377).",
+        )
+    ]
 
 
 def gains(values: dict[str, Any]) -> list[tuple[str, int]]:
-    """(subject, points) as the form names them; the same subject twice
+    """(subject, points) as the form lists them; the same subject twice
     counts once, its points added."""
-    found: dict[str, int] = {}
-    for i in range(MOST_SUBJECTS):
-        subject = values.get(f"subject_{i}") or ""
-        points = int(values.get(f"points_{i}") or 0)
-        if subject and points > 0:
-            found[subject] = found.get(subject, 0) + points
-    return list(found.items())
+    return entries_of(values.get(ADVENTURE_SUBJECTS))
 
 
 def subject_problem(values: dict[str, Any], quality: int) -> str | None:

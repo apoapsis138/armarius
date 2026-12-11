@@ -9,6 +9,7 @@ from ars_magica_manager import (
     story_chapters,
     story_lines,
 )
+from ars_magica_manager.adventure_subjects import ADVENTURE_SUBJECTS
 from ars_magica_manager.models import (
     Ability,
     ArtScore,
@@ -59,13 +60,8 @@ def test_the_cast_goes_on_to_the_adventure_as_plans_and_story_experience():
         _take_up(saga, covenant, story),
         {"words": "Up the tower", "went_m": True, "went_g": True, "days": 10},
         {"quality": 8},
-        {
-            "subject_0": "art:ignem",
-            "points_0": 5,
-            "subject_1": "ability:Brawl",
-            "points_1": 3,
-        },
-        {"subject_0": "ability:Brawl", "points_0": 5},
+        {ADVENTURE_SUBJECTS: [("art:ignem", 5), ("ability:Brawl", 3)]},
+        {ADVENTURE_SUBJECTS: [("ability:Brawl", 5)]},
     )
     assert isinstance(end, list)
     magus, grog = saga.characters
@@ -88,7 +84,7 @@ def test_a_second_chapter_in_the_season_updates_the_adventure_never_doubles_it()
             _take_up(saga, covenant, story),
             {"words": "Again", "went_m": True},
             {"quality": quality},
-            {"subject_0": "art:ignem", "points_0": points},
+            {ADVENTURE_SUBJECTS: [("art:ignem", points)]},
         )
     adventures = [p for p in saga.season_plans if p.activity == rules.ADVENTURE]
     [plan] = adventures
@@ -109,17 +105,48 @@ def test_a_magus_keeping_his_lab_work_has_the_days_away_added():
 
 
 def test_more_than_five_to_one_subject_is_refused():
-    values = {"subject_0": "art:ignem", "points_0": 6}
+    values = {ADVENTURE_SUBJECTS: [("art:ignem", 6)]}
     assert story_aftermath.subject_problem(values, 8) is not None
-    values = {
-        "subject_0": "art:ignem",
-        "points_0": 5,
-        "subject_1": "ability:Brawl",
-        "points_1": 5,
-    }
+    values = {ADVENTURE_SUBJECTS: [("art:ignem", 5), ("ability:Brawl", 5)]}
     assert "more than the Source Quality" in (
         story_aftermath.subject_problem(values, 8) or ""
     )
+    assert story_aftermath.subject_problem({ADVENTURE_SUBJECTS: []}, 8) == (
+        "Choose a subject and the points it gets."
+    )
+
+
+def test_the_adventure_goes_to_any_number_of_subjects():
+    """DE p. 376: split among every Art and Ability the story used, at most
+    5 to one, with no cap on how many."""
+    saga, covenant, story = _saga()
+    magus = saga.characters[0]
+    for art in ("creo", "rego", "vim", "corpus"):
+        magus.arts[art] = ArtScore()
+    five = [(f"art:{a}", 2) for a in ("ignem", "creo", "rego", "vim", "corpus")]
+    _run(
+        _take_up(saga, covenant, story),
+        {"words": "Up the tower", "went_m": True},
+        {"quality": 10},
+        {ADVENTURE_SUBJECTS: five},
+    )
+    plan = plan_for(saga, magus, "Summer", 1221)
+    assert plan is not None
+    assert [(a.subject, a.points) for a in plan.allocations] == five
+
+
+def test_a_grog_takes_story_experience_in_any_number_of_abilities():
+    saga, covenant, story = _saga()
+    grog = saga.characters[1]
+    names = ["Athletics", "Hunt", "Stealth", "Survival"]
+    grog.abilities += [Ability(n) for n in names]
+    _run(
+        _take_up(saga, covenant, story),
+        {"words": "Over the hill", "went_g": True},
+        {"quality": 10},
+        {ADVENTURE_SUBJECTS: [(f"ability:{n}", 2) for n in ["Brawl", *names]]},
+    )
+    assert [a.xp for a in grog.abilities] == [7, 2, 2, 2, 2]
 
 
 def test_a_cancelled_aftermath_leaves_the_chapter_on_needs_you():

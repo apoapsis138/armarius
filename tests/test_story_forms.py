@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any
 
 from ars_magica_manager import catalog, commands, form_spec
+from ars_magica_manager.adventure_subjects import ADVENTURE_SUBJECTS
 from ars_magica_manager.forms import grog_story, hook_stories
 from ars_magica_manager.markup import plain
 from ars_magica_manager.models import (
@@ -93,15 +94,21 @@ def test_story_experience_is_split_among_the_abilities_and_counted():
     saga, grog = _grog()
     form = grog_story.story_form(saga, grog)
     assert isinstance(form, commands.Form)
-    options = [name for _, name in form.fields()[1].options]
-    assert options == ["Awareness", "Single Weapon"]
+    field = form.fields()[1]
+    assert field.key == ADVENTURE_SUBJECTS and field.value == []
+    assert field.items is not None
+    add = form_spec.list_entry(field.items, None, {})
+    assert isinstance(add, commands.Form)
+    options = [subject for _, subject in add.fields()[0].options]
+    assert options == ["ability:Awareness", "ability:Single Weapon"]
     said = _save(
         form,
         {
             "story": "Wolves",
-            "ability_0": "Awareness",
-            "ability_1": "Single Weapon",
-            "xp_1": 3,
+            ADVENTURE_SUBJECTS: [
+                ("ability:Awareness", 5),
+                ("ability:Single Weapon", 3),
+            ],
         },
     )
     assert [a.xp for a in grog.abilities] == [18, 10]
@@ -115,19 +122,29 @@ def test_story_experience_refuses_too_much_or_nothing():
     form = grog_story.story_form(saga, grog)
     _, problem = _answer(form, {})
     assert problem == "Choose an Ability and the experience it gains."
-    _, problem = _answer(form, {"ability_0": "Awareness", "xp_0": 6})
+    _, problem = _answer(form, {ADVENTURE_SUBJECTS: [("ability:Awareness", 6)]})
     assert (
         problem == "At most 5 experience goes to one Ability from a story (DE p. 376)."
     )
-    typed = {f"ability_{i}": n for i, n in enumerate(["Awareness", "Single Weapon"])}
-    _, problem = _answer(form, typed | {"xp_0": 5, "xp_1": 5, "ability_2": None})
+    two = [("ability:Awareness", 5), ("ability:Single Weapon", 5)]
+    _, problem = _answer(form, {ADVENTURE_SUBJECTS: two})
     assert problem is None
-    grog.abilities.append(Ability("Brawl"))
-    form = grog_story.story_form(saga, grog)
-    _, problem = _answer(
-        form, typed | {"ability_2": "Brawl", "xp_0": 5, "xp_1": 5, "xp_2": 1}
-    )
+    _, problem = _answer(form, {ADVENTURE_SUBJECTS: [*two, ("ability:Brawl", 1)]})
     assert problem == "A story gives 5 to 10 experience in all (DE p. 376); this is 11."
+
+
+def test_story_experience_goes_to_any_number_of_abilities():
+    """DE p. 376: the award is split among the Abilities the story used,
+    with no cap on how many."""
+    saga, grog = _grog()
+    names = ["Athletics", "Brawl", "Hunt", "Stealth", "Survival"]
+    grog.abilities += [Ability(n) for n in names]
+    form = grog_story.story_form(saga, grog)
+    said = _save(form, {ADVENTURE_SUBJECTS: [(f"ability:{n}", 2) for n in names]})
+    assert said[0] == (
+        "Hans gains Athletics +2, Brawl +2, Hunt +2, Stealth +2, Survival +2."
+    )
+    assert [a.xp for a in grog.abilities[2:]] == [2] * 5
 
 
 def test_story_experience_is_for_a_grog_who_does_not_plan_seasons():

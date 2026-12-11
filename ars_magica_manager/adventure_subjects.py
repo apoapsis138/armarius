@@ -1,17 +1,17 @@
-"""The Plan Season form's "Experience in" list for an Adventure: any number
-of subjects, each with its share of the Source Quality, at most 5 to one
-(DE p. 376)."""
+"""An Adventure's "Experience in" list, on Plan Season, a chapter's
+aftermath and a grog's Story Experience: any number of subjects, each with
+its share of the Source Quality, at most 5 to one (DE p. 376)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
 
-from ..commands import Form, picked
-from ..form_spec import DialogField, ListEditor
-from ..markup import plain
-from ..models import XpAllocation
-from ..rules import activities as season_rules
+from .commands import Form, picked
+from .form_spec import DialogField, ListEditor
+from .markup import plain
+from .models import XpAllocation
+from .rules import activities as season_rules
 
 #: The list's key among the form's values.
 ADVENTURE_SUBJECTS = "adventure_subjects"
@@ -77,7 +77,10 @@ def subjects_field(
     options: list[tuple[str, str]],
     spell_names: dict[str, str],
     allocations: list[XpAllocation],
-    show_if: Callable[[dict[str, Any]], bool],
+    show_if: Callable[[dict[str, Any]], bool] | None = None,
+    hint: str = f"Up to {season_rules.ADVENTURE_PER_SUBJECT} to each subject, "
+    f"{season_rules.ADVENTURE_MIN} to {season_rules.ADVENTURE_MAX} in all "
+    "(DE pp. 376-377).",
 ) -> DialogField:
     """The list: the Adventure's subjects and their experience."""
     label = _labels(options, spell_names)
@@ -99,10 +102,17 @@ def subjects_field(
             entry_given_values=lambda e, values: entry_form(options, label, e, values),
         ),
         show_if=show_if,
-        hint=f"Up to {season_rules.ADVENTURE_PER_SUBJECT} to each subject, "
-        f"{season_rules.ADVENTURE_MIN} to {season_rules.ADVENTURE_MAX} in all "
-        "(DE pp. 376-377).",
+        hint=hint,
     )
+
+
+def entries_of(value: Any) -> list[Entry]:
+    """The list's entries, each subject once with its points added."""
+    found: dict[str, int] = {}
+    for subject, points in value or []:
+        if subject and points > 0:
+            found[subject] = found.get(subject, 0) + points
+    return list(found.items())
 
 
 def allocations_of(value: Any) -> list[XpAllocation]:

@@ -1,0 +1,1 @@
+**A story's experience goes to any number of subjects too.** Close the Chapter's Adventure and a grog's **Story Experience** now take the same **Experience in** list as Plan Season, with Add, Edit and Delete, instead of four or three fixed rows (DE p. 376).

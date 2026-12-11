@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..adventure_subjects import ADVENTURE_SUBJECTS, entries_of, subjects_field
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape
@@ -24,14 +25,12 @@ SOURCE = (
     "Grogs p. 67 (story experience for grogs); Ars Magica Definitive "
     "Edition, Adventure, p. 376"
 )
-#: How many Abilities one award may be split among on the form.
-MOST_SUBJECTS = 3
 
 
 def fields(character: Character) -> list[DialogField]:
     names = sorted({a.name for a in character.abilities})
-    options = [(escape(n), n) for n in names]
-    found = [
+    options = [(escape(n), activities.ability_subject(n)) for n in names]
+    return [
         DialogField(
             "story",
             "The story",
@@ -39,41 +38,19 @@ def fields(character: Character) -> list[DialogField]:
             "",
             placeholder="e.g. The wolves of the high pasture",
         ),
+        subjects_field(
+            options,
+            {},
+            [],
+            hint="The Abilities the story used: the award is split among "
+            "them, at most 5 to one (DE p. 376).",
+        ),
     ]
-    for i in range(MOST_SUBJECTS):
-        found += [
-            DialogField(
-                f"ability_{i}",
-                "Ability" if i == 0 else f"Ability {i + 1}",
-                "select",
-                None,
-                options=options,
-                allow_blank=True,
-                placeholder="(none)",
-                hint="The Abilities the story used: the award is split among "
-                "them, at most 5 to one (DE p. 376)."
-                if i == 0
-                else "",
-            ),
-            DialogField(
-                f"xp_{i}",
-                "Experience" if i == 0 else f"Experience {i + 1}",
-                "int",
-                5 if i == 0 else 0,
-            ),
-        ]
-    return found
 
 
 def gains(values: dict[str, Any]) -> list[tuple[str, int]]:
-    """(Ability, xp) the award gives, as the form names them."""
-    found: list[tuple[str, int]] = []
-    for i in range(MOST_SUBJECTS):
-        name = values.get(f"ability_{i}") or ""
-        xp = int(values.get(f"xp_{i}") or 0)
-        if name and xp > 0:
-            found.append((name, xp))
-    return found
+    """(subject, xp) the award gives, as the form lists them."""
+    return entries_of(values.get(ADVENTURE_SUBJECTS))
 
 
 def problem(values: dict[str, Any]) -> str | None:
@@ -97,13 +74,15 @@ def problem(values: dict[str, Any]) -> str | None:
 
 def apply(saga: Saga, character: Character, values: dict[str, Any]) -> list[str]:
     given = gains(values)
-    for name, xp in given:
-        _add_xp(character, activities.ability_subject(name), xp)
+    for subject, xp in given:
+        _add_xp(character, subject, xp)
     if character.grog_year is None:
         character.grog_year = GrogYear()
     character.grog_year.story_awards += 1
     awards = character.grog_year.story_awards
-    summary = ", ".join(f"{escape(n)} +{xp}" for n, xp in given)
+    summary = ", ".join(
+        f"{escape(activities.subject_label(s, {}))} +{xp}" for s, xp in given
+    )
     lines = [
         f"{escape(character.name)} gains {summary}.",
         f"{awards} story award{'s' if awards > 1 else ''} this year: the Winter "
