@@ -101,8 +101,7 @@ def _level_fields(covenant: Covenant) -> list[DialogField]:
             "int",
             covenant.aegis_of_the_hearth,
             hint="0: no Aegis up, its Penetration, date, who took part and "
-            "who was invited forgotten; otherwise at least 20, as every "
-            "Ritual (DE p. 311).",
+            "who was invited forgotten.",
         ),
         DialogField(PENETRATION, "Penetration", "int", covenant.aegis_penetration),
     ]
@@ -168,9 +167,20 @@ def aegis_fields(saga: Saga, covenant: Covenant) -> list[DialogField]:
     ]
 
 
+def _held(covenant: Covenant, values: dict[str, Any]) -> bool:
+    """Whether `values` keep the Aegis the covenant holds: its level and
+    when it was cast, as a pack or an older save gave them."""
+    return (
+        values.get(LEVEL) == covenant.aegis_of_the_hearth
+        and (values.get(SEASON) or "") == covenant.aegis_cast_season
+        and values.get(YEAR) == covenant.aegis_cast_year
+    )
+
+
 def aegis_problem(saga: Saga, covenant: Covenant, values: dict[str, Any]) -> str | None:
-    """Why Edit Aegis's values can't be saved, or None: a new level from 1 to
-    19, below every Ritual's least (DE p. 311), a Penetration no
+    """Why Edit Aegis's values can't be saved, or None: a level from 1 to 19,
+    below every Ritual's least (DE p. 311), unless it keeps the Aegis held
+    (_held), a Penetration no
     cast could reach (ritual_posts.MOST_PENETRATION), a date with only its
     season or its year (level 0 forgets it anyway), someone both taking part
     and invited, or a ship covenant away from a Port raising its Aegis
@@ -178,7 +188,7 @@ def aegis_problem(saga: Saga, covenant: Covenant, values: dict[str, Any]) -> str
     level, penetration = values.get(LEVEL) or 0, values.get(PENETRATION) or 0
     if level < 0 or penetration < 0:
         return "The level and Penetration can't be below 0."
-    if 0 < level < RITUAL_MINIMUM and level != covenant.aegis_of_the_hearth:
+    if 0 < level < RITUAL_MINIMUM and not _held(covenant, values):
         return (
             f"An Aegis of the Hearth is a Ritual, so at least level {RITUAL_MINIMUM} "
             "(DE p. 311); 0 means no Aegis."

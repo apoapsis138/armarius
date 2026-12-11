@@ -1347,8 +1347,9 @@ date and participants for you.
 or a correction. It writes nothing in the Diary. Give both the season and
 the year it was cast, or neither: an Aegis with no date never lapses.
 It refuses a level from 1 to 19, since every Ritual is at least level 20
-(DE p. 311), and 0 means no Aegis; a level the covenant already holds is
-kept.
+(DE p. 311), and 0 means no Aegis; an Aegis the covenant already holds
+below 20 (as a book printed it) is kept while its level and date stay
+as they are.
 Its **Participants** picker opens on this covenant's own, and on those
 in the Scene while one plays; clear either filter to pick anyone.
 Its **Invited** picker sets who has been invited since, each keeping who
