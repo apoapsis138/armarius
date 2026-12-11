@@ -1,0 +1,1 @@
+**Edit Aegis refuses an Aegis of the Hearth below level 20.** An Aegis is a Ritual, and every Ritual is at least level 20 (DE p. 311), so a level from 1 to 19 is refused. 0 still means no Aegis, and a level the covenant already holds is kept.

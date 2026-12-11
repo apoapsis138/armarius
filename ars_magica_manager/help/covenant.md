@@ -1346,6 +1346,9 @@ date and participants for you.
 **Edit Aegis** sets them by hand, for an Aegis cast before the saga began
 or a correction. It writes nothing in the Diary. Give both the season and
 the year it was cast, or neither: an Aegis with no date never lapses.
+It refuses a level from 1 to 19, since every Ritual is at least level 20
+(DE p. 311), and 0 means no Aegis; a level the covenant already holds is
+kept.
 Its **Participants** picker opens on this covenant's own, and on those
 in the Scene while one plays; clear either filter to pick anyone.
 Its **Invited** picker sets who has been invited since, each keeping who
