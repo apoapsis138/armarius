@@ -26,8 +26,7 @@ SOURCE = (
     "(X+Y(Z): Y is a fixed bonus, usually Puissant, not part of the xp score); "
     "Chapter Four: Virtues and Flaws, Puissant (Ability) and Puissant (Art), "
     "p. 105 (bonus whenever it is used); Chapter Five: Abilities, Abilities "
-    "with no score and Specialties, p. 157; Errata (Ars Magica 5th Edition) "
-    "pp. 16 and 22 (vis limits keep the plain score)"
+    "with no score and Specialties, p. 157"
 )
 
 
@@ -325,28 +324,23 @@ def score_words(score: int, bonus: int) -> str:
     return f"{score}{bonus:+d}" if bonus else str(score)
 
 
-#: The saga's settings for Puissant in the limits a score sets: the
-#: rulings' own split, never, or always.
-AS_RULED: Final[PuissantLimits] = "as_ruled"
+#: The saga's settings for Puissant in the limits a score sets: it counts,
+#: as in every total but learning, teaching and writing (DE p. 105), or it
+#: never does.
+COUNTS: Final[PuissantLimits] = "counts"
 NEVER: Final[PuissantLimits] = "never"
-ALWAYS: Final[PuissantLimits] = "always"
 PUISSANT_LIMITS: dict[PuissantLimits, str] = {
-    AS_RULED: "As ruled",
+    COUNTS: "Counts",
     NEVER: "Never",
-    ALWAYS: "Always",
 }
 #: The Virtues the setting is about; any other fixed bonus (Faerie
 #: Legacy, a Faerie Blood) is left as the rulings have it.
 PUISSANT_VIRTUES = frozenset({"vf_puissant_ability", "vf_puissant_art"})
 
 
-def _puissant_counts(saga: Saga | None, as_ruled: bool) -> bool:
-    setting = saga.puissant_limits if saga is not None else AS_RULED
-    if setting == NEVER:
-        return False
-    if setting == ALWAYS:
-        return True
-    return as_ruled
+def puissant_counts(saga: Saga | None) -> bool:
+    """Whether the saga counts Puissant in the limits a score sets."""
+    return saga is None or saga.puissant_limits != NEVER
 
 
 def _puissant_part(
@@ -366,21 +360,52 @@ def _puissant_part(
     )
 
 
+def puissant_bonus(character: HasAbilities, name: str) -> int:
+    """What a Puissant Ability adds to the Ability `name` (0 without it)."""
+    return _puissant_part(character.virtues_flaws, "ability_score_effective", name)
+
+
+def prerequisite_level(character: HasAbilities, name: str) -> int:
+    """The score a prerequisite or threshold reads from the Ability `name`:
+    the score with Puissant, which counts in everything but learning,
+    teaching and writing about the Ability (DE p. 105), and no other fixed
+    bonus; 0 when it isn't held, as Puissant adds to a score, it gives
+    none. The saga's setting is for limits, not this."""
+    found = _held(character, name)
+    if found is None:
+        return 0
+    return found.level + puissant_bonus(character, name)
+
+
+def prerequisite_art(magus: Character, art: str) -> int:
+    """The score a threshold reads from the Art `art`: the score with
+    Puissant, the Art at 0 still taking it (DE p. 105), and no other fixed
+    bonus."""
+    score = magus.arts.get(art.lower())
+    level = score.level if score else 0
+    return level + _puissant_part(magus.virtues_flaws, "art_score_effective", art)
+
+
+def best_prerequisite(character: HasAbilities, names: Iterable[str]) -> int:
+    """The best prerequisite_level among an Ability's `names`, such as a
+    House Lore under the book's names (Errata p. 54)."""
+    return max((prerequisite_level(character, name) for name in names), default=0)
+
+
 def _limit_parts(
-    level: int, bonus: int, puissant: int, saga: Saga | None, as_ruled: bool
+    level: int, bonus: int, puissant: int, saga: Saga | None, other_bonuses: bool
 ) -> tuple[int, int]:
     """(score, the bonus the limit counts): the bonuses besides Puissant
-    where the rulings count a bonus at all, Puissant where the setting
-    says."""
+    where the limit counts them, Puissant unless the saga says Never."""
     other = bonus - puissant
-    counted = (other if as_ruled else 0) + (
-        puissant if _puissant_counts(saga, as_ruled) else 0
+    counted = (other if other_bonuses else 0) + (
+        puissant if puissant_counts(saga) else 0
     )
     return level, counted
 
 
 def _ability_parts(
-    character: HasAbilities, name: str, saga: Saga | None, as_ruled: bool
+    character: HasAbilities, name: str, saga: Saga | None, other_bonuses: bool
 ) -> tuple[int, int]:
     level, bonus = ability_score(character, name)
     puissant = (
@@ -388,34 +413,41 @@ def _ability_parts(
         if bonus
         else 0
     )
-    return _limit_parts(level, bonus, puissant, saga, as_ruled)
+    return _limit_parts(level, bonus, puissant, saga, other_bonuses)
 
 
 def limit_ability(
-    character: HasAbilities, name: str, *, saga: Saga | None, as_ruled: bool = True
+    character: HasAbilities,
+    name: str,
+    *,
+    saga: Saga | None,
+    other_bonuses: bool = True,
 ) -> int:
-    """The value a limit reads from the Ability `name`. `as_ruled` says
-    whether the rulings count its fixed bonus in this limit: they do in a
-    limit on how many people or pounds a score handles (the default), and
-    not in a vis limit, which keeps the plain score. The saga's setting
-    then counts Puissant Never or Always instead (DE p. 105 adds Puissant
-    to totals; Errata pp. 16 and 22 keep vis limits plain)."""
-    return sum(_ability_parts(character, name, saga, as_ruled))
+    """The value a limit reads from the Ability `name`: its score with
+    Puissant, which counts in every total but learning, teaching and
+    writing (DE p. 105), unless the saga's setting is Never.
+    `other_bonuses` says whether its other fixed bonuses (a Faerie Blood,
+    a Faerie Legacy) count too: they do in a limit on how many people or
+    pounds a score handles (the default), and not in a vis limit."""
+    return sum(_ability_parts(character, name, saga, other_bonuses))
 
 
 def limit_ability_words(
-    character: HasAbilities, name: str, *, saga: Saga | None, as_ruled: bool = True
+    character: HasAbilities,
+    name: str,
+    *,
+    saga: Saga | None,
+    other_bonuses: bool = True,
 ) -> str:
     """The Ability a limit reads as a line writes it: "3+2" when Puissant
     counts in it, else "3"."""
-    return score_words(*_ability_parts(character, name, saga, as_ruled))
+    return score_words(*_ability_parts(character, name, saga, other_bonuses))
 
 
 def limit_art(magus: Character, art: str, *, saga: Saga | None) -> int:
     """The most pawns of vis of `art` a magus can use at once (one casting,
-    ritual or round of Certamen): the plain
-    score as ruled (Errata pp. 16 and 22), with Puissant only when the
-    saga's setting is Always."""
+    ritual or round of Certamen): the score with Puissant (DE p. 105),
+    unless the saga's setting is Never."""
     level, bonus = art_score(magus, art)
     puissant = _puissant_part(magus.virtues_flaws, "art_score_effective", art)
     return sum(_limit_parts(level, bonus, puissant, saga, False))
@@ -455,14 +487,9 @@ def learned_level(character: HasAbilities, name: str) -> int:
     """The score the xp alone buys in the Ability `name`, 0 when it isn't
     held: the plain score, without Puissant. Only for what the books keep
     to it: learning, teaching and writing about the Ability (DE p. 105),
-    prerequisites and thresholds, creation checks, and Power or level
-    counts the books exclude. Every other use is effective_ability."""
+    and character creation, which is learning; and whether the character
+    has learned the Ability at all, which Puissant can't give. A
+    prerequisite is prerequisite_level; every other use is
+    effective_ability."""
     found = _held(character, name)
     return found.level if found is not None else 0
-
-
-def best_learned(character: HasAbilities, names: Iterable[str]) -> int:
-    """The best plain score among an Ability's `names`, such as a House
-    Lore under the book's names (Errata p. 54): what a prerequisite needs,
-    which Puissant doesn't make up (DE p. 105)."""
-    return max((learned_level(character, name) for name in names), default=0)

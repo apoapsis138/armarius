@@ -237,12 +237,12 @@ def faerie_lines(magus: Character) -> tuple[list[Line], list[str]]:
 def faerie_vis_limit(magus: Character, *, saga: Saga | None) -> int:
     """The most faerie vis the magus can use in a season with Faerie Magic:
     (Magic Theory + Faerie Magic) x 2, when all of it is faerie vis (0
-    without the Mystery). A vis limit, so both are plain unless the saga
-    says otherwise."""
-    score = limit_ability(magus, "Faerie Magic", saga=saga, as_ruled=False)
+    without the Mystery). A vis limit, so both take Puissant but no other
+    fixed bonus."""
+    score = limit_ability(magus, "Faerie Magic", saga=saga, other_bonuses=False)
     if not faerie_magic(magus) or not score:
         return 0
-    return 2 * (hybrid.theory_limit(magus, saga=saga, as_ruled=False) + score)
+    return 2 * (hybrid.theory_limit(magus, saga=saga, other_bonuses=False) + score)
 
 
 def faerie_vis_note(magus: Character, *, saga: Saga | None) -> str:

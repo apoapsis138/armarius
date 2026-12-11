@@ -411,7 +411,7 @@
  "tests/test_hosting_service.py": 6.2,
  "tests/test_hotkeys.py": 0.0,
  "tests/test_house_catalog.py": 0.0,
- "tests/test_house_lore_plain.py": 0.0,
+ "tests/test_house_lore_prerequisites.py": 0.0,
  "tests/test_house_magic.py": 0.0,
  "tests/test_house_mysteries.py": 0.0,
  "tests/test_house_rules.py": 0.0,

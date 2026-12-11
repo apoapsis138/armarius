@@ -359,7 +359,7 @@ Everything about the saga that can be set, on one chapter of its page, as cards 
   - how many students a teacher takes, and how many agents, personae or assistants someone keeps;
   - what a score caps: Shape and Material bonuses, Names of Power, the Lesser and Great Elixirs, a talisman's components, a Numerologist's Arithmetic, a Discovery's risk, a Song under Galdor Wisdom and a Galdor binding under its Craft.
 
-  **As ruled**, the default, counts Puissant in every such limit except a vis limit, which uses the score alone (Ars Magica Definitive Edition p. 105; Errata pp. 16 and 22). **Never** leaves it out of every limit, and **Always** counts it in every one. Any other fixed bonus, such as a Faerie Blood's, stays as it is.
+  **Counts**, the default, counts Puissant in every such limit, as in every total its score is part of except learning, teaching or writing about it (Ars Magica Definitive Edition p. 105). **Never** leaves it out of every limit. Any other fixed bonus, such as a Faerie Blood's, stays as it is. The score a prerequisite asks for, such as a House's Lore for an Initiation, always counts Puissant.
 
 ### Compendium
 <!-- help: saga-compendium -->

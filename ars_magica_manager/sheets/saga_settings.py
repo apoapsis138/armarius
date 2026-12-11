@@ -231,12 +231,14 @@ def puissant_limits_card(saga: Saga) -> SettingCard:
         "Whether Puissant counts in the limits a score sets.",
         "A score sets limits as well as rolls: the pawns of vis one casting, "
         "ritual or round of Certamen may use, how many students a teacher "
-        "takes, how many agents or assistants someone keeps.\n\nAs ruled: "
-        "Puissant counts in every such limit except a vis limit, which uses "
-        "the score alone (Errata pp. 16 and 22).\n\n"
-        "Never: every limit uses the score without Puissant.\n\nAlways: "
-        "every limit counts Puissant.\n\nAny other fixed bonus, such as a "
-        "Faerie Blood's, stays as it is.\n\nSource: Ars Magica Definitive "
+        "takes, how many agents or assistants someone keeps.\n\nCounts: "
+        "Puissant counts in every such "
+        "limit, as in every total its score is part of except learning, "
+        "teaching or writing about it.\n\n"
+        "Never: every limit uses the score without Puissant.\n\nAny other "
+        "fixed bonus, such as a Faerie Blood's, stays as it is. The score a "
+        "prerequisite asks for always counts Puissant.\n\nSource: Ars Magica "
+        "Definitive "
         "Edition, Puissant (Ability) and Puissant (Art), p. 105.",
         choice=scores.PUISSANT_LIMITS[saga.puissant_limits],
     )

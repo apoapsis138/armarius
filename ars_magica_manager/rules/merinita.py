@@ -113,11 +113,12 @@ def cult_lore(magus: Character) -> int:
     return max((_score(magus, name) for name in LORE_NAMES), default=0)
 
 
-def learned_lore(magus: Character) -> int:
-    """The magus's House Merinita Lore's plain score, by the best of its
-    names: what an Inner Mystery needs (pp. 79, 88), which Puissant doesn't
-    make up (DE p. 105)."""
-    return scores.best_learned(magus, LORE_NAMES)
+def prerequisite_lore(magus: Character) -> int:
+    """The magus's House Merinita Lore, by the best of its names, as a
+    prerequisite reads it: what an Inner Mystery needs (pp. 79, 88),
+    Puissant counted (DE p. 105) but no other fixed bonus, which cult_lore,
+    the Lore in a total, counts."""
+    return scores.best_prerequisite(magus, LORE_NAMES)
 
 
 def faerie_magic(magus: Character) -> int:
@@ -141,7 +142,7 @@ def inner_mystery_problem(initiate: Character, vf_id: str) -> str:
             f"{initiate.name} hasn't the Outer Mystery {OUTER_NAMES[needs]}: the "
             f"{school} Mysteries build on it ({SOURCE})."
         )
-    if school != NATURE and learned_lore(initiate) < LORE_FOR_INNER:
+    if school != NATURE and prerequisite_lore(initiate) < LORE_FOR_INNER:
         return (
             f"{initiate.name} needs House Merinita Lore {LORE_FOR_INNER} to be "
             f"Initiated into a {tier} Inner Mystery ({INITIATION_SOURCE})."
@@ -522,10 +523,12 @@ def with_ordeals(level: int, reduction: int) -> int:
     return max(0, level - ORDEAL_FACTOR * max(0, reduction))
 
 
-def total_limit(magus: Character) -> int:
+def total_limit(magus: Character, *, saga: Saga | None) -> int:
     """The Becoming Lab Total's cap until she has Faerie Might: Warping
-    Score x Faerie Magic (p. 93)."""
-    return magus.aging.warping_score * faerie_magic(magus)
+    Score x Faerie Magic (p. 93), with Puissant unless the saga's setting
+    is Never (DE p. 105)."""
+    score = scores.limit_ability(magus, "Faerie Magic", saga=saga)
+    return magus.aging.warping_score * score
 
 
 def becoming_total(
@@ -541,7 +544,7 @@ def becoming_total(
     the lesser of it and Warping Score x Faerie Magic until she has a
     Might Score (p. 93)."""
     total = lab.lab_total(saga, magus, technique, form, laboratory)
-    limit = total_limit(magus)
+    limit = total_limit(magus, saga=saga)
     if has_might or total.total <= limit:
         return total
     return Breakdown(

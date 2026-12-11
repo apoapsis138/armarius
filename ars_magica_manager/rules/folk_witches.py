@@ -291,10 +291,10 @@ def brew_bonus(character: Character, uses: Sequence[str]) -> int:
 def vis_limit(character: Character, *, saga: Saga | None) -> int:
     """Pawns of vis she may use on a season's lab work: twice her Folk
     Witch Magic Theory, four times for a brew with Concentrated Potions
-    (pp. 35, 39). A vis limit, so the plain score unless the saga says
-    otherwise."""
+    (pp. 35, 39). A vis limit, so the score with Puissant but no other
+    fixed bonus."""
     times = 4 if has(character, CONCENTRATED_POTIONS) else 2
-    return times * limit_ability(character, THEORY, saga=saga, as_ruled=False)
+    return times * limit_ability(character, THEORY, saga=saga, other_bonuses=False)
 
 
 @dataclass(frozen=True)

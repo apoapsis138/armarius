@@ -195,10 +195,10 @@ def shortfalls(character: Character, guild: towns.Guild, rank_key: str) -> list[
     if rank.lore and lore < rank.lore:
         found.append(f"Guild Lore {rank.lore} (has {lore})")
     if rank.leadership:
-        leadership = scores.learned_level(character, "Leadership")
+        leadership = scores.prerequisite_level(character, "Leadership")
         if leadership * 2 < craft:
             found.append(f"Leadership half their Craft (has {leadership})")
-    if rank.artes and scores.learned_level(character, "Artes Liberales") < 1:
+    if rank.artes and scores.prerequisite_level(character, "Artes Liberales") < 1:
         found.append("Artes Liberales")
     if not {vf.vf_id for vf in character.virtues_flaws} & rank.virtues:
         found.append(f"the Social Status Virtue for a {rank.name.lower()}")

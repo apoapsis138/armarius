@@ -244,9 +244,9 @@ def test_puissant_doesn_t_stand_in_for_knowing_the_lore():
     ]
 
 
-def test_puissant_doesn_t_make_a_hedge_mystagogue_know_the_lore():
+def test_puissant_makes_a_hedge_mystagogue_know_the_lore():
     # HMRE p. 13: the Mystagogue must know the tradition's Lore, a
-    # prerequisite Puissant doesn't make up (DE p. 105).
+    # prerequisite Puissant counts in (DE p. 105).
     witch_lore = "Folk Witch Magic Theory"
     initiate = Character(id="c", name="Wulf", type="companion")
     witch = Character(id="w", name="Agnes", type="companion")
@@ -262,29 +262,34 @@ def test_puissant_doesn_t_make_a_hedge_mystagogue_know_the_lore():
         ordeal_kind="gain",
         device_id="vf_arthritis",
     )
+    assert sw.problems(saga, initiate, plan) == []
+    witch.virtues_flaws.pop()  # Puissant
     assert sw.problems(saga, initiate, plan) == [f"Agnes doesn't know {witch_lore}."]
 
 
-def test_a_criamon_station_needs_the_plain_lore():
+def test_a_criamon_station_s_lore_counts_puissant():
     # HoH:MC p. 60: a station needs a House Criamon Lore score of its place
-    # + 1, a prerequisite Puissant doesn't make up (DE p. 105).
+    # + 1, a prerequisite Puissant counts in (DE p. 105).
     lore = criamon.LORE_NAMES[0]
     magus = _character(_puissant(lore), **{lore: 2})
-    assert criamon.cult_lore(magus) == 4
-    assert criamon.learned_lore(magus) == 2
+    assert criamon.prerequisite_lore(magus) == 4
     guide = _character(_puissant(lore))
+    guide.abilities = [Ability(lore, xp=2)]
     guide.id = "g"
     saga = Saga(id="s", name="S", characters=[magus, guide])
-    assert guide not in criamon.guides(saga, magus)
+    assert guide in criamon.guides(saga, magus)
+    plain = _character()
+    plain.id = "p"
+    saga.characters.append(plain)
+    assert plain not in criamon.guides(saga, magus)
 
 
-def test_a_mystagogue_needs_the_plain_lore():
+def test_a_mystagogue_s_lore_counts_puissant():
     member = _character(_puissant(_CULT.lore))
     member.abilities = [Ability(_CULT.lore, xp=2)]
-    assert mystery_cults.lore_score(member, _CULT) == 2
-    assert not mystery_cults.knows_lore(member, _CULT)
-    member.abilities = [Ability(_CULT.lore, xp=ability_xp(1))]
     assert mystery_cults.knows_lore(member, _CULT)
+    member.virtues_flaws = []
+    assert not mystery_cults.knows_lore(member, _CULT)
 
 
 def test_a_cult_s_lore_is_written_with_its_bonus():
@@ -300,7 +305,7 @@ def test_the_criamon_lore_in_use_is_the_best_counting_puissant():
     magus = _character(_puissant(second), **{first: 3, second: 2})
     assert criamon.cult_lore(magus) == 4
     assert criamon.lore_words(magus) == "2+2"
-    assert criamon.learned_lore(magus) == 3
+    assert criamon.prerequisite_lore(magus) == 4
 
 
 def test_the_gauntlet_s_parma_line_shows_puissant():

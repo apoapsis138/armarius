@@ -271,6 +271,19 @@ def test_arcadian_travel():
     assert merinita.trod_companions(magus) == 3
 
 
+def test_becoming_s_cap_counts_puissant_faerie_magic_unless_the_saga_says_never():
+    """Warping Score x Faerie Magic (p. 93), the score with Puissant as in
+    every total but learning, teaching and writing (DE p. 105)."""
+    magus = _magus("vf_becoming")
+    magus.virtues_flaws.append(
+        VirtueFlawInstance("vf_puissant_ability", {"ability": "Faerie Magic"})
+    )
+    magus.aging.warping_score = 2
+    assert merinita.total_limit(magus, saga=None) == 2 * (3 + 2)
+    never = Saga(id="s", name="S", puissant_limits="never")
+    assert merinita.total_limit(magus, saga=never) == 2 * 3
+
+
 def test_animae_levels():
     # A faerie insect of Might 1 is a base 11 Creo Animal effect (p. 94).
     assert merinita.animae_base(10, 1) == 11
@@ -290,7 +303,7 @@ def test_becoming_s_rituals():
     # A Major Ordeal's reductions, 9, 6, 3, take 45, 30, 15 off.
     assert merinita.with_ordeals(50, 9) == 5
     magus.aging.warping_score = 2
-    assert merinita.total_limit(magus) == 6
+    assert merinita.total_limit(magus, saga=None) == 6
     saga = _saga(magus)
     capped = merinita.becoming_total(saga, magus, "Creo", "Vim", saga.laboratories[0])
     assert capped.total == 6 and "Capped" in capped.lines[-1].label

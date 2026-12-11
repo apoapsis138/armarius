@@ -94,7 +94,7 @@ from . import hybrid_magic as hybrid
 from . import lab as lab_rules
 from . import options as rule_options
 from .breakdown import Line
-from .scores import learned_level
+from .scores import learned_level, prerequisite_level
 from .study import StudyResult, season_of_study
 
 ASSIGNING_SOURCE = (
@@ -1185,17 +1185,19 @@ def _reading_problems(saga: Saga, character: Character, plan: SeasonPlan) -> lis
     # A character with no Abilities typed (a stat-less NPC) isn't checked.
     typed = bool(character.abilities)
     # A related language reads at its penalty (Romaic Greek reads
-    # Classical Greek at -2, rules.languages).
+    # Classical Greek at -2, rules.languages). A book about the language
+    # reads it at the plain score.
+    about = book_subject(book) or ""
     reads = max(
-        book_seasons.language_score(character, language),
-        languages.understanding_score(character, language),
+        book_seasons.language_score(character, language, about=about),
+        languages.understanding_score(character, language, about=about),
     )
     if typed and reads < READING_LANGUAGE:
         found.append(
             f"Studying {book.name} needs {language} at {READING_LANGUAGE} "
             f"(DE p. 378); {character.name} has {reads}."
         )
-    if typed and learned_level(character, "Artes Liberales") < 1:
+    if typed and prerequisite_level(character, "Artes Liberales") < 1:
         found.append(
             f"{character.name} can't read: studying a book needs a score in "
             "Artes Liberales (DE p. 378)."

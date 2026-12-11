@@ -50,9 +50,22 @@ from ..models import (
     Saga,
     SeasonPlan,
 )
-from . import effects, general_spells, lab_stats, library, options, scholarship
+from . import (
+    effects,
+    general_spells,
+    lab_stats,
+    languages,
+    library,
+    options,
+    scholarship,
+)
 from .rounding import round_down, round_up
-from .scores import effective_ability, learned_level, season_sources
+from .scores import (
+    effective_ability,
+    learned_level,
+    prerequisite_level,
+    season_sources,
+)
 from .study import after_distraction, supernatural_ability
 
 SOURCE = (
@@ -184,13 +197,15 @@ def texts_bonus(saga: Saga, character: Character, plan: SeasonPlan) -> int:
     return lab_stats.texts_bonus(saga, saga.laboratory(character.assigned_lab_id))
 
 
-def language_score(character: Character, language: str) -> int:
+def language_score(character: Character, language: str, *, about: str = "") -> int:
     """The character's score in `language` (a Living or Dead Language
-    Ability named for it, or an Ability of that name)."""
+    Ability named for it, or an Ability of that name), Puissant counted
+    (DE p. 105) unless the book is `about` that language, "ability:<name>":
+    learning or writing about it keeps the plain score."""
     wanted = language.strip().lower()
     return max(
         (
-            a.level
+            languages.used_score(character, a.name, about)
             for a in character.abilities
             if a.name.lower() == wanted or a.name.lower().endswith(f": {wanted}")
         ),
@@ -210,7 +225,7 @@ TABLET_SOURCE = (
 def reads_tablets(character: Character) -> bool:
     """Whether `character` can read a Casting Tablet to cast from it."""
     return (
-        learned_level(character, "Artes Liberales") >= TABLET_ARTES_LIBERALES
+        prerequisite_level(character, "Artes Liberales") >= TABLET_ARTES_LIBERALES
         and language_score(character, "Latin") >= TABLET_LATIN
     )
 
@@ -429,7 +444,7 @@ def _write(
             f"({character.name} has {score})."
         ], None
     language = plan.language or "Latin"
-    if language_score(character, language) < 5:
+    if language_score(character, language, about=subject) < 5:
         return [f"Writing in {language} needs it at 5."], None
     # Covenants' extended rules: the author gives Communication + 3, the
     # scribe, binder and illuminator the rest (the book form records them).
@@ -475,7 +490,9 @@ def _write(
     needed = level if is_art else 5 * level
     gained = max(
         0,
-        com + language_score(character, language) + texts_bonus(saga, character, plan),
+        com
+        + language_score(character, language, about=subject)
+        + texts_bonus(saga, character, plan),
     )
     if gained <= 0:
         return ["Communication + the language is 0: no progress is possible."], None
@@ -568,7 +585,7 @@ def _transcribe(
     needed = (level if is_art else 5 * level) if is_summa else 1
     if source < 3:
         return [f"Copying needs {book.language} at 3."], None
-    if (is_art or book.ability == PARMA) and learned_level(
+    if (is_art or book.ability == PARMA) and prerequisite_level(
         character, "Magic Theory"
     ) < 1:
         return [f"Copying a book on {book.art or PARMA} needs Magic Theory 1."], None
@@ -615,7 +632,7 @@ def _translate(
     if source < 5 or language_score(character, target) < 5:
         return [f"Translating needs {book.language} and {target} at 5."], None
     artes = scholarship.translation_artes(book.language or "Latin", target)
-    if learned_level(character, "Artes Liberales") < artes:
+    if prerequisite_level(character, "Artes Liberales") < artes:
         return [
             f"Translating from {book.language} into {target} needs Artes "
             f"Liberales {artes} (A&A p. 87)."
@@ -653,7 +670,9 @@ REALM_LORES = ("Magic Lore", "Faerie Lore", "Dominion Lore", "Infernal Lore")
 def _can_copy_supernatural(character: Character, ability: str) -> bool:
     """Whether the scribe has the Ability, or a Realm Lore (the catalog
     doesn't say which realm an Ability belongs to, so any counts), at 1."""
-    return any(learned_level(character, name) >= 1 for name in (ability, *REALM_LORES))
+    return any(
+        prerequisite_level(character, name) >= 1 for name in (ability, *REALM_LORES)
+    )
 
 
 def _copy_of(
@@ -800,7 +819,7 @@ def _lab_texts(
     student = saga.character(plan.subject_id)
     if student is None or student is character:
         return ["Choose the student."], None
-    if learned_level(student, "Magic Theory") < 1:
+    if prerequisite_level(student, "Magic Theory") < 1:
         return [f"{student.name} needs Magic Theory 1 to learn abbreviations."], None
     if latin <= 0:
         return ["Teaching abbreviations needs Latin."], None

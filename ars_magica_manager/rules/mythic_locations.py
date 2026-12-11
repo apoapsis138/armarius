@@ -43,7 +43,7 @@ from dataclasses import dataclass
 from ..arts import ARTS
 from ..markup import plural
 from ..models import Character, Spell
-from . import aging
+from . import aging, scores
 from .lab import ability_score, lab_text_usable, points_per_season
 from .powers import magnitude
 from .rounding import round_up
@@ -290,10 +290,9 @@ def transformation_aura(leader: Character, aura: int, penetration: int) -> int:
 
 
 def _art(magus: Character, art: str) -> int:
-    """The Art's plain score: no Art may be below twice the aura (p. 99), a
-    threshold Puissant doesn't make up (DE p. 105)."""
-    score = magus.arts.get(art.lower())
-    return score.level if score else 0
+    """The Art as a threshold reads it: no Art may be below twice the aura
+    (p. 99), Puissant counted (DE p. 105)."""
+    return scores.prerequisite_art(magus, art)
 
 
 def initiation_works() -> bool:

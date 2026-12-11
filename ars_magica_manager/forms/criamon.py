@@ -75,7 +75,7 @@ def guide_words(guide: cr.Guide | None) -> str:
 
 
 def _lore_words(character: Character, path: cr.Path | None) -> str:
-    lore = cr.learned_lore(character)
+    lore = cr.prerequisite_lore(character)
     found = cr.next_station(character, path)
     if found is None:
         return str(lore)
@@ -530,7 +530,7 @@ def _station_entry(
         )
     elif nxt is not None and nxt[0] == place:
         needs = cr.lore_needed(place)
-        if cr.learned_lore(character) < needs:
+        if cr.prerequisite_lore(character) < needs:
             when, tone = f"needs Lore {needs}", "text-warning"
         else:
             when, tone = "next", "text-success"

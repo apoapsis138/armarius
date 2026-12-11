@@ -56,7 +56,7 @@ from ..models import Character, Formula, Possession, new_instance_id
 from ..models.philosophy import FormulaKind
 from .lab import ability_score
 from .rounding import round_up
-from .scores import effective_ability, learned_level
+from .scores import effective_ability, prerequisite_level
 from .spell_levels import add_magnitudes
 
 SOURCE = "Art & Academe, Chapter Five: Experimental Philosophy, pp. 67-78"
@@ -325,7 +325,7 @@ def ligature_bonus(total: int) -> int:
 
 def ligature_abilities(character: Character) -> list[str]:
     """The Abilities the character can make a ligature with (score 1+)."""
-    return [a for a in LIGATURE_ABILITIES if learned_level(character, a) >= 1]
+    return [a for a in LIGATURE_ABILITIES if prerequisite_level(character, a) >= 1]
 
 
 # -- inceptions' nativities ----------------------------------------------------

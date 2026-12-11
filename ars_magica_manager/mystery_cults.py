@@ -71,7 +71,7 @@ from .rules.scores import (
     ability_line,
     ability_words,
     effective_ability,
-    learned_level,
+    prerequisite_level,
 )
 from .rules.season_work.initiation import ordeal_reduction
 
@@ -228,8 +228,9 @@ def lore_words(character: Character, cult: MysteryCult) -> str:
 
 
 def knows_lore(character: Character, cult: MysteryCult) -> bool:
-    """Whether the character has learned the cult's Lore (a score of 1)."""
-    return bool(cult.lore) and learned_level(character, cult.lore) >= 1
+    """Whether the character has the cult's Lore at 1, Puissant counted
+    (DE p. 105)."""
+    return bool(cult.lore) and prerequisite_level(character, cult.lore) >= 1
 
 
 def holds_lore(character: Character, cult: MysteryCult) -> bool:

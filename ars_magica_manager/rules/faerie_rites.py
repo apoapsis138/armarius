@@ -167,10 +167,10 @@ def evocation_vis_cap(evocation: int, power: int) -> int:
 
 
 def rite_vis_cap(character: Character, power: str, *, saga: Saga | None) -> int:
-    """The caster's Evocation vis cap, the plain scores as ruled
-    (scores.limit_ability)."""
+    """The caster's Evocation vis cap, each score with Puissant but no
+    other fixed bonus (scores.limit_ability)."""
     evocation, power_score = (
-        limit_ability(character, name, saga=saga, as_ruled=False)
+        limit_ability(character, name, saga=saga, other_bonuses=False)
         for name in (EVOCATION, power)
     )
     return evocation_vis_cap(evocation, power_score)

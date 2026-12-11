@@ -19,6 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ..models import Character
+from .scores import learned_level, prerequisite_level
 
 SOURCE = (
     "The Sundered Eagle p. 42; Against the Dark p. 10; Guardians of the Forests "
@@ -112,14 +113,25 @@ def penalty(known: str, wanted: str, specialty: str | None = None) -> int | None
     return None
 
 
-def understanding_score(character: Character, language: str) -> int:
-    """The character's best effective score in `language`: his own, or a
-    related language's less its penalty."""
+def used_score(character: Character, name: str, about: str = "") -> int:
+    """The language Ability `name` as a reader or author uses it: the
+    score a prerequisite reads, Puissant counted, or the plain score when
+    the book is `about` it ("ability:<name>"), as learning and writing
+    about an Ability leave Puissant out (DE p. 105)."""
+    if about.lower() == f"ability:{name}".lower():
+        return learned_level(character, name)
+    return prerequisite_level(character, name)
+
+
+def understanding_score(character: Character, language: str, *, about: str = "") -> int:
+    """The character's best effective score in `language`: their own, or a
+    related language's less its penalty, Puissant counted (DE p. 105)
+    unless the book is `about` that Ability (used_score)."""
     best = 0
     for ability in character.abilities:
         if "language" not in ability.name.lower() and ":" in ability.name:
             continue
         lost = penalty(ability.name, language, ability.specialty)
         if lost is not None:
-            best = max(best, ability.level - lost)
+            best = max(best, used_score(character, ability.name, about) - lost)
     return best

@@ -58,7 +58,7 @@ from . import realms, tradition_totals
 from .breakdown import Breakdown, Line
 from .creation_access import ability_def, ability_xp_table, traditions_of
 from .creation_tradition import opened_ability
-from .scores import learned_level
+from .scores import prerequisite_level
 from .warping import opened_to_arts
 
 SOURCE = (
@@ -468,10 +468,9 @@ def lore_score(character: Character, lore: str) -> int:
     return _best_lore(character, lore, hc.score)
 
 
-def learned_lore_score(character: Character, lore: str) -> int:
-    """The Lore's plain score, for a prerequisite Puissant doesn't make
-    up (DE p. 105)."""
-    return _best_lore(character, lore, learned_level)
+def prerequisite_lore_score(character: Character, lore: str) -> int:
+    """The Lore's score for a prerequisite, Puissant counted (DE p. 105)."""
+    return _best_lore(character, lore, prerequisite_level)
 
 
 def _best_lore(
