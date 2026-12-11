@@ -16,12 +16,16 @@ from ars_magica_manager.forms import tunnel as tunnel_forms
 from ars_magica_manager.models import (
     Ability,
     Character,
+    Combatant,
+    Fight,
+    FightSide,
     Neighbour,
     Saga,
     Scene,
     SceneUse,
 )
 from ars_magica_manager.rules import aura_kinds, realms, rituals, table_cast
+from ars_magica_manager.rules import fight as fight_rules
 from ars_magica_manager.rules import vigil as vigil_rules
 from ars_magica_manager.sheets import character as sheet
 from tests.test_cast_spell import BOLT
@@ -182,6 +186,35 @@ def test_a_tunnel_counts_where_its_caster_is() -> None:
         tunnel_values(form, level=25, lasts="Years or decades", sympathy_5=True)
     )
     assert said and ": Stress die 5, Casting Score +8" in said[0], said[0]
+
+
+def test_a_fight_in_the_aura_where_the_magus_is_counts_its_alignment() -> None:
+    """A fight at the Ignem spring's Magic 3: a spontaneous Creo Ignem and
+    the Bolt cast in it read the same Casting Score as the sheet."""
+    saga, magus = _at_an_ignem_spring()
+    fight = Fight(
+        "At the spring",
+        sides=[
+            FightSide(
+                "Ours", combatants=[Combatant("Flambeau", "character", "m", id="fl")]
+            ),
+            FightSide("Theirs", combatants=[Combatant("Giant", id="giant")]),
+        ],
+        aura=3,
+    )
+    saga.fights = [fight]
+    every = fight_rules.units(saga, fight)
+    spontaneous = fight_rules.Blow(
+        fight_rules.CAST, "giant", spell=fight_rules.SPONTANEOUS, arts="Creo Ignem"
+    )
+    odds = fight_rules.spell_odds(saga, fight, every["fl"], every["giant"], spontaneous)
+    assert odds is not None
+    assert odds.score == sheet.spontaneous_score(saga, magus, "Creo", "Ignem").total
+    known = next(k for k in magus.spells_known if k.spell_id == BOLT.id)
+    bolt = fight_rules.Blow(fight_rules.CAST, "giant", spell=BOLT.id)
+    odds = fight_rules.spell_odds(saga, fight, every["fl"], every["giant"], bolt)
+    assert odds is not None
+    assert odds.score == ct.known_spell_score(saga, magus, known, BOLT).total
 
 
 @pytest.mark.parametrize("scene", [False, True])

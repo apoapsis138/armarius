@@ -93,6 +93,7 @@ from . import (
 from .apprentice_seasons import gifted
 from .breakdown import Breakdown
 from .disputatio import GENTLE_GIFT
+from .roll_engine import RollContext
 from .scores import ability_score, effective_ability, score_words
 
 SOURCE = (
@@ -2079,6 +2080,15 @@ def resistance_of(saga: Saga, fight: Fight, fighter: Fighter, form: str) -> int:
     return fighter.combatant.resistance
 
 
+def roll_context(saga: Saga, fight: Fight, roller: Character) -> RollContext:
+    """What a roll of `roller`'s in `fight` starts from: the fight's aura
+    and realm, and that aura's kind when it is the one they are in
+    (realms.kind_of_aura), so an aligned aura counts (RoP: Magic p. 16)."""
+    realm = aura_realm(fight)
+    kind = realms.kind_of_aura(saga, roller, fight.aura, realm)
+    return RollContext(roller, saga, fight.aura, realm, kind)
+
+
 def spell_odds(
     saga: Saga, fight: Fight, who: Unit, target: Unit, blow: Blow
 ) -> MagicOdds | None:
@@ -2088,18 +2098,17 @@ def spell_odds(
     magus = who.vanguard.character
     if magus is None:
         return None
+    context = roll_context(saga, fight, magus)
     requisites: tuple[str, ...] = ()
     known = None
     spell = None
     if blow.spell == SPONTANEOUS:
         technique, _, form = (blow.arts or "Creo Ignem").partition(" ")
         level = blow.level
-        score = casting.casting_score(
-            magus,
+        score = casting.casting_score_in(
+            context,
             technique,
             form,
-            aura=fight.aura,
-            aura_realm=aura_realm(fight),
             spontaneous=True,
             requisites=blow.casting_requisites,
             focus=blow.in_focus,
@@ -2112,11 +2121,9 @@ def spell_odds(
             return None
         known = magic_combat.known_spell(magus, spell.id)
         technique, form, level = spell.technique, spell.form, spell.level or 0
-        score = casting.spell_casting_score(
-            magus,
+        score = casting.spell_casting_score_in(
+            context,
             spell,
-            aura=fight.aura,
-            aura_realm=aura_realm(fight),
             casting_requisites=blow.casting_requisites,
             mastery=known.mastery_score if known else 0,
             mastery_abilities=magic_combat.mastery_abilities(known),
