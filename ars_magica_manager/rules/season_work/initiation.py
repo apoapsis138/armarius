@@ -56,7 +56,7 @@ MYSTERIES = source(
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 10: Long-Term Events, Mystery "
     "Initiation, pp. 387-389; The Mysteries Revised Edition, Initiation, pp. "
-    "12, 15-18; Houses of Hermes: Mystery Cults pp. 17, 25-33, 58-71, 87, 102, "
+    "12, 15-18; Houses of Hermes: Mystery Cults, pp. 17, 25-33, 58-71, 87, 102, "
     "117; Legends of Hermes, Multiple or Overlapping Scripts, pp. 50-51"
 )
 INITIATION_TARGET = mysteries.TARGET_LEVELS

@@ -4,6 +4,7 @@ Points, as a working season) and recruiting or using agents."""
 from __future__ import annotations
 
 from .. import activity_groups as groups
+from . import city_guild
 from .base import (
     CH,
     COMPANIONS,
@@ -16,7 +17,13 @@ from .base import (
 from .city_guild import _working_season
 
 LORDS = source("Lords of Men " + CH.format("Lords_of_Men"), "LoM")
-SOURCE = "Lords of Men, Agents, pp. 22-25; The Tournament, Tournaments as Income, p. 69"
+#: The tournament season's Labor Points are City & Guild's working season,
+#: and both seasons give Exposure.
+SOURCE = (
+    "Lords of Men, Agents, pp. 22-25; The Tournament, Tournaments as Income, "
+    f"p. 69; {city_guild.SOURCE}; Ars Magica Definitive Edition, Chapter 10: "
+    "Long-Term Events, Exposure, p. 376"
+)
 
 register(
     SimpleActivity(

@@ -36,17 +36,25 @@ PAGE = re.compile(r"\bpp?\. \d")
 
 
 def _assigns_source(path: Path) -> bool:
+    """True when the module's last top-level binding of SOURCE is its own
+    assignment, not an import (by name or star) that replaces it."""
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    own = False
     for node in tree.body:
-        if isinstance(node, ast.Assign):
-            targets = node.targets
-        elif isinstance(node, ast.AnnAssign):
-            targets = [node.target]
-        else:
-            continue
-        if any(isinstance(t, ast.Name) and t.id == "SOURCE" for t in targets):
-            return True
-    return False
+        if isinstance(node, ast.Assign | ast.AnnAssign):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if any(isinstance(t, ast.Name) and t.id == "SOURCE" for t in targets):
+                own = True
+        elif isinstance(node, ast.ImportFrom) and any(
+            (alias.asname or alias.name) in ("SOURCE", "*") for alias in node.names
+        ):
+            own = False
+    return own
+
+
+def _pageless_parts(source: str) -> list[str]:
+    """The citations, split on ';', that name no printed page."""
+    return [part.strip() for part in source.split(";") if not PAGE.search(part)]
 
 
 def _modules() -> dict[str, Path]:
@@ -80,9 +88,13 @@ def test_each_source_cites_a_printed_page() -> None:
         if not _assigns_source(path):
             continue
         source = importlib.import_module(_dotted(name)).SOURCE
-        if not isinstance(source, str) or not PAGE.search(source):
+        if not isinstance(source, str):
             pageless.append(f"{name}: {source!r}")
-    assert not pageless, "These SOURCEs name no printed page: " + "; ".join(pageless)
+        elif parts := _pageless_parts(source):
+            pageless.append(f"{name}: {parts!r}")
+    assert not pageless, (
+        "These SOURCEs have a citation with no printed page: " + "; ".join(pageless)
+    )
 
 
 def test_each_glue_module_is_still_glue() -> None:
@@ -103,7 +115,20 @@ def test_the_check_finds_an_own_source(tmp_path: Path) -> None:
     imported.write_text("from .other import SOURCE\n")
     nested = tmp_path / "nested.py"
     nested.write_text("def f() -> None:\n    SOURCE = 'x'\n")
+    overridden = tmp_path / "overridden.py"
+    overridden.write_text('SOURCE = "Covenants, p. 84"\nfrom .definitive import *\n')
+    renamed = tmp_path / "renamed.py"
+    renamed.write_text('SOURCE = "Covenants, p. 84"\nfrom .x import A as SOURCE\n')
     assert _assigns_source(own)
     assert _assigns_source(annotated)
     assert not _assigns_source(imported)
     assert not _assigns_source(nested)
+    assert not _assigns_source(overridden)
+    assert not _assigns_source(renamed)
+
+
+def test_the_check_wants_a_page_in_every_citation() -> None:
+    assert _pageless_parts("Covenants, p. 84; Lords of Men, pp. 22-25") == []
+    assert _pageless_parts("Covenants, p. 84; https://example.org/lords") == [
+        "https://example.org/lords"
+    ]

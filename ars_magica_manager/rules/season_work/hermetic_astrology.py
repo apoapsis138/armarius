@@ -17,9 +17,9 @@ from .. import tmre_divination as td
 from .base import MAGI, SimpleActivity, SupplementWork, register, source
 
 SPHERE = source(
-    "The Mysteries Revised Edition, Making an Armillary Sphere, p. 52", "TMRE"
+    "The Mysteries Revised Edition, Making an Armillary Sphere, pp. 51-53", "TMRE"
 )
-SOURCE = "The Mysteries Revised Edition, Making an Armillary Sphere, pp. 51-53"
+SOURCE = SPHERE
 
 
 def _make_sphere(

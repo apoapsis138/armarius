@@ -41,16 +41,16 @@ from .base import (
 from .city_guild import _working_season
 
 ACADEME = source("Art & Academe " + CH.format("Art_%26_Academe_Open_Content"), "A&A")
+REMEDIES_SOURCE = "Art & Academe, Chapter Five: Experimental Philosophy, pp. 67-78"
 SOURCE = (
     "Art & Academe, Chapter Three: Medicine, Regimens and Covenants and "
     "Prevention of Disease, p. 58, The Practice of the Apothecary, pp. 63-66; "
-    "Chapter Five: Experimental Philosophy, pp. 67-78; Chapter Six: "
+    f"{REMEDIES_SOURCE}; Art & Academe, Chapter Six: "
     "Institutional Education, pp. 79-89; Chapter Seven: Universities, Passing "
     "Examinations, p. 100, Lecture Commentaries and Academic Reputations, pp. "
     "102-103; Chapter Eight: Artists, Vernacular Literature, pp. 117-118, "
     "Creating Art, pp. 123-135"
 )
-REMEDIES_SOURCE = "Art & Academe, Chapter Five: Experimental Philosophy, pp. 67-78"
 #: Theriacs and reagents cost level x doses / REMEDY_LEVELS_PER_POINT
 #: apothecary Labor Points, rounded up.
 REMEDY_LEVELS_PER_POINT = philosophy.LEVELS_PER_LABOR_POINT
