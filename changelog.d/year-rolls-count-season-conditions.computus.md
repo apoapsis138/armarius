@@ -1,0 +1,1 @@
+**Aging, recovery and the Winter Roll count only the Conditions that last.** The aging roll and a manor's Winter Roll count a Condition only when it lasts the season. A medic's Chirurgy or Medicine counts a Condition that lasts until the next recovery roll, as the patient's own already did.

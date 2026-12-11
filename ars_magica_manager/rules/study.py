@@ -34,12 +34,13 @@ from dataclasses import dataclass, field
 
 from .. import book_kinds, catalog
 from ..models import Book, Character, Saga
-from . import animal_grogs, conditions, effects, lab_virtues, scores, xp
+from . import animal_grogs, conditions, effects, lab_virtues, roll_engine, scores, xp
 from . import creation_access as access
 from . import hybrid_magic as hybrid
 from .breakdown import Line
 from .derived import character_wound_penalty
 from .lab import ability_score
+from .roll_engine import RollContext
 from .rounding import round_down, round_up
 from .scores import effective_ability, learned_level
 
@@ -341,18 +342,28 @@ def nephilim_penalty(student: Character, age: int | None) -> int:
 ON_ADVANCEMENT_TOTAL: frozenset[str] = frozenset({"vf_poor_student"})
 
 
-def _opening_lines(
-    student: Character,
-    subject: str,
-    source_quality: int,
-    is_art: bool,
-    bonuses: Sequence[Line],
-    activity: str,
-) -> tuple[list[Line], list[Line]]:
-    """The Source Quality's lines: its own (an animal's for a human
-    Language), the `bonuses` and the Virtues and Flaws that add to it; and
-    the Virtues and Flaws that add to the Advancement Total after it."""
-    own = None if is_art else animal_grogs.language_quality(student, subject)
+@dataclass(frozen=True)
+class StudyInputs:
+    """What a season's Source Quality starts from: the subject, the
+    source's own Quality, whether the subject is an Art, the bonuses that
+    add to it (Study Bonus's +2) and the study_total activity."""
+
+    subject: str
+    source_quality: int
+    is_art: bool
+    bonuses: tuple[Line, ...]
+    activity: str
+
+
+def _own_quality(context: RollContext, inputs: StudyInputs) -> list[Line]:
+    """The source's Quality (an animal's own for a human Language), and the
+    bonuses that add to it."""
+    student = context.roller
+    own = (
+        None
+        if inputs.is_art
+        else animal_grogs.language_quality(student, inputs.subject)
+    )
     if own is not None:
         first = Line(
             "Source Quality (an animal: 4 + Cunning)",
@@ -360,19 +371,46 @@ def _opening_lines(
             source=animal_grogs.LANGUAGE_SOURCE,
         )
     else:
-        first = Line("Source Quality", amount=source_quality, source=SOURCE)
-    quality, after = [first, *bonuses], []
-    found = effects.collect(
-        scores.season_sources(student), "study_total", activity=activity
-    )
-    for effect in found:
-        line = Line(
+        first = Line("Source Quality", amount=inputs.source_quality, source=SOURCE)
+    return [first, *inputs.bonuses]
+
+
+def _study_lines(student: Character, activity: str, *, on_total: bool) -> list[Line]:
+    """The Virtues and Flaws, and Conditions lasting the season, that add
+    to the Source Quality, or (`on_total`) to the Advancement Total after
+    it."""
+    return [
+        Line(
             effect.name,
             amount=effect.amount or 0,
             source=conditions.line_source(effect, "character"),
         )
-        (after if effect.entry.id in ON_ADVANCEMENT_TOTAL else quality).append(line)
-    return quality, after
+        for effect in effects.collect(
+            scores.season_sources(student), "study_total", activity=activity
+        )
+        if (effect.entry.id in ON_ADVANCEMENT_TOTAL) == on_total
+    ]
+
+
+def _quality_virtues(context: RollContext, inputs: StudyInputs) -> list[Line]:
+    return _study_lines(context.roller, inputs.activity, on_total=False)
+
+
+#: A season's Source Quality: the source's own, its bonuses and the
+#: Virtues and Flaws that name it (DE pp. 375-379).
+SOURCE_QUALITY = roll_engine.RollKind[StudyInputs](
+    "Source Quality", sources=(_own_quality, _quality_virtues)
+)
+
+
+def _opening_lines(
+    student: Character, inputs: StudyInputs
+) -> tuple[list[Line], list[Line]]:
+    """The Source Quality's lines, and the Virtues and Flaws that add to
+    the Advancement Total after it."""
+    quality = roll_engine.run(SOURCE_QUALITY, RollContext(roller=student), inputs)
+    after = _study_lines(student, inputs.activity, on_total=True)
+    return quality.lines, after
 
 
 def season_of_study(
@@ -409,7 +447,8 @@ def season_of_study(
             notes=[f"{subject} stays at {animal_grogs.LANGUAGE_SCORE}."],
         )
     lines, after = _opening_lines(
-        student, subject, source_quality, is_art, bonuses, activity
+        student,
+        StudyInputs(subject, source_quality, is_art, tuple(bonuses), activity),
     )
     quality = max(0, int(sum(line.amount or 0 for line in lines)))
     lines += after

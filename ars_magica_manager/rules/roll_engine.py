@@ -28,7 +28,8 @@ steps stay named steps of their roll kind, not sources."""
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Protocol
 
 from ..models import Character, Condition, Saga
 from . import effects, realms, sites
@@ -38,13 +39,29 @@ from .breakdown import Breakdown, Line
 Term = tuple[str, float]
 
 
+class Roller(Protocol):
+    """Whoever rolls: a character, or a fighter drawn from a creature or
+    typed in, who holds Conditions."""
+
+    conditions: list[Condition]
+
+
+@dataclass
+class NoSheet:
+    """Someone who rolls without a sheet, such as a proxy or a specialist:
+    their figures are typed into the roll's inputs, and they hold no
+    Conditions."""
+
+    conditions: list[Condition] = field(default_factory=list)
+
+
 @dataclass(frozen=True)
-class RollContext:
+class RollContext[R: Roller = Character]:
     """Who rolls, in which aura (its score, realm and kind: an aligned
     Magic aura's Art, rules.aura_kinds; whether it is a regio level's, and
     a Magic Realm boundary's botch dice there), in which saga."""
 
-    roller: Character
+    roller: R
     saga: Saga | None = None
     aura: int = 0
     aura_realm: str = realms.HERMETIC
@@ -75,19 +92,21 @@ def present_context(saga: Saga, roller: Character) -> RollContext:
     )
 
 
-type Source[I] = Callable[[RollContext, I], Sequence[Line]]
-type EffectsOf[I] = Callable[[RollContext, I], Sequence[effects.Effect]]
+type Source[I, R: Roller = Character] = Callable[[RollContext[R], I], Sequence[Line]]
+type EffectsOf[I, R: Roller = Character] = Callable[
+    [RollContext[R], I], Sequence[effects.Effect]
+]
 type DiceSource[I] = Callable[[I], int]
 
 
 @dataclass(frozen=True)
-class RollKind[I]:
+class RollKind[I, R: Roller = Character]:
     """A roll kind: the sources of its terms and the effects that change
     its whole sum."""
 
     name: str
-    sources: tuple[Source[I], ...]
-    effects: EffectsOf[I] | None = None
+    sources: tuple[Source[I, R], ...]
+    effects: EffectsOf[I, R] | None = None
 
 
 @dataclass(frozen=True)
@@ -99,7 +118,9 @@ class BotchKind[I]:
     sources: tuple[DiceSource[I], ...]
 
 
-def run[I](kind: RollKind[I], context: RollContext, inputs: I) -> Breakdown:
+def run[I, R: Roller](
+    kind: RollKind[I, R], context: RollContext[R], inputs: I
+) -> Breakdown:
     """The roll's Breakdown: its sources' lines in order, then its effects'
     flat amounts combined onto their sum (effects.combine), then each
     multiplier listed for the roll kind's own whole-sum step."""

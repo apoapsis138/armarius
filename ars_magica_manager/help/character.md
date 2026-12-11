@@ -624,7 +624,8 @@ Twilight left.
 When Winter is applied, the app makes the yearly aging roll. It adds the
 apparent age, Aging Points, Decrepitude points and any Longevity Ritual
 here. It also adds the year's Warping Points from a Longevity Ritual or a
-strong aura of another realm (DE, Chapter 10: Long-Term Events).
+strong aura of another realm (DE, Chapter 10: Long-Term Events). A
+Condition on the aging roll counts when it lasts the season.
 
 **Time in their home aura** sets how much of that they gain, by DE p.
 390's table:
@@ -777,7 +778,8 @@ Infernal p. 12):
 
 - Stamina
 - the medic's Chirurgy for an injury, or Medicine for the rest. It's the
-  best among the character's covenant-mates, named.
+  best among the character's covenant-mates, named, with any Condition on
+  it that lasts until the next roll, as the patient's own Conditions do.
 - the stable rolls' +3s, and magical aid
 - the laboratory's Health, for those who live in one
 - a familiar's Bronze Cord

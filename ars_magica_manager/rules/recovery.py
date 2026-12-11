@@ -48,10 +48,11 @@ from . import (
     fatigue,
     lab_stats,
     realms,
+    roll_engine,
 )
 from .breakdown import Breakdown, Line
-from .lab import ability_score
-from .scores import sources
+from .roll_engine import RollContext
+from .scores import effective_ability, sources
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Recovering "
@@ -142,9 +143,13 @@ def heal_wound(wounds: Wounds, severity: str) -> None:
 # -- the Recovery Total --
 
 
-def medic(saga: Saga | None, character: Character, ability: str) -> tuple[str, int]:
+def medic(
+    saga: Saga | None, character: Character, ability: str, days: float
+) -> tuple[str, int]:
     """Who tends the wound: the best `ability` among the character's
-    covenant-mates (not the patient), with the score; ("", 0) for none."""
+    covenant-mates (not the patient), with the score and the Conditions
+    that hold the wound's interval of `days`, as the patient's own do;
+    ("", 0) for none."""
     if saga is None or character.covenant_id is None:
         return "", 0
     best = ("", 0)
@@ -153,9 +158,9 @@ def medic(saga: Saga | None, character: Character, ability: str) -> tuple[str, i
             continue
         if other.wounds.dead:
             continue
-        score, bonus = ability_score(other, ability)
-        if score + bonus > best[1]:
-            best = (other.name, score + bonus)
+        score = effective_ability(other, ability, days=days)
+        if score > best[1]:
+            best = (other.name, score)
     return best
 
 
@@ -192,56 +197,87 @@ def interval_days(severity: str) -> float:
     return HALF_DAY
 
 
-def total(
-    saga: Saga | None,
-    character: Character,
-    state: WoundState,
-    *,
-    days: float | None = None,
-) -> Breakdown:
-    """The Recovery Total for one wound, before the stress die, for a roll
-    whose interval ends `days` from its start (its own interval for
-    None), which says which spells' magical aid lasts it out."""
-    lines = [Line("Stamina", amount=character.characteristics.stamina, source=SOURCE)]
-    ability = medic_ability(state.source)
-    name, score = medic(saga, character, ability)
+@dataclass(frozen=True)
+class RecoveryInputs:
+    """The wound a Recovery roll is for, and the days its interval lasts,
+    which say which Conditions and magical aid hold it out."""
+
+    state: WoundState
+    interval: float
+
+
+def _stamina(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
+    stamina = context.roller.characteristics.stamina
+    return [Line("Stamina", amount=stamina, source=SOURCE)]
+
+
+def _medic(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
+    """The medic's Chirurgy or Medicine, or with Art & Academe's medicine
+    an injury's first aid and palliative care."""
+    saga, character = context.saga, context.roller
+    ability = medic_ability(inputs.state.source)
     if ability == chirurgy.ABILITY and chirurgy.on(saga):
         nurse = _nurse(saga, character)
-        lines += chirurgy.care_lines(
-            state.first_aid,
+        return chirurgy.care_lines(
+            inputs.state.first_aid,
             nurse.name if nurse else "",
             chirurgy.chirurgy(nurse, chirurgy.PALLIATIVE) if nurse else 0,
         )
-    elif score:
-        lines.append(Line(f"{ability} ({name})", amount=score, source=SOURCE))
-    if state.bonus:
-        lines.append(Line("Stable rolls", amount=state.bonus, source=SOURCE))
-    interval = interval_days(state.severity) if days is None else days
-    lines += conditions.aid_lines(character, interval)
-    if saga is not None:
-        lab = saga.laboratory(character.assigned_lab_id)
-        if lab is not None:
-            by_id = catalog.load_lab_virtue_flaw_catalog_by_id()
-            health = lab_stats.lab_characteristic_total(lab, by_id, "health", saga)[3]
-            if health:
-                lines.append(
-                    Line("Laboratory Health", amount=health, source=HEALTH_SOURCE)
-                )
-        familiar = saga.familiar_of(character.id)
-        if familiar is not None and familiar.bronze_cord:
-            lines.append(
-                Line("Bronze Cord", amount=familiar.bronze_cord, source=CORD_SOURCE)
-            )
-    held = sources(character, conditions.holding(character, interval))
-    for effect in effects.collect(held, "recovery"):
-        if effect.modifier.amount:
-            lines.append(
-                Line(
-                    effect.name,
-                    amount=effect.modifier.amount,
-                    source=conditions.line_source(effect, ""),
-                )
-            )
+    name, score = medic(saga, character, ability, inputs.interval)
+    return [Line(f"{ability} ({name})", amount=score, source=SOURCE)] if score else []
+
+
+def _stable(_context: RollContext, inputs: RecoveryInputs) -> list[Line]:
+    bonus = inputs.state.bonus
+    return [Line("Stable rolls", amount=bonus, source=SOURCE)] if bonus else []
+
+
+def _aid(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
+    return conditions.aid_lines(context.roller, inputs.interval)
+
+
+def _home(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
+    """The laboratory's Health for one who lives in it, and a familiar's
+    Bronze Cord."""
+    saga, character = context.saga, context.roller
+    if saga is None:
+        return []
+    lines: list[Line] = []
+    lab = saga.laboratory(character.assigned_lab_id)
+    if lab is not None:
+        by_id = catalog.load_lab_virtue_flaw_catalog_by_id()
+        health = lab_stats.lab_characteristic_total(lab, by_id, "health", saga)[3]
+        if health:
+            lines.append(Line("Laboratory Health", amount=health, source=HEALTH_SOURCE))
+    familiar = saga.familiar_of(character.id)
+    if familiar is not None and familiar.bronze_cord:
+        lines.append(
+            Line("Bronze Cord", amount=familiar.bronze_cord, source=CORD_SOURCE)
+        )
+    return lines
+
+
+def _held(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
+    """The Virtues and the Conditions holding the interval that change
+    Recovery rolls (Rapid Convalescence)."""
+    character = context.roller
+    held = sources(character, conditions.holding(character, inputs.interval))
+    return [
+        Line(
+            effect.name,
+            amount=effect.modifier.amount,
+            source=conditions.line_source(effect, ""),
+        )
+        for effect in effects.collect(held, "recovery")
+        if effect.modifier.amount
+    ]
+
+
+def _auras(context: RollContext, _inputs: RecoveryInputs) -> list[Line]:
+    """A Healing-aligned Magic aura's help, and an Infernal aura's harm,
+    where they live."""
+    saga, character = context.saga, context.roller
+    lines: list[Line] = []
     if saga is not None:
         aura, realm = realms.home_aura(saga, character)
         healing = aura_kinds.healing_line(
@@ -252,17 +288,49 @@ def total(
     infernal = _infernal_aura(saga, character)
     if infernal:
         lines.append(Line("Infernal aura", amount=-infernal, source=INFERNAL_SOURCE))
-    # Art & Academe's medicine: a disease's penalty slows a wound's healing,
-    # and the patient's surroundings are Recovery Modifiers (pp. 46, 54).
+    return lines
+
+
+def _sickness(context: RollContext, inputs: RecoveryInputs) -> list[Line]:
+    """Art & Academe's medicine: a disease's penalty slows a wound's
+    healing, and the patient's surroundings are Recovery Modifiers (pp.
+    46, 54)."""
+    saga, character = context.saga, context.roller
+    lines: list[Line] = []
     if sick := derived.disease_penalty(character.wounds):
         lines.append(Line("Disease Penalty", amount=sick, source=disease.SOURCE))
-    lines += [
+    medicine = medic_ability(inputs.state.source) == "Medicine"
+    return lines + [
         line
         for line in disease.condition_lines(saga, character)
-        if ability == "Medicine"
-        or line.label != disease.CONDITIONS[disease.NO_HERBS][0]
+        if medicine or line.label != disease.CONDITIONS[disease.NO_HERBS][0]
     ]
-    return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
+
+
+#: Recovery Total = Stamina + the medic's Ability + magical aid, with what
+#: the books add to it (DE pp. 405-406).
+RECOVERY = roll_engine.RollKind[RecoveryInputs](
+    "Recovery",
+    sources=(_stamina, _medic, _stable, _aid, _home, _held, _auras, _sickness),
+)
+
+
+def total(
+    saga: Saga | None,
+    character: Character,
+    state: WoundState,
+    *,
+    days: float | None = None,
+) -> Breakdown:
+    """The Recovery Total for one wound, before the stress die, for a roll
+    whose interval ends `days` from its start (its own interval for
+    None), which says which spells' magical aid lasts it out."""
+    interval = interval_days(state.severity) if days is None else days
+    return roll_engine.run(
+        RECOVERY,
+        RollContext(roller=character, saga=saga),
+        RecoveryInputs(state, interval),
+    )
 
 
 # -- rolls --
