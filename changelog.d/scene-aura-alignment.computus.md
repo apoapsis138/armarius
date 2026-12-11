@@ -1,0 +1,1 @@
+**A spell cast in a Scene counts the alignment of the Scene's own Place.** Before, an aligned aura's bonus came from wherever the caster was last placed, even when the Scene was set somewhere else. Where the Scene's aura was typed by hand and its Place isn't known, no alignment is counted.

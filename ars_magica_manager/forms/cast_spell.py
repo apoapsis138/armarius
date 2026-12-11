@@ -51,6 +51,7 @@ from ..rules import (
     virtue_states,
 )
 from ..rules import table_cast as rules
+from ..rules.roll_engine import RollContext
 from . import spell_target, warping_response
 from .page import Page
 from .settled import settled
@@ -347,6 +348,13 @@ def _aura(values: dict[str, Any]) -> tuple[int, str]:
     return values.get("aura") or 0, values.get("aura_realm") or realms.HERMETIC
 
 
+def _kind(start: RollContext, aura: int, realm: str) -> str:
+    """The kind of the aura the form casts in: the one the caster is in
+    now (scene_aura.roll_context), or none for an aura typed in its place."""
+    here = (aura, realm) == (start.aura, start.aura_realm)
+    return (start if here else start.with_aura(aura, realm)).aura_kind
+
+
 def _target(saga: Saga, values: dict[str, Any], form: str) -> rules.Target | None:
     return spell_target.target_of(saga, values, form, *_aura(values))
 
@@ -359,7 +367,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
     aura, realm = _aura(values)
     arcane = values.get("arcane") or None
     aimed = bool(values.get("aimed"))
-    kind = realms.kind_of_aura(saga, magus, aura, realm)
+    kind = _kind(scene_aura.roll_context(saga, magus), aura, realm)
     if _spontaneous(values):
         form = str(values.get("form") or arts.FORMS[0])
         return rules.spontaneous(
