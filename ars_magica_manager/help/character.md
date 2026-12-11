@@ -3711,7 +3711,8 @@ Each side has a plan for the whole duel:
 
 Initiative (Quickness + Finesse + a stress die, less the Wound and
 Fatigue penalties) is rolled once, as in combat: a botch counts as 0, and
-a tie is rolled again. Each round the
+a tie is rolled again. A Condition that changes Finesse shows as a term
+of its own beside it. Each round the
 winner attacks first, then the other. The attack is Presence + the
 attacking Art + a stress die, against Perception + the other Art + a
 stress die, and a tie goes to the defender. What the attack wins by is

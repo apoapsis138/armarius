@@ -1100,7 +1100,7 @@ def _husbandry_terms(context: RollContext[Roller], inputs: WinterInputs) -> list
     ]
 
 
-WINTER = roll_engine.RollKind[WinterInputs, Roller](
+WINTER = roll_engine.RollKind[WinterInputs, RollContext[Roller]](
     WINTER_ROLL, sources=(_husbandry_terms,)
 )
 

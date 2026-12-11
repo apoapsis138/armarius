@@ -31,6 +31,9 @@ class Line:
     #: The rule this term comes from, or the Virtue/Flaw/Boon/Hook that
     #: carries it ("" for a figure typed on the sheet).
     source: str = ""
+    #: The sentence a chronicle writes for the term ("" for none, as for
+    #: a base figure the roll's own line shows).
+    note: str = ""
 
 
 @dataclass

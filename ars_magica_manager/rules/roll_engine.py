@@ -92,21 +92,21 @@ def present_context(saga: Saga, roller: Character) -> RollContext:
     )
 
 
-type Source[I, R: Roller = Character] = Callable[[RollContext[R], I], Sequence[Line]]
-type EffectsOf[I, R: Roller = Character] = Callable[
-    [RollContext[R], I], Sequence[effects.Effect]
-]
+type Source[I, C = RollContext] = Callable[[C, I], Sequence[Line]]
+type EffectsOf[I, C = RollContext] = Callable[[C, I], Sequence[effects.Effect]]
 type DiceSource[I] = Callable[[I], int]
 
 
 @dataclass(frozen=True)
-class RollKind[I, R: Roller = Character]:
+class RollKind[I, C = RollContext]:
     """A roll kind: the sources of its terms and the effects that change
-    its whole sum."""
+    its whole sum. Its context is a character's RollContext unless it
+    names another: another Roller's (RollContext[Roller]), or the fight
+    itself for a fight's blows."""
 
     name: str
-    sources: tuple[Source[I, R], ...]
-    effects: EffectsOf[I, R] | None = None
+    sources: tuple[Source[I, C], ...]
+    effects: EffectsOf[I, C] | None = None
 
 
 @dataclass(frozen=True)
@@ -118,9 +118,7 @@ class BotchKind[I]:
     sources: tuple[DiceSource[I], ...]
 
 
-def run[I, R: Roller](
-    kind: RollKind[I, R], context: RollContext[R], inputs: I
-) -> Breakdown:
+def run[I, C](kind: RollKind[I, C], context: C, inputs: I) -> Breakdown:
     """The roll's Breakdown: its sources' lines in order, then its effects'
     flat amounts combined onto their sum (effects.combine), then each
     multiplier listed for the roll kind's own whole-sum step."""
@@ -147,5 +145,13 @@ def to_terms(breakdown: Breakdown) -> tuple[Term, ...]:
     """A Breakdown as a saved record's terms, in its order: each line with
     an amount (a multiplier is a step of its own)."""
     return tuple(
-        (line.label, line.amount) for line in breakdown.lines if line.amount is not None
+        (line.label, line.amount)
+        for line in term_lines(breakdown)
+        if line.amount is not None
     )
+
+
+def term_lines(breakdown: Breakdown) -> tuple[Line, ...]:
+    """The Breakdown's lines that are terms (to_terms), whole, for a view
+    that also shows each line's note."""
+    return tuple(line for line in breakdown.lines if line.amount is not None)

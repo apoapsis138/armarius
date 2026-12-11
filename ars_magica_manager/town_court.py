@@ -202,7 +202,7 @@ def _social(_context: RollContext[Roller], inputs: PleaInputs) -> list[Line]:
     return [Line("Social Virtues and Flaws", inputs.social)] if inputs.social else []
 
 
-COURT_ROLL = roll_engine.RollKind[PleaInputs, Roller](
+COURT_ROLL = roll_engine.RollKind[PleaInputs, RollContext[Roller]](
     "Court Roll", sources=(_arguer_terms, _social)
 )
 
