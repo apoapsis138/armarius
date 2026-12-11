@@ -12,6 +12,7 @@ from .markup import escape
 from .models import Character, Laboratory, Saga
 from .rules import effects, scores
 from .rules import lab as lab_rules
+from .rules.breakdown import Line
 from .rules.lab_stats import specialization_scores
 
 #: The first term every total shares: the lines before it are the
@@ -86,7 +87,16 @@ def lab_totals_grid_text(saga: Saga, lab: Laboratory, magus: Character | None) -
     ]
     for technique in TECHNIQUES:
         totals = [
-            int(lab_rules.lab_total(saga, magus, technique, form, lab).total)
+            int(
+                lab_rules.lab_total(
+                    saga,
+                    magus,
+                    technique,
+                    form,
+                    lab,
+                    **lab_rules.inferred(magus, technique, form),
+                ).total
+            )
             for form in FORMS
         ]
         lines.append(
@@ -99,6 +109,14 @@ def lab_totals_grid_text(saga: Saga, lab: Laboratory, magus: Character | None) -
 def _base_label(label: str) -> str:
     label = _SHORT.get(label, label)
     return re.sub(r"^Aura \((\w+) -?\d+\)$", r"Aura (\1)", label)
+
+
+def _theory_specialty_lines(magus: Character) -> list[Line]:
+    """The Magic Theory specialty's line when it names an Art (DE p. 168)."""
+    art = lab_rules.theory_specialty_art(magus)
+    if art is None:
+        return []
+    return lab_rules.chosen_lines(magus, art, art, focus=False, specialty=True)
 
 
 def base_lab_total_text(saga: Saga, lab: Laboratory, magus: Character | None) -> str:
@@ -122,9 +140,14 @@ def base_lab_total_text(saga: Saga, lab: Laboratory, magus: Character | None) ->
     )
     counted = [s for s in specialization_scores(saga, lab) if s.counts]
     art_specs = [s for s in counted if s.name in (*TECHNIQUES, *FORMS)]
-    if art_specs:
+    art_rows = [
+        (line.label, signed(line.amount))
+        for line in _theory_specialty_lines(magus)
+        if line.amount is not None
+    ] + [(s.name, signed(s.points)) for s in art_specs]
+    if art_rows:
         lines += ["", "[b]Art Specializations[/] [dim](in totals using that Art)[/]"]
-        lines += _columns([(s.name, signed(s.points)) for s in art_specs])
+        lines += _columns(art_rows)
     activity_specs = [s for s in counted if s not in art_specs]
     if activity_specs:
         lines += [

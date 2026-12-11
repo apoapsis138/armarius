@@ -28,7 +28,6 @@ from dataclasses import dataclass
 from . import chronicle, host_table, record_links, scene_play, scenes, table_rules
 from .models import Character, Saga, Session
 from .rules import penetration, realms, sites
-from .rules.breakdown import Breakdown
 from .rules.roll_engine import RollContext, present_context
 
 SOURCE = (
@@ -167,10 +166,11 @@ def roll_context(saga: Saga, roller: Character) -> RollContext:
     )
 
 
-def magic_resistance_now(saga: Saga, magus: Character, form: str) -> Breakdown:
-    """A magus's Magic Resistance against `form` in the aura they are in now
-    (aura_now: the playing Scene's while present, else their Current
+def resistance_now(saga: Saga, character: Character, form: str) -> int | None:
+    """A character's Magic Resistance against `form` in the aura they are
+    in now (aura_now: the playing Scene's while present, else their Current
     Location, a covenant they're a guest at, or home), with its realm's
-    modifier, as their casting counts it (DE p. 411)."""
-    aura, realm = aura_now(saga, magus)
-    return penetration.magic_resistance(magus, form, aura=aura, aura_realm=realm)
+    modifier, as their casting counts it (DE p. 411); None with none
+    (penetration.resistance)."""
+    aura, realm = aura_now(saga, character)
+    return penetration.resistance(saga, character, form, aura, realm)

@@ -39,13 +39,14 @@ from . import (
     gauntlet,
     options,
     realms,
+    roll_engine,
     scores,
     senses,
 )
 from . import hybrid_magic as hybrid
 from .breakdown import Breakdown, Line
 from .derived import OFFICE_RESISTANCE
-from .lab import ability_score
+from .roll_engine import RollContext
 from .rounding import round_down
 
 SOURCE = (
@@ -99,43 +100,76 @@ def penetration_bonus(
     """(Penetration + specialty + Penetration Mastery) x the multiplier.
     The sympathetic connections count for nothing against a `target` with
     Secret Name."""
-    score, bonus = ability_score(magus, "Penetration")
+    bonus = _Bonus(arcane_connection, tuple(sympathies), mastery, specialty, target)
+    found = roll_engine.run(PENETRATION_BONUS, RollContext(roller=magus), bonus)
+    multiplier = 1 + sum(line.multiplier or 0 for line in found.lines)
+    return Breakdown(total=found.total * multiplier, lines=found.lines)
+
+
+@dataclass(frozen=True)
+class _Bonus:
+    """A Penetration bonus's own inputs."""
+
+    arcane_connection: str | None
+    sympathies: tuple[Sympathy, ...]
+    mastery: int
+    specialty: bool
+    target: Character | None
+
+
+def _ability_source(context: RollContext, bonus: _Bonus) -> list[Line]:
+    """Penetration, each Condition on it on its own line, the specialty
+    and Penetration Mastery."""
+    magus = context.roller
     held = scores.condition_parts(magus, "ability_score_effective", "Penetration")
+    if not scores.usable(magus, "Penetration"):
+        held = []
+    own = scores.effective_ability(magus, "Penetration") - sum(a for _, a in held)
     lines = [
-        Line("Penetration", amount=score + bonus, source=SOURCE),
+        Line("Penetration", amount=own, source=SOURCE),
         *(Line(n, amount=a, source=conditions.KIND) for n, a in held),
     ]
-    if specialty:
+    if bonus.specialty:
         lines.append(Line("Specialty", amount=1, source=SOURCE))
-    if mastery:
-        lines.append(Line("Penetration Mastery", amount=mastery, source=SOURCE))
-    ability = sum(line.amount or 0 for line in lines)
-    multiplier = 1
-    if arcane_connection is not None:
-        multiplier += ARCANE_CONNECTIONS[arcane_connection]
+    if bonus.mastery:
+        lines.append(Line("Penetration Mastery", amount=bonus.mastery, source=SOURCE))
+    return lines
+
+
+def _connection_source(_context: RollContext, bonus: _Bonus) -> list[Line]:
+    """The Arcane Connection and the sympathetic connections, each a part
+    of the multiplier; none of the latter against Secret Name."""
+    if bonus.arcane_connection is None:
+        return []
+    lines = [
+        Line(
+            f"Arcane Connection ({bonus.arcane_connection})",
+            multiplier=ARCANE_CONNECTIONS[bonus.arcane_connection],
+            source=SOURCE,
+        )
+    ]
+    nameless = bonus.target is not None and any(
+        vf.vf_id == SECRET_NAME for vf in bonus.target.virtues_flaws
+    )
+    if nameless and bonus.sympathies:
         lines.append(
             Line(
-                f"Arcane Connection ({arcane_connection})",
-                multiplier=ARCANE_CONNECTIONS[arcane_connection],
-                source=SOURCE,
+                "Secret Name: no sympathetic connection works",
+                amount=0,
+                source=SECRET_NAME_SOURCE,
             )
         )
-        nameless = target is not None and any(
-            vf.vf_id == SECRET_NAME for vf in target.virtues_flaws
-        )
-        if nameless and sympathies:
-            lines.append(
-                Line(
-                    "Secret Name: no sympathetic connection works",
-                    amount=0,
-                    source=SECRET_NAME_SOURCE,
-                )
-            )
-        for sympathy in () if nameless else sympathies:
-            add = min(sympathy.bonus, MAX_SYMPATHY)
-            multiplier += add
-            lines.append(Line(sympathy.name, multiplier=add, source=SOURCE))
-    return Breakdown(total=ability * multiplier, lines=lines)
+    for sympathy in () if nameless else bonus.sympathies:
+        add = min(sympathy.bonus, MAX_SYMPATHY)
+        lines.append(Line(sympathy.name, multiplier=add, source=SOURCE))
+    return lines
+
+
+#: The Penetration bonus (DE p. 215): the Ability and what adds to it,
+#: then the connections that multiply it.
+PENETRATION_BONUS = roll_engine.RollKind[_Bonus](
+    "penetration_bonus", sources=(_ability_source, _connection_source)
+)
 
 
 def penetration_total(
@@ -271,6 +305,31 @@ def magic_resistance(
     if any(line.multiplier for line in lines):
         total = round_down(total / 2)
     return Breakdown(total=max(0, total), lines=lines)
+
+
+def resistance(
+    saga: Saga | None,
+    character: Character,
+    form: str,
+    aura: int,
+    aura_realm: str,
+    *,
+    lowered: bool = False,
+) -> int | None:
+    """A character's Magic Resistance against `form`, the highest it has
+    (they don't add, DE p. 55): a magus's Form and Parma in the aura, else
+    True Faith, an office or relic, or Angelic Might (DE pp. 221,
+    419-420). None for a character with none. A magus who has `lowered`
+    their Parma suppresses it and their Form resistance, which "leaves him
+    with no Magic Resistance against anything" (DE p. 221): None. The
+    fight, the Table cast and the aura where they are now all ask here."""
+    if lowered:
+        return None
+    faith = faith_magic_resistance(character, saga)
+    if character.arts:
+        parma = magic_resistance(character, form, aura=aura, aura_realm=aura_realm)
+        return max(int(parma.total), faith)
+    return faith or None
 
 
 #: Words in a character's religion that make them one of the faithful the

@@ -41,7 +41,7 @@ def _saga() -> tuple[Saga, Character]:
 
 
 def _here(saga: Saga, magus: Character) -> int:
-    return int(scene_aura.magic_resistance_now(saga, magus, "Vim").total)
+    return scene_aura.resistance_now(saga, magus, "Vim") or 0
 
 
 def test_at_home_the_covenant_aura_counts():

@@ -3782,8 +3782,9 @@ It works out a Wizard's War tunnel (Hermetic Projects pp. 78-81; DE pp.
 - the sympathetic connections they hold, such as a signature, name,
   horoscope or symbolic representation, at most +2 each
 - the target: a magus of the saga, whose own Magic Resistance against each
-  Form counts, in the aura where they are, or a Parma Magica typed, and any
-  Aegis they shelter in.
+  Form counts, in the aura where they are (the highest of their Form and
+  Parma, True Faith, an office or relic, as in a fight or at the Table), or
+  a Parma Magica typed, and any Aegis they shelter in.
 
 The inspector gives the Penetration multiplier, 1 + the connection + the
 sympathies (DE p. 219), applied to Penetration with Puissant counted

@@ -182,7 +182,10 @@ page says so instead.
 A grid of the owner's Lab Total for each Technique (rows) and Form
 (columns) in this laboratory. Each is the Technique plus the Form plus the
 Base Lab Total below, with any Art Specialization of the laboratory
-included where it applies.
+included where it applies. A Magical Focus counts in the squares its
+recorded Arts cover (its lowest applicable Art again, DE pp. 94, 99), and a
+Magic Theory specialty that names an Art adds 1 where that Art is used
+(DE pp. 157, 168), as they do in a season's work.
 Each square is shaded by its total. Clicking one shows that Lab Total line
 by line in the inspector.
 
@@ -197,9 +200,9 @@ The terms every Lab Total shares:
 - any Virtue or Flaw that adds to every total
 
 Below them are the Art Specializations, each added only to totals using
-that Art, and the Activity Specializations, each added only to its own
-activity. Any multiplier from a Virtue is shown too, and is already in the
-grid.
+that Art (a Magic Theory specialty naming an Art among them), and the
+Activity Specializations, each added only to its own activity. Any
+multiplier from a Virtue is shown too, and is already in the grid.
 
 ### By Activity
 <!-- help: section-lab-totals-activity -->

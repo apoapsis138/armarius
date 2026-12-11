@@ -155,7 +155,7 @@ class SeasonPlan:
     #: modifier the troupe allows.
     focus: bool = False
     #: The Magical Focus applies when the work's Arts are among those the
-    #: focus records (lab_seasons.in_focus), instead of by the tick.
+    #: focus records (magical_focus.in_focus), instead of by the tick.
     focus_by_arts: bool = False
     theory_specialty: bool = False
     other_modifier: int = 0

@@ -365,9 +365,7 @@ def test_a_lowered_parma_leaves_no_resistance() -> None:
     lower it."""
     target = magus(abilities={"Parma Magica": 3})
     assert (
-        table_cast.resistance_of(
-            SAGA, target, "Ignem", 0, realms.HERMETIC, lowered=True
-        )
+        penetration.resistance(SAGA, target, "Ignem", 0, realms.HERMETIC, lowered=True)
         is None
     )
     target.fatigue_level = "unconscious"
@@ -381,7 +379,7 @@ def test_resistances_from_different_sources_dont_add() -> None:
         abilities={"Parma Magica": 3},
         background=Background(true_faith_score=1),
     )
-    assert table_cast.resistance_of(SAGA, target, "Ignem", 0, realms.HERMETIC) == 25
+    assert penetration.resistance(SAGA, target, "Ignem", 0, realms.HERMETIC) == 25
 
 
 def test_magic_resistance_mastery_doubles_resistance_to_that_spell() -> None:

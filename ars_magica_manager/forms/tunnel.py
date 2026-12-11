@@ -153,8 +153,8 @@ def _resistance(saga: Saga, values: dict[str, Any], form: str) -> tuple[int, str
     are, else the Parma typed."""
     target = saga.character(values.get("target"))
     if target is not None:
-        found = scene_aura.magic_resistance_now(saga, target, form)
-        return int(found.total), f"{escape(target.name)}'s Magic Resistance"
+        found = scene_aura.resistance_now(saga, target, form) or 0
+        return found, f"{escape(target.name)}'s Magic Resistance"
     parma = (values.get("parma") or 0) * 5
     return parma, f"Parma {values.get('parma') or 0} x 5"
 

@@ -6,7 +6,15 @@ from __future__ import annotations
 
 import pytest
 
-from ars_magica_manager.rules import casting, effects, realms, roll_engine, scores
+from ars_magica_manager.rules import (
+    casting,
+    effects,
+    lab,
+    penetration,
+    realms,
+    roll_engine,
+    scores,
+)
 from ars_magica_manager.rules.breakdown import Breakdown, Line
 from tests.casting_score_cases import CASES, magus, vf
 
@@ -112,6 +120,13 @@ def test_the_casting_scores_sources_are_declared_in_one_roll_kind():
     assert isinstance(casting.CASTING_SCORE, roll_engine.RollKind)
     assert casting.CASTING_SCORE.sources
     assert isinstance(casting.CASTING_BOTCH_DICE, roll_engine.BotchKind)
+
+
+def test_the_lab_total_and_penetration_are_roll_kinds():
+    assert isinstance(lab.LAB_TOTAL, roll_engine.RollKind)
+    assert lab.LAB_TOTAL.sources and lab.LAB_TOTAL.effects
+    assert isinstance(penetration.PENETRATION_BONUS, roll_engine.RollKind)
+    assert penetration.PENETRATION_BONUS.sources
 
 
 @pytest.mark.parametrize("name", sorted(CASES))

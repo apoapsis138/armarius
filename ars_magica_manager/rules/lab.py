@@ -19,11 +19,13 @@ they are the rules for screens still to come, and only the tests call them.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Protocol, TypedDict, Unpack
 
 from .. import catalog
+from ..arts import FORMS, TECHNIQUES
 from ..models import (
     Character,
     Covenant,
@@ -41,6 +43,7 @@ from . import (
     house_mastery,
     lab_virtues,
     realms,
+    roll_engine,
     scores,
     sites,
 )
@@ -53,9 +56,13 @@ from .lab_stats import (
     laboratory_source,
     specialization_scores,
 )
+from .magical_focus import focus_line, has_focus, in_focus
 from .realms import covenant_effective_aura
+from .roll_engine import RollContext
 from .rounding import round_down, round_up
 from .scores import ability_score, art_score, limit_ability, limit_art
+
+__all__ = ["ability_score", "art_score"]  # scores', named here for their old readers
 
 HELP_SOURCE = "Ars Magica Definitive Edition, Help in the Laboratory, pp. 264-265"
 SOURCE = (
@@ -170,14 +177,29 @@ def _art_lines(magus: Character, art: str, own: str = "") -> list[Line]:
     """The Art's line, then a line for each Condition on the magus that
     changes it; `own`, the work's own Art when `art` is a requisite standing
     in for it, names the line ("Animal (requisite Ignem)")."""
-    score, bonus = art_score(magus, art)
-    label = art if not bonus else f"{art} ({score}{bonus:+d})"
+    held = _condition_lines(magus, "art_score_effective", art)
+    used = scores.effective_art(magus, art, season=True) - _sum(held)
+    bonus, _ = scores.art_bonus(magus.virtues_flaws, art)
+    label = art if not bonus else f"{art} ({used - bonus}{bonus:+d})"
     if own and own != art:
         label = f"{own} (requisite {label})"
-    return [
-        Line(label, amount=score + bonus, source=SOURCE),
-        *_condition_lines(magus, "art_score_effective", art),
-    ]
+    return [Line(label, amount=used, source=SOURCE), *held]
+
+
+def _sum(lines: Sequence[Line]) -> int:
+    return int(sum(line.amount or 0 for line in lines))
+
+
+def _ability_lines(
+    holder: Character | Familiar, name: str
+) -> tuple[int, int, list[Line]]:
+    """An Ability as a Lab Total uses it: its score with its fixed bonus,
+    that bonus, then each Condition lasting the season on a line of its
+    own (DE p. 249)."""
+    held = _condition_lines(holder, "ability_score_effective", name)
+    used = scores.effective_ability(holder, name, season=True) - _sum(held)
+    bonus, _ = scores.ability_bonus(holder.virtues_flaws, name)
+    return used, bonus if scores.usable(holder, name) else 0, held
 
 
 def _condition_lines(
@@ -196,10 +218,99 @@ def _condition_lines(
     ]
 
 
+#: Words in a Magic Theory specialty naming the activity it applies to
+#: (DE p. 168: "inventing spells, enchanting items").
+THEORY_ACTIVITY_WORDS: dict[str, tuple[str, ...]] = {
+    "invent_spells": ("invent",),
+    "enchant_items": ("enchant",),
+}
+
+
+def theory_specialty(magus: Character) -> str:
+    """The magus's Magic Theory Specialty ("" without one)."""
+    ability = next((a for a in magus.abilities if a.name == "Magic Theory"), None)
+    return (ability.specialty or "") if ability else ""
+
+
+def _theory_specialty_words(magus: Character) -> set[str]:
+    """The words of the magus's Magic Theory specialty, none for a holy
+    magus, who works by Holy Magic and has no Magic Theory specialty to
+    add."""
+    label, _ = hybrid.theory(magus, season=True)
+    if _theory_name(label) != "Magic Theory":
+        return set()
+    return set(re.findall(r"[a-z]+", theory_specialty(magus).casefold()))
+
+
+def theory_specialty_art(magus: Character) -> str | None:
+    """The Art the magus's Magic Theory specialty names, by its whole name
+    (DE p. 168: "a single Art"), or None."""
+    words = _theory_specialty_words(magus)
+    return next((a for a in (*TECHNIQUES, *FORMS) if a.casefold() in words), None)
+
+
+def theory_specialty_applies(
+    magus: Character, technique: str, form: str, activity: str | None = None
+) -> bool:
+    """Whether the magus's Magic Theory specialty applies to a Lab Total:
+    one naming an Art of the total, or the activity (inventing spells,
+    enchanting items; DE p. 168)."""
+    if theory_specialty_art(magus) in (technique, form):
+        return True
+    words = _theory_specialty_words(magus)
+    stems = THEORY_ACTIVITY_WORDS.get(activity or "", ())
+    return any(w.startswith(stem) for w in words for stem in stems)
+
+
+def chosen_lines(
+    magus: Character,
+    technique: str,
+    form: str,
+    requisites: Sequence[str] = (),
+    *,
+    focus: bool,
+    specialty: bool,
+) -> list[Line]:
+    """A Magical Focus's line, the lowest applicable Art again (DE pp. 94,
+    99), and the Magic Theory specialty's +1 (DE pp. 157, 168), each when
+    asked for and the magus has it: the lab grid and planning ask by
+    `inferred`, a season by its plan's ticks."""
+    lines: list[Line] = []
+    if focus and has_focus(magus):
+        lines.append(focus_line(magus, technique, form, requisites, season=True))
+    if specialty and _theory_specialty_words(magus):
+        named = theory_specialty(magus)
+        lines.append(Line(f"Magic Theory Specialty ({named})", amount=1, source=SOURCE))
+    return lines
+
+
+class Chosen(TypedDict):
+    """Whether a Lab Total counts the Magical Focus and the Magic Theory
+    specialty (chosen_lines)."""
+
+    focus: bool
+    specialty: bool
+
+
+def inferred(
+    magus: Character, technique: str, form: str, activity: str | None = None
+) -> Chosen:
+    """What the lab grid and planning count without a plan: the Focus when
+    its recorded Arts cover the pair (in_focus), the Magic Theory specialty
+    when it names an Art of the pair or the activity."""
+    return Chosen(
+        focus=in_focus(magus, technique, form),
+        specialty=theory_specialty_applies(magus, technique, form, activity),
+    )
+
+
 class LabTotalTerms(TypedDict, total=False):
     """The keyword terms of `lab_total`, all optional."""
 
     activity: str | None
+    #: Count the Magical Focus and the Magic Theory specialty (chosen_lines).
+    focus: bool
+    specialty: bool
     assistants: Sequence[Character]
     familiar: Familiar | None
     days_missed: int
@@ -235,64 +346,31 @@ def lab_total(
     inventing or enchanting adds the magnitude of the highest similar spell
     known (`similar_spell_level`); enchanting adds shape and material
     bonuses, capped at Magic Theory."""
-    activity = terms.get("activity")
-    experimenting = terms.get("experimenting", False)
-    from_lab_text = terms.get("from_lab_text", False)
-    others_text = terms.get("others_text", False)
     covenant = saga.covenant(lab.covenant_id)
-    boons = catalog.load_covenant_boon_hook_catalog_by_id()
-    lab_catalog = catalog.load_lab_virtue_flaw_catalog_by_id()
-    own_arts = terms.get("own_arts", ("", ""))
+    activity = terms.get("activity")
     # A requisite standing in for an Art leaves the work's own Arts
     # counting for an aligned aura and a lab's Art Specialization.
-    arts = (technique, form, *(art for art in own_arts if art))
+    arts = (technique, form, *(art for art in terms.get("own_arts", ()) if art))
     applies = {*arts, ACTIVITY_SPECIALIZATIONS.get(activity or "")}
-    if experimenting:
+    if terms.get("experimenting", False):
         applies.add(EXPERIMENTATION)
-    if from_lab_text:
+    if terms.get("from_lab_text", False):
         applies.add(ACTIVITY_SPECIALIZATIONS[TEXT_ACTIVITY])
-    notes: list[str] = []
-    lines = [
-        *_magus_lines(magus, technique, form, own_arts),
-        _aura_line(saga, magus, lab, covenant, boons),
-        *_aligned_lines(saga, lab, covenant, boons, arts),
-        *_quality_lines(saga, lab, lab_catalog, applies),
-        *_helper_lines(
-            saga, magus, terms.get("assistants", ()), terms.get("familiar"), notes
-        ),
-        *_activity_lines(
-            saga,
-            magus,
-            activity,
-            terms.get("similar_spell_level"),
-            terms.get("shape_material", 0),
-        ),
-        *_distraction_lines(terms.get("days_missed", 0), notes),
-    ]
-    base = sum(line.amount or 0 for line in lines)
-    found = _virtue_effects(
-        saga,
-        magus,
-        lab,
-        lab_catalog,
-        covenant,
-        boons,
-        technique,
-        form,
-        activity,
-        experimenting=experimenting,
-        from_lab_text=from_lab_text,
-        others_text=others_text,
+    work = _Work(
+        lab=lab,
+        covenant=covenant,
+        boons=catalog.load_covenant_boon_hook_catalog_by_id(),
+        lab_catalog=catalog.load_lab_virtue_flaw_catalog_by_id(),
+        technique=technique,
+        form=form,
+        terms=terms,
+        arts=arts,
+        applies=applies,
     )
-    flat_effects = [e for e in found if e.amount is not None]
-    combined = effects.combine(base, flat_effects)
-    multipliers = [
-        Line(e.name, multiplier=e.modifier.multiplier, source=e.kind)
-        for e in found
-        if e.modifier.multiplier is not None
-    ]
+    found = roll_engine.run(LAB_TOTAL, RollContext(roller=magus, saga=saga), work)
+    multipliers = [line for line in found.lines if line.multiplier is not None]
     if (
-        others_text
+        terms.get("others_text", False)
         and terms.get("hermetic_text", True)
         and hybrid.halves_hermetic_texts(magus)
     ):
@@ -303,13 +381,124 @@ def lab_total(
                 source=hybrid.HOLY_SOURCE,
             )
         )
+    plain = [line for line in found.lines if line.multiplier is None]
     return LabTotal(
-        total=_halved(combined.total, multipliers),
-        lines=lines + combined.lines[1:] + multipliers,
-        notes=notes,
-        flat=combined.total,
+        total=_halved(found.total, multipliers),
+        lines=plain + multipliers,
+        notes=work.notes,
+        flat=found.total,
         multipliers=multipliers,
     )
+
+
+@dataclass(frozen=True)
+class _Work:
+    """A Lab Total's own inputs: the lab and its catalogs, the Arts and
+    the keyword terms; `notes` gathers what stops or limits the work."""
+
+    lab: Laboratory
+    covenant: Covenant | None
+    boons: Mapping[str, CovenantBoonHookDef]
+    lab_catalog: Mapping[str, LabVirtueFlawDef]
+    technique: str
+    form: str
+    terms: LabTotalTerms
+    arts: tuple[str, ...]
+    applies: set[str | None]
+    notes: list[str] = field(default_factory=list)
+
+
+def _saga_of(context: RollContext) -> Saga:
+    assert context.saga is not None
+    return context.saga
+
+
+def _magus_source(context: RollContext, work: _Work) -> list[Line]:
+    own_arts = work.terms.get("own_arts", ("", ""))
+    return _magus_lines(context.roller, work.technique, work.form, own_arts)
+
+
+def _chosen_source(context: RollContext, work: _Work) -> list[Line]:
+    return chosen_lines(
+        context.roller,
+        work.technique,
+        work.form,
+        focus=work.terms.get("focus", False),
+        specialty=work.terms.get("specialty", False),
+    )
+
+
+def _aura_source(context: RollContext, work: _Work) -> list[Line]:
+    saga = _saga_of(context)
+    return [
+        _aura_line(saga, context.roller, work.lab, work.covenant, work.boons),
+        *_aligned_lines(saga, work.lab, work.covenant, work.boons, work.arts),
+    ]
+
+
+def _quality_source(context: RollContext, work: _Work) -> list[Line]:
+    return _quality_lines(_saga_of(context), work.lab, work.lab_catalog, work.applies)
+
+
+def _helper_source(context: RollContext, work: _Work) -> list[Line]:
+    return _helper_lines(
+        _saga_of(context),
+        context.roller,
+        work.terms.get("assistants", ()),
+        work.terms.get("familiar"),
+        work.notes,
+    )
+
+
+def _activity_source(context: RollContext, work: _Work) -> list[Line]:
+    return _activity_lines(
+        _saga_of(context),
+        context.roller,
+        work.terms.get("activity"),
+        work.terms.get("similar_spell_level"),
+        work.terms.get("shape_material", 0),
+    )
+
+
+def _distraction_source(_context: RollContext, work: _Work) -> list[Line]:
+    return _distraction_lines(work.terms.get("days_missed", 0), work.notes)
+
+
+def _work_effects(context: RollContext, work: _Work) -> list[effects.Effect]:
+    return _virtue_effects(
+        _saga_of(context),
+        context.roller,
+        work.lab,
+        work.lab_catalog,
+        work.covenant,
+        work.boons,
+        work.technique,
+        work.form,
+        work.terms.get("activity"),
+        experimenting=work.terms.get("experimenting", False),
+        from_lab_text=work.terms.get("from_lab_text", False),
+        others_text=work.terms.get("others_text", False),
+    )
+
+
+#: The Lab Total (DE p. 249): the magus's Arts, Intelligence and Magic
+#: Theory, the Focus and specialty asked for, the aura, the lab's Quality
+#: and Specializations, helpers, the activity's own bonuses and any days
+#: away; then the Virtues, Flaws and Conditions that change it. Its
+#: halvings apply last, in lab_total.
+LAB_TOTAL = roll_engine.RollKind[_Work](
+    "lab_total",
+    sources=(
+        _magus_source,
+        _chosen_source,
+        _aura_source,
+        _quality_source,
+        _helper_source,
+        _activity_source,
+        _distraction_source,
+    ),
+    effects=_work_effects,
+)
 
 
 def _magus_lines(
@@ -323,16 +512,15 @@ def _magus_lines(
     # The score and its fixed bonus (Puissant), shown apart as an Art's is,
     # so the line agrees with the score the Diary gives; its Conditions
     # lasting the season are lines of their own.
-    score, bonus = ability_score(magus, name)
-    own = score + bonus
+    own, bonus, held = _ability_lines(magus, name)
     if bonus:
-        label = f"{label} ({score}{bonus:+d})"
+        label = f"{label} ({own - bonus}{bonus:+d})"
     return [
         *_art_lines(magus, technique, own_arts[0]),
         *_art_lines(magus, form, own_arts[1]),
         Line("Intelligence", amount=magus.characteristics.intelligence, source=SOURCE),
         Line(label, amount=own, source=SOURCE),
-        *_condition_lines(magus, "ability_score_effective", name),
+        *held,
     ]
 
 
@@ -459,19 +647,14 @@ def _helper_lines(
 def _theory_lines(helper: Character | Familiar, label: str, source: str) -> list[Line]:
     """A helper's Intelligence + Magic Theory, then each Condition on them
     that changes their Magic Theory, under their name."""
-    score, bonus = ability_score(helper, "Magic Theory")
+    own, _, held = _ability_lines(helper, "Magic Theory")
     return [
         Line(
             f"{helper.name} ({label})",
-            amount=helper.characteristics.intelligence + score + bonus,
+            amount=helper.characteristics.intelligence + own,
             source=source,
         ),
-        *(
-            replace(line, label=f"{helper.name}: {line.label}")
-            for line in _condition_lines(
-                helper, "ability_score_effective", "Magic Theory"
-            )
-        ),
+        *(replace(line, label=f"{helper.name}: {line.label}") for line in held),
     ]
 
 
