@@ -260,9 +260,9 @@ def test_a_known_version_of_a_general_spell_has_its_effect():
 
 
 def test_an_aegis_is_at_least_a_level_20_ritual():
-    for level in (0, 20, 35):
+    for level in (20, 35):
         assert ritual_effects.aegis_level_problem(level) == ""
-    for level in (1, 15, 19):
+    for level in (0, 1, 15, 19):
         assert "at least level 20 (DE p. 311)" in ritual_effects.aegis_level_problem(
             level
         )

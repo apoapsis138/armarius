@@ -122,9 +122,9 @@ def aegis_from(cast: Cast) -> Aegis | None:
 
 
 def aegis_level_problem(level: int) -> str:
-    """Why an Aegis of the Hearth can't be at `level`; "" for none (0) or a
-    Ritual's least, level 20 (DE p. 311)."""
-    if level == 0 or level >= RITUAL_MINIMUM:
+    """Why an Aegis of the Hearth can't be at `level`, below a Ritual's least,
+    level 20 (DE p. 311); "" at 20 or above."""
+    if level >= RITUAL_MINIMUM:
         return ""
     return (
         f"An Aegis of the Hearth is a Ritual, so at least level {RITUAL_MINIMUM} "

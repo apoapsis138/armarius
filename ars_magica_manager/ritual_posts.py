@@ -172,7 +172,10 @@ def confirm_form(
         if now is None:
             return notes(GONE_COVENANT)
         raise_it = bool(values.get(RAISE))
-        if raise_it and (why := mobile_covenants.aegis_refused(saga, now)):
+        if raise_it and (
+            (why := ritual_effects.aegis_level_problem(aegis.level))
+            or (why := mobile_covenants.aegis_refused(saga, now))
+        ):
             return notes(escape(why))
         before = ritual_effects.aegis_of(now)
         posted: chronicle.SpellEffectsBody = {"roll": entry.number, "text": NOT_RAISED}
@@ -280,11 +283,11 @@ def from_seat(
     level = _level(saga, caster, sent_aegis)
     if level is None:
         return NOT_AEGIS
-    if why := ritual_effects.aegis_level_problem(level):
-        return why
     covenant = saga.covenant(sent_aegis["covenant"])
     if covenant is None or not viewing.readable(viewer, covenant, saga):
         return NO_COVENANT
+    if why := ritual_effects.aegis_level_problem(level):
+        return why
     if not 0 <= sent_aegis["penetration"] <= MOST_PENETRATION:
         return OUT_OF_RANGE
     if len(sent_aegis["participants"]) > MOST_PARTICIPANTS:

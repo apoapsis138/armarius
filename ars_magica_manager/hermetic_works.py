@@ -188,8 +188,10 @@ def aegis_problem(saga: Saga, covenant: Covenant, values: dict[str, Any]) -> str
     level, penetration = values.get(LEVEL) or 0, values.get(PENETRATION) or 0
     if level < 0 or penetration < 0:
         return "The level and Penetration can't be below 0."
-    if (why := ritual_effects.aegis_level_problem(level)) and not _held(
-        covenant, values
+    if (
+        level
+        and (why := ritual_effects.aegis_level_problem(level))
+        and not _held(covenant, values)
     ):
         return f"{why} 0 means no Aegis."
     if penetration > MOST_PENETRATION:
