@@ -1479,8 +1479,8 @@ def rolled(
                 result = real.apply(values)
             except entering.NeedDie:
                 return notes(REAL_PLAY_NEEDED_MORE)
-        if source.unused() and isinstance(result, list):
-            shown: list[str] = result
+        if source.unused() and (result is None or isinstance(result, list)):
+            shown: list[str] = result or []
             return [*shown, FACES_LEFT_OVER]
         if source.unused() and isinstance(result, Then):
             return result.telling(escape(FACES_LEFT_OVER))

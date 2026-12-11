@@ -144,12 +144,13 @@ class Book:
     #: and what it records of an effect with no spell to take it from:
     #: its Technique and Form (a spell's text takes both, and
     #: its level, from the spell), and a snapshot taken when it was written
-    #: -- an enchantment's Range / Duration / Target, kind of device and
-    #: shape and material, or a Longevity Ritual's subject (not `subject`:
-    #: that key marks a pre-Library-tab save, see from_dict).
+    #: -- an enchantment's requisites, Range / Duration / Target, kind of
+    #: device and shape and material, or a Longevity Ritual's subject (not
+    #: `subject`: that key marks a pre-Library-tab save, see from_dict).
     text_kind: LabTextKind | Literal[""] = ""
     technique: Technique | Literal[""] = ""
     form: SpellForm | Literal[""] = ""
+    requisites: str = ""
     effect_rdt: str = ""
     device_type: TextDeviceType | Literal[""] = ""
     shape_material: str = ""

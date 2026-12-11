@@ -23,7 +23,6 @@ from ..models import Character, KnownSpell, Saga, Spell
 from ..rules import casting, dice, penetration
 from ..rules import hermetic_projects as hp
 from ..rules.breakdown import Breakdown
-from ..rules.realms import home_aura_kind, present_aura
 from ..rules.scores import ability_words
 
 OPEN_TUNNEL = "Open a Tunnel"
@@ -183,13 +182,9 @@ def _bonus(saga: Saga, magus: Character, values: dict[str, Any]) -> tuple[int, s
 
 
 def _score(saga: Saga, magus: Character, known: KnownSpell, spell: Spell) -> Breakdown:
-    aura, realm = present_aura(saga, magus)
-    return casting.spell_casting_score(
-        magus,
+    return casting.spell_casting_score_in(
+        scene_aura.roll_context(saga, magus),
         spell,
-        aura=aura,
-        aura_realm=realm,
-        aura_kind=home_aura_kind(saga, magus),
         mastery=known.mastery_score,
         focus=known.in_focus,
     )

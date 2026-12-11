@@ -161,7 +161,8 @@ MASTERY_PRACTICE_QUALITY = 5
 ADVENTURE_MIN, ADVENTURE_MAX = 5, 10
 #: At most this much of an Adventure's Source Quality goes to one subject.
 ADVENTURE_PER_SUBJECT = 5
-#: How many subjects a plan can name (Adventure's split).
+#: How many subjects the season form's rows name (Practice's split); an
+#: Adventure's list takes any number (DE p. 376).
 MAX_SUBJECTS = 3
 
 

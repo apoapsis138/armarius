@@ -367,6 +367,25 @@ def test_a_kept_roll_reads_back_as_it_was_written():
     assert roll_record.rolls_of({"rolls": [roll.as_body()]}) == [roll]
 
 
+def test_an_old_saves_cast_reads_back_with_its_terms_unchanged():
+    kept = {
+        "who": "Flambeau",
+        "what": "Pilum of Fire",
+        "terms": [["Creo", 10], ["Ignem", 8], ["Stamina", 2], ["Aura (Magic 3)", 3]],
+        "score": 23,
+        "die": {"stress": True, "faces": [4], "botch_faces": []},
+        "total": 27,
+        "divisor": 1,
+        "multiplier": "1/2",
+        "against": 20,
+        "exceeds": False,
+        "verdict": "Cast, 7 over",
+    }
+    [roll] = roll_record.rolls_of({"rolls": [kept]}) or []
+    assert [tuple(t) for t in kept["terms"]] == list(roll.terms)
+    assert (roll.score, roll.multiplier, roll.total) == (23, "1/2", 27)
+
+
 def test_a_roll_it_can_t_read_falls_back_to_the_text_card():
     body = _roll().as_body()
     assert roll_record.rolls_of({}) is None

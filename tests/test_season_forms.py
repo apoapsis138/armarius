@@ -9,6 +9,7 @@ from typing import Any
 from sagas import _sample_saga_with_covenant
 
 from ars_magica_manager import commands, form_spec, seasons
+from ars_magica_manager.adventure_subjects import ADVENTURE_SUBJECTS
 from ars_magica_manager.forms import lab_plan as lpf
 from ars_magica_manager.forms import season as sf
 from ars_magica_manager.models import (
@@ -19,6 +20,7 @@ from ars_magica_manager.models import (
     SeasonPlan,
     SpellDesign,
     VirtueFlawInstance,
+    XpAllocation,
 )
 from ars_magica_manager.rules import lab_seasons
 
@@ -120,6 +122,103 @@ def test_the_plan_form_refuses_an_unexplained_other_season():
     assert _problem(form, {"activity": "other", "details": "Hunting"}) is None
     # Cancelling (never applying) plans nothing.
     assert saga.season_plans == []
+
+
+def test_an_adventures_experience_goes_to_more_than_three_subjects() -> None:
+    # "May be split between any number of Abilities", at most 5 to one
+    # (DE p. 376).
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    form = sf.plan_season(saga, magus)
+    five = [
+        ("art:Creo", 2),
+        ("art:Intellego", 2),
+        ("art:Muto", 2),
+        ("art:Perdo", 1),
+        ("art:Rego", 1),
+    ]
+    adventure = {
+        "activity": "adventure",
+        "source_quality": 8,
+        ADVENTURE_SUBJECTS: five,
+    }
+    _saved(form, adventure)
+    plan = seasons.plan_for(saga, magus)
+    assert plan is not None
+    assert [(a.subject, a.points) for a in plan.allocations] == five
+
+
+def test_an_adventure_subject_takes_1_to_5_experience() -> None:
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    field = next(
+        f for f in sf.plan_season(saga, magus).fields() if f.key == ADVENTURE_SUBJECTS
+    )
+    assert field.items is not None
+    add = field.items.entry(None)
+    assert isinstance(add, commands.Form) and add.save_label == "Add"
+    for refused in (0, 6):
+        assert _problem(add, {"subject": "art:Creo", "points": refused}) == (
+            "A subject gets 1 to 5 of an Adventure's experience."
+        )
+    picked = _saved(add, {"subject": "art:Creo", "points": 5})
+    assert picked == commands.Picked(("art:Creo", 5))
+    assert field.items.row(("art:Creo", 5)) == "Creo: 5"
+
+
+def test_an_edited_adventure_lists_its_subjects_instead_of_rows() -> None:
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    split = [("art:Creo", 5), ("art:Vim", 3), ("art:Rego", 2), ("art:Muto", 1)]
+    seasons.set_plan(
+        saga,
+        SeasonPlan(
+            magus.id,
+            1220,
+            "Spring",
+            "adventure",
+            allocations=[XpAllocation(s, p) for s, p in split],
+            source_quality=10,
+        ),
+    )
+    edit = sf.plan_season(saga, magus, when=("Spring", 1220))
+    fields = edit.fields()
+    assert {f.key: f.value for f in fields}[ADVENTURE_SUBJECTS] == split
+    shown = form_spec.result(fields, lambda f: f.value)
+    assert "subject_1" not in shown and "points_1" not in shown
+    # Practice keeps its rows, and no list.
+    practice = _values(edit, {"activity": "practice"})
+    assert ADVENTURE_SUBJECTS not in practice
+    # ...left blank, not filled with the Adventure's shares.
+    assert practice["subject_1"] is None and practice["points_1"] is None
+
+
+def test_an_adventure_subject_already_listed_is_refused() -> None:
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    form = sf.plan_season(saga, magus)
+    field = next(f for f in form.fields() if f.key == ADVENTURE_SUBJECTS)
+    assert field.items is not None
+    listed = _values(
+        form, {"activity": "adventure", ADVENTURE_SUBJECTS: [("art:Creo", 3)]}
+    )
+    add = form_spec.list_entry(field.items, None, listed)
+    assert _problem(add, {"subject": "art:Creo", "points": 2}) == (
+        "Creo is listed already."
+    )
+    # Changing the one listed keeps its own subject.
+    change = form_spec.list_entry(field.items, ("art:Creo", 3), listed)
+    assert _problem(change, {"subject": "art:Creo", "points": 2}) is None
+
+
+def test_an_adventure_subject_not_offered_keeps_its_name() -> None:
+    saga = _sample_saga_with_covenant()
+    magus = saga.characters[0]
+    field = next(
+        f for f in sf.plan_season(saga, magus).fields() if f.key == ADVENTURE_SUBJECTS
+    )
+    assert field.items is not None
+    assert field.items.row(("mastery:gone", 2)) == "Mastery: gone: 2"
 
 
 def test_nothing_to_clear_is_refused():

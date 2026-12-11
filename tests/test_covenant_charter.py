@@ -7,7 +7,7 @@ import dataclasses
 import pytest
 from support import strip_markup as plain
 
-from ars_magica_manager import actions
+from ars_magica_manager import actions, shapes
 from ars_magica_manager import covenant_charter as cc
 from ars_magica_manager.commands import Confirm, Form, Refuse
 from ars_magica_manager.forms import charter as charter_forms
@@ -88,8 +88,11 @@ def test_the_charter_round_trips_through_a_save():
 
 
 def test_a_bad_status_or_year_in_a_save_is_reported():
-    with pytest.raises(ValueError, match="status"):
-        CharterClause.from_dict({"number": "1", "status": "Torn up"})
+    # A stray status is the shape check's (test_load_seam_covenants).
+    with pytest.raises(ValueError, match="status: not one of"):
+        shapes.check_built(
+            CharterClause.from_dict({"number": "1", "status": "Torn up"})
+        )
     with pytest.raises(ValueError, match="year"):
         CovenantCharter.from_dict({"year": "1115"})
     # A stray season is the load's to reset (test_season_type).

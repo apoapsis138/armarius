@@ -1,0 +1,1 @@
+**A note isn't lost while a picture goes to the host.** When a joined seat sent a map or portrait up, a note that appeared meanwhile, such as the host saying your change was saved, could be replaced by "Sending the picture to the host…". It now stays showing.

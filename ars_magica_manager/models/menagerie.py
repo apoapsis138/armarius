@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
 from ..arts import Form
+from ..shapes import limit
 from .checked import one_of, text, whole
 from .common import Season, known_fields
 from .traits import new_instance_id
@@ -52,6 +53,11 @@ AIM_LABELS: dict[BreedingAim, str] = {
 #: Most magical beasts take five years to grow (HP p. 134).
 MATURITY_YEARS = 5
 
+#: The app's safety limit on a beast's Size, either way: the books print
+#: -15 (an insect, HP p. 124) to +12 (Antagonists p. 135), and the
+#: rules raise 2 to it.
+SIZE_LIMIT: Final = 30
+
 
 @dataclass
 class Beast:
@@ -73,7 +79,7 @@ class Beast:
     #: Its Magic Might when grown, and the Form it is of.
     might: int = 0
     form: Form = "Animal"
-    size: int = 0
+    size: int = field(default=0, metadata=limit(SIZE_LIMIT))
     #: An animal intellect (Cunning): only such a beast can be tamed.
     cunning: bool = True
     sex: Sex = FEMALE

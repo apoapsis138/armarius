@@ -12,11 +12,21 @@ import pytest
 from test_scene_play import HOST, _begun, _set
 
 from ars_magica_manager import cast_sheet, chronicle, commands, scene_aura
-from ars_magica_manager.forms import hedge_cast, roll_request, sheet_roll
+from ars_magica_manager.forms import cast_spell, hedge_cast, roll_request, sheet_roll
 from ars_magica_manager.forms import show as show_forms
-from ars_magica_manager.models import Ability, Casting, Character, Saga
+from ars_magica_manager.models import (
+    Ability,
+    Casting,
+    Character,
+    Neighbour,
+    Saga,
+    Scene,
+    SceneUse,
+)
 from ars_magica_manager.rules import realms
 from ars_magica_manager.rules.xp import ability_xp
+from tests.test_cast_spell import _saga as cast_saga
+from tests.test_cast_spell import _session as cast_session
 
 SECOND_SIGHT = "Second Sight"
 
@@ -126,6 +136,102 @@ def test_casting_forms_start_on_the_scenes_aura_else_where_he_is() -> None:
     assert scene_aura.aura_now(saga, aelfric) == realms.present_aura(saga, aelfric)
     _set(book, saga, session, "u-ford")
     assert scene_aura.aura_now(saga, aelfric) == (2, "Faerie")
+
+
+def test_a_roll_context_finds_the_scenes_aura_else_where_the_roller_is() -> None:
+    saga, session, book = _begun()
+    session.scenes[0].present = ["characters:aelfric"]
+    aelfric = saga.characters[0]
+    away = scene_aura.roll_context(saga, aelfric)
+    aura, realm = realms.present_aura(saga, aelfric)
+    assert (away.roller, away.saga, away.aura, away.aura_realm) == (
+        aelfric,
+        saga,
+        aura,
+        realm,
+    )
+    assert away.aura_kind == realms.kind_of_aura(saga, aelfric, aura, realm)
+    _set(book, saga, session, "u-ford")
+    here = scene_aura.roll_context(saga, aelfric)
+    assert (here.aura, here.aura_realm) == (2, "Faerie")
+    assert here.aura_kind == realms.kind_of_aura(saga, aelfric, 2, "Faerie")
+
+
+def _at_an_ignem_spring(saga: Saga) -> Character:
+    """Aelfric is away at a Magic 3 spring aligned with Ignem: the same
+    aura, score and realm, as the Drachenfels."""
+    saga.neighbours.append(
+        Neighbour(
+            id="spring",
+            name="The spring",
+            kind="place",
+            realm="Magic",
+            details={"aura": 3, "alignment": "Ignem"},
+        )
+    )
+    aelfric = saga.characters[0]
+    aelfric.away_place_id = "spring"
+    return aelfric
+
+
+def test_a_scenes_aura_has_its_own_places_kind_not_where_the_roller_is() -> None:
+    saga, session, book = _begun()
+    session.scenes[1].present = ["characters:aelfric"]
+    aelfric = _at_an_ignem_spring(saga)
+    assert scene_aura.roll_context(saga, aelfric).aura_kind == "Ignem"
+    _set(book, saga, session, "u-hill")
+    assert scene_aura.roll_context(saga, aelfric).aura_kind == ""
+    saga.neighbours[0].details["alignment"] = "Auram"
+    assert scene_aura.roll_context(saga, aelfric).aura_kind == "Auram"
+
+
+def test_a_cast_in_a_scene_counts_its_places_alignment_not_the_casters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Flambeau is away at an Ignem-aligned Magic 3 spring; the Scene
+    playing is at an unaligned Magic 3 hill, then an Auram-aligned one
+    (RoP: Magic p. 16)."""
+    saga, magus, _grog = cast_saga()
+    saga.neighbours = [
+        Neighbour(
+            id="spring",
+            name="The spring",
+            kind="place",
+            realm="Magic",
+            details={"aura": 3, "alignment": "Ignem"},
+        ),
+        Neighbour(
+            id="hill", name="The hill", kind="place", realm="Magic", details={"aura": 3}
+        ),
+    ]
+    magus.away_place_id = "spring"
+    book = cast_session(saga, monkeypatch)
+    session = saga.sessions[0]
+    saga.scenes = [
+        Scene("hill", title="The hill", place_id="hill", aura=3, realm="Magic")
+    ]
+    session.scenes = [SceneUse("u-hill", scene_id="hill", present=["characters:m"])]
+
+    def aligned() -> list[str]:
+        values = {f.key: f.value for f in cast_spell.fields(saga, magus)}
+        values[cast_spell.spell_key(magus)] = "bolt"
+        score = cast_spell.casting(saga, values).score
+        return [line.label for line in score.lines if "aligned" in line.label]
+
+    assert aligned() == ["Aura aligned with Ignem"]
+    _set(book, saga, session, "u-hill")
+    assert aligned() == []
+    saga.neighbours[1].details["alignment"] = "Creo"
+    assert aligned() == ["Aura aligned with Creo"]
+
+
+def test_a_told_scene_aura_has_no_kind_where_its_place_isnt_known() -> None:
+    saga, session, book = _begun()
+    _at_an_ignem_spring(saga)
+    _set(book, saga, session, "u-hill", tell_aura=True)
+    session.scenes = []  # as a player's copy of the saga holds them
+    found = scene_aura.for_character(saga, session, "ana", book, "aelfric")
+    assert found == scene_aura.AuraHere(3, "Magic", kind="")
 
 
 def test_magic_resistance_counts_the_scenes_aura_while_present() -> None:

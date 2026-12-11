@@ -27,8 +27,9 @@ from dataclasses import dataclass
 
 from . import chronicle, host_table, record_links, scene_play, scenes, table_rules
 from .models import Character, Saga, Session
-from .rules import penetration, realms
+from .rules import penetration, realms, sites
 from .rules.breakdown import Breakdown
+from .rules.roll_engine import RollContext, present_context
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Twelve: Realms, Realm Interaction, "
@@ -38,12 +39,13 @@ SOURCE = (
 
 @dataclass(frozen=True)
 class AuraHere:
-    """The playing Scene's aura: its score, its realm, and whether it is a
-    regio's."""
+    """The playing Scene's aura: its score, its realm, whether it is a
+    regio's, and its kind (rules.aura_kinds) where its place is known."""
 
     aura: int
     realm: str
     in_regio: bool = False
+    kind: str = ""
 
 
 def aura_here(
@@ -62,7 +64,9 @@ def aura_here(
             if not scene.realm:
                 return None
             regio = bool(scene.place_id and scene.place_level)
-            return AuraHere(scene.aura, scene.realm, regio)
+            return AuraHere(
+                scene.aura, scene.realm, regio, sites.scene_aura_kind(saga, scene)
+            )
     realm = banner.body.get("aura_realm")
     score = banner.body.get("aura_score")
     if not isinstance(realm, str) or not realm or not isinstance(score, int):
@@ -126,21 +130,41 @@ def for_character(
     return found if present is None or character_id in present else None
 
 
+def _scene_aura_now(saga: Saga, character: Character) -> AuraHere | None:
+    """The playing Scene's aura while `character` is present there, as
+    this copy of the saga may know it; else None."""
+    session = chronicle.under_way(saga)
+    if session is None:
+        return None
+    return for_character(
+        saga, session, chronicle.here(), held(saga, session), character.id
+    )
+
+
 def aura_now(saga: Saga, character: Character) -> tuple[int, str]:
     """The aura (score, realm) a casting form starts on for `character`:
-    the playing Scene's while he is present there, else where he is
+    the playing Scene's while they are present there, else where they are
     (realms.present_aura)."""
-    session = chronicle.under_way(saga)
-    found = (
-        for_character(
-            saga, session, chronicle.here(), held(saga, session), character.id
-        )
-        if session is not None
-        else None
-    )
+    found = _scene_aura_now(saga, character)
     if found is None:
         return realms.present_aura(saga, character)
     return found.aura, found.realm
+
+
+def roll_context(saga: Saga, roller: Character) -> RollContext:
+    """What a roll of `roller`'s starts from now: the aura they are in
+    (aura_now) and that aura's own kind, the Scene's Place's or where they
+    are."""
+    found = _scene_aura_now(saga, roller)
+    if found is None:
+        return present_context(saga, roller)
+    return RollContext(
+        roller=roller,
+        saga=saga,
+        aura=found.aura,
+        aura_realm=found.realm,
+        aura_kind=found.kind,
+    )
 
 
 def magic_resistance_now(saga: Saga, magus: Character, form: str) -> Breakdown:

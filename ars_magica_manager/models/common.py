@@ -7,9 +7,23 @@ import re
 import uuid
 from collections.abc import Collection
 from dataclasses import dataclass, field, fields
-from typing import Any, Literal, NotRequired, TypedDict, TypeIs, cast, get_args
+from typing import (
+    Any,
+    Final,
+    Literal,
+    NotRequired,
+    TypedDict,
+    TypeIs,
+    cast,
+    get_args,
+)
 
+from ..shapes import is_plain_id
 from ..totals import validate_modifier_type
+
+#: The app's safety limit on a count the rules multiply or loop over
+#: (bushels, pawns, paces): no saga comes near it (shapes.limit).
+COUNT_LIMIT: Final = 1_000_000
 
 #: A Mythic Companion is a companion with a Free Mythic Companion Virtue
 #: (DE ch. 4): it counts as a companion except where Virtues and Flaws are
@@ -232,17 +246,34 @@ def _given_id(owner: str, at: int, title: str, text: str) -> str:
     return made[:12]
 
 
-def read_secrets(value: object, record: str = "", owner: str = "") -> list[Secret]:
+def load_id(
+    older_id: str, owner: str, at: int, words: str = "", taken: Collection[str] = ()
+) -> str:
+    """An id the load gives a record saved without one, the same at every
+    load: `older_id`, the one an older version gave it (so one already
+    saved or linked to stays), when that is a plain id not already
+    `taken`; else one made from its record's id (`owner`), its place, that
+    older id and its words."""
+    if is_plain_id(older_id) and older_id not in taken:
+        return older_id
+    return _given_id(owner, at, older_id, words)
+
+
+def read_secrets(
+    value: object, record: str = "", owner: str = "", start: int = 0
+) -> list[Secret]:
     """A record's saved secrets as a list: an older save's words (one
     untitled secret, none when blank) or the list itself. `owner`: the
-    record's id, which an older Secret's id is made from."""
+    record's id, which an older Secret's id is made from, with its place
+    counted from `start` (after the Secrets already read)."""
     if value is None or isinstance(value, str):
         words = value.strip() if value else ""
-        return [Secret(text=words, id=_given_id(owner, 0, "", words))] if words else []
+        given = _given_id(owner, start, "", words)
+        return [Secret(text=words, id=given)] if words else []
     if isinstance(value, list):
         return [
             v if isinstance(v, Secret) else Secret.from_dict(v, record, at, owner)
-            for at, v in enumerate(cast(list[object], value))
+            for at, v in enumerate(cast(list[object], value), start)
         ]
     raise ValueError(f"{record}: its secrets should be a list, not {value!r}.")
 
@@ -285,9 +316,8 @@ def move_secrets(data: dict[str, Any], *keys: str) -> dict[str, Any]:
     record = str(data.get("name") or data.get("id") or "a record")
     owner = str(data.get("id") or "")
     if isinstance(saved, list):
-        data["secrets"] = read_secrets(saved, record, owner) + read_secrets(
-            words, record, owner
-        )
+        kept = read_secrets(saved, record, owner)
+        data["secrets"] = kept + read_secrets(words, record, owner, len(kept))
     else:
         data["secrets"] = read_secrets(words, record, owner)
     return data
@@ -491,6 +521,8 @@ def _validate_vf_tier_cost(id_: str, tier: str, cost: float) -> None:
             f"must be one of {sorted(VIRTUE_FLAW_TIER_COST)}"
         )
     expected_magnitude = VIRTUE_FLAW_TIER_COST[tier]
+    if isinstance(cost, bool) or not isinstance(cost, (int, float)):
+        raise ValueError(f"{id_!r}'s cost should be a number, not {cost!r}")
     if abs(cost) != expected_magnitude:
         raise ValueError(
             f"{id_!r} is {tier!r} tier (should cost "

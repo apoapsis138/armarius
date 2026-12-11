@@ -1,0 +1,127 @@
+"""The roll engine (ADR 0044): every roll's score comes from the term
+sources its roll kind declares, run over one roll context.
+
+A roll context is who rolls, the aura they roll in (its score, realm and
+kind) and the saga. The aura is found for the roller where they are now
+(scene_aura.roll_context: the playing Scene first), and a form may change
+it as the roller does. A roll kind's own inputs (a spell's Arts, the words
+and gestures) stay that roll kind's argument.
+
+A roll kind is its sources, each a plain function from the context and
+the inputs to the lines it adds, in the order the Breakdown lists them;
+then the Virtues, Flaws and Conditions that change the whole roll
+(effects.collect), combined as ADR 0002 orders them (effects.combine:
+flat amounts added, a multiplier listed and left to the roll kind's own
+whole-sum step, such as a Deficiency halving the Casting Total after the
+die). Its botch dice are sources of their own, each a count of dice.
+
+A Breakdown becomes a Chronicle record's (label, number) terms with
+to_terms when the record is written, so saved records keep their shape.
+
+Rules: the engine adds no rule of its own; each source cites the rule it
+counts.
+
+Pattern: Strategy chosen by data, as the activity registry is: a roll
+kind is a tuple of plain functions, not a class hierarchy. The whole-sum
+steps stay named steps of their roll kind, not sources."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
+
+from ..models import Character, Condition, Saga
+from . import effects, realms
+from .breakdown import Breakdown, Line
+
+#: One term of a saved roll record: its label and amount.
+Term = tuple[str, float]
+
+
+@dataclass(frozen=True)
+class RollContext:
+    """Who rolls, in which aura (its score, realm and kind: an aligned
+    Magic aura's Art, rules.aura_kinds), in which saga."""
+
+    roller: Character
+    saga: Saga | None = None
+    aura: int = 0
+    aura_realm: str = realms.HERMETIC
+    aura_kind: str = ""
+
+    @property
+    def conditions(self) -> list[Condition]:
+        """The Conditions the roller holds, which the score layer counts."""
+        return self.roller.conditions
+
+    def with_aura(self, aura: int, realm: str, kind: str = "") -> RollContext:
+        """The context in another aura, as a roller who changes it says."""
+        return replace(self, aura=aura, aura_realm=realm, aura_kind=kind)
+
+
+def present_context(saga: Saga, roller: Character) -> RollContext:
+    """The context where `roller` is, a Scene aside: their Current
+    Location, a covenant they're a guest at, or home, with its kind."""
+    aura, realm = realms.present_aura(saga, roller)
+    return RollContext(
+        roller=roller,
+        saga=saga,
+        aura=aura,
+        aura_realm=realm,
+        aura_kind=realms.present_aura_kind(saga, roller),
+    )
+
+
+type Source[I] = Callable[[RollContext, I], Sequence[Line]]
+type EffectsOf[I] = Callable[[RollContext, I], Sequence[effects.Effect]]
+type DiceSource[I] = Callable[[I], int]
+
+
+@dataclass(frozen=True)
+class RollKind[I]:
+    """A roll kind: the sources of its terms and the effects that change
+    its whole sum."""
+
+    name: str
+    sources: tuple[Source[I], ...]
+    effects: EffectsOf[I] | None = None
+
+
+@dataclass(frozen=True)
+class BotchKind[I]:
+    """A roll kind's botch dice: the sources that each add dice. What
+    doubles or floors the count is the roll kind's own named step."""
+
+    name: str
+    sources: tuple[DiceSource[I], ...]
+
+
+def run[I](kind: RollKind[I], context: RollContext, inputs: I) -> Breakdown:
+    """The roll's Breakdown: its sources' lines in order, then its effects'
+    flat amounts combined onto their sum (effects.combine), then each
+    multiplier listed for the roll kind's own whole-sum step."""
+    lines = [line for source in kind.sources for line in source(context, inputs)]
+    found = list(kind.effects(context, inputs)) if kind.effects is not None else []
+    base = sum(line.amount or 0 for line in lines)
+    combined = effects.combine(base, [e for e in found if e.amount is not None])
+    multipliers = [
+        Line(e.name, multiplier=e.modifier.multiplier, source=e.kind)
+        for e in found
+        if e.modifier.multiplier is not None
+    ]
+    return Breakdown(
+        total=combined.total, lines=lines + combined.lines[1:] + multipliers
+    )
+
+
+def count_dice[I](kind: BotchKind[I], inputs: I) -> int:
+    """The botch dice the sources add up to."""
+    return sum(source(inputs) for source in kind.sources)
+
+
+def to_terms(breakdown: Breakdown) -> tuple[Term, ...]:
+    """A Breakdown as a saved record's terms, in its order: each line with
+    an amount (a multiplier is a step of its own)."""
+    return tuple(
+        (line.label, line.amount) for line in breakdown.lines if line.amount is not None
+    )

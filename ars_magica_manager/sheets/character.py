@@ -15,6 +15,7 @@ from .. import (
     catalog,
     experiment_text,
     faith,
+    scene_aura,
     traditions,
     tribunal_packages,
     viewing,
@@ -66,7 +67,6 @@ from ..rules import vf_change as vf_change_rules
 from ..rules import warping as warping_rules
 from ..rules import xp as xp_rules
 from ..rules.breakdown import Breakdown
-from ..rules.realms import present_aura
 from ..tables import Table
 from ..world import signed
 
@@ -450,7 +450,9 @@ def known_spell_info_text(saga: Saga, character: Character, index: int) -> str:
         lines = [spl.detail_text(saga, spell), ""]
         if invented := spl.invention_line(saga, character, spell.id):
             lines += [invented, ""]
-        lines += ct.known_spell_casting_lines(saga, character, known, spell)
+        lines += ct.known_spell_casting_lines(
+            saga, character, known, spell, scene_aura.roll_context(saga, character)
+        )
     lines += [
         "",
         "[b]Mastery:[/]",
@@ -676,13 +678,11 @@ def virtue_flaw_points(character: Character, side: str) -> float:
 
 
 def casting_grid(saga: Saga, character: Character) -> dict[tuple[str, str], Breakdown]:
-    """Every Technique and Form's Casting Score, with its terms, in the
-    magus's home aura."""
-    aura, realm = present_aura(saga, character)
+    """Every Technique and Form's Casting Score, with its terms, in the aura
+    the magus is in now (scene_aura.roll_context, found once for the grid)."""
+    context = scene_aura.roll_context(saga, character)
     return {
-        (technique, form): casting.casting_score(
-            character, technique, form, aura=aura, aura_realm=realm
-        )
+        (technique, form): casting.casting_score_in(context, technique, form)
         for technique in TECHNIQUES
         for form in FORMS
     }
@@ -691,10 +691,10 @@ def casting_grid(saga: Saga, character: Character) -> dict[tuple[str, str], Brea
 def spontaneous_score(
     saga: Saga, character: Character, technique: str, form: str
 ) -> Breakdown:
-    """A Technique and Form's Spontaneous Casting Score in the home aura."""
-    aura, realm = present_aura(saga, character)
-    return casting.casting_score(
-        character, technique, form, aura=aura, aura_realm=realm, spontaneous=True
+    """A Technique and Form's Spontaneous Casting Score in the aura the magus
+    is in now."""
+    return casting.casting_score_in(
+        scene_aura.roll_context(saga, character), technique, form, spontaneous=True
     )
 
 

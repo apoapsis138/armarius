@@ -413,6 +413,7 @@ def _effect_text(
         text_kind=TEXT_ENCHANTMENT,
         technique=effect.technique,
         form=effect.form,
+        requisites=effect.requisites,
         effect_rdt=" / ".join(
             part or "?" for part in (effect.range, effect.duration, effect.target)
         ),

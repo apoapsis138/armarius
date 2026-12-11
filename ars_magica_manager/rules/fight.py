@@ -93,9 +93,13 @@ from . import (
 from .apprentice_seasons import gifted
 from .breakdown import Breakdown
 from .disputatio import GENTLE_GIFT
+from .roll_engine import RollContext
 from .scores import ability_score, effective_ability, score_words
 
-SOURCE = "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Combat, pp. 393-398"
+SOURCE = (
+    "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Combat, pp. 393-398;"
+    " Chapter Twelve: Realms, the Realm Interaction Table, pp. 410-411"
+)
 MISSILE_ABILITIES = ("Bows", "Thrown Weapon", "Crossbow")
 #: The actions a unit may take on its turn.
 ATTACK, EXERTION, SCUFFLE, DISENGAGE, WAIT = (
@@ -2023,6 +2027,9 @@ class MagicOdds:
     aim_botch_dice: int = 1
     #: The Mastery score, which also takes botch dice off (DE p. 225).
     mastery: int = 0
+    #: The casting roll's botch dice: one, a point of a foreign aura each
+    #: (DE p. 411), less the Mastery score (casting.botch_dice).
+    botch_dice: int = 1
     #: The Penetration bonus's working, and why the target is out of
     #: reach ("" when it isn't).
     penetration_breakdown: Breakdown | None = None
@@ -2041,8 +2048,9 @@ class MagicOdds:
 
 
 def aura_realm(fight: Fight) -> str:
-    """The realm of the fight's aura: its Scene's, else Magic."""
-    return fight.aura_realm or realms.HERMETIC
+    """The realm of the fight's aura: the one chosen for it, else its
+    Scene's, else Magic."""
+    return fight.own_aura_realm or fight.aura_realm or realms.HERMETIC
 
 
 def resistance_of(saga: Saga, fight: Fight, fighter: Fighter, form: str) -> int:
@@ -2072,6 +2080,22 @@ def resistance_of(saga: Saga, fight: Fight, fighter: Fighter, form: str) -> int:
     return fighter.combatant.resistance
 
 
+def roll_context(saga: Saga, fight: Fight, roller: Character) -> RollContext:
+    """What a roll of `roller`'s in `fight` starts from: the fight's aura
+    and realm, and that aura's kind, so an aligned aura counts (RoP: Magic
+    p. 16): in a Scene, the kind it took from the Scene's Place; else the
+    kind of the aura they are in when it is that one."""
+    realm = aura_realm(fight)
+    kind = (
+        fight.aura_kind
+        if fight.scene_use_id
+        else realms.kind_of_aura(saga, roller, fight.aura, realm)
+    )
+    return RollContext(
+        roller=roller, saga=saga, aura=fight.aura, aura_realm=realm, aura_kind=kind
+    )
+
+
 def spell_odds(
     saga: Saga, fight: Fight, who: Unit, target: Unit, blow: Blow
 ) -> MagicOdds | None:
@@ -2081,18 +2105,17 @@ def spell_odds(
     magus = who.vanguard.character
     if magus is None:
         return None
+    context = roll_context(saga, fight, magus)
     requisites: tuple[str, ...] = ()
     known = None
     spell = None
     if blow.spell == SPONTANEOUS:
         technique, _, form = (blow.arts or "Creo Ignem").partition(" ")
         level = blow.level
-        score = casting.casting_score(
-            magus,
+        score = casting.casting_score_in(
+            context,
             technique,
             form,
-            aura=fight.aura,
-            aura_realm=aura_realm(fight),
             spontaneous=True,
             requisites=blow.casting_requisites,
             focus=blow.in_focus,
@@ -2105,11 +2128,9 @@ def spell_odds(
             return None
         known = magic_combat.known_spell(magus, spell.id)
         technique, form, level = spell.technique, spell.form, spell.level or 0
-        score = casting.spell_casting_score(
-            magus,
+        score = casting.spell_casting_score_in(
+            context,
             spell,
-            aura=fight.aura,
-            aura_realm=aura_realm(fight),
             casting_requisites=blow.casting_requisites,
             mastery=known.mastery_score if known else 0,
             mastery_abilities=magic_combat.mastery_abilities(known),
@@ -2175,6 +2196,14 @@ def spell_odds(
         ),
         aim_botch_dice=magic_combat.aim_botch_dice(precise),
         mastery=known.mastery_score if known else 0,
+        botch_dice=casting.botch_dice(
+            aura=fight.aura,
+            aura_realm=aura_realm(fight),
+            mastery=known.mastery_score if known else 0,
+            golden_cord=casting.golden_cord(saga, magus),
+            magus=magus,
+            saga=saga,
+        ),
         penetration_breakdown=pierce,
         blocked=unset or harmless or _unreached(fight, who, target, spell, own),
         own_note=penetration.own_resistance_note(name, magus) if own else "",
@@ -2734,8 +2763,7 @@ def _casting_total(
     breakdown = odds_.breakdown
     # A Deficient Art's ½, shown after the die it halves (TtA p. 78).
     times = casting.times_text(breakdown) if breakdown is not None else ""
-    # A mastered spell's score comes off its botch dice, to none (DE p. 225).
-    botch_dice = max(0, 1 - odds_.mastery)
+    botch_dice = odds_.botch_dice
     if odds_.spontaneous and not blow.fatiguing:
         total = (
             casting.spontaneous_total(breakdown)

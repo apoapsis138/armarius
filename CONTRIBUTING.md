@@ -114,7 +114,9 @@ or More action is listed there with its help topic in the same change;
 lists that the app no longer has, and a help topic or Feature that doesn't
 exist. A tab whose title is worked out as its page is drawn goes in that
 test's `DYNAMIC_TABS`; an id written like a section's that no page draws,
-in its `NOT_SECTIONS`.
+in its `NOT_SECTIONS`. `uv run python tools/places_by_feature.py` prints
+the Places under each Feature, in the changelog's order, with any Feature
+that has none and the "none fits" Places last.
 
 ## Code rules
 

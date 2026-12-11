@@ -83,6 +83,7 @@ from ..rules import vigil as vigil_rules
 from ..rules.book_seasons import tablet_reading_problem
 from ..rules.breakdown import Breakdown
 from ..rules.casting_virtues import incompatible
+from ..rules.roll_engine import RollContext
 from . import participants, spell_target, travel
 from .page import Page
 from .settled import settled
@@ -894,15 +895,22 @@ def _mastery(choice: _Choice) -> int:
 
 
 def _score(
-    magus: Character, choice: _Choice, terms: _Terms, extra: int = 0
+    saga: Saga, magus: Character, choice: _Choice, terms: _Terms, extra: int = 0
 ) -> Breakdown:
     """The Casting Total before the die: the Ritual's, with its `extra`
     pawns of vis, or the tablet's."""
     spell = choice.spell
     assert spell is not None
     if choice.known is None:
-        return casting.tablet_casting_score(
-            magus, spell, aura=terms.aura, aura_realm=terms.aura_realm
+        return casting.tablet_casting_score_in(
+            RollContext(
+                roller=magus,
+                saga=saga,
+                aura=terms.aura,
+                aura_realm=terms.aura_realm,
+                aura_kind=terms.aura_kind,
+            ),
+            spell,
         )
     return rituals.ritual_score(
         magus,
@@ -972,7 +980,7 @@ def live(saga: Saga, values: dict[str, Any]) -> str:
             f", once their Vigils reach {vigil_rules.needed(level)} (at most {reach})"
         )
     return (
-        f"{total_words(_score(magus, choice, terms, extra))}{source_words}, {against}; "
+        f"{total_words(_score(saga, magus, choice, terms, extra))}{source_words}, {against}; "
         f"{botch_words}; {pawns} pawns of vis "
         f"({spent.get(spell.form, 0)} {spell.form}, "
         f"{spent.get(spell.technique, 0)} {spell.technique})"
@@ -1014,6 +1022,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
                     calm=terms.calm and known is not None,
                     aura=terms.aura,
                     aura_realm=terms.aura_realm,
+                    aura_kind=terms.aura_kind,
                 )
             )
         if vigil_rules.effective_level(vigils, spell) < vigil_rules.needed(spell.level):
@@ -1035,6 +1044,7 @@ def _roll(saga: Saga, values: dict[str, Any], rng: random.Random) -> _Rolled:
                 rng=rng,
                 aura=terms.aura,
                 aura_realm=terms.aura_realm,
+                aura_kind=terms.aura_kind,
                 level=level,
                 members=members,
                 vigil_botch=vigil_botch,
@@ -1152,7 +1162,7 @@ def cast(
             magus,
             spell,
             done,
-            _score(magus, choice, _terms(saga, values), extra),
+            _score(saga, magus, choice, _terms(saga, values), extra),
             chosen_vigil,
         )
     )

@@ -218,10 +218,23 @@ def test_an_effect_is_edited_through_its_own_row():
     )
     _values, problem = _answer(form, {"vis_override": -1})
     assert problem == "Vis can't be negative."
+    _values, problem = _answer(form, {"requisites": "Rego Magic"})
+    assert problem == "Requisites must be Arts (e.g. Rego, Corpus), not Magic."
     _save(form, {"name": "Pilum of Fire"})
     [edited] = device.effects
     assert edited is not effect
     assert (edited.id, edited.name) == ("e1", "Pilum of Fire")
+
+
+def test_an_effects_old_requisites_note_doesnt_block_an_edit():
+    # Saved before requisites had to be Arts: kept as typed until changed.
+    effect = InstilledEffect(id="e1", name="Pilum", requisites="Rego (motion)")
+    device = _device(type=INVESTED, pawns_opened=1, effects=[effect])
+    form = _ops(_saga(device)).edit(1)
+    _save(form, {"name": "Pilum of Fire"})
+    assert device.effects[0].requisites == "Rego (motion)"
+    _values, problem = _answer(form, {"requisites": "Rego (for the motion)"})
+    assert problem is not None
 
 
 def test_a_charged_items_effect_shows_no_vis_or_pawns():

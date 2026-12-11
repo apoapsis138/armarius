@@ -1062,6 +1062,9 @@ class _Seat:
     def open_form_roll(self, opening: Any, entered: Any = None) -> _SeatRoll:
         return self.roll
 
+    def held(self) -> None:
+        """No Chronicle held here: the host keeps it."""
+
 
 def test_at_a_seat_the_effects_always_wait_and_nothing_lands_there(
     monkeypatch: Any,
@@ -1385,9 +1388,6 @@ class _SeatRolls(_Seat):
                 return None
 
         self.roll = Roll()
-
-    def held(self) -> None:
-        """No Chronicle held here: the host keeps it."""
 
 
 def test_closing_the_question_at_a_seat_resists_and_is_kept_at_the_host(

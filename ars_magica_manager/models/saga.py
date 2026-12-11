@@ -730,15 +730,25 @@ def _tribunals_from_names(
     becomes a Tribunal record (the core rules, nothing else filled in) and
     the covenant points at it. Covenants that typed the same name, in any
     case, share one; a name matching a Tribunal already there joins it."""
-    by_name = {t.name.strip().casefold(): t for t in tribunals}
+    # A name that isn't words is left for the shape check to refuse.
+    by_name = {
+        t.name.strip().casefold(): t for t in tribunals if isinstance(t.name, str)
+    }
     for covenant in covenants:
-        name = (covenant.pop("tribunal", None) or "").strip()
+        typed = covenant.pop("tribunal", None) or ""
+        if not isinstance(typed, str):
+            raise ValueError(
+                f"A covenant's Tribunal should be its name, not {typed!r}."
+            )
+        name = typed.strip()
         if not name or covenant.get("tribunal_id"):
             continue
         tribunal = by_name.get(name.casefold())
         if tribunal is None:
             taken = {t.id for t in tribunals}
-            base = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "tribunal"
+            # Short enough that a number after it keeps it a plain id.
+            words = re.sub(r"[^a-z0-9]+", "_", name.lower())[:180]
+            base = words.strip("_") or "tribunal"
             ident, n = base, 2
             while ident in taken:
                 ident, n = f"{base}_{n}", n + 1

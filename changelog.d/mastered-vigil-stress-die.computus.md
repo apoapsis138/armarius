@@ -1,0 +1,1 @@
+**A mastered Wizard's Vigil cast calmly rolls a stress die, by the book.** Before, a calm Vigil always took a simple die. Now a Vigil the magus has mastered takes a stress die, with no botch dice when calm, as any mastered spell does.

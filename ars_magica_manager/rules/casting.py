@@ -56,22 +56,24 @@ for screens still to come, and only the tests call them.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import random
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any, TypedDict, Unpack
 
-from ..arts import FORMS, TECHNIQUES
 from ..models import Character, Saga, Spell, VirtueFlawInstance
 from . import (
     aura_kinds,
     casting_virtues,
     conditions,
+    dice,
     effects,
     enchantment,
     options,
     realm_insight,
     realms,
+    roll_engine,
     scores,
 )
 from . import hybrid_magic as hybrid
@@ -82,8 +84,10 @@ from .derived import (
     character_wound_penalty,
     encumbrance,
 )
+from .roll_engine import RollContext
 from .rounding import round_down
-from .scores import effective_ability, effective_art, limit_art
+from .scores import effective_ability, limit_art
+from .scores import lowest_art as _lowest
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Casting Spells, "
@@ -152,18 +156,6 @@ class Outcome:
     long_term: bool = False
 
 
-def _lowest(
-    magus: Character, art: str, requisites: Sequence[str], *, season: bool
-) -> tuple[str, int]:
-    """The Art (among `art` and its same-kind requisites) with the lowest
-    score, counting fixed bonuses and Conditions (for `season` work only
-    those lasting the season)."""
-    kind = TECHNIQUES if art in TECHNIQUES else FORMS
-    candidates = [art, *(r for r in requisites if r in kind)]
-    scored = [(name, effective_art(magus, name, season=season)) for name in candidates]
-    return min(scored, key=lambda pair: pair[1])
-
-
 def lowest_applicable_art(
     magus: Character,
     technique: str,
@@ -182,11 +174,10 @@ def lowest_applicable_art(
     )
 
 
-class CastingTerms(TypedDict, total=False):
-    """The keyword terms of `casting_score`, all optional."""
+class CastingInputs(TypedDict, total=False):
+    """The casting's own terms (`casting_score_in`), all optional: the aura
+    is the roll context's."""
 
-    aura: int
-    aura_realm: str
     requisites: Sequence[str]
     words: str
     gestures: str
@@ -201,8 +192,37 @@ class CastingTerms(TypedDict, total=False):
     mastery_abilities: dict[str, int] | None
     sordida_pawns: int
     dedicated_pawns: int
-    aura_kind: str
     focus: bool
+
+
+class CastingTerms(CastingInputs, total=False):
+    """The keyword terms of `casting_score`, all optional: the casting's own
+    and the aura it is cast in."""
+
+    aura: int
+    aura_realm: str
+    aura_kind: str
+
+
+@dataclass(frozen=True)
+class _Cast:
+    technique: str
+    form: str
+    requisites: tuple[str, ...]
+    words: str
+    gestures: str
+    spontaneous: bool
+    ritual: bool
+    ceremonial: bool
+    fast: bool
+    focus: bool
+    mastery: int
+    vis_pawns: int
+    sordida_pawns: int
+    dedicated_pawns: int
+    props: int
+    talisman: int
+    mastery_abilities: Mapping[str, int]
 
 
 def casting_score(
@@ -211,9 +231,27 @@ def casting_score(
     form: str,
     **terms: Unpack[CastingTerms],
 ) -> Breakdown:
-    """The Casting Score, with its terms (the keywords of `CastingTerms`).
-    `aura_kind` is the aura's kind
-    (rules.aura_kinds): a Magic aura aligned with one of the spell's Arts
+    """The Casting Score in the aura given (`aura`, `aura_realm` and
+    `aura_kind`, the aura's kind, rules.aura_kinds), with the casting's own
+    terms: see casting_score_in."""
+    context = RollContext(
+        roller=magus,
+        aura=terms.pop("aura", 0),
+        aura_realm=terms.pop("aura_realm", realms.HERMETIC),
+        aura_kind=terms.pop("aura_kind", ""),
+    )
+    return casting_score_in(context, technique, form, **terms)
+
+
+def casting_score_in(
+    context: RollContext,
+    technique: str,
+    form: str,
+    **terms: Unpack[CastingInputs],
+) -> Breakdown:
+    """The Casting Score of the context's roller in its aura, worked out by
+    the roll engine from CASTING_SCORE's sources (the keywords of
+    `CastingInputs`). A Magic aura aligned with one of the spell's Arts
     counts again (RoP: Magic p. 16). A Ritual or ceremonial casting
     uses loud words and exaggerated gestures at some point, so `words` and
     `gestures` don't apply to it. A Ritual's `vis_pawns` are those beyond
@@ -224,67 +262,46 @@ def casting_score(
     `dedicated_pawns` of them are dedicated vis of the spell's own
     Technique and Form: +4 each (RoP: Magic p. 122). `focus`: the spell
     is within the magus's Magical Focus, so its lowest applicable Art
-    counts again (DE p. 94)."""
-    requisites = terms.get("requisites", ())
+    counts again (DE p. 94). A Deficient Art's multiplier is listed but
+    left out of the score: it acts on the Casting Total, die included
+    (casting_total)."""
     spontaneous = terms.get("spontaneous", False)
-    words = terms.get("words", "Firm")
-    gestures = terms.get("gestures", "Bold")
     ritual, ceremonial = _how_cast(
-        magus, spontaneous, terms.get("ritual", False), terms.get("ceremonial", False)
+        context.roller,
+        spontaneous,
+        terms.get("ritual", False),
+        terms.get("ceremonial", False),
     )
-    lines = [
-        *_art_lines(magus, technique, form, requisites),
-        *_body_lines(magus),
-        *_aura_lines(
-            magus,
-            (technique, form, *requisites),
-            terms.get("aura_realm", realms.HERMETIC),
-            terms.get("aura", 0),
-            terms.get("aura_kind", ""),
-            ritual,
-        ),
-        *_spoken_lines(
-            magus,
-            form,
-            words,
-            gestures,
-            ritual or ceremonial,
-            terms.get("mastery_abilities") or {},
-        ),
-        *_effort_lines(magus, terms, ritual, ceremonial),
-        *_focus_lines(magus, technique, form, requisites, terms.get("focus", False)),
-    ]
-    base = sum(line.amount or 0 for line in lines)
-    # Method Caster's bonus needs the method: firm words, bold gestures.
-    method = ritual or ceremonial or (words, gestures) == ("Firm", "Bold")
-    # A Ritual or ceremonial casting speaks at some point; otherwise the
-    # words say whether it is spoken, unless the caster can't speak them.
-    spoken = ritual or ceremonial or (words != "None" and not _silenced(magus, form))
-    found = _modifiers(
-        magus, technique, form, requisites, spontaneous, ritual, method, spoken
+    cast = _Cast(
+        technique,
+        form,
+        tuple(terms.get("requisites", ())),
+        terms.get("words", "Firm"),
+        terms.get("gestures", "Bold"),
+        spontaneous,
+        ritual,
+        ceremonial,
+        fast=terms.get("fast", False),
+        focus=terms.get("focus", False),
+        mastery=terms.get("mastery", 0),
+        vis_pawns=terms.get("vis_pawns", 0),
+        sordida_pawns=terms.get("sordida_pawns", 0),
+        dedicated_pawns=terms.get("dedicated_pawns", 0),
+        props=terms.get("props", 0),
+        talisman=terms.get("talisman", 0),
+        mastery_abilities=terms.get("mastery_abilities") or {},
     )
-    combined = effects.combine(base, [e for e in found if e.amount is not None])
-    # A multiplier (Deficient Art) acts on the Casting Total, die included,
-    # so it's listed but left out of the score: see casting_total().
-    multipliers = [
-        Line(e.name, multiplier=e.modifier.multiplier, source=e.kind)
-        for e in found
-        if e.modifier.multiplier is not None
-    ]
-    return Breakdown(
-        total=combined.total, lines=lines + combined.lines[1:] + multipliers
-    )
+    return roll_engine.run(CASTING_SCORE, context, cast)
 
 
-def _art_lines(
-    magus: Character, technique: str, form: str, requisites: Sequence[str]
-) -> list[Line]:
+def _art_lines(context: RollContext, cast: _Cast) -> list[Line]:
     """The Technique and the Form, each as its weakest same-kind requisite
     when that is lower, and each Condition on the Art used on its own line
     after it."""
+    magus = context.roller
     lines: list[Line] = []
-    for art in (technique, form):
-        name, score = _lowest(magus, art, requisites, season=False)
+    for art in (cast.technique, cast.form):
+        name, score = _lowest(magus, art, cast.requisites, season=False)
         label = art if name == art else f"{art} (requisite {name})"
         held = scores.condition_parts(magus, "art_score_effective", name)
         own = score - sum(amount for _, amount in held)
@@ -293,17 +310,12 @@ def _art_lines(
     return lines
 
 
-def _focus_lines(
-    magus: Character,
-    technique: str,
-    form: str,
-    requisites: Sequence[str],
-    focus: bool,
-) -> list[Line]:
+def _focus_lines(context: RollContext, cast: _Cast) -> list[Line]:
     """A spell within the Magical Focus: its lowest applicable Art again."""
-    if not (focus and casting_virtues.has_focus(magus)):
+    magus = context.roller
+    if not (cast.focus and casting_virtues.has_focus(magus)):
         return []
-    return [focus_line(magus, technique, form, requisites)]
+    return [focus_line(magus, cast.technique, cast.form, cast.requisites)]
 
 
 def focus_line(
@@ -328,9 +340,10 @@ def within_focus(score: Breakdown) -> bool:
     return any(line.source == FOCUS_SOURCE for line in score.lines)
 
 
-def _body_lines(magus: Character) -> list[Line]:
-    """Stamina, less what the magus carries, his Wounds and his Fatigue (DE
-    pp. 403-404)."""
+def _body_lines(context: RollContext, _cast: _Cast) -> list[Line]:
+    """Stamina, less what the magus carries, their Wounds and their Fatigue
+    (DE pp. 403-404)."""
+    magus = context.roller
     lines = [Line("Stamina", amount=magus.characteristics.stamina, source=SOURCE)]
     load = carried_load(magus.inventory)
     enc = encumbrance(load, magus.characteristics.strength)
@@ -345,34 +358,30 @@ def _body_lines(magus: Character) -> list[Line]:
     return lines
 
 
-def _aura_lines(
-    magus: Character,
-    arts: Sequence[str],
-    aura_realm: str,
-    aura: int,
-    aura_kind: str,
-    ritual: bool,
-) -> list[Line]:
+def _aura_lines(context: RollContext, cast: _Cast) -> list[Line]:
     """The aura, and again when it is a Magic aura aligned with an Art."""
     label, amount = hybrid.aura_label(
-        magus, aura_realm, aura, ritual=ritual, casting=True
+        context.roller,
+        context.aura_realm,
+        context.aura,
+        ritual=cast.ritual,
+        casting=True,
     )
+    arts = (cast.technique, cast.form, *cast.requisites)
     return [
         Line(label, amount=amount, source=realms.SOURCE),
-        *aura_kinds.aligned_lines(aura_kind, aura_realm, aura, tuple(arts)),
+        *aura_kinds.aligned_lines(
+            context.aura_kind, context.aura_realm, context.aura, arts
+        ),
     ]
 
 
-def _spoken_lines(
-    magus: Character,
-    form: str,
-    words: str,
-    gestures: str,
-    whole: bool,
-    abilities: dict[str, int],
-) -> list[Line]:
+def _spoken_lines(context: RollContext, cast: _Cast) -> list[Line]:
     """The words and gestures, with what Quiet and Still Casting take off
     them, and an Afflicted Tongue."""
+    magus, form, words, gestures = context.roller, cast.form, cast.words, cast.gestures
+    whole = cast.ritual or cast.ceremonial
+    abilities = cast.mastery_abilities
     lines: list[Line] = []
     relief = {
         "casting_words": 5 * abilities.get(QUIET_CASTING, 0),
@@ -400,64 +409,55 @@ def _spoken_lines(
     return lines
 
 
-def _effort_lines(
-    magus: Character, terms: CastingTerms, ritual: bool, ceremonial: bool
-) -> list[Line]:
+def _effort_lines(context: RollContext, cast: _Cast) -> list[Line]:
     """What the casting adds or costs beyond the magus and the aura: the
     spell's Mastery, fast casting or vis, a Ritual's learning, props and the
     talisman."""
     lines: list[Line] = []
-    mastery = terms.get("mastery", 0)
-    if mastery:
-        lines.append(Line("Spell Mastery", amount=mastery, source=MASTERY_SOURCE))
-    vis_pawns = terms.get("vis_pawns", 0)
-    if terms.get("fast", False):
+    if cast.mastery:
+        lines.append(Line("Spell Mastery", amount=cast.mastery, source=MASTERY_SOURCE))
+    if cast.fast:
         lines.append(Line("Fast casting", amount=FAST_PENALTY, source=SOURCE))
-    elif vis_pawns:
+    elif cast.vis_pawns:
         lines += _vis_lines(
-            vis_pawns,
-            terms.get("sordida_pawns", 0),
-            ritual=ritual,
-            dedicated=terms.get("dedicated_pawns", 0),
+            cast.vis_pawns,
+            cast.sordida_pawns,
+            ritual=cast.ritual,
+            dedicated=cast.dedicated_pawns,
         )
-    if ritual or ceremonial:
-        lines += _ritual_lines(
-            magus, terms.get("aura_realm", realms.HERMETIC), terms.get("aura", 0)
-        )
-    props = terms.get("props", 0)
-    if ceremonial and props:
+    if cast.ritual or cast.ceremonial:
+        lines += _ritual_lines(context.roller, context.aura_realm, context.aura)
+    if cast.ceremonial and cast.props:
         lines.append(
             Line(
                 "Ceremonial props",
-                amount=max(0, min(props, MOST_PROPS)),
+                amount=max(0, min(cast.props, MOST_PROPS)),
                 source=SOURCE,
             )
         )
-    talisman = terms.get("talisman", 0)
-    if talisman:
+    if cast.talisman:
         lines.append(
-            Line("Talisman attunement", amount=talisman, source=TALISMAN_SOURCE)
+            Line("Talisman attunement", amount=cast.talisman, source=TALISMAN_SOURCE)
         )
     return lines
 
 
-def _modifiers(
-    magus: Character,
-    technique: str,
-    form: str,
-    requisites: Sequence[str],
-    spontaneous: bool,
-    ritual: bool,
-    method: bool,
-    spoken: bool,
-) -> list[effects.Effect]:
+def _modifiers(context: RollContext, cast: _Cast) -> list[effects.Effect]:
     """The Virtues, Flaws and Conditions that change this casting's score;
-    one for spoken casting only counts when the casting has words."""
-    kind = "spontaneous_total" if spontaneous else "casting_total"
-    activity = None if spontaneous else ("ritual" if ritual else "formulaic")
+    one for spoken casting only counts when the casting has words, and
+    Method Caster's only with firm words and bold gestures."""
+    magus, ritual, ceremonial = context.roller, cast.ritual, cast.ceremonial
+    method = ritual or ceremonial or (cast.words, cast.gestures) == ("Firm", "Bold")
+    spoken = (
+        ritual
+        or ceremonial
+        or (cast.words != "None" and not _silenced(magus, cast.form))
+    )
+    kind = "spontaneous_total" if cast.spontaneous else "casting_total"
+    activity = None if cast.spontaneous else ("ritual" if ritual else "formulaic")
     counted = (None, activity, *(("spoken",) if spoken else ()))
-    own = (technique.casefold(), form.casefold())
-    used = (*own, *(r.casefold() for r in requisites))
+    own = (cast.technique.casefold(), cast.form.casefold())
+    used = (*own, *(r.casefold() for r in cast.requisites))
     return [
         e
         for e in effects.collect(scores.sources(magus), kind)
@@ -470,6 +470,22 @@ def _modifiers(
             in (used if e.modifier.multiplier is not None else own)
         )
     ]
+
+
+#: The Casting Score's sources, in the order its Breakdown lists them (DE
+#: pp. 213-218), then the Virtues, Flaws and Conditions on the whole score.
+CASTING_SCORE = roll_engine.RollKind[_Cast](
+    "Casting Score",
+    sources=(
+        _art_lines,
+        _body_lines,
+        _aura_lines,
+        _spoken_lines,
+        _effort_lines,
+        _focus_lines,
+    ),
+    effects=_modifiers,
+)
 
 
 def _ritual_lines(
@@ -619,19 +635,51 @@ def spell_casting_score(
     casting_requisites: Sequence[str] = (),
     **kwargs: Any,
 ) -> Breakdown:
-    """The spell's Casting Score: its own requisites and any casting
-    requisites chosen for this casting count (DE p. 312)."""
-    return casting_score(
-        magus,
-        spell.technique,
-        spell.form,
+    """The spell's Casting Score in the aura given: spell_casting_score_in."""
+    context = RollContext(
+        roller=magus,
         aura=aura,
         aura_realm=aura_realm,
-        requisites=[*spell.requisites, *casting_requisites],
+        aura_kind=kwargs.pop("aura_kind", ""),
+    )
+    return spell_casting_score_in(
+        context,
+        spell,
         mastery=mastery,
-        ritual=spell.ritual,
+        casting_requisites=casting_requisites,
         **kwargs,
     )
+
+
+def spell_casting_score_in(
+    context: RollContext,
+    spell: Spell,
+    *,
+    casting_requisites: Sequence[str] = (),
+    **terms: Unpack[CastingInputs],
+) -> Breakdown:
+    """The spell's Casting Score in the context's aura: its own requisites
+    and any casting requisites chosen for this casting count (DE p. 312)."""
+    terms["requisites"] = [*spell.requisites, *casting_requisites]
+    terms["ritual"] = spell.ritual
+    return casting_score_in(context, spell.technique, spell.form, **terms)
+
+
+def takes_simple_die(*, calm: bool, mastery: int, spontaneous: bool = False) -> bool:
+    """Whether a Casting Total takes a simple die: a Formulaic spell cast
+    calmly and not mastered. A mastered spell always takes a stress die,
+    with no botch dice when calm (`botch_dice`; DE pp. 213, 225)."""
+    return calm and not spontaneous and not mastery
+
+
+def casting_die(
+    rng: random.Random, *, simple: bool, botches: int, saga: Saga | None
+) -> dice.DieResult:
+    """A Casting Total's die: a simple die when `takes_simple_die`, else a
+    stress die with `botches` botch dice."""
+    if simple:
+        return dice.simple_roll(rng)
+    return dice.stress_die(rng, botches, saga=saga)
 
 
 def formulaic_outcome(total: int, level: int) -> Outcome:
@@ -666,16 +714,20 @@ def tablet_casting_score(
     aura: int = 0,
     aura_realm: str = realms.HERMETIC,
 ) -> Breakdown:
-    """Casting from a Casting Tablet: Stamina + Technique + Form + Aura
-    (with Virtues, Flaws and requisites), no Mastery, vis or words and
-    gestures -- the author fixed the rest. The same for a Ritual."""
-    return casting_score(
-        magus,
-        spell.technique,
-        spell.form,
-        aura=aura,
-        aura_realm=aura_realm,
-        requisites=spell.requisites,
+    """A Casting Tablet's Casting Score in the aura given:
+    tablet_casting_score_in."""
+    return tablet_casting_score_in(
+        RollContext(roller=magus, aura=aura, aura_realm=aura_realm), spell
+    )
+
+
+def tablet_casting_score_in(context: RollContext, spell: Spell) -> Breakdown:
+    """Casting from a Casting Tablet in the context's aura: Stamina +
+    Technique + Form + Aura (with Virtues, Flaws and requisites), no
+    Mastery, vis or words and gestures -- the author fixed the rest. The
+    same for a Ritual."""
+    return casting_score_in(
+        context, spell.technique, spell.form, requisites=spell.requisites
     )
 
 
@@ -1017,29 +1069,8 @@ def botch_dice(**terms: Unpack[BotchTerms]) -> int:
     """
     if terms.get("calm") and terms.get("mastery"):
         return 0
-    saga = terms.get("saga")
     magus = terms.get("magus")
-    aura_realm = terms.get("aura_realm", realms.HERMETIC)
-    in_regio = terms.get("in_regio", False)
-    harsher = options.is_on(saga, "harsher_infernal_vis")
-    infernal = (
-        0 if hybrid.ignores_infernal_vis(magus) else terms.get("infernal_vis_pawns", 0)
-    )
-    dice = _stress_dice(terms)
-    if infernal:
-        if harsher:
-            dice += 2 * infernal  # +3 per pawn, 1 of it counted above
-        else:
-            dice *= 2
-    aura = terms.get("aura", 0)
-    if magus is not None:
-        dice += hybrid.foreign_botch_dice(magus, aura_realm, aura, in_regio=in_regio)
-    else:
-        dice += realms.extra_botch_dice(
-            realms.HERMETIC, aura_realm, aura, in_regio=in_regio
-        )
-    if aura_realm == realms.HERMETIC:
-        dice += max(0, terms.get("boundary_dice", 0))
+    dice = roll_engine.count_dice(CASTING_BOTCH_DICE, terms)
     change, _ = scores.botch_dice_change(
         magus if magus is not None else terms.get("virtues_flaws", ()),
         ("casting", "casting_gestures")
@@ -1050,24 +1081,69 @@ def botch_dice(**terms: Unpack[BotchTerms]) -> int:
     if golden_cord:
         dice = max(1, dice - golden_cord)  # the cord can't take it to 0
     dice = max(0, dice - terms.get("mastery", 0))  # Mastery can
-    if infernal and harsher:
-        # Nothing takes vis sordida's botch dice below its pawns.
-        dice = max(dice, infernal)
-    return dice
+    # Nothing takes vis sordida's botch dice below its pawns.
+    return max(dice, _sordida_pawns(terms))
+
+
+def _infernal_pawns(terms: BotchTerms) -> int:
+    """The pawns of Infernal vis that count against the caster."""
+    magus = terms.get("magus")
+    return (
+        0 if hybrid.ignores_infernal_vis(magus) else terms.get("infernal_vis_pawns", 0)
+    )
+
+
+def _sordida_pawns(terms: BotchTerms) -> int:
+    """The pawns of Infernal vis under the harsher option (vis sordida)."""
+    harsher = options.is_on(terms.get("saga"), "harsher_infernal_vis")
+    return _infernal_pawns(terms) if harsher else 0
 
 
 def _stress_dice(terms: BotchTerms) -> int:
-    """The dice the casting itself brings: one, a die a pawn of vis (two for
-    dedicated vis), fast casting and a failed Concentration roll."""
+    """The dice the casting itself brings: one, a die a pawn of vis (two
+    for dedicated vis, RoP: Magic p. 122), fast casting's and a failed
+    Concentration roll's (DE pp. 215, 217). Infernal vis doubles them
+    (DE p. 422), or under the harsher option adds 3 a pawn, 1 of them
+    counted already (RoP: The Infernal p. 19)."""
     vis_pawns = terms.get("vis_pawns", 0)
-    dedicated = max(0, min(terms.get("dedicated_vis_pawns", 0), vis_pawns))
-    return (
+    dice = (
         1
         + vis_pawns
-        + dedicated
+        + max(0, min(terms.get("dedicated_vis_pawns", 0), vis_pawns))
         + (FAST_BOTCH_DICE if terms.get("fast", False) else 0)
         + (1 if terms.get("distracted", False) else 0)
     )
+    infernal = _infernal_pawns(terms)
+    if not infernal:
+        return dice
+    sordida = _sordida_pawns(terms)
+    return dice + 2 * sordida if sordida else dice * 2
+
+
+def _aura_dice(terms: BotchTerms) -> int:
+    """A foreign aura's points, twice that in a regio level, unless the
+    magus is attuned to it (DE pp. 411, 422)."""
+    magus = terms.get("magus")
+    realm = terms.get("aura_realm", realms.HERMETIC)
+    aura, in_regio = terms.get("aura", 0), terms.get("in_regio", False)
+    if magus is not None:
+        return hybrid.foreign_botch_dice(magus, realm, aura, in_regio=in_regio)
+    return realms.extra_botch_dice(realms.HERMETIC, realm, aura, in_regio=in_regio)
+
+
+def _boundary_dice(terms: BotchTerms) -> int:
+    """A Magic Realm boundary's level, while the aura is Magic (RoP: Magic
+    p. 22)."""
+    if terms.get("aura_realm", realms.HERMETIC) != realms.HERMETIC:
+        return 0
+    return max(0, terms.get("boundary_dice", 0))
+
+
+#: The botch dice a casting rolls before the caster's Virtues and Flaws,
+#: the Golden Cord and Mastery change them (botch_dice).
+CASTING_BOTCH_DICE = roll_engine.BotchKind[BotchTerms](
+    "Casting botch dice", sources=(_stress_dice, _aura_dice, _boundary_dice)
+)
 
 
 def golden_cord(saga: Saga | None, magus: Character) -> int:

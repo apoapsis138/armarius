@@ -261,7 +261,7 @@ The rules are those of Ars Magica Definitive Edition, Chapter 10: Long-Term Even
 **Experience in** chooses the Ability, Art or spell Mastery the season's experience goes into. For Teach, it's Teaching or the language used. Some activities split it:
 
 - **Work / Exposure** can give 1 xp in each of two subjects instead of 2 in one.
-- **Adventure** can split the storyguide's Source Quality (5 to 10) among up to three subjects, at most 5 to each. Give each one's share in **Source Quality to (n)**.
+- **Adventure** splits the storyguide's Source Quality (5 to 10) among any number of subjects, at most 5 to each (DE p. 376). Its **Experience in** is a list: **Add** a subject with its experience, **Edit** or **Delete** one.
 
 **Source Quality** is asked for Practice, Adventure and some supplement activities. For Practice, leave it blank for 4, or 5 for a spell's Mastery. **Book** offers the covenant's library and the character's own books. **Teacher / master** lists the other characters. Saving Be taught or Be trained plans their season too (see [Paired plans](help:plan-season-pairs)).
 
@@ -315,7 +315,7 @@ A grog who takes part in a story gains its experience at once, and the yearly up
 
 Open it with **Story Experience** in a grog's **Planning** chapter.
 
-**You type:** the story's name, and up to three Abilities the story used, with the experience each gains.
+**You type:** the story's name, and under **Experience in**, each Ability the story used with the experience it gains: **Add** one at a time, as many as the story used.
 
 **The app checks:** a story gives 5 to 10 experience in all, at most 5 to one Ability (an Adventure's award, DE p. 376).
 
@@ -1345,7 +1345,7 @@ What a chapter of a story gave the characters who went (DE pp. 376-377, Adventur
 
 - First the Adventure's **Source Quality**, 5 to 10, as the storyguide judges how much the story taught. There's one for the season, however many adventures it held.
 - For each of the cast, whether they take it. A magus who plans seasons chooses between the Adventure and keeping their laboratory work with the chapter's days away. Anyone else takes it or not.
-- Then, for each who takes it, up to four **Subjects** from their Arts and Abilities and the **Points** each gets. That's at most 5 to one, and no more than the Source Quality in all. An Art counts only if it was used on stage, which the app leaves to you.
+- Then, for each who takes it, under **Experience in**, each Art and Ability the story used and the experience it gets: **Add** one at a time, as many as the story used. That's at most 5 to one, and no more than the Source Quality in all. An Art counts only if it was used on stage, which the app leaves to you.
 
 **The app works out:**
 

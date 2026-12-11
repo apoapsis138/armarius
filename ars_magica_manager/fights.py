@@ -53,6 +53,7 @@ from .models import (
     Saga,
     SpellEffect,
 )
+from .models.common import AURA_REALMS, is_one_of
 from .recorded_dice import RecordingDice
 from .rules import (
     battle,
@@ -63,6 +64,7 @@ from .rules import (
     harm,
     magic_combat,
     penetration,
+    realms,
     spell_effects,
 )
 from .rules import fight as rules
@@ -78,6 +80,8 @@ KINDS = (
 )
 #: How many fighters one Add may make from a creature or typed figures.
 MOST_AT_ONCE = 30
+#: Edit a Fight's realm when none is chosen for the fight's own aura.
+SCENES_REALM = "The Scene's, else Magic"
 
 
 def fight_of(saga: Saga, index: int) -> Fight | None:
@@ -194,10 +198,24 @@ def fields(saga: Saga, fight: Fight | None) -> list[DialogField]:
         ),
         DialogField(
             "aura",
-            "Magic aura",
+            "Aura",
             "int",
             f.aura if f else 0,
-            hint="Added to the Casting Totals of spells cast in the fight (DE p. 214).",
+            hint="Each fighter's spells and Magic Resistance take the Realm "
+            "Interaction Table's modifier for this aura, and a spell a botch die "
+            "a point in a foreign one (DE pp. 410-411).",
+        ),
+        DialogField(
+            "own_aura_realm",
+            "Aura realm",
+            "select",
+            f.own_aura_realm if f else "",
+            options=[
+                (SCENES_REALM, ""),
+                *pairs(realms.aura_realms(saga, f.own_aura_realm if f else "")),
+            ],
+            hint="Where a Scene is playing, the fight takes its realm unless "
+            "one is chosen here.",
         ),
         DialogField(
             "part_of_battle",
@@ -239,7 +257,8 @@ def _grogs_to_fields(saga: Saga, fight: Fight | None) -> list[DialogField]:
 
 def write(fight: Fight, values: dict[str, Any]) -> None:
     """The Fight form's `values` into `fight` (its name, place, season,
-    range, aura, its two sides and whom its shared grogs are handed to)."""
+    range, aura and its realm, its two sides and whom its shared grogs are
+    handed to)."""
     if "grogs_to" in values:
         fight.grogs_to = values["grogs_to"] or ""
     fight.name = values["name"]
@@ -248,6 +267,8 @@ def write(fight: Fight, values: dict[str, Any]) -> None:
     fight.year = int(values.get("year") or fight.year)
     fight.range = max(0, int(values.get("range") or 0))
     fight.aura = int(values.get("aura") or 0)
+    realm = values.get("own_aura_realm")
+    fight.own_aura_realm = realm if is_one_of(realm, AURA_REALMS) else ""
     fight.part_of_battle = bool(values.get("part_of_battle"))
     first, second = sides(fight)[:2]
     first.name, first.covenant_id = (

@@ -46,8 +46,8 @@ from .rules.realms import (
     home_in_regio,
     host,
     present_aura,
-    present_aura_kind,
 )
+from .rules.roll_engine import RollContext, present_context
 
 
 def _levels(count: int) -> str:
@@ -89,15 +89,16 @@ def _aligned_lines(kind: str, realm: str, aura: int) -> list[str]:
     ]
 
 
-def casting_scores_text(saga: Saga, magus: Character) -> str:
-    aura, realm = present_aura(saga, magus)
-    kind = present_aura_kind(saga, magus)
+def casting_scores_text(
+    saga: Saga, magus: Character, context: RollContext | None = None
+) -> str:
+    context = _context(saga, magus, context)
+    aura, realm = context.aura, context.aura_realm
+    where_aura, where_realm = present_aura(saga, magus)
     header = " " * 12 + "".join(f"{ART_ABBREVIATIONS[f]:>4} " for f in FORMS)
     rows = [header]
     grid = {
-        (technique, form): casting.casting_score(
-            magus, technique, form, aura=aura, aura_realm=realm, aura_kind=kind
-        )
+        (technique, form): casting.casting_score_in(context, technique, form)
         for technique in TECHNIQUES
         for form in FORMS
     }
@@ -124,20 +125,20 @@ def casting_scores_text(saga: Saga, magus: Character) -> str:
         *(escape(note) for note in halved_notes(grid)),
         *(
             [
-                f"[$label]Away from home:[/] {a_or_an(realm)} aura of {aura} "
-                "(Current Location)."
+                f"[$label]Away from home:[/] {a_or_an(where_realm)} aura of "
+                f"{where_aura} (Current Location)."
             ]
             if away(magus)
             else [
-                f"[$label]A guest at {escape(staying.name)}:[/] {a_or_an(realm)} "
-                f"aura of {aura} (Stay as Guest)."
+                f"[$label]A guest at {escape(staying.name)}:[/] "
+                f"{a_or_an(where_realm)} aura of {where_aura} (Stay as Guest)."
             ]
             if (staying := host(saga, magus)) is not None
             else []
         ),
         "",
         "Every score adds: " + ", ".join(shared) + " (firm words, bold gestures).",
-        *_aligned_lines(kind, realm, aura),
+        *_aligned_lines(context.aura_kind, realm, aura),
         "Formulaic: score + die >= level casts it"
         + _marked_formulaic(grid)
         + "; up to 10 short costs "
@@ -147,7 +148,7 @@ def casting_scores_text(saga: Saga, magus: Character) -> str:
         + _levels(casting.fatigue_levels(1, magus.virtues_flaws, "spontaneous"))
         + ".",
     ]
-    lines += _spontaneous_lines(magus, aura, realm)
+    lines += _spontaneous_lines(context)
     lines += option_lines(saga, magus)
     lines += casting_virtue_lines(magus)
     resistances = [
@@ -284,7 +285,7 @@ def certamen_lines(magus: Character) -> list[str]:
     return lines
 
 
-def _spontaneous_lines(magus: Character, aura: int, realm: str) -> list[str]:
+def _spontaneous_lines(context: RollContext) -> list[str]:
     """The Spontaneous levels without Fatigue, Technique by Technique,
     when they aren't the Formulaic grid's / 5: a Virtue that counts only
     for Formulaic spells (Method Caster, Poor Formulaic Magic, Unstructured
@@ -293,17 +294,14 @@ def _spontaneous_lines(magus: Character, aura: int, realm: str) -> list[str]:
     Magic, Diedne Magic), or a Deficiency, which halves the total (DE pp.
     76, 98, 122, 125, 126, 141, 149, 153, 214)."""
     rows: list[str] = []
+    magus = context.roller
     mode = casting.spontaneous_mode(magus)
     differs = mode != casting.NORMAL
     for technique in TECHNIQUES:
         cells = []
         for form in FORMS:
-            formulaic = casting.casting_score(
-                magus, technique, form, aura=aura, aura_realm=realm
-            )
-            own = casting.casting_score(
-                magus, technique, form, aura=aura, aura_realm=realm, spontaneous=True
-            )
+            formulaic = casting.casting_score_in(context, technique, form)
+            own = casting.casting_score_in(context, technique, form, spontaneous=True)
             level = casting.non_fatiguing_level(magus, own)
             differs = differs or level != int(formulaic.total) // 5
             cells.append(f"{'-' if level is None else level:>5}")
@@ -374,7 +372,15 @@ def option_lines(saga: Saga, magus: Character) -> list[str]:
     return lines
 
 
-def tablet_casting_line(saga: Saga, magus: Character, spell: Spell) -> str:
+def _context(saga: Saga, magus: Character, context: RollContext | None) -> RollContext:
+    """The roll context given (the sheet's, Scene first), else where the
+    magus is."""
+    return context if context is not None else present_context(saga, magus)
+
+
+def tablet_casting_line(
+    saga: Saga, magus: Character, spell: Spell, context: RollContext | None = None
+) -> str:
     """One magus casting a Casting Tablet's spell (markup): the Casting
     Total before the stress die and what each die gives, by DE's table."""
 
@@ -384,8 +390,7 @@ def tablet_casting_line(saga: Saga, magus: Character, spell: Spell) -> str:
             f"{name}: can't read it (needs Artes Liberales "
             f"{TABLET_ARTES_LIBERALES} and Latin {TABLET_LATIN})"
         )
-    aura, realm = present_aura(saga, magus)
-    found = casting.tablet_casting_score(magus, spell, aura=aura, aura_realm=realm)
+    found = casting.tablet_casting_score_in(_context(saga, magus, context), spell)
     score = int(found.total)
     level = spell.level or 0
     steps = []
@@ -406,19 +411,19 @@ def tablet_casting_line(saga: Saga, magus: Character, spell: Spell) -> str:
 
 
 def known_spell_score(
-    saga: Saga, magus: Character, known: KnownSpell, spell: Spell
+    saga: Saga,
+    magus: Character,
+    known: KnownSpell,
+    spell: Spell,
+    context: RollContext | None = None,
 ) -> Breakdown:
     """A known spell's own Casting Score where the magus is: a Ritual's
     Artes Liberales and Philosophiae (DE p. 213), its requisites (DE
     p. 312) and its Mastery. The details panel and the printed sheet both
     read it."""
-    aura, realm = present_aura(saga, magus)
-    return casting.spell_casting_score(
-        magus,
+    return casting.spell_casting_score_in(
+        _context(saga, magus, context),
         spell,
-        aura=aura,
-        aura_realm=realm,
-        aura_kind=present_aura_kind(saga, magus),
         mastery=known.mastery_score,
         mastery_abilities=casting.mastery_counts(known.mastery_abilities),
         focus=known.in_focus,
@@ -426,12 +431,17 @@ def known_spell_score(
 
 
 def known_spell_casting_lines(
-    saga: Saga, magus: Character, known: KnownSpell, spell: Spell
+    saga: Saga,
+    magus: Character,
+    known: KnownSpell,
+    spell: Spell,
+    context: RollContext | None = None,
 ) -> list[str]:
     """The details panel's casting lines for a known spell."""
-    aura, realm = present_aura(saga, magus)
+    context = _context(saga, magus, context)
+    aura, realm = context.aura, context.aura_realm
     abilities = casting.mastery_counts(known.mastery_abilities)
-    score = known_spell_score(saga, magus, known, spell)
+    score = known_spell_score(saga, magus, known, spell, context)
     total = int(score.total)
     terms = ", ".join(
         f"{escape(line.label)} {line.amount:+g}"

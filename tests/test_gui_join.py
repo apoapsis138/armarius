@@ -695,12 +695,36 @@ def test_a_note_said_meanwhile_is_left_showing() -> None:
 
     def meanwhile() -> None:
         main.note.say("The host saved your change.", main.palette_)
+        QTest.qWait(3 * joined.SENDING_POLL_MS)  # looks while the picture goes
+        host.answer.set()
+
+    try:
+        assert not main.isVisible()  # a window not shown: its note is never visible
+        QTimer.singleShot(2 * joined.SENDING_POLL_MS, meanwhile)
+        joined.keep_picture(main, MAPS, "saga", b"\x89PNG map")
+        assert main.note.text() == "The host saved your change."
+    finally:
+        host.answer.set()
+        main.session = None
+        main.close()
+
+
+@pytest.mark.usefixtures("app")
+def test_the_sending_note_comes_back_once_it_fades() -> None:
+    host = _SendingHost()
+    main = _sending_window(host)
+    seen: list[tuple[str, bool]] = []
+
+    def meanwhile() -> None:
+        main.note.hide()  # as its own timer does
+        QTest.qWait(3 * joined.SENDING_POLL_MS)
+        seen.append((main.note.text(), main.note.isHidden()))
         host.answer.set()
 
     try:
         QTimer.singleShot(2 * joined.SENDING_POLL_MS, meanwhile)
         joined.keep_picture(main, MAPS, "saga", b"\x89PNG map")
-        assert main.note.text() == "The host saved your change."
+        assert seen == [(joined.SENDING_PICTURE, False)]
     finally:
         host.answer.set()
         main.session = None
