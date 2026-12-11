@@ -1018,7 +1018,8 @@ The Focus Mythic Blood includes counts too (DE p. 99).
 - When the focus records the Arts it spans, on the Virtue's **The Arts it
   spans**, it applies **By its Arts** unless you choose otherwise. Choose
   otherwise for a focus narrower than its Arts, such as birds within
-  Animal.
+  Animal. A focus whose Arts hold a word that isn't an Art counts as
+  recording none until it's fixed.
 - A requisite counts. A Creo Auram spell with an Ignem requisite falls in a
   fire focus.
 
