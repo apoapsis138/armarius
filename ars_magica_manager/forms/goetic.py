@@ -14,7 +14,7 @@ from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
 from ..markup import BULLET, escape
 from ..models import Character, Saga
-from ..rules import dice, penetration, realms
+from ..rules import dice, penetration, realms, roll_engine
 from ..rules import goetic as gr
 from ..rules import hybrid_magic as hybrid
 from ..rules.breakdown import Breakdown
@@ -305,7 +305,7 @@ def roll_of(
     return roll_record.check_roll(
         who,
         art,
-        roll_record.terms_of(breakdown),
+        roll_engine.to_terms(breakdown),
         rolled.die,
         total,
         against=against,

@@ -2043,7 +2043,8 @@ and Add or edit asks it of each regio level by the level's realm:
   - Aligned with an **Art**, its strength counts again in the Casting
     Score of any spell using that Art, as its Technique, Form or a
     requisite. It counts again in a Lab Total of that Art too. Both show
-    as "Aura aligned with ..." in the working.
+    as "Aura aligned with ..." in the working. In a Scene, the alignment
+    is the Scene's Place's; an aura typed into the Scene has none.
   - With an Art, a creature whose Might is of that Form pays a Might
     Point less for any power that costs one. The opposed Art takes no
     penalty.
