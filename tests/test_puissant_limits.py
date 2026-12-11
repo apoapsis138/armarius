@@ -14,6 +14,7 @@ import pytest
 from ars_magica_manager import catalog, enchanted_devices, labor, storage
 from ars_magica_manager.forms import covers
 from ars_magica_manager.models import (
+    INVESTED,
     Ability,
     ArtScore,
     Character,
@@ -143,6 +144,27 @@ def _arithmetic(saga: Saga, magus: Character) -> int:
 
 def _numerologist(name: str, level: int, *, puissant: bool) -> Character:
     return _with(_theorist(name, level, puissant=puissant), "Artes Liberales", 10)
+
+
+def _book_maker(name: str, level: int, *, puissant: bool) -> Character:
+    maker = _theorist(name, level, puissant=puissant)
+    maker.virtues_flaws.append(VirtueFlawInstance(tmre_numerology.NUMEROLOGY))
+    return maker
+
+
+def _book_opens(saga: Saga, maker: Character) -> int:
+    """1 when the Magic Theory a Numerologist's Book asks to open is met."""
+    saga.characters = [maker]
+    book = EnchantedDevice(
+        id="book",
+        name="De Theoria Magica",
+        type=INVESTED,
+        maker_id=maker.id,
+        pawns_opened=8,
+        mystery_device=tmre_numerology.LESSER_BOOK,
+    )
+    problem = tmre_numerology.book_problem(saga, book) or ""
+    return int("Magic Theory" not in problem)
 
 
 def _components_allowed(saga: Saga, maker: Character) -> int:
@@ -344,6 +366,7 @@ LIMITS: list[tuple[str, Limit, Holder, str]] = [
         "Magic Theory",
     ),
     ("numerology's Arithmetic", _arithmetic, _numerologist, "Magic Theory"),
+    ("opening a Numerologist's Book", _book_opens, _book_maker, "Magic Theory"),
     (
         "a research risk",
         lambda s, c: experiment.max_risk(experiment.risk_theory(c, saga=s)),
