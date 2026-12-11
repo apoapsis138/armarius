@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from ars_magica_manager import artwork, catalog
+from ars_magica_manager import artwork, catalog, shapes
 from ars_magica_manager.forms import criamon as cf
 from ars_magica_manager.models import (
     Ability,
@@ -476,13 +476,15 @@ def test_the_enigma_loads_and_refuses_bad_data():
     assert enigma.stigmata[0].mark == "A spiral"
     assert enigma.aptitude_path == ""
     assert Enigma.from_dict({"aptitude_path": "body"}).aptitude_path == "body"
-    with pytest.raises(ValueError, match="aptitude_path"):
-        Enigma.from_dict({"aptitude_path": 3})
+    with pytest.raises(ValueError, match="aptitude_path: expected str"):
+        shapes.check_built(Enigma.from_dict({"aptitude_path": 3}))
     assert enigma.reached[0].year == 1214
     with pytest.raises(ValueError, match="stigma"):
         Enigma.from_dict({"stigmata": [{"where": "x", "mark": "y", "why": "nonsense"}]})
-    with pytest.raises(ValueError, match="year"):
-        Enigma.from_dict({"reached": [{"vf_id": "v", "year": "soon"}]})
+    with pytest.raises(ValueError, match=r"reached\[0\]\.year: expected"):
+        shapes.check_built(
+            Enigma.from_dict({"reached": [{"vf_id": "v", "year": "soon"}]})
+        )
     # A stray season is the load's to reset (test_season_type).
     assert (
         Character.from_dict({"id": "c", "name": "C", "type": "magus"}).enigma

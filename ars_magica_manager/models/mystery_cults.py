@@ -18,7 +18,6 @@ from typing import Any, Final, Literal, get_args
 from .common import known_fields
 from .definitions import (
     MYSTERY_CULT,
-    TRADITION_REALMS,
     AbilityDef,
     InitiationRule,
     InitiationScript,
@@ -84,21 +83,6 @@ KNOWN_TARGETS: dict[str, int] = {"Minor": 15, "Major": 21}
 FIRST_LORE, LATER_LORE = 1, 3
 
 
-def _strings(value: Any, what: str) -> list[str]:
-    if not isinstance(value, list):
-        raise ValueError(f"{what} isn't a list.")
-    return [str(v) for v in value]
-
-
-def _int(value: Any, what: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, (int, str)):
-        raise ValueError(f"{what} {value!r} isn't a whole number.")
-    try:
-        return int(value)
-    except ValueError:
-        raise ValueError(f"{what} {value!r} isn't a whole number.") from None
-
-
 @dataclass
 class CultComponent:
     """One component of a Script: its kind (COMPONENT_KINDS), the bonus it
@@ -112,17 +96,12 @@ class CultComponent:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CultComponent:
-        d = known_fields(cls, data)
-        key = str(d.get("key") or "")
-        if key not in COMPONENT_KINDS:
+        made = cls(**known_fields(cls, data))
+        if made.key not in COMPONENT_KINDS:
             raise ValueError(
-                f"A cult Script's component {key!r} isn't a kind it knows."
+                f"A cult Script's component {made.key!r} isn't a kind it knows."
             )
-        d["key"] = key
-        d["bonus"] = _int(d.get("bonus") or 0, "A cult Script component's bonus")
-        d["note"] = str(d.get("note") or "")
-        d["flaw_id"] = str(d.get("flaw_id") or "")
-        return cls(**d)
+        return made
 
     @property
     def kind(self) -> str:
@@ -152,14 +131,9 @@ class CultScript:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CultScript:
         d = known_fields(cls, data)
-        d["name"] = str(d.get("name") or "")
         d["components"] = [
             CultComponent.from_dict(c) for c in d.get("components") or []
         ]
-        where = f"The cult Script {d['name']!r}"
-        d["traits"] = _strings(d.get("traits") or [], f"{where}: its traits")
-        d["virtues"] = _strings(d.get("virtues") or [], f"{where}: its Virtues")
-        d["initiates"] = str(d.get("initiates") or "")
         return cls(**d)
 
 
@@ -179,15 +153,6 @@ class CultDegree:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CultDegree:
         d = known_fields(cls, data)
-        d["id"] = str(d.get("id") or "")
-        d["name"] = str(d.get("name") or "")
-        d["virtue_id"] = str(d.get("virtue_id") or "")
-        params = d.get("virtue_params") or {}
-        if not isinstance(params, dict):
-            raise ValueError(
-                f"The degree {d['name']!r}: its Virtue's details aren't a mapping."
-            )
-        d["virtue_params"] = {str(k): str(v) for k, v in params.items()}
         if d.get("script") is not None:
             d["script"] = CultScript.from_dict(d["script"])
         return cls(**d)
@@ -223,22 +188,12 @@ class MysteryCult:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> MysteryCult:
         d = known_fields(cls, data)
-        name = str(d.get("name") or "")
-        where = f"The Mystery Cult {name or d.get('id')!r}"
-        d["name"] = name
-        d["lore"] = str(d.get("lore") or "")
-        if not str(d.get("id") or "").startswith(SAGA_CULT_PREFIX):
-            raise ValueError(f"{where}: its id must start with {SAGA_CULT_PREFIX!r}.")
-        if d.get("realm", "Magic") not in TRADITION_REALMS:
-            raise ValueError(f"{where}: unknown realm {d.get('realm')!r}.")
-        if d.get("characteristic", "Presence") not in CULT_CHARACTERISTICS:
+        cult_id = d.get("id")
+        if not (isinstance(cult_id, str) and cult_id.startswith(SAGA_CULT_PREFIX)):
             raise ValueError(
-                f"{where}: unknown Characteristic {d.get('characteristic')!r}."
+                f"The Mystery Cult {cult_id!r}: its id must start with "
+                f"{SAGA_CULT_PREFIX!r}."
             )
-        if d.get("who", CULT_GIFTED) not in CULT_WHO:
-            raise ValueError(f"{where}: unknown membership {d.get('who')!r}.")
-        if d.get("founded") is not None:
-            d["founded"] = _int(d["founded"], f"{where}: the year founded")
         d["degrees"] = [CultDegree.from_dict(g) for g in d.get("degrees") or []]
         d["attitudes"] = [Attitude.from_dict(a) for a in d.get("attitudes") or []]
         return cls(**d)

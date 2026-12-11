@@ -6,7 +6,7 @@ import dataclasses
 
 import pytest
 
-from ars_magica_manager import manors, marriages, neighbours, place_events
+from ars_magica_manager import manors, marriages, neighbours, place_events, storage
 from ars_magica_manager.commands import Confirm, Form, Refuse, Then
 from ars_magica_manager.forms import menu as menu_forms
 from ars_magica_manager.forms import more
@@ -208,10 +208,11 @@ def test_a_marriage_survives_a_save_and_a_bad_one_is_named():
     m = _betrothal(saga)
     again = Saga.from_dict(dataclasses.asdict(saga))
     assert again.marriages == [m]
-    bad = dataclasses.asdict(m) | {"custom": "Ruritania"}
-    with pytest.raises(ValueError, match="Marriage of .*custom"):
-        Marriage.from_dict(bad)
-    with pytest.raises(ValueError, match="lands can't be negative"):
+    bad = dataclasses.asdict(saga)
+    bad["marriages"][0]["custom"] = "Ruritania"
+    with pytest.raises(ValueError, match=r"marriages\[.*\]\.custom: not one of"):
+        storage.saga_from_data(bad, strict=True)
+    with pytest.raises(ValueError, match="lands should be at least 0"):
         Marriage.from_dict(dataclasses.asdict(m) | {"lands": -1})
     with pytest.raises(ValueError, match="should name a character"):
         Marriage.from_dict(dataclasses.asdict(m) | {"bride_ref": "karlotte"})

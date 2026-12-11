@@ -10,7 +10,7 @@ import random
 
 import pytest
 
-from ars_magica_manager import catalog
+from ars_magica_manager import catalog, shapes
 from ars_magica_manager.forms import hubris as hubris_forms
 from ars_magica_manager.forms import script_components as script_forms
 from ars_magica_manager.models import (
@@ -388,8 +388,8 @@ def test_the_plan_keeps_its_components():
     }
     again = SeasonPlan.from_dict(data)
     assert again.script_components == plan.script_components
-    with pytest.raises(ValueError, match="isn't a whole number"):
-        ScriptPart.from_dict({"key": "quest", "bonus": "lots"})
+    with pytest.raises(ValueError, match="bonus: expected int"):
+        shapes.check_built(ScriptPart.from_dict({"key": "quest", "bonus": "lots"}))
 
 
 def test_the_component_entry_form():

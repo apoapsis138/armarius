@@ -9,10 +9,12 @@ the siege has run and a chronicle of its events (rules.siege).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Literal, cast
+from typing import Any, Literal
 
+from ..shapes import limit
+from . import checked
 from .character import Condition, Wounds
-from .common import AuraRealm, FatigueLevel, Season, known_fields
+from .common import COUNT_LIMIT, AuraRealm, FatigueLevel, Season, known_fields
 from .traits import new_instance_id
 
 #: A castle's or an outwork's Defenses, and its Supplies (Lords of Men
@@ -116,9 +118,7 @@ class FightGroup:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> FightGroup:
-        d = dict(data)
-        d["members"] = [str(m) for m in d.get("members") or []]
-        return cls(**known_fields(cls, d))
+        return cls(**known_fields(cls, data))
 
 
 @dataclass
@@ -150,9 +150,7 @@ class FightEntry:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> FightEntry:
-        d = dict(data)
-        d["lines"] = [str(x) for x in d.get("lines") or []]
-        return cls(**known_fields(cls, d))
+        return cls(**known_fields(cls, data))
 
 
 @dataclass
@@ -166,10 +164,7 @@ class Grip:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Grip:
-        d = dict(data)
-        if "held" not in d or "by" not in d:
-            raise ValueError(f"A grapple needs who is held and by whom: {d!r}")
-        return cls(str(d["held"]), str(d["by"]), int(d.get("strength") or 0))
+        return cls(**known_fields(cls, data))
 
 
 @dataclass
@@ -237,21 +232,6 @@ class Fight:
         d["sides"] = [FightSide.from_dict(s) for s in d.get("sides") or []]
         d["log"] = [FightEntry.from_dict(e) for e in d.get("log") or []]
         d["grips"] = [Grip.from_dict(g) for g in d.get("grips") or []]
-        d["splits"] = {str(k): int(v) for k, v in (d.get("splits") or {}).items()}
-        d["order"] = [str(x) for x in d.get("order") or []]
-        d["initiative"] = {
-            str(k): int(v) for k, v in (d.get("initiative") or {}).items()
-        }
-        for key in ("attacked_by", "attacked_last"):
-            d[key] = {
-                str(k): [str(x) for x in v] for k, v in (d.get(key) or {}).items()
-            }
-        d["disengage_tries"] = {
-            str(k): int(v) for k, v in (d.get("disengage_tries") or {}).items()
-        }
-        d["located"] = {
-            str(k): [str(x) for x in v] for k, v in (d.get("located") or {}).items()
-        }
         return cls(**known_fields(cls, d))
 
 
@@ -284,13 +264,11 @@ class SiegeEvent:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> SiegeEvent:
-        d = dict(data)
-        d["lines"] = [str(x) for x in d.get("lines") or []]
-        return cls(**known_fields(cls, d))
+        return cls(**known_fields(cls, data))
 
 
 def _four(values: Any, default: int = 0) -> list[int]:
-    found = [int(v) for v in values or []][: len(WALLS)]
+    found = list(values or [])[: len(WALLS)]
     return found + [default] * (len(WALLS) - len(found))
 
 
@@ -323,7 +301,7 @@ class Siege:
     wall_max: int | None = None
     miners: int = 0
     #: Siege engines by kind (rules.siege.ENGINES keys): how many.
-    engines: dict[str, int] = field(default_factory=dict)
+    engines: dict[str, int] = field(default_factory=dict, metadata=limit(COUNT_LIMIT))
     soldiers: int = 0
     #: The besiegers' combat groups at each wall, and the garrison's.
     besieger_walls: list[int] = field(default_factory=lambda: [0, 0, 0, 0])
@@ -343,15 +321,17 @@ class Siege:
     inside: list[str] = field(default_factory=list)
     #: The garrison's own engines by kind, and its engine master's total
     #: (Intelligence + Siege Weapon) for firing them (pp. 111, 115-116).
-    garrison_engines: dict[str, int] = field(default_factory=dict)
+    garrison_engines: dict[str, int] = field(
+        default_factory=dict, metadata=limit(COUNT_LIMIT)
+    )
     garrison_gunner: int = 0
     #: Outworks to take first, in order (p. 114).
     outworks: list[Outwork] = field(default_factory=list)
     #: Raise the Veronese Flag's illusion holds the walls until this day:
     #: none looks undefended (Lords of Men p. 116); None: no flag raised.
     flag_until: int | None = None
-    days: int = 0
-    supply_rolls: int = 0
+    days: int = field(default=0, metadata=limit(COUNT_LIMIT))
+    supply_rolls: int = field(default=0, metadata=limit(COUNT_LIMIT))
     #: The day the next supplies roll comes due: the last one's day plus
     #: the Supplies interval as it then stood (Lords of Men p. 112). None
     #: before the first interval is counted: the interval from day 0.
@@ -377,10 +357,6 @@ class Siege:
         d = dict(data)
         d["outworks"] = [Outwork.from_dict(o) for o in d.get("outworks") or []]
         d["events"] = [SiegeEvent.from_dict(e) for e in d.get("events") or []]
-        d["engines"] = {str(k): int(v) for k, v in (d.get("engines") or {}).items()}
-        d["garrison_engines"] = {
-            str(k): int(v) for k, v in (d.get("garrison_engines") or {}).items()
-        }
         if d.get("walls") is not None:
             d["walls"] = _four(d["walls"])
         d["besieger_walls"] = _four(d.get("besieger_walls"))
@@ -419,25 +395,12 @@ class BattleSide:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> BattleSide:
-        d = known_fields(cls, data)
-        name = str(d.get("name") or "a battle's side")
-        ships = d.get("ships") or []
-        if not isinstance(ships, list):
-            raise ValueError(f"Battle side {name}: ships must be a list of ids")
-        d["ships"] = [str(s) for s in cast(list[Any], ships)]
-        mix = d.get("mix") or {}
-        if not isinstance(mix, dict) or any(
-            isinstance(n, bool) or not isinstance(n, int) or n < 0
-            for n in cast(dict[str, Any], mix).values()
-        ):
-            raise ValueError(f"Battle side {name}: its groups by kind must be counts")
-        d["mix"] = {str(k): int(n) for k, n in cast(dict[str, Any], mix).items()}
-        other = d.get("other_ships", 0)
-        if isinstance(other, bool) or not isinstance(other, int) or other < 0:
-            raise ValueError(
-                f"Battle side {name}: other_ships must be a whole number, not {other!r}"
-            )
-        return cls(**d)
+        made = cls(**known_fields(cls, data))
+        side = f"Battle side {made.name or 'unnamed'}"
+        for count in made.mix.values():
+            checked.whole(count, f"{side}: a count of its groups by kind")
+        checked.whole(made.other_ships, f"{side}: other_ships")
+        return made
 
 
 @dataclass
@@ -486,22 +449,19 @@ class BattleEvent:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> BattleEvent:
-        d = known_fields(cls, data)
-        ships = d.get("engaged_ships") or []
-        other = d.get("engaged_other") or [0, 0]
-        if not isinstance(ships, list) or not isinstance(other, list):
-            raise ValueError("A battle event's engaged ships must be lists")
-        d["engaged_ships"] = [str(s) for s in cast(list[Any], ships)]
-        counts: list[int] = []
-        for value in cast(list[Any], other)[:2]:
-            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-                raise ValueError(
-                    f"A battle event's other ships engaged must be whole "
-                    f"numbers, not {value!r}"
-                )
-            counts.append(value)
-        d["engaged_other"] = counts + [0] * (2 - len(counts))
-        return cls(**d)
+        made = cls(**known_fields(cls, data))
+        if not isinstance(made.engaged_other, list):
+            # An older lord's battle is built here without the raw check.
+            raise ValueError(
+                f"A battle event's engaged_other should be a list, "
+                f"not {made.engaged_other!r}."
+            )
+        counts = [
+            checked.whole(n, "A battle event's other ships engaged")
+            for n in made.engaged_other[:2]
+        ]
+        made.engaged_other = counts + [0] * (2 - len(counts))
+        return made
 
 
 @dataclass
@@ -526,10 +486,10 @@ class BattleRally:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> BattleRally:
         made = cls(**known_fields(cls, data))
-        if made.side not in (0, 1) or made.before < 0:
+        checked.whole(made.before, "A battle's rally's event")
+        if made.side not in (0, 1):
             raise ValueError(
-                f"A battle's rally must be of army 0 or 1 at an event's place, "
-                f"not army {made.side!r} at {made.before!r}"
+                f"A battle's rally must be of army 0 or 1, not {made.side!r}"
             )
         return made
 
@@ -576,7 +536,7 @@ class Battle:
         d["events"] = [BattleEvent.from_dict(e) for e in d.get("events") or []]
         d["rallies"] = [BattleRally.from_dict(r) for r in d.get("rallies") or []]
         due = d.get("rally_due")
-        if due is not None and (isinstance(due, bool) or due not in (0, 1)):
+        if due is not None and due not in (0, 1):
             raise ValueError(f"A battle's rally_due must be 0, 1 or empty, not {due!r}")
         return cls(**known_fields(cls, d))
 

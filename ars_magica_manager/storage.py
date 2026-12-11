@@ -535,7 +535,13 @@ def _from_data(
             raise
         raise named from failed
     tribunal_packages.check_saved(saga)
-    return saga, shapes.check_built(saga, strict=strict)
+    resets = shapes.check_built(saga, strict=strict)
+    for siege in saga.sieges:
+        # A whole wall's measure and the next supplies roll's day, for
+        # sieges saved before either was kept: worked out from values the
+        # shape check has passed.
+        siege_rules.migrate(siege)
+    return saga, resets
 
 
 def _migrated(data: dict[str, Any]) -> Saga:
@@ -545,10 +551,6 @@ def _migrated(data: dict[str, Any]) -> Saga:
     for lab in saga.laboratories:
         # Specialization grants typed in before the catalog carried them.
         laboratories.migrate_specialty_stand_ins(lab)
-    for siege in saga.sieges:
-        # A whole wall's measure and the next supplies roll's day, for
-        # sieges saved before either was kept.
-        siege_rules.migrate(siege)
     # Open Story Events saved before stories were records start stories.
     story_lines.convert(saga)
     # A threat saved before stories were records: its antagonist, typed,

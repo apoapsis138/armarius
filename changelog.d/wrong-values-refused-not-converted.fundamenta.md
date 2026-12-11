@@ -1,0 +1,1 @@
+**Wrong values in fights, sieges and supplement records are refused, not converted.** A wrong kind of value in a saved fight, siege, battle, cult, marriage or other supplement record, or a count past the app's limit, is refused by its field's name. Most unknown words there are reset, and the saga says so.

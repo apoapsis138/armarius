@@ -780,6 +780,8 @@ def _key_lab_text_access_by_author(saga: Saga) -> None:
                 moved[key(author)] = access
         character.lab_text_access = moved
     for project in saga.lab_projects:
+        if not isinstance(project.spell_id, str):
+            continue  # the shape check refuses it by name
         # A decoding under way: "decode:<reader id>:<author>".
         prefix, _, author = project.spell_id.rpartition(":")
         if prefix.startswith("decode:") and author:

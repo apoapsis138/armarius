@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Literal, TypedDict, cast, get_args
 
 from ..arts import ART_BY_NAME, Art
+from . import checked
 from .common import (
     AuraRealm,
     Season,
@@ -147,12 +148,16 @@ def history_from(data: object, covenant: str) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError(f"{covenant!r}'s history should be a mapping, not {data!r}.")
     eras: list[HistoryEra] = []
+    what = f"{covenant!r}'s history"
     for era in data.get("eras") or []:
-        if not isinstance(era, dict) or not isinstance(era.get("year"), int):
-            raise ValueError(
-                f"{covenant!r}'s history has an era without a year: {era!r}."
+        if not isinstance(era, dict) or "year" not in era:
+            raise ValueError(f"{what} has an era without a year: {era!r}.")
+        eras.append(
+            HistoryEra(
+                name=checked.text(era.get("name"), f"{what}: an era's name"),
+                year=checked.whole(era["year"], f"{what}: an era's year", None),
             )
-        eras.append(HistoryEra(name=str(era.get("name") or ""), year=era["year"]))
+        )
     left_out = data.get("left_out") or []
     if not isinstance(left_out, list):
         raise ValueError(
@@ -162,7 +167,9 @@ def history_from(data: object, covenant: str) -> dict[str, Any]:
     if eras:
         found["eras"] = eras
     if left_out:
-        found["left_out"] = [str(key) for key in left_out]
+        found["left_out"] = [
+            checked.text(key, f"{what}: an entry left out") for key in left_out
+        ]
     if data.get("show_left_out"):
         found["show_left_out"] = True
     hidden = data.get("hidden_sources") or []
@@ -171,7 +178,9 @@ def history_from(data: object, covenant: str) -> dict[str, Any]:
             f"{covenant!r}'s history should list the records it hides, not {hidden!r}."
         )
     if hidden:
-        found["hidden_sources"] = [str(key) for key in hidden]
+        found["hidden_sources"] = [
+            checked.text(key, f"{what}: a record it hides") for key in hidden
+        ]
     return found
 
 
@@ -201,9 +210,7 @@ CHARTER_SECTIONS: tuple[CharterSection, ...] = get_args(CharterSection)
 def _optional_year(value: Any, what: str) -> int | None:
     if value is None or value == "":
         return None
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise ValueError(f"{what}: the year should be a number, not {value!r}.")
-    return value
+    return checked.whole(value, f"{what}: the year", None)
 
 
 def _season(value: Any) -> Any:

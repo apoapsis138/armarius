@@ -37,26 +37,6 @@ Verdict = Literal["pending", "acquitted", "guilty"]
 VERDICTS: tuple[Verdict, ...] = get_args(Verdict)
 
 
-def _check_int(record: str, d: dict[str, Any], *keys: str) -> None:
-    """Raise ValueError naming `record` when a whole-number value isn't one."""
-    for key in keys:
-        value = d.get(key)
-        if value is None:
-            continue
-        if isinstance(value, bool) or not isinstance(value, int):
-            raise ValueError(f"{record}: {key} {value!r} isn't a whole number.")
-
-
-def _check_choice(
-    record: str, d: dict[str, Any], key: str, allowed: tuple[str, ...]
-) -> None:
-    value = d.get(key)
-    if value is not None and value not in allowed:
-        raise ValueError(
-            f"{record}: {key} {value!r} isn't one of {', '.join(allowed)}."
-        )
-
-
 @dataclass
 class Ordination:
     """One ordination examination: the grade sought, the Ability examined,
@@ -89,10 +69,7 @@ class Ordination:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Ordination:
-        d = dict(data)
-        name = f"The ordination as {d.get('grade') or '(no grade)'}"
-        _check_int(name, d, "year", "intelligence", "score", "die", "ease")
-        return cls(**known_fields(cls, d))
+        return cls(**known_fields(cls, data))
 
 
 @dataclass
@@ -147,33 +124,7 @@ class Petition:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Petition:
-        d = dict(data)
-        name = f"The petition {d.get('ask') or '(unnamed)'!r}"
-        _check_int(
-            name,
-            d,
-            "ease",
-            "scribe_total",
-            "characteristic",
-            "lore",
-            "gift",
-            "clergy",
-            "lay",
-            "donation",
-            "reputation",
-            "spells",
-            "original",
-            "year",
-        )
-        _check_choice(name, d, "method", PETITION_METHODS)
-        for key in ("arguments", "argument_rolls"):
-            found = d.get(key) or {}
-            if not isinstance(found, dict):
-                raise ValueError(f"{name}: {key} must be a table of numbers.")
-            _check_int(name, found, *found)
-            d[key] = {str(k): v for k, v in found.items()}
-        d["argument_botches"] = list(d.get("argument_botches") or [])
-        return cls(**known_fields(cls, d))
+        return cls(**known_fields(cls, data))
 
 
 @dataclass
@@ -198,12 +149,7 @@ class CanonCase:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CanonCase:
-        d = dict(data)
-        name = f"The canon case {d.get('charge') or '(no charge)'!r}"
-        _check_int(name, d, "year")
-        _check_choice(name, d, "role", CASE_ROLES)
-        _check_choice(name, d, "verdict", VERDICTS)
-        return cls(**known_fields(cls, d))
+        return cls(**known_fields(cls, data))
 
 
 @dataclass
@@ -229,7 +175,6 @@ class ChurchCareer:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ChurchCareer:
         d = dict(data)
-        _check_choice("The character's holy orders", d, "standing", STANDINGS)
         d["ordinations"] = [Ordination.from_dict(o) for o in d.get("ordinations", [])]
         d["petitions"] = [Petition.from_dict(p) for p in d.get("petitions", [])]
         d["cases"] = [CanonCase.from_dict(c) for c in d.get("cases", [])]

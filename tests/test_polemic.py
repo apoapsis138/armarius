@@ -11,7 +11,7 @@ import random
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import actions, meeting, storage, town_charter
+from ars_magica_manager import actions, meeting, shapes, storage, town_charter
 from ars_magica_manager import polemic as pl
 from ars_magica_manager.commands import Confirm, Form, Refuse
 from ars_magica_manager.forms import charter_strength as cs
@@ -330,10 +330,16 @@ def test_arguments_survive_a_save():
 
 
 def test_a_bad_argument_on_disk_is_named():
-    with pytest.raises(ValueError, match="Covenants"):
-        Argument.from_dict({"topic": "Covenants", "reach": "kingdom"})
-    with pytest.raises(ValueError, match="text 1"):
-        Argument.from_dict({"topic": "C", "texts": [{"kind": "sermon"}]})
+    with pytest.raises(ValueError, match="reach: not one of"):
+        shapes.check_built(
+            Argument.from_dict({"topic": "Covenants", "reach": "kingdom"})
+        )
+    with pytest.raises(ValueError, match=r"texts\[.*\]\.kind: not one of"):
+        shapes.check_built(
+            Argument.from_dict({"topic": "C", "texts": [{"kind": "sermon"}]})
+        )
+    with pytest.raises(ValueError, match="magus's Reputation should be at least 0"):
+        Argument.from_dict({"topic": "Covenants", "magus_reputation": -1})
 
 
 def test_circulate_is_offered_on_the_texts_only():
@@ -615,8 +621,8 @@ def test_a_polemics_sponsor_gains_nothing():
 
 
 def test_a_bad_reputation_list_on_disk_is_named():
-    with pytest.raises(ValueError, match="gave its Reputation"):
-        PolemicText.from_dict({"reputation_given": "corvinus"})
+    with pytest.raises(ValueError, match="reputation_given"):
+        shapes.check_raw({"reputation_given": "corvinus"}, PolemicText)
 
 
 def test_an_english_charter_uses_common_law_only():

@@ -365,12 +365,14 @@ class SeasonPlan:
         d["vis_mix"] = _vis_mix(d.get("vis_mix"))
         old = d.pop("convert_to", "")
         if old and not d.get("conversions"):
-            d["conversions"] = [str(old)]
-        d["conversions"] = [str(v) for v in d.get("conversions") or [] if v]
+            d["conversions"] = [old]
+        d["conversions"] = [v for v in d.get("conversions") or [] if v]
         # Every die is rolled or entered at Advance Season, through the dice
-        # seam: one an older plan (or a seat's) carries is dropped.
+        # seam: one an older plan (or a seat's) carries is dropped. A die of
+        # the wrong kind is left for the shape check to refuse.
         for die in ("die", "experiment_die", "horoscope_die"):
-            d.pop(die, None)
+            if d.get(die) is None or type(d[die]) is int:
+                d.pop(die, None)
         return cls(**known_fields(cls, d))
 
 

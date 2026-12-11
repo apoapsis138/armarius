@@ -14,7 +14,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
-from .common import SEASONS, Season, known_fields
+from . import checked
+from .common import Season, known_fields
 from .traits import new_instance_id
 
 #: Where a marriage stands.
@@ -119,18 +120,6 @@ class Marriage:
             f"{d.get('bride') or d.get('bride_ref') or '?'} and "
             f"{d.get('groom') or d.get('groom_ref') or '?'}"
         )
-        for key, allowed in (
-            ("state", MARRIAGE_STATES),
-            ("family", MARRIAGE_FAMILIES),
-            ("custom", MARRIAGE_CUSTOMS),
-            ("standing", MERCHANT_STANDINGS),
-            ("season", SEASONS),
-        ):
-            if key in d and d[key] not in allowed:
-                raise ValueError(
-                    f"Marriage of {name}: unknown {key} {d[key]!r}; must be one "
-                    f"of {allowed}"
-                )
         if d.get("ended") and d["ended"] not in MARRIAGE_ENDINGS:
             raise ValueError(
                 f"Marriage of {name}: unknown ending {d['ended']!r}; must be one "
@@ -138,25 +127,19 @@ class Marriage:
             )
         for key in ("bride_ref", "groom_ref"):
             ref = d.get(key) or ""
-            if ref and not ref.startswith((CHARACTER_REF, NEIGHBOUR_REF)):
+            if (
+                ref
+                and isinstance(ref, str)
+                and not ref.startswith((CHARACTER_REF, NEIGHBOUR_REF))
+            ):
                 raise ValueError(
                     f"Marriage of {name}: {key} {ref!r} should name a "
                     "character or a neighbour"
                 )
         for key in ("year", "lands", "patrimony", "children", "profit"):
-            value = d.get(key, 0)
-            if isinstance(value, bool) or not isinstance(value, int):
-                raise ValueError(f"Marriage of {name}: {key} must be a whole number")
-            if value < 0:
-                raise ValueError(f"Marriage of {name}: {key} can't be negative")
-        end_year = d.get("end_year")
-        if end_year is not None and (
-            isinstance(end_year, bool) or not isinstance(end_year, int)
-        ):
-            raise ValueError(f"Marriage of {name}: end_year must be a whole number")
+            if key in d:
+                checked.whole(d[key], f"Marriage of {name}: {key}")
         points = d.get("points") or []
-        if not isinstance(points, list) or not all(isinstance(p, str) for p in points):
-            raise ValueError(f"Marriage of {name}: points must be a list of keys")
         swap = (
             MERCHANT_ASSETS_POINT if d.get("family") == MERCHANT else NOBLE_RIGHTS_POINT
         )

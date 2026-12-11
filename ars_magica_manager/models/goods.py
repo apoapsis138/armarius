@@ -113,7 +113,7 @@ class GoodDef:
         d["prices"] = prices
         d["pence"] = (float(pence[0]), float(pence[1])) if pence else None
         d["sources"] = tuple(d.get("sources", ()))
-        d["per_ounce"] = tuple(str(p) for p in d.get("per_ounce", ()))
+        d["per_ounce"] = tuple(d.get("per_ounce", ()))
         purity = d.get("purity")
         d["purity"] = Purity.from_dict(purity) if purity else None
         return cls(**known_fields(cls, d))

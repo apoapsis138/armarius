@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from . import checked
 from .common import Season, known_fields
 
 
@@ -29,12 +30,9 @@ class CovenantStop:
     def from_dict(cls, data: dict[str, Any], owner: str) -> CovenantStop:
         d = known_fields(cls, data)
         what = f"A stop of {owner}"
-        year = d.get("year")
-        if isinstance(year, bool) or not isinstance(year, int):
-            raise ValueError(f"{what}: the year should be a number, not {year!r}.")
         if not d.get("place_id"):
             raise ValueError(f"{what} names no Place.")
-        d["level"] = _whole(d.get("level", 0), f"{what}: its level")
+        checked.whole(d.get("level", 0), f"{what}: its level")
         if d.get("note") is None:
             d["note"] = ""
         return cls(**d)
@@ -55,17 +53,9 @@ class RouteStop:
         what = f"A stop on the route of {owner}"
         if not d.get("place_id"):
             raise ValueError(f"{what} names no Place.")
-        d["level"] = _whole(d.get("level", 0), f"{what}: its level")
-        d["seasons"] = _whole(d.get("seasons", 1), f"{what}: its seasons")
-        if d["seasons"] < 1:
-            raise ValueError(f"{what} should last a season at least.")
+        checked.whole(d.get("level", 0), f"{what}: its level")
+        checked.whole(d.get("seasons", 1), f"{what}: its seasons", 1)
         return cls(**d)
-
-
-def _whole(value: object, what: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ValueError(f"{what} should be a whole number, not {value!r}.")
-    return value
 
 
 def stops_from(data: object, owner: str) -> list[CovenantStop]:
