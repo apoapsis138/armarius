@@ -98,11 +98,6 @@ ALWAYS_GIVES: dict[str, str] = {GLAMOUR: VULNERABLE_MAGIC}
 USUALLY_GIVES: dict[str, str] = {PERPETUITY: UNNATURAL_MAGIC}
 
 
-def _score(character: Character, ability: str) -> int:
-    level, bonus = lab.ability_score(character, ability)
-    return level + bonus
-
-
 def is_merinita(magus: Character | None) -> bool:
     """Whether `magus` has the House's Outer Mystery, Faerie Magic."""
     return magus is not None and lab_virtues.has(magus, FAERIE_MAGIC)
@@ -110,7 +105,9 @@ def is_merinita(magus: Character | None) -> bool:
 
 def cult_lore(magus: Character) -> int:
     """The magus's House Merinita Lore (the best of its names)."""
-    return max((_score(magus, name) for name in LORE_NAMES), default=0)
+    return max(
+        (scores.effective_ability(magus, name) for name in LORE_NAMES), default=0
+    )
 
 
 def prerequisite_lore(magus: Character) -> int:
@@ -374,7 +371,7 @@ def travel_total(magus: Character, ability: str, aura: int) -> Breakdown:
         Line(
             "Perception", amount=magus.characteristics.perception, source=TRAVEL_SOURCE
         ),
-        Line(ability, amount=_score(magus, ability), source=TRAVEL_SOURCE),
+        *scores.ability_lines(magus, ability, TRAVEL_SOURCE),
         Line("Aura", amount=aura, source=TRAVEL_SOURCE),
     ]
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
@@ -803,7 +800,7 @@ def awakening_total(
             amount=magus.characteristics.intelligence,
             source=NATURE_SOURCE,
         ),
-        Line(nature_lore, amount=_score(magus, nature_lore), source=NATURE_SOURCE),
+        *scores.ability_lines(magus, nature_lore, NATURE_SOURCE, season=True),
         Line(
             technique,
             amount=scores.effective_art(magus, technique, season=True),

@@ -700,7 +700,11 @@ def party_total(
 
 def area_lore(character: Character) -> int:
     return max(
-        (a.level for a in character.abilities if a.name.startswith("Area Lore")),
+        (
+            effective_ability(character, a.name, season=True)
+            for a in character.abilities
+            if a.name.startswith("Area Lore")
+        ),
         default=0,
     )
 

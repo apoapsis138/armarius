@@ -96,8 +96,7 @@ def is_verditius(magus: Character | None) -> bool:
 
 
 def _score(magus: Character, ability: str) -> int:
-    level, bonus = lab.ability_score(magus, ability)
-    return level + bonus
+    return scores.effective_ability(magus, ability, season=True)
 
 
 def maker_of(saga: Saga, device: EnchantedDevice) -> Character | None:
@@ -121,7 +120,10 @@ def rune_bonus(saga: Saga, magus: Character, device: EnchantedDevice) -> int:
     if not device.verditius_runes:
         return 0
     makers = [m for m in (maker_of(saga, device), magus) if is_verditius(m)]
-    return max((_score(m, PHILOSOPHIAE) for m in makers if m), default=0)
+    return max(
+        (scores.limit_ability(m, PHILOSOPHIAE, saga=saga) for m in makers if m),
+        default=0,
+    )
 
 
 def craft_line(saga: Saga, magus: Character, device: EnchantedDevice) -> Line | None:
@@ -480,7 +482,9 @@ PRIMOGENITURE = "vf_primogeniture_lineage"
 
 def cult_lore(magus: Character) -> int:
     """The magus's Verditius Cult Lore (the best of its names)."""
-    return max((_score(magus, name) for name in LORE_NAMES), default=0)
+    return max(
+        (scores.effective_ability(magus, name) for name in LORE_NAMES), default=0
+    )
 
 
 def prerequisite_lore(magus: Character) -> int:
@@ -496,7 +500,7 @@ def outer_mystery_problem(mystagogue: Character, opens_arts: bool = True) -> str
     needs Presence + Verditius Cult Lore 3, and the Lore at 2 to open the
     apprentice's Arts in the same season (pp. 117-118)."""
     if (
-        mystagogue.characteristics.presence + cult_lore(mystagogue)
+        mystagogue.characteristics.presence + prerequisite_lore(mystagogue)
         < OUTER_MYSTAGOGUE_LEAST
     ):
         return (
@@ -821,7 +825,8 @@ QUALITY_INVESTIGATION = 10
 def item_of_quality_bonus(magus: Character, shape_material_bonus: int) -> int:
     """The bonus an item of quality gives its user's rolls: the one Shape
     and Material bonus drawn out, at most the maker's Philosophiae."""
-    return max(0, min(shape_material_bonus, _score(magus, PHILOSOPHIAE)))
+    most = scores.limit_ability(magus, PHILOSOPHIAE, saga=None)
+    return max(0, min(shape_material_bonus, most))
 
 
 # -- Reforging Enchanted Items (pp. 125-127) -----------------------------------
@@ -1132,7 +1137,8 @@ def device_vis(saga: Saga, device: EnchantedDevice) -> int:
     opened = device.pawns_opened if device.type == INVESTED else 0
     maker = maker_of(saga, device)
     if opened and device.verditius_runes and maker is not None and is_verditius(maker):
-        opened = max(1, opened - _score(maker, device.verditius_craft or FINESSE))
+        craft = device.verditius_craft or FINESSE
+        opened = max(1, opened - scores.limit_ability(maker, craft, saga=saga))
     return opened + enchantment.pawns_used(device)
 
 

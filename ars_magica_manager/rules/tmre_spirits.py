@@ -85,10 +85,10 @@ from dataclasses import dataclass
 
 from ..arts import FORMS, TECHNIQUES
 from ..models import Character, Saga
-from . import lab, lab_virtues
+from . import lab_virtues
 from .creation_characteristics import cost as characteristic_cost
 from .rounding import round_down, round_up
-from .scores import limit_ability
+from .scores import effective_ability, effective_art, limit_ability, prerequisite_art
 
 SOURCE = (
     "The Mysteries Revised Edition, Chapter Eight: Hermetic Spirit Magic, pp. 64-74"
@@ -162,18 +162,13 @@ def held_virtues(character: Character) -> list[str]:
 
 
 def art_total(character: Character, art: str) -> int:
-    """An Art's score with its Puissant bonus."""
-    score, bonus = lab.art_score(character, art)
-    return score + bonus
-
-
-def _ability(character: Character, name: str) -> int:
-    score, bonus = lab.ability_score(character, name)
-    return score + bonus
+    """An Art in a Lab Total: its score with Puissant and the Conditions
+    lasting the season."""
+    return effective_art(character, art, season=True)
 
 
 def magic_theory(character: Character) -> int:
-    return _ability(character, "Magic Theory")
+    return effective_ability(character, "Magic Theory", season=True)
 
 
 def names_cap(character: Character, *, saga: Saga | None) -> int:
@@ -313,7 +308,8 @@ def best_combination(character: Character, *, focus: bool = False) -> tuple[int,
     best, named = 0, ""
     for technique in TECHNIQUES:
         for form in FORMS:
-            te, fo = art_total(character, technique), art_total(character, form)
+            te = prerequisite_art(character, technique)
+            fo = prerequisite_art(character, form)
             total = te + fo + (min(te, fo) if focus else 0)
             if total > best:
                 best, named = total, f"{technique} {form}"
@@ -392,7 +388,7 @@ def theurgic_lab_total(
         + character.characteristics.intelligence
         + magic_theory(character)
         + aura_modifier
-        + _ability(character, lore)
+        + effective_ability(character, lore, season=True)
         + min(max(0, names), names_cap(character, saga=saga))
     )
 
@@ -560,7 +556,7 @@ def synthemata_lab_total(
         art_total(character, "Muto")
         + art_total(character, "Vim")
         + character.characteristics.intelligence
-        + _ability(character, lore)
+        + effective_ability(character, lore, season=True)
         + aura_modifier
         + bonuses
     )
@@ -574,7 +570,9 @@ def synthemata_points(lab_total: int, level: int, name_hiding: int) -> int:
 def intuit_total(character: Character, lore: str, aura_modifier: int) -> int:
     """Synthemata Magia: Per + (Realm) Lore + his aura modifier (p. 88)."""
     return (
-        character.characteristics.perception + _ability(character, lore) + aura_modifier
+        character.characteristics.perception
+        + effective_ability(character, lore)
+        + aura_modifier
     )
 
 

@@ -65,9 +65,14 @@ from dataclasses import dataclass
 from ..models import Character, Characteristics, Saga, Spell, SpellDesign
 from . import lab_virtues
 from .breakdown import Breakdown, Line
-from .lab import ability_score
 from .rounding import round_up
-from .scores import best_prerequisite
+from .scores import (
+    ability_lines,
+    best_prerequisite,
+    effective_ability,
+    limit_ability,
+    prerequisite_level,
+)
 
 MC = "Houses of Hermes: Mystery Cults"
 SOURCE = "Ars Magica Definitive Edition, Bjornaer: The Heartbeast, pp. 233-234"
@@ -247,16 +252,11 @@ def resist_ease(magnitude: int) -> int:
     return RESIST_BASE + max(0, magnitude)
 
 
-def heartbeast_score(magus: Character) -> int:
-    level, bonus = ability_score(magus, ABILITY)
-    return level + bonus
-
-
 def change_total(magus: Character) -> Breakdown:
     """Stamina + Heartbeast, the roll's total before the die."""
     lines = [
         Line("Stamina", amount=magus.characteristics.stamina, source=SOURCE),
-        Line(ABILITY, amount=heartbeast_score(magus), source=SOURCE),
+        *ability_lines(magus, ABILITY, SOURCE),
     ]
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
 
@@ -360,11 +360,7 @@ def inner_heartbeast(magus: Character) -> str:
 
 def cult_lore(magus: Character) -> int:
     """The magus's House Bjornaer Lore (the best of its names)."""
-    best = 0
-    for name in LORE_NAMES:
-        level, bonus = ability_score(magus, name)
-        best = max(best, level + bonus)
-    return best
+    return max(0, *(effective_ability(magus, name) for name in LORE_NAMES))
 
 
 def prerequisite_lore(magus: Character) -> int:
@@ -394,7 +390,9 @@ def great_beast_might(magus: Character) -> int:
     """The Magic Might of the Great Beast a magus becomes at Final Twilight:
     5 x Heartbeast with any Inner Mystery, else none (he becomes a
     mundane beast) (p. 24)."""
-    return 5 * heartbeast_score(magus) if inner_heartbeast(magus) else 0
+    if not inner_heartbeast(magus):
+        return 0
+    return 5 * limit_ability(magus, ABILITY, saga=None)
 
 
 # -- Refinements (pp. 32-33) ----------------------------------------------------------
@@ -744,7 +742,7 @@ def mystagogue_problem(
         )
     if name in CLAN_SCRIPTS:
         least = CLAN_MYSTAGOGUE_LEAST - max(0, reduction)
-        if mystagogue.characteristics.presence + cult_lore(mystagogue) < least:
+        if mystagogue.characteristics.presence + prerequisite_lore(mystagogue) < least:
             return (
                 f"{mystagogue.name}'s Presence + {CULT_LORE} is below {least}: "
                 f"they can't Initiate a Clan Mystery ({INITIATION_SOURCE})."
@@ -833,7 +831,7 @@ def outcome(initiate: Character, vf_id: str, script_key: str) -> tuple[int, str,
     forgone, after character creation, p. 26) and a note."""
     if not gives_heartbeast(vf_id, script_key):
         return 0, "", ""
-    xp = 0 if heartbeast_score(initiate) else 5
+    xp = 0 if prerequisite_level(initiate, ABILITY) else 5
     return (
         xp,
         "Minor",
@@ -858,7 +856,7 @@ def sensory_line(magus: Character, spell: Spell | SpellDesign | None) -> Line | 
         return None
     sensory = spell.target in SENSORY_TARGETS
     sense = spell.technique.lower().startswith("in") and spell.target in SENSE_TARGETS
-    score = heartbeast_score(magus)
+    score = effective_ability(magus, ABILITY, season=True)
     if not (sensory or sense) or not score:
         return None
     return Line(f"{ABILITY} (Sensory Magic)", amount=score, source=SENSORY_SOURCE)

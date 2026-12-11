@@ -75,8 +75,8 @@ from ..arts import TECHNIQUES
 from ..models import Character, Possession, Saga
 from ..models.holdings import VIS_KINDS
 from .breakdown import Breakdown, Line
-from .lab import ability_score
 from .rounding import round_down, round_up
+from .scores import ability_lines
 
 SOURCE = (
     "Realms of Power: Magic, Chapter Eight: Magic Things, Vis and Herbs and "
@@ -516,14 +516,13 @@ MAGIC_LORE = "Magic Lore"
 def enrichment_total(character: Character, aura: int) -> Breakdown:
     """Intelligence + Magic Lore + aura, against ENRICHMENT_LEVEL for a
     season's Enrichment (RoP: Magic p. 125)."""
-    score, bonus = ability_score(character, MAGIC_LORE)
     lines = [
         Line(
             "Intelligence",
             amount=character.characteristics.intelligence,
             source=SOURCE,
         ),
-        Line(MAGIC_LORE, amount=score + bonus, source=SOURCE),
+        *ability_lines(character, MAGIC_LORE, SOURCE, season=True),
         Line("Aura", amount=aura, source=SOURCE),
     ]
     return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)

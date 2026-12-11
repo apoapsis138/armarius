@@ -50,7 +50,7 @@ def test_the_winter_roll_counts_a_condition_lasting_the_season_only() -> None:
     saga, who = _held(MARSHAL, _skilled(MARSHAL, "Year"))
     found = manors.husbandry(saga, entry, {"who": "u"})
     engine = roll_engine.run(
-        manors.WINTER, RollContext(roller=who), manors.WinterInputs(MARSHAL)
+        manors.WINTER_SHEET, RollContext(roller=who), manors.WinterInputs(MARSHAL)
     )
     assert found.total == engine.total == 1 + 3 + 2
     assert [line.label for line in engine.lines] == ["Intelligence", MARSHAL]
@@ -58,7 +58,9 @@ def test_the_winter_roll_counts_a_condition_lasting_the_season_only() -> None:
 
 def test_a_winter_roll_with_no_sheet_takes_the_specialists_figures() -> None:
     inputs = manors.WinterInputs("Profession: Falconer", intelligence=2, score=4)
-    found = roll_engine.run(manors.WINTER, RollContext(roller=NoSheet()), inputs)
+    found = roll_engine.run(
+        manors.WINTER_TYPED, RollContext[NoSheet](roller=NoSheet()), inputs
+    )
     entry: manors.Establishment = {"kind": "Mews", "quality": "Standard"}
     shown = manors.husbandry(
         Saga(id="s", name="S"), entry, {"intelligence": 2, "score": 4}
@@ -71,7 +73,7 @@ def test_the_court_roll_is_the_engines_and_counts_every_condition() -> None:
     saga, who = _held(LAW, _skilled(LAW, "Diameter"))
     pleaded = town_court.plea(saga, {"arguer": "u", "law": "civil", "social": 1})
     found = roll_engine.run(
-        town_court.COURT_ROLL,
+        town_court.SHEET_COURT_ROLL,
         RollContext(roller=who),
         town_court.PleaInputs(LAW, social=1),
     )

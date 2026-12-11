@@ -88,8 +88,8 @@ from ..models import Character, Covenant, Possession, Saga
 from ..models.common import is_one_of
 from ..models.ships import Ship, ShipTypeKey
 from . import equipment, lab_stats
-from .lab import ability_score
 from .rounding import round_down, round_up
+from .scores import effective_ability
 
 SOURCE = (
     "Hermetic Projects, The Hermetic Shipyard, pp. 53-54, 63, 65; City & "
@@ -464,9 +464,9 @@ def profession(character: Character | None) -> tuple[str, int]:
             continue
         if not any(word in name.lower() for word in SEAFARING_WORDS):
             continue
-        score, bonus = ability_score(character, name)
-        if score + bonus > best[1] or best == (DEFAULT_PROFESSION, 0):
-            best = (name, score + bonus)
+        score = effective_ability(character, name)
+        if score > best[1] or best == (DEFAULT_PROFESSION, 0):
+            best = (name, score)
     return best
 
 

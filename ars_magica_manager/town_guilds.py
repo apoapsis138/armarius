@@ -157,7 +157,12 @@ def head_count(guild: towns.Guild) -> int:
 def _matching(character: Character, *names: str) -> int:
     wanted = {n.casefold() for n in names if n}
     return max(
-        (a.level for a in character.abilities if a.name.casefold() in wanted), default=0
+        (
+            scores.prerequisite_level(character, a.name)
+            for a in character.abilities
+            if a.name.casefold() in wanted
+        ),
+        default=0,
     )
 
 
@@ -171,10 +176,11 @@ def craft_level(character: Character, craft: str) -> int:
 
 
 def guild_lore(character: Character) -> int:
-    """His Guild Lore: an (Organization) Lore of a guild (p. 43)."""
+    """His Guild Lore: an (Organization) Lore of a guild (p. 43), as a
+    rank's threshold reads it (with Puissant)."""
     return max(
         (
-            a.level
+            scores.prerequisite_level(character, a.name)
             for a in character.abilities
             if "lore" in a.name.casefold() and "guild" in a.name.casefold()
         ),

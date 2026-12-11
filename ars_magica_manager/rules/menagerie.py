@@ -71,7 +71,7 @@ from ..models.menagerie import (
 from .creature_build import magnitude
 from .magic_build import aura_needed
 from .rounding import round_down, round_up
-from .scores import ability_score, effective_ability, score_words
+from .scores import ability_words, effective_ability
 
 SOURCE = "Hermetic Projects, The Menagerie of Magical Beasts, pp. 119-142"
 HP = "Hermetic Projects"
@@ -346,14 +346,10 @@ def breeding_modifiers(
     if conditions.handler is not None:
         name = conditions.handler.name
         for ability in (ANIMAL_HANDLING, MAGIC_LORE):
-            score, bonus = ability_score(conditions.handler, ability)
-            if score + bonus:
-                mods.append(
-                    (
-                        f"{name}'s {ability} {score_words(score, bonus)} / 5",
-                        round_up((score + bonus) / 5),
-                    )
-                )
+            score = effective_ability(conditions.handler, ability, season=True)
+            if score:
+                words = ability_words(conditions.handler, ability, season=True)
+                mods.append((f"{name}'s {ability} {words} / 5", round_up(score / 5)))
     might = max(might_now(sire, year), might_now(dam, year))
     if might > 0:
         mods.append((f"magical, Might {might}", -might_magnitudes(might)))

@@ -28,11 +28,11 @@ steps stay named steps of their roll kind, not sources."""
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
-from typing import Protocol
+from dataclasses import dataclass, field, replace
+from typing import Protocol, cast
 
 from ..models import Character, Condition, Saga
-from . import effects, realms, sites
+from . import conditions, effects, realms, sites
 from .breakdown import Breakdown, Line
 
 #: One term of a saved roll record: its label and amount.
@@ -68,10 +68,12 @@ class RollContext[R: Roller = Character]:
     aura_kind: str = ""
     in_regio: bool = False
     boundary_dice: int = 0
+    season: bool = False
 
     @property
     def conditions(self) -> list[Condition]:
-        """The Conditions the roller holds, which the score layer counts."""
+        if self.season:
+            return conditions.lasting_season(self.roller)
         return self.roller.conditions
 
 
@@ -107,6 +109,7 @@ class RollKind[I, C = RollContext]:
     name: str
     sources: tuple[Source[I, C], ...]
     effects: EffectsOf[I, C] | None = None
+    season: bool = False
 
 
 @dataclass(frozen=True)
@@ -122,6 +125,10 @@ def run[I, C](kind: RollKind[I, C], context: C, inputs: I) -> Breakdown:
     """The roll's Breakdown: its sources' lines in order, then its effects'
     flat amounts combined onto their sum (effects.combine), then each
     multiplier listed for the roll kind's own whole-sum step."""
+    if kind.season:
+        if not isinstance(context, RollContext):
+            raise TypeError(f"{kind.name} is a season's work and needs a RollContext")
+        context = cast(C, replace(context, season=True))
     lines = [line for source in kind.sources for line in source(context, inputs)]
     found = list(kind.effects(context, inputs)) if kind.effects is not None else []
     base = sum(line.amount or 0 for line in lines)

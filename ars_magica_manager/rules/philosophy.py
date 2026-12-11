@@ -54,9 +54,8 @@ from typing import Final, Literal
 
 from ..models import Character, Formula, Possession, new_instance_id
 from ..models.philosophy import FormulaKind
-from .lab import ability_score
 from .rounding import round_up
-from .scores import effective_ability, prerequisite_level
+from .scores import effective_ability, limit_ability, prerequisite_level
 from .spell_levels import add_magnitudes
 
 SOURCE = "Art & Academe, Chapter Five: Experimental Philosophy, pp. 67-78"
@@ -170,12 +169,12 @@ def lab_total(character: Character, kind: FormulaKind, bonuses: int = 0) -> LabT
     """Intelligence + the kind's Ability + Philosophic Bonuses, the bonuses
     no more than the Ability's score (pp. 70-71)."""
     ability = KIND_ABILITY[kind]
-    score, puissant = ability_score(character, ability)
-    counted = min(bonuses, score + puissant)
+    score = effective_ability(character, ability, season=True)
+    counted = min(bonuses, limit_ability(character, ability, saga=None))
     return LabTotal(
         kind,
         character.characteristics.intelligence,
-        score + puissant,
+        score,
         _specialty(character, ability, kind),
         bonuses,
         counted,

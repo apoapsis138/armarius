@@ -72,10 +72,15 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..models import SEASONS, Character, ScoredTrait
-from . import faerie_rites, faerie_sympathy, penetration, realms
+from . import conditions, faerie_rites, faerie_sympathy, penetration, realms
 from .breakdown import Breakdown, Line
-from .lab import ability_score
 from .rounding import round_up
+from .scores import (
+    ability_conditions,
+    ability_lines,
+    effective_ability,
+    learned_level,
+)
 
 SOURCE = (
     "Realms of Power: Faerie, Vitality and Fable, Creativity in the Faerie "
@@ -199,8 +204,12 @@ class Offer:
 
 def offer_total(character: Character, offer: Offer) -> Breakdown:
     """Communication + the Ability + the modifiers (pp. 27-28): the
-    highest of a Virtue's bonus and the goods' counts once."""
-    score, puissant = ability_score(character, offer.ability)
+    highest of a Virtue's bonus and the goods' counts once; each held
+    Condition on the Ability on a line of its own."""
+    score = learned_level(character, offer.ability)
+    held = ability_conditions(character, offer.ability)
+    used = effective_ability(character, offer.ability)
+    puissant = used - score - sum(amount for _, amount in held)
     source = OFFER_SOURCE
     lines = [
         Line(
@@ -209,6 +218,7 @@ def offer_total(character: Character, offer: Offer) -> Breakdown:
             source=source,
         ),
         Line(offer.ability, amount=score, source=source),
+        *(Line(name, amount=amount, source=conditions.KIND) for name, amount in held),
     ]
     bonuses = [(GOODS[offer.goods], "Goods offered")]
     if puissant:
@@ -330,10 +340,9 @@ def power_total(
     """The power's total before the die: the Characteristic + the power +
     Faerie Rank + the aura; Dismissing several effects in a round takes 6
     off for each beyond the first."""
-    score, puissant = ability_score(character, power)
     characteristic = POWERS[power]
     lines = [
-        Line(power, amount=score + puissant, source=ARS_SOURCE),
+        *ability_lines(character, power, ARS_SOURCE),
         Line(
             characteristic,
             amount=getattr(character.characteristics, characteristic.lower()),
@@ -524,12 +533,10 @@ def captivating_warping(seasons: int) -> int:
 def deflect_total(character: Character, applicable: Sequence[ScoredTrait]) -> int:
     """Quickness + Finesse, + the highest applicable Trait if he has
     Finesse, to deflect a power before it acts (p. 134)."""
-    score, puissant = ability_score(character, "Finesse")
     held = any(a.name == "Finesse" for a in character.abilities)
     return (
         character.characteristics.quickness
-        + score
-        + puissant
+        + effective_ability(character, "Finesse")
         + (best_trait(applicable) if held else 0)
     )
 
@@ -600,11 +607,9 @@ def specialty(applicable: Sequence[ScoredTrait]) -> int:
 def bargain_total(character: Character, applicable: Sequence[ScoredTrait] = ()) -> int:
     """Communication + Bargain + Faerie Rank, the best applicable positive
     Trait as Bargain's specialty when one is given (p. 133; p. 102)."""
-    score, puissant = ability_score(character, "Bargain")
     return (
         character.characteristics.communication
-        + score
-        + puissant
+        + effective_ability(character, "Bargain")
         + faerie_rank(character)
         + specialty(applicable)
     )
@@ -614,11 +619,9 @@ def wants_total(character: Character, applicable: Sequence[ScoredTrait] = ()) ->
     """Intelligence + Faerie Lore, to work out what a faerie wants
     (p. 133), the best applicable positive Trait as its specialty when one
     is given (p. 102)."""
-    score, puissant = ability_score(character, "Faerie Lore")
     return (
         character.characteristics.intelligence
-        + score
-        + puissant
+        + effective_ability(character, "Faerie Lore")
         + specialty(applicable)
     )
 

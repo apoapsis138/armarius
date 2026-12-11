@@ -61,7 +61,7 @@ from .references import Fact
 from .rules import activities, confidence, dice, lab_seasons, realms, sites
 from .rules import hermetic_projects as hp
 from .rules import menagerie as mg
-from .rules.scores import ability_score, ability_words, effective_ability, score_words
+from .rules.scores import ability_words, effective_ability
 from .rules.season_work.definitive import (
     gift_penalty,
     kept_points,
@@ -1290,18 +1290,24 @@ def unplanned_points(
     might = mg.taming_might(beast, year)
     master = master_of_creatures(character)
     if master is not None:
-        lore = ability_score(character, mg.MAGIC_LORE)
-        base, label, shown = sum(lore), "Magic Lore", score_words(*lore)
+        base = effective_ability(character, mg.MAGIC_LORE, season=True)
+        label = "Magic Lore"
+        shown = ability_words(character, mg.MAGIC_LORE, season=True)
     else:
         base, label = character.characteristics.intelligence, "Int"
         shown = str(base)
-    handling = ability_score(character, mg.ANIMAL_HANDLING)
-    ken = ability_score(character, "Animal Ken")
+    handling = effective_ability(character, mg.ANIMAL_HANDLING, season=True)
+    ken = effective_ability(character, "Animal Ken", season=True)
     gift = gift_penalty(character)
-    points = max(0, base + sum(handling) + sum(ken) - might - gift)
+    points = max(0, base + handling + ken - might - gift)
     words = (
-        f"{label} {shown} + Animal Handling {score_words(*handling)}"
-        + (f" + Animal Ken {score_words(*ken)}" if sum(ken) else "")
+        f"{label} {shown} + Animal Handling "
+        f"{ability_words(character, mg.ANIMAL_HANDLING, season=True)}"
+        + (
+            f" + Animal Ken {ability_words(character, 'Animal Ken', season=True)}"
+            if ken
+            else ""
+        )
         + f" − Might {might}"
         + (f" − the Gift {gift}" if gift else "")
         + f" = {points}"

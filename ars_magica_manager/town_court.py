@@ -180,15 +180,10 @@ class PleaInputs:
     law_score: int = 0
 
 
-def _arguer_terms(context: RollContext[Roller], inputs: PleaInputs) -> list[Line]:
-    """Communication + the law, less The Gift's penalty (p. 29): a sheet's,
-    with every Condition it holds, or a proxy's typed figures."""
+def _sheet_arguer(context: RollContext[Character], inputs: PleaInputs) -> list[Line]:
+    """Communication + the law, less The Gift's penalty (p. 29), from the
+    arguer's sheet, with every Condition it holds."""
     roller = context.roller
-    if not isinstance(roller, Character):
-        return [
-            Line("Communication", inputs.communication),
-            Line(inputs.law, inputs.law_score),
-        ]
     lines = [
         Line("Communication", roller.characteristics.communication),
         Line(inputs.law, scores.effective_ability(roller, inputs.law)),
@@ -198,12 +193,22 @@ def _arguer_terms(context: RollContext[Roller], inputs: PleaInputs) -> list[Line
     return lines
 
 
-def _social(_context: RollContext[Roller], inputs: PleaInputs) -> list[Line]:
+def _proxy_arguer(_context: RollContext[NoSheet], inputs: PleaInputs) -> list[Line]:
+    return [
+        Line("Communication", inputs.communication),
+        Line(inputs.law, inputs.law_score),
+    ]
+
+
+def _social[R: Roller](_context: RollContext[R], inputs: PleaInputs) -> list[Line]:
     return [Line("Social Virtues and Flaws", inputs.social)] if inputs.social else []
 
 
-COURT_ROLL = roll_engine.RollKind[PleaInputs, RollContext[Roller]](
-    "Court Roll", sources=(_arguer_terms, _social)
+SHEET_COURT_ROLL = roll_engine.RollKind[PleaInputs, RollContext[Character]](
+    "Court Roll", sources=(_sheet_arguer, _social)
+)
+PROXY_COURT_ROLL = roll_engine.RollKind[PleaInputs, RollContext[NoSheet]](
+    "Court Roll", sources=(_proxy_arguer, _social)
 )
 
 
@@ -220,21 +225,27 @@ def plea(saga: Saga, values: dict[str, Any]) -> Plea:
         _number(values.get("communication")),
         _number(values.get("law_score")),
     )
-    roller: Roller = character if character is not None else NoSheet()
-    found = roll_engine.run(COURT_ROLL, RollContext[Roller](roller=roller), inputs)
-    scored = roll_engine.to_terms(found)
-    amounts = dict(scored)
-    communication = int(amounts["Communication"])
     if character is not None:
+        found = roll_engine.run(
+            SHEET_COURT_ROLL, RollContext[Character](roller=character), inputs
+        )
         arguer = character.name
+        communication = character.characteristics.communication
         shown = scores.ability_words(character, ability)
         logic: str | None = scores.ability_words(character, "Artes Liberales")
+        gift = gift_penalty(character)
     else:
+        found = roll_engine.run(
+            PROXY_COURT_ROLL, RollContext[NoSheet](roller=NoSheet()), inputs
+        )
         arguer = "A proxy"
+        communication = inputs.communication
         shown = str(inputs.law_score)
         logic = None
+        gift = 0
+    scored = roll_engine.to_terms(found)
     terms = [f"Communication {communication:+d}", f"+ {ability} {shown}"]
-    if gift := -int(amounts.get("The Gift", 0)):
+    if gift:
         terms.append(f"- The Gift {gift}")
     if social := inputs.social:
         sign = "+" if social > 0 else "-"
