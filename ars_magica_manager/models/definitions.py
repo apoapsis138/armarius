@@ -32,9 +32,10 @@ from .holdings import GEAR_QUALITIES
 from .laboratory import LAB_SPECIALIZATIONS
 from .traits import CONDITION, SpellEffect
 
-#: The Choices a Virtue or Flaw may leave blank (forms.virtue.OPTIONAL_PARAMS
+#: The Choices a Virtue or Flaw may leave blank (`forms.virtue.OPTIONAL_PARAMS`
 #: has their labels): a quick form need not ask for them.
-BLANK_CHOICES = frozenset({"detail", "ability_group", "lore"})
+BlankChoice = Literal["detail", "ability_group", "lore"]
+BLANK_CHOICES: frozenset[str] = frozenset(get_args(BlankChoice))
 
 
 @dataclass(frozen=True)
