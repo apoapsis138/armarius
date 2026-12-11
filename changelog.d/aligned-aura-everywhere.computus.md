@@ -1,0 +1,1 @@
+**An aligned aura counts in every Casting Score.** The sheet's Casting Scores, the casting text, rituals, Casting Tablets, a Wizard's Vigil, Open a Tunnel and a spell cast in a fight now all add an aligned Magic aura again when the spell uses its Art, as a cast at the Table already did, so every screen shows the same score.

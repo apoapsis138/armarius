@@ -635,19 +635,34 @@ def spell_casting_score(
     casting_requisites: Sequence[str] = (),
     **kwargs: Any,
 ) -> Breakdown:
-    """The spell's Casting Score: its own requisites and any casting
-    requisites chosen for this casting count (DE p. 312)."""
-    return casting_score(
-        magus,
-        spell.technique,
-        spell.form,
+    """The spell's Casting Score in the aura given: spell_casting_score_in."""
+    context = RollContext(
+        roller=magus,
         aura=aura,
         aura_realm=aura_realm,
-        requisites=[*spell.requisites, *casting_requisites],
+        aura_kind=kwargs.pop("aura_kind", ""),
+    )
+    return spell_casting_score_in(
+        context,
+        spell,
         mastery=mastery,
-        ritual=spell.ritual,
+        casting_requisites=casting_requisites,
         **kwargs,
     )
+
+
+def spell_casting_score_in(
+    context: RollContext,
+    spell: Spell,
+    *,
+    casting_requisites: Sequence[str] = (),
+    **terms: Unpack[CastingInputs],
+) -> Breakdown:
+    """The spell's Casting Score in the context's aura: its own requisites
+    and any casting requisites chosen for this casting count (DE p. 312)."""
+    terms["requisites"] = [*spell.requisites, *casting_requisites]
+    terms["ritual"] = spell.ritual
+    return casting_score_in(context, spell.technique, spell.form, **terms)
 
 
 def takes_simple_die(*, calm: bool, mastery: int, spontaneous: bool = False) -> bool:
@@ -699,16 +714,20 @@ def tablet_casting_score(
     aura: int = 0,
     aura_realm: str = realms.HERMETIC,
 ) -> Breakdown:
-    """Casting from a Casting Tablet: Stamina + Technique + Form + Aura
-    (with Virtues, Flaws and requisites), no Mastery, vis or words and
-    gestures -- the author fixed the rest. The same for a Ritual."""
-    return casting_score(
-        magus,
-        spell.technique,
-        spell.form,
-        aura=aura,
-        aura_realm=aura_realm,
-        requisites=spell.requisites,
+    """A Casting Tablet's Casting Score in the aura given:
+    tablet_casting_score_in."""
+    return tablet_casting_score_in(
+        RollContext(roller=magus, aura=aura, aura_realm=aura_realm), spell
+    )
+
+
+def tablet_casting_score_in(context: RollContext, spell: Spell) -> Breakdown:
+    """Casting from a Casting Tablet in the context's aura: Stamina +
+    Technique + Form + Aura (with Virtues, Flaws and requisites), no
+    Mastery, vis or words and gestures -- the author fixed the rest. The
+    same for a Ritual."""
+    return casting_score_in(
+        context, spell.technique, spell.form, requisites=spell.requisites
     )
 
 

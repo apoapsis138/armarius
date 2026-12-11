@@ -201,6 +201,9 @@ class Fight:
     #: The aura's realm as chosen on Edit a Fight, which wins over the
     #: Scene's ("" for none chosen: the Scene's, else Magic).
     own_aura_realm: AuraRealm | Literal[""] = ""
+    #: The kind of the Scene's aura when the fight took it (its Place's
+    #: alignment, rules.aura_kinds; "" for none).
+    aura_kind: str = ""
     grips: list[Grip] = field(default_factory=list)
     #: Each group's successful splits this round, by its unit id.
     splits: dict[str, int] = field(default_factory=dict)
