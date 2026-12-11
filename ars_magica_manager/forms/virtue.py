@@ -57,6 +57,7 @@ from ..models import (
 )
 from ..rules import creation_characteristics as cch
 from ..rules import faerie_sympathy, schools, vf_change
+from ..rules import hedge_casting as hc
 from ..rules.vf_eligibility import VirtueFlawChooser
 from ..sections import CHARACTER_VF_SIDES, FAMILIAR_VF_SIDES
 
@@ -269,11 +270,11 @@ TYPED_HINTS: dict[str, str] = {
 
 #: What a typed Choice of one entry does, under its field.
 TYPED_ENTRY_HINTS: dict[tuple[str, str], str] = {
-    ("vf_minor_magical_deficiency", "runes"): (
+    (hc.MINOR_DEFICIENCY, "runes"): (
         "Three runes: a script with one of them casts at half. One rune: it "
         "can't be used at all (Hedge Magic RE p. 123)."
     ),
-    ("vf_major_magical_deficiency", "runes"): (
+    (hc.MAJOR_DEFICIENCY, "runes"): (
         "An aett, all eight of its runes: a script with one of them casts at "
         "half. Three runes: they can't be used at all (Hedge Magic RE pp. "
         "122-123)."

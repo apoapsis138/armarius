@@ -200,7 +200,7 @@ def _runes(
     return [
         casting
         for casting in _abilities(character, tradition, rule)
-        if casting.label.casefold() not in barred
+        if not any(name.casefold() in barred for name in casting.uses)
     ]
 
 
@@ -502,15 +502,21 @@ _GRAVE_AT_MOST = {MINOR_DEFICIENCY: 1, MAJOR_DEFICIENCY: 3}
 def deficient_runes(character: Character) -> tuple[set[str], set[str]]:
     """The runes, casefolded, that halve a script and those the vitki
     can't use at all (Hedge Magic RE pp. 122-123)."""
+    runes = {
+        name.casefold()
+        for tradition in traditions_of(character)
+        for rule in tradition.casting
+        if rule.kind == "rune"
+        for name in rule_scores(tradition, rule)
+    }
     halved: set[str] = set()
     barred: set[str] = set()
     for vf in character.virtues_flaws:
         most = _GRAVE_AT_MOST.get(vf.vf_id)
         if most is None:
             continue
-        named = {
-            r.casefold() for r in re.split(r"[,\s]+", vf.params.get("runes", "")) if r
-        }
+        typed = re.findall(r"[^\W\d_]+", vf.params.get("runes", ""))
+        named = {word.casefold() for word in typed} & runes
         (barred if len(named) <= most else halved).update(named)
     return halved, barred
 

@@ -15,10 +15,12 @@ from ars_magica_manager.models import (
     Character,
     Saga,
     TraditionDef,
+    TraditionEffect,
     VirtueFlawInstance,
 )
 from ars_magica_manager.rules import creation_tradition as ct
 from ars_magica_manager.rules import hedge_casting as hc
+from ars_magica_manager.rules import hedge_effects
 from ars_magica_manager.rules.xp import xp_for_score
 
 MINOR = "vf_minor_magical_deficiency"
@@ -106,6 +108,36 @@ def test_the_runes_field_says_what_the_count_of_runes_does() -> None:
         "Three runes: a script with one of them casts at half."
     )
     assert major.hint.startswith("An aett, all eight of its runes:")
+
+
+def test_the_roll_card_carries_the_half() -> None:
+    saga, vitki = _vitki(MINOR, "fehu, uruz, thurisaz")
+    tradition = _vitkir()
+    rule = next(r for r in tradition.casting if r.kind == "rune" and not r.lab)
+    score = hc.casting_score(vitki, tradition, rule, ("Fehu",), saga=saga)
+    total = hc.casting_total(rule, int(score.total), 7, times=0.5)
+    roll = hedge_cast.roll_of(
+        vitki, "Fehu", score, None, total, rule, 10, hc.outcome(rule, total, 10)
+    )
+    assert roll.multiplier == "1/2"
+
+
+def test_a_known_script_holding_a_halving_rune_needs_twice_the_die() -> None:
+    # Fehu 6 + Stamina 2 = 8; (8 + die) / 2 must reach 10, so a die of 12.
+    _, vitki = _vitki(MINOR, "fehu, uruz, thurisaz")
+    script = TraditionEffect(
+        "Wind", "trad_vitkir", "rune script", "Rune script", ["Fehu", "Isa"], 10
+    )
+    found = hedge_effects.effect_total(vitki, _vitkir(), script, saga=None)
+    assert found is not None
+    assert found.die == 12
+
+
+def test_only_rune_names_count_in_the_runes_typed() -> None:
+    _, minor = _vitki(MINOR, "Fehu and Uruz, Thurisaz.")
+    assert hc.deficient_runes(minor) == ({"fehu", "uruz", "thurisaz"}, set())
+    _, grave = _vitki(MINOR, "Fehu.")
+    assert hc.deficient_runes(grave) == (set(), {"fehu"})
 
 
 def test_a_lab_total_is_not_halved() -> None:
