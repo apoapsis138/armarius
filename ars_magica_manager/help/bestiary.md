@@ -514,7 +514,7 @@ has. The Ability counts as for a magus: its score, any Puissant bonus, and
 The aura's modifier for its realm is added where the power is used, to its
 Penetration and to its Magic Resistance, which is Might + the aura's
 modifier (DE p. 412). A fight adds its aura's modifier for the
-creature's realm (DE p. 411). A Penetration of zero or
+creature's realm to its Magic Resistance (DE p. 411). A Penetration of zero or
 less still affects what has no Magic Resistance, but nothing that has any.
 
 **From Quality** names the Magic Quality a power comes from. It's optional,

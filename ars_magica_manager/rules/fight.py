@@ -95,7 +95,10 @@ from .breakdown import Breakdown
 from .disputatio import GENTLE_GIFT
 from .scores import ability_score, effective_ability, score_words
 
-SOURCE = "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Combat, pp. 393-398"
+SOURCE = (
+    "Ars Magica Definitive Edition, Chapter Eleven: Obstacles, Combat, pp. 393-398;"
+    " Chapter Twelve: Realms, the Realm Interaction Table, pp. 410-411"
+)
 MISSILE_ABILITIES = ("Bows", "Thrown Weapon", "Crossbow")
 #: The actions a unit may take on its turn.
 ATTACK, EXERTION, SCUFFLE, DISENGAGE, WAIT = (
@@ -2183,6 +2186,7 @@ def spell_odds(
             aura=fight.aura,
             aura_realm=aura_realm(fight),
             mastery=known.mastery_score if known else 0,
+            golden_cord=casting.golden_cord(saga, magus),
             magus=magus,
             saga=saga,
         ),

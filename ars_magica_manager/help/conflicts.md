@@ -97,11 +97,12 @@ leaves.
 - **Edit Fight** also sets the **Range increments** between the sides (0
   is hand to hand) and the **Aura** where they fight, with its **Aura
   realm**. At range only missiles strike, at -3 for each increment past
-  the first (DE p. 395). Each fighter's power takes the Realm Interaction
+  the first (DE p. 395). Each fighter's spells take the Realm Interaction
   Table's modifier for the aura: a Hermetic spell adds a Magic aura, loses
   three times a Divine one and the whole of an Infernal one. Magic
   Resistance takes it too, and a spell cast in a foreign aura rolls a botch
-  die more for each point of it (DE pp. 410-411). **The Scene's, else
+  die more for each point of it (DE pp. 410-411). A realm chosen here goes
+  with the fight's own Aura, never a Scene's. **The Scene's, else
   Magic**, which older fights keep, takes the realm of a Scene playing
   when the fight begins.
 - **Form a Group** joins one to six fighters of a side, with a vanguard

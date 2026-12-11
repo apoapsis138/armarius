@@ -53,6 +53,7 @@ from .models import (
     Saga,
     SpellEffect,
 )
+from .models.common import AURA_REALMS, is_one_of
 from .recorded_dice import RecordingDice
 from .rules import (
     battle,
@@ -200,12 +201,12 @@ def fields(saga: Saga, fight: Fight | None) -> list[DialogField]:
             "Aura",
             "int",
             f.aura if f else 0,
-            hint="Each fighter's power takes the Realm Interaction Table's "
-            "modifier for this aura, and a botch die a point in a foreign one "
-            "(DE pp. 410-411).",
+            hint="Each fighter's spells and Magic Resistance take the Realm "
+            "Interaction Table's modifier for this aura, and a spell a botch die "
+            "a point in a foreign one (DE pp. 410-411).",
         ),
         DialogField(
-            "aura_realm",
+            "own_aura_realm",
             "Aura realm",
             "select",
             f.own_aura_realm if f else "",
@@ -266,7 +267,8 @@ def write(fight: Fight, values: dict[str, Any]) -> None:
     fight.year = int(values.get("year") or fight.year)
     fight.range = max(0, int(values.get("range") or 0))
     fight.aura = int(values.get("aura") or 0)
-    fight.own_aura_realm = values.get("aura_realm") or ""
+    realm = values.get("own_aura_realm")
+    fight.own_aura_realm = realm if is_one_of(realm, AURA_REALMS) else ""
     fight.part_of_battle = bool(values.get("part_of_battle"))
     first, second = sides(fight)[:2]
     first.name, first.covenant_id = (

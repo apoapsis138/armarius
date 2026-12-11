@@ -106,8 +106,9 @@ def posts(saga: Saga, fight: Fight) -> bool:
 def join(saga: Saga, fight: Fight) -> None:
     """A fight about to roll Initiative joins the Session Under way (none
     outside one, or at a seat) and the Scene playing in it, whose realm it
-    takes, and its aura when the fight has none of its own. Outside a
-    Scene the realm is the fight's default again."""
+    takes, and its aura when the fight has neither an aura nor a realm of
+    its own (a realm chosen keeps the fight's own rating). Outside a Scene
+    the realm is the fight's default again."""
     session = chronicle.under_way(saga) if at_table.seat() is None else None
     fight.session_id = session.id if session is not None else ""
     fight.scene_use_id, fight.aura_realm = "", ""
@@ -118,7 +119,8 @@ def join(saga: Saga, fight: Fight) -> None:
         return
     use, scene = found
     fight.scene_use_id, fight.aura_realm = use.id, scene.realm
-    fight.aura = fight.aura or scene.aura
+    if not fight.own_aura_realm:
+        fight.aura = fight.aura or scene.aura
 
 
 def post(

@@ -299,6 +299,18 @@ def test_an_aura_of_the_fights_own_stays_under_the_scenes_realm() -> None:
     assert (fight.aura, fight.aura_realm) == (2, "Faerie")
 
 
+def test_a_realm_chosen_for_the_fight_keeps_its_own_aura_in_a_scene() -> None:
+    # The realm chosen travels with the fight's own rating, never the Scene's.
+    saga, session, book = begun()
+    fight = _fight(saga)
+    fight.own_aura_realm = "Divine"
+    _in_the_ford(saga, session, book)
+
+    _blow(saga, fight)
+
+    assert fight.aura == 0
+
+
 def test_a_fight_restarted_outside_the_scene_drops_its_realm() -> None:
     saga, session, book = begun()
     fight = _fight(saga)
