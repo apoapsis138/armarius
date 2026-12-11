@@ -23,16 +23,4 @@ class ScriptPart:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ScriptPart:
-        d = known_fields(cls, data)
-        bonus = d.get("bonus") or 0
-        if isinstance(bonus, bool) or not isinstance(bonus, (int, str)):
-            raise ValueError(f"A Script component's bonus {bonus!r} isn't a number.")
-        try:
-            d["bonus"] = int(bonus)
-        except ValueError:
-            raise ValueError(
-                f"A Script component's bonus {bonus!r} isn't a whole number."
-            ) from None
-        d["key"] = str(d.get("key") or "")
-        d["note"] = str(d.get("note") or "")
-        return cls(**d)
+        return cls(**known_fields(cls, data))

@@ -6,6 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
+from . import checked
 from .common import (
     ABILITY_CATEGORIES,
     LAB_CHARACTERISTICS,
@@ -91,8 +92,8 @@ class VirtueFlawDef:
             )
         if self.max_count is not None and not self.repeatable:
             raise ValueError(f"{self.id!r}: max_count needs repeatable")
-        if self.max_per_parameter is not None and self.max_per_parameter < 1:
-            raise ValueError(f"{self.id!r}: max_per_parameter must be at least 1")
+        if self.max_per_parameter is not None:
+            checked.whole(self.max_per_parameter, f"{self.id!r}: max_per_parameter", 1)
         for who in self.audience:
             if who not in VIRTUE_FLAW_AUDIENCES:
                 raise ValueError(

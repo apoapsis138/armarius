@@ -103,9 +103,10 @@ _LIMIT = "limit"
 
 
 def limit(most: float) -> dict[str, float]:
-    """A field's metadata: the most it may be, either way. The app's own
-    safety limit, not a rule: well past any number the books print, so a
-    hostile or broken file can't make the rules run away."""
+    """A field's metadata: the most it (or each value of a dict) may be,
+    either way. The app's own safety limit, not a rule: well past any
+    number the books print, so a hostile or broken file can't make the
+    rules run away."""
     return {_LIMIT: most}
 
 
@@ -784,10 +785,15 @@ def _built_record(record: object) -> None:
             raise
     for name, most in _limits(type(record)):
         value = getattr(record, name)
-        if value is not None and not -most <= value <= most:  # NaN too
-            refused = _Refused(f"outside the app's limit of {most:,} either way")
-            refused.parts.append(name)
-            raise refused
+        # A dict's limit is each of its values'.
+        found = value.items() if isinstance(value, dict) else [(None, value)]
+        for key, number in found:
+            if number is not None and not -most <= number <= most:  # NaN too
+                refused = _Refused(f"outside the app's limit of {most:,} either way")
+                if key is not None:
+                    refused.parts.append(f"[{key}]")
+                refused.parts.append(name)
+                raise refused
 
 
 def _setter(record: object, name: str) -> Callable[[object], None]:

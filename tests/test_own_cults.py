@@ -11,7 +11,7 @@ from dataclasses import asdict
 
 import pytest
 
-from ars_magica_manager import catalog, deeds, traditions
+from ars_magica_manager import catalog, deeds, storage, traditions
 from ars_magica_manager import mystery_cults as mc
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Choose, Confirm, Form, Refuse
@@ -123,10 +123,10 @@ def test_a_cult_round_trips_through_a_save(saga):
     ("change", "says"),
     [
         ({"id": "cult_x"}, "custom_cult_"),
-        ({"realm": "Air"}, "unknown realm"),
-        ({"characteristic": "Strength"}, "unknown Characteristic"),
-        ({"who": "nobody"}, "unknown membership"),
-        ({"founded": "soon"}, "the year founded"),
+        ({"realm": "Air"}, r"\.realm: not one of"),
+        ({"characteristic": "Strength"}, r"\.characteristic: not one of"),
+        ({"who": "nobody"}, r"\.who: not one of"),
+        ({"founded": "soon"}, r"custom_cults\[.*\]\.founded"),
         (
             {
                 "degrees": [
@@ -152,14 +152,15 @@ def test_a_cult_round_trips_through_a_save(saga):
                     }
                 ]
             },
-            "whole number",
+            r"components\[.*\]\.bonus",
         ),
     ],
 )
 def test_a_bad_cult_in_a_save_is_reported_by_name(saga, change, says):
-    data = asdict(saga.custom_cults[0]) | change
+    data = asdict(saga)
+    data["custom_cults"][0] |= change
     with pytest.raises(ValueError, match=says):
-        MysteryCult.from_dict(data)
+        storage.saga_from_data(data, strict=True)
 
 
 def test_the_component_kinds_are_the_seasons_table_and_three_more():

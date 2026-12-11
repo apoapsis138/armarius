@@ -8,6 +8,7 @@ from dataclasses import asdict, replace
 
 import pytest
 
+from ars_magica_manager import shapes
 from ars_magica_manager.actions import NodeKind
 from ars_magica_manager.commands import Form
 from ars_magica_manager.forms import church as church_forms
@@ -500,7 +501,9 @@ def test_a_career_round_trips_and_a_bad_value_is_named():
         cases=[CanonCase("Slander")],
     )
     assert ChurchCareer.from_dict(asdict(career)) == career
-    with pytest.raises(ValueError, match="The petition 'x': ease"):
-        Petition.from_dict({"ask": "x", "ease": "lots"})
-    with pytest.raises(ValueError, match="verdict"):
-        CanonCase.from_dict({"charge": "Slander", "verdict": "maybe"})
+    with pytest.raises(ValueError, match="ease: expected int"):
+        shapes.check_built(Petition.from_dict({"ask": "x", "ease": "lots"}))
+    with pytest.raises(ValueError, match="verdict: not one of"):
+        shapes.check_built(
+            CanonCase.from_dict({"charge": "Slander", "verdict": "maybe"})
+        )

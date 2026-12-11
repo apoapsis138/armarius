@@ -2,8 +2,10 @@
 few words, a piece of text. Each raises ValueError naming the record, so a
 bad save is reported when it is loaded rather than when a sheet shows it.
 
-Shared by the Hermetic Projects' records (models.hermetic_projects) and
-the Menagerie's (models.menagerie), which the projects' record holds."""
+The models' `from_dict`s share them for the bounds and kinds the shape
+check (shapes.py) can't see, such as a count's least value, so no record
+keeps a private copy. They refuse; shapes.whole, for a loose number with
+a fallback, does not."""
 
 from __future__ import annotations
 

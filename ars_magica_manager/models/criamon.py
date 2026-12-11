@@ -32,16 +32,6 @@ STIGMA_KINDS: dict[str, str] = {
 }
 
 
-def _check_int(record: str, d: dict[str, Any], *keys: str) -> None:
-    """Raise ValueError naming `record` when a whole number isn't one."""
-    for key in keys:
-        value = d.get(key)
-        if value is None:
-            continue
-        if isinstance(value, bool) or not isinstance(value, int):
-            raise ValueError(f"{record}: {key} {value!r} isn't a whole number.")
-
-
 @dataclass
 class StationReached:
     """When a station was reached: its Virtue (a Virtue/Flaw catalog id)
@@ -57,7 +47,6 @@ class StationReached:
         record = f"The station reached {d.get('vf_id')!r}"
         if not isinstance(d.get("vf_id"), str) or not d["vf_id"]:
             raise ValueError(f"{record}: it names no station's Virtue.")
-        _check_int(record, d, "year")
         return cls(**d)
 
 
@@ -79,12 +68,8 @@ class Stigma:
     def from_dict(cls, data: dict[str, Any]) -> Stigma:
         d = known_fields(cls, data)
         record = f"The stigma {d.get('mark') or d.get('where')!r}"
-        for key in ("where", "mark", "detail", "season"):
-            if key in d and not isinstance(d[key], str):
-                raise ValueError(f"{record}: {key} {d[key]!r} isn't text.")
         if d.get("why", "other") not in STIGMA_KINDS:
             raise ValueError(f"{record}: what it marks {d.get('why')!r} isn't known.")
-        _check_int(record, d, "year")
         d.setdefault("where", "")
         d.setdefault("mark", "")
         return cls(**d)
@@ -110,11 +95,6 @@ class Enigma:
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Enigma:
         d = known_fields(cls, data)
-        record = "The Enigma"
-        for key in ("path", "guide_id", "aptitude_path", "notes"):
-            if key in d and not isinstance(d[key], str):
-                raise ValueError(f"{record}: {key} {d[key]!r} isn't text.")
-        _check_int(record, d, "primus_presence")
         d["reached"] = [StationReached.from_dict(r) for r in d.get("reached") or []]
         d["stigmata"] = [Stigma.from_dict(s) for s in d.get("stigmata") or []]
         return cls(**d)

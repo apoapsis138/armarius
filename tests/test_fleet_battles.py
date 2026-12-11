@@ -8,7 +8,7 @@ from dataclasses import asdict
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import battles, fleet_battles, form_spec
+from ars_magica_manager import battles, fleet_battles, form_spec, storage
 from ars_magica_manager.commands import Form
 from ars_magica_manager.models import (
     Ability,
@@ -272,13 +272,18 @@ def test_a_fleet_battle_survives_a_save_and_older_saves_load_on_land():
     assert not old.at_sea and old.sides[0].ships == [] and old.events[0].deed == ""
 
 
-@pytest.mark.parametrize(
-    "side",
-    [{"name": "Pirates", "other_ships": -1}, {"name": "Pirates", "ships": "nebel"}],
-)
-def test_a_bad_saved_side_is_reported_by_name(side: dict):
+def test_a_bad_saved_side_is_reported_by_name():
     with pytest.raises(ValueError, match="Pirates"):
-        BattleSide.from_dict(side)
+        BattleSide.from_dict({"name": "Pirates", "other_ships": -1})
+
+
+def test_a_saved_side_whose_ships_are_no_list_is_refused_by_field():
+    saga = _fleet_saga()
+    _at_sea(saga)
+    data = json.loads(json.dumps(asdict(saga)))
+    data["battles"][0]["sides"][0]["ships"] = "nebel"
+    with pytest.raises(ValueError, match=r"battles\[.*\]\.sides\[.*\]\.ships"):
+        storage.saga_from_data(data)
 
 
 def test_a_bad_saved_event_count_is_reported():

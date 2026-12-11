@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
 from ..shapes import limit
+from . import checked
 from .common import COUNT_LIMIT, known_fields
 
 #: A forest's trees count higher than any other number here (TME p. 62).
@@ -64,12 +65,6 @@ FEATURE_KEYS: tuple[str, ...] = (
     "sea_gate",
     "statuary",
 )
-
-
-def _whole(value: Any, what: str, least: int = 0) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < least:
-        raise ValueError(f"{what} should be a whole number of at least {least}.")
-    return value
 
 
 def _one_of(value: Any, allowed: tuple[str, ...], what: str) -> str:
@@ -138,7 +133,7 @@ class LandProject:
             ("manors_settled", 0),
         ):
             if key in d:
-                d[key] = _whole(d[key], f"{what}'s {key.replace('_', ' ')}", least)
+                checked.whole(d[key], f"{what}'s {key.replace('_', ' ')}", least)
         features = d.get("features") or []
         if not isinstance(features, list):
             raise ValueError(f"{what}'s wall features should be a list.")

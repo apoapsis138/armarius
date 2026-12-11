@@ -13,11 +13,10 @@ it buys are worked out (rules.polemic), never kept.
 
 from __future__ import annotations
 
-from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
 
-from .checked import one_of
+from . import checked
 from .common import Season, known_fields
 from .traits import new_instance_id
 
@@ -53,16 +52,6 @@ DebateOutcome = Literal["", "won", "lost"]
 OUTCOMES: tuple[DebateOutcome, ...] = get_args(DebateOutcome)
 
 
-def _one_of[T: str](value: Any, allowed: Collection[T], what: str) -> T:
-    return one_of("" if value is None else str(value), allowed, what)
-
-
-def _count(value: Any, what: str) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ValueError(f"{what} should be a whole number of at least 0.")
-    return value
-
-
 @dataclass
 class PolemicText:
     """A polemic, diatribe or apologia: the book in the saga's library it
@@ -91,15 +80,8 @@ class PolemicText:
     @classmethod
     def from_dict(cls, data: dict[str, Any], where: str = "A text") -> PolemicText:
         text = cls(**known_fields(cls, data))
-        text.kind = _one_of(text.kind, TEXT_KINDS, f"{where}: its kind")
-        text.audience = _one_of(text.audience, AUDIENCES, f"{where}: its audience")
-        text.seasons_spent = _count(text.seasons_spent, f"{where}: its seasons spent")
-        text.bundled = _count(text.bundled, f"{where}: the works bound with it")
-        given = text.reputation_given
-        if not isinstance(given, list) or not all(isinstance(g, str) for g in given):
-            raise ValueError(
-                f"{where}: those it gave its Reputation should be a list of ids."
-            )
+        checked.whole(text.seasons_spent, f"{where}: its seasons spent")
+        checked.whole(text.bundled, f"{where}: the works bound with it")
         return text
 
 
@@ -128,18 +110,10 @@ class Argument:
     def from_dict(cls, data: dict[str, Any]) -> Argument:
         d = known_fields(cls, data)
         where = f"The argument {d.get('topic', '')!r}"
-        texts = d.get("texts") or []
-        if not isinstance(texts, list):
-            raise ValueError(f"{where}: its texts should be a list.")
         d["texts"] = [
             PolemicText.from_dict(t, f"{where}, text {n + 1}")
-            for n, t in enumerate(texts)
+            for n, t in enumerate(d.get("texts") or [])
         ]
         argument = cls(**d)
-        argument.reach = _one_of(argument.reach, REACHES, f"{where}: its reach")
-        argument.side = _one_of(argument.side, SIDES, f"{where}: its side")
-        argument.outcome = _one_of(argument.outcome, OUTCOMES, f"{where}: its outcome")
-        argument.magus_reputation = _count(
-            argument.magus_reputation, f"{where}: the magus's Reputation"
-        )
+        checked.whole(argument.magus_reputation, f"{where}: the magus's Reputation")
         return argument

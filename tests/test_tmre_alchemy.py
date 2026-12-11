@@ -411,10 +411,15 @@ def test_a_digestion_round_trips_and_bad_values_are_refused():
     )
     again = Alchemy.from_dict(asdict(alchemy_))
     assert again == alchemy_
-    with pytest.raises(ValueError, match="product"):
-        Digestion.from_dict({"product": "gold"})
-    with pytest.raises(ValueError, match="bonus"):
-        ElixirIngredient.from_dict({"name": "amber", "bonus": "lots"})
+    magus = Character(id="m", name="M", type="magus", alchemy=alchemy_)
+    data = asdict(Saga(id="s", name="S", characters=[magus]))
+    data["characters"][0]["alchemy"]["digestion"]["product"] = "gold"
+    with pytest.raises(ValueError, match=r"digestion\.product: not one of"):
+        storage.saga_from_data(data, strict=True)
+    data = asdict(Saga(id="s", name="S", characters=[magus]))
+    data["characters"][0]["alchemy"]["ingredients"][0]["bonus"] = "lots"
+    with pytest.raises(ValueError, match=r"ingredients\[.*\]\.bonus"):
+        storage.saga_from_data(data)
     character = Character.from_dict(
         {"id": "m", "name": "M", "type": "magus", "alchemy": asdict(alchemy_)}
     )
@@ -639,8 +644,10 @@ def test_a_being_of_magic_round_trips_and_bad_might_is_refused():
     with pytest.raises(ValueError) as refused:
         storage.saga_from_data(data)
     assert str(refused.value) == "characters[m].magic_might: expected int, not str"
-    with pytest.raises(ValueError, match="immortal_age"):
-        Alchemy.from_dict({"immortal_age": "old"})
+    data = asdict(Saga(id="s", name="S", characters=[magus]))
+    data["characters"][0]["alchemy"]["immortal_age"] = "old"
+    with pytest.raises(ValueError, match=r"alchemy\.immortal_age"):
+        storage.saga_from_data(data)
     device = EnchantedDevice("d", "Coral", extra_spaces=2)
     assert EnchantedDevice.from_dict(asdict(device)).extra_spaces == 2
     with pytest.raises(ValueError, match="extra spaces"):
