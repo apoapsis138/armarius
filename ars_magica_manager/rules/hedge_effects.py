@@ -292,7 +292,13 @@ def effect_total(
         else None
     )
     botch = hc.botch_dice(
-        tradition, rule, level=level, aura=aura, aura_realm=aura_realm
+        tradition,
+        rule,
+        level=level,
+        aura=aura,
+        aura_realm=aura_realm,
+        character=character,
+        uses=effect.uses,
     )
     if (
         rule.lab

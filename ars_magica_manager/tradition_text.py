@@ -334,7 +334,9 @@ def _opening_lines(
     if tradition not in ts.openable(character):
         lines.append("[dim]Only a Gifted member Opened to the tradition can Open.[/]")
     low = [
-        a for a in tradition.training.opening if hc.score(character, a) < ts.COMPETENT
+        a
+        for a in tradition.training.opening
+        if hc.score(character, a, season=True) < ts.COMPETENT
     ]
     if low and tradition in ts.openable(character):
         lines.append(

@@ -315,7 +315,7 @@ The storyguide's call for chosen characters to roll, answered with one click eac
 
 - **The characters**: each character cast tonight, and each shared grog whose Steward is coming, with a tick. All are ticked to start with, or, while a [Scene plays](help:scenes-play), those present in it. Anyone listed can still be ticked.
 - **Characteristic** and **Ability**: what to roll. The host adds each character's own scores, Specialty and penalties, as for a [roll from the sheet](help:sheet-roll). A character with no score in the Ability rolls at 0 with three more botch dice.
-- **Aura**, **Aura's realm** and **In a regio**, for a Supernatural Ability or hedge Art: the aura it's rolled in, taken as Magic (DE p. 411). They start on the playing Scene's aura. Each answer shows it as a term, so a player who sees their roll sees it too; players' computers are never sent it otherwise.
+- **Aura**, **Aura's realm** and **In a regio**, for a Supernatural Ability or hedge Art: the aura it's rolled in, read by the Ability's own realm: a saga's own Ability may be Faerie, Infernal or Divine, a hedge Art is its tradition's, and the rest are Magic (DE p. 411). They start on the playing Scene's aura. Each answer shows it as a term, so a player who sees their roll sees it too; players' computers are never sent it otherwise.
 - **Die** and **Ease Factor**: blank for none.
 - **Hide Ease Factor**: players see their totals; only you see the Ease Factor and who succeeded.
 - **For**: what it's for.

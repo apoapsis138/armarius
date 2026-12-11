@@ -277,6 +277,8 @@ def cast(
         realm=hc.power_realm(
             character, tradition, rule, casting.uses, aura=aura, aura_realm=realm
         ),
+        character=character,
+        uses=casting.uses,
     )
     # A familiar's Golden Cord takes dice off any magic, never to none (DE
     # p. 267).

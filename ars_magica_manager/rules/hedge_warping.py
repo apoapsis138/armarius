@@ -73,7 +73,7 @@ def elemental_traits(character: Character) -> list[ElementalTrait]:
     for form, trait in TEMPERAMENTS.items():
         if not hc.holds(character, form):
             continue
-        score = hc.score(character, form)
+        score = hc.score(character, form, season=True)
         found.append(ElementalTrait(trait, form, score, warping + -(-score // 5)))
     return found
 

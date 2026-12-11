@@ -98,18 +98,18 @@ def opening_total(
     lines: list[Line] = []
     value = getattr(master.characteristics, rule.characteristic.lower(), 0)
     lines.append(Line(rule.characteristic, amount=value, source=SOURCE))
+
+    def lasting(name: str) -> int:
+        return hc.score(master, name, season=True)
+
     for name in rule.adds:
-        lines.append(Line(name, amount=hc.score(master, name), source=SOURCE))
+        lines.append(Line(name, amount=lasting(name), source=SOURCE))
     if rule.highest_of:
-        best = max(rule.highest_of, key=lambda n: hc.score(master, n))
-        lines.append(
-            Line(f"{best} (highest)", amount=hc.score(master, best), source=SOURCE)
-        )
+        best = max(rule.highest_of, key=lasting)
+        lines.append(Line(f"{best} (highest)", amount=lasting(best), source=SOURCE))
     if rule.lowest_of:
-        low = min(rule.lowest_of, key=lambda n: hc.score(master, n))
-        lines.append(
-            Line(f"{low} (lowest)", amount=hc.score(master, low), source=SOURCE)
-        )
+        low = min(rule.lowest_of, key=lasting)
+        lines.append(Line(f"{low} (lowest)", amount=lasting(low), source=SOURCE))
     if rule.aura:
         lines.append(
             Line(
@@ -148,7 +148,9 @@ def supernatural_scores(character: Character) -> list[tuple[str, int]]:
         floor = {"Minor": MINOR_FLOOR, "Major": MAJOR_FLOOR}.get(
             tiers.get(ability.name, ""), 0
         )
-        found.append((ability.name, max(hc.score(character, ability.name), floor)))
+        found.append(
+            (ability.name, max(hc.score(character, ability.name, season=True), floor))
+        )
     for art, value in character.arts.items():
         if value.xp > 0:
             found.append((art, value.level))
@@ -275,7 +277,9 @@ def open_work(
         result=opening_result(total, ease, tradition.opening),
     )
     work.flawed = [
-        a for a in tradition.training.opening if hc.score(master, a) < COMPETENT
+        a
+        for a in tradition.training.opening
+        if hc.score(master, a, season=True) < COMPETENT
     ]
     work.notes.append(_opening_note(student, tradition, work))
     if plan.other_modifier and sabbat_group(tradition, "Opening Total") is not None:

@@ -27,7 +27,7 @@ def test_certamen_totals():
         fatigue_level="weary",
     )
     totals = certamen.certamen_totals(magus, "Perdo", "Ignem")
-    assert totals.initiative == 3
+    assert totals.initiative == 1 + 2 - 1  # Weary takes from every roll
     assert (totals.attack_technique, totals.defence_form) == (2 + 9 - 1, -1 + 6 - 1)
     assert (totals.attack_form, totals.defence_technique) == (2 + 6 - 1, -1 + 9 - 1)
     assert totals.weakening_base == 6

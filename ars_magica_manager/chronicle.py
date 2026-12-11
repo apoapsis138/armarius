@@ -57,11 +57,22 @@ from . import (
 )
 from .files import held_lock
 from .markup import escape
-from .models import SUPERNATURAL_CATEGORIES, Character, Saga, Season, Session
+from .models import SUPERNATURAL_CATEGORIES, Ability, Character, Saga, Season, Session
 from .models.common import is_one_of
 from .models.definitions import ROLL_CHARACTERISTICS
 from .rules import characteristics as characteristic_rules
-from .rules import confidence, creation_access, derived, dice, realms, scores
+from .rules import (
+    conditions,
+    confidence,
+    creation_access,
+    derived,
+    dice,
+    realms,
+    roll_engine,
+    scores,
+)
+from .rules import hedge_casting as hc
+from .rules.breakdown import Line
 from .rules.spell_effects import ConditionBody, WoundBody
 
 # -- Audience --
@@ -660,44 +671,149 @@ def sheet_terms(saga: Saga, request: RollRequest) -> tuple[list[Term], int]:
     problem = why_not_act(character)
     if problem:
         raise ValueError(problem)
-    key = sheet.characteristic.lower()
-    label = characteristic_rules.shown_name(key, character.animal is not None)
-    terms: list[Term] = [(label.title(), getattr(character.characteristics, key))]
-    extra = 0
+    held = next((a for a in character.abilities if a.name == sheet.ability), None)
     if sheet.ability:
-        held = next((a for a in character.abilities if a.name == sheet.ability), None)
         if held is None and scores.needs_experience(sheet.ability):
             raise ValueError(f"{sheet.ability} can't be used without experience in it.")
-        level, bonus = scores.ability_score(character, sheet.ability)
-        if held is None:
-            terms.append((f"{sheet.ability} (no score)", 0))
-            extra = UNTRAINED_BOTCH_DICE
-        else:
-            terms.append((sheet.ability, level))
-        if bonus:
-            terms.append((f"{sheet.ability} bonus", bonus))
-        if sheet.specialty:
-            specialty = held.specialty if held is not None else None
-            if not specialty:
-                raise ValueError(
-                    f"{character.name} has no Specialty in {sheet.ability}."
-                )
-            terms.append((f"Specialty ({specialty})", 1))
-        aura = _aura_term(sheet)
-        if aura is not None:
-            terms.append(aura[0])
-            extra += aura[1]
+        if sheet.specialty and (held is None or not held.specialty):
+            raise ValueError(f"{character.name} has no Specialty in {sheet.ability}.")
     elif sheet.specialty:
         raise ValueError("A Specialty belongs to an Ability.")
-    wounds = derived.character_wound_penalty(character)
-    if wounds:
-        terms.append(("Wounds", wounds))
-    fatigue = derived.character_fatigue_penalty(character)
-    if fatigue:
-        terms.append(("Fatigue", fatigue))
-    if request.modifier:
-        terms.append(("Modifier", request.modifier))
-    return terms, extra
+    inputs = _Sheet(character, sheet, held, request.modifier)
+    context = roll_engine.RollContext(
+        roller=character,
+        saga=saga,
+        aura=sheet.aura,
+        aura_realm=sheet.aura_realm or realms.HERMETIC,
+    )
+    breakdown = roll_engine.run(SHEET_ROLL, context, inputs)
+    terms = [(label, int(amount)) for label, amount in roll_engine.to_terms(breakdown)]
+    return terms, roll_engine.count_dice(SHEET_BOTCH_DICE, inputs)
+
+
+@dataclass(frozen=True)
+class _Sheet:
+    """What a roll from the sheet is made of: who rolls, what they chose,
+    the Ability as they hold it (None when they don't), and the modifier
+    typed beyond."""
+
+    character: Character
+    sheet: SheetRoll
+    held: Ability | None
+    modifier: int
+
+
+SHEET_SOURCE = "Ars Magica Definitive Edition, Abilities, p. 157"
+AURA_SOURCE = "Ars Magica Definitive Edition, Realm Interaction, pp. 410-411"
+
+
+def _characteristic_line(_: roll_engine.RollContext, roll: _Sheet) -> list[Line]:
+    """The Characteristic (an animal's Intelligence named Cunning, DE
+    p. 436)."""
+    key = roll.sheet.characteristic.lower()
+    label = characteristic_rules.shown_name(key, roll.character.animal is not None)
+    value = getattr(roll.character.characteristics, key)
+    return [Line(label.title(), amount=value, source=SHEET_SOURCE)]
+
+
+def _ability_lines(_: roll_engine.RollContext, roll: _Sheet) -> list[Line]:
+    """The Ability's own score, each Condition on it on a line of its own
+    (ADR 0002), its fixed bonus (Puissant) and +1 with its Specialty; one
+    with no score is rolled at 0 (DE p. 157)."""
+    name, character = roll.sheet.ability, roll.character
+    if not name:
+        return []
+    held = scores.condition_parts(character, "ability_score_effective", name)
+    bonus = scores.ability_bonus(character.virtues_flaws, name)[0]
+    changed = sum(amount for _name, amount in held)
+    own = scores.effective_ability(character, name) - bonus - changed
+    label = name if roll.held is not None else f"{name} (no score)"
+    lines = [Line(label, amount=own, source=SHEET_SOURCE)]
+    lines += [Line(n, amount=a, source=conditions.KIND) for n, a in held]
+    if bonus:
+        lines.append(Line(f"{name} bonus", amount=bonus, source=SHEET_SOURCE))
+    if roll.sheet.specialty and roll.held is not None:
+        specialty = f"Specialty ({roll.held.specialty})"
+        lines.append(Line(specialty, amount=1, source=SHEET_SOURCE))
+    return lines
+
+
+def _aura_line(context: roll_engine.RollContext, roll: _Sheet) -> list[Line]:
+    """The aura on a supernatural Ability, read for the Ability's own
+    realm (DE p. 411): none for a mundane Ability, or no aura."""
+    sheet = roll.sheet
+    if not sheet.aura_realm or not supernatural(sheet.ability):
+        return []
+    own = ability_realm(
+        roll.character, sheet.ability, aura=context.aura, aura_realm=context.aura_realm
+    )
+    modifier = realms.aura_modifier(own, context.aura_realm, context.aura)
+    label = f"Aura, {context.aura_realm} {context.aura}"
+    return [Line(label, amount=modifier, source=AURA_SOURCE)]
+
+
+def _body_lines(_: roll_engine.RollContext, roll: _Sheet) -> list[Line]:
+    """The wound and Fatigue penalties as the character's Virtues and
+    Flaws adjust them (DE pp. 403-404)."""
+    return derived.body_lines(roll.character)
+
+
+def _modifier_line(_: roll_engine.RollContext, roll: _Sheet) -> list[Line]:
+    """Anything typed beyond the sheet."""
+    return [Line("Modifier", amount=roll.modifier)] if roll.modifier else []
+
+
+SHEET_ROLL = roll_engine.RollKind[_Sheet](
+    "Roll from the sheet",
+    sources=(
+        _characteristic_line,
+        _ability_lines,
+        _aura_line,
+        _body_lines,
+        _modifier_line,
+    ),
+)
+
+
+def _untrained_dice(roll: _Sheet) -> int:
+    """Three more botch dice for an Ability with no score (DE p. 157)."""
+    return UNTRAINED_BOTCH_DICE if roll.sheet.ability and roll.held is None else 0
+
+
+def _foreign_aura_dice(roll: _Sheet) -> int:
+    """One botch die a point of a foreign realm's aura, twice that in a
+    regio (DE pp. 411, 422), on a supernatural Ability."""
+    sheet = roll.sheet
+    if not sheet.aura_realm or not supernatural(sheet.ability):
+        return 0
+    own = ability_realm(
+        roll.character, sheet.ability, aura=sheet.aura, aura_realm=sheet.aura_realm
+    )
+    return realms.extra_botch_dice(
+        own, sheet.aura_realm, sheet.aura, in_regio=sheet.in_regio
+    )
+
+
+SHEET_BOTCH_DICE = roll_engine.BotchKind[_Sheet](
+    "Roll from the sheet", sources=(_untrained_dice, _foreign_aura_dice)
+)
+
+
+def ability_realm(
+    character: Character,
+    name: str,
+    *,
+    aura: int = 0,
+    aura_realm: str = realms.HERMETIC,
+) -> str:
+    """The realm a supernatural Ability belongs to (DE p. 411): its own
+    entry's (a saga's own Ability may be Faerie), a hedge Art's as its
+    casting reads it, else Magic, as most are."""
+    entry = scores.ability_def(name)
+    if entry is not None and entry.realm:
+        return entry.realm
+    hedge = hc.ability_realm(character, name, aura=aura, aura_realm=aura_realm)
+    return hedge or realms.HERMETIC
 
 
 def supernatural(ability: str) -> bool:
@@ -706,21 +822,6 @@ def supernatural(ability: str) -> bool:
     return bool(ability) and (
         creation_access.ability_category(ability) in SUPERNATURAL_CATEGORIES
     )
-
-
-def _aura_term(sheet: SheetRoll) -> tuple[Term, int] | None:
-    """The aura's term on a supernatural Ability, taken as Magic (most are,
-    DE p. 411), and the botch dice a foreign realm's aura adds: one a point
-    of the aura as it is, twice that in a regio (DE pp. 411, 422). None
-    for a mundane Ability, or no aura."""
-    if not sheet.aura_realm or not supernatural(sheet.ability):
-        return None
-    realm, score = sheet.aura_realm, sheet.aura
-    modifier = realms.aura_modifier(realms.HERMETIC, realm, score)
-    botch = realms.extra_botch_dice(
-        realms.HERMETIC, realm, score, in_regio=sheet.in_regio
-    )
-    return (f"Aura, {realm} {score}", modifier), botch
 
 
 def why_not_roll(

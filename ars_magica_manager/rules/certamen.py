@@ -29,11 +29,10 @@ from dataclasses import dataclass, replace
 
 from ..models import Character, Saga
 from . import certamen_styles as styles
-from . import effects, scores
-from .derived import (
-    character_fatigue_penalty,
-    character_wound_penalty,
-)
+from . import effects, roll_engine, scores
+from .breakdown import Line
+from .derived import body_lines
+from .roll_engine import RollContext
 from .rounding import round_down, round_up
 from .scores import effective_ability, effective_art, limit_art
 
@@ -119,12 +118,40 @@ def certamen_totals(magus: Character, technique: str, form: str) -> CertamenTota
 
 def initiative_terms(magus: Character) -> list[tuple[str, int]]:
     """The Initiative Total's terms, as the roll card names them (DE
-    p. 231)."""
+    p. 231), with the wound and Fatigue penalties (DE pp. 403-404)."""
+    found = roll_engine.run(INITIATIVE, RollContext(roller=magus), None)
+    return [(label, int(amount)) for label, amount in roll_engine.to_terms(found)]
+
+
+def _initiative_lines(context: RollContext, _: None) -> list[Line]:
+    magus = context.roller
     return [
-        ("Quickness", magus.characteristics.quickness),
-        ("Finesse", effective_ability(magus, "Finesse")),
-        *_certamen_terms(magus, None),
+        Line("Quickness", amount=magus.characteristics.quickness, source=SOURCE),
+        Line("Finesse", amount=effective_ability(magus, "Finesse"), source=SOURCE),
+        *(
+            Line(name, amount=amount, source=SOURCE)
+            for name, amount in _certamen_terms(magus, None)
+        ),
     ]
+
+
+def _body(context: RollContext, _: object) -> list[Line]:
+    return body_lines(context.roller)
+
+
+INITIATIVE = roll_engine.RollKind[None](
+    "Certamen Initiative", sources=(_initiative_lines, _body)
+)
+
+
+def _one_die(_: object) -> int:
+    """A magus can botch in certamen (DE p. 231): one botch die, as the
+    book gives no more."""
+    return 1
+
+
+#: Every certamen roll's botch dice.
+BOTCH_DICE = roll_engine.BotchKind[object]("Certamen", sources=(_one_die,))
 
 
 def total_terms(
@@ -136,35 +163,68 @@ def total_terms(
     Fatigue take from it (DE pp. 403-404), and a Deficiency halves it (DE
     p. 125), shown as what the halving takes. Each Condition on the Art,
     and each on certamen, is a term of its own."""
-    c = magus.characteristics
-    held = {
-        name: scores.condition_parts(magus, "art_score_effective", name)
-        for name in (technique, form)
-    }
-    tech, frm = (effective_art(magus, name) for name in (technique, form))
-    # The Art's own term leaves out its Conditions, each a term of its own.
-    own = (tech if art == technique else frm) - sum(a for _, a in held[art])
-    doubled = ""
-    if certamen_focus(magus):
-        doubled = technique if tech <= frm else form
-    times, note = (2, " (doubled by the certamen Focus)") if art == doubled else (1, "")
-    terms = [
-        ("Presence", c.presence) if attacking else ("Perception", c.perception),
-        (f"{art}{note}", own * times),
-        *((f"{name}{note}", amount * times) for name, amount in held[art]),
-    ]
-    for name, amount in (
-        ("Wounds", character_wound_penalty(magus)),
-        ("Fatigue", character_fatigue_penalty(magus)),
-    ):
-        if amount:
-            terms.append((name, amount))
-    terms += _certamen_terms(magus, art)
-    whole = sum(amount for _label, amount in terms)
+    exchange = _Exchange(technique, form, art, attacking)
+    found = roll_engine.run(EXCHANGE, RollContext(roller=magus), exchange)
+    terms = [(label, int(amount)) for label, amount in roll_engine.to_terms(found)]
+    whole = int(found.total)
     halved = round_down(whole * _halving(magus, art))
     if halved != whole:
         terms.append((f"Deficient {art} (halved)", halved - whole))
     return terms
+
+
+@dataclass(frozen=True)
+class _Exchange:
+    """One side of a certamen exchange: the duel's Arts, the Art this
+    total uses, and whether it attacks or defends."""
+
+    technique: str
+    form: str
+    art: str
+    attacking: bool
+
+
+def _characteristic(context: RollContext, exchange: _Exchange) -> list[Line]:
+    """Presence to attack, Perception to defend (DE p. 231)."""
+    c = context.roller.characteristics
+    if exchange.attacking:
+        return [Line("Presence", amount=c.presence, source=SOURCE)]
+    return [Line("Perception", amount=c.perception, source=SOURCE)]
+
+
+def _art_lines(context: RollContext, exchange: _Exchange) -> list[Line]:
+    """The Art, then each Condition on it, the lower Art doubled by the
+    Tremere Focus (DE p. 233)."""
+    magus, art = context.roller, exchange.art
+    technique, form = exchange.technique, exchange.form
+    held = scores.condition_parts(magus, "art_score_effective", art)
+    tech, frm = (effective_art(magus, name) for name in (technique, form))
+    # The Art's own term leaves out its Conditions, each a term of its own.
+    own = (tech if art == technique else frm) - sum(a for _, a in held)
+    doubled = ""
+    if certamen_focus(magus):
+        doubled = technique if tech <= frm else form
+    times, note = (2, " (doubled by the certamen Focus)") if art == doubled else (1, "")
+    return [
+        Line(f"{art}{note}", amount=own * times, source=SOURCE),
+        *(
+            Line(f"{name}{note}", amount=amount * times, source=SOURCE)
+            for name, amount in held
+        ),
+    ]
+
+
+def _certamen_lines(context: RollContext, exchange: _Exchange) -> list[Line]:
+    return [
+        Line(name, amount=amount, source=SOURCE)
+        for name, amount in _certamen_terms(context.roller, exchange.art)
+    ]
+
+
+EXCHANGE = roll_engine.RollKind[_Exchange](
+    "Certamen Attack or Defence",
+    sources=(_characteristic, _art_lines, _body, _certamen_lines),
+)
 
 
 def attack_advantage(attack_total: int, defence_total: int) -> int:
@@ -253,7 +313,8 @@ def styled_totals(
         return replace(totals, resistance=totals.resistance + heartbeast)
     if not _is(technique, "Muto"):
         return totals
-    totals = replace(totals, initiative=magus.characteristics.quickness + heartbeast)
+    finesse = effective_ability(magus, "Finesse")
+    totals = replace(totals, initiative=totals.initiative - finesse + heartbeast)
     if _is(form, "Corpus") or _is(form, "Animal"):
         totals = replace(totals, resistance=totals.resistance + 2 * heartbeast)
     return totals

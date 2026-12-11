@@ -128,6 +128,7 @@ def _roll(
         realm=hc.power_realm(
             character, tradition, rule, (song,), aura=aura, aura_realm=aura_realm
         ),
+        character=character,
     )
     cord = hermetic_casting.golden_cord(saga, character)
     if count > 1 and cord:

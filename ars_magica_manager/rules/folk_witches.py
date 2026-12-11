@@ -150,7 +150,7 @@ LIFE_LINKED_BONUS = 5
 
 
 def theory(character: Character) -> int:
-    return hc.score(character, THEORY)
+    return hc.score(character, THEORY, season=True)
 
 
 # ---------------------------------------------------------------------------
@@ -275,7 +275,7 @@ def power_lab_total(
     Theory + aura, the power counted twice for a brew with Expert Potion
     Brewer (p. 35)."""
     times = 2 if brewing and has(character, EXPERT_BREWER) else 1
-    return times * hc.score(character, power) + plain_lab_total(
+    return times * hc.score(character, power, season=True) + plain_lab_total(
         character, tradition, aura=aura, aura_realm=aura_realm
     )
 
@@ -285,7 +285,7 @@ def brew_bonus(character: Character, uses: Sequence[str]) -> int:
     again, with Expert Potion Brewer (p. 35); else nothing."""
     if not has(character, EXPERT_BREWER):
         return 0
-    return sum(hc.score(character, power) for power in uses)
+    return sum(hc.score(character, power, season=True) for power in uses)
 
 
 def vis_limit(character: Character, *, saga: Saga | None) -> int:
@@ -437,7 +437,7 @@ def can_convert_laboratory(character: Character) -> bool:
     Folk Witch Magic Theory and Magic Theory both at 3 (p. 39)."""
     return (
         theory(character) >= CONVERT_THEORY
-        and hc.score(character, "Magic Theory") >= CONVERT_THEORY
+        and hc.score(character, "Magic Theory", season=True) >= CONVERT_THEORY
     )
 
 
