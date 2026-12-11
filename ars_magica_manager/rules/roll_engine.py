@@ -28,10 +28,10 @@ steps stay named steps of their roll kind, not sources."""
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from ..models import Character, Condition, Saga
-from . import effects, realms
+from . import effects, realms, sites
 from .breakdown import Breakdown, Line
 
 #: One term of a saved roll record: its label and amount.
@@ -41,34 +41,37 @@ Term = tuple[str, float]
 @dataclass(frozen=True)
 class RollContext:
     """Who rolls, in which aura (its score, realm and kind: an aligned
-    Magic aura's Art, rules.aura_kinds), in which saga."""
+    Magic aura's Art, rules.aura_kinds; whether it is a regio level's, and
+    a Magic Realm boundary's botch dice there), in which saga."""
 
     roller: Character
     saga: Saga | None = None
     aura: int = 0
     aura_realm: str = realms.HERMETIC
     aura_kind: str = ""
+    in_regio: bool = False
+    boundary_dice: int = 0
 
     @property
     def conditions(self) -> list[Condition]:
         """The Conditions the roller holds, which the score layer counts."""
         return self.roller.conditions
 
-    def with_aura(self, aura: int, realm: str, kind: str = "") -> RollContext:
-        """The context in another aura, as a roller who changes it says."""
-        return replace(self, aura=aura, aura_realm=realm, aura_kind=kind)
-
 
 def present_context(saga: Saga, roller: Character) -> RollContext:
     """The context where `roller` is, a Scene aside: their Current
-    Location, a covenant they're a guest at, or home, with its kind."""
+    Location, a covenant they're a guest at, or home, with its kind, its
+    regio level and its boundary."""
     aura, realm = realms.present_aura(saga, roller)
+    where = realms.present_place(saga, roller)
     return RollContext(
         roller=roller,
         saga=saga,
         aura=aura,
         aura_realm=realm,
         aura_kind=realms.present_aura_kind(saga, roller),
+        in_regio=where is not None and where[1] > 0,
+        boundary_dice=sites.boundary_botch_dice(saga, where),
     )
 
 

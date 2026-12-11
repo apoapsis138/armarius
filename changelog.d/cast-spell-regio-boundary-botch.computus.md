@@ -1,0 +1,1 @@
+**Cast a Spell rolls a regio's and a boundary's botch dice.** Cast a Spell and the Known Spells line count where the caster is: a foreign aura's dice twice over on a regio level (DE p. 422), and a Magic Realm boundary's level (RoP: Magic p. 22), on a seat too. A typed aura adds only its own.

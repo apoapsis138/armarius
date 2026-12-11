@@ -36,6 +36,7 @@ from ..models import (
     Covenant,
     CovenantBoonHookDef,
     CovenantStop,
+    Neighbour,
     Saga,
 )
 from ..models.common import AURA_REALMS as _AURA_REALMS
@@ -290,6 +291,23 @@ def present_aura(saga: Saga, character: Character) -> tuple[int, AuraRealm]:
     if staying is not None:
         return aura_of(staying)
     return home_aura(saga, character)
+
+
+def present_place(saga: Saga, character: Character) -> tuple[Neighbour, int] | None:
+    """The place and level a character is at now, as present_aura finds
+    them: the place they are at (a character away has no regio level),
+    none for an aura typed, the covenant they are a guest at's, else where
+    they live."""
+    if character.away_place_id:
+        place = sites.place(saga, character.away_place_id)
+        if place is not None:
+            return place, 0
+    if character.away_aura is not None:
+        return None
+    staying = host(saga, character)
+    if staying is not None:
+        return sites.covenant_place(saga, staying)
+    return sites.character_place(saga, character)
 
 
 def present_aura_kind(saga: Saga, character: Character) -> str:

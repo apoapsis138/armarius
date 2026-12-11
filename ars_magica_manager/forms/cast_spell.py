@@ -348,11 +348,13 @@ def _aura(values: dict[str, Any]) -> tuple[int, str]:
     return values.get("aura") or 0, values.get("aura_realm") or realms.HERMETIC
 
 
-def _kind(start: RollContext, aura: int, realm: str) -> str:
-    """The kind of the aura the form casts in: the one the caster is in
-    now (scene_aura.roll_context), or none for an aura typed in its place."""
-    here = (aura, realm) == (start.aura, start.aura_realm)
-    return (start if here else start.with_aura(aura, realm)).aura_kind
+def _site(start: RollContext, aura: int, realm: str) -> rules.AuraSite:
+    """What the place the caster is at adds to the aura: nothing for an
+    aura typed in its place, which may be anywhere."""
+    typed_over = (aura, realm) != (start.aura, start.aura_realm)
+    if typed_over:
+        return rules.PLAIN_SITE
+    return rules.AuraSite(start.aura_kind, start.in_regio, start.boundary_dice)
 
 
 def _target(saga: Saga, values: dict[str, Any], form: str) -> rules.Target | None:
@@ -367,7 +369,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
     aura, realm = _aura(values)
     arcane = values.get("arcane") or None
     aimed = bool(values.get("aimed"))
-    kind = _kind(scene_aura.roll_context(saga, magus), aura, realm)
+    site = _site(scene_aura.roll_context(saga, magus), aura, realm)
     if _spontaneous(values):
         form = str(values.get("form") or arts.FORMS[0])
         return rules.spontaneous(
@@ -378,7 +380,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
             fatiguing=bool(values.get("fatiguing")),
             aura=aura,
             aura_realm=realm,
-            aura_kind=kind,
+            site=site,
             arcane_connection=arcane,
             target=_target(saga, values, form),
             aimed=aimed,
@@ -393,7 +395,7 @@ def casting(saga: Saga, values: dict[str, Any]) -> rules.Casting:
         known,
         aura=aura,
         aura_realm=realm,
-        aura_kind=kind,
+        site=site,
         arcane_connection=arcane,
         target=_target(saga, values, spell.form),
         aimed=aimed,

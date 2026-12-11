@@ -39,12 +39,14 @@ SOURCE = (
 @dataclass(frozen=True)
 class AuraHere:
     """The playing Scene's aura: its score, its realm, whether it is a
-    regio's, and its kind (rules.aura_kinds) where its place is known."""
+    regio's, and its kind (rules.aura_kinds) and a Magic Realm boundary's
+    botch dice where its place is known."""
 
     aura: int
     realm: str
     in_regio: bool = False
     kind: str = ""
+    boundary_dice: int = 0
 
 
 def aura_here(
@@ -64,13 +66,23 @@ def aura_here(
                 return None
             regio = bool(scene.place_id and scene.place_level)
             return AuraHere(
-                scene.aura, scene.realm, regio, sites.scene_aura_kind(saga, scene)
+                scene.aura,
+                scene.realm,
+                regio,
+                sites.scene_aura_kind(saga, scene),
+                sites.scene_boundary_botch_dice(saga, scene),
             )
     realm = banner.body.get("aura_realm")
     score = banner.body.get("aura_score")
     if not isinstance(realm, str) or not realm or not isinstance(score, int):
         return None
-    return AuraHere(score, realm, banner.body.get("regio") is True)
+    boundary = banner.body.get("boundary_dice")
+    return AuraHere(
+        score,
+        realm,
+        in_regio=banner.body.get("regio") is True,
+        boundary_dice=boundary if isinstance(boundary, int) else 0,
+    )
 
 
 def book_of(
@@ -163,6 +175,8 @@ def roll_context(saga: Saga, roller: Character) -> RollContext:
         aura=found.aura,
         aura_realm=found.realm,
         aura_kind=found.kind,
+        in_regio=found.in_regio,
+        boundary_dice=found.boundary_dice,
     )
 
 

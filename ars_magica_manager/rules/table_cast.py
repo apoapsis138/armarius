@@ -59,7 +59,8 @@ SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Formulaic and "
     "Spontaneous spells, pp. 213-214; Penetration, p. 215; Magic Resistance, p. 221; "
     "Aiming, p. 223; Spell Mastery, p. 225; Botches, pp. 227-228; "
-    "Spell Damage, p. 394; Errata p. 26"
+    "Spell Damage, p. 394; Chapter Twelve: Realms, Regiones, p. 422; Errata "
+    "p. 26; Realms of Power: Magic pp. 16, 22"
 )
 
 
@@ -152,6 +153,21 @@ def character_target(
 
 
 @dataclass(frozen=True)
+class AuraSite:
+    """What the place a spell is cast at gives its aura: its kind (an
+    aligned Magic aura counts again, RoP: Magic p. 16), whether it is a
+    regio level's, where a foreign aura's botch dice double (DE p. 422),
+    and a Magic Realm boundary's botch dice there (RoP: Magic p. 22)."""
+
+    kind: str = ""
+    in_regio: bool = False
+    boundary_dice: int = 0
+
+
+PLAIN_SITE = AuraSite()
+
+
+@dataclass(frozen=True)
 class Casting:
     """A spell about to be cast: who casts it, its name, Arts and level,
     its Casting Score in the aura, its Penetration bonus, how it is cast,
@@ -177,6 +193,7 @@ class Casting:
     #: Cast under no pressure: a Formulaic spell's simple die, or for a
     #: mastered one a stress die with no botch dice (DE pp. 213, 225).
     calm: bool = False
+    site: AuraSite = PLAIN_SITE
 
     @property
     def mastery(self) -> int:
@@ -199,15 +216,14 @@ def formulaic(
     *,
     aura: int,
     aura_realm: str,
-    aura_kind: str = "",
+    site: AuraSite = PLAIN_SITE,
     arcane_connection: str | None = None,
     target: Target | None = None,
     aimed: bool = False,
     leaves: Condition | None = None,
     calm: bool = False,
 ) -> Casting:
-    """A Formulaic spell the magus knows, cast in the aura (of the kind
-    `aura_kind`: an aligned Magic aura counts again, RoP: Magic p. 16),
+    """A Formulaic spell the magus knows, cast in the aura at the `site`,
     `calm` or under pressure."""
     mastery = known.mastery_score if known is not None else 0
     score = casting.spell_casting_score(
@@ -215,7 +231,7 @@ def formulaic(
         spell,
         aura=aura,
         aura_realm=aura_realm,
-        aura_kind=aura_kind,
+        aura_kind=site.kind,
         mastery=mastery,
         mastery_abilities=magic_combat.mastery_abilities(known),
         focus=known is not None and known.in_focus,
@@ -236,6 +252,7 @@ def formulaic(
         target=target,
         leaves=leaves_of(spell, leaves),
         calm=calm,
+        site=site,
     )
 
 
@@ -248,14 +265,14 @@ def spontaneous(
     fatiguing: bool,
     aura: int,
     aura_realm: str,
-    aura_kind: str = "",
+    site: AuraSite = PLAIN_SITE,
     arcane_connection: str | None = None,
     target: Target | None = None,
     aimed: bool = False,
     focus: bool = False,
 ) -> Casting:
     """A Spontaneous spell of the Arts and level declared, cast in the aura
-    (of the kind `aura_kind`, as `formulaic`). `focus`: the player says it
+    at the `site`, as `formulaic`. `focus`: the player says it
     is within the magus's Magical Focus, so its lowest Art counts again in
     the Casting Score, divided with the rest (DE pp. 94, 214)."""
     score = casting.casting_score(
@@ -264,7 +281,7 @@ def spontaneous(
         form,
         aura=aura,
         aura_realm=aura_realm,
-        aura_kind=aura_kind,
+        aura_kind=site.kind,
         spontaneous=True,
         focus=focus,
     )
@@ -282,6 +299,7 @@ def spontaneous(
         fatiguing=fatiguing,
         aimed=aimed,
         target=target,
+        site=site,
     )
 
 
@@ -339,15 +357,19 @@ class Cast:
 
 
 def botch_dice(saga: Saga | None, casting_: Casting) -> int:
-    """The casting roll's botch dice: one, more in a foreign aura, fewer for
-    Mastery and the caster's Virtues (DE pp. 82, 183, 225, 411); none for
-    a mastered spell cast calmly, even in a foreign aura (DE p. 225)."""
+    """The casting roll's botch dice: one, more in a foreign aura (twice
+    that in a regio, DE p. 422) and at a Magic Realm boundary (RoP: Magic
+    p. 22), fewer for Mastery and the caster's Virtues (DE pp. 82, 183,
+    225, 411); none for a mastered spell cast calmly, even in a foreign
+    aura (DE p. 225)."""
     magus = casting_.magus
     return casting.botch_dice(
         saga=saga,
         magus=magus,
         aura=casting_.aura,
         aura_realm=casting_.aura_realm,
+        in_regio=casting_.site.in_regio,
+        boundary_dice=casting_.site.boundary_dice,
         mastery=casting_.mastery,
         virtues_flaws=magus.virtues_flaws,
         calm=casting_.calm,

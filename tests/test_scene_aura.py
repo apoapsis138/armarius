@@ -76,6 +76,16 @@ def test_a_regio_level_counts_as_a_regio() -> None:
         assert found is not None and found.in_regio, who
 
 
+def test_a_told_boundary_gives_everyone_its_botch_dice() -> None:
+    saga, session, book = _begun()
+    saga.neighbours[0].details = {"world": "Magic Realm", "boundary": 4}
+    saga.scenes[1].aura = 14
+    _set(book, saga, session, "u-hill", tell_aura=True)
+    for who in (HOST, "ana"):
+        found = scene_aura.aura_here(saga, session, who, book)
+        assert found is not None and found.boundary_dice == 4, who
+
+
 def test_a_hedge_casting_form_starts_on_the_scenes_aura() -> None:
     saga, session, book = _begun()
     session.scenes[0].present = ["characters:aelfric"]

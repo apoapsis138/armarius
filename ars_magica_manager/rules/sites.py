@@ -32,7 +32,7 @@ from . import effects as fx
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter Twelve: Realms, Regiones, pp. "
     "420-422; Realms of Power: The Divine pp. 13-15; Realms of Power: The "
-    "Infernal pp. 16-17; Realms of Power: Magic p. 20; Realms of Power: "
+    "Infernal pp. 16-17; Realms of Power: Magic pp. 20, 22; Realms of Power: "
     "Faerie p. 16"
 )
 
@@ -281,6 +281,19 @@ def scene_aura_kind(saga: Saga, scene: Scene) -> str:
     if aura_at(found, level) != (scene.aura, scene.realm):
         return ""
     return aura_kind_at(found, level)
+
+
+def scene_boundary_botch_dice(saga: Saga, scene: Scene) -> int:
+    """A Magic Realm boundary's botch dice where a Scene plays: its
+    Place's at its level, while the Scene's aura is that Place's; 0 for an
+    aura typed in its place (RoP: Magic p. 22)."""
+    found = place(saga, scene.place_id)
+    if found is None:
+        return 0
+    level = scene.place_level or 0
+    if aura_at(found, level) != (scene.aura, scene.realm):
+        return 0
+    return boundary_botch_dice(saga, (found, level))
 
 
 def kind_where(saga: Saga, where: tuple[Neighbour, int] | None) -> str:

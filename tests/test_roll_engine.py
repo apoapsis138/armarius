@@ -92,14 +92,11 @@ def test_botch_dice_add_up_their_own_sources():
     assert roll_engine.count_dice(kind, 3) == 4
 
 
-def test_the_context_holds_the_rollers_conditions_and_an_aura_the_roller_may_change():
+def test_the_context_holds_the_rollers_conditions():
     context = roll_engine.RollContext(
         roller=CASES["condition"]()[0], aura=3, aura_realm="Magic", aura_kind="Ignem"
     )
     assert [c.name for c in context.conditions] == ["Creo -2"]
-    moved = context.with_aura(5, "Divine")
-    assert (moved.aura, moved.aura_realm, moved.aura_kind) == (5, "Divine", "")
-    assert moved.roller is context.roller
 
 
 @pytest.mark.parametrize("name", sorted(CASES))
