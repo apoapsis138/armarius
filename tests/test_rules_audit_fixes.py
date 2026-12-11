@@ -149,9 +149,11 @@ def test_virtues_open_their_lores_and_penetration():
     assert not access.may_learn(character, "Penetration")
     character.virtues_flaws = _vf("vf_faerie_upbringing")
     assert access.may_learn(character, "Faerie Lore")
-    character.virtues_flaws = _vf("vf_outsider")
+    character.virtues_flaws = _vf("vf_pagan")
     assert access.may_learn(character, "Magic Lore")
     assert access.may_learn(character, "Faerie Lore")
+    character.virtues_flaws = _vf("vf_outsider")
+    assert not access.may_learn(character, "Magic Lore")
     # A Supernatural Ability that may need to penetrate opens Penetration
     # (DE p. 158).
     character.virtues_flaws = _vf("vf_second_sight")

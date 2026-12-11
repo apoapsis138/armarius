@@ -1227,6 +1227,9 @@
       "category": "Social Status",
       "tier": "Minor",
       "cost": 1,
+      "parameters": [
+        "ability_group"
+      ],
       "source": "DE",
       "summary": "High-status covenant employee; may take one restricted Ability group (Martial, Academic or Arcane) at character creation.",
       "description": "You are an employee of a covenant, but you have high status within the walls. You may be a grog, or a specialist, or a manager. You may take one group of restricted Abilities during character generation, either Martial, Academic, or Arcane Abilities. If you choose Martial or Arcane Abilities, you may still learn to speak Latin, although you cannot read or write it. As a covenant employee, your wealth is determined by the covenant's prosperity, and you may not take the Wealthy Virtue or Poor Flaw. This Virtue is available to male and female characters. This Virtue may also apply to employees of other institutions, such as a noble household or a monastery."
@@ -8497,6 +8500,9 @@
       "category": "Social Status",
       "tier": "Minor",
       "cost": 1,
+      "parameters": [
+        "ability_group"
+      ],
       "source": "DE",
       "summary": "Skilled Templar employee: one restricted Ability group (e.g. Academic or Martial) at creation; exempt from secular authority.",
       "description": "The character works as a skilled employee of the Poor Knights of the Temple of Solomon, filling a crucial role for which the Templars have no full or associate member, such as craftsmen, blacksmiths, artisans, notaries, squires, soldiers, scribes, or translators. You may take one restricted group of Abilities during character creation, such as Academic or Martial Abilities. As a servant of the Templars, the character is covered by the papal bull exempting him from secular and lay authority, and is generally accorded some respect. This Virtue may be taken by Muslim characters, who will typically act as translators (and who should also take the Outsider Flaw or similar)."
@@ -9068,6 +9074,9 @@
       "category": "Social Status",
       "tier": "Minor",
       "cost": 1,
+      "parameters": [
+        "ability_group"
+      ],
       "source": "DE",
       "summary": "Mystic, seer or healer social status; may take Arcane or Academic Abilities (not both) at character creation; Wealthy/Poor apply normally.",
       "description": "You belong to a broad class that includes mystics, seers, healers, and the like. You are probably magical, and will probably want to purchase a Virtue that gives you some sort of supernatural ability. You are well regarded in the community, although your presence may cause fear as well as awe or respect. If you lack such good standing, though, you are most likely a wanderer or an outcast. You may take either Arcane or Academic Abilities, but not both, at character creation. The Wealthy Virtue and Poor Flaw affect you normally. This Virtue is available to male and female characters."
@@ -12138,6 +12147,9 @@
       "category": "Personality",
       "tier": "Minor",
       "cost": -1,
+      "parameters": [
+        "lore"
+      ],
       "source": "DE",
       "summary": "Compelled to investigate every supernatural phenomenon; may start with Magic Lore or Faerie Lore 1 (no higher).",
       "description": "This character is intensely interested in supernatural and magical phenomena, to the exclusion of all other motivations. It is as if his life is hollow and drab without these experiences. He will involve himself in any supernatural investigation, social encounter, or confrontation. He must try and find out as much as he can about it, and he is curious and has busy hands, definitely trying to take souvenirs. To represent the scraps of knowledge he has, he is allowed to have a score of 1 (but no more) in either Magic or Faerie Lore at character creation. But most of the time, he is filling in the blanks himself and making it up as he goes along, enthusiastically."
@@ -12743,6 +12755,9 @@
       "category": "Personality",
       "tier": "Minor",
       "cost": -1,
+      "parameters": [
+        "lore"
+      ],
       "source": "DE",
       "summary": "Unbaptized follower of other gods, avoiding Church and Dominion; may start with Magic or Faerie Lore; Minor if pagans accepted locally.",
       "description": "You do not follow the teachings of the Church, and have never been baptized. This tends to upset those in authority in Mythic Europe and frighten common people who learn of it. You do not observe Christian holidays, and you try to avoid churchmen and the Dominion. You cannot pretend to go along with society, however, because you believe that it would displease your gods and incur their wrath — you might suffer grave supernatural consequences if you take Communion or appear to worship gods other than your own. You may begin with Magic Lore or Faerie Lore, depending on the specifics of your faith. (This is not a Flaw in areas of Mythic Europe with substantial pagan populations, but by 1220 the only such areas are in parts of the Novgorod Tribunal. It may also be a Minor Flaw for grogs who live at a covenant with a substantial pagan population that is an accepted and open part of the covenant community.)"
