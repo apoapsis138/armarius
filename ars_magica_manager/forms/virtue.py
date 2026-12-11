@@ -18,7 +18,7 @@ import copy
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from functools import partial
-from typing import Any
+from typing import Any, get_args
 
 from .. import catalog, entry_reading, sourcebooks
 from .. import catalog_filters as cf
@@ -55,6 +55,7 @@ from ..models import (
     link_unlinked_features,
     new_instance_id,
 )
+from ..models.checked import ordered
 from ..models.common import Realm
 from ..models.definitions import RollCharacteristic
 from ..rules import creation_characteristics as cch
@@ -65,19 +66,12 @@ from ..sections import CHARACTER_VF_SIDES, FAMILIAR_VF_SIDES
 Owner = Character | Familiar | Creature | Laboratory
 
 #: The eight Characteristics, as a Virtue or Flaw's {characteristic}.
-CHARACTERISTIC_NAMES: tuple[RollCharacteristic, ...] = (
-    "Intelligence",
-    "Perception",
-    "Strength",
-    "Stamina",
-    "Presence",
-    "Communication",
-    "Dexterity",
-    "Quickness",
-)
+CHARACTERISTIC_NAMES: tuple[RollCharacteristic, ...] = get_args(RollCharacteristic)
 
 #: The four realms, as a Virtue or Flaw's {realm}.
-REALM_NAMES: tuple[Realm, ...] = ("Divine", "Faerie", "Infernal", "Magic")
+REALM_NAMES: tuple[Realm, ...] = ordered(
+    Realm, ("Divine", "Faerie", "Infernal", "Magic")
+)
 
 #: The kinds of Faerie Blood (the Definitive Edition's and Realms of
 #: Power: Faerie's), as a {blood}.

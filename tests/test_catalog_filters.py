@@ -504,7 +504,6 @@ def test_boon_and_hook_categories_come_in_the_books_order():
         "External Relations",
         "Surroundings",
     ]
-    assert set(cf.BOON_HOOK_CATEGORIES) == set(models.COVENANT_BOON_HOOK_CATEGORIES)
     saga = _sample_saga_with_covenant()
     for kind in ("Boon", "Hook"):
         step = covenant_forms.add_boon_hook(saga, saga.covenants[0], kind)

@@ -70,7 +70,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.models import character as character_model
 from ars_magica_manager.models.atlas import PinKind
-from ars_magica_manager.models.checked import one_of
+from ars_magica_manager.models.checked import one_of, ordered
 from ars_magica_manager.models.common import is_one_of
 from ars_magica_manager.models.covenant import PowerLevelName
 from ars_magica_manager.rules import agents as agent_rules
@@ -90,6 +90,7 @@ from ars_magica_manager.rules import (
     warping,
 )
 from ars_magica_manager.rules import clergy as clergy_rules
+from ars_magica_manager.rules import land_shaping as land_rules
 from ars_magica_manager.rules import philosophy as philosophy_rules
 from ars_magica_manager.rules import ships as ship_rules
 from ars_magica_manager.seasons import defaults
@@ -192,6 +193,17 @@ def _words(alias: object) -> set[str]:
         (conflicts.GroupState, conflicts.GROUP_STATES),
         (conflicts.GroupState, [k for k in group_morale.STATES if k]),
         (marriage.MarriageEnding, marriage.MARRIAGE_ENDINGS),
+        (character_model.BruiseSeverity, character_model.BRUISE_SEVERITIES),
+        (common.VirtueFlawAudience, common.VIRTUE_FLAW_AUDIENCES),
+        (common.LabCharacteristic, common.LAB_CHARACTERISTICS),
+        (common.LabVfParameter, common.LAB_VF_PARAMETERS),
+        (covenant.CovenantPrivilege, covenant.PRIVILEGES),
+        (definitions.BoonHookCategory, definitions.COVENANT_BOON_HOOK_CATEGORIES),
+        (definitions.DefenseKind, definitions.DEFENSE_KINDS),
+        (definitions.EffectParameterKind, definitions.EFFECT_PARAMETER_KINDS),
+        (definitions.WeaponTable, definitions.WEAPON_TABLES),
+        (holdings.IncomeEffect, holdings.INCOME_EFFECTS),
+        (land_shaping.WallFeature, land_shaping.FEATURE_KEYS),
     ],
 )
 def test_each_sets_tuple_holds_its_aliass_words(alias: object, tuple_: tuple):
@@ -237,6 +249,8 @@ def test_each_sets_tuple_holds_its_aliass_words(alias: object, tuple_: tuple):
         (philosophy.FormulaKind, philosophy_rules.KIND_ABILITY),
         (tribunal.LawCaseKind, [k.key for k in hermetic_law.KINDS]),
         (season_rules.AdvanceState, advance_forms.MARKS),
+        (holdings.IncomeEffect, holdings.INCOME_EFFECT_MULTIPLIERS),
+        (land_shaping.WallFeature, [f.key for f in land_rules.WALL_FEATURES]),
     ],
 )
 def test_each_written_out_alias_matches_the_table_it_keys(
@@ -281,6 +295,20 @@ def _field_words(hint: object) -> set[str]:
         (traits.SpellEffect, "kind", traits.EFFECT_KINDS),
         (traits.SpellEffect, "wound", traits.WOUND_LEVELS),
         (traits.SpellEffect, "sources", common.WOUND_SOURCES),
+        (character_model.Wounds, "bruises", character_model.BRUISE_SEVERITIES),
+        (character_model.Wounds, "spent_bruises", character_model.BRUISE_SEVERITIES),
+        (definitions.VirtueFlawDef, "audience", common.VIRTUE_FLAW_AUDIENCES),
+        (definitions.LabVirtueFlawDef, "parameters", common.LAB_VF_PARAMETERS),
+        (covenant.Censure, "withheld", covenant.PRIVILEGES),
+        (
+            definitions.CovenantBoonHookDef,
+            "category",
+            definitions.COVENANT_BOON_HOOK_CATEGORIES,
+        ),
+        (definitions.MagicalDefense, "kind", definitions.DEFENSE_KINDS),
+        (definitions.EffectParameter, "kind", definitions.EFFECT_PARAMETER_KINDS),
+        (definitions.WeaponDef, "table", definitions.WEAPON_TABLES),
+        (land_shaping.LandProject, "features", land_shaping.FEATURE_KEYS),
     ],
 )
 def test_a_closed_set_field_is_typed_with_its_set(
@@ -345,6 +373,45 @@ def test_a_stray_power_level_is_cleared_on_open():
     assert [(r.field, r.old, r.new) for r in resets] == [("power_level", "Mighty", "")]
 
 
+def test_a_stray_bruise_severity_is_dropped_on_open():
+    data = _data()
+    data["characters"][0]["wounds"]["bruises"] = {"light": 1, "grazing": 2}
+    opened, resets = storage.opened_from_data(data)
+    assert opened.characters[0].wounds.bruises == {"light": 1}
+    assert [(r.field, r.old, r.new) for r in resets] == [
+        ("wounds.bruises[grazing]", "grazing", "")
+    ]
+
+
+def test_a_stray_bruise_is_named_as_written_but_never_saved():
+    from ars_magica_manager.rules import harm
+
+    assert harm.bruise_name("grazing") == "grazing"
+    with pytest.raises(ValueError, match="grazing"):
+        harm.add_bruise(character_model.Wounds(), "grazing")
+
+
+def test_a_stray_bruise_severity_from_a_seat_is_refused():
+    data = _data()
+    data["characters"][0]["wounds"]["bruises"] = {"grazing": 2}
+    with pytest.raises(ValueError, match=r"bruises\[grazing\]"):
+        storage.saga_from_data(data, strict=True)
+
+
+def test_a_stray_lab_item_characteristic_never_moves_its_points_on_open():
+    """A grant's points stay on the word saved, which no lab total reads,
+    rather than being moved onto the set's first word (Size)."""
+    data = _data()
+    grant = {"characteristic": "Charm", "points": 2}
+    data["laboratories"][0]["item_benefits"] = [
+        {"id": "b1", "device_id": "d1", "effect_id": "e1", "characteristics": [grant]}
+    ]
+    opened, resets = storage.opened_from_data(data)
+    kept = opened.laboratories[0].item_benefits[0].characteristics[0]
+    assert kept.characteristic == "Charm"
+    assert resets == []
+
+
 def test_a_lunar_aura_survives_load():
     """Dies Irae's Lunar aura (p. 36) is an aura's realm, not a stray one."""
     data = _data()
@@ -398,6 +465,31 @@ def test_a_blank_frequency_or_expiry_keeps_the_effects_own():
         effect, {"uses_per_day": None, "expiry": None}
     )
     assert (copy.uses_per_day, copy.expiry) == ("6", "7 years")
+
+
+def test_a_set_put_in_another_order_keeps_every_word():
+    Tier = Literal["Free", "Minor", "Major"]
+    assert ordered(Tier, ("Minor", "Major", "Free")) == ("Minor", "Major", "Free")
+
+
+def test_a_set_put_in_another_order_reads_only_the_aliass_words():
+    """None beside the words, and a word two of its aliases share, are
+    no words of their own."""
+    Free = Literal["Free"]
+    Pair = Literal["Free", "Minor"]
+    Tier = Free | Pair | None
+    assert ordered(Tier, ("Minor", "Free")) == ("Minor", "Free")
+
+
+@pytest.mark.parametrize(
+    "words", [("Minor", "Major"), ("Minor", "Major", "Free", "Free")]
+)
+def test_a_set_put_in_another_order_missing_or_doubling_a_word_is_refused(
+    words: tuple[str, ...],
+):
+    Tier = Literal["Free", "Minor", "Major"]
+    with pytest.raises(ValueError, match="Free, Minor, Major"):
+        ordered(Tier, words)
 
 
 def test_one_of_takes_a_value_by_its_text():

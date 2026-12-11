@@ -10,6 +10,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
 REPO = Path(__file__).resolve().parent.parent
 PACKAGE = REPO / "ars_magica_manager"
 
@@ -35,7 +37,7 @@ def _literal_words(tree: ast.Module) -> list[set[str]]:
 
 
 def _closed_tuples(tree: ast.Module) -> set[str]:
-    """The names given `get_args(Alias)` in `tree`."""
+    """The names given `get_args(Alias)` or `ordered(Alias, ...)` in `tree`."""
     names: set[str] = set()
     for node in tree.body:
         if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
@@ -51,7 +53,7 @@ def _closed_tuples(tree: ast.Module) -> set[str]:
         if (
             isinstance(value, ast.Call)
             and isinstance(value.func, ast.Name)
-            and value.func.id == "get_args"
+            and value.func.id in ("get_args", "ordered")
         ):
             names.add(target)
     return names
@@ -168,6 +170,145 @@ def misuses(
     return found
 
 
+def _alias_words(value: ast.expr | None, known: dict[str, set[str]]) -> set[str] | None:
+    """The words an alias's value allows (`Literal[...]`, a `|` or
+    `Union[...]` of aliases, a `Literal` of aliases), each alias read in
+    `known`; None if it isn't an alias of words."""
+    if isinstance(value, ast.BinOp) and isinstance(value.op, ast.BitOr):
+        left = _alias_words(value.left, known)
+        right = _alias_words(value.right, known)
+        return left | right if left is not None and right is not None else None
+    if isinstance(value, ast.Name):
+        return known.get(value.id)
+    if not (
+        isinstance(value, ast.Subscript) and _named(value.value) in ("Literal", "Union")
+    ):
+        return None
+    items = value.slice.elts if isinstance(value.slice, ast.Tuple) else [value.slice]
+    words: set[str] = set()
+    for item in items:
+        if isinstance(item, ast.Constant) and isinstance(item.value, str):
+            words.add(item.value)
+        elif (inner := _alias_words(item, known)) is not None:
+            words |= inner
+        else:
+            return None
+    return words
+
+
+def _assigned(node: ast.stmt) -> tuple[str, ast.expr | None, ast.expr | None] | None:
+    """A module-level `NAME = value` or `NAME: annotation = value`."""
+    if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+        return node.target.id, node.annotation, node.value
+    if (
+        isinstance(node, ast.Assign)
+        and len(node.targets) == 1
+        and isinstance(node.targets[0], ast.Name)
+    ):
+        return node.targets[0].id, None, node.value
+    return None
+
+
+def own_aliases(tree: ast.Module, known: dict[str, set[str]]) -> dict[str, set[str]]:
+    """`known` with the word aliases `tree` defines added, in order."""
+    found = dict(known)
+    for node in tree.body:
+        assigned = _assigned(node)
+        if assigned is None:
+            continue
+        words = _alias_words(assigned[2], found)
+        if words is not None:
+            found[assigned[0]] = words
+    return found
+
+
+def _written_words(value: ast.expr | None) -> list[str] | None:
+    """The words of a tuple, set or frozenset written out (`("a", "b")`,
+    `frozenset({"a", "b"})`), or None if `value` isn't one."""
+    if (
+        isinstance(value, ast.Call)
+        and _named(value.func) in ("tuple", "frozenset", "set")
+        and len(value.args) == 1
+        and not value.keywords
+    ):
+        value = value.args[0]
+    if not isinstance(value, ast.Tuple | ast.Set | ast.List) or not value.elts:
+        return None
+    words = [
+        e.value
+        for e in value.elts
+        if isinstance(e, ast.Constant) and isinstance(e.value, str)
+    ]
+    return words if len(words) == len(value.elts) else None
+
+
+def _element_alias(annotation: ast.expr | None) -> str | None:
+    """X in `tuple[X, ...]`, `frozenset[X]` or `set[X]`."""
+    if not isinstance(annotation, ast.Subscript):
+        return None
+    container = _named(annotation.value)
+    inner = annotation.slice
+    if container == "tuple" and isinstance(inner, ast.Tuple) and len(inner.elts) == 2:
+        return _named(inner.elts[0])
+    if container in ("frozenset", "set"):
+        return _named(inner)
+    return None
+
+
+def unclosed(
+    source: str,
+    aliases: dict[str, set[str]],
+    exempt: dict[str, str] | None = None,
+    *,
+    saved: bool = False,
+) -> list[tuple[int, str]]:
+    """The module-level word lists in `source` that should be built from a
+    `Literal` alias with `get_args`: one typed by an alias whose every word
+    it writes out by hand, and, in the saved records (`saved`), any fixed
+    list of two or more words not `exempt`. `aliases` are the word aliases
+    the module imports, by the name it uses."""
+    tree = ast.parse(source)
+    known = own_aliases(tree, aliases)
+    found: list[tuple[int, str]] = []
+    for node in tree.body:
+        assigned = _assigned(node)
+        if assigned is None:
+            continue
+        name, annotation, value = assigned
+        words = _written_words(value)
+        if words is None:
+            continue
+        alias = _element_alias(annotation)
+        if alias in known and set(words) == known[alias]:
+            found.append((node.lineno, f"{name} lists its alias's words by hand"))
+        elif saved and len(words) >= 2 and name not in (exempt or {}):
+            found.append(
+                (node.lineno, f"{name} is a fixed word list not built from an alias")
+            )
+    return found
+
+
+REASONS = ("a pack or the user can add words", "display only")
+SUBSET = "a subset of "
+
+
+def exemption_fault(
+    name: str, words: tuple[str, ...], reason: str, sets: dict[str, set[str]]
+) -> str | None:
+    """What is wrong with exempting list `name` (its `words`) for `reason`,
+    or None: the reason is one of REASONS or "a subset of <SET>", and a
+    subset of a set in `sets` holds only that set's words."""
+    if reason in REASONS:
+        return None
+    if not reason.startswith(SUBSET):
+        return f"{name}: {reason!r} is not a reason an exemption may give"
+    whole = reason.removeprefix(SUBSET)
+    if whole not in sets:
+        return f"{name}: {whole!r} names no word list or alias"
+    stray = [w for w in words if w not in sets[whole]]
+    return f"{name}: {stray[0]!r} is not in {whole}" if stray else None
+
+
 def _package() -> dict[Path, ast.Module]:
     return {
         path: ast.parse(path.read_text(encoding="utf-8"))
@@ -189,6 +330,14 @@ def test_the_guard_catches_the_past_mistakes():
     ]
 
 
+def test_a_set_put_in_its_own_order_is_not_taken_by_place():
+    source = (
+        'TIERS = ordered(VirtueFlawTier, ("Minor", "Major", "Free"))\n'
+        "FREE = TIERS[-1]\n"
+    )
+    assert misuses(source, set(), []) == [(2, "TIERS taken by place")]
+
+
 def test_naming_words_and_keeping_the_alias_passes():
     words = [{"Supernatural", "Hedge Art", "General"}]
     fine = (
@@ -199,6 +348,238 @@ def test_naming_words_and_keeping_the_alias_passes():
         "FIRST = WOUND_LEVELS.index(level)\n"
     )
     assert misuses(fine, {"WOUND_LEVELS"}, words) == []
+
+
+def test_a_tuple_listing_all_its_aliass_words_by_hand_is_refused():
+    source = (
+        'Kind = Literal["mild", "average", "harsh"]\n'
+        'KINDS: tuple[Kind, ...] = ("mild", "average", "harsh")\n'
+        'LEVELS: tuple[FatigueLevel, ...] = ("Fresh", "Winded")\n'
+        'HELD: frozenset[HolderKind] = frozenset({"magus", "familiar"})\n'
+    )
+    aliases = {"FatigueLevel": {"Fresh", "Winded"}, "HolderKind": {"magus", "familiar"}}
+    assert unclosed(source, aliases) == [
+        (2, "KINDS lists its alias's words by hand"),
+        (3, "LEVELS lists its alias's words by hand"),
+        (4, "HELD lists its alias's words by hand"),
+    ]
+
+
+def test_a_tuple_built_from_its_alias_or_picking_some_of_its_words_passes():
+    source = (
+        'Kind = Literal["mild", "average"] | Literal["harsh"]\n'
+        "KINDS: tuple[Kind, ...] = get_args(Kind)\n"
+        "ALL: tuple[Kind, ...] = tuple(get_args(Kind))\n"
+        'HARSH: tuple[Kind, ...] = ("average", "harsh")\n'
+    )
+    assert unclosed(source, {}) == []
+
+
+def test_an_alias_made_of_aliases_is_read_through():
+    source = (
+        'Low = Literal["Minor"]\n'
+        'High = Literal["Major"]\n'
+        "Tier = Literal[Low, High]\n"
+        "Both = Union[Low, High]\n"
+        'TIERS: tuple[Tier, ...] = ("Minor", "Major")\n'
+        'BOTH: tuple[Both, ...] = ("Major", "Minor")\n'
+    )
+    assert [line for line, _ in unclosed(source, {})] == [5, 6]
+
+
+def test_a_fixed_word_list_in_the_saved_records_is_refused():
+    source = (
+        'WALLS: tuple[str, ...] = ("North", "East")\n'
+        '_KEYS = frozenset({"role", "gift"})\n'
+        'ROLES = {"lord", "vassal"}\n'
+        'MORE = tuple(["a", "b"])\n'
+    )
+    assert unclosed(source, {}, saved=True) == [
+        (1, "WALLS is a fixed word list not built from an alias"),
+        (2, "_KEYS is a fixed word list not built from an alias"),
+        (3, "ROLES is a fixed word list not built from an alias"),
+        (4, "MORE is a fixed word list not built from an alias"),
+    ]
+
+
+def test_a_word_list_that_is_exempt_one_word_or_not_words_passes():
+    source = (
+        "SIZES: tuple[Size, ...] = get_args(Size)\n"
+        "KINDS = frozenset(get_args(Kind))\n"
+        'WALLS: tuple[str, ...] = ("North", "East")\n'
+        'ONE = ("North",)\n'
+        "NUMBERS = (1, 2, 3)\n"
+        'MIXED = ("a", 2)\n'
+        "from .books import RANGES as RANGES\n"
+        "AGAIN = RANGES\n"
+    )
+    exempt = {"WALLS": "display only"}
+    assert unclosed(source, {}, exempt, saved=True) == []
+
+
+def test_outside_the_saved_records_a_plain_word_list_passes():
+    assert unclosed('WALLS: tuple[str, ...] = ("North", "East")\n', {}) == []
+
+
+@pytest.mark.parametrize(
+    "reason",
+    ["a pack or the user can add words", "display only", "a subset of PRIVILEGES"],
+)
+def test_an_exemption_gives_one_of_the_reasons(reason: str):
+    assert exemption_fault("PERSONAL", ("Laboratory",), reason, PRIVILEGE_WORDS) is None
+
+
+def test_an_exemption_with_another_reason_is_refused():
+    assert exemption_fault("WALLS", ("North",), "nice to have", {}) == (
+        "WALLS: 'nice to have' is not a reason an exemption may give"
+    )
+
+
+def test_a_subset_exemption_must_be_a_subset():
+    fault = exemption_fault(
+        "PERSONAL", ("Stable",), "a subset of PRIVILEGES", PRIVILEGE_WORDS
+    )
+    assert fault == "PERSONAL: 'Stable' is not in PRIVILEGES"
+
+
+def test_a_subset_exemption_must_name_a_known_set():
+    fault = exemption_fault(
+        "PERSONAL", ("Laboratory",), "a subset of rights", PRIVILEGE_WORDS
+    )
+    assert fault == "PERSONAL: 'rights' names no word list or alias"
+
+
+PRIVILEGE_WORDS = {"PRIVILEGES": {"Laboratory", "Library"}}
+
+
+def _module(path: Path) -> str:
+    """`path`'s module ("ars_magica_manager.models.covenant")."""
+    parts = path.relative_to(REPO).with_suffix("").parts
+    return ".".join(parts[:-1] if parts[-1] == "__init__" else parts)
+
+
+def _imported(node: ast.ImportFrom, module: str, is_package: bool) -> str:
+    """The module `node` imports from, made whole."""
+    if not node.level:
+        return node.module or ""
+    base = module.split(".") if is_package else module.split(".")[:-1]
+    base = base[: len(base) - (node.level - 1)]
+    return ".".join([*base, *([node.module] if node.module else [])])
+
+
+def package_aliases(trees: dict[Path, ast.Module]) -> dict[Path, dict[str, set[str]]]:
+    """For each module, the word aliases it imports, by the name it uses:
+    read until nothing more is found, so a re-export resolves."""
+    defined: dict[str, dict[str, set[str]]] = {_module(p): {} for p in trees}
+    imports: dict[Path, dict[str, set[str]]] = {p: {} for p in trees}
+    changed = True
+    while changed:
+        changed = False
+        for path, tree in trees.items():
+            module = _module(path)
+            seen = imports[path]
+            for node in tree.body:
+                if not isinstance(node, ast.ImportFrom):
+                    continue
+                source = defined.get(_imported(node, module, path.stem == "__init__"))
+                for name in node.names:
+                    words = (source or {}).get(name.name)
+                    used = name.asname or name.name
+                    if words is not None and used not in seen:
+                        seen[used] = words
+                        changed = True
+            own = own_aliases(tree, seen)
+            if own != defined[module]:
+                defined[module] = own
+                changed = True
+    return imports
+
+
+def _list_words(tree: ast.Module, known: dict[str, set[str]]) -> dict[str, set[str]]:
+    """The word lists `tree` defines, written out or read from an alias."""
+    found: dict[str, set[str]] = {}
+    for node in tree.body:
+        assigned = _assigned(node)
+        if assigned is None:
+            continue
+        name, value = assigned[0], assigned[2]
+        if isinstance(value, ast.Call) and _named(value.func) in ("tuple", "frozenset"):
+            value = value.args[0] if value.args else value
+        if isinstance(value, ast.Call) and _named(value.func) == "get_args":
+            words = _alias_words(value.args[0], known) if value.args else None
+        else:
+            listed = _written_words(value)
+            words = set(listed) if listed is not None else None
+        if words is not None:
+            found[name] = words
+    return found
+
+
+#: The fixed word lists in the saved records that are not closed sets, by
+#: module (under models) and name, and why: one of `REASONS`, or "a subset
+#: of <SET>" for a pick from a set (a word list or an alias).
+EXEMPT: dict[str, str] = {
+    "books.SPELL_RANGES": "a pack or the user can add words",
+    "books.SPELL_DURATIONS": "a pack or the user can add words",
+    "books.SPELL_TARGETS": "a pack or the user can add words",
+    "tribunal.TREASURY_KINDS": "a pack or the user can add words",
+    "laboratory.ITEM_VIRTUES": "a pack or the user can add words",
+    "traits.IGNORABLE_PENALTIES": "a pack or the user can add words",
+    "conflicts.WALLS": "display only",
+    "common.COMPANION_TYPES": "a subset of CharacterType",
+    "common.SUPERNATURAL_CATEGORIES": "a subset of AbilityCategory",
+    "covenant.PERSONAL_PRIVILEGES": "a subset of PRIVILEGES",
+}
+
+
+def _models_exempt(path: Path) -> dict[str, str]:
+    module = _module(path).removeprefix("ars_magica_manager.models.")
+    return {
+        key.removeprefix(f"{module}."): reason
+        for key, reason in EXEMPT.items()
+        if key.startswith(f"{module}.")
+    }
+
+
+def _saved(path: Path) -> bool:
+    return "models" in path.relative_to(PACKAGE).parts[:1]
+
+
+def test_every_fixed_word_list_is_a_closed_set_or_exempt():
+    trees = _package()
+    aliases = package_aliases(trees)
+    found = [
+        f"{path.relative_to(REPO)}:{line}: {why}"
+        for path in trees
+        for line, why in unclosed(
+            path.read_text(encoding="utf-8"),
+            aliases[path],
+            _models_exempt(path),
+            saved=_saved(path),
+        )
+    ]
+    assert not found, "\n".join(found)
+
+
+def test_every_exemption_names_a_saved_list_and_gives_a_reason():
+    trees = _package()
+    aliases = package_aliases(trees)
+    lists = {
+        f"{_module(path).removeprefix('ars_magica_manager.models.')}.{name}": words
+        for path, tree in trees.items()
+        if _saved(path)
+        for name, words in _list_words(tree, own_aliases(tree, aliases[path])).items()
+    }
+    by_name = {key.rsplit(".", 1)[1]: words for key, words in lists.items()}
+    for path in trees:
+        by_name |= aliases[path]
+    faults = [
+        f"{key}: no such word list in the models"
+        if key not in lists
+        else exemption_fault(key, tuple(lists[key]), reason, by_name)
+        for key, reason in EXEMPT.items()
+    ]
+    assert not [f for f in faults if f], "\n".join(f for f in faults if f)
 
 
 def test_no_module_takes_a_closed_set_by_place_or_types_it_as_plain_text():

@@ -25,6 +25,7 @@ fields, since nothing but how they are drawn and offered depends on them
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -404,7 +405,7 @@ def censure_words(saga: Saga, censure: Censure) -> str:
     return f"{name}: {words}"
 
 
-def personal_warning(withheld: list[str]) -> str:
+def personal_warning(withheld: Sequence[str]) -> str:
     """The warning for withholding what Tribunals take for a magus's own
     ("" when nothing such is withheld)."""
     own = [w for w in withheld if w in PERSONAL_PRIVILEGES]

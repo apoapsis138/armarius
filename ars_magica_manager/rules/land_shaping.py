@@ -76,6 +76,7 @@ from ..models.land_shaping import (
     SQUARE,
     STONE,
     WOOD,
+    WallFeature,
 )
 from .casting import magnitude
 from .rounding import round_down
@@ -129,7 +130,7 @@ class Feature:
     """A wall's ornament or defence: the magnitudes it adds (TME pp.
     56-57)."""
 
-    key: str
+    key: WallFeature
     label: str
     magnitudes: int
     note: str

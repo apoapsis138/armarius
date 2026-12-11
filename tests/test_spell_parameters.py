@@ -9,6 +9,7 @@ from test_experiment import _saga
 from ars_magica_manager import spell_parameters as sp
 from ars_magica_manager.forms.lab_plan import OTHER, LabPlanForm
 from ars_magica_manager.models import (
+    EFFECT_PARAMETER_KINDS,
     Breakthrough,
     KnownSpell,
     Spell,
@@ -54,15 +55,15 @@ def test_ancient_magic_s_parameters_cost_as_the_book_says():
 def test_a_magus_with_nothing_more_is_offered_the_standard_ones_and_no_other():
     saga = _saga()
     form = _form(saga)
-    assert all(_extras(form, kind) == [] for kind in sp.KINDS)
-    assert all(OTHER not in _offered(form, kind) for kind in sp.KINDS)
+    assert all(_extras(form, kind) == [] for kind in EFFECT_PARAMETER_KINDS)
+    assert all(OTHER not in _offered(form, kind) for kind in EFFECT_PARAMETER_KINDS)
 
 
 def test_the_saga_s_optional_rule_offers_other():
     saga = _saga()
     saga.rule_options[options.ANY_SPELL_PARAMETER] = True
     form = _form(saga)
-    assert all(_offered(form, kind)[-1] == OTHER for kind in sp.KINDS)
+    assert all(_offered(form, kind)[-1] == OTHER for kind in EFFECT_PARAMETER_KINDS)
 
 
 def test_a_virtue_opens_its_parameters():

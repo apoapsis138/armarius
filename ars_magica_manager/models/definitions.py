@@ -19,7 +19,9 @@ from .common import (
     BoonHookType,
     CharacterType,
     CharacterVirtueFlawType,
+    LabVfParameter,
     Modifier,
+    VirtueFlawAudience,
     VirtueFlawTier,
     VirtueFlawType,
     XpTable,
@@ -71,7 +73,7 @@ class VirtueFlawDef:
     max_per_parameter: int | None = 1
     source: str = ""
     summary: str = ""
-    audience: list[str] = field(default_factory=list)
+    audience: list[VirtueFlawAudience] = field(default_factory=list)
     #: What grants the entry by rule rather than purchase ("familiar_bond":
     #: binding a familiar gives both partners True Friend).
     granted_by: list[str] = field(default_factory=list)
@@ -173,7 +175,7 @@ class LabVirtueFlawDef:
     modifiers: list[Modifier] = field(default_factory=list)
     #: A parameter the lab's owner chooses -> the values allowed.
     choices: dict[str, list[str]] = field(default_factory=dict)
-    parameters: list[str] = field(default_factory=list)
+    parameters: list[LabVfParameter] = field(default_factory=list)
     description: str = ""
     #: The book(s) it's from (sourcebooks); every entry so far is Covenants'.
     source: str = "Covenants"
@@ -266,14 +268,15 @@ class LabVirtueFlawDef:
 
 #: The "types" the Covenants book (Chapter Two: Boons & Hooks) sorts every
 #: Boon and Hook into, in the order the book lists them.
-COVENANT_BOON_HOOK_CATEGORIES: tuple[str, ...] = (
+BoonHookCategory = Literal[
     "Site",
     "Fortifications",
     "Resources",
     "Residents",
     "External Relations",
     "Surroundings",
-)
+]
+COVENANT_BOON_HOOK_CATEGORIES: tuple[BoonHookCategory, ...] = get_args(BoonHookCategory)
 
 
 @dataclass(frozen=True)
@@ -326,7 +329,7 @@ class CovenantBoonHookDef:
     type: BoonHookType
     tier: VirtueFlawTier
     cost: float
-    category: str = ""
+    category: BoonHookCategory | Literal[""] = ""
     repeatable: bool = False
     requires: list[str] = field(default_factory=list)
     excludes: list[str] = field(default_factory=list)
@@ -614,14 +617,15 @@ VIS_CAPS: tuple[VisCap, ...] = get_args(VisCap)
 BotchRule = Literal["hermetic", "magnitude", "none"]
 BOTCH_RULES: tuple[BotchRule, ...] = get_args(BotchRule)
 #: Hedge Magic's Magical Defenses (Hedge Magic RE, Ch. 1).
-DEFENSE_KINDS: tuple[str, ...] = (
+DefenseKind = Literal[
     "Accelerated Expiry",
     "Alacritous Fortune",
     "Confounding Magics",
     "Immovable Object",
     "Magical Fortitude",
     "Strength of Form",
-)
+]
+DEFENSE_KINDS: tuple[DefenseKind, ...] = get_args(DefenseKind)
 
 
 @dataclass(frozen=True)
@@ -705,7 +709,7 @@ class MagicalDefense:
     """The Magical Defense one of a tradition's Arts or Abilities gives,
     and the effects it works against (its specialty)."""
 
-    kind: str
+    kind: DefenseKind
     against: str
 
     def __post_init__(self) -> None:
@@ -949,7 +953,8 @@ class BondRule:
 LevelSteps = Literal["hermetic", "three", "none"]
 LEVEL_STEPS: tuple[LevelSteps, ...] = get_args(LevelSteps)
 #: The parameters an effect names.
-EFFECT_PARAMETER_KINDS: tuple[str, ...] = ("range", "duration", "target")
+EffectParameterKind = Literal["range", "duration", "target"]
+EFFECT_PARAMETER_KINDS: tuple[EffectParameterKind, ...] = get_args(EffectParameterKind)
 
 
 @dataclass(frozen=True)
@@ -983,7 +988,7 @@ class EffectParameter:
     "effects" when it is only for one of them (a learned magician's
     amulets and charms), "" for both."""
 
-    kind: str
+    kind: EffectParameterKind
     name: str
     magnitudes: int = 0
     arts: list[str] = field(default_factory=list)
@@ -1245,7 +1250,8 @@ class GrogTemplateDef:
 
 
 #: The book's weapon tables a WeaponDef comes from, in its order.
-WEAPON_TABLES: tuple[str, ...] = ("melee", "missile", "natural")
+WeaponTable = Literal["melee", "missile", "natural"]
+WEAPON_TABLES: tuple[WeaponTable, ...] = get_args(WeaponTable)
 
 
 @dataclass(frozen=True)
@@ -1259,7 +1265,7 @@ class WeaponDef:
 
     id: str
     name: str
-    table: str
+    table: WeaponTable
     ability: str
     init: int
     attack: int | None

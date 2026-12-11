@@ -54,6 +54,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import get_args
 
 from ..models import Character, Wounds
 from ..models.character import WoundSeverity
@@ -335,7 +336,7 @@ class DreamWounds:
         return DreamWounds(**counts, incapacitating=self.incapacitating)
 
 
-WOUNDS: tuple[WoundSeverity, ...] = ("light", "medium", "heavy", "incapacitating")
+WOUNDS: tuple[WoundSeverity, ...] = get_args(WoundSeverity)
 
 
 def dream_wound_penalty(traveler: Character, wounds: DreamWounds) -> int:
