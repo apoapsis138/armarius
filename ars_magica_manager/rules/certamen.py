@@ -127,7 +127,7 @@ def _initiative_lines(context: RollContext, _: None) -> list[Line]:
     magus = context.roller
     return [
         Line("Quickness", amount=magus.characteristics.quickness, source=SOURCE),
-        Line("Finesse", amount=effective_ability(magus, "Finesse"), source=SOURCE),
+        *scores.ability_lines(magus, "Finesse", SOURCE),
         *(
             Line(name, amount=amount, source=SOURCE)
             for name, amount in _certamen_terms(magus, None)

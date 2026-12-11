@@ -1,5 +1,5 @@
-"""A Condition that changes an Ability is a line of its own in combat and
-Twilight, as on a sheet roll (ADR 0002): the Ability's own line leaves it
+"""A Condition that changes an Ability is a line of its own in combat,
+Twilight and certamen, as on a sheet roll (ADR 0002): the Ability's own line leaves it
 out, and the total is the same."""
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from ars_magica_manager.models import (
     Modifier,
     Possession,
 )
-from ars_magica_manager.rules import combat, warping
+from ars_magica_manager.rules import certamen, combat, warping
 from ars_magica_manager.rules.breakdown import Breakdown
 from ars_magica_manager.rules.xp import ability_xp
 
@@ -96,3 +96,20 @@ def test_a_condition_on_concentration_or_enigmatic_wisdom_is_a_line_of_its_own()
         ("Enigmatic Wisdom", 4),
         ("Muddled", -2),
     ]
+
+
+def test_a_condition_on_finesse_is_a_term_of_its_own_in_certamen() -> None:
+    """Certamen's Initiative Total is Quickness + Finesse (DE p. 231)."""
+    magus = Character(
+        id="m",
+        name="Mira",
+        type="magus",
+        characteristics=Characteristics(quickness=1),
+        abilities=[Ability("Finesse", xp=ability_xp(4))],
+    )
+    magus.conditions.append(_held("Shaken Nerves", "Finesse", -2))
+
+    terms = certamen.initiative_terms(magus)
+
+    assert terms[:3] == [("Quickness", 1), ("Finesse", 4), ("Shaken Nerves", -2)]
+    assert sum(amount for _, amount in terms) == 3
