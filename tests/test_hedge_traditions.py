@@ -19,6 +19,7 @@ from ars_magica_manager.rules import activities, clesrada
 from ars_magica_manager.rules import creation_access as access
 from ars_magica_manager.rules import creation_tradition as ct
 from ars_magica_manager.rules import folk_witches as fw
+from ars_magica_manager.rules import hedge_casting as hc
 from ars_magica_manager.rules import hedge_effects as he
 from ars_magica_manager.rules import nightwalkers as nw
 from ars_magica_manager.rules.xp import xp_for_score
@@ -313,6 +314,18 @@ def test_an_effects_botch_dice_read_the_aura_by_the_powers_own_realm():
     sahir.sihr_realm = ""
     found = he.effect_total(sahir, sahirs, summon, 3, "Faerie", saga=None)
     assert found is not None and found.botch_dice > 1
+    sahir.virtues_flaws = [VirtueFlawInstance("vf_yatu_magic")]
+    rule = he.rule_of(sahirs, summon)
+    assert rule is not None
+    realm = hc.power_realm(
+        sahir, sahirs, rule, summon.uses, aura=3, aura_realm="Faerie"
+    )
+    found = he.effect_total(sahir, sahirs, summon, 3, "Faerie", saga=None)
+    assert found is not None
+    assert found.botch_dice == hc.botch_dice(
+        sahirs, rule, level=10, aura=3, aura_realm="Faerie", realm=realm,
+        character=sahir, uses=summon.uses,
+    )  # fmt: skip
 
 
 # ---------------------------------------------------------------------------
