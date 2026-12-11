@@ -23,6 +23,7 @@ from . import (
     shapes,
     stories,
     story_lines,
+    tribunal_packages,
     world,
 )
 from .files import held_lock, write_atomic
@@ -533,6 +534,7 @@ def _from_data(
         if named is None:
             raise
         raise named from failed
+    tribunal_packages.check_saved(saga)
     return saga, shapes.check_built(saga, strict=strict)
 
 

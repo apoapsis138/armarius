@@ -862,6 +862,51 @@ def why_not_fits(value: object, hint: Any) -> str | None:
     return None
 
 
+#: The value a key of each kind is filled with when a save lacks it.
+_EMPTY: dict[int, Callable[[], object]] = {
+    BOOL: lambda: False,
+    INT: lambda: 0,
+    FLOAT: lambda: 0.0,
+    SEQUENCE: list,
+    MAPPING: dict,
+    TYPED: dict,
+}
+
+
+def fill(value: object, hint: Any) -> None:
+    """Give each key TypedDict `hint` requires that `value` (a dict read
+    back from JSON) lacks, or holds as None where None isn't allowed, its
+    empty value: 0, "", False, an empty list or record, None where it is
+    allowed; and drop a key that may be left out held as None where None
+    isn't allowed; through every list, dict and record inside it. A key of
+    another kind is left for why_not_fits to name."""
+    _fill(value, _plan(hint))
+
+
+def _fill(value: object, plan: _Plan) -> None:
+    if plan.kind == SEQUENCE and isinstance(value, list) and not plan.cls[1]:
+        for item in typing.cast(list[object], value):
+            _fill(item, plan.inner[0])
+    elif plan.kind == MAPPING and isinstance(value, dict):
+        for item in typing.cast(dict[object, object], value).values():
+            _fill(item, plan.inner[1])
+    elif plan.kind == TYPED and isinstance(value, dict):
+        entries = typing.cast(dict[str, object], value)
+        for key, inner in zip(plan.keys, plan.inner, strict=True):
+            if key not in plan.required:
+                if key in entries and entries[key] is None and not inner.allows_none:
+                    del entries[key]
+            elif entries.get(key) is None:
+                if inner.allows_none:
+                    entries.setdefault(key, None)
+                elif inner.kind == OTHER and inner.cls is str:
+                    entries[key] = ""
+                elif inner.kind in _EMPTY:
+                    entries[key] = _EMPTY[inner.kind]()
+            if key in entries:
+                _fill(entries[key], inner)
+
+
 def _fits(value: object, plan: _Plan) -> None:
     kind = plan.kind
     if value is None or kind not in (SEQUENCE, TYPED, MAPPING, UNION):

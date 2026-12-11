@@ -186,9 +186,9 @@ def in_person(saga: Saga, meeting: Meeting, covenant: Covenant) -> int:
     """How many of `covenant`'s magi, named or not, are in the hall."""
     entry = _attendance(meeting, covenant)
     if "present" in entry:
-        unnamed = min(int(entry.get("unnamed") or 0), covenant.unnamed_magi)
+        unnamed = min(entry.get("unnamed", 0), covenant.unnamed_magi)
         return len(named_present(saga, meeting, covenant)) + unnamed
-    return max(0, world.votes(saga, covenant) - int(entry.get("absent") or 0))
+    return max(0, world.votes(saga, covenant) - entry.get("absent", 0))
 
 
 def absent(saga: Saga, meeting: Meeting, covenant: Covenant) -> int:
@@ -332,7 +332,7 @@ def carried(tribunal: Tribunal, meeting: Meeting, covenant: Covenant) -> int:
     recorded them, else as the Tribunal's roster holds them."""
     entry = _attendance(meeting, covenant)
     if "proxies" in entry:
-        return int(entry.get("proxies") or 0)
+        return entry["proxies"]
     return tribunal_sheet.proxies(tribunal, covenant)
 
 
@@ -1272,7 +1272,7 @@ class Attendance(Step):
             if covenant.unnamed_magi:
                 kept = _attendance(meeting, covenant)
                 unnamed = (
-                    int(kept.get("unnamed") or 0)
+                    kept.get("unnamed", 0)
                     if "present" in kept
                     else covenant.unnamed_magi
                 )
@@ -3842,7 +3842,7 @@ def next_grand_tribunal(year: int) -> int:
 def _next(tribunal: Tribunal, meeting: Meeting) -> int:
     """The next meeting's year: its interval on, a year earlier if that is
     a Grand Tribunal's year and the Tribunal's customs say so."""
-    year = int(meeting.get("year") or 0) + max(1, tribunal.meets_every)
+    year = meeting.get("year", 0) + max(1, tribunal.meets_every)
     if tribunal_packages.of(tribunal).skips_grand_tribunal and grand_tribunal_year(
         year
     ):

@@ -1,0 +1,1 @@
+**Saved Tribunal records are checked when a saga opens.** A wrong kind of value in a Rhine library ledger, a Theban token or sherd record, or a Grand Tribunal delegate now stops the saga opening with the field named, instead of breaking a tab later. A number left out is read as none.

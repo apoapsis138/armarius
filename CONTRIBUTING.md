@@ -139,7 +139,11 @@ record file with `shapes.build`, and a loosely typed number with
 doesn't change. Values are converted and checked once, when a saga is
 loaded or a pack imported, with a message naming the record, not with
 `int(entry.get("k") or 0)` where a sheet reads them: a bad value there
-crashes a tab instead of being reported.
+crashes a tab instead of being reported. A Tribunal package names its
+records' types (`data_type`, `meeting_type`) and the load checks them.
+`tests/test_saved_reads_guard.py` counts the old reads in each file
+against `tests/saved_reads_ratchet.txt`; a count may only go down, and
+its failure says which line to lower or remove.
 
 **A field with a fixed set of values gets a `Literal` alias.** Write the
 alias out (`BookType = Literal["Art Summa", "Tractatus", ...]`) and build the
