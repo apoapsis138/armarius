@@ -12,7 +12,7 @@ from blow_support import blow_form
 from chronicle_support import HOST, begun
 
 from ars_magica_manager import chronicle, fights
-from ars_magica_manager.commands import Form, Then
+from ars_magica_manager.commands import Form, Refuse, Then
 from ars_magica_manager.forms import free_roll
 from ars_magica_manager.models import (
     CHARACTER_FIGHTER,
@@ -121,6 +121,44 @@ def test_an_effect_unticked_doesnt_land():
     step = _cast(saga, fight)
     _confirm(step, effect_0=False)
     assert brigand.wounds.light == 0 and brigand.fatigue_level == "winded"
+
+
+def test_a_blow_on_a_defense_n_a_waits_unticked_from_the_chronicle_too():
+    # Even with the house rule off: the storyguide's say is the point.
+    saga, _session, book, fight, brigand = _table(confirm=False)
+    brigand.defence = None
+    step = blow_form(saga, fight, Scripted(5, 2, 6)).apply(
+        {"action": rules.ATTACK, "target": "brigand"}
+    )
+    assert isinstance(step, Then) and step.step.title == rules.UNDEFENDED
+    blow = _entries(book, chronicle.BLOW)[-1]
+    assert blow.number in chronicle.unconfirmed(book)
+    later = fights.confirm_effects(saga, book, blow.number)
+    assert isinstance(later, Form) and later.title == rules.UNDEFENDED
+    checks = [f for f in later.fields() if f.kind == "check"]
+    assert checks and not any(f.value for f in checks)
+    # Too late once the fight restarts: the refusal keeps the blow's title.
+    rules.restart(saga, fight)
+    gone = fights.confirm_effects(saga, book, blow.number)
+    assert isinstance(gone, Refuse) and gone.title == rules.UNDEFENDED
+
+
+def test_harm_on_a_member_still_waits_when_the_one_struck_has_left():
+    saga, _session, book, fight, brigand = _table(confirm=False)
+    brigand.defence = None
+    blow_form(saga, fight, Scripted(5, 2, 6)).apply(
+        {"action": rules.ATTACK, "target": "brigand"}
+    )
+    blow = _entries(book, chronicle.BLOW)[-1]
+    wisp = Combatant("Wisp", id="wisp", defence=None)
+    fight.sides[1].combatants.append(wisp)
+    pending = blow.body["pending"][0]
+    blow.body["pending"].append({**pending, "holder": "wisp"})
+    fight.sides[1].combatants.remove(brigand)
+    later = fights.confirm_effects(saga, book, blow.number)
+    assert isinstance(later, Form)
+    labels = [f.label for f in later.fields() if f.kind == "check"]
+    assert labels == [f"Wisp {pending['text']}"]
 
 
 def test_with_the_house_rule_off_they_land_at_once_and_show_on_the_blow():

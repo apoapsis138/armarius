@@ -1,0 +1,1 @@
+**A creature with a Defense of n/a cannot be harmed by mundane means in a fight.** Our interpretation of the text: it makes no Defence roll, the blow lands unless its Attack botches, and its harm waits unticked for the storyguide's Confirm (DE pp. 454-456, 466, 479). A typed fighter with a blank Defence fights the same way.

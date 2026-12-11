@@ -2429,13 +2429,18 @@ class BlowBody(TypedDict):
     #: whom (the combatant's id) and what each would do.
     victim: NotRequired[str]
     pending: NotRequired[list[PendingHarm]]
+    #: True when the pending harm is a weapon blow's wound on a Defense
+    #: n/a rather than a spell's effects: offered unticked, under
+    #: rules.fight.UNDEFENDED.
+    undefended: NotRequired[bool]
 
 
 class PendingHarm(TypedDict):
     """One of a spell's effects waiting to land (spell_effects.Harm): the
     wound ("" for none), the Fatigue levels and how it reads; when it has
     them, the wound it heals and the wound sources it reaches, its
-    Recovery bonus and the Condition it leaves."""
+    Recovery bonus and the Condition it leaves; a blow's bruise, and the
+    fighter it falls on when not the one struck (a group's member)."""
 
     wound: str
     fatigue: int
@@ -2444,6 +2449,8 @@ class PendingHarm(TypedDict):
     sources: NotRequired[list[str]]
     aid: NotRequired[int]
     condition: NotRequired[ConditionBody]
+    bruise: NotRequired[str]
+    holder: NotRequired[str]
 
 
 class Landed(TypedDict):
@@ -2456,6 +2463,7 @@ class Landed(TypedDict):
     combatant: str
     wound: str
     fatigue: int
+    bruise: NotRequired[str]
     healed: NotRequired[str]
     healed_state: NotRequired[WoundBody]
     crisis: NotRequired[int]
@@ -2936,7 +2944,7 @@ KINDS: dict[EntryKind, Kind] = {
             strikable=True,
             strikes=lambda entry: bool(entry.body.get("effects")),
             for_whom=_no_one,
-            held_back=("applied", "victim", "pending"),
+            held_back=("applied", "victim", "pending", "undefended"),
             body=BlowBody,
             account=_no_account,
             untyped="Names and the fight's own words, numbers and dice.",

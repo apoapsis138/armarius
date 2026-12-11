@@ -37,8 +37,8 @@ FaerieRole = Literal[
 class CreatureAttack:
     """One line of a creature's Combat: "Kick: Init +4, Attack +4, Defense
     +8, Damage +5", typed as the book prints the totals. A None Attack,
-    Defense or Damage is the book's n/a (a fight counts a Defense n/a as
-    0: fights.combatants_of)."""
+    Defense or Damage is the book's n/a (a Defense n/a makes no Defence
+    roll in a fight: rules.fight.odds)."""
 
     name: str
     init: int = 0

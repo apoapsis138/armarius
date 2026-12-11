@@ -289,6 +289,8 @@ def _blow(
         # For the storyguide to confirm from the Chronicle (fights.py).
         body["victim"] = played.victim
         body["pending"] = [kept_harm(h) for h in played.pending]
+        if played.undefended:
+            body["undefended"] = True
     if played.applied:
         body["applied"] = landed(played.victim, played.applied)
     return body
@@ -310,6 +312,10 @@ def kept_harm(harm: spell_effects.Harm) -> chronicle.PendingHarm:
         kept["aid"] = harm.aid
     if harm.condition is not None:
         kept["condition"] = spell_effects.record(harm.condition)
+    if harm.bruise:
+        kept["bruise"] = harm.bruise
+    if harm.holder:
+        kept["holder"] = harm.holder
     return kept
 
 
@@ -332,6 +338,8 @@ def pending(
                 if "condition" in h
                 else None
             ),
+            bruise=h.get("bruise", ""),
+            holder=h.get("holder", ""),
         )
         for h in kept.get("pending", [])
     ]
@@ -365,15 +373,15 @@ def post_effects(
     saga: Saga,
     fight: Fight,
     roll: int,
-    victim: str,
-    applied: Sequence[spell_effects.Applied],
+    landings: list[chronicle.Landed],
     text: str,
     *,
     blind: bool = False,
     ends: bool = False,
 ) -> str | None:
-    """Post the spell's effects the storyguide confirmed on blow `roll`
-    (none, when they turned them all down), and the fight's end when they
+    """Post the spell's effects the storyguide confirmed on blow `roll`,
+    each with the fighter it landed on (`landings`; none, when they turned
+    them all down), and the fight's end when they
     `ends` it: nothing outside a Session. Why it couldn't be written, or
     None."""
     session = session_of(saga, fight)
@@ -387,7 +395,7 @@ def post_effects(
         "fight_id": fight.id,
         "roll": roll,
         "text": text if blind else _said(text, hidden),
-        "applied": landed(victim, applied),
+        "applied": landings,
     }
     try:
         book.add(chronicle.SPELL_EFFECTS, by, audience, body)

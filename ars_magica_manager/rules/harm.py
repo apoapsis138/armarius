@@ -462,9 +462,24 @@ UNCONSCIOUS_BRUISES = ("incapacitating", "fatal")
 def add_bruise(wounds: Wounds, severity: str) -> str:
     """One bruise of the Damage Table's `severity` ("dead" is a Fatal
     Bruise) onto `wounds`; the bruise's severity."""
-    bruise = "fatal" if severity == "dead" else severity
+    bruise = bruise_name(severity)
     wounds.bruises[bruise] = wounds.bruises.get(bruise, 0) + 1
     return bruise
+
+
+def bruise_name(severity: str) -> str:
+    """The bruise a Damage Table `severity` leaves ("dead": "fatal")."""
+    return "fatal" if severity == "dead" else severity
+
+
+def remove_bruise(wounds: Wounds, bruise: str) -> None:
+    """Take back one bruise `add_bruise` left, if it is still there, never
+    leaving more of its severity spent than held."""
+    if not wounds.bruises.get(bruise, 0):
+        return
+    _count_off(wounds.bruises, bruise)
+    if wounds.spent_bruises.get(bruise, 0) > wounds.bruises.get(bruise, 0):
+        _count_off(wounds.spent_bruises, bruise)
 
 
 def knocked_out(wounds: Wounds) -> bool:
