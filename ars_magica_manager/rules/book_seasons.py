@@ -682,6 +682,7 @@ def _copy_of(
         text_kind=book.text_kind,
         technique=book.technique,
         form=book.form,
+        requisites=book.requisites,
         effect_rdt=book.effect_rdt,
         device_type=book.device_type,
         shape_material=book.shape_material,

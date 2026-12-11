@@ -391,6 +391,19 @@ def test_an_aligned_aura_counts_twice(case: Case) -> None:
     assert total.total == case.expected
 
 
+def test_an_aura_aligned_with_the_works_own_art_still_counts() -> None:
+    """A requisite standing in for the Form doesn't lose an aura aligned
+    with the effect's own Form."""
+    who = worker()
+    saga, laboratory = placed(who, aura=3, alignment="Aquam")
+    total = lab.lab_total(
+        saga, who, "Creo", "Ignem", laboratory, own_arts=("Creo", "Aquam")
+    )
+    assert (
+        total.total == lab.lab_total(saga, who, "Creo", "Ignem", laboratory).total + 3
+    )
+
+
 def test_the_labs_own_place_gives_its_aura() -> None:
     """DE p. 249: a lab at a place of aura 5, its covenant's 3, and its
     own aura modifier of 1."""

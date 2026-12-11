@@ -1162,6 +1162,12 @@ magnitude, adding Artes Liberales and Philosophiae to the roll. It always
 rolls a stress die and costs long-term Fatigue even when it succeeds. It
 takes minutes per magnitude, not a season. (DE pp. 213, 216)
 
+**Requisite**:
+A further Art a spell or enchanted effect also uses. When lower than its own
+Art of the same kind, it stands in for that Art in the Casting Total and the
+Lab Total, but not for vis, resistance or effects keyed on its Arts.
+(DE pp. 258, 311-312)
+
 **Magical Focus**:
 A Virtue (Major or Minor; Mythic Blood carries one) naming a narrow field
 of magic, which counts an Art again for magic inside it. (DE pp. 94, 99)

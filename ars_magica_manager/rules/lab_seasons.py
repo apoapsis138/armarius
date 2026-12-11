@@ -82,7 +82,7 @@ from . import (
 )
 from . import hybrid_magic as hybrid
 from .breakdown import Line
-from .casting import _lowest, focus_line
+from .casting import focus_line
 from .lab_work import LabWork, vis_pool, whose_vis
 from .rounding import round_up
 
@@ -323,9 +323,7 @@ def same_spell(a: Spell, b: Spell) -> bool:
 def requisite_arts(magus: Character, spell: Spell) -> tuple[str, str]:
     """The Technique and Form a spell's Lab Total uses: each the lowest of
     the Art and its requisites of the same kind."""
-    technique, _ = _lowest(magus, spell.technique, spell.requisites, season=True)
-    form, _ = _lowest(magus, spell.form, spell.requisites, season=True)
-    return technique, form
+    return lab.requisite_arts(magus, spell.technique, spell.form, spell.requisites)
 
 
 def _chosen_spell(
@@ -1462,10 +1460,22 @@ def _options(saga: Saga, experiment_die: int | None = None) -> lab.LabOptions:
     saga and the experiment's simple die (if any) already given."""
 
     def options(
-        m: Character, p: SeasonPlan, technique: str, form: str, total: lab.LabTotal
+        m: Character,
+        p: SeasonPlan,
+        technique: str,
+        form: str,
+        total: lab.LabTotal,
+        requisites: Sequence[str] = (),
     ) -> lab.LabTotal:
         return _with_options(
-            m, p, technique, form, total, saga, experiment_die=experiment_die
+            m,
+            p,
+            technique,
+            form,
+            total,
+            saga,
+            requisites,
+            experiment_die=experiment_die,
         )
 
     return options
@@ -1482,8 +1492,9 @@ def _with_options(
     *,
     experiment_die: int | None = None,
 ) -> lab.LabTotal:
-    """The Lab Total with the plan's options (`requisites`: the work's own
-    Arts besides `technique` and `form`, for its Magical Focus): a Magical
+    """The Lab Total with the plan's options (`requisites`: every Art the
+    work names, its own Technique and Form included, for its Magical Focus,
+    since `technique` and `form` may be requisites standing in): a Magical
     Focus counts the lowest applicable Art twice, a requisite included (DE
     p. 94), a Magic Theory Specialty that applies adds 1, any
     other modifier the troupe allows, an experiment's simple die (work()'s

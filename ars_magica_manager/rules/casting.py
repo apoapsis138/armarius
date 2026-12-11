@@ -62,7 +62,6 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any, TypedDict, Unpack
 
-from ..arts import FORMS, TECHNIQUES
 from ..models import Character, Saga, Spell, VirtueFlawInstance
 from . import (
     aura_kinds,
@@ -87,7 +86,8 @@ from .derived import (
 )
 from .roll_engine import RollContext
 from .rounding import round_down
-from .scores import effective_ability, effective_art, limit_art
+from .scores import effective_ability, limit_art
+from .scores import lowest_art as _lowest
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 7: Hermetic Magic, Casting Spells, "
@@ -154,18 +154,6 @@ class Outcome:
     fatigue: int
     #: Formulaic Fatigue is short-term; a Ritual's is long-term.
     long_term: bool = False
-
-
-def _lowest(
-    magus: Character, art: str, requisites: Sequence[str], *, season: bool
-) -> tuple[str, int]:
-    """The Art (among `art` and its same-kind requisites) with the lowest
-    score, counting fixed bonuses and Conditions (for `season` work only
-    those lasting the season)."""
-    kind = TECHNIQUES if art in TECHNIQUES else FORMS
-    candidates = [art, *(r for r in requisites if r in kind)]
-    scored = [(name, effective_art(magus, name, season=season)) for name in candidates]
-    return min(scored, key=lambda pair: pair[1])
 
 
 def lowest_applicable_art(

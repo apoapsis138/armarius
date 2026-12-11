@@ -19,9 +19,9 @@ they are the rules for screens still to come, and only the tests call them.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import TypedDict, Unpack
+from typing import Protocol, TypedDict, Unpack
 
 from .. import catalog
 from ..models import (
@@ -156,11 +156,24 @@ def with_lines(
     )
 
 
-def _art_lines(magus: Character, art: str) -> list[Line]:
+def requisite_arts(
+    magus: Character, technique: str, form: str, requisites: Sequence[str]
+) -> tuple[str, str]:
+    """The Technique and Form a Lab Total uses: each the lowest of the Art
+    and its requisites of the same kind (DE pp. 311-312)."""
+    used_technique, _ = scores.lowest_art(magus, technique, requisites, season=True)
+    used_form, _ = scores.lowest_art(magus, form, requisites, season=True)
+    return used_technique, used_form
+
+
+def _art_lines(magus: Character, art: str, own: str = "") -> list[Line]:
     """The Art's line, then a line for each Condition on the magus that
-    changes it."""
+    changes it; `own`, the work's own Art when `art` is a requisite standing
+    in for it, names the line ("Animal (requisite Ignem)")."""
     score, bonus = art_score(magus, art)
     label = art if not bonus else f"{art} ({score}{bonus:+d})"
+    if own and own != art:
+        label = f"{own} (requisite {label})"
     return [
         Line(label, amount=score + bonus, source=SOURCE),
         *_condition_lines(magus, "art_score_effective", art),
@@ -196,6 +209,9 @@ class LabTotalTerms(TypedDict, total=False):
     from_lab_text: bool
     others_text: bool
     hermetic_text: bool
+    #: The work's own Technique and Form, when `technique` or `form` is a
+    #: requisite standing in for one (requisite_arts): its line names both.
+    own_arts: tuple[str, str]
 
 
 def lab_total(
@@ -226,16 +242,20 @@ def lab_total(
     covenant = saga.covenant(lab.covenant_id)
     boons = catalog.load_covenant_boon_hook_catalog_by_id()
     lab_catalog = catalog.load_lab_virtue_flaw_catalog_by_id()
-    applies = {technique, form, ACTIVITY_SPECIALIZATIONS.get(activity or "")}
+    own_arts = terms.get("own_arts", ("", ""))
+    # A requisite standing in for an Art leaves the work's own Arts
+    # counting for an aligned aura and a lab's Art Specialization.
+    arts = (technique, form, *(art for art in own_arts if art))
+    applies = {*arts, ACTIVITY_SPECIALIZATIONS.get(activity or "")}
     if experimenting:
         applies.add(EXPERIMENTATION)
     if from_lab_text:
         applies.add(ACTIVITY_SPECIALIZATIONS[TEXT_ACTIVITY])
     notes: list[str] = []
     lines = [
-        *_magus_lines(magus, technique, form),
+        *_magus_lines(magus, technique, form, own_arts),
         _aura_line(saga, magus, lab, covenant, boons),
-        *_aligned_lines(saga, lab, covenant, boons, technique, form),
+        *_aligned_lines(saga, lab, covenant, boons, arts),
         *_quality_lines(saga, lab, lab_catalog, applies),
         *_helper_lines(
             saga, magus, terms.get("assistants", ()), terms.get("familiar"), notes
@@ -292,9 +312,12 @@ def lab_total(
     )
 
 
-def _magus_lines(magus: Character, technique: str, form: str) -> list[Line]:
-    """The Arts, Intelligence and Magic Theory, each Condition that changes
-    an Art or Magic Theory on a line of its own after it."""
+def _magus_lines(
+    magus: Character, technique: str, form: str, own_arts: tuple[str, str]
+) -> list[Line]:
+    """The Arts (each named for the work's own Art it stands in for),
+    Intelligence and Magic Theory, each Condition that changes an Art or
+    Magic Theory on a line of its own after it."""
     label, _ = hybrid.theory(magus, season=True)
     name = _theory_name(label)
     # The score and its fixed bonus (Puissant), shown apart as an Art's is,
@@ -305,8 +328,8 @@ def _magus_lines(magus: Character, technique: str, form: str) -> list[Line]:
     if bonus:
         label = f"{label} ({score}{bonus:+d})"
     return [
-        *_art_lines(magus, technique),
-        *_art_lines(magus, form),
+        *_art_lines(magus, technique, own_arts[0]),
+        *_art_lines(magus, form, own_arts[1]),
         Line("Intelligence", amount=magus.characteristics.intelligence, source=SOURCE),
         Line(label, amount=own, source=SOURCE),
         *_condition_lines(magus, "ability_score_effective", name),
@@ -337,16 +360,15 @@ def _aligned_lines(
     lab: Laboratory,
     covenant: Covenant | None,
     boons: Mapping[str, CovenantBoonHookDef],
-    technique: str,
-    form: str,
+    arts: tuple[str, ...],
 ) -> list[Line]:
-    """The aura again, when the lab's Magic aura is aligned with the
-    total's Technique or Form (RoP: Magic p. 16)."""
+    """The aura again, when the lab's Magic aura is aligned with one of the
+    total's Arts (RoP: Magic p. 16)."""
     kind = sites.kind_where(saga, sites.lab_place(saga, lab))
     if not kind:
         return []
     aura, realm = _place_aura(saga, lab, covenant, boons)
-    return aura_kinds.aligned_lines(kind, realm, aura, (technique, form))
+    return aura_kinds.aligned_lines(kind, realm, aura, arts)
 
 
 def _place_aura(
@@ -716,7 +738,19 @@ def lowest_total(totals: Sequence[int]) -> int:
     return min(totals)
 
 
-#: Adds a season plan's options (a Magical Focus, a Magic Theory
-#: Specialty, the troupe's other modifiers) to the Lab Total for a
-#: Technique and Form.
-LabOptions = Callable[[Character, SeasonPlan, str, str, LabTotal], LabTotal]
+class LabOptions(Protocol):
+    """Adds a season plan's options (a Magical Focus, a Magic Theory
+    Specialty, the troupe's other modifiers) to the Lab Total for a
+    Technique and Form; `requisites` are every Art the work names, its own
+    Technique and Form with their requisites, for its Magical Focus."""
+
+    def __call__(
+        self,
+        magus: Character,
+        plan: SeasonPlan,
+        technique: str,
+        form: str,
+        total: LabTotal,
+        requisites: Sequence[str] = (),
+        /,
+    ) -> LabTotal: ...

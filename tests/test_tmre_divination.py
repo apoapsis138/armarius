@@ -287,7 +287,7 @@ def test_opening_a_device_pays_less_with_a_sound_horoscope():
         horoscope_die=8,
     )
     found, work = enchant_seasons.work(
-        saga, magus, plan, saga.laboratories[0], lambda *args: args[-1]
+        saga, magus, plan, saga.laboratories[0], lambda *args: args[4]
     )
     assert not found and work is not None
     assert work.vis_cost["Vim"] == 4
@@ -351,12 +351,12 @@ def test_a_horoscope_still_to_roll_lets_the_season_be_planned_within_the_limit()
         "m", 1220, "Spring", enchant_seasons.OPEN, [], device_id="d", horoscope=2
     )
     found, _ = enchant_seasons.work(
-        saga, magus, plan, saga.laboratories[0], lambda *args: args[-1]
+        saga, magus, plan, saga.laboratories[0], lambda *args: args[4]
     )
     assert found == []
     plan.horoscope = 1  # still one pawn over, whatever the die
     found, _ = enchant_seasons.work(
-        saga, magus, plan, saga.laboratories[0], lambda *args: args[-1]
+        saga, magus, plan, saga.laboratories[0], lambda *args: args[4]
     )
     assert found and "can handle" in found[0]
 

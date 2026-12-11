@@ -541,6 +541,17 @@ fire and heat. The details under the list give the chosen bonus, such as
 from books in play and not hidden in this saga. **Show everything** (`F3`)
 lists the rest, marked "(book not in play)" or "(hidden in this saga)".
 
+**An effect's requisites** count in its Lab Total, as a spell's do (DE pp.
+258, 311-312). Type them in **Requisites** as Arts, such as "Ignem" or
+"Rego, Terram"; a word that isn't an Art is refused. A requisite lower than
+the effect's own Art of the same kind stands in for it, and the Lab Total
+line names both: a MuAn(Ig) effect with Animal 9 and Ignem 5 shows
+"Animal (requisite Ignem) +5". A Magical Focus counts that lowest Art
+again, so it may be the requisite (DE p. 94). This holds for instilling an
+effect, a lesser enchantment and a charged item. The vis it takes and the
+bonus for effects sharing the device's Arts still go by its own Technique
+and Form.
+
 **Using an effect** shows what it does at the table (DE p. 259).
 
 - It goes off at Initiative Quickness + a stress die, +3 with a Fast
@@ -678,7 +689,8 @@ reached research goal named Mercere's Portal on their Research.
 The laboratory's Lab Texts, as a table with each text's kind, Arts, level,
 author and whether the owner can use it. A Lab Text is added like a book.
 Inventing a spell, instilling an effect and a Longevity Ritual each write
-one here when the season is advanced.
+one here when the season is advanced. An enchantment's text keeps the
+effect's requisites with the rest of its design.
 
 A search box and a row of filters sit over the table. The search looks in
 each text's name, spell and author. The filters narrow it by **Kind**,

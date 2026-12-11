@@ -8,6 +8,7 @@ from collections.abc import Iterable, Sequence
 from typing import Final, Protocol, cast
 
 from .. import catalog
+from ..arts import FORMS, TECHNIQUES
 from ..models import (
     Ability,
     AbilityDef,
@@ -303,6 +304,19 @@ def effective_art(magus: Character, art: str, *, season: bool = False) -> int:
     season for `season` work."""
     changed = condition_amount(magus, "art_score_effective", art, season=season)
     return sum(art_score(magus, art)) + changed
+
+
+def lowest_art(
+    magus: Character, art: str, requisites: Sequence[str], *, season: bool
+) -> tuple[str, int]:
+    """The Art (among `art` and its same-kind requisites) with the lowest
+    score, counting fixed bonuses and Conditions (for `season` work only
+    those lasting the season): a lower requisite stands in for its Art
+    (DE pp. 311-312)."""
+    kind = TECHNIQUES if art in TECHNIQUES else FORMS
+    candidates = [art, *(r for r in requisites if r in kind)]
+    scored = [(name, effective_art(magus, name, season=season)) for name in candidates]
+    return min(scored, key=lambda pair: pair[1])
 
 
 def score_words(score: int, bonus: int) -> str:

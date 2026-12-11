@@ -3,6 +3,7 @@ charged enchantments, attuning a talisman and investigating an item, each on
 a device recorded on an Inventory tab."""
 
 import random
+from dataclasses import asdict, replace
 
 from chronicle_support import Faces
 from support import strip_markup
@@ -31,6 +32,7 @@ from ars_magica_manager.models import (
 from ars_magica_manager.rules import activities as rules
 from ars_magica_manager.rules import enchant_seasons as es
 from ars_magica_manager.rules import enchantment, lab_seasons
+from ars_magica_manager.rules.lab_work import LabWork
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 
@@ -188,6 +190,118 @@ def test_instilling_takes_seasons_and_its_vis_in_the_first():
     assert (text.author_id, text.owner_kind) == ("m", "laboratory")
     assert text.device_type == "Invested Device"
     assert text.effect_rdt.count(" / ") == 2
+
+
+def _hound_saga(ignem: int) -> Saga:
+    """A magus with a Magical Focus instilling a MuAn(Ig) effect: Muto 10,
+    Animal 9, Ignem `ignem`, Intelligence 2, Magic Theory 5, aura 0."""
+    saga = _saga()
+    magus = saga.character("m")
+    assert magus is not None
+    magus.arts = {
+        art: ArtScore(xp=art_xp(score))
+        for art, score in {"muto": 10, "animal": 9, "ignem": ignem}.items()
+    }
+    magus.raw_vis = {"muto": 5}
+    magus.virtues_flaws = [VirtueFlawInstance("vf_minor_magical_focus")]
+    staff = _device(saga, "staff")
+    staff.pawns_opened = 6
+    staff.effects = [
+        InstilledEffect(
+            "hound",
+            "Hound of Flame",
+            "Muto",
+            "Animal",
+            requisites="Ignem",
+            level=15,
+            instilling_progress=0,
+        )
+    ]
+    return saga
+
+
+def _labels(work: LabWork | None) -> list[tuple[str, float | None]]:
+    assert work is not None
+    return [(line.label, line.amount) for line in work.lab_total.lines]
+
+
+def test_an_effects_lower_requisite_stands_in_for_its_form():
+    # DE p. 258 (requisites apply to instilling), pp. 311-312 (a lower
+    # requisite stands in for its Art), p. 94 (the Focus counts the lowest
+    # applicable Art again): 10 + Ignem 5 + 2 + 5 + 0 + Focus 5 = 27.
+    saga = _hound_saga(ignem=5)
+    plan = _plan(
+        es.INSTIL, device_id="staff", effect_id="hound", vis_art="Muto", focus=True
+    )
+    found, work = _work(saga, plan)
+    assert found == [] and work is not None
+    assert int(work.lab_total.total) == 27
+    labels = _labels(work)
+    assert ("Animal (requisite Ignem)", 5) in labels
+    assert ("Magical Focus (Ignem again)", 5) in labels
+
+
+def test_a_higher_requisite_leaves_the_form_alone():
+    # Ignem 12 above Animal 9: Animal stays; the Focus doubles Animal.
+    saga = _hound_saga(ignem=12)
+    plan = _plan(
+        es.INSTIL, device_id="staff", effect_id="hound", vis_art="Muto", focus=True
+    )
+    found, work = _work(saga, plan)
+    assert found == [] and work is not None
+    assert int(work.lab_total.total) == 35
+    labels = _labels(work)
+    assert ("Animal", 9) in labels
+    assert ("Magical Focus (Animal again)", 9) in labels
+
+
+def test_lesser_and_charged_enchantments_use_the_requisite_too():
+    # Every kind of enchanting uses the requisite (DE p. 258): without the
+    # Focus, 10 + Ignem 5 + 2 + 5 + 0 = 22.
+    saga = _hound_saga(ignem=5)
+    hound = _device(saga, "staff").effects[0]
+    for device_id in ("ring", "wand"):
+        device = _device(saga, device_id)
+        device.effects = [
+            replace(hound, id=f"{device_id}-hound", level=10, instilling_progress=None)
+        ]
+        activity = es.LESSER_WORK if device_id == "ring" else es.CHARGED_WORK
+        plan = _plan(
+            activity,
+            device_id=device_id,
+            effect_id=f"{device_id}-hound",
+            vis_art="Muto",
+        )
+        found, work = _work(saga, plan)
+        assert found == [] and work is not None
+        assert int(work.lab_total.total) == 22
+        assert ("Animal (requisite Ignem)", 5) in _labels(work)
+
+
+def test_an_effects_lab_text_keeps_its_requisites():
+    # The text is a snapshot of the effect, its requisites included, and
+    # instilling from it again gives the same Lab Total.
+    saga = _hound_saga(ignem=5)
+    staff = _device(saga, "staff")
+    hound = staff.effects[0]
+    hound.instilling_progress = 10  # 27 - 15 = 12 more finishes it
+    plan = _plan(
+        es.INSTIL, device_id="staff", effect_id="hound", vis_art="Muto", focus=True
+    )
+    seasons.plan_lab_work(saga, plan)
+    _run(saga)
+    [text] = saga.books
+    assert text.requisites == "Ignem"
+    assert Book.from_dict(asdict(text)).requisites == "Ignem"  # saved and read
+    magus = saga.character("m")
+    assert magus is not None
+    assert es.text_problem(saga, magus, staff, hound, text) is None
+    again = replace(hound, id="again", instilling_progress=0)
+    staff.effects.append(again)
+    again_plan = replace(plan, effect_id="again", book_id=text.id)
+    found, work = _work(saga, again_plan)
+    assert found == [] and work is not None
+    assert ("Animal (requisite Ignem)", 5) in _labels(work)
 
 
 def test_a_lesser_enchantment_needs_twice_the_level():
