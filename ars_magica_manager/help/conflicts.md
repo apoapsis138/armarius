@@ -344,6 +344,10 @@ it (Houses of Hermes: Societates pp. 32-33; Errata p. 58; DE p. 223).
     The spell fails if that falls short of the level asked for, unless
     Life-Linked Spontaneous Magic pays a Fatigue level more for each 5
     short.
+  - A botch makes the Casting Total 0, read against the level as above for
+    whether the spell goes off and its Fatigue. The line then says the
+    storyguide decides what the spell does, and no Penetration or effect
+    is rolled (DE pp. 213, 227), as when casting at the table.
   - A magus with a Magical Focus also has **Within my Focus** for a
     spontaneous spell, on Next Blow and on a player's action card: tick it
     when the spell is inside the Focus, and its lowest Art counts again in
