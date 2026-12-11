@@ -193,6 +193,27 @@ def character_fatigue_penalty(character: Character) -> int:
     )
 
 
+BODY_SOURCE = (
+    "Ars Magica Definitive Edition, Fatigue p. 403, Wounds p. 404 (all rolls and "
+    "totals, Soak aside)"
+)
+
+
+def body_lines(character: Character, *, halved: bool = False) -> list[Line]:
+    """The wound and Fatigue penalties a roll takes, each on its own line
+    (on all rolls and totals but Soak, DE pp. 403-404); `halved` halves
+    each, rounded toward none (a Mastered Rune, Hedge Magic RE p. 121)."""
+    lines: list[Line] = []
+    for label, penalty in (
+        ("Wounds", character_wound_penalty(character)),
+        ("Fatigue", character_fatigue_penalty(character)),
+    ):
+        amount = -(-penalty // 2) if halved else penalty
+        if amount:
+            lines.append(Line(label, amount=amount, source=BODY_SOURCE))
+    return lines
+
+
 def burden(load: int) -> int:
     """The highest n with Load >= n(n+1)/2: the Art table's shape."""
     return xp_rules.score_from_xp(load, xp_rules.ART_FACTOR)

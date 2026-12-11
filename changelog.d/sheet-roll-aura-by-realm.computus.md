@@ -1,0 +1,1 @@
+**A roll from the sheet names a Condition on its Ability and reads the aura by the Ability's own realm.** A saga's own Faerie, Infernal or Divine Ability, or a hedge tradition's, takes that realm's aura modifier and botch dice, not Magic's. Certamen's Initiative and the Twilight rolls now take the Wound and Fatigue penalties too.

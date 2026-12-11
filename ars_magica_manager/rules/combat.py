@@ -55,7 +55,7 @@ from dataclasses import dataclass, field, replace
 
 from .. import catalog
 from ..models import Character, Possession
-from . import conditions, effects, equipment
+from . import conditions, effects, equipment, roll_engine
 from .breakdown import Breakdown, Line
 from .derived import (
     carried_load,
@@ -64,6 +64,7 @@ from .derived import (
     encumbrance,
     primitive_outfit,
 )
+from .roll_engine import RollContext
 from .scores import effective_ability, sources
 
 SOURCE = "Ars Magica Definitive Edition, Chapter 11: Obstacles, Combat, pp. 393-395"
@@ -300,8 +301,128 @@ def virtue_lines(character: Character, weapon: Possession, kind: str) -> list[Li
     return lines
 
 
-def _total(lines: list[Line]) -> Breakdown:
-    return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
+@dataclass(frozen=True)
+class _Armed:
+    """What a combat total is worked with: the weapon (a lance on foot
+    already a long spear), the shield fought with it, and the shield
+    carried, which counts against missiles."""
+
+    weapon: Possession
+    off: Possession | None
+    carried: Possession | None
+
+    @property
+    def ability(self) -> str | None:
+        return weapon_ability(self.weapon)
+
+
+def _penalties(context: RollContext, _: _Armed) -> list[Line]:
+    """Wound and Fatigue penalties, on every combat roll (DE p. 393)."""
+    character = context.roller
+    penalty = character_wound_penalty(character) + character_fatigue_penalty(character)
+    return (
+        [Line("Wounds and fatigue", amount=penalty, source=SOURCE)] if penalty else []
+    )
+
+
+def _virtues(kind: str) -> roll_engine.Source[_Armed]:
+    def lines(context: RollContext, armed: _Armed) -> list[Line]:
+        return virtue_lines(context.roller, armed.weapon, kind)
+
+    return lines
+
+
+def _made(weapon: Possession) -> list[Line]:
+    made = equipment.quality_bonus(weapon)
+    if not made:
+        return []
+    return [Line(f"{weapon.make} weapon", amount=made, source=equipment.QUALITY_SOURCE)]
+
+
+def _initiative_lines(context: RollContext, armed: _Armed) -> list[Line]:
+    """Quickness + weapon Init, the shield's, less Encumbrance."""
+    c = context.roller.characteristics
+    enc = encumbrance(carried_load(context.roller.inventory), c.strength)
+    return [
+        Line("Quickness", amount=c.quickness, source=SOURCE),
+        Line("Weapon Init", amount=armed.weapon.weapon_init, source=SOURCE),
+        *_shield_lines(armed.off).get("init", []),
+        *([Line("Encumbrance", amount=-enc, source=SOURCE)] if enc else []),
+    ]
+
+
+def _attack_lines(context: RollContext, armed: _Armed) -> list[Line]:
+    """Dexterity + the Combat Ability + weapon Atk, how well it is made
+    and the shield's."""
+    character, weapon = context.roller, armed.weapon
+    return [
+        Line("Dexterity", amount=character.characteristics.dexterity, source=SOURCE),
+        *_skill_lines(character, armed.ability, weapon, armed.off),
+        Line("Weapon Atk", amount=weapon.weapon_attack or 0, source=SOURCE),
+        *_made(weapon),
+        *_shield_lines(armed.off).get("attack", []),
+    ]
+
+
+def _defence_lines(context: RollContext, armed: _Armed) -> list[Line]:
+    """Quickness + the Combat Ability + weapon Dfn and the shield's; an
+    Excellent weapon's bonus is to Defence too, a Superior one's to
+    Attack only."""
+    character, weapon = context.roller, armed.weapon
+    return [
+        Line("Quickness", amount=character.characteristics.quickness, source=SOURCE),
+        *_skill_lines(character, armed.ability, weapon, armed.off),
+        Line("Weapon Dfn", amount=weapon.weapon_defense, source=SOURCE),
+        *(_made(weapon) if weapon.make == equipment.EXCELLENT else []),
+        *_shield_lines(armed.off).get("defense", []),
+    ]
+
+
+def _damage_lines(context: RollContext, armed: _Armed) -> list[Line]:
+    """Strength + weapon Dam and the shield's; a crossbow's Damage is its
+    own, with no Strength (Lords of Men p. 138)."""
+    weapon = armed.weapon
+    strength = context.roller.characteristics.strength
+    return [
+        *(
+            []
+            if armed.ability == CROSSBOW
+            else [Line("Strength", amount=strength, source=SOURCE)]
+        ),
+        Line("Weapon Dam", amount=weapon.weapon_damage or 0, source=SOURCE),
+        *_shield_lines(armed.off).get("damage", []),
+    ]
+
+
+def _missile_defence_lines(context: RollContext, armed: _Armed) -> list[Line]:
+    """Quickness + the Combat Ability + the carried shield's Defence only,
+    with a Single Weapon specialty that names it (DE p. 395)."""
+    character = context.roller
+    return [
+        Line("Quickness", amount=character.characteristics.quickness, source=SOURCE),
+        *_skill_lines(character, armed.ability, armed.weapon, armed.carried),
+        *_shield_lines(armed.carried).get("defense", []),
+    ]
+
+
+INITIATIVE = roll_engine.RollKind[_Armed](
+    "Combat Initiative",
+    sources=(_initiative_lines, _virtues("initiative"), _penalties),
+)
+ATTACK = roll_engine.RollKind[_Armed](
+    "Combat Attack", sources=(_attack_lines, _virtues("attack"), _penalties)
+)
+DEFENCE = roll_engine.RollKind[_Armed](
+    "Combat Defence", sources=(_defence_lines, _virtues("defense"), _penalties)
+)
+#: Damage isn't rolled: no wound or Fatigue penalty takes from it.
+DAMAGE = roll_engine.RollKind[_Armed](
+    "Combat Damage", sources=(_damage_lines, _virtues("damage"))
+)
+MISSILE_DEFENCE = roll_engine.RollKind[_Armed](
+    "Defence against missiles",
+    sources=(_missile_defence_lines, _virtues("defense"), _penalties),
+)
 
 
 def combat_totals(
@@ -320,96 +441,27 @@ def combat_totals(
     if shield is True:
         shield = carried if takes_shield(weapon) else None
     off: Possession | None = shield if isinstance(shield, Possession) else None
-    c = character.characteristics
-    ability = weapon_ability(weapon)
-    penalty = character_wound_penalty(character) + character_fatigue_penalty(character)
-    penalties = (
-        [Line("Wounds and fatigue", amount=penalty, source=SOURCE)] if penalty else []
-    )
-    enc = encumbrance(carried_load(character.inventory), c.strength)
-    skill_lines = _skill_lines(character, ability, weapon, off)
+    armed = _Armed(weapon, off, carried)
+    context = RollContext(roller=character)
 
-    made = equipment.quality_bonus(weapon)
-    made_lines = (
-        [Line(f"{weapon.make} weapon", amount=made, source=equipment.QUALITY_SOURCE)]
-        if made
-        else []
-    )
-    shield_lines = _shield_lines(off)
-    initiative = _total(
-        [
-            Line("Quickness", amount=c.quickness, source=SOURCE),
-            Line("Weapon Init", amount=weapon.weapon_init, source=SOURCE),
-            *shield_lines.get("init", []),
-            *([Line("Encumbrance", amount=-enc, source=SOURCE)] if enc else []),
-            *virtue_lines(character, weapon, "initiative"),
-            *penalties,
-        ]
-    )
-    attack = (
-        None
-        if weapon.weapon_attack is None
-        else _total(
-            [
-                Line("Dexterity", amount=c.dexterity, source=SOURCE),
-                *skill_lines,
-                Line("Weapon Atk", amount=weapon.weapon_attack, source=SOURCE),
-                *made_lines,
-                *shield_lines.get("attack", []),
-                *virtue_lines(character, weapon, "attack"),
-                *penalties,
-            ]
-        )
-    )
-    defence = _total(
-        [
-            Line("Quickness", amount=c.quickness, source=SOURCE),
-            *skill_lines,
-            Line("Weapon Dfn", amount=weapon.weapon_defense, source=SOURCE),
-            # An Excellent weapon's bonus is to Defence too; a Superior one's
-            # to Attack only.
-            *(made_lines if weapon.make == equipment.EXCELLENT else []),
-            *shield_lines.get("defense", []),
-            *virtue_lines(character, weapon, "defense"),
-            *penalties,
-        ]
-    )
-    # A crossbow's Damage is its own: no Strength (Lords of Men p. 138).
-    strength = (
-        []
-        if weapon_ability(weapon) == CROSSBOW
-        else [Line("Strength", amount=c.strength, source=SOURCE)]
-    )
-    damage = (
-        None
-        if weapon.weapon_damage is None
-        else _total(
-            [
-                *strength,
-                Line("Weapon Dam", amount=weapon.weapon_damage, source=SOURCE),
-                *shield_lines.get("damage", []),
-                *virtue_lines(character, weapon, "damage"),
-            ]
-        )
-    )
-    # Against missiles the carried shield counts, and so does a Single
-    # Weapon specialty that names it.
-    missile_skill = _skill_lines(character, ability, weapon, carried)
+    def run(kind: roll_engine.RollKind[_Armed]) -> Breakdown:
+        return roll_engine.run(kind, context, armed)
+
+    ability = armed.ability
+    # A Single Weapon specialty that names the carried shield goes with it.
     by_shield = int(
         specialty_applies(character, ability, weapon, carried)
         and not specialty_applies(character, ability, weapon, None)
     )
-    against_missiles = _total(
-        [
-            Line("Quickness", amount=c.quickness, source=SOURCE),
-            *missile_skill,
-            *_shield_lines(carried).get("defense", []),
-            *virtue_lines(character, weapon, "defense"),
-            *penalties,
-        ]
-    )
     return CombatTotals(
-        ability, initiative, attack, defence, damage, off, against_missiles, by_shield
+        ability,
+        run(INITIATIVE),
+        None if weapon.weapon_attack is None else run(ATTACK),
+        run(DEFENCE),
+        None if weapon.weapon_damage is None else run(DAMAGE),
+        off,
+        run(MISSILE_DEFENCE),
+        by_shield,
     )
 
 

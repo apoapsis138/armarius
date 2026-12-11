@@ -40,7 +40,7 @@ only the tests call them.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..models import (
     CastingRule,
@@ -50,14 +50,15 @@ from ..models import (
     Saga,
     TraditionDef,
 )
+from . import conditions, penetration, realms, roll_engine, scores
 from . import hybrid_magic as hybrid
-from . import penetration, realms
 from .breakdown import Breakdown, Line
 from .casting import magnitude
 from .creation_access import ability_def, traditions_of
-from .lab import ability_score
+from .derived import body_lines
+from .roll_engine import RollContext
 from .rounding import round_down, round_up
-from .scores import limit_ability
+from .scores import effective_ability, limit_ability
 
 SOURCE = (
     "Hedge Magic, Revised Edition, Chapter One: Introduction, Magic Defenses, p. 10"
@@ -88,10 +89,12 @@ DEFENSE_EFFECTS: dict[str, str] = {
 }
 
 
-def score(character: Character, name: str) -> int:
-    """An Art's or Ability's score with its fixed bonus (Puissant)."""
-    base, bonus = ability_score(character, name)
-    return base + bonus
+def score(character: Character, name: str, *, season: bool = False) -> int:
+    """An Art's or Ability's value in use: its score, its fixed bonus
+    (Puissant) and each Condition on it (scores.effective_ability), only
+    those lasting the season for `season` work and for what a score
+    makes a character (a threshold, a trait)."""
+    return effective_ability(character, name, season=season)
 
 
 def holds(character: Character, name: str) -> bool:
@@ -279,14 +282,15 @@ SUMMONING_REALMS: dict[str, str] = {
 def _own_realm(
     character: Character,
     tradition: TraditionDef,
-    rule: CastingRule,
+    rule: CastingRule | None,
     uses: Sequence[str],
 ) -> str:
     """The realm of what a casting rolls: the tradition's, for a roll of
     Sihr the sahir's own version of it, or a summoning art's own. The book
     aligns only Sihr, so the Solomonic arts stay the tradition's."""
     held = {a.name for a in character.abilities}
-    for name in uses or [s for s in rule.scores if s in held]:
+    named = rule.scores if rule is not None else ()
+    for name in uses or [s for s in named if s in held]:
         if name == SIHR and character.sihr_realm:
             return character.sihr_realm
         if name in SUMMONING_REALMS:
@@ -297,7 +301,7 @@ def _own_realm(
 def power_realm(
     character: Character,
     tradition: TraditionDef,
-    rule: CastingRule,
+    rule: CastingRule | None,
     uses: Sequence[str] = (),
     *,
     aura: int = 0,
@@ -318,6 +322,24 @@ def power_realm(
     )
 
 
+def ability_realm(
+    character: Character,
+    name: str,
+    *,
+    aura: int = 0,
+    aura_realm: str = realms.HERMETIC,
+) -> str | None:
+    """The realm a hedge Art or Ability is read for when rolled on its own,
+    as a casting reads it, or None when none of the character's traditions
+    holds it."""
+    for tradition in traditions_of(character):
+        if name in tradition.abilities:
+            return power_realm(
+                character, tradition, None, (name,), aura=aura, aura_realm=aura_realm
+            )
+    return None
+
+
 def aura_modifier(
     tradition: TraditionDef, aura: int, aura_realm: str, realm: str = ""
 ) -> int:
@@ -336,55 +358,179 @@ def casting_score(
     vis_pawns: int = 0,
     saga: Saga | None,
 ) -> Breakdown:
-    """The Casting Score (or a lab rule's Lab Total), with its terms. A
-    rune script counts only the lowest of its runes; a bound being adds
-    its bond's bonus to the totals it applies to."""
-    lines: list[Line] = []
+    """The Casting Score (or a lab rule's Lab Total), with its terms
+    (HEDGE_CASTING lists them). A rune script counts only the lowest of
+    its runes; a bound being adds its bond's bonus to the totals it
+    applies to."""
+    context = RollContext(roller=character, saga=saga, aura=aura, aura_realm=aura_realm)
+    cast = _HedgeCast(tradition, rule, tuple(uses), vis_pawns)
+    return roll_engine.run(HEDGE_CASTING, context, cast)
+
+
+@dataclass(frozen=True)
+class _HedgeCast:
+    """A hedge casting's own inputs: the tradition, its rule, the Arts or
+    Abilities used and the pawns of vis."""
+
+    tradition: TraditionDef
+    rule: CastingRule
+    uses: tuple[str, ...]
+    vis_pawns: int
+
+
+def _with_conditions(
+    character: Character, line: Line, name: str, *, season: bool
+) -> list[Line]:
+    """A score's line without the Conditions on `name`, then each of them
+    on its own line (ADR 0002), only those lasting the season for a Lab
+    Total. A Hermetic Art used in its place (Rego for a Goetic Art) is
+    read as it is, with no hedge Condition in it, and so is an Ability
+    the character can't use, which no Condition changes."""
+    if line.source == hybrid.GOETIC_SOURCE or not scores.usable(character, name):
+        return [line]
+    held = scores.condition_parts(
+        character,
+        "ability_score_effective",
+        name,
+        scores.held_conditions(character, season=season),
+    )
+    if not held:
+        return [line]
+    own = (line.amount or 0) - sum(amount for _, amount in held)
+    return [
+        Line(line.label, amount=own, source=line.source),
+        *(Line(n, amount=a, source=conditions.KIND) for n, a in held),
+    ]
+
+
+def _score_lines(context: RollContext, cast: _HedgeCast) -> list[Line]:
+    """The Arts or Abilities the casting uses, the lowest rune alone for a
+    script, with their Conditions; a score the rule caps is capped with
+    its Conditions in it, as one line."""
+    character, rule, uses = context.roller, cast.rule, cast.uses
+    season = rule.lab
     if rule.kind == "rune":
-        low = min(uses, key=lambda name: score(character, name))
+        low = min(uses, key=lambda name: score(character, name, season=season))
         label = low if len(uses) == 1 else f"{low} (lowest rune)"
-        lines.append(Line(label, amount=score(character, low), source=SOURCE))
-    else:
-        for name in uses:
-            lines.append(_capped(character, rule, _used(character, name), saga=saga))
-    characteristic = characteristic_for(rule, uses)
+        line = Line(label, amount=score(character, low, season=season), source=SOURCE)
+        return _with_conditions(character, line, low, season=season)
+    lines: list[Line] = []
+    for name in uses:
+        used = _used(character, name, season=season)
+        capped = _capped(character, rule, used, saga=context.saga)
+        if capped is not used:
+            lines.append(capped)
+        else:
+            lines += _with_conditions(character, used, name, season=season)
+    return lines
+
+
+def _characteristic_lines(context: RollContext, cast: _HedgeCast) -> list[Line]:
+    """The Characteristic, the Abilities the rule adds, and the best of
+    the rule's choices."""
+    character, rule = context.roller, cast.rule
+    season = rule.lab
+    lines: list[Line] = []
+    characteristic = characteristic_for(rule, cast.uses)
     if characteristic:
         value = getattr(character.characteristics, characteristic.lower(), 0)
         lines.append(Line(characteristic, amount=value, source=SOURCE))
     for name in rule.adds:
-        lines.append(Line(name, amount=score(character, name), source=SOURCE))
+        line = Line(name, amount=score(character, name, season=season), source=SOURCE)
+        lines += _with_conditions(character, line, name, season=season)
     if rule.best_of:
-        found = [_used(character, name) for name in rule.best_of]
-        lines.append(max(found, key=lambda line: line.amount or 0))
-    lines.append(
+        found = [_used(character, name, season=season) for name in rule.best_of]
+        best = max(found, key=lambda line: line.amount or 0)
+        name = next(
+            n for n, line in zip(rule.best_of, found, strict=True) if line is best
+        )
+        lines += _with_conditions(character, best, name, season=season)
+    return lines
+
+
+#: The vitki's Virtue that halves a script's casting penalties.
+MASTERED_RUNE = "vf_mastered_rune"
+MASTERED_RUNE_SOURCE = "Hedge Magic, Revised Edition, Mastered Rune, p. 121"
+MASTERED_RUNE_BOTCH_DICE = 3
+
+
+def _body_lines(context: RollContext, cast: _HedgeCast) -> list[Line]:
+    """Wounds and Fatigue on a casting roll (DE pp. 403-404; Hedge Magic
+    RE has no exception); none on a Lab Total. A script with a Mastered
+    Rune halves them (Hedge Magic RE p. 121), the penalty rounded toward
+    none."""
+    if cast.rule.lab:
+        return []
+    character = context.roller
+    halved = cast.rule.kind == "rune" and _mastered(character, cast.uses)
+    lines = body_lines(character, halved=halved)
+    if halved:
+        return [replace(line, source=MASTERED_RUNE_SOURCE) for line in lines]
+    return lines
+
+
+def _mastered(character: Character, uses: Sequence[str]) -> bool:
+    """Whether the vitki has mastered a rune the script uses."""
+    return any(
+        vf.vf_id == MASTERED_RUNE and vf.params.get("rune", "") in uses
+        for vf in character.virtues_flaws
+    )
+
+
+def _aura_lines(context: RollContext, cast: _HedgeCast) -> list[Line]:
+    """The aura, read for the realm of what the casting rolls."""
+    character, aura, aura_realm = context.roller, context.aura, context.aura_realm
+    realm = power_realm(
+        character,
+        cast.tradition,
+        cast.rule,
+        cast.uses,
+        aura=aura,
+        aura_realm=aura_realm,
+    )
+    return [
         Line(
             f"Aura ({aura_realm} {aura})",
-            amount=aura_modifier(
-                tradition,
-                aura,
-                aura_realm,
-                power_realm(
-                    character, tradition, rule, uses, aura=aura, aura_realm=aura_realm
-                ),
-            ),
+            amount=aura_modifier(cast.tradition, aura, aura_realm, realm),
             source=realms.SOURCE,
         )
-    )
-    applies = "lab" if rule.lab else "casting"
-    for being in character.bound_beings:
-        if being.tradition == tradition.id and being.applies_to == applies:
-            lines.append(
-                Line(f"{being.name} (bound)", amount=being.bonus, source=SOURCE)
-            )
-    if vis_pawns:
-        lines.append(
-            Line(
-                f"{vis_pawns} pawns of vis",
-                amount=rule.vis_per_pawn * vis_pawns,
-                source=SOURCE,
-            )
+    ]
+
+
+def _bound_lines(context: RollContext, cast: _HedgeCast) -> list[Line]:
+    """Each bound being's bonus to the totals its bond applies to."""
+    applies = "lab" if cast.rule.lab else "casting"
+    return [
+        Line(f"{being.name} (bound)", amount=being.bonus, source=SOURCE)
+        for being in context.roller.bound_beings
+        if being.tradition == cast.tradition.id and being.applies_to == applies
+    ]
+
+
+def _vis_lines(_context: RollContext, cast: _HedgeCast) -> list[Line]:
+    if not cast.vis_pawns:
+        return []
+    return [
+        Line(
+            f"{cast.vis_pawns} pawns of vis",
+            amount=cast.rule.vis_per_pawn * cast.vis_pawns,
+            source=SOURCE,
         )
-    return Breakdown(total=sum(line.amount or 0 for line in lines), lines=lines)
+    ]
+
+
+#: A hedge casting's sources, in the order its Breakdown lists them.
+HEDGE_CASTING = roll_engine.RollKind[_HedgeCast](
+    "Hedge casting",
+    sources=(
+        _score_lines,
+        _characteristic_lines,
+        _body_lines,
+        _aura_lines,
+        _bound_lines,
+        _vis_lines,
+    ),
+)
 
 
 def _capped(
@@ -399,10 +545,10 @@ def _capped(
     return Line(f"{line.label} (capped by {rule.capped_by})", amount=cap, source=SOURCE)
 
 
-def _used(character: Character, name: str) -> Line:
+def _used(character: Character, name: str, *, season: bool = False) -> Line:
     """An Art or Ability a casting adds, or the Hermetic Art a magus may
     use in its place (Rego for a Goetic Art, Vim for a Realm Lore)."""
-    own = Line(name, amount=score(character, name), source=SOURCE)
+    own = Line(name, amount=score(character, name, season=season), source=SOURCE)
     instead = hybrid.goetic_substitute(character, name)
     if instead is None:
         return own
@@ -489,27 +635,80 @@ def botch_dice(
     aura_realm: str = realms.HERMETIC,
     in_regio: bool = False,
     realm: str = "",
+    character: Character | None = None,
+    uses: Sequence[str] = (),
 ) -> int:
     """How many botch dice a stressed casting with the rule rolls when its
     die shows 0: none for a lab total or a rule without a stress die. Most
-    traditions botch as Hermetic magi do (Hedge Magic RE pp. 71, 85, 126;
-    Rival Magic pp. 25, 65, 115): one die, one a pawn of vis, and a point
-    a point of another realm's aura, twice that in a regio (DE p. 227). An
-    Amazon rite rolls its magnitude + the aura (Rival Magic p. 25). The
-    rule's own extra dice add to either (Wildfire's two, Rival Magic p. 104)."""
+    traditions botch as Hermetic magi do (Hedge Magic RE pp. 60, 71, 85,
+    126; Rival Magic pp. 25, 65, 115): one die, one a pawn of vis, and a
+    point a point of another realm's aura, twice that in a regio (DE p.
+    227). An Amazon rite rolls its magnitude + the aura (Rival Magic p.
+    25). The rule's own extra dice add to either (Wildfire's two, Rival
+    Magic p. 104). The `character`'s Virtues, Flaws and Conditions that
+    change a casting's botch dice (Cautious Sorcerer, Careless Sorcerer,
+    Weird Magic, which a tradition lists as its own: Hedge Magic RE pp.
+    36, 58, 83, 121) then count as they do for a magus, and a script
+    that `uses` a rune the vitki has mastered rolls three fewer, never
+    below one (Hedge Magic RE p. 121)."""
     if rule.lab or rule.die != "stress" or rule.botch == "none":
         return 0
-    if rule.botch == "magnitude":
-        dice = magnitude(level) + max(aura, 0)
-    else:
-        dice = (
-            1
-            + vis_pawns
-            + realms.extra_botch_dice(
-                realm or tradition.realm, aura_realm, aura, in_regio=in_regio
-            )
-        )
-    return dice + rule.botch_extra
+    terms = _HedgeBotch(
+        tradition, rule, level, vis_pawns, aura, aura_realm, in_regio, realm
+    )
+    dice = roll_engine.count_dice(HEDGE_BOTCH_DICE, terms)
+    if character is None:
+        return dice
+    if rule.kind == "rune" and _mastered(character, uses):
+        dice = scores.with_botch_change(dice, -MASTERED_RUNE_BOTCH_DICE)
+    change, _ = scores.botch_dice_change(character, ("casting",))
+    return scores.with_botch_change(dice, change)
+
+
+@dataclass(frozen=True)
+class _HedgeBotch:
+    """What a hedge casting's botch dice are counted from, before the
+    caster's own Virtues and Flaws."""
+
+    tradition: TraditionDef
+    rule: CastingRule
+    level: int
+    vis_pawns: int
+    aura: int
+    aura_realm: str
+    in_regio: bool
+    realm: str
+
+
+def _rule_dice(terms: _HedgeBotch) -> int:
+    """The rule's own count: its magnitude and the aura for an Amazon rite,
+    or one die and one a pawn of vis."""
+    if terms.rule.botch == "magnitude":
+        return magnitude(terms.level) + max(terms.aura, 0)
+    return 1 + terms.vis_pawns
+
+
+def _aura_dice(terms: _HedgeBotch) -> int:
+    """Another realm's aura, a die a point, twice that in a regio (an
+    Amazon rite counts its aura in its own count)."""
+    if terms.rule.botch == "magnitude":
+        return 0
+    realm = terms.realm or terms.tradition.realm
+    return realms.extra_botch_dice(
+        realm, terms.aura_realm, terms.aura, in_regio=terms.in_regio
+    )
+
+
+def _extra_dice(terms: _HedgeBotch) -> int:
+    """The extra dice the tradition's rule names for every casting."""
+    return terms.rule.botch_extra
+
+
+#: The botch dice a hedge casting rolls before the caster's Virtues,
+#: Flaws and Conditions change them (botch_dice).
+HEDGE_BOTCH_DICE = roll_engine.BotchKind[_HedgeBotch](
+    "Hedge casting botch dice", sources=(_rule_dice, _aura_dice, _extra_dice)
+)
 
 
 # ---------------------------------------------------------------------------

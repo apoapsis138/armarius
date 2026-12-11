@@ -2922,9 +2922,9 @@ How the tradition's members work magic, each way as its book gives it, with the 
 
 Below each come what the total adds and what it must reach, the Fatigue, how much vis it can use, and the Penetration.
 
-**The app works out:** each Casting Score as the Arts or Ability + the Characteristic + any Ability the book adds + the aura's modifier for the tradition's realm. A Magic tradition loses three times a Divine aura. The total is (score + die) / divisor. A gruagach's spontaneous spell halves it, and so does a learned magician's known charm, while one cast from a text divides it by five. Some traditions cast up to 10 short for a Fatigue level. An Ability's effect must reach its Ease Factor, and counts as a spell of 5 x its score. Penetration is the total + the Penetration bonus - the level, as for a magus. A Lab Total, such as Refining or a vitki's, adds no die. The dispellings a tradition knows and its group castings, such as the folk witches' sabbats, are listed below.
+**The app works out:** each Casting Score as the Arts or Ability + the Characteristic + any Ability the book adds + the aura's modifier for the tradition's realm + any Condition on that Art or Ability - the Wound and Fatigue penalties, halved for a vitki casting with a Mastered Rune (HMRE p. 121). A Magic tradition loses three times a Divine aura. The total is (score + die) / divisor. A gruagach's spontaneous spell halves it, and so does a learned magician's known charm, while one cast from a text divides it by five. Some traditions cast up to 10 short for a Fatigue level. An Ability's effect must reach its Ease Factor, and counts as a spell of 5 x its score. Penetration is the total + the Penetration bonus - the level, as for a magus. A Lab Total, such as Refining or a vitki's, adds no die. The dispellings a tradition knows and its group castings, such as the folk witches' sabbats, are listed below.
 
-**Botch dice.** A stressed casting botches as a Hermetic magus's does (Definitive Edition p. 227). That's one die, one more a pawn of vis, and one a point of another realm's aura, twice that in a regio. A Divine power takes none for the aura. The books give this for the gruagachan, the learned magicians and the vitkir (HMRE pp. 71, 85, 126) and the rival traditions (Rival Magic pp. 25, 65, 115). An Amazon rite rolls its magnitude + the aura (Rival Magic p. 25). A Lab Total, a simple die or a rule with no die rolls none.
+**Botch dice.** A stressed casting botches as a Hermetic magus's does (Definitive Edition p. 227). That's one die, one more a pawn of vis, and one a point of another realm's aura, twice that in a regio. A Divine power takes none for the aura. Cautious Sorcerer and Careless Sorcerer change them, and a vitki's script with a Mastered Rune takes three off, leaving at least one (HMRE p. 121). The books give this for the gruagachan, the learned magicians and the vitkir (HMRE pp. 71, 85, 126) and the rival traditions (Rival Magic pp. 25, 65, 115). An Amazon rite rolls its magnitude + the aura (Rival Magic p. 25). A Lab Total, a simple die or a rule with no die rolls none.
 
 A tradition's own extra botch dice are noted under its rule:
 
@@ -3706,8 +3706,9 @@ Each side has a plan for the whole duel:
   defense. Each pawn is +2, at most their score in it.
 - when they concede: at -1, -3 or -5 of Fatigue, or never.
 
-Initiative (Quickness + Finesse + a stress die) is rolled once, as in
-combat: a botch counts as 0, and a tie is rolled again. Each round the
+Initiative (Quickness + Finesse + a stress die, less the Wound and
+Fatigue penalties) is rolled once, as in combat: a botch counts as 0, and
+a tie is rolled again. Each round the
 winner attacks first, then the other. The attack is Presence + the
 attacking Art + a stress die, against Perception + the other Art + a
 stress die, and a tie goes to the defender. What the attack wins by is

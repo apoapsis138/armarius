@@ -36,7 +36,7 @@ from dataclasses import dataclass, field, replace
 
 from .. import dice_text, roll_record
 from ..models import FATIGUE_LEVELS, Character, Saga
-from . import certamen, dice
+from . import certamen, dice, roll_engine
 from .derived import fatigue_penalty
 
 SOURCE = "Ars Magica Definitive Edition, Certamen, pp. 231-233"
@@ -171,8 +171,9 @@ def _attack(
     theirs = certamen.certamen_totals(defender.magus, technique, form)
     a_vis = _vis(saga, attacker, art, attacker.plan.attack_vis)
     d_vis = _vis(saga, defender, guard, defender.plan.defence_vis)
-    a_die = dice.stress_die(rng, 1, saga=saga)
-    d_die = dice.stress_die(rng, 1, saga=saga)
+    botch = roll_engine.count_dice(certamen.BOTCH_DICE, None)
+    a_die = dice.stress_die(rng, botch, saga=saga)
+    d_die = dice.stress_die(rng, botch, saga=saga)
     name, other = attacker.plan.magus.name, defender.plan.magus.name
     attack = _total(mine, True, art, technique) + a_die.value + VIS_BONUS * a_vis
     defence = _total(theirs, False, guard, technique) + d_die.value + VIS_BONUS * d_vis
@@ -365,7 +366,8 @@ def _initiative(
     said: list[str] = []
     what = "Initiative"
     for _ in range(MOST_ROUNDS):
-        thrown = [dice.stress_die(rng, 1, saga=saga) for _side in sides]
+        botch = roll_engine.count_dice(certamen.BOTCH_DICE, None)
+        thrown = [dice.stress_die(rng, botch, saga=saga) for _side in sides]
         totals = [
             0 if die.botched else sum(a for _label, a in made) + die.value
             for made, die in zip(terms, thrown, strict=True)

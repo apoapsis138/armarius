@@ -33,9 +33,11 @@ from typing import Final
 
 from ..models import SEASONS, Character, ConstantEffect, Saga
 from ..models.character import AuraTime
-from . import dice, effects
+from . import dice, effects, roll_engine
 from . import xp as xp_rules
-from .derived import form_bonus
+from .breakdown import Breakdown, Line
+from .derived import body_lines, form_bonus
+from .roll_engine import RollContext
 from .scores import effective_ability, sources
 
 SOURCE = (
@@ -219,21 +221,18 @@ def twilight(
     `enter`, the magus chooses Twilight and makes no avoidance roll."""
     a = character.aging
     wisdom = effective_ability(character, "Enigmatic Wisdom")
-    stats = character.characteristics
     vim = form_bonus(character, "Vim")
     notes: list[str] = []
     botched = False
     if enter:
         notes.append("The magus chooses to enter Twilight.")
     else:
-        mine = dice.stress_die(rng, 1, saga=saga)
-        theirs = dice.stress_die(rng, 0, saga=saga).value
-        resist = (
-            stats.stamina
-            + effective_ability(character, "Concentration")
-            + vim
-            + mine.value
+        mine = dice.stress_die(
+            rng, roll_engine.count_dice(AVOIDANCE_BOTCH_DICE, gained), saga=saga
         )
+        theirs = dice.stress_die(rng, 0, saga=saga).value
+        resist = int(avoidance(character).total) + mine.value
+        # The local aura counts as it is, whatever its realm (DE pp. 228-230).
         against = a.warping_score + gained + wisdom + aura + theirs
         notes.append(
             f"Avoiding Twilight: {resist} (Vim Form Bonus {vim:+d}) against "
@@ -244,17 +243,15 @@ def twilight(
             notes.append("The magus regains control in two minutes.")
             return TwilightResult(False, notes=notes)
     extra = dice.simple_die(rng)
-    botch_dice = 1 + gained
+    botch_dice = comprehension_botch_dice(gained)
     my_die = dice.stress_die(rng, botch_dice, saga=saga)
     their_die = dice.stress_die(rng, botch_dice, saga=saga)
-    comprehend = stats.intelligence + wisdom + my_die.value
+    comprehend = int(comprehension(character).total) + my_die.value
     twilight_total = 0 if their_die.botched else a.warping_score + their_die.value
     understood = not botched and not my_die.botched and comprehend > twilight_total
     step = a.warping_score
     if understood:
-        # Without Enigmatic Wisdom, each point past the Twilight's total is
-        # a step shorter.
-        step -= max(0, stats.intelligence + my_die.value - twilight_total)
+        step -= steps_shorter(character, my_die.value, twilight_total)
     elif my_die.botched:
         step += my_die.botches
     time, seasons = _twilight_time(step, a.warping_score, rng, saga)
@@ -266,6 +263,89 @@ def twilight(
     )
     notes.append(_effects_note(understood, gained + extra))
     return TwilightResult(True, understood, time, seasons, extra, notes)
+
+
+def _avoidance_lines(context: RollContext, _: object) -> list[Line]:
+    """Stamina + Concentration + Vim Form Bonus (DE pp. 228-230)."""
+    character = context.roller
+    vim = form_bonus(character, "Vim")
+    concentration = effective_ability(character, "Concentration")
+    return [
+        Line(
+            "Stamina", amount=character.characteristics.stamina, source=TWILIGHT_SOURCE
+        ),
+        Line("Concentration", amount=concentration, source=TWILIGHT_SOURCE),
+        *([Line("Vim Form Bonus", amount=vim, source=TWILIGHT_SOURCE)] if vim else []),
+    ]
+
+
+def _comprehension_lines(context: RollContext, _: object) -> list[Line]:
+    """Intelligence + Enigmatic Wisdom (DE pp. 228-230)."""
+    character = context.roller
+    wisdom = effective_ability(character, "Enigmatic Wisdom")
+    return [
+        Line(
+            "Intelligence",
+            amount=character.characteristics.intelligence,
+            source=TWILIGHT_SOURCE,
+        ),
+        Line("Enigmatic Wisdom", amount=wisdom, source=TWILIGHT_SOURCE),
+    ]
+
+
+def _body(context: RollContext, _: object) -> list[Line]:
+    return body_lines(context.roller)
+
+
+AVOIDANCE = roll_engine.RollKind[object](
+    "Avoiding Twilight", sources=(_avoidance_lines, _body)
+)
+COMPREHENSION = roll_engine.RollKind[object](
+    "Comprehending Twilight", sources=(_comprehension_lines, _body)
+)
+
+
+def avoidance(character: Character) -> Breakdown:
+    """The roll to avoid Twilight, before the die."""
+    return roll_engine.run(AVOIDANCE, RollContext(roller=character), None)
+
+
+def comprehension(character: Character) -> Breakdown:
+    """The roll to comprehend Twilight, before the die."""
+    return roll_engine.run(COMPREHENSION, RollContext(roller=character), None)
+
+
+def _one_die(_: int) -> int:
+    """One botch die (DE pp. 228-230)."""
+    return 1
+
+
+def _gained_dice(gained: int) -> int:
+    """One more botch die for each Warping Point gained (DE pp. 228-230)."""
+    return gained
+
+
+AVOIDANCE_BOTCH_DICE = roll_engine.BotchKind[int](
+    "Avoiding Twilight", sources=(_one_die,)
+)
+COMPREHENSION_BOTCH_DICE = roll_engine.BotchKind[int](
+    "Comprehending Twilight", sources=(_one_die, _gained_dice)
+)
+
+
+def steps_shorter(character: Character, die: int, twilight_total: int) -> int:
+    """How many steps shorter a comprehended Twilight is: each point the
+    roll beats the Twilight's total by without Enigmatic Wisdom, the
+    wound and Fatigue penalties still counting (DE pp. 228-230)."""
+    wisdom = effective_ability(character, "Enigmatic Wisdom")
+    margin = int(comprehension(character).total) - wisdom + die - twilight_total
+    return max(0, margin)
+
+
+def comprehension_botch_dice(gained: int) -> int:
+    """Each side's botch dice in comprehending Twilight: 1 + the points
+    gained (DE pp. 228-230)."""
+    return roll_engine.count_dice(COMPREHENSION_BOTCH_DICE, gained)
 
 
 def _twilight_time(
