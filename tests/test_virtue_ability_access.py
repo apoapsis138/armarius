@@ -1,6 +1,6 @@
-"""Which Ability groups and Lores a Virtue or Flaw opens at creation (DE pp.
-72-76, 111-116, 140, 98, 110, 130-133; the Definitive Edition's Virtues and
-Flaws chapter)."""
+"""Which Ability groups and Lores a Virtue or Flaw opens at creation (the
+Definitive Edition's Virtues and Flaws chapter, pp. 72-76, 78, 98, 104,
+111-116, 133, 136 and 140)."""
 
 import pytest
 
@@ -134,6 +134,33 @@ def test_the_lore_is_chosen_from_the_two_the_book_gives():
 )
 def test_a_lore_opened_only_by_a_flaw_stops_at_a_score_of_one(vfs, ability, cap):
     assert ca.ability_cap_for(person(*vfs), 25, ability) == cap
+
+
+@pytest.mark.parametrize(
+    "vf_id",
+    ["vf_custos", "vf_wise_one", "vf_templar_specialist", "vf_pagan"],
+)
+def test_a_choice_that_may_stay_blank_asks_for_nothing_of_a_quick_form(vf_id):
+    assert not catalog.load_virtue_flaw_catalog_by_id()[vf_id].names_something
+
+
+@pytest.mark.parametrize("group", ["martial", "arcane"])
+def test_a_custos_outside_the_academic_group_may_still_learn_latin(group):
+    c = person(vf("vf_custos", ability_group=group))
+    assert ca.may_learn(c, "Dead Language: Latin")
+    assert not ca.may_learn(
+        person(vf("vf_wise_one", ability_group=group)), "Great Weapon"
+    )
+
+
+def test_mentored_by_demons_opens_the_restricted_groups_but_not_for_animals():
+    assert groups(vf("vf_mentored_by_demons")) == RESTRICTED
+    assert "vf_mentored_by_demons" not in ca.OPENS
+
+
+def test_a_major_pagan_opens_the_lores_like_a_minor_one():
+    c = person(vf("vf_pagan_major", lore="magic lore"))
+    assert ca.opened_by_virtues(c) == {"Magic Lore"}
 
 
 def test_a_flaw_that_caps_a_lore_leaves_other_abilities_alone():
