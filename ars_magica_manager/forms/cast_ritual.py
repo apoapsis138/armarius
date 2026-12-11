@@ -750,7 +750,10 @@ def problem(saga: Saga, values: dict[str, Any]) -> str | None:
         )
     if spell.level is None:
         return escape(general_spells.not_set_reason(spell.name))
-    if ritual_effects.is_aegis(spell) and (why := _aegis_problem(saga, values)):
+    if ritual_effects.is_aegis(spell) and (
+        (why := ritual_effects.aegis_level_problem(spell.level))
+        or (why := _aegis_problem(saga, values))
+    ):
         return why
     if why := house_magic.cast_problem(magus, spell):
         return escape(why)

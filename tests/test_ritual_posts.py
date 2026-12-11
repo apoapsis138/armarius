@@ -31,9 +31,11 @@ from ars_magica_manager.models import (
     Casting,
     Character,
     Covenant,
+    KnownSpell,
     Player,
     Saga,
     Session,
+    Spell,
 )
 from ars_magica_manager.rules import ritual_effects
 from tests.test_cast_aegis import _saga
@@ -279,6 +281,16 @@ def test_a_seat_s_aegis_out_of_shape_is_refused(text: str, why: str):
     saga, _magus = _saga()
     saga.players = [Player("ana", "Ana")]
     assert _from_seat(saga, text) == why
+
+
+def test_a_seat_s_aegis_below_level_20_is_refused_at_the_host():
+    saga, magus = _saga()
+    saga.players = [Player("ana", "Ana")]
+    low = Spell("aegis15", "Aegis of the Hearth (15)", "Rego", "Vim", 15, ritual=True)
+    saga.spells.append(low)
+    magus.spells_known.append(KnownSpell(low.id))
+    why = _from_seat(saga, _sent(spell_id=low.id))
+    assert why == ritual_effects.aegis_level_problem(15)
 
 
 def test_a_seat_s_aegis_may_have_the_penetration_of_an_exploding_die():

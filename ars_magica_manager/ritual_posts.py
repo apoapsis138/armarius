@@ -280,6 +280,8 @@ def from_seat(
     level = _level(saga, caster, sent_aegis)
     if level is None:
         return NOT_AEGIS
+    if why := ritual_effects.aegis_level_problem(level):
+        return why
     covenant = saga.covenant(sent_aegis["covenant"])
     if covenant is None or not viewing.readable(viewer, covenant, saga):
         return NO_COVENANT
