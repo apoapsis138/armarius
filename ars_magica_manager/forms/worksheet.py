@@ -352,6 +352,11 @@ def native_language(character: Character) -> Form:
     native = native_entry(character)
     current = native.target if native else ""
 
+    def validate(values: dict[str, Any]) -> str | None:
+        if cx.is_latin(values["language"]):
+            return "Latin cannot be the Native Language."
+        return None
+
     def apply(values: dict[str, Any]) -> None:
         language = "Living Language: " + values["language"]
         if native is None:
@@ -376,6 +381,7 @@ def native_language(character: Character) -> Form:
             specialty_field(character, current, placeholder="(optional) e.g. Swabian"),
         ],
         apply,
+        validate=validate,
     )
 
 
