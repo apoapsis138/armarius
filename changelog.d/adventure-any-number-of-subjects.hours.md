@@ -1,0 +1,1 @@
+**An Adventure's experience goes to any number of subjects.** Plan Season's **Experience in** for an Adventure is now a list with Add, Edit and Delete, each subject taking 1 to 5 of its Source Quality, instead of three fixed rows (DE p. 376).

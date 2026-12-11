@@ -61,6 +61,7 @@ from ..seasons import plans as season_plans_text
 from ..seasons.projection import as_then
 from . import activity as activity_forms
 from . import (
+    adventure_subjects,
     alchemy_seasons,
     arithmetic_seasons,
     land_seasons,
@@ -170,11 +171,16 @@ def season_plan_from(
     season, year = when_of(saga, values, existing, when)
     values = _with_instances(values, existing)
     activity = values.get("activity") or ""
-    allocations = [
-        XpAllocation(values[f"subject_{n}"], values.get(f"points_{n}") or 0)
-        for n in range(1, season_rules.MAX_SUBJECTS + 1)
-        if values.get(f"subject_{n}")
-    ]
+    if activity == season_rules.ADVENTURE:
+        allocations = adventure_subjects.allocations_of(
+            values.get(adventure_subjects.ADVENTURE_SUBJECTS)
+        )
+    else:
+        allocations = [
+            XpAllocation(values[f"subject_{n}"], values.get(f"points_{n}") or 0)
+            for n in range(1, season_rules.MAX_SUBJECTS + 1)
+            if values.get(f"subject_{n}")
+        ]
     plan = SeasonPlan(
         character_id=character.id,
         year=year,
@@ -1508,19 +1514,20 @@ def _subject_fields(
     saga: Saga, character: Character, existing: SeasonPlan | None
 ) -> list[DialogField]:
     """Where the season's experience goes: one subject for most activities,
-    two for Exposure and Adventure, more for Adventure, each with its share of
-    an Adventure's Source Quality."""
+    two for Exposure, up to three for Practice, each with its share of its
+    Source Quality; an Adventure's any number, in a list of their own."""
     options = seasons.subject_options(saga, character)
+    adventure = existing is not None and existing.activity == season_rules.ADVENTURE
     shares = existing.allocations if existing else []
+    rows = [] if adventure else shares
     fields: list[DialogField] = []
     for n in range(1, season_rules.MAX_SUBJECTS + 1):
-        allocation = shares[n - 1] if len(shares) >= n else None
+        allocation = rows[n - 1] if len(rows) >= n else None
         if n == 1:
             shown = _activity_is(
                 season_rules.EXPOSURE,
                 season_rules.CAMPAIGNING,
                 season_rules.PRACTICE,
-                season_rules.ADVENTURE,
                 season_rules.TAUGHT,
                 season_rules.TEACH,
                 season_rules.TRAINED,
@@ -1535,10 +1542,9 @@ def _subject_fields(
                 season_rules.EXPOSURE,
                 season_rules.CAMPAIGNING,
                 season_rules.PRACTICE,
-                season_rules.ADVENTURE,
             )
         else:
-            shown = _activity_is(season_rules.PRACTICE, season_rules.ADVENTURE)
+            shown = _activity_is(season_rules.PRACTICE)
         fields.append(
             DialogField(
                 f"subject_{n}",
@@ -1553,8 +1559,7 @@ def _subject_fields(
                     "or the language used)."
                     if n == 1
                     else "Exposure: 1 xp each in two. Practice: split its "
-                    "Source Quality, the lowest of theirs. Adventure: at most 5 "
-                    "points of Source Quality to each."
+                    "Source Quality, the lowest of theirs."
                     if n == 2
                     else ""
                 ),
@@ -1566,12 +1571,20 @@ def _subject_fields(
                 f"Source Quality to ({n})",
                 "optint",
                 allocation.points if allocation and allocation.points else None,
-                show_if=_activity_is(season_rules.PRACTICE, season_rules.ADVENTURE),
+                show_if=_activity_is(season_rules.PRACTICE),
                 hint="Practice in one subject: leave blank, it takes it all."
                 if n == 1
                 else "",
             )
         )
+    fields.append(
+        adventure_subjects.subjects_field(
+            options,
+            season_plans_text.spell_names(saga, character),
+            shares if adventure else [],
+            _activity_is(season_rules.ADVENTURE),
+        )
+    )
     return fields
 
 
