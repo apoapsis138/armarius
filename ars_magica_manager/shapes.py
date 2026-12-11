@@ -20,7 +20,9 @@ saves (renamed keys, text that became a list) before the values are typed:
   computer's, a pack, a record transfer): then it is repaired, reset to the
   field's default or its set's first value, and each `Reset` returned to be
   reported (docs/adr/0041). The migrations in each `from_dict` run first,
-  so a word an older save used is rewritten, not reset.
+  so a word an older save used is rewritten, not reset. A number past its
+  field's `limit` (the app's safety limit, where the rules raise it to a
+  power or count up to it) is refused, strict or not.
 
 The field types are the dataclasses' own annotations, each turned once into
 a small plan (`_plan`) that the walks follow. The field's name in a refusal
@@ -95,6 +97,25 @@ RECORD_LINKS = frozenset(
 #: before plain ids (capitals allowed): still only a name, and its file is
 #: named for it already.
 _ADMIN_SAGA_ID = re.compile(r"[A-Za-z0-9_-]{1,200}")
+
+
+_LIMIT = "limit"
+
+
+def limit(most: float) -> dict[str, float]:
+    """A field's metadata: the most it may be, either way. The app's own
+    safety limit, not a rule: well past any number the books print, so a
+    hostile or broken file can't make the rules run away."""
+    return {_LIMIT: most}
+
+
+@cache
+def _limits(cls: type) -> tuple[tuple[str, float], ...]:
+    return tuple(
+        (f.name, f.metadata[_LIMIT])
+        for f in dataclasses.fields(cls)
+        if _LIMIT in f.metadata
+    )
 
 
 def is_plain_id(text: str) -> bool:
@@ -761,6 +782,12 @@ def _built_record(record: object) -> None:
                 )
             refused.parts.append(name)
             raise
+    for name, most in _limits(type(record)):
+        value = getattr(record, name)
+        if value is not None and not -most <= value <= most:  # NaN too
+            refused = _Refused(f"outside the app's limit of {most:,} either way")
+            refused.parts.append(name)
+            raise refused
 
 
 def _setter(record: object, name: str) -> Callable[[object], None]:

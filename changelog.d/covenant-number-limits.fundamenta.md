@@ -1,0 +1,1 @@
+**A saga file with an impossible number in a covenant is refused by name.** A beast's Size past 30 either way, or a land project's measure, stored grain, Ritual magnitudes or pawns of vis past a million (trees past a billion), is past the app's safety limit, far beyond anything the books print, so a broken file can't hang it.

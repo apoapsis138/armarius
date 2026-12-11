@@ -7,12 +7,14 @@ touching, and a custom Tribunal's own Hall setting."""
 from __future__ import annotations
 
 import itertools
+import json
 import math
+from dataclasses import asdict
 
 import pytest
 from support import everything_saga
 
-from ars_magica_manager import hall, meeting, tribunal_packages
+from ars_magica_manager import hall, meeting, storage, tribunal_packages
 from ars_magica_manager.forms import tribunal as tribunal_forms
 from ars_magica_manager.models import HALL_LAYOUTS, Saga, Tribunal
 from ars_magica_manager.tribunal_packages import HallPlan
@@ -481,9 +483,12 @@ def test_a_tribunals_hall_is_kept_and_a_strange_one_meets_in_the_amphitheatre():
     assert tribunal.hall == hall.TABLES
     assert Tribunal.from_dict({"id": "t", "name": "T"}).hall == hall.AMPHITHEATRE
     # A Hall this version doesn't know (a newer save's) never stops the
-    # saga loading: the Tribunal meets in the default.
-    strange = Tribunal.from_dict({"id": "t", "name": "T", "hall": "maze"})
-    assert strange.hall == hall.AMPHITHEATRE
+    # saga loading: the Tribunal meets in the default, and the load says so.
+    data = json.loads(json.dumps(asdict(everything_saga())))
+    data["tribunals"][0]["hall"] = "maze"
+    opened, resets = storage.opened_from_data(data)
+    assert opened.tribunals[0].hall == hall.AMPHITHEATRE
+    assert [(r.field, r.old) for r in resets] == [("hall", "maze")]
 
 
 def test_the_edit_form_offers_a_custom_tribunal_its_hall():

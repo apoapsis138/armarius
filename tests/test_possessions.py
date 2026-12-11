@@ -4,7 +4,7 @@ from dataclasses import asdict
 import pytest
 from support import strip_markup
 
-from ars_magica_manager import catalog, storage
+from ars_magica_manager import catalog, shapes, storage
 from ars_magica_manager import possessions as pos
 from ars_magica_manager.models import (
     GEAR_POINTS,
@@ -244,9 +244,9 @@ def test_legacy_vis_stock_becomes_raw_vis_stores():
     assert len(Covenant.from_dict(asdict(cov)).possessions) == 3
 
 
-def test_unknown_possession_kind_is_rejected():
-    with pytest.raises(ValueError, match="kind"):
-        Possession(id="x", kind="spaceship")
+def test_unknown_possession_kind_is_refused_by_the_shape_check():
+    with pytest.raises(ValueError, match="kind: not one of"):
+        shapes.check_built(Possession(id="x", kind="spaceship"))  # type: ignore[arg-type]
     assert len(POSSESSION_KINDS) == 8
 
 

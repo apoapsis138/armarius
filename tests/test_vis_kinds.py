@@ -326,6 +326,13 @@ def test_vis_storage_magnitudes():
     assert vis_kinds.storage_note("Vim", 9) == ""
 
 
+def test_no_least_amount_means_no_spontaneous_spells():
+    # The book's least is at least a rook (RoP: Magic p. 123); none set
+    # never divides by zero.
+    assert vis_kinds.storage_magnitude(400, 0) == 0
+    assert vis_kinds.storage_magnitude(400, -10) == 0
+
+
 # -- magic creatures (RoP: Magic pp. 30, 54) --
 
 

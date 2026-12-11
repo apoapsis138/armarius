@@ -8,8 +8,8 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, get_args
 
 from ..arts import ARTS, TECHNIQUES, Art
-from .common import Season, known_fields
-from .traits import ScoredTrait, VirtueFlawInstance, new_instance_id
+from .common import Season, known_fields, load_id
+from .traits import ScoredTrait, VirtueFlawInstance, give_load_ids, new_instance_id
 
 
 @dataclass
@@ -416,17 +416,21 @@ class Laboratory:
             for t in d.get("personality_traits", [])
         ]
         d["virtues_flaws"] = [
-            VirtueFlawInstance(**known_fields(VirtueFlawInstance, vf))
-            for vf in d.get("virtues_flaws", [])
+            VirtueFlawInstance.from_dict(vf) for vf in d.get("virtues_flaws", [])
         ]
-        # Ids given at load are the same every time (not new_instance_id):
-        # a hosted saga's saves compare the file as loaded.
-        for i, vf in enumerate(d["virtues_flaws"]):
-            vf.id = vf.id or f"{d.get('id', '')}-vf{i}"
+        owner = str(d.get("id") or "")
+        give_load_ids(d["virtues_flaws"], owner, "vf")
         old_features = [f for f in d.get("features", []) if isinstance(f, str)]
+        saved_ids = {
+            str(f["id"])
+            for f in d.get("features", [])
+            if isinstance(f, dict) and f.get("id")
+        }
         d["features"] = [
             _feature_from_old_text(
-                f, feature_names or {}, id=f"{d.get('id', '')}-feature{i}"
+                f,
+                feature_names or {},
+                id=load_id(f"{owner}-feature{i}", owner, i, f, saved_ids),
             )
             if isinstance(f, str)  # older saves' free text
             else LabFeature.from_dict(f)
@@ -443,7 +447,11 @@ class Laboratory:
         ]
         lab = cls(**known_fields(cls, d))
         # An old save's vis below none loads as none: no stock holds less.
-        lab.raw_vis = {art: max(0, n) for art, n in lab.raw_vis.items()}
+        # Vis that isn't a number is left for the shape check to refuse.
+        lab.raw_vis = {
+            art: max(0, n) if isinstance(n, int) else n
+            for art, n in lab.raw_vis.items()
+        }
         if old_features:
             link_unlinked_features(lab)
         return lab
