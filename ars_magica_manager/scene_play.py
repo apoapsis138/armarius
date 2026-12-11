@@ -25,7 +25,7 @@ from typing import Any
 from . import chronicle, evening, scenes, table_rules, viewing
 from .models import Saga, Scene, SceneUse, Session
 from .models.saga import SceneState
-from .rules.sites import place
+from .rules.sites import place, scene_boundary_botch_dice
 
 #: What only the Session's storyguide does (table_rules.why_not_lead).
 ACT = "sets a Scene"
@@ -134,6 +134,7 @@ def banner(saga: Saga, use: SceneUse, scene: Scene, tell_aura: bool) -> dict[str
         body["aura_score"] = scene.aura
         body["aura_realm"] = scene.realm
         body["regio"] = bool(scene.place_id and scene.place_level)
+        body["boundary_dice"] = scene_boundary_botch_dice(saga, scene)
     return body
 
 

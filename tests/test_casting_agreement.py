@@ -87,14 +87,14 @@ def test_the_grid_and_a_table_cast_agree_in_an_aligned_aura() -> None:
         fatiguing=True,
         aura=aura,
         aura_realm=realm,
-        aura_kind=kind,
+        site=table_cast.AuraSite(kind),
     )
     assert sheet.spontaneous_score(saga, magus, "Creo", "Ignem").total == (
         at_table.score.total
     )
     known = next(k for k in magus.spells_known if k.spell_id == BOLT.id)
     cast = table_cast.formulaic(
-        magus, BOLT, known, aura=aura, aura_realm=realm, aura_kind=kind
+        magus, BOLT, known, aura=aura, aura_realm=realm, site=table_cast.AuraSite(kind)
     )
     assert _aligned([line.label for line in cast.score.lines]) == [ALIGNED]
 

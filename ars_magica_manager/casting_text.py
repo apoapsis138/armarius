@@ -30,7 +30,6 @@ from .rules import (
     lacunae,
     penetration,
     scores,
-    sites,
     tmre_numerology,
 )
 from .rules import hybrid_magic as hybrid
@@ -43,7 +42,6 @@ from .rules.breakdown import Breakdown
 from .rules.infernalists import hierarchy
 from .rules.realms import (
     away,
-    home_in_regio,
     host,
     present_aura,
 )
@@ -482,17 +480,15 @@ def known_spell_casting_lines(
         vis_pawns=vis,
         aura_realm=realm,
         aura=aura,
-        in_regio=home_in_regio(saga, magus),
-        boundary_dice=sites.character_boundary_botch_dice(saga, magus),
+        in_regio=context.in_regio,
+        boundary_dice=context.boundary_dice,
         mastery=known.mastery_score,
         golden_cord=casting.golden_cord(saga, magus),
         virtues_flaws=magus.virtues_flaws,
         magus=magus,
     )
     if spell.ritual:
-        lines += _ritual_lines(
-            saga, magus, known, spell, vis, botch, score, aura, realm
-        )
+        lines += _ritual_lines(saga, magus, known, spell, vis, botch, score, context)
     else:
         lines.append(_formulaic_line(magus, known, score, spell.level, botch))
     lines += _mastery_lines(magus, known, spell, abilities)
@@ -537,8 +533,7 @@ def _ritual_lines(
     vis: int,
     botch: int,
     score: Breakdown,
-    aura: int,
-    realm: str,
+    context: RollContext,
 ) -> list[str]:
     """How a Ritual is cast: the dice that cast it for 1, 2 or 3 long-term
     Fatigue levels, its vis and botch dice, the Infernal vis warning and the
@@ -566,9 +561,9 @@ def _ritual_lines(
         text = casting.infernal_vis_text(
             saga,
             vis,
-            aura_realm=realm,
-            aura=aura,
-            in_regio=home_in_regio(saga, magus),
+            aura_realm=context.aura_realm,
+            aura=context.aura,
+            in_regio=context.in_regio,
             mastery=known.mastery_score,
             golden_cord=casting.golden_cord(saga, magus),
             virtues_flaws=magus.virtues_flaws,

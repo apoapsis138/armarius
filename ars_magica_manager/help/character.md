@@ -990,7 +990,10 @@ rolls a stress die, with no botch dice when calm, even in a foreign aura
 (DE pp. 213, 225). A fatiguing spontaneous spell always rolls a stress
 die (DE p. 214). The **Aura** and its realm are those of the Scene
 playing, where the caster is in one, or else their covenant's, and can be
-changed in Advanced.
+changed in Advanced. There the casting rolls the botch dice its place adds,
+as the Known Spells line shows them: a foreign aura's twice over on a
+regio level (DE p. 422), and a Magic Realm boundary's level while the aura
+is Magic (RoP: Magic p. 22). An aura typed in its place adds only its own.
 At a Session the caster is the character the form was opened on, since the
 roll is theirs in the Chronicle.
 
