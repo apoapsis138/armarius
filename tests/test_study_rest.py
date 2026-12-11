@@ -2,6 +2,8 @@
 speakers' Source Quality (DE p. 377), books on a spell's Mastery (DE pp.
 378-379) and Blood of the Nephilim's slowed learning (DE p. 72)."""
 
+import pytest
+
 from ars_magica_manager import book_kinds
 from ars_magica_manager.models import (
     Ability,
@@ -75,6 +77,49 @@ def test_a_split_practice_shares_out_all_its_quality():
         "Split all 4 points" in p
         for p in rules.problems(saga.character("m"), plan, saga)
     )
+
+
+@pytest.mark.parametrize(
+    ("subjects", "shares", "whole"),
+    [
+        (("ability:Athletics", "ability:Brawl"), (3, 3), 6),
+        (
+            ("ability:Athletics", "ability:Brawl", "ability:Artes Liberales"),
+            (2, 2, 2),
+            6,
+        ),
+        (("mastery:bolt", "ability:Brawl"), (3, 3), 6),
+        (("mastery:bolt", "mastery:spark"), (4, 3), 7),
+    ],
+)
+def test_independent_study_adds_to_practice_before_its_split(subjects, shares, whole):
+    """Independent Study adds +2 to the lowest Source Quality (DE pp. 86, 377)."""
+    saga = _saga()
+    magus = saga.character("m")
+    magus.virtues_flaws = [VirtueFlawInstance("vf_independent_study")]
+    magus.spells_known.append(KnownSpell("spark"))
+    saga.spells.append(Spell("spark", "Spark", "Creo", "Ignem", level=5))
+    expected = list(zip(subjects, shares, strict=True))
+    plan = _plan(
+        rules.PRACTICE, *(XpAllocation(subject, xp) for subject, xp in expected)
+    )
+
+    assert rules.problems(magus, plan, saga) == []
+    assert _xp(rules.outcome(magus, plan, saga)) == expected
+
+    plan.allocations[0].points -= 1
+    assert any(
+        f"Split all {whole} points" in p for p in rules.problems(magus, plan, saga)
+    )
+
+
+def test_independent_study_adds_to_one_practised_subject():
+    saga = _saga()
+    magus = saga.character("m")
+    magus.virtues_flaws = [VirtueFlawInstance("vf_independent_study")]
+    plan = _plan(rules.PRACTICE, XpAllocation("ability:Athletics"))
+    assert rules.problems(magus, plan, saga) == []
+    assert _xp(rules.outcome(magus, plan, saga)) == [("ability:Athletics", 6)]
 
 
 def test_mastery_practice_is_5_only_when_every_subject_is_a_spell():
