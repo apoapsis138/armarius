@@ -119,6 +119,13 @@ def test_personality_trait_and_reputation_rows_show_signed_scores():
     assert fam.reputation_rows(familiar) == [(0, "Fierce: -1")]
 
 
+def test_characteristics_text_names_a_familiars_cunning():
+    _, _magus, familiar = _saga()
+    familiar.cunning = True
+    familiar.characteristics = Characteristics(intelligence=1)
+    assert "Cun: +1" in fam.characteristics_text(familiar)
+
+
 def test_characteristics_text_shows_signed_scores_and_typed_in_defenses():
     _, _magus, familiar = _saga()
     familiar.characteristics = Characteristics(

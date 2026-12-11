@@ -91,6 +91,13 @@ def test_a_bound_familiar_has_no_cunning_tick():
     assert (f.cunning, f.characteristics.intelligence) == (False, -3)
 
 
+def test_a_familiar_with_a_year_bound_has_no_cunning_tick():
+    f = _familiar()
+    f.season_bound, f.year_bound = "Spring", 1220
+    form = familiar_forms.edits(f)["Characteristics"]
+    assert "cunning" not in [field.key for field in form.fields()]
+
+
 def test_editing_wounds_keeps_its_soak_and_fatigue_sets_the_level():
     f = _familiar()
     f.wounds.soak = 2

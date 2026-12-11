@@ -65,7 +65,7 @@ def grant_bond(familiar: Familiar, magus: Character) -> list[str]:
     if familiar.cunning:
         familiar.characteristics.intelligence = -3
         familiar.cunning = False
-    granted = _bond_virtues()
+    granted = bond_virtue_ids()
     given: list[str] = []
     for partner in (familiar, magus):
         held = {vf.vf_id for vf in partner.virtues_flaws}
@@ -81,19 +81,23 @@ def grant_bond(familiar: Familiar, magus: Character) -> list[str]:
     return given
 
 
-def _bond_virtues() -> list[str]:
-    """The Virtues the binding grants both partners (True Friend)."""
-    return [
-        entry.id
+def bond_virtue_ids() -> dict[str, str]:
+    """The Virtues the binding grants both partners (True Friend), id to
+    name."""
+    return {
+        entry.id: entry.name
         for entry in catalog.load_virtue_flaw_catalog()
         if "familiar_bond" in entry.granted_by
-    ]
+    }
 
 
 def is_bound(familiar: Familiar) -> bool:
-    """Whether the bond has been granted: the familiar holds its Virtue."""
-    granted = set(_bond_virtues())
-    return any(vf.vf_id in granted for vf in familiar.virtues_flaws)
+    """Whether the bond has been made: it has a year bound, or the familiar
+    holds the bond's Virtue."""
+    granted = bond_virtue_ids()
+    return familiar.year_bound is not None or any(
+        vf.vf_id in granted for vf in familiar.virtues_flaws
+    )
 
 
 def magus_of(saga: Saga, familiar: Familiar) -> Character | None:
@@ -179,7 +183,7 @@ def characteristics_text(familiar: Familiar) -> str:
     derived-defense figures. Base Soak and Magic Resistance are typed in, not
     computed (see Familiar.base_soak/magic_resistance)."""
     return (
-        f"{st.characteristics_text(familiar.characteristics)}\n\n"
+        f"{st.characteristics_text(familiar.characteristics, cunning=familiar.cunning)}\n\n"
         f"Base Soak: {familiar.base_soak}    "
         f"Magic Resistance: {familiar.magic_resistance}"
     )

@@ -117,7 +117,7 @@ class FamiliarPage(QWidget):
                         cunning=self.familiar.cunning,
                     )
                 ),
-                characteristic_rules.captions(familiar.cunning),
+                characteristic_rules.captions(self.familiar.cunning),
                 edit=saved_on(saga, familiar, lambda: self.header, run),
             ),
             self.title,
