@@ -31,6 +31,10 @@ FERAL_SOURCE = (
 SAMPLE_SOURCE = (
     "Ars Magica Definitive Edition, Chapter Three: Characters, Sample Childhoods, p. 48"
 )
+COVENANT_SOURCE = (
+    "Ars Magica Definitive Edition, Chapter Four: Virtues and Flaws, Covenant Upbringing, "
+    "p. 124"
+)
 
 NATIVE = "native"
 NATIVE_XP = 75
@@ -272,6 +276,12 @@ def is_art(target: str) -> bool:
     return target in ARTS
 
 
+def is_latin(language: str) -> bool:
+    """Recognize Latin in the Native Language form or its recorded Ability."""
+    name = language.strip().casefold().removeprefix("living language:").strip()
+    return name.removeprefix("dead language:").strip() == "latin"
+
+
 #: All a feral child's first five years buy (DE p. 130).
 FERAL_ABILITIES = frozenset(
     {
@@ -334,6 +344,15 @@ def childhood_checks(saga: Saga, record: Record) -> list[Check]:
                 todo=not natives,
             )
         ]
+    if any(is_latin(entry.target) for entry in natives):
+        found.append(
+            _check(
+                "Latin cannot be the Native Language",
+                False,
+                "Choose a living language",
+                source=COVENANT_SOURCE,
+            )
+        )
     budget = childhood_xp(character)
     total = sum(x.xp for x in others)
     found.append(
