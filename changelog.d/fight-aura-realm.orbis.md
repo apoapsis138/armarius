@@ -1,0 +1,1 @@
+**A fight's aura takes its realm.** Edit Fight now asks the Aura's realm too, and each fighter's magic takes the Realm Interaction Table's modifier: a Hermetic spell loses three times a Divine aura, and one cast in a foreign aura rolls a botch die more a point (DE pp. 410-411). Older fights keep the Scene's realm, else Magic.

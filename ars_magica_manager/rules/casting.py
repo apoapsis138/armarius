@@ -56,6 +56,7 @@ for screens still to come, and only the tests call them.
 
 from __future__ import annotations
 
+import random
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -67,6 +68,7 @@ from . import (
     aura_kinds,
     casting_virtues,
     conditions,
+    dice,
     effects,
     enchantment,
     options,
@@ -673,6 +675,23 @@ def spell_casting_score_in(
     terms["requisites"] = [*spell.requisites, *casting_requisites]
     terms["ritual"] = spell.ritual
     return casting_score_in(context, spell.technique, spell.form, **terms)
+
+
+def takes_simple_die(*, calm: bool, mastery: int, spontaneous: bool = False) -> bool:
+    """Whether a Casting Total takes a simple die: a Formulaic spell cast
+    calmly and not mastered. A mastered spell always takes a stress die,
+    with no botch dice when calm (`botch_dice`; DE pp. 213, 225)."""
+    return calm and not spontaneous and not mastery
+
+
+def casting_die(
+    rng: random.Random, *, simple: bool, botches: int, saga: Saga | None
+) -> dice.DieResult:
+    """A Casting Total's die: a simple die when `takes_simple_die`, else a
+    stress die with `botches` botch dice."""
+    if simple:
+        return dice.simple_roll(rng)
+    return dice.stress_die(rng, botches, saga=saga)
 
 
 def formulaic_outcome(total: int, level: int) -> Outcome:

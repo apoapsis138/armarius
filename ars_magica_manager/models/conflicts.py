@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 
 from .character import Condition, Wounds
-from .common import FatigueLevel, Season, known_fields
+from .common import AuraRealm, FatigueLevel, Season, known_fields
 from .traits import new_instance_id
 
 #: A castle's or an outwork's Defenses, and its Supplies (Lords of Men
@@ -194,10 +194,13 @@ class Fight:
     disengage_tries: dict[str, int] = field(default_factory=dict)
     #: Range increments between the sides: 0 hand to hand.
     range: int = 0
-    #: The aura where they fight, for the spells cast in it, and its
-    #: realm ("" for Magic).
+    #: The aura where they fight, for the spells cast in it, and the
+    #: realm of the Scene playing when it began ("" for none).
     aura: int = 0
     aura_realm: str = ""
+    #: The aura's realm as chosen on Edit a Fight, which wins over the
+    #: Scene's ("" for none chosen: the Scene's, else Magic).
+    own_aura_realm: AuraRealm | Literal[""] = ""
     grips: list[Grip] = field(default_factory=list)
     #: Each group's successful splits this round, by its unit id.
     splits: dict[str, int] = field(default_factory=dict)
