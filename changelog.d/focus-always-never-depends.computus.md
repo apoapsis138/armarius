@@ -1,0 +1,1 @@
+**A known spell's Magical Focus is Always, Never or Depends on the target.** Cast a Spell asks about a Depends spell with Within my Focus, below Target. A learnt spell starts at Depends when its Arts touch the Focus's. Old ticks open as Always or Never; once saved, older versions read every spell as outside the Focus.

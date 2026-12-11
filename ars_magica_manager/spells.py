@@ -37,7 +37,7 @@ from .models import (
     Saga,
     Spell,
 )
-from .rules import general_spells, mythic_locations, spell_levels
+from .rules import general_spells, magical_focus, mythic_locations, spell_levels
 from .rules.rounding import round_up
 
 # ------------------------------------------------------------ where they live
@@ -97,15 +97,23 @@ def _book_facet(spell: Spell, origin: str, saga: Saga | None) -> str:
     return title
 
 
-def learn(character: Character, spell_id: str) -> bool:
+def learn(saga: Saga, character: Character, spell_id: str) -> bool:
     """Put a spell on `character`'s Known Spells, unless they know it
     already: a spell is known once, its Mastery with it, so learning it
     again is quietly refused. Whether it was learnt. (A General spell
-    known at another level is another spell, with its own id: DE p. 314.)"""
+    known at another level is another spell, with its own id: DE p. 314.)
+    It starts within the Magical Focus or not by its Arts
+    (magical_focus.starting_answer)."""
     if any(k.spell_id == spell_id for k in character.spells_known):
         return False
-    character.spells_known.append(KnownSpell(spell_id=spell_id))
+    character.spells_known.append(_new_known(saga, character, spell_id))
     return True
+
+
+def _new_known(saga: Saga, character: Character, spell_id: str) -> KnownSpell:
+    spell = catalog.find_spell(saga, spell_id)
+    focus = magical_focus.starting_answer(character, spell) if spell else "never"
+    return KnownSpell(spell_id, focus=focus)
 
 
 def all_spell_ids(saga: Saga) -> set[str]:
@@ -728,10 +736,12 @@ def learn_at_level(
     learned; None if they knew it already, so nothing was."""
     spell = catalog.find_spell(saga, spell_id)
     if level is None or not general_spells.at_no_level(spell):
-        return spell_id if learn(character, spell_id) else None
+        return spell_id if learn(saga, character, spell_id) else None
     if known_version(saga, character, spell, level) is not None:
         return None
-    learned = set_known_level(saga, character, KnownSpell(spell_id), level)
+    learned = set_known_level(
+        saga, character, _new_known(saga, character, spell_id), level
+    )
     character.spells_known.append(learned)
     return learned.spell_id
 

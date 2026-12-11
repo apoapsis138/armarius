@@ -1218,7 +1218,7 @@ def _bonus_spells(
             if name not in ("name", "technique", "form") and hasattr(spell, name):
                 setattr(spell, name, value)
         spell.source = "Invented"
-        spl.learn(magus, spell.id)
+        spl.learn(saga, magus, spell.id)
         saga.books.append(_lab_text_book(saga, magus, lab, spell))
         lines.append(
             f"{magus.name} also creates {spell.name} ({spl.shorthand(spell)})."
@@ -1664,7 +1664,7 @@ def apply_lab_work(saga: Saga, magus: Character, outcome: rules.Outcome) -> None
         if carried:
             spell = _with_effects(saga, magus, spell, carried)
         for learned in (spell, *(_learned(saga, magus, s) for s in work.more_spells)):
-            spl.learn(magus, learned.id)
+            spl.learn(saga, magus, learned.id)
         if flawed and work.retire_flawed and flawed != spell.id:
             magus.spells_known = [k for k in magus.spells_known if k.spell_id != flawed]
             work.notes.append("The flawed spell was retired.")

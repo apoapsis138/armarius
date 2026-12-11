@@ -20,7 +20,7 @@ from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField, pairs
 from ..markup import escape
 from ..models import Character, KnownSpell, Saga, Spell
-from ..rules import casting, dice, penetration
+from ..rules import casting, dice, magical_focus, penetration
 from ..rules import hermetic_projects as hp
 from ..rules.breakdown import Breakdown
 from ..rules.scores import ability_words
@@ -186,7 +186,7 @@ def _score(saga: Saga, magus: Character, known: KnownSpell, spell: Spell) -> Bre
         scene_aura.roll_context(saga, magus),
         spell,
         mastery=known.mastery_score,
-        focus=known.in_focus,
+        focus=magical_focus.counts(known),
     )
 
 

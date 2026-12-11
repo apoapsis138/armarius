@@ -123,10 +123,12 @@ def test_a_personal_spell_starts_aimed_at_its_caster():
     # Choosing a Personal spell aims it at the caster.
     spell = fields[cast_spell.spell_key(magus)]
     assert spell.fills is not None
-    assert spell.fills({"caster": "m", spell.key: "bear", "target": "g"}) == {
-        "target": "m"
-    }
-    assert spell.fills({"caster": "m", spell.key: "touch", "target": "g"}) == {}
+    assert (
+        spell.fills({"caster": "m", spell.key: "bear", "target": "g"})["target"] == "m"
+    )
+    assert "target" not in spell.fills(
+        {"caster": "m", spell.key: "touch", "target": "g"}
+    )
 
 
 def test_leaving_a_personal_spell_lets_go_of_the_caster_it_aimed_at():
@@ -135,9 +137,9 @@ def test_leaving_a_personal_spell_lets_go_of_the_caster_it_aimed_at():
     spell = fields[cast_spell.spell_key(magus)]
     assert spell.fills is not None
     # Another spell, or a Spontaneous one, starts on no one again.
-    assert spell.fills({"caster": "m", spell.key: "touch", "target": "m"}) == {
-        "target": ""
-    }
+    assert (
+        spell.fills({"caster": "m", spell.key: "touch", "target": "m"})["target"] == ""
+    )
     how = fields["how"]
     assert how.fills is not None
     assert (

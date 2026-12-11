@@ -1,5 +1,5 @@
-"""The Known Spells' Mastery form ticks a spell within the Magical Focus
-(DE p. 94), and the sheet and the row's Cast read the tick."""
+"""The Known Spells' Mastery form answers whether a spell is within the
+Magical Focus (DE p. 94), and the sheet and Cast a Spell read the answer."""
 
 from __future__ import annotations
 
@@ -60,27 +60,25 @@ def _page(window: MainWindow) -> CharacterSheet:
     return page
 
 
-def _tick(dialog: FieldsDialog, key: str) -> None:
-    box = dialog.inputs[key]
-    assert isinstance(box, QCheckBox)
-    box.click()
-
-
-def test_ticking_a_spell_within_the_focus_changes_its_breakdown(app: object):
+@pytest.mark.parametrize(("answer", "counted"), [("always", True), ("depends", False)])
+def test_the_edit_button_saves_a_spell_s_focus_answer(
+    app: object, answer: str, counted: bool
+):
+    """The sheet counts an Always spell's Focus; a Depends one's waits for
+    the cast's tick."""
     window, saga_id = _window(_knows_bolt("vf_minor_magical_focus"))
     page = _page(window)
     saga, magus = page.saga, page.character
     before = known_spell_info_text(saga, magus, 0)
     assert "Magical Focus" not in before
     page.spell_view.selectRow(0)
-    asked = answering(window, {"in_focus": _tick})
+    asked = answering(window, {"focus": answer})
     section_buttons(page, "Known Spells")["Edit"].click()
     assert isinstance(asked[0], FieldsDialog)
     saved = storage.load_saga(saga_id)
-    known = saved.characters[0].spells_known[0]
-    assert known.in_focus
+    assert saved.characters[0].spells_known[0].focus == answer
     after = known_spell_info_text(saved, saved.characters[0], 0)
-    assert "Magical Focus (" in after
+    assert ("Magical Focus (" in after) is counted
 
 
 def test_ticking_a_spontaneous_cast_within_the_focus_raises_its_score(app: object):
@@ -123,7 +121,7 @@ def _row_cast(page: CharacterSheet) -> QPushButton:
 def test_a_row_s_cast_of_a_ticked_spell_counts_the_focus(app: object):
     def prepare(saga: Saga) -> None:
         _knows_bolt("vf_major_magical_focus")(saga)
-        saga.characters[0].spells_known[0].in_focus = True
+        saga.characters[0].spells_known[0].focus = "always"
 
     window, _saga_id = _window(prepare)
     page = _page(window)
@@ -139,3 +137,62 @@ def test_a_row_s_cast_of_a_ticked_spell_counts_the_focus(app: object):
     assert isinstance(dialog, FieldsDialog)
     words = plain(dialog.live_line.text())
     assert words.startswith(f"Casting Score {ticked} + stress die"), words
+    assert not dialog.inputs["in_focus"].isVisibleTo(dialog)
+
+
+def _depends(saga: Saga) -> None:
+    _knows_bolt("vf_minor_magical_focus")(saga)
+    saga.characters[0].spells_known[0].focus = "depends"
+
+
+def _scores_ticking(lines: list[str]) -> Callable[[FieldsDialog, str], None]:
+    def tick(dialog: FieldsDialog, key: str) -> None:
+        box = dialog.inputs[key]
+        assert isinstance(box, QCheckBox) and box.isVisibleTo(dialog)
+        assert not box.isChecked()
+        lines.append(plain(dialog.live_line.text()))
+        box.click()
+        lines.append(plain(dialog.live_line.text()))
+
+    return tick
+
+
+def _scores(lines: list[str]) -> tuple[int, int]:
+    before, after = (int(re.findall(r"Casting Score (\d+)", w)[0]) for w in lines)
+    return before, after
+
+
+def _lowest(page: CharacterSheet) -> int:
+    """What the Focus adds to Pilum of Fire: its lowest applicable Art
+    again (DE p. 94), as an Always spell's score shows it."""
+    saga, magus = page.saga, page.character
+    spell = saga.spells[-1]
+    always, never = (
+        int(known_spell_score(saga, magus, KnownSpell("bolt", focus=f), spell).total)
+        for f in ("always", "never")
+    )
+    assert always > never
+    return always - never
+
+
+def test_cast_a_spell_asks_whether_a_depends_spell_is_within_the_focus(app: object):
+    window, _saga_id = _window(_depends)
+    page = _page(window)
+    lowest = _lowest(page)
+    lines: list[str] = []
+    asked = answering(window, {"fatiguing": False, "in_focus": _scores_ticking(lines)})
+    section_buttons(page, "Known Spells")["Cast a Spell"].click()
+    assert isinstance(asked[0], FieldsDialog)
+    before, after = _scores(lines)
+    assert after - before == lowest, lines
+
+
+def test_a_row_s_cast_of_a_depends_spell_asks_too(app: object):
+    window, _saga_id = _window(_depends)
+    page = _page(window)
+    lowest = _lowest(page)
+    lines: list[str] = []
+    answering(window, {"in_focus": _scores_ticking(lines)})
+    _row_cast(page).click()
+    before, after = _scores(lines)
+    assert after - before == lowest, lines

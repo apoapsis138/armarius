@@ -337,7 +337,7 @@ def learn_cantation(
     spell = _spell(saga, character, values)
     if spell is None:
         return []
-    spl.learn(character, spell.id)
+    spl.learn(saga, character, spell.id)
     line = (
         f"{spell.name} learned by casting it {_int(values, 'times')} times: "
         f"{gt.cantation_cost(spell.level or 0)} adventure xp spent on it."

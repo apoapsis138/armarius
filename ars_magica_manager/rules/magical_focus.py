@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from ..arts import ART_LOOKUP, ARTS, FORMS, TECHNIQUES
-from ..models import Character, VirtueFlawInstance
+from ..models import Character, FocusAnswer, KnownSpell, Spell, VirtueFlawInstance
 from .breakdown import Line
 from .scores import lowest_art
 
@@ -161,6 +161,29 @@ def in_focus(
     return (not techniques or bool(work & techniques)) and (
         not forms or bool(work & forms)
     )
+
+
+def counts(known: KnownSpell | None, ticked: bool = False) -> bool:
+    """Whether a cast counts the Magical Focus: a known spell's answer says
+    Always or Never, or Depends on the target, when the cast's tick
+    (`ticked`, "Within my Focus") decides, unticked where a cast offers
+    none; a Spontaneous spell (None) has no answer, so its tick decides."""
+    answer = None if known is None else known.focus
+    return answer == "always" or (answer != "never" and ticked)
+
+
+def starting_answer(magus: Character, spell: Spell) -> FocusAnswer:
+    """A newly learned spell's answer: Depends when it falls in the focus
+    by its Arts (in_focus), or when the focus records none (blank, or
+    unreadable: focus_arts), since then nothing rules the spell out; Never
+    otherwise, and without a focus."""
+    if not has_focus(magus):
+        return "never"
+    if not focus_arts(magus) or in_focus(
+        magus, spell.technique, spell.form, spell.requisites
+    ):
+        return "depends"
+    return "never"
 
 
 def lowest_applicable_art(
