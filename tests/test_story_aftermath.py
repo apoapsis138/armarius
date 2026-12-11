@@ -149,6 +149,20 @@ def test_a_grog_takes_story_experience_in_any_number_of_abilities():
     assert [a.xp for a in grog.abilities] == [7, 2, 2, 2, 2]
 
 
+def test_a_grogs_story_experience_escapes_the_ability_names():
+    saga, covenant, story = _saga()
+    grog = saga.characters[1]
+    grog.abilities = [Ability("Area Lore [Tower]")]
+    said = _run(
+        _take_up(saga, covenant, story),
+        {"words": "Down the road", "went_g": True},
+        {"quality": 5},
+        {ADVENTURE_SUBJECTS: [("ability:Area Lore [Tower]", 5)]},
+    )
+    assert isinstance(said, list)
+    assert "Gus gains Area Lore \\[Tower] +5." in said
+
+
 def test_a_cancelled_aftermath_leaves_the_chapter_on_needs_you():
     saga, covenant, story = _saga()
     step = _run(_take_up(saga, covenant, story), {"words": "Up", "went_m": True})

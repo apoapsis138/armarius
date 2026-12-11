@@ -131,6 +131,22 @@ def test_story_experience_refuses_too_much_or_nothing():
     assert problem is None
     _, problem = _answer(form, {ADVENTURE_SUBJECTS: [*two, ("ability:Brawl", 1)]})
     assert problem == "A story gives 5 to 10 experience in all (DE p. 376); this is 11."
+    _, problem = _answer(form, {ADVENTURE_SUBJECTS: [("ability:Awareness", 4)]})
+    assert problem == "A story gives 5 to 10 experience in all (DE p. 376); this is 4."
+
+
+def test_an_ability_listed_twice_is_refused_by_its_escaped_name():
+    saga, grog = _grog()
+    grog.abilities.append(Ability("Area Lore [Tower]"))
+    form = grog_story.story_form(saga, grog)
+    assert isinstance(form, commands.Form)
+    field = form.fields()[1]
+    assert field.items is not None
+    listed = {ADVENTURE_SUBJECTS: [("ability:Area Lore [Tower]", 2)]}
+    add = form_spec.list_entry(field.items, None, listed)
+    assert isinstance(add, commands.Form) and add.validate is not None
+    problem = add.validate({"subject": "ability:Area Lore [Tower]", "points": 1})
+    assert problem == "Area Lore \\[Tower] is listed already."
 
 
 def test_story_experience_goes_to_any_number_of_abilities():

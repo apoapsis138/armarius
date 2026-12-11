@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..adventure_subjects import ADVENTURE_SUBJECTS, entries_of, subjects_field
+from ..adventure_subjects import gains, subjects_field
 from ..commands import Command, Form, Refuse, notes
 from ..form_spec import DialogField
 from ..markup import escape
@@ -40,17 +40,10 @@ def fields(character: Character) -> list[DialogField]:
         ),
         subjects_field(
             options,
-            {},
-            [],
             hint="The Abilities the story used: the award is split among "
-            "them, at most 5 to one (DE p. 376).",
+            f"them, at most {activities.ADVENTURE_PER_SUBJECT} to one (DE p. 376).",
         ),
     ]
-
-
-def gains(values: dict[str, Any]) -> list[tuple[str, int]]:
-    """(subject, xp) the award gives, as the form lists them."""
-    return entries_of(values.get(ADVENTURE_SUBJECTS))
 
 
 def problem(values: dict[str, Any]) -> str | None:
@@ -63,7 +56,7 @@ def problem(values: dict[str, Any]) -> str | None:
             "Ability from a story (DE p. 376)."
         )
     total = sum(xp for _, xp in given)
-    if total > activities.ADVENTURE_MAX:
+    if not activities.ADVENTURE_MIN <= total <= activities.ADVENTURE_MAX:
         return (
             f"A story gives {activities.ADVENTURE_MIN} to "
             f"{activities.ADVENTURE_MAX} experience in all (DE p. 376); this "

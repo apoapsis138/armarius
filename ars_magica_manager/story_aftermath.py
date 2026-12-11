@@ -35,7 +35,7 @@ from dataclasses import replace
 from typing import Any
 
 from . import story_chapters
-from .adventure_subjects import ADVENTURE_SUBJECTS, entries_of, subjects_field
+from .adventure_subjects import gains, subjects_field
 from .commands import Command, Form, notes
 from .form_spec import DialogField
 from .markup import escape
@@ -232,19 +232,11 @@ def subject_fields(character: Character, quality: int) -> list[DialogField]:
     return [
         subjects_field(
             subject_options(character),
-            {},
-            [],
             hint=f"Source Quality {quality}, split among the Arts and "
-            "Abilities the story used: at most 5 to one. An Art counts only "
-            "if it was used on stage (DE p. 377).",
+            f"Abilities the story used: at most {rules.ADVENTURE_PER_SUBJECT} "
+            "to one. An Art counts only if it was used on stage (DE p. 377).",
         )
     ]
-
-
-def gains(values: dict[str, Any]) -> list[tuple[str, int]]:
-    """(subject, points) as the form lists them; the same subject twice
-    counts once, its points added."""
-    return entries_of(values.get(ADVENTURE_SUBJECTS))
 
 
 def subject_problem(values: dict[str, Any], quality: int) -> str | None:
@@ -335,7 +327,7 @@ def _grog_award(
     if character.grog_year is None:
         character.grog_year = GrogYear()
     character.grog_year.story_awards += 1
-    summary = ", ".join(f"{rules.subject_label(s, {})} +{p}" for s, p in given)
+    summary = ", ".join(f"{escape(rules.subject_label(s, {}))} +{p}" for s, p in given)
     character.diary.append(
         DiaryEntry(
             chapter.year,
