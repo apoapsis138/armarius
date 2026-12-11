@@ -5,7 +5,7 @@ from dataclasses import asdict
 
 import pytest
 
-from ars_magica_manager import catalog, creation
+from ars_magica_manager import casting_text, catalog, creation
 from ars_magica_manager import character_templates as ct
 from ars_magica_manager.book_packs import templates as pack_templates
 from ars_magica_manager.casting_text import (
@@ -28,7 +28,7 @@ from ars_magica_manager.models import (
     Spell,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import casting, casting_virtues, table_cast
+from ars_magica_manager.rules import casting, casting_virtues, magical_focus, table_cast
 from ars_magica_manager.rules import fight as fight_rules
 from ars_magica_manager.rules.xp import art_xp
 
@@ -174,14 +174,47 @@ def test_every_known_spell_total_reads_the_tick():
     assert "Magical Focus (Ignem again) +10" in lines[0]
 
 
-def test_the_reminder_points_to_the_tick():
-    magus = _focused("vf_mythic_blood")
-    found = [r for r in casting_virtues.reminders(magus) if "Magical Focus" in r]
-    assert found == [
-        "Magical Focus: tick a known spell within it on its Mastery form, or a "
-        "Spontaneous spell on Cast a Spell, in a fight, in a lacuna or in a "
-        "dream, and its lowest Art counts again in its Casting Total (DE p. 94)."
-    ]
+RULE = (
+    ": when you cast a spell or generate a Lab Total within your focus, add the "
+    "lowest applicable Art score twice; with requisites, the lowest applicable "
+    "score may be a requisite's"
+)
+
+
+def _with(vf_id: str, **params: str) -> Character:
+    magus = _focused()
+    magus.virtues_flaws = [VirtueFlawInstance(vf_id, params=params)]
+    return magus
+
+
+def test_the_focus_line_names_the_virtue_and_its_focus():
+    minor = _with("vf_minor_magical_focus", focus="Birds", arts="Animal")
+    assert magical_focus.summary(minor) == (
+        f"Minor Magical Focus (Birds){RULE} (DE p. 99)."
+    )
+    major = _with("vf_major_magical_focus", focus="Weather")
+    assert magical_focus.summary(major) == (
+        f"Major Magical Focus (Weather){RULE} (DE p. 94)."
+    )
+
+
+def test_the_focus_line_reads_a_house_sign_or_mythic_blood():
+    house = _with("vf_minor_magical_focus_house", house="Third House")
+    assert magical_focus.summary(house).startswith("Minor Magical Focus (Third House):")
+    sign = _with("vf_major_magical_focus_sign_planet", sign="Mars")
+    assert magical_focus.summary(sign).startswith("Major Magical Focus (Mars):")
+    blood = _with("vf_mythic_blood")
+    assert magical_focus.summary(blood).startswith(
+        "Minor Magical Focus (Mythic Blood):"
+    )
+    assert magical_focus.summary(_focused()) == ""
+
+
+def test_the_hermetic_tab_shows_the_focus_line_not_a_reminder():
+    magus = _with("vf_minor_magical_focus", focus="Birds")
+    assert not any("Magical Focus" in r for r in casting_virtues.reminders(magus))
+    lines = casting_text.casting_virtue_lines(magus)
+    assert lines[0] == f"Minor Magical Focus (Birds){RULE} (DE p. 99)."
 
 
 def test_the_tick_is_offered_only_with_a_focus():

@@ -28,6 +28,7 @@ from .rules import (
     house_magic,
     house_mastery,
     lacunae,
+    magical_focus,
     penetration,
     scores,
     tmre_numerology,
@@ -58,8 +59,10 @@ def _levels(count: int) -> str:
 def casting_virtue_lines(magus: Character) -> list[str]:
     """Lines (markup) for the Virtues and Flaws that change a cast beyond
     the Casting Score: Diedne Magic's Spontaneous division, and those that
-    count only when their circumstance holds."""
-    lines: list[str] = []
+    count only when their circumstance holds; a Magical Focus first."""
+    lines: list[str] = (
+        [escape(focus)] if (focus := magical_focus.summary(magus)) else []
+    )
     if casting_virtues.diedne_spontaneous(magus):
         lines.append(
             "Diedne Magic: without Fatigue, (score + stress die) / 2 may be "

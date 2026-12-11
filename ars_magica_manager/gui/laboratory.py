@@ -52,8 +52,9 @@ from ..forms import laboratory as lf
 from ..forms import library as library_forms
 from ..forms import menu as menu_forms
 from ..forms import menu_steps
-from ..markup import markdown_text, plural
+from ..markup import escape, markdown_text, plural
 from ..models import Book, Laboratory, Saga
+from ..rules import magical_focus
 from ..sections import LAB_ITEMS_SECTION, LAB_TRAITS_SECTION
 from ..sheets import laboratory as ls
 from . import pictures
@@ -367,6 +368,11 @@ class LaboratoryPage(QWidget):
             p,
             chapter_title(f"Lab Totals  ·  {magus.name} working here", p),
             self.totals_view,
+            *(
+                [TextBlock(escape(focus), p)]
+                if (focus := magical_focus.summary(magus))
+                else []
+            ),
             side_by_side(base, by_activity, spacing=14),
         )
 

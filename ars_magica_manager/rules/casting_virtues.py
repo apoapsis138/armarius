@@ -184,18 +184,6 @@ def _casting_reminders(magus: Character) -> list[str]:
             "Spell Improvisation: a Spontaneous spell like a Formulaic one known "
             "adds that spell's magnitude."
         )
-    foci = [
-        str(vf.params.get("focus") or vf.params.get("house") or "")
-        for vf in magus.virtues_flaws
-        if vf.vf_id in FOCI
-    ]
-    if has_focus(magus):
-        found.append(
-            _named("Magical Focus", [f for f in foci if f])
-            + ": tick a known spell within it on its Mastery form, or a "
-            "Spontaneous spell on Cast a Spell, in a fight, in a lacuna or in a "
-            "dream, and its lowest Art counts again in its Casting Total (DE p. 94)."
-        )
     if has(magus, DELETERIOUS):
         found.append(
             _named(

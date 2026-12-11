@@ -1,6 +1,7 @@
-"""The Magical Focus: whether a magus has one, the Arts it records, and its
-term in a Casting or Lab Total, the lowest applicable Art again (DE pp. 94,
-99). Casting and the Lab Total both read it here."""
+"""The Magical Focus: whether a magus has one, the line naming it beside
+the grids, the Arts it records, and its term in a Casting or Lab Total, the
+lowest applicable Art again (DE pp. 94, 99). Casting and the Lab Total both
+read it here."""
 
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from .scores import lowest_art
 
 SOURCE = (
     "Ars Magica Definitive Edition, Chapter 4: Virtues and Flaws, Major Magical Focus, "
-    "p. 94"
+    "p. 94; Minor Magical Focus and Mythic Blood, p. 99"
 )
 FOCI = (
     "vf_major_magical_focus",
@@ -22,8 +23,11 @@ FOCI = (
     "vf_minor_magical_focus",
     "vf_minor_magical_focus_house",
 )
+MAJOR_FOCI = ("vf_major_magical_focus", "vf_major_magical_focus_sign_planet")
 #: Mythic Blood includes a Minor Magical Focus (DE p. 99).
 MYTHIC_BLOOD = "vf_mythic_blood"
+#: The parameters naming a focus: a Virtue's own, a House's or a sign's.
+FOCUS_NAMES = ("focus", "house", "sign")
 #: A Magical Focus's parameter naming the Techniques and Forms it spans.
 FOCUS_ARTS = "arts"
 
@@ -33,6 +37,29 @@ def has_focus(magus: Character) -> bool:
     a House's or a sign's, or the one Mythic Blood includes (DE pp. 94,
     99). A magus has only one, so a ticked spell needs no more."""
     return any(vf.vf_id in (*FOCI, MYTHIC_BLOOD) for vf in magus.virtues_flaws)
+
+
+def summary(magus: Character) -> str:
+    """The magus's Magical Focus in a line, the Virtue and its focus first,
+    then the rule in the book's words (DE pp. 94, 99), or "" without one.
+    A grid can't tell work within a narrow focus, so this line stands in
+    for it under the Casting Scores and the Lab Totals."""
+    for vf in magus.virtues_flaws:
+        if vf.vf_id in (*FOCI, MYTHIC_BLOOD):
+            major = vf.vf_id in MAJOR_FOCI
+            named = next(
+                (str(vf.params[p]) for p in FOCUS_NAMES if vf.params.get(p)),
+                "Mythic Blood" if vf.vf_id == MYTHIC_BLOOD else "",
+            )
+            focus = f" ({named})" if named else ""
+            return (
+                f"{'Major' if major else 'Minor'} Magical Focus{focus}: when you "
+                "cast a spell or generate a Lab Total within your focus, add "
+                "the lowest applicable Art score twice; with requisites, the "
+                "lowest applicable score may be a requisite's "
+                f"(DE p. {94 if major else 99})."
+            )
+    return ""
 
 
 def focus_arts(magus: Character) -> frozenset[str]:

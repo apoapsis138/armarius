@@ -196,8 +196,8 @@ def lab_totals(
     saga: Saga, lab: Laboratory
 ) -> dict[tuple[str, str], lab_rules.LabTotal] | None:
     """The owner's Lab Total for every Technique and Form here, or None
-    when no magus works here, with the Focus and Magic Theory specialty
-    that apply to the pair (lab_rules.inferred)."""
+    when no magus works here, with the Magic Theory specialty that applies
+    to the pair and never the Magical Focus (lab_rules.inferred)."""
     magus = owner(saga, lab)
     if magus is None or magus.type != "magus":
         return None

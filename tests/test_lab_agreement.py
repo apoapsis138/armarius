@@ -1,6 +1,7 @@
 """The lab grid, lab planning and the lab season give the same Lab Total
-for the same magus, lab and work: a Magical Focus and a Magic Theory
-specialty count in all three (DE pp. 94, 99, 157, 168)."""
+for the same magus, lab and work: a Magic Theory specialty counts in all
+three (DE pp. 157, 168), a Magical Focus only in a season that ticks it
+(DE pp. 94, 99)."""
 
 from support import strip_markup
 
@@ -20,7 +21,7 @@ from ars_magica_manager.models import (
     Spell,
     VirtueFlawInstance,
 )
-from ars_magica_manager.rules import lab, lab_seasons
+from ars_magica_manager.rules import lab, lab_seasons, magical_focus
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 from ars_magica_manager.sheets import laboratory as ls
 
@@ -74,18 +75,20 @@ def test_an_art_specialty_counts_in_the_grid_as_in_the_season() -> None:
     assert int(grid["Creo", "Animal"].total) == 2 + 3 + 5
 
 
-def test_a_focus_counts_in_the_grid_where_its_arts_reach_as_in_the_season() -> None:
+def test_a_focus_counts_in_a_ticked_season_never_in_the_grid() -> None:
+    """A focus is narrower than its Arts (birds, within Animal), and a grid
+    square stands for all of that pair's work, so only a season the
+    magus ticks counts it (DE pp. 94, 99)."""
     saga = _saga()
     _magus(saga).virtues_flaws = [
         VirtueFlawInstance("vf_minor_magical_focus", params={"arts": "Ignem"})
     ]
     grid = ls.lab_totals(saga, saga.laboratories[0])
     assert grid is not None
-    # 15 + the lowest applicable Art again, Creo or Ignem 5 (DE pp. 94, 99).
-    assert int(grid["Creo", "Ignem"].total) == 20
+    assert int(grid["Creo", "Ignem"].total) == 15
+    assert not any(_focused(total) for total in grid.values())
+    # 15 + the lowest applicable Art again, Creo or Ignem 5.
     assert _season(saga, focus=True) == 20
-    # A focus recording only Ignem leaves Creo Animal out.
-    assert int(grid["Creo", "Animal"].total) == 2 + 3 + 5
 
 
 def test_planning_counts_the_specialty_and_says_where() -> None:
@@ -106,21 +109,17 @@ def _focus(saga: Saga, arts: str) -> None:
     ]
 
 
-def test_a_focus_whose_arts_name_no_art_counts_nowhere() -> None:
+def test_a_focus_whose_arts_name_no_art_is_in_no_work() -> None:
     saga = _saga()
     _focus(saga, "cooking fires")
-    grid = ls.lab_totals(saga, saga.laboratories[0])
-    assert grid is not None
-    assert not any(_focused(total) for total in grid.values())
+    assert not magical_focus.in_focus(_magus(saga), "Creo", "Ignem")
 
 
 def test_a_focus_recorded_with_spaces_reads_its_arts() -> None:
     saga = _saga()
     _focus(saga, "Creo Ignem")
-    grid = ls.lab_totals(saga, saga.laboratories[0])
-    assert grid is not None
-    assert int(grid["Creo", "Ignem"].total) == 20
-    assert not _focused(grid["Creo", "Animal"])
+    assert magical_focus.in_focus(_magus(saga), "Creo", "Ignem")
+    assert not magical_focus.in_focus(_magus(saga), "Creo", "Animal")
 
 
 def _focused(total: lab.LabTotal) -> bool:

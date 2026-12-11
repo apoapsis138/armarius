@@ -56,7 +56,7 @@ from .lab_stats import (
     laboratory_source,
     specialization_scores,
 )
-from .magical_focus import focus_line, has_focus, in_focus
+from .magical_focus import focus_line, has_focus
 from .realms import covenant_effective_aura
 from .roll_engine import RollContext
 from .rounding import round_down, round_up
@@ -295,11 +295,12 @@ class Chosen(TypedDict):
 def inferred(
     magus: Character, technique: str, form: str, activity: str | None = None
 ) -> Chosen:
-    """What the lab grid and planning count without a plan: the Focus when
-    its recorded Arts cover the pair (in_focus), the Magic Theory specialty
-    when it names an Art of the pair or the activity."""
+    """What the lab grid and planning count without a plan: the Magic
+    Theory specialty when it names an Art of the pair or the activity, and
+    never the Magical Focus, which is narrower than its Arts (birds, within
+    Animal) and counts only on a plan that ticks it (DE pp. 94, 99)."""
     return Chosen(
-        focus=in_focus(magus, technique, form),
+        focus=False,
         specialty=theory_specialty_applies(magus, technique, form, activity),
     )
 
