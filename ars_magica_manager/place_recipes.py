@@ -33,9 +33,30 @@ class Driver(Protocol):
     def show_section(self, title: str) -> None:
         """Bring the section titled `title` into view on the tab on show."""
 
-    def run_action(self, action: str) -> None:
+    def seek_section(self, title: str) -> None:
+        """Turn the page on show to the tab holding the section titled
+        `title`, and bring it into view."""
+
+    def tabletop_on(self) -> None:
+        """Turn the Virtual Tabletop preview on, for this run only."""
+
+    def run_action(self, action: str, window: str = "") -> None:
         """Run a More action on the page on show; the window it opens
-        stays on show for the screenshot."""
+        stays on show for the screenshot (with `window`, the one with that
+        help id, the windows before it answered as they open)."""
+
+    def press(self, label: str, window: str = "", section: str = "") -> None:
+        """Press the button `label` on the page on show (given `section`,
+        the one in the section of that title); the window it opens stays
+        on show for the screenshot, as for run_action."""
+
+    def open_hosting(self) -> None:
+        """Open the window the saga is hosted from, whose buttons a press
+        then looks among."""
+
+    def advance_season(self, window: str) -> None:
+        """Advance the saga a season, up to its window with the help id
+        `window`, which stays on show for the screenshot."""
 
     def screenshot(self) -> None:
         """Save what is on show as a picture."""
@@ -90,6 +111,30 @@ class ShowSection:
 
 
 @dataclass(frozen=True)
+class SeekSection:
+    """Find a section on whichever tab of the page holds it."""
+
+    title: str
+
+    def run(self, driver: Driver) -> None:
+        driver.seek_section(self.title)
+
+    def __str__(self) -> str:
+        return f"Find the section {self.title!r} on any tab"
+
+
+@dataclass(frozen=True)
+class TabletopOn:
+    """Turn the Virtual Tabletop preview on, for this run only."""
+
+    def run(self, driver: Driver) -> None:
+        driver.tabletop_on()
+
+    def __str__(self) -> str:
+        return "Turn the Virtual Tabletop preview on"
+
+
+@dataclass(frozen=True)
 class Screenshot:
     """Save what is on show."""
 
@@ -106,15 +151,74 @@ class RunAction:
     the window it opens."""
 
     action: str
+    #: The help id of the window to picture, where it isn't the first.
+    window: str = ""
 
     def run(self, driver: Driver) -> None:
-        driver.run_action(self.action)
+        driver.run_action(self.action, self.window)
 
     def __str__(self) -> str:
-        return f"Run the action {self.action!r}"
+        return f"Run the action {self.action!r}{_up_to(self.window)}"
 
 
-Step = OpenRecord | OpenTab | ShowSection | RunAction | Screenshot
+@dataclass(frozen=True)
+class Press:
+    """Press a button on the page on show, up to the window it opens."""
+
+    label: str
+    #: The help id of the window to picture, where it isn't the first.
+    window: str = ""
+    #: The section the button is in, where other sections have one too.
+    section: str = ""
+
+    def run(self, driver: Driver) -> None:
+        driver.press(self.label, self.window, self.section)
+
+    def __str__(self) -> str:
+        where = f" in the section {self.section!r}" if self.section else ""
+        return f"Press {self.label!r}{where}{_up_to(self.window)}"
+
+
+@dataclass(frozen=True)
+class AdvanceSeason:
+    """Advance the saga a season, up to one of the windows it asks."""
+
+    window: str
+
+    def run(self, driver: Driver) -> None:
+        driver.advance_season(self.window)
+
+    def __str__(self) -> str:
+        return f"Advance the season{_up_to(self.window)}"
+
+
+@dataclass(frozen=True)
+class OpenHosting:
+    """Open the window the saga is hosted from."""
+
+    def run(self, driver: Driver) -> None:
+        driver.open_hosting()
+
+    def __str__(self) -> str:
+        return "Open the hosting window"
+
+
+def _up_to(window: str) -> str:
+    return f" up to the window {window!r}" if window else ""
+
+
+Step = (
+    OpenRecord
+    | OpenTab
+    | ShowSection
+    | SeekSection
+    | TabletopOn
+    | RunAction
+    | Press
+    | AdvanceSeason
+    | OpenHosting
+    | Screenshot
+)
 Recipe = tuple[Step, ...]
 
 #: Sections whose heading on screen isn't the last crumb of their Trail,
@@ -123,27 +227,128 @@ SECTION_TITLES: dict[str, str] = {
     "section-aging": "Aging",
 }
 
-_CHARACTER = ("Sagas", "Saga", "Character")
-_RELIGION = (*_CHARACTER, "Religion")
-_PLANNING = (*_CHARACTER, "Planning")
-
-#: Character sheet Places with no recipe yet, and why: each opens from a
-#: button or window that no step reaches yet.
-NO_RECIPE_YET: dict[tuple[str, ...], str] = {
-    (*_CHARACTER, "Abilities", "A tradition's chapter"): "opens on leaving a tradition",
-    (*_CHARACTER, "Deeds", "Byzantine Customs"): "a step of another action",
-    (*_CHARACTER, "Description", "Virtues in a state"): "a step of another action",
-    (*_CHARACTER, "The Enigma", "Change Path"): "a button on The Enigma",
-    (*_PLANNING, "Plan Season"): "a button on Planning",
-    (*_PLANNING, "Plan Season", "Choosing the activity"): "a step of Plan Season",
-    (*_PLANNING, "Grog's Yearly Update"): "a step of the season's advance",
-    (*_RELIGION, "Add a Canon Case"): "a button in Edit Religion",
-    (*_RELIGION, "Devotion and the Saints"): "a button on Religion",
-    (*_RELIGION, "Edit Holy Orders"): "a button in Edit Religion",
-    (*_RELIGION, "Edit Religion"): "a button on Religion",
-    (*_RELIGION, "Invoking God's Aid"): "a step of another action",
-    (*_RELIGION, "Mystic Paths"): "a step of another action",
-    (*_RELIGION, "Petition the Church"): "a button on Religion",
+#: How each process dialog that no More action or section button of
+#: its name opens is reached, by its key: the steps up to its window,
+#: after the tab (or page) its Trail runs through is opened, unless they
+#: open a page themselves.
+OPENERS: dict[str, tuple[Step, ...]] = {
+    "canon-case": (Press("Add", section="Canon Court"),),
+    "petition-church": (Press("Add", section="Petitions"),),
+    "theban-customs": (RunAction("theban_letter"),),
+    "devotion": (RunAction("invoke_saint"),),
+    "gods-aid": (RunAction("gods_aid"),),
+    "mystic-path": (RunAction("mystic_path"),),
+    "plan-season": (Press("Plan"),),
+    "chronicle-messages": (OpenRecord("session"), RunAction("send_message")),
+    "chronicle-shows": (OpenRecord("session"), RunAction("show_at_session")),
+    "chronicle": (OpenRecord("session"), RunAction("read_chronicle")),
+    "handouts-written": (Press("Add a Handout"),),
+    "bestiary": (RunAction("create_creature"),),
+    "creation-worksheet-aging-dice": (
+        OpenTab("Years past Gauntlet"),
+        Press("Roll pre-play aging"),
+    ),
+    "export-pack": (RunAction("export_pack"),),
+    "export-markdown": (OpenRecord("character"), RunAction("export_markdown")),
+    "host-remote-seats": (RunAction("host_saga"),),
+    "import-data": (RunAction("import_data"),),
+    "travel": (OpenRecord("seasons"), OpenTab("Ahead"), Press("Travel")),
+    "scenes": (TabletopOn(), OpenRecord("session"), RunAction("set_scene")),
+    "assign-storyguide": (RunAction("assign_storyguide"),),
+    "mark-unknown": (RunAction("mark_unknown"),),
+    "atlas-map-form": (Press("New Map"),),
+    "hold-tribunal": (OpenTab("Meeting"), Press("Hold")),
+    "change-path": (Press("Change Path"),),
+    "religion": (Press("Edit Religion"),),
+    "edit-holy-orders": (Press("Edit Holy Orders"),),
+    "arrange-marriage": (Press("Add", section="Marriages"),),
+    "great-library-contribute": (Press("Add"),),
+    "great-library-search": (Press("Search the Great Library"),),
+    "guide-tutorials": (OpenRecord("shelf"), Press("Start a Tutorial")),
+    "player-view": (OpenRecord("character"), RunAction("conceal")),
+    "issue-invite": (Press("Issue Invite"),),
+    "tradition-chapter": (RunAction("edit_traditions", window="tradition-chapter"),),
+    "plan-season-activity": (Press("Plan", window="plan-season-activity"),),
+    "grog-year": (Press("Add", window="grog-year"),),
+    "free-roll": (Press("Roll"),),
+    "roll-requests": (Press("Roll Request"),),
+    "sheet-roll": (OpenRecord("character"), RunAction("sheet_roll")),
+    "handouts-sharing": (RunAction("share_handout"),),
+    "harvest-vis": (RunAction("harvest_vis"),),
+    "creation-worksheet-aging-chart": (
+        OpenTab("Years past Gauntlet"),
+        Press("Use the Grogs Aging Chart"),
+    ),
+    "fights": (OpenRecord("saga"), RunAction("start_fight")),
+    "spell-effects": (
+        OpenRecord("character"),
+        RunAction("cast_spell", window="spell-effects"),
+    ),
+    "invent-spell-guideline": (Press("Plan", window="invent-spell-guideline"),),
+    "invent-spell-activity": (Press("Plan", window="invent-spell-activity"),),
+    "invent-spell-start": (Press("Plan", window="invent-spell-start"),),
+    "close-chapter": (
+        OpenRecord("session"),
+        RunAction("close_session", window="close-chapter"),
+    ),
+    "draft-charter": (
+        OpenRecord("tribunal"),
+        OpenTab("Arguments"),
+        Press("Draft the Charter"),
+    ),
+    "seek-loophole": (
+        OpenRecord("tribunal"),
+        OpenTab("Arguments"),
+        Press("Seek a Loophole"),
+    ),
+    "neighbour-ruler": (Press("Edit", window="neighbour-ruler"),),
+    "import-spells": (RunAction("import_data", window="import-spells"),),
+    "import-pack": (RunAction("import_data", window="import-pack"),),
+    "print-record": (OpenRecord("character"), OpenTab("Manage"), Press("Print to PDF")),
+    "remote-seats-list": (
+        OpenRecord("saga"),
+        OpenHosting(),
+        Press("Idle Expiry"),
+    ),
+    "sieges": (SeekSection("Sieges"), Press("Add", section="Sieges")),
+    "group-morale": (
+        SeekSection("Fights"),
+        Press("Discipline or Morale", section="Fights"),
+    ),
+    "entered-dice": (
+        SeekSection("Sieges"),
+        Press("Siege Actions", window="entered-dice", section="Sieges"),
+    ),
+    "atlas-place": (Press("Place on Map"),),
+    "atlas-scale": (Press("Set Scale", window="atlas-scale"),),
+    # The windows New Character asks, each when its kind is chosen.
+    **{
+        key: (RunAction("create_character", window=key),)
+        for key in (
+            "grog-templates",
+            "grog-template-companion",
+            "mythic-companion-templates",
+            "companion-sample-templates",
+            "animal-grogs",
+            "quick-virtues-flaws",
+        )
+    },
+    # The windows advancing a season asks, each when it has something to ask.
+    **{
+        key: (AdvanceSeason(key),)
+        for key in (
+            "advance-season-confirm",
+            "advance-unplanned",
+            "advance-vis-waiting",
+            "advance-new-lab",
+            "advance-interrupted",
+            "advance-retire-flawed",
+            "advance-experiment-results",
+            "advance-season-dice",
+            "advance-twilight",
+            "world-turns",
+        )
+    },
 }
 
 
@@ -172,33 +377,87 @@ def _section_steps(place: il.Place) -> list[Step]:
     if il.DIALOG in above:
         # Part of a process window: the window is the picture.
         return _dialog_steps(above[il.DIALOG])
-    raise KeyError(f"no tab or page holds {il.trail_text(place.trail)}")
+    # A Trail that runs through no tab: the section is looked for on each.
+    return [OpenRecord(_page_of(place.trail).key), SeekSection(title)]
+
+
+def _opening(place: il.Place) -> list[Step]:
+    """The steps up to the tab (or page) a dialog sits under."""
+    tab = il.places_at(place.trail[:-1]).get(il.TAB)
+    return _tab_steps(tab) if tab else [OpenRecord(_page_of(place.trail).key)]
 
 
 def _dialog_steps(place: il.Place) -> list[Step]:
+    if place.key in OPENERS:
+        steps = list(OPENERS[place.key])
+        if any(isinstance(step, OpenRecord) for step in steps):
+            return steps
+        return [*_opening(place), *steps]
     actions = [
         key
         for key, label in registry.LABELS.items()
-        if label == place.trail[-1] and key in registry.STEPS
+        if label in (place.trail[-1], place.name) and key in registry.STEPS
     ]
     if len(actions) > 1:
         # Actions that share a label are told apart by the Place's key.
-        actions = [key for key in actions if key == place.key.replace("-", "_")]
-    if len(actions) != 1:
+        actions = [key for key in actions if key == _action_key(place)]
+    if len(actions) == 1:
+        return [*_opening(place), RunAction(actions[0])]
+    buttons = _section_buttons(place)
+    if len(buttons) != 1:
         where = il.trail_text(place.trail)
-        raise KeyError(f"{len(actions)} More actions open {where}")
-    tab = il.places_at(place.trail[:-1]).get(il.TAB)
-    # Opened from the tab it sits under, where it has one.
-    opening = _tab_steps(tab) if tab else [OpenRecord(_page_of(place.trail).key)]
-    return [*opening, RunAction(actions[0])]
+        raise KeyError(
+            f"{len(actions)} More actions open {where}, and OPENERS has none"
+        )
+    section, label = buttons[0]
+    title = SECTION_TITLES.get(section.key, section.trail[-1])
+    return [*_section_steps(section), Press(label, section=title)]
+
+
+def _section_buttons(place: il.Place) -> list[tuple[il.Place, str]]:
+    """The sections on `place`'s page with a button of its name of their
+    own (an action the core doesn't run), and that button's label."""
+    sections = {p.key: p for p in il.PLACES if p.kind == il.SECTION}
+    found = [
+        (key, sections[section], registry.LABELS[key])
+        for key, section in registry.MORE_SECTIONS.items()
+        if key not in registry.STEPS
+        and registry.LABELS[key] in (place.trail[-1], place.name)
+        and section in sections
+    ]
+    # Buttons that share a label are told apart by the page they're on
+    # (where one is on it), then by the Place's key.
+    on_page = [
+        f for f in found if f[1].trail[: len(place.trail) - 1] == place.trail[:-1]
+    ]
+    here = on_page or found
+    if len(here) > 1:
+        here = [f for f in here if f[0] == _action_key(place)]
+    return [(section, label) for _, section, label in here]
+
+
+def _action_key(place: il.Place) -> str:
+    """The More action key a Place's key reads as."""
+    return place.key.replace("-", "_")
+
+
+#: The words of a Place's condition that say it needs the preview on.
+TABLETOP = "Virtual Tabletop preview on"
+
+
+def _needs_tabletop(place: il.Place) -> bool:
+    """Whether `place`, or a Place its Trail runs through, is there only
+    with the Virtual Tabletop preview on."""
+    return any(
+        TABLETOP in above.condition
+        for end in range(1, len(place.trail) + 1)
+        for above in il.places_at(place.trail[:end]).values()
+    )
 
 
 def recipe(place: il.Place) -> Recipe:
     """The steps that open `place` and screenshot it; a KeyError if no
     recipe can be worked out for it."""
-    if place.trail in NO_RECIPE_YET:
-        why = NO_RECIPE_YET[place.trail]
-        raise KeyError(f"no recipe yet for {il.trail_text(place.trail)} ({why})")
     steps: list[Step]
     if place.kind == il.PAGE:
         steps = [OpenRecord(place.key)]
@@ -208,6 +467,8 @@ def recipe(place: il.Place) -> Recipe:
         steps = _section_steps(place)
     else:
         steps = _dialog_steps(place)
+    if _needs_tabletop(place):
+        steps = [TabletopOn(), *steps]
     return (*steps, Screenshot())
 
 
