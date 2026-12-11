@@ -1,1 +1,0 @@
-**A fight's windows are where the Index says.** The Index Locorum now finds Combat Options and Discipline, Morale and rallying on a fight's page, where their buttons are, and says the Morale window needs the Morale and Discipline rules on.
