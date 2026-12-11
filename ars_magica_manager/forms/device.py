@@ -17,6 +17,7 @@ from typing import Any
 from .. import catalog, sourcebooks, storage, viewing
 from .. import catalog_filters as cf
 from .. import enchanted_devices as ed
+from .. import spells as spl
 from ..arts import FORMS, TECHNIQUES
 from ..commands import (
     Choice,
@@ -895,7 +896,9 @@ def effect_live(
     return text
 
 
-def effect_problem(values: dict[str, Any]) -> str | None:
+def effect_problem(values: dict[str, Any], saved_requisites: str = "") -> str | None:
+    """Why the effect can't be saved; requisites typed before they had to be
+    Arts (`saved_requisites`) are kept as they are until changed."""
     penetration = values.get("penetration")
     if penetration is not None and (penetration < 0 or penetration % 2):
         return "Penetration must be a whole even number (+1 level per 2 points)."
@@ -908,6 +911,10 @@ def effect_problem(values: dict[str, Any]) -> str | None:
         value = values.get(key)
         if value is not None and value < 0:
             return f"{label} can't be negative."
+    typed = values.get("requisites", "")
+    unknown = spl.unknown_requisites(typed)
+    if unknown and typed != saved_requisites:
+        return f"Requisites must be Arts (e.g. Rego, Corpus), not {', '.join(unknown)}."
     return None
 
 
@@ -1141,7 +1148,7 @@ def effect_form(
         effect_title(device, effect),
         lambda: effect_fields(device, effect),
         lambda values: apply(effect_from_values(base, values)),
-        validate=effect_problem,
+        validate=lambda values: effect_problem(values, base.requisites),
         live=lambda values: effect_live(device, base, values),
         save_label="Add" if effect is None else "Save",
     )

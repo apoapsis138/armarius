@@ -28,6 +28,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, replace
 
+from ..arts import parse_requisites
 from ..models import (
     CHARGED,
     INVESTED,
@@ -278,6 +279,19 @@ def effect_texts(
     ]
 
 
+def effect_requisites(effect: InstilledEffect) -> list[str]:
+    """The Arts an effect's typed requisites name (stray words ignored)."""
+    return parse_requisites(effect.requisites)
+
+
+def effect_arts(magus: Character, effect: InstilledEffect) -> tuple[str, str]:
+    """The Technique and Form an effect's Lab Total uses: a lower requisite
+    stands in for its Art (DE pp. 258, 311-312)."""
+    return lab.requisite_arts(
+        magus, effect.technique, effect.form, effect_requisites(effect)
+    )
+
+
 def _effect_total(
     saga: Saga,
     magus: Character,
@@ -295,12 +309,14 @@ def _effect_total(
     shape = max(0, plan.shape_bonus)
     if shape:
         shape += verditius.rune_bonus(saga, magus, device)
+    technique, form = effect_arts(magus, effect)
     total = lab.lab_total(
         saga,
         magus,
-        effect.technique,
-        effect.form,
+        technique,
+        form,
         lab_,
+        own_arts=(effect.technique, effect.form),
         activity="enchant_items",
         days_missed=max(0, plan.days_away),
         experimenting=plan.experimenting,
@@ -756,8 +772,10 @@ def _effect_work(
                 f"material only: {text.shape_material}.",
             ],
         )
+    technique, form = effect_arts(magus, effect)
+    own = [effect.technique, effect.form, *effect_requisites(effect)]
     total = house_magic.with_portal_note(
-        effect, options(magus, plan, effect.technique, effect.form, total)
+        effect, options(magus, plan, technique, form, total, own)
     )
     lab_total = int(total.total)
     name = enchantment.effect_name(effect)

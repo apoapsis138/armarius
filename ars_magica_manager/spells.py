@@ -22,6 +22,8 @@ from .arts import (
     SpellForm,
     Technique,
     abbreviation,
+    parse_requisites,
+    unknown_requisites,
 )
 from .catalog import name_key
 from .csv_import import parse_rows, read_text_any, skipped_preview
@@ -212,31 +214,6 @@ def normalise_duration(value: str) -> str:
 
 def normalise_target(value: str) -> str:
     return _normalise(value, _TARGET_NAMES)
-
-
-def _requisite_tokens(text: str) -> list[str]:
-    return [
-        t.strip().strip(".")
-        for t in re.split(r"[,;/&]|\band\b|\s+", text)
-        if t.strip().strip(".")
-    ]
-
-
-def unknown_requisites(text: str) -> list[str]:
-    """The words of a typed requisites list that aren't Arts ("Magic" in
-    "Rego Magic"), for rejecting user input."""
-    return [t for t in _requisite_tokens(text) if t.lower() not in ART_LOOKUP]
-
-
-def parse_requisites(text: str) -> list[str]:
-    """The Arts named in a requisites list ("Rego", "Perdo, Corpus", "Au/Im"),
-    in order; anything that isn't an Art is ignored."""
-    found = []
-    for token in re.split(r"[,;/&]|\band\b|\s+", text):
-        art = ART_LOOKUP.get(token.strip().strip(".").lower())
-        if art and art not in found:
-            found.append(art)
-    return found
 
 
 _RDT = re.compile(r"^\s*R:\s*(?P<r>[^,]+),\s*D:\s*(?P<d>[^,]+),\s*T:\s*(?P<rest>.+)$")

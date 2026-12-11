@@ -1,6 +1,7 @@
 """The fifteen Hermetic Arts: names, abbreviations, lookups and the
 rulebook's description of each."""
 
+import re
 from typing import Literal, TypeIs, get_args
 
 #: The five Techniques, the verbs of Hermetic magic.
@@ -109,6 +110,31 @@ def abbreviation(word: str, otherwise: str = "") -> str:
     """`word`'s two-letter abbreviation ("Creo" -> "Cr"), or `otherwise`
     when it names no Art (a free-text word, or "")."""
     return ART_ABBREVIATIONS[word] if is_art(word) else otherwise
+
+
+def _requisite_tokens(text: str) -> list[str]:
+    return [
+        t.strip().strip(".")
+        for t in re.split(r"[,;/&]|\band\b|\s+", text)
+        if t.strip().strip(".")
+    ]
+
+
+def unknown_requisites(text: str) -> list[str]:
+    """The words of a typed requisites list that aren't Arts ("Magic" in
+    "Rego Magic"), for rejecting user input."""
+    return [t for t in _requisite_tokens(text) if t.lower() not in ART_LOOKUP]
+
+
+def parse_requisites(text: str) -> list[str]:
+    """The Arts named in a requisites list ("Rego", "Perdo, Corpus", "Au/Im"),
+    in order; anything that isn't an Art is ignored."""
+    found = []
+    for token in _requisite_tokens(text):
+        art = ART_LOOKUP.get(token.lower())
+        if art and art not in found:
+            found.append(art)
+    return found
 
 
 ART_DESCRIPTIONS: dict[Art, str] = {

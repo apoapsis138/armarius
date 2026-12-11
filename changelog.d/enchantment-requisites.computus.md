@@ -1,0 +1,1 @@
+**An enchantment's requisites count.** Instilling an effect, a lesser enchantment and a charged item take a requisite lower than the effect's own Art into the Lab Total, shown as "Animal (requisite Ignem)", and a Magical Focus may count it again. The effect form refuses requisites that aren't Arts, and a Lab Text keeps them.
