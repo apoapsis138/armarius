@@ -139,7 +139,7 @@ def _package() -> dict[Path, ast.Module]:
 
 
 def test_the_guard_catches_the_past_mistakes():
-    """Both shapes it guards against were in the models until STORY-3140."""
+    """Both shapes it guards against were once in the models."""
     words = [{"Supernatural", "Hedge Art", "General", "Academic"}]
     past = (
         'SUPERNATURAL_CATEGORIES: tuple[str, ...] = ("Supernatural", "Hedge Art")\n'
