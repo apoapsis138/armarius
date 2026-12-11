@@ -484,3 +484,42 @@ def test_places_are_listed_once_per_trail():
         if count > 1
     )
     assert not twice, f"Trails listed more than once: {twice}"
+
+
+# --- Trails ---------------------------------------------------------------
+
+#: The sheets whose Trails have been checked by hand. Each sheet joins once
+#: its own Places are polished; the rest still hold first-draft Trails.
+CHECKED_SHEETS: tuple[tuple[str, ...], ...] = (("Sagas", "Saga", "Character"),)
+
+
+def _misdrawn(place: il.Place, listed: dict[tuple[str, ...], il.Place]) -> str:
+    """Why a Place's Trail can't be how it's reached, or "" if it can."""
+    parent = listed.get(place.trail[:-1])
+    if parent is None:
+        return "runs through nothing listed"
+    tabbed = any(
+        other.kind == il.TAB and other.trail[:-1] == parent.trail for other in il.PLACES
+    )
+    if place.kind == il.SECTION and parent.kind == il.DIALOG:
+        return "a section inside a dialog"
+    if place.kind == il.DIALOG and parent.kind == il.PAGE and tabbed:
+        return "a dialog on a page with tabs, not on the tab that opens it"
+    return ""
+
+
+def test_each_checked_trail_runs_through_the_places_that_reach_it():
+    listed = {place.trail: place for place in il.PLACES if place.kind != il.DIALOG}
+    listed |= {
+        place.trail: place
+        for place in il.PLACES
+        if place.kind == il.DIALOG and place.trail not in listed
+    }
+    wrong = sorted(
+        f"{_trail(place)}: {why}"
+        for place in il.PLACES
+        if place.kind != il.PAGE
+        and place.trail[:3] in CHECKED_SHEETS
+        and (why := _misdrawn(place, listed))
+    )
+    assert not wrong, f"Trails that aren't how the Place is reached: {wrong}"
