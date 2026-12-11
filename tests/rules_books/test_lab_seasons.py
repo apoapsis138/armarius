@@ -320,6 +320,15 @@ def test_a_season_of_extraction_yields_vim_vis() -> None:
     assert (work.vis_gained, work.vis_gained_art) == (4, "Vim")
 
 
+def test_inventive_genius_counts_in_a_season_of_extraction() -> None:
+    """DE p. 87; Errata p. 2: +3 takes Creo 20 + Vim 9 + aura 1 = 30 (3
+    pawns) to 33 (4 pawns)."""
+    plain = extraction(extractor(creo=20, vim=9))
+    gifted = extraction(extractor("vf_inventive_genius", creo=20, vim=9))
+    assert (plain.vis_gained, gifted.vis_gained) == (3, 4)
+    assert amount(gifted, "Inventive Genius") == 3
+
+
 EXTRACTION_AURA = [
     Case("a Divine aura allows none", "DE p. 250", (3, "Divine"), "only in a Magic"),
     Case("a Magic aura of 0 allows none", "DE p. 250", (0, "Magic"), "is 0"),

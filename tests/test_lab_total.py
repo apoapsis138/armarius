@@ -182,6 +182,33 @@ def test_experimenting_replaces_inventive_genius_rather_than_adding():
     assert total == BASE + 6 + 2
 
 
+def test_inventive_genius_adds_three_to_vis_extraction():
+    # DE p. 87; Errata p. 2: any Lab Total not from a Lab Text or being taught.
+    saga, magus, laboratory = _setup("vf_inventive_genius")
+    assert _total(saga, magus, laboratory, activity="extract_vis") == BASE + 3
+
+
+@pytest.mark.parametrize(
+    "activity",
+    ["invent_spells", "enchant_items", "bind_familiar", "longevity_ritual"],
+)
+def test_experimenting_gives_inventive_genius_six_not_nine(activity):
+    # DE p. 87: "+6" when experimenting, in place of the +3 (DE p. 274).
+    saga, magus, laboratory = _setup("vf_inventive_genius")
+    assert (
+        _total(saga, magus, laboratory, activity=activity, experimenting=True)
+        == BASE + 6
+    )
+
+
+def test_inventive_genius_adds_nothing_to_a_lab_text():
+    saga, magus, laboratory = _setup("vf_inventive_genius")
+    assert (
+        _total(saga, magus, laboratory, activity="invent_spells", from_lab_text=True)
+        == BASE
+    )
+
+
 @pytest.mark.parametrize(
     ("vf_id", "activity", "total"),
     [

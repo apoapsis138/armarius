@@ -1,0 +1,1 @@
+**Inventive Genius counts in vis extraction.** A magus with Inventive Genius now adds +3 to the Lab Total of a season of vis extraction, as the book says, so a total can cross a ten and yield another pawn.
