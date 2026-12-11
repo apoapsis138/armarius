@@ -31,7 +31,7 @@ def _from_newer_app(version: str = NEWER) -> dict:
     data["app_version"] = version
     data["gazetteer"] = [{"id": "inn1", "name": "The Swan"}]
     data["covenants"][0]["arms"] = {"field": "azure"}
-    data["characters"][0]["detail"] = "sketch"
+    data["characters"][0]["sketchbook"] = "sketch"
     storage._last_seen.clear()
     _write("test_saga", data)
     return data
@@ -64,7 +64,7 @@ def test_a_newer_saves_unknown_data_survives_a_save():
     assert data["name"] == "Renamed"
     assert data["gazetteer"] == [{"id": "inn1", "name": "The Swan"}]
     assert data["covenants"][0]["arms"] == {"field": "azure"}
-    assert data["characters"][0]["detail"] == "sketch"
+    assert data["characters"][0]["sketchbook"] == "sketch"
     # Still marked as the newer app's, so it keeps them in its turn.
     assert data["app_version"] == NEWER
 
@@ -111,7 +111,7 @@ def test_reloading_a_newer_copys_save_keeps_its_data():
     storage.save_saga(saga)
     on_disk = _file("test_saga")
     assert on_disk["gazetteer"] == [{"id": "inn1", "name": "The Swan"}]
-    assert on_disk["characters"][0]["detail"] == "sketch"
+    assert on_disk["characters"][0]["sketchbook"] == "sketch"
     assert on_disk["characters"][0]["name"] == "Changed here"
 
 
