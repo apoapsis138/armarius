@@ -7,6 +7,7 @@ from chronicle_support import Faces
 from support import strip_markup
 
 from ars_magica_manager import books, seasons
+from ars_magica_manager.arts import ARTS
 from ars_magica_manager.models import (
     Ability,
     ArtScore,
@@ -22,6 +23,7 @@ from ars_magica_manager.models import (
 )
 from ars_magica_manager.rules import activities as rules
 from ars_magica_manager.rules import library, warping
+from ars_magica_manager.rules import options as rule_options
 from ars_magica_manager.rules.xp import ability_xp, art_xp
 
 
@@ -159,6 +161,44 @@ def test_only_the_gifted_study_the_arts():
     saga = _saga()
     worked = _outcome(saga, _plan("alys", rules.READ, book_id="summa"))
     assert worked.problems == ["Only the Gifted study the Arts."]
+
+
+def _apprentice(saga: Saga, *, opened: bool) -> Character:
+    """Alys as a Gifted child, her Arts opened (each at 0, DE p. 270) or not."""
+    child = saga.character("alys")
+    assert child is not None
+    child.abilities = [
+        Ability("Latin", xp=ability_xp(4)),
+        Ability("Artes Liberales", xp=ability_xp(1)),
+    ]
+    if opened:
+        child.arts = {art.lower(): ArtScore() for art in ARTS}
+    return child
+
+
+def test_an_apprentice_with_opened_arts_studies_them_from_a_book():
+    saga = _saga()
+    _apprentice(saga, opened=True)
+    worked = _outcome(saga, _plan("alys", rules.READ, book_id="summa"))
+    assert worked.problems == []
+    assert _xp(worked) == [("art:Ignem", 12)]
+
+
+def test_an_apprentice_whose_arts_are_not_opened_studies_none_from_a_book():
+    saga = _saga()
+    _apprentice(saga, opened=False)
+    worked = _outcome(saga, _plan("alys", rules.READ, book_id="summa"))
+    assert worked.problems == ["Only the Gifted study the Arts."]
+
+
+def test_an_apprentice_with_opened_arts_studies_them_from_the_whole_library():
+    saga = _saga()
+    saga.rule_options[rule_options.LARGE_LIBRARY] = True
+    plan = _plan("alys", rules.READ, book_id="library:art:Ignem")
+    _apprentice(saga, opened=False)
+    assert _outcome(saga, plan).problems == ["Only the Gifted study the Arts."]
+    _apprentice(saga, opened=True)
+    assert _outcome(saga, plan).problems == []
 
 
 def test_a_tractatus_teaches_each_reader_once():

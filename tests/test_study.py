@@ -85,10 +85,14 @@ def test_a_summa_stops_at_its_level():
     assert "Capped at score 5" in result.notes[0]
 
 
-def test_only_magi_study_the_arts():
+def test_only_magi_and_the_opened_study_the_arts():
+    opened_apprentice = _student()
+    opened_apprentice.type = "companion"
+    summa = Book(id="b", name="B", type="Art Summa", art="perdo", level=5, quality=15)
+    assert study.reading(opened_apprentice, summa) is not None
     companion = _student()
     companion.type = "companion"
-    summa = Book(id="b", name="B", type="Art Summa", art="perdo", level=5, quality=15)
+    companion.arts = {}
     assert study.reading(companion, summa) is None
     tractatus = Book(
         id="t",
