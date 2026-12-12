@@ -904,8 +904,8 @@ def aging_facts(character: Character) -> list[Fact]:
 @dataclass(frozen=True)
 class Dial:
     """A score that rises as points gather: `points` of the `span` the next
-    score needs (span 0 at the top score). `top` is the score that ends
-    the character's story (Warping 10, Decrepitude 5)."""
+    score needs. `top` is the score that ends the character's story
+    (Warping 10, Decrepitude 5); both keep rising past it."""
 
     score: int
     points: int
@@ -927,14 +927,15 @@ def warping_dial(character: Character) -> Dial:
 
 def decrepitude_dial(character: Character) -> Dial:
     a = character.aging
-    score = max(0, min(a.decrepitude, DECREPITUDE_TOP))
+    score = max(0, a.decrepitude)
     base = aging.points_for_score(score)
-    span = 0 if score >= DECREPITUDE_TOP else aging.points_for_score(score + 1) - base
+    span = aging.points_for_score(score + 1) - base
     return Dial(score, max(0, a.decrepitude_points - base), span, DECREPITUDE_TOP)
 
 
-#: Warping 10 is Final Twilight; Decrepitude 5, death from old age.
-WARPING_TOP, DECREPITUDE_TOP = 10, aging.MAX_DECREPITUDE
+#: Warping 10 is Final Twilight; Decrepitude 5, death from old age (the
+#: score keeps rising past it, DE p. 392).
+WARPING_TOP, DECREPITUDE_TOP = 10, aging.DYING
 
 #: The Damage Table's wounds that are counted one by one (a character may
 #: have any number, DE p. 404); Incapacitating and Dead are either marked

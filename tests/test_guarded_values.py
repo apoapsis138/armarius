@@ -49,18 +49,13 @@ def test_the_aging_form_saves_warping_that_stands():
     assert (magus.aging.warping_score, magus.aging.warping_points) == (2, 14)
 
 
-# -- Decrepitude: 0 to 5, its points behind it (DE p. 392) --
+# -- Decrepitude: 0 or more, its points behind it (DE p. 392) --
 
 
-def test_the_aging_form_refuses_a_decrepitude_past_5():
+def test_the_aging_form_saves_a_decrepitude_past_5():
     saga, magus = _magus()
-    refused = run(cf.description_edits(saga, magus)["Aging"], {"decrepitude": "6"})
-    assert refused == (
-        "refused",
-        "Decrepitude must be 0 to 5: at 5 the character is bedridden and "
-        "dying (DE p. 392).",
-    )
-    assert magus.aging.decrepitude == 0
+    run(cf.description_edits(saga, magus)["Aging"], {"decrepitude": "6"})
+    assert (magus.aging.decrepitude, magus.aging.decrepitude_points) == (6, 105)
 
 
 def test_the_aging_form_refuses_a_decrepitude_below_none():
@@ -191,8 +186,8 @@ def test_an_old_save_out_of_range_loads_with_each_value_clamped():
     aging = loaded.aging
     # 5 + 40 = 45 Warping Points in all: Score 3 (30), 15 toward 4 (DE p. 389).
     assert (aging.warping_score, aging.warping_points) == (3, 15)
-    # The app's Decrepitude stops at 5 (the score of a dying character).
-    assert (aging.decrepitude, aging.decrepitude_points) == (5, 90)
+    # Decrepitude 7 needs 140 points (DE p. 375): raised to them; no cap.
+    assert (aging.decrepitude, aging.decrepitude_points) == (7, 140)
     assert aging.aging_points == {"strength": 9}
     assert loaded.background.confidence_points == 0
     assert loaded.long_term_fatigue == 1
@@ -219,8 +214,8 @@ def _loaded(aging: dict[str, object] | None = None, **creature: object) -> Saga:
         (3, 0, (3, 30)),  # points below the Score's: raised to it
         (-2, -5, (0, 0)),  # neither below none
         (2, 40, (3, 40)),  # the Score worked out from the points
-        (0, 105, (5, 105)),  # no higher than the rules' highest score
-        (7, 0, (5, 75)),
+        (0, 105, (6, 105)),  # past 5: the book prints no highest score
+        (7, 0, (7, 140)),
         (5, 75, (5, 75)),
     ],
 )
@@ -228,8 +223,8 @@ def test_an_old_saves_decrepitude_loads_on_the_ability_scale(
     score: int, points: int, loaded: tuple[int, int]
 ):
     """Decrepitude rises from its points as an Ability does (DE p. 392,
-    totals DE p. 375), up to the highest score the rules keep, the same
-    one the sheet and the Aging form use."""
+    totals DE p. 375), with no highest score, as the sheet and the Aging
+    form keep it."""
     aging = (
         _loaded({"decrepitude": score, "decrepitude_points": points})
         .characters[0]

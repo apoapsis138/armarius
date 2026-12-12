@@ -524,6 +524,9 @@ def _aging_crisis(
             "Place the Aging Points before the survival roll: one in "
             "Stamina may lower it."
         )
+    if aging_rules.terminal_crisis(text, ends):
+        character.wounds.dead = True
+        notes.append("They die of it; untick Dead if Creo Corpus 40 saves them.")
     if ends:
         aging.longevity_modifier = 0
         # The Lesser Elixir's dose ends with it (TMRE p. 43).

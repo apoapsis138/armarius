@@ -186,7 +186,7 @@ def total(
     crises = sum(d.crises for d in found) if take_crises else 0
     if not crises:
         return ChartTotal(points, 0, 0, before)
-    score = min(before + crises, len(aging.DECREPITUDE_POINTS) - 1)
+    score = before + crises
     reach = max(0, aging.points_for_score(score) - decrepitude_points)
     return ChartTotal(round_up(points / (crises + 1)), crises, reach, score)
 

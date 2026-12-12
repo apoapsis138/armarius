@@ -190,6 +190,35 @@ def test_aging_points_to_place_are_listed_with_why():
     assert attention.items(saga)[0].title == f"{magus.name}: 1 Aging Point (1 other)"
 
 
+def test_the_columns_say_subject_reason_and_go_to():
+    saga, _covenant = _saga()
+    assert attention.grid(saga).columns == ["Subject", "Reason", "Go to"]
+
+
+def test_a_character_at_decrepitude_5_or_more_is_listed_dying_first():
+    """Bedridden and dying within months (DE p. 392), every season, until
+    the character is marked dead (Unaging dies as normal, DE p. 114)."""
+    saga, covenant = _saga()
+    magus, other = saga.characters[0], saga.characters[1]
+    magus.aging.decrepitude, other.aging.decrepitude = 6, 4
+    _story(saga, covenant, "Old smoke", (1219, "Spring"), revisit=1220)
+    needs = _needs(saga)
+    assert needs[0] == (attention.DYING, magus.name)
+    assert (attention.DYING, other.name) not in needs
+    item = attention.items(saga)[0]
+    assert item.where == f"{magus.name}'s Aging & Warping"
+    assert attention.text(saga, 0).splitlines() == [
+        f"[b]{magus.name}[/]",
+        f"[$label]Dying, on[/] {magus.name}'s Aging & Warping",
+        "Bedridden, and dies within months (DE p. 392). Tell the end of their "
+        "story, then tick Dead on their sheet; this stays every season until "
+        "then.",
+        f"[$label]Open opens {magus.name}.[/]",
+    ]
+    magus.wounds.dead = True
+    assert (attention.DYING, magus.name) not in _needs(saga)
+
+
 def test_open_on_aging_points_places_that_characters_points():
     saga, _covenant = _saga()
     magus, other = saga.characters[0], saga.characters[1]
