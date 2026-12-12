@@ -1461,6 +1461,7 @@ PROFILES: dict[str, Profile] = {
         },
         virtues=[
             vf_art("Affinity with {art}", "mentem"),
+            ("Minor Magical Focus", {"focus": "ghosts"}),
             "Driven (Minor)",
             "Obsessed (Minor)",
         ],

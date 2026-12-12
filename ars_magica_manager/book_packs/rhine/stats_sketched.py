@@ -364,6 +364,7 @@ PROFILES: dict[str, Profile] = {
             "Animal Ken",
             "Reckless (Major)",
             "Overconfident (Minor)",
+            "Outlaw Leader",
             "Beloved Rival (Minor)",
         ],
     ),
@@ -388,7 +389,7 @@ PROFILES: dict[str, Profile] = {
             "Living Language: Low German": 2,
             "Profession: Sailor": 1,
         },
-        virtues=["Astrological Magic", "Pious (Minor)", "Lame"],
+        virtues=["Astrological Magic", "Pious (Minor)", "Lame", "Outsider (Minor)"],
     ),
     # -- Oculus Septentrionalis --
     "henri_de_tours": P(
@@ -495,8 +496,10 @@ PROFILES: dict[str, Profile] = {
         },
         virtues=[
             "Redcap",
+            "Well-Traveled",
             "Slothful",
             "Avaricious (Minor)",
+            "Outsider (Minor)",
             "Poor Hearing",
         ],
     ),
@@ -736,6 +739,7 @@ PROFILES: dict[str, Profile] = {
             "Astrological Magic",
             "Clear Thinker",
             "Reclusive",
+            "Outsider (Minor)",
             "Pious (Minor)",
         ],
     ),
