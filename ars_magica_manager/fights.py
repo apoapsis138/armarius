@@ -19,8 +19,10 @@ from . import (
     diaries,
     fight_posts,
     references,
+    seasons,
     sessions,
     table_rules,
+    warping_response,
 )
 from . import entered_dice as entering
 from .arts import FORMS, TECHNIQUES
@@ -40,7 +42,7 @@ from .commands import (
 )
 from .form_spec import ADVANCED, DialogField, focus_tick, pairs
 from .grids import Grid
-from .markup import add_title, cant_add_title, escape
+from .markup import add_title, cant_add_title, escape, plural
 from .models import (
     CHARACTER_FIGHTER,
     CREATURE_FIGHTER,
@@ -1941,7 +1943,9 @@ def _blow_form(
         began = _begin(saga, fight)
         seen = fight_posts.before(saga, fight)
         recorded = RecordingDice(source)
+        caster = rules.actor(saga, fight)
         played = rules.play(saga, fight, blow, recorded)
+        warped = botch_warped(saga, caster, played) if caster is not None else None
         # The chronicle's entry holds the same list of lines, which keeping
         # the dice adds to: copied first, so the dice line is said once.
         lines = list(played.lines)
@@ -1956,6 +1960,21 @@ def _blow_form(
             *said,
             *([escape(refused)] if refused else []),
         )
+        sheet = caster.vanguard.character if caster is not None else None
+        if warped is not None and sheet is not None:
+            # A botched casting lands no effects: nothing else is asked.
+            follow = warping_response.respond_or_ask(
+                saga,
+                sheet,
+                warped,
+                source,
+                aura=fight.aura,
+                told=told,
+                help_id="fights",
+            )
+            if isinstance(follow, Form):
+                return Then(follow, told=tuple(told))
+            told = [*told, *map(escape, follow)]
         if played.pending:
             # Effects of a blow the Chronicle refused post nowhere, lest
             # they be put to an earlier blow.
@@ -2009,6 +2028,28 @@ def _blow_form(
         advanced_id="next blow",
         inspector="The Blow to Come",
     )
+
+
+def botch_warped(
+    saga: Saga, caster: rules.Unit, played: rules.Played
+) -> seasons.Warped | None:
+    """A casting's botch warps its caster: a point a zero on the sheet that
+    bears the fight's Fatigue and wounds, in the Magic realm (DE pp. 228,
+    390), its words added to the fight's line. Twilight it risks is asked
+    by the caller (`warping_response`). A caster with no sheet has the
+    points said in the line only, and nothing is asked. None when the
+    casting didn't botch."""
+    zeros = played.botch_zeros
+    if not zeros:
+        return None
+    gained = f"{caster.name} gains {plural(zeros, 'Warping Point')} from the botch."
+    sheet = caster.vanguard.character
+    if sheet is None:
+        played.lines.append(gained)
+        return None
+    warped = seasons.add_warping(saga, sheet, zeros, magical_botch=True, lines=[gained])
+    played.lines.extend(warped.lines)
+    return warped
 
 
 #: What the Chronicle says of effects the storyguide turned all down.

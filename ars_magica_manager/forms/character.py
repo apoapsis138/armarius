@@ -23,6 +23,7 @@ from .. import (
     sourcebooks,
     storage,
     table_rolls,
+    warping_response,
 )
 from .. import players as pl
 from .. import possessions as pos
@@ -92,7 +93,6 @@ from ..rules import xp as xp_rules
 from ..rules.activities import FLUCTUATING_FORTUNE
 from ..rules.derived import OFFICE_RESISTANCE
 from . import possession as possession_forms
-from . import warping_response
 
 HANDEDNESS_OPTIONS: list[tuple[str, str]] = [
     ("Right", "right"),

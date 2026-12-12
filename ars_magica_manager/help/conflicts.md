@@ -350,6 +350,11 @@ it (Houses of Hermes: Societates pp. 32-33; Errata p. 58; DE p. 223).
     is rolled (DE pp. 213, 227), as when casting at the table. With
     Life-Linked Spontaneous Magic, a botch still pays a Fatigue level for
     each 5 short, and the spell fails (DE p. 116).
+  - A botched casting also warps the caster: a Warping Point for each zero on
+    the botch dice, written onto their sheet and its Diary (DE pp. 228,
+    390). A magus is then asked whether to resist Wizard's Twilight when it
+    is at risk, as when casting at the table (DE p. 148); on a player's
+    action card the caster resists. A botched aim warps nothing (DE p. 223).
   - The caster's Fatigue Virtues and Flaws (Enfeebled, Withstand and
     Vulnerable Casting, Mythic Blood) change what a spell costs, as at the
     table.

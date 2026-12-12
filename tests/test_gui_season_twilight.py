@@ -18,9 +18,8 @@ from gui_steps import answering
 from PySide6.QtWidgets import QApplication
 from test_season_twilight import TWO_ZEROES, _Dice, _saga, _twilight_notes
 
-from ars_magica_manager import storage
+from ars_magica_manager import storage, warping_response
 from ars_magica_manager.forms import advance as advance_forms
-from ars_magica_manager.forms import warping_response
 from ars_magica_manager.gui import pictures
 from ars_magica_manager.gui.forms import FieldsDialog
 from ars_magica_manager.gui.window import MainWindow

@@ -17,6 +17,7 @@ from .. import (
     seasons,
     table_rolls,
     traditions,
+    warping_response,
 )
 from .. import entered_dice as entering
 from ..commands import Form, Then, notes
@@ -37,7 +38,6 @@ from ..rules import dice, galdor, harm, realms
 from ..rules import hedge_casting as hc
 from ..rules.casting import magnitude
 from ..rules.enchantment import frequency_of
-from . import warping_response
 
 CONJURE_TITLE = "Conjure a Spirit"
 BARGAIN_TITLE = "Bargain with a Lord"

@@ -69,6 +69,7 @@ def _act(
     unit: str = "c-aelfric",
     saved: list[Saga] | None = None,
     blind: bool = False,
+    rng: random.Random | None = None,
 ) -> chronicle.Entry:
     book = chronicle.read(saga, session)
     call = fight_turns.ActCall(saga.fights[0].id, unit, blow, blind=blind)
@@ -78,7 +79,7 @@ def _act(
         session,
         call,
         by=by,
-        rng=random.Random(7),
+        rng=rng or random.Random(7),
         save=(saved if saved is not None else []).append,
     )
 
@@ -175,6 +176,37 @@ def test_a_spontaneous_spell_is_cast_from_the_card() -> None:
     _act(saga, session, blow)
 
     assert _entries(saga, session)[-2].kind == chronicle.BLOW
+
+
+class _Botching(random.Random):
+    """A d10 that throws a 0, then 0 again, then 5s."""
+
+    def __init__(self) -> None:
+        super().__init__(0)
+        self.faces = [0, 0]
+
+    def randrange(self, *_args: object, **_kwargs: object) -> int:  # type: ignore[override]
+        return self.faces.pop(0) if self.faces else 5
+
+
+def test_a_seats_botched_spell_warps_its_caster_and_says_so() -> None:
+    saga, session, _book = begun()
+    magus = saga.characters[0]
+    magus.arts = {"Creo": ArtScore(15), "Ignem": ArtScore(15)}
+    fight = _fight(saga, session)
+    blow = rules.Blow(
+        rules.CAST,
+        "wyrm-1",
+        spell=rules.SPONTANEOUS,
+        arts="Creo Ignem",
+        level=5,
+        arcane="Hours or days",
+    )
+
+    _act(saga, session, blow, rng=_Botching())
+
+    assert magus.aging.warping_points == 1
+    assert any("Warping Point" in line for line in fight.log[-1].lines)
 
 
 @pytest.mark.parametrize(

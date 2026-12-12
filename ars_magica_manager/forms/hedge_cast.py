@@ -11,7 +11,15 @@ import random
 from dataclasses import replace
 from typing import Any
 
-from .. import diaries, roll_record, scene_aura, seasons, table_rolls, vis
+from .. import (
+    diaries,
+    roll_record,
+    scene_aura,
+    seasons,
+    table_rolls,
+    vis,
+    warping_response,
+)
 from .. import entered_dice as entering
 from ..commands import Form, Then, notes
 from ..dice_text import die_text as dice_words
@@ -25,7 +33,7 @@ from ..rules import dice, realms
 from ..rules import folk_witches as fw
 from ..rules import hedge_casting as hc
 from ..rules.breakdown import Breakdown
-from . import cast_ritual, warping_response
+from . import cast_ritual
 
 TITLE = "Cast a Power"
 #: Cast a Power's own help page.

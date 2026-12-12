@@ -114,7 +114,7 @@ AREA_TESTS: dict[str, tuple[str, ...]] = {
     "ars_magica_manager/forms/row_cast.py": ("test_gui_edit_character.py",),
     "ars_magica_manager/forms/settled.py": ("test_gui_edit_character.py",),
     # The Wizard's Twilight question a botched casting asks next.
-    "ars_magica_manager/forms/warping_response.py": ("test_gui_edit_character.py",),
+    "ars_magica_manager/warping_response.py": ("test_gui_edit_character.py",),
     # The Target Cast a Spell and Cast a Ritual share.
     "ars_magica_manager/forms/spell_target.py": ("test_gui_edit_character.py",),
     # A story's stages and what they give away.

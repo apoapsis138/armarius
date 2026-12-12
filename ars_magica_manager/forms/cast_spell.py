@@ -34,6 +34,7 @@ from .. import (
     seasons,
     seat,
     table_rolls,
+    warping_response,
 )
 from .. import entered_dice as entering
 from .. import spells as spl
@@ -53,7 +54,7 @@ from ..rules import (
 )
 from ..rules import table_cast as rules
 from ..rules.roll_engine import RollContext
-from . import spell_target, warping_response
+from . import spell_target
 from .page import Page
 from .settled import settled
 from .spell_start import chosen_known_spell, start_spell

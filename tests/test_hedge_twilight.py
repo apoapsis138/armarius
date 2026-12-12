@@ -8,10 +8,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ars_magica_manager import table_rolls
+from ars_magica_manager import table_rolls, warping_response
 from ars_magica_manager.commands import Form, Then
 from ars_magica_manager.entered_dice import EnteringDice
-from ars_magica_manager.forms import hedge_cast, warping_response
+from ars_magica_manager.forms import hedge_cast
 from ars_magica_manager.models import (
     Ability,
     Character,
