@@ -1,5 +1,6 @@
 """Opening a saga that holds magi a content pack generated before the
-packs built them by the creation rules asks, once, which to replace."""
+packs built them by the creation rules asks, once, whether to convert
+them all or pick which."""
 
 from __future__ import annotations
 
@@ -15,13 +16,15 @@ from gui_steps import answering
 from PySide6.QtWidgets import QApplication
 
 from ars_magica_manager import corrected_magi, packs, storage, transfer
-from ars_magica_manager.forms.corrected_magi import DONT_ASK, MAGUS_KEY
+from ars_magica_manager.forms.corrected_magi import MAGUS_KEY, SELECT_KEY, TITLE
 from ars_magica_manager.gui import pictures
-from ars_magica_manager.gui.forms import FieldsDialog
+from ars_magica_manager.gui.forms import ConfirmDialog, FieldsDialog
 from ars_magica_manager.gui.window import MainWindow
 from ars_magica_manager.models import Saga
 
 RHINE_TITLE = "Guardians of the Forests: The Rhine Tribunal"
+PICK = "Pick who to convert"
+DONT_ASK = "Don't ask again"
 
 
 @pytest.fixture(scope="module")
@@ -61,57 +64,86 @@ def _open(saga: Saga, *answers: object) -> Iterator[tuple[MainWindow, list]]:
     QApplication.processEvents()
 
 
+def _by_name(saga: Saga) -> dict:
+    return {c.name: c for c in storage.load_saga(saga.id).characters}
+
+
 @pytest.fixture
 def saga(app: QApplication) -> Saga:
     return _saga()
 
 
-def test_the_offer_lists_the_old_magi_under_their_book_none_ticked(saga: Saga):
+def test_the_offer_asks_to_convert_all_or_pick_saying_how_many(saga: Saga):
+    shown: list[ConfirmDialog] = []
+
+    def look(dialog: ConfirmDialog) -> int:
+        shown.append(dialog)
+        return 0
+
+    for _ in _open(saga, look):
+        pass
+    dialog = shown[0]
+    assert dialog.windowTitle() == TITLE
+    text = dialog.question
+    assert "There are 2 magi from 1 book that aren't current." in text
+    assert "can't be undone" in text
+    assert [b.text() for b in dialog.others] == [DONT_ASK, PICK]
+
+
+def test_convert_all_converts_every_old_magus(saga: Saga):
+    for _ in _open(saga, "Convert all"):
+        pass
+    by_name = _by_name(saga)
+    assert by_name["Murion"].creation_xp and by_name["Caprea"].creation_xp
+    assert "Murion (before correction)" in by_name
+    assert storage.load_saga(saga.id).corrected_magi_answered == corrected_magi.OFFER
+
+
+def test_pick_lists_the_magi_under_their_book_with_select_all(saga: Saga):
     shown: list[FieldsDialog] = []
 
     def look(dialog: FieldsDialog) -> int:
         shown.append(dialog)
         return 0
 
-    for _, asked in _open(saga, look):
-        assert len(asked) == 1
+    for _ in _open(saga, PICK, look):
+        pass
     dialog = shown[0]
-    assert dialog.windowTitle() == "Corrected magi from your content packs"
     texts = [f"{f.label} {f.value}" for f in dialog.fields]
     assert any(RHINE_TITLE in text for text in texts)
+    select = [f for f in dialog.fields if f.key.startswith(SELECT_KEY)]
+    assert [f.label for f in select] == ["[b]Select all[/]"]
     magi = [f for f in dialog.fields if f.key.startswith(MAGUS_KEY)]
     assert sorted(f.label for f in magi) == ["Caprea", "Murion"]
     assert not any(f.value for f in magi)
+    assert select[0].fills is not None
+    assert set(select[0].fills({select[0].key: True}).values()) == {True}
     assert dialog.live is not None
-    assert (
-        dialog.live({}) == "0 of 2 will be replaced. The rest keep the copy you have."
+    assert dialog.live({}) == (
+        "0 of 2 will be converted. The rest keep the copy you have."
     )
-    assert dialog.live({_murion_key(saga): True}).startswith("1 of 2 ")
 
 
-def test_replace_ticked_swaps_only_the_ticked_magus(saga: Saga):
-    for window, _ in _open(saga, {_murion_key(saga): True}):
-        assert window.saga is not None
-    saved = storage.load_saga(saga.id)
-    by_name = {c.name: c for c in saved.characters}
+def test_convert_selected_converts_only_the_ticked_magus(saga: Saga):
+    for _ in _open(saga, PICK, {_murion_key(saga): True}):
+        pass
+    by_name = _by_name(saga)
     assert by_name["Murion"].creation_xp
-    assert "Murion (before correction)" in by_name
     assert not by_name["Caprea"].creation_xp
-    assert saved.corrected_magi_answered == corrected_magi.OFFER
+    assert storage.load_saga(saga.id).corrected_magi_answered == corrected_magi.OFFER
 
 
-def test_not_now_changes_nothing_and_asks_again_next_time(saga: Saga):
+def test_cancel_changes_nothing_and_asks_again_next_time(saga: Saga):
     for _ in _open(saga, None):
         pass
     saved = storage.load_saga(saga.id)
     assert saved.corrected_magi_answered == 0
-    assert len(corrected_magi.offered(saved)) == 2
     for _, asked in _open(saga, None):
         assert len(asked) == 1
 
 
-def test_dont_ask_again_alone_replaces_nothing_and_stops_the_offer(saga: Saga):
-    for _ in _open(saga, {DONT_ASK: True}):
+def test_dont_ask_again_converts_nothing_and_stops_the_offer(saga: Saga):
+    for _ in _open(saga, DONT_ASK):
         pass
     saved = storage.load_saga(saga.id)
     assert saved.corrected_magi_answered == corrected_magi.OFFER

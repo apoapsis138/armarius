@@ -1,8 +1,9 @@
-"""The corrected magi offer, as a form: the saga's old copies under the
-book each came from, a tick for each (none ticked), and Don't ask again.
-Replace ticked swaps the ticked ones (corrected_magi.replace); Don't ask
-again alone only answers the offer; Not now leaves the saga as it is, to
-be asked again when it next opens."""
+"""The corrected magi offer, in two steps. First a question: convert
+every old copy (corrected_magi.replace), Pick who to convert, Don't ask
+again (corrected_magi.decline), or Cancel, which leaves the saga as it is
+to be asked again when it next opens. Pick opens a form listing the old
+copies under the book each came from, each book with Select all, none
+ticked; Convert selected converts the ticked ones."""
 
 from __future__ import annotations
 
@@ -10,41 +11,58 @@ from collections.abc import Sequence
 from typing import Any
 
 from .. import corrected_magi
-from ..commands import Form, notes
+from ..commands import Answer, Confirm, Form, notes
 from ..corrected_magi import Corrected
 from ..form_spec import DialogField
 from ..markup import escape
 from ..models import Saga
 
-TITLE = "Corrected magi from your content packs"
+TITLE = "Updated magi in your content packs"
 #: A magus's tick is keyed by this and the magus's id.
 MAGUS_KEY = "magus-"
-DONT_ASK = "dont-ask"
+#: A book's Select all is keyed by this and the book's place in the list.
+SELECT_KEY = "select-"
 WARNING = (
     "These magi came from content packs that now build them by the "
-    "creation rules. Replacing one swaps your saga's copy for the corrected "
+    "creation rules. Converting one swaps your saga's copy for the corrected "
     "magus: seasons played, XP spent, Warping, items and your own edits on "
     "that copy are not carried over. The old copy is kept, out of the "
-    "covenant, as “Name (before correction)”. Replacing can't be undone."
+    "covenant, as “Name (before correction)”. Converting can't be undone."
 )
 
 
-def _fields(offered: Sequence[Corrected]) -> list[DialogField]:
-    fields = [DialogField("warning", "", "info", WARNING)]
-    book = None
+def _plural(count: int, word: str) -> str:
+    return f"{count} {word}{'' if count == 1 else 's'}"
+
+
+def _books(offered: Sequence[Corrected]) -> dict[str, list[Corrected]]:
+    books: dict[str, list[Corrected]] = {}
     for corrected in offered:
-        if corrected.book != book:
-            book = corrected.book
-            fields.append(
-                DialogField(f"book-{len(fields)}", "", "info", f"[b]{escape(book)}[/]")
-            )
-        character = corrected.character
+        books.setdefault(corrected.book, []).append(corrected)
+    return books
+
+
+def _fields(offered: Sequence[Corrected]) -> list[DialogField]:
+    fields: list[DialogField] = []
+    for place, (book, magi) in enumerate(_books(offered).items()):
+        keys = [MAGUS_KEY + o.character.id for o in magi]
+        select = SELECT_KEY + str(place)
+        fields.append(DialogField(f"book-{place}", "", "info", f"[b]{escape(book)}[/]"))
         fields.append(
-            DialogField(MAGUS_KEY + character.id, character.name, "check", False)
+            DialogField(
+                select,
+                "[b]Select all[/]",
+                "check",
+                False,
+                fills=lambda values, select=select, keys=keys: dict.fromkeys(
+                    keys, bool(values.get(select))
+                ),
+            )
         )
-    fields.append(
-        DialogField(DONT_ASK, "Don't ask again for this saga", "check", False)
-    )
+        fields.extend(
+            DialogField(key, o.character.name, "check", False)
+            for key, o in zip(keys, magi, strict=True)
+        )
     return fields
 
 
@@ -52,33 +70,65 @@ def _ticked(offered: Sequence[Corrected], values: dict[str, Any]) -> list[Correc
     return [o for o in offered if values.get(MAGUS_KEY + o.character.id)]
 
 
-def offer_form(saga: Saga, offered: Sequence[Corrected]) -> Form:
-    """The offer for `saga`'s `offered` copies (corrected_magi.offered)."""
+def _converted(chosen: Sequence[Corrected]) -> list[str]:
+    return notes(
+        f"Converted {', '.join(escape(o.character.name) for o in chosen)}."
+        if chosen
+        else ""
+    )
+
+
+def pick_form(saga: Saga, offered: Sequence[Corrected]) -> Form:
+    """The second step: tick which of `offered` to convert."""
 
     def live(values: dict[str, Any]) -> str:
         return (
-            f"{len(_ticked(offered, values))} of {len(offered)} will be replaced. "
-            "The rest keep the copy you have."
+            f"{len(_ticked(offered, values))} of {len(offered)} will be "
+            "converted. The rest keep the copy you have."
         )
 
     def apply(values: dict[str, Any]) -> list[str]:
         chosen = _ticked(offered, values)
         if chosen:
             corrected_magi.replace(saga, chosen)
-        elif values.get(DONT_ASK):
-            corrected_magi.decline(saga)
-        return notes(
-            f"Replaced {', '.join(escape(o.character.name) for o in chosen)}."
-            if chosen
-            else ""
-        )
+        return _converted(chosen)
 
     return Form(
         TITLE,
         lambda: _fields(offered),
         apply,
         live=live,
-        save_label="Replace ticked",
+        save_label="Convert selected",
         cancel_label="Not now",
         help_id="import-pack",
+    )
+
+
+def offer(saga: Saga, offered: Sequence[Corrected]) -> Confirm:
+    """The offer for `saga`'s `offered` copies (corrected_magi.offered)."""
+
+    def convert_all() -> list[str]:
+        corrected_magi.replace(saga, offered)
+        return _converted(offered)
+
+    def dont_ask() -> list[str]:
+        corrected_magi.decline(saga)
+        return []
+
+    one = len(offered) == 1
+    count = "There is 1 magus" if one else f"There are {len(offered)} magi"
+    question = (
+        f"{WARNING}\n\n{count} from "
+        f"{_plural(len(_books(offered)), 'book')} that {'isn' if one else 'aren'}'t current. "
+        "Do you want to convert all, or pick who to convert?"
+    )
+    return Confirm(
+        question,
+        convert_all,
+        yes_label="Convert all",
+        title=TITLE,
+        others=(
+            Answer("Don't ask again", dont_ask, safe=True),
+            Answer("Pick who to convert", lambda: pick_form(saga, offered)),
+        ),
     )

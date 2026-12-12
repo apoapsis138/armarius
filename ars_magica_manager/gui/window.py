@@ -111,7 +111,7 @@ from ..forms import page as page_forms
 from ..forms import printing as print_forms
 from ..forms import saga as saga_forms
 from ..forms import sessions as session_forms
-from ..forms.corrected_magi import offer_form
+from ..forms.corrected_magi import offer as corrected_magi_offer
 from ..joined_games import JoinedGame
 from ..markup import escape
 from ..models import (
@@ -960,7 +960,7 @@ class MainWindow(QMainWindow):
             return
         offered = corrected_magi.offered(saga)
         if offered:
-            self.run(offer_form(saga, offered))
+            self.run(corrected_magi_offer(saga, offered))
 
     def load(self, saga: Saga, player: Player | None = None) -> None:
         """Open `saga` at its page of covenants, in Player view if it was

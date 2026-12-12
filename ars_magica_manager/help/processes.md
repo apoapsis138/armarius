@@ -1286,14 +1286,17 @@ Every magus a pack generates passes the [creation checks](help:creation-workshee
 
 A magus of a Mystery House (Bjornaer, Criamon, Merinita or Verditius), or one who knows a Mystery Cult's Lore, gets a line in their Biography leaving their initiations to the storyguide.
 
-### Corrected magi from your content packs
+### Updated magi in your content packs
 <!-- help: corrected-magi -->
 
-Packs from before Armarius built their magi by the creation rules gave some magi stats that break them. Opening a saga that holds such a magus asks, once, which to replace. It lists the saga's copies under the book each came from, none ticked. A magus you renamed isn't found, and keeps the copy you have.
+Packs from before Armarius built their magi by the creation rules gave some magi stats that break them. Opening a saga that holds such a magus says how many aren't current, from how many books, and asks once whether to convert them. A magus you renamed isn't found, and keeps the copy you have.
 
-- **Replace ticked** swaps each ticked magus for the corrected one. The magus keeps their place: covenant, laboratory, players and everything that names them. Seasons played, experience spent, Warping, items and your own edits on the old copy aren't carried over. The old copy is kept as "*Name* (before correction)", out of the covenant, with no players. Replacing can't be undone.
-- **Don't ask again for this saga**, ticked with nothing else, stops the question without replacing anyone.
-- **Not now** leaves the saga as it is, and asks again the next time it opens.
+Converting swaps a magus for the corrected one. The magus keeps their place: covenant, laboratory, players and everything that names them. Seasons played, experience spent, Warping, items and your own edits on the old copy aren't carried over. The old copy is kept as "*Name* (before correction)", out of the covenant, with no players. Converting can't be undone.
+
+- **Convert all** converts every magus that isn't current.
+- **Pick who to convert** lists them under the book each came from, none ticked. **Select all** under a book ticks that book's magi. **Convert selected** converts the ticked ones; **Not now** converts no one.
+- **Don't ask again** stops the question without converting anyone.
+- **Cancel** leaves the saga as it is, and asks again the next time it opens.
 
 **See also:** [Content packs](help:export-pack), [Import Data](help:import-data), [How to import and export](help:guide-import-export)
 
