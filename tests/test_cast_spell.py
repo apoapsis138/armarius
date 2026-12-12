@@ -17,6 +17,7 @@ from ars_magica_manager import (
     chronicle,
     commands,
     fight_posts,
+    form_spec,
     table_rolls,
     viewing,
     warping_response,
@@ -162,6 +163,17 @@ def test_cast_calmly_comes_last_with_a_short_help_line():
     fields = cast_spell.fields(saga, magus)
     assert fields[-1].key == "calm"
     assert fields[-1].hint == "No pressure: a simple die and no botch (DE p. 213)."
+
+
+def test_every_formulaic_cast_builds_its_calm_tick_in_one_place():
+    tick = form_spec.calm_tick(lambda _values: True)
+    assert (tick.key, tick.label, tick.kind, tick.value) == (
+        "calm",
+        "Cast calmly",
+        "check",
+        False,
+    )
+    assert tick.hint == "No pressure: a simple die and no botch (DE p. 213)."
 
 
 def test_hidden_advanced_rows_don_t_change_the_cast():

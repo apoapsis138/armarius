@@ -302,14 +302,7 @@ def fields(
             options=[(r, r) for r in realms.aura_realms(saga, realm)],
             advanced=True,
         ),
-        DialogField(
-            "calm",
-            "Cast calmly",
-            "check",
-            False,
-            hint="No pressure: a simple die and no botch (DE p. 213).",
-            show_if=lambda values: not _spontaneous(values),
-        ),
+        form_spec.calm_tick(lambda values: not _spontaneous(values)),
     ]
 
 

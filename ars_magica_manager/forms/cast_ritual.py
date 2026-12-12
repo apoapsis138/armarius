@@ -58,7 +58,7 @@ from .. import entered_dice as entering
 from .. import spells as spl
 from ..commands import Command, Form, Refuse, Then, after_ending, notes
 from ..dice_text import die_text
-from ..form_spec import DialogField, focus_tick
+from ..form_spec import DialogField, calm_tick, focus_tick
 from ..markup import escape
 from ..models import (
     Book,
@@ -737,15 +737,7 @@ def fields(
             realm,
             options=[(r, r) for r in realms.aura_realms(saga, realm)],
         ),
-        DialogField(
-            "calm",
-            "Cast calmly",
-            "check",
-            True,
-            hint="Untick when cast under stress. A mastered Ritual cast "
-            "calmly has no botch dice (DE p. 213).",
-            show_if=known_shown,
-        ),
+        calm_tick(known_shown, ritual=True),
         *_vigil_fields(saga, fills),
         *_aegis_fields(saga, protected or caster.covenant_id),
         *spell_target.fields(

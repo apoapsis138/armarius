@@ -1,0 +1,1 @@
+**Cast in a Lacuna can be cast calmly.** As on Cast a Spell, a Formulaic spell cast calmly takes a simple die and can't botch, and a mastered spell cast calmly keeps its stress die with no botch dice; a Ritual still takes a stress die (DE pp. 213, 225).

@@ -1,8 +1,9 @@
 """More's Cast in a Lacuna on a magus's Known Spells: a spell cast in a
 city, from a lacuna or in the Dominion, ceremonially or not -- the Casting
 Score the place gives, the ceremony's time in its prepared space, and a
-roll of it. No UI in here, and nothing kept. The rules and their pages are
-rules.lacunae's (HoH:S pp. 57-60; DE pp. 99, 217-218) and rules.casting's.
+roll of it, cast calmly or not (DE pp. 213, 225). No UI in here, and nothing
+kept. The rules and their pages are rules.lacunae's (HoH:S pp. 57-60; DE pp.
+99, 217-218) and rules.casting's.
 """
 
 from __future__ import annotations
@@ -16,16 +17,18 @@ from .. import entered_dice as entering
 from .. import spells as spl
 from ..arts import FORMS, TECHNIQUES
 from ..commands import Command, Form, Refuse, notes
-from ..form_spec import DialogField, focus_tick, pairs
+from ..form_spec import DialogField, calm_tick, focus_tick, pairs
 from ..markup import BULLET, a_or_an, escape
 from ..models import Character, KnownSpell, Saga, Spell
-from ..rules import casting, casting_virtues, dice, lacunae, magical_focus
+from ..rules import casting, casting_virtues, lacunae, magical_focus
 from ..rules.breakdown import Breakdown
 
 TITLE = "Cast in a Lacuna"
 HELP_ID = "cast-in-lacuna"
 #: The spell choice for a Spontaneous spell, its Arts and level typed.
 SPONTANEOUS = "spontaneous"
+#: A Ritual's Cast calmly tick: its own, as it starts ticked.
+RITUAL_CALM = "calm_ritual"
 REALM_LABELS = {
     lacunae.NO_AURA: "No aura (the commonest)",
     "Magic": "A Magic aura",
@@ -110,13 +113,18 @@ def lacuna_fields(saga: Saga, magus: Character) -> list[DialogField]:
     def spontaneous(values: dict[str, Any]) -> bool:
         return _chosen(saga, magus, values) is None
 
+    def ritual(values: dict[str, Any]) -> bool:
+        chosen = _chosen(saga, magus, values)
+        return chosen is not None and chosen[1].ritual
+
+    def formulaic(values: dict[str, Any]) -> bool:
+        return not spontaneous(values) and not ritual(values)
+
     def in_lacuna(values: dict[str, Any]) -> bool:
         return bool(values.get("in_lacuna"))
 
     def plain(values: dict[str, Any]) -> bool:
-        chosen = _chosen(saga, magus, values)
-        ritual = chosen is not None and chosen[1].ritual
-        return not ritual and not _ceremonial(saga, magus, values)
+        return not ritual(values) and not _ceremonial(saga, magus, values)
 
     return [
         DialogField(
@@ -237,6 +245,8 @@ def lacuna_fields(saga: Saga, magus: Character) -> list[DialogField]:
             options=pairs(casting.GESTURES),
             show_if=plain,
         ),
+        calm_tick(formulaic),
+        calm_tick(ritual, ritual=True, key=RITUAL_CALM),
     ]
 
 
@@ -308,6 +318,21 @@ def _level(saga: Saga, magus: Character, values: dict[str, Any]) -> int:
     return int(chosen[1].level or 0)
 
 
+def _calm(chosen: tuple[KnownSpell, Spell] | None, values: dict[str, Any]) -> bool:
+    if chosen is None:
+        return False
+    return bool(values.get(RITUAL_CALM if chosen[1].ritual else "calm"))
+
+
+def _simple_die(saga: Saga, magus: Character, values: dict[str, Any]) -> bool:
+    chosen = _chosen(saga, magus, values)
+    return chosen is not None and casting.takes_simple_die(
+        calm=_calm(chosen, values),
+        mastery=chosen[0].mastery_score,
+        ritual=chosen[1].ritual,
+    )
+
+
 def _botch_dice(
     saga: Saga, magus: Character, values: dict[str, Any], realm: str, aura: int
 ) -> int:
@@ -315,6 +340,7 @@ def _botch_dice(
     mastery = chosen[0].mastery_score if chosen is not None else 0
     vis = (spl.vis_cost(chosen[1]) or 0) if chosen is not None else 0
     return casting.botch_dice(
+        calm=_calm(chosen, values),
         vis_pawns=vis,
         aura_realm=realm,
         aura=aura,
@@ -385,8 +411,11 @@ def lines(saga: Saga, magus: Character, values: dict[str, Any]) -> list[str]:
             + (", Mystical Choreography" if choreography else "")
             + "); a spell no greater than the magnitudes the time spent allows."
         )
-    botch = _botch_dice(saga, magus, values, realm, aura)
-    said.append(f"{botch} botch {'die' if botch == 1 else 'dice'} on a stress die.")
+    if _simple_die(saga, magus, values):
+        said.append("Cast calmly: a simple die, no botch dice.")
+    else:
+        botch = _botch_dice(saga, magus, values, realm, aura)
+        said.append(f"{botch} botch {'die' if botch == 1 else 'dice'} on a stress die.")
     areas = lacunae.found_areas(magus)
     if areas:
         said.append(f"Lacunae found: {', '.join(areas)}.")
@@ -410,7 +439,12 @@ def roll(
     realm, aura = _aura(values)
     score = _score(saga, magus, values, realm, aura)
     level = _level(saga, magus, values)
-    die = dice.stress_die(rng, _botch_dice(saga, magus, values, realm, aura), saga=saga)
+    die = casting.casting_die(
+        rng,
+        simple=_simple_die(saga, magus, values),
+        botches=_botch_dice(saga, magus, values, realm, aura),
+        saga=saga,
+    )
     chosen = _chosen(saga, magus, values)
 
     def record(
