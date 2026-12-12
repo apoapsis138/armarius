@@ -87,8 +87,6 @@ def test_the_shared_catalogs_cannot_be_changed_by_accident():
 
 
 def test_a_spell_with_a_fixed_base_has_its_level():
-    """A null level is for spells whose base the book leaves to the caster
-    (the Vim wards and guidelines); one with a base_level has a level."""
     missing = [
         spell.id
         for spell in catalog.load_spell_catalog()
