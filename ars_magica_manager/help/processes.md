@@ -1279,6 +1279,22 @@ A saga starter built on a book pack, imported into a saga without that book's Tr
 
 Importing a pack again, or a newer copy of it, leaves every record the saga already has as it is and adds the rest (see [Adding a book to a saga you already have](help:guide-book-packs-add)).
 
+### Generated magi and the creation rules
+<!-- help: import-pack-generated -->
+
+Every magus a pack generates passes the [creation checks](help:creation-worksheet-steps) a magus made on the worksheet does: the same experience by age, Virtues and Flaws, Abilities, Arts and spells, with the years before play aged, under a Longevity Ritual, so no magus begins too decrepit to play. A Wizard who never swore the Oath comes in as a companion. A pack whose generated magus breaks a rule isn't shipped.
+
+A magus of a Mystery House (Bjornaer, Criamon, Merinita or Verditius), or one who knows a Mystery Cult's Lore, gets a line in their Biography leaving their initiations to the storyguide.
+
+### Corrected magi from your content packs
+<!-- help: corrected-magi -->
+
+Packs from before Armarius built their magi by the creation rules gave some magi stats that break them. Opening a saga that holds such a magus asks, once, which to replace. It lists the saga's copies under the book each came from, none ticked. A magus you renamed isn't found, and keeps the copy you have.
+
+- **Replace ticked** swaps each ticked magus for the corrected one. The magus keeps their place: covenant, laboratory, players and everything that names them. Seasons played, experience spent, Warping, items and your own edits on the old copy aren't carried over. The old copy is kept as "*Name* (before correction)", out of the covenant, with no players. Replacing can't be undone.
+- **Don't ask again for this saga**, ticked with nothing else, stops the question without replacing anyone.
+- **Not now** leaves the saga as it is, and asks again the next time it opens.
+
 **See also:** [Content packs](help:export-pack), [Import Data](help:import-data), [How to import and export](help:guide-import-export)
 
 # Import Spells

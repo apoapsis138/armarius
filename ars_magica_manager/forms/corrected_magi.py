@@ -24,8 +24,8 @@ WARNING = (
     "These magi came from content packs that now build them by the "
     "creation rules. Replacing one swaps your saga's copy for the corrected "
     "magus: seasons played, XP spent, Warping, items and your own edits on "
-    "that copy are not carried over. The old copy is kept, retired, and "
-    "Undo puts it back."
+    "that copy are not carried over. The old copy is kept, out of the "
+    "covenant, as “Name (before correction)”. Replacing can't be undone."
 )
 
 
