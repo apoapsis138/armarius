@@ -86,6 +86,7 @@ ACTIVITY_SPECIALIZATIONS: dict[str, str] = {
 EXPERIMENTATION = "Experimentation"
 #: The activity of working from someone else's Lab Text.
 TEXT_ACTIVITY = "learn_from_lab_text"
+#: Count only when "not using a Laboratory Text or being taught" (DE pp. 87, 124).
 NOT_FROM_TEXT_OR_TEACHER: frozenset[str] = frozenset(
     {"vf_inventive_genius", "vf_creative_block"}
 )
